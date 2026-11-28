@@ -173,7 +173,8 @@
 // measurement and the design at docs/engineering/gpu_canvas_2026_10.md
 // §3.13): the box's interior is the frame's hole, cleared on the CPU, and
 // the GPU draws the field ground and the page there at every swap from THE
-// GRAY STORE'S BYTES, one R8 texture a page (GuiCanvasPage, canvas_sink.h;
+// GRAY STORE'S BYTES, one R8 texture a page drawn through the gray table
+// (GuiCanvasPage, canvas_sink.h;
 // the textures' lifetime at gl_canvas.h): no blit and no canvas upload, so a
 // page change costs a frame and nothing more once the range is resident.
 // THE GRAY STORE (AppState::ScoreViewer::gray; architect 2026-10-26:
@@ -181,9 +182,9 @@
 // about 2.3 MB a page fit to 2036 x 1145 in the tablet's box (2026-11-03),
 // about 330 MB for all of K.550, about 85 MB for a delineated movement):
 // each page of the range at the fit box, one byte a pixel, keyed by page and
-// box (the bytes are the authored sRGB page, the window's byte under either
-// conversion bit at the neutral calibration and drawn uncalibrated under any
-// other, score_page_worker.h's proof). ITS RAM BYTES LIVE ONLY UNTIL THE PAGE'S
+// box (the bytes are the authored sRGB page, whatever the window's
+// conversion: the GPU page's gray table carries it at the draw,
+// score_page_worker.h's head). ITS RAM BYTES LIVE ONLY UNTIL THE PAGE'S
 // TEXTURE IS HELD (architect 2026-10-27, the memory fix): once the GL
 // canvas's report lists an entry's serial, the entry lets its bytes go and
 // stands on, released (GuiScoreGrayPage; settle_gray_on_gpu), so the RAM
@@ -644,7 +645,8 @@ inline bool score_viewer_page_stands(const AppState& a) {
 // THE GPU PAGE'S REQUEST (2026-10-27; GuiCanvasPage's
 // rule, canvas_sink.h), written at every frame's first damage rect
 // (on_redraw's canvas block) from the viewer's state as it stands: whether
-// the page stands, the session, the field word, the shown page and the last
+// the page stands, the session, the field word, the gray table (rebuilt only
+// where palette_generation moved since its build), the shown page and the last
 // painted page by their store entries' serials, and the store's pages at the
 // interior's box in THE FEED'S ORDER (feed_decoder's) as the wanted
 // textures, a released entry's with no bytes (it is held:

@@ -7,6 +7,7 @@
 #include "text_editor.h"   // next_session_id (the one modal counter)
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <vector>
@@ -82,6 +83,19 @@ void score_viewer_publish_gpu_page(const AppState& app, GuiCanvasPage& out) {
     // `score_pane_face` (its line of kArcDarkTones; modal_box.h's head, the
     // one exception to the box's pane).
     out.field        = argb32_opaque_word(display_color(palette().score_pane_face));
+    // THE GRAY TABLE (GuiCanvasPage's head, canvas_sink.h): rebuilt beside
+    // the field's word where the window's conversion moved since its build
+    // (palette_generation), its generation moved where its words did.
+    if (out.gray_built_at != palette_generation()) {
+        out.gray_built_at = palette_generation();
+        std::array<uint32_t, 256> gray{};
+        for (uint32_t g = 0; g < gray.size(); ++g)
+            gray[g] = display_transform::display_rgb(g * 0x010101u);
+        if (gray != out.gray) {
+            out.gray = gray;
+            ++out.gray_generation;
+        }
+    }
     out.shown_page   = sv.page;
     out.shown_serial = 0;
     out.shown_failed = false;

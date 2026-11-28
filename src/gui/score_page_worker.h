@@ -26,20 +26,25 @@
 // channels are one and any of them is the page, and every pixel is opaque,
 // so premultiplication leaves it whole. A page already at the fit size, the
 // tool's pre-sized page (its --fit, the box this viewer prints at the open:
-// score_viewer.cpp's feed_decoder), skips the scale. NO CONVERSION PASS, BY
-// PROOF (2026-10-26), THE CONVERSION'S, AT THE NEUTRAL CALIBRATION:
-// display_transform's sRGB -> P3 (transform_word over kSrgbToP3, as
-// p3_word_from_srgb runs it at the neutral calibration) maps every neutral
-// word g g g to itself, all 256 checked (2026-10-27 again) — each matrix row
-// sums to 1 within 5e-16, so the linear value is decode(g) within 5 ulp, and
-// the encode's decision levels stand at least 0.49 of a byte's interval from
-// it on either side, a margin no rounding order can cross — so AT THE
-// NEUTRAL CALIBRATION the gray byte is the window's byte under either
-// conversion bit. UNDER ANY OTHER CALIBRATION (the `calibration` key,
-// architect 2026-11-28; display_transform.h's head) THE PROOF DOES NOT HOLD —
-// a calibrated white point or tone curve moves grays — AND THE PAGE IS DRAWN
-// UNCALIBRATED, its bytes as authored, while everything else in the window
-// follows the calibration. EVERY RESULT is a new gray
+// score_viewer.cpp's feed_decoder), skips the scale. NO CONVERSION PASS: the
+// bytes are the page as authored, and the window's conversion reaches the
+// page at its draw, through THE GRAY TABLE (architect 2026-11-28;
+// GuiCanvasPage's head, canvas_sink.h: entry g the window's word for the
+// neutral g g g), so nothing is decoded again when the conversion or the
+// calibration changes. THE TABLE IS THE IDENTITY, BY PROOF, under true
+// colors off — nothing converts — and AT THE NEUTRAL CALIBRATION
+// (2026-10-26): display_transform's sRGB -> P3 (transform_word over
+// kSrgbToP3, as p3_word_from_srgb runs it at the neutral calibration) maps
+// every neutral word g g g to itself, all 256 checked (2026-10-27 again) —
+// each matrix row sums to 1 within 5e-16, so the linear value is decode(g)
+// within 5 ulp, and the encode's decision levels stand at least 0.49 of a
+// byte's interval from it on either side, a margin no rounding order can
+// cross — so there the gray byte is the window's byte under either
+// conversion bit and the page's picture is its bytes themselves. UNDER ANY
+// OTHER CALIBRATION (the `calibration` key, architect 2026-11-28;
+// display_transform.h's head) a calibrated white point or tone curve moves
+// grays, and the table carries the move: the page's paper takes the white
+// and the curve of the chrome around it. EVERY RESULT is a new gray
 // buffer. A page whose decode fails is a result with no bytes and ONE stderr
 // line, the rare non-silent fault: the viewer marks it and never asks for it
 // again while that box stands. A failed allocation of a buffer is
@@ -86,9 +91,9 @@ struct GuiScorePageKey {
 
 // ONE PAGE OF THE GRAY STORE (the head; AppState::ScoreViewer::gray): the
 // page index and the fit box it was made for — NOT the conversion bit nor
-// the calibration: the bytes are the page as authored, sRGB, the window's
-// byte under either bit at the neutral calibration and drawn uncalibrated
-// under any other (the head's proof) — and its fit-size pixels, one byte each, row-major, w x h, shared (immutable
+// the calibration: the bytes are the page as authored, sRGB, whatever the
+// window's conversion, which the gray table carries at the draw (the head)
+// — and its fit-size pixels, one byte each, row-major, w x h, shared (immutable
 // once made): the worker PRODUCES the buffer, and the sharing lets the store
 // and the GL canvas's page request (GuiCanvasPage, canvas_sink.h) hold the
 // one buffer without a copy. `serial`

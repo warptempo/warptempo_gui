@@ -514,7 +514,8 @@ void install_palette();
 // FIELD (the flag cache, FlagCache::fp_palette_generation, and the stem
 // stash its rebuild stages, AppState::staged_marker_stems). The waveform
 // plate bakes only its two inks and keys those directly
-// (waveform_plate_inks).
+// (waveform_plate_inks). The score viewer's GPU page keys its gray table by
+// it too (GuiCanvasPage's gray_built_at, canvas_sink.h).
 uint64_t palette_generation();
 
 // THE INSTALL FAMILY'S SECOND MEMBER, TRUE COLORS (architect 2026-10-08;
@@ -546,7 +547,11 @@ uint64_t palette_generation();
 // records), and the flag cache, keyed by the generation
 // (FlagCache::fp_palette_generation), whose rebuild also stages the stem
 // stash (AppState::staged_marker_stems, swapped in at the publish; the
-// stem's color read live); every other reader paints live from palette()
+// stem's color read live); one more holds the conversion itself, the score
+// viewer's gray table, keyed by the generation and rebuilt at the
+// next publish of the GPU page's request, which the whole window's damage
+// invites (GuiCanvasPage's head, canvas_sink.h; the page's gray bytes are
+// never converted); every other reader paints live from palette()
 // each frame — the chrome's flat ground, keys and words, the canvas, its
 // grid and its center lines (render_canvas), the
 // selection stems (paint_marker_stems), the playhead's head and line,
@@ -567,8 +572,7 @@ void install_true_colors(bool on);
 // STANDING DOES NOTHING — no state written, no generation bumped — and
 // answers false, so a caller that runs many times a second (the page's
 // slider) owes no damage for a step that moved nothing; true when the
-// calibration moved. (The score viewer's pages are gray bytes drawn
-// unconverted, outside this rebuild: score_page_worker.h's head.)
+// calibration moved.
 bool install_calibration(const display_transform::Calibration& calibration);
 
 // -- THE CANVAS COLUMN: THE TRIM BAR, THE RULER, THE PLAYHEAD -------------------

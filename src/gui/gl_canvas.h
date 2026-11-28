@@ -12,7 +12,8 @@ struct GuiCanvasPage;
 // docs/engineering/gpu_canvas_2026_10.md): everything of the GPU canvas that
 // is GLES 3.0 and neither EGL nor a window — the three programs and their
 // shaders, the backbuffer's texture, the canvas list's instance buffer, the
-// plate's bounds texture and the score viewer's page textures, the upload
+// plate's bounds texture, the score viewer's page textures and their gray
+// table's texture, the upload
 // walk and the frame's draw — in ONE platform-neutral object the
 // platform's present drives (the one canvas road, architect 2026-10-30).
 // THE PLATFORM KEEPS
@@ -56,7 +57,8 @@ public:
     // made): the texture triangle's, the canvas list's — at the plate's
     // default grow, the source being specialized per grow (build_list_program
     // below) — with its vertex array, its instance buffer and the plate's
-    // bounds texture, and the GPU page's (2026-10-27).
+    // bounds texture, and the GPU page's (2026-10-27) with its gray table's
+    // texture (2026-11-28).
     void ensure_programs();
     // THE CANVAS TEXTURE FOLLOWS THE BACKBUFFER (the definition): remade at
     // a size of w x h it does not have.
@@ -182,10 +184,19 @@ private:
         int          w      = 0;
         int          h      = 0;
     };
+    // THE GRAY TABLE'S TEXTURE (architect 2026-11-28; GuiCanvasPage's head,
+    // canvas_sink.h): one 256 x 1 RGBA8 texture on unit 3, made with the
+    // page program, and the request's table generation it last took
+    // (gray_generation_, 0 before the first upload): the page's draw
+    // re-uploads the table only where the request's generation differs, so a
+    // change of the window's conversion costs that one upload and nothing is
+    // decoded or uploaded again of the pages.
     unsigned int             page_program_        = 0;
     int                      page_height_uniform_ = -1;
     int                      page_rect_uniform_   = -1;
     int                      page_field_uniform_  = -1;
+    unsigned int             gray_texture_        = 0;
+    uint64_t                 gray_generation_     = 0;
     std::vector<PageTexture> pages_;
     // THE LAST UPLOAD WALK'S CANVAS (present_frame's upload rule): its clip
     // in surface px, THE FLOATERS' HULLS it walked with (one a family,

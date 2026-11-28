@@ -25,9 +25,10 @@
 // cache's fingerprint and handed as they come to the draw list's plate
 // records, GuiCanvasSink::plate — the waveform worker computes the bars'
 // bounds alone and never sees a color); the icon rasters (icons.cpp,
-// through svg_icon::convert_to_display); the score viewer's field word
-// (score_viewer.cpp's score_viewer_publish_gpu_page: the window's word for
-// the pane). THE CONVERSION IS AT THE SOURCE, never a frame-level pass: the window buffer is copied byte for
+// through svg_icon::convert_to_display); the score viewer's field word and
+// gray table (score_viewer.cpp's score_viewer_publish_gpu_page: the
+// window's word for the pane and for each neutral byte, which the page's
+// shader writes in the byte's stead; GuiCanvasPage, canvas_sink.h). THE CONVERSION IS AT THE SOURCE, never a frame-level pass: the window buffer is copied byte for
 // byte, every flat color is exact, and an antialiased edge or a ramp's
 // in-between level is the renderer's blend of converted colors (render.h's
 // standing clause: such edges are the renderer's and are not colors).
