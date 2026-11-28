@@ -5,6 +5,7 @@
 #include "cool_edit_paint.h"
 
 #include "gui_font.h"
+#include "calibration_page.h"
 #include "folder_overlay.h"
 #include "icons.h"
 #include "display_transform.h"
@@ -3042,17 +3043,21 @@ void GuiPaintHandler::paint_shift_tooltip(cairo_t* cr) {
     const AppState::RedesignTooltip::Owner owner = app.redesign_tooltip.owner;
     if (owner.index < 0) return;
 
-    // THE FOUR SURFACES (the encoding is at the field): a ROSTER owner reads
+    // THE FIVE SURFACES (the encoding is at the field): a ROSTER owner reads
     // the roster's constant/stateful hint table and the roster's painted rect;
     // a DIALOG owner reads the modal stash the painter itself publishes — its
     // composed hint and its button rect, both written by paint_modal_dialog,
     // which runs BEFORE this body precisely so the rect the box stands above
     // is the one this frame draws; a MARKER owner reads its cue's recomposed
     // words and the cue's published face; a HISTORY owner its item's
-    // recomposed words and the item's published face.
+    // recomposed words and the item's published face; a SLIDER owner its one
+    // word and its knob's disc where it is drawn.
     const char* line1 = nullptr;
     const char* line2 = nullptr;
     GuiRect     btn{0, 0, 0, 0};
+    // A SLIDER OWNER'S SEAT, the knob's disc on its real edges (the box's
+    // left edge on the disc's).
+    GuiRectF    slider_face{0.0, 0.0, 0.0, 0.0};
     // THE STRUCK RUN LEADING LINE 1 — a History owner's older side, or a
     // Marker owner's struck cut line; null for every other
     // owner and for a run that is absent.
@@ -3091,6 +3096,21 @@ void GuiPaintHandler::paint_shift_tooltip(cairo_t* cr) {
         if (!marker_text.struck.empty()) struck = marker_text.struck.c_str();
         line1 = marker_text.plain.c_str();
         btn   = marker_cue_face(app, owner.index);   // the vertical seat
+    } else if (owner.surface == AppState::RedesignTooltip::Surface::Slider) {
+        // THE SLIDER'S ONE WORD (architect 2026-11-28; the Slider owner at
+        // AppState::RedesignTooltip; calibration_page::kSliderWords), one
+        // line, SEATED OFF ITS KNOB'S FACE ("Number 3. Agree"): the disc as
+        // drawn at the working value's place (calibration_page::knob_box),
+        // above it as every face that is no top-row key's. With its page
+        // gone (or under a question's page) no box paints, and the walk's
+        // next pass ends the owner.
+        if (!calibration_page::stands(app) || modal_page_stands(app) ||
+            owner.index >= calibration_page::kSliderCount)
+            return;
+        line1       = calibration_page::kSliderWords[owner.index];
+        slider_face = calibration_page::knob_box(
+            app, calibration_page::layout(app), owner.index);
+        btn         = hull(slider_face);
     } else if (owner.surface == AppState::RedesignTooltip::Surface::Dialog) {
         const AppState::ModalDialogGeometry& dlg = app.modal_dialog;
         if (!dlg.valid ||
@@ -3233,6 +3253,8 @@ void GuiPaintHandler::paint_shift_tooltip(cairo_t* cr) {
             ? marker_tooltip_box_rect(app, owner.index, pad, w, h)
         : owner.surface == AppState::RedesignTooltip::Surface::History
             ? history_tooltip_box_rect(app, owner.index, pad, w, h)
+        : owner.surface == AppState::RedesignTooltip::Surface::Slider
+            ? tooltip_box_rect(app, slider_face, w, h)
             : tooltip_box_rect(app, btn, w, h);
     const double x = box.x;
     const double y = box.y;
@@ -5704,9 +5726,10 @@ void GuiPaintHandler::paint_scanner(GuiCanvasSink& sink, const GuiRect& area) {
 //     nothing else, no timestamp, no roster key and none of an
 //     overlay's own controls (paint_modal_dialog's plan);
 //   * AN OVERLAY STANDS — the RENDER PLAYER (its transport row), the PICKER
-//     in its five contents (the project picker's and the value list's
+//     in its six contents (the project picker's and the value list's
 //     Cancel, the settings page's Close, the trim presets list's cluster,
-//     the BPM form's Cancel and RENDER) or THE SCORE VIEWER (its keys, scrub
+//     the BPM form's Cancel and RENDER, the calibration page's Reset, Cancel
+//     and Save) or THE SCORE VIEWER (its keys, scrub
 //     and page cell or clock): that overlay's controls row, live.
 // Then paint_modal_dialog paints that row on the row's rows — and the top
 // icon row lights the same page's opener (roster_face_page_owner,
@@ -5875,7 +5898,8 @@ void GuiPaintHandler::paint_bottom_strip(cairo_t* cr) {
 //
 // THE MODAL SURFACE. It hosts THE OVERLAYS' CONTROLS ROWS — the render
 // player's, the picker's contents' (the project picker, the settings page,
-// the value list, the trim presets, the BPM form) and the score viewer's —
+// the value list, the calibration page, the trim presets, the BPM form) and
+// the score viewer's —
 // and THE THREE PAGES: A QUESTION'S (every prompt), THE PROGRESS PAGE and
 // THE VALUE SUB-PAGE (the settings editor's buffer in its three kinds:
 // settings value, trim preset name, BPM form field). The top-strip FLAG
@@ -6512,7 +6536,9 @@ static ScoreMediaRowLayout score_media_row_layout(const BottomRowSeats& seats) {
 // that ruling named the player and the score viewer alone): this list keeps
 // its pair and its words in the one cluster flush right. THE BPM FORM'S ROW
 // (architect 2026-10-29) is the same cluster with no pair: CANCEL and
-// RENDER, two word buttons. `n_glyph` the pair's count (2, or 0), `words`
+// RENDER, two word buttons, AND THE CALIBRATION PAGE'S (architect
+// 2026-11-28) the same with three, RESET, CANCEL and SAVE. `n_glyph` the
+// pair's count (2, or 0), `words`
 // the words; the answer each button's left column and width, in the plan's
 // order (the pair first). On a row too narrow, the words start at the row's
 // first column and the pair before them is cut off the row's left (the
@@ -6595,6 +6621,7 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
         AppState::ScoreButtonAct       score_act;
         AppState::TrimPresetsButtonAct trim_act;
         AppState::BpmFormButtonAct     bpm_act;
+        AppState::CalibrationButtonAct calib_act;
         bool                           enabled;
         bool                           lit;
     };
@@ -6602,8 +6629,8 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
     prev_enabled.reserve(dlg.buttons.size());
     for (const AppState::ModalDialogButton& pb : dlg.buttons)
         prev_enabled.push_back(PrevFace{pb.player_act, pb.score_act,
-                                        pb.trim_act, pb.bpm_act, pb.enabled,
-                                        pb.lit});
+                                        pb.trim_act, pb.bpm_act, pb.calib_act,
+                                        pb.enabled, pb.lit});
     // THE OUTGOING THUMB CENTER AND TRACK, AS PAINTED, for the same reason:
     // a frame whose clip misses the track carries them (the scrub, below).
     const double  prev_thumb_x = dlg.scrub_thumb_x;
@@ -6743,6 +6770,11 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
     const bool    row_bpm  = row_list &&
                              row_page.owner ==
                                  AppState::FolderOverlay::Owner::BpmForm;
+    // THE CALIBRATION PAGE (2026-11-28): a page whose controls row is three
+    // word keys in the same cluster, RESET, CANCEL and SAVE.
+    const bool    row_calib = row_list &&
+                              row_page.owner ==
+                                  AppState::FolderOverlay::Owner::Calibration;
     const GuiRect lane    = bottom_row_area(app);
     const GuiRect content = modal_controls_row_rect(app);
     if (lane.w <= 0 || lane.h <= 0 || content.h <= 0) {
@@ -6855,6 +6887,9 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
             AppState::TrimPresetsButtonAct::None;
         // The BPM form's (2026-10-29): two word buttons.
         AppState::BpmFormButtonAct bpm_act = AppState::BpmFormButtonAct::None;
+        // The calibration page's (2026-11-28): three word buttons.
+        AppState::CalibrationButtonAct calib_act =
+            AppState::CalibrationButtonAct::None;
         bool        glyph        = false;
         bool        lit          = false;
         // The player's Play key's face (render_player_play_face), its
@@ -6862,12 +6897,13 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
         PlayerPlayFace play_face = PlayerPlayFace::Play;
         // The disabled face (architect 2026-08-30, the player's row) — the
         // live predicate's answer at plan time, published on the record
-        // below. FOUR OWNERS WRITE IT: the
+        // below. FIVE OWNERS WRITE IT: the
         // player's nine through render_player_button_enabled, the score
         // viewer's keys through score_viewer_button_enabled, the trim
-        // presets list's through trim_presets_button_enabled and the
-        // BPM form's two through bpm_form_button_enabled; true on every
-        // other owner's buttons.
+        // presets list's through trim_presets_button_enabled, the
+        // BPM form's two through bpm_form_button_enabled and the
+        // calibration page's three through calibration_button_enabled; true
+        // on every other owner's buttons.
         bool        enabled      = true;
         std::string tooltip;     // the player's own; empty = the composer's
         std::string tooltip2;    // the modifier line; empty = the one-line form
@@ -7224,6 +7260,27 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
         };
         word(Act::Cancel, kModalCancelLabel);
         word(Act::Render, "Render");
+    } else if (row_calib) {
+        // THE CALIBRATION PAGE'S ROW (architect 2026-11-28; the mock, "Number
+        // 1, yes"), in painted order, the BPM form's cluster flush right
+        // (key_cluster_row_layout): RESET at the far left, CANCEL
+        // (kModalCancelLabel's rule, the page asking for a choice), then
+        // SAVE, the affirmative at the right end — a question's three
+        // answers' order (AppState::PromptState's fact (i);
+        // CalibrationButtonAct). Each face is the act's own truthful answer
+        // (calibration_button_enabled: Save greyed while the page's four are
+        // the key's, Reset while all four are 0, Cancel always).
+        using Act = AppState::CalibrationButtonAct;
+        const auto word = [&](Act act, std::string_view w) {
+            DialogButtonPlan b;
+            b.calib_act = act;
+            b.word      = std::string(w);
+            b.enabled   = calibration_button_enabled(app, act);
+            plan.push_back(std::move(b));
+        };
+        word(Act::Reset, "Reset");
+        word(Act::Cancel, kModalCancelLabel);
+        word(Act::Save, "Save");
     } else {
         // THE PICKER'S ROW IS ONE BUTTON (architect 2026-08-29): a click on a
         // row opens it, so there is nothing for an OK to add. ITS WORD IS WHAT LEAVING DOES (the rule at
@@ -7254,9 +7311,10 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
     // by modal_word_buttons, the one layout the painter and the press read.
     if (row_player || row_score) {
         for (DialogButtonPlan& b : plan) b.w = seats.case_w;
-    } else if (row_trim || row_bpm) {
-        // THE TRIM PRESETS LIST'S ROW AND THE BPM FORM'S, laid out whole
-        // here (no item in either for a branch below to place): the pair a
+    } else if (row_trim || row_bpm || row_calib) {
+        // THE TRIM PRESETS LIST'S ROW, THE BPM FORM'S AND THE CALIBRATION
+        // PAGE'S, laid out whole
+        // here (no item in any for a branch below to place): the pair a
         // linked group, a run gap, the words Arc's text buttons, one cluster
         // flush right (key_cluster_row_layout).
         int n_glyph = 0;
@@ -7287,8 +7345,9 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
     // row — a question's answers, the progress page's Cancel, the picker's
     // one word (Cancel or Close by content,
     // kModalCancelLabel's rule) and the trim presets list's six (its
-    // highlight pair, the player's, directly before them in the one cluster)
-    // and the BPM form's two — the last one's right edge 6 U inside the
+    // highlight pair, the player's, directly before them in the one cluster),
+    // the BPM form's two and the calibration page's three — the last one's
+    // right edge 6 U inside the
     // panel (modal_controls_seats), the button gap between them; the
     // render player's row and the score viewer's read from the left, their
     // other keys first and their transport flush right (architect
@@ -7349,7 +7408,7 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
             // placement).
             const FaceMix knob_mix = app.face_fades.face_as_painted(
                 knob, GuiRect{0, 0, 0, 0}, knob_look, clip_meets(cr, item));
-            paint_scale(cr, item, hx, knob_mix);
+            paint_scale(cr, item, hx, knob_mix, /*has_origin=*/true);
             // THE CENTER IS PUBLISHED AS PAINTED (the field's rule,
             // AppState::ModalDialogGeometry::scrub_thumb_x), with no item
             // too: a clip that covers what the knob's move from the last
@@ -7647,9 +7706,11 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
         //    THE TRIM PRESETS LIST'S ROW (2026-10-28) is the player's
         //    shape instead — the highlight pair and four words, one cluster
         //    flush right — laid out with the widths above
-        //    (key_cluster_row_layout), and THE BPM FORM'S (2026-10-29) the
-        //    same cluster of two, CANCEL and RENDER; nothing else stands on
-        //    either for this branch to paint. --
+        //    (key_cluster_row_layout), THE BPM FORM'S (2026-10-29) the
+        //    same cluster of two, CANCEL and RENDER, and THE CALIBRATION
+        //    PAGE'S (2026-11-28) of three, RESET, CANCEL and SAVE; nothing
+        //    else stands on any of them for this branch to paint (the
+        //    calibration page's sliders are the view's, paint_folder_overlay). --
         dlg.owner  = AppState::ModalDialogOwner::Picker;
     }
 
@@ -7665,12 +7726,13 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
     // and for a LIVE PRESS on any — armed with the pointer inside it — for
     // as long as the
     // press stands (Arc's `:active` and `:checked` one look); DISABLED on the
-    // four rows that publish a stateful bit (AppState::ModalDialogButton::
+    // five rows that publish a stateful bit (AppState::ModalDialogButton::
     // enabled, the one statement of its owners: the PLAYER's buttons,
     // render_player_button_enabled; the SCORE VIEWER's keys,
     // score_viewer_button_enabled; the TRIM PRESETS LIST's pair and words,
     // trim_presets_button_enabled; the BPM FORM's two words,
-    // bpm_form_button_enabled — every other owner's buttons, a question's
+    // bpm_form_button_enabled; the CALIBRATION PAGE's three words,
+    // calibration_button_enabled — every other owner's buttons, a question's
     // answers and the progress page's Cancel among them, are always live
     // while their surface stands); the press gated on the bit rather than
     // trusted — a button can go dead UNDER a hold. NO FOCUS LOOK AND NO
@@ -7813,6 +7875,7 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
         out.score_act    = plan[i].score_act;
         out.trim_act     = plan[i].trim_act;
         out.bpm_act      = plan[i].bpm_act;
+        out.calib_act    = plan[i].calib_act;
         out.enabled      = plan[i].enabled;
         // The lit bit, as painted like the enabled bit below (the hover's
         // gate reads it: a lit key is unchanged under the hovering pen).
@@ -7831,21 +7894,31 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
         // its skips' faces move with the cursor, and its clock and scrub
         // damage at the tick's cadence while the soundtrack plays — a BACK
         // greyed at the range's first frame must not be published live by a
-        // frame that repainted the clock alone. Every other owner's buttons
-        // publish a constant true and need no gate. THE TRIM PRESETS LIST'S
+        // frame that repainted the clock alone. THE TRIM PRESETS LIST'S
         // ROW TAKES THE SAME GATE (2026-10-28): its faces move with the
         // highlight and the trim, whose acts damage the row, but a frame
         // whose clip missed a key must still not publish a bit it did not
         // paint. THE BPM FORM'S ROW TAKES IT TOO (2026-10-29), its RENDER
-        // face moving with the fields. THE COVERAGE IS THE KEY'S BOX.
-        if ((row_player || row_score || row_trim || row_bpm) &&
+        // face moving with the fields, AND THE CALIBRATION PAGE'S
+        // (2026-11-28), its Save and Reset faces moving with the working
+        // value — the one gated row with no per-tick comparator (main.cpp
+        // has four: the player's, the score viewer's, the trim presets
+        // list's, the BPM form's), because every road that moves its faces
+        // damages the row itself (the page's open the whole window, each
+        // step and Reset the controls row; input_key_dispatch.cpp's
+        // calibration acts), so the frame after each change covers the row
+        // and publishes what it painted. Those five stateful rows take the gate; every
+        // other owner's buttons publish a constant true and need none. THE
+        // COVERAGE IS THE KEY'S BOX.
+        if ((row_player || row_score || row_trim || row_bpm || row_calib) &&
             !clip_covers_drawable(cr, app, key)) {
             const bool carry = !face_state_reset &&
                                i < prev_enabled.size() &&
                                prev_enabled[i].player_act == out.player_act &&
                                prev_enabled[i].score_act == out.score_act &&
                                prev_enabled[i].trim_act == out.trim_act &&
-                               prev_enabled[i].bpm_act == out.bpm_act;
+                               prev_enabled[i].bpm_act == out.bpm_act &&
+                               prev_enabled[i].calib_act == out.calib_act;
             out.enabled = carry && prev_enabled[i].enabled;
             if (carry) out.lit = prev_enabled[i].lit;
         }
@@ -8268,7 +8341,9 @@ static void paint_modal_box(cairo_t* cr, const AppState& app,
 // the render player's folders and wavs, the Open project picker's project
 // folders, the settings page's `key=value` lines (2026-10-28; no title
 // row, 2026-11-22), the value list's values (2026-10-28; a value as the
-// config spells it), the trim presets and the BPM form. Contract and gate
+// config spells it), the trim presets and the BPM form — and on the same
+// view the calibration page, which is no list (paint_calibration_page,
+// below). Contract and gate
 // are at the declaration; the geometry, the scroll
 // clamp and the one row walk are at folder_overlay.h, which this body reads
 // and never restates; the row table and every state bit are
@@ -8401,6 +8476,7 @@ static icons::Icon list_row_drawing(AppState::FolderOverlay::Owner owner,
         case Owner::None:
         case Owner::Player:
         case Owner::ProjectPicker:
+        case Owner::Calibration:   // no rows (calibration_page.h)
             break;
     }
     std::unreachable();
@@ -8518,6 +8594,73 @@ static void paint_list_view(cairo_t* cr, const GuiRect& exposed,
     cairo_restore(cr);
 }
 
+// THE CALIBRATION PAGE (architect 2026-11-28; calibration_page.h, the
+// page's owner — its geometry, the value's place, the swatch's tones — which
+// this body reads and never restates) on the view paint_modal_box has just
+// laid in the lists' tone, under the exposure:
+//   EACH SLIDER'S ROW: Arc's scale (paint_scale) on its item WITHOUT A PLAYED
+//     PART (`has_origin` false: GtkScale fills from its origin end alone, and
+//     the value is signed about the trough's middle), the knob at its
+//     value's exact place AS PAINTED — held (the slider's grab, the
+//     folder overlay's press on its row) Lit, the hovered face Hover, else
+//     Rest, its record on no box as the scrub knob's (the knob moves with
+//     its value) — and THE VALUE, signed (calibration_page::value_text),
+//     Regular 12 U in `text`, its run's right end on its slot's right edge,
+//     on the row's line-box baseline;
+//   THE SWATCH: eight flat fields edge to edge, each its tone through the
+//     palette's one road (set_palette_source: the window's conversion and the
+//     calibration), at exact coverage on its real edges.
+// PUBLISHES ONE FACT, THAT THE PAGE IS ON SCREEN
+// (AppState::FolderOverlay::calibration_painted, set on a frame whose clip
+// covers the view; the slider's press claims only under it). The press, the
+// hover and the tooltip read the same layout off the page's owner (on screen
+// is as painted once the page is: the layout is the view's and the working
+// value's, and every step of the value damages the knob's row and, through
+// the apply, the whole window).
+static void paint_calibration_page(cairo_t* cr, const GuiRect& exposed,
+                                   AppState& app) {
+    const calibration_page::Layout l = calibration_page::layout(app);
+    if (l.view.w <= 0 || l.view.h <= 0) return;
+    if (!rects_intersect(exposed, l.view)) return;
+    if (clip_covers_drawable(cr, app, l.view))
+        app.folder_overlay.calibration_painted = true;
+    cairo_save(cr);
+    cairo_rectangle(cr, l.view.x, l.view.y, l.view.w, l.view.h);
+    cairo_clip(cr);
+    const GuiFont font = gui_font(GuiFace::Body);
+    const AppState::FolderOverlayPress& press = app.folder_overlay.press;
+    for (int i = 0; i < calibration_page::kSliderCount; ++i) {
+        const size_t k = static_cast<size_t>(i);
+        if (!rects_intersect(exposed, l.row[k])) continue;
+        const int v = calibration_page::number(app.folder_overlay.calibration, i);
+        const AppState::FaceFades::Face knob =
+            calibration_page::knob_face(app, i);
+        const FaceLook look =
+            press.armed && press.row == i      ? FaceLook::Lit
+            : app.face_fades.hovered == knob   ? FaceLook::Hover
+                                               : FaceLook::Rest;
+        const FaceMix mix = app.face_fades.face_as_painted(
+            knob, GuiRect{0, 0, 0, 0}, look, clip_meets(cr, l.item[k]));
+        paint_scale(cr, l.item[k], calibration_page::knob_x(l.item[k], v), mix,
+                    /*has_origin=*/false);
+        const text_shape::SharedRun run =
+            text_shape::memoized_run(font, calibration_page::value_text(v));
+        const GuiRect& slot = l.slot[k];
+        set_palette_source(cr, palette().text);
+        text_shape::show_shaped_run(
+            cr, *run, static_cast<double>(slot.x + slot.w) - run->width_px,
+            line_box_baseline(font, static_cast<double>(slot.y), kKeyHeightU));
+    }
+    if (l.swatch.w > 0 && l.swatch.h > 0 && rects_intersect(exposed, l.swatch)) {
+        const std::array<GuiColor, calibration_page::kSwatchFields> tones =
+            calibration_page::swatch_tones();
+        for (int f = 0; f < calibration_page::kSwatchFields; ++f)
+            paint_ink_rect(cr, calibration_page::swatch_field(l.swatch, f),
+                           tones[static_cast<size_t>(f)]);
+    }
+    cairo_restore(cr);
+}
+
 void GuiPaintHandler::paint_folder_overlay(cairo_t* cr, const GuiRect& exposed) {
     if (!folder_overlay::stands(app)) return;
     // UNDER A QUESTION'S PAGE OR THE PROGRESS PAGE THE LIST IS NOT PAINTED
@@ -8545,9 +8688,14 @@ void GuiPaintHandler::paint_folder_overlay(cairo_t* cr, const GuiRect& exposed) 
     // content_rect, the box's interior), so paint and hit agree about every
     // pixel at any scroll offset.
     paint_modal_box(cr, app, GuiRect{0, 0, 0, 0}, palette().ruler_face);
-    paint_list_view(cr, exposed, app.folder_overlay,
-                    folder_overlay::content_rect(app),
-                    app.folder_overlay.scroll_px, app.face_fades);
+    // THE CALIBRATION PAGE (architect 2026-11-28) IS NO LIST: on the same
+    // view, its sliders and its swatch (paint_calibration_page).
+    if (calibration_page::stands(app))
+        paint_calibration_page(cr, exposed, app);
+    else
+        paint_list_view(cr, exposed, app.folder_overlay,
+                        folder_overlay::content_rect(app),
+                        app.folder_overlay.scroll_px, app.face_fades);
     cairo_restore(cr);
 }
 

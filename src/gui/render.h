@@ -153,9 +153,10 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 
 // An authored (sRGB) color as the window takes it — THE PAINTER'S ENTRY's
 // one GuiColor road (the rule, the math and every site that runs it are at
-// display_transform.h's head, architect 2026-10-08): on the tablet's
-// Display-P3 window the byte triple converted to the P3 triple that presents
-// the same color, elsewhere the color itself. Every authored color is a
+// display_transform.h's head, architect 2026-10-08): where the switch is on
+// (a Display-P3 window with True Colors on) the byte triple converted to the
+// P3 triple under the calibration standing — the one that presents the same
+// color at the neutral calibration — elsewhere the color itself. Every authored color is a
 // byte triple, so each channel is read as its byte (std::nearbyint).
 inline GuiColor display_color(GuiColor srgb) {
     if (!display_transform::active()) return srgb;
@@ -256,7 +257,7 @@ struct TrimRange {
 // THE TABLET CONVERTS sRGB -> DISPLAY-P3 AT THE PAINTER'S ENTRY
 // (display_color; the math and every converting site at
 // display_transform.h's head) and the panel presents the color the browser
-// presents.
+// presents — at the neutral calibration; a calibration moves it on purpose.
 //
 // NO RELIEF (the flat look, architect 2026-11-01; the overlays' part
 // 2026-11-02): no edge in the product is raised, sunken or two-toned. THE
@@ -540,8 +541,9 @@ uint64_t palette_generation();
 // frame callback served before the tick cannot blit flags in the old
 // colors), then the whole window invalidated — every color changes. WHY
 // THAT IS ENOUGH: the palette bakes into two cached things alone — the
-// waveform plate, keyed by its two inks (waveform_plate_inks, the worker's
-// job carrying them), and the flag cache, keyed by the generation
+// waveform plate, keyed by its two inks (waveform_plate_inks, carried in
+// the plate cache's fingerprint and written by the draw list's plate
+// records), and the flag cache, keyed by the generation
 // (FlagCache::fp_palette_generation), whose rebuild also stages the stem
 // stash (AppState::staged_marker_stems, swapped in at the publish; the
 // stem's color read live); every other reader paints live from palette()
@@ -1044,13 +1046,14 @@ bool install_calibration(const display_transform::Calibration& calibration);
 // span the canvas's whole height, the divider's row included; THE ZOOM
 // ANCHOR'S STEM spans it too.
 
-// THE PLATE'S TWO BAKED INKS, as words: the fingerprint field and the job
-// field that carry the active ink and core to the worker (the worker reads
-// no live state), the compiled row's two tones (kArcDarkTones'
+// THE PLATE'S TWO BAKED INKS, as words: the plate cache's fingerprint field
+// that carries the active ink and core to the paint (the draw list's plate
+// records, GuiCanvasSink::plate; the waveform worker computes bounds alone
+// and never sees them), the compiled row's two tones (kArcDarkTones'
 // `waveform_ink` and `waveform_core`, gui_theme.h). THE WORDS ARE THE WINDOW'S
 // (architect 2026-10-08, display_transform.h's head): waveform_plate_inks
 // hands the two tones through display_transform::display_rgb on the GUI
-// thread, so the plate writes them as they come, and a flip of True Colors
+// thread, so the sink writes them as they come, and a flip of True Colors
 // (install_true_colors) or a change of the calibration (install_calibration)
 // moves the fingerprint exactly when it moves an ink's word — at the neutral
 // calibration a gray ink converts to itself and re-renders nothing.
@@ -1629,7 +1632,9 @@ inline int program_run_gap_px() {
 //
 // The render player's controls row and the score viewer's (its media face
 // and its page road's face alike) carry ONE SCRUB, GTK's `scale` under Arc,
-// one widget:
+// one widget — and the calibration page's four sliders are the same scale
+// with no played part (architect 2026-11-28; calibration_page.h, paint_scale's
+// `has_origin`), their knobs' looks, press and fades this block's:
 //   THE TROUGH — kScaleTroughU, 5 U thick (10 device px on the tablet at
 //     200 %), a full pill (radius half its thickness), `scale_trough` (2D303B,
 //     its line of kArcDarkTones; the progress page's bar's too),
@@ -2307,13 +2312,20 @@ inline GuiRect scale_knob_move_rect(const GuiRect& item, double from_x,
     return GuiRect{x0, item.y, x1 - x0, item.h};
 }
 // THE SCALE PAINTED on `item` (render.cpp): the trough, the played part to
-// the knob's center `knob_x`, the knob AS PAINTED — `knob` its FaceMix over
-// rest, hover and held (materials.h; the scrub's block above;
-// AppState::FaceFades, whose fades run every change of the knob's look over
-// Arc's 200 ms).
+// the knob's center `knob_x` WHERE `has_origin`, the knob AS PAINTED —
+// `knob` its FaceMix over rest, hover and held (materials.h; the scrub's
+// block above; AppState::FaceFades, whose fades run every change of the
+// knob's look over Arc's 200 ms). ONE STAMP PASS FOR BOTH OF GTK'S SCALES
+// (GtkScale's `has-origin`: the highlight drawn from the origin end to the
+// slider only where it is true): THE SCRUBS TAKE `has_origin` TRUE — the
+// render player's and the score viewer's, whose played part shows how much
+// has played (paint_handler.cpp's paint_scrub_item) — and THE CALIBRATION
+// PAGE'S SLIDERS FALSE (architect 2026-11-28; paint_calibration_page): a
+// value signed about the trough's middle has no origin end to fill from, so
+// the scale is GTK's plain one, the trough and the knob alone.
 struct FaceMix;
 void paint_scale(cairo_t* cr, const GuiRect& item, double knob_x,
-                 const FaceMix& knob);
+                 const FaceMix& knob, bool has_origin);
 // THE WAVEFORM AREA CARRIES NO BORDER: the canvas has none (THE WAVEFORM
 // block's canvas paragraph), the rows and columns of ground stand outside
 // the area.

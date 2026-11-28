@@ -136,13 +136,13 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // KEYS DO NOT HIDE THE HOVER TOOLTIP (architect 2026-10-06; the model is
     // at AppState::RedesignTooltip): a hint standing while the user types stays.
     // A KEY THAT RAISES A MODAL TAKES A ROSTER HINT DOWN WITH IT (A CUE'S
-    // TOO, 2026-11-09: the same walk's owner), at every
+    // AND A SLIDER'S TOO, 2026-11-09 / 2026-11-28: the same walk's owners), at every
     // return of this body: a tooltip stands only over the surface that has
     // the activation, and a modal takes it. The test is the roster walk's
     // own no-wait rule (tooltip_dwell_suppressed — a prompt, any editor, the
     // progress modal, and the three overlays for every owner but the keys
     // they leave live, 2026-11-11), asked OF THE STANDING BOX'S OWNER after
-    // the key has run — a roster key by its index, a cue as no key —
+    // the key has run —
     // so a hint never stands over the modal the key just opened, advertising
     // a chord that modal's gate now swallows, for the frames before the
     // tick's walk would find no owner (the walk then also stops a wait still
@@ -153,10 +153,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         const AppState::RedesignTooltip& t = app.redesign_tooltip;
         if (t.visible &&
             t.owner.surface != AppState::RedesignTooltip::Surface::Dialog &&
-            tooltip_dwell_suppressed(
-                t.owner.surface == AppState::RedesignTooltip::Surface::Roster
-                    ? t.owner.index
-                    : -1))
+            tooltip_dwell_suppressed(t.owner))
             hide_shift_tooltip();
     }};
     // (THE HELD ARROW BUTTONS' REPEAT BURST is NOT disarmed here: the burst's
@@ -201,8 +198,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
 
     // THE OVERLAYS — THE RENDER PLAYER (2026-08-28), THE SCORE VIEWER
     // (2026-10-26) AND THE PICKER (2026-08-28: the project picker, the
-    // settings page and the value list it swaps in, the trim presets list,
-    // the BPM form) — ranked under the prompt (the player's load
+    // settings page and the two sub-pages it swaps in — the value list, the
+    // calibration page — the trim presets list, the BPM form) — ranked under the prompt (the player's load
     // confirmation, the picker's Revert and the viewer's Reset are prompts
     // and outrank them); at most one stands. While one stands ITS ROUTER IS
     // THE WHOLE VOCABULARY, and the vocabulary is its opener's chords and
@@ -522,7 +519,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     //   - ; (no mods)            → the settings page (2026-10-21, the page
     //                              2026-10-28): the lock governs the keys, not
     //                              the surface — a row opens its value's
-    //                              sub-page (or a value list), whose
+    //                              sub-page (or a value list, or the
+    //                              calibration page), whose
     //                              engine-key commits refuse on a locked tab,
     //                              the device keys and score_path commit
     //   - P (no mods)            → the phase-reset copy (architect
@@ -536,7 +534,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // and undo/redo (Ctrl+Z / Ctrl+Shift+Z) all drop here. (`;`, THE SETTINGS
     // PAGE, IS ADMITTED (2026-10-21) — the lock governs the keys, not
     // the surface, the 2026-09-04 rule: a row opens the settings editor (or
-    // a value list, whose rows write device keys alone), and the editor's
+    // a value list or the calibration page, which write device keys alone),
+    // and the editor's
     // engine-key commits refuse on a locked tab.) This gate is the ONLY
     // read-only guard on the keyboard path, and trim's pointer gestures carry
     // none (trim is band, view state: architect 2026-08-07). The deeper
@@ -1704,7 +1703,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // BARE `;` OPENS THE SETTINGS PAGE (architect 2026-10-28), the Settings
     // button's plain press dispatching the same chord: the editor's keys as
     // `key=value` rows in the folder overlay, a row's tap opening its value's
-    // sub-page or value list (open_settings_page, the contract at the
+    // sub-page, its value list or the calibration page (open_settings_page,
+    // the contract at the
     // declaration). The overlay's open takes the shared modal stop at its
     // own body, past its guards. THE KEY REACHES THE OPENER ON A LOCKED TAB
     // AND UNDER GRID ITERATIONS (read_only_key_blocked's is_settings_page,

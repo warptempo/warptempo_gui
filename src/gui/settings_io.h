@@ -142,7 +142,8 @@ std::string format_settings_text(
 // (format_gui_scale_percent, device_config.h)
 // or verbatim for the two
 // free-text keys (`projects_repo`, and `projects_path`, 2026-09-02),
-// or the switch's word (`true_colors`, 2026-10-21), or the
+// or the switch's word (`true_colors`, 2026-10-21), or the calibration's
+// four numbers (`calibration`, 2026-11-28, through format_calibration), or the
 // plate's grow (`waveform_grow`, 2026-10-31, through format_waveform_grow),
 // or the noise's folder name verbatim (`noise`, 2026-10-28), its fixed
 // attenuation (`noise_attenuation_level`, 2026-11-05 night, through

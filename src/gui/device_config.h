@@ -52,8 +52,12 @@
 //                            calibration GRAMMAR below); part of the sRGB ->
 //                            Display-P3 conversion, so true colors off
 //                            bypasses it; REQUIRED, read at launch to seed
-//                            the transform's calibration; ITS ONE DOOR IS
-//                            THE CALIBRATION PAGE, the settings page's
+//                            the transform's calibration; THE SETTINGS PAGE
+//                            LISTS IT (`calibration=0,0,0,0`, a disabled
+//                            row while true colors is off) AND ITS ONE DOOR
+//                            IS THE CALIBRATION PAGE that row opens
+//                            (calibration_page.h; kSettingsCalibrationPageKey,
+//                            settings_editor.h), the settings page's
 //                            sub-page, live at every step
 //                            (GuiInputHandler::apply_calibration) and
 //                            written whole at its Save; the first-run value
@@ -294,10 +298,11 @@
 // The chokepoints are the callers inventory at write_device_config below.
 //
 // EVERY EDITABLE KEY HAS AN IN-APP ROAD (architect 2026-09-02): THE
-// SETTINGS PAGE's row (settings_editor.h) — its value list, or the line
-// editor holding the value alone (architect 2026-11-19) — for
+// SETTINGS PAGE's row (settings_editor.h) — its value list, the line
+// editor holding the value alone (architect 2026-11-19), or the
+// calibration page (2026-11-28) — for
 // `gui_scale`, `projects_repo`, `projects_path`, `true_colors`,
-// `waveform_grow`, `noise`, `noise_attenuation_level` and
+// `calibration`, `waveform_grow`, `noise`, `noise_attenuation_level` and
 // `noise_crossfade_s` (kSettingsEditorKeys) — Tab recalling a key's current value and
 // completing the path key's folders, each committed through this file's
 // writer under the key's own grammar below. THREE KEYS ARE EDITED ON THE
@@ -308,9 +313,7 @@
 // same case's tap (2026-11-24); and THE STICKY LAMPS, `lit_lamps`, their
 // own five keys (RELEASE the fifth, 2026-11-26), written by the tick's
 // comparator (2026-11-24, main.cpp's
-// refresh_lit_lamps). THE CALIBRATION, `calibration`, has a page of its
-// own, the settings page's calibration page (2026-11-28; the head's list).
-// A HAND EDIT UNDER A RUNNING APP IS
+// refresh_lit_lamps). A HAND EDIT UNDER A RUNNING APP IS
 // CLOBBERED BY THE NEXT IN-APP COMMIT: the live struct is the truth and
 // every commit rewrites the whole file from it, ordinary behaviour for a
 // program-written config; the in-app road is the sanctioned one and the
@@ -954,12 +957,14 @@ std::expected<DeviceConfig, std::string> parse_device_config_text(
 // THREE CALL SITES CARRY THE KEY COMMITS, and this is their inventory:
 // the scale's chokepoint GuiInputHandler::apply_gui_scale (input_handler.cpp);
 // the settings editor's ONE persist (GuiSettingsEditor::persist_device_config),
-// which serves its ONE device-key body — seven keys, `projects_repo=`,
-// `projects_path=`, `true_colors=`, `waveform_grow=` (its live act
+// which serves its ONE device-key body — eight keys, `projects_repo=`,
+// `projects_path=`, `true_colors=`, `calibration=` (its live act
+// GuiInputHandler::apply_calibration, run at every step of its page
+// before its Save commits), `waveform_grow=` (its live act
 // GuiInputHandler::apply_waveform_grow), `noise=` (its
 // GuiNoise::change_folder), `noise_attenuation_level=` (its
 // GuiNoise::set_attenuation_db) and `noise_crossfade_s=`
-// (GuiSettingsEditor::commit_device_setting, settings_editor.cpp) — the
+// (GuiSettingsEditor::apply_device_setting, settings_editor.cpp) — the
 // top icon row's level case's end (GuiInputHandler::settle_level_case:
 // `noise_level=`, its live act GuiNoise::set_level_db, and at the tap
 // `noise_restore_level=` with it in the one write) and the sticky lamps'

@@ -1,12 +1,13 @@
 #pragma once
 
 // THE FOLDER OVERLAY — the LIST PANEL (architect design 2026-08-28), laid in
-// the modal family's box (modal_box.h). ONE WIDGET, SIX CONTENTS: the RENDER
+// the modal family's box (modal_box.h). ONE WIDGET, SEVEN CONTENTS: the RENDER
 // PLAYER's output folders and their wavs, the OPEN PROJECT PICKER's valid
-// project folders, THE SETTINGS PAGE's fifteen keys as `key=value` lines
+// project folders, THE SETTINGS PAGE's sixteen keys as `key=value` lines
 // (architect 2026-10-28: "yes" to the list; no title row, architect
 // 2026-11-22: "the user is expected to have expert knowledge") — the
-// thirteen editable keys of kSettingsEditorKeys and, among the piece's
+// fourteen editable keys of kSettingsEditorKeys (`calibration`'s a disabled
+// row while true colors is off) and, among the piece's
 // lines, `scale` and `bpm` as disabled rows (architect 2026-10-29) — and
 // THE VALUE LIST, one listed key's values, the page's row for that key's
 // content (architect 2026-10-25: "maybe a drop down would make it quicker,
@@ -17,7 +18,15 @@
 // kSettingsValueListKeys (settings_editor.h), a SUB-PAGE of the settings
 // page, whose Cancel and commit return to the page on that key's row
 // and whose opener key closes the whole panel (architect 2026-10-28 night,
-// GuiInputHandler::return_to_settings_page); and THE TRIM PRESETS LIST
+// GuiInputHandler::return_to_settings_page); THE CALIBRATION PAGE
+// (architect 2026-11-28; calibration_page.h, its one owner), the page's row
+// for `calibration`'s content, the settings page's SECOND SUB-PAGE in the
+// value list's shape — the same opener, Cancel and Save returning to the
+// page on that row — BUT NO LIST: its view holds four sliders and a swatch,
+// no row, no highlight and no scroll, its painter
+// (paint_handler.cpp's paint_calibration_page) and its press (the slider's
+// grab on this panel's own press arm, input_pointer.cpp) its own, every
+// mechanism below that walks rows walking none there; and THE TRIM PRESETS LIST
 // (architect 2026-10-28 night), the piece's named trim windows
 // (trim_presets_file.h), each row the preset's name alone
 // (build_trim_presets_rows), a row's tap applying
@@ -181,8 +190,11 @@
 // entry the key's value alone (architect 2026-11-19; the value sub-page,
 // architect 2026-11-20), whose Enter and Esc reopen
 // the page on that row (architect 2026-10-28 night,
-// GuiInputHandler::handle_settings_editor_key), or on the row of a key with
-// a value list swaps that list in (settings_page_commit); under
+// GuiInputHandler::handle_settings_editor_key), on the row of a key with
+// a value list swaps that list in, and on the `calibration` row swaps the
+// calibration page in (open_calibration_page; settings_page_commit, the
+// three doors' fork); the calibration page has no row (its press is a
+// slider's, calibration_page.h); under
 // the VALUE LIST
 // it commits the row's value to the listed key and returns to the settings
 // page on that key's row (value_list_commit, return_to_settings_page);
@@ -379,7 +391,8 @@ inline int content_height_px(const AppState& a) {
 // always lists at least the project that is open, the settings page its
 // key rows (the editable keys plus the inert `scale` and
 // `bpm`), the BPM form its three, and every other value list its key's
-// whole domain).
+// whole domain). THE CALIBRATION PAGE HOLDS NO ROW BY DESIGN: its view is
+// its sliders' and its swatch's (calibration_page.h).
 // THE KEYBOARD NEVER STANDS UNDER IT (the record at onscreen_keyboard::stands),
 // so the surface is the box's panel over the lanes, nothing of the
 // keyboard's to cut from it.
@@ -600,7 +613,7 @@ inline bool scroll_row_centered(AppState& a, int index) {
 // THE DAMAGE IS THE CALLER'S: each of the movers answers whether the band's
 // pixels changed and writes none of them, so the panel needs no Viewport and
 // no include of one — the player damages through its own helper, the
-// picker's five contents through the input handler's. Nothing else about the highlight lives
+// picker's list contents through the input handler's. Nothing else about the highlight lives
 // anywhere else: what the band MEANS is the owner's, where it can sit is
 // here.
 

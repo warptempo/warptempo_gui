@@ -6,8 +6,9 @@
 // modals can take over the area from the trim bar on down, with just the
 // bottom new border remaining"). THE BOX STANDS FOR THE OVERLAYS: the render
 // player and the project picker (the folder overlay's contents,
-// folder_overlay.h, with the settings page, the value list, the trim presets
-// and the BPM form it swaps in) and THE SCORE VIEWER (score_viewer.h, its
+// folder_overlay.h, with the settings page, the value list, the
+// calibration page, the trim presets and the BPM form it swaps in) and THE
+// SCORE VIEWER (score_viewer.h, its
 // page the box's interior); and for THE THREE PAGES, a
 // QUESTION'S, THE PROGRESS PAGE and THE VALUE SUB-PAGE, a line editor's
 // (architect 2026-11-20; below).

@@ -40,6 +40,7 @@
 #include "renders_dir.h"
 #include "active_views.h"
 #include "ab_audition.h"
+#include "calibration_page.h"
 #include "folder_overlay.h"
 #include "render_player.h"
 #include "score_viewer.h"
@@ -767,8 +768,9 @@ GuiRectF tooltip_box_rect(const AppState& a, const GuiRectF& face, double w,
 
 // The owner's painted face, read as the painter reads it (the stash's button
 // for a dialog owner, the key's box for a roster owner, the
-// cue's face in the live flag stash for a marker owner, marker_cue_face, and
-// the item's for a history owner, history_cue_face) —
+// cue's face in the live flag stash for a marker owner, marker_cue_face,
+// the item's for a history owner, history_cue_face, and the knob's disc's
+// hull for a slider owner, calibration_page::knob_box) —
 // without the painter's stash-session and value refusals, which only ever
 // empty a box, so the damage stays the wider of the two.
 static GuiRect tooltip_owner_face(const AppState& a) {
@@ -778,6 +780,13 @@ static GuiRect tooltip_owner_face(const AppState& a) {
         return marker_cue_face(a, o.index);
     if (o.surface == AppState::RedesignTooltip::Surface::History)
         return history_cue_face(a, o.index);
+    if (o.surface == AppState::RedesignTooltip::Surface::Slider) {
+        if (calibration_page::stands(a) && o.index >= 0 &&
+            o.index < calibration_page::kSliderCount)
+            return hull(calibration_page::knob_box(
+                a, calibration_page::layout(a), o.index));
+        return GuiRect{0, 0, 0, 0};
+    }
     if (o.surface == AppState::RedesignTooltip::Surface::Dialog) {
         if (a.modal_dialog.valid && o.index >= 0 &&
             o.index < static_cast<int>(a.modal_dialog.buttons.size()))
