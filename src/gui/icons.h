@@ -198,11 +198,12 @@ static_assert(std::size(kIconNames) == kIconCount);
 std::optional<std::string> load_set();
 
 // THE RASTERS DROPPED, on a scale change (GuiInputHandler::apply_gui_scale)
-// and on a flip of True Colors (GuiInputHandler::apply_true_colors — the
+// and on a change of the window's conversion, a flip of True Colors or a
+// calibration step (GuiInputHandler::rebuild_converted_pixels — the
 // rasters are converted for the window as they are made, svg_icon.h): the
 // cache refills lazily at the new sizes and in the new conversion; the
 // parsed drawings and their measures stay (a bound parse keys its sRGB
-// color, which neither change moves; a canvas and an ink are in the
+// color, which no such change moves; a canvas and an ink are in the
 // drawing's own units). A key's lit edge drops nothing: the print on a lit
 // face is one more color key beside the text tones.
 void drop_rasters();

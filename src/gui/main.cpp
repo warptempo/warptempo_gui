@@ -1822,7 +1822,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // (display_transform.h's head, architect 2026-10-08). True Colors,
         // the switch's other bit, is never reset here: it is the process's,
         // seeded from the `true_colors` key before the first session
-        // (install_true_colors, gui_main).
+        // (install_true_colors, gui_main), as the calibration is from its
+        // key (install_calibration).
         display_transform::set_window_display_p3(gui.window_is_display_p3());
         // THE DISPLAY KEEP-ALIVE'S NUMBERS, announced once per process so a
         // build carrying the brief window is confirmable in logcat (the
@@ -4303,6 +4304,12 @@ int gui_main() {
     // window and every cache that converts exist, so the launch owes none of
     // the live commit's apply shape (GuiInputHandler::apply_true_colors).
     install_true_colors(device_config.true_colors);
+    // THE CALIBRATION RIDES THE SAME ROAD (the `calibration` key, architect
+    // 2026-11-28; display_transform.h's head): seeded here, before the window
+    // and every cache that converts exist, so the launch owes none of the
+    // live act's apply shape (GuiInputHandler::apply_calibration). Its
+    // answer, whether the calibration moved, asks nothing of a launch.
+    install_calibration(device_config.calibration);
 
     // THE NOISE, ONCE PER PROCESS (architect 2026-10-28, noise.h): the
     // background sound's one owner, constructed beside the config it reads —

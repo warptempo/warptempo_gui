@@ -3429,10 +3429,24 @@ void GuiInputHandler::apply_true_colors(bool on) {
     // The apply shape is at install_true_colors' declaration (render.h).
     const WaveformPlateInks before = waveform_plate_inks();
     install_true_colors(on);
+    rebuild_converted_pixels(before);
+}
+
+void GuiInputHandler::apply_calibration(
+        const display_transform::Calibration& calibration) {
+    // The contract and the no-op are at the declaration (input_handler.h).
+    const WaveformPlateInks before = waveform_plate_inks();
+    if (!install_calibration(calibration)) return;
+    rebuild_converted_pixels(before);
+}
+
+void GuiInputHandler::rebuild_converted_pixels(
+        const WaveformPlateInks& inks_before) {
+    // The apply shape is at install_true_colors' declaration (render.h).
     icons::drop_rasters();
     app.face_fades.drop_all();   // every face its look at once (FaceFades)
-    if (waveform_plate_inks() != before) viewport.kick_waveform_sync();
-    else                                 viewport.refresh_flag_cache();
+    if (waveform_plate_inks() != inks_before) viewport.kick_waveform_sync();
+    else                                      viewport.refresh_flag_cache();
     viewport.invalidate_all();
 }
 

@@ -36,7 +36,7 @@
 // SHADOW: every pixel of either ground is a solid fill through the
 // palette's chokepoint (set_palette_source, render.h), which converts it for
 // the window as it converts every color (display_color), so True Colors
-// holds with no cache of its own. The palette's `face` IS THE BODY TONE
+// and the calibration hold with no cache of their own. The palette's `face` IS THE BODY TONE
 // (palette_file.h's fill table), the chrome's `ground` role the title tone.
 //
 // THE KEY IS ARC'S BUTTON (architect 2026-11-18 / 2026-11-19; Arc's gtk3

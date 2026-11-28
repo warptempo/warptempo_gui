@@ -4170,7 +4170,8 @@ struct GuiAuditionSequence {
 // those functions.
 //
 // The globals every row reads: the window's size, the scale and the palette
-// (palette_generation, which also moves with True Colors). The one face set
+// (palette_generation, which also moves with True Colors and the
+// calibration). The one face set
 // and the one icon set are compiled in and move nothing.
 struct GuiChromeGlobalsFingerprint {
     int      width         = 0;
@@ -7015,8 +7016,9 @@ struct AppState {
     // PAINTED FOR THE FIRST TIME OR RE-LAID paints its look at once (no record,
     // or its box not the record's: a dialog, an overlay's row, the keyboard
     // appearing or changing its page, a relayout); THE WHOLE LIST IS DROPPED
-    // on a relayout and on a True Colors commit
-    // (GuiInputHandler::relayout_window, apply_true_colors: drop_all), so
+    // on a relayout and on a change of the window's conversion, a True
+    // Colors commit or a calibration step (GuiInputHandler::relayout_window,
+    // rebuild_converted_pixels: drop_all), so
     // every face paints its look at once;
     // A SURFACE THAT LEAVES drops its faces (settle_face_fades: the keyboard
     // gone or on another page, a dialog stash's owner or session no longer
@@ -7175,8 +7177,8 @@ struct AppState {
     // pen is on (a row the pen is still on keeps the hover); A ROW OF ANOTHER LISTING — every rebuild of the rows is
     // a new listing (FolderOverlay::listing), and the settle drops every row
     // record whose listing is not the standing one, or once the list stands
-    // no more or is hidden; every row after a relayout or a True Colors
-    // change (drop_all). A hover edge's damage is the two rows' own boxes
+    // no more or is hidden; every row after a relayout, a True Colors
+    // change or a calibration step (drop_all). A hover edge's damage is the two rows' own boxes
     // (face_extent), never the list: the row reached one frame (the step
     // that lands it), the row left ceil(150 / 22.2) + 1 = 8 frames at most.
     // THE FRAMES — NOTHING IS DAMAGED AT REST: while a face fades, every step

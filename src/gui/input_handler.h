@@ -4235,6 +4235,25 @@ private:
     // window exists (main.cpp), with nothing cached to rebuild.
     void apply_true_colors(bool on);
 
+    // THE CALIBRATION'S ONE LIVE ACT (architect 2026-11-28; the rule at
+    // display_transform.h's head; the `calibration` device key): installs
+    // `calibration` through install_calibration and, WHEN IT MOVED, runs
+    // true colors' apply shape, the one body below; a calibration equal to
+    // the one standing does nothing, no generation bumped and no damage
+    // (install_calibration's answer), so the calibration page may call it at
+    // every slider step. It writes no config and cards nothing; the launch
+    // seeds the calibration before the window exists (main.cpp).
+    void apply_calibration(const display_transform::Calibration& calibration);
+
+    // THE APPLY SHAPE OF A CHANGE TO THE WINDOW'S CONVERSION, the one body
+    // under apply_true_colors and apply_calibration (the steps and why they
+    // are enough at install_true_colors' declaration, render.h), run after
+    // the install with the plate's inks as they were before it: the icon
+    // rasters dropped, every face's fade dropped, the plate kicked when its
+    // inks moved and the flag cache refreshed otherwise, the whole window
+    // invalidated.
+    void rebuild_converted_pixels(const WaveformPlateInks& inks_before);
+
     // The read-only bit's one setter (2026-09-04: one setter, so no two
     // roads drift apart on damage). One road writes the bit in-app: bare `o`
     // on the active tab, which the top icon row's Read-Only button reaches by

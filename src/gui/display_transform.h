@@ -11,25 +11,39 @@
 // coordinate — more saturated than the browser shows the same hex ("ours
 // looks slightly more neon"). THE TABLET THEREFORE CONVERTS sRGB -> DISPLAY-P3
 // AT THE PAINTER'S ENTRY, and the panel receives P3 bytes that present the
-// sRGB color as the browser presents it.
+// sRGB color as the browser presents it — at the neutral calibration; a
+// calibration (THE CALIBRATION, below) moves the presented color on purpose.
 //
-// WHERE IT RUNS, the one list (re-grep `display_transform::` to re-derive it):
-// set_palette_source and set_waveform_source (render.cpp — every palette paint,
-// the text's ink included); the words the painters write by hand (render.cpp:
-// the waveform plate's two inks, converted on the GUI thread as
-// waveform_plate_inks hands them to the job, so the worker writes them
-// as they come); the icon rasters (icons.cpp, through
-// svg_icon::convert_to_display). THE CONVERSION IS AT THE SOURCE, never a frame-level pass: the window buffer is copied byte for
+// WHERE IT RUNS, the one list (re-grep `display_transform::` and
+// `display_color(` to re-derive it): set_palette_source,
+// set_palette_source_alpha and set_waveform_source (render.cpp — every
+// palette paint, the text's ink included); the coverage stamper's source
+// word (cool_edit_paint.cpp's cue_fill_pixel, CoverageStampPass); the GPU
+// draw list's rect and tint records (canvas_sink.cpp's GuiCanvasSink::rects
+// and blended_rect); the waveform plate's two inks (render.cpp's
+// waveform_plate_inks, converted on the GUI thread, carried in the plate
+// cache's fingerprint and handed as they come to the draw list's plate
+// records, GuiCanvasSink::plate — the waveform worker computes the bars'
+// bounds alone and never sees a color); the icon rasters (icons.cpp,
+// through svg_icon::convert_to_display); the score viewer's field word
+// (score_viewer.cpp's score_viewer_publish_gpu_page: the window's word for
+// the pane). THE CONVERSION IS AT THE SOURCE, never a frame-level pass: the window buffer is copied byte for
 // byte, every flat color is exact, and an antialiased edge or a ramp's
 // in-between level is the renderer's blend of converted colors (render.h's
 // standing clause: such edges are the renderer's and are not colors).
 //
 // THE MATH, both spaces D65 and sharing the sRGB transfer, so no chromatic
-// adaptation (no Bradford) enters:
+// adaptation (no Bradford) enters; steps 2, 4 and 5 are THE CALIBRATION's
+// (below), each the identity at the neutral calibration:
 //   1. DECODE each 8-bit channel v/255 through IEC 61966-2-1's piecewise
 //      curve: v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055)^2.4 — one
 //      256-entry table (decode_table).
-//   2. ONE 3x3 on the linear triple, M = P3_from_XYZ * XYZ_from_sRGB, each
+//   2. SATURATION, in linear sRGB about the color's luminance:
+//      S = s * I + (1 - s) * [Y; Y; Y], Y the luminance row of kSrgbToXyz
+//      (its middle row), s = 2^(saturation / 300) — 0.794 at -100, 1.260
+//      at +100.
+//   3. sRGB -> DISPLAY-P3, ONE 3x3 on the linear triple,
+//      M = P3_from_XYZ * XYZ_from_sRGB, each
 //      RGB->XYZ matrix derived below from its primaries and the D65 white
 //      (0.3127, 0.3290) by the textbook construction (the primaries' XYZ as
 //      columns, each column scaled so the white is their sum):
@@ -39,15 +53,58 @@
 //        kSrgbToP3 = | 0.8224619687  0.1775380313  0.0000000000 |
 //                    | 0.0331941989  0.9668058011  0.0000000000 |
 //                    | 0.0170826307  0.0723974407  0.9105199286 |
-//      (each row sums to 1: a neutral maps to the same neutral, so a gray is
-//      byte-identical through the transform).
-//   3. ENCODE back through the same curve and round to the nearest byte:
+//      (each row sums to 1: a neutral maps to the same neutral, so AT THE
+//      NEUTRAL CALIBRATION a gray is byte-identical through the transform;
+//      a calibrated white point or tone curve moves grays, its purpose).
+//   4. THE WHITE POINT, three gains on the P3 linear channels,
+//      diag(gR, gG, gB): gR = 2^(warmth / 500), gB = 2^(-warmth / 500)
+//      (positive warmth toward amber), gG = 2^(-tint / 500) (positive tint
+//      toward magenta), THEN ALL THREE DIVIDED BY THEIR LARGEST, so no gain
+//      exceeds 1 and white never clips — a shifted white is a little darker,
+//      the truthful cost of moving it on a panel already at its own white.
+//   5. THE TONE CURVE, each channel's linear value, clamped to [0, 1],
+//      raised to g = 2^(gamma / 300) (positive gamma: deeper darks), per
+//      channel, as a panel's own curve acts.
+//   6. ENCODE back through the same curve and round to the nearest byte:
 //      the byte is the count of the 255 decision levels decode((k + 0.5) /
 //      255) at or below the linear value (encode_byte) — exactly
 //      nearbyint(255 * encode(L)) but for an exact half, which measures zero;
 //      below 0 is 0 and above 1 is 255 (sRGB lies inside P3, so the
-//      transform leaves only float dust outside [0, 1]).
-// Worked: sRGB 3FF3A2 -> P3 7CF0A9, 3AD884 -> 6ED58C, D4D0C8 -> D3D0C9.
+//      neutral transform leaves only float dust outside [0, 1]; a boosted
+//      saturation can leave the gamut, and this clamp is its answer).
+// STEPS 2 TO 4 ARE ONE 3x3, G * kSrgbToP3 * S (calibrated_matrix), which
+// transform_word takes as it takes kSrgbToP3. STEP 5 COSTS NO pow A PIXEL:
+// its direct form clamps the linear value l to [0, 1] and counts the
+// decision levels at or below l^g (encode_byte of the clamped l raised to
+// g; the clamp comes first, a fractional power of a negative l being no
+// number); for l in [0, 1] that is the count of level^(1/g) at or below l
+// (x -> x^g is increasing on [0, 1]), and the lookup on the unclamped l
+// answers the clamp's count at both ends by itself (every level lies in
+// (0, 1), so a negative l counts none and an l over 1 counts all), so the calibration's own levels (calibrated_levels, rebuilt
+// at set_calibration) fold the curve into the same lookup — the same count
+// up to the rounding of a pow at a decision level itself, a tie of measure
+// zero.
+// Worked (the neutral calibration): sRGB 3FF3A2 -> P3 7CF0A9, 3AD884 ->
+// 6ED58C, D4D0C8 -> D3D0C9.
+//
+// THE CALIBRATION (architect 2026-11-28: the tablet reads "more cool, washed
+// out, and desaturated" than his reference display, "I wouldn't want to hard
+// code to just this particular laptop"; "combine them all into one key"):
+// FOUR SIGNED WHOLE NUMBERS — warmth, tint, gamma, saturation, each in
+// [-100, 100] — THE `calibration` DEVICE KEY (device_config.h), 0,0,0,0 the
+// NEUTRAL CALIBRATION, today's picture. IT IS PART OF THIS TRANSFORM: it runs
+// wherever and only where the transform runs (active()), so while true
+// colors is off nothing is converted and nothing calibrated ("5. Yes"), and a
+// capture still round-trips the authored bytes. AT THE NEUTRAL CALIBRATION
+// THE OUTPUT IS THE STANDING TRANSFORM'S, BYTE FOR BYTE, FOR EVERY ONE OF THE
+// 2^24 WORDS, BY CONSTRUCTION: p3_word_from_srgb then takes the constexpr
+// kSrgbToP3 and the standing decision_levels() table through the very
+// arithmetic of transform_word, and no calibrated matrix or level enters.
+// THE NUMBERS' SCALE (the divisors at kCalibrationRange): ours, not Arc's
+// nor GTK's — neither has a calibration to take one from — chosen so each
+// end sits just past the widest difference two real panels show, and no
+// further, and one step stays finer than a byte of the greys (the reasons at
+// kCalibrationRange).
 //
 // THE SWITCH (active) IS TWO BITS, both true for the transform to run:
 //   * THE WINDOW'S SPACE (set_window_display_p3) — GuiPlatform::
@@ -72,10 +129,16 @@
 //     installed palette's reason, render.cpp's g_palette). Its one
 //     writer is install_true_colors (render.h), which owes the rebuild of
 //     every cached converted pixel.
-// BOTH ARE PLAIN FLAGS, WRITTEN ON THE GUI THREAD ALONE AND READ THERE OR
-// UNDER IT: every reader above runs on the GUI thread (the waveform worker
-// is handed the plate's inks already converted), so the flip between two
-// frames needs no synchronization.
+// THE CALIBRATION IS STATE BESIDE THE TWO BITS, not a third bit (it shapes
+// the transform, it never switches it): PROCESS-LIFETIME AND FILE-SCOPE for
+// the true colors bit's reasons, seeded from the `calibration` key at launch
+// and changed live (set_calibration, with the calibrated matrix and levels
+// it rebuilds); its one writer is install_calibration (render.h), which owes
+// the same rebuild of every cached converted pixel.
+// ALL OF IT IS PLAIN STATE, WRITTEN ON THE GUI THREAD ALONE AND READ THERE:
+// every reader above runs on the GUI thread (no worker converts: the
+// waveform worker computes bounds and the score decoder hands authored gray
+// bytes), so a change between two frames needs no synchronization.
 //
 // GUI-ONLY: warptempo_cli paints nothing and never includes this header.
 
@@ -174,14 +237,23 @@ inline const std::array<double, 255>& decision_levels() {
     return t;
 }
 
-inline uint32_t encode_byte(double linear) {
-    const auto& lv = decision_levels();
+// THE DECISION LEVELS AS A TABLE (the standing decision_levels(), or a
+// calibration's own, calibrated_levels below).
+using DecisionLevels = std::array<double, 255>;
+
+// The byte of a linear value: the count of `lv`'s levels at or below it.
+inline uint32_t encode_byte(const DecisionLevels& lv, double linear) {
     return static_cast<uint32_t>(
         std::upper_bound(lv.begin(), lv.end(), linear) - lv.begin());
 }
+inline uint32_t encode_byte(double linear) {
+    return encode_byte(decision_levels(), linear);
+}
 
-// One 0xRRGGBB word through the matrix: decode, multiply, encode.
-inline uint32_t transform_word(const Mat3& m, uint32_t rgb) {
+// One 0xRRGGBB word through the matrix: decode, multiply, encode against
+// `lv` (the head's steps; the standing levels where none is named).
+inline uint32_t transform_word(const Mat3& m, const DecisionLevels& lv,
+                               uint32_t rgb) {
     const auto& d = decode_table();
     const double in[3] = {d[(rgb >> 16) & 0xFF], d[(rgb >> 8) & 0xFF],
                           d[rgb & 0xFF]};
@@ -189,15 +261,100 @@ inline uint32_t transform_word(const Mat3& m, uint32_t rgb) {
     for (int i = 0; i < 3; ++i) {
         const double l =
             m.m[i][0] * in[0] + m.m[i][1] * in[1] + m.m[i][2] * in[2];
-        out |= encode_byte(l) << (16 - 8 * i);
+        out |= encode_byte(lv, l) << (16 - 8 * i);
     }
     return out;
 }
+inline uint32_t transform_word(const Mat3& m, uint32_t rgb) {
+    return transform_word(m, decision_levels(), rgb);
+}
 
-// THE TRANSFORM: an sRGB 0xRRGGBB to the Display-P3 0xRRGGBB that presents
-// the same color.
+// THE CALIBRATION'S FOUR NUMBERS (the head's THE CALIBRATION; the
+// `calibration` device key's value, device_config.h, which holds this
+// struct): each a signed whole number in [-kCalibrationRange,
+// kCalibrationRange], all zero the neutral calibration.
+struct Calibration {
+    int  warmth     = 0;
+    int  tint       = 0;
+    int  gamma      = 0;
+    int  saturation = 0;
+    bool operator==(const Calibration&) const = default;
+    bool neutral() const { return *this == Calibration{}; }
+};
+
+// THE CALIBRATION'S SCALE (ours, not Arc's nor GTK's, which have no
+// calibration to take one from; the divisors the planner's under the
+// architect's ruling of 2026-11-28 that a wider scale is excessive: "I
+// suspect I'm going to be struggling to tune at the center ... I don't know
+// that a 26% shift and a halving or doubling of the saturation is
+// realistic"): every number in [-100, 100], and each the exponent of a power
+// of two over its divisor — saturation's s = 2^(n / 300), the white point's
+// gains 2^(n / 500), the tone curve's g = 2^(n / 300). EACH END SITS JUST
+// PAST THE WIDEST DIFFERENCE TWO REAL PANELS SHOW, AND NO FURTHER, so the
+// travel is spent where a panel can stand: a gain's end is 2^(100 / 500),
+// 1.149, and warmth at +100 puts R over B at 1.32 (2^(200 / 500)), a white
+// of about 5550 K against D65's 6504 K, at -100 at 0.758, about 7900 K; the
+// tone curve's exponent runs 0.794 .. 1.260 (2^(-1/3) .. 2^(1/3)), a panel of
+// gamma 1.75 .. 2.77 against 2.2; saturation's s runs 0.794 .. 1.260. AND
+// ONE STEP IS FINER THAN A BYTE OF THE GREYS (a gain of 2^(1/500), 0.14 %; a
+// saturation or exponent step of 2^(1/300), 0.23 %; a byte of the greys
+// moves the linear value by no less than 0.9 %, at the top), so a slider
+// over the whole numbers feels continuous.
+inline constexpr int    kCalibrationRange              = 100;
+inline constexpr double kCalibrationSaturationDivisor  = 300.0;
+inline constexpr double kCalibrationWhitePointDivisor  = 500.0;
+inline constexpr double kCalibrationGammaDivisor       = 300.0;
+
+// STEPS 2 TO 4 AS ONE 3x3 (the head): G * kSrgbToP3 * S.
+inline Mat3 calibrated_matrix(const Calibration& c) {
+    const double s = std::exp2(c.saturation / kCalibrationSaturationDivisor);
+    const auto& y = kSrgbToXyz.m[1];
+    Mat3 sat{};
+    for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 3; ++j)
+            sat.m[i][j] = (1.0 - s) * y[j] + (i == j ? s : 0.0);
+    const double g[3] = {
+        std::exp2(c.warmth / kCalibrationWhitePointDivisor),
+        std::exp2(-c.tint / kCalibrationWhitePointDivisor),
+        std::exp2(-c.warmth / kCalibrationWhitePointDivisor)};
+    const double top = std::max({g[0], g[1], g[2]});
+    Mat3 gain{};
+    for (int i = 0; i < 3; ++i) gain.m[i][i] = g[i] / top;
+    return mul(gain, mul(kSrgbToP3, sat));
+}
+
+// STEP 5 FOLDED INTO THE LEVELS (the head): each standing level raised to
+// 1 / g, g = 2^(gamma / 300); the standing levels themselves at gamma 0.
+inline DecisionLevels calibrated_levels(const Calibration& c) {
+    DecisionLevels lv = decision_levels();
+    if (c.gamma == 0) return lv;
+    const double inv = 1.0 / std::exp2(c.gamma / kCalibrationGammaDivisor);
+    for (double& l : lv) l = std::pow(l, inv);
+    return lv;
+}
+
+// THE CALIBRATION'S STATE (the head's THE SWITCH): the four numbers, and
+// off the neutral calibration the matrix and the levels they make.
+inline Calibration    g_calibration{};
+inline Mat3           g_calibrated_matrix = kSrgbToP3;
+inline DecisionLevels g_calibrated_levels{};
+inline void set_calibration(const Calibration& c) {
+    g_calibration = c;
+    if (c.neutral()) return;
+    g_calibrated_matrix = calibrated_matrix(c);
+    g_calibrated_levels = calibrated_levels(c);
+}
+inline const Calibration& calibration() { return g_calibration; }
+
+// THE TRANSFORM: an sRGB 0xRRGGBB to the Display-P3 0xRRGGBB under the
+// calibration standing — the one that presents the same color at the
+// neutral calibration, the calibrated color under any other. AT THE NEUTRAL
+// CALIBRATION, kSrgbToP3 and the standing levels themselves (the head's
+// byte-for-byte construction); else the calibrated matrix and levels — a
+// table lookup either way, no pow a pixel.
 inline uint32_t p3_word_from_srgb(uint32_t srgb) {
-    return transform_word(kSrgbToP3, srgb);
+    if (g_calibration.neutral()) return transform_word(kSrgbToP3, srgb);
+    return transform_word(g_calibrated_matrix, g_calibrated_levels, srgb);
 }
 
 // THE SWITCH'S TWO BITS (the head).
@@ -208,8 +365,8 @@ inline void set_true_colors(bool on) { g_true_colors = on; }
 inline bool true_colors() { return g_true_colors; }
 inline bool active() { return g_window_display_p3 && g_true_colors; }
 
-// An sRGB 0xRRGGBB as the window takes it: converted on a P3 window, the
-// word itself otherwise.
+// An sRGB 0xRRGGBB as the window takes it: converted where the switch is on
+// (active(): a P3 window and True Colors on), the word itself otherwise.
 inline uint32_t display_rgb(uint32_t srgb) {
     return active() ? p3_word_from_srgb(srgb) : srgb;
 }
@@ -217,12 +374,12 @@ inline uint32_t display_rgb(uint32_t srgb) {
 // One PREMULTIPLIED ARGB32 pixel (an antialiased raster's) THROUGH THE
 // TRANSFORM, whatever the switch says: un-premultiplied by std::nearbyint,
 // converted, premultiplied again by std::nearbyint at the same alpha. A pixel
-// whose straight color the transform leaves unchanged (a neutral) keeps its
-// word whole, so the un-premultiply's rounding never moves a gray. THE SWITCH
-// IS THE CALLER'S: display_premultiplied below asks it on the GUI thread, and
-// the score viewer's page decoder (score_page_worker.h), a worker the switch's
-// two bits are not safe to read on, is handed the GUI thread's answer with its
-// job.
+// whose straight color the transform leaves unchanged keeps its word whole,
+// so the un-premultiply's rounding never moves it — at the neutral
+// calibration every gray is such a color (the head's step 3); the test
+// compares and assumes nothing, so it holds under any calibration. THE
+// SWITCH IS THE CALLER'S: its one caller is display_premultiplied below,
+// which asks it on the GUI thread.
 inline uint32_t p3_premultiplied(uint32_t argb) {
     const uint32_t a = argb >> 24;
     if (a == 0) return argb;
@@ -245,7 +402,9 @@ inline uint32_t p3_premultiplied(uint32_t argb) {
 }
 
 // One PREMULTIPLIED ARGB32 pixel as the window takes it: p3_premultiplied on
-// a P3 window with True Colors on, the word itself otherwise.
+// a P3 window with True Colors on, the word itself otherwise. Its one
+// caller: the icon rasters' conversion (svg_icon::convert_to_display, on the
+// GUI thread).
 inline uint32_t display_premultiplied(uint32_t argb) {
     return active() ? p3_premultiplied(argb) : argb;
 }

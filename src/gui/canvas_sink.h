@@ -243,9 +243,10 @@ struct GuiCanvasPrimitive {
 // PAGE, one R8 texture of THE GRAY STORE's
 // bytes (GuiScoreGrayPage, score_page_worker.h), texelFetched at integer
 // coordinates and written (g, g, g, 1) at gui_page_place's rect, centered.
-// NO COLOR TABLE: sRGB -> P3 is the identity on every neutral word (all 256
-// checked 2026-10-27, score_page_worker.h), so the gray byte is the window's
-// byte under either conversion bit.
+// NO COLOR TABLE: sRGB -> P3 is the identity on every neutral word at the
+// neutral calibration, so the gray byte is the window's byte under either
+// conversion bit there, and under any other calibration the page is drawn
+// uncalibrated (the proof and its reach at score_page_worker.h's head).
 // TWO HALVES, the GUI's and the GL owner's:
 //   * THE REQUEST — written by the GUI at every frame's first damage rect
 //     (score_viewer_publish_gpu_page, score_viewer.cpp): whether the page

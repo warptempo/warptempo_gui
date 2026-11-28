@@ -471,9 +471,10 @@ struct GuiPalette {
 
 // THE ONE ACCESSOR every painter reads. The installed palette is file-scope
 // state in render.cpp, written by the install family below alone:
-// install_palette at gui_main's startup, before the window exists, and
-// install_true_colors. Before the first install it is construction state
-// (black), never painted.
+// install_palette at gui_main's startup, before the window exists, then
+// install_true_colors and install_calibration, which move the window's
+// conversion of every color. Before the first install it is construction
+// state (black), never painted.
 const GuiPalette& palette();
 
 // THE SURFACES WHOSE TEXT ROLE MAY DEPEND ON THE CHROME (2026-10-09): each
@@ -497,10 +498,10 @@ GuiColor surface_text(GuiSurface surface);
 // fill table (kGuiPaletteFill, palette_file.h, proven to cover the struct
 // exactly). Its one caller: gui_main's startup, before the window and every
 // cache exist, so it owes no apply shape. It bumps palette_generation below,
-// as install_true_colors does: the launch's two installs (this one, then
-// install_true_colors, gui_main) leave the generation past the construction
-// state's 0, so no cache's construction-state fingerprint matches a painted
-// palette.
+// as install_true_colors does: the launch's installs (this one first, then
+// install_true_colors and install_calibration, gui_main) leave the
+// generation past the construction state's 0, so no cache's
+// construction-state fingerprint matches a painted palette.
 // The few readers that need the sRGB WORD rather than a GuiColor (the glyph
 // road's tone, key_ink in materials.h; the carried fills' opacity,
 // tone_alpha; the plate's two inks, waveform_plate_inks below) read
@@ -515,7 +516,7 @@ void install_palette();
 // (waveform_plate_inks).
 uint64_t palette_generation();
 
-// THE INSTALL FAMILY'S THIRD MEMBER, TRUE COLORS (architect 2026-10-08;
+// THE INSTALL FAMILY'S SECOND MEMBER, TRUE COLORS (architect 2026-10-08;
 // the rule and the ruling at display_transform.h's head): the
 // `true_colors` device key (2026-10-21) — read at launch and committed by
 // the settings editor — writes the switch's process-lifetime
@@ -525,7 +526,8 @@ uint64_t palette_generation();
 // cache by the generation bumped here; the
 // waveform plate by its inks' fingerprint (waveform_plate_inks hands the
 // window's words). THE APPLY SHAPE THE
-// CALLER OWES, after the call (GuiInputHandler::apply_true_colors; the
+// CALLER OWES, after the call (GuiInputHandler::apply_true_colors, through
+// the body it shares with the calibration's, rebuild_converted_pixels; the
 // launch's call, before the window and every cache exist, owes none): the
 // icon rasters dropped (icons::drop_rasters — they convert at raster time
 // and key on the zoom and, a key glyph's, its sRGB tone, which the
@@ -549,6 +551,23 @@ uint64_t palette_generation();
 // the open flag editor (render_flag_editor_box), the lead-in ring, the zoom
 // anchor's stem and the scanner.
 void install_true_colors(bool on);
+
+// THE INSTALL FAMILY'S THIRD MEMBER, THE CALIBRATION (architect 2026-11-28;
+// the rule and the math at display_transform.h's head): the `calibration`
+// device key — read at launch, and set live at every step of the
+// calibration page — writes the transform's process-lifetime calibration
+// (display_transform::set_calibration) and bumps palette_generation, true
+// colors' contract exactly: every color the window is handed moves with it,
+// so EVERY CACHED CONVERTED PIXEL IS REBUILT by the same means and the
+// caller owes THE SAME APPLY SHAPE (GuiInputHandler::apply_calibration,
+// which shares apply_true_colors' one body; the launch's call, before the
+// window and every cache exist, owes none). A CALIBRATION EQUAL TO THE ONE
+// STANDING DOES NOTHING — no state written, no generation bumped — and
+// answers false, so a caller that runs many times a second (the page's
+// slider) owes no damage for a step that moved nothing; true when the
+// calibration moved. (The score viewer's pages are gray bytes drawn
+// unconverted, outside this rebuild: score_page_worker.h's head.)
+bool install_calibration(const display_transform::Calibration& calibration);
 
 // -- THE CANVAS COLUMN: THE TRIM BAR, THE RULER, THE PLAYHEAD -------------------
 //
@@ -1032,8 +1051,9 @@ void install_true_colors(bool on);
 // (architect 2026-10-08, display_transform.h's head): waveform_plate_inks
 // hands the two tones through display_transform::display_rgb on the GUI
 // thread, so the plate writes them as they come, and a flip of True Colors
-// (install_true_colors) moves the fingerprint exactly when it moves a
-// colored ink — a gray ink converts to itself and re-renders nothing.
+// (install_true_colors) or a change of the calibration (install_calibration)
+// moves the fingerprint exactly when it moves an ink's word — at the neutral
+// calibration a gray ink converts to itself and re-renders nothing.
 struct WaveformPlateInks {
     uint32_t ink_rgb  = 0;
     uint32_t core_rgb = 0;

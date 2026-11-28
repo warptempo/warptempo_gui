@@ -182,8 +182,8 @@
 // about 330 MB for all of K.550, about 85 MB for a delineated movement):
 // each page of the range at the fit box, one byte a pixel, keyed by page and
 // box (the bytes are the authored sRGB page, the window's byte under either
-// conversion bit,
-// score_page_worker.h's proof). ITS RAM BYTES LIVE ONLY UNTIL THE PAGE'S
+// conversion bit at the neutral calibration and drawn uncalibrated under any
+// other, score_page_worker.h's proof). ITS RAM BYTES LIVE ONLY UNTIL THE PAGE'S
 // TEXTURE IS HELD (architect 2026-10-27, the memory fix): once the GL
 // canvas's report lists an entry's serial, the entry lets its bytes go and
 // stands on, released (GuiScoreGrayPage; settle_gray_on_gpu), so the RAM

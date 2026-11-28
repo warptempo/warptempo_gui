@@ -3030,6 +3030,15 @@ void install_true_colors(bool on) {
     ++g_palette_generation;
 }
 
+bool install_calibration(const display_transform::Calibration& calibration) {
+    // The contract, the no-op and the apply shape the caller owes are at the
+    // declaration (render.h).
+    if (display_transform::calibration() == calibration) return false;
+    display_transform::set_calibration(calibration);
+    ++g_palette_generation;
+    return true;
+}
+
 // -- The flag editor's unrolled box ---------------------------------------
 
 // WHERE ONE SEGMENT'S BOX STANDS on the committed label, as a real offset
