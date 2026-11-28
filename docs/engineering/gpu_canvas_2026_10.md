@@ -296,10 +296,14 @@ today, and the GPU only places those pixels. Pixel identity is PROVED by
     alpha 0 after the lanes that paint under the box; and the GPU draws the
     whole interior at every swap with one program — the field ground's word
     and, over it, the page from an R8 texture of the gray store's bytes,
-    `texelFetch`ed at integer coordinates and written (g, g, g, 1) at the
-    cpu painter's centered rect (`gui_page_place`). No color table: the cpu
-    road's page is FF g g g under either conversion bit (`expand_gray`'s
-    proof, re-checked over all 256 neutrals). THE TEXTURES MIRROR THE GRAY
+    `texelFetch`ed at integer coordinates and written, each byte g, as THE
+    GRAY TABLE's word g at the cpu painter's centered rect
+    (`gui_page_place`): the window's word for the neutral g g g, 256 words
+    in a 256 x 1 texture on unit 3, uploaded only when its generation moves
+    (2026-11-28, the display calibration). The table is the identity under
+    true colors off and at the neutral calibration (the proof over all 256
+    neutrals, score_page_worker.h's head); under any other calibration it
+    carries the calibration. THE TEXTURES MIRROR THE GRAY
     STORE (the GUI's request names its pages by a process-unique serial in
     the feed's order; `GuiGlCanvas` deletes what the request no longer
     names and, while the page stands, uploads at most one page a present,
