@@ -3094,23 +3094,24 @@ private:
     //   sliders, so I can visually tune and it actually updates the colors
     //   live"; calibration_page.h, the page's owner) — THE SETTINGS PAGE'S
     //   ROW'S CONTENT for `calibration`, its one road, A SUB-PAGE OF THE
-    //   SETTINGS PAGE as the value list is: four sliders (warmth, tint,
-    //   gamma, saturation) and a swatch, no rows, its controls row Reset,
-    //   Cancel and Save (AppState::CalibrationButtonAct; the faces
-    //   calibration_button_enabled). Its working value and the invariant
-    //   every road off it keeps are AppState::FolderOverlay::calibration's.
+    //   SETTINGS PAGE as the value list is: eleven sliders (the key's
+    //   numbers, calibration_page::kSliderWords) and a swatch, no rows, its
+    //   controls row Reset, Cancel and Save (AppState::CalibrationButtonAct;
+    //   the faces calibration_button_enabled). Its working value and the
+    //   invariant every road off it keeps are
+    //   AppState::FolderOverlay::calibration's.
     //     open_calibration_page: the page swapped in under the same picker
-    //       session, its four numbers the key's, the whole window damaged.
+    //       session, its eleven numbers the key's, the whole window damaged.
     //     calibration_page_set: ONE SLIDER'S STEP to `value` (the slider's
     //       grab, input_pointer.cpp: its press and every motion) — a value
     //       equal to the one standing does nothing; otherwise the page state
     //       takes it, the slider's row and the controls row are damaged and
     //       the whole interface is retuned at once (apply_calibration).
-    //     calibration_page_reset: RESET — the four to 0, live, nothing saved,
-    //       the page standing.
+    //     calibration_page_reset: RESET — the eleven to 0, live, nothing
+    //       saved, the page standing.
     //     calibration_page_cancel: CANCEL — the key's value applied back and
     //       return_to_settings_page on the `calibration` row.
-    //     calibration_page_save: SAVE — the one key written with the four
+    //     calibration_page_save: SAVE — the one key written with the eleven
     //       through GuiSettingsEditor::apply_device_setting, then
     //       return_to_settings_page on that row, lit.
     //

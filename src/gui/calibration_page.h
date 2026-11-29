@@ -13,13 +13,14 @@
 // page's second sub-page ("Just follow the precedent"): the folder overlay's
 // seventh content (AppState::FolderOverlay::Owner::Calibration), the
 // Settings key lit and live throughout, the tooltip lamp live, every other
-// top-row key as under the settings page. It is no list: the view holds FOUR
-// SLIDERS AND A SWATCH, no row, no highlight, no scroll. This header is the
-// page's ONE OWNER of everything that is not pixels or a press body — the
-// geometry, the value's place on a slider, the sliders' words, the swatch's
-// tones; the painter (paint_handler.cpp's paint_calibration_page) and the
-// press router (input_pointer.cpp's calibration arms of the folder overlay's
-// press) both read it, so paint and hit cannot describe different sliders.
+// top-row key as under the settings page. It is no list: the view holds
+// ELEVEN SLIDERS AND A SWATCH, no row, no highlight, no scroll. This header
+// is the page's ONE OWNER of everything that is not pixels or a press body —
+// the geometry, the value's place on a slider, the sliders' words, the
+// swatch's tones; the painter (paint_handler.cpp's paint_calibration_page)
+// and the press router (input_pointer.cpp's calibration arms of the folder
+// overlay's press) both read it, so paint and hit cannot describe different
+// sliders.
 // The acts are the input handler's (open_calibration_page,
 // calibration_page_set, the controls row's three, input_key_dispatch.cpp).
 //
@@ -27,8 +28,10 @@
 // modal family's box's interior), NO LABEL, TITLE OR LEGEND (architect
 // 2026-11-28: "I prefer no because that breaks the precedent. We could have
 // tooltips instead for the sliders"):
-//   FOUR SLIDER ROWS, WARMTH, TINT, GAMMA, SATURATION — the key's order —
-//     each a key's height (kKeyHeightU, 28 U), the first row's top the page
+//   ELEVEN SLIDER ROWS, ONE PER NUMBER OF THE KEY IN ITS ORDER — warmth,
+//     tint, dark warmth, dark tint, gamma, then red, green and blue's hue
+//     and saturation (kSliderWords, display_transform::kCalibrationNumbers)
+//     — each a key's height (kKeyHeightU, 28 U), the first row's top the page
 //     margin's pen under the view's top (kPageMarginPenU, 12 U), the rows a
 //     run gap apart (kRunGapU, 6 U). On each, ARC'S SCALE (render.h's scrub
 //     block) centered on the row, its trough from the page margin's pen
@@ -43,10 +46,11 @@
 //     row's line-box baseline;
 //   THE SWATCH, from kSwatchGapU under the last slider row to the view's
 //     foot, edge to edge (swatch_tones below).
-// On the tablet (200 %; the view x 0..2303, y 142..1307): the rows 166..221,
-//   234..289, 302..357 and 370..425, the trough x 24..2211, the value's slot
-//   x 2224..2279, the knob 34 device px on each row's middle; the swatch
-//   rows 450..1307, eight fields of 288 columns.
+// On the tablet (200 %; the view x 0..2303, y 142..1307): the rows 56 device
+//   px tall, 68 apart (56 + the 12 of the run gap), the first 166..221 (142 +
+//   24) and the eleventh 846..901 (166 + 10 * 68), the trough x 24..2211, the
+//   value's slot x 2224..2279, the knob 34 device px on each row's middle;
+//   the swatch rows 926..1307 (902 + 24), eight fields of 288 columns.
 //
 // THE VALUE UNDER THE PEN (the scrub's mapping, render.h's scale_travel_x0 /
 // scale_travel_span): the knob's center travels the trough less half a knob
@@ -57,7 +61,7 @@
 // being whole).
 //
 // THE WORKING VALUE AND THE KEY (the invariant's one statement is at
-// AppState::FolderOverlay::calibration): the page's four numbers are page
+// AppState::FolderOverlay::calibration): the page's eleven numbers are page
 // state, the applied calibration follows them at every step, the key is
 // written at Save alone, and outside the page the applied calibration is
 // the key's.
@@ -81,35 +85,35 @@ inline bool stands(const AppState& a) {
     return a.folder_overlay.owner == AppState::FolderOverlay::Owner::Calibration;
 }
 
-// THE SLIDERS, ONE PER NUMBER OF THE KEY, IN THE KEY'S ORDER (warmth, tint,
-// gamma, saturation: display_transform::Calibration, the `calibration`
-// grammar's order, device_config.h).
-inline constexpr int kSliderCount = 4;
+// THE SLIDERS, ONE PER NUMBER OF THE KEY, IN THE KEY'S ORDER TOP TO BOTTOM
+// (display_transform::kCalibrationNumbers, the `calibration` grammar's
+// order, device_config.h): slider `slider`'s number is that table's member.
+// Every caller passes a slider in [0, kSliderCount) (the layout's hit tests
+// and the page's loops).
+inline constexpr int kSliderCount = display_transform::kCalibrationNumberCount;
 inline int number(const display_transform::Calibration& c, int slider) {
-    switch (slider) {
-        case 0:  return c.warmth;
-        case 1:  return c.tint;
-        case 2:  return c.gamma;
-        default: return c.saturation;
-    }
+    return c.*display_transform::kCalibrationNumbers[slider];
 }
 inline int& number(display_transform::Calibration& c, int slider) {
-    switch (slider) {
-        case 0:  return c.warmth;
-        case 1:  return c.tint;
-        case 2:  return c.gamma;
-        default: return c.saturation;
-    }
+    return c.*display_transform::kCalibrationNumbers[slider];
 }
 
 // THE SLIDERS' WORDS, ONE TABLE (architect 2026-11-28: "We could have
-// tooltips instead for the sliders"): each slider's tooltip, its one word,
-// the thing it tunes named alone (the TEXT rule, redesign_button_tooltip's
-// head) — AppState::RedesignTooltip's Slider owner, painted by
-// paint_shift_tooltip. Nothing else on the page carries a word.
-inline constexpr const char* kSliderWords[kSliderCount] = {
-    "Warmth", "Tint", "Gamma", "Saturation",
+// tooltips instead for the sliders"): each slider's tooltip, its one name
+// in Title Case, the thing it tunes named alone (the TEXT rule,
+// redesign_button_tooltip's head), in the sliders' order —
+// AppState::RedesignTooltip's Slider owner, painted by paint_shift_tooltip.
+// Nothing else on the page carries a word.
+inline constexpr const char* kSliderWords[] = {
+    "Warmth",         "Tint",
+    "Dark Warmth",    "Dark Tint",
+    "Gamma",
+    "Red Hue",        "Red Saturation",
+    "Green Hue",      "Green Saturation",
+    "Blue Hue",       "Blue Saturation",
 };
+static_assert(std::size(kSliderWords) == static_cast<size_t>(kSliderCount),
+              "one word per slider");
 
 // THE VALUE'S SPELLING ON THE PAGE: SIGNED, `0`, `+14`, `-8` (the mock's; a
 // plus sign on a positive number, which the key's own spelling,
@@ -211,7 +215,7 @@ inline int slider_at_item(const Layout& l, int x, int y) {
     return -1;
 }
 // THE SLIDER WHOSE TOOLTIP TARGET HOLDS THE POINT (x, y), or -1: its whole
-// row (`row`), the trough and the number alike, so the four are told apart
+// row (`row`), the trough and the number alike, so the eleven are told apart
 // without touching a knob.
 inline int slider_at_target(const Layout& l, int x, int y) {
     for (int i = 0; i < kSliderCount; ++i)
@@ -221,7 +225,7 @@ inline int slider_at_target(const Layout& l, int x, int y) {
 
 // A SLIDER'S KNOB'S FACE (AppState::FaceFades: Surface::Knob, its index the
 // slider, the picker's stash owner and session — the controls row's stash,
-// which names this page while it stands), the scrub knob's face on four
+// which names this page while it stands), the scrub knob's face on eleven
 // knobs, under the same gate.
 inline AppState::FaceFades::Face knob_face(const AppState& a, int slider) {
     return AppState::FaceFades::Face{AppState::FaceFades::Surface::Knob, slider,

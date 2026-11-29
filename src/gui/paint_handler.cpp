@@ -3097,7 +3097,7 @@ void GuiPaintHandler::paint_shift_tooltip(cairo_t* cr) {
         line1 = marker_text.plain.c_str();
         btn   = marker_cue_face(app, owner.index);   // the vertical seat
     } else if (owner.surface == AppState::RedesignTooltip::Surface::Slider) {
-        // THE SLIDER'S ONE WORD (architect 2026-11-28; the Slider owner at
+        // THE SLIDER'S NAME (architect 2026-11-28; the Slider owner at
         // AppState::RedesignTooltip; calibration_page::kSliderWords), one
         // line, SEATED OFF ITS KNOB'S FACE ("Number 3. Agree"): the disc as
         // drawn at the working value's place (calibration_page::knob_box),
@@ -7268,8 +7268,8 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
         // SAVE, the affirmative at the right end — a question's three
         // answers' order (AppState::PromptState's fact (i);
         // CalibrationButtonAct). Each face is the act's own truthful answer
-        // (calibration_button_enabled: Save greyed while the page's four are
-        // the key's, Reset while all four are 0, Cancel always).
+        // (calibration_button_enabled: Save greyed while the page's eleven
+        // are the key's, Reset while all eleven are 0, Cancel always).
         using Act = AppState::CalibrationButtonAct;
         const auto word = [&](Act act, std::string_view w) {
             DialogButtonPlan b;

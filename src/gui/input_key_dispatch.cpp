@@ -6346,7 +6346,7 @@ void GuiInputHandler::value_list_commit(int index) {
 // THE OPEN — the settings page's `calibration` row (settings_page_commit),
 // its one road: the page swapped in under the same picker session, as a
 // value list is (no new session, no modal stop again, the Settings key lit
-// throughout), its four numbers the key's — the calibration applied now, by
+// throughout), its eleven numbers the key's — the calibration applied now, by
 // the invariant — and the whole window damaged (the page's view and its
 // controls row take the list's and its Close's place).
 void GuiInputHandler::open_calibration_page() {
@@ -6384,10 +6384,10 @@ void GuiInputHandler::calibration_page_set(int slider, int value) {
     apply_calibration(app.folder_overlay.calibration);
 }
 
-// RESET (the controls row's far left): THE FOUR NUMBERS TO 0, LIVE, NOTHING
+// RESET (the controls row's far left): THE ELEVEN NUMBERS TO 0, LIVE, NOTHING
 // SAVED, THE PAGE STANDING — the neutral calibration applied as a step's is
 // (apply_calibration), the page's view and its controls row damaged. Its
-// face greys while all four are 0 (calibration_button_enabled), the press
+// face greys while all eleven are 0 (calibration_button_enabled), the press
 // then consumed by the face, so the guard states the rule.
 void GuiInputHandler::calibration_page_reset() {
     if (!calibration_page::stands(app)) return;
@@ -6408,7 +6408,7 @@ void GuiInputHandler::calibration_page_cancel() {
     return_to_settings_page(std::string(kSettingsCalibrationPageKey));
 }
 
-// SAVE, THE AFFIRMATIVE: THE ONE KEY WRITTEN WITH ALL FOUR NUMBERS (architect
+// SAVE, THE AFFIRMATIVE: THE ONE KEY WRITTEN WITH ALL ELEVEN NUMBERS (architect
 // 2026-11-28: "on save, it would update just the one key, which would have
 // all four values") through the device keys' one body
 // (GuiSettingsEditor::apply_device_setting — the grammar, the live struct,
@@ -6416,7 +6416,7 @@ void GuiInputHandler::calibration_page_cancel() {
 // write, a failed write carding as every key's does), then THE SETTINGS PAGE
 // BACK seated on the `calibration` row, lit — the row just edited, its line
 // carrying the new value (return_to_settings_page). No card on success: the
-// colors on screen are the answer. Its face greys while the four equal the
+// colors on screen are the answer. Its face greys while the eleven equal the
 // key's (calibration_button_enabled).
 void GuiInputHandler::calibration_page_save() {
     if (!calibration_page::stands(app)) return;

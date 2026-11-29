@@ -3038,9 +3038,9 @@ bool GuiInputHandler::dispatch_modal_dialog_button(int index, bool shifted) {
     }
     // THE CALIBRATION PAGE'S ROW (architect 2026-11-28), the BPM form's
     // shape: its published face decides — a word painted dead (Save with
-    // nothing to save, Reset at 0,0,0,0) is consumed — and each act is the
-    // page's own (calibration_page_reset, _cancel, _save). No member admits
-    // a modifier.
+    // nothing to save, Reset at the neutral calibration) is consumed — and
+    // each act is the page's own (calibration_page_reset, _cancel, _save).
+    // No member admits a modifier.
     if (app.picker.active && calibration_page::stands(app)) {
         if (!b.enabled) return true;
         switch (b.calib_act) {

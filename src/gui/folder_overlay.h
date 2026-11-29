@@ -22,7 +22,7 @@
 // (architect 2026-11-28; calibration_page.h, its one owner), the page's row
 // for `calibration`'s content, the settings page's SECOND SUB-PAGE in the
 // value list's shape — the same opener, Cancel and Save returning to the
-// page on that row — BUT NO LIST: its view holds four sliders and a swatch,
+// page on that row — BUT NO LIST: its view holds eleven sliders and a swatch,
 // no row, no highlight and no scroll, its painter
 // (paint_handler.cpp's paint_calibration_page) and its press (the slider's
 // grab on this panel's own press arm, input_pointer.cpp) its own, every

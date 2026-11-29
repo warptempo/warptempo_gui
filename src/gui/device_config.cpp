@@ -149,14 +149,16 @@ std::string format_lit_lamps(const DeviceLitLamps& lamps) {
 }
 
 // The calibration's canonical spelling (2026-11-28; the grammar's words at
-// parse_calibration, device_config.h): the four numbers as `%d`, in the
-// order warmth, tint, gamma, saturation, joined by `,` — exactly what
-// parse_calibration admits back.
+// parse_calibration, device_config.h): the eleven numbers as `%d`, in the
+// key's order (display_transform::kCalibrationNumbers), joined by `,` —
+// exactly what parse_calibration admits back.
 std::string format_calibration(const display_transform::Calibration& c) {
-    char buf[64];
-    std::snprintf(buf, sizeof(buf), "%d,%d,%d,%d", c.warmth, c.tint, c.gamma,
-                  c.saturation);
-    return std::string(buf);
+    std::string s;
+    for (int i = 0; i < display_transform::kCalibrationNumberCount; ++i) {
+        if (i > 0) s += ',';
+        s += std::to_string(c.*display_transform::kCalibrationNumbers[i]);
+    }
+    return s;
 }
 
 // The plate's grow's canonical spelling (2026-10-31; the grammar's words at
@@ -216,7 +218,7 @@ std::string format_device_config_text(const DeviceConfig& cfg) {
             // The switch's word (format_true_colors, the grammar's owner).
             s += format_true_colors(cfg.true_colors);
         } else if (k == "calibration") {
-            // The four numbers in canonical spelling (format_calibration).
+            // The eleven numbers in canonical spelling (format_calibration).
             s += format_calibration(cfg.calibration);
         } else if (k == "waveform_grow") {
             // The grow's canonical decimal (format_waveform_grow).
@@ -327,7 +329,7 @@ std::expected<DeviceConfig, std::string> read_device_config_stream(
             out.true_colors = *on;
             return {};
         }
-        // THE DISPLAY CALIBRATION (2026-11-28): four numbers under their one
+        // THE DISPLAY CALIBRATION (2026-11-28): eleven numbers under their one
         // grammar owner (parse_calibration, device_config.h), required like
         // every key; any other spelling the launch's hard fail.
         if (key == "calibration") {

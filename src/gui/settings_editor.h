@@ -290,8 +290,8 @@ inline bool settings_key_has_value_list(std::string_view key) {
 // tune and it actually updates the colors live"; calibration_page.h): the
 // settings page's row for `calibration` swaps the folder overlay's content
 // to THE CALIBRATION PAGE under the same picker session
-// (GuiInputHandler::open_calibration_page) — four sliders, the swatch,
-// Reset · Cancel · Save — whose Save commits the four numbers at once
+// (GuiInputHandler::open_calibration_page) — eleven sliders, the swatch,
+// Reset · Cancel · Save — whose Save commits the eleven numbers at once
 // through apply_device_setting, the device keys' one body, and whose Save
 // and Cancel return to the page on that key's row, a sub-page as the value
 // lists are. THE PAGE IS THE KEY'S ONE DOOR: its row never opens the line

@@ -6133,12 +6133,12 @@ struct AppState {
     enum class BpmFormButtonAct { None, Cancel, Render };
     // THE CALIBRATION PAGE'S BUTTONS (architect 2026-11-28; calibration_page.h),
     // its dispatch vocabulary, in the row's order, the BPM form's cluster
-    // flush right: RESET at the far left — the four numbers to 0, live,
+    // flush right: RESET at the far left — the eleven numbers to 0, live,
     // nothing saved, the page standing (calibration_page_reset) — then CANCEL
     // — the key's value applied back and the settings page back on the
     // `calibration` row (calibration_page_cancel), the Cancel word
     // kModalCancelLabel's rule — then SAVE, the affirmative at the right
-    // end — the key written with the four numbers and the settings page back
+    // end — the key written with the eleven numbers and the settings page back
     // on that row, lit (calibration_page_save): [Reset] [Cancel] [Save], a
     // question's three answers' order (PromptState's fact (i)). The faces are
     // calibration_button_enabled's.
@@ -7231,7 +7231,7 @@ struct AppState {
         // with the stash's owner and session, Keyboard the key's index
         // (onscreen_keyboard::key_index, which names its page), Knob index 0
         // with the stash's owner and session (a scrub's knob) or THE
-        // CALIBRATION PAGE'S SLIDER 0..3 with the picker's owner and session
+        // CALIBRATION PAGE'S SLIDER 0..10 with the picker's owner and session
         // (architect 2026-11-28; calibration_page::knob_face), ListRow the folder overlay's
         // row index with ITS LISTING in `dialog_session`
         // (FolderOverlay::listing: a rebuilt list is another listing, so its
@@ -7850,7 +7850,7 @@ struct AppState {
     // (app.warpmarkers, the W column's cue the pen is on), History indexes
     // THE `h` VIEW'S DIFF FLAGS (history_mode.flags, either column's item the
     // pen is on; architect 2026-11-11, history_cue_tooltip_text), Slider
-    // indexes THE CALIBRATION PAGE'S FOUR SLIDERS (architect 2026-11-28: "We
+    // indexes THE CALIBRATION PAGE'S ELEVEN SLIDERS (architect 2026-11-28: "We
     // could have tooltips instead for the sliders"; calibration_page.h, the
     // key's order)
     // — and `index` < 0 means NO OWNER in any. The pair is compared whole (the
@@ -7898,10 +7898,10 @@ struct AppState {
     // ones, and an index the pen no longer rests on is a new arrival at the
     // walk's next pass.
     // A SLIDER OWNER'S BOX (architect 2026-11-28; "Number 3. Agree" to the
-    // mock's seat): ITS ONE WORD (calibration_page::kSliderWords), one line;
+    // mock's seat): ITS NAME (calibration_page::kSliderWords), one line;
     // its TARGET the slider's whole row, the number included
     // (calibration_page::slider_at_target), so the pen anywhere on the slider
-    // asks and the four are told apart without touching one; its SEAT OFF
+    // asks and the eleven are told apart without touching one; its SEAT OFF
     // THE KNOB'S FACE (calibration_page::knob_box), ABOVE it as every face
     // that is no top-row key's, its left edge on the knob's, the gap 1 U,
     // held inside the panel (tooltip_box_rect). It is walked by the roster
@@ -8946,7 +8946,7 @@ struct AppState {
     // the value's commit through the typed line's own body, then the return
     // to the page, as its Cancel returns — a sub-page of the page);
     // THE CALIBRATION PAGE (architect 2026-11-28; calibration_page.h:
-    // reached through the page's `calibration` row alone; four sliders and
+    // reached through the page's `calibration` row alone; eleven sliders and
     // a swatch, no rows, its controls row Reset · Cancel · Save,
     // CalibrationButtonAct — the page's second sub-page);
     // and THE TRIM PRESETS LIST (architect 2026-10-28 night: the PRESETS key
@@ -9537,7 +9537,7 @@ struct AppState {
     // "since settings has a multiline page, we should make bpm a form like
     // settings. then we make @ and [] not necessary"); and THE CALIBRATION
     // PAGE (architect 2026-11-28; calibration_page.h), the settings page's
-    // row for `calibration`'s content, NO ROWS — four sliders and a swatch
+    // row for `calibration`'s content, NO ROWS — eleven sliders and a swatch
     // on the view, its working value `calibration` below.
     // Everything the panel remembers is here and nothing else is:
     //   `owner`       WHOSE CONTENT THE ROWS ARE, and THE PANEL'S ONE
@@ -9725,7 +9725,7 @@ struct AppState {
         std::string        value_key;
         // THE CALIBRATION PAGE'S WORKING VALUE (architect 2026-11-28:
         // "on save, it would update just the one key, which would have all
-        // four values"; calibration_page.h): the page's four numbers, PAGE
+        // four values"; calibration_page.h): the page's eleven numbers, PAGE
         // STATE — seeded with the key's value at the page's open
         // (GuiInputHandler::open_calibration_page), moved by the sliders and
         // Reset, THE APPLIED CALIBRATION FOLLOWING THEM AT EVERY STEP
@@ -11005,9 +11005,9 @@ bool bpm_form_button_enabled(const AppState& a,
 
 // THE CALIBRATION PAGE'S CONTROLS ROW FACES (architect 2026-11-28), THE
 // TRUTHFUL GREY's owner for that row (every button is truthful, greyed where
-// its act would do nothing): SAVE live exactly when the page's four numbers
+// its act would do nothing): SAVE live exactly when the page's eleven numbers
 // differ from the key's (AppState::FolderOverlay::calibration against
-// DeviceConfig::calibration), RESET exactly when any of the four is not 0,
+// DeviceConfig::calibration), RESET exactly when any of the eleven is not 0,
 // CANCEL always, while the page stands. Defined beside the page's acts
 // (input_key_dispatch.cpp). ITS READER is the plan builder
 // (paint_modal_dialog, publishing the bit as painted), the press and the

@@ -1636,7 +1636,7 @@ inline int program_run_gap_px() {
 //
 // The render player's controls row and the score viewer's (its media face
 // and its page road's face alike) carry ONE SCRUB, GTK's `scale` under Arc,
-// one widget — and the calibration page's four sliders are the same scale
+// one widget — and the calibration page's eleven sliders are the same scale
 // with no played part (architect 2026-11-28; calibration_page.h, paint_scale's
 // `has_origin`), their knobs' looks, press and fades this block's:
 //   THE TROUGH — kScaleTroughU, 5 U thick (10 device px on the tablet at

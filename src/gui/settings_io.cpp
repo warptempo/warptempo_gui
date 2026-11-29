@@ -374,7 +374,7 @@ std::optional<std::string> recall_gui_setting_value(const AppState& app,
     // (format_true_colors, device_config.h), the writer's own spelling.
     if (key == "true_colors" && app.device_config != nullptr)
         return std::string(format_true_colors(app.device_config->true_colors));
-    // THE CALIBRATION (2026-11-28): the four numbers through their one
+    // THE CALIBRATION (2026-11-28): the eleven numbers through their one
     // formatter (format_calibration, device_config.h), the writer's own
     // spelling — the settings page's `calibration` row's line.
     if (key == "calibration" && app.device_config != nullptr)

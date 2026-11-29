@@ -792,7 +792,7 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
         return applied();
     }
 
-    // THE CALIBRATION (architect 2026-11-28, a device key): four numbers
+    // THE CALIBRATION (architect 2026-11-28, a device key): eleven numbers
     // under their one grammar owner (parse_calibration, device_config.h),
     // committed by the calibration page's Save alone (its one door,
     // kSettingsCalibrationPageKey) with the page's working value — which the

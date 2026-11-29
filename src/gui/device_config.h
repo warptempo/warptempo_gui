@@ -42,19 +42,21 @@
 //                            GuiInputHandler::apply_true_colors); the
 //                            first-run value the defaults file's (THE
 //                            FIRST-RUN VALUES below)
-//   calibration=<w>,<t>,<g>,<s> THE DISPLAY CALIBRATION (architect
+//   calibration=<eleven>     THE DISPLAY CALIBRATION (architect
 //                            2026-11-28: "combine them all into one key";
 //                            the rule and the math at display_transform.h's
-//                            head): warmth, tint, gamma and saturation,
-//                            four signed whole numbers each in [-100, 100],
-//                            comma-separated, no spaces, `0,0,0,0` the
-//                            neutral calibration, today's picture (THE
-//                            calibration GRAMMAR below); part of the sRGB ->
-//                            Display-P3 conversion, so true colors off
-//                            bypasses it; REQUIRED, read at launch to seed
-//                            the transform's calibration; THE SETTINGS PAGE
-//                            LISTS IT (`calibration=0,0,0,0`, a disabled
-//                            row while true colors is off) AND ITS ONE DOOR
+//                            head): eleven signed whole numbers each in
+//                            [-100, 100], in the order of THE calibration
+//                            GRAMMAR below (warmth, tint, dark warmth, dark
+//                            tint, gamma, then each primary's hue and
+//                            saturation), comma-separated, no spaces, all
+//                            0 the neutral calibration, today's picture;
+//                            part of the sRGB -> Display-P3 conversion, so
+//                            true colors off bypasses it; REQUIRED, read at
+//                            launch to seed the transform's calibration;
+//                            THE SETTINGS PAGE LISTS IT (its `key=value`
+//                            line, a disabled row while true colors is
+//                            off) AND ITS ONE DOOR
 //                            IS THE CALIBRATION PAGE that row opens
 //                            (calibration_page.h; kSettingsCalibrationPageKey,
 //                            settings_editor.h), the settings page's
@@ -545,7 +547,7 @@ inline std::optional<bool> parse_true_colors(std::string_view v) {
 }
 
 // A CANONICAL SIGNED INTEGER (the shared lexis of the noise's crossfade and
-// the calibration's four numbers): an optional `-`,
+// the calibration's eleven numbers): an optional `-`,
 // then digits with no leading zero, and no `-0` — exactly what `%d` prints,
 // so the reader admits back only the writer's spelling. At most nine digits,
 // which every range below sits far inside, so the accumulation cannot
@@ -570,26 +572,27 @@ inline std::optional<int> parse_canonical_config_int(std::string_view v) {
 
 // THE calibration GRAMMAR (architect 2026-11-28, the head's list) — the one
 // owner the reader and the writer read (format_calibration,
-// parse_calibration), lit_lamps' shape: FOUR CANONICAL SIGNED INTEGERS
+// parse_calibration), lit_lamps' shape: ELEVEN CANONICAL SIGNED INTEGERS
 // (parse_canonical_config_int above: decimal, a `-` for a negative, no `+`,
 // no leading zero, no `-0`), each in [-kCalibrationRange,
 // kCalibrationRange] (display_transform.h, the scale's owner), in the order
-// warmth, tint, gamma, saturation, joined by `,` with no space. ONE SPELLING
-// PER STATE, the file being program-written: the reader admits exactly what
-// the writer spells — a number out of range or out of spelling, fewer or
-// more than four, an empty item and a space each refuse, the launch's hard
-// fail like any key's bad value.
+// of display_transform::kCalibrationNumbers — warmth, tint, dark warmth,
+// dark tint, gamma, red hue, red saturation, green hue, green saturation,
+// blue hue, blue saturation — joined by `,` with no space. ONE SPELLING PER
+// STATE, the file being program-written: the reader admits exactly what the
+// writer spells — a number out of range or out of spelling, fewer or more
+// than eleven, an empty item and a space each refuse, the launch's hard fail
+// like any key's bad value.
 inline constexpr const char* kCalibrationGrammarReason =
-    "must be four integers in [-100, 100] in canonical spelling, "
-    "comma-separated: warmth, tint, gamma, saturation";
+    "must be eleven integers in [-100, 100] in canonical spelling, "
+    "comma-separated: warmth, tint, dark warmth, dark tint, gamma, red hue, "
+    "red saturation, green hue, green saturation, blue hue, blue saturation";
 std::string format_calibration(const display_transform::Calibration& c);
 inline std::optional<display_transform::Calibration> parse_calibration(
         std::string_view v) {
     display_transform::Calibration out;
-    int* const numbers[] = {&out.warmth, &out.tint, &out.gamma,
-                            &out.saturation};
-    constexpr size_t kNumbers = std::size(numbers);
-    for (size_t i = 0; i < kNumbers; ++i) {
+    constexpr int kNumbers = display_transform::kCalibrationNumberCount;
+    for (int i = 0; i < kNumbers; ++i) {
         const size_t comma = v.find(',');
         const bool last = i + 1 == kNumbers;
         // Every number but the last ends at a comma; the last at the end.
@@ -599,7 +602,7 @@ inline std::optional<display_transform::Calibration> parse_calibration(
         if (!n || *n < -display_transform::kCalibrationRange ||
             *n > display_transform::kCalibrationRange)
             return std::nullopt;
-        *numbers[i] = *n;
+        out.*display_transform::kCalibrationNumbers[i] = *n;
         if (!last) v.remove_prefix(comma + 1);
     }
     return out;
