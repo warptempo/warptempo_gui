@@ -215,7 +215,9 @@ struct GuiCanvasPrimitive {
 // FLOATERS' HULLS below. The keyboard slot needs no hull: its tenants stand
 // outside the clip (the keyboard alone, the flag editor's, below the paint
 // area; the modal family's box — the folder overlay, a question's page, the
-// progress page, a line editor's value sub-page — emptying it;
+// progress page, a line editor's value sub-page — emptying it, or, the
+// calibration panel's shorter box, cutting it at the box's top line, the
+// upper well alone left in it, architect 2026-11-28;
 // onscreen_keyboard::waveform_paint_area), and a clip that moved makes the
 // platform's next walk whole. THE PROCESS'S ONE OBJECT
 // (gui_canvas_frame below), because the platform reads it at present and
@@ -332,7 +334,10 @@ inline GuiRect gui_page_place(const GuiRect& box, int w, int h) {
 // and a line editor's value sub-page are none: each stands on the modal
 // family's box, under which the canvas is not painted, modal_box.h's
 // modal_box_stands, so nothing of a modal floats over the canvas;
-// architect 2026-11-20) — in surface px, empty where the family paints
+// architect 2026-11-20; the calibration panel's box stands under the
+// painted upper well, never over it, and a slider's tooltip that rises
+// across the panel's top line into the well is the tooltip family's, in
+// its hull as every tooltip is) — in surface px, empty where the family paints
 // nothing, every pixel the family may have standing in the backbuffer
 // inside it (a hull, generous, never a mask). WRITTEN BY THE PAINT
 // HANDLER: emptied at the frame's first rect

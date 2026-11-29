@@ -1487,7 +1487,9 @@ struct GuiInputHandler {
     // the press router (on_button_press) meets before any well target's
     // claim (2026-11-20): A VEIL — a modal (a question, a
     // dialog editor, the progress page, a lane editor: nothing behind one
-    // is pressable) or an overlay (its box covers the lanes); A CARD over
+    // is pressable) or an overlay (it claims the lanes whole: its box
+    // covers them, or, above the calibration panel's shorter box, they
+    // stand in view as a picture only); A CARD over
     // the place (a card is opaque to the pointer); NO AUDIO, or a load
     // running (the router's `app.loading || audio.total_frames() <= 0`);
     // A LIVE DRAG (the marker drag, the trim drag, a region gesture — the
@@ -3094,8 +3096,10 @@ private:
     //   sliders, so I can visually tune and it actually updates the colors
     //   live"; calibration_page.h, the page's owner) — THE SETTINGS PAGE'S
     //   ROW'S CONTENT for `calibration`, its one road, A SUB-PAGE OF THE
-    //   SETTINGS PAGE as the value list is: eleven sliders (the key's
-    //   numbers, calibration_page::kSliderWords) and a swatch, no rows, its
+    //   SETTINGS PAGE as the value list is, A PANEL OVER THE CANVAS'S LOWER
+    //   HALF, the main page a picture above it: eleven sliders in two
+    //   columns (the key's numbers, calibration_page::kSliderWords), no
+    //   rows, no swatch, its
     //   controls row Reset, Cancel and Save (AppState::CalibrationButtonAct;
     //   the faces calibration_button_enabled). Its working value and the
     //   invariant every road off it keeps are
@@ -3105,7 +3109,7 @@ private:
     //     calibration_page_set: ONE SLIDER'S STEP to `value` (the slider's
     //       grab, input_pointer.cpp: its press and every motion) — a value
     //       equal to the one standing does nothing; otherwise the page state
-    //       takes it, the slider's row and the controls row are damaged and
+    //       takes it, the slider's cell and the controls row are damaged and
     //       the whole interface is retuned at once (apply_calibration).
     //     calibration_page_reset: RESET — the eleven to 0, live, nothing
     //       saved, the page standing.

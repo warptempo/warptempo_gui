@@ -65,6 +65,12 @@
 // face's columns 12–83 and its last 2220–2291; the status bar 1394–1439
 // under it.
 //
+// ONE MEMBER PAINTS A SHORTER BOX, THE CALIBRATION PANEL (architect
+// 2026-11-28; calibration_page.h): the same box from the stereo divider's
+// rows down, the main page on screen above it as a picture only, while the
+// area it takes stays the standing box's — the split's one statement at
+// modal_box_rect below (THE BOX AS PAINTED, AND THE AREA THE MODAL TAKES).
+//
 // A QUESTION AND THE PROGRESS PAGE ARE FULL PAGES (architect 2026-11-20:
 // "we shuold remove the popups - it seems those come from gnome and
 // xfce just inherited them (the oversized text is the clue). instead, the
@@ -123,9 +129,13 @@
 // modal_page_stands, app_state.h: the view is the page) or THE
 // VALUE SUB-PAGE, which stands exactly while a line editor of the settings
 // editor's buffer does (AppState::dialog_editor_session, the membership's
-// one owner; the same ruling). The waveform's painted rect is empty while
-// it does (onscreen_keyboard::waveform_paint_area): the box covers the
-// canvas column whole, so nothing of a modal floats over the canvas.
+// one owner; the same ruling). The waveform's painted rect stops at the
+// box's top while it does (onscreen_keyboard::waveform_paint_area): empty
+// under the standing box, which covers the canvas column whole, the upper
+// well under the calibration panel's shorter one (modal_box_rect below) —
+// either way nothing of a modal's box stands over the painted canvas, and
+// NO PAINTED CANVAS IS A NAVIGATION SURFACE WHILE A BOX STANDS
+// (point_on_nav_surface, input_pointer.cpp).
 inline bool modal_box_stands(const AppState& a) {
     return folder_overlay_stands(a) || a.dialog_editor_session() != 0 ||
            score_viewer_stands(a) || modal_page_stands(a);
@@ -141,13 +151,14 @@ inline GuiRect modal_controls_row_rect(const AppState& a) {
     return lane;
 }
 
-// THE BOX (item 1), its outer rect: across, THE PANEL'S COLUMNS (render.h's
-// well_columns, the panel's own, architect 2026-11-19: edge to edge);
-// down, the trim lane's first row (the line under the top icon row) to the
-// controls row's top (its last rows the line over the bottom icon row, the
-// well's foot) — the lane table's rows, the on-screen keyboard standing or
-// not (the head's rows). A zero rect on a degenerate stack.
-inline GuiRect modal_box_rect(const AppState& a) {
+// THE STANDING BOX (item 1), its outer rect: across, THE PANEL'S COLUMNS
+// (render.h's well_columns, the panel's own, architect 2026-11-19: edge to
+// edge); down, the trim lane's first row (the line under the top icon row)
+// to the controls row's top (its last rows the line over the bottom icon
+// row, the well's foot) — the lane table's rows, the on-screen keyboard
+// standing or not (the head's rows). A fact of the layout that asks no
+// standing; a zero rect on a degenerate stack.
+inline GuiRect modal_standing_box_rect(const AppState& a) {
     const WellColumns well = well_columns(a);
     const GuiRect trim  = top_trim_row_area(a);
     const GuiRect row   = modal_controls_row_rect(a);
@@ -157,14 +168,67 @@ inline GuiRect modal_box_rect(const AppState& a) {
     return box;
 }
 
+// THE BOX AS PAINTED, AND THE AREA THE MODAL TAKES — TWO RECTS, THE RULE'S
+// ONE STATEMENT (architect 2026-11-28, the calibration panel: "something
+// like the OSK that's like an overlay and it shows up at the bottom, but
+// you know, leaving the top channel of the waveform visible"; the panel's
+// top at the middle of the waveform area, "3, agree"). They are one rect
+// under every member but one:
+//   THE BOX AS PAINTED (modal_box_rect, and its interior THE VIEW,
+//     modal_box_interior_rect) — the two lines and the fill the painter
+//     lays, what a member's content is laid in and hit in, and where the
+//     canvas's painted rect stops. THE STANDING BOX, BUT WHILE THE
+//     CALIBRATION PANEL STANDS (calibration_panel_stands, app_state.h) THE
+//     SAME BOX SHORTER: its first rows THE STEREO DIVIDER'S OWN ROWS
+//     (render.h's waveform_divider: one U of `well_border`, the divider's
+//     tone and thickness, so the box's top line stands exactly where the
+//     divider stood and the upper well keeps its foot line), its last rows
+//     the line over the bottom icon row as ever, THE VIEW between them THE
+//     LOWER WELL'S ROWS. The main page stays on screen above it, a picture
+//     only. NOTHING IS RELAID: no lane moves, and the waveform area and the
+//     plate's fingerprint stand still (the on-screen keyboard's precedent,
+//     onscreen_keyboard.h's placement block). Its readers: the painter
+//     (paint_modal_box), the canvas's cut (onscreen_keyboard::
+//     waveform_paint_area), the lists' and the pages' geometry through the
+//     view (folder_overlay::content_rect, modal_page_lines, the score
+//     viewer's page) and the calibration page's layout.
+//   THE AREA THE MODAL TAKES (modal_panel_rect above the controls row,
+//     modal_area_rect with it) — THE STANDING BOX ALWAYS, the trim lane's
+//     first row down, whatever is painted in it: the press's outer claim
+//     and the touch pan zone's carve-out (folder_overlay::surface_rect), the
+//     hover's band, a content's own damage, the slot's show and hide
+//     (onscreen_keyboard::slot_damage_rect), the closers' damage
+//     (Viewport::invalidate_modal_dialog_area) and the as-painted bit's
+//     cover test (paint_keyboard_slot). So above the calibration panel the
+//     trim bar, the ruler, the marker lane and the upper well are CLAIMED BY
+//     THE OVERLAY AND INERT, by construction — a press there is the band's
+//     consumed nothing — and every swap between a list and the panel
+//     repaints what the list had covered (each damages the whole window).
+// On the tablet (200 %), the panel standing: the canvas 236..1307, the
+// upper well 236..770, the box 771..1309 — its top line 771..772 (the
+// divider's rows, 236 + (1072 − 2) / 2), THE VIEW x 0..2303 and y 773..1307
+// (535 rows, the lower well's), its foot line 1308..1309 — while the area
+// the overlay takes stays 140..1393.
+inline GuiRect modal_box_rect(const AppState& a) {
+    const GuiRect box = modal_standing_box_rect(a);
+    if (!calibration_panel_stands(a) || box.h <= 0) return box;
+    const GuiRect area = waveform_area(a);
+    const int     lw   = hairline_px();
+    const int     top  = area.y + waveform_divider(area.h).y;
+    const GuiRect panel{box.x, top, box.w, box.y + box.h - top};
+    if (panel.h <= 2 * lw) return GuiRect{0, 0, 0, 0};
+    return panel;
+}
+
 // THE VIEW (architect 2026-11-19): THE INTERIOR
-// is the box less ONE HAIRLINE above and below (hairline_px: 2 device px on
-// the tablet at 200 %, 1 at 100 %; those rows the box's lines), across the
-// panel's own columns, 0 .. 2303 on the tablet — the lists' rows stand
-// across it edge to edge under their head pad (folder_overlay.h; THE PAGE
-// MARGIN below), the score viewer's page in it, and the three pages' lines
-// on it (y 142..1307; under a value sub-page the keyboard over its foot,
-// the head's rows).
+// is the box AS PAINTED less ONE HAIRLINE above and below (hairline_px: 2
+// device px on the tablet at 200 %, 1 at 100 %; those rows the box's lines),
+// across the panel's own columns, 0 .. 2303 on the tablet — the lists' rows
+// stand across it edge to edge under their head pad (folder_overlay.h; THE
+// PAGE MARGIN below), the score viewer's page in it, and the three pages'
+// lines on it (y 142..1307; under a value sub-page the keyboard over its
+// foot, the head's rows); the calibration panel's sliders in the shorter
+// box's (y 773..1307, modal_box_rect's block).
 inline GuiRect modal_box_interior_rect(const AppState& a) {
     const GuiRect box = modal_box_rect(a);
     const int     lw  = hairline_px();
@@ -345,17 +409,20 @@ inline ModalPageLines modal_page_lines(const AppState& a) {
 // and centering are untouched. A QUESTION OVER THE VIEWER SHOWS NO MAT: its
 // page is the view's own tone, as over every other page (the head).
 
-// THE PANEL: everything the modal takes ABOVE the controls row — THE BOX
-// itself, the panel's whole width (architect 2026-11-19: edge to edge, no
-// margin beside it). The fill a member's painter lays
-// (paint_modal_box), the rect its content's damage erases and the outer
-// claim of a press on the box.
+// THE PANEL: everything the modal TAKES above the controls row — THE
+// STANDING BOX, the panel's whole width (architect 2026-11-19: edge to edge,
+// no margin beside it), whatever shape the box is painted in (THE BOX AS
+// PAINTED, AND THE AREA THE MODAL TAKES, above: the calibration panel paints
+// a shorter box and takes this whole rect). The rect a content's damage
+// erases and the outer claim of a press on the modal; the fill a member's
+// painter lays is the box as painted (modal_box_rect, paint_modal_box).
 inline GuiRect modal_panel_rect(const AppState& a) {
-    return modal_box_rect(a);
+    return modal_standing_box_rect(a);
 }
 
-// THE WHOLE AREA A MODAL TAKES: the box and the controls row under it (the
-// on-screen keyboard is its own surface, its damage its own,
+// THE WHOLE AREA A MODAL TAKES: the standing box and the controls row under
+// it, the calibration panel standing or not (the on-screen keyboard is its
+// own surface, its damage its own,
 // onscreen_keyboard::slot_damage_rect's block).
 // The folder overlay's show and hide damage
 // (onscreen_keyboard::slot_damage_rect) and the closers'

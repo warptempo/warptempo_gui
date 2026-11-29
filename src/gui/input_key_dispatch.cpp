@@ -6347,8 +6347,12 @@ void GuiInputHandler::value_list_commit(int index) {
 // its one road: the page swapped in under the same picker session, as a
 // value list is (no new session, no modal stop again, the Settings key lit
 // throughout), its eleven numbers the key's — the calibration applied now, by
-// the invariant — and the whole window damaged (the page's view and its
-// controls row take the list's and its Close's place).
+// the invariant — and the whole window damaged: the panel and its controls
+// row take the list's lower half and its Close's place, THE LANES AND THE
+// UPPER WELL THE LIST COVERED COME BACK AS A PICTURE above the panel (the
+// canvas's clip moves from nothing to the upper well on this frame,
+// onscreen_keyboard::waveform_paint_area), and the top icon row's keys take
+// the main page's faces (redesign_button_enabled's overlay arm).
 void GuiInputHandler::open_calibration_page() {
     if (!app.picker.active) return;
     if (app.folder_overlay.owner !=
@@ -6365,13 +6369,14 @@ void GuiInputHandler::open_calibration_page() {
 // THE ONE STEP — a slider's value moved to `value` (the slider's grab, its
 // press and every motion, input_pointer.cpp): A VALUE EQUAL TO THE ONE
 // STANDING DOES NOTHING, so the apply runs when the value changes and never
-// per motion event; otherwise the page state takes it, the slider's row
+// per motion event; otherwise the page state takes it, the slider's cell
 // (its knob and its number) and the controls row (Save's and Reset's faces,
 // calibration_button_enabled) are damaged, and THE WHOLE INTERFACE IS
 // RETUNED AT ONCE (architect 2026-11-28, "4. Yes"): apply_calibration, the
 // conversion's whole apply shape — every cached converted pixel rebuilt, the
-// whole window damaged — the swatch and every chrome around the page with
-// it. Nothing is written: the key waits for Save.
+// whole window damaged — the main page's picture above the panel (the lanes,
+// the upper well's plate, the top icon row's faces) and every chrome around
+// the page with it. Nothing is written: the key waits for Save.
 void GuiInputHandler::calibration_page_set(int slider, int value) {
     if (!calibration_page::stands(app)) return;
     if (slider < 0 || slider >= calibration_page::kSliderCount) return;
@@ -6386,7 +6391,8 @@ void GuiInputHandler::calibration_page_set(int slider, int value) {
 
 // RESET (the controls row's far left): THE ELEVEN NUMBERS TO 0, LIVE, NOTHING
 // SAVED, THE PAGE STANDING — the neutral calibration applied as a step's is
-// (apply_calibration), the page's view and its controls row damaged. Its
+// (apply_calibration), the area the overlay takes and its controls row
+// damaged (the panel's view within it; the apply damages the whole window). Its
 // face greys while all eleven are 0 (calibration_button_enabled), the press
 // then consumed by the face, so the guard states the rule.
 void GuiInputHandler::calibration_page_reset() {

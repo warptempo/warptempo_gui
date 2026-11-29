@@ -289,7 +289,14 @@ static bool clip_meets(cairo_t* cr, const GuiRect& rect);
 // its box (paint_key_glyph) in its ink as painted (key_ink_tone: the drawing
 // fades with the face; its icon, a discrete property, the state's at once).
 // The top icon row's runs and the bottom icon row's groups both paint
-// through it.
+// through it. THE STATE'S ENABLED TERM IS THE LOOK'S BIT (`face_enabled`,
+// redesign_button_face_enabled; architect 2026-11-28): the act's bit but
+// under the calibration panel, where a key the overlay leaves dead wears
+// the main page's face (the exception's statement at
+// redesign_button_enabled's overlay arm) — while THE PRESS AND THE HOVER
+// STAY ON THE ACT'S BIT (`enabled`: the pressed term here, the hover's gate
+// GuiInputHandler::hover_face_live), so such a key is never painted pressed
+// or hovered.
 void paint_roster_group(cairo_t* cr, AppState& app, const GuiAudio& audio,
                         int x, int y, std::span<const RedesignButton> ids) {
     using FaceFades = AppState::FaceFades;
@@ -305,7 +312,7 @@ void paint_roster_group(cairo_t* cr, AppState& app, const GuiAudio& audio,
         const bool pressed =
             f.enabled && redesign_button_pressed_face(app, ids[i]);
         const FaceFades::Face face{FaceFades::Surface::Roster, idx};
-        looks[i] = face_look(key_state(f.selected, pressed, f.enabled),
+        looks[i] = face_look(key_state(f.selected, pressed, f.face_enabled),
                              fades.hovered == face);
         const GuiRect box = linked_key_box(x, y, static_cast<int>(i));
         const bool exposed = clip_meets(cr, box);
@@ -356,8 +363,11 @@ void paint_roster_group(cairo_t* cr, AppState& app, const GuiAudio& audio,
 // the line-box baseline, `text` — at -inf too
 // (architect 2026-11-17: "Negative INF on the noise slider should
 // not have a disabled color because it's still enabled"). DISABLED
-// (`enabled` false — no folder or a failed load, and the roster's blanket
-// greys: a load, an overlay, the on-screen keyboard standing, a question's
+// (`enabled` false, THE LOOK'S BIT, redesign_button_face_enabled — no folder
+// or a failed load, and the roster's blanket
+// greys: a load, an overlay but the calibration panel (above which the
+// entry wears the main page's face, architect 2026-11-28), the on-screen
+// keyboard standing, a question's
 // page or the progress page; roster_greyed_whole, architect 2026-11-20): THE
 // NUMBER AT 35 % OVER THE FILL (Arc's insensitive entry; the row's
 // `entry_dim_text`, its arithmetic at its line, gui_theme.h) and NO LINE.
@@ -551,7 +561,10 @@ static bool clip_meets(cairo_t* cr, const GuiRect& rect) {
 
 // THE BUTTON-FACE PUBLICATION, one writer so a row cannot forget a field: the
 // painter stashes the rect it painted plus the face bits it is painting
-// (redesign_button_enabled / redesign_button_selected /
+// (redesign_button_enabled, the act's bit the input claims on /
+// redesign_button_face_enabled, the look's bit the key's state is painted
+// from, the two one answer but under the calibration panel /
+// redesign_button_selected /
 // redesign_button_glyph / redesign_button_icon — the same predicates
 // main.cpp's per-tick drift comparator replays), and returns the face so the
 // caller reads .enabled / .selected back for its own paint. Every row
@@ -642,6 +655,8 @@ AppState::RedesignButtonFace& publish_button_face(
     if (clip_covers_drawable(cr, app, covered)) {
         face.enabled  = redesign_button_enabled(app, audio, audio.total_frames(),
                                                 playback, target_render, id);
+        face.face_enabled = redesign_button_face_enabled(
+            app, audio, audio.total_frames(), playback, target_render, id);
         face.selected =
             redesign_button_selected(app, audio.total_frames(), id);
         face.glyph = redesign_button_glyph(app, id);
@@ -1735,18 +1750,26 @@ void GuiPaintHandler::paint_icon_row(cairo_t* cr) {
     // wears Arc's disabled button (materials.h's KeyState::Disabled: the dim
     // face, the dim border on its stretch of the ring, the dim drawing) — AND
     // A LIT-BUT-INERT KEY (the value drag lamp on a locked tab, the chosen
-    // view pair under grid iterations, any lit key under an overlay) keeps
+    // view pair under grid iterations, any lit key an overlay leaves dead,
+    // the calibration panel excepted) keeps
     // its lit state, Arc's button:disabled:checked (`lit_dim_fill` under
     // `text_on_lit_dim`; architect 2026-11-11, "so both read as a unit";
     // 2026-11-19, "let's do arcs numbers"): the mode cannot change that
     // state, so hiding it would be a lie. UNDER AN OVERLAY THE LIT STATE IS
-    // KEPT TOO (architect 2026-11-11; redesign_button_selected's head).
+    // KEPT TOO (architect 2026-11-11; redesign_button_selected's head) —
+    // DIMMED UNDER EVERY OVERLAY BUT THE CALIBRATION PANEL, above which a
+    // dead key wears the main page's face and a lit one the full accent
+    // (architect 2026-11-28; the exception's statement at
+    // redesign_button_enabled's overlay arm).
     // WHICH KEYS WEAR IT — the two modes (the history view's state refusals,
-    // the read-only lock's set) and each key's own arms — is
-    // redesign_button_enabled's (app_state.h)
+    // the read-only lock's set) and each key's own arms — is THE LOOK'S
+    // PREDICATE'S, redesign_button_face_enabled (app_state.h: the stash's
+    // `face_enabled`, redesign_button_enabled's answer everywhere but under
+    // the calibration panel),
     // and history_mode_disables_button's (input_pointer.cpp) alone; this
     // painter decides none of it. THE PRESS (Arc's `:active`, the lit look)
-    // is gated on the painted enabled bit rather than trusted: the claim
+    // is gated on the painted enabled bit, THE ACT'S (`enabled`), rather
+    // than trusted: the claim
     // never records a press on a disabled button, but a button can go dead
     // UNDER a held press with no pointer event to refresh it
     // (paint_roster_group).
@@ -1836,7 +1859,10 @@ void GuiPaintHandler::paint_icon_row(cairo_t* cr) {
             // Rest — the disabled entry's fill is the resting one, so a
             // greying starts no fade of its own — its picture as painted the
             // one owner's (AppState::FaceFades::face_as_painted), which
-            // begins the fade of a look that moved.
+            // begins the fade of a look that moved. ITS NUMBER AND ITS LEVEL
+            // LINE READ THE LOOK'S BIT (`face_enabled`: the main page's
+            // under the calibration panel, architect 2026-11-28,
+            // paint_roster_group's head), its hover the act's.
             const RedesignButton id = RedesignButton::IconNoiseLevel;
             const GuiRect entry{x, btn_y, noise_entry_w_px(), icon_case_h_px()};
             if (entry.x + entry.w > left_limit) {
@@ -1854,7 +1880,7 @@ void GuiPaintHandler::paint_icon_row(cairo_t* cr) {
                             ? FaceLook::Hover
                             : FaceLook::Rest;
                     paint_level_case(
-                        cr, entry, face.enabled,
+                        cr, entry, face.face_enabled,
                         app.device_config->noise_level,
                         app.face_fades.face_as_painted(hover_face, entry, look,
                                                        /*exposed=*/true));
@@ -3102,14 +3128,18 @@ void GuiPaintHandler::paint_shift_tooltip(cairo_t* cr) {
         // line, SEATED OFF ITS KNOB'S FACE ("Number 3. Agree"): the disc as
         // drawn at the working value's place (calibration_page::knob_box),
         // above it as every face that is no top-row key's. With its page
-        // gone (or under a question's page) no box paints, and the walk's
+        // gone (or under a question's page), or for a slider that is not
+        // laid (calibration_page::laid), no box paints, and the walk's
         // next pass ends the owner.
         if (!calibration_page::stands(app) || modal_page_stands(app) ||
             owner.index >= calibration_page::kSliderCount)
             return;
+        const calibration_page::Layout slider_layout =
+            calibration_page::layout(app);
+        if (!calibration_page::laid(slider_layout, owner.index)) return;
         line1       = calibration_page::kSliderWords[owner.index];
-        slider_face = calibration_page::knob_box(
-            app, calibration_page::layout(app), owner.index);
+        slider_face =
+            calibration_page::knob_box(app, slider_layout, owner.index);
         btn         = hull(slider_face);
     } else if (owner.surface == AppState::RedesignTooltip::Surface::Dialog) {
         const AppState::ModalDialogGeometry& dlg = app.modal_dialog;
@@ -8298,6 +8328,10 @@ void for_each_part_outside(const GuiRect& r, const GuiRect& hole, F&& f) {
 // shadow. The controls row under the box stands on the bottom icon row's
 // own rows, whose ground paint_bottom_strip lays (the row standing down
 // to the overlay's row, modal_owns_bottom_row). Publishes nothing.
+// THE BOX IS THE BOX AS PAINTED (modal_box.h's modal_box_rect: the standing
+// box, or under the calibration panel the shorter one from the stereo
+// divider's rows down, architect 2026-11-28) — never the area the modal
+// takes, which above the calibration panel holds the main page's picture.
 // THE GPU PAGE'S HOLE (architect 2026-10-27, "1 a"; canvas_sink.h's
 // TRANSPARENCY INVARIANT): `hole`, the box's interior while the score
 // viewer's page stands under the GL canvas (the frame's clip; empty
@@ -8308,7 +8342,7 @@ void for_each_part_outside(const GuiRect& r, const GuiRect& hole, F&& f) {
 // paints over it, and the GPU's field and page show there.
 static void paint_modal_box(cairo_t* cr, const AppState& app,
                             const GuiRect& hole, GuiColor pane) {
-    const GuiRect panel = modal_panel_rect(app);
+    const GuiRect panel = modal_box_rect(app);
     if (panel.w <= 0 || panel.h <= 0) return;
     const GuiRect interior = modal_box_interior_rect(app);
     const GuiPalette& p = palette();
@@ -8595,27 +8629,28 @@ static void paint_list_view(cairo_t* cr, const GuiRect& exposed,
 }
 
 // THE CALIBRATION PAGE (architect 2026-11-28; calibration_page.h, the
-// page's owner — its geometry, the value's place, the swatch's tones — which
-// this body reads and never restates) on the view paint_modal_box has just
-// laid in the lists' tone, under the exposure:
-//   EACH SLIDER'S ROW: Arc's scale (paint_scale) on its item WITHOUT A PLAYED
+// page's owner — its geometry, the value's place — which this body reads
+// and never restates) on the view paint_modal_box has just laid in the
+// lists' tone — THE PANEL'S, the shorter box over the canvas's lower half,
+// the main page painted above it by its own passes (on_redraw's paint
+// order, step 12) — under the exposure:
+//   EACH SLIDER'S CELL: Arc's scale (paint_scale) on its item WITHOUT A PLAYED
 //     PART (`has_origin` false: GtkScale fills from its origin end alone, and
 //     the value is signed about the trough's middle), the knob at its
 //     value's exact place AS PAINTED — held (the slider's grab, the
-//     folder overlay's press on its row) Lit, the hovered face Hover, else
+//     folder overlay's press arm naming it) Lit, the hovered face Hover, else
 //     Rest, its record on no box as the scrub knob's (the knob moves with
 //     its value) — and THE VALUE, signed (calibration_page::value_text),
 //     Regular 12 U in `text`, its run's right end on its slot's right edge,
-//     on the row's line-box baseline;
-//   THE SWATCH: eight flat fields edge to edge, each its tone through the
-//     palette's one road (set_palette_source: the window's conversion and the
-//     calibration), at exact coverage on its real edges.
+//     on the row's line-box baseline.
+// NOTHING ELSE: the rest of the view is its ground (no swatch: the picture
+// above the panel is what he tunes to).
 // PUBLISHES ONE FACT, THAT THE PAGE IS ON SCREEN
 // (AppState::FolderOverlay::calibration_painted, set on a frame whose clip
 // covers the view; the slider's press claims only under it). The press, the
 // hover and the tooltip read the same layout off the page's owner (on screen
 // is as painted once the page is: the layout is the view's and the working
-// value's, and every step of the value damages the knob's row and, through
+// value's, and every step of the value damages the knob's cell and, through
 // the apply, the whole window).
 static void paint_calibration_page(cairo_t* cr, const GuiRect& exposed,
                                    AppState& app) {
@@ -8631,6 +8666,9 @@ static void paint_calibration_page(cairo_t* cr, const GuiRect& exposed,
     const AppState::FolderOverlayPress& press = app.folder_overlay.press;
     for (int i = 0; i < calibration_page::kSliderCount; ++i) {
         const size_t k = static_cast<size_t>(i);
+        // A slider that is not laid paints nothing (calibration_page::laid:
+        // its cell does not stand whole inside the view).
+        if (!calibration_page::laid(l, i)) continue;
         if (!rects_intersect(exposed, l.row[k])) continue;
         const int v = calibration_page::number(app.folder_overlay.calibration, i);
         const AppState::FaceFades::Face knob =
@@ -8650,13 +8688,6 @@ static void paint_calibration_page(cairo_t* cr, const GuiRect& exposed,
         text_shape::show_shaped_run(
             cr, *run, static_cast<double>(slot.x + slot.w) - run->width_px,
             line_box_baseline(font, static_cast<double>(slot.y), kKeyHeightU));
-    }
-    if (l.swatch.w > 0 && l.swatch.h > 0 && rects_intersect(exposed, l.swatch)) {
-        const std::array<GuiColor, calibration_page::kSwatchFields> tones =
-            calibration_page::swatch_tones();
-        for (int f = 0; f < calibration_page::kSwatchFields; ++f)
-            paint_ink_rect(cr, calibration_page::swatch_field(l.swatch, f),
-                           tones[static_cast<size_t>(f)]);
     }
     cairo_restore(cr);
 }
@@ -8688,8 +8719,8 @@ void GuiPaintHandler::paint_folder_overlay(cairo_t* cr, const GuiRect& exposed) 
     // content_rect, the box's interior), so paint and hit agree about every
     // pixel at any scroll offset.
     paint_modal_box(cr, app, GuiRect{0, 0, 0, 0}, palette().ruler_face);
-    // THE CALIBRATION PAGE (architect 2026-11-28) IS NO LIST: on the same
-    // view, its sliders and its swatch (paint_calibration_page).
+    // THE CALIBRATION PAGE (architect 2026-11-28) IS NO LIST: on the view of
+    // its shorter box, its sliders (paint_calibration_page).
     if (calibration_page::stands(app))
         paint_calibration_page(cr, exposed, app);
     else
@@ -8930,8 +8961,10 @@ void GuiPaintHandler::widen_floater_hulls(GuiFloaterHulls& h) {
 //     lane (the pads among the
 //     lane's inputs, its rect moving with it); the `h` view; the standing
 //     members in the walk's order and their runs (icon_row_walk, the right
-//     run after them); per member the enabled and
-//     selected bits (publish_button_face's stash, refreshed by a covering
+//     run after them); per member the LOOK'S enabled bit
+//     (redesign_button_face_enabled, the stash's `face_enabled`: the act's
+//     bit but under the calibration panel, architect 2026-11-28) and the
+//     selected bit (publish_button_face's stash, refreshed by a covering
 //     clip; the press face is the arm's inside bit, damaged by its own
 //     edges, 2026-11-05), the glyph index
 //     (redesign_button_glyph) and the drawing
@@ -8960,8 +8993,8 @@ GuiUpperRowsFingerprint GuiPaintHandler::upper_rows_fingerprint() {
             fp.band.members[static_cast<std::size_t>(fp.band.count++)];
         m.id       = id;
         m.run      = run;
-        m.enabled  = redesign_button_enabled(app, audio, audio.total_frames(),
-                                             playback, target_render, id);
+        m.enabled  = redesign_button_face_enabled(
+            app, audio, audio.total_frames(), playback, target_render, id);
         m.selected = redesign_button_selected(app, audio.total_frames(), id);
         m.glyph    = redesign_button_glyph(app, id);
         m.icon     = redesign_button_icon(app, audio, id);
@@ -9268,8 +9301,10 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
 
     // THE CANVAS IS THE GPU'S (2026-10-13; canvas_sink.h's head owns the
     // rule; the one road, 2026-10-30): the canvas's paint area — the
-    // waveform area less the keyboard's slice, or nothing under the modal
-    // family's box (onscreen_keyboard::waveform_paint_area), `canvas_paint`
+    // waveform area less the keyboard's slice, nothing under the modal
+    // family's standing box, or the upper well above the calibration
+    // panel's shorter one (onscreen_keyboard::waveform_paint_area's three
+    // shapes), `canvas_paint`
     // — is left to the GPU: the chrome ground and the column's face skip it,
     // one CLEAR empties it, no canvas pass paints on the CPU, and the
     // frame's draw list is built instead — ONCE PER FRAME,
@@ -9281,7 +9316,11 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     // then written after each run's floaters paint, widen_floater_hulls),
     // so the platform's scissor and upload rule follow a paint area that
     // shrank or emptied under no canvas damage (the keyboard rising, the
-    // modal family's box standing).
+    // modal family's box standing). UNDER THE CALIBRATION PANEL (architect
+    // 2026-11-28) the area is the upper well: the list is built whole as on
+    // the main page — the plate, the lines, the stems and the playhead's
+    // line on the full waveform area — and the clip cuts every record at
+    // the panel's top line, the divider's rows the box's own.
     // THE SAME FIRST RECT PUBLISHES THE GPU PAGE'S REQUEST (architect
     // 2026-10-27, "1 a"; GuiCanvasPage, canvas_sink.h) and, while the score
     // viewer's page stands, makes THE BOX'S INTERIOR the clip: the canvas
@@ -9396,7 +9435,9 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     //     line editor's value sub-page and the score
     //     viewer's (paint_modal_dialog), with the keyboard over a value
     //     sub-page's foot — empties the area (nothing is cleared or skipped
-    //     under it); the column's face and its two
+    //     under it), or, the calibration panel's shorter box, paints from
+    //     the area's foot line down (waveform_paint_area cuts the area at
+    //     the box's top line; architect 2026-11-28); the column's face and its two
     //     wells' rings above skip the area (its hole, a clip);
     //     every other pass keeps to its own lane (the icon rows;
     //     paint_trim, the ruler and the flag blit in the top strip; the flag
@@ -9405,7 +9446,8 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     //     platform paints only through this pass).
     //   * UNKNOWN — the frame clears the area under every rect — when the area
     //     differs from the last painted frame's (the keyboard or the modal
-    //     family's box came or went), at the first frame (a
+    //     family's box came or went, or the box changed shape between the
+    //     standing one and the calibration panel's), at the first frame (a
     //     project set's paint handler starts unknown, the backbuffer being
     //     the process's), and after any on_resize (on_resize forgets the
     //     record): the backbuffer is remade only at a size it does not
@@ -9648,14 +9690,25 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      TOP (the overlay, the modal family's box, modal_box.h
         //      — so of steps 3 through 11 only the top icon row, greyed but
         //      for what it leaves live, and
-        //      the bottom icon row under the controls stay in view) and so
+        //      the bottom icon row under the controls stay in view) — OR,
+        //      THE CALIBRATION PANEL (architect 2026-11-28;
+        //      calibration_page.h), THE CANVAS FROM THE STEREO DIVIDER'S
+        //      ROWS DOWN ALONE, the shorter box (modal_box.h's
+        //      modal_box_rect): steps 3 through 11 then stay in view above
+        //      it AS THE MAIN PAGE PAINTS THEM, the trim bar, the ruler, the
+        //      marker lane and the canvas's upper well — the list's clip
+        //      the upper well's rows, so the plate and every vertical are
+        //      cut at the panel's top line — a picture only (the overlay
+        //      claims the whole standing area), the top icon row's keys
+        //      wearing the main page's faces (redesign_button_enabled's
+        //      overlay arm) — and so
         //      follows
         //      every pass above.
         //      Which is why the WAVEFORM passes do
         //      not paint there at all: the list's clip is the waveform's
         //      PAINTED rect (onscreen_keyboard::waveform_paint_area, read
-        //      just above this block), which the overlay's band reduces to a
-        //      ZERO-HEIGHT rect
+        //      just above this block), which the overlay's standing box
+        //      reduces to a ZERO-HEIGHT rect
         //      — it starts above the waveform's own top. THE LANES ARE NOT
         //      SPARED THAT WAY and deliberately so: the rows above the canvas
         //      paint their exposure and the panel then covers them,
@@ -9757,8 +9810,11 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     // band, one tenant at a time), between the
     // waveform passes above and the two floating surfaces below (the cards
     // and the tooltip) — which is exactly where it sits in the picture. The overlay OVERLAYS the waveform
-    // with its own opaque ground — the MODAL FAMILY'S PANEL
-    // (the trim lane's top row down to the controls row, modal_box.h) — and
+    // with its own opaque ground — the MODAL FAMILY'S BOX AS PAINTED
+    // (modal_box.h's modal_box_rect: the trim lane's top row down to the
+    // controls row, or under the calibration panel the stereo divider's
+    // rows down, the lower well alone, the lanes and the upper well left in
+    // view above it) — and
     // the keyboard OVERLAYS the canvas's foot, the well's foot, the bottom
     // icon row and the status bar on the window's last rows (architect
     // 2026-11-20), so the slot must follow every pass that paints there

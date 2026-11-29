@@ -1128,8 +1128,11 @@ inline void reconcile_session(AppState& a, Viewport& viewport) {
 // On the HIDE the departed tenant does not stand, so there is nothing to
 // ask of it but its rect: the keyboard's a fact of the layout its standing
 // never moves, and the overlay's modal area contains its pixels in every content —
-// and with them the waveform it covered (the box spans the waveform area
-// whole).
+// and with them the waveform it covered: the area is the standing box and
+// the controls row (modal_area_rect), which spans the waveform area whole
+// whatever was painted in it — under the calibration panel the painted box
+// is the lower well's alone (modal_box.h's modal_box_rect) and the damage
+// still takes the whole waveform, the upper well's picture with it.
 //
 // TWO CALLERS: the PRE-PAINT HOOK (main.cpp), ahead of every frame the
 // backend paints, and the TICK. THE PRE-PAINT CALL IS THE ONE THE GL
@@ -1159,13 +1162,26 @@ inline void reconcile_slot_standing(AppState& a, Viewport& viewport) {
 // score viewer's — modal_box_stands, modal_box.h) or THE KEYBOARD alone (the
 // flag editor's; the placement block) — and the ONE OWNER of the rule that
 // THE WAVEFORM IS NOT PAINTED WHERE THOSE PAINT. IT SUBTRACTS THE STANDING
-// SURFACE'S OWN RECT, which is a real fork rather than a formality: the box
-// is the modal family's panel every time it stands (the trim lane's first
-// row down, modal_box.h, whatever its content) and the
-// keyboard's is its surface, so a rect borrowed from the other would either
-// hide waveform nothing paints over or leave the panel painting where the
-// waveform still runs. (Under a line editor both stand, and the box, which
-// starts above the waveform, empties it whole.)
+// SURFACE'S OWN RECT AS PAINTED, which is a real fork rather than a
+// formality: the box is the modal family's box as painted (modal_box.h's
+// modal_box_rect: the trim lane's first row down under every member but
+// the calibration panel, whose shorter box starts on the stereo divider's
+// rows) and the keyboard's is its surface, so a rect borrowed from the
+// other would either hide waveform nothing paints over or leave the panel
+// painting where the waveform still runs. (Under a line editor both stand,
+// and the box, which starts above the waveform, empties it whole.) IT IS
+// NEVER THE AREA THE BOX CLAIMS (modal_panel_rect, the standing box always):
+// the claim keeps the lanes and the upper well above the calibration panel
+// inert, and this rect keeps them painted.
+//
+// THREE SHAPES, THEN (architect 2026-11-28 for the third): the area whole
+// on the main page, cut at the keyboard's top line under the flag editor;
+// NOTHING under the standing box; and THE UPPER WELL under the calibration
+// panel — the rows above the divider, the divider's own rows the box's top
+// line — where the plate, the canvas's lines and every stem and playhead
+// line are drawn as the main page draws them and cut at the panel's top by
+// the one clip (the picture he tunes to: "leaving the top channel of the
+// waveform visible").
 //
 // Every one of those grounds is fully opaque and every waveform pass runs
 // BEFORE them (the authoritative paint order, paint_handler.cpp), so a
@@ -1176,35 +1192,37 @@ inline void reconcile_slot_standing(AppState& a, Viewport& viewport) {
 // upload whole and the canvas cleared under the edge's damage, no plate
 // re-render (reconcile_slot_standing above).
 //
-// IT IS THE EXPOSURE GATE, THE CLIP AND THE NAVIGATION SURFACE'S EXTENT,
-// NEVER A COORDINATE INPUT: the column mapping keeps reading waveform_area
-// itself (the displayed basis, the strictly-as-painted rule at app_state.h),
-// while the press and the touch pan zone ask this rect where the waveform
-// ENDS (point_on_nav_surface, input_pointer.cpp) — so a press never
-// answers where no waveform is painted, and
-// paint and hit cannot drift. This rect says WHERE THE PIXELS MAY LAND, and
-// so where the waveform takes a press.
+// IT IS THE EXPOSURE GATE, THE CLIP AND THE NAVIGATION SURFACE'S OUTER
+// EXTENT, NEVER A COORDINATE INPUT: the column mapping keeps reading
+// waveform_area itself (the displayed basis, the strictly-as-painted rule at
+// app_state.h), while the press and the touch pan zone ask this rect where
+// the waveform ENDS (point_on_nav_surface, input_pointer.cpp, which adds
+// its own refusal: no painted canvas is a navigation surface while a modal
+// box stands) — so a press never answers where no waveform is painted, and
+// paint and hit cannot drift. This rect says WHERE THE PIXELS MAY LAND.
 //
 // Both surfaces span the waveform's columns and run down past its foot, so
 // what they hide off the waveform is always a BOTTOM SLICE and the answer is
 // a rect. THE KEYBOARD overlaps the waveform's foot (its surface taller
 // than the bottom icon row and the status bar together, edge_damage_rect's
 // record), and the waveform stops at its top line; with neither standing
-// the area comes back uncut (`hidden` <= 0); THE BOX swallows the waveform whole and answers a ZERO-HEIGHT rect,
+// the area comes back uncut (`hidden` <= 0); THE STANDING BOX swallows the waveform whole and answers a ZERO-HEIGHT rect,
 // and it is the CLIP rather than the gate that makes that case paint nothing
 // (rects_intersect can still answer true for an empty rect an exposure
-// straddles — it compares edges, not areas). The box starts ABOVE the
-// waveform (at the trim lane's first row, modal_box.h), so every waveform
-// pass is
+// straddles — it compares edges, not areas). The standing box starts ABOVE
+// the waveform (at the trim lane's first row, modal_box.h), so every
+// waveform pass is
 // clipped out whole while it stands, and the LANES it also covers (the trim
 // bar, the ruler, the marker lane and the well's lines) are not spared this
 // way — their painters run and the panel covers them, because they publish
 // hit rects (the record is at the paint-order block, paint_handler.cpp).
+// THE CALIBRATION PANEL'S BOX starts on the divider's rows, so the answer
+// is the upper well's rows, and the lanes above it are painted and seen.
 inline GuiRect waveform_paint_area(const AppState& a) {
     const GuiRect area  = waveform_area(a);
     int           cut_y = area.y + area.h;
     if (modal_box_stands(a)) {
-        cut_y = std::min(cut_y, modal_panel_rect(a).y);
+        cut_y = std::min(cut_y, modal_box_rect(a).y);
     } else if (stands(a)) {
         const GuiRect kb = surface_rect(a);
         if (kb.w > 0 && kb.h > 0) cut_y = std::min(cut_y, kb.y);

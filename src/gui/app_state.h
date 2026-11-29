@@ -4183,7 +4183,10 @@ struct GuiChromeGlobalsFingerprint {
 };
 // The top icon row (paint_icon_row): its lane, the `h` view (the stand-ins
 // and the hide), and each STANDING member in the walk's order with its run,
-// its face terms, its glyph index (redesign_button_glyph) and the drawing
+// its face terms — `enabled` THE LOOK'S BIT, redesign_button_face_enabled
+// (the picture's input; the act's bit paints only through the press and the
+// hover, whose edges damage themselves) — its glyph index
+// (redesign_button_glyph) and the drawing
 // it wears (redesign_button_icon's stateful overload, 2026-11-02: FIT /
 // RECALL and INHERIT / TIE move the drawing with no index of their own).
 struct GuiIconRowMember {
@@ -5644,6 +5647,15 @@ struct AppState {
     // read these stashed bits and never the live predicates, so input agrees with what is on screen; the comparator is
     // what keeps them true, and a face painted live whose act has since become
     // refused dispatches and its act answers for itself.
+    // `face_enabled` IS THE LOOK'S ENABLED BIT (architect 2026-11-28, the
+    // calibration panel's exception, redesign_button_enabled's overlay arm;
+    // redesign_button_face_enabled): what the key's painted state reads
+    // (key_state's `enabled`, NOISE's entry's), stashed and refreshed beside
+    // `enabled` under the same covering clip and riding the same comparator.
+    // EQUAL TO `enabled` EVERYWHERE BUT UNDER THE CALIBRATION PANEL, where a
+    // key the overlay leaves dead is painted as the main page would paint it
+    // while `enabled`, the claim's bit, stays false — so no input road reads
+    // this one, and a key that only looks live answers nothing.
     struct RedesignButtonFace {
         GuiRect rect{0, 0, 0, 0};
         // THE SEAM (2026-11-19, Arc's linked buttons): the columns
@@ -5652,6 +5664,7 @@ struct AppState {
         // a group but its first, 0 there, on NOISE and on an empty rect.
         int     seam = 0;
         bool    enabled       = true;
+        bool    face_enabled  = true;
         bool    selected      = false;
         // The painted glyph's index (redesign_button_glyph: 0 the table
         // glyph, 1 the second, 2 and 3 Save's Pull and Check) — the third
@@ -7899,9 +7912,10 @@ struct AppState {
     // walk's next pass.
     // A SLIDER OWNER'S BOX (architect 2026-11-28; "Number 3. Agree" to the
     // mock's seat): ITS NAME (calibration_page::kSliderWords), one line;
-    // its TARGET the slider's whole row, the number included
-    // (calibration_page::slider_at_target), so the pen anywhere on the slider
-    // asks and the eleven are told apart without touching one; its SEAT OFF
+    // its TARGET the slider's own cell, its column's width by its row, the
+    // number included (calibration_page::slider_at_target), so the pen
+    // anywhere on the slider asks and the eleven are told apart without
+    // touching one; its SEAT OFF
     // THE KNOB'S FACE (calibration_page::knob_box), ABOVE it as every face
     // that is no top-row key's, its left edge on the knob's, the gap 1 U,
     // held inside the panel (tooltip_box_rect). It is walked by the roster
@@ -8946,8 +8960,9 @@ struct AppState {
     // the value's commit through the typed line's own body, then the return
     // to the page, as its Cancel returns — a sub-page of the page);
     // THE CALIBRATION PAGE (architect 2026-11-28; calibration_page.h:
-    // reached through the page's `calibration` row alone; eleven sliders and
-    // a swatch, no rows, its controls row Reset · Cancel · Save,
+    // reached through the page's `calibration` row alone; a panel over the
+    // canvas's lower half, eleven sliders in two columns, no rows, its
+    // controls row Reset · Cancel · Save,
     // CalibrationButtonAct — the page's second sub-page);
     // and THE TRIM PRESETS LIST (architect 2026-10-28 night: the PRESETS key
     // and bare `t`; the piece's named trim windows, a row's tap applying its
@@ -9537,8 +9552,10 @@ struct AppState {
     // "since settings has a multiline page, we should make bpm a form like
     // settings. then we make @ and [] not necessary"); and THE CALIBRATION
     // PAGE (architect 2026-11-28; calibration_page.h), the settings page's
-    // row for `calibration`'s content, NO ROWS — eleven sliders and a swatch
-    // on the view, its working value `calibration` below.
+    // row for `calibration`'s content, NO ROWS — eleven sliders in two
+    // columns on the view of a shorter box, the canvas's lower half, the
+    // main page a picture above it (calibration_panel_stands) — its working
+    // value `calibration` below.
     // Everything the panel remembers is here and nothing else is:
     //   `owner`       WHOSE CONTENT THE ROWS ARE, and THE PANEL'S ONE
     //                 STANDING PREDICATE: the overlay stands iff this is not
@@ -10292,7 +10309,9 @@ inline bool score_viewer_stands(const AppState& a) {
 // THE ONE PREDICATE: a prompt up or a batch's progress standing, each a
 // full page over whatever stands — the main page, the `h` view or an
 // overlay, which stays open under it. Its readers are the page's
-// consequences, each at its owner: the modal family's box stands, so the
+// consequences, each at its owner: the modal family's box stands, the
+// standing box whatever stood — over the calibration panel too, whose
+// shorter box yields to it (calibration_panel_stands, below) — so the
 // waveform is not painted (modal_box_stands, modal_box.h); the bottom icon
 // row yields to the page's answers (paint_handler.cpp's
 // modal_owns_bottom_row); the folder overlay's list is not painted
@@ -10311,6 +10330,32 @@ inline bool score_viewer_stands(const AppState& a) {
 // the save-failed rung replaces a question standing already.
 inline bool modal_page_stands(const AppState& a) {
     return a.prompt.active || a.batch_progress.active;
+}
+
+// DOES THE CALIBRATION PANEL STAND — THE ONE OVERLAY THAT LEAVES THE MAIN
+// PAGE ON SCREEN ABOVE IT (architect 2026-11-28: "I used the upper half of
+// the waveform to tune. That was the most helpful ... I would rather just
+// have the swatch be ... something like the OSK that's like an overlay and
+// it shows up at the bottom, but you know, leaving the top channel of the
+// waveform visible"; calibration_page.h's head, the panel's owner) — THE ONE
+// PREDICATE: the folder overlay's calibration content standing AND NO
+// QUESTION'S PAGE OR PROGRESS PAGE OVER IT (modal_page_stands: a page is
+// the full view whatever stood, so under one the box is the standing box
+// and the roster greys whole; no road raises one over this content today,
+// AppState::FolderOverlay::calibration's record, and the term keeps the two
+// shapes apart should one). ITS READERS ARE THE PANEL'S CONSEQUENCES, each
+// at its owner: the box as painted is the shorter one, from the stereo
+// divider's rows down (modal_box.h's modal_box_rect), so the canvas's
+// painted rect is the upper well (onscreen_keyboard::waveform_paint_area);
+// and every top-row key WEARS THE FACE THE MAIN PAGE WOULD GIVE IT
+// (redesign_button_face_enabled, below). WHAT THE OVERLAY CLAIMS AND DAMAGES
+// DOES NOT READ IT: the area stays the standing one, the trim lane's first
+// row down (modal_box.h's modal_panel_rect), so everything above the panel
+// is a picture only.
+inline bool calibration_panel_stands(const AppState& a) {
+    return a.folder_overlay.owner ==
+               AppState::FolderOverlay::Owner::Calibration &&
+           !modal_page_stands(a);
 }
 
 // DOES THE STANDING SCORE VIEWER HOLD THE ENGINE? (2026-10-26 night) — its
@@ -10422,7 +10467,9 @@ inline const char* overlay_leave_word(const AppState& a) {
 // redesign_button_enabled's overlay arm (the face: every other roster key
 // disabled, a lit one keeping its lit bit and so wearing the lit-but-inert
 // look, architect 2026-11-11 — redesign_button_selected's
-// head), finish_chrome_press_release's overlay term (the lift,
+// head; under the calibration panel the dead keys' LOOK is the main page's,
+// that arm's recorded exception, and this membership is unmoved: the two
+// keys that act), finish_chrome_press_release's overlay term (the lift,
 // input_pointer.cpp) and GuiInputHandler::tooltip_dwell_suppressed (the
 // tooltip's gate, input_pointer.cpp — the keys that answer there keep
 // their hints, architect 2026-11-11). NOTHING ELSE answers under an overlay:
@@ -16246,12 +16293,23 @@ inline bool roster_greyed_whole(const AppState& a) {
     return a.text_editor_session() != 0 || modal_page_stands(a);
 }
 
+// THE ROSTER'S TWO ANSWERS (architect 2026-11-28, the calibration panel's
+// exception, its statement at redesign_button_enabled's overlay arm): ACT —
+// would the key's press act, the answer every input road and the stash's
+// `enabled` bit hold — and FACE — does the key wear a live face, the answer
+// the painter's look reads (the stash's `face_enabled`,
+// redesign_button_face_enabled). THE TWO ARE ONE ANSWER EVERYWHERE BUT UNDER
+// THE CALIBRATION PANEL (calibration_panel_stands), where a key the overlay
+// leaves dead wears the face the main page would give it.
+enum class RosterAnswer : uint8_t { Act, Face };
+
 inline bool redesign_button_enabled(const AppState& a,
                                     const GuiAudio& audio,
                                     int64_t total_frames,
                                     const GuiPlayback& playback,
                                     const GuiTargetRender& target_render,
-                                    RedesignButton b) {
+                                    RedesignButton b,
+                                    RosterAnswer answer = RosterAnswer::Act) {
     // INTERFACE GREYS, A MODAL DOES NOT (architect 2026-10-14: "picker/player
     // stay truthful b/c they are interface and not modal. modals are modal so
     // by definition they steal focus and control"). THE RENDER PLAYER AND THE
@@ -16292,7 +16350,11 @@ inline bool redesign_button_enabled(const AppState& a,
     // "the only reason they still show the one button lit is that you can
     // exit by pressing it"), the rest of the roster grey but the
     // tooltip lamp (architect 2026-11-10, the arm below) — a lit one
-    // keeping its lit face, dimmed (architect 2026-11-11) — and EVERY DEAD
+    // keeping its lit face, dimmed (architect 2026-11-11); UNDER THE
+    // CALIBRATION PANEL ALONE, which leaves the main page on screen above
+    // it as the picture he tunes to, the dead keys wear the main page's
+    // faces instead (architect 2026-11-28, the overlay arm's exception
+    // below) — and EVERY DEAD
     // KEY'S HINT SUPPRESSED, the two live keys keeping theirs (architect
     // 2026-11-11: the opener and the tooltip lamp explain themselves there —
     // GuiInputHandler::tooltip_dwell_suppressed); and THE `h` HISTORY VIEW,
@@ -16408,8 +16470,36 @@ inline bool redesign_button_enabled(const AppState& a,
     // answers the state's own fact under an overlay), so a lit one wears the
     // lit-but-inert look and an unlit one the rest face, both under the dim
     // glyph (materials.h's THE KEY).
-    if (folder_overlay_stands(a) || score_viewer_stands(a))
-        return overlay_admits_button(a, b);
+    //
+    // THE CALIBRATION PANEL'S EXCEPTION — A RECORDED DEPARTURE FROM "EVERY
+    // BUTTON IS TRUTHFUL", FOR THIS ONE SURFACE, ITS ONE STATEMENT (architect
+    // 2026-11-28: "for this, we would make an exception also that the lamps
+    // would not be dark, and even though they would be not reachable, they
+    // should be visible for purposes of tuning to the actual accent color";
+    // and on "everything above the panel a picture only, only SETUP and
+    // TIPS acting": "2, agree"). While the calibration panel stands
+    // (calibration_panel_stands: the main page on screen above it, the
+    // picture he tunes to) THE ACT'S ANSWER IS THIS ARM'S AS UNDER EVERY
+    // OVERLAY — only the opener and the tooltip lamp act — AND THE FACE'S
+    // ANSWER (RosterAnswer::Face, redesign_button_face_enabled) FALLS
+    // THROUGH TO THE ARMS BELOW for every key this arm leaves dead: each
+    // wears the face the main page would give it — a lit lamp the full
+    // accent and not the lit-and-inert look, a resting key its rest face, a
+    // key the main page itself greys its grey, NOISE's entry its number and
+    // its level line — the `h` view's partition included where the view
+    // stands under the overlay. PAINT ALONE: the act's answer is what the
+    // stash's `enabled` bit holds and every input road reads (the press
+    // arms, the lift, the hold, the hover's gate; the tooltip's no-wait
+    // rule and the picker's veil ask overlay_admits_button itself), so a key
+    // that looks live there takes no press, no pressed face, no hover face,
+    // no tooltip, no hold and no chord. Under a question's page over the
+    // panel the first arm above greys the whole roster, as over every
+    // overlay.
+    if (folder_overlay_stands(a) || score_viewer_stands(a)) {
+        if (overlay_admits_button(a, b)) return true;
+        if (!(answer == RosterAnswer::Face && calibration_panel_stands(a)))
+            return false;
+    }
     // THE `h` HISTORY VIEW IS THE ONE MODE-SCOPED EXCEPTION TO THE ROWS' FACE
     // SCOPES (architect 2026-08-04): while it stands, EVERY button whose act the
     // view consumes wears its row's disabled face and ignores the pointer, and
@@ -17635,6 +17725,25 @@ inline bool redesign_button_enabled(const AppState& a,
     return true;
 }
 
+// THE FACE'S ENABLED BIT — DOES THE KEY WEAR A LIVE FACE (RosterAnswer::Face;
+// the rule and the one place the two answers part at
+// redesign_button_enabled's overlay arm: under the calibration panel a key
+// the overlay leaves dead wears the main page's face, architect 2026-11-28).
+// THREE READERS, ALL THE PICTURE'S: the painter's publication
+// (publish_button_face, the stash's `face_enabled`, which the key's look and
+// NOISE's entry read), main.cpp's staleness comparator and the upper rows'
+// fingerprint (GuiPaintHandler::upper_rows_fingerprint). No input road reads
+// it.
+inline bool redesign_button_face_enabled(const AppState& a,
+                                         const GuiAudio& audio,
+                                         int64_t total_frames,
+                                         const GuiPlayback& playback,
+                                         const GuiTargetRender& target_render,
+                                         RedesignButton b) {
+    return redesign_button_enabled(a, audio, total_frames, playback,
+                                   target_render, b, RosterAnswer::Face);
+}
+
 // THE TOGGLED-ON ("selected") FACE'S PREDICATE — the lamps, the three
 // pairs' six radios (architect 2026-10-14: two view pairs, one axis each;
 // 2026-11-24: the tab pair, the tab) and the
@@ -17650,7 +17759,10 @@ inline bool redesign_button_enabled(const AppState& a,
 // LIT-BUT-INERT LOOK — Arc's button:disabled:checked, the dimmed accent
 // under the dimmed print (materials.h's THE KEY) — exactly
 // as a key dead on a locked tab or under grid iterations does: ONE RULE for a
-// dead checked key everywhere. The opener and the tooltip lamp, the keys an
+// dead checked key everywhere BUT UNDER THE CALIBRATION PANEL, where a dead
+// key wears the main page's face and a lit one the full accent (the
+// exception's one statement at redesign_button_enabled's overlay arm,
+// architect 2026-11-28). The opener and the tooltip lamp, the keys an
 // overlay leaves live, wear their live looks. A MODAL lights no key behind
 // it and puts none out: the bits are the page's it rose over — under a
 // value sub-page the list it was opened from, whose opener stays lit (the

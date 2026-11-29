@@ -105,7 +105,10 @@
 // app_state.h, whose head owns the rule), so a lit one wears the lit and
 // inert look and an unlit one the disabled look — ONE RULE for a dead key
 // wherever it is dead; the overlay's opener and the tooltip lamp, live
-// there, keep their live states. UNDER EVERY MODAL — WHILE THE ON-SCREEN
+// there, keep their live states. (ONE SURFACE DEPARTS, THE CALIBRATION
+// PANEL, architect 2026-11-28: the dead keys above it wear the main page's
+// faces, the picture he tunes to — the exception's statement at
+// redesign_button_enabled's overlay arm.) UNDER EVERY MODAL — WHILE THE ON-SCREEN
 // KEYBOARD STANDS (every editor) AND WHILE A QUESTION'S PAGE OR THE PROGRESS
 // PAGE STANDS — EVERY ROSTER KEY IS DEAD AND LOOKS IT, the same rule: each
 // wears the disabled look, a lit one the lit and inert look — the main

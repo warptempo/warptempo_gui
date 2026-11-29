@@ -3061,6 +3061,14 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // strip — is what both repaints the pixels and republishes the
             // stash, in one pass.
             //
+            // THE LOOK'S ENABLED TERM (architect 2026-11-28; `face_enabled`,
+            // redesign_button_face_enabled): the bit the key's state is
+            // painted from, compared beside the act's — the two move apart
+            // only at the calibration panel's edges (its open, each return
+            // to the settings list, its close, a question over it), where a
+            // key the overlay leaves dead takes or gives back the main
+            // page's face with its act's bit unmoved.
+            //
             // THE GLYPH TERM (2026-08-15): a stateful GLYPH changes a
             // button's pixels without moving either of the other two bits.
             // THREE buttons have a second glyph (redesign_button_glyph's
@@ -3160,6 +3168,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
                     f.enabled  != redesign_button_enabled(
                                       app, audio, audio.total_frames(),
                                       playback, target_render, id) ||
+                    f.face_enabled != redesign_button_face_enabled(
+                                          app, audio, audio.total_frames(),
+                                          playback, target_render, id) ||
                     f.selected != redesign_button_selected(
                                       app, audio.total_frames(), id) ||
                     f.glyph != redesign_button_glyph(app, id) ||

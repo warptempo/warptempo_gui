@@ -379,7 +379,8 @@ struct Calibration {
 // THE NUMBERS IN THE KEY'S ORDER, ONE TABLE (the struct's order): the
 // `calibration` grammar's reader and writer (parse_calibration,
 // format_calibration, device_config.h) and the calibration page's sliders
-// (calibration_page::number, top to bottom) all walk it.
+// (calibration_page::number: its left column top to bottom, then its right)
+// all walk it.
 inline constexpr int Calibration::* kCalibrationNumbers[] = {
     &Calibration::warmth,         &Calibration::tint,
     &Calibration::dark_warmth,    &Calibration::dark_tint,
