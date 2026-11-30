@@ -1,0 +1,553 @@
+// THE ACTIVITY BRIDGE: the glue between MainActivity (an AppCompatActivity
+// whose layout holds the Material chrome and CanvasView, a SurfaceView) and
+// this library's loop (architect 2026-11-29, the port to real Material 3
+// components; Package 0, the spike). IT REPLACES THE NDK'S
+// android_native_app_glue.c AND OFFERS THE SAME `struct android_app`
+// (android_native_app_glue.h, still included for the types), so
+// platform_android.cpp — android_main, the loop, the vsync gate and the beat,
+// EGL, on_app_cmd, on_input_event and the pen machine — runs on it unchanged.
+// What platform_android.cpp reads of the struct (by grep, 2026-11-29):
+// `looper`, `window`, `userData`, `onAppCmd`, `onInputEvent`,
+// `destroyRequested`, the two poll sources' `process` (the drain and
+// pump_glue_until run whatever LOOPER_ID_MAIN / LOOPER_ID_INPUT names), and
+// `activity->{vm, clazz, assetManager, internalDataPath}`. Nothing reads
+// `config`, `savedState`, `contentRect`, `activityState` or `inputQueue`, so
+// none is kept.
+//
+// ===========================================================================
+// THE JNI CONTRACT — ITS ONE STATEMENT (the Java half is built from this)
+// ===========================================================================
+//
+// THE CLASS: every native below is declared on com.warptempo.gui.MainActivity
+// and bound BY NAME (Java_com_warptempo_gui_MainActivity_<name>; no
+// JNI_OnLoad, no RegisterNatives), the class's static initialiser's
+// System.loadLibrary("warptempo_gui") being what makes them findable, as the
+// existing nativeMediaCommand and nativeBatteryState are bound. CanvasView
+// calls the motion and surface natives through the activity class. Every
+// native is called ON THE UI THREAD.
+//
+// NATIVES (Java -> C++):
+//   private native void nativeCreate(android.content.res.AssetManager assets,
+//                                    String filesDir);
+//       INSTANCE method (its `this` becomes ANativeActivity::clazz, a global
+//       ref). Called ONCE, from onCreate, before anything below. `assets` is
+//       getAssets(); `filesDir` is getFilesDir().getAbsolutePath() — what
+//       NativeActivity handed as internalDataPath, so the device config, the
+//       render cache and the git clone stay where they are. Starts the loop
+//       thread (a pthread: GuiPlatform::init / shutdown attach and detach it,
+//       and detaching a VM-made thread aborts) and returns once it runs.
+//       Resolves AMotionEvent_fromJava, AKeyEvent_fromJava and
+//       AInputEvent_release by name (API 31; the build floor is 30): a missing
+//       one is a hard fail, one FATAL logcat line and abort.
+//   static native void nativeSurfaceChanged(android.view.Surface surface);
+//       From CanvasView's SurfaceHolder.Callback.surfaceChanged (every call).
+//       The first call on a new surface posts APP_CMD_INIT_WINDOW and BLOCKS
+//       until the loop has taken the window (the NDK glue's
+//       android_app_set_window); a later call on the same surface posts
+//       APP_CMD_WINDOW_RESIZED and returns at once (the window is the size's
+//       truth: adopt_window reads it, so no width or height crosses).
+//   static native void nativeSurfaceDestroyed();
+//       From surfaceDestroyed. Posts APP_CMD_TERM_WINDOW and BLOCKS UNTIL THE
+//       LOOP HAS PROCESSED IT (on_app_cmd's TERM arm has run
+//       destroy_gl_surface and the glue has cleared `window`), then releases
+//       the window: the SurfaceHolder contract ("no longer access the surface
+//       after return"), the NDK glue's own blocking. A surface destroyed while
+//       the loop is inside a blocking load waits for the load (≈0.5 s), as
+//       NativeActivity's did.
+//   static native void nativeMotion(android.view.MotionEvent event);
+//       From CanvasView's onTouchEvent, onHoverEvent and onGenericMotionEvent
+//       (each then returns true). AMotionEvent_fromJava makes a native copy,
+//       queued to the loop (THE ORDERED QUEUE, below) and handed to
+//       on_input_event there, then AInputEvent_release.
+//   static native void nativeKey(android.view.KeyEvent event);
+//       Back: an OnBackPressedCallback sends a KeyEvent(ACTION_UP,
+//       KEYCODE_BACK) (a DOWN may precede it; it acts nothing).
+//       AKeyEvent_fromJava, the same queue; on_input_event's BACK arm fires
+//       the close request on the UP. No other key is sent.
+//   static native void nativeKeyTap(int index);
+//       A tap on one of the chrome's keys: `index` is the spike's key index
+//       (ui_snapshot.h, kUiSpikeKeyCount: 0 Play / Stop, 1 Undo, 2 Redo,
+//       3 Follow, 4 Zoom In, 5 Zoom Out). The SAME QUEUE as the events.
+//   static native void nativeWindowFocus(boolean hasFocus);
+//       From onWindowFocusChanged: APP_CMD_GAINED_FOCUS / LOST_FOCUS, exactly
+//       NativeActivity's meaning (window focus; redefining activation is a
+//       ruling still open). Does not block.
+//   static native void nativeDestroy();
+//       From onDestroy, FIRST (before the media session's release, as
+//       NativeActivity's super.onDestroy came first), then killProcess as
+//       today. A surface still held is let go first (the TERM exchange
+//       above), then APP_CMD_DESTROY is posted and the call BLOCKS until
+//       android_main has returned and the loop thread has ended (the NDK
+//       glue's android_app_free). Every native after it is a no-op.
+//   (Unchanged and still declared: nativeMediaCommand, nativeBatteryState.)
+//   No START / RESUME / PAUSE / STOP / CONFIG_CHANGED native exists:
+//   on_app_cmd reads none of them (its arms are INIT_WINDOW, TERM_WINDOW,
+//   WINDOW_RESIZED, CONFIG_CHANGED, the two focus commands and DESTROY, and
+//   CONFIG_CHANGED's adoption is WINDOW_RESIZED's own, which the surface's
+//   change already brings).
+//
+// UPCALLS (C++ -> Java), all instance methods of MainActivity, all made ON
+// THE LOOP THREAD; NONE MAY WAIT ON THE UI THREAD (the UI thread can itself
+// be waiting on the loop at a surface's destruction or at nativeDestroy, and
+// a wait the other way is a deadlock):
+//   public void publish(int section, byte[] data)
+//       THE SNAPSHOT (GuiPlatform::publish_ui; ui_snapshot.h): one section's
+//       bytes, published only when they differ from the last published copy.
+//       Java keeps the newest block per section and posts the work to the UI
+//       thread. The sections: 1 KEYS, 2 TITLE, 3 NOTICE; their byte layouts
+//       are stated at their writers in ui_snapshot.cpp.
+//   public void finishFromNative()
+//       THE QUIT (finish_activity_once, platform_android.cpp; at most once):
+//       posts finish() to the UI thread and returns.
+//   mediaState(...), clipboardGet(), clipboardTime(): unchanged.
+//   (FLAG_KEEP_SCREEN_ON is Java's: the window flag NativeActivity's
+//   ANativeActivity_setWindowFlags set is now set by MainActivity.)
+//
+// THE ORDERED QUEUE: every nativeMotion, nativeKey and nativeKeyTap item
+// joins ONE FIFO in arrival order, drained on the loop thread under
+// LOOPER_ID_INPUT, so a key tap and a touch keep their order. The commands
+// (the surface, focus and destroy) ride the command pipe under
+// LOOPER_ID_MAIN, as the NDK glue's did, a source of their own.
+//
+// THE BLOCKING RULE: three natives block the UI thread until the loop has
+// answered — the first surfaceChanged of a surface, surfaceDestroyed and
+// nativeDestroy — and nothing else does. NONE OF THE THREE IS CALLED HOLDING
+// A LOCK AN UPCALL TAKES (the activity's monitor, which the synchronized
+// mediaState takes on the loop thread, above all): the loop may make an
+// upcall before it answers.
+// ===========================================================================
+
+#include "ui_snapshot.h"
+
+#include <android/api-level.h>
+#include <android/asset_manager.h>
+#include <android/asset_manager_jni.h>
+#include <android/input.h>
+#include <android/log.h>
+#include <android/looper.h>
+#include <android/native_activity.h>
+#include <android/native_window.h>
+#include <android/native_window_jni.h>
+#include <android_native_app_glue.h>
+
+#include <jni.h>
+
+#include <dlfcn.h>
+#include <fcntl.h>
+#include <pthread.h>
+#include <sys/eventfd.h>
+#include <unistd.h>
+
+#include <cerrno>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <deque>
+#include <mutex>
+#include <string>
+
+class GuiPlatform;
+
+namespace {
+
+constexpr const char* kLogTag = "warptempo";
+
+// A FAILURE OF THE BRIDGE'S SETUP IS FATAL (no backstops: a pipe, an eventfd
+// or a thread that cannot be made, an API this tablet has): one FATAL line,
+// to logcat directly — the stdio routing is the loop thread's first act and
+// has not run yet — and the process stops, as gl_fatal does.
+[[noreturn]] void bridge_fatal(const char* what) {
+    __android_log_print(ANDROID_LOG_FATAL, kLogTag, "the activity bridge: %s",
+                        what);
+    abort();
+}
+
+// THE THREE INPUT CONVERTERS, RESOLVED BY NAME (2026-11-29; the house way,
+// resolve_frame_timeline in platform_android.cpp): AMotionEvent_fromJava,
+// AKeyEvent_fromJava and AInputEvent_release are API 31 and the build floor
+// is 30, so none is named as a symbol; each is looked up once, at
+// nativeCreate, and called through this table. ALL THREE OR THE PROCESS
+// STOPS: the one tablet runs Android 15 / 16, so a missing one is no state
+// this app can meet (bridge_fatal).
+struct JavaInputApi {
+    const AInputEvent* (*motion_from_java)(JNIEnv*, jobject) = nullptr;
+    const AInputEvent* (*key_from_java)(JNIEnv*, jobject)    = nullptr;
+    void               (*release)(const AInputEvent*)        = nullptr;
+};
+JavaInputApi g_java_input;
+
+void resolve_java_input() {
+    JavaInputApi api;
+    api.motion_from_java = reinterpret_cast<decltype(api.motion_from_java)>(
+        dlsym(RTLD_DEFAULT, "AMotionEvent_fromJava"));
+    api.key_from_java = reinterpret_cast<decltype(api.key_from_java)>(
+        dlsym(RTLD_DEFAULT, "AKeyEvent_fromJava"));
+    api.release = reinterpret_cast<decltype(api.release)>(
+        dlsym(RTLD_DEFAULT, "AInputEvent_release"));
+    if (!api.motion_from_java || !api.key_from_java || !api.release)
+        bridge_fatal("AMotionEvent_fromJava, AKeyEvent_fromJava or "
+                     "AInputEvent_release is missing (API 31)");
+    g_java_input = api;
+}
+
+// ONE ITEM OF THE ORDERED QUEUE: a native copy of a Java input event (its
+// release owed after the dispatch), or a chrome key's tap (`key_tap` >= 0,
+// no event).
+struct BridgeItem {
+    const AInputEvent* event   = nullptr;
+    int                key_tap = -1;
+};
+
+// THE BRIDGE'S STATE, one per process (the process ends with the activity,
+// MainActivity.onDestroy). `app` is what android_main receives; `activity`
+// is the ANativeActivity filled by hand (its `instance` points back here, so
+// the loop thread finds the queue through the poll source's app); the input
+// queue and its wake are the loop's LOOPER_ID_INPUT source.
+struct Bridge {
+    android_app              app{};
+    ANativeActivity          activity{};
+    ANativeActivityCallbacks callbacks{};   // all null: nothing calls them
+    std::string              files_dir;
+    jobject                  assets_ref     = nullptr;
+    int                      input_wake_fd  = -1;
+    std::mutex               input_mutex;
+    std::deque<BridgeItem>   input_queue;
+};
+
+// THE BRIDGE, read and written ON THE UI THREAD ALONE (every native is the
+// UI thread's, nativeCreate its writer and nativeDestroy its clearer), so it
+// needs no lock; the loop thread reaches the state through its own
+// android_app (activity->instance) and never through this pointer.
+Bridge* g_bridge = nullptr;
+
+Bridge& bridge_of(android_app* app) {
+    return *static_cast<Bridge*>(app->activity->instance);
+}
+
+void write_cmd(Bridge& b, int8_t cmd) {
+    if (write(b.app.msgwrite, &cmd, sizeof(cmd)) != sizeof(cmd))
+        __android_log_print(ANDROID_LOG_ERROR, kLogTag,
+                            "the activity bridge: command %d not written: %s",
+                            cmd, std::strerror(errno));
+}
+
+// THE COMMAND SOURCE'S PROCESS, the NDK glue's process_cmd with its pre and
+// post halves kept where platform_android.cpp depends on them: INIT_WINDOW
+// sets `window` from the pending one BEFORE on_app_cmd runs (init() and the
+// INIT arm adopt app_->window); TERM_WINDOW leaves `window` standing through
+// on_app_cmd (its EGL surface is destroyed there) and clears it AFTER, which
+// is the moment the blocked surfaceDestroyed is released; DESTROY raises
+// destroyRequested before on_app_cmd, which android_main's two waits and the
+// drain read. Every other command passes through untouched.
+void process_cmd(android_app* app, android_poll_source* /*source*/) {
+    int8_t cmd = 0;
+    if (read(app->msgread, &cmd, sizeof(cmd)) != sizeof(cmd)) {
+        __android_log_print(ANDROID_LOG_ERROR, kLogTag,
+                            "the activity bridge: no data on the command pipe");
+        return;
+    }
+    switch (cmd) {
+        case APP_CMD_INIT_WINDOW:
+            pthread_mutex_lock(&app->mutex);
+            app->window = app->pendingWindow;
+            pthread_cond_broadcast(&app->cond);
+            pthread_mutex_unlock(&app->mutex);
+            break;
+        case APP_CMD_DESTROY:
+            app->destroyRequested = 1;
+            break;
+        default:
+            break;
+    }
+    if (app->onAppCmd) app->onAppCmd(app, cmd);
+    if (cmd == APP_CMD_TERM_WINDOW) {
+        pthread_mutex_lock(&app->mutex);
+        app->window = nullptr;
+        pthread_cond_broadcast(&app->cond);
+        pthread_mutex_unlock(&app->mutex);
+    }
+}
+
+// THE INPUT SOURCE'S PROCESS: the wake read back to zero, then the queue
+// drained to empty in arrival order, each item taken out under the lock and
+// dispatched outside it (the dispatch is the whole GUI's input road). An
+// event goes to onInputEvent — on_input_event, or nothing when no platform is
+// hooked (android_main's two waits) — and is released; its answer has no
+// queue to finish into and is dropped (Java's view answers true itself). A
+// key tap goes to the snapshot's door (ui_snapshot_key_tap) with the hooked
+// platform, `userData` being GuiPlatform::init's `this`; with none hooked it
+// is dropped.
+void process_input(android_app* app, android_poll_source* /*source*/) {
+    Bridge& b = bridge_of(app);
+    uint64_t count = 0;
+    (void)read(b.input_wake_fd, &count, sizeof(count));
+    for (;;) {
+        BridgeItem item;
+        {
+            std::lock_guard<std::mutex> lock(b.input_mutex);
+            if (b.input_queue.empty()) return;
+            item = b.input_queue.front();
+            b.input_queue.pop_front();
+        }
+        if (item.event) {
+            // The copy is const in the NDK's signature; the dispatch reads it
+            // through the AInputEvent_* getters alone and writes nothing.
+            if (app->onInputEvent)
+                (void)app->onInputEvent(app,
+                                        const_cast<AInputEvent*>(item.event));
+            g_java_input.release(item.event);
+        } else if (app->userData) {
+            ui_snapshot_key_tap(*static_cast<GuiPlatform*>(app->userData),
+                                item.key_tap);
+        }
+    }
+}
+
+// THE LOOP THREAD (the NDK glue's android_app_entry): its looper, the two
+// sources registered with their poll sources as data (what the drain and
+// pump_glue_until hand to `process`), `running` raised for nativeCreate's
+// wait, android_main, and the end: the sources unwatched, every queued event
+// released, `destroyed` raised for nativeDestroy's wait.
+void* bridge_entry(void* param) {
+    android_app* app = static_cast<android_app*>(param);
+    Bridge& b = bridge_of(app);
+    ALooper* looper = ALooper_prepare(ALOOPER_PREPARE_ALLOW_NON_CALLBACKS);
+    ALooper_addFd(looper, app->msgread, LOOPER_ID_MAIN, ALOOPER_EVENT_INPUT,
+                  nullptr, &app->cmdPollSource);
+    ALooper_addFd(looper, b.input_wake_fd, LOOPER_ID_INPUT,
+                  ALOOPER_EVENT_INPUT, nullptr, &app->inputPollSource);
+    app->looper = looper;
+
+    pthread_mutex_lock(&app->mutex);
+    app->running = 1;
+    pthread_cond_broadcast(&app->cond);
+    pthread_mutex_unlock(&app->mutex);
+
+    android_main(app);
+
+    ALooper_removeFd(looper, app->msgread);
+    ALooper_removeFd(looper, b.input_wake_fd);
+    {
+        std::lock_guard<std::mutex> lock(b.input_mutex);
+        for (const BridgeItem& item : b.input_queue)
+            if (item.event) g_java_input.release(item.event);
+        b.input_queue.clear();
+    }
+    pthread_mutex_lock(&app->mutex);
+    app->destroyed = 1;
+    pthread_cond_broadcast(&app->cond);
+    pthread_mutex_unlock(&app->mutex);
+    return nullptr;
+}
+
+// One item into the ordered queue, and the loop woken (UI thread). The wake
+// fd lives until nativeDestroy, which is this thread's own, so no producer
+// can meet it closed.
+void enqueue(Bridge& b, BridgeItem item) {
+    {
+        std::lock_guard<std::mutex> lock(b.input_mutex);
+        b.input_queue.push_back(item);
+    }
+    const uint64_t one = 1;
+    (void)write(b.input_wake_fd, &one, sizeof(one));
+}
+
+// THE SURFACE'S END (nativeSurfaceDestroyed, and nativeDestroy for a surface
+// still held): TERM_WINDOW posted, the wait until the loop has cleared
+// `window` (process_cmd's TERM tail), then the reference
+// ANativeWindow_fromSurface took is released. Nothing held: nothing.
+void release_surface(Bridge& b) {
+    android_app& app = b.app;
+    pthread_mutex_lock(&app.mutex);
+    ANativeWindow* old = app.pendingWindow;
+    if (!old) {
+        pthread_mutex_unlock(&app.mutex);
+        return;
+    }
+    app.pendingWindow = nullptr;
+    write_cmd(b, APP_CMD_TERM_WINDOW);
+    while (app.window != nullptr) pthread_cond_wait(&app.cond, &app.mutex);
+    pthread_mutex_unlock(&app.mutex);
+    ANativeWindow_release(old);
+}
+
+} // namespace
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_warptempo_gui_MainActivity_nativeCreate(JNIEnv* env, jobject thiz,
+                                                 jobject assets,
+                                                 jstring files_dir) {
+    // ONE CREATE PER PROCESS: onDestroy ends the process, so a second create
+    // is no state this app reaches.
+    if (g_bridge) bridge_fatal("nativeCreate called twice");
+    resolve_java_input();
+
+    Bridge* b = new Bridge();
+    JavaVM* vm = nullptr;
+    if (env->GetJavaVM(&vm) != JNI_OK || !vm) bridge_fatal("no JavaVM");
+
+    // THE ANativeActivity, FILLED AS NativeActivity FILLED IT: the VM, the UI
+    // thread's env, the activity instance as `clazz` (a global ref for the
+    // activity's life: init()'s GetObjectClass and its method lookups, and
+    // every upcall, take it), the asset manager (the Java object held by a
+    // global ref so its native twin outlives every read), the files
+    // directory as internalDataPath, the device's API level.
+    b->activity.callbacks = &b->callbacks;
+    b->activity.vm        = vm;
+    b->activity.env       = env;
+    b->activity.clazz     = env->NewGlobalRef(thiz);
+    b->assets_ref         = env->NewGlobalRef(assets);
+    b->activity.assetManager = AAssetManager_fromJava(env, b->assets_ref);
+    if (!b->activity.assetManager) bridge_fatal("no AAssetManager");
+    // The system's files path is ASCII, so the modified-UTF-8 read is exact.
+    if (files_dir) {
+        const char* chars = env->GetStringUTFChars(files_dir, nullptr);
+        if (chars) {
+            b->files_dir = chars;
+            env->ReleaseStringUTFChars(files_dir, chars);
+        }
+    }
+    b->activity.internalDataPath = b->files_dir.c_str();
+    b->activity.externalDataPath = nullptr;
+    b->activity.obbPath          = nullptr;
+    b->activity.sdkVersion       = android_get_device_api_level();
+    b->activity.instance         = b;
+
+    android_app& app = b->app;
+    app.activity = &b->activity;
+    pthread_mutex_init(&app.mutex, nullptr);
+    pthread_cond_init(&app.cond, nullptr);
+    int msgpipe[2];
+    if (pipe2(msgpipe, O_CLOEXEC) != 0) bridge_fatal("no command pipe");
+    app.msgread  = msgpipe[0];
+    app.msgwrite = msgpipe[1];
+    b->input_wake_fd = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
+    if (b->input_wake_fd < 0) bridge_fatal("no input eventfd");
+    app.cmdPollSource.id        = LOOPER_ID_MAIN;
+    app.cmdPollSource.app       = &app;
+    app.cmdPollSource.process   = process_cmd;
+    app.inputPollSource.id      = LOOPER_ID_INPUT;
+    app.inputPollSource.app     = &app;
+    app.inputPollSource.process = process_input;
+
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+    if (pthread_create(&app.thread, &attr, bridge_entry, &app) != 0)
+        bridge_fatal("no loop thread");
+    pthread_attr_destroy(&attr);
+
+    pthread_mutex_lock(&app.mutex);
+    while (!app.running) pthread_cond_wait(&app.cond, &app.mutex);
+    pthread_mutex_unlock(&app.mutex);
+
+    g_bridge = b;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_warptempo_gui_MainActivity_nativeSurfaceChanged(JNIEnv* env,
+                                                         jclass /*clazz*/,
+                                                         jobject surface) {
+    Bridge* b = g_bridge;
+    if (!b) return;
+    ANativeWindow* win = ANativeWindow_fromSurface(env, surface);
+    if (!win) {
+        __android_log_print(ANDROID_LOG_ERROR, kLogTag,
+                            "the activity bridge: no ANativeWindow for the "
+                            "surface");
+        return;
+    }
+    android_app& app = b->app;
+    pthread_mutex_lock(&app.mutex);
+    if (win == app.pendingWindow) {
+        // THE SAME SURFACE, CHANGED: the extra reference goes back and the
+        // loop re-reads the window (adopt_window), nothing waited for.
+        pthread_mutex_unlock(&app.mutex);
+        ANativeWindow_release(win);
+        write_cmd(*b, APP_CMD_WINDOW_RESIZED);
+        return;
+    }
+    // A NEW SURFACE: the old one's TERM first where one is held (the NDK
+    // glue's android_app_set_window), then INIT, and the wait until the loop
+    // has taken the new window; the old reference is released only after,
+    // its TERM processed by then.
+    ANativeWindow* old = app.pendingWindow;
+    if (old) write_cmd(*b, APP_CMD_TERM_WINDOW);
+    app.pendingWindow = win;
+    write_cmd(*b, APP_CMD_INIT_WINDOW);
+    while (app.window != app.pendingWindow)
+        pthread_cond_wait(&app.cond, &app.mutex);
+    pthread_mutex_unlock(&app.mutex);
+    if (old) ANativeWindow_release(old);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_warptempo_gui_MainActivity_nativeSurfaceDestroyed(JNIEnv* /*env*/,
+                                                           jclass /*clazz*/) {
+    if (g_bridge) release_surface(*g_bridge);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_warptempo_gui_MainActivity_nativeMotion(JNIEnv* env,
+                                                 jclass /*clazz*/,
+                                                 jobject event) {
+    Bridge* b = g_bridge;
+    if (!b || !event) return;
+    const AInputEvent* copy = g_java_input.motion_from_java(env, event);
+    if (copy) enqueue(*b, BridgeItem{copy, -1});
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_warptempo_gui_MainActivity_nativeKey(JNIEnv* env, jclass /*clazz*/,
+                                              jobject event) {
+    Bridge* b = g_bridge;
+    if (!b || !event) return;
+    const AInputEvent* copy = g_java_input.key_from_java(env, event);
+    if (copy) enqueue(*b, BridgeItem{copy, -1});
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_warptempo_gui_MainActivity_nativeKeyTap(JNIEnv* /*env*/,
+                                                 jclass /*clazz*/,
+                                                 jint index) {
+    Bridge* b = g_bridge;
+    if (!b) return;
+    enqueue(*b, BridgeItem{nullptr, static_cast<int>(index)});
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_warptempo_gui_MainActivity_nativeWindowFocus(JNIEnv* /*env*/,
+                                                      jclass /*clazz*/,
+                                                      jboolean has_focus) {
+    Bridge* b = g_bridge;
+    if (!b) return;
+    write_cmd(*b, has_focus == JNI_TRUE ? APP_CMD_GAINED_FOCUS
+                                        : APP_CMD_LOST_FOCUS);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_warptempo_gui_MainActivity_nativeDestroy(JNIEnv* env,
+                                                  jclass /*clazz*/) {
+    Bridge* b = g_bridge;
+    if (!b) return;
+    // A SURFACE STILL HELD IS LET GO FIRST (a destroy that came before its
+    // surfaceDestroyed): its TERM exchange while the loop still answers, so
+    // EGL lets go of the window before it is released.
+    release_surface(*b);
+    android_app& app = b->app;
+    pthread_mutex_lock(&app.mutex);
+    write_cmd(*b, APP_CMD_DESTROY);
+    while (!app.destroyed) pthread_cond_wait(&app.cond, &app.mutex);
+    pthread_mutex_unlock(&app.mutex);
+
+    // The loop thread has ended: nothing reads the state any more.
+    g_bridge = nullptr;
+    close(app.msgread);
+    close(app.msgwrite);
+    close(b->input_wake_fd);
+    pthread_cond_destroy(&app.cond);
+    pthread_mutex_destroy(&app.mutex);
+    env->DeleteGlobalRef(b->activity.clazz);
+    env->DeleteGlobalRef(b->assets_ref);
+    delete b;
+}

@@ -183,11 +183,21 @@ android_app* g_android_app = nullptr;
 // project under the projects path (device_config.h, project_model.h). The
 // second road has no platform object to ask, so the ask lives here at file
 // scope beside the glue pointer, and android_main's tail takes it.
-// ANativeActivity_finish is not documented as idempotent, so the FLAG rather
-// than a second call is what makes the two roads safe to share: the first
-// asker wins and every later one is a no-op. NEVER RESET: the process ends
-// with the activity (android_main's tail), so no second activity in this
-// process exists to be asked anything.
+// THE ASK IS AN UPCALL (architect 2026-11-29, the activity bridge:
+// MainActivity is no NativeActivity, so ANativeActivity_finish has no
+// activity to reach): MainActivity.finishFromNative(), which posts finish()
+// to the UI thread and returns (the JNI contract, android_bridge_glue.cpp's
+// head). The thread may be attached or not — request_exit's ask runs
+// attached (init's attach), the tail's after shutdown's detach — so the ask
+// attaches for itself where it must and detaches what it attached; the
+// method is looked up here, the ask being made once. A Java exception is
+// described and cleared, and a missing method is one line: the activity
+// then stays until the system takes it (the residual a startup refusal
+// would meet), no recovery code.
+// The FLAG rather than a second call is what makes the two roads safe to
+// share: the first asker wins and every later one is a no-op. NEVER RESET:
+// the process ends with the activity (android_main's tail), so no second
+// activity in this process exists to be asked anything.
 // THE ASK IS ONLY HALF THE ORDERING: the finish is asynchronous, so the
 // framework's teardown lands on this thread afterwards and this thread must
 // still be there to acknowledge it. Both halves are stated together at
@@ -196,9 +206,34 @@ bool g_activity_finish_asked = false;
 
 void finish_activity_once(android_app* app) {
     if (g_activity_finish_asked) return;
-    if (!app || !app->activity) return;
+    if (!app || !app->activity || !app->activity->vm) return;
     g_activity_finish_asked = true;
-    ANativeActivity_finish(app->activity);
+    JavaVM* vm = app->activity->vm;
+    JNIEnv* env = nullptr;
+    bool attached_here = false;
+    if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) !=
+        JNI_OK) {
+        if (vm->AttachCurrentThread(&env, nullptr) != JNI_OK || !env) {
+            std::fprintf(stderr, "warptempo_gui: AttachCurrentThread failed; "
+                                 "the activity was not asked to finish\n");
+            return;
+        }
+        attached_here = true;
+    }
+    jclass cls = env->GetObjectClass(app->activity->clazz);
+    jmethodID finish =
+        cls ? env->GetMethodID(cls, "finishFromNative", "()V") : nullptr;
+    if (finish) env->CallVoidMethod(app->activity->clazz, finish);
+    if (env->ExceptionCheck()) {
+        env->ExceptionDescribe();
+        env->ExceptionClear();
+    }
+    if (!finish)
+        std::fprintf(stderr, "warptempo_gui: MainActivity.finishFromNative "
+                             "not found; the activity was not asked to "
+                             "finish\n");
+    if (cls) env->DeleteLocalRef(cls);
+    if (attached_here) vm->DetachCurrentThread();
 }
 
 // ---------------------------------------------------------------------------
@@ -705,8 +740,8 @@ struct AndroidCallbacks {
 // THE JNI ENTRY (name-based resolution, no JNI_OnLoad): MainActivity's
 // `private static native void nativeMediaCommand(int kind, long positionMs)`,
 // registered for lookup by the class's `System.loadLibrary("warptempo_gui")`
-// initialiser — NativeActivity's own dlopen of the library does not register
-// it. `kind` is the shared table's integer (gui_media.h and the MEDIA_*
+// initialiser (the one load of the library, every native of the activity
+// bridge's contract bound the same way, android_bridge_glue.cpp). `kind` is the shared table's integer (gui_media.h and the MEDIA_*
 // constants in MainActivity.java, one table by number); an integer outside
 // the table is DROPPED here rather than cast (the second drop rule). The
 // third drop rule is the loop's: a command with no hook installed (between
@@ -973,10 +1008,10 @@ bool GuiPlatform::init(int width, int height, const char* /*title*/) {
                      "getters); the frame callback, frames are not "
                      "stamped\n");
 
-    // The screen stays lit: this is a kiosk instrument on a stand, and the
-    // whole implementation of that is one flag.
-    ANativeActivity_setWindowFlags(app_->activity,
-                                   AWINDOW_FLAG_KEEP_SCREEN_ON, 0);
+    // (The screen stays lit — a kiosk instrument on a stand — by one window
+    // flag, FLAG_KEEP_SCREEN_ON, which MainActivity sets on its own window:
+    // the activity bridge has no NativeActivity for
+    // ANativeActivity_setWindowFlags to reach, architect 2026-11-29.)
 
     // ADOPT THE WINDOW THAT IS ALREADY THERE. android_main pumps the glue
     // until APP_CMD_INIT_WINDOW has landed, so this is the ordinary path and
@@ -1013,10 +1048,10 @@ bool GuiPlatform::init(int width, int height, const char* /*title*/) {
     // failed attach or lookup logs and leaves the id null, and every call
     // then drops or falls back with this line already written.
     //
-    // THE THREE IDS ARE ONE LOOKUP BLOCK, off one class object: the car's
-    // mediaState and the paste's read pair, clipboardGet and clipboardTime
+    // THE FOUR IDS ARE ONE LOOKUP BLOCK, off one class object: the car's
+    // mediaState, the paste's read pair, clipboardGet and clipboardTime
     // (the copy writes no system clipboard, the rule at clipboard_set_text's
-    // declaration). Each is
+    // declaration), and the snapshot's publish (publish_ui). Each is
     // independent — a missing clipboardTime leaves the head unit's display
     // working and vice versa — so each has its own arm and its own line.
     if (app_->activity && app_->activity->vm) {
@@ -1062,6 +1097,17 @@ bool GuiPlatform::init(int width, int height, const char* /*title*/) {
                              "warptempo_gui: MainActivity.clipboardTime not "
                              "found; pastes read this process's own copies "
                              "only\n");
+            }
+            // THE SNAPSHOT'S PUBLISH (publish_ui, architect 2026-11-29).
+            publish_method_ = env->GetMethodID(cls, "publish", "(I[B)V");
+            if (!publish_method_) {
+                if (env->ExceptionCheck()) {
+                    env->ExceptionDescribe();
+                    env->ExceptionClear();
+                }
+                std::fprintf(stderr,
+                             "warptempo_gui: MainActivity.publish not found; "
+                             "the chrome will show nothing of the snapshot\n");
             }
             env->DeleteLocalRef(cls);
         } else {
@@ -1463,6 +1509,7 @@ void GuiPlatform::shutdown() {
     media_state_method_    = nullptr;
     clipboard_get_method_  = nullptr;
     clipboard_time_method_ = nullptr;
+    publish_method_        = nullptr;
     if (timerfd_ >= 0) {
         unwatch_fd(timerfd_);
         close(timerfd_);
@@ -1497,7 +1544,7 @@ void GuiPlatform::shutdown() {
 void GuiPlatform::request_run_stop() {
     // The reopen's stop (platform.h): pump()'s loop ends, the activity and
     // the window stay exactly as they are, and the next run() carries on
-    // with them. Deliberately NOT ANativeActivity_finish — that is an exit.
+    // with them. Deliberately NOT finish_activity_once — that is an exit.
     run_stop_requested_ = true;
     // A run stop is a reopen: the open's hold and its one frame's debt
     // (platform.h's head). A release still owed is the old set's and dies
@@ -2290,7 +2337,7 @@ int32_t GuiPlatform::on_input_event(AInputEvent* event) {
         // CloseCallback, which asks the unsaved-work question: the consumer
         // routes it through GuiPrompt::request_close, which prompts on a dirty
         // tab and completes at once on a clean one, and the EXIT that follows
-        // is request_exit's own — should_exit_ plus ANativeActivity_finish,
+        // is request_exit's own — should_exit_ plus finish_activity_once,
         // the one asker android_main's tail shares — so run() returns,
         // gui_main returns and the activity goes exactly as Quit's does.
         // Unconsumed, the framework would finish the activity on the system's
@@ -2994,6 +3041,35 @@ void GuiPlatform::publish_media_state(const GuiMediaState& state) {
     env->PopLocalFrame(nullptr);
 }
 
+// THE SNAPSHOT'S PUSH UP (the declaration's contract): the bytes into a new
+// byte[] inside one local frame, the one call, an exception described,
+// cleared and logged.
+void GuiPlatform::publish_ui(int32_t section, std::span<const std::byte> bytes) {
+    if (!app_ || !app_->activity || !jni_env_ || !publish_method_) return;
+    JNIEnv* env = jni_env_;
+    if (env->PushLocalFrame(2) != 0) {
+        env->ExceptionClear();
+        return;
+    }
+    const jsize n = static_cast<jsize>(bytes.size());
+    jbyteArray data = env->NewByteArray(n);
+    if (data) {
+        if (n > 0)
+            env->SetByteArrayRegion(
+                data, 0, n, reinterpret_cast<const jbyte*>(bytes.data()));
+        env->CallVoidMethod(app_->activity->clazz, publish_method_,
+                            static_cast<jint>(section), data);
+    }
+    if (env->ExceptionCheck()) {
+        env->ExceptionDescribe();
+        env->ExceptionClear();
+        std::fprintf(stderr,
+                     "warptempo_gui: MainActivity.publish threw; section %d "
+                     "was not shown\n", static_cast<int>(section));
+    }
+    env->PopLocalFrame(nullptr);
+}
+
 // ---------------------------------------------------------------------------
 // The clipboard: the program's own copy, and the system clipboard's read
 // (contract at the declaration)
@@ -3348,19 +3424,24 @@ void android_main(android_app* app) {
     finish_activity_once(app);
 
     // The GUI is gone; unhook whatever it left. The handlers going null does
-    // NOT stop the glue answering the framework: android_app_pre_exec_cmd and
-    // android_app_post_exec_cmd still perform every acknowledgement, and
-    // process_input still finishes every event unhandled — which is exactly
-    // what a departing app owes.
+    // NOT stop the glue answering the framework: the activity bridge's
+    // command source still performs every acknowledgement (the window's
+    // take and release), and its input source still releases every event
+    // unhandled and drops every key tap (android_bridge_glue.cpp's
+    // process_cmd / process_input) — which is exactly what a departing app
+    // owes.
     app->onAppCmd     = nullptr;
     app->onInputEvent = nullptr;
     app->userData     = nullptr;
 
-    // THE LOOP OUTLIVES THE ACTIVITY, NEVER THE REVERSE. Every lifecycle
-    // callback the framework runs on the UI thread — onPause, onStop,
-    // onInputQueueDestroyed, onNativeWindowDestroyed — writes a command to
-    // this thread and then BLOCKS on the glue's condition until this thread
-    // has acknowledged it. ANativeActivity_finish is asynchronous, so those
+    // THE LOOP OUTLIVES THE ACTIVITY, NEVER THE REVERSE. The UI thread's
+    // callbacks that hand this thread a command and then BLOCK on the glue's
+    // condition until it is acknowledged — under the activity bridge
+    // (architect 2026-11-29) a surface's first change, its destruction and
+    // nativeDestroy (android_bridge_glue.cpp's BLOCKING RULE); under
+    // NativeActivity, whose measurement follows, onPause, onStop and the
+    // window's and the input queue's destruction too. The finish is
+    // asynchronous, so those
     // callbacks arrive AFTER the GUI has ended, and a loop thread that left
     // first strands the UI thread in that wait for good: the finishing
     // window's focus-loss event is never consumed and the system kills the
@@ -3371,7 +3452,8 @@ void android_main(android_app* app) {
     // 2026-09-06). So this thread stays and services the glue until the
     // destroy the finish asked for has landed — which is also the whole
     // reason the ask above is unconditional. Returning then lets the glue's
-    // own android_app_destroy run, satisfying onDestroy's wait as before; a
+    // own end run (the bridge's bridge_entry tail), satisfying
+    // nativeDestroy's wait; a
     // destroy already delivered (the system's own road, drain_looper's arm)
     // leaves the predicate true and this returns at once.
     //
@@ -3386,9 +3468,9 @@ void android_main(android_app* app) {
     // SIGABRT in the same pid as the session just quit). Ending the process
     // with the activity closes the whole class, not that one static: every
     // launch is cold. THE EXIT CANNOT BE HERE: destroyRequested is set while
-    // the UI thread is still inside NativeActivity.onDestroy, waiting on the
-    // glue's `destroyed`, which android_app_destroy sets only after this
-    // function returns — so an exit at this line would cut MainActivity's
+    // the UI thread is still inside MainActivity.onDestroy's nativeDestroy,
+    // waiting on the glue's `destroyed`, which the bridge sets only after
+    // this function returns — so an exit at this line would cut MainActivity's
     // own onDestroy (the session's release, focus's abandon) short; the
     // process ends once that has run. WHAT THE USER SEES: Quit and BACK are
     // one route (the close prompt, then

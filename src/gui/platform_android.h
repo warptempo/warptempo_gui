@@ -12,6 +12,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -21,8 +22,10 @@ struct GuiCanvasDrawList;   // canvas_sink.h — the GL canvas's frame
 // GuiPlatform: the platform abstraction for the GUI's window, event loop and
 // presentation — THE ONE BACKEND (architect 2026-10-30: the tablet the one
 // platform; platform.h is its one include). It
-// runs inside a NativeActivity over the NDK's stock android_native_app_glue:
-// the glue's thread owns an ALooper, this class adds its own periodic timerfd
+// runs inside MainActivity's CanvasView, a SurfaceView, over the activity
+// bridge (android_bridge_glue.cpp, architect 2026-11-29: the NDK glue's
+// android_app offered to this file unchanged; its head holds the JNI
+// contract): the glue's thread owns an ALooper, this class adds its own periodic timerfd
 // and the four worker eventfds to it, paints cairo into a persistent ARGB32
 // backbuffer and presents it — uploaded by damage rect into one GLES texture
 // drawn over an EGL window surface, the canvas drawn from the frame's draw
@@ -507,6 +510,17 @@ public:
     void set_on_media_command(std::function<void(GuiMediaCommand)> cb);
     void publish_media_state(const GuiMediaState& state);
 
+    // THE SNAPSHOT'S PUSH UP (architect 2026-11-29, the port to real Material
+    // 3 components; ui_snapshot.h owns the sections, their numbers and their
+    // byte layouts): one section's bytes into MainActivity.publish(int,
+    // byte[]), from the loop thread, publish_media_state's shape — the
+    // thread's env and a method id looked up once in init(), a local frame
+    // per call, a Java exception described, cleared and logged. Its one
+    // caller is ui_snapshot_publish, which calls only on a change. With the
+    // road absent (a failed attach or lookup, the line logged at init) it
+    // drops.
+    void publish_ui(int32_t section, std::span<const std::byte> bytes);
+
     // THE HOST'S BATTERY (architect 2026-10-24): what the host knows of its
     // battery NOW, for the title bar's battery + clock group (gui_battery.h
     // owns the type and the composer). CALLED ON EVERY TICK from the loop
@@ -750,16 +764,20 @@ private:
     // method ids, looked up once. Null when the attach or the lookup failed,
     // and every push then drops with the line already logged. Spelled as
     // `struct` pointers so no JNI header reaches this file.
-    // THREE IDS SHARE THE ONE LOOKUP BLOCK off the one class object, each
-    // independent of the others: the car's mediaState and the clipboard's
+    // FOUR IDS SHARE THE ONE LOOKUP BLOCK off the one class object, each
+    // independent of the others: the car's mediaState, the clipboard's
     // read pair, clipboardGet and clipboardTime (the copy writes no system
     // clipboard, the rule at clipboard_set_text) — clipboard_road_open() is
-    // the one predicate the paste's system road asks.
+    // the one predicate the paste's system road asks — and the snapshot's
+    // publish.
     struct _JNIEnv*   jni_env_            = nullptr;
     bool              jni_attached_       = false;
     struct _jmethodID* media_state_method_   = nullptr;
     struct _jmethodID* clipboard_get_method_  = nullptr;
     struct _jmethodID* clipboard_time_method_ = nullptr;
+    // MainActivity.publish(int, byte[]), the snapshot's (publish_ui), looked
+    // up in the same block.
+    struct _jmethodID* publish_method_        = nullptr;
 
     // -- Idle-tick timing --
     // The tick: a periodic timerfd (bionic has them), one of the loop's TWO

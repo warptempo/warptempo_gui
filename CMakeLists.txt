@@ -85,8 +85,8 @@ set(WARPTEMPO_PREPOST_SOURCES
 )
 
 # ============================================================
-#  THE GUI'S SOURCE LIST, less the four per-directory lists and the NDK's
-#  native_app_glue: the Android library below, the GUI's one target since the
+#  THE GUI'S SOURCE LIST, less the four per-directory lists and the activity
+#  bridge: the Android library below, the GUI's one target since the
 #  laptop GUI's drop (architect 2026-10-30), compiles it. A new GUI source is
 #  added HERE.
 # ============================================================
@@ -234,17 +234,22 @@ set(WARPTEMPO_GUI_SOURCES
     src/gui/input_pointer.cpp
     src/gui/input_key_dispatch.cpp
     # THE PLATFORM BACKEND (platform.h's one include): GuiPlatform over the
-    # NativeActivity, whose android_main is the process's entry and calls
+    # activity bridge, whose android_main is the loop thread's entry and calls
     # main.cpp's gui_main.
     src/gui/platform_android.cpp
+    # THE MATERIAL CHROME'S SNAPSHOT (architect 2026-11-29, the port's first
+    # slice): the sections published up to MainActivity and the chrome's key
+    # taps carried down (ui_snapshot.h).
+    src/gui/ui_snapshot.cpp
 )
 
 # ============================================================
-#  warptempo_gui — the ANDROID library (arm64 NativeActivity, cross-built from
-#  the laptop through apk/configure.sh). It is a SHARED LIBRARY rather
-#  than an executable because a NativeActivity's process is started by the
-#  system and dlopen's this .so; android_main (platform_android.cpp) is its
-#  entry point and calls gui_main (main.cpp).
+#  warptempo_gui — the ANDROID library (arm64, cross-built from the laptop
+#  through apk/configure.sh). It is a SHARED LIBRARY rather than an
+#  executable because the app's process is started by the system and
+#  MainActivity loads this .so (System.loadLibrary); its nativeCreate starts
+#  the loop thread (android_bridge_glue.cpp), whose entry android_main
+#  (platform_android.cpp) calls gui_main (main.cpp).
 #
 #  Every dependency (the four graphics libraries, resvg, fftw, and the git
 #  stack) is found through the M1 sysroot's own .pc files:
@@ -274,25 +279,21 @@ if(ANDROID)
     # (deps/80_libgit2.sh owns the build's choices).
     pkg_check_modules(WT_ANDROID_GIT REQUIRED libgit2)
 
-    # The NDK's stock android_native_app_glue. It is COMPILED IN PLACE from
-    # the NDK rather than vendored: r29's process_input already drains its
-    # queue with a while loop, so there is no fork to maintain.
+    # THE ACTIVITY BRIDGE (architect 2026-11-29, the port to real Material 3
+    # components): android_bridge_glue.cpp REPLACES the NDK's
+    # android_native_app_glue.c (one library cannot carry both glues) and
+    # offers the same `struct android_app`, so the NDK's glue DIRECTORY stays
+    # on the include path for its header alone (the types), and no NDK
+    # source is compiled. The bridge's head holds the JNI contract.
     set(WARPTEMPO_GLUE_DIR ${CMAKE_ANDROID_NDK}/sources/android/native_app_glue)
-    if(NOT EXISTS ${WARPTEMPO_GLUE_DIR}/android_native_app_glue.c)
+    if(NOT EXISTS ${WARPTEMPO_GLUE_DIR}/android_native_app_glue.h)
         message(FATAL_ERROR
-            "native_app_glue not found under ${WARPTEMPO_GLUE_DIR}")
+            "native_app_glue's header not found under ${WARPTEMPO_GLUE_DIR}")
     endif()
-    # The glue is THIRD-PARTY SOURCE this project does not own and must not
-    # edit, and it does not compile clean under this project's -Wall -Wextra
-    # (two unused `source` parameters in its own poll handlers). The warning is
-    # silenced FOR THAT FILE ALONE so the product's own warnings stay the only
-    # ones in the log.
-    set_source_files_properties(${WARPTEMPO_GLUE_DIR}/android_native_app_glue.c
-        PROPERTIES COMPILE_OPTIONS "-Wno-unused-parameter")
 
     add_library(warptempo_gui SHARED
         ${WARPTEMPO_GUI_SOURCES}
-        ${WARPTEMPO_GLUE_DIR}/android_native_app_glue.c
+        src/gui/android_bridge_glue.cpp
         ${WARPTEMPO_AUDIO_IO_SOURCES}
         ${WARPTEMPO_PARSER_SOURCES}
         ${WARPTEMPO_ENGINE_SOURCES}
@@ -440,8 +441,8 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     # off the rule to route through the chokepoint, not a cast to add. Scoped
     # to the GUI target alone and OUTSIDE the shared loop above: the CLI shares
     # only the frozen stages, which pass the flag but are not its subject; and
-    # scoped to C++ alone because the GUI target's one C file is the NDK's
-    # native_app_glue, third-party source never audited under it.
+    # scoped to C++ alone, the GUI's own language (the target compiles no C
+    # file since the activity bridge replaced the NDK's native_app_glue).
     if(ANDROID)
         target_compile_options(warptempo_gui PRIVATE
             $<$<COMPILE_LANGUAGE:CXX>:-Wfloat-conversion>)

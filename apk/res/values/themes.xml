@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE APP'S THEME, LIGHT (the system's light mode; values-night/themes.xml is
+     the dark twin, the same roles item for item): Material 3 Expressive, no
+     action bar (the layout carries its own MaterialToolbar), THE COLOR ROLES SET
+     BY HAND TO BRAVE'S SCHEME (architect 2026-11-29: "I do prefer the Brave
+     browser color scheme"). THE SOURCE: Brave's design tokens, Nala,
+     github.com/brave/leo src/tokens/universal.variables.json (last changed in
+     leo at cc21b07fd9c66a59b7c14965868e5cd2c6c5dcc0, 2026-09-07; read
+     2026-11-29), `color.light.schemes`, which publishes all 49 Material 3 roles:
+     one item a role below, each value the token's own. THREE ROLES HAVE NO
+     THEME ATTRIBUTE in Material Components 1.14.0 and are not set:
+     surface-tint (#434FCF, which is the primary, the parent's own derivation of
+     the tint), shadow and scrim (#000000). `background` is the window's
+     android:colorBackground.
+
+     DYNAMIC COLOR IS NEVER APPLIED (nothing calls DynamicColors): the
+     wallpaper never colors the app. The parent's other attributes (shapes,
+     type, the legacy M2 color names colorPrimaryVariant / colorSecondaryVariant
+     and AppCompat's colorAccent) stay stock. -->
+<resources>
+    <style name="Theme.Warptempo" parent="Theme.Material3Expressive.DayNight.NoActionBar">
+        <item name="colorPrimary">#434FCF</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#DFE4F6</item>
+        <item name="colorOnPrimaryContainer">#15192D</item>
+        <item name="colorPrimaryInverse">#BCC6F3</item>
+        <item name="colorPrimaryFixed">#DFE4F6</item>
+        <item name="colorPrimaryFixedDim">#BCC6F3</item>
+        <item name="colorOnPrimaryFixed">#15192D</item>
+        <item name="colorOnPrimaryFixedVariant">#303A68</item>
+
+        <item name="colorSecondary">#414379</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSecondaryContainer">#D7DBFF</item>
+        <item name="colorOnSecondaryContainer">#18182C</item>
+        <item name="colorSecondaryFixed">#D7DBFF</item>
+        <item name="colorSecondaryFixedDim">#BBC1FF</item>
+        <item name="colorOnSecondaryFixed">#18182C</item>
+        <item name="colorOnSecondaryFixedVariant">#373967</item>
+
+        <item name="colorTertiary">#6C355B</item>
+        <item name="colorOnTertiary">#FCFBFC</item>
+        <item name="colorTertiaryContainer">#F8D2EA</item>
+        <item name="colorOnTertiaryContainer">#281421</item>
+        <item name="colorTertiaryFixed">#F8D2EA</item>
+        <item name="colorTertiaryFixedDim">#F2B1DB</item>
+        <item name="colorOnTertiaryFixed">#281421</item>
+        <item name="colorOnTertiaryFixedVariant">#5D2E4E</item>
+
+        <item name="colorError">#9E0009</item>
+        <item name="colorOnError">#FFFFFF</item>
+        <item name="colorErrorContainer">#FBDDD8</item>
+        <item name="colorOnErrorContainer">#2C1312</item>
+
+        <item name="android:colorBackground">#FAFAFB</item>
+        <item name="colorOnBackground">#1C1C1D</item>
+        <item name="colorSurface">#FAFAFB</item>
+        <item name="colorOnSurface">#1C1C1D</item>
+        <item name="colorSurfaceVariant">#E4E4E5</item>
+        <item name="colorOnSurfaceVariant">#464649</item>
+        <item name="colorSurfaceDim">#E4E4E5</item>
+        <item name="colorSurfaceBright">#FAFAFB</item>
+        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
+        <item name="colorSurfaceContainerLow">#FAFAFB</item>
+        <item name="colorSurfaceContainer">#F2F2F3</item>
+        <item name="colorSurfaceContainerHigh">#E8E8EB</item>
+        <item name="colorSurfaceContainerHighest">#E4E4E5</item>
+        <item name="colorSurfaceInverse">#303032</item>
+        <item name="colorOnSurfaceInverse">#F2F2F3</item>
+
+        <item name="colorOutline">#78787C</item>
+        <item name="colorOutlineVariant">#C9C9CA</item>
+    </style>
+</resources>

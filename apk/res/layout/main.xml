@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE SPIKE'S PAGE (architect 2026-11-29, the port to real Material 3
+     components; Package 0): a Material top bar carrying the snapshot's title,
+     ONE ROW OF THE SIX KEYS, and CanvasView, the SurfaceView on which the whole
+     old GUI still paints and takes its touches, filling the rest.
+
+     THE SURFACE'S SIZE NEVER CHANGES WHILE THE APP RUNS: the bar and the row
+     are fixed heights and nothing here is ever shown, hidden or resized, so the
+     canvas is never relaid (a resize would show one frame of the old buffer
+     scaled; snackbars float over the page in the content frame, the soft
+     keyboard is the manifest's adjustNothing).
+
+     MOTION-EVENT SPLITTING IS OFF ON THE ROOT (splitMotionEvents): every further
+     pointer of a gesture goes to the view that took its first, so a finger
+     cannot tap a key while the pen holds the canvas; the touch window keeps one
+     owner, as ui_snapshot_key_tap's door also keeps.
+
+     THE BAR IS 56 dp, Chromium's toolbar height (his ruled model for the front
+     page's metrics) where Material's small app bar is 64 dp. THE KEYS are
+     Material 3 Expressive icon buttons (?attr/materialIconButtonStyle) in a
+     40 dp cell, the 40 dp container with its four insets at 0 (the stock
+     button stands in a 48 dp box): the spike's number, to be judged under his
+     pen. Their order is the snapshot's index order (ui_snapshot.h): 0 Play /
+     Stop, 1 Undo, 2 Redo, 3 Follow, 4 Zoom In, 5 Zoom Out. FOLLOW is checkable
+     and its checked state is set ONLY from the snapshot
+     (toggleCheckedStateOnClick false). THE HOVER: keys 0 to 4 take
+     color/key_ripple.xml, key 5 Chromium's drawable/key_background_chromium.xml
+     (each file's head says why); everything else about the six is the same.
+     Each key's tooltip is the system's, shown on a hovering pen after 500 ms;
+     Play / Stop's follows the face (MainActivity). The row takes no padding of
+     its own (a number nobody ruled). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:splitMotionEvents="false">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        app:title="Warptempo" />
+
+    <LinearLayout
+        android:id="@+id/keys"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/key_play_stop"
+            style="?attr/materialIconButtonStyle"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:tooltipText="Play"
+            app:icon="@drawable/ic_play_arrow"
+            app:rippleColor="@color/key_ripple" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/key_undo"
+            style="?attr/materialIconButtonStyle"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:tooltipText="Undo"
+            app:icon="@drawable/ic_undo"
+            app:rippleColor="@color/key_ripple" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/key_redo"
+            style="?attr/materialIconButtonStyle"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:tooltipText="Redo"
+            app:icon="@drawable/ic_redo"
+            app:rippleColor="@color/key_ripple" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/key_follow"
+            style="?attr/materialIconButtonStyle"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:checkable="true"
+            android:tooltipText="Follow"
+            app:icon="@drawable/ic_my_location_toggle"
+            app:rippleColor="@color/key_ripple"
+            app:toggleCheckedStateOnClick="false" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/key_zoom_in"
+            style="?attr/materialIconButtonStyle"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:tooltipText="Zoom In"
+            app:icon="@drawable/ic_zoom_in"
+            app:rippleColor="@color/key_ripple" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/key_zoom_out"
+            style="?attr/materialIconButtonStyle"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:background="@drawable/key_background_chromium"
+            android:tooltipText="Zoom Out"
+            app:backgroundTint="@null"
+            app:icon="@drawable/ic_zoom_out" />
+    </LinearLayout>
+
+    <com.warptempo.gui.CanvasView
+        android:id="@+id/canvas"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+</LinearLayout>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The on-surface role at 12 %: Chromium's color_on_surface_with_alpha_12, the
+     fill of its icon background's pressed state
+     (drawable/key_background_chromium_selector.xml, remedy two of the hover). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.12" android:color="?attr/colorOnSurface" />
+</selector>

@@ -13,14 +13,19 @@
 # wiped -- a re-run is an incremental rebuild, which is the whole point of
 # having one -- so `rm -rf apk/build-android` is the clean-build gesture.
 #
-# Pipeline (the spike's, generalized; the Java steps are the sliver's, and
-# hasCode=true since it landed):
-#   0. debug keystore (keytool)         5. the launcher icon rendered (resvg + magick)
-#   1. assets (the font files, the         into a staged res/; aapt2 compile
-#      icons, the device defaults)            + link (manifest + res + assets)
-#   2. cmake configure                  6. zip the .so (-0) + classes.dex in
+# Pipeline:
+#   0. debug keystore (keytool)         5. apk/package_java.sh: the Material
+#   1. assets (the font files, the         closure and the app's res/, Java and
+#      icons, the device defaults)         manifest compiled, linked and dexed
+#   2. cmake configure                  6. zip the .so (-0) in
 #   3. cmake build (the .so)            7. zipalign -P 16
-#   4. javac -> d8 (the Java sliver)    8. apksigner sign  9. verify
+#   4. the launcher icon rendered       8. apksigner sign  9. verify
+#      (resvg + magick) into a staged res/
+#
+# THE HOST RUNS `bash deps/toolchain/bootstrap.sh` FIRST, once and again
+# after a change to deps/toolchain/ (it is idempotent): step 5 reads the
+# Material closure that deps/toolchain/35_fetch_material.sh fetches and
+# verifies into $WT_MAVEN.
 
 set -euo pipefail
 
@@ -34,9 +39,6 @@ PKGDIR="$BUILD/package"
 ASSETS="$PKGDIR/assets"
 STAGING="$PKGDIR/staging"
 LIBNAME="libwarptempo_gui.so"
-JAVADIR="$APPDIR/java"
-CLASSES="$PKGDIR/classes"
-DEXDIR="$PKGDIR/dex"
 PKG="com.warptempo.gui"
 ACTIVITY=".MainActivity"
 APK="$BUILD/$APKNAME"
@@ -86,7 +88,7 @@ command -v magick >/dev/null \
     || wt_die "magick not found: the launcher icon is rendered at every build -- install ImageMagick 7 (Arch: imagemagick)"
 
 rm -rf "$PKGDIR"
-mkdir -p "$ASSETS" "$STAGING/lib/$WT_ABI" "$CLASSES" "$DEXDIR"
+mkdir -p "$ASSETS" "$STAGING/lib/$WT_ABI"
 
 # --- 1. assets ------------------------------------------------------------
 # THE PRODUCT'S FONT FILES: Liberation Sans and Liberation Sans Bold
@@ -153,39 +155,13 @@ cp -f "$SO" "$STAGING/lib/$WT_ABI/$LIBNAME"
 "$STRIP" --strip-unneeded "$STAGING/lib/$WT_ABI/$LIBNAME"
 wt_say "linked: $(stat -c%s "$STAGING/lib/$WT_ABI/$LIBNAME") bytes (stripped)"
 
-# --- 4. the Java sliver: javac -> d8 --------------------------------------
-# ONE class, com.warptempo.gui.MainActivity: the full-screen window (both
-# system bars hidden, architect 2026-10-01), the car's MediaSession and the
-# system clipboard -- the Java-only needs, each with no NDK
-# surface (the class's head comment carries each one's reasoning). Every later
-# Java need joins that class as a method, so this step is built to compile a
-# TREE, not a file.
-#
-# -classpath, NOT -bootclasspath: since JDK 9 the latter is refused unless
-# -source/-target is 8 or lower, and the private JDK here is 21. --min-api
-# matches the manifest's minSdk so d8 desugars for exactly the floor we ship to.
-wt_say "javac (android.jar on the classpath, JDK $("$WT_JDK/bin/javac" -version 2>&1 | cut -d' ' -f2))"
-mapfile -t JAVA_SRC < <(find "$JAVADIR" -name '*.java' | sort)
-[ "${#JAVA_SRC[@]}" -gt 0 ] || wt_die "no .java under $JAVADIR (the manifest says hasCode=true)"
-"$WT_JDK/bin/javac" -source 11 -target 11 -Xlint:-options \
-    -classpath "$WT_ANDROID_JAR" \
-    -d "$CLASSES" \
-    "${JAVA_SRC[@]}"
-wt_say "d8 --min-api $WT_API"
-"$WT_BUILD_TOOLS/d8" --release \
-    --lib "$WT_ANDROID_JAR" \
-    --min-api "$WT_API" \
-    --output "$DEXDIR" \
-    $(find "$CLASSES" -name '*.class' | sort)
-[ -f "$DEXDIR/classes.dex" ] || wt_die "d8 produced no classes.dex"
-wt_say "classes.dex: $(stat -c%s "$DEXDIR/classes.dex") bytes"
-
-# --- 5. the launcher icon, then aapt2 compile + link -----------------------
-# res/ holds EXACTLY THE LAUNCHER ICON (the manifest's android:icon): the
-# adaptive-icon XML res/mipmap-anydpi-v26/ic_launcher.xml, tracked, and its two
-# PNG layers per density, RENDERED HERE AT EVERY BUILD from the drawing
-# into a staged copy of res/ under the package tree,
-# which aapt2 compiles. THE DRAWING is assets/icons/MusicNote16th.svg,
+# --- 4. the launcher icon, rendered into a staged res/ --------------------
+# res/ is the app's resources (the theme, the layout, the keys' drawings and
+# colors: step 5 compiles them) AND THE LAUNCHER ICON (the manifest's
+# android:icon): the adaptive-icon XML res/mipmap-anydpi-v26/ic_launcher.xml,
+# tracked, and its two PNG layers per density, RENDERED HERE AT EVERY BUILD
+# from the drawing into a staged copy of res/ under the package tree, which
+# step 5 compiles. THE DRAWING is assets/icons/MusicNote16th.svg,
 # PAPIRUS'S NOTE, the one the app paints in its title bar, on the BPM key and
 # on the BPM form's rows (architect 2026-11-21, send HH: one drawing, one file, read in place, no
 # copy; assets/icons/README.md its provenance), a `currentColor` drawing
@@ -213,8 +189,7 @@ wt_say "classes.dex: $(stat -c%s "$DEXDIR/classes.dex") bytes"
 # Byte-stable: -strip drops the date chunks. Cairo paints the
 # chrome and the glyphs onto the backbuffer (Papirus's SVGs rasterised
 # by resvg, svg_icon.cpp, each copied by cairo); the canvas interior and the
-# score page are the GPU's (canvas_sink.h); the app declares no @string, no style, no res/values. aapt2 compile turns the
-# staged directory into res.zip, which link takes as a positional input.
+# score page are the GPU's (canvas_sink.h).
 APP_ICON="$ICON_DIR/MusicNote16th.svg"
 [ -f "$APP_ICON" ] || wt_die "missing $ICON_DIR/MusicNote16th.svg (the launcher icon's drawing, Papirus's note)"
 # THE ICON'S TWO COLORS ARE READ, NEVER SPELLED HERE: the compiled row of
@@ -257,40 +232,23 @@ for row in mdpi:46:108 hdpi:69:162 xhdpi:92:216 xxhdpi:138:324 xxxhdpi:184:432; 
         "PNG32:$dir/ic_launcher_background.png"
     wt_say "launcher icon: mipmap-$density, art ${art} px on ${canvas} px"
 done
-# (targetSdk stays 34 rather than opting out of Android 15's edge-to-edge
-# enforcement with the windowOptOutEdgeToEdgeEnforcement theme attribute: the
-# compile step exists now, but that attribute also needs a res/values style,
-# which the app still does not have, and stepping back to 34 is the same result
-# with no theme machinery -- 00_env.sh owns the reasoning, 36 included.)
-#
-# -I is the INSTALLED platform jar (android-$WT_PLATFORM_SDK) and
-# --target-sdk-version is the manifest's own number ($WT_TARGET_SDK). They are
-# deliberately different and 00_env.sh states both: the runtime gates behaviour
-# on the stamped target, never on the jar the app was compiled against.
-wt_say "aapt2 compile (res/)"
-"$WT_BUILD_TOOLS/aapt2" compile --dir "$RES_STAGE" -o "$PKGDIR/res.zip"
-wt_say "aapt2 link"
-"$WT_BUILD_TOOLS/aapt2" link \
-    -o "$PKGDIR/base.apk" \
-    -I "$WT_ANDROID_JAR" \
-    --manifest "$APPDIR/AndroidManifest.xml" \
-    -A "$ASSETS" \
-    --min-sdk-version "$WT_API" \
-    --target-sdk-version "$WT_TARGET_SDK" \
-    --version-code 1 \
-    --version-name "2.0" \
-    -0 ttf \
-    --auto-add-overlay \
-    "$PKGDIR/res.zip"
 
-# --- 6. store the .so, add classes.dex ------------------------------------
+# --- 5. the Java and resources half: apk/package_java.sh --------------------
+# THE ONE PORTABLE SCRIPT the Mac runs too (its head holds the recipe and the
+# reasons): the Material closure verified and unpacked, every library's res/
+# and the staged app res/ compiled, ONE overlay link with the manifest and the
+# assets (one R class per package), javac over our sources and the R classes,
+# d8 over them and every library jar, and every classes*.dex zipped at the
+# APK's root, into unaligned.apk. Its work directory is fresh: the package
+# tree was wiped at the top.
+bash "$APPDIR/package_java.sh" "$PKGDIR/java" "$RES_STAGE" "$ASSETS" "$PKGDIR/unaligned.apk"
+
+# --- 6. store the .so ------------------------------------------------------
 # -0 (STORED) is REQUIRED for -P 16 to mean anything, and pairs with the
 # manifest's extractNativeLibs="false": the loader mmaps the .so out of the APK.
-# classes.dex takes ordinary deflate (nothing aligns it, nothing mmaps it) and
-# must sit at the APK ROOT -- hence -j, junking the dex/ path.
-cp "$PKGDIR/base.apk" "$PKGDIR/unaligned.apk"
+# (The classes*.dex files are step 5's, deflated at the APK's root: nothing
+# aligns them, nothing mmaps them.)
 ( cd "$STAGING" && zip -u -0 -X -q "$PKGDIR/unaligned.apk" "lib/$WT_ABI/$LIBNAME" )
-zip -u -j -X -q "$PKGDIR/unaligned.apk" "$DEXDIR/classes.dex"
 
 # --- 7. align (zipalign BEFORE apksigner, never after) --------------------
 wt_say "zipalign -P 16"
@@ -310,19 +268,19 @@ wt_say "apksigner sign"
 
 # --- 9. verify ------------------------------------------------------------
 echo
-wt_say "VERIFY 1/5 -- apksigner verify"
+wt_say "VERIFY 1/6 -- apksigner verify"
 "$WT_BUILD_TOOLS/apksigner" verify --verbose "$APK" | head -20
 
 echo
-wt_say "VERIFY 2/5 -- zipalign -c -P 16 (alignment survives signing)"
+wt_say "VERIFY 2/6 -- zipalign -c -P 16 (alignment survives signing)"
 "$WT_BUILD_TOOLS/zipalign" -c -P 16 -v 4 "$APK" | grep -E "$LIBNAME|Verification"
 
 echo
-wt_say "VERIFY 3/5 -- every LOAD segment 16 KB aligned (align 2**14)"
+wt_say "VERIFY 3/6 -- every LOAD segment 16 KB aligned (align 2**14)"
 "$OBJDUMP" -p "$STAGING/lib/$WT_ABI/$LIBNAME" | grep -A2 LOAD
 
 echo
-wt_say "VERIFY 4/5 -- DT_NEEDED is exactly the NDK stable-ABI set (nothing that would have to ship beside the app)"
+wt_say "VERIFY 4/6 -- DT_NEEDED is exactly the NDK stable-ABI set (nothing that would have to ship beside the app)"
 # The set, compared exactly (this allowlist is its one statement;
 # docs/engineering/android_notes.md records how it was measured): an extra entry or a missing one fails the
 # build. libnativewindow is in it since the frame-rate pin
@@ -337,9 +295,39 @@ wt_check_dt_needed "$STAGING/lib/$WT_ABI/$LIBNAME" "${DT_SET[@]}" \
 "$READELF" -d "$STAGING/lib/$WT_ABI/$LIBNAME" | grep -E "SONAME" || true
 
 echo
-wt_say "VERIFY 5/5 -- the launchable activity is the sliver, the launcher icon is aboard, and so is classes.dex"
-"$WT_BUILD_TOOLS/aapt2" dump badging "$APK" | grep -E "launchable-activity|application-label:|application-icon"
-unzip -l "$APK" | grep -E "classes.dex|$LIBNAME"
+wt_say "VERIFY 5/6 -- the launchable activity, the launcher icon, every classes*.dex and the library are aboard"
+BADGING=$("$WT_BUILD_TOOLS/aapt2" dump badging "$APK")
+printf '%s\n' "$BADGING" | grep -E "launchable-activity|application-label:|application-icon"
+unzip -l "$APK" | grep -E "classes[0-9]*\.dex|$LIBNAME"
+case "$BADGING" in
+    *"launchable-activity: name='$PKG.MainActivity'"*) ;;
+    *) wt_die "the launchable activity is not $PKG.MainActivity" ;;
+esac
+
+echo
+wt_say "VERIFY 6/6 -- the activity's theme resolves to Theme.Warptempo, and the dex holds MainActivity and Material"
+# THE THEME: the manifest's android:theme is a resource id; the linked table
+# must name that id style/Theme.Warptempo (a theme the link lost would leave
+# the activity on the platform's default, or fail at launch).
+THEME_ID=$("$WT_BUILD_TOOLS/aapt2" dump xmltree --file AndroidManifest.xml "$APK" |
+           sed -n 's/.*android:theme([^)]*)=@\(0x[0-9a-f]\{8\}\).*/\1/p')
+[ -n "$THEME_ID" ] || wt_die "the manifest carries no android:theme reference"
+"$WT_BUILD_TOOLS/aapt2" dump resources "$APK" | grep -E "resource $THEME_ID style/Theme\.Warptempo( |\$)" \
+    || wt_die "the manifest's theme $THEME_ID is not style/Theme.Warptempo in the linked table"
+# THE CLASSES: every class the APK's classes*.dex files DEFINE, as dexdump
+# lists them (a class only referenced is not listed), must include our
+# MainActivity and Material Components' own package.
+DEX_DIR="$PKGDIR/verify_dex"
+mkdir -p "$DEX_DIR"
+unzip -q -o "$APK" 'classes*.dex' -d "$DEX_DIR"
+DEX_CLASSES=$("$WT_BUILD_TOOLS/dexdump" "$DEX_DIR"/classes*.dex | grep "Class descriptor")
+N_ALL=$(printf '%s\n' "$DEX_CLASSES" | grep -c . || true)
+N_MAIN=$(printf '%s\n' "$DEX_CLASSES" | grep -c "'Lcom/warptempo/gui/MainActivity;'" || true)
+N_MATERIAL=$(printf '%s\n' "$DEX_CLASSES" | grep -c "'Lcom/google/android/material/" || true)
+printf '  %s dex files define %s classes: com/warptempo/gui/MainActivity %s, com/google/android/material/* %s\n' \
+    "$(ls "$DEX_DIR" | grep -c '^classes[0-9]*\.dex$')" "$N_ALL" "$N_MAIN" "$N_MATERIAL"
+[ "$N_MAIN" -eq 1 ]     || wt_die "no classes*.dex defines com/warptempo/gui/MainActivity"
+[ "$N_MATERIAL" -gt 0 ] || wt_die "no classes*.dex defines a class of com/google/android/material"
 
 echo
 wt_say "APK: $APK ($(stat -c%s "$APK") bytes)"

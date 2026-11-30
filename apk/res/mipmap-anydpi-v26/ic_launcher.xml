@@ -54,8 +54,9 @@
        xxhdpi   3    324            138      93
        xxxhdpi  4    432            184      124
 
-     A BUILD PRODUCT, NEVER COMMITTED: this file is the one tracked file of
-     res/, and build_apk.sh writes the PNGs beside it in the package tree
+     A BUILD PRODUCT, NEVER COMMITTED: this file is the launcher icon's one
+     tracked file under res/, and build_apk.sh writes the PNGs beside it in
+     the package tree
      (byte-stable, -strip) from assets/icons/MusicNote16th.svg, Papirus's
      note, at the build. The safe-zone figure above is the note's. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE HOVER, REMEDY TWO OF TWO: CHROMIUM'S WAY (architect 2026-11-29; key 5,
+     Zoom Out, wears it while keys 0 to 4 wear color/key_ripple.xml, the keys
+     otherwise identical at rest, so his pen judges the two on glass). Chromium
+     does not lean on the ripple's own hover (drawn at a fifth of its color's
+     alpha, so 1.6 % for Material's 8 %): its icon buttons' background is a
+     ripple over a STATE-LIST OVAL that paints the full 8 % of the on-surface
+     role while hovered and 12 % while pressed.
+
+     THE STRUCTURE IS CHROMIUM'S, copied from
+     components/browser_ui/widget/android/java/res/drawable/default_icon_background.xml
+     (this file) and default_icon_background_selector.xml
+     (key_background_chromium_selector.xml) on chromium.googlesource.com,
+     refs/heads/main as read 2026-11-29; Copyright 2025 The Chromium Authors,
+     BSD-style license (Chromium's LICENSE file). Its resources are spelled out
+     here: @dimen/large_icon_background_size is 40dp (Chromium's
+     browser_ui/widget dimens), the colors are color/on_surface_alpha_8.xml and
+     on_surface_alpha_12.xml (its color_on_surface_with_alpha_8 / _12).
+
+     THE KEY TAKES IT AS android:background WITH app:backgroundTint @null
+     (layout/main.xml): MaterialButton then gives up its own background and
+     ripple (MaterialButtonHelper's setBackgroundOverwritten), and the null tint
+     keeps the Expressive icon button style's transparent backgroundTint off
+     this drawable. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+  android:color="?android:attr/colorControlHighlight">
+  <item
+    android:id="@android:id/content"
+    android:width="40dp"
+    android:height="40dp"
+    android:gravity="center"
+    android:drawable="@drawable/key_background_chromium_selector" />
+</ripple>

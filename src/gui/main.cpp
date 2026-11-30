@@ -51,6 +51,7 @@
 #include "render_cache.h"
 #include "target_render.h"
 #include "text_editor.h"
+#include "ui_snapshot.h"
 #include "phaseresetmarkers_ops.h"
 #include "prompt.h"
 #include "undo.h"
@@ -3256,6 +3257,14 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
                 }
             }
         }
+
+        // THE MATERIAL CHROME'S SNAPSHOT (architect 2026-11-29, the port's
+        // first slice; ui_snapshot.h owns the sections and their bytes): the
+        // spike's six keys off the roster's as-painted stash the comparator
+        // above keeps honest, the title and the newest card, each section
+        // published only when its bytes changed. Above the loading return,
+        // like the comparator, so a load's edges reach the chrome.
+        ui_snapshot_publish(gui, app);
 
         // THE RENDER PLAYER'S MODAL ROW, the same comparator for the second
         // stash (architect 2026-09-24, strictly as-painted): a button's face

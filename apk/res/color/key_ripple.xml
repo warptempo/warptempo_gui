@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE HOVER, REMEDY ONE OF TWO (architect 2026-11-29: hover is a requirement;
+     the spike tries both remedies on glass, keys 0 to 4 this one, key 5
+     Chromium's, drawable/key_background_chromium.xml). THE PROBLEM: a hovering
+     S Pen sets state_hovered on the key, and the framework's RippleDrawable
+     draws its hovered layer at ONE FIFTH of the ripple color's alpha
+     (RippleDrawable's patterned background, opacity .2 when hovered), so
+     Material's 8 % hover (m3_ripple_hovered_alpha = m3_sys_state_hover_state_
+     layer_opacity, 0.08) shows as 1.6 %. THE REMEDY: the key's own ripple
+     selector with the THREE HOVERED ITEMS AT 0.40, so the drawn hover layer is
+     0.40 x 0.2 = 8 %, Material's number as Material means it.
+
+     EVERY OTHER ITEM IS STOCK, copied from Material Components 1.14.0's
+     res/color/m3_button_ripple_color_selector.xml (Apache License 2.0), the
+     rippleColor the icon button's style actually carries
+     (Widget.Material3Expressive.Button.IconButton.Standard inherits it from
+     Widget.Material3.Button; the older m3_text_button_ripple_color_selector is
+     Widget.Material3.Button.IconButton's, not the Expressive theme's), its
+     alphas still the library's dimens and its colors the button's theme
+     overlay's colorOnContainer* roles. MaterialButton hands this list to its
+     RippleDrawable whole (RippleUtils.sanitizeRippleDrawableColor returns it
+     unchanged on API 28 and up). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Uncheckable -->
+  <item android:state_checkable="false" android:state_pressed="true"
+    android:alpha="@dimen/m3_ripple_pressed_alpha" android:color="?attr/colorOnContainer"/>
+  <item android:state_checkable="false" android:state_focused="true"
+    android:alpha="@dimen/m3_ripple_focused_alpha" android:color="?attr/colorOnContainer"/>
+  <item android:state_checkable="false" android:state_hovered="true"
+    android:alpha="0.40" android:color="?attr/colorOnContainer"/>
+  <item android:state_checkable="false"
+    android:alpha="@dimen/m3_ripple_default_alpha" android:color="?attr/colorOnContainer"/>
+  <!-- Checkable, checked -->
+  <item android:state_pressed="true" android:state_checked="true"
+    android:alpha="@dimen/m3_ripple_pressed_alpha" android:color="?attr/colorOnContainerChecked"/>
+  <item android:state_focused="true" android:state_checked="true"
+    android:alpha="@dimen/m3_ripple_focused_alpha" android:color="?attr/colorOnContainerChecked"/>
+  <item android:state_hovered="true" android:state_checked="true"
+    android:alpha="0.40" android:color="?attr/colorOnContainerChecked"/>
+  <item android:state_checked="true"
+    android:alpha="@dimen/m3_ripple_default_alpha" android:color="?attr/colorOnContainerChecked"/>
+  <!-- Checkable, unchecked -->
+  <item android:state_pressed="true"
+    android:alpha="@dimen/m3_ripple_pressed_alpha" android:color="?attr/colorOnContainerUnchecked"/>
+  <item android:state_focused="true"
+    android:alpha="@dimen/m3_ripple_focused_alpha" android:color="?attr/colorOnContainerUnchecked"/>
+  <item android:state_hovered="true"
+    android:alpha="0.40" android:color="?attr/colorOnContainerUnchecked"/>
+  <item
+    android:alpha="@dimen/m3_ripple_default_alpha" android:color="?attr/colorOnContainerUnchecked"/>
+</selector>

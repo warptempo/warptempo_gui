@@ -45,18 +45,16 @@ export WT_BUILD_TOOLS_SHA1="b0b6376977657e8ad9b969bacf4093601da2c6fb"
 # behaviour on the stamped target and a sideload has no ceiling, so a
 # decade-later replacement tablet runs the same APK.
 #
-# targetSdk 34 (architect 2026-08-27). ITS REASON NOT TO BE 35 IS INERT SINCE
-# 2026-10-01: from Android 15 on, an app targeting 35 or higher is laid out
-# EDGE-TO-EDGE whatever it asks for, which mattered while the bars showed and
-# the window had to sit inside them (docs/engineering/android_notes.md
-# 11.7) -- and the window is FULL SCREEN now, both bars hidden
-# (MainActivity.java's head), the native
-# side taking the whole surface and reading no content rect. It STAYS at 34
-# because moving a pinned target is its own act, with behaviour changes of its
-# own across the platform, and nothing asks for one. NOT 36 either, which was
-# 35's own reason: Android 16 revokes screenOrientation on screens >=600dp and
-# this activity asks for landscape
-# only (sensorLandscape: either landscape, never portrait).
+# targetSdk 34 (architect 2026-08-27). ITS REASON NOT TO BE 35 STANDS AGAIN
+# SINCE 2026-11-29, THE SYSTEM'S BARS BEING SHOWN (the port to real Material 3
+# components; MainActivity.java's head): from Android 15 on, an app targeting
+# 35 or higher is laid out EDGE-TO-EDGE whatever it asks for, while at 34 the
+# window is laid inside the bars by default
+# (docs/engineering/android_notes.md 11.7). Moving a pinned target is its own
+# act besides, with behaviour changes of its own across the platform, and
+# nothing asks for one. NOT 36 either, which was 35's own reason: Android 16
+# revokes screenOrientation on screens >=600dp and this activity asks for
+# landscape only (sensorLandscape: either landscape, never portrait).
 # The spike's build script reads this same variable.
 export WT_TARGET_SDK="34"
 
@@ -74,12 +72,22 @@ export WT_JDK_SHA256="ce79869e1307ed8ee1e2baa86a412b1eb5b75d10a01006d788a6f968bc
 
 export WT_SDK_REPO_BASE="https://dl.google.com/android/repository"
 
+# THE MATERIAL CLOSURE'S TWO REPOSITORIES (architect 2026-11-29, the port to
+# real Material 3 components): the G and C of deps/toolchain/material_closure.txt,
+# Google's Maven and Maven Central, both in Maven's own path layout.
+export WT_MAVEN_GOOGLE="https://dl.google.com/android/maven2"
+export WT_MAVEN_CENTRAL="https://repo1.maven.org/maven2"
+
 # --- installed locations --------------------------------------------------
 export WT_NDK="$WT_ANDROID_ROOT/ndk/android-ndk-$WT_NDK_RELEASE"
 export WT_SDK="$WT_ANDROID_ROOT/sdk"
 export WT_BUILD_TOOLS="$WT_SDK/build-tools/$WT_BUILD_TOOLS_VERSION"
 export WT_ANDROID_JAR="$WT_SDK/platforms/android-$WT_PLATFORM_SDK/android.jar"
 export WT_JDK="$WT_ANDROID_ROOT/jdk"
+# The closure's files, at Maven's own paths (<group with / for .>/<artifact>/
+# <version>/<artifact>-<version>.<ext>), fetched by 35_fetch_material.sh and
+# read in place by apk/package_java.sh.
+export WT_MAVEN="$WT_ANDROID_ROOT/maven"
 
 # --- target ---------------------------------------------------------------
 export WT_ABI="arm64-v8a"
