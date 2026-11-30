@@ -3,7 +3,7 @@
 #include "audio.h"            // GuiAudio, the struck card's piece
 #include "phase_reset_propagate.h"  // format_active_domain_time, the places
 #include "warp_frame_map_view.h"   // warp_red_flag_set_cached, the strike
-#include "warpmarkers.h"      // format_warpmarkers_text, the authored bytes
+#include "warpmarkers.h"      // GuiWarpMarker, the places' frames
 
 #include <algorithm>
 #include <utility>
@@ -44,7 +44,8 @@ void GuiNotifications::notify(AppState::NotificationClass cls,
     // clock measures the card's life in the stack from its push (the chrome
     // shows it at its next apply, a stock snackbar after any outgoing one,
     // NoticeSurface.java). A critical card
-    // keeps expiry_ms 0 — it has no clock at all.
+    // keeps expiry_ms 0 — it has no clock at all: it stands until it is
+    // acknowledged.
     if (cls == AppState::NotificationClass::Normal)
         card.expiry_ms = now + kNotificationMs;
     cards.insert(cards.begin(), std::move(card));
@@ -57,8 +58,8 @@ void GuiNotifications::notify(AppState::NotificationClass cls,
     // TWO CARDS ARE NEVER THE VICTIM, and each for its own reason:
     //   - a CRITICAL one, by the ruling: it is never TIMED out and never
     //     BUMPED whatever the count, so the walk skips it and a stack of
-    //     criticals alone simply keeps growing (what does take one down is a
-    //     DELIBERATE dismissal, which this walk is not);
+    //     criticals alone simply keeps growing (what does take one down is
+    //     its ACKNOWLEDGEMENT, which this walk is not);
     //   - THE CARD JUST PUSHED, at index 0: it is the answer to the act the
     //     user has this moment performed, and bumping it would make that act
     //     silent — which is reachable, not theoretical (a run of critical
@@ -109,62 +110,34 @@ void GuiNotifications::fire_if_due() {
 
 void GuiNotifications::sync_struck_card(const GuiAudio& audio) {
     // THE ONE DERIVATION (notifications.h's THE STRUCK CARD, architect
-    // 2026-11-19). THE WORDS' KEY IS THE TRIGGER — everything
-    // the count and the places read (the head's list): the warp store's
+    // 2026-11-30). THE KEY IS WHAT THE COUNT READS: the warp store's
     // generation, which every write to the warp markers bumps
-    // (marker_store.h); the audio view; in target view the tempo scale (the
-    // live target map's one input beside the store; zero in source view,
-    // where the map is not read); the loaded audio's rate and length. A tick
-    // whose key has not moved owes nothing — a card standing then already
-    // says what this key reads, which only a move of the key could change.
-    // (The card's own dismissal moves nothing in the key: tapped away, it
-    // stays away until the store moves.)
+    // (marker_store.h), and the loaded audio's rate and length (the
+    // coincidence's millisecond). A tick whose key has not moved owes
+    // nothing: the count it would find is the count last seen. The view and
+    // the tempo scale move the places' reading, never the count, so they are
+    // no part of the key: a timed notice is never re-worded.
     AppState::Notifications& st = app.notifications;
     const int       sample_rate  = audio.sample_rate();
     const long      total_frames = static_cast<long>(audio.total_frames());
     const long long gen          = app.warpmarkers.generation();
-    const char      view         = app.active_audio_view;
-    const double    scale = view == 'T' ? app.engine_settings.scale : 0.0;
-    const bool store_moved = gen != st.struck_seen_gen;
-    if (!store_moved && view == st.struck_seen_view &&
-        scale == st.struck_seen_scale && sample_rate == st.struck_seen_rate &&
+    if (gen == st.struck_seen_gen && sample_rate == st.struck_seen_rate &&
         total_frames == st.struck_seen_total)
         return;
-    const bool first_look = st.struck_seen_gen < 0;
     st.struck_seen_gen   = gen;
-    st.struck_seen_view  = view;
-    st.struck_seen_scale = scale;
     st.struck_seen_rate  = sample_rate;
     st.struck_seen_total = total_frames;
-    // AN EDIT IS A CHANGE OF THE AUTHORED MARKERS — their `.warpmarkers`
-    // bytes, exactly what a save would write (format_warpmarkers_text) —
-    // not every bump of the generation: the store's mutable accessors bump
-    // it on any call (marker_store.h, "a spurious bump"), and a session's
-    // iteration bracket rides the marker unsaved, so a bump that leaves the
-    // file's bytes as they were is no edit and does not bring a tapped-away
-    // card back. The piece's first look (the project's open) counts as one.
-    // A KEY THAT MOVED WITH THE STORE STANDING — a view flip, a scale change
-    // in target view, a new rate or length — IS NO EDIT (architect
-    // 2026-11-19): it re-words a standing card and brings back no
-    // tapped-away one, so the bytes are asked only when the store moved.
-    bool edited = first_look;
-    if (store_moved) {
-        std::string text = format_warpmarkers_text(app.warpmarkers.markers());
-        edited = edited || text != st.struck_seen_text;
-        st.struck_seen_text = std::move(text);
-    }
     const WarpRedFlagCache& strike =
         warp_red_flag_set_cached(app, sample_rate, total_frames);
     const int count = static_cast<int>(strike.collapsed.size());
-    AppState::Notification* card =
-        st.struck_card_id != 0 ? find(st.struck_card_id) : nullptr;
-    // CLEARED BY ITSELF: no warp marker coincides, so the state the card
-    // said is no longer true (an undo, a delete, a move apart).
-    if (count == 0) {
-        if (card != nullptr) retire_state_card(card->id);
-        st.struck_card_id = 0;
-        return;
-    }
+    // RAISED WHERE THE COUNT MOVED TO A NON-ZERO COUNT: it left zero (an
+    // edit, or the piece's first look, the last count starting at zero) or
+    // changed while non-zero. A store bump that moved no marker leaves the
+    // count where it was and raises nothing; a count back at zero raises
+    // nothing, the struck labels having gone from the lane.
+    const bool raise = count != 0 && count != st.struck_seen_count;
+    st.struck_seen_count = count;
+    if (!raise) return;
     // THE WORDS (the head's; architect 2026-11-19: "The red coincide card
     // should say where the coincident markers are"): a coincident run holds
     // two or more members,
@@ -190,17 +163,7 @@ void GuiNotifications::sync_struck_card(const GuiAudio& audio) {
     }
     if (runs.size() > kNamedPlaces)
         words += " and " + std::to_string(runs.size() - kNamedPlaces) + " more";
-    if (card != nullptr) {
-        // RE-WORDED IN PLACE (reword_state_card): the same card, its id
-        // kept.
-        reword_state_card(*card, std::move(words));
-        return;
-    }
-    // TAPPED AWAY (or never raised): it stands again only after an edit (or
-    // at the piece's first look) that leaves a marker struck.
-    if (!edited) return;
-    notify(AppState::NotificationClass::Critical, std::move(words));
-    st.struck_card_id = st.cards.front().id;
+    notify(AppState::NotificationClass::Normal, std::move(words));
 }
 
 // THE GITHUB CARD'S WORDS — THE ONE TABLE (notifications.h's THE GITHUB
@@ -228,9 +191,10 @@ static const char* github_card_words(GuiGitHubStatus status) {
 
 void GuiNotifications::raise_github_card() {
     // THE TWO EVENTS' ONE RAISE (notifications.h's THE GITHUB CARD): a
-    // failing status stands as the card — a standing one re-worded in place,
-    // else a new critical card; a status that is not failing raises nothing
-    // (a standing card is the tick's sync's to take down).
+    // failing status stands as the notice — one not yet acknowledged
+    // re-worded in place, else a new critical notice; a status that is not
+    // failing raises nothing (a standing notice is the tick's sync's to take
+    // down).
     AppState::Notifications& st = app.notifications;
     const char* words = github_card_words(app.github_status);
     if (words == nullptr) return;
@@ -245,8 +209,8 @@ void GuiNotifications::raise_github_card() {
 
 void GuiNotifications::sync_github_card() {
     // THE TICK'S SYNC (notifications.h's THE GITHUB CARD), NEVER A RAISE:
-    // with no card standing it owes nothing — tapped away, it stays away
-    // until the next of the two events — and a standing card follows the
+    // with no notice standing it owes nothing — acknowledged, it stays away
+    // until the next of the two events — and a standing notice follows the
     // status, re-worded to a failing one's words or CLEARED BY ITSELF when
     // the status is no longer failing.
     AppState::Notifications& st = app.notifications;

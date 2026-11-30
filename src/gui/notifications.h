@@ -2,20 +2,25 @@
 
 // THE NOTIFICATION CARDS (architect design 2026-08-29; THIS HEADER IS THE
 // RULING WHOLE — the split, the two classes, the inventory of what is and is
-// not notified, and the words on a card). The product's surface for EVENTS:
-// something happened that answers an act, or that the user was not watching
-// — and ONE STATE WORN AS A CARD, the struck warp markers' (the critical
-// class below, 2026-11-19).
-// THE CARDS ARE THE MATERIAL CHROME'S (architect 2026-11-29, the port to
-// real Material 3 components; "Whatever is stock, whatever is normal"): this
-// side keeps the stack — newest first, every card with its id, class and
-// words — and publishes it whole (the NOTICES section, ui_snapshot.cpp's
+// not notified, and the words on a card; "card" is this side's word for a
+// notice). The product's surface for EVENTS: something happened that
+// answers an act, or that the user was not watching — and ONE STATE
+// NOTIFIED AS IT ARRIVES, the struck warp markers' (THE STRUCK CARD below),
+// and ONE STATE ACKNOWLEDGED, a failing GitHub status (THE GITHUB CARD
+// below).
+// ONE STYLE A CLASS (architect 2026-11-30: "we shoud ahve one style only ...
+// if we use snackbar for normal errors, larger ones shoudl become modals
+// that require ackenledgement"; the port to real Material 3 components,
+// architect 2026-11-29: "Whatever is stock, whatever is normal"): this side
+// keeps the stack — newest first, every card with its id, class and words —
+// and publishes it whole (the NOTICES section, ui_snapshot.cpp's
 // write_notices); the chrome shows a NORMAL card as the stock snackbar, the
-// newest one standing, and every STANDING card as a line of one Material
-// card in the error tones over the canvas's top right (NoticeSurface.java).
+// newest one showing, and every CRITICAL card in ONE Material alert dialog
+// with one acknowledging button, the platform's OK (NoticeSurface.java).
 // NOTHING OF A CARD IS PAINTED HERE AND NO PRESS IN THE CANVAS REACHES ONE:
 // a card is dismissed by its own Material view, which sends CardDismiss
-// (GuiInputHandler::on_ui_command), the one road to dismiss().
+// (GuiInputHandler::on_ui_command), the one road to dismiss(). NOTHING
+// PREVENTS THE APP'S USE beyond the acknowledgement.
 //
 // THE SPLIT, STATE AND EVENTS (2026-08-29), which decides the surface: STATE
 // is what is true right now, replaced as it changes, never timed out and
@@ -209,36 +214,42 @@
 //     of GitHub.
 //     The GitHub CHECK raises no card of its own — its failing readings
 //     print one stderr line each — and its failing answer is THE GITHUB
-//     CARD below, state worn as a card.
+//     CARD below, a state acknowledged.
 //
-// CRITICAL (STANDING) — never TIMED OUT and never BUMPED (architect
+// CRITICAL (ACKNOWLEDGED) — never TIMED OUT and never BUMPED (architect
 // 2026-08-30: "critical cards keep standing"): no clock, and a later success
-// clears nothing. Down only by a DELIBERATE dismissal, a tap on its line —
-// THE TWO EXCEPTIONS the struck card and the GitHub card below, which also clear by
-// themselves. THE PRODUCERS, and nothing else (re-greped 2026-11-27): the three
-// checkpoint failures ("Checkpoint failed: nothing was committed", "Checkpoint
-// failed: files written but not committed", "Checkpoint committed but not
-// pushed") and the three pre-commit refusals ("Checkpoint refused: GitHub has
-// newer checkpoints" / "… cannot be reached" / "… refused this device"), all
-// at the checkpoint completion (input_key_dispatch.cpp), critical because the
-// act is asynchronous; the pull's one partial failure, "Pull failed: the
-// files were updated but the branch did not move" (execute_history_pull — the
-// clone left for the user to finish by hand); and the render player's
-// "Could not delete '<folder>': <system words>" (render_player.cpp, one card
-// per folder, since files may be half gone and the listing is all that says
-// which); and THE STRUCK CARD and THE GITHUB CARD below.
+// clears nothing. THE CHROME SHOWS IT AS A MATERIAL ALERT DIALOG TO BE
+// ACKNOWLEDGED (architect 2026-11-30, "29 agree"; NoticeSurface's class
+// comment): the sentence the message, no title, one button, the platform's
+// OK; every critical card standing at once in the one dialog, a sentence a
+// line, newest first. Down only by its ACKNOWLEDGEMENT — the dialog's OK,
+// or Back or a tap outside, each sending every shown card's CardDismiss —
+// THE ONE EXCEPTION the GitHub card below, which also clears by itself, its
+// dialog closing with the model. THE PRODUCERS, and nothing else (re-greped
+// 2026-11-30): the three checkpoint failures ("Checkpoint failed: nothing
+// was committed", "Checkpoint failed: files written but not committed",
+// "Checkpoint committed but not pushed") and the three pre-commit refusals
+// ("Checkpoint refused: GitHub has newer checkpoints" / "… cannot be
+// reached" / "… refused this device"), all at the checkpoint completion
+// (input_key_dispatch.cpp), critical because the act is asynchronous; the
+// pull's one partial failure, "Pull failed: the files were updated but the
+// branch did not move" (execute_history_pull — the clone left for the user
+// to finish by hand); the render player's "Could not delete '<folder>':
+// <system words>" (render_player.cpp, one card per folder, since files may
+// be half gone and the listing is all that says which) and its render's
+// "Could not delete '<render>': <system words>" (one card for the render);
+// and THE GITHUB CARD below.
 //
-// THE STRUCK CARD, STATE WORN AS A CARD (architect 2026-11-19: "I
-// lean towards giving them a red card. There's never a reason to leave a
-// struct marker, so the red card is the permanent one ... the card could be
-// cleared if the user undoes it or deletes the struct marker. That way the
-// user is alerted immediately, not by a little status bar that they may or
-// may not look at"; its words and its return "Agree"): ONE STANDING CARD while
-// any warp marker of the open piece is STRUCK BY COINCIDENCE — a member of a
-// coincident run, the parser's verdict (warp_coincident_members, read through
-// warp_red_flag_set_cached's `collapsed`, warp_frame_map_view.h; disabled rows
-// counted). The label-reference strikes (`red`'s other members) are no
-// coincidence and raise nothing.
+// THE STRUCK CARD, A STATE NOTIFIED AS IT ARRIVES (architect 2026-11-30,
+// "29 agree": "a snackbar when a strike appears or its count changes; the
+// struck labels on the marker lane are the standing sign"; its words
+// architect 2026-11-19): A NORMAL CARD raised when the count of the open
+// piece's warp markers STRUCK BY COINCIDENCE moves to a non-zero count — a
+// member of a coincident run, the parser's verdict (warp_coincident_members,
+// read through warp_red_flag_set_cached's `collapsed`,
+// warp_frame_map_view.h; disabled rows counted). The label-reference strikes
+// (`red`'s other members) are no coincidence and raise nothing. What stands
+// while a marker is struck is the lane's own struck look, never a card.
 // THE STRUCK CARD SAYS WHERE (architect 2026-11-19: "The red
 // coincide card should say where the coincident markers are"; put back as
 // "'… coincide at <time>', up to three places, then 'and N more'": "Number
@@ -256,7 +267,7 @@
 //     so a run here is the parser's run); the first three named, ", "
 //     between them and " and " before the last; past three, " and K more",
 //     K the runs not named;
-//   * EACH PLACE AS THE VIEW ON SCREEN READS IT, BARE
+//   * EACH PLACE AS THE VIEW ON SCREEN READS IT AT THE RAISE, BARE
 //     (format_active_domain_time, phase_reset_propagate.h — the one body the
 //     propagate family's labeled register is built on): in source view the
 //     source time, in target view the frame's image under the live target
@@ -273,47 +284,38 @@
 //     view's time reads there at that precision, and it stands.
 // ITS ONE DERIVATION is GuiNotifications::sync_struck_card, on the run
 // loop's tick (main.cpp, beside the cards' clock), from the warp store as it
-// stands, ON ONE KEY — everything the words read: the warp store's
-// generation (the members, the runs, their frames); the audio view
-// (active_audio_view: which domain the places read in); in target view the
-// tempo scale (engine_settings.scale, read as it stands whatever act wrote
-// it — with the store, the live target map's inputs,
-// target_view_warp_frame_map_cached); and the loaded audio's rate and
-// length (the coincidence's millisecond and the map's envelope). NOT THE
-// TAB (both tabs share the store, the scale and the view) and NOT THE TRIM
-// (the target view's map is the whole song's, trim being render-time). A
-// tick whose key has not moved answers with six compares:
-//   * RAISED the moment the count leaves zero after AN EDIT — any change of
-//     the authored warp markers (their `.warpmarkers` bytes,
-//     format_warpmarkers_text: a drop, a drag, a nudge, a paste, an undo or
-//     redo, a load in place or a revert) — AND AT THE PROJECT'S OPEN, the
-//     loaded piece's first look counting as one;
-//   * RE-WORDED IN PLACE while it stands, its count and its places following
-//     the store, and its places the view's reading of them (an S/T flip, a
-//     scale change in target view) — the same card, its id and its seat
-//     kept; never a second card. A VIEW FLIP OR A MAP CHANGE IS NO EDIT: it
-//     re-words a standing card and never brings back a tapped-away one;
-//   * CLEARED BY ITSELF the moment no warp marker coincides — the one
-//     critical card a state takes down (it says what is true now, so a
-//     state that stopped being true leaves no message about the past);
-//   * TAPPED AWAY (its line's CardDismiss) it STAYS
-//     AWAY until THE NEXT EDIT AFTER WHICH THE COUNT IS NON-ZERO, or the
-//     next project's open (a fresh AppState), and then stands again.
+// stands, ON ONE KEY — everything the count reads: the warp store's
+// generation (the members, the runs) and the loaded audio's rate and length
+// (the coincidence's millisecond). NOT THE VIEW OR THE TEMPO SCALE (they
+// move the places' reading and never the count, and a timed card is never
+// re-worded), NOT THE TAB (both tabs share the store) and NOT THE TRIM. A
+// tick whose key has not moved answers with three compares:
+//   * RAISED WHEN THE COUNT LEAVES ZERO — after an edit, any change of the
+//     authored warp markers (a drop, a drag at its release, a nudge, a
+//     paste, an undo or redo, a load in place or a revert), and at the
+//     project's open with a struck piece, the loaded piece's first look
+//     counting from zero — AND WHEN THE COUNT CHANGES WHILE NON-ZERO, each a
+//     new card in the stack's way (EVERY PRESS STACKS ITS DUPLICATE, below);
+//   * NOTHING for a view flip or a map change (the places would read
+//     otherwise, the count does not), for a store bump that moved no marker,
+//     or when the count returns to zero. Nothing of it stands and nothing is
+//     tapped away: it leaves as every normal card does.
 // It follows THE PIECE, not a tab: both tabs read the one warp store. THE
-// HISTORY VIEW authors nothing and leaves the live store as it stands, so
-// the card stands or not as the live piece is; the diff's own struck items
-// are a commit's, not the piece's, and raise nothing.
+// HISTORY VIEW authors nothing and leaves the live store as it stands; the
+// diff's own struck items are a commit's, not the piece's, and raise
+// nothing.
 //
-// THE GITHUB CARD, A FAILING STATUS WORN AS A CARD (architect 2026-11-27:
+// THE GITHUB CARD, A FAILING STATUS ACKNOWLEDGED (architect 2026-11-27:
 // "I prefer that we show a red card permanently where there's any failure.
 // Where the key is grayed, I would expect that it's attempting to negotiate
 // a commit. And where it's refused to diverge, I would expect a failure as
 // well. A red card. So, in other words, the GitHub word would have no need
-// at that point"): ONE STANDING CARD bound to the project's GitHub status
-// (AppState::github_status, GuiGitHubStatus, history_diff.h) while it is a
-// FAILING one. ITS WORDS, one a status, one clause, no key named
-// (github_card_words, notifications.cpp, the one table; a status with no
-// words is no failing one):
+// at that point"; its style architect 2026-11-30, "29 agree": the same
+// dialog as the act's failures, raised where the card was): ONE CRITICAL
+// CARD bound to the project's GitHub status (AppState::github_status,
+// GuiGitHubStatus, history_diff.h) while it is a FAILING one. ITS WORDS, one
+// a status, one clause, no key named (github_card_words, notifications.cpp,
+// the one table; a status with no words is no failing one):
 //     Refused    "GitHub refused this device"
 //     Diverged   "This device and GitHub have both moved"
 //     Unreadable "GitHub could not be checked"
@@ -321,24 +323,24 @@
 // No card under UpToDate, Checking, Offline (Save wears Check GitHub),
 // Behind (Save wears Pull) or Unchecked (no check yet, or no clone: no
 // failure of GitHub's). Save's face in the history view and this card are
-// the status's whole report; the status bar carries no GitHub word.
+// the status's whole report; no standing line carries a GitHub word.
 //   * RAISED AT TWO EVENTS AND NO OTHER: THE CHECK'S ANSWER
 //     (GuiInputHandler::on_github_check_complete) — wherever he is, the main
 //     page included, the check running at every project open — and AN
 //     ENTRY TO THE HISTORY VIEW whose standing status is failing
 //     (GuiInputHandler::open_history_mode_fresh). A raise while the card
-//     stands re-words it in place if the words differ and otherwise does
-//     nothing; never a second card.
+//     stands unacknowledged re-words it in place if the words differ and
+//     otherwise does nothing; never a second card.
 //   * RE-WORDED IN PLACE OR CLEARED BY ITSELF by the tick's sync
 //     (GuiNotifications::sync_github_card, main.cpp), which never raises: a
 //     standing card follows the status — another failing status re-words it
 //     (a checkpoint's own reading, Ahead after a push that did not land),
-//     and the moment the status is no longer failing it goes (a check
-//     dispatched reads Checking; a push that landed reads UpToDate; a pull
-//     reads UpToDate).
-//   * TAPPED AWAY (its line's CardDismiss) it STAYS
-//     AWAY until the next of the two events with a failing status, or the
-//     next project's open (a fresh AppState, whose open runs the check).
+//     and the moment the status is no longer failing it goes and its dialog
+//     with it, unacknowledged (a check dispatched reads Checking; a push that
+//     landed reads UpToDate; a pull reads UpToDate).
+//   * ACKNOWLEDGED (its CardDismiss) it STAYS AWAY until the next of the two
+//     events with a failing status, or the next project's open (a fresh
+//     AppState, whose open runs the check).
 // AN ACT'S ANSWER RAISES NO STATUS CARD: the checkpoint's own failure cards
 // (on_history_checkpoint_complete), the pull's and the publish key's
 // (run_publish_chord) are the act's, and stand or time out as their own.
@@ -419,7 +421,8 @@
 //     rebuild lines (audio.cpp, stderr — they self-heal); the `h` entry's
 //     fallback onto the local walk (its stderr line; the press that asks for
 //     git is what cards); and what is TRUE NOW (the struck warp markers and
-//     a failing GitHub status the two states that card, above).
+//     a failing GitHub status the two states that card, above, the first
+//     as its count moves, the second to be acknowledged).
 //
 // THE PRODUCT'S TEXT RULES, STATED ONCE AND HERE (architect 2026-08-01;
 // settled 2026-09-03: kdenlive's two-class rule, taken whole — universal
@@ -524,12 +527,13 @@
 // head). It reads monotonic_ms() — the one clock every software
 // deadline in the product is stamped on — and nothing here schedules anything.
 //
-// THE DISMISSAL IS THE CARD'S OWN VIEW'S (architect 2026-11-29): the stock
-// snackbar keeps no gesture of its own here and leaves at its card's
-// expiry, and a standing card's line sends CardDismiss at its tap; the door
-// names the card by the NOTICES epoch and its id, and dismiss() asks the
-// live stack whether it still stands (a card bumped or expired since the
-// chrome showed it is no longer dismissable).
+// THE DISMISSAL IS THE CARD'S OWN VIEW'S (architect 2026-11-29 / 30): the
+// stock snackbar keeps no gesture of its own here and leaves at its card's
+// expiry, and the critical cards' dialog sends CardDismiss for every card
+// it showed at its acknowledgement; the door names the card by the NOTICES
+// epoch and its id, and dismiss() asks the live stack whether it still
+// stands (a card bumped or expired since the chrome showed it is no longer
+// dismissable).
 //
 // NO DOUBLE SPACE, ANYWHERE THE PRODUCT WRITES TEXT: prompt text and its
 // options join with single spaces, and no card, prompt or stderr line carries
@@ -851,40 +855,37 @@ struct GuiNotifications {
     void fire_if_due();
 
     // THE STRUCK CARD'S ONE DERIVATION (the head's THE STRUCK CARD; architect
-    // 2026-11-19), on the run loop's tick once a piece is
-    // loaded: when THE WORDS' KEY has moved since the last look (the head's
-    // list: the warp store's generation, the audio view, in target view the
-    // tempo scale, and the loaded audio's rate and length), the struck count
-    // and the runs' places (warp_red_flag_set_cached's `collapsed` and
-    // `coincident_run_firsts`, each place spelled by
-    // format_active_domain_time) and, when the store moved, whether the
-    // authored markers changed (their file bytes against the last look's,
-    // the piece's first look counting as a change) — then the card raised,
-    // re-worded in place or cleared as the head says. `audio` the loaded
-    // piece (the strike's cache key and the places' domain). A tick whose
-    // key has not moved asks nothing more than six compares.
+    // 2026-11-30), on the run loop's tick once a piece is loaded: when THE
+    // KEY has moved since the last look (the warp store's generation and the
+    // loaded audio's rate and length), the struck count
+    // (warp_red_flag_set_cached's `collapsed`) against the last look's, and
+    // where it moved to a non-zero count a normal card raised, the runs'
+    // places (`coincident_run_firsts`) each spelled by
+    // format_active_domain_time. `audio` the loaded piece (the strike's
+    // cache key and the places' domain). A tick whose key has not moved asks
+    // nothing more than three compares.
     void sync_struck_card(const GuiAudio& audio);
 
-    // THE GITHUB CARD (the head's THE GITHUB CARD; architect 2026-11-27).
-    // RAISE: at the check's answer and at an entry to the history view
+    // THE GITHUB CARD (the head's THE GITHUB CARD; architect 2026-11-27 /
+    // 30). RAISE: at the check's answer and at an entry to the history view
     // (their two callers, GuiInputHandler::on_github_check_complete and
     // open_history_mode_fresh) — a failing status raises the card, or
-    // re-words a standing one in place where the words differ; a status
-    // that is not failing does nothing here (the sync takes the card down).
+    // re-words one not yet acknowledged in place where the words differ; a
+    // status that is not failing does nothing here (the sync takes the card
+    // down).
     void raise_github_card();
     // SYNC: on the run loop's tick, never raising — a standing card is
     // re-worded in place to a failing status's words or cleared by itself
     // when the status is no longer failing; with no card standing (never
-    // raised, or tapped away) one id compare.
+    // raised, or acknowledged) one id compare.
     void sync_github_card();
 
 private:
     AppState::Notification* find(uint64_t id);
-    // THE STATE CARDS' TWO SHARED STEPS (the struck card and the GitHub
-    // card, the two critical cards a state takes down): RETIRE card `id`
-    // from the stack; RE-WORD a standing card in place where `words` differ
-    // — the same card, its id kept, so the chrome re-words its line in
-    // place.
+    // THE GITHUB CARD'S TWO STEPS (the one critical card a state takes
+    // down): RETIRE card `id` from the stack; RE-WORD a standing card in
+    // place where `words` differ — the same card, its id kept, so the
+    // chrome re-words its dialog's line in place.
     void retire_state_card(uint64_t id);
     void reword_state_card(AppState::Notification& card, std::string words);
 };

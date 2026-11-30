@@ -1,22 +1,22 @@
 package com.warptempo.gui;
 
-import android.view.LayoutInflater;
+import android.content.DialogInterface;
 import android.view.View;
-import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.TextView;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * THE NOTICES (architect 2026-11-29, the port to real Material 3 components:
- * "STANDING ERRORS: Whatever is stock, whatever is normal"). The NOTICES
- * section (UiModels.Notices) shown in two stock forms; THE NATIVE SIDE OWNS
- * THE CARDS (src/gui/notifications.h's head: the ids, the standing cards'
- * sync and words), BUT A TIMED CARD'S TIME IS THE SNACKBAR'S OWN.
+ * "Whatever is stock, whatever is normal"; 2026-11-30: "we shoud ahve one
+ * style only ... if we use snackbar for normal errors, larger ones shoudl
+ * become modals that require ackenledgement"). The NOTICES section
+ * (UiModels.Notices) shown in two stock forms, one a class; THE NATIVE SIDE
+ * OWNS THE CARDS (src/gui/notifications.h's head: the ids, the classes, the
+ * GitHub card's sync and every card's words), BUT A TIMED CARD'S TIME IS THE
+ * SNACKBAR'S OWN.
  *
  * <p>A TIMED CARD IS THE STOCK SNACKBAR, ONE AT A TIME: a timed card new to
  * the section shows as a Snackbar (Material Components 1.14.0) MADE IN THE
@@ -46,7 +46,7 @@ import java.util.Map;
  * a show dismisses the current one and the new one follows it); a burst that
  * brings several new cards shows the newest, the list's head. A CARD IS NEW
  * ONLY WHERE ITS ID IS GREATER THAN EVERY ID THIS SURFACE HAS SEEN IN THE
- * CARD'S EPOCH (UiModels.Notices): the section lists every standing card, so a
+ * CARD'S EPOCH (UiModels.Notices): the section lists every card in the stack, so a
  * dismissal, which leaves older cards in the list, raises nothing.
  * A NEW CARD WITH THE SHOWING SNACKBAR'S WORDS, ARRIVING IN THE MODEL THAT
  * TOOK THE SHOWING CARD AWAY, TAKES OVER THE SNACKBAR THAT STANDS instead of
@@ -59,18 +59,34 @@ import java.util.Map;
  * only there), and a window's content frame is none (the bottom sheet's
  * CoordinatorLayout stands inside its window's content frame, not above it).
  *
- * <p>THE STANDING CARD: every standing notice (UiModels.Card.standing: the
- * struck card, the GitHub card, the checkpoint's and the pull's failures),
- * ONE LINE EACH in the model's order, newest first, in ONE Material card in
- * the error-container tones floating at the canvas's top right
- * (layout/notice_card.xml, in UiHub.canvasOverlayHost), added while one stands
- * and removed when none does. A LINE IS RE-WORDED IN PLACE as the model
- * re-words its card (the card keeps its id). A TAP ON A LINE DISMISSES THAT
- * CARD (UiCommands.cardDismiss) and the next model takes the line away. A
- * press anywhere on the card is the card's (it consumes what no line takes,
- * as the snackbar's own view does), so nothing reaches the canvas under it.
- * A new epoch, a new project, rebuilds the card from the new model, so every
- * line's dismissal carries the epoch of the model it was built from.
+ * <p>THE CRITICAL CARDS ARE ONE MATERIAL ALERT DIALOG TO BE ACKNOWLEDGED
+ * (UiModels.Card.critical: the checkpoint's and the pull's failures, the
+ * render player's failed deletes, a failing GitHub status): built as
+ * ModalSurface builds a question, MaterialAlertDialogBuilder at its
+ * defaults, the cards' sentences its message, one a line in the model's
+ * order, newest first, NO TITLE (a question carries none), ONE BUTTON, the
+ * platform's own OK (android.R.string.ok) as its positive. It stands while
+ * the model lists a critical card and is RE-WORDED IN PLACE as the list or
+ * a card's words change (the GitHub card's re-word; a card raised while it
+ * stands joins its message). THE BUTTON DISMISSES NOTHING ITSELF (UiHub's
+ * class comment; ModalSurface.answerOn): OK sends every shown card's
+ * CardDismiss and the next model closes the dialog or re-words it to what
+ * still stands. BACK AND A TAP OUTSIDE ACKNOWLEDGE AS OK DOES: the stock
+ * cancel of an alert dialog (androidx.appcompat AlertController.AlertParams:
+ * mCancelable true; AlertDialog.Builder.create: setCanceledOnTouchOutside
+ * where cancelable; android.app.Dialog.onBackPressed: cancel() where
+ * cancelable) takes it down at once and sends the same dismissals; the next
+ * model shows it again only where a critical card still stands. A card the
+ * native side takes down by itself (the GitHub card when its status stops
+ * failing) closes the dialog, or leaves its message, unacknowledged. MADE
+ * IN FRONT OF WHATEVER WINDOW STANDS (a question, a page, an editor; a
+ * dialog shown later stands over the earlier windows), and itself the
+ * window in front while it shows (UiHub.inFront), so a timed card raised
+ * while it stands is a snackbar at its foot: the critical cards are shown
+ * before the timed ones in one apply for that. Nothing else of the app
+ * waits on it. A new epoch, a new project, takes the dialog down unanswered
+ * and builds it again from the new model, so every dismissal carries the
+ * epoch of the model its dialog showed.
  */
 final class NoticeSurface implements UiSurface {
 
@@ -84,12 +100,11 @@ final class NoticeSurface implements UiSurface {
     private long snackbarId;
     private String snackbarText;
 
-    // THE STANDING CARD, its line container, and each line by its card's id
-    // in the order shown; null and empty while no standing card stands.
-    private View card;
-    private LinearLayout lines;
-    private final List<Long> lineIds = new ArrayList<>();
-    private final Map<Long, TextView> lineViews = new HashMap<>();
+    // THE CRITICAL CARDS' DIALOG, the ids it shows in the order shown and
+    // its message; null and empty while no critical card stands.
+    private AlertDialog dialog;
+    private final List<Long> dialogIds = new ArrayList<>();
+    private String dialogText;
 
     // The newest model, applied by the one apply posted behind the pass (the
     // class comment).
@@ -129,10 +144,10 @@ final class NoticeSurface implements UiSurface {
             newestSeen = 0;
             if (snackbar != null) snackbar.dismiss();
             snackbar = null;
-            removeCard();
+            takeDownDialog();
         }
+        showCritical(notices.cards);
         showTimed(notices.cards);
-        showStanding(notices.cards);
         for (UiModels.Card c : notices.cards) newestSeen = Math.max(newestSeen, c.id);
     }
 
@@ -140,7 +155,7 @@ final class NoticeSurface implements UiSurface {
         UiModels.Card fresh = null;
         UiModels.Card shown = null;
         for (UiModels.Card c : cards) {
-            if (c.standing) continue;
+            if (c.critical) continue;
             if (fresh == null && c.id > newestSeen) fresh = c;
             if (snackbar != null && c.id == snackbarId) shown = c;
         }
@@ -187,58 +202,66 @@ final class NoticeSurface implements UiSurface {
         }
     }
 
-    private void showStanding(List<UiModels.Card> cards) {
-        final List<UiModels.Card> standing = new ArrayList<>();
+    private void showCritical(List<UiModels.Card> cards) {
+        final List<Long> ids = new ArrayList<>();
+        final StringBuilder text = new StringBuilder();
         for (UiModels.Card c : cards) {
-            if (c.standing) standing.add(c);
+            if (!c.critical) continue;
+            if (!ids.isEmpty()) text.append('\n');
+            text.append(c.text);
+            ids.add(c.id);
         }
-        if (standing.isEmpty()) {
-            removeCard();
+        if (ids.isEmpty()) {
+            takeDownDialog();
             return;
         }
-        if (card == null) {
-            final FrameLayout host = hub.canvasOverlayHost();
-            card = LayoutInflater.from(host.getContext())
-                    .inflate(R.layout.notice_card, host, false);
-            card.setOnTouchListener((v, event) -> true);
-            lines = card.findViewById(R.id.notice_lines);
-            host.addView(card);
+        dialogIds.clear();
+        dialogIds.addAll(ids);
+        final String message = text.toString();
+        if (dialog != null) {
+            if (!message.equals(dialogText)) dialog.setMessage(message);
+            dialogText = message;
+            return;
         }
-        final List<Long> ids = new ArrayList<>(standing.size());
-        for (UiModels.Card c : standing) ids.add(c.id);
-        if (!ids.equals(lineIds)) {
-            lines.removeAllViews();
-            final Map<Long, TextView> kept = new HashMap<>();
-            for (UiModels.Card c : standing) {
-                TextView line = lineViews.get(c.id);
-                if (line == null) line = newLine(c.id);
-                kept.put(c.id, line);
-                lines.addView(line);
-            }
-            lineViews.clear();
-            lineViews.putAll(kept);
-            lineIds.clear();
-            lineIds.addAll(ids);
-        }
-        for (UiModels.Card c : standing) {
-            final TextView line = lineViews.get(c.id);
-            if (!c.text.contentEquals(line.getText())) line.setText(c.text);
-        }
+        dialogText = message;
+        dialog = new MaterialAlertDialogBuilder(hub.activity())
+                .setMessage(message)
+                .setPositiveButton(android.R.string.ok, null)
+                .setOnCancelListener(this::cancelled)
+                .show();
+        hub.inFront(dialog);
+        // Set after show(), which is where the dialog seats its own
+        // dismissing click (ModalSurface.answerOn).
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE)
+                .setOnClickListener(v -> acknowledge());
     }
 
-    private TextView newLine(long id) {
-        final TextView line = (TextView) LayoutInflater.from(lines.getContext())
-                .inflate(R.layout.notice_line, lines, false);
-        final long builtEpoch = epoch;
-        line.setOnClickListener(v -> UiCommands.cardDismiss(builtEpoch, id));
-        return line;
+    // EVERY CARD THE DIALOG SHOWS NOW, ACKNOWLEDGED: each one's dismissal in
+    // the epoch the dialog was built in.
+    private void acknowledge() {
+        for (long id : new ArrayList<>(dialogIds)) UiCommands.cardDismiss(epoch, id);
     }
 
-    private void removeCard() {
-        if (card != null) hub.canvasOverlayHost().removeView(card);
-        card = null;
-        lines = null;
-        lineIds.clear();
-        lineViews.clear();
+    // THE STOCK CANCEL (Back, a tap outside) took `d` down: if it is still
+    // the dialog shown, its cards are acknowledged and it is forgotten.
+    private void cancelled(DialogInterface d) {
+        if (d != dialog) return;
+        acknowledge();
+        forgetDialog();
+    }
+
+    // The model lists no critical card, or a new epoch began: take the
+    // dialog down. dismiss() is not a cancel, so nothing is sent.
+    private void takeDownDialog() {
+        if (dialog == null) return;
+        final AlertDialog d = dialog;
+        forgetDialog();
+        d.dismiss();
+    }
+
+    private void forgetDialog() {
+        dialog = null;
+        dialogIds.clear();
+        dialogText = null;
     }
 }

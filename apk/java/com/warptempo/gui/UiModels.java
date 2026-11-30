@@ -433,13 +433,13 @@ final class UiModels {
     static final class Card {
         /** With the notices' epoch, the card's name: UiCommands.cardDismiss's. */
         final long id;
-        /** A standing card (an error that stands until it is dealt with). */
-        final boolean standing;
+        /** A critical card: shown in the dialog, it stands until acknowledged. */
+        final boolean critical;
         final String text;
 
         Card(ByteBuffer b) {
             id       = b.getLong();
-            standing = flag(b);
+            critical = flag(b);
             text     = string(b);
         }
     }

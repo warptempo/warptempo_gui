@@ -1780,25 +1780,24 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         notifications.fire_if_due();
 
         // THE STRUCK CARD, ON EVERY TICK ONCE A PIECE IS LOADED (architect
-        // 2026-11-19; notifications.h's THE STRUCK CARD, its
-        // one derivation GuiNotifications::sync_struck_card): state worn as a
-        // card, its count and its places derived here from the warp store and
-        // the view as they stand rather than at each of the acts that move
-        // them — a drop, a drag, a nudge, a paste, an undo or redo, a load in
-        // place, a revert and the project's open through the store's
-        // generation, an S/T flip through the view, a scale commit in target
-        // view through the scale: the words' key, which a tick that finds
-        // unmoved answers with six compares, no format and no map walk.
+        // 2026-11-30; notifications.h's THE STRUCK CARD, its
+        // one derivation GuiNotifications::sync_struck_card): a timed card
+        // raised where the struck count moves to a non-zero count, the count
+        // derived here from the warp store as it stands rather than at each
+        // of the acts that move it — a drop, a drag, a nudge, a paste, an
+        // undo or redo, a load in place, a revert and the project's open
+        // through the store's generation: the key, which a tick that finds
+        // unmoved answers with three compares, no format and no map walk.
         // Before the load (the open's held frame) there is no piece and no
         // strike to ask about.
         if (audio.total_frames() > 0 && !app.loading)
             notifications.sync_struck_card(audio);
-        // THE GITHUB CARD THE SAME WAY (architect 2026-11-27;
+        // THE GITHUB CARD ON EVERY TICK (architect 2026-11-27 / 30;
         // notifications.h's THE GITHUB CARD, GuiNotifications::
-        // sync_github_card): a standing card follows the project's GitHub
-        // status, re-worded or cleared by itself, never raised here (its two
-        // raises are the check's answer and the history view's entry); one
-        // id compare when no card stands.
+        // sync_github_card): a card not yet acknowledged follows the
+        // project's GitHub status, re-worded or cleared by itself, never
+        // raised here (its two raises are the check's answer and the history
+        // view's entry); one id compare when no card stands.
         notifications.sync_github_card();
 
         // THE STICKY LAMPS, ON EVERY TICK for the same reason (2026-11-24):

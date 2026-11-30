@@ -1274,8 +1274,8 @@ void GuiInputHandler::open_history_mode_fresh() {
     // STANDS (the ruling and its proof are at the head of this owner):
     // Unchecked, Unreadable or Offline dispatches, and the status reads
     // Checking until the worker answers, Save's face greying meanwhile (and a
-    // standing GitHub card going with the failing status, the tick's
-    // sync_github_card); every other reading (Checking itself included — an
+    // GitHub card not yet acknowledged going with the failing status, the
+    // tick's sync_github_card); every other reading (Checking itself included — an
     // answer is already on its way) is shown as it stands, a Refused one
     // until the piece is reopened or an act re-reads it (architect
     // 2026-10-28).
@@ -1288,7 +1288,7 @@ void GuiInputHandler::open_history_mode_fresh() {
     // AN ENTRY WHOSE STANDING STATUS IS FAILING RAISES THE GITHUB CARD
     // (architect 2026-11-27; notifications.h's THE GITHUB CARD — Refused,
     // Diverged, Ahead, and Unreadable on a visit with no clone to re-ask): a
-    // card tapped away stands again here; a status the dispatch above just
+    // card acknowledged stands again here; a status the dispatch above just
     // turned to Checking raises nothing, the check's answer being its raise.
     notifications.raise_github_card();
     drop_lane_stash_across_history_edge();
@@ -3062,14 +3062,14 @@ void GuiInputHandler::run_history_commit(const GuiHistoryDiff& session,
 // or had nothing to carry.
 //
 // IT RAISES A CRITICAL NOTIFICATION CARD (architect 2026-08-29): a failed
-// checkpoint is critical, so its card STANDS UNTIL IT IS DISMISSED — no
+// checkpoint is critical, so its card STANDS UNTIL IT IS ACKNOWLEDGED — no
 // clock, and nothing that comes after takes it down, a later success
 // included: a card is an EVENT, not a slot holding the repository's last
-// answer, and the user closes it once he has read it, whatever the next act
-// answered (the architect: persistent, dismissed only deliberately — by a
-// tap on the card, 2026-10-01). GuiNotifications owns
-// the card; this and the pull's late failure (execute_history_pull) are the
-// critical class's two producers.
+// answer, and the user acknowledges it once he has read it, whatever the
+// next act answered (the architect: persistent, dismissed only deliberately,
+// 2026-10-01; the chrome's dialog and its OK, 2026-11-30). GuiNotifications
+// owns the card and enumerates the critical class's producers
+// (notifications.h's CRITICAL).
 //
 // THE PARTITION, over the act's EIGHT verdicts (GuiHistoryCommitOutcome,
 // history_diff.h, whose contract comment owns what each one means):
@@ -3168,7 +3168,7 @@ void GuiInputHandler::on_history_checkpoint_complete(
         // the push succeeded, and a clean ending is not an event the user
         // needs a card for (a render's completion is ruled the same way). A
         // failure card standing from an earlier act stands on — it is the
-        // user's to close.
+        // user's to acknowledge.
         break;
     case GuiHistoryCommitOutcome::NothingToCommit:
         // A TREE GIT SEES CLEAN CARDS (architect 2026-11-17): Force Save and
@@ -3192,7 +3192,7 @@ void GuiInputHandler::on_history_checkpoint_complete(
     case GuiHistoryCommitOutcome::CommittedNotPushed:
         // The bytes are in the branch and the push did not land. The status
         // reads Ahead and the publish chord retries; the card stands until
-        // the user closes it. ONE CLAUSE like its siblings (2026-09-01).
+        // the user acknowledges it. ONE CLAUSE like its siblings (2026-09-01).
         notifications.notify(AppState::NotificationClass::Critical, "Checkpoint committed but not pushed");
         break;
     // THE THREE PRE-COMMIT REFUSALS (architect 2026-09-27, the act fetching
@@ -3223,9 +3223,9 @@ void GuiInputHandler::dispatch_github_check() {
     job.projects_repo     = app.projects_repo;
     app.github_status     = GuiGitHubStatus::Checking;
     // Save's face reads the status through the KEYS section at the tick's
-    // publish, and a standing GitHub card leaves with the failing status
-    // through the tick's sync (sync_github_card); this damage repaints the
-    // view while it stands.
+    // publish, and a GitHub card not yet acknowledged leaves with the
+    // failing status through the tick's sync (sync_github_card); this damage
+    // repaints the view while it stands.
     if (app.history_mode.active) viewport.invalidate_all();
     history_commit_worker.dispatch(
         std::move(job),
@@ -3236,8 +3236,9 @@ void GuiInputHandler::dispatch_github_check() {
 
 // THE CHECK'S ANSWER, on the main thread: the status, and A FAILING ONE
 // RAISES THE GITHUB CARD (architect 2026-11-27: "I prefer that we show a red
-// card permanently where there's any failure"; notifications.h's THE GITHUB
-// CARD) wherever he is, the main page included — the check runs at every
+// card permanently where there's any failure"; 2026-11-30, a dialog to
+// acknowledge; notifications.h's THE GITHUB CARD) wherever he is, the main
+// page included — the check runs at every
 // project open. Save's face and the card are the whole report; the failing
 // readings printed their cause on stderr from the worker.
 void GuiInputHandler::on_github_check_complete(GuiGitHubStatus status) {

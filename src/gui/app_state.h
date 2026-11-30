@@ -6731,10 +6731,10 @@ struct AppState {
     // page, the `h` view's Save key), the
     // check's reading at its completion, the checkpoint act's own fetched
     // reading at its completion, and UpToDate when a pull lands. READ BY
-    // THE GITHUB CARD (notifications.h; architect 2026-11-27: a failing
-    // status is one standing red card, raised at the check's answer and the
-    // view's entry, re-worded or cleared by the tick), by the Save
-    // key's face in the view (its grey, the Pull glyph while Behind and
+    // THE GITHUB CARD (notifications.h; architect 2026-11-27 / 30: a
+    // failing status is one notice to acknowledge, raised at the check's
+    // answer and the view's entry, re-worded or cleared by the tick), by the
+    // Save key's face in the view (its grey, the Pull glyph while Behind and
     // the Check glyph where the chord asks again —
     // history_checkpoint_actionable, history_pull_actionable,
     // history_github_recheck_actionable, redesign_button_glyph) and by
@@ -6772,11 +6772,10 @@ struct AppState {
     //                        (there is no later surfacing to wait for), or at
     //                        its dismissal, or at a bump;
     //               CRITICAL is never TIMED out and never BUMPED — no clock,
-    //                        ever, and no victimhood at a push — but a
-    //                        deliberate act dismisses it, its own Material
-    //                        view's dismissal (architect 2026-10-01; the
-    //                        CardDismiss command). Its producers are
-    //                        enumerated at notifications.h.
+    //                        ever, and no victimhood at a push — but its
+    //                        ACKNOWLEDGEMENT dismisses it, the chrome's dialog
+    //                        (architect 2026-11-30; the CardDismiss command).
+    //                        Its producers are enumerated at notifications.h.
     //
     // ONE WRITER OF A CARD: GuiNotifications::notify. Nothing else pushes.
     //
@@ -6796,30 +6795,22 @@ struct AppState {
         std::vector<Notification>        cards;   // newest first
         uint64_t                         next_id = 1;
         // THE STRUCK CARD'S STATE (notifications.h's THE STRUCK CARD; its one
-        // writer GuiNotifications::sync_struck_card, architect 2026-11-19): the
-        // card's id while it was last raised (0 none; a
-        // card no longer in the stack was tapped away or cleared); THE
-        // WORDS' KEY at the derivation's last look — the warp store
-        // generation (-1 before the piece's first look), the audio view
-        // ('\0' before it), the tempo scale in target view (0 in source
-        // view, where the places read no map) and the loaded audio's rate
-        // and length — a tick re-deriving only when one of the five moved;
-        // and the authored markers' `.warpmarkers` bytes at the store's last
-        // move (format_warpmarkers_text), what tells an edit from a store
-        // bump that changed no authored field. Per AppState, so per project:
-        // a project's open is a fresh look.
-        uint64_t                         struck_card_id    = 0;
+        // writer GuiNotifications::sync_struck_card, architect 2026-11-30):
+        // THE KEY at the derivation's last look — the warp store generation
+        // (-1 before the piece's first look) and the loaded audio's rate and
+        // length, a tick re-deriving only when one of the three moved — and
+        // the struck count that look found (0 before the first), what tells
+        // a count that moved, the one raise, from one that stood. Per
+        // AppState, so per project: a project's open is a fresh look.
         long long                        struck_seen_gen   = -1;
-        char                             struck_seen_view  = '\0';
-        double                           struck_seen_scale = 0.0;
         int                              struck_seen_rate  = 0;
         long                             struck_seen_total = 0;
-        std::string                      struck_seen_text;
+        int                              struck_seen_count = 0;
         // THE GITHUB CARD'S ID (notifications.h's THE GITHUB CARD; its
         // writers GuiNotifications::raise_github_card and sync_github_card,
-        // architect 2026-11-27): the card's id while it was last raised (0
-        // none; a card no longer in the stack was tapped away). Per
-        // AppState, so per project, as the status it wears.
+        // architect 2026-11-27 / 30): the notice's id while it was last
+        // raised (0 none; a notice no longer in the stack was acknowledged).
+        // Per AppState, so per project, as the status it wears.
         uint64_t                         github_card_id    = 0;
     };
     Notifications notifications;

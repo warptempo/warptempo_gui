@@ -1191,11 +1191,12 @@ enum class GuiHistoryCommitOutcome {
 // refuse with a card (run_publish_chord). THE SCREEN'S WHOLE REPORT OF IT IS
 // SAVE'S FACE IN THE HISTORY VIEW AND THE GITHUB CARD (architect 2026-11-27:
 // "I prefer that we show a red card permanently where there's any failure";
-// no standing line carries a GitHub word): the face greys, wears Pull or wears
-// Check GitHub (history_checkpoint_actionable and its siblings, app_state.h),
-// and a FAILING status — Refused, Diverged, Unreadable, Ahead — is the one
-// standing card of notifications.h's THE GITHUB CARD
-// (github_card_words, notifications.cpp, its one table of words).
+// 2026-11-30, the card a dialog to acknowledge; no standing line carries a
+// GitHub word): the face greys, wears Pull or wears Check GitHub
+// (history_checkpoint_actionable and its siblings, app_state.h), and a
+// FAILING status — Refused, Diverged, Unreadable, Ahead — is the one notice
+// of notifications.h's THE GITHUB CARD (github_card_words,
+// notifications.cpp, its one table of words).
 //   Unchecked  — no reading: the project's first check has not been
 //                dispatched, the source has no clone (no failure of
 //                GitHub's: the history entry says why there is no remote

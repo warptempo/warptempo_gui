@@ -86,8 +86,8 @@ import java.util.List;
  *   hub.anchorNotices(null) when it goes (the notices then let go of a timed
  *   card seated above it: hub.onNoticeAnchorGone, NoticeSurface's).
  * <li>hub.canvasOverlayHost(): the FrameLayout that holds the canvas, for a
- *   view that FLOATS OVER THE CANVAS (a standing card at its top right, a
- *   row pinned to its foot). A surface adds its own child there with its own
+ *   view that FLOATS OVER THE CANVAS (the marker's editor row pinned to its
+ *   foot). A surface adds its own child there with its own
  *   FrameLayout.LayoutParams (a gravity, margins) and removes it when its
  *   model says so. THE CANVAS IS NEVER RELAID: the host's size is fixed by
  *   the layout, the canvas fills it, and a floating child changes neither.

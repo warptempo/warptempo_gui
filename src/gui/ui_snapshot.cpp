@@ -721,8 +721,8 @@ void write_editor(std::vector<std::byte>& out, const AppState& app) {
 //   then per card, NEWEST FIRST (AppState::Notifications::cards):
 //     u64 id         the card's id; inside one epoch a later card's id is
 //                    greater, and a card re-worded in place keeps its id
-//     u8  standing   1 for a standing card (NotificationClass::Critical: the
-//                    struck card, the GitHub card), 0 for a timed one
+//     u8  critical   1 for a card to be acknowledged (NotificationClass::
+//                    Critical: the chrome's dialog), 0 for a timed one
 //     str text       its words
 // A CARD IS NEW TO THE CHROME ONLY WHERE ITS ID IS GREATER THAN EVERY ID THE
 // CHROME HAS SEEN IN THE EPOCH: a dismissal leaves older cards standing, and

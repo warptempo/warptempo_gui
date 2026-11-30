@@ -41,8 +41,9 @@
         color/text_button_container.xml for the text button, through this
         file's styles: the theme's borderlessButtonStyle (the trim presets'
         word buttons) and the Material alert dialog's three buttons (the
-        questions, the progress page's Cancel, the editors' OK and Cancel, the
-        BPM form's, the picker's and the value list's Cancel).
+        questions, the progress page's Cancel, the notices' OK, the editors'
+        OK and Cancel, the BPM form's, the picker's and the value list's
+        Cancel).
      2. A BUTTON WITH A FILLED CONTAINER (the view pairs' tonal members): a
         color state list cannot composite two colors, so HoverFill.container
         layers the stock container list with the hovered content color in code
@@ -73,8 +74,6 @@
         and any control outside a toolbar that takes selectableItemBackground
         or its borderless twin (drawable/item_background.xml,
         drawable/item_background_borderless.xml) takes ours.
-     6. THE STANDING NOTICE'S LINE: its own fill, color/notice_line_fill.xml,
-        in the error container's content color (layout/notice_line.xml).
 
      NOT HOVERED: the slider (its thumb's states are the library's own), the
      canvas, and whatever a pen's press does not act on. -->
