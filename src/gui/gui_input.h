@@ -1231,7 +1231,7 @@ inline bool is_release_lamp_key(GuiKey key, GuiInputState mods) {
 // (2026-08-14; apply_touch_nav_update's declaration, input_handler.h), and
 // ONE FINGER UNDER CTRL ZOOMS TOO (2026-09-25; the S Pen's side button) —
 // hence the finger count and the ctrl bit below, the two fields the GUI
-// forks on. Every field here is read.
+// forks on, and the downgrade's mark. Every field here is read.
 struct GuiTouchNavFrame {
     // THE CURRENT CENTROID'S REAL x, window px (single-finger: the finger
     // itself; the one horizontal place this frame carries, at its real
@@ -1254,21 +1254,27 @@ struct GuiTouchNavFrame {
     // distance under 1 px on either side delivers 1.0; single-finger frames
     // are degenerate by construction, so they always carry 1.0).
     double dist_ratio = 1.0;
-    // BOTH DELTAS AT THEIR NO-OP VALUES (dx 0.0, ratio 1.0) IS A DELIVERED
-    // FRAME IN EXACTLY TWO CASES — the platform otherwise suppresses it, and
-    // both are single-finger frames announcing a change of MEANING the GUI
-    // could not otherwise hear from a finger that is standing still (the
-    // exemption at set_touch_nav_hooks' update contract, input_core.h):
-    //   * THE DOWNGRADE'S TRANSITION FRAME, delivered at the two-to-one lift
-    //     so the GUI hears the pinch end; its errand is the seated pivot's
-    //     clear, which apply_touch_nav_update runs above its no-op return.
-    //   * THE CTRL EDGE'S FRAME (2026-09-25, the S Pen), delivered when the
-    //     ctrl bit changes under a live single-finger nav: it carries the NEW
-    //     bit, so a ctrl-down seats the one-finger zoom's pivot and paints its
-    //     stem at the edge itself and a ctrl-up clears them there — not at the
-    //     next motion.
-    // Each carries the finger's own centroid, and the model applies nothing
-    // for either.
+    // A FRAME THAT APPLIES NOTHING (ratio 1.0, and dx 0.0 or a pair's
+    // discarded dx) IS DELIVERED IN EXACTLY THREE CASES — the platform
+    // otherwise suppresses a frame with both deltas at their no-op values —
+    // each announcing a change of MEANING the GUI could not otherwise hear
+    // (the exemptions at set_touch_nav_hooks' update contract,
+    // input_core.h):
+    //   * THE DOWNGRADE'S TRANSITION FRAME, single-finger, delivered at the
+    //     two-to-one lift wherever the gesture delivered any frame, a pinch
+    //     begun or not, and marked `rebased`: its errands are the seated
+    //     pivot's clear and the pan's seat's, which apply_touch_nav_update
+    //     runs above its refusal and its no-op return.
+    //   * THE CTRL EDGE'S FRAME (2026-09-25, the S Pen), single-finger,
+    //     delivered when the ctrl bit changes under a live single-finger nav:
+    //     it carries the NEW bit, so a ctrl-down seats the one-finger zoom's
+    //     pivot and paints its stem at the edge itself and a ctrl-up clears
+    //     them there — not at the next motion.
+    //   * THE PAIR'S SCALE BEGIN, two-finger, ratio 1.0 whatever its dx
+    //     (architect 2026-11-30, stock's ScaleGestureDetector: the begin
+    //     re-seats the previous span on the current one), delivered as the
+    //     pinch's onScaleBegin, so the GUI seats the pinch's pivot there.
+    // The model applies nothing for any of them.
     // TWO fingers vs the phone model's one — the GUI's fork between the
     // zoom-only gesture and the one-finger one.
     bool   two_finger = false;
@@ -1281,6 +1287,13 @@ struct GuiTouchNavFrame {
     // ignores it — the pinch is already the zoom. The platform reads it at
     // delivery and applies no policy; the fork is the GUI's.
     bool   ctrl = false;
+    // THE DOWNGRADE'S MARK (architect 2026-11-30, the pinch's start taken
+    // from stock): true on the downgrade's transition frame alone — the
+    // survivor's centroid is a new basis, so the GUI's hold on the content
+    // through the pair (the pan's seat, which a pair that never began its
+    // scale delivered nothing to clear) is broken and the pan seats afresh
+    // on the survivor's first motion (apply_touch_nav_update).
+    bool   rebased = false;
 };
 
 // THE TOOL THAT TOUCHED (2026-09-25, the S Pen) — the backend's answer at a

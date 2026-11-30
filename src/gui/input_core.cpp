@@ -640,14 +640,21 @@ void GuiInputCore::touch_up(int32_t id, int64_t event_ms) {
                 // transform, not an end) and no hook member was added.
                 // GATED ON A PRIOR DELIVERY, which is exactly the condition
                 // under which the GUI can be holding a seat at all (a seat
-                // exists only where a frame was delivered): a pair whose
-                // scale never began announces nothing and still costs the
-                // GUI nothing, and
+                // exists only where a frame was delivered, and so does the
+                // pan's): a gesture that delivered nothing announces nothing
+                // and still costs the GUI nothing, and
                 // this call cannot latch a gesture that never latched — the
                 // latch arm measures the survivor against the bases the
                 // rebase just seated on it, which are zero on both axes.
+                // THE ANNOUNCEMENT IS MARKED REBASED (GuiTouchNavFrame::
+                // rebased): a pan seated before an upgrade whose pair never
+                // began its scale has had no frame to clear its seat, and the
+                // survivor's centroid is a new basis, so the GUI drops the
+                // pan's seat on it and the survivor's first motion seats
+                // afresh — no jump by the finger gap or by the pair's travel.
                 if (touch_nav_delivered_)
-                    deliver_touch_nav_frame(/*deliver_even_if_no_op=*/true);
+                    deliver_touch_nav_frame(/*deliver_even_if_no_op=*/true,
+                                            /*rebased=*/true);
                 break;
             }
             // The LAST nav finger lifting ENDS the gesture (any end commits).
@@ -765,7 +772,8 @@ void GuiInputCore::touch_frame() {
     }
 }
 
-void GuiInputCore::deliver_touch_nav_frame(bool deliver_even_if_no_op) {
+void GuiInputCore::deliver_touch_nav_frame(bool deliver_even_if_no_op,
+                                           bool rebased) {
     // SINGLE-FINGER NAV (the phone model) forks these three reads and the
     // latch: the finger is the centroid and the distance stays 0.0, so the
     // ratio guard delivers 1.0 and one finger pans and cannot zoom; the pair
@@ -882,6 +890,7 @@ void GuiInputCore::deliver_touch_nav_frame(bool deliver_even_if_no_op) {
         // edge between frames is delivered by set_ctrl itself, the staged
         // frame under the old bit and an exempt one under the new.
         frame.ctrl = mod_ctrl_;
+        frame.rebased = rebased;
         touch_nav_update_hook_(frame);
     }
 }

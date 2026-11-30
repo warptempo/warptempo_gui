@@ -341,15 +341,17 @@ public:
     //     deliver_touch_nav_frame) — so a two-finger tap, and a two-finger
     //     drag that keeps its gap, navigate nothing.
     //     A NO-OP FRAME IS NOT DELIVERED — zero centroid delta and ratio 1.0
-    //     say nothing — WITH TWO EXEMPTIONS, each a change of the gesture's
-    //     MEANING under a finger that may be standing still, and each one
-    //     single-finger frame carrying the finger's own centroid with both
-    //     deltas at their no-op values:
-    //       - THE DOWNGRADE: the two-to-one transition delivers one at the
-    //         transition itself. The GUI's model reads a not-two-finger
-    //         ARRIVAL as the end of the pinch (it is where the seated pivot is
-    //         cleared and its stem erased), and a survivor that stands still
-    //         would otherwise never produce one.
+    //     say nothing — WITH THREE EXEMPTIONS, each a change of the gesture's
+    //     MEANING under fingers that may be standing still (the one list of
+    //     the frames that apply nothing is at GuiTouchNavFrame, gui_input.h):
+    //       - THE DOWNGRADE: the two-to-one transition delivers one
+    //         single-finger frame at the transition itself, both deltas at
+    //         their no-op values, marked `rebased`, wherever the gesture
+    //         delivered any frame (a pinch begun or not). The GUI's model
+    //         reads it as the end of the pair: the seated pivot is cleared and
+    //         its stem erased, and the pan's seat goes, so the survivor's pan
+    //         seats afresh; a survivor that stands still would otherwise never
+    //         produce a frame.
     //       - THE CTRL EDGE (2026-09-25, the S Pen's button): set_ctrl's
     //         edge under a live, latched single-finger nav delivers one
     //         carrying the NEW bit — after delivering, under the OLD bit, any
@@ -357,6 +359,9 @@ public:
     //         under it). The GUI seats the one-finger zoom's pivot on a
     //         ctrl-down arrival and clears it on a ctrl-up one, so the stem
     //         appears and vanishes at the edge rather than at the next motion.
+    //       - THE PAIR'S SCALE BEGIN: one two-finger frame, ratio 1.0
+    //         whatever its centroid delta, the pinch's announcement, where the
+    //         GUI seats the pinch's pivot (deliver_touch_nav_frame's tests).
     //   * end(): the gesture ended — its LAST nav finger lifted (any end
     //     commits; one finger of TWO lifting is the DOWNGRADE, a transform
     //     the END hook never sees — the update hook announces it with the
@@ -1002,14 +1007,17 @@ private:
     // each a change of meaning under a finger that may be standing still (the
     // exemption at set_touch_nav_hooks' update contract): the DOWNGRADE —
     // the two-to-one transition owes the GUI a not-two-finger frame, that
-    // arrival being the only thing that tells it the pinch is over and clears
-    // its seated pivot — and the CTRL EDGE under a live single-finger nav
-    // (set_ctrl), whose frame carries the new bit so the one-finger
-    // zoom's pivot seats or clears at the edge. It does not exempt the
+    // arrival being the only thing that tells it the pair is over, which
+    // clears its seated pivot and the pan's seat — and the CTRL EDGE under a
+    // live single-finger nav (set_ctrl), whose frame carries the new bit so
+    // the one-finger zoom's pivot seats or clears at the edge. (The pair's
+    // scale begin is the body's own third exemption.) It does not exempt the
     // single finger's latch or the pair's scale tests, so a pair whose
     // scale has not begun still navigates nothing. Every other call passes
-    // false.
-    void deliver_touch_nav_frame(bool deliver_even_if_no_op);
+    // false. `rebased` marks the frame (GuiTouchNavFrame::rebased): the
+    // downgrade's announcement passes true, every other call false.
+    void deliver_touch_nav_frame(bool deliver_even_if_no_op,
+                                 bool rebased = false);
     // End a live Nav gesture. deliver_final_frame selects the END SPLIT
     // (recorded at the definition): the finger's own lift delivers the staged
     // dirty frame first (true — the user's final motion, the any-end-commits

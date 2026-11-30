@@ -1506,6 +1506,13 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
     // edge back to the pan) seats afresh on its own first frame, which is
     // what keeps the downgrade clean.
     if (f.two_finger || one_finger_zoom) app.touch_nav_zoom.pan_seated = false;
+    // AND AT THE DOWNGRADE (GuiTouchNavFrame::rebased; architect 2026-11-30,
+    // the pinch's start taken from stock): a pair whose scale never began
+    // delivered no zoom frame to clear the seat, and the survivor's centroid
+    // is a new basis — the first finger lifting leaves the other, a whole
+    // finger gap away — so the pan's seat goes here, above the refusal like
+    // the clears above, and the survivor's first motion seats afresh.
+    if (f.rebased) app.touch_nav_zoom.pan_seated = false;
     // AND THE STREAM IS MARKED ZOOMED, so its lift flings nothing, and a
     // stretch that shows is finished: a zoom is no scroll (architect
     // 2026-11-29; GuiInputHandler::zoom_canvas_scroll, canvas_scroll.h).
@@ -1590,7 +1597,11 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
     // delivered frame is its onScaleBegin, delivered whatever its deltas
     // (GuiInputCore::deliver_touch_nav_frame, the detector's tests), so the
     // pivot is the centroid where the gap had first moved past the span
-    // slop. ITS
+    // slop. THAT IS THE PAIR PHASE'S FIRST BEGIN: where the scale then stops
+    // (the gap under the minimum span) and begins again, no frame of another
+    // meaning arrives between, so the seat taken at the first begin is kept,
+    // its stem standing meanwhile, and the zoom resumes about it — a
+    // departure from stock, whose new begin reads a fresh focus. ITS
     // ORDERING RULE, the matched half of the clear's at the top of the body:
     // the seat sits ABOVE the exact-no-op return and BELOW the state refusal.
     // Seating is a NAVIGATION act, so it takes the refusal with everything else
@@ -1707,8 +1718,9 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
         // that one song frame at the LIVE FRACTIONAL centroid column
         // (GuiTouchNavFrame::cx), no delta arithmetic at all. THE RE-SEATS,
         // wherever the finger's hold on the content is broken: (1) every zoom
-        // frame and every refused frame (above), so a pan after a pinch's
-        // downgrade or a refused stretch seats afresh; (2) the gesture's end
+        // frame, every refused frame and the downgrade's frame (above), so a
+        // pan after a pair, pinched or not, or a refused stretch seats
+        // afresh; (2) the gesture's end
         // (end_touch_nav); (3) A PLACEMENT THE WALLS REFUSED (below the
         // apply): the seat moves to the content now under the finger, so the
         // travel spent past the song's end is the stretch's alone

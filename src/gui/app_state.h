@@ -1538,8 +1538,9 @@ struct ScrollDragState {
 // at the live fractional centroid every frame, the marker drag's absolute
 // model; the camera the last pan frame settled (pan_vp .. pan_audio_view)
 // is what tells a later frame that another writer moved the view under the
-// finger, which re-seats it. Cleared by every zoom frame, at the gesture's
-// end and with the zoom seat's own clears.
+// finger, which re-seats it. Cleared by every zoom frame, at the downgrade
+// (GuiTouchNavFrame::rebased), at the gesture's end and with the zoom seat's
+// own clears.
 struct TouchNavZoomState {
     bool    seated        = false;
     double  anchor_sample = 0.0;   // the held SONG frame (active domain)
