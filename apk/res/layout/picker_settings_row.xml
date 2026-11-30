@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ONE ROW OF THE SETTINGS PAGE (PickerSettingsSurface): Material 3
+     Expressive's TWO-LINE LIST ITEM as the library documents it (List.md and
+     the catalog's list item, Material Components 1.14.0): a ListItemLayout
+     holding a ListItemCardView in the standard variant (?attr/
+     listItemCardViewStyle, the theme's default), its two lines the label text
+     (the key's name in words) over the supporting text (the key's value), each
+     in the library's own list-item text style and ONE LINE, a longer text cut
+     with an ellipsis (a two-line item holds two lines of text at most,
+     List.md's sizes of list items). THE CARD TAKES THE TAP. THE
+     SWIPE IS OFF: the row has no action to reveal (a swipe is ListItemLayout's
+     road to a RevealableListItem sibling, and this row has none). -->
+<com.google.android.material.listitem.ListItemLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <com.google.android.material.listitem.ListItemCardView
+        android:id="@+id/picker_settings_row_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clickable="true"
+        android:focusable="true"
+        app:swipeEnabled="false">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/picker_settings_row_name"
+                style="@style/Widget.Material3.TextView.ListItem.LabelText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/picker_settings_row_value"
+                style="@style/Widget.Material3.TextView.ListItem.SupportingText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1" />
+        </LinearLayout>
+    </com.google.android.material.listitem.ListItemCardView>
+</com.google.android.material.listitem.ListItemLayout>

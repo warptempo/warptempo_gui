@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE SETTINGS PAGE (architect 2026-11-29: "SETTINGS: whatever is stock. We
+     don't need anything fancy"; PickerSettingsSurface owns it), the content of
+     its full-screen dialog (values/picker_settings.xml): a Material top bar at
+     its stock height whose one control is THE BACK ARROW, the page's way out
+     (the lit Settings key's and the painted page's Close), and NO TITLE (the app
+     writes no titles, architect 2026-11-22); under it the rows, a RecyclerView
+     of two-line list items (layout/picker_settings_row.xml) with the library's
+     stock scroll and fling. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/picker_settings_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:navigationIcon="@drawable/ic_arrow_back" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/picker_settings_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+</LinearLayout>

@@ -205,6 +205,7 @@ public class MainActivity extends AppCompatActivity {
             new MainPageSurface(),
             new NoticeSurface(),
             new ModalSurface(),
+            new PickerSettingsSurface(),
         };
     }
 

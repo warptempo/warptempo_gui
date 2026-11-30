@@ -248,6 +248,44 @@ inline bool settings_key_has_value_list(std::string_view key) {
     return false;
 }
 
+// THE SETTINGS PAGE'S ROW NAMES — ONE TABLE (architect 2026-11-29, the port
+// to real Material 3 components: "SETTINGS: whatever is stock. We don't need
+// anything fancy", a two-line list, the key's name in words on top and its
+// value beneath): one Title Case name per key the page lists, the editable
+// keys of kSettingsEditorKeys and the disabled rows of
+// kSettingsPagePieceKeys, each the key's plain meaning. The Material page
+// shows it as the row's first line (the snapshot's OVERLAY section,
+// ui_snapshot.cpp's write_overlay, the one reader); the painted page shows
+// the row's `key=value` line (GuiSettingsEditor::setting_line). The assert
+// below fails the build for a listed key with no name here.
+struct SettingsKeyName {
+    const char* key;
+    const char* name;
+};
+inline constexpr SettingsKeyName kSettingsKeyNames[] = {
+    {"title", "Title"},           {"scale", "Scale"},
+    {"bpm", "BPM"},               {"notes", "Notes"},
+    {"url", "URL"},               {"cover", "Cover"},
+    {"score_path", "Score Path"}, {"gui_scale", "GUI Scale"},
+    {"projects_repo", "Projects Repository"},
+    {"projects_path", "Projects Path"},
+    {"waveform_grow", "Waveform Grow"},
+};
+// THE ROW NAME of `key`, empty for a key the page does not list.
+inline constexpr std::string_view settings_key_name(std::string_view key) {
+    for (const SettingsKeyName& n : kSettingsKeyNames)
+        if (key == n.key) return n.name;
+    return {};
+}
+consteval bool settings_key_names_cover() {
+    for (const char* k : kSettingsEditorKeys)
+        if (settings_key_name(k).empty()) return false;
+    for (const char* k : kSettingsPagePieceKeys)
+        if (settings_key_name(k).empty()) return false;
+    return true;
+}
+static_assert(settings_key_names_cover());
+
 struct GuiSettingsEditor {
     AppState&             app;
     GuiAudio&             audio;

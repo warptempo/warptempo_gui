@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE SETTINGS PAGE'S WINDOW (architect 2026-11-29, the port to real
+     Material 3 components; PickerSettingsSurface owns the page): a FULL-SCREEN
+     DIALOG. Material has no full-screen dialog of its own ("There is no
+     specific Material implementation of a full-screen dialog", Dialog.md,
+     Material Components 1.14.0); THE LIBRARY'S OWN FULL-SCREEN DIALOG, the
+     date picker's full-screen mode, is a dialog window under
+     ThemeOverlay.Material3.MaterialCalendar.Fullscreen, which is
+     ThemeOverlay.Material3.Dialog with android:windowIsFloating false, laid
+     MATCH_PARENT both ways and painted colorSurface (MaterialDatePicker). This
+     overlay is that recipe: the parent's dialog items (its window animation
+     among them) stand; the window does not float; its background is
+     colorSurface, a full-screen dialog's container. It is a theme OVERLAY,
+     laid over the activity's theme, so every color role stays the tablet's
+     dynamic one (values/themes.xml's head). -->
+<resources>
+    <style name="ThemeOverlay.Warptempo.PickerSettingsPage" parent="ThemeOverlay.Material3.Dialog">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
+    </style>
+</resources>

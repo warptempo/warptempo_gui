@@ -11,6 +11,7 @@
 #include "playback.h"
 #include "render.h"             // title_bar_run, the title's one spelling
 #include "score_viewer.h"
+#include "settings_editor.h"    // settings_key_name, the settings rows' names
 #include "text_editor.h"
 
 #include <algorithm>
@@ -382,9 +383,11 @@ OverlayButtonsCopy g_overlay_buttons;
 //     u8  kind       0 a folder, 1 a wav, 2 a plain row, 3 a disabled row
 //                    (AppState::FolderOverlayRow::Kind; a disabled row takes
 //                    no tap)
-//     str name       the row's words (a settings row its `key=value` line)
-//     str value      a value list's row: the value its tap commits; empty
-//                    elsewhere
+//     str name       the row's words; a settings page row its key's name
+//                    (settings_key_name, settings_editor.h: "Waveform Grow")
+//     str value      a value list's row: the value its tap commits; a
+//                    settings page row: its key's value as the page's line
+//                    spells it; empty elsewhere
 //   u32 button_count
 //   then per button, in the painted row's order:
 //     u32 act        the act's code (ui_overlay_button_act): OverlayAct's `a`
@@ -424,6 +427,20 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app) {
         put_u32(out, static_cast<uint32_t>(rows.size()));
         for (const AppState::FolderOverlayRow& row : rows) {
             put_u8(out, static_cast<uint8_t>(row.kind));
+            if (ov.owner == kOverlaySettingsPage) {
+                // A SETTINGS ROW IS PUBLISHED IN TWO LINES (architect
+                // 2026-11-29, the Material page's two-line list): its
+                // `key=value` line (build_settings_page_rows) split at the
+                // first `=`, as the row's open reads its key
+                // (settings_page_commit): the key's name, then the value.
+                const std::string_view line = row.name;
+                const size_t eq = line.find('=');
+                put_str(out, settings_key_name(line.substr(0, eq)));
+                put_str(out, eq == std::string_view::npos
+                                 ? std::string_view{}
+                                 : line.substr(eq + 1));
+                continue;
+            }
             put_str(out, row.name);
             put_str(out, row.value);
         }

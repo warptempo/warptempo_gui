@@ -195,9 +195,12 @@ final class UiModels {
         static final int KIND_DISABLED = 3;
 
         final int kind;
-        /** The row's words (a settings row its `key=value` line). */
+        /** The row's words (a settings page row its key's name). */
         final String name;
-        /** A value list's row: the value its tap commits; empty elsewhere. */
+        /**
+         * A value list's row: the value its tap commits; a settings page
+         * row: its key's value; empty elsewhere.
+         */
         final String value;
 
         Row(ByteBuffer b) {

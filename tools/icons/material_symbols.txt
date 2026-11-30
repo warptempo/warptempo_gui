@@ -137,8 +137,11 @@ keyboard_tab                outlined  Complete
 close                       outlined  Cancel
 check                       outlined  Commit
 
+## Settings page
+arrow_back                  outlined  The settings page's top bar: Close
+
 ## List rows
-folder                      outlined  Project picker and player folder rows
+folder                     outlined  Project picker and player folder rows
 audio_file                  outlined  Player render rows
 bookmark                    outlined  Trim preset rows
 music_note                  outlined  BPM form rows
