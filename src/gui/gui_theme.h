@@ -21,9 +21,10 @@
 // GuiPalette member off it (palette_file.h's fill table); the readers that
 // need a word itself (the plate's two inks, waveform_plate_inks; the sweep
 // highlight's percent) read the same row (canvas_tones, render.h). NO TONE
-// IS HAND-SET and nothing assumes a dark ground: a light / dark switch of
-// the system re-themes the canvas at the next launch (architect 2026-11-29),
-// nothing being sent later.
+// IS HAND-SET and nothing assumes a dark ground. Nothing is sent after the
+// start, so after a light / dark switch of the system the canvas keeps the
+// launch's tones until the next launch, and the mixed modes are accepted
+// (architect 2026-11-30).
 
 // THE ROLES THE CANVAS READS, AND THEIR ORDER'S ONE OWNER (2026-11-30): the
 // Java array CanvasScheme.ROLES is built in this order and the native takes

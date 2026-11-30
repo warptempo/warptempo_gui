@@ -11,9 +11,10 @@ import com.google.android.material.color.MaterialColors;
  * applied (Material dynamic color and super.onCreate, MainActivity.onCreate),
  * and the two state-layer opacities the canvas uses, handed down in one call
  * to MainActivity.nativeCanvasScheme before nativeCreate (the JNI contract,
- * src/gui/android_bridge_glue.cpp's head). Nothing is sent later: a light /
- * dark switch of the system re-themes the canvas at the next launch
- * (architect 2026-11-29).
+ * src/gui/android_bridge_glue.cpp's head). Nothing is sent after the start,
+ * so after a light / dark switch of the system the canvas keeps the
+ * launch's tones until the next launch, and the mixed modes are accepted
+ * (architect 2026-11-30).
  */
 final class CanvasScheme {
     private CanvasScheme() {}

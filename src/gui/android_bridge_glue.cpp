@@ -44,7 +44,9 @@
 //       kGuiSchemeRoleCount is a hard fail); the two floats are the hover's
 //       and the press's state-layer opacities (apk/res/values/hover.xml,
 //       apk/res/values/canvas.xml). Stored by set_canvas_scheme; nothing is
-//       sent later (a light / dark switch re-themes at the next launch).
+//       sent after the start, so after a light / dark switch the canvas
+//       keeps the launch's tones until the next launch, and the mixed modes
+//       are accepted (architect 2026-11-30).
 //   static native void nativeDisplayDensity(float density);
 //       THE GUI'S SCALE (2026-11-30; render.h's GUI scale block owns the
 //       rule): from onCreate ONCE, beside nativeCanvasScheme and BEFORE
