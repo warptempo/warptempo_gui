@@ -349,8 +349,8 @@ PAGE_FIT = (2304, 1166)
 # THE PAGE FILE: GRAYSCALE JPEG at this quality, Huffman-optimized (architect 2026-10-26: "grayscale ok", quality 92).
 # A score page is black ink on paper, so one channel loses nothing a reader sees; ffmpeg's mjpeg encoder writes no
 # gray JPEG (its pixel formats are yuvj420p, 422p and 444p alone), so the grab pipes ffmpeg's gray rawvideo to Pillow,
-# which writes the one-channel file (grab_page). The viewer decodes it through resvg's JPEG road (zune-jpeg, its
-# grayscale expanded to RGBA).
+# which writes the one-channel file (grab_page). The viewer decodes it through the platform's AImageDecoder as gray,
+# its one channel one byte a pixel (score_page_worker.h).
 PAGE_JPEG_QUALITY = 92
 # THE PAGE GRABS are one ffmpeg per page seeking to the page's midpoint frame, GRAB_WORKERS at a time. Measured on a
 # 2-minute slice of the K.550 rip (15 pages): one decode pass selecting every midpoint took 9.56 s (the whole video

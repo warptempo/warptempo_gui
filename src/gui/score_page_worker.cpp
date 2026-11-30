@@ -1,7 +1,7 @@
 #include "score_page_worker.h"
 
-#include "svg_icon.h"            // the raster road: raster_info, raster_regions
-
+#include <android/bitmap.h>
+#include <android/imagedecoder.h>
 #include <cairo/cairo.h>
 
 #include <algorithm>
@@ -10,7 +10,6 @@
 #include <cstdio>
 #include <fstream>
 #include <iterator>
-#include <span>
 
 namespace {
 
@@ -18,6 +17,41 @@ using Clock = std::chrono::steady_clock;
 
 double ms_between(Clock::time_point a, Clock::time_point b) {
     return std::chrono::duration<double, std::milli>(b - a).count();
+}
+
+// THE DECODER'S OWN REASON: a result code's name as the NDK's header spells
+// it, the very string AImageDecoder_resultToString answers (AOSP's
+// native/graphics/jni/imagedecoder.cpp), spelled here because that call is
+// API 31 and the build's floor is 30.
+const char* decoder_result_name(int result) {
+    switch (result) {
+    case ANDROID_IMAGE_DECODER_SUCCESS:
+        return "ANDROID_IMAGE_DECODER_SUCCESS";
+    case ANDROID_IMAGE_DECODER_INCOMPLETE:
+        return "ANDROID_IMAGE_DECODER_INCOMPLETE";
+    case ANDROID_IMAGE_DECODER_ERROR:
+        return "ANDROID_IMAGE_DECODER_ERROR";
+    case ANDROID_IMAGE_DECODER_INVALID_CONVERSION:
+        return "ANDROID_IMAGE_DECODER_INVALID_CONVERSION";
+    case ANDROID_IMAGE_DECODER_INVALID_SCALE:
+        return "ANDROID_IMAGE_DECODER_INVALID_SCALE";
+    case ANDROID_IMAGE_DECODER_BAD_PARAMETER:
+        return "ANDROID_IMAGE_DECODER_BAD_PARAMETER";
+    case ANDROID_IMAGE_DECODER_INVALID_INPUT:
+        return "ANDROID_IMAGE_DECODER_INVALID_INPUT";
+    case ANDROID_IMAGE_DECODER_SEEK_ERROR:
+        return "ANDROID_IMAGE_DECODER_SEEK_ERROR";
+    case ANDROID_IMAGE_DECODER_INTERNAL_ERROR:
+        return "ANDROID_IMAGE_DECODER_INTERNAL_ERROR";
+    case ANDROID_IMAGE_DECODER_UNSUPPORTED_FORMAT:
+        return "ANDROID_IMAGE_DECODER_UNSUPPORTED_FORMAT";
+    case ANDROID_IMAGE_DECODER_FINISHED:
+        return "ANDROID_IMAGE_DECODER_FINISHED";
+    case ANDROID_IMAGE_DECODER_INVALID_STATE:
+        return "ANDROID_IMAGE_DECODER_INVALID_STATE";
+    default:
+        return "an unnamed result";
+    }
 }
 
 // THE FILE'S ROAD, the head's steps; a failure prints its one line and
@@ -28,100 +62,127 @@ void decode_fit_page(const GuiScorePageJob& job, GuiScorePageResult& r) {
                      "warptempo_gui: Score page '%s' did not decode: %s\n",
                      job.file.string().c_str(), words.c_str());
     };
+    const auto refused = [&](const char* step, int result) {
+        fail(std::string("the platform's decoder refused its ") + step +
+             " (" + decoder_result_name(result) + ")");
+    };
     const Clock::time_point t0 = Clock::now();
     std::ifstream f(job.file, std::ios::binary);
     if (!f) return fail("could not open it");
     const std::string bytes{std::istreambuf_iterator<char>(f),
                             std::istreambuf_iterator<char>()};
     if (f.bad()) return fail("could not read it whole");
-    const auto info = svg_icon::raster_info(bytes);
-    if (!info) return fail(info.error());
-    const svg_icon::RasterRegion whole{0, 0, static_cast<int>(info->w),
-                                       static_cast<int>(info->h)};
-    auto decoded =
-        svg_icon::raster_regions(bytes, *info, std::span(&whole, 1));
-    if (!decoded) return fail(decoded.error());
-    if (decoded->empty() || (*decoded)[0] == nullptr) return fail("no pixels");
-    cairo_surface_t* src = (*decoded)[0];
-    const Clock::time_point t_decode = Clock::now();
+    // THE DECODER (the head's THE DECODE): one per job, on this thread alone
+    // (an AImageDecoder is not to be shared across threads), over `bytes`,
+    // which outlive it.
+    AImageDecoder* raw = nullptr;
+    if (const int rc =
+            AImageDecoder_createFromBuffer(bytes.data(), bytes.size(), &raw);
+        rc != ANDROID_IMAGE_DECODER_SUCCESS)
+        return refused("header", rc);
+    const std::unique_ptr<AImageDecoder, decltype(&AImageDecoder_delete)>
+        decoder(raw, &AImageDecoder_delete);
+    if (const int rc = AImageDecoder_setAndroidBitmapFormat(
+            decoder.get(), ANDROID_BITMAP_FORMAT_A_8);
+        rc != ANDROID_IMAGE_DECODER_SUCCESS)
+        return refused("gray output", rc);
+    const AImageDecoderHeaderInfo* info =
+        AImageDecoder_getHeaderInfo(decoder.get());
+    const int pw = AImageDecoderHeaderInfo_getWidth(info);
+    const int ph = AImageDecoderHeaderInfo_getHeight(info);
 
     // THE FIT: the smaller of the two ratios, each side rounded at the
     // element.
     const GuiScorePageKey& key = job.work.key;
-    const int pw = static_cast<int>(info->w);
-    const int ph = static_cast<int>(info->h);
     const double k = std::min(static_cast<double>(key.box_w) / pw,
                               static_cast<double>(key.box_h) / ph);
     const int dw = static_cast<int>(std::nearbyint(pw * k));
     const int dh = static_cast<int>(std::nearbyint(ph * k));
-    if (dw <= 0 || dh <= 0) {
-        cairo_surface_destroy(src);
-        return fail("the box has no room for it");
-    }
-    cairo_surface_t* out    = nullptr;
-    bool             scaled = false;
+    if (dw <= 0 || dh <= 0) return fail("the box has no room for it");
+    auto g = std::make_shared<std::vector<uint8_t>>(
+        static_cast<std::size_t>(dw) * static_cast<std::size_t>(dh));
+
     if (dw == pw && dh == ph) {
         // THE IDENTITY (2026-10-26): a page already at the fit size — the
-        // tool's pre-sized page, tools/score_extract.py's --fit — runs no
-        // scale pass; the decode's surface, a new opaque ARGB32 surface this
-        // thread owns (raster_regions' contract), is the result.
-        out = src;
-    } else {
-        out = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, dw, dh);
-        if (cairo_surface_status(out) != CAIRO_STATUS_SUCCESS) {
-            cairo_surface_destroy(out);
-            cairo_surface_destroy(src);
-            return fail("no surface for it");
-        }
-        cairo_t* cr = cairo_create(out);
-        cairo_scale(cr, static_cast<double>(dw) / pw,
-                    static_cast<double>(dh) / ph);
-        cairo_set_source_surface(cr, src, 0, 0);
-        cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_GOOD);
-        cairo_pattern_set_extend(cairo_get_source(cr), CAIRO_EXTEND_PAD);
-        cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
-        cairo_paint(cr);
-        cairo_destroy(cr);
-        cairo_surface_destroy(src);
-        scaled = true;
+        // tool's pre-sized page, tools/score_extract.py's --fit — is decoded
+        // straight into the gray buffer, its rows packed (the minimum
+        // stride), no scale and no gray pass.
+        const std::size_t stride =
+            AImageDecoder_getMinimumStride(decoder.get());
+        if (const int rc = AImageDecoder_decodeImage(decoder.get(), g->data(),
+                                                     stride, g->size());
+            rc != ANDROID_IMAGE_DECODER_SUCCESS)
+            return refused("pixels", rc);
+        r.gray = GuiScoreGrayPage{key.page, key.box_w, key.box_h, dw, dh,
+                                  std::move(g)};
+        std::fprintf(stderr, "warptempo_gui: score page %d: decode %.1f ms\n",
+                     key.page + 1, ms_between(t0, Clock::now()));
+        return;
     }
+
+    // THE SCALE: the decode into a cairo A8 surface of the page's own size
+    // (its padded stride, which the decoder takes), then cairo's GOOD filter
+    // onto an A8 surface of the fit size, the edge extended.
+    cairo_surface_t* src = cairo_image_surface_create(CAIRO_FORMAT_A8, pw, ph);
+    if (cairo_surface_status(src) != CAIRO_STATUS_SUCCESS) {
+        cairo_surface_destroy(src);
+        return fail("no surface for it");
+    }
+    cairo_surface_flush(src);
+    {
+        const int src_stride = cairo_image_surface_get_stride(src);
+        const int rc = AImageDecoder_decodeImage(
+            decoder.get(), cairo_image_surface_get_data(src),
+            static_cast<std::size_t>(src_stride),
+            static_cast<std::size_t>(src_stride) * static_cast<std::size_t>(ph));
+        if (rc != ANDROID_IMAGE_DECODER_SUCCESS) {
+            cairo_surface_destroy(src);
+            return refused("pixels", rc);
+        }
+    }
+    cairo_surface_mark_dirty(src);
+    const Clock::time_point t_decode = Clock::now();
+    cairo_surface_t* out = cairo_image_surface_create(CAIRO_FORMAT_A8, dw, dh);
+    if (cairo_surface_status(out) != CAIRO_STATUS_SUCCESS) {
+        cairo_surface_destroy(out);
+        cairo_surface_destroy(src);
+        return fail("no surface for it");
+    }
+    cairo_t* cr = cairo_create(out);
+    cairo_scale(cr, static_cast<double>(dw) / pw, static_cast<double>(dh) / ph);
+    cairo_set_source_surface(cr, src, 0, 0);
+    cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_GOOD);
+    cairo_pattern_set_extend(cairo_get_source(cr), CAIRO_EXTEND_PAD);
+    cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
+    cairo_paint(cr);
+    cairo_destroy(cr);
+    cairo_surface_destroy(src);
     cairo_surface_flush(out);
     const Clock::time_point t_scale = Clock::now();
-    unsigned char* data   = cairo_image_surface_get_data(out);
-    const int      stride = cairo_image_surface_get_stride(out);
 
-    // THE GRAY (the head): the low byte of each fit-size word.
+    // THE GRAY (the head): the fit-size rows out of the surface's padded
+    // stride into the packed buffer.
     {
-        auto g = std::make_shared<std::vector<uint8_t>>(
-            static_cast<std::size_t>(dw) * static_cast<std::size_t>(dh));
-        for (int y = 0; y < dh; ++y) {
-            const auto* row =
-                reinterpret_cast<const uint32_t*>(data + y * stride);
-            uint8_t* to = g->data() + static_cast<std::size_t>(y) *
-                                          static_cast<std::size_t>(dw);
-            for (int x = 0; x < dw; ++x)
-                to[x] = static_cast<uint8_t>(row[x] & 0xFFu);
-        }
+        const unsigned char* data   = cairo_image_surface_get_data(out);
+        const int            stride = cairo_image_surface_get_stride(out);
+        for (int y = 0; y < dh; ++y)
+            std::copy_n(data + static_cast<std::size_t>(y) *
+                                   static_cast<std::size_t>(stride),
+                        dw,
+                        g->data() + static_cast<std::size_t>(y) *
+                                        static_cast<std::size_t>(dw));
         r.gray = GuiScoreGrayPage{key.page, key.box_w, key.box_h, dw, dh,
                                   std::move(g)};
     }
     const Clock::time_point t_gray = Clock::now();
     cairo_surface_destroy(out);
 
-    // THE TIMING LINE (the head), the arms that ran.
-    char line[160];
-    int  n = std::snprintf(line, sizeof line, "decode %.1f ms",
-                           ms_between(t0, t_decode));
-    const auto arm = [&](const char* name, Clock::time_point a,
-                         Clock::time_point b) {
-        if (n > 0 && static_cast<std::size_t>(n) < sizeof line)
-            n += std::snprintf(line + n, sizeof line - static_cast<std::size_t>(n),
-                               ", %s %.1f ms", name, ms_between(a, b));
-    };
-    if (scaled) arm("scale", t_decode, t_scale);
-    arm("gray", t_scale, t_gray);
-    std::fprintf(stderr, "warptempo_gui: score page %d: %s\n", key.page + 1,
-                 line);
+    // THE TIMING LINE (the head), the three arms.
+    std::fprintf(stderr,
+                 "warptempo_gui: score page %d: decode %.1f ms, scale %.1f ms, "
+                 "gray %.1f ms\n",
+                 key.page + 1, ms_between(t0, t_decode),
+                 ms_between(t_decode, t_scale), ms_between(t_scale, t_gray));
 }
 
 GuiScorePageResult run_job(const GuiScorePageJob& job) {

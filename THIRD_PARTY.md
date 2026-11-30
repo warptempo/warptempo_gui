@@ -43,7 +43,7 @@ tone, its arithmetic. No file of arc-theme is in this repository or the APK.
 | OpenSSL (libcrypto) | 3.6.4 | Apache-2.0 |
 | libssh2 | 1.11.1 | BSD-3-Clause |
 | libgit2 (with its bundled zlib, llhttp, SHA-1 collision detection) | 1.9.7 | GPL-2.0-only with the linking exception (its `COPYING`, which also states each bundled piece's licence) |
-| resvg's C API (`resvg-capi`, `src/gui/svg_icon.cpp`: the renderer of the icon SVGs and the decoder of the score viewer's page images, the grayscale JPEG pages `tools/score_extract.py` writes), with resvg and usvg | 0.48.1 | Apache-2.0 OR MIT (`LICENSE-APACHE`, `LICENSE-MIT`; © 2017 the Resvg Authors) |
+| resvg's C API (`resvg-capi`, `src/gui/svg_icon.cpp`: the renderer of the icon SVGs), with resvg and usvg | 0.48.1 | Apache-2.0 OR MIT (`LICENSE-APACHE`, `LICENSE-MIT`; © 2017 the Resvg Authors) |
 | its 37 crates (below) | Cargo.lock at the pin | MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, Zlib, 0BSD, Unlicense, each crate's own |
 | the Rust standard library inside `libresvg.a` (core, alloc, std and their crates) | rustc 1.99.0 | MIT OR Apache-2.0 |
 | the NDK's libc++, libc++abi and libunwind (`-static-libstdc++`); of `android_native_app_glue` the header's types alone (the glue is ours, `src/gui/android_bridge_glue.cpp`) | NDK r29 | Apache-2.0 WITH LLVM-exception; the header Apache-2.0 |

@@ -271,7 +271,7 @@ if(ANDROID)
     # written by deps/85_resvg.sh (upstream ships none without
     # cargo-c). Its STATIC_LDFLAGS carry the Rust archive's native-static-libs
     # (-llog -lunwind -ldl -lm -lc), all the NDK's own: DT_NEEDED gains
-    # nothing the nine do not already name (build_apk.sh's allowlist).
+    # nothing the ten do not already name (build_apk.sh's allowlist).
     pkg_check_modules(WT_ANDROID_RESVG REQUIRED resvg)
     # The history view's git (git_repo.cpp): libgit2 with its SSH transport.
     # Static like everything here; libgit2.pc's Requires.private names
@@ -356,6 +356,10 @@ if(ANDROID)
         # DT_NEEDED (build_apk.sh's allowlist).
         EGL
         GLESv3
+        # THE SCORE'S PAGE DECODER (score_page_worker.h): the NDK's
+        # AImageDecoder (API 30) lives in libjnigraphics, an NDK stable-ABI
+        # library, the one it adds to DT_NEEDED (build_apk.sh's allowlist).
+        jnigraphics
         log
         m
         dl

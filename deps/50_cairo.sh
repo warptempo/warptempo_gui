@@ -20,9 +20,9 @@
 #
 # Nothing in the product asks CAIRO to decode a PNG: the icons are resvg's
 # (svg_icon.cpp), and the pictures the product does decode -- the score
-# viewer's page images, PNG or JPEG (score_page_worker.h) -- are decoded
-# by resvg's own raster-images feature (85_resvg.sh), so the Android backend
-# asks cairo for nothing but the image surface and cairo-ft.
+# viewer's grayscale JPEG pages (score_page_worker.h) -- are decoded by the
+# platform's AImageDecoder, so the Android backend asks cairo for nothing
+# but the image surface and cairo-ft.
 #
 # There is no -Dxml and no -Dwin32 option in 1.18.x; meson hard-errors on an
 # unknown option, so a recipe carried over from 1.16/autotools must drop them.

@@ -12,28 +12,33 @@
 // THREAD, the open's included.
 //
 // A JOB is a page at a FIT BOX (the modal box's interior, its w x h,
-// modal_box_interior_rect), read from the page's file. THE FILE'S ROAD: the
-// decode at the page's own size through svg_icon.h's raster road
-// (svg_icon::raster_info and raster_regions, which any thread may run:
-// svg_icon.h's THREADS block), the scale to the page's FIT SIZE — the page
-// scaled uniformly by the smaller of the box's two ratios, each side rounded
-// at the element — by cairo's GOOD filter onto a surface this thread owns (a
-// box filter on a reduction: the page is a picture of thin staff lines,
-// which a plain bilinear tap drops), the edge extended so every pixel stays
-// opaque; then THE GRAY, one byte a pixel taken from the fit-size ARGB —
-// the low (blue) byte of each word: the page is gray already
-// (tools/score_extract.py writes grayscale JPEG, 2026-10-26), so its three
-// channels are one and any of them is the page, and every pixel is opaque,
-// so premultiplication leaves it whole. A page already at the fit size, the
-// tool's pre-sized page (its --fit, the box this viewer prints at the open:
-// score_viewer.cpp's feed_decoder), skips the scale. NO CONVERSION PASS:
-// nothing converts between a painted byte and the window (render.h's
-// palette block), so the gray byte is the window's byte. EVERY RESULT is a new gray
+// modal_box_interior_rect), read from the page's file. THE FILE'S ROAD: THE
+// DECODE by the platform's own decoder, the NDK's AImageDecoder (architect
+// 2026-11-29, the port to Material 3), at the page's own size, AS GRAY —
+// ANDROID_BITMAP_FORMAT_A_8, which on a one-channel image is the codec's gray
+// output, the file's own samples one byte a pixel (AOSP's AImageDecoder maps
+// A_8 to Skia's gray type and accepts it only for a gray image): the page is
+// gray already (tools/score_extract.py writes grayscale JPEG, 2026-10-26), so
+// that one channel is the page, and a gray output carries no color space, so
+// nothing converts it (no gamma, no profile); every other setting is the
+// decoder's default (no target size, no crop; a JPEG is opaque, so
+// premultiplication leaves it whole). A page not gray is refused there, the
+// decoder's reason in its line. Then the scale to the page's FIT SIZE — the
+// page scaled uniformly by the smaller of the box's two ratios, each side
+// rounded at the element — by cairo's GOOD filter, one A8 surface onto another
+// this thread owns (a box filter on a reduction: the page is a picture of thin
+// staff lines, which a plain bilinear tap drops), the edge extended; then THE
+// GRAY, the fit-size rows copied out of the surface's padded stride. A page
+// already at the fit size, the tool's pre-sized page (its --fit, the box this
+// viewer prints at the open: score_viewer.cpp's feed_decoder), is decoded
+// straight into the gray buffer, no scale and no copy. NO CONVERSION PASS:
+// nothing converts between a painted byte and the window (render.h's palette
+// block), so the gray byte is the window's byte. EVERY RESULT is a new gray
 // buffer. A page whose decode fails is a result with no bytes and ONE stderr
-// line, the rare non-silent fault: the viewer marks it and never asks for it
-// again while that box stands. A failed allocation of a buffer is
-// std::bad_alloc, no recovery (architect 2026-10-26: the store has no memory
-// backstop).
+// line, the decoder's result named where the decoder refused it, the rare
+// non-silent fault: the viewer marks it and never asks for it again while that
+// box stands. A failed allocation of a buffer is std::bad_alloc, no recovery
+// (architect 2026-10-26: the store has no memory backstop).
 //
 // THE TIMING LINE (architect 2026-10-26 ~22:10, the measurements the next
 // ruling reads off logcat): one stderr line a job, steady clock, one

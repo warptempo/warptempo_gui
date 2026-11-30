@@ -15,11 +15,11 @@
 #                       no text (an icon of the period draws no <text>, and
 #                       the default pulls a font database and system fonts),
 #                       no svgz; raster-images for an embedded <image>: no
-#                       icon carries one, but every page image the score
-#                       viewer shows (a PNG or JPEG, score_page_worker.h)
-#                       is DECODED through it (svg_icon.cpp's raster_regions
-#                       wraps the file in an <image> rendered at identity),
-#                       so the feature is load-bearing.
+#                       icon carries one and nothing in the product decodes
+#                       a picture through resvg (the score viewer's pages
+#                       are the platform's AImageDecoder's,
+#                       score_page_worker.h); the feature stands as the pin's
+#                       build and THIRD_PARTY.md's crate list record it.
 #   --profile production  the workspace's own profile: LTO, codegen-units 1
 #                       (1.40 MB in the product's stripped .so against 2.93 MB
 #                       for --release). Rust never contracts a float multiply
