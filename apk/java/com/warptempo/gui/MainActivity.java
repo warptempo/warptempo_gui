@@ -501,6 +501,26 @@ public class MainActivity extends AppCompatActivity {
                 getResources().getDisplayMetrics());
     }
 
+    // THE CANVAS'S WEIGHT ADJUSTMENT'S UPCALL (install_fonts_or_die,
+    // platform_android.cpp; once, at the start), ON THE LOOP'S THREAD: the
+    // system's "Bold text" adjustment as a stock TextView adds it to its
+    // typeface's weight (TextView.setTypeface, AOSP android-15.0.0_r1 and
+    // android-16.0.0_r1: the configuration's fontWeightAdjustment, nothing
+    // where it is 0 or FONT_WEIGHT_ADJUSTMENT_UNDEFINED), so 0 there, and 0
+    // below API 31, where the field does not exist and TextView adds
+    // nothing. The sum and its clamp are gui_font_system.cpp's
+    // asked_weight. Read once: a change of the adjustment relaunches the
+    // activity (fontWeightAdjustment is no word of the manifest's
+    // configChanges).
+    public int fontWeightAdjustment() {
+        if (android.os.Build.VERSION.SDK_INT < 31) return 0;
+        final int adjustment =
+                getResources().getConfiguration().fontWeightAdjustment;
+        return adjustment ==
+                android.content.res.Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED
+                ? 0 : adjustment;
+    }
+
     // THE SESSION'S ONE CREATOR, with TWO callers -- onCreate's and onStart's
     // rebuild after a step-aside -- and both are on the UI thread, which is the
     // whole reason this is a method and not a native-side road: a MediaSession

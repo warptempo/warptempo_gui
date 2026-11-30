@@ -36,9 +36,11 @@
 // sans-serif, cursive, fantasy, monospace, system-ui), and
 // minikin's SystemFonts::findFontCollection answers any other name with the
 // default collection, with no weight (AOSP android-15.0.0_r1 and
-// android-16.0.0_r1, read 2026-11-30). What the matcher then reports, and
-// how the role's weight is reached on a variable file, is
-// gui_font_system.cpp's THE WEIGHT.
+// android-16.0.0_r1, read 2026-11-30). THE WEIGHT ASKED IS THE ROLE'S
+// PLUS THE SYSTEM'S "BOLD TEXT" ADJUSTMENT, clamped as stock text clamps it
+// (gui_font_system.cpp's asked_weight; architect 2026-11-29, stock). What
+// the matcher then reports, and how the asked weight is reached on a
+// variable file, is gui_font_system.cpp's THE WEIGHT.
 //
 // THE SIZES ARE sp, CONVERTED AS STOCK TEXT CONVERTS THEM, THE SYSTEM'S FONT
 // SCALE HONORED (architect 2026-11-29, stock): a use's EM IN DEVICE PX is
@@ -118,7 +120,8 @@ inline constexpr const char* kGuiFaceFamily = "sans-serif";
 // (android:textSize in sp; the weight of the family the style names,
 // `sans-serif-medium`, 500; android:letterSpacing in em). THE ONE STATEMENT
 // OF EACH NUMBER: the backend converts `sp` (the head's THE SIZES), the
-// install asks the matcher for `weight`, and text_shape spaces the clusters
+// install asks the matcher for `weight` under the system's adjustment (the
+// head's THE FAMILY AND THE WEIGHT), and text_shape spaces the clusters
 // by `letter_spacing_em` (gui_tracking_px).
 struct GuiFaceRole {
     double sp                = 0.0;
@@ -138,21 +141,24 @@ inline constexpr const GuiFaceRole& gui_face_role(GuiFace face) {
 // THE ONE SETUP CALL, with ONE CALLER, once before the first paint: the
 // backend (install_fonts_or_die, platform_android.cpp) hands in each use's
 // em in device px, in GuiFace's order (the head's THE SIZES), and the
-// install asks the system for each use's face, opens its file, sets its
-// variation coordinates and measures it (gui_font_system.cpp).
+// system's font weight adjustment (the head's THE FAMILY AND THE WEIGHT;
+// 0 where the system has none), and the install asks the system for each
+// use's face, opens its file, sets its variation coordinates and measures
+// it (gui_font_system.cpp).
 //
 // THE RETURN IS THE INSTALL OBSERVED, not assumed, AND `report` IS ITS ONE
 // LINE FOR THE LOG, written either way: true when every use's face selects
-// as an FT-BACKED cairo face, which is what text_shape requires, and carries
-// what the canvas measures on it (the "l" and the OS/2 strikeout position
-// the strike is measured on, gui_font_strike_band) — `report` then names,
-// per use, the file's path, its collection index, the em, the weight asked
-// and the weight the matcher reported, and the design coordinates set;
-// false at the first thing the system or the file refused, `report` naming
-// what failed and the path. NO FALLBACK FACE AND NO RECOVERY: the caller
-// logs the line and dies on false.
+// as an FT-BACKED cairo face, which is what text_shape requires, and has
+// the ascent every seat reads — `report` then names, per use, the file's
+// path, its collection index, the em, the weight asked (and the adjustment
+// in it where that is not 0) and the weight the matcher reported, the
+// design coordinates set, and whether the file carries `HVAR`
+// (gui_font_system.cpp's THE MEASURES); false at the first thing the
+// system or the file refused, `report` naming what failed and the path. NO
+// FALLBACK FACE AND NO RECOVERY: the caller logs the line and dies on
+// false.
 bool gui_font_install_system(const double (&em_px)[kGuiFaceCount],
-                             std::string& report);
+                             int weight_adjustment, std::string& report);
 
 // A FACE AT A SCALE: what every text consumer holds, the successor of a
 // cairo scaled font. `percent` is the scale (gui_scale_percent(), render.h),
@@ -192,19 +198,22 @@ struct GuiLineBoxU {
 GuiLineBoxU gui_font_line_box_u(const GuiFont& f);
 
 // THE STRIKE'S BAND (architect 2026-10-26: "have coincident markers
-// be shown as a strike through … They become one"; "it's the same thickness
-// as the regular — for example, a T would have the same thickness"; the
-// markers' own, where stock has nothing): the rows of the bar a struck
-// marker label wears through its run (show_cue_label, render.cpp, the one
-// painter), relative to the run's baseline — [baseline + dy, baseline + dy
-// + h), REAL EDGES (architect 2026-11-15, the no-grid arc: nothing rounded
-// between the face's metrics and the bar; the painters lay it at exact
-// coverage). THE THICKNESS IS THE FACE'S STROKE AT THE SIZE: the use's
-// face's "l" — one vertical stem — measured across its unscaled outline
-// (xMax − xMin, per em) times the em. THE HEIGHT IS THE FACE'S OWN
-// STRIKEOUT POSITION (the file's OS/2 yStrikeoutPosition, per em): the band
-// centered on it above the baseline. Both are read at the install off the
-// face AS VARIED (gui_font_system.cpp's THE MEASURES).
+// be shown as a strike through … They become one"), STOCK ANDROID'S
+// STRIKE-THROUGH (architect 2026-11-29: stock wins wherever stock has a
+// default): the rows of the bar a struck marker label wears through its
+// run (show_cue_label, render.cpp, the one painter), relative to the run's
+// baseline — [baseline + dy, baseline + dy + h), REAL EDGES (architect
+// 2026-11-15, the no-grid arc: nothing rounded between the em and the bar;
+// the painter lays it at exact coverage). THE BAND IS THE EM'S ALONE, as
+// Paint.STRIKE_THRU_TEXT_FLAG draws it (AOSP android-15.0.0_r1 and
+// android-16.0.0_r1, read 2026-11-30: libs/hwui/hwui/Paint.h's
+// kStdStrikeThru_Offset = -6/21 em, kStdStrikeThru_Thickness = 1/18 em and
+// kStdStrikeThru_Top = the offset less half the thickness;
+// libs/hwui/hwui/Canvas.cpp's drawTextDecorations puts the top at the
+// baseline plus Top times the text size, and DrawTextFunctor.h's
+// drawStroke draws the rect max(thickness, 1 px) tall): dy = -(6/21 +
+// 1/36) em, h = max(1/18 em, 1 px). No metric of the face is read: stock's
+// strike reads none.
 struct GuiStrikeBand {
     double dy = 0.0;   // the band's top edge less the baseline (negative: up)
     double h  = 0.0;   // the band's height, the stroke

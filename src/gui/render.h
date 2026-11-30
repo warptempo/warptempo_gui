@@ -570,8 +570,8 @@ uint64_t palette_generation();
 // rows counted, the parser's runs — warp_frame_map_view.h's red-flag set,
 // architect 2026-11-17; a phase reset is never struck, anything goes on its
 // column)
-// wears the plain cue with its label STRUCK (show_cue_label's bar, the face's own
-// stroke on its own strikeout rows, gui_font_strike_band). THE TABLE —
+// wears the plain cue with its label STRUCK (show_cue_label's bar, stock
+// Android's strike-through band, gui_font_strike_band). THE TABLE —
 // which fill, which
 // stem, which label, which strike, AND WHAT EACH WEARS UNDER THE HOVERING
 // PEN (its two hover pairs: a cue a tap would act on lights its chip over
@@ -1927,20 +1927,17 @@ void paint_ink_rect(cairo_t* cr, const GuiRect& r, GuiColor c);
 void paint_cell_rect(cairo_t* cr, const GuiRectF& r, GuiColor c);
 void paint_ink_rect(cairo_t* cr, const GuiRectF& r, GuiColor c);
 // THE STRIKE'S BAR OVER ONE STRUCK RUN — THE ONE GEOMETRY (architect
-// 2026-10-26 ~15:10: "just the strike through on the text"; ~15:30, "the
-// same thickness as the regular — for example, a T would have the same
-// thickness"): the run's own face's stroke on that face's own strikeout
-// band (gui_font_strike_band, gui_font.h) — [baseline + dy, + h) — across
-// the run's whole advance, [x, x + width_px): AN EXACT RECT (architect
+// 2026-10-26 ~15:10: "just the strike through on the text"): stock
+// Android's strike-through band at the run's own em (gui_font_strike_band,
+// gui_font.h, its rule and source) — [baseline + dy, + h) — across the
+// run's whole advance, [x, x + width_px): AN EXACT RECT (architect
 // 2026-11-15, the no-grid arc), the run's own pen and baseline taken as
-// they are and the face's band unrounded, so the bar stands on the text it
+// they are and the band unrounded, so the bar stands on the text it
 // strikes wherever that text stands. `font` is the run's face, `x` its pen,
 // `baseline` its baseline. The caller paints it at exact coverage in the
-// run's own ink. TWO READERS: the cue labels' text painter (show_cue_label,
-// render.cpp — the live lane and the `h` view's lane — through the coverage
-// stamp, cut where the label is) and the `h` view's cue tooltip (the exact
-// fill; paint_shift_tooltip, paint_handler.cpp; architect 2026-11-11:
-// "draw the strike as the lane's label strike is drawn").
+// run's own ink. ONE READER: the cue labels' text painter (show_cue_label,
+// render.cpp — the live lane and the `h` view's lane — through the
+// coverage stamp, cut where the label is).
 GuiRectF struck_run_bar(const GuiFont& font, double x, double width_px,
                         double baseline);
 

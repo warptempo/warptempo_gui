@@ -1173,8 +1173,8 @@ void render_trim_flags(cairo_t* cr,
     cairo_restore(cr);
 }
 
-// THE STRIKE'S BAR OVER ONE STRUCK RUN — the contract and its two readers
-// are at the declaration (render.h): the face's strike band over the run's
+// THE STRIKE'S BAR OVER ONE STRUCK RUN — the contract and its reader are
+// at the declaration (render.h): stock's strike band over the run's
 // baseline, across the run's advance, nothing rounded.
 GuiRectF struck_run_bar(const GuiFont& font, double x, double width_px,
                         double baseline) {
@@ -1670,9 +1670,8 @@ struct CueSegment {
 // inert.
 // THE STRIKE IS PART OF THE TEXT (architect 2026-10-26: "just the
 // strike through on the text"): where `struck`, the run's strike bar
-// (struck_run_bar, render.h — the one geometry, the `h` view's cue tooltip
-// its other reader) in the text's ink. One rect a segment; nothing
-// memoized.
+// (struck_run_bar, render.h — the one geometry) in the text's ink. One
+// rect a segment; nothing memoized.
 // THE TEXT STANDS WITH ITS MARK, EXACTLY (architect 2026-11-15, the no-grid
 // rule: "looks better because it just feels more cohesive now. The whole
 // thing is just one unit"): `x` IS THE LABEL'S EXACT PEN — the cue's

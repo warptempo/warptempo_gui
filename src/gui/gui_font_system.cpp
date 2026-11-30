@@ -10,13 +10,14 @@
 // give (architect 2026-11-29: the canvas wears the face the chrome wears).
 //
 // THE ASK (ask_system_face): AFontMatcher_create, AFontMatcher_setStyle(the
-// role's weight, upright), AFontMatcher_match(kGuiFaceFamily, one Latin
-// digit) — the matcher itemizes the text it is handed and answers the font
-// that draws its first run, so a digit asks for the family's own Latin
-// file, the one the chrome's text is drawn from. What it answers is read
-// off the AFont: the file's path, its index in a collection (a `.ttc` is
-// possible), its weight, and the variation settings the system's font
-// configuration lists for that entry.
+// asked weight, asked_weight below; upright),
+// AFontMatcher_match(kGuiFaceFamily, one Latin digit) — the matcher
+// itemizes the text it is handed and answers the font that draws its first
+// run, so a digit asks for the family's own Latin file, the one the
+// chrome's text is drawn from. What it answers is read off the AFont: the
+// file's path, its index in a collection (a `.ttc` is possible), its
+// weight, and the variation settings the system's font configuration lists
+// for that entry.
 //
 // THE FILE IS OPENED FROM THE PATH (FT_New_Face with the collection index),
 // never read into a buffer of this file's: FreeType owns its stream for the
@@ -26,7 +27,7 @@
 // tables from the same mapping), and there is no byte buffer whose lifetime
 // this file would have to keep.
 //
-// THE WEIGHT — WHAT THE MATCHER REPORTS AND HOW THE ROLE'S WEIGHT IS REACHED
+// THE WEIGHT — WHAT THE MATCHER REPORTS AND HOW THE ASKED WEIGHT IS REACHED
 // (AOSP android-15.0.0_r1 and android-16.0.0_r1, read 2026-11-30:
 // frameworks/base/native/android/system_fonts.cpp's AFontMatcher_match;
 // minikin's FontCollection::getBestFont, FontFamily::getClosestMatch and
@@ -46,9 +47,9 @@
 // matcher drops it the same way. SO THE RULE HERE IS THE PLATFORM'S DRAW,
 // NOT THE MATCHER'S REPORT (set_design_coordinates): every axis value the
 // AFont reports is applied; then, where the file has a `wght` axis whose
-// range holds the role's weight and the reported settings do not already
-// put it there, `wght` IS SET TO THE ROLE'S WEIGHT. THE CANVAS'S TEXT IS
-// DRAWN AT THE ROLE'S WEIGHT WHEREVER THE FILE CAN DRAW IT. An axis the
+// range holds the asked weight and the reported settings do not already
+// put it there, `wght` IS SET TO THE ASKED WEIGHT. THE CANVAS'S TEXT IS
+// DRAWN AT THE ASKED WEIGHT WHEREVER THE FILE CAN DRAW IT. An axis the
 // file has and nobody names stays at the file's default; a file with no
 // variation table is drawn as it is.
 //
@@ -78,9 +79,8 @@
 // install reads is read AFTER the coordinates are set, on the face itself.
 // FT_Set_Var_Design_Coordinates (src/base/ftmm.c) sets the blend
 // (truetype's TT_Set_Var_Design), then runs the metrics-variations service
-// (tt_apply_mvar, src/truetype/ttgxvar.c): the `MVAR` deltas are applied to
-// the tables' own values — OS/2's yStrikeoutPosition among them — and the
-// face's ascender, descender and height take the hasc / hdsc / hlgp deltas;
+// (tt_apply_mvar, src/truetype/ttgxvar.c): the face's ascender, descender
+// and height take the `MVAR` table's hasc / hdsc / hlgp deltas;
 // it then drops the autohinter's per-face data, so the light hinter's zones
 // are recomputed from the varied outlines. A glyph load applies the `gvar`
 // deltas to the UNSCALED outline before any scaling (src/truetype/
@@ -90,6 +90,11 @@
 // the `hmtx` value under its `HVAR` delta (src/sfnt/ttmtx.c). The face's
 // own max_advance_width is the default instance's (`hhea` has no variation),
 // so the widest advance is measured over the glyphs instead (measure_use).
+// THE LOG'S `HVAR` / `no HVAR` (has_hvar) says whether a varied face's
+// advances are exact at a fractional em; no behavior follows from it:
+// hb-ft takes every advance from FT_Get_Advance, whose fast road refuses a
+// varied face with no `HVAR`, and the slow road it falls back on loads the
+// glyph and scales its advance by the TrueType size's whole ppem.
 //
 // OUTLINES ONLY, NEVER A STRIKE (architect 2026-10-06; gui_font.h's head).
 // The roads below run on whatever file the system gives, so a strike in it
@@ -142,7 +147,9 @@
 #include FT_ADVANCES_H
 #include FT_MULTIPLE_MASTERS_H
 #include FT_TRUETYPE_TABLES_H
+#include FT_TRUETYPE_TAGS_H
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -156,10 +163,8 @@ namespace {
 // coordinates, the cairo face the painters get, its scaled font at the
 // use's em, and what the install measured on the varied face, per em (the
 // head's THE MEASURES): the face's ascender and descender — the vertical
-// metrics every seat reads — THE STRIKE'S TWO (gui_font_strike_band,
-// 2026-10-26: the "l" ink WIDTH, its one stem, and the OS/2 table's
-// yStrikeoutPosition, the table read through FT_Get_Sfnt_Table), and the
-// widest advance of any glyph (gui_font_advance_bound_px).
+// metrics every seat reads — and the widest advance of any glyph
+// (gui_font_advance_bound_px).
 struct UseFace {
     FT_Face              ft     = nullptr;
     cairo_font_face_t*   face   = nullptr;
@@ -167,8 +172,6 @@ struct UseFace {
     double em_px          = 0.0;
     double ascent_em      = 0.0;
     double descent_em     = 0.0;
-    double l_stem_em      = 0.0;
-    double strike_em      = 0.0;
     double max_advance_em = 0.0;
 };
 
@@ -225,13 +228,34 @@ std::string coordinate_text(FT_ULong tag, FT_Fixed value) {
     return buf;
 }
 
+// THE ASKED WEIGHT (gui_font.h's THE FAMILY AND THE WEIGHT; architect
+// 2026-11-29, stock): the role's weight plus the system's font weight
+// adjustment, clamped to [1, 1000] — a stock TextView's own rule
+// (TextView.setTypeface, AOSP android-15.0.0_r1 and android-16.0.0_r1:
+// min(max(weight + adjustment, FontStyle.FONT_WEIGHT_MIN),
+// FONT_WEIGHT_MAX)), the adjustment 0 where the system has none
+// (MainActivity.fontWeightAdjustment). The one weight the matcher's
+// setStyle and the `wght` rule (set_design_coordinates) both take.
+int asked_weight(int role_weight, int adjustment) {
+    return std::min(std::max(role_weight + adjustment, 1), 1000);
+}
+
+// WHETHER THE FILE CARRIES `HVAR` (the head's THE MEASURES, the log's
+// word): FT_Load_Sfnt_Table with no buffer and a length of 0 answers the
+// table's length, or an error where the table is missing.
+bool has_hvar(FT_Face ft) {
+    FT_ULong length = 0;
+    return FT_Load_Sfnt_Table(ft, TTAG_HVAR, 0, nullptr, &length) == 0 &&
+           length > 0;
+}
+
 // THE USE'S DESIGN COORDINATES, SET ON THE FT FACE (the head's THE WEIGHT,
 // its one rule): a file with no variation table takes none (`set` says
 // "static"); otherwise every axis starts at the file's default, takes the
-// value the matcher reported for its tag, and `wght` takes the role's
-// weight where its range holds it and the reported settings left it
-// elsewhere; then FT_Set_Var_Design_Coordinates, whose refusal is the
-// answer false. `set` is the coordinates as set, for the log.
+// value the matcher reported for its tag, and `wght` takes the asked
+// weight (asked_weight) where its range holds it and the reported
+// settings left it elsewhere; then FT_Set_Var_Design_Coordinates, whose
+// refusal is the answer false. `set` is the coordinates as set, for the log.
 bool set_design_coordinates(FT_Face ft, const SystemFace& sys, int weight,
                             std::string& set) {
     FT_MM_Var* mm = nullptr;
@@ -261,14 +285,12 @@ bool set_design_coordinates(FT_Face ft, const SystemFace& sys, int weight,
 }
 
 // THE MEASURES OF ONE USE (the head's THE MEASURES; called after the
-// coordinates are set): the face's ascender and descender; the "l" ink
-// width off the unscaled, unhinted outline's bounding box (FT_LOAD_NO_SCALE,
-// which implies FT_LOAD_NO_HINTING and FT_LOAD_NO_BITMAP, so the answer is
-// the varied design's and no hinter's or strike's); the OS/2 strikeout
-// position; and the widest advance over every glyph of the face, in font
-// units (FT_Get_Advance under FT_LOAD_NO_SCALE; a glyph that will not load
-// has no advance to bound). False where the face lacks the "l", an ascent
-// or a strikeout position, `what` naming it.
+// coordinates are set): the face's ascender and descender, and the widest
+// advance over every glyph of the face, in font units (FT_Get_Advance
+// under FT_LOAD_NO_SCALE, which implies FT_LOAD_NO_HINTING and
+// FT_LOAD_NO_BITMAP, so the answer is the varied design's; a glyph that
+// will not load has no advance to bound). False where the face has no
+// ascent, `what` naming it.
 bool measure_use(UseFace& u, const char*& what) {
     const FT_Face ft   = u.ft;
     const double  upem = static_cast<double>(ft->units_per_EM);
@@ -278,20 +300,6 @@ bool measure_use(UseFace& u, const char*& what) {
         what = "the face has no ascent";
         return false;
     }
-    const FT_UInt l = FT_Get_Char_Index(ft, U'l');
-    if (l == 0 || FT_Load_Glyph(ft, l, FT_LOAD_NO_SCALE) != 0 ||
-        ft->glyph->metrics.width <= 0) {
-        what = "the face has no \"l\" to measure the strike on";
-        return false;
-    }
-    u.l_stem_em = static_cast<double>(ft->glyph->metrics.width) / upem;
-    const auto* os2 =
-        static_cast<const TT_OS2*>(FT_Get_Sfnt_Table(ft, FT_SFNT_OS2));
-    if (os2 == nullptr || os2->yStrikeoutPosition <= 0) {
-        what = "the face has no OS/2 strikeout position";
-        return false;
-    }
-    u.strike_em = static_cast<double>(os2->yStrikeoutPosition) / upem;
     FT_Fixed widest = 0;
     for (FT_Long g = 0; g < ft->num_glyphs; ++g) {
         FT_Fixed advance = 0;
@@ -309,13 +317,15 @@ bool measure_use(UseFace& u, const char*& what) {
 // its scaled font. False at the first refusal, `line` then the whole
 // failure (what failed and the path); true with `line` the use's part of
 // the start's log line.
-bool build_use(std::size_t i, double em_px, std::string& line) {
-    UseFace&           u    = g_use[i];
-    const GuiFaceRole& role = kGuiFaceRoles[i];
-    const SystemFace   sys  = ask_system_face(role.weight);
+bool build_use(std::size_t i, double em_px, int weight_adjustment,
+               std::string& line) {
+    UseFace&           u      = g_use[i];
+    const GuiFaceRole& role   = kGuiFaceRoles[i];
+    const int          weight = asked_weight(role.weight, weight_adjustment);
+    const SystemFace   sys    = ask_system_face(weight);
     const auto fail = [&](const std::string& what) {
         line = std::string("the canvas's face (") + kUseNames[i] + ", " +
-               kGuiFaceFamily + " " + std::to_string(role.weight) + "): " +
+               kGuiFaceFamily + " " + std::to_string(weight) + "): " +
                what + ": " + (sys.path.empty() ? "no path" : sys.path) + "#" +
                std::to_string(sys.collection_index);
         return false;
@@ -334,7 +344,7 @@ bool build_use(std::size_t i, double em_px, std::string& line) {
     u.ft->face_flags &= ~static_cast<FT_Long>(FT_FACE_FLAG_FIXED_SIZES);
     u.ft->num_fixed_sizes = 0;
     std::string set;
-    if (!set_design_coordinates(u.ft, sys, role.weight, set))
+    if (!set_design_coordinates(u.ft, sys, weight, set))
         return fail("FT_Set_Var_Design_Coordinates refused " + set);
     const char* what = nullptr;
     if (!measure_use(u, what)) return fail(what);
@@ -361,15 +371,19 @@ bool build_use(std::size_t i, double em_px, std::string& line) {
     std::snprintf(buf, sizeof buf, " %gsp=%.2fpx ", role.sp, em_px);
     line += std::string(kUseNames[i]) + buf + sys.path + "#" +
             std::to_string(sys.collection_index) + " weight " +
-            std::to_string(role.weight) + " (matcher " +
-            std::to_string(sys.weight) + ") [" + set + "]";
+            std::to_string(weight) +
+            (weight_adjustment != 0
+                 ? " (adjustment " + std::to_string(weight_adjustment) + ")"
+                 : std::string()) +
+            " (matcher " + std::to_string(sys.weight) + ") [" + set + "] " +
+            (has_hvar(u.ft) ? "HVAR" : "no HVAR");
     return true;
 }
 
 } // namespace
 
 bool gui_font_install_system(const double (&em_px)[kGuiFaceCount],
-                             std::string& report) {
+                             int weight_adjustment, std::string& report) {
     // Once per process (see LIFETIME above).
     if (g_library != nullptr) {
         report = "the canvas's faces: a second install in one process";
@@ -392,7 +406,7 @@ bool gui_font_install_system(const double (&em_px)[kGuiFaceCount],
     for (std::size_t i = 0; i < kGuiFaceCount; ++i) {
         if (i != 0) line += "; ";
         std::string part;
-        if (!build_use(i, em_px[i], part)) {
+        if (!build_use(i, em_px[i], weight_adjustment, part)) {
             report = std::move(part);
             return false;
         }
@@ -421,11 +435,13 @@ GuiLineBoxU gui_font_line_box_u(const GuiFont& f) {
 }
 
 GuiStrikeBand gui_font_strike_band(const GuiFont& f) {
-    // The rule is at the declaration (gui_font.h).
-    const UseFace& u = use_of(f.face);
-    const double h = u.l_stem_em * u.em_px;
-    const double centre = u.strike_em * u.em_px;
-    return GuiStrikeBand{-centre - h / 2.0, h};
+    // Stock's three numbers; the rule and its source are at the
+    // declaration (gui_font.h).
+    constexpr double kOffsetEm    = -6.0 / 21.0;
+    constexpr double kThicknessEm = 1.0 / 18.0;
+    constexpr double kTopEm       = kOffsetEm - 0.5 * kThicknessEm;
+    const double em = gui_font_em_px(f);
+    return GuiStrikeBand{kTopEm * em, std::max(kThicknessEm * em, 1.0)};
 }
 
 cairo_scaled_font_t* gui_outline_scaled_font(const GuiFont& f) {

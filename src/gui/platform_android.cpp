@@ -3115,17 +3115,21 @@ namespace {
 // window: (1) THE EMS — each use's sp (gui_font.h's kGuiFaceRoles, the
 // numbers' one statement) converted to device px by MainActivity.spToPx,
 // stock text's own conversion with the system's font scale inside it, one
-// upcall a use; this thread is attached for the calls and detached after
-// them, as finish_activity_once does (GuiPlatform::init makes the loop's
+// upcall a use — AND THE WEIGHT ADJUSTMENT, the system's "Bold text" as
+// stock text reads it (MainActivity.fontWeightAdjustment, one upcall;
+// gui_font_system.cpp's asked_weight adds it to each role's weight); every
+// upcall checked for a throw (die_unless below); this thread is attached
+// for the calls and detached after them, as finish_activity_once does
+// (GuiPlatform::init makes the loop's
 // standing attach later); (2) THE INSTALL — gui_font_install_system asks
 // the font matcher, opens each file and sets its variation coordinates.
 //
 // THE INSTALL IS OBSERVED, not assumed, AND ITS ONE LINE IS LOGGED EITHER
 // WAY under the app's tag: on success, per use, the file's path, its
 // collection index, the em, the weight asked and the weight the matcher
-// reported, and the design coordinates set; on a refusal — a missing
-// upcall, a face the system cannot give, a file FreeType or cairo will not
-// take — what failed and the path, FATAL, and THE PROCESS STOPS. NO
+// reported, the design coordinates set, and whether the file carries
+// `HVAR`; on a refusal — a missing or throwing upcall, a face the system
+// cannot give, a file FreeType or cairo will not take — what failed and the path, FATAL, and THE PROCESS STOPS. NO
 // FALLBACK FACE: painting in cairo's default face is worse than not
 // starting, and a system with no sans-serif the canvas can open is no
 // state to recover from. The install's once-per-process false cannot meet
@@ -3140,23 +3144,42 @@ void install_fonts_or_die(android_app* app) {
         attached_here = vm->AttachCurrentThread(&env, nullptr) == JNI_OK;
         if (!attached_here) env = nullptr;
     }
+    // THE UPCALLS' ONE FAILURE, checked after every GetMethodID and every
+    // call as finish_activity_once checks its own: a method not found or a
+    // call that threw is a hard fail, the throwable described to the log
+    // and one line naming the upcall — never a number of 0 handed on.
+    const auto die_unless = [&](bool found, const char* upcall) {
+        const bool threw = env != nullptr && env->ExceptionCheck();
+        if (found && !threw) return;
+        if (threw) env->ExceptionDescribe();
+        const std::string line = std::string("the canvas's faces: ") +
+                                 "MainActivity." + upcall +
+                                 (threw ? " threw" : " could not be called");
+        __android_log_write(ANDROID_LOG_FATAL, kLogTag, line.c_str());
+        abort();
+    };
     jclass    cls = env ? env->GetObjectClass(app->activity->clazz) : nullptr;
     jmethodID sp_to_px = cls ? env->GetMethodID(cls, "spToPx", "(F)F") : nullptr;
-    if (!sp_to_px) {
-        __android_log_write(ANDROID_LOG_FATAL, kLogTag,
-                            "the canvas's faces: MainActivity.spToPx could "
-                            "not be called; no text size is known");
-        abort();
-    }
-    for (std::size_t i = 0; i < kGuiFaceCount; ++i)
+    die_unless(sp_to_px != nullptr, "spToPx");
+    for (std::size_t i = 0; i < kGuiFaceCount; ++i) {
         em_px[i] = static_cast<double>(env->CallFloatMethod(
             app->activity->clazz, sp_to_px,
             static_cast<jfloat>(kGuiFaceRoles[i].sp)));
+        die_unless(true, "spToPx");
+    }
+    // THE WEIGHT ADJUSTMENT (step 1's second upcall).
+    const jmethodID weight_adjustment_of =
+        env->GetMethodID(cls, "fontWeightAdjustment", "()I");
+    die_unless(weight_adjustment_of != nullptr, "fontWeightAdjustment");
+    const int weight_adjustment = static_cast<int>(
+        env->CallIntMethod(app->activity->clazz, weight_adjustment_of));
+    die_unless(true, "fontWeightAdjustment");
     env->DeleteLocalRef(cls);
     if (attached_here) vm->DetachCurrentThread();
 
     std::string report;
-    const bool installed = gui_font_install_system(em_px, report);
+    const bool installed =
+        gui_font_install_system(em_px, weight_adjustment, report);
     __android_log_write(installed ? ANDROID_LOG_INFO : ANDROID_LOG_FATAL,
                         kLogTag, report.c_str());
     if (!installed) abort();

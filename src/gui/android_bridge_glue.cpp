@@ -169,6 +169,10 @@
 //       THE CANVAS'S TEXT SIZES (install_fonts_or_die, platform_android.cpp;
 //       once a use, before the window): one sp value as device px by stock
 //       text's conversion; a pure read of the activity's display metrics.
+//   public int fontWeightAdjustment()
+//       THE CANVAS'S WEIGHT ADJUSTMENT (install_fonts_or_die; once, before
+//       the window): the system's "Bold text" adjustment as stock text
+//       applies it; a pure read of the activity's configuration.
 //   mediaState(...), clipboardSet(byte[] utf8), clipboardGet(): the car's
 //       state and the system clipboard's write and read
 //       (GuiPlatform::clipboard_set_text's rule).
