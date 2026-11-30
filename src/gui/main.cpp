@@ -1711,7 +1711,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // THE HOVERS (AppState::FaceFades): a pointer that has left — or a
         // finger that has lifted, or a pen whose hover has ended — is on no
         // marker, so the walk answers none (its gate reads the in-window bit
-        // dropped above) and THE HOVERED MARKER FADES OUT over its 200 ms
+        // dropped above) and THE HOVERED MARKER FADES OUT over its 80 ms
         // from the value it had reached, every fire alike. THE TRIM BAR'S
         // HOVERED PART, which has no fade, is NOT cleared here: the leave
         // stamps it (stamp_trim_bar_leave) and the walk keeps it, damaging
@@ -2068,7 +2068,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // AppState::FaceFades, the one owner): the walk, the settle, and
         // each fade stepped to now — a step that moves a cue's stored mix
         // damages that cue's own extent and nothing else, so a frame is
-        // invited on every beat for the 200 ms a fade runs; with no fade
+        // invited on every beat for the 80 ms a fade runs; with no fade
         // running nothing is damaged (GuiInputHandler::tick_face_fades).
         // Above the loading return below: the walk's own gate answers none
         // with no piece.

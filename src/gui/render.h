@@ -566,7 +566,7 @@ uint64_t palette_generation();
 // which fill, which
 // stem, which label, which strike, AND WHAT EACH WEARS UNDER THE HOVERING
 // PEN (its two hover pairs: a cue a tap would act on lights its chip over
-// 200 ms, a disabled one in its own pair, the label keeping its ink;
+// 80 ms, a disabled one in its own pair, the label keeping its ink;
 // architect 2026-11-21; the gate, the fade, the key and the damage
 // AppState::FaceFades' THE MARKER'S FACE) — is resolve_flag_face's
 // head (render.cpp), the one resolver every cue goes through.
@@ -653,7 +653,7 @@ uint64_t palette_generation();
 //             the label and leaves the stem.
 // A CUE'S HOVER IS ITS CHIP'S (architect 2026-11-21; the label keeps its
 // ink, 2026-11-30): under the hovering pen, where a tap would act on it, the
-// chip goes toward its hover tone over 200 ms and back — resolve_flag_face's
+// chip goes toward its hover tone over 80 ms and back — resolve_flag_face's
 // table, its two hover pairs; the label and the stem, the selection's, are
 // untouched. A CUE HAS NO
 // PRESS FACE: the press look is the Material chrome's alone,

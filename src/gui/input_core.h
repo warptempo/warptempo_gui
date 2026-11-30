@@ -77,7 +77,7 @@
 //     92524919, 92528433 → 92528434), the exit's leave running before the
 //     DOWN's own motion and press, so a frame can paint between the two.
 //     The leave is read like every other and needs no reason: it starts the
-//     hovered marker's 200 ms fade-out (AppState::FaceFades), a millisecond
+//     hovered marker's 80 ms fade-out (AppState::FaceFades), a millisecond
 //     of which is under one painted level, and the DOWN's contact keeps the
 //     hover off from there (no press look), so the fade runs on with no
 //     dip. Everything else the leave does it does here too: the in-window

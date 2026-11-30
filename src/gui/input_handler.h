@@ -1389,7 +1389,7 @@ struct GuiInputHandler {
     //     selected or not, struck or not, a live column's marker or an `h`
     //     view item — its chip toward its hover tone, the label keeping its
     //     ink (resolve_flag_face's table: a disabled marker its own pair),
-    //     200 ms both ways, the walk's one hit for it and for the hover line
+    //     80 ms both ways, the walk's one hit for it and for the hover line
     //     (plain_lane_press_at). The main page's gate
     //     (hover_admitted_on_main_page); no marker hovers under the barrel.
     //     THE PLAYHEAD'S TRIANGLE IS NO FACE (architect 2026-11-21: "very
@@ -1432,7 +1432,7 @@ struct GuiInputHandler {
     // millisecond of the DOWN on his glass (traced 2026-10-10, six taps; the
     // figures at THE POINTER LEAVE'S THREE FIRES, input_core.h), so a frame
     // may paint between the two. That leave starts the hovered marker's
-    // fade-out as every leave does, and a millisecond of its 200 ms is
+    // fade-out as every leave does, and a millisecond of its 80 ms is
     // under one painted level; the DOWN ends the hover as every contact
     // does (no press look), so the fade runs on with no dip. The trim
     // bar, with no fade, holds its hovered part across that leave instead

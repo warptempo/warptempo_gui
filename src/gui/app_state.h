@@ -5277,9 +5277,11 @@ struct AppState {
     // accepted. I keep the pen away when I don't need it."): A MARKER'S CUE
     // (its chip and its label) is a face of TWO LOOKS, Rest and Hover
     // (FaceLook, above AppState), its picture AS PAINTED a FaceMix, the
-    // weight of each look in it, FADING BETWEEN THEM OVER 200 ms EACH WAY
-    // (kFadeMs) on the curve cubic-bezier(0.25, 0.46, 0.45, 0.94), a
-    // reversal from the value reached running the whole duration. The keys'
+    // weight of each look in it, FADING BETWEEN THEM ON THE PLATFORM'S OWN
+    // HOVER TIMING, 80 ms EACH WAY, LINEAR (kFadeMs; architect 2026-11-30,
+    // stock's timing: RippleDrawable's hover background,
+    // BACKGROUND_OPACITY_DURATION and LINEAR_INTERPOLATOR), a reversal from
+    // the value reached running the whole duration. The keys'
     // hover is the Material chrome's own (HoverFill.java); the trim bar's
     // is one value of its own with no fade (AppState::TrimBarHover, below),
     // and the waveform's hover line another (AppState::HoverLine).
@@ -5343,7 +5345,7 @@ struct AppState {
     //   the fade out running from there; a cue still under the pen keeps the
     //   hover. Under a contact the hover ends (the leave's fade out; no
     //   press look), so a pressed, dragged marker wears its resting look,
-    //   fading to it over 200 ms from the touch.
+    //   fading to it over 80 ms from the touch.
     //   THE PAINT AND THE FRAMES — NOTHING IS DAMAGED AT REST: the cues are
     //   the flag cache's (paint_cues, the rebuild reading each cue's weight
     //   through GuiPaintHandler::cue_hover_of); WHEREVER A WEIGHT AS SHOWN
@@ -5370,8 +5372,8 @@ struct AppState {
     //   clock's compare retires its weight as painted at once
     //   (cue_hover_regions), inviting no frame. So a frame shows every cue
     //   at the stored mix of the moment its hook ran, and THE CACHE IS
-    //   REPAINTED ONCE PER SHOWN FRAME: an edge (200 ms, nine beats of 2 /
-    //   90 s) is nine beats + 1 = 10 repaints at most, the landing's the
+    //   REPAINTED ONCE PER SHOWN FRAME: an edge (80 ms, four beats of 2 /
+    //   90 s) is four beats + 1 = 5 repaints at most, the landing's the
     //   last; nothing at rest, where both roads return before walking the
     //   laid-out cues (no record, no hovered marker, no cue painted lit:
     //   GuiPaintHandler::lane_cues_rest).
@@ -5389,28 +5391,13 @@ struct AppState {
             CueKey cue_key() const { return key; }
             bool none() const { return !stands; }
         };
-        // THE DURATION, both ways, AND THE CURVE (the head):
-        // cubic-bezier(0.25, 0.46, 0.45, 0.94), CSS's timing function —
-        // through (0, 0), (0.25, 0.46), (0.45, 0.94), (1, 1), the progress
-        // its y at the parameter where its x is the elapsed fraction (x is
-        // monotone, so the parameter is found by bisection, to under one part
-        // in 10^12).
-        static constexpr int64_t kFadeMs = 200;
-        static double ease(double t) {
-            if (!(t > 0.0)) return 0.0;
-            if (t >= 1.0) return 1.0;
-            const auto curve = [](double p1, double p2, double s) {
-                const double u = 1.0 - s;
-                return 3.0 * u * u * s * p1 + 3.0 * u * s * s * p2 + s * s * s;
-            };
-            double lo = 0.0, hi = 1.0;
-            for (int i = 0; i < 40; ++i) {
-                const double mid = 0.5 * (lo + hi);
-                if (curve(0.25, 0.45, mid) < t) lo = mid;
-                else                            hi = mid;
-            }
-            return curve(0.46, 0.94, 0.5 * (lo + hi));
-        }
+        // THE DURATION, both ways, AND THE CURVE (the head), stock's hover
+        // background: RippleDrawable.BACKGROUND_OPACITY_DURATION, 80 ms,
+        // through RippleDrawable.LINEAR_INTERPOLATOR (startBackgroundAnimation,
+        // run on the hover's entry and on its exit alike;
+        // RippleBackground.OPACITY_DURATION is the same 80 ms, linear). The
+        // progress is the elapsed fraction itself.
+        static constexpr int64_t kFadeMs = 80;
         // ONE HOVERING OR FADING FACE'S RECORD: its TARGET (the look the
         // hover's setter last turned it to), its `mix` (the picture the
         // clock last stored — what the painters read) and, while it fades,
@@ -5438,14 +5425,14 @@ struct AppState {
                 fading   = true;
             }
             // THE FADE'S VALUE AT `now_ms`: from + (target − from) ·
-            // ease(elapsed / duration), the target's own picture from the
+            // (elapsed / duration), linear, the target's own picture from the
             // landing on.
             FaceMix value_at(int64_t now_ms) const {
                 if (!fading) return mix;
                 const double t = static_cast<double>(now_ms - start_ms) /
                                  static_cast<double>(kFadeMs);
                 if (t >= 1.0) return FaceMix::of(target);
-                const double e = ease(t);
+                const double e = t;
                 FaceMix v;
                 const FaceMix to = FaceMix::of(target);
                 for (std::size_t i = 0; i < v.w.size(); ++i)
@@ -5531,7 +5518,7 @@ struct AppState {
     //     THE POINTER LEAVE'S THREE FIRES), and a part cleared at that leave
     //     would let a frame painted in the gap show the bare pill between
     //     the hover look and the held look — the markers' faces hide the
-    //     same gap behind their 200 ms fade, the bar has none. So a POINTER LEAVE
+    //     same gap behind their 80 ms fade, the bar has none. So a POINTER LEAVE
     //     (the hook's one road, the HOVER_EXIT and every other leave alike:
     //     it carries no reason) does not clear a standing part: it stamps
     //     monotonic_ms() here (stamp_trim_bar_leave), the hover's own clock,

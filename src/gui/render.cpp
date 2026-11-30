@@ -1559,7 +1559,7 @@ struct FlagFace {
 // on it, the faces' gate (AppState::FaceFades' THE MARKER'S FACE, which
 // owns the gate, the fade, the key and the damage) — wears, on its CHIP,
 // THE MIX OF ITS REST AND ITS HOVER BY ITS FACE'S STORED WEIGHT (StampTone,
-// materials.h; 200 ms both ways, a reversal from the value reached):
+// materials.h; 80 ms both ways, a reversal from the value reached):
 //   `cue_fill`     -> `cue_hover`          — every row whose fill is the
 //                                            accent;
 //   `inactive_cue` -> `inactive_cue_hover` — every row whose fill is the
