@@ -621,6 +621,18 @@ struct FlagCache {
     ~FlagCache() { destroy_surface(); }
 };
 
+// THE TIMESTAMP'S WORDS, "MM:SS.mmm" at the scanner while it runs and at the
+// cursor otherwise, empty with no piece: the bottom left's run, and the
+// Material chrome's timestamp (ui_snapshot.cpp's TIMESTAMP section). The
+// rule is at the definition (paint_handler.cpp's THE CLOCK'S RUN).
+std::string clock_time_text(const AppState& app, const GuiAudio& audio);
+
+// DOES ROSTER KEY `b` STAND ON ITS ROW IN THE MAIN PAGE (`history` false) OR
+// THE HISTORY VIEW (true)? The Material chrome's seats (ui_snapshot.cpp's
+// KEYS `seated`); the rule is at the definition (paint_handler.cpp, beside
+// the history stand-ins' tables it reads).
+bool roster_key_seated(RedesignButton b, bool history);
+
 // -- GuiPaintHandler -----------------------------------------------------
 //
 // Extracted from main.cpp's set_on_redraw / set_on_resize lambdas.

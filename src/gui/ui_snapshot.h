@@ -7,12 +7,13 @@
 // into a model and hands it to the surfaces that show it. The way back down
 // is the commands' (ui_command.h; GuiInputHandler::on_ui_command).
 //
-// EIGHT SECTIONS, each a little-endian byte block (ints, length-prefixed
+// NINE SECTIONS, each a little-endian byte block (ints, length-prefixed
 // UTF-8 bytes; bytes, never a jstring, the rule recorded at
 // MainActivity.clipboardGet), each PUBLISHED ALONE AND ONLY WHEN ITS BYTES
 // DIFFER from the last published copy. EACH LAYOUT IS STATED ONCE, AT ITS
 // WRITER in ui_snapshot.cpp (write_roster, write_keys, write_bar,
-// write_overlay, write_modal, write_editor, write_notices, write_scrub),
+// write_overlay, write_modal, write_editor, write_notices, write_scrub,
+// write_timestamp),
 // which is the Java decoder's contract (UiModels.java reads them field for
 // field). A surface that needs one more field of its section adds it at the
 // end of that writer and of its decoder, in one act.
@@ -22,8 +23,9 @@
 //            two numbers, so the chrome binds a key by name and mirrors no
 //            number table;
 //   KEYS     every roster key's face (present, enabled, lit, drawing, glyph,
-//            hold, repeat) and its tooltip's words;
-//   BAR      the title and the page (main or the history view);
+//            hold, repeat), its tooltip's words, its dirty dot and its
+//            seat in the view that stands;
+//   BAR      the piece's name and the page (main or the history view);
 //   OVERLAY  the standing overlay: its rows, its highlight and its buttons;
 //   MODAL    the question or the progress page that stands;
 //   EDITOR   the editor that stands: its text, selection and extra keys;
@@ -31,7 +33,10 @@
 //   SCRUB    the standing overlay's scrub: position, length, playing. It is
 //            a section of its own because its position moves on every tick
 //            of a play, and the overlay's rows must not be republished with
-//            it.
+//            it;
+//   TIMESTAMP the main page's timestamp, the bottom left's words: a section
+//            of its own for the scrub's reason, its words moving with every
+//            tick of a play.
 // THE MAIN PAGE'S STANDING LINE IS NOT PUBLISHED (architect 2026-11-29:
 // "Selection count, gone. The process line, gone. The history walk, none of
 // that stuff is really that important."): status_bar_text
@@ -41,6 +46,7 @@
 
 #include <cstdint>
 
+class GuiHistoryPrefetch;
 class GuiPlatform;
 class GuiPlayback;
 
@@ -54,7 +60,8 @@ inline constexpr int32_t kUiSectionModal   = 4;
 inline constexpr int32_t kUiSectionEditor  = 5;
 inline constexpr int32_t kUiSectionNotices = 6;
 inline constexpr int32_t kUiSectionScrub   = 7;
-inline constexpr int32_t kUiSectionCount   = 8;
+inline constexpr int32_t kUiSectionTimestamp = 8;
+inline constexpr int32_t kUiSectionCount   = 9;
 
 // A PROJECT'S OPEN (main.cpp, once per project set, before its first tick):
 // mints the notices' epoch, since a project's cards number from 1 again
@@ -67,9 +74,12 @@ uint64_t ui_snapshot_notices_epoch();
 
 // THE PUBLISH, one call from the tick (main.cpp), after the face comparator
 // and its tooltip compares: each section built from the live state and sent
-// only where its bytes changed. Loop thread only.
+// only where its bytes changed. `history` is the history walk's prefetch
+// store, which the History key's dirty dot reads (write_keys). Loop thread
+// only.
 void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
-                         const GuiAudio& audio, const GuiPlayback& playback);
+                         const GuiAudio& audio, const GuiPlayback& playback,
+                         const GuiHistoryPrefetch& history);
 
 // WAS THE ROSTER KEY AT `index` LAST PUBLISHED PRESENT AND ENABLED? The
 // key tap's as-published gate (GuiInputHandler::ui_key_tap): the chrome's

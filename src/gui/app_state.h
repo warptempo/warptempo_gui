@@ -8544,22 +8544,20 @@ struct AppState {
     // app.dirty = warp_dirty || phase_reset_dirty || settings_dirty,
     // recomputed after every persistent push/undo/redo by walking
     // saved_distance against each persistence-affecting entry's op_mode.
-    // Drives both the unsaved-work question and Save's face
-    // (plain_save_actionable, architect 2026-10-05: Save is the dirty mark).
+    // Drives the unsaved-work question; Save's face reads it beside the
+    // settings file's baseline (plain_save_actionable), and Save's dot reads
+    // its two marker halves (save_badge_shown).
     //
     // Authoring-class settings — the six engine-block keys (title, scale,
     // bpm, notes, url, cover; editor commits carry undo history) — participate
     // in dirty via settings_dirty. View-state keys — the GUI-kind keys
     // (viewport/zoom/playhead per tab, active_audio_view,
     // active_markers_view, active_tab_view, trim,
-    // read_only, projects_repo) — do NOT participate: they are persisted
-    // only by a save of an authored change (Save greys without one,
-    // plain_save_actionable, and SAVE AND COMMIT, the main page's long
-    // press, exists only where SAVE is lit) or by the `h` view's FORCE SAVE
-    // AND COMMIT, the one act allowed to write a view-only change, whose save
-    // runs whatever the flag says and whose commit takes any change git sees
-    // (architect 2026-11-17, its name 2026-11-24; the two acts at
-    // GuiInputHandler::run_publish_chord's head), and not tracked as dirty, so
+    // read_only, projects_repo) — do NOT participate: they keep SAVE live
+    // (saved_settings_text below; architect 2026-11-29: "this allows us to
+    // leave save lit so that trim and other non-destructive changes can be
+    // saved, but they don't count as a dirty dot") and are persisted by any
+    // save, and not tracked as dirty, so
     // quitting without saving simply drops them. The score's five keys are outside this
     // question too: no sidecar carries them, and every change writes the
     // score viewer's own file through (score_viewer_file.h). The DEVICE key
@@ -8572,6 +8570,14 @@ struct AppState {
     bool        phase_reset_dirty    = false;
     bool        settings_dirty       = false;
     bool        dirty                = false;
+    // THE SETTINGS FILE AS THE LAST SAVE OR OPEN LEFT IT: its exact bytes
+    // (live_settings_text, save_ops.h), taken at the project's open, once the
+    // load has settled (run_project, main.cpp), and at every save
+    // (GuiSaveOps::save). Save's face compares the live text against it
+    // (settings_text_unsaved), which is what keeps SAVE live for a change no
+    // undo entry carries: the trim, the lock, the views, each tab's camera
+    // and playhead.
+    std::string saved_settings_text;
 
     // Target-view live audio buffer. The render pipeline appends
     // synthesised samples here via RenderRequest::output_buffer when the
@@ -14846,25 +14852,23 @@ inline bool history_github_recheck_actionable(const AppState& a) {
            a.github_status == GuiGitHubStatus::Offline;
 }
 
-// IS THERE ANYTHING TO SAVE? — THE PLAIN SAVE'S ONE PREDICATE, and SAVE IS THE
-// DIRTY MARK (architect 2026-10-05): outside the `h` view the Save button
-// greys exactly when this is false, so the icon itself tells whether the
-// markers or anything else that reaches the render has changed since the
-// last save. IT IS THE DIRTY FLAG ALONE (AppState::dirty, derived from
-// the undo history against the saved point, so undoing back to the saved
-// state greys Save again): the marker stores and the engine keys light it,
-// and nothing else does. THE ACCEPTED TRADE-OFF (architect 2026-10-05: "trim
-// is transient... disposable; this way I can rely on the save icon to always
-// tell me if markers or anything related to the render changed"): the
-// sidecar's non-undo keys — the per-tab camera and playhead, the active
-// views, the TRIM window and the READ-ONLY lock — never light it, so a
-// trim-only or lock-only change is not saved on its own; it reaches disk
-// only with the next save of an authored change, and a clean quit drops it.
-// IT GATES THE TWO ACTS SAVE CARRIES ON THE MAIN PAGE (architect 2026-11-24):
-// the tap, the plain save, and the long press, SAVE AND COMMIT, a convenience
-// over the plain save that exists only while this is true ("the long press is
-// a convenience if the dirty dot rule means the save is gray, then the
-// convenience is not available"). The `h` view's Save is the other commit
+// IS THERE ANYTHING TO SAVE? — THE PLAIN SAVE'S ONE PREDICATE: SAVE IS LIVE
+// WHENEVER ANYTHING IS UNSAVED (architect 2026-11-29: "this allows us to
+// leave save lit so that trim and other non-destructive changes can be
+// saved, but they don't count as a dirty dot"). Outside the `h` view the
+// Save button greys exactly when this is false, which is when a save would
+// write the very bytes the last save or the open left: THE DIRTY FLAG
+// (AppState::dirty, derived from the undo history against the saved point,
+// so undoing back to the saved state clears it: the marker stores and the
+// engine keys) OR THE SETTINGS FILE'S OWN TEXT against its baseline
+// (settings_text_unsaved: the sidecar's non-undo keys — each tab's camera
+// and playhead, the active views, the TRIM window and the READ-ONLY lock).
+// THE DIRTY DOT IS ANOTHER PREDICATE, the markers alone (save_badge_shown
+// below). IT GATES THE TWO ACTS SAVE CARRIES ON THE MAIN PAGE (architect
+// 2026-11-24): the tap, the plain save, and the long press, SAVE AND COMMIT,
+// a convenience over the plain save that exists only while this is true
+// ("the long press is a convenience if the dirty dot rule means the save is
+// gray, then the convenience is not available"). The `h` view's Save is the other commit
 // act, FORCE SAVE AND COMMIT, the one act allowed to write a view-only change
 // — it saves whatever this says and commits any change git sees — with
 // predicates of its own above (the two acts at
@@ -14873,9 +14877,26 @@ inline bool history_github_recheck_actionable(const AppState& a) {
 // the hold's alike), GuiSaveOps::save_from_key (the keys, which answer a
 // clean session with silence) and run_publish_chord outside the view (the
 // hold, silent on a clean session the same way, ahead of its git). The close
-// prompt asks the flag itself (GuiPrompt).
+// prompt asks the flag itself (GuiPrompt): a change no undo entry carries
+// asks nothing at a close.
+// settings_text_unsaved: does the settings file's live text differ from
+// AppState::saved_settings_text? Defined in save_ops.cpp beside the text's
+// one composer (live_settings_text), false with no piece open.
+bool settings_text_unsaved(const AppState& a);
 inline bool plain_save_actionable(const AppState& a) {
-    return a.dirty;
+    return a.dirty || settings_text_unsaved(a);
+}
+
+// SAVE'S DIRTY DOT (architect 2026-11-29: Save "should also use a dirty dot
+// ... trim and other non-destructive changes can be saved, but they don't
+// count as a dirty dot"): Material's badge on the Save key (the KEYS
+// section's `badge`, ui_snapshot.cpp) while THE MARKERS differ from the last
+// save — the two marker halves of the dirty flag (Undo::recompute_dirty:
+// an undo entry of either column between the saved point and the live
+// one). The engine keys' half (settings_dirty) keeps SAVE live and shows no
+// dot; so does every change plain_save_actionable reads beyond the flag.
+inline bool save_badge_shown(const AppState& a) {
+    return a.warp_dirty || a.phase_reset_dirty;
 }
 
 // THE WALK'S TWO WALLS, one predicate per direction (architect 2026-08-30):
@@ -17207,9 +17228,9 @@ inline bool redesign_button_enabled(const AppState& a,
         // a gate's membership is the chord's alone).
         //
         // AND OUTSIDE THE VIEW SAVE GREYS WITH NOTHING TO SAVE (architect
-        // 2026-10-05, SAVE IS THE DIRTY MARK): plain_save_actionable, the
-        // one predicate the keys read too (the ruling and its trade-off are
-        // there).
+        // 2026-11-29, live whenever anything is unsaved):
+        // plain_save_actionable, the one predicate the keys read too (the
+        // ruling is there; the dirty dot is save_badge_shown's).
         //
         // THE LONG PRESS ADDS NO TERM — A RECORDED DEPARTURE FROM THE TWIN
         // RULE (architect 2026-11-24): outside the view the hold is SAVE AND
@@ -17802,9 +17823,9 @@ inline bool redesign_button_pressed_face(const AppState& a, RedesignButton b) {
 // dropping there; Toggle Inherit's FORKS rather than ORing — under a lit lamp
 // Ctrl+N is refused at the lock gate and the tie is the live half, outside it
 // the tie refuses and the plain act is. SAVE'S IS A RECORDED DEPARTURE
-// (architect 2026-11-24): its face stays the dirty mark and the hold adds no
-// term — Save and Commit is a convenience over the plain save that exists only
-// where SAVE is lit, so a clean piece's grey refuses the hold with the tap
+// (architect 2026-11-24): its face stays plain_save_actionable and the hold
+// adds no term — Save and Commit is a convenience over the plain save that
+// exists only where SAVE is lit, so a saved piece's grey refuses the hold with the tap
 // (redesign_button_enabled's Save arm records it).
 //
 // A LAMP CARRIES NO SECOND OR THIRD ACTION; A DOOR MAY (architect

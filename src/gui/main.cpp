@@ -711,8 +711,8 @@ GuiRect well_foot_area(const AppState& a) {
 // modal_box.h, onscreen_keyboard.h's placement block).
 // Gap 2 stands above lane 1 inside bottom_strip_h and is zero: the
 // waveform is the whole leftover.
-// THE ROW CARRIES NO DIRTY MARK: Save's grey is the mark (architect
-// 2026-10-05, plain_save_actionable), and no title carries one (the
+// THE ROW CARRIES NO DIRTY MARK: Save's dot is the mark (architect
+// 2026-11-29, save_badge_shown), and no title carries one (the
 // tablet's window shows none).
 // Paint and hit agree through
 // the one accessor exactly as the top rows' do through theirs.
@@ -2770,6 +2770,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
                 return;
             }
             open_loaded = true;
+            // THE SETTINGS FILE'S BASELINE (AppState::saved_settings_text):
+            // the bytes a save would write now that the load has settled, so
+            // an open with nothing changed leaves SAVE grey.
+            app.saved_settings_text = live_settings_text(app);
             // THE REMEMBERED PROJECT (2026-08-27): every successful open —
             // startup's included — writes its name into the device config's
             // last_project, the program's own writer of that file (the
@@ -3305,7 +3309,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // the cards and the scrub, each section published only when its
         // bytes changed. Above the loading return, like the comparator, so a
         // load's edges reach the chrome.
-        ui_snapshot_publish(gui, app, audio, playback);
+        ui_snapshot_publish(gui, app, audio, playback, history_prefetch);
 
         // THE RENDER PLAYER'S MODAL ROW, the same comparator for the second
         // stash (architect 2026-09-24, strictly as-painted): a button's face

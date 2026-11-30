@@ -1,48 +1,618 @@
 package com.warptempo.gui;
 
+import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
 import android.view.ViewGroup;
-import com.google.android.material.appbar.MaterialToolbar;
+import android.widget.TextView;
+import androidx.appcompat.widget.PopupMenu;
+import com.google.android.material.badge.BadgeDrawable;
+import com.google.android.material.badge.BadgeUtils;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.slider.Slider;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
- * THE MAIN PAGE'S MATERIAL PART (architect 2026-11-29, the port to real
- * Material 3 components): the top bar's title and the row of six keys
- * (res/layout/main.xml), over the canvas on which the painted page still
- * stands whole. THE TITLE is the BAR section's (UiModels.Bar.title). THE SIX
- * KEYS are bound BY NAME to their roster keys through UiKeys.bind, which
- * owns each key's face, tap, hold, repeat and tooltip: Play / Stop, Undo,
- * Redo, Follow, Zoom In and Zoom Out. THE DRAWINGS are this surface's table,
- * from the native drawings' names to the Material Symbols under
- * res/drawable/: Play / Stop's two faces, the other five one each (FOLLOW's
- * a checkable pair, its filled form the lit one).
+ * THE MAIN PAGE'S MATERIAL HALF (architect 2026-11-29, the port to real
+ * Material 3 components; "I like layout 2"): the two rows of res/layout/
+ * main.xml around the canvas, on which the painted page still stands whole
+ * until its retirement.
+ *
+ * <p>THE TOP ROW, left to right: Open; THE PIECE'S NAME ALONE (the BAR
+ * section's `title`: "550 - 1"; a name too long for the room ends in the
+ * stock single-line ellipsis); Save, Undo, Redo, Render; Zoom In, Zoom Out,
+ * Fit, Magnify, the PLAY MODE family; Trim, Presets, the ITERATIONS family;
+ * Play Renders, Read-Only, Release; History; the three PAIRS, Source /
+ * Target, Warp / Phase Reset and A / B; the THREE-DOT menu. THE BOTTOM ROW:
+ * the timestamp at the left (the TIMESTAMP section), then flush right the
+ * painted bottom icon row's keys in its order and groups, the PHASE RESET
+ * CLIPBOARD family in its Copy / Paste group's place: Go to Start, Go to
+ * End; the eight marker verbs; Down, Up, Previous Marker, Next Marker;
+ * Center, Left, Right, Play.
+ *
+ * <p>EVERY ROSTER KEY ON A ROW IS BOUND BY NAME (UiKeys.bind, which owns its
+ * face, tap, hold, repeat, tooltip and stylus button), through KEYS below.
+ * THE ONE KEY OF THE ROSTER STANDING NOWHERE IS TIPS (IconTooltips): the
+ * system's hover names are always on (architect 2026-11-29).
+ *
+ * <p>THE FAMILIES (architect 2026-11-29: "Number 4, agree"): ONE KEY EACH
+ * that opens a stock popup menu (AppCompat's PopupMenu, the Material 3
+ * menu under the theme; its icons shown through its public
+ * setForceShowIcon) and WEARS THE CHOSEN MEMBER'S ICON, lit, where a member
+ * is lit, the family's own icon otherwise: PLAY MODE (Normal, Follow,
+ * Restrict: a radio, Normal neither lamp lit), ITERATIONS (BPM Iterations,
+ * Grid Iterations, Flatten, Flatten into One), PHASE RESET CLIPBOARD (Copy,
+ * Paste, Paste Their State) and THE THREE-DOT MENU (Settings, Score). AN
+ * ITEM IS ITS ROSTER KEY'S TAP (UiCommands.keyTap with the glyph the key
+ * wears), enabled where the key is live and checked where it is lit, as
+ * the KEYS model stood when the menu opened. A KEY'S TWIN LIVES ON ITS HOLD
+ * ALONE (architect 2026-11-29: "the hover pop-up will tell about the long
+ * press, in which case we don't need a doubled entry in the menu"), so only
+ * a twin whose key is itself a menu item is an item, sent held and enabled
+ * where the key's hold line stands: Flatten into One, Paste Their State. A
+ * family key is live where any of its items is, and stands where any of its
+ * members stands. Its hover name is the family's (main_page_strings.xml);
+ * the three-dot key's is the stock overflow's.
+ *
+ * <p>THE PAIRS stay pairs, both members shown (architect 2026-11-29: "I
+ * prefer the pairs"): each a connected button group whose two members are
+ * two roster keys, their checked state their lit bit, so the group shows
+ * what KEYS says and decides nothing (a press on the lit member selects the
+ * other, the native side's pop).
+ *
+ * <p>THE TWO DIRTY DOTS: Material's badge with no number on SAVE and on
+ * HISTORY (the KEYS section's `badge`: the markers against the last save,
+ * and against the last commit; write_keys and the two predicates it names
+ * say what each compares).
+ *
+ * <p>THE HISTORY VIEW KEEPS ITS WHOLE WALK (architect 2026-11-29): a key
+ * stands on its row exactly while the KEYS section says it is seated in the
+ * view that stands, so the view's stand-ins (Revert and Load in Place in
+ * Undo's group, Cumulative and Session History in the iteration group,
+ * Older and Newer in Left's and Right's seats) take the seats of the keys
+ * the view hides; a group with no key standing stands with them. Only the
+ * rows relay for it; the canvas never does (main.xml's head).
+ *
+ * <p>THE SCORE VIEWER'S ROW: while the score viewer is the overlay
+ * (UiModels.Overlay.OWNER_SCORE), the bottom row shows its buttons instead
+ * of the main page's, as keys in the model's order (Reset, Set as Start and
+ * Set as End before Material's Slider, the rest after its label), each the
+ * overlay act of the session it was built from, held where its hold line
+ * stands; THE SLIDER is the SCRUB section's (Scrub commands, a time scrub
+ * on its fraction of the length, a page scrub on its page index), its
+ * floating value label off (the value it would print is no word of the
+ * product's: the scrub's own label stands beside it), and THE LABEL the
+ * scrub's clock or its page cell, as the model spells them. The page
+ * itself stays on the canvas.
  */
 final class MainPageSurface implements UiSurface {
 
+    // THE DRAWINGS: the native drawings' names (src/gui/icons.h) the bound
+    // keys wear, to their Material Symbols (tools/icons/material_symbols.txt
+    // names what each serves). A glyph a key wears while it can stand lit is
+    // its toggle selector, the filled face while checked. THE TAB PAIR'S
+    // TWO ARE LETTERS (its members' labels), so TabA and TabB have no row.
     private static final UiKeys.Icons ICONS = new UiKeys.Icons()
-            .put("MediaPlaybackStart", R.drawable.ic_play_arrow)
-            .put("MediaPlaybackStop", R.drawable.ic_stop)
+            .put("DocumentOpen", R.drawable.ic_folder_open_toggle)
+            .put("DocumentSave", R.drawable.ic_save)
+            .put("VcsPull", R.drawable.ic_cloud_download)
+            .put("NetworkConnect", R.drawable.ic_cloud_sync)
+            .put("VcsCommit", R.drawable.ic_commit)
             .put("EditUndo", R.drawable.ic_undo)
             .put("EditRedo", R.drawable.ic_redo)
-            .put("GoJump", R.drawable.ic_my_location_toggle)
+            .put("MediaRecord", R.drawable.ic_fiber_manual_record)
+            .put("DialogCancel", R.drawable.ic_cancel)
+            .put("DocumentRevert", R.drawable.ic_restore_page)
+            .put("DialogOkApply", R.drawable.ic_check)
             .put("ZoomIn", R.drawable.ic_zoom_in)
-            .put("ZoomOut", R.drawable.ic_zoom_out);
+            .put("ZoomOut", R.drawable.ic_zoom_out)
+            .put("ZoomFitBest", R.drawable.ic_fit_screen)
+            .put("ZoomPrevious", R.drawable.ic_zoom_in_map)
+            .put("ZoomInY", R.drawable.ic_expand_toggle)
+            .put("EditCut", R.drawable.ic_content_cut_toggle)
+            .put("Bookmarks", R.drawable.ic_bookmarks_toggle)
+            .put("BlackSum", R.drawable.ic_functions_toggle)
+            .put("DeepHistory", R.drawable.ic_manage_history_toggle)
+            .put("AudioHeadphones", R.drawable.ic_headphones_toggle)
+            .put("Lock", R.drawable.ic_lock_toggle)
+            .put("BluetoothPaired", R.drawable.ic_bluetooth_connected_toggle)
+            .put("ShallowHistory", R.drawable.ic_history_toggle)
+            .put("ViewMediaTrack", R.drawable.ic_input_toggle)
+            .put("ViewMediaVisualization", R.drawable.ic_output_toggle)
+            .put("Speedometer", R.drawable.ic_speed_toggle)
+            .put("ChronometerStart", R.drawable.ic_restart_alt_toggle)
+            .put("MediaSkipBackward", R.drawable.ic_skip_previous)
+            .put("MediaSkipForward", R.drawable.ic_skip_next)
+            .put("ListAdd", R.drawable.ic_add)
+            .put("ListRemove", R.drawable.ic_delete)
+            .put("ViewHidden", R.drawable.ic_visibility_off)
+            .put("InsertLink", R.drawable.ic_link)
+            .put("Link", R.drawable.ic_add_link)
+            .put("GoJumpDeclaration", R.drawable.ic_jump_to_element)
+            .put("DocumentEdit", R.drawable.ic_edit)
+            .put("EditSelect", R.drawable.ic_library_add_check_toggle)
+            .put("TransformMoveVertical", R.drawable.ic_swap_vert_toggle)
+            .put("GoDown", R.drawable.ic_keyboard_arrow_down)
+            .put("GoUp", R.drawable.ic_keyboard_arrow_up)
+            .put("BboxPrev", R.drawable.ic_keyboard_tab_rtl)
+            .put("BboxNext", R.drawable.ic_keyboard_tab)
+            .put("ZoomOriginal", R.drawable.ic_center_focus_strong)
+            .put("GoPrevious", R.drawable.ic_arrow_back)
+            .put("GoNext", R.drawable.ic_arrow_forward)
+            .put("GoPreviousViewPage", R.drawable.ic_navigate_before)
+            .put("GoNextViewPage", R.drawable.ic_navigate_next)
+            .put("MediaPlaybackStart", R.drawable.ic_play_arrow)
+            .put("MediaPlaybackStop", R.drawable.ic_stop);
+
+    // THE BOUND KEYS: each row key's view and its roster key, by name.
+    private static final int[] KEY_VIEWS = {
+        R.id.key_open, R.id.key_save, R.id.key_undo, R.id.key_redo,
+        R.id.key_render, R.id.key_revert, R.id.key_load_in_place,
+        R.id.key_zoom_in, R.id.key_zoom_out, R.id.key_fit, R.id.key_magnify,
+        R.id.key_trim, R.id.key_presets, R.id.key_cumulative, R.id.key_session,
+        R.id.key_player, R.id.key_read_only, R.id.key_release,
+        R.id.key_history, R.id.key_source, R.id.key_target, R.id.key_warp,
+        R.id.key_phase, R.id.key_tab_a, R.id.key_tab_b,
+        R.id.key_skip_back, R.id.key_skip_forward, R.id.key_drop,
+        R.id.key_delete, R.id.key_disable, R.id.key_inherit, R.id.key_jump,
+        R.id.key_edit, R.id.key_add_sel, R.id.key_value_drag, R.id.key_down,
+        R.id.key_up, R.id.key_walk_previous, R.id.key_walk_next,
+        R.id.key_center, R.id.key_left, R.id.key_older, R.id.key_right,
+        R.id.key_newer, R.id.key_play,
+    };
+    private static final String[] KEY_NAMES = {
+        "OpenProject", "Save", "Undo", "Redo",
+        "Render", "HistoryRevert", "IconLoadInPlace",
+        "IconZoomIn", "IconZoomOut", "IconZoomFitBest", "IconWaveformMagnification",
+        "IconTrimArm", "IconTrimPresets", "HistoryCumulative", "SessionHistory",
+        "IconListen", "IconReadOnly", "IconRelease",
+        "IconHistory", "ViewSource", "ViewTarget", "ViewWarp",
+        "ViewPhase", "ViewTabA", "ViewTabB",
+        "TransportSkipBack", "TransportSkipForward", "IconMarkerDrop",
+        "IconMarkerDelete", "IconMarkerDisable", "IconMarkerInherit", "IconJumpToDefiningMarker",
+        "IconOpenTextEditor", "IconAddToSelection", "IconValueDrag", "TransportDown",
+        "TransportUp", "TransportWalkPrevious", "TransportWalk",
+        "IconZoomOriginal", "TransportLeft", "HistoryOlder", "TransportRight",
+        "HistoryNewer", "TransportPlayStop",
+    };
+
+    // THE ROWS' GROUPS: a group with no key standing stands with them.
+    private static final int[] GROUPS = {
+        R.id.group_file, R.id.group_zoom, R.id.group_trim, R.id.group_player,
+        R.id.group_history, R.id.pair_audio, R.id.pair_markers, R.id.pair_tab,
+        R.id.group_more, R.id.group_clipboard, R.id.group_skips,
+        R.id.group_verbs, R.id.group_walk, R.id.group_nudge,
+    };
+
+    // The score viewer's buttons before its slider (the painted row's
+    // leading three, paint_handler.cpp's score rows); the rest follow its
+    // label.
+    private static final String[] SCORE_LEAD = {"Reset", "SetStart", "SetEnd"};
+
+    private UiHub hub;
+    private UiModels.Roster roster;
+    private final Map<Integer, String> keyNames = new HashMap<>();
+    private final List<Family> families = new ArrayList<>();
+    private BadgeDrawable saveBadge;
+    private BadgeDrawable historyBadge;
+
+    // THE SCORE ROW, built from the session and the button names of the
+    // OVERLAY model it shows; `scoreTracking` while the slider is held, when
+    // the model's position is not applied under the pen.
+    private long scoreSession;
+    private List<String> scoreNames = new ArrayList<>();
+    private final Map<String, MaterialButton> scoreKeys = new HashMap<>();
+    private final Map<String, UiModels.Button> scoreFaces = new HashMap<>();
+    private UiModels.Scrub scrub;
+    private boolean scoreTracking;
 
     @Override
     public void attach(UiHub hub) {
+        this.hub = hub;
         final ViewGroup root = hub.root();
-        final MaterialToolbar toolbar = root.findViewById(R.id.toolbar);
-        hub.subscribe(UiModels.Bar.class, bar -> toolbar.setTitle(bar.title));
+        final TextView name = root.findViewById(R.id.piece_name);
+        final TextView timestamp = root.findViewById(R.id.timestamp);
+        hub.subscribe(UiModels.Bar.class, bar -> name.setText(bar.title));
+        hub.subscribe(UiModels.Timestamp.class, t -> timestamp.setText(t.text));
 
-        bind(hub, R.id.key_play_stop, "TransportPlayStop");
-        bind(hub, R.id.key_undo, "Undo");
-        bind(hub, R.id.key_redo, "Redo");
-        bind(hub, R.id.key_follow, "IconFollow");
-        bind(hub, R.id.key_zoom_in, "IconZoomIn");
-        bind(hub, R.id.key_zoom_out, "IconZoomOut");
+        for (int i = 0; i < KEY_VIEWS.length; ++i) {
+            keyNames.put(KEY_VIEWS[i], KEY_NAMES[i]);
+            UiKeys.bind(hub, root.findViewById(KEY_VIEWS[i]), KEY_NAMES[i], ICONS);
+        }
+        buildFamilies(root);
+        saveBadge = badge(root.findViewById(R.id.key_save));
+        historyBadge = badge(root.findViewById(R.id.key_history));
+
+        hub.subscribe(UiModels.Roster.class, r -> {
+            roster = r;
+            final UiModels.Keys keys = hub.latest(UiModels.Keys.class);
+            if (keys != null) onKeys(keys);
+        });
+        hub.subscribe(UiModels.Keys.class, this::onKeys);
+        attachScoreRow(root);
     }
 
-    private static void bind(UiHub hub, int viewId, String rosterName) {
-        final MaterialButton button = hub.root().findViewById(viewId);
-        UiKeys.bind(hub, button, rosterName, ICONS);
+    // ---- THE KEYS: seats, families, dots --------------------------------
+
+    /** The face of the roster key named `name`, null before it is known. */
+    private UiModels.Key key(UiModels.Keys keys, String name) {
+        if (roster == null) return null;
+        final int i = roster.indexOf(name);
+        return i < 0 || i >= keys.keys.size() ? null : keys.keys.get(i);
+    }
+
+    private void onKeys(UiModels.Keys keys) {
+        if (roster == null) return;
+        final ViewGroup root = hub.root();
+        for (int id : KEY_VIEWS) {
+            final UiModels.Key k = key(keys, keyNames.get(id));
+            if (k != null) setShown(root.findViewById(id), k.seated);
+        }
+        for (Family f : families) f.apply(keys);
+        final UiModels.Key save = key(keys, "Save");
+        final UiModels.Key history = key(keys, "IconHistory");
+        saveBadge.setVisible(save != null && save.badge);
+        historyBadge.setVisible(history != null && history.badge);
+        for (int id : GROUPS) {
+            final ViewGroup g = root.findViewById(id);
+            boolean any = false;
+            for (int c = 0; c < g.getChildCount(); ++c) {
+                any |= g.getChildAt(c).getVisibility() != View.GONE;
+            }
+            setShown(g, any);
+        }
+    }
+
+    private static void setShown(View v, boolean shown) {
+        final int want = shown ? View.VISIBLE : View.GONE;
+        if (v.getVisibility() != want) v.setVisibility(want);
+    }
+
+    // A KEY'S DOT: Material's badge with no number (a 6 dp dot at the
+    // anchor's top end, Widget.Material3.Badge), attached to the key once
+    // it is laid out and re-placed whenever it is laid out again.
+    private static BadgeDrawable badge(MaterialButton key) {
+        final BadgeDrawable dot = BadgeDrawable.create(key.getContext());
+        dot.setVisible(false);
+        final boolean[] attached = {false};
+        key.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (!attached[0]) {
+                BadgeUtils.attachBadgeDrawable(dot, v);
+                attached[0] = true;
+            } else {
+                BadgeUtils.setBadgeDrawableBounds(dot, v, null);
+            }
+        });
+        return dot;
+    }
+
+    // ---- THE FAMILIES ----------------------------------------------------
+
+    // WHAT AN ITEM IS: a plain act, a lamp (a check box, its lit bit), a
+    // radio member (PLAY MODE's), or an overlay's opener (checked while its
+    // overlay stands, the item then its close).
+    private static final int PLAIN = 0;
+    private static final int LAMP = 1;
+    private static final int RADIO = 2;
+    private static final int OPENER = 3;
+
+    /** One menu item: a roster key's tap, or held. */
+    private static final class Item {
+        final String key;       // the roster key it taps
+        final boolean held;     // sent held: the key's twin
+        final int title;
+        final int icon;
+        final int kind;
+        final boolean radio;    // a member of the menu's one radio group
+
+        Item(String key, boolean held, int title, int icon, int kind) {
+            this.key = key;
+            this.held = held;
+            this.title = title;
+            this.icon = icon;
+            this.kind = kind;
+            this.radio = kind == RADIO;
+        }
+    }
+
+    /** One family: its key, its items, its icons. */
+    private final class Family {
+        final MaterialButton button;
+        final List<Item> items = new ArrayList<>();
+        final int restIcon;           // worn where no member is lit
+        final boolean normalItem;     // PLAY MODE's Normal heads the menu
+        int worn;                     // the drawable set last, 0 before
+
+        Family(MaterialButton button, int restIcon, CharSequence name,
+               boolean normalItem) {
+            this.button = button;
+            this.restIcon = restIcon;
+            this.normalItem = normalItem;
+            button.setEnabled(false);
+            button.setTooltipText(name);
+            button.setOnContextClickListener(v -> true);
+            button.setOnClickListener(v -> show());
+        }
+
+        Family add(Item item) {
+            items.add(item);
+            return this;
+        }
+
+        boolean live(UiModels.Key k, Item item) {
+            if (k == null || !k.live()) return false;
+            return !item.held || !k.tooltipHold.isEmpty();
+        }
+
+        void apply(UiModels.Keys keys) {
+            boolean enabled = false;
+            boolean seated = false;
+            int icon = restIcon;
+            boolean lit = false;
+            for (Item item : items) {
+                final UiModels.Key k = key(keys, item.key);
+                if (k == null) continue;
+                enabled |= live(k, item);
+                seated |= k.seated;
+                if (!item.held && k.lit && !lit) {
+                    lit = true;
+                    icon = item.icon;
+                }
+            }
+            button.setEnabled(enabled);
+            setShown(button, seated);
+            button.setChecked(lit);
+            final int drawing = lit ? toggleOf(icon) : icon;
+            if (drawing != worn) {
+                button.setIconResource(drawing);
+                worn = drawing;
+            }
+        }
+
+        void show() {
+            final UiModels.Keys keys = hub.latest(UiModels.Keys.class);
+            if (keys == null || roster == null) return;
+            final PopupMenu popup = new PopupMenu(button.getContext(), button);
+            popup.setForceShowIcon(true);
+            final Menu menu = popup.getMenu();
+            boolean anyLit = false;
+            for (Item item : items) {
+                final UiModels.Key k = key(keys, item.key);
+                anyLit |= item.radio && k != null && k.lit;
+            }
+            if (normalItem) {
+                final MenuItem normal = menu.add(1, Menu.NONE, Menu.NONE,
+                        R.string.main_page_play_mode_normal);
+                normal.setIcon(R.drawable.ic_trending_flat);
+                normal.setChecked(!anyLit);
+                boolean live = false;
+                for (Item item : items) live |= live(key(keys, item.key), item);
+                normal.setEnabled(live);
+                normal.setOnMenuItemClickListener(mi -> {
+                    // Normal is neither lamp lit: the lit one's own tap
+                    // puts it out.
+                    for (Item item : items) {
+                        final UiModels.Key k = key(keys, item.key);
+                        if (k != null && k.lit) tap(item, k);
+                    }
+                    return true;
+                });
+            }
+            for (Item item : items) {
+                final UiModels.Key k = key(keys, item.key);
+                final MenuItem mi = menu.add(item.radio ? 1 : 0, Menu.NONE,
+                        Menu.NONE, item.title);
+                mi.setIcon(item.icon);
+                mi.setEnabled(live(k, item));
+                if (k != null && (item.kind == RADIO || item.kind == LAMP
+                                  || (item.kind == OPENER && k.lit))) {
+                    mi.setCheckable(true);
+                    mi.setChecked(k.lit);
+                }
+                mi.setOnMenuItemClickListener(x -> {
+                    // A radio member already chosen stays chosen.
+                    if (k != null && !(item.radio && k.lit)) tap(item, k);
+                    return true;
+                });
+            }
+            if (normalItem) menu.setGroupCheckable(1, true, true);
+            popup.show();
+        }
+
+        private void tap(Item item, UiModels.Key k) {
+            final int index = roster.indexOf(item.key);
+            if (index >= 0) UiCommands.keyTap(index, item.held, k.glyph, false);
+        }
+    }
+
+    // The filled-while-checked selector of a glyph a family wears lit.
+    private static int toggleOf(int icon) {
+        if (icon == R.drawable.ic_my_location) return R.drawable.ic_my_location_toggle;
+        if (icon == R.drawable.ic_arrow_range) return R.drawable.ic_arrow_range_toggle;
+        if (icon == R.drawable.ic_music_note) return R.drawable.ic_music_note_toggle;
+        if (icon == R.drawable.ic_grid_on) return R.drawable.ic_grid_on_toggle;
+        if (icon == R.drawable.ic_settings) return R.drawable.ic_settings_toggle;
+        if (icon == R.drawable.ic_menu_book) return R.drawable.ic_menu_book_toggle;
+        return icon;
+    }
+
+    private void buildFamilies(ViewGroup root) {
+        families.add(new Family(root.findViewById(R.id.key_play_mode),
+                R.drawable.ic_trending_flat,
+                root.getContext().getString(R.string.main_page_play_mode), true)
+                .add(new Item("IconFollow", false,
+                        R.string.main_page_play_mode_follow, R.drawable.ic_my_location, RADIO))
+                .add(new Item("IconRestrict", false,
+                        R.string.main_page_play_mode_restrict, R.drawable.ic_arrow_range, RADIO)));
+        families.add(new Family(root.findViewById(R.id.key_iterations),
+                R.drawable.ic_grid_on,
+                root.getContext().getString(R.string.main_page_iterations), false)
+                .add(new Item("IconBpm", false,
+                        R.string.main_page_iterations_bpm, R.drawable.ic_music_note, OPENER))
+                .add(new Item("IconIter", false,
+                        R.string.main_page_iterations_grid, R.drawable.ic_grid_on, LAMP))
+                .add(new Item("IconFlatten", false,
+                        R.string.main_page_iterations_flatten, R.drawable.ic_merge, PLAIN))
+                .add(new Item("IconFlatten", true,
+                        R.string.main_page_iterations_flatten_into_one, R.drawable.ic_compress, PLAIN)));
+        families.add(new Family(root.findViewById(R.id.key_clipboard),
+                R.drawable.ic_content_copy,
+                root.getContext().getString(R.string.main_page_clipboard), false)
+                .add(new Item("IconCopyPhaseResets", false,
+                        R.string.main_page_clipboard_copy, R.drawable.ic_content_copy, PLAIN))
+                .add(new Item("IconPastePhaseResets", false,
+                        R.string.main_page_clipboard_paste, R.drawable.ic_content_paste, PLAIN))
+                .add(new Item("IconPastePhaseResets", true,
+                        R.string.main_page_clipboard_paste_their_state,
+                        R.drawable.ic_content_paste_go, PLAIN)));
+        families.add(new Family(root.findViewById(R.id.key_overflow),
+                R.drawable.ic_more_vert,
+                root.getContext().getString(R.string.abc_action_menu_overflow_description), false)
+                .add(new Item("IconSettings", false,
+                        R.string.main_page_more_settings, R.drawable.ic_settings, OPENER))
+                .add(new Item("IconScore", false,
+                        R.string.main_page_more_score, R.drawable.ic_menu_book, OPENER)));
+    }
+
+    // ---- THE SCORE VIEWER'S ROW -------------------------------------------
+
+    private void attachScoreRow(ViewGroup root) {
+        final Slider slider = root.findViewById(R.id.score_slider);
+        slider.setOnContextClickListener(v -> true);
+        slider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
+            @Override
+            public void onStartTrackingTouch(Slider s) {
+                if (scrub == null) return;
+                scoreTracking = true;
+                UiCommands.scrubBegin(scrub.session);
+            }
+
+            @Override
+            public void onStopTrackingTouch(Slider s) {
+                if (!scoreTracking) return;
+                scoreTracking = false;
+                if (scrub != null) UiCommands.scrubEnd(scrub.session, position(s.getValue()));
+            }
+        });
+        slider.addOnChangeListener((s, value, fromUser) -> {
+            if (fromUser && scoreTracking && scrub != null) {
+                UiCommands.scrubMove(scrub.session, position(value));
+            }
+        });
+        hub.subscribe(UiModels.Overlay.class, this::onOverlay);
+        hub.subscribe(UiModels.Scrub.class, this::onScrub);
+    }
+
+    private void onOverlay(UiModels.Overlay overlay) {
+        final ViewGroup root = hub.root();
+        final boolean score = overlay.owner == UiModels.Overlay.OWNER_SCORE;
+        setShown(root.findViewById(R.id.bottom_main), !score);
+        setShown(root.findViewById(R.id.bottom_score), score);
+        if (!score) return;
+        final List<String> names = new ArrayList<>();
+        for (UiModels.Button b : overlay.buttons) names.add(b.name);
+        if (overlay.session != scoreSession || !names.equals(scoreNames)) {
+            buildScoreKeys(root, overlay.session, names);
+        }
+        for (UiModels.Button b : overlay.buttons) {
+            scoreFaces.put(b.name, b);
+            final MaterialButton key = scoreKeys.get(b.name);
+            key.setEnabled(b.enabled);
+            key.setIconResource(scoreIcon(b));
+            key.setTooltipText(b.hold.isEmpty() ? b.word : b.word + "\n" + b.hold);
+            key.setLongClickable(!b.hold.isEmpty());
+        }
+    }
+
+    private void buildScoreKeys(ViewGroup root, long session, List<String> names) {
+        final ViewGroup lead = root.findViewById(R.id.score_lead);
+        final ViewGroup trail = root.findViewById(R.id.score_trail);
+        lead.removeAllViews();
+        trail.removeAllViews();
+        scoreKeys.clear();
+        scoreFaces.clear();
+        scoreSession = session;
+        scoreNames = names;
+        final LayoutInflater inflater = LayoutInflater.from(root.getContext());
+        for (String name : names) {
+            final boolean leads = java.util.Arrays.asList(SCORE_LEAD).contains(name);
+            final ViewGroup parent = leads ? lead : trail;
+            final MaterialButton key = (MaterialButton) inflater.inflate(
+                    R.layout.main_page_score_key, parent, false);
+            key.setOnContextClickListener(v -> true);
+            key.setOnClickListener(v -> act(session, name, false));
+            key.setOnLongClickListener(v -> {
+                final UiModels.Button b = scoreFaces.get(name);
+                if (b == null || b.hold.isEmpty()) return false;
+                act(session, name, true);
+                return true;
+            });
+            parent.addView(key);
+            scoreKeys.put(name, key);
+        }
+    }
+
+    private void act(long session, String name, boolean held) {
+        final UiModels.Button b = scoreFaces.get(name);
+        if (b != null) UiCommands.overlayAct(session, b.act, held);
+    }
+
+    // A score button's drawing, by its act's name (the overlay's buttons
+    // carry none; tools/icons/material_symbols.txt's score viewer lines), the
+    // play key's off the word its next press says.
+    private static int scoreIcon(UiModels.Button b) {
+        switch (b.name) {
+            case "PrevPage":    return R.drawable.ic_navigate_before;
+            case "NextPage":    return R.drawable.ic_navigate_next;
+            case "SkipBack":    return R.drawable.ic_fast_rewind;
+            case "SkipForward": return R.drawable.ic_fast_forward;
+            case "Reset":       return R.drawable.ic_settings_backup_restore;
+            case "SetStart":    return R.drawable.ic_bookmark_add;
+            case "SetEnd":      return R.drawable.ic_bookmark_remove;
+            case "PlayPause":
+                return "Pause".equals(b.word) ? R.drawable.ic_pause
+                                              : R.drawable.ic_play_arrow;
+            default:            return R.drawable.ic_play_arrow;
+        }
+    }
+
+    private void onScrub(UiModels.Scrub model) {
+        scrub = model.kind == UiModels.Scrub.KIND_NONE ? null : model;
+        final ViewGroup root = hub.root();
+        final Slider slider = root.findViewById(R.id.score_slider);
+        final TextView label = root.findViewById(R.id.score_label);
+        if (scrub == null) {
+            slider.setEnabled(false);
+            label.setText("");
+            return;
+        }
+        label.setText(scrub.kind == UiModels.Scrub.KIND_TIME ? scrub.label : scrub.pages);
+        slider.setEnabled(scrub.live && scrub.length > 0);
+        if (scoreTracking) return;
+        if (scrub.kind == UiModels.Scrub.KIND_PAGES) {
+            final float last = Math.max(1, scrub.length);
+            slider.setValueFrom(0f);
+            slider.setValueTo(last);
+            slider.setStepSize(1f);
+            slider.setValue(Math.min(last, Math.max(0, scrub.position)));
+        } else {
+            slider.setStepSize(0f);
+            slider.setValueFrom(0f);
+            slider.setValueTo(1f);
+            slider.setValue(scrub.length > 0
+                    ? Math.min(1f, Math.max(0f, (float) scrub.position / scrub.length))
+                    : 0f);
+        }
+    }
+
+    // A slider value as the scrub's position, in the model's units.
+    private long position(float value) {
+        if (scrub == null) return 0L;
+        if (scrub.kind == UiModels.Scrub.KIND_PAGES) return Math.round(value);
+        return Math.round((double) value * scrub.length);
     }
 }

@@ -121,12 +121,10 @@ fetched by `deps/toolchain/35_fetch_material.sh` from Google's Maven and Maven C
 | `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm` | 1.6.4 | Maven Central |
 | `org.jspecify:jspecify` | 1.0.0 | Maven Central |
 
-The chrome's drawings and two of its drawables are data copied into `apk/res/`, each file's comment naming its source:
+The chrome's drawings are data copied into `apk/res/`, each file's comment naming its source:
 Material Symbols Outlined vector drawables (https://github.com/google/material-design-icons, commit
-`10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7`, `symbols/android/`; Apache-2.0), the files `apk/res/drawable/ic_*.xml`;
-the hover background's structure (`apk/res/drawable/key_background_chromium*.xml`) from Chromium's
-`components/browser_ui/widget/android/java/res/drawable/default_icon_background*.xml` (BSD-3-Clause, © The Chromium
-Authors). The theme carries no color of its own: the chrome wears the device's system palette through the library's
+`10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7`, `symbols/android/`; Apache-2.0), the files `apk/res/drawable/ic_*.xml`.
+The theme carries no color of its own: the chrome wears the device's system palette through the library's
 dynamic color (`MainActivity.onCreate`).
 
 ## resvg's crates

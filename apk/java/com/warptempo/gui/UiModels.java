@@ -14,7 +14,7 @@ import java.util.List;
  * from its bytes. THE BYTE LAYOUTS ARE NOT STATED HERE: each is stated once,
  * at its writer in src/gui/ui_snapshot.cpp (write_roster, write_keys,
  * write_bar, write_overlay, write_modal, write_editor, write_notices,
- * write_scrub), and each decoder below reads its writer field for field, in
+ * write_scrub, write_timestamp), and each decoder below reads its writer field for field, in
  * order. A FIELD ADDED TO A SECTION IS ADDED AT THE END OF ITS WRITER AND OF
  * ITS DECODER IN ONE ACT (nothing compiles this file against the native
  * side). The section numbers are src/gui/ui_snapshot.h's kUiSection*, the
@@ -40,12 +40,13 @@ final class UiModels {
     static final int SECTION_EDITOR  = 5;
     static final int SECTION_NOTICES = 6;
     static final int SECTION_SCRUB   = 7;
-    static final int SECTION_COUNT   = 8;
+    static final int SECTION_TIMESTAMP = 8;
+    static final int SECTION_COUNT   = 9;
 
     /** Each section's model class, by section number. */
     private static final Class<?>[] MODEL_CLASSES = {
         Roster.class, Keys.class, Bar.class, Overlay.class, Modal.class,
-        Editor.class, Notices.class, Scrub.class,
+        Editor.class, Notices.class, Scrub.class, Timestamp.class,
     };
 
     /** The section a model class is decoded from. */
@@ -68,6 +69,7 @@ final class UiModels {
             case SECTION_EDITOR:  return new Editor(b);
             case SECTION_NOTICES: return new Notices(b);
             case SECTION_SCRUB:   return new Scrub(b);
+            case SECTION_TIMESTAMP: return new Timestamp(b);
             default:
                 throw new IllegalArgumentException("snapshot section " + section);
         }
@@ -139,6 +141,10 @@ final class UiModels {
         final String tooltip;
         /** What its hold does; empty where it has none or none that differs. */
         final String tooltipHold;
+        /** It wears its dirty dot (Save's, History's). */
+        final boolean badge;
+        /** It stands on its row in the view that stands (main or history). */
+        final boolean seated;
 
         Key(ByteBuffer b) {
             present     = flag(b);
@@ -150,6 +156,8 @@ final class UiModels {
             icon        = string(b);
             tooltip     = string(b);
             tooltipHold = string(b);
+            badge       = flag(b);
+            seated      = flag(b);
         }
 
         /** A KEY TAKES A TAP ONLY WHERE IT IS PRESENT AND ENABLED. */
@@ -170,12 +178,12 @@ final class UiModels {
         }
     }
 
-    /** SECTION 2, BAR (write_bar): the title and the page. */
+    /** SECTION 2, BAR (write_bar): the piece's name and the page. */
     static final class Bar {
         static final int PAGE_MAIN    = 0;
         static final int PAGE_HISTORY = 1;
 
-        /** "<piece> - Warptempo", or "Warptempo" with no piece open. */
+        /** The piece's name alone, "550 - 1"; empty with no piece open. */
         final String title;
         /** PAGE_MAIN or PAGE_HISTORY (the history view). */
         final int page;
@@ -499,6 +507,11 @@ final class UiModels {
          * words); empty on a page scrub.
          */
         final String label;
+        /**
+         * A page scrub's page cell, "3 / 12" (the painted cell's words);
+         * empty on a time scrub.
+         */
+        final String pages;
 
         Scrub(ByteBuffer b) {
             kind     = b.get() & 0xFF;
@@ -509,6 +522,20 @@ final class UiModels {
             length   = b.getLong();
             rate     = b.getInt();
             label    = string(b);
+            pages    = string(b);
+        }
+    }
+
+    /**
+     * SECTION 8, TIMESTAMP (write_timestamp): the main page's timestamp,
+     * a section of its own because its words move with every tick of a play.
+     */
+    static final class Timestamp {
+        /** "01:23.456"; empty with no piece open. */
+        final String text;
+
+        Timestamp(ByteBuffer b) {
+            text = string(b);
         }
     }
 }

@@ -1,6 +1,7 @@
 #include "save_ops.h"
 
 #include "failure.h"
+#include "history_diff.h"
 #include "settings_io.h"
 
 #include <clocale>
@@ -179,10 +180,15 @@ bool GuiSaveOps::save() {
     // of merging into the entry the reference now rests on and reading clean
     // over a store that differs from the file.
     //
-    // NO DAMAGE REQUEST HERE: the dirty state's one display is the Save
-    // button's grey (architect 2026-10-05, plain_save_actionable), which the
-    // roster's per-tick face comparator repaints when note_saved's
-    // recompute_dirty drops the flag (main.cpp).
+    // THE SETTINGS FILE'S BASELINE moves onto what was just written
+    // (AppState::saved_settings_text), so Save's face reads no change past
+    // this save.
+    //
+    // NO DAMAGE REQUEST HERE: the save's displays are Save's grey and its
+    // dot (plain_save_actionable, save_badge_shown), which the roster's
+    // per-tick face comparator repaints and the snapshot republishes when
+    // note_saved's recompute_dirty drops the flag (main.cpp).
+    app.saved_settings_text = live_settings_text(app);
     undo.note_saved();
     return true;
 }
@@ -191,4 +197,14 @@ void GuiSaveOps::save_from_key() {
     // Nothing to save: silent, the header's precedent (save_ops.h).
     if (!plain_save_actionable(app)) return;
     save();
+}
+
+std::string live_settings_text(const AppState& app) {
+    return format_history_settings_text(*capture_history_gui_side(app),
+                                        app.engine_settings);
+}
+
+bool settings_text_unsaved(const AppState& a) {
+    if (a.warpmarkers_path.empty()) return false;
+    return live_settings_text(a) != a.saved_settings_text;
 }

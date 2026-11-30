@@ -15,9 +15,10 @@
 // write is required too, so any of the three failures keeps the save dirty.
 //
 // NO Viewport REFERENCE (2026-08-01): a save paints nothing of its own. Its
-// one picture is the Save button greying as the flag falls (architect
-// 2026-10-05, SAVE IS THE DIRTY MARK: plain_save_actionable, app_state.h),
-// which the roster's per-tick face comparator repaints (main.cpp).
+// pictures are the Save button greying and its dot going out
+// (plain_save_actionable and save_badge_shown, app_state.h), which the
+// roster's per-tick face comparator and the snapshot's KEYS section carry
+// (main.cpp, ui_snapshot.cpp).
 //
 // ONE REFUSAL IS NOT ABOUT THE DATA (2026-08-08): a save is refused outright
 // while a Save-and-Commit checkpoint is publishing, because that background act
@@ -55,17 +56,27 @@ struct GuiSaveOps {
 
     bool save();
 
-    // THE KEYS' PLAIN SAVE (architect 2026-10-05, SAVE IS THE DIRTY MARK):
-    // every Ctrl+S road, in both views (Ctrl+S is the plain save in the `h`
-    // view too, its allowlist admitting it) — on_key's arm, the editors'
-    // two modal arms (route_modal_editor_key) and the picker's router —
-    // reaches the owner through this, which asks plain_save_actionable
-    // (app_state.h, the ruling and its trade-off) first. WITH NOTHING TO
+    // THE KEYS' PLAIN SAVE: every Ctrl+S road, in both views (Ctrl+S is the
+    // plain save in the `h` view too, its allowlist admitting it) — on_key's
+    // arm, the editors' two modal arms (route_modal_editor_key) and the
+    // picker's router — reaches the owner through this, which asks
+    // plain_save_actionable (app_state.h, the ruling) first. WITH NOTHING TO
     // SAVE THE PRESS IS SILENT: no write and no card, the button's grey being
     // the answer (notifications.h's one-thing-in-one-place silences). Ctrl+S is
     // a chord the product binds (chord_is_bound), and this arm consumes it,
-    // so the unbound-key deduction never sees it. A dirty session takes save()
-    // whole, its in-flight card and write cards included. The close prompt's
-    // Save answer and the checkpoint act's prelude call save() itself.
+    // so the unbound-key deduction never sees it. A session with anything
+    // unsaved takes save() whole, its in-flight card and write cards
+    // included. The close prompt's Save answer and the checkpoint act's
+    // prelude call save() itself.
     void save_from_key();
 };
+
+// THE SETTINGS FILE'S LIVE TEXT: the exact bytes a save would write into
+// `.settings` at this instant, built in memory with nothing mutated (the
+// history view's now side's own settings half, capture_history_gui_side and
+// format_history_settings_text, history_diff.h, which take the active tab's
+// live camera, playhead and trim on a local copy as the save's pre-write
+// stash does). AppState::saved_settings_text holds it as the last save or
+// the open left it, and settings_text_unsaved (app_state.h) compares the
+// two.
+std::string live_settings_text(const AppState& app);

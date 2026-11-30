@@ -74,9 +74,9 @@
 // card, an event, naming the copied value — architect 2026-09-13; the chord
 // 2026-10-14) and Ctrl+J goes to the marker it came from.
 //
-// THE DIRTY MARK IS NOT A TENANT EITHER: the row carries none, SAVE'S GREY
-// BEING THE MARK (architect 2026-10-05; plain_save_actionable,
-// app_state.h).
+// THE DIRTY MARK IS NOT A TENANT EITHER: the row carries none, SAVE'S DOT
+// ON THE MATERIAL CHROME BEING THE MARK (architect 2026-11-29;
+// save_badge_shown, app_state.h).
 
 // -- GuiPaintHandler::paint_flag_annotations -----------------------------
 
@@ -1989,6 +1989,25 @@ static const TransportRowDef& transport_row_seated(const TransportRowDef& def,
     return def;
 }
 
+// DOES ROSTER KEY `b` STAND ON ITS ROW IN THE VIEW `history` NAMES? The
+// Material chrome's seats (ui_snapshot.cpp's KEYS `seated`; architect
+// 2026-11-29: the history view keeps its whole walk, its stand-ins in the
+// seats of the keys it hides), off this painter's own two swaps: a history
+// stand-in (kIconRowHistoryStandIns' members, kTransportHistoryStandIns'
+// stand-ins) stands in the view alone, a seat a transport stand-in takes
+// stands outside it alone, and every other key stands outside the view and
+// inside it unless the view hides it (history_view_hides_button).
+bool roster_key_seated(RedesignButton b, bool history) {
+    for (const IconRowStandIn& s : kIconRowHistoryStandIns)
+        for (const IconRowDef& m : s.members)
+            if (m.id == b) return history;
+    for (const TransportStandIn& s : kTransportHistoryStandIns) {
+        if (s.stand_in.id == b) return history;
+        if (s.seat == b) return !history;
+    }
+    return !history || !history_view_hides_button(b);
+}
+
 // THE TIME FIELDS — THE BOTTOM ICON ROW'S TIMESTAMP AND THE OVERLAYS' TIME
 // LABEL (the render player's position and length, the score viewer's
 // soundtrack pair) — PLAIN TEXT, NO ENTRY (architect 2026-11-19: the
@@ -2075,9 +2094,9 @@ constexpr const char* kTimeLabelShape = "DD:DD / DD:DD";
 // WITH NO PIECE THE RUN IS EMPTY and the field stands blank (architect
 // 2026-10-27, the open's hold's one frame, platform.h's head: the clock
 // blank, not 00:00.000 — a time of no piece; the one owner
-// no_audio_to_dispatch_on).
-static std::string clock_time_text(const AppState& app,
-                                   const GuiAudio& audio) {
+// no_audio_to_dispatch_on). THE MATERIAL CHROME'S TIMESTAMP shows the same
+// words (ui_snapshot.cpp's TIMESTAMP section).
+std::string clock_time_text(const AppState& app, const GuiAudio& audio) {
     if (no_audio_to_dispatch_on(app, audio.total_frames())) return {};
     const int64_t ts_sample = app.playhead_scanner_active
         ? app.playhead_scanner_sample
@@ -2554,7 +2573,7 @@ void GuiPaintHandler::paint_bottom_row_buttons_and_clock(cairo_t* cr) {
         // THE RUN. THE RIGHT BLOCK, painted after it, covers it where a
         // narrow window lays the block over this ground (the z rule,
         // 2026-10-14). THE TIMESTAMP CARRIES NO DIRTY MARK (architect
-        // 2026-10-05): SAVE'S GREY IS THE MARK (plain_save_actionable,
+        // 2026-10-05): SAVE'S DOT IS THE MARK (save_badge_shown,
         // app_state.h). THE ROW YIELDS WHOLE TO AN OVERLAY'S ROW AND TO A
         // PAGE'S ANSWERS, so the run is hidden while the render player, the
         // picker or the score viewer stands or a question's page or the
@@ -5599,9 +5618,8 @@ void GuiPaintHandler::paint_bottom_strip(cairo_t* cr) {
     // two lit buttons and its read-only toggle shows the lock, so letters would
     // restate what that row says in its own vocabulary — and the A / B tab
     // is its tab pair's lit member (architect 2026-11-24). The row
-    // carries no dirty mark:
-    // Save's grey is the mark
-    // (architect 2026-10-05, plain_save_actionable).
+    // carries no dirty mark: Save's dot is the mark (architect 2026-11-29,
+    // save_badge_shown).
     //
     // The row paints on EVERY frame class (blank, loaded) like the
     // rows above it: with no piece — the open's hold's one frame,

@@ -4,15 +4,19 @@
 #include "audio.h"
 #include "folder_overlay.h"
 #include "gui_input.h"
+#include "history_diff.h"       // compute_commit_delta, the History key's dot
+#include "history_prefetch.h"
 #include "icons.h"
 #include "input_handler.h"      // roster_key_repeats, the chord table's column
 #include "onscreen_keyboard.h"  // key_live, the editor's extra keys' grey
+#include "paint_handler.h"      // clock_time_text, roster_key_seated
+#include "phaseresetmarkers.h"
 #include "platform.h"
 #include "playback.h"
-#include "render.h"             // title_bar_run, the title's one spelling
 #include "score_viewer.h"
 #include "settings_editor.h"    // settings_key_name, the settings rows' names
 #include "text_editor.h"
+#include "warpmarkers.h"
 
 #include <algorithm>
 #include <array>
@@ -146,6 +150,72 @@ void write_roster(std::vector<std::byte>& out, GuiPlatform& gui) {
         put_cstr(out, roster_key_name(static_cast<RedesignButton>(i)));
 }
 
+// THE HISTORY KEY'S DIRTY DOT (architect 2026-11-29: "it's against the last
+// commit ... The dot should not carry the count"; his sanity check "that what
+// I'm working on now, I haven't accidentally messed something up"): shown
+// while THE WORKING MARKERS DIFFER FROM THE LAST COMMIT — the history view's
+// own answer at its newest index, where both readings are the newest
+// checkpoint against the live state (history_diff.h's THE TWO COMPARE
+// MODES): the newest member of the walk's prefetch store (the newest commit
+// of the local branch that carries this piece's sidecars and passes the
+// load gate, GuiHistoryPrefetch, kicked at every project open, after every
+// checkpoint that may have committed and after every pull) against the
+// live stores spelled by the save's own writers, typed by the walk's one
+// diff (compute_commit_delta): the dot stands where any of its six marker
+// lists, added, removed or changed, warp or phase reset, is not empty — the
+// count the walk line prints, never shown. THE SCALE AND EVERY OTHER
+// SETTINGS KEY ARE NO PART OF IT (the markers alone, as Save's dot). NO DOT
+// where the store holds no member for this piece: before its first member
+// arrives, a walk that could not be read, a piece never committed — there
+// is no last commit to differ from. THE ANSWER IS KEPT until one of its
+// inputs moves (the store's run, either marker store's generation), so a
+// tick at rest formats nothing; the byte compare first, the typed diff only
+// where the bytes differ.
+struct HistoryBadgeSeen {
+    bool               valid            = false;
+    unsigned long long store_generation = 0;
+    std::string        sha;
+    std::string        source;
+    long long          warp_generation  = 0;
+    long long          phase_generation = 0;
+    bool               shown            = false;
+};
+HistoryBadgeSeen g_history_badge;
+
+bool history_badge_shown(const AppState& app,
+                         const GuiHistoryPrefetch& history) {
+    if (history.subject_source_path() != app.source_audio_path ||
+        history.members().empty())
+        return false;
+    const GuiHistoryCommitSidecars& last = history.members().front();
+    HistoryBadgeSeen& seen = g_history_badge;
+    if (seen.valid && seen.store_generation == history.generation() &&
+        seen.sha == last.sha && seen.source == app.source_audio_path &&
+        seen.warp_generation == app.warpmarkers.generation() &&
+        seen.phase_generation == app.phaseresetmarkers.generation())
+        return seen.shown;
+    const std::string warp =
+        format_warpmarkers_text(app.warpmarkers.markers());
+    const std::string phase =
+        format_phaseresetmarkers_text(app.phaseresetmarkers.markers());
+    bool shown = false;
+    if (warp != last.warpmarkers.text ||
+        phase != last.phaseresetmarkers.text) {
+        const GuiHistoryCommitDelta d = compute_commit_delta(
+            last.sha, last.warpmarkers.text, last.phaseresetmarkers.text,
+            last.settings.text, warp, phase, last.settings.text);
+        shown = !d.warp_added.empty() || !d.warp_removed.empty() ||
+                !d.warp_changed.empty() || !d.phase_reset_added.empty() ||
+                !d.phase_reset_removed.empty() ||
+                !d.phase_reset_changed.empty();
+    }
+    seen = HistoryBadgeSeen{true, history.generation(), last.sha,
+                            app.source_audio_path,
+                            app.warpmarkers.generation(),
+                            app.phaseresetmarkers.generation(), shown};
+    return shown;
+}
+
 // SECTION 1, KEYS. THE LAYOUT:
 //   u32 count              the roster's size
 //   then per key, in roster order:
@@ -177,6 +247,16 @@ void write_roster(std::vector<std::byte>& out, GuiPlatform& gui) {
 //     str tooltip_hold     the tooltip's second line, what the hold does;
 //                          empty where the key has no hold or its hold would
 //                          do nothing different now
+//     u8  badge            1 while the key wears its dirty dot (architect
+//                          2026-11-29): Save while the markers differ from
+//                          the last save (save_badge_shown, app_state.h),
+//                          History while they differ from the last commit
+//                          (history_badge_shown above); 0 on every other key
+//     u8  seated           1 when the key stands on its row in the view that
+//                          stands, the main page or the history view
+//                          (roster_key_seated, paint_handler.cpp: the history
+//                          view's stand-ins and the keys it hides); a key not
+//                          seated is no part of that view's rows
 // A KEY TAKES A TAP ONLY WHERE present AND enabled ARE BOTH 1 (the gate at
 // GuiInputHandler::ui_key_tap, read off `live` below). THE FACE'S SOURCE IS
 // THE ROSTER'S AS-PAINTED STASH (AppState::redesign_buttons,
@@ -186,9 +266,10 @@ void write_roster(std::vector<std::byte>& out, GuiPlatform& gui) {
 // state edge by the one frame that repaints it. THE TOOLTIP'S WORDS ARE
 // ALWAYS PUBLISHED, whatever the TIPS lamp says (architect 2026-11-29: the
 // Material chrome shows the system's hover names; the lamp governs the
-// painted tooltip alone).
+// painted tooltip alone). THE DOT AND THE SEAT ARE THE LIVE STATE'S: no
+// painted face carries either.
 void write_keys(std::vector<std::byte>& out, const AppState& app,
-                const GuiAudio& audio,
+                const GuiAudio& audio, const GuiHistoryPrefetch& history,
                 std::array<bool, kRedesignButtonCount>& live) {
     put_u32(out, static_cast<uint32_t>(kRedesignButtonCount));
     const int64_t total_frames = audio.total_frames();
@@ -208,17 +289,24 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
         put_cstr(out, icons::kIconNames[static_cast<int>(f.icon)]);
         put_cstr(out, tip.line1);
         put_cstr(out, tip.line2);
+        const bool badge =
+            id == RedesignButton::Save          ? save_badge_shown(app)
+            : id == RedesignButton::IconHistory ? history_badge_shown(app, history)
+                                                : false;
+        put_bool(out, badge);
+        put_bool(out, roster_key_seated(id, app.history_mode.active));
         live[static_cast<size_t>(i)] = present && f.enabled;
     }
 }
 
 // SECTION 2, BAR. THE LAYOUT:
-//   str title     the title bar's run (title_bar_run, render.h, the
-//                 spelling's one owner): "<piece> - Warptempo", or
-//                 "Warptempo" alone with no piece open
+//   str title     THE PIECE'S NAME ALONE (architect 2026-11-29: the top row
+//                 holds "the piece's name alone", `550 - 1`):
+//                 AppState::project_name verbatim, the project folder's
+//                 name as the picker lists it; empty with no piece open
 //   u8  page      0 the main page, 1 the history view
 void write_bar(std::vector<std::byte>& out, const AppState& app) {
-    put_str(out, title_bar_run(app.project_name));
+    put_str(out, app.project_name);
     put_u8(out, app.history_mode.active ? 1 : 0);
 }
 
@@ -664,6 +752,11 @@ void write_notices(std::vector<std::byte>& out, const AppState& app) {
 //                    clock spells it, `mm:ss / mm:ss` (time_label_text over
 //                    this position, length and rate: whole seconds,
 //                    floored); empty on a page scrub and with none
+//   str pages        a page scrub: its page cell as the painted score row
+//                    spells it, "<ordinal> / <count>" (the shown page's
+//                    ordinal in the range and the range's page count,
+//                    paint_handler.cpp's score branch); empty on a time
+//                    scrub and with none
 // THE POSITION IS THE LIVE ONE, EXACT: while the transport sounds it moves on
 // every tick, so this section is republished at the tick's cadence then and
 // at rest not at all. A Scrub command's `a` is a position in these units.
@@ -682,6 +775,7 @@ void write_scrub(std::vector<std::byte>& out, const AppState& app,
         put_i64(out, length);
         put_u32(out, static_cast<uint32_t>(audio.sample_rate()));
         put_str(out, time_label_text(pos, length, audio.sample_rate()));
+        put_str(out, {});
         return;
     }
     if (app.score_viewer.active && app.score) {
@@ -699,6 +793,7 @@ void write_scrub(std::vector<std::byte>& out, const AppState& app,
             put_u32(out, static_cast<uint32_t>(app.score_audio.rate()));
             put_str(out, time_label_text(at, fr.length(),
                                          app.score_audio.rate()));
+            put_str(out, {});
             return;
         }
         const ScoreViewerRange r = score_viewer_range(app);
@@ -711,6 +806,8 @@ void write_scrub(std::vector<std::byte>& out, const AppState& app,
         put_i64(out, static_cast<int64_t>(r.count() - 1));
         put_u32(out, 0);
         put_str(out, {});
+        put_str(out, std::to_string(sv.page - r.first + 1) + " / " +
+                         std::to_string(r.count()));
         return;
     }
     put_u8(out, 0);
@@ -721,6 +818,20 @@ void write_scrub(std::vector<std::byte>& out, const AppState& app,
     put_i64(out, 0);
     put_u32(out, 0);
     put_str(out, {});
+    put_str(out, {});
+}
+
+// SECTION 8, TIMESTAMP: the main page's timestamp. THE LAYOUT:
+//   str text         the bottom left's words (clock_time_text,
+//                    paint_handler.cpp: "MM:SS.mmm" at the scanner while it
+//                    runs, at the cursor otherwise; empty with no piece)
+// A SECTION OF ITS OWN (architect 2026-11-29: the timestamp's string moves
+// with every tick of a play, so it rides no section the other faces ride):
+// compared every tick like every section and sent only when the words the
+// canvas would show differ from the words last sent.
+void write_timestamp(std::vector<std::byte>& out, const AppState& app,
+                     const GuiAudio& audio) {
+    put_str(out, clock_time_text(app, audio));
 }
 
 // One section's publish: sent only where the bytes differ from the last
@@ -758,7 +869,8 @@ uint32_t ui_overlay_button_act(const AppState& app,
 // burst's sections in section order). One scratch buffer serves every
 // section, its bytes swapped into the published copy on a change.
 void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
-                         const GuiAudio& audio, const GuiPlayback& playback) {
+                         const GuiAudio& audio, const GuiPlayback& playback,
+                         const GuiHistoryPrefetch& history) {
     static std::vector<std::byte> bytes;
     bytes.clear();
     write_roster(bytes, gui);
@@ -766,7 +878,7 @@ void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
 
     bytes.clear();
     std::array<bool, kRedesignButtonCount> live{};
-    write_keys(bytes, app, audio, live);
+    write_keys(bytes, app, audio, history, live);
     if (publish_if_changed(gui, kUiSectionKeys, bytes))
         g_published_live = live;
 
@@ -793,4 +905,8 @@ void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
     bytes.clear();
     write_scrub(bytes, app, audio, playback);
     publish_if_changed(gui, kUiSectionScrub, bytes);
+
+    bytes.clear();
+    write_timestamp(bytes, app, audio);
+    publish_if_changed(gui, kUiSectionTimestamp, bytes);
 }

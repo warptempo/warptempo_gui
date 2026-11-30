@@ -21,8 +21,8 @@ import java.util.Map;
  *
  * <p>A TIMED CARD IS THE STOCK SNACKBAR, ONE AT A TIME: a timed card new to
  * the section shows as a Snackbar (Material Components 1.14.0) made on the
- * window's root (UiHub.root; Snackbar.make seats it in the content frame, at
- * the window's foot), LENGTH_INDEFINITE so that the section and not a second
+ * window's root (UiHub.root; Snackbar.make seats it in the content frame),
+ * anchored above the main page's bottom row (setAnchorView), LENGTH_INDEFINITE so that the section and not a second
  * clock says how long it stands: IT GOES WHEN ITS CARD LEAVES THE SECTION
  * (its time ran out at the native side, a dismissal, the native bump). A new
  * card replaces the one showing by the library's own rule (SnackbarManager:
@@ -107,6 +107,7 @@ final class NoticeSurface implements UiSurface {
                 return;
             }
             snackbar = Snackbar.make(hub.root(), fresh.text, Snackbar.LENGTH_INDEFINITE);
+            snackbar.setAnchorView(R.id.bottom_row);
             snackbarId = fresh.id;
             snackbarText = fresh.text;
             snackbar.show();

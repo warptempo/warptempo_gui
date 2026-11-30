@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- THE KEY'S CONTAINER FILL, HOVER LOOK A (values/styles.xml's
+<!-- THE KEY'S CONTAINER FILL, ITS HOVER (values/styles.xml's
      Widget.Warptempo.Key.MaterialHover hands it to MaterialButton as
      backgroundTint, which tints the container's MaterialShapeDrawable; a
      stateful list makes that drawable stateful, so a hover re-evaluates it and
@@ -9,11 +9,11 @@
      A HOVER IS A STATE-DRIVEN CONTENT FILL, NEVER THE RIPPLE'S OWN HOVER LAYER
      (architect's glass 2026-11-29). On this tablet the RippleDrawable's hover
      background is not drawn: the stock ripple, whose hovered layer asks for
-     8 % (below), showed nothing under his pen, while Chromium's state-list
-     oval, a content layer under the ripple, showed (One UI's framework cannot
-     be read, so this is by elimination). Both hover looks therefore paint the
-     hover in the content: this list in look A, Chromium's selector
-     (drawable/key_background_chromium_selector.xml) in look B.
+     8 % (below), showed nothing under his pen, while a state-list content
+     layer under the ripple showed (One UI's framework cannot be read, so
+     this is by elimination). The hover is therefore painted in the content:
+     this list, Material's own container shape filled (architect 2026-11-29:
+     "Let's go with that").
 
      THE STOCK RIPPLE ALREADY ASKED FOR AN 8 % HOVER: Material Components
      1.14.0 sets m3_sys_state_hover_state_layer_opacity (behind its ripple

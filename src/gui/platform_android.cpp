@@ -1469,8 +1469,8 @@ int GuiPlatform::display_width_px() const { return width_; }
 // nowhere to go (the app paints no window chrome; the piece's name stands
 // in the GUI's own title bar, title_bar_run, render.h). The setter is therefore a silent
 // no-op, kept because the GUI calls it unconditionally from the load path.
-// UNSAVED WORK IS SHOWN by the SAVE BUTTON'S GREY (architect 2026-10-05,
-// plain_save_actionable), the product's one dirty indicator.
+// UNSAVED MARKERS ARE SHOWN by the SAVE KEY'S DOT (architect 2026-11-29,
+// save_badge_shown), the product's one dirty indicator.
 void GuiPlatform::set_project_title(std::string /*project_name*/) {}
 
 

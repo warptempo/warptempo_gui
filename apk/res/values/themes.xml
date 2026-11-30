@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE APP'S THEME, LIGHT (the system's light mode; values-night/themes.xml is
      the dark twin, the same items item for item): Material 3 Expressive, no
-     action bar (the layout carries its own MaterialToolbar).
+     action bar (the layout carries its own two rows of keys).
 
      THE COLORS ARE THE TABLET'S OWN SYSTEM PALETTE (architect 2026-11-29,
      "follow": the app takes Material dynamic color, as Brave does by default;
@@ -17,15 +17,14 @@
        @android:color/system_*_light (values-v34:
        colorSurfaceContainerHighest is system_surface_container_highest_light,
        colorOnSurface system_on_surface_light, and so on).
-     - So on screen: the window, the system's bars, the top bar's ground and
-       the key row's ground are colorSurfaceContainerHighest (the items below; the
-       MaterialToolbar paints a transparent background of its own, the row
-       none, so both show the window); the bar's title colorOnSurface (its
-       TitleLarge text appearance's textColorPrimary, the overlay's
-       on-surface list); a key's icon colorOnSurfaceVariant, colorPrimary when
-       Follow is lit, and its hover fill and press ripple those same roles at
+     - So on screen: the window, the system's bars and the two key rows'
+       ground are colorSurfaceContainerHighest (the items below; the rows
+       paint no background, so they show the window); the piece's name and
+       the timestamp colorOnSurface (textColorPrimary, the overlay's
+       on-surface list); a key's icon colorOnSurfaceVariant, colorPrimary
+       when lit, and its hover fill and press ripple those same roles at
        Material's state-layer opacities (color/key_container.xml, the stock
-       ripple); Chromium's oval on Zoom Out colorOnSurface at 8 % / 12 %.
+       ripple).
      - Where dynamic color is not available (below API 31, which only the
        manifest's floor of 30 admits; never on the tablet) the parent's own
        stock baseline roles stand.

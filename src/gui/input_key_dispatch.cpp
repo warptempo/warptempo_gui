@@ -2756,10 +2756,11 @@ bool history_mode_key_blocked_in_every_state(GuiKey key, GuiInputState mods) {
 //      redesign_button_shift_admits; architect 2026-11-24: "save should
 //      retain both save and save plus commit ... the long press should stay
 //      on save"). A CONVENIENCE OVER THE PLAIN SAVE: it exists only while
-//      SAVE is lit, i.e. while there is an authored change to save
-//      (plain_save_actionable, SAVE IS THE DIRTY MARK, architect 2026-10-05;
-//      his words: "the long press is a convenience if the dirty dot rule
-//      means the save is gray, then the convenience is not available"). It
+//      SAVE is lit, i.e. while there is anything to save
+//      (plain_save_actionable, live whenever anything is unsaved, architect
+//      2026-11-29; his words: "the long press is a convenience if the dirty
+//      dot rule means the save is gray, then the convenience is not
+//      available"). It
 //      saves, then commits and pushes. A grey SAVE refuses the hold with the
 //      tap.
 //   2. FORCE SAVE AND COMMIT — THE `h` VIEW'S SAVE KEY, whose plain lift
@@ -2803,13 +2804,13 @@ bool history_mode_key_blocked_in_every_state(GuiKey key, GuiInputState mods) {
 //   - THE GITHUB STATUS (architect 2026-09-27), read live: in the view the
 //     face (history_checkpoint_actionable and its two siblings, app_state.h)
 //     greys every status the act cannot run, and on the main page the face is
-//     the dirty mark alone, so every status reaches here — Checking, Refused,
+//     plain_save_actionable alone, so every status reaches here — Checking, Refused,
 //     Unchecked, Diverged and Unreadable each card their sentence; OFFLINE
 //     ASKS GITHUB AGAIN (dispatch_github_check; architect 2026-09-28) and
 //     nothing else, the answer being what the next press acts on — silent in
 //     the view, where Save's face greys while the check runs and then wears
-//     the answer, and a card outside it, where Save wears the dirty mark
-//     alone; BEHIND is the PULL
+//     the answer, and a card outside it, where Save's face says nothing of
+//     GitHub; BEHIND is the PULL
 //     (run_history_pull_press, its Cancel / Pull confirmation when the pull
 //     changes the open piece; the press owns the one road); UP TO DATE OR
 //     AHEAD COMMITS: the act saves first, and the worker commits whatever git
@@ -2856,8 +2857,8 @@ void GuiInputHandler::run_publish_chord() {
         // and then wears the answer, and the next press acts on it (Behind
         // puts the Pull face up; the Save key reads CHECK on these terms in
         // the view, redesign_button_glyph's fourth glyph, 2026-10-28). No
-        // card in the view — the face shows the asking; OUTSIDE IT Save wears
-        // the dirty mark alone, so the press says what it did.
+        // card in the view — the face shows the asking; OUTSIDE IT Save's
+        // face says nothing of GitHub, so the press says what it did.
         dispatch_github_check();
         if (!in_view) {
             notifications.notify(AppState::NotificationClass::Normal,

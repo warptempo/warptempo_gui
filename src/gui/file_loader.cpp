@@ -463,8 +463,8 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // Undo::recompute_dirty (it assigns the four flags outright); that tail is
     // the other transition site, and those two are the whole inventory, since
     // the four flags above have no other writer in the tree.
-    // The flag's one picture, the Save button's grey (architect 2026-10-05,
-    // plain_save_actionable), needs no damage call here: this body
+    // The flag's pictures, Save's grey and its dot (plain_save_actionable,
+    // save_badge_shown), need no damage call here: this body
     // invalidates the WHOLE WINDOW at its return below, and the open's
     // release paints the whole window again (platform.h's head).
     if (auto r = app.warpmarkers.load(wm_path.string()); !r) {

@@ -220,8 +220,8 @@
 //     `h` view's Save key, Force Save and Commit) forking on the status
 //     (run_publish_chord), each the KEY'S — in the `h` view the Save face
 //     greys on the same status, so there these answer a status that moved
-//     inside the painted frame, while on the main page the face is the
-//     dirty mark alone: "GitHub is still being checked", "GitHub
+//     inside the painted frame, while on the main page the face says
+//     nothing of GitHub: "GitHub is still being checked", "GitHub
 //     refused this device", "This device and GitHub have both moved" (stderr
 //     names the fix), "GitHub has not been checked"; the pull's synchronous
 //     refusals "Pull refused: this device has moved", "Pull refused:
@@ -233,8 +233,8 @@
 //     (architect 2026-11-27). UNDER `offline` THE KEY ASKS GITHUB AGAIN
 //     (architect 2026-09-28) and cards nothing in the view, where Save's
 //     face greys while the check runs and then wears the answer, and
-//     "Asking GitHub again" on the main page, whose Save key wears the
-//     dirty mark alone.
+//     "Asking GitHub again" on the main page, whose Save key says nothing
+//     of GitHub.
 //     The GitHub CHECK raises no card of its own — its failing readings
 //     print one stderr line each — and its failing answer is THE GITHUB
 //     CARD below, state worn as a card.
@@ -409,7 +409,8 @@
 //     a cancelled one's the progress modal closing (2026-10-14); THE SAVE,
 //     the dirty mark going out being its answer (architect 2026-08-30: "the
 //     disc writes — there is something that paints"), the Save button
-//     greying (2026-10-05, plain_save_actionable); a clean
+//     greying and its dot going out (plain_save_actionable,
+//     save_badge_shown); a clean
 //     propagate walk that changed the store, its landing selecting what
 //     changed (a clean paste that changed nothing cards, above); a
 //     landed checkpoint or pull; and the crossed-trim reset

@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE KEYS' STYLES (architect 2026-11-29, the port to real Material 3
-     components): ONE STYLE FOR THE KEY'S GEOMETRY, Widget.Warptempo.Key, and
-     ONE CHILD A HOVER LOOK, so layout/main.xml says which look a key wears and
-     nothing else of geometry. -->
+     components): THE KEY'S GEOMETRY, Widget.Warptempo.Key, its hover child
+     Widget.Warptempo.Key.MaterialHover, which every key of the main page
+     wears, and the view pairs' two member styles. THE COMPACTION RULE IS
+     EVERY OVERRIDE'S REASON (architect 2026-11-29: "I don't use touch. So I
+     use the pen always. So we can remove anything that's designed for touch
+     padding"): everything visible at Material's own size, the invisible
+     touch margin and the touch-target minimum removed, a row as tall as its
+     keys. -->
 <resources>
 
     <!-- THE KEY: Material 3 Expressive's standard icon button in a 40 dp cell.
@@ -43,25 +48,45 @@
         <item name="iconGravity">textStart</item>
     </style>
 
-    <!-- HOVER, LOOK A: MATERIAL'S OWN SHAPE (keys 0 to 4 while he compares the
-         two looks, architect 2026-11-29). The button keeps MaterialButton's own
-         background (the container shape, the press morph, the stock ripple on
-         press); the hover is THE CONTAINER'S FILL, color/key_container.xml
-         as the backgroundTint (its head says why the hover is a fill and not
-         the ripple's own hover layer). -->
+    <!-- THE KEY'S HOVER: MATERIAL'S OWN SHAPE (architect 2026-11-29: "Let's go
+         with that"). The button keeps MaterialButton's own background (the
+         container shape, the press morph, the stock ripple on press); the
+         hover is THE CONTAINER'S FILL, color/key_container.xml as the
+         backgroundTint (its head says why the hover is a fill and not the
+         ripple's own hover layer). -->
     <style name="Widget.Warptempo.Key.MaterialHover">
         <item name="backgroundTint">@color/key_container</item>
     </style>
 
-    <!-- HOVER, LOOK B: CHROMIUM'S OVAL (key 5, Zoom Out, while he compares;
-         proven on his glass 2026-11-29). drawable/key_background_chromium.xml
-         as the background, which makes MaterialButton give up its own
-         background and ripple (MaterialButtonHelper's
-         setBackgroundOverwritten); the null tint keeps the parent's
-         transparent backgroundTint off that drawable (a style's @null resolves
-         to no value, as the attribute's @null on the view did). -->
-    <style name="Widget.Warptempo.Key.ChromiumHover">
-        <item name="android:background">@drawable/key_background_chromium</item>
-        <item name="backgroundTint">@null</item>
+    <!-- A VIEW PAIR'S GLYPH MEMBER (Source / Target, Warp / Phase Reset): the
+         stock tonal icon button, the member style of a connected button group
+         of icon buttons (Widget.Material3Expressive.Button.IconButton.Tonal;
+         its checked container is the selected member's), with the key's own
+         geometry: the 40 dp cell, the same five overrides and the same reason
+         as Widget.Warptempo.Key. The group (layout/main.xml) sets the
+         connected shape and the 2 dp between the two. It keeps the tonal
+         container as its backgroundTint, so no hover fill of the key's
+         stands on it. -->
+    <style name="Widget.Warptempo.Pair" parent="Widget.Material3Expressive.Button.IconButton.Tonal">
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="iconGravity">textStart</item>
+    </style>
+
+    <!-- THE TAB PAIR'S LETTER MEMBER, A and B (architect 2026-11-29: "A AND B
+         ARE LETTERS"): the stock tonal button with its letter as the label
+         (Widget.Material3Expressive.Button.TonalButton, its small size: the
+         label in the small button's label face between 16 dp of padding, 10 dp
+         above and below, so 40 dp tall with the insets at 0), the touch
+         minimums removed as on the key. -->
+    <style name="Widget.Warptempo.Pair.Letter" parent="Widget.Material3Expressive.Button.TonalButton">
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
     </style>
 </resources>
