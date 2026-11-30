@@ -2744,11 +2744,15 @@ void cue_pass_sync_hover(cairo_surface_t* surface, int origin_y,
 }
 
 namespace {
-    // Current GUI scale, in PERCENT. Set by set_gui_scale_percent from the two
-    // application points (gui_main's startup read of the device config, and the
-    // settings editor's gui_scale commit). EVERY painted pixel quantity in the product reads it
+    // Current GUI scale, in PERCENT. Set by set_gui_scale_percent from its one
+    // application point, gui_main's start, off the display's density (render.h's
+    // GUI scale block). EVERY painted pixel quantity in the product reads it
     // through gui_scale_factor().
     int    g_gui_scale_percent = 100;
+    // THE DENSITY AS SENT, as its percent (set_display_density's contract,
+    // render.h: written on the UI thread before the loop thread exists, read
+    // on it after); 0 until it is sent.
+    int    g_display_density_percent = 0;
     // THE SEAT BELOW STARTS AT CONSTRUCTION STATE (its k…Default constant,
     // device_config.h), which gui_main's startup seeding overwrites from the
     // read config before the first layout; it is no first-run value — the
@@ -2756,7 +2760,8 @@ namespace {
     // FIRST-RUN VALUES, 2026-11-09).
     // THE WAVEFORM PLATE'S GROW in quarters of a device px (render.h's
     // `waveform_grow` seat, a permanent key), set by
-    // set_waveform_grow_quarters from the same two application points.
+    // set_waveform_grow_quarters from gui_main's start (the device config)
+    // and the settings editor's `waveform_grow=` commit.
     int    g_waveform_grow_quarters = kWaveformGrowDefaultQuarters;
 } // namespace
 // A QUARTER OF A DEVICE PX IS ONE SUBCELL: the key's lattice is the grid's,
@@ -2777,6 +2782,18 @@ static_assert(kWaveformFadeHundredths >= 100 &&
               "the plate's fade starts in [1, 2) device px");
 
 void   set_gui_scale_percent(int percent) { g_gui_scale_percent = percent; }
+void   set_display_density(double density) {
+    g_display_density_percent = static_cast<int>(std::lround(density * 100.0));
+}
+int    display_density_percent() {
+    // The contract is at the declaration (render.h): the one tripwire.
+    if (g_display_density_percent <= 0) {
+        std::fprintf(stderr, "warptempo_gui: FATAL: the display's density "
+                             "was never sent (nativeDisplayDensity)\n");
+        std::abort();
+    }
+    return g_display_density_percent;
+}
 void   set_waveform_grow_quarters(int quarters) {
     g_waveform_grow_quarters = quarters;
 }
@@ -2801,7 +2818,7 @@ void set_waveform_source(cairo_t* cr, GuiColor c) {
 
 namespace {
     // Construction state, never painted: gui_main installs the palette
-    // before the window exists (the gui_scale shape).
+    // before the window exists (the scale's shape).
     GuiPalette        g_palette{};
     uint64_t          g_palette_generation = 0;
     // THE SCHEME AS SENT (set_canvas_scheme's contract, gui_theme.h: written

@@ -13,7 +13,6 @@
 #include "score_viewer.h"      // score_folder_changed
 #include "score_viewer_file.h" // the score's five keys: grammar, recall, write-through
 
-#include "frame_format.h"      // parse_authored_frame (the gui_scale arm)
 
 #include <cassert>
 #include <cctype>
@@ -208,8 +207,7 @@ std::optional<std::string> recall_setting_value(const AppState& app,
 // and nothing else). So the decision sits at each key's own commit arm: the
 // engine-key arm in commit() refuses under the lock with the lock's own card
 // and the standing field every other refusal there leaves, while
-// commit_device_setting's keys, the `gui_scale` arm and the `score_path` arm
-// commit regardless.
+// commit_device_setting's keys and the `score_path` arm commit regardless.
 //
 // THE OPENER IS LIVE UNDER EITHER LOCK, ONE LEVEL UP TOO (2026-10-21, the
 // planner's ruling by the 2026-09-04 rule): bare `;` — the SETTINGS PAGE's
@@ -302,14 +300,14 @@ void GuiSettingsEditor::exit_no_commit() {
     text_editor::deactivate(app.settings_editor);
 }
 
-// THE TWO KEYS OUTSIDE BOTH THE DEVICE BODY AND THE ENGINE ARM (the head's
-// item 2): `gui_scale` and `score_path`, each through its own grammar owner
-// and its own chokepoint — no parallel state writer, no grammar spelled
-// twice. A refusal is the refused field AND A CARD with the owner's reason
+// THE ONE KEY OUTSIDE BOTH THE DEVICE BODY AND THE ENGINE ARM (the head's
+// item 2): `score_path`, through its own grammar owner and its own
+// chokepoint — no parallel state writer, no grammar spelled twice. A
+// refusal is the refused field AND A CARD with the owner's reason
 // (2026-08-30: one composed sentence, the stderr line and the card its two
-// readers). Neither touches undo history or dirty state (the scale is the
-// device's, the score folder the score viewer's file's); a same-value
-// commit no-op-deactivates like the engine no-op gate. Playback is already
+// readers). It touches no undo history or dirty state (the score folder is
+// the score viewer's file's); a same-value commit no-op-deactivates like
+// the engine no-op gate. Playback is already
 // stopped (the editor is modal), so the appliers need no playback
 // special-casing. Returns false for any other key, so the caller goes on to
 // the engine arm.
@@ -335,32 +333,6 @@ bool GuiSettingsEditor::commit_gui_setting(const std::string& key,
             key.c_str(), value.c_str());
         text_editor::deactivate(app.settings_editor);
     };
-
-    // THE DEVICE CONFIG'S SCALE (2026-08-27): `gui_scale` is a per-DEVICE
-    // preference living in its own file, and this editor is its authoring
-    // surface. THE GRAMMAR IS SPELLED ONCE: the canonical integer spelling
-    // through parse_authored_frame and the RANGE through is_gui_scale_percent
-    // (device_config.h), which is the very predicate that file's reader runs,
-    // so "loadable iff it commits" holds. (It stays out of
-    // commit_device_setting's body because it HAS a chokepoint of its own,
-    // apply_gui_scale, which writes the device config itself.)
-    if (key == "gui_scale") {
-        int64_t v64 = 0;
-        if (!parse_authored_frame(value, v64) || !is_gui_scale_percent(v64)) {
-            reject(kGuiScaleGrammarReason);
-            return true;
-        }
-        // History-less, and APPLIED LIVE: the rows size on this value, so the
-        // commit pushes it to the renderer and re-lays-out immediately
-        // (apply_gui_scale runs the resize-path rebuild), and a `gui_scale=200`
-        // is visible without a restart. It marks nothing dirty and Ctrl+S does
-        // not carry it: the applier WRITES THE DEVICE CONFIG at the
-        // commit, so the value is persisted the moment it is applied.
-        const int v = static_cast<int>(v64);
-        if (v == app.gui_scale) { unchanged(); return true; }
-        input->apply_gui_scale(v);
-        applied(); return true;
-    }
 
     // THE SCORE'S FOLDER (architect 2026-10-26 night), the one key of the
     // score viewer's own file this editor writes (the range and the
@@ -436,12 +408,12 @@ void GuiSettingsEditor::commit() {
     const std::string& key   = page_key_;
     const std::string  value = trim_ws(app.settings_editor.pending);
 
-    // 1. The device keys other than the scale — one body, ahead of the
+    // 1. The device keys — one body, ahead of the
     //    routers (the head's item 1; the body's own comment carries the
     //    rest).
     if (commit_device_setting(key, value)) return;
 
-    // 2. `gui_scale` and `score_path` (the head's item 2): fully handled
+    // 2. `score_path` (the head's item 2): fully handled
     //    inside, applied and closed or refused with a card; false for the
     //    piece's engine keys, which go on to the engine arm.
     if (commit_gui_setting(key, value)) return;
@@ -461,7 +433,7 @@ void GuiSettingsEditor::commit() {
     // authored musical content, the two marker stores and the engine settings
     // (read_only_key_blocked, input_key_dispatch.cpp), so the four editable
     // engine keys (`title`, `notes`, `url`, `cover`) refuse here while the
-    // device keys, `gui_scale` and `score_path` above commit on a locked tab.
+    // device keys and `score_path` above commit on a locked tab.
     // It sits ahead of the value validator because the lock outranks the
     // grammar: a locked tab refuses the key whatever the value would have
     // been. The refused field plus card, the shape every refusal on this
@@ -689,8 +661,8 @@ bool GuiSettingsEditor::commit_device_setting(const std::string& key,
 GuiSettingsEditor::DeviceSettingOutcome
 GuiSettingsEditor::apply_device_setting(const std::string& key,
                                         const std::string& value) {
-    // ONE COMPOSER, TWO READERS — commit_gui_setting's own shape, the
-    // `gui_scale` arm's sentence exactly (the reason after the tag and no key
+    // ONE COMPOSER, TWO READERS — commit_gui_setting's own shape, its
+    // `score_path` arm's sentence exactly (the reason after the tag and no key
     // name, the field on screen — or the list's row — already showing which
     // key): the refusal sentence is built once and read by the stderr line
     // and by the card, the refused field saying nothing of why.

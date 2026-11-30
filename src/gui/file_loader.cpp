@@ -56,11 +56,11 @@ void apply_settings_engine_and_prefs(AppState& app, Viewport& viewport,
     app.active_audio_view   = sf.active_audio_view;
     app.active_markers_view = sf.active_markers_view;
     app.active_tab_view     = sf.active_tab_view;
-    // (The panel's facts — gui_scale, the projects home — are the per-device
-    // config's, which gui_main reads ONCE at startup before the window exists
-    // (device_config.h): a per-source routine is the wrong place to apply a
-    // fact about the device, and this load must not overwrite what the config
-    // said. The picture's gain varies over source time and is no settings
+    // (The device's facts — the scale, the display's density, and the
+    // projects home, the per-device config's — are gui_main's, applied ONCE
+    // at startup before the window exists (render.h's GUI scale block,
+    // device_config.h): a per-source routine is the wrong place to apply a
+    // fact about the device, and this load must not overwrite them. The picture's gain varies over source time and is no settings
     // field.)
 }
 
@@ -328,10 +328,9 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
         waveform_area(app).w, audio.total_frames(), audio.working_column()));
     clamp_viewport_start(app, audio, ViewportLattice::Exact);
 
-    // (NO gui_scale RESET HERE: the scale is the DEVICE's, and gui_main has
-    // already read it out of the device config and applied it before this load
-    // begins, so re-seeding it to 100 here would throw away the live value the
-    // config exists to carry.)
+    // (NO SCALE RESET HERE: the scale is the DISPLAY's density, and gui_main
+    // has already applied it before this load begins, so re-seeding it to 100
+    // here would throw away the live value.)
     // Companion files: discover the three paths (kSidecarExtensions,
     // sidecar_set.h), and write the three templates for a NEW project alone.
     // Companion file convention is <source_dir>/<source_basename>.<ext>
@@ -801,11 +800,11 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // invalidation at the end of this load supplies the damage, mirroring the
     // resize path's full-surface damage.
     //
-    // (NO gui_scale OR TOUCH-SLOP PUSH HERE: the scale is a DEVICE fact, read
-    // out of the device config by gui_main before the window is even created,
-    // so it is installed — and right on the first painted frame — long before
-    // this load runs. The INIT road for both pushes is that one place; the
-    // inventory is at GuiInputCore::set_touch_slop_px.)
+    // (NO SCALE OR TOUCH-SLOP PUSH HERE: the scale is the display's density,
+    // applied by gui_main before the window is even created, so it is
+    // installed — and right on the first painted frame — long before this
+    // load runs. Both pushes have that one place; the touch slop's is named
+    // at GuiInputCore::set_touch_slop_px.)
     paint_handler.on_resize(app.width, app.height);
 
     const double load_ms =

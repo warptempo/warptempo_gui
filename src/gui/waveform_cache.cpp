@@ -496,7 +496,7 @@ void GuiPaintHandler::maybe_enqueue_waveform_render() {
     // the channels' bands are the area less the divider, halved
     // (waveform_channel_band), so those three are the whole layout input,
     // each keyed directly — the divider's rows a scaled length, moving with
-    // gui_scale where the area's height need not.
+    // the scale where the area's height need not.
     auto fingerprint_differs = [&](
         int64_t fp_vp_s, int64_t fp_origin, int64_t fp_vp_e,
         int     fp_aw,   int     fp_ah,

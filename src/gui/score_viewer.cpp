@@ -651,7 +651,7 @@ void GuiScoreViewer::feed_decoder() {
     // carries, ONE stderr line per geometry (the tablet's logcat
     // warptempo:I), again only when the pair changes. It is
     // the figure tools/score_extract.py's --fit W:H takes to pre-size the
-    // pages for this device's screen and gui_scale: the box is the program's
+    // pages for this device's screen and density: the box is the program's
     // layout (modal_box_interior_rect), which no tool recomputes. The main
     // thread's alone, as this body is.
     static int printed_w = 0;

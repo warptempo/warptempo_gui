@@ -271,10 +271,11 @@ inline int64_t viewport_edge_margin_samples(int64_t visible) {
 // travel on the tablet.
 constexpr double kNavZoomPxPerLevel = 218.0;
 
-// The rate in DEVICE pixels per zoom level at the live gui_scale — the ONE
-// READER's divisor (nav_drag_zoom_level, input_pointer.cpp).
+// The rate in DEVICE pixels per zoom level at the live scale (the display's
+// density, render.h) — the ONE READER's divisor (nav_drag_zoom_level,
+// input_pointer.cpp).
 //
-// A RATE IS A LENGTH AND RIDES gui_scale (architect 2026-08-27, on glass:
+// A RATE IS A LENGTH AND RIDES THE SCALE (architect 2026-08-27, on glass:
 // "it is zooming a little fast"). The band the rate was landed inside is a
 // PHYSICAL one — the millimetres of hand travel a pinch spends on one level
 // (the derivation above) — so a level has to cost the same distance across
@@ -299,11 +300,11 @@ constexpr double kNavZoomPxPerLevel = 218.0;
 // IT DOES NOT COME THROUGH scaled_px: this is a DOUBLE-domain quantity, a
 // divisor rather than a painted dimension, and rounding it to an int would
 // quantize the feel for no gain (render.h's conversion pair states that the
-// double-domain readers deliberately stay out of it). At gui_scale 100 the
+// double-domain readers deliberately stay out of it). At 100 % the
 // rate is the authored 218 U exactly; the tablet's 200 % gives 436.
-// The floor keeps the divisor away from zero at any factor the schema could
-// ever admit; inside the live [50, 1000] bracket the value rests in
-// [109, 2180] and the floor cannot fire.
+// The floor keeps the divisor away from zero at any factor; at ldpi's 75 %,
+// the lowest density bucket Android names, the value is 163.5 and the floor
+// cannot fire.
 inline double nav_zoom_px_per_level() {
     const double rate = kNavZoomPxPerLevel * gui_scale_factor();
     return rate < 1.0 ? 1.0 : rate;
@@ -1324,7 +1325,7 @@ struct TrimDragState {
 // own evidence: "on the touch screen, for zoom, if I move my fingers apart,
 // the right finger is moving to the right, and that zooms in") — and its rate,
 // kNavZoomPxPerLevel above, the AUTHORED 100 % rate divided through the
-// resolved nav_zoom_px_per_level(), which rides gui_scale.
+// resolved nav_zoom_px_per_level(), which rides the scale.
 // THE ACT IS PRESS-TIME: a plain-armed press runs its click act even if ctrl
 // is down at the release — press-time modifiers arm the ACT (the rule's own
 // site is the RULE'S SCOPE paragraph at AppState::ChromePress, the barrel
@@ -1812,8 +1813,7 @@ enum class RedesignButton {
     // opener and grid iterations, FLATTEN joining them 2026-09-19), the
     // render-entry group — Play renders, THE READ-ONLY TOGGLE, THE SCORE KEY
     // (between the padlock and Settings, architect 2026-11-10),
-    // SETTINGS and ENABLE TOOLTIPS (2026-09-29; in that order, 2026-10-01:
-    // help comes after settings) and THE RELEASE LAMP (architect 2026-11-26)
+    // SETTINGS (2026-09-29) and THE RELEASE LAMP (architect 2026-11-26)
     // closing it — and THE HISTORY GROUP — the
     // HISTORY OPENER leading its WALK LAMP, its four companions and the
     // LOAD IN PLACE; the six behind the opener stand only in the `h` view (the walk
@@ -1970,8 +1970,8 @@ enum class RedesignButton {
     // folder overlay's fifth content (folder_overlay.h; the file
     // trim_presets_file.h). IT IS AN OVERLAY'S OPENER (the three-classes
     // rule): lit while the list stands and its press then CLOSES it
-    // (is_folder_overlay_opener), the list leaving it live beside the
-    // tooltip lamp alone (overlay_admits_button).
+    // (is_folder_overlay_opener), the list leaving it the one live key
+    // (overlay_admits_button).
     // TRIM IS BAND (input_trim.cpp's head), so it stays LIVE on a locked tab
     // and under the grid-iterations lock — bare `t` on the read-only
     // allowlist, which the iteration gate inherits (iteration_lock_key_blocked
@@ -2113,8 +2113,8 @@ enum class RedesignButton {
     // shift press is the second, so there is no third for ctrl to be.
     IconFlatten,
     // THE RENDER-ENTRY GROUP (architect 2026-08-14): Play renders (bare `l`)
-    // and THE READ-ONLY TOGGLE, then the Score, Settings, the tooltip lamp
-    // and the release lamp.
+    // and THE READ-ONLY TOGGLE, then the Score, Settings and the release
+    // lamp.
     //
     // PLAY RENDERS IS THE ROW'S ONE POINTER HOME FOR THE RENDER PLAYER: the
     // LOAD IN PLACE button is the `h` VIEW'S load, in the history group's
@@ -2150,14 +2150,14 @@ enum class RedesignButton {
     IconReadOnly,
     // THE SCORE (architect 2026-10-26), the top icon row's third run's
     // THIRD, directly after the padlock and ahead of Settings (architect
-    // 2026-11-10; RELEASE after TIPS, architect 2026-11-26: the run reads
-    // PLAYER LOCK SCORE SETUP TIPS RELEASE):
+    // 2026-11-10; RELEASE after SETUP, architect 2026-11-26 and 2026-11-30:
+    // the run reads PLAYER LOCK SCORE SETUP RELEASE):
     // BARE `m`, wearing SCORE, opens THE SCORE VIEWER
     // (score_viewer.h) — the movement's sheet music one page at a time in
     // the modal family's box. IT IS AN OVERLAY'S OPENER: lit while the viewer
     // stands and its press then CLOSES it (is_overlay_opener, the folder
-    // overlay's openers' family), the viewer leaving it live beside the
-    // tooltip lamp alone (overlay_admits_button).
+    // overlay's openers' family), the viewer leaving it the one live key
+    // (overlay_admits_button).
     // It greys with no score loaded (redesign_button_enabled's arm) and in
     // the `h` view (off that mode's allowlist, through the derived
     // partition, Settings' shape), and stays lit on a locked tab and under
@@ -2165,8 +2165,7 @@ enum class RedesignButton {
     // carry the locks themselves. No modifier, no repeat.
     IconScore,
     // SETTINGS (architect 2026-09-29), right after the Score key (architect
-    // 2026-11-10) and AHEAD of
-    // the tooltip lamp (architect 2026-10-01: help comes after settings):
+    // 2026-11-10) and ahead of the release lamp:
     // bare `;`, THE SETTINGS PAGE (architect 2026-10-28: the editor's keys
     // as `key=value` rows in the folder overlay, a row opening the settings
     // editor on its key, prefilled with its value — open_settings_page),
@@ -2183,41 +2182,9 @@ enum class RedesignButton {
     // swaps in stands, its press the close (the overlay openers'
     // pattern, redesign_button_selected).
     IconSettings,
-    // ENABLE TOOLTIPS (architect 2026-09-29), directly after Settings
-    // (architect 2026-10-01: help comes after settings), the release lamp
-    // behind it: THE TOOLTIP
-    // LAMP on bare backslash, wearing Tooltips. A STICKY LAMP, the device's
-    // — AppState::show_tooltips, seated from the device key `lit_lamps` at
-    // every open and stored at every edge (architect 2026-11-24;
-    // GuiInputHandler::seat_lit_lamps and main.cpp's refresh_lit_lamps),
-    // outside undo, in no sidecar
-    // and not carried by `'` — and while it is DARK NO
-    // TOOLTIP SHOWS ANYWHERE: the tooltip model's one wait writer
-    // (note_tooltip_hover) keeps its state clear and starts no wait, so the
-    // roster, the modal row and the render player's row never raise a hint
-    // (GuiInputHandler::set_show_tooltips puts a standing box down at the dark
-    // edge). Lit, the model runs as AppState::RedesignTooltip states it. It is chrome,
-    // not authoring: LIVE on a locked tab, under the grid-iterations lock and
-    // in the `h` view (bare backslash is on all three allowlists), so it greys
-    // only with the WHOLE ROSTER at redesign_button_enabled's head gate, no
-    // audio to dispatch on. IT STAYS LIVE UNDER EVERY OVERLAY (architect
-    // 2026-11-10: "tips should remain open in all situations") — the render
-    // player, the picker's five contents and the score viewer: enabled and
-    // lit when on there (overlay_admits_button, the overlay's opener its one
-    // companion), its press admitted through each veil
-    // (roster_arm_veiled) and its chord answered by each
-    // overlay's router through the same setter (route_render_player_key,
-    // route_picker_key, route_score_viewer_key), so an overlay's own row
-    // hints can be lit and put out where they stand — AND ITS OWN HINT SHOWS
-    // THERE, as the overlay's opener's does (architect 2026-11-11: the two
-    // keys an overlay leaves live keep their tooltips under it,
-    // GuiInputHandler::tooltip_dwell_suppressed). THE MODALS VEIL IT as
-    // every key (a prompt, an editor, the progress modal). It admits no
-    // modifier and does not repeat.
-    IconTooltips,
     // RELEASE SOUND DEVICE, RELEASE (architect 2026-11-26: "The mode would
     // then be a suppress the Keep Alive rather than a car mode"), directly
-    // after the tooltip lamp, the LAST MEMBER OF THE THIRD RUN'S LINKED
+    // after Settings, the LAST MEMBER OF THE THIRD RUN'S LINKED
     // GROUP, nothing after it in the run. A LAMP
     // over the device's own fact, GuiPlayback::device_released (the rule,
     // his reason and the three ends at playback_aaudio.cpp's lifecycle
@@ -2752,15 +2719,15 @@ enum class RedesignButton {
     TransportDown, TransportUp, TransportLeft, TransportRight
 };
 // THE ROSTER, re-derived by counting the enumerators above:
-// THIRTY-FIVE in the top icon row's enum block and TWENTY in the bottom
-// icon row's — 55.
-// PAINTED, the split is 33 + 22: HistoryOlder and HistoryNewer, enumerated
+// THIRTY-FOUR in the top icon row's enum block and TWENTY in the bottom
+// icon row's — 54.
+// PAINTED, the split is 32 + 22: HistoryOlder and HistoryNewer, enumerated
 // in the top icon row's block, paint in the bottom icon row
 // (kTransportHistoryStandIns). THE CHORDS: every button has its row in
 // kToolbarChords; the table's own static_assert checks it
 // (input_pointer.cpp).
 // Adding or deleting a button restates these numbers and nothing else here.
-inline constexpr int kRedesignButtonCount = 55;
+inline constexpr int kRedesignButtonCount = 54;
 inline constexpr int redesign_button_index(RedesignButton b) {
     const int i = static_cast<int>(b);
     // STATE THE INVARIANT THE ENUM ALREADY CARRIES, don't add an arm. A scoped
@@ -2860,7 +2827,7 @@ inline constexpr bool redesign_button_in_transport_row(RedesignButton b) {
 // marker sideways.
 //
 // THE WINDOW IS A DURATION AND THE SLACK IS A LENGTH, and only the length
-// rides gui_scale (architect 2026-08-27). A finger's roll between two taps is
+// rides the scale (architect 2026-08-27). A finger's roll between two taps is
 // a physical distance, and a raw device count shrinks on a denser panel (8
 // raw px is about 0.8 mm on the tablet's 249 PPI one) until a relaxed double
 // tap arrives as two single clicks. The AUTHORED value stays the
@@ -2891,7 +2858,7 @@ constexpr int64_t kDoubleClickMs      = kHoldBeatMs;
 // 9 U (architect 2026-11-05): 18 device px on the tablet.
 constexpr int     kDoubleClickSlackPx = 9;
 
-// The slack in DEVICE pixels at the live gui_scale — the compare sites' one
+// The slack in DEVICE pixels at the live scale — the compare sites' one
 // reader (input_pointer.cpp, all of them `<=` against the REAL travel,
 // real_travel_px, from the recorded place to the second press's real place:
 // the no-grid arc's one metric, 2026-11-15, the press gates' own).
@@ -2938,11 +2905,11 @@ inline int double_click_slack_px() {
 // sliver it drew, nothing dissolving it and nothing widening it.
 // THE TOUCH SLOP IS THIS SAME NUMBER, PUSHED DOWN (2026-08-27). The core's
 // touch-window travel gate sits BELOW
-// this header and must never learn gui_scale, so it cannot resolve the value
+// this header and must never learn the scale, so it cannot resolve the value
 // itself: it keeps a settable slop whose default is the authored length and
 // takes drag_moved_threshold_px() through GuiPlatform::set_touch_slop_px at
-// both gui_scale application points (the inventory is at that setter,
-// input_core.h). One number reaches both gates at every scale, so a finger's
+// the scale's one application point, gui_main's start (the call site is
+// named at that setter, input_core.h). One number reaches both gates at every scale, so a finger's
 // travel means one distance whichever side decides it: on the pan zone the
 // core's crossing makes the pan, and off it the finger is the pointer on
 // contact and this gate turns the press into its drag at the same travel
@@ -2969,20 +2936,20 @@ inline int double_click_slack_px() {
 // and it is still one authored number, the grab gate deriving from it.
 // THE NUMBER IS AN AUTHORED 100 % LENGTH, NOT A DEVICE COUNT (architect
 // 2026-08-27). The grab slop above is a PHYSICAL distance — the millimetres a
-// fingertip or a hand rolls before it means to drag — so it rides gui_scale
+// fingertip or a hand rolls before it means to drag — so it rides the scale
 // like every other length in the tree: a raw device count is a smaller
 // distance on a denser panel, and a fingertip's roll crossed it during a
 // relaxed double tap (the flag drag that ate the second tap). The RESOLVED
 // value is drag_moved_threshold_px() below;
-// every gate reads that accessor and never this constant, and at gui_scale 100
+// every gate reads that accessor and never this constant, and at 100 %
 // it is this number exactly. 9 U (architect 2026-11-05): at the tablet's
 // 200 % it is 18 device px — 9dp under its 320 density.
 constexpr int     kDragMovedThresholdPx = 9;
 
-// The gate in DEVICE pixels at the live gui_scale — THE ONE READER FOR EVERY
+// The gate in DEVICE pixels at the live scale — THE ONE READER FOR EVERY
 // SURFACE in the list above (three compares in input_pointer.cpp: the nav
 // drag's and the sweep's `<`, the band scroll's `>=`) and the value pushed
-// into the input core's touch slop at both gui_scale application points.
+// into the input core's touch slop at the scale's one application point.
 // Floor 1: a zero gate would make every click a drag.
 inline int drag_moved_threshold_px() {
     return scaled_px(kDragMovedThresholdPx, 1);
@@ -4400,21 +4367,6 @@ struct AppState {
     // starts it dark until the seat runs.
     bool    magnification_seat_pending = false;
 
-    // THE TOOLTIP LAMP — Enable Tooltips on bare backslash (architect
-    // 2026-09-29), the icon row's IconTooltips. A STICKY LAMP, the device's
-    // (architect 2026-11-24): seated from the device key `lit_lamps` at every
-    // open through its one writer below (GuiInputHandler::seat_lit_lamps) and
-    // stored there at every edge by the tick's comparator
-    // (refresh_lit_lamps); in no sidecar, never in the undo domain, not
-    // carried by `'`, and touched by no restore, view switch or lock. DARK, NO TOOLTIP SHOWS ANYWHERE — the
-    // roster, the modal row, the render player's row: the wait's one writer
-    // (GuiInputHandler::note_tooltip_hover) reads this bit first and keeps the
-    // model's state clear, so no wait starts and the clock (tick_tooltip) has
-    // nothing to ripen. LIT, the model at redesign_tooltip below runs as
-    // ruled. Its one writer is GuiInputHandler::set_show_tooltips, which puts a
-    // standing box down at the dark edge.
-    bool    show_tooltips = false;
-
     // THE RELEASE LAMP'S FACE (architect 2026-11-26; RedesignButton::
     // IconRelease): A MIRROR, NOT THE TRUTH — the device's own fact is
     // GuiPlayback::device_released, which the reopen body clears whatever
@@ -4498,28 +4450,6 @@ struct AppState {
     // (main.cpp), which tells a console command from a glass press by it.
     int64_t n2_last_space_ms = -1;
 
-    // GUI rendering scale in PERCENT (the gui_scale preference; [50, 1000]).
-    // is_gui_scale_percent (device_config.h) is the domain's ONE owner and
-    // spells the bracket's four landmarks; this is a retell.
-    //
-    // IT IS A PER-DEVICE PREFERENCE, NOT A PROPERTY OF THE PIECE (architect
-    // 2026-08-27): the scale belongs to the panel, and the `.settings`
-    // sidecar travels between devices, so it lives in the device config.
-    // Ctrl+S does not carry it and
-    // no load writes it — gui_main reads the config ONCE at startup, before the
-    // window exists, and the editor commit rewrites the file at the moment it
-    // changes. The member initializer below is construction state for the
-    // window between AppState's constructor and that read, and nothing else.
-    //
-    // Not engine input, not authoring state, no undo, no dirty. Set through the
-    // settings editor (`gui_scale=`, no hotkey), which APPLIES it live through
-    // GuiInputHandler::apply_gui_scale (the resize-path geometry rebuild).
-    // Pushed to the renderer's file-scope state via
-    // set_gui_scale_percent at both application points (that commit, and
-    // gui_main's startup read). IT IS THE ONE SCALE AXIS — every
-    // painted dimension in the product rides it.
-    int     gui_scale               = 100;
-
     // The repository that is the PROJECTS HOME — where the architect's
     // committed working checkpoints live, and the corpus the GitHub recheck
     // reads history out of. Free text, host/path form by convention; the
@@ -4527,7 +4457,7 @@ struct AppState {
     // refuses a mismatch, since the clone is only the transport and a rebound
     // value must never silently read the wrong history.
     //
-    // IT IS A PER-DEVICE PREFERENCE (2026-08-27), gui_scale's twin: ONE user
+    // IT IS A PER-DEVICE PREFERENCE (2026-08-27): ONE user
     // has ONE repository, so the key lives in the device config
     // (device_config.h), not the `.settings`; Ctrl+S does not carry it,
     // gui_main reads it
@@ -4541,9 +4471,8 @@ struct AppState {
     std::string projects_repo = kDefaultProjectsRepo;
 
     // THE LIVE DEVICE CONFIG, the loop's one struct (main.cpp), reached by
-    // pointer: the commits that write that file (apply_gui_scale, and the
-    // settings editor's one device-key body for `projects_repo=` and
-    // `projects_path=`) mirror their value into it and hand it to
+    // pointer: the commits that write that file (the settings editor's one
+    // device-key body for `projects_repo=` and `projects_path=`) mirror their value into it and hand it to
     // write_device_config, and the two keys with no live field of their own
     // — `projects_path` and `last_project` — are read from it where they are
     // needed (the Open project picker's rows, the startup and reopen choice,
@@ -4738,8 +4667,8 @@ struct AppState {
     // below.)
     //
     // THE LAMPS ARE PER-PROJECT STATE, DARK AT EVERY PROJECT OPEN (this one,
-    // TRIM and VALUE DRAG; not the sticky lamps, MAGNIFY, FOLLOW, RESTRICT,
-    // TIPS and RELEASE, 2026-11-24 / 2026-11-26, device_config.h's
+    // TRIM and VALUE DRAG; not the sticky lamps, MAGNIFY, FOLLOW, RESTRICT
+    // and RELEASE, 2026-11-24 / 2026-11-26, device_config.h's
     // `lit_lamps`). The bit
     // lives on this AppState, which run_project constructs fresh for each
     // project and which gui_main's loop constructs again at a REOPEN (the Open
@@ -5522,9 +5451,7 @@ struct AppState {
     //   hovered face, and A FACE WITH NO RECORD SHOWS ITS LOOK AT ONCE (Hover
     //   if it is the hovered face, else Rest: cue_hover_of). A marker's
     //   record goes too WHEN NO LAID-OUT CUE HOLDS ITS KEY (cue_pass_holds:
-    //   deleted, moved — its key is its frame —, or off the lane): NO GHOST;
-    //   and THE WHOLE LIST IS DROPPED on a relayout
-    //   (GuiInputHandler::relayout_window: drop_all).
+    //   deleted, moved — its key is its frame —, or off the lane): NO GHOST.
     //   A CUE THE PICTURE MOVES UNDER A STILL PEN (FOLLOW's scroll, a key's
     //   zoom, the target view) KEEPS ITS RECORD — its key is not its place,
     //   so its fade goes on wherever it is painted — and the walk, re-asked
@@ -5537,8 +5464,8 @@ struct AppState {
     //   THE PAINT AND THE FRAMES — NOTHING IS DAMAGED AT REST: the cues are
     //   the flag cache's (paint_cues, the rebuild reading each cue's weight
     //   through GuiPaintHandler::cue_hover_of); WHEREVER A WEIGHT AS SHOWN
-    //   DIFFERS FROM ITS FACE'S NOW — a clock step, a seat, a drop, a
-    //   drop_all — THE ONE COMPARATOR: AT THE CLOCK'S END (every 5 ms tick)
+    //   DIFFERS FROM ITS FACE'S NOW — a clock step, a seat, a drop — THE ONE
+    //   COMPARATOR: AT THE CLOCK'S END (every 5 ms tick)
     //   it COMPARES AND DAMAGES ONLY (GuiPaintHandler::damage_lane_hovers) —
     //   each such cue's own extent over the lane's rows, the same rect each
     //   tick until a frame paints, merged in the damage list — and AHEAD OF
@@ -5659,9 +5586,6 @@ struct AppState {
                 if (r.face == face) return &r;
             return nullptr;
         }
-        // EVERY RECORD DROPPED: the next paint of every face its look at
-        // once.
-        void drop_all() { records.clear(); }
         // A RESTING MARKER'S RECORD SEATED FOR THE SETTER'S RETARGET, AT THE
         // LOOK THE FACE SHOWS WITH NO RECORD (the head: a marker with no
         // record shows its look at once, Hover where it is the hovered
@@ -6729,10 +6653,10 @@ struct AppState {
     // save, and not tracked as dirty, so
     // quitting without saving simply drops them. The score's five keys are outside this
     // question too: no sidecar carries them, and every change writes the
-    // score viewer's own file through (score_viewer_file.h). The DEVICE key
-    // gui_scale is outside this question entirely
-    // (2026-08-27): it is not in the sidecar at all, and its commit writes the
-    // device config immediately (device_config.h). Trim is
+    // score viewer's own file through (score_viewer_file.h). The DEVICE keys
+    // are outside this question entirely
+    // (2026-08-27): they are not in the sidecar at all, and their commits write
+    // the device config immediately (device_config.h). Trim is
     // gesture-owned, excluded from undo/redo history, and render-affecting but
     // deliberately treated as transient view state.
     bool        warp_dirty           = false;
@@ -6885,9 +6809,8 @@ struct AppState {
     // FOURTH ModalDialogOwner (Picker), never an
     // editor: no buffer, no caret, no keyboard-modal gate — the router
     // GuiInputHandler::route_picker_key is its whole chord vocabulary (the
-    // opener's and the tooltip lamp's bare backslash, the two roster lifts
-    // the picker's veil admits — overlay_admits_button, architect
-    // 2026-11-10), and
+    // opener's, the one roster lift the picker's veil admits —
+    // overlay_admits_button, architect 2026-11-10), and
     // ITS ROW IS ONE BUTTON (architect 2026-08-29: a click on a row
     // opens it, so the row needs no OK — "if I'm using the picker my hand
     // stays on the right", and the one button sits flush right), its word
@@ -7475,7 +7398,7 @@ struct AppState {
     // settings page's and the value lists' rows SETUP's gear, the trim
     // presets' PRESETS' bookmark, the BPM form's BPM's note; architect
     // 2026-10-28: a settings page row is
-    // the line the editor opens with, `gui_scale=200`, and a value list's
+    // the line the editor opens with, `waveform_grow=1`, and a value list's
     // rows the value as the config spells it, `-9`, `4`), and DISABLED the
     // same drawing in its dim print, AND IT IS
     // INERT (architect 2026-10-29, the settings page's `scale` and `bpm`:
@@ -8003,8 +7926,8 @@ inline bool score_viewer_holds_engine(const AppState& a) {
 // (is_folder_overlay_opener, above) widened by THE SCORE VIEWER'S, the SCORE
 // key (architect 2026-10-26: the overlay class's one rule, the opener lit and
 // the way out). The roster's greying arm, the lift's veil and the tooltip's
-// gate read this family through overlay_admits_button (below),
-// which adds the tooltip lamp; false with nothing standing.
+// gate read this family through overlay_admits_button (below); false with
+// nothing standing.
 inline bool is_overlay_opener(const AppState& a, RedesignButton b) {
     if (score_viewer_stands(a)) return b == RedesignButton::IconScore;
     return is_folder_overlay_opener(a, b);
@@ -8082,9 +8005,8 @@ inline const char* overlay_leave_word(const AppState& a) {
 }
 
 // WHICH ROSTER KEYS ANSWER UNDER A STANDING OVERLAY — THE MEMBERSHIP'S ONE
-// OWNER (architect 2026-11-10): THE OVERLAY'S OPENER (is_overlay_opener, its
-// lift the overlay's close) AND THE TOOLTIP LAMP ("tips should remain open
-// in all situations": bare backslash, answered by every overlay's router).
+// OWNER (architect 2026-11-10): THE OVERLAY'S OPENER ALONE
+// (is_overlay_opener, its lift the overlay's close).
 // Asked with an overlay standing — the render player, the picker's five
 // contents or the score viewer; its three readers ask it there:
 // redesign_button_enabled's overlay arm (the face: every other roster key
@@ -8092,14 +8014,14 @@ inline const char* overlay_leave_word(const AppState& a) {
 // look, architect 2026-11-11 — redesign_button_selected's
 // head), run_roster_key's overlay term (the lift,
 // input_pointer.cpp) and GuiInputHandler::tooltip_dwell_suppressed (the
-// tooltip's gate, input_pointer.cpp — the keys that answer there keep
-// their hints, architect 2026-11-11). NOTHING ELSE answers under an overlay:
+// tooltip's gate, input_pointer.cpp — the key that answers there keeps
+// its hint, architect 2026-11-11). NOTHING ELSE answers under an overlay:
 // the title bar is inert whole. (Under a
 // line editor, no overlay standing, no key answers: the editor's veil
 // holds every road here, and the face greys the whole roster,
 // redesign_button_enabled's first arm.)
 inline bool overlay_admits_button(const AppState& a, RedesignButton b) {
-    return is_overlay_opener(a, b) || b == RedesignButton::IconTooltips;
+    return is_overlay_opener(a, b);
 }
 
 // IS THERE NO PIECE TO DISPATCH ON — a load in flight, or no audio at all (a
@@ -8191,7 +8113,7 @@ struct RenderPlayerHintState {
 // the player's own act vocabulary: the word is the act's name alone, no key
 // named (architect 2026-10-30, redesign_button_tooltip's head — the player's
 // buttons dispatch their acts directly, and its key router binds the
-// opener's chord and the tooltip lamp's alone). EVERY WORD IS THE ACT THE PRESS WILL
+// opener's chord alone). EVERY WORD IS THE ACT THE PRESS WILL
 // RUN IN THE CURRENT STATE (architect 2026-09-01, the truthful-tooltips
 // ruling — "tooltips never lie: they update dynamically with the act"), read
 // off RenderPlayerHintState above, whose every bit is a predicate an act or a
@@ -13468,8 +13390,8 @@ inline bool playback_launch_playable(const AppState& a,
 // THE OVERLAYS GREY TOO (architect 2026-08-28: "everything else greys
 // as in the `h` view"): while one stands — the render player, any of the
 // picker's contents or the score viewer — EVERY roster button is dead but
-// the overlay's own opener, its closer, and the tooltip lamp
-// (overlay_admits_button; the view pairs grey with the rest).
+// the overlay's own opener, its closer (overlay_admits_button; the view
+// pairs grey with the rest).
 // THE LOAD IS THE SAME SHAPE (architect 2026-09-24): with no piece to
 // dispatch on every button greys (Back stays live).
 // The overlays and the load are MODES like the `h` view, and the whole
@@ -13718,8 +13640,8 @@ bool phase_reset_paste_actionable(const AppState& app, const GuiAudio& audio);
 //   * WHILE A QUESTION OR THE PROGRESS PAGE STANDS (modal_page_stands;
 //     his "i just want to make sure the dead buttons are somehow
 //     communicated", and to "Arc's own disabled look is the dead keys'
-//     sign": "agree") — TIPS and a standing overlay's lit opener
-//     included, the opener lit and inert.
+//     sign": "agree") — a standing overlay's lit opener included, the
+//     opener lit and inert.
 // THE ONE PLACE A PAGE JOINS: the face and the tick's comparator follow (they
 // read the enabled bit, never this). PAINT ALONE, both terms: the modal's
 // own veil already keeps every roster key dead (the arm's head).
@@ -13767,11 +13689,10 @@ inline bool redesign_button_enabled(const AppState& a,
     // there, overlay_leave_word), the openers lit and live under them (the
     // overlay arm below, redesign_button_selected; architect 2026-10-25:
     // "the only reason they still show the one button lit is that you can
-    // exit by pressing it"), the rest of the roster grey but the
-    // tooltip lamp (architect 2026-11-10, the arm below) — a lit one
-    // keeping its lit face, dimmed (architect 2026-11-11) — and EVERY DEAD
-    // KEY'S HINT SUPPRESSED, the two live keys keeping theirs (architect
-    // 2026-11-11: the opener and the tooltip lamp explain themselves there —
+    // exit by pressing it"), the rest of the roster grey (the arm below) —
+    // a lit one keeping its lit face, dimmed (architect 2026-11-11) — and
+    // EVERY DEAD KEY'S HINT SUPPRESSED, the live opener keeping its own
+    // (architect 2026-11-11: the opener explains itself there —
     // GuiInputHandler::tooltip_dwell_suppressed); and THE `h` HISTORY VIEW,
     // which is A VIEW like Source or Phase,
     // left by its own key alone, its hints shown and its partition below
@@ -13800,7 +13721,7 @@ inline bool redesign_button_enabled(const AppState& a,
     // "agree"). While an editor, a question or the progress page stands (roster_greyed_whole: the flag editor
     // in either kind, the iteration bound editor among them, the three
     // line editors; modal_page_stands) this answers FALSE FOR EVERY ROSTER
-    // KEY, NO EXCEPTION — the tooltip lamp, the opener
+    // KEY, NO EXCEPTION — the opener
     // of the list a line editor was opened from and a standing overlay's
     // opener under its own
     // question included — so every key of the top icon row wears Arc's
@@ -13872,12 +13793,8 @@ inline bool redesign_button_enabled(const AppState& a,
     // (architect 2026-10-26) is the same class and takes the same arm: the
     // whole roster grey under it but the SCORE key, lit, whose lift is bare
     // `m` and the viewer's own close (route_score_viewer_key) — the family's
-    // owner is_overlay_opener. THE TOOLTIP LAMP IS EVERY OVERLAY'S SECOND
-    // LIVE KEY (architect 2026-11-10: "tips should remain open in all
-    // situations"): live and lit when on under the player, the picker's
-    // contents and the viewer alike, its lift bare backslash, which each
-    // overlay's router answers with the lamp's one setter — the membership's
-    // owner overlay_admits_button. A KEY THIS ARM LEAVES DEAD KEEPS ITS LIT
+    // owner is_overlay_opener; the membership's owner is
+    // overlay_admits_button. A KEY THIS ARM LEAVES DEAD KEEPS ITS LIT
     // BIT (architect 2026-11-11: redesign_button_selected
     // answers the state's own fact under an overlay), so a lit one wears the
     // lit-but-inert look and an unlit one the rest face, both under the dim
@@ -14034,8 +13951,7 @@ inline bool redesign_button_enabled(const AppState& a,
         // (architect 2026-09-24): the lock admits the chord (a display
         // posture authors nothing), and the `h` view admits it too
         // (architect 2026-10-12: he wants to magnify while walking history —
-        // the backtick is on that mode's allowlist beside the tooltip lamp,
-        // so the derived partition above leaves it lit and standing, where
+        // the backtick is on that mode's allowlist, so the derived partition above leaves it lit and standing, where
         // `f` stays refused). IT MIRRORS ONE REFUSAL, THE CURVE'S
         // READINESS (architect 2026-09-24): the gain curve is derived on its
         // own thread after the load, the backtick refuses on a card until it
@@ -14136,14 +14052,6 @@ inline bool redesign_button_enabled(const AppState& a,
         // that greys History is no refusal of this key (architect 2026-09-24).
         case RedesignButton::IconReadOnly:
             return !iteration_lock_greys(a, b);
-        // ENABLE TOOLTIPS MIRRORS NOTHING AND NEVER GREYS (architect
-        // 2026-09-29): bare backslash flips a chrome posture on any loaded
-        // piece, authors nothing, and is admitted by the read-only lock, the
-        // grid-iterations lock (its gate falls through to that list) and the
-        // `h` view's allowlist alike — so no arm and no partition greys it,
-        // and the overlay arm above leaves it live too (2026-11-10).
-        case RedesignButton::IconTooltips:
-            return true;
         // THE RELEASE LAMP (architect 2026-11-26; IconRelease's entry): the
         // head gates above it takes like every key — a modal greys it with
         // the whole roster, a standing overlay leaves it dead
@@ -15101,8 +15009,8 @@ inline bool redesign_button_enabled(const AppState& a,
 // LIT-BUT-INERT LOOK — Arc's button:disabled:checked, the dimmed accent
 // under the dimmed print (materials.h's THE KEY) — exactly
 // as a key dead on a locked tab or under grid iterations does: ONE RULE for a
-// dead checked key everywhere. The opener and the tooltip lamp, the keys an
-// overlay leaves live, wear their live looks. A MODAL lights no key behind
+// dead checked key everywhere. The opener, the key an overlay leaves live,
+// wears its live look. A MODAL lights no key behind
 // it and puts none out: the bits are the page's it rose over — under a
 // line editor the list it was opened from, whose opener stays lit (the
 // openers' arm below, roster_face_page_owner; architect 2026-11-19) — and under every
@@ -15242,11 +15150,6 @@ inline bool redesign_button_selected(const AppState& a, int64_t total_frames,
         // (redesign_button_icon, architect 2026-10-21).
         case RedesignButton::IconReadOnly:
             return active_view_state(a).read_only;
-        // THE TOOLTIP LAMP (architect 2026-09-29): the same toggle pattern,
-        // reading the live bit bare backslash flips, so the lit face and the
-        // tooltips' presence cannot drift.
-        case RedesignButton::IconTooltips:
-            return a.show_tooltips;
         // THE RELEASE LAMP (architect 2026-11-26): the device's fact as the
         // tick last mirrored it (AppState::device_released, written by
         // GuiInputHandler::settle_device_release_lamp from
@@ -15290,8 +15193,8 @@ inline bool redesign_button_selected(const AppState& a, int64_t total_frames,
         // the key stands lit (the checked key's fill, materials.h) while its
         // overlay stands — the
         // history opener's face over its view — the key the overlay
-        // leaves live as its way out (redesign_button_enabled's overlay arm;
-        // the tooltip lamp the other live key, 2026-11-10). The per-tick
+        // leaves live as its way out (redesign_button_enabled's overlay arm).
+        // The per-tick
         // comparator carries the edge. The five picker contents share the
         // picker's bit,
         // so the tag says whose key is lit (is_folder_overlay_opener) — THE
@@ -15941,12 +15844,6 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // glyph and the lamp carry the state.
         case RedesignButton::IconReadOnly:
             return {"Toggle Read-Only", nullptr};
-        // ENABLE TOOLTIPS (architect 2026-09-29), one line: a lamp, so the
-        // text names the TOGGLE (the lamp rule at this table's head). It
-        // shows only while the lamp it names is lit — a dark lamp raises no
-        // tooltip anywhere, its own included.
-        case RedesignButton::IconTooltips:
-            return {"Toggle Tooltips", nullptr};
         // THE RELEASE LAMP (architect 2026-11-26), one line: his name for
         // the act, worn lit and dark alike as every lamp's text is; no
         // twin (a lamp carries no second action).
@@ -16272,7 +16169,6 @@ inline constexpr icons::Icon redesign_button_icon(RedesignButton b) {
         case RedesignButton::IconReadOnly:              return Icon::Lock;
         case RedesignButton::IconScore:                 return Icon::ViewMediaLyrics;
         case RedesignButton::IconSettings:              return Icon::SettingsConfigure;
-        case RedesignButton::IconTooltips:              return Icon::HelpWhatsthis;
         // RELEASE wears the Bluetooth sign between two dots (architect
         // 2026-11-26, his pick, Papirus's panel/bluetooth-paired).
         case RedesignButton::IconRelease:               return Icon::BluetoothPaired;
@@ -16333,7 +16229,7 @@ inline constexpr icons::Icon redesign_button_icon(RedesignButton b) {
 // from its table. A TOGGLE KEEPS ITS DRAWING IN BOTH STATES, because its
 // press is the toggle whatever the state ("the toggle acts keep their
 // caption because they still are toggling"): every Toggle-named key
-// (MAGNIFY, FOLLOW, TIPS, LOCK, DRAG, ADD SEL, DISABLE, INHERIT outside the
+// (MAGNIFY, FOLLOW, LOCK, DRAG, ADD SEL, DISABLE, INHERIT outside the
 // grid lamp, SESSION and CUMUL in the `h` view), the lamps and the two
 // radio pairs keep their drawing, the lit face being the
 // state. A key whose next press is a different act than its last wears
@@ -16874,8 +16770,7 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
 // list, dropping where the reset would not act): the hold's act under the
 // overlay is the one it names. A rename of a name, rule (1) at the forks'
 // head; no line is added. The tooltip shows under an overlay for its opener
-// and the tooltip lamp alone (tooltip_dwell_suppressed), and the lamp is no
-// opener, so its words stand. THE HISTORY VIEW is a view, not an overlay,
+// alone (tooltip_dwell_suppressed). THE HISTORY VIEW is a view, not an overlay,
 // and its key's words stand too.
 inline RedesignTooltipText redesign_button_tooltip(
         const AppState& a, const GuiAudio& audio, int64_t total_frames,
@@ -17513,7 +17408,7 @@ inline void resolve_trim_bar_lift(AppState& app) {
 // wrapper again). The audio identity is what the red-flag
 // cache keys on (sample rate and frame count), which is why the gate takes
 // it. ONE SURFACE DISPLAYS a resolved value (architect 2026-11-09), the
-// hovered cue's tooltip under the TIPS lamp, and
+// hovered cue's tooltip, and
 // its value arm's membership is this gate's Eligible (marker_tooltip_value
 // below; the box's other arm, a cut label's whole line, asks no gate —
 // marker_tooltip_text).

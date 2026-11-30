@@ -34,9 +34,8 @@
 // (paint_modal_dialog's score branch). It is the
 // sixth modal owner (AppState::ModalDialogOwner::Score), ranked with the
 // player and the picker, and NO TAB SWITCH HAPPENS UNDER IT ("just like with
-// other modals"): its veil admits two keys of the roster, the SCORE key and
-// the tooltip lamp (architect 2026-11-10, overlay_admits_button) and its
-// router those two keys' chords alone,
+// other modals"): its veil admits one key of the roster, the SCORE key
+// (overlay_admits_button) and its router that key's chord alone,
 // so the active tab is the viewer's for its whole life. Its state is AppState::ScoreViewer and the
 // piece's range keys (app_state.h); this struct owns the acts.
 //
@@ -202,7 +201,7 @@
 // completion measure, drops every page outside the range as it stands
 // (scope_gray_to_range), so START, END, RESET's confirm and SETUP's typed
 // bounds are all covered with none of them named. It survives the close, so
-// a reopen is instant, goes whole at a box change (gui_scale) and with the
+// a reopen is instant, goes whole at a box change and with the
 // score folder and the project. No backstop for memory: a failed allocation
 // is std::bad_alloc, the rare non-silent fault.
 // A SHOWN PAGE NOT YET DELIVERED SHOWS THE LAST PAINTED PAGE in its stead

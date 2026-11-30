@@ -76,7 +76,7 @@
 namespace {
 
 // The lane geometry is a fixed-pixel lane stack derived from the authored
-// gui_scale row heights (the well's four lanes, render.h's THE WELL'S
+// row heights at the scale (the well's four lanes, render.h's THE WELL'S
 // LANES), kRowGapPx and kFlagBottomLiftPx (see the geometry helpers below);
 // nothing is surface-proportional or font-proportional.
 
@@ -142,7 +142,7 @@ namespace {
 // point_on_playhead_head, input_pointer.cpp)), the MARKER lane
 // (marker_lane_h_px(), 16 U, the ruler's height, Cool Edit's cues) and THE
 // LANE'S FOOT LINE (lane_foot_line_h_px(), one hairline), whose bottom edge
-// is the waveform top. EVERY LANE rides the gui_scale axis, its lines one U
+// is the waveform top. EVERY LANE rides the scale axis, its lines one U
 // rounded at the element (render.h's line rule). THE WAVEFORM IS THE LANES'
 // LEFTOVER, NOTHING ELSE (architect 2026-10-07: no maximum height): every
 // row under the foot line to the surface's foot, across the surface's whole
@@ -265,10 +265,10 @@ GuiRect waveform_area(const AppState& a) {
     // DEFENSIVE NON-NEGATIVE FLOOR on the height, a constructive DOMAIN INVARIANT
     // (a silent-wrong guard): no stderr, no refusal, no settings clamped.
     //
-    // THE LANE STACK IS SCHEMA-LEGAL PAST THE SURFACE: the lanes scale with
-    // gui_scale (lane by lane, each from its rounded parts), and at the
-    // 1000 % ceiling (architect 2026-10-05) their 47 U are 470 device rows,
-    // which a short surface may not hold. If the sum ever exceeds the
+    // THE LANE STACK MAY PASS THE SURFACE: the lanes scale with the
+    // display's density (lane by lane, each from its rounded parts), and
+    // nothing bounds the density against the surface's height, so a short
+    // surface at a high density may not hold them. If the sum ever exceeds the
     // surface this subtraction goes NEGATIVE on it. A negative-height rect
     // is a silent-wrong input to every consumer that takes a width/height
     // pair, which is exactly the class this project keeps a guard for; the
@@ -1050,9 +1050,9 @@ struct GuiProjectOutcome {
 
 // THE STICKY LAMPS' ONE WRITER (architect 2026-11-24: the sticky lamps are
 // stored as they stand): ON EVERY TICK, ahead of the tick's early returns,
-// so every mode reaches it (an overlay's TIPS, the `h` view's MAGNIFY), the
-// live bits — AppState::show_waveform_magnification, ::follow, ::restrict
-// and ::show_tooltips, and RELEASE's, the device's own fact
+// so every mode reaches it (the `h` view's MAGNIFY), the
+// live bits — AppState::show_waveform_magnification, ::follow and
+// ::restrict, and RELEASE's, the device's own fact
 // (GuiPlayback::device_released, architect 2026-11-26) — are held against
 // the struct's
 // DeviceConfig::lit_lamps, and on a difference the struct takes the live
@@ -1064,17 +1064,17 @@ struct GuiProjectOutcome {
 // FOLLOW / RESTRICT radio's lit edge and RELEASE's ends (the program's
 // darkenings of a sticky lamp — the return and a play's reopen put RELEASE
 // out, architect 2026-11-26; a zoom and the `h` view's entry put none of
-// the five out, architect 2026-11-25), the open's own seat (which leaves no
+// the four out, architect 2026-11-25), the open's own seat (which leaves no
 // difference)
 // and MAGNIFY's deferred seat — with no config write threaded through any
-// of them. A tick with no difference costs the struct's five compares.
+// of them. A tick with no difference costs the struct's four compares.
 // WHILE MAGNIFY'S SEAT IS PENDING its word is CARRIED, NOT COMPARED
 // (AppState::magnification_seat_pending: the stored word names a lamp
 // whose curve is not ready yet), so the open's dark bit is never stored
 // over it; the tick's head runs GuiInputHandler::settle_pending_magnification
 // just before this, so the tick that seats the lamp compares it lit and
 // finds no difference, and from then on — and from the open whenever
-// nothing was pending — the bit is compared like the other four.
+// nothing was pending — the bit is compared like the other three.
 void refresh_lit_lamps(AppState& app, GuiSettingsEditor& settings_editor,
                        const GuiPlayback& playback) {
     DeviceConfig& cfg = *app.device_config;
@@ -1084,7 +1084,6 @@ void refresh_lit_lamps(AppState& app, GuiSettingsEditor& settings_editor,
                         : app.show_waveform_magnification,
         .follow   = app.follow,
         .restrict = app.restrict,
-        .tips     = app.show_tooltips,
         .release  = playback.device_released()};
     if (live == cfg.lit_lamps) return;
     cfg.lit_lamps = live;
@@ -1111,11 +1110,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
 
     // THE DEVICE CONFIG'S LIVE VALUES, mirrored into this project's AppState
     // from the loop's one struct, and the struct itself seated by pointer:
-    // the two editable keys keep their AppState fields (their readers did
-    // not move), and every commit writes both the field and the struct, then
-    // the file (the callers inventory at write_device_config, device_config.h).
+    // `projects_repo` keeps its AppState field (its readers did not move),
+    // and its commit writes both the field and the struct, then the file
+    // (the callers inventory at write_device_config, device_config.h).
     app.device_config = &device_config;
-    app.gui_scale     = device_config.gui_scale;
     app.projects_repo = device_config.projects_repo;
 
     // THE WINDOW, ONCE PER PROCESS: the first project's session opens it and
@@ -1124,7 +1122,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // AppState's cold size, which is a per-project object's — and the scale
     // and the touch slop are already installed by gui_main by the time the
     // first session runs, so the first configure and the first painted frame
-    // are at the user's scale.
+    // are at the display's scale.
     if (!window_up) {
         if (!gui.init(app.width, app.height, "warptempo_gui")) {
             return {1, {}};
@@ -1223,10 +1221,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // it into source-view-only call sites is harmless.
     GuiTargetRender target_render(app, audio, async_renderer, playback,
                                   viewport, render_cache, notifications);
-    // Paint handler constructed before file_loader, which applies gui_scale
-    // changes through its on_resize (the shared geometry-and-cache rebuild
-    // path). The settings-editor gui_scale commit uses the input handler's own
-    // paint_handler ref for the same rebuild.
+    // Paint handler constructed before file_loader, which applies a size
+    // change through its on_resize (the shared geometry-and-cache rebuild
+    // path).
     GuiPaintHandler paint_handler(app, audio, playback,
                                   wf_cache, flag_cache, waveform_worker, gui);
     // file_loader holds a GuiTargetRender& (its end-of-load ensure_ready()
@@ -1319,8 +1316,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
                                   input_handler);
     // Back-wire the settings editor to the input handler (constructed after the
     // editor, which the input handler holds by reference — the cycle is
-    // resolved with a pointer set here). The editor reaches apply_gui_scale
-    // and the device keys' live acts through it, so a row's commit funnels
+    // resolved with a pointer set here). The editor reaches the device keys'
+    // live acts through it, so a row's commit funnels
     // into the same code as the key's other door.
     settings_editor.input = &input_handler;
     // The prompt's back-pointer, for the render player's load confirmation
@@ -1568,8 +1565,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // copies the focused marker's resolved value (2026-10-14), and Ctrl+J,
     // which jumps to the marker that value came from (both in
     // input_key_dispatch.cpp); Jump to Defining Marker's face and tooltip,
-    // the button carrying both, and the hovered cue's tooltip (TIPS lit;
-    // marker_tooltip_value / marker_tooltip_text, app_state.h; architect
+    // the button carrying both, and the hovered cue's tooltip
+    // (marker_tooltip_value / marker_tooltip_text, app_state.h; architect
     // 2026-11-09) are the other readers. Its terms are documented above its declaration in app_state.h.
 
     // The drag and selection-shift operations are methods on the
@@ -1822,7 +1819,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // seated), RELEASE's settle beside it (architect 2026-11-26;
         // GuiInputHandler::settle_device_release_lamp, the lamp's mirror of
         // the device's fact, one compare at rest), then the one writer of
-        // their device key (refresh_lit_lamps), five compares on a still
+        // their device key (refresh_lit_lamps), four compares on a still
         // tick.
         input_handler.settle_pending_magnification();
         input_handler.settle_device_release_lamp();
@@ -2865,14 +2862,15 @@ int gui_main() {
         }
         device_config = *cfg;
     }
-    // THIS IS THE SCALE'S INIT ROAD, and it runs BEFORE
-    // gui.init(): the two pushes here install the scale into the renderer and
-    // the input core, so the FIRST configure and the FIRST painted frame are
-    // already at the user's scale — no first frame at 100 % that then jumps,
-    // as a scale read off a parsed source would paint. The other road is the settings editor's `gui_scale=` commit
-    // (GuiInputHandler::apply_gui_scale); the touch-slop inventory is at
-    // GuiInputCore::set_touch_slop_px.
-    set_gui_scale_percent(device_config.gui_scale);
+    // THE SCALE'S ONE APPLICATION POINT (2026-11-30; render.h's GUI scale
+    // block): the display's density, sent by the activity before this thread
+    // existed, and it runs BEFORE gui.init(): this push and the touch slop's
+    // below install the scale into the renderer and the input core, so the
+    // FIRST configure and the FIRST painted frame are already at the
+    // display's scale — no first frame at 100 % that then jumps. There is no
+    // other road (the touch slop's one push is named at
+    // GuiInputCore::set_touch_slop_px).
+    set_gui_scale_percent(display_density_percent());
     // THE WAVEFORM PLATE'S GROW RIDES THE SAME ROAD (the `waveform_grow`
     // device key, architect 2026-10-31; render.h's seat): seeded before the first
     // frame's draw list; the other road is the settings editor's commit and

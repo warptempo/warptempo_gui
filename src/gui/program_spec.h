@@ -22,8 +22,8 @@
 // group's neighbors sharing one seam column (materials.h's
 // key_link_pitch_px); its drawing a fixed 16 U box centered on it, the
 // drawing at the box's exact zoom and place (paint_key_glyph).
-// THE SIZE ON THE GLASS is gui_scale's (the device's choice, never this
-// header's).
+// THE SIZE ON THE GLASS is the scale's, the display's density (render.h's
+// GUI scale block; never this header's).
 //
 // THE LAYOUT IS FLAT (materials.h; architect 2026-11-01 night, "THE MAIN
 // PAGE IS SETTLED"): no ring, no stroke on the ground. THE PROGRAM'S LANES,

@@ -90,8 +90,8 @@ struct GuiRectF {
 //     text's own width or whose place is a mark's — takes its exact size and
 //     place.
 //   AN AUTHORED LENGTH — scaled_px rounds each at the element, so on the
-//     tablet (gui_scale 200) every U is 2 device px and every sum of U is
-//     whole; at another scale each element rounds.
+//     tablet (density 2.0, 200 %) every U is 2 device px and every sum of U
+//     is whole; at another density each element rounds.
 //   THE AUDIO'S LATTICE — the plate's bars and columns,
 //     painter_quantized_spp, the sixteenth-frame grid, authored frames (whole
 //     by their grammar) and the viewport's start (a whole frame).
@@ -795,21 +795,42 @@ WaveformPlateInks waveform_plate_inks();
 
 // -- GUI scale ---------------------------------------------------------------
 //
-// THE PRODUCT'S ONE SCALE AXIS. The gui_scale setting is an integer PERCENT
-// in [50, 1000] — the RANGE's one owner is is_gui_scale_percent
-// (device_config.h), where the bracket and its four landmarks are spelled
-// once. It is a PER-DEVICE preference, read out of the device config; the
-// current value lives as file-scope state in render.cpp, pushed by TWO
-// application points (gui_main's startup, before the window exists, and the
-// settings editor's `gui_scale=` commit).
+// THE PRODUCT'S ONE SCALE AXIS IS THE DISPLAY'S DENSITY (architect
+// 2026-11-29: "Material's default scale"): an integer PERCENT, the device
+// px per U, where ONE U IS ONE dp — Android's density-independent pixel —
+// so the percent is the display's density (DisplayMetrics.density, device
+// px per dp) times 100, rounded to the nearest whole percent (2026-11-30).
+// The tablet's density is 2.0, so it runs at 200 (a 16-U glyph = 32 device
+// px). No key sets it and no setting edits it.
 //
-// THE UNIT IS ONE U, ONE UNSCALED PX (the one statement at scaled_px
-// below): every authored chrome length is a whole number of U, and
-// gui_scale is the number of DEVICE px per U, in percent — the tablet 200
-// (architect 2026-11-05; a 16-U glyph = 32 device px). EVERY PAINTED
-// DIMENSION IN THE TREE RIDES IT through scaled_px, below, where the
-// rounding rule is stated.
+// THE ROAD (2026-11-30): the activity reads its density in onCreate and
+// sends it down BEFORE THE LOOP THREAD EXISTS (the JNI contract's
+// nativeDisplayDensity, android_bridge_glue.cpp's head), which stores it
+// through set_display_density below; gui_main's start, before the window
+// exists, APPLIES it (set_gui_scale_percent(display_density_percent())),
+// the ONE APPLICATION POINT, so the first configure and the first painted
+// frame are at the display's scale. A DENSITY CHANGE AT RUN TIME IS NOT
+// FOLLOWED: the manifest lists `density` in the activity's configChanges,
+// so a display-size change recreates nothing and sends nothing, and the new
+// density is the next launch's. The current value lives as file-scope state
+// in render.cpp.
+//
+// EVERY PAINTED DIMENSION IN THE TREE RIDES IT through scaled_px, below,
+// where the unit and the rounding rule are stated.
 void   set_gui_scale_percent(int percent);
+
+// THE DENSITY'S ONE WRITE (render.cpp): the display's density as the
+// activity read it, stored as its percent (rounded to the nearest whole
+// percent), called by the native nativeDisplayDensity on the UI thread
+// before nativeCreate creates the loop thread — the thread's creation is
+// the happens-before for every read, so no lock and no atomic
+// (set_canvas_scheme's shape, gui_theme.h).
+void   set_display_density(double density);
+
+// THE PERCENT THE DENSITY GIVES, gui_main's one read for its application
+// above. A start whose density was never sent is a program bug: this is its
+// one tripwire, a FATAL stderr line and abort.
+int    display_density_percent();
 
 // THE LIVE PERCENT ITSELF, for the one thing a factor cannot serve: a CACHE
 // FINGERPRINT FIELD. The scale is an input to pixels the way a line width or
@@ -820,8 +841,8 @@ void   set_gui_scale_percent(int percent);
 // dimension goes on reading gui_scale_factor / scaled_px.
 int    gui_scale_percent();
 
-// Scale factor s = gui_scale / 100, device px per U: as low as 0.5, the
-// setting's grammar floor of 50 (architect 2026-08-10).
+// Scale factor s = the percent / 100, device px per U (device px per dp:
+// the display's density itself, to the whole percent).
 double gui_scale_factor();
 
 // THE WAVEFORM PLATE'S GROW, THE `waveform_grow` KEY'S SEAT (architect
@@ -860,7 +881,7 @@ int  waveform_grow_quarters();
 inline constexpr int kWaveformFadeHundredths = 100;
 
 // A FACE AT THE LIVE SCALE (gui_font.h): what every painter and every seat
-// asks for its text — the use at the current gui_scale, its size the
+// asks for its text — the use at the current scale, its size the
 // face-size table's (gui_font_table_px, read off the face by every reader;
 // architect 2026-11-26: the Keys face too). THE ONE ROAD a GuiFont is built
 // by (GuiFont's own paragraph).
@@ -873,10 +894,10 @@ inline GuiFont gui_font(GuiFace face) {
 // percent / 100), like every other integer-domain conversion.
 //
 // THE UNIT (architect 2026-11-05: "do the rebase to 200%. output should be
-// pixel identical"; "seems odd to use 300% and 2dpx"): ONE U = ONE UNSCALED
-// PX (one px at gui_scale 100; 2 device px on the tablet at 200). Arc
-// measures in its own CSS px, and one Arc px is laid as one U, so an Arc
-// number is a number of U as it stands. EVERY AUTHORED LENGTH IS A
+// pixel identical"; "seems odd to use 300% and 2dpx"; architect 2026-11-29:
+// "Material's default scale"): ONE U = ONE dp (one device px at 100 %; 2
+// device px on the tablet, whose density is 2.0). A Material number in dp
+// is a number of U as it stands. EVERY AUTHORED LENGTH IS A
 // WHOLE U (an integer), and a line is one U (hairline_px below). A FACE'S
 // EM IS NO LENGTH: it is its source's exact number, never rounded, and of
 // the text's geometry only the line's box is whole U (gui_font.h's head,
@@ -911,11 +932,13 @@ inline int scaled_px(double authored) {
 // so a small factor cannot zero a structural dimension. Each floor is a
 // constructive domain invariant: it never refuses and clamps no setting.
 //
-// THE FLOORS ARE LIVE, NOT DEFENSIVE (the gui_scale floor is 50, architect
-// 2026-08-10): at s = 0.5 every AUTHORED 1 px rounds
-// to 0 — std::nearbyint is banker's rounding and takes 0.5 DOWN — so each 1px
-// border, edge, pad and separator in the tree reaches its floor and paints as
-// the one pixel that keeps the surface visible. A metric whose authored value
+// THE FLOORS KEEP A SURFACE AT ANY DENSITY: under s = 0.5 every AUTHORED
+// 1 px rounds to 0 — std::nearbyint is banker's rounding and takes 0.5 DOWN —
+// and at such a factor each 1px border, edge, pad and separator in the tree
+// would reach its floor and paint as the one pixel that keeps the surface
+// visible. (The lowest density bucket Android names is ldpi's 0.75,
+// DisplayMetrics.DENSITY_LOW, where a 1 rounds to 1 by itself; the floors
+// are domain invariants, not guards.) A metric whose authored value
 // may legitimately vanish floors at 0 and says so at its own accessor.
 inline int scaled_px(double authored, int floor_px) {
     const int v = scaled_px(authored);
@@ -1143,8 +1166,8 @@ inline int ruler_lane_h_px() {
 // "yes" to the planner's proposal). 4 U (architect 2026-11-12: "shorter
 // triangles, yes, and then move labels one W left, yes"; "it stays touching
 // the border ... they don't rise up as far"). 8 at
-// 200 %, 4 at 100 %, 2 at the scale's floor of 50 % (is_gui_scale_percent,
-// device_config.h) — no floor, no clamp. READERS: the chip's height
+// 200 %, 4 at 100 %, 3 at ldpi's 75 %, the lowest density bucket Android
+// names — no floor, no clamp. READERS: the chip's height
 // (cue_chip_h_exact_px below) and the label's lead (cue_label_lead_px, the
 // rows' reach).
 inline constexpr double kCueTriangleRowsU = 4.0;
@@ -1419,7 +1442,7 @@ inline int waveform_line_px() {
 // (architect 2026-10-31; device_config.h's grammar, the seat
 // waveform_grow_quarters above, the plate shader's GROW): a multiple of 1/4
 // device px in [0, 2], and it STAYS A KEY — THE PLATE IS THE ONE THING ON
-// THE CANVAS NOT SCALED WITH gui_scale (its bars are counted in device px —
+// THE CANVAS NOT SCALED WITH THE DENSITY (its bars are counted in device px —
 // one at the working zoom, 1 .. 2 across a level, architect 2026-11-14,
 // THE PLATE'S BARS — and its quarter-row tips are device px; the canvas's
 // lines are one U, waveform_line_px), so the waveform needs one key
@@ -1474,8 +1497,8 @@ static_assert(kWaveformSubcells % 4 == 0,
 // SNAPPED: a whole x at an even t (the tablet's 2) covers the column left
 // of the frame and the frame's own, each whole; AT AN ODD t a whole x
 // covers its two end columns half each, the line centered on the frame's
-// boundary — the rule's own consequence at a gui_scale the product does
-// not run at.
+// boundary — the rule's own consequence at a density the tablet does not
+// have.
 // THE EDGE RULE, ONE FOR BOTH EDGES (architect 2026-11-15, the no-grid arc:
 // "the priority would be moving everything to, as much as possible, to
 // fractional. Only things that are basically impossible to move, like the
@@ -1665,7 +1688,7 @@ inline double marker_flag_max_width_px(bool iteration_on) {
 //     kTrimGrabCoreLeadU (1 U) outside the pill's tip, and kTrimGrabAirU
 //     (4 U) of air on each side of the core — the tested zone's rounded
 //     terms in its order, so its device px are the tested zone's at
-//     every gui_scale (100 %: 2 and 12; 125 %: 2.5 and 15.5; 200 %: 4 and
+//     every scale (100 %: 2 and 12; 125 %: 2.5 and 15.5; 200 %: 4 and
 //     24). The core's inner edge is the cap's cut line wherever the pill's
 //     radius and the straight run round whole (100 %, 200 %); at 125 % it
 //     stands 1 px further in. THE BRIDGE is the span's body between the two
@@ -1986,7 +2009,7 @@ bool direct_pixel_target(cairo_t* cr, DirectPixelTarget& out);
 //
 // THE DIVIDER'S ROWS, area-local, for an area `area_h` rows tall at a
 // divider of `divider_px` rows (waveform_divider_px live, the job's snapshot
-// in the plate's worker — the worker reads no gui_scale): `y` its first row,
+// in the plate's worker — the worker reads no scale): `y` its first row,
 // directly under channel 0's band, `rows` its height.
 inline int waveform_divider_px() {
     return hairline_px();
@@ -2533,7 +2556,7 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // cores' union with the contour) IS GROWN BY THE `waveform_grow` KEY on
 // every side — a disc dilation of that many quarters of a device px on the
 // 4x grid (architect 2026-10-31; the key's reason at kWaveformSubcells: the
-// plate is the one thing on the canvas not scaled with gui_scale, so the
+// plate is the one thing on the canvas not scaled with the density, so the
 // grow is its own device key for good), IN SCREEN SPACE, AFTER THE STRETCH:
 // A CONSTANT SCREEN THICKNESS AT EVERY ZOOM (the grow is the
 // waveform's proxy for the GUI scale, a property of the scale and not of a
@@ -3852,7 +3875,7 @@ void render_phase_reset_flags(cairo_t* cr,
 // added item one segment, `now_label`, plain; a CHANGED item TWO SEGMENTS,
 // `then_label` struck first and `now_label` plain beside it — always both,
 // a disable toggle alone reading `1.05` struck beside `#1.05`. The cue
-// tooltip (TIPS) shows the same runs on one line.
+// tooltip shows the same runs on one line.
 //
 // EACH HALF NAMES ITS OWN ROW (2026-09-16): `then_ordinal`
 // is the removed line's row within its frame's run on the then side,
@@ -4078,7 +4101,7 @@ std::string flag_text(const std::vector<GuiWarpMarker>& markers, int idx);
 // wrong composer is invisible until a cell is in the wrong place. A THIRD
 // READER ONLY COMPARES it with flag_text, the cue tooltip's cut test
 // (marker_tooltip_text, app_state.h; architect 2026-11-17): a cue
-// whose two answers differ shows its whole line in the TIPS box.
+// whose two answers differ shows its whole line in the tooltip's box.
 std::string flag_display_text(const std::vector<GuiWarpMarker>& markers,
                               int idx);
 

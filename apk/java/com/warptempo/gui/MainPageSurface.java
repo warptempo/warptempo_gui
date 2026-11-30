@@ -38,9 +38,9 @@ import java.util.Set;
  * Center, Left, Right, Play.
  *
  * <p>EVERY ROSTER KEY ON A ROW IS BOUND BY NAME (UiKeys.bind, which owns its
- * face, tap, hold and tooltip), through KEYS below.
- * THE ONE KEY OF THE ROSTER STANDING NOWHERE IS TIPS (IconTooltips): the
- * system's hover names are always on (architect 2026-11-29).
+ * face, tap, hold and tooltip), through KEYS below; every other roster key
+ * is an item of a family's menu. The system's hover names are always on, so
+ * the roster has no tooltip lamp (architect 2026-11-29).
  *
  * <p>THE FAMILIES (architect 2026-11-29: "Number 4, agree"): ONE KEY EACH
  * that opens a stock popup menu (AppCompat's PopupMenu as it composes

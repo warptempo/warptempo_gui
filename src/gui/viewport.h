@@ -677,7 +677,7 @@ struct Viewport {
     // (THE WHOLE SURFACE IS THE GUI'S GEOMETRY, the tablet's window the whole
     // panel with no border or title bar, so invalidate_all covers
     // everything the app paints; the pre-paint hook's whole-client damage
-    // after a palette install or a gui_scale change is invalidate_all's.)
+    // after a palette install is invalidate_all's.)
 
     // Damage ONE arbitrary rect. The FLOATING SURFACE's entry (the
     // tooltip): it hangs outside the strip that owns it — under a top icon
@@ -696,7 +696,7 @@ struct Viewport {
     void invalidate_rect(const GuiRect& r);
     // NO MARKER HOVER STATE IS THE VIEWPORT'S: a marker's value is written on
     // its flag, and the one marker tooltip (architect 2026-11-09, 2026-11-17)
-    // — with TIPS lit an eligible cue's resolved value, or a cut label's
+    // — an eligible cue's resolved value, or a cut label's
     // whole flag line, in the roster's tooltip box — is targeted by the
     // roster's hover walk (recompute_redesign_button_hover,
     // input_pointer.cpp), published and ended through

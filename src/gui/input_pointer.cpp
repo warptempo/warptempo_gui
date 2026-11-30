@@ -224,7 +224,7 @@ constexpr ToolbarChord kToolbarChords[] = {
     // (route_score_viewer_key). No modifier, no repeat.
     {RedesignButton::IconScore, GuiKeys::M, false, false, false},      // bare m
     // SETTINGS (architect 2026-09-29), between the Score key and the
-    // tooltip lamp (architect 2026-11-10): bare
+    // release lamp (architect 2026-11-10): bare
     // `;`, the settings page (2026-10-28), through on_key like every row, so
     // the `h` view refuses the lift exactly as it refuses the key, the face
     // greying there first (redesign_button_enabled); a locked tab and grid
@@ -234,14 +234,7 @@ constexpr ToolbarChord kToolbarChords[] = {
     // while the page or the value list it swaps in stands, its lift the
     // close (redesign_button_selected, route_picker_key).
     {RedesignButton::IconSettings, GuiKeys::Semicolon, false, false, false}, // bare ;
-    // ENABLE TOOLTIPS (architect 2026-09-29), behind Settings: the bare
-    // BACKSLASH, a TOGGLE with a lamp (AppState::
-    // show_tooltips) and NOT a radio — it presses through both ways. Live on a
-    // locked tab, under the grid-iterations lock and in the `h` view (all
-    // three allowlists admit it, so the derived partition leaves it lit).
-    // No modifier, no repeat.
-    {RedesignButton::IconTooltips, GuiKeys::Backslash, false, false, false}, // bare backslash
-    // THE RELEASE LAMP (architect 2026-11-26), behind the tooltip lamp, the
+    // THE RELEASE LAMP (architect 2026-11-26), behind Settings, the
     // third run's last: its INTERNAL CHORD, GuiKeys::Release bare —
     // no key spells it and no editor has it, so this row is its one
     // producer — a TOGGLE with a lamp (GuiPlayback::
@@ -1397,7 +1390,7 @@ ZoomAnchorSeat zoom_anchor_seat_at(const AppState& app, const GuiAudio& audio,
 // ScrollDragState's head, app_state.h), pre-clamped
 // into the chokepoint's own [effective floor, effective ceiling] window exactly as
 // every apply_strip_drag_zoom caller pre-clamps. The divisor is the RESOLVED
-// rate — device px per level at the live gui_scale — and never the authored
+// rate — device px per level at the live scale — and never the authored
 // constant; why the rate scales is at nav_zoom_px_per_level(), app_state.h.
 double GuiInputHandler::nav_drag_zoom_level(double dx) const {
     const GuiRect wf_area = waveform_area(app);
@@ -1819,7 +1812,7 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
     // level_changed compare requires a real request (its contract names the
     // callers).
     // THE ONE-FINGER ZOOM TAKES ITS OWN LEVEL RULE instead
-    // (nav_drag_zoom_level — linear in travel at the gui_scale-resolved rate,
+    // (nav_drag_zoom_level — linear in travel at the scale-resolved rate,
     // RIGHT zooming in).
     double new_level = 0.0;
     if (one_finger_zoom) {
@@ -4772,7 +4765,7 @@ void GuiInputHandler::tick_face_fades() {
 
 // THE ROSTER KEY'S VEIL (the declaration): a tap is dropped under an editor,
 // under an overlay that does not admit the key (overlay_admits_button: its
-// lit opener and the TIPS key alone) and under the progress page. The
+// lit opener alone) and under the progress page. The
 // question's veil is ui_key_tap's own term beside it.
 bool GuiInputHandler::roster_arm_veiled(int index) const {
     const bool overlay_refuses =

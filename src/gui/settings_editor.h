@@ -81,17 +81,17 @@ struct GuiInputHandler;
 //
 // The editor is a keyboard front-end to THE EDITABLE KEYS THE SETTINGS PAGE
 // LISTS whose domain is no short list: the piece's `title`, `notes`, `url`
-// and `cover` and the score's folder `score_path`, and the per-device
-// config's `gui_scale` and every editable device key without a value list —
-// projects_repo and projects_path; the one key with a value list,
+// and `cover` and the score's folder `score_path`, and every editable key
+// of the per-device config without a value list — projects_repo and
+// projects_path; the one key with a value list,
 // waveform_grow, commits through this editor's own body from its list.
 // (The config's key last_project is the program's own and has no editor,
 // and lit_lamps is the sticky lamps' own keys', the main-page rule at
 // kSettingsEditorKeys.) It
 // funnels each key into the SAME code its other door uses (no parallel
 // writers). commit() routes the open's key through:
-// 1. The device keys other than the scale — projects_repo, projects_path
-//    and waveform_grow — in ONE body,
+// 1. The device keys — projects_repo, projects_path and waveform_grow — in
+//    ONE body,
 //    apply_device_setting (commit_device_setting the line's door onto it,
 //    the value list the other, the listed key reaching it through the
 //    list alone): the key's own grammar owner in device_config.h decides (a
@@ -104,13 +104,11 @@ struct GuiInputHandler;
 //    card; waveform_grow at once, applied live at the list's tap,
 //    the window repainted (GuiInputHandler::apply_waveform_grow), no card
 //    (the waveform is the answer).
-// 2. `gui_scale` and `score_path` (commit_gui_setting): gui_scale, the one
-//    other editable device key, stays out of the body because it HAS a
-//    chokepoint of its own (apply_gui_scale, which writes the device config
-//    itself); score_path is the score viewer's file's key, under that file's
-//    grammar owner, its folder READ at the commit and WRITTEN THROUGH to the
-//    file (score_viewer_file.h). Neither has an undo entry or a dirty bit; a
-//    same-value commit no-op-deactivates like the engine no-op gate.
+// 2. `score_path` (commit_gui_setting): the score viewer's file's key,
+//    under that file's grammar owner, its folder READ at the commit and
+//    WRITTEN THROUGH to the file (score_viewer_file.h). It has no undo entry
+//    or dirty bit; a same-value commit no-op-deactivates like the engine
+//    no-op gate.
 // 3. The piece's four editable engine keys, `title`, `notes`, `url` and
 //    `cover`, go through validate_engine_setting; on success the field of
 //    app.engine_settings is updated and a settings-undo entry pushed. This
@@ -134,13 +132,13 @@ struct GuiInputHandler;
 // IS NO CHOICE EDITOR EITHER (2026-10-28): its other rows commit nothing,
 // each opening this line editor.
 //
-// THE EDITABLE KEYS — ONE TABLE, THE NINE (architect 2026-11-26): the
+// THE EDITABLE KEYS — ONE TABLE, THE EIGHT (2026-11-30): the
 // five
 // PIECE keys a hand edits (the
 // piece's metadata, the engine keys of engine_settings.h, and the score
 // folder, the score viewer's file's, typed only for another movement's
 // folder, architect 2026-10-26), then the DEVICE
-// CONFIG's four editable keys in that file's
+// CONFIG's three editable keys in that file's
 // writer order (kDeviceConfigKeys, device_config.cpp — `last_project` has
 // no editor, nor have the sticky lamps, below). THE TABLE IS THE SETTINGS PAGE'S
 // EDITABLE ROSTER, EXACTLY, AND THE ONLY KEYS THIS EDITOR WRITES (architect
@@ -154,8 +152,8 @@ struct GuiInputHandler;
 // value alone, so no key off this table has a typed road); a key added to the
 // product's editable set joins this table by hand. A KEY SHOWN AND EDITED ON
 // THE MAIN PAGE GETS NO SETTINGS ROW (architect 2026-11-05, 2026-11-24):
-// the sticky lamps, `lit_lamps`, are seen and set on their own five keys
-// (MAGNIFY, FOLLOW, RESTR, TIPS, RELEASE; RELEASE 2026-11-26), so the key
+// the sticky lamps, `lit_lamps`, are seen and set on their own four keys
+// (MAGNIFY, FOLLOW, RESTRICT, RELEASE; 2026-11-30), so the key
 // is not here — no row, no arm, no recall — and stays REQUIRED in the
 // config, written by the tick's comparator (main.cpp's refresh_lit_lamps)
 // and by the config's writer with every key.
@@ -165,7 +163,7 @@ struct GuiInputHandler;
 // (architect 2026-11-22).
 inline constexpr const char* kSettingsEditorKeys[] = {
     "title", "notes", "url", "cover", "score_path",
-    "gui_scale", "projects_repo", "projects_path",
+    "projects_repo", "projects_path",
     "waveform_grow",
 };
 // THE PIECE KEYS' COUNT — the table's first five; the rest are the device
@@ -176,7 +174,7 @@ inline constexpr std::size_t kSettingsEditorPieceKeyCount = 5;
 static_assert(std::string_view(kSettingsEditorKeys[kSettingsEditorPieceKeyCount - 1]) ==
                   "score_path" &&
               std::string_view(kSettingsEditorKeys[kSettingsEditorPieceKeyCount]) ==
-                  "gui_scale");
+                  "projects_repo");
 
 // IS `key` ONE OF kSettingsEditorKeys — a key the settings page lists as an
 // editable row, and so one this editor or its value list writes?
@@ -252,7 +250,7 @@ inline constexpr SettingsKeyName kSettingsKeyNames[] = {
     {"title", "Title"},           {"scale", "Scale"},
     {"bpm", "BPM"},               {"notes", "Notes"},
     {"url", "URL"},               {"cover", "Cover"},
-    {"score_path", "Score Path"}, {"gui_scale", "GUI Scale"},
+    {"score_path", "Score Path"},
     {"projects_repo", "Projects Repository"},
     {"projects_path", "Projects Path"},
     {"waveform_grow", "Waveform Grow"},
@@ -292,8 +290,8 @@ struct GuiSettingsEditor {
     // constructed (the input handler holds this editor by reference, so the
     // dependency is a cycle resolved with a pointer set post-construction —
     // the same shape as the viewport request_* callbacks). Used to reach the
-    // live acts that live on GuiInputHandler: apply_gui_scale and the device
-    // keys' apply_* (apply_waveform_grow).
+    // live acts that live on GuiInputHandler: the device keys' apply_*
+    // (apply_waveform_grow).
     GuiInputHandler*      input = nullptr;
 
     GuiSettingsEditor(AppState&             app_,
@@ -424,11 +422,11 @@ private:
     // model's question; `value` is the entry less its leading whitespace
     // (ltrim_ws's reasons, settings_editor.cpp).
     bool complete_path_value(const std::string& value);
-    // THE TWO KEYS OF THEIR OWN (the head's item 2): `gui_scale` and
-    // `score_path`. Returns true for either, the commit then fully handled
-    // inside (applied + deactivated, or refused with a card); false for any
-    // other key, so commit() goes on to the engine arm. Each apply routes
-    // through the key's own chokepoint — no parallel state writer.
+    // THE ONE KEY OF ITS OWN (the head's item 2): `score_path`. Returns true
+    // for it, the commit then fully handled inside (applied + deactivated, or
+    // refused with a card); false for any other key, so commit() goes on to
+    // the engine arm. The apply routes through the key's own chokepoint — no
+    // parallel state writer.
     bool commit_gui_setting(const std::string& key, const std::string& value);
     // The open's key (page_key above); written by open() alone.
     std::string page_key_;

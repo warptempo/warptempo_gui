@@ -38,7 +38,7 @@
 #               (2304 - 2073 = 231 is odd: the file 2074x1166), 2102x1182 from one at a 2256x1182 box (2256 - 2101 =
 #               155 is odd), none from one at a 2304x1170 box (2080x1170, 2304 - 2080 = 224 is even). The viewer prints its box at its open, `warptempo_gui: score page box WxH` (the
 #               laptop's terminal, the tablet's logcat warptempo:I): that pair, as W:H, pre-sizes the pages for
-#               another screen or gui_scale.
+#               another screen or density.
 #   --rate R    the unit of pages.txt's frames (default the video's audio sample_rate; required when the video has no
 #               audio stream, which then writes no audio.wav and removes a previous one). REFUSED WITH A PDF: a PDF's
 #               frames are its pages, at rate 1.
@@ -330,8 +330,8 @@ FADE_FLOOR = 16.0
 # this deep wants, and it is the cheap scaler: bicubic adds 2.3 s per 60 s of 4K video at 30 fps, area 0.7 s.
 DIFF_W, DIFF_H = 480, 270
 # THE DEFAULT FIT BOX (--fit's default): THE TABLET'S SCORE-PAGE BOX, the score viewer's fit box
-# modal_box_interior_rect(app, 0) (src/gui/modal_box.h) on the Galaxy Tab S10 FE's 2304 x 1440 at gui_scale 200
-# (the unit: 1 U = 2 device px), derived from the program's layout and printed by the viewer itself at its open
+# modal_box_interior_rect(app, 0) (src/gui/modal_box.h) on the Galaxy Tab S10 FE's 2304 x 1440 at its density 2.0,
+# 200 % (the unit: 1 U = 1 dp = 2 device px), derived from the program's layout and printed by the viewer itself at its open
 # (score_viewer.cpp's feed_decoder), the line the pair is checked against:
 #   ACROSS: the box stands on the panel's columns (well_columns, render.h: the canvas edge to edge since send Z,
 #   2026-11-19), x 0 .. 2303, and its interior, the flat pane, is the box's whole width: x 0, WIDTH 2304.

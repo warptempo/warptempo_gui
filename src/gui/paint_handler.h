@@ -314,9 +314,10 @@ struct WaveformCache {
 // (paint_flag_annotations) lands the surface at (top_strip.x, origin_y),
 // clipped to the top strip — AND ONLY WHILE ITS ROWS ARE THE LIVE ROWS
 // (2026-10-14): origin_y and height equal to the ruler lane's live top and
-// the rows from it through the strip's bottom. A gui_scale commit moves
-// those rows before the next tick rebuilds the surface, and a
-// surface blitted at its old origin would stamp the old layout's cues into
+// the rows from it through the strip's bottom. An act that moved
+// those rows before the next tick rebuilt the surface (none runs today: the
+// rows ride the scale, applied once at the start) would leave a
+// surface blitted at its old origin to stamp the old layout's cues into
 // the rows above the ruler,
 // above every lane the rebuild's damage repaints; the reasoning is at the
 // blit.
@@ -685,7 +686,7 @@ struct GuiPaintHandler {
     //     FlagCache's head), and fp_origin_y that top's client row, keyed
     //     by its own field (2026-11-02);
     //   - THE SCALE, one field read live off render.h: fp_gui_scale_percent —
-    //     every flag dimension rides gui_scale, so the axis is keyed BY FIELD
+    //     every flag dimension rides the scale, so the axis is keyed BY FIELD
     //     rather than left to ride whichever strip dimension happens to move
     //     with it (2026-08-29) — the cue chip's rows and the Program
     //     face's size among them, constants of the scale (2026-10-26;

@@ -53,7 +53,7 @@
 // file step. THE CAR'S PREVIOUS DOES NOT REACH IT: while an item sounds that
 // press is the car's seek (architect 2026-11-25, car_previous()).
 //
-// IT IS AN AUTHORED DURATION AND NEVER SCALES — gui_scale is a LENGTH axis
+// IT IS AN AUTHORED DURATION AND NEVER SCALES — the scale is a LENGTH axis
 // (the scaled_px family) and no duration in the product reads it. It is
 // converted to frames at the DEVICE's rate where it is used, the item being
 // at that rate by the decode's own equality.

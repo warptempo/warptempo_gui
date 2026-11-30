@@ -151,7 +151,7 @@ struct GuiPointerPlace {
     }
 };
 
-// THE TOUCH SLOP AT gui_scale 100, in device pixels — the value a freshly
+// THE TOUCH SLOP AT 100 %, in device pixels — the value a freshly
 // built core carries until the GUI pushes its own (set_touch_slop_px). It is
 // the AUTHORED length (9 U, the drag gate's, kDragMovedThresholdPx in
 // app_state.h); this layer never resolves it, because this layer never
@@ -412,15 +412,15 @@ public:
     // landing on a live pointer translation is ignored whatever the first
     // has done, so no third use exists.
     //
-    // IT IS A LENGTH, SO IT RIDES gui_scale — AND THE CORE NEVER LEARNS THE
-    // SCALE. The authored length is 9 U (2026-11-05), 18 device px on the
+    // IT IS A LENGTH, SO IT RIDES THE SCALE (the display's density,
+    // render.h's GUI scale block) — AND THE CORE NEVER LEARNS THE SCALE. The authored length is 9 U (2026-11-05), 18 device px on the
     // tablet at 200 %, about 1.8 mm at its 249 PPI; unscaled, the same
     // number of device px is under a millimetre there, which a fingertip's
     // roll crosses during a relaxed double tap. The GUI resolves it and
     // pushes it here,
     // so this layer keeps measuring raw device pixels and knows nothing about
     // percent. The default is kDefaultTouchSlopPx, which is the authored value
-    // and therefore exactly right at gui_scale 100.
+    // and therefore exactly right at 100 %.
     //
     // THE TWIN-GATE INVARIANT, and why this is a setter rather than a second
     // constant: the slop DELIBERATELY EQUALS the GUI's one generic
@@ -437,18 +437,14 @@ public:
     // drag_moved_threshold_px() (app_state.h), so the two cannot drift at any
     // scale.
     //
-    // THE PUSH HAS TWO CALL SITES, one per gui_scale application point, and
-    // this is their inventory (there is no third; set_gui_scale_percent,
-    // render.h, has exactly these two callers):
-    //   * gui_main's startup, beside its set_gui_scale_percent push and BEFORE
-    //     GuiPlatform::init — main.cpp. This is the INIT road:
-    //     the scale arrives from the per-device config (device_config.h), which
-    //     is read before a window exists, so no frame is ever painted and no
-    //     finger is ever delivered at a scale other than the user's — the
-    //     scale a device fact, never a `.settings` key (2026-08-27).
-    //   * the settings editor's `gui_scale=` commit —
-    //     GuiInputHandler::apply_gui_scale, input_handler.cpp. This is the LIVE
-    //     road, and the new slop is in force from that commit onward.
+    // THE PUSH HAS ONE CALL SITE, the scale's one application point
+    // (set_gui_scale_percent, render.h, has that one caller too): gui_main's
+    // start, beside its set_gui_scale_percent push and BEFORE
+    // GuiPlatform::init — main.cpp. The scale arrives from the display's
+    // density, sent before the loop thread exists (render.h's GUI scale
+    // block), so no frame is ever painted and no finger is ever delivered at
+    // a scale other than the display's; a density change at run time is the
+    // next launch's (2026-11-30).
     // Reached through GuiPlatform, which re-exports it like every other door of
     // this class.
     void set_touch_slop_px(double px) { touch_slop_px_ = px; }
@@ -789,7 +785,7 @@ private:
     // coordinate -> pixel conversion).
     int32_t    touch_owner_id_    = 0;
     // The travel every finger is measured against, in DEVICE pixels — the
-    // three uses, the gui_scale story and the twin-gate invariant are at
+    // three uses, the scale's story and the twin-gate invariant are at
     // set_touch_slop_px. Born at the authored 100 % value so a core nobody
     // pushes to is the core this file always had.
     double     touch_slop_px_     = kDefaultTouchSlopPx;

@@ -45,10 +45,19 @@
 //       and the press's state-layer opacities (apk/res/values/hover.xml,
 //       apk/res/values/canvas.xml). Stored by set_canvas_scheme; nothing is
 //       sent later (a light / dark switch re-themes at the next launch).
+//   static native void nativeDisplayDensity(float density);
+//       THE GUI'S SCALE (2026-11-30; render.h's GUI scale block owns the
+//       rule): from onCreate ONCE, beside nativeCanvasScheme and BEFORE
+//       nativeCreate (the same happens-before), `density` the activity's
+//       getResources().getDisplayMetrics().density. Stored by
+//       set_display_density as its whole percent; gui_main applies it at
+//       its start. Nothing is sent later (a density change is the next
+//       launch's: `density` is in the manifest's configChanges).
 //   private native void nativeCreate(android.content.res.AssetManager assets,
 //                                    String filesDir);
 //       INSTANCE method (its `this` becomes ANativeActivity::clazz, a global
-//       ref). Called ONCE, from onCreate, after nativeCanvasScheme and before
+//       ref). Called ONCE, from onCreate, after nativeCanvasScheme and
+//       nativeDisplayDensity and before
 //       every native below. `assets` is
 //       getAssets(); `filesDir` is getFilesDir().getAbsolutePath() — what
 //       NativeActivity handed as internalDataPath, so the device config, the
@@ -169,6 +178,7 @@
 
 #include "canvas_scroll.h"   // the fling's offer and its door (nativeFling)
 #include "gui_theme.h"       // GuiCanvasScheme, set_canvas_scheme (nativeCanvasScheme)
+#include "render.h"          // set_display_density (nativeDisplayDensity)
 #include "ui_command.h"
 
 #include <android/api-level.h>
@@ -475,6 +485,15 @@ Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
     scheme.hover_opacity   = static_cast<double>(hover_opacity);
     scheme.pressed_opacity = static_cast<double>(pressed_opacity);
     set_canvas_scheme(scheme);
+}
+
+// THE GUI'S SCALE (the contract's nativeDisplayDensity): the density as
+// sent, stored once on this thread before the loop thread is created.
+extern "C" JNIEXPORT void JNICALL
+Java_com_warptempo_gui_MainActivity_nativeDisplayDensity(JNIEnv* /*env*/,
+                                                         jclass /*clazz*/,
+                                                         jfloat density) {
+    set_display_density(static_cast<double>(density));
 }
 
 extern "C" JNIEXPORT void JNICALL

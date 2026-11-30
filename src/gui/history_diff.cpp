@@ -104,7 +104,7 @@ constexpr std::size_t kMaxDiffCells = 16u * 1024u * 1024u;
 // pair). It is read out of the engine block (engine_block_of, below), which
 // matches a line's WHOLE KEY, never a substring: a key ENDING in `scale` would
 // contain this text without being this key — `gui_scale=100`, which older
-// commits' sidecars carry (the per-device config owns it, 2026-08-27).
+// commits' sidecars carry (a key of no file the program writes today).
 constexpr std::string_view kScaleKey = "scale";
 
 // ---------------------------------------------------------------------------

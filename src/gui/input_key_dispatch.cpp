@@ -409,11 +409,6 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
     // engine-key arm answering per key.
     const bool is_settings_page =
         (key == GuiKeys::Semicolon && !ctrl && !shift && !alt);
-    // THE TOOLTIP LAMP, bare backslash (architect 2026-09-29): a chrome
-    // posture — whether the resting pointer raises hints — authoring nothing
-    // the lock protects, so it is admitted on a locked tab and under the
-    // grid-iterations lock, whose gate falls through to this list.
-    const bool is_tooltip_lamp = is_tooltip_lamp_key(key, mods);
     // THE RELEASE LAMP (architect 2026-11-26), its internal chord: device
     // state — whether the sound device's stream stands — authoring nothing
     // the lock protects, so it is admitted on a locked tab and under the
@@ -483,7 +478,7 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
              is_copy_value || is_jump_to_value_source ||
              is_phase_reset_copy ||
              is_settings_page ||
-             is_tooltip_lamp || is_release_lamp || is_score_viewer ||
+             is_release_lamp || is_score_viewer ||
              is_iteration_off_edge);
 }
 
@@ -2336,13 +2331,6 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 //                             history_mode_disables_button walks
 //                             IconAddToSelection's chord through this
 //                             predicate.
-//   - \ (bare)              → THE TOOLTIP LAMP, Enable Tooltips (architect
-//                             2026-09-29): chrome, not authoring — it decides
-//                             whether a resting pointer raises hints and
-//                             touches nothing the view froze. Admitted like
-//                             `k`, falling through to on_key's ordinary body
-//                             (handle_plain_bare_keys), and the button lights
-//                             from this line through the derived partition.
 //   - ' (bare)              → THE LOAD CONFIRMATION on the VIEWED walk member,
 //                             and the mode's one admitted
 //                             MUTATOR (2026-08-04). It is admitted because in
@@ -2675,11 +2663,6 @@ static bool history_mode_allowlist_refuses(GuiKey key, GuiInputState mods,
     // consumed as nothing by handle_history_mode_key one line above this
     // gate: no march runs in the view (architect 2026-11-24).
     const bool is_tab_selector = is_tab_selector_key(key, mods);
-    // THE TOOLTIP LAMP (architect 2026-09-29), bare backslash through the
-    // shared predicate: it is chrome — whether a resting pointer raises hints
-    // — and touches nothing the view froze, so the view admits it and the
-    // Enable Tooltips button stays lit in here by the derived partition.
-    const bool is_tooltip_lamp = is_tooltip_lamp_key(key, mods);
     // THE MAGNIFICATION LAMP (architect 2026-10-12: he wants to magnify while
     // walking history), the bare backtick through the shared predicate: a
     // display posture about the picture, authoring nothing the view froze, so
@@ -2709,7 +2692,7 @@ static bool history_mode_allowlist_refuses(GuiKey key, GuiInputState mods,
              is_load_in_place || is_revert_act ||
              is_save || is_publish || is_open_project ||
              is_revert_project ||
-             is_tooltip_lamp || is_release_lamp ||
+             is_release_lamp ||
              is_waveform_magnification);
 }
 
@@ -7008,12 +6991,12 @@ void GuiInputHandler::route_picker_key(GuiKey key, GuiInputState mods) {
     const bool alt   = mods.alt;
     const bool bare  = !ctrl && !shift && !alt;
 
-    // THE OPENER ARMS AND THE TOOLTIP LAMP'S ARE THE WHOLE VOCABULARY
+    // THE OPENER ARMS ARE THE WHOLE VOCABULARY
     // (architect 2026-10-30: the
     // roster and the editors' keys are the two producers of every key;
     // no editor stands under a picker, every content's editor opening only
-    // after its close, and the roster's two lifts the picker's veil admits
-    // are the content's own opener's and the tooltip lamp's,
+    // after its close, and the one roster lift the picker's veil admits
+    // is the content's own opener's,
     // overlay_admits_button at
     // run_roster_key). Every other act the picker has is its
     // row's tap or a button, reached through the chrome's RowTap and
@@ -7031,18 +7014,6 @@ void GuiInputHandler::route_picker_key(GuiKey key, GuiInputState mods) {
         app.folder_overlay.owner == AppState::FolderOverlay::Owner::TrimPresets;
     const bool bpm_form =
         app.folder_overlay.owner == AppState::FolderOverlay::Owner::BpmForm;
-
-    // BARE BACKSLASH TOGGLES THE TOOLTIP LAMP UNDER EVERY CONTENT (architect
-    // 2026-11-10: "tips should remain open in all situations"): the TIPS
-    // key's lift under the picker — the project picker, the settings page,
-    // the value list, the trim presets list and the BPM form alike — runs
-    // the lamp's one setter (set_show_tooltips), the main window's own arm;
-    // the picker stays standing, its rows and highlight untouched, the lamp's
-    // face the per-tick comparator's.
-    if (is_tooltip_lamp_key(key, mods)) {
-        set_show_tooltips(!app.show_tooltips);
-        return;
-    }
 
     // CTRL+O CLOSES THE PROJECT PICKER (architect 2026-10-25: the key that
     // opens an overlay is the way out of it, as bare `l` is the player's):
@@ -7789,25 +7760,16 @@ void GuiInputHandler::open_render_player() {
     (void)render_player.open();
 }
 
-// THE PLAYER'S TWO CHORDS ARE ITS OPENER'S AND THE TOOLTIP LAMP'S (architect
-// 2026-10-30: the roster
+// THE PLAYER'S ONE CHORD IS ITS OPENER'S (architect 2026-10-30: the roster
 // and the editors' keys are the two producers of every key; no editor
 // stands under the player, its opener refusing under every editor, and the
-// two roster lifts its veil admits are Play Renders', bare `l`, and the
-// tooltip lamp's, bare backslash,
+// one roster lift its veil admits is Play Renders', bare `l`,
 // overlay_admits_button at roster_arm_veiled). Bare `l` closes
-// it (the opener key the way out, architect 2026-10-25); BARE BACKSLASH
-// TOGGLES THE TOOLTIP LAMP (architect 2026-11-10: "tips should remain open
-// in all situations" — the lamp's one setter, the player standing, so its
-// row's hints light and go out where they stand). Every other act the
+// it (the opener key the way out, architect 2026-10-25). Every other act the
 // player has is a row's tap or a button, reached through the chrome's RowTap
 // and OverlayAct commands (input_ui_commands.cpp), or the car's
 // (on_media_command), never here.
 void GuiInputHandler::route_render_player_key(GuiKey key, GuiInputState mods) {
-    if (is_tooltip_lamp_key(key, mods)) {
-        set_show_tooltips(!app.show_tooltips);
-        return;
-    }
     if (key == GuiKeys::L && !mods.ctrl && !mods.shift && !mods.alt)
         render_player.close();
 }
@@ -7815,20 +7777,12 @@ void GuiInputHandler::route_render_player_key(GuiKey key, GuiInputState mods) {
 // -- THE SCORE VIEWER'S KEYBOARD HALF (2026-10-26) ----------------------------
 //
 // The contract is at the declaration (input_handler.h); the acts are
-// GuiScoreViewer's (score_viewer.h). THE VIEWER'S TWO CHORDS ARE ITS
-// OPENER'S AND THE TOOLTIP LAMP'S,
-// the player's reasons (route_render_player_key, above; architect
-// 2026-10-30): bare `m`, the SCORE key's lift, closes it, and BARE
-// BACKSLASH, the TIPS key's lift, TOGGLES THE TOOLTIP LAMP (architect
-// 2026-11-10: "tips should remain open in all situations"; the lamp's one
-// setter, the viewer standing) — the two roster arms the viewer's veil
-// admits. Every other act is a controls-row key's
+// GuiScoreViewer's (score_viewer.h). THE VIEWER'S ONE CHORD IS ITS
+// OPENER'S, the player's reasons (route_render_player_key, above; architect
+// 2026-10-30): bare `m`, the SCORE key's lift, closes it — the one roster
+// arm the viewer's veil admits. Every other act is a controls-row key's
 // (dispatch_modal_dialog_button) or the page scrub's.
 void GuiInputHandler::route_score_viewer_key(GuiKey key, GuiInputState mods) {
-    if (is_tooltip_lamp_key(key, mods)) {
-        set_show_tooltips(!app.show_tooltips);
-        return;
-    }
     if (score_viewer == nullptr) return;
     if (key == GuiKeys::M && !mods.ctrl && !mods.shift && !mods.alt)
         score_viewer->close();
@@ -8703,21 +8657,6 @@ void GuiInputHandler::handle_plain_bare_keys(GuiKey key) {
             break;
         }
         set_show_waveform_magnification(!app.show_waveform_magnification);
-        break;
-    case GuiKeys::Backslash:
-        // Toggle the tooltip lamp (architect 2026-09-29, Enable Tooltips).
-        // The one bare form reaches here (is_tooltip_lamp_key, the caller
-        // having gated on no modifiers). Silent: the lamp's face shows the new
-        // state. The setter is GuiInputHandler::set_show_tooltips, shared with
-        // the icon-row button's synthesized chord and with the three
-        // overlays' routers (the render player's, the picker's, the score
-        // viewer's), which answer the same key in their own
-        // arms while their contents stand (2026-11-10).
-        // History-less, one-shot, legal on a locked tab, under the
-        // grid-iterations lock and in the `h` view (all three allowlists
-        // admit it — the `h` view's claim above this dispatch does not own
-        // the key, so its press falls through to here).
-        set_show_tooltips(!app.show_tooltips);
         break;
     case GuiKeys::Release:
         // Toggle the release of the sound device (architect 2026-11-26, the

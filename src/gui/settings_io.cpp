@@ -366,7 +366,6 @@ std::optional<std::string> recall_gui_setting_value(const AppState& app,
     // beside the live struct's own, which is never null while the GUI runs
     // (AppState::device_config); the test is the belt every pointer read
     // wears.
-    if (key == "gui_scale")     return format_gui_scale_percent(app.gui_scale);
     if (key == "projects_repo") return app.projects_repo;
     if (key == "projects_path" && app.device_config != nullptr)
         return app.device_config->projects_path;

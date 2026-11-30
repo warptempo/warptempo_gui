@@ -61,8 +61,8 @@ struct WaveformJob {
     // THE STEREO DIVIDER'S HEIGHT (waveform_divider_px(), render.h), a
     // scaled length captured on the GUI thread at dispatch alongside
     // area_w/area_h: channel 1's band starts under it. The worker must
-    // never read g_gui_scale_percent itself — the GUI thread mutates that
-    // via set_gui_scale_percent without draining in-flight jobs — so ALL
+    // never read g_gui_scale_percent itself — it is the GUI thread's
+    // state (set_gui_scale_percent) — so ALL
     // geometry is snapshotted here for a coherent render; the bands are
     // waveform_channel_band's off area_h and divider_px.
     int       divider_px       = 0;
@@ -215,9 +215,9 @@ private:
 // alone, the kept bars it is handed (below) — no other shared or
 // main-thread state.
 // The divider's height and the MAGNIFICATION are passed in rather than read off
-// live state so the render touches no gui_scale and no settings state: ALL
-// scale-dependent geometry is snapshotted on the GUI thread at dispatch,
-// closing the race with a mid-render set_gui_scale_percent. Such a job
+// live state so the render touches no scale and no settings state: ALL
+// scale-dependent geometry is snapshotted on the GUI thread at dispatch, so
+// the render reads no GUI-thread state. Such a job
 // COMPLETES from its coherent old-geometry snapshot on either reachable
 // ordering: it may publish before the next dirty-detect, or be discarded by
 // a supersede request (a tick's maybe_enqueue_waveform_render seeing the

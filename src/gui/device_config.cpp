@@ -2,7 +2,6 @@
 
 #include "settings_io.h"       // atomic_write_string_to_path
 #include "settings_file.h"     // warptempo_settings::scan_key_value_file
-#include "frame_format.h"      // parse_authored_frame
 #include "parse_text_util.h"   // warptempo_parse::prefix_line_error
 
 #include <cstddef>
@@ -20,10 +19,11 @@
 namespace {
 
 // The file's key set, in on-disk order — the writer's order, and THE
-// REQUIRED SET, every one of them: SIX keys (architect 2026-11-22 /
+// REQUIRED SET, every one of them: FIVE keys (architect 2026-11-22 /
 // 2026-11-26: a tuning number he has settled is a constexpr of the program,
-// not a key, device_config.h's head). THE ORDER IS THE
-// ARCHITECT'S OWN (2026-08-30): gui_scale, projects_repo, projects_path,
+// not a key, device_config.h's head; 2026-11-29: no key sizes the GUI, the
+// scale being the display's density). THE ORDER IS THE
+// ARCHITECT'S OWN (2026-08-30): projects_repo, projects_path,
 // last_project. The scanner takes it as a SET: it checks that each key
 // ARRIVED, never that it arrived here, so this order is the writer's alone and
 // the reader is order-insensitive (the header's schema paragraph owns that
@@ -39,7 +39,6 @@ namespace {
 // THE STICKY LAMPS (architect 2026-11-24): `lit_lamps` FOLLOWS
 // `waveform_grow`, the last.
 constexpr const char* kDeviceConfigKeys[] = {
-    "gui_scale",
     "projects_repo",
     "projects_path",
     "last_project",
@@ -52,19 +51,13 @@ constexpr std::span<const char* const> kDeviceConfigRequiredKeys(
     kDeviceConfigKeys);
 } // namespace
 
-std::string format_gui_scale_percent(int percent) {
-    char buf[32];
-    std::snprintf(buf, sizeof(buf), "%d", percent);
-    return std::string(buf);
-}
-
 // The sticky lamps' canonical spelling (2026-11-24; the grammar's words at
 // parse_lit_lamps, device_config.h): the lit lamps' words in kLitLampWords'
 // order, joined by `,`, the empty string with every lamp dark — exactly
 // what parse_lit_lamps admits back.
 std::string format_lit_lamps(const DeviceLitLamps& lamps) {
     const bool bits[] = {lamps.magnify, lamps.follow, lamps.restrict,
-                         lamps.tips, lamps.release};
+                         lamps.release};
     static_assert(std::size(bits) == std::size(kLitLampWords));
     std::string s;
     for (size_t i = 0; i < std::size(bits); ++i) {
@@ -116,9 +109,7 @@ std::string format_device_config_text(const DeviceConfig& cfg) {
         const std::string_view k(key);
         // The arms are in the emitted order above, so this reads as the file
         // reads.
-        if (k == "gui_scale") {
-            s += format_gui_scale_percent(cfg.gui_scale);
-        } else if (k == "projects_repo") {
+        if (k == "projects_repo") {
             // Free text, verbatim; blank is legal and never matches a remote.
             s += cfg.projects_repo;
         } else if (k == "projects_path") {
@@ -158,19 +149,6 @@ std::expected<DeviceConfig, std::string> read_device_config_stream(
         // The arms are in the writer's order (kDeviceConfigKeys above); the
         // scanner hands them over in the FILE's order, which is nobody's
         // business but the file's.
-        if (key == "gui_scale") {
-            // One canonical spelling: plain digits through
-            // parse_authored_frame (no sign, point, or leading zeros — exactly
-            // format_gui_scale_percent's `%d` output), then the RANGE through
-            // the one owner in the header.
-            int64_t v = 0;
-            if (!parse_authored_frame(value, v) || !is_gui_scale_percent(v)) {
-                return bad_value(ln, key, value, kGuiScaleGrammarReason);
-            }
-            // Range-checked above, so the narrowing to int is exact.
-            out.gui_scale = static_cast<int>(v);
-            return {};
-        }
         if (key == "projects_repo") {
             // Free text, taken verbatim in UTF-8 under the one grammar in the
             // header (is_projects_repo: no line separator, the format's own

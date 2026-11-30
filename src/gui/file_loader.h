@@ -162,9 +162,9 @@ std::optional<GuiFailure> source_load_dry_run(
 // Apply a parsed settings file's engine block and the scalar session prefs
 // (active_audio_view, active_markers_view, active_tab_view) into `app`. VALUES ONLY — no side effects: the
 // caller runs on_resize itself, owning its own side-effect timing. (The
-// per-DEVICE values — gui_scale, projects_repo — are gui_main's, read from
-// device_config.h before the window exists; a source load writes none of
-// them.) THE SOURCE LOAD IS THE ONLY CALLER (2026-08-24): a load in place
+// per-DEVICE values — the scale (the display's density), projects_repo —
+// are gui_main's, applied before the window exists; a source load writes
+// none of them.) THE SOURCE LOAD IS THE ONLY CALLER (2026-08-24): a load in place
 // applies only what its undo entry restores — the two marker columns and the
 // engine block — and none of a file's view keys, tab bands and session prefs
 // (the rule is stated at

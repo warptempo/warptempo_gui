@@ -171,8 +171,12 @@ public class MainActivity extends AppCompatActivity {
     // opacities.
     static native void nativeCanvasScheme(int[] roles, float hoverOpacity,
                                           float pressedOpacity);
-    // ONCE, from onCreate, after nativeCanvasScheme and before every native
-    // below: `this` becomes the native
+    // THE GUI'S SCALE (from onCreate ONCE, before nativeCreate): the
+    // display's density, device px per dp; one dp is the canvas's unit
+    // (src/gui/render.h's GUI scale block, the rule's owner).
+    static native void nativeDisplayDensity(float density);
+    // ONCE, from onCreate, after nativeCanvasScheme and nativeDisplayDensity
+    // and before every native below: `this` becomes the native
     // side's activity reference, the assets its asset manager, the files
     // directory its internal data path (where the device config, the render
     // cache and the git clone have always lived). Starts the loop's thread.
@@ -329,9 +333,14 @@ public class MainActivity extends AppCompatActivity {
         // nativeCanvasScheme): the theme is applied by now (dynamic color,
         // super.onCreate), and the loop's thread, created below, reads them.
         CanvasScheme.send(this);
+        // THE GUI'S SCALE CROSSES THE SAME WAY (the contract's
+        // nativeDisplayDensity): the density as the resources state it now;
+        // a later change is the next launch's (`density` is in the
+        // manifest's configChanges, so nothing recreates this activity).
+        nativeDisplayDensity(getResources().getDisplayMetrics().density);
 
         // THE LOOP'S THREAD STARTS HERE (the contract: once, from onCreate,
-        // after the scheme and before every other native). The media session
+        // after the scheme and the density and before every other native). The media session
         // and the focus machine below are built after it, which is why that
         // block takes the lock and why mediaState asks whether the focus
         // machine exists yet.

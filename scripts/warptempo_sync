@@ -156,11 +156,16 @@ shopt -s nocaseglob
 #      kept -- each line of the repository's assets/device_config_defaults
 #      (the app's first-run values, the tablet's own config as last
 #      snapshotted, 2026-11-09; src/gui/device_config.h's THE FIRST-RUN
-#      VALUES) but gui_scale, projects_repo, projects_path and last_project
+#      VALUES) but projects_repo, projects_path and last_project
 #      is added where its key has no line (ADDED_LINES below, read from that
 #      file at every run) -- A LINE ALREADY THERE IS KEPT, so an
 #      existing tablet keeps every value as it tuned it (the app rewrites
-#      the whole file in its writer's order at its next launch) -- and
+#      the whole file in its writer's order at its next launch), but for
+#      one correction: a retired lamp's word is taken out of the lit_lamps
+#      line's list, every other word kept in its place (tips, the tooltip
+#      lamp, retired 2026-11-30 with the painted tooltips: the system's
+#      hover names are always on; RETIRED_LAMPS below), since the app
+#      refuses to start on a word it does not know -- and
 #      every line of a retired key the app refuses to start with is
 #      removed --
 #      sync_path, the thirteen colour keys that left 2026-10-04 when every
@@ -195,7 +200,8 @@ shopt -s nocaseglob
 #      together 2026-11-29, the program converting nothing, and the
 #      background sound's five keys, noise, noise_level,
 #      noise_restore_level, noise_attenuation_level and noise_crossfade_s,
-#      retired 2026-11-29 with the sound itself
+#      retired 2026-11-29 with the sound itself, and gui_scale, the GUI's
+#      scale, retired 2026-11-30: the scale is the display's density
 #      (RETIRED_KEYS below; src/gui/device_config.h); every other line is
 #      kept.
 #   6. the audio and the score folders, exactly as `warptempo_sync tt all`.
@@ -245,13 +251,13 @@ PROJECTS_REPO_LINE="projects_repo=github.com/warptempo/warptempo_projects"
 # same file, src/gui/device_config.h's THE FIRST-RUN VALUES), found beside this
 # script's own real location (the script lives in the repository; a link to it
 # is followed), so setup adds exactly what a first run writes. EVERY LINE BUT
-# FOUR KEYS', which the derivation leaves out:
+# THREE KEYS', which the derivation leaves out:
 #   projects_repo -- PROJECTS_REPO_LINE's: setup FORCES that line (step 5),
 #     whatever the tablet holds, because it must name the repository whose clone
 #     setup places (GITHUB_CLONE_URL, ORIGIN_URL), not a snapshot's value;
-#   gui_scale, projects_path and last_project -- keys of the config's birth
+#   projects_path and last_project -- keys of the config's birth
 #     (2026-08-27), so every file the app has ever written holds their lines and
-#     an add-where-missing never meets them; and two of them are the device's
+#     an add-where-missing never meets them; and both are the device's
 #     own facts, never a snapshot's to give: projects_path is where THIS tablet's
 #     clone lives, and last_project the piece THIS tablet opened (a snapshot's
 #     name may be one it lacks).
@@ -261,7 +267,7 @@ PROJECTS_REPO_LINE="projects_repo=github.com/warptempo/warptempo_projects"
 # key.)
 DEFAULTS_FILE="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/../assets/device_config_defaults"
 [[ -f "$DEFAULTS_FILE" ]] || { printf 'warptempo_sync: no defaults file at %s (the repository'"'"'s assets/device_config_defaults)\n' "$DEFAULTS_FILE" >&2; exit 1; }
-ADDED_LINES="$(grep -v -E '^(gui_scale|projects_repo|projects_path|last_project)=' -- "$DEFAULTS_FILE")"
+ADDED_LINES="$(grep -v -E '^(projects_repo|projects_path|last_project)=' -- "$DEFAULTS_FILE")"
 [[ -n "$ADDED_LINES" ]] || { printf 'warptempo_sync: %s holds no line to add\n' "$DEFAULTS_FILE" >&2; exit 1; }
 # The same lines on one line, and their keys, for the plan's words.
 ADDED_SHOWN="${ADDED_LINES//$'\n'/ }"
@@ -329,7 +335,9 @@ ADDED_KEYS_SHOWN="${ADDED_KEYS_SHOWN% }"
 # 2026-10-28), noise_restore_level (the level its tap restored, 2026-11-24),
 # noise_attenuation_level (its fixed attenuation, 2026-11-05) and
 # noise_crossfade_s (its crossfade, 2026-10-28), retired together
-# 2026-11-29: the app plays no background sound.
+# 2026-11-29: the app plays no background sound; and gui_scale, the GUI's
+# scale in percent (2026-08-27), retired 2026-11-30: the scale is the
+# display's density (src/gui/render.h).
 RETIRED_KEYS=(sync_path theme_level
               waveform_ink waveform_canvas waveform_outline
               flag_face flag_face_selected flag_label flag_label_selected
@@ -349,7 +357,17 @@ RETIRED_KEYS=(sync_path theme_level
               osk_key_w osk_key_h osk_font_px
               calibration true_colors
               noise noise_level noise_restore_level noise_attenuation_level
-              noise_crossfade_s)
+              noise_crossfade_s
+              gui_scale)
+# THE RETIRED LAMP WORDS setup's correction takes out of the lit_lamps line
+# (step 5), each one a word the app now refuses in that list (the value's
+# grammar, src/gui/device_config.h's parse_lit_lamps): tips, the tooltip
+# lamp, retired 2026-11-30 with the painted tooltips -- the system's hover
+# names are always on. The line stays (lit_lamps is a live key); only the
+# word leaves it, every other word kept in its place and order, so `tips`
+# alone becomes the empty value (every lamp dark), `magnify,tips` becomes
+# `magnify` and `magnify,tips,release` becomes `magnify,release`.
+RETIRED_LAMPS=(tips)
 TABLET_KEY="${WARPTEMPO_TABLET_DEPLOY_KEY:-}"
 
 die() { printf 'warptempo_sync: %s\n' "$1" >&2; exit 1; }
@@ -1120,7 +1138,7 @@ apply_setup() {
     fi
 
     # 5. THE SETTINGS FILE: projects_repo made right, every other key of the
-    # defaults file but gui_scale, projects_path and last_project its line
+    # defaults file but projects_path and last_project its line
     # where absent
     # (ADDED_LINES, read from assets/device_config_defaults), the retired keys' lines gone (sync_path, the thirteen
     # colour keys, caption, the bevel pair, strip_pad, the cues' tuning
@@ -1131,9 +1149,10 @@ apply_setup() {
     # bright tones' mix, the icon set, the window's theme, the seven
     # tuning keys of 2026-11-22, the on-screen keyboard's three of
     # 2026-11-26, the display calibration's and true colors' of
-    # 2026-11-29 and the background sound's five of the same day,
-    # RETIRED_KEYS),
-    # the rest kept.
+    # 2026-11-29 and the background sound's five of the same day, and the
+    # GUI's scale, 2026-11-30: the scale is the display's density,
+    # RETIRED_KEYS), the retired lamp words out of the lit_lamps line's list
+    # (tips, 2026-11-30, RETIRED_LAMPS), the rest kept.
     # READ CHECKED, because it is rewritten from what is read: the whole file and
     # then a `warptempo_sync-end` mark (so a truncated reading cannot pass for the
     # file), or `warptempo_sync-absent`; a failed or unmarked reading stops setup
@@ -1150,25 +1169,29 @@ apply_setup() {
     if [[ -s "$old_cfg" ]]; then
         # The added lines reach awk through its environment, which takes the
         # bytes as they are (a -v value is escape-processed), one per line.
-        WARPTEMPO_SYNC_ADDED="$ADDED_LINES" awk -v repo="$PROJECTS_REPO_LINE" -v retired="${RETIRED_KEYS[*]}" '
+        WARPTEMPO_SYNC_ADDED="$ADDED_LINES" awk -v repo="$PROJECTS_REPO_LINE" -v retired="${RETIRED_KEYS[*]}" -v lamps="${RETIRED_LAMPS[*]}" '
             BEGIN             { n = split(retired, r, " "); for (i = 1; i <= n; i++) gone[r[i] "="] = 1
+                                nl = split(lamps, l, " "); for (i = 1; i <= nl; i++) gone_lamp[l[i]] = 1
                                 nt = split(ENVIRON["WARPTEMPO_SYNC_ADDED"], t, "\n"); for (i = 1; i <= nt; i++) tkey[i] = substr(t[i], 1, index(t[i], "=")) }
                               { for (i = 1; i <= nt; i++) if (substr($0, 1, length(tkey[i])) == tkey[i]) had_t[i] = 1 }
             /^projects_repo=/ { print repo; had = 1; next }
+            /^lit_lamps=/     { nw = split(substr($0, length("lit_lamps=") + 1), w, ","); kept = ""
+                                for (i = 1; i <= nw; i++) if (!(w[i] in gone_lamp)) kept = kept (kept == "" ? "" : ",") w[i]
+                                print "lit_lamps=" kept; next }
             (substr($0, 1, index($0, "=")) in gone) { next }
                               { print }
             END               { if (had == 0) print repo
                                 for (i = 1; i <= nt; i++) if (!(i in had_t)) print t[i] }' "$old_cfg" > "$new_cfg"
         if cmp -s "$old_cfg" "$new_cfg"; then
-            head_step "leave the tablet's settings file: it already names the projects repository and every key setup adds from the defaults file ($ADDED_KEYS_SHOWN) and has no line of a retired key"
+            head_step "leave the tablet's settings file: it already names the projects repository and every key setup adds from the defaults file ($ADDED_KEYS_SHOWN), has no line of a retired key and no retired lamp word in its lit_lamps line"
         else
-            head_step "rewrite the tablet's settings file: $PROJECTS_REPO_LINE, each of $ADDED_SHOWN where its key has no line, and no line of a retired key (${RETIRED_KEYS[*]})"
+            head_step "rewrite the tablet's settings file: $PROJECTS_REPO_LINE, each of $ADDED_SHOWN where its key has no line, no line of a retired key (${RETIRED_KEYS[*]}) and no retired lamp word (${RETIRED_LAMPS[*]}) in its lit_lamps line, every other word kept"
             put_as_app "$new_cfg" "$APPCFG/config" 666 || die "the settings file did not arrive intact"
         fi
         sed 's/^/    /' "$new_cfg"
     else
         # Only the plan reaches this: the real pass started the app above until it wrote one.
-        head_step "rewrite the settings file the app's first start writes, where it must: $PROJECTS_REPO_LINE, each of $ADDED_SHOWN where its key has no line, and no line of a retired key"
+        head_step "rewrite the settings file the app's first start writes, where it must: $PROJECTS_REPO_LINE, each of $ADDED_SHOWN where its key has no line, no line of a retired key and no retired lamp word in its lit_lamps line"
     fi
     printf '\n'
 

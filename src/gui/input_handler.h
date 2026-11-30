@@ -796,7 +796,7 @@ struct GuiInputHandler {
 
     // The settings editor funnels each row's commit into the SAME live act
     // the key's other door uses; those acts are private methods here
-    // (apply_gui_scale and the device keys' apply_*); the friendship lets
+    // (the device keys' apply_*); the friendship lets
     // the editor reach them through its back-pointer without a parallel
     // writer.
     friend struct GuiSettingsEditor;
@@ -869,7 +869,7 @@ struct GuiInputHandler {
     // not a fifth owner). No card: it is a user press, not a lost device, and
     // the tab stays where the act had it (the interruption rule,
     // ab_audition.h). So no press can do its own work under a standing act —
-    // the lamps (Follow, Magnification, Tooltips), zoom, pan and the
+    // the lamps (Follow, Magnification), zoom, pan and the
     // camera keys end it like everything else. A press in the sub-tick window between a play's
     // natural end and the tick that observes it finds the phase standing and
     // ends the act exactly as bare Space does there.
@@ -1210,8 +1210,7 @@ struct GuiInputHandler {
     // GuiPlaybackLifecycle::toggle_follow's lit edge and RESTRICT through
     // toggle_restrict's — at rest, nothing playing at an open, so the lit
     // edge writes its bit, the radio partner's and the suspension alone, and
-    // the first play launches as under a pressed lamp — TIPS through
-    // set_show_tooltips, and RELEASE (architect 2026-11-26) SEATED, NOT
+    // the first play launches as under a pressed lamp — and RELEASE (architect 2026-11-26) SEATED, NOT
     // TOGGLED: GuiPlayback::release_device itself, which asks for the
     // released state and is a no-op where the engine already stands
     // released. NO STOP BODY RUNS THERE: the seat comes before the loop's
@@ -1590,11 +1589,9 @@ struct GuiInputHandler {
     //    are score_viewer.h's, the bodies input_key_dispatch.cpp and
     //    input_pointer.cpp) --
     // THE VIEWER'S KEY ROUTER — the whole vocabulary while it stands, the
-    // render player's shape (architect 2026-10-30): the two keys that reach
-    // it are the SCORE key's lift, bare `m`, which closes it, and the TIPS
-    // key's, bare backslash, which toggles the tooltip lamp
-    // (set_show_tooltips, architect 2026-11-10); every other key
-    // is consumed. The viewer's acts are its controls row's keys
+    // render player's shape (architect 2026-10-30): the one key that
+    // reaches it is the SCORE key's lift, bare `m`, which closes it; every
+    // other key is consumed. The viewer's acts are its controls row's keys
     // (dispatch_modal_dialog_button) and the page scrub's.
     void route_score_viewer_key(GuiKey key, GuiInputState mods);
     // THE PROMPT'S ROADS INTO THE VIEWER (prompt.cpp, which holds this
@@ -1820,7 +1817,7 @@ struct GuiInputHandler {
                              bool seed_empty_lane, bool head_drag = false);
 
     // THE ONE-FINGER ZOOM'S LEVEL RULE — `zoom_level - dx/rate` at the
-    // gui_scale-resolved rate (nav_zoom_px_per_level(), whose scaling argument
+    // scale-resolved rate (nav_zoom_px_per_level(), whose scaling argument
     // is at that accessor; RIGHT zooming in — the pinch's own sign, at
     // ScrollDragState's head), pre-clamped into the chokepoint's window — read
     // by apply_touch_nav_update under ctrl. Defined in input_pointer.cpp.
@@ -2491,7 +2488,7 @@ private:
     // kModalCancelLabel, app_state.h, architect 2026-10-28) —
     // the trim presets list's row the player's shape instead, the BPM
     // form's Cancel and RENDER in that cluster — and route_picker_key below is its whole
-    // key vocabulary, its opener's chords and the tooltip lamp's. FIVE CONTENTS — the project picker, the settings
+    // key vocabulary, its opener's chords. FIVE CONTENTS — the project picker, the settings
     // page (2026-10-28), the value list (2026-10-25), the page's row for a
     // listed key, the trim presets list (2026-10-28) and the BPM form
     // (2026-10-29):
@@ -2845,12 +2842,9 @@ private:
     //     route_picker_key: THE WHOLE KEY VOCABULARY while a picker stands,
     //       in the render player's router's shape and at its rank in on_key
     //       (under the prompt gate, above every ordinary dispatch), and it is
-    //       THE CONTENT'S OPENER CHORDS AND THE TOOLTIP LAMP'S (architect
-    //       2026-10-30: no keyboard stands under a picker, and the roster
-    //       lifts its veil admits are the opener's and the tooltip lamp's;
-    //       2026-10-25, the opener key the way out; 2026-11-10, "tips should
-    //       remain open in all situations": bare backslash toggles the lamp
-    //       under every content, set_show_tooltips, the picker standing):
+    //       THE CONTENT'S OPENER CHORDS (architect 2026-10-30: no keyboard
+    //       stands under a picker, and the roster lift its veil admits is
+    //       the opener's; 2026-10-25, the opener key the way out):
     //       under the project picker Ctrl+O closes and Ctrl+Alt+O (the Open Project
     //       key's long press) runs Revert (revert_project, its question
     //       standing over the picker), under the settings page and the value
@@ -3239,7 +3233,7 @@ private:
     // reset store and the engine settings — what
     // push_undo_both captures — and NOTHING ELSE. Both tab bands stay live, TRIM INCLUDED (trim has no undo;
     // Reset Trim is its recovery), and so do the S/T bit, the W/P bit, the A/B
-    // tab, the camera, the hold posture, the follow lamp and projects_repo — and gui_scale is outside the question
+    // tab, the camera, the hold posture, the follow lamp and projects_repo — and the scale is outside the question
     // entirely, an entry's sidecar not carrying it at all. A recipe is a set of markers and an engine block; where
     // the user is standing when he loads one is his own. Undo/redo and the `h`
     // view are how he then inspects what the load changed.
@@ -3716,16 +3710,6 @@ private:
     // no second road.
     void drop_phase_reset_crossing();
 
-    // Apply a new GUI scale (percent), running the shared live sequence:
-    // assign app.gui_scale, push it to the renderer
-    // (set_gui_scale_percent), full-window invalidate, then the resize-path
-    // geometry-and-cache rebuild — the redesigned rows' lane heights come from
-    // this value, so a change re-lays-out the whole window. The settings
-    // editor's `gui_scale=` commit is the sole caller and gates the no-op case
-    // (the file-load and load-in-place paths push straight through
-    // set_gui_scale_percent, not through here).
-    void apply_gui_scale(int percent);
-
     // THE WAVEFORM PLATE'S GROW'S ONE LIVE ACT (the `waveform_grow` device
     // key, architect 2026-10-31; render.h's seat): push the quarters to the
     // renderer (set_waveform_grow_quarters), then invalidate the whole
@@ -3742,15 +3726,6 @@ private:
     // callers; it gates the no-op, assigns the live config and persists it;
     // the launch seeds the grow before the window exists (main.cpp).
     void apply_waveform_grow(int quarters);
-
-    // THE RELAYOUT TAIL, the last steps of its ONE CALLER, the one live
-    // layout act whose length moves a lane (apply_gui_scale; the key's box
-    // and the run gap are constexprs, architect 2026-11-22, render.h): every
-    // face's look at once (FaceFades' drop_all), the full-window invalidate
-    // and the resize-path geometry-and-cache rebuild
-    // (GuiPaintHandler::on_resize). Run after the new scale is pushed to the
-    // renderer, which every step reads.
-    void relayout_window();
 
     // The read-only bit's one setter (2026-09-04: one setter, so no two
     // roads drift apart on damage). One road writes the bit in-app: bare `o`
@@ -3845,26 +3820,6 @@ private:
     // in the press's own frame. The lamp's face rides the per-tick
     // comparator. History-less; display-only; silent.
     void set_show_waveform_magnification(bool desired);
-
-    // THE TOOLTIP LAMP'S ONE SETTER (architect 2026-09-29) — one key: bare
-    // backslash, which the top icon row's Enable Tooltips button reaches by
-    // synthesizing that press, in every state the roster is live (both locks
-    // and the `h` view admit it) AND UNDER EVERY OVERLAY (architect
-    // 2026-11-10: the three overlays' routers answer the same key with this
-    // setter, the TIPS key live through their veils) — AND THE OPEN'S SEAT
-    // (GuiInputHandler::seat_lit_lamps, architect 2026-11-24). The bit
-    // (AppState::show_tooltips) is a STICKY LAMP, the device's: seated
-    // from the device key `lit_lamps` at every open and stored there at
-    // every edge by the tick's comparator (main.cpp's refresh_lit_lamps), never in the
-    // undo domain. THE DARK EDGE ENDS THE MODEL
-    // WHOLE: a standing box goes down, the wait stops, the chain breaks and
-    // the column is forgotten (the hard end's own body), so nothing is left
-    // to ripen; from then on note_tooltip_hover keeps that state clear.
-    // THE LIT EDGE STARTS NOTHING ITSELF: the next walk that finds the
-    // pointer on a column is an arrival, waiting 500 ms (the TIPS key's
-    // own lift, the pen hovering on it, raises its hint so). The lamp's face
-    // rides the per-tick comparator. History-less; silent.
-    void set_show_tooltips(bool desired);
 
     // THE LANE MODEL (architect 2026-07-30):
     // true when the arrows currently address the MARKER lane. The bare
@@ -3981,9 +3936,9 @@ private:
     // twice"): it stays live, SITS LIT while the player stands (2026-10-25,
     // redesign_button_selected), and its lift, bare `l`, is the player's
     // close — the picker's Open Project likewise. The
-    // roster's hint dwell is suppressed for every dead key — the opener and
-    // the tooltip lamp, the two live ones, keep their hints (architect
-    // 2026-11-11, tooltip_dwell_suppressed) — the modal buttons' own standing. A
+    // roster's hint dwell is suppressed for every dead key — the opener, the
+    // one live key, keeps its hint (architect 2026-11-11,
+    // tooltip_dwell_suppressed) — the modal buttons' own standing. A
     // CTRL PRESS IS CONSUMED; the modal row's two skips reach their shifted
     // twin by the LONG PRESS at the lift (modal_dialog_press_shifted), the
     // roster's own road over this surface. THE KEY MODALITY is the key
@@ -4000,11 +3955,9 @@ private:
     bool render_player_active() const { return app.render_player.active; }
 
     // THE PLAYER'S KEY ROUTER — the whole key vocabulary while the mode
-    // stands, and it is the opener's chord and the tooltip lamp's (architect
-    // 2026-10-30: no keyboard stands under the player, and the roster lifts
-    // its veil admits are the Play Renders key's and the TIPS key's,
-    // architect 2026-11-10): bare `l` closes it, bare backslash toggles the
-    // tooltip lamp (set_show_tooltips); every other key is
+    // stands, and it is the opener's chord (architect 2026-10-30: no
+    // keyboard stands under the player, and the roster lift its veil admits
+    // is the Play Renders key's): bare `l` closes it; every other key is
     // consumed. The player's acts are its rows' taps, its controls row's
     // buttons and the car's head unit (on_media_command); ITS WAY OUT ON
     // GLASS IS THE LIT PLAY RENDERS KEY, whose lift is the bare `l` this

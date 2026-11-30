@@ -68,13 +68,14 @@ void GuiPaintHandler::paint_flag_annotations(cairo_t* cr,
     // ONLY ONTO THE ROWS IT WAS LAID OUT FOR (2026-10-14, ON SCREEN IS AS
     // PAINTED): a surface whose rows — its origin row and its height — are
     // not the live rows (top_ruler_row_area's top through the strip's
-    // bottom) is not blitted. A live gui_scale commit (apply_gui_scale,
-    // through relayout_window) moves the rows at once and repaints the
-    // whole window, while the
-    // surface is rebuilt only at the next tick (maybe_rebuild_flag_cache);
-    // a frame painted between the two would blit the old scale's cues at
-    // the old origin, inside the new, taller top icon row — rows the
-    // rebuild's damage never reaches (it starts at that row's foot,
+    // bottom) is not blitted. The rows ride the scale alone, applied once
+    // at the start (render.h's GUI scale block), so no act at run time moves
+    // them; the guard keeps the rule for whatever would: an act that moved
+    // the rows at once would repaint the whole window while the
+    // surface is rebuilt only at the next tick (maybe_rebuild_flag_cache),
+    // and a frame painted between the two would blit the old layout's cues
+    // at the old origin, in rows the
+    // rebuild's damage never reaches (it starts at the strip's foot,
     // damage_window_top_rows), so the old text would stand there for good.
     // Refused, that frame shows the marker lane's face without cues, and the
     // rebuild's own damage covers the lane on the frame that lands the new

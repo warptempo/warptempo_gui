@@ -11,11 +11,12 @@
 #include <system_error>
 
 // THE DEVICE CONFIG — the preferences that describe the MACHINE rather than the
-// piece (architect 2026-08-27). Six keys live here and nowhere else,
+// piece (architect 2026-08-27). Five keys live here and nowhere else,
 // EVERY ONE REQUIRED (architect 2026-10-12, his "yes" 2026-10-14; the
-// strictness paragraph below):
+// strictness paragraph below). (No key sizes the GUI: the scale is the
+// display's density, render.h's set_display_density; architect
+// 2026-11-29.)
 //
-//   gui_scale=<percent>      the GUI's one scale axis, an integer [50, 1000]
 //   projects_repo=<host/path> the repository that is the PROJECTS HOME — the
 //                            GitHub recheck's corpus; free text, may be blank
 //   projects_path=<path>     the ABSOLUTE folder whose subfolders are the
@@ -44,7 +45,7 @@
 //                            (GuiInputHandler::apply_waveform_grow, a
 //                            repaint: the tips do not move). PERMANENT and
 //                            REQUIRED: the plate is the one thing on the
-//                            canvas not scaled with gui_scale — its bars
+//                            canvas not scaled with the density — its bars
 //                            are counted in device px (one at the working
 //                            zoom, render.h's THE PLATE'S BARS) and its
 //                            quarter-row tips are device px, while its
@@ -62,7 +63,7 @@
 //                            project or opening the program", "the modals
 //                            and overlays would be session only"): the words
 //                            of the top icon row's sticky lamps standing
-//                            lit — `magnify`, `follow`, `restrict`, `tips`,
+//                            lit — `magnify`, `follow`, `restrict`,
 //                            `release` (RELEASE, architect 2026-11-26),
 //                            the vocabulary in the row's own left-to-right
 //                            order and the ONE CANONICAL ORDER of the value
@@ -81,7 +82,7 @@
 //                            magnification_seat_pending; RELEASE seated
 //                            before the load's init, which then opens no
 //                            stream); no Settings row (the main-page
-//                            rule: the five lamps are their keys);
+//                            rule: the four lamps are their keys);
 //                            PERMANENT and REQUIRED; the first-run value the
 //                            defaults file's (empty there). TRIM, ADD SEL,
 //                            VALUE DRAG, GRID ITERATIONS and every other
@@ -92,15 +93,15 @@
 // table size, gui_font.h's kGuiFaceSizes; architect 2026-11-26.)
 //
 // THAT IS THE WRITER'S ORDER and it is the architect's own (2026-08-30):
-// the scale and the three of the projects first (gui_scale, projects_repo,
-// projects_path, last_project), then the display key (`waveform_grow`),
+// the three of the projects first (projects_repo, projects_path,
+// last_project), then the display key (`waveform_grow`),
 // then the sticky lamps (`lit_lamps`, 2026-11-24), the last. The list above is
 // this file's telling of it and
 // kDeviceConfigKeys (device_config.cpp) is the one the program emits from.
 //
-// WHY IT EXISTS. The scale is the panel's business, not the piece's: in the
-// sidecar it would be a fact about the PIECE, and it follows the panel
-// (architect 2026-08-27). THE PROJECTS' THREE KEYS are the device's too
+// WHY IT EXISTS. The panel's facts are the device's business, not the
+// piece's: in the sidecar they would be facts about the PIECE (architect
+// 2026-08-27). THE PROJECTS' THREE KEYS are the device's too
 // (architect 2026-08-27, with the project model): where the projects live is
 // a fact about the device (the app's external files dir's `projects/` on the
 // tablet); which repository is the projects home is ONE user's ONE repo, not
@@ -126,7 +127,7 @@
 // (architect 2026-11-08: "there should be a pipeline in place
 // that snapshots it each time we do an arc … so my settings are durable and
 // git-historied"; the design the planner's on his "I defer to you"): THIS
-// FILE'S OWN GRAMMAR AND KEY ORDER, all six lines, last_project and
+// FILE'S OWN GRAMMAR AND KEY ORDER, all five lines, last_project and
 // projects_path included, its values the tablet's own config as
 // snapshotted — tools/snapshot_device_defaults.sh refreshes it from the
 // tablet at every arc's last commit, and a changed file rides that commit.
@@ -151,7 +152,7 @@
 // CANONICAL REWRITE, load_device_config below, 2026-11-24) and every later
 // commit rewrites it — so any violation is a hand edit, which the
 // two-category rule makes ADVERSARIAL: whole-file schema, EXACTLY the
-// six keys and each at most once, EVERY KEY REQUIRED (architect
+// five keys and each at most once, EVERY KEY REQUIRED (architect
 // 2026-10-12, deferred, his "yes" 2026-10-14: "if one of these lines is not
 // in place, it means something's wrong with the config or the setup" — the
 // writer emits every line and the defaults file spells every key, so an absent
@@ -185,13 +186,13 @@
 // EVERY EDITABLE KEY HAS AN IN-APP ROAD (architect 2026-09-02): THE
 // SETTINGS PAGE's row (settings_editor.h) — its value list, or the line
 // editor holding the value alone (architect 2026-11-19) — for
-// `gui_scale`, `projects_repo`, `projects_path` and
+// `projects_repo`, `projects_path` and
 // `waveform_grow` (kSettingsEditorKeys) — Tab recalling a key's current value and
 // completing the path key's folders, each committed through this file's
 // writer under the key's own grammar below. ONE KEY IS EDITED ON THE
 // MAIN PAGE ALONE (architect 2026-11-05 night: a key shown and edited on
 // the main page gets no Settings row, kSettingsEditorKeys): THE STICKY
-// LAMPS, `lit_lamps`, their own five keys (RELEASE the fifth, 2026-11-26),
+// LAMPS, `lit_lamps`, their own four keys (2026-11-30),
 // written through the same writer by the tick's comparator (2026-11-24,
 // main.cpp's refresh_lit_lamps). A HAND EDIT UNDER A RUNNING APP IS
 // CLOBBERED BY THE NEXT IN-APP COMMIT: the live struct is the truth and
@@ -213,7 +214,6 @@ struct DeviceLitLamps {
     bool magnify  = false;
     bool follow   = false;
     bool restrict = false;
-    bool tips     = false;
     bool release  = false;
     bool operator==(const DeviceLitLamps&) const = default;
 };
@@ -240,7 +240,6 @@ struct DeviceLitLamps {
 // canvas color is a role of the system palette, gui_theme.h; architect
 // 2026-11-29.)
 struct DeviceConfig {
-    int         gui_scale = 138;
     std::string projects_repo;
     std::string projects_path;
     std::string last_project;
@@ -266,53 +265,6 @@ struct DeviceConfig {
 // `projects/` (the walk's match, is_piece_sidecar_path, history_diff.h).
 inline constexpr const char* kDefaultProjectsRepo =
     "github.com/warptempo/warptempo_projects";
-
-// THE gui_scale RANGE — the ONE owner, beside the key (architect approval
-// 2026-08-27). Both askers call it
-// and neither respells the bracket: this file's reader, and the settings
-// editor's `gui_scale=` refused commit ("loadable iff it commits", the
-// standing rule).
-//
-// THE PERCENT IS DEVICE PX PER U, ONE UNSCALED PX (the unit's statement is at
-// render.h's scaled_px): the tablet runs 200 (a 16-U glyph at 32 device px,
-// 16 · 2); 100 is one device px per U; 1000 is the ceiling; 50 is the
-// half-size floor,
-// which is where every structural dimension in render.h's scaled_px
-// accessors still has a floor holding it above zero.
-//
-// THE CEILING IS 1000 (architect 2026-10-05). It is a vocabulary, not a
-// fit: the lanes above the waveform — the title bar, the top icon row over
-// Arc's toolbar pads and its case, the trim lane, the ruler and the marker
-// lane and their lines, one U each — and below it — the line under the
-// canvas, the bottom icon row and the status bar — scale with gui_scale
-// (main.cpp's lane table and its stacks' record); whether they pass the
-// tablet's 1440 rows short of the ceiling turns on the scale, and where
-// they do the waveform is the zero height waveform_area's floor answers (the
-// arithmetic and the guard at waveform_area, main.cpp).
-//
-// THE LAYOUT IS NOT WIDENED WITH THE CEILING, deliberately: past a width or a
-// scale the top icon row — its left runs and its one right run — no longer
-// fits, and a left-run
-// member that would end past the right run (less a run gap) is dropped
-// whole, the third run's keys from its tail; no key is cut
-// and the right run stands whole (the overflow rule at kIconRowViewPairs,
-// paint_handler.cpp). Where that is — the window widths
-// and the scales the tablet's 2304-px panel holds the row whole at, the
-// key's width (render.h's kKeyWidthU) and the run gap (kRunGapU) moving it
-// and the key's height none of it — is THE FIT at paint_icon_row's width math (paint_handler.cpp),
-// its one statement. There is no
-// collision rule anywhere: the crop-at-the-floor allowance recorded at
-// kMinWindowWidthPx (render.h) is the standing answer for a narrow window. A
-// scale is a VOCABULARY; which of its values lays out well is the
-// architect's call on his own panel, not a validator's.
-inline constexpr bool is_gui_scale_percent(int64_t v) {
-    return v >= 50 && v <= 1000;
-}
-
-// The scale's reason, spelled once for its two readers (the config reader's
-// `bad_value` line and the settings editor's card).
-inline constexpr const char* kGuiScaleGrammarReason =
-    "must be an integer in [50, 1000] in canonical spelling";
 
 // THE ASCII WHITESPACE SET this file's grammars refuse at a value's edges —
 // all six of it, spelled as a byte set rather than asked of the locale, which
@@ -392,7 +344,7 @@ inline bool is_projects_repo(const std::string& v) {
 // THE lit_lamps GRAMMAR (architect 2026-11-24, the head's list) — the one
 // owner the reader and the writer read (format_lit_lamps,
 // parse_lit_lamps): THE VOCABULARY IS kLitLampWords, in the top icon row's
-// own left-to-right order (MAGNIFY, FOLLOW, RESTR, TIPS, RELEASE; the fifth
+// own left-to-right order (MAGNIFY, FOLLOW, RESTRICT, RELEASE; RELEASE
 // architect 2026-11-26), which is the ONE
 // CANONICAL ORDER of the value; the value is the lit lamps' words in that
 // order joined by `,` with no space, the empty value every lamp dark. ONE
@@ -404,17 +356,17 @@ inline bool is_projects_repo(const std::string& v) {
 // GuiPlaybackLifecycle::toggle_follow / toggle_restrict) each refuse, the
 // launch's hard fail like any key's bad value.
 inline constexpr const char* kLitLampWords[] = {
-    "magnify", "follow", "restrict", "tips", "release",
+    "magnify", "follow", "restrict", "release",
 };
 inline constexpr const char* kLitLampsGrammarReason =
-    "must be empty or the lit lamps' words, magnify, follow, restrict, tips, "
+    "must be empty or the lit lamps' words, magnify, follow, restrict, "
     "release, in that order, comma-separated, each at most once, follow and "
     "restrict never together";
 std::string format_lit_lamps(const DeviceLitLamps& lamps);
 inline std::optional<DeviceLitLamps> parse_lit_lamps(std::string_view v) {
     DeviceLitLamps out;
     if (v.empty()) return out;
-    bool* const bits[] = {&out.magnify, &out.follow, &out.restrict, &out.tips,
+    bool* const bits[] = {&out.magnify, &out.follow, &out.restrict,
                           &out.release};
     static_assert(std::size(bits) == std::size(kLitLampWords));
     constexpr int kWords = static_cast<int>(std::size(kLitLampWords));
@@ -531,13 +483,6 @@ inline bool is_last_project_name(const std::string& v) {
     return true;
 }
 
-// The canonical on-disk spelling of a scale percent: plain digits, exactly the
-// `%d` output the reader's parse_authored_frame arm accepts back. THE ONE
-// SERIALIZER for the value — this file's writer and the settings editor's Tab
-// autocomplete recall (recall_gui_setting_value, settings_io.h) both call it,
-// so recall and file can never diverge.
-std::string format_gui_scale_percent(int percent);
-
 // The resolved config path, or an EMPTY path when neither XDG_CONFIG_HOME nor
 // HOME is set (the loader turns that into its own fatal line; the writer
 // reports the failure and writes nothing).
@@ -594,16 +539,14 @@ std::expected<DeviceConfig, std::string> parse_device_config_text(
 // user committed in the session — and it is why the callers below write the
 // struct they were handed rather than composing one from AppState's fields.
 //
-// THREE CALL SITES CARRY THE KEY COMMITS, and this is their inventory:
-// the scale's chokepoint GuiInputHandler::apply_gui_scale (input_handler.cpp);
+// TWO CALL SITES CARRY THE KEY COMMITS, and this is their inventory:
 // the settings editor's ONE persist (GuiSettingsEditor::persist_device_config),
 // which serves its ONE device-key body (GuiSettingsEditor::
 // apply_device_setting, settings_editor.cpp) — three keys, `projects_repo=`,
 // `projects_path=` and `waveform_grow=` (its live act
 // GuiInputHandler::apply_waveform_grow) — and the sticky lamps' comparator
 // (main.cpp's refresh_lit_lamps: `lit_lamps=`, the tick's one
-// writer of the lamps' edges, 2026-11-24); and
-// gui_main's `last_project` write on the success path
+// writer of the lamps' edges, 2026-11-24); and gui_main's `last_project` write on the success path
 // of every open (main.cpp). A same-value commit never reaches any of them —
 // each gates the no-op ahead of the write (the lamps' comparator writes on
 // a difference alone) — so a commit's rewrite means a value actually moved.

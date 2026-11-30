@@ -112,8 +112,8 @@ namespace GuiKeys {
 // the hand knows from every held key there is the beat this program's own
 // cadences use.
 //
-// It rides NO SCALE, deliberately: a duration is not a length, so gui_scale
-// has nothing to say about it.
+// It rides NO SCALE, deliberately: a duration is not a length, so the
+// density has nothing to say about it.
 constexpr int kHoldBeatMs = 600;
 
 // THE NOTIFICATION CARD'S LIFE (architect design 2026-08-29): a NORMAL card
@@ -329,8 +329,8 @@ inline constexpr size_t kClipboardMaxBytes = 1024u * 1024u;
 // a MISSED CARD, never a wrong act.
 //
 // THE OVERLAY ROUTERS ARE NOT, and that is the line: while an overlay stands
-// its router IS the whole vocabulary (its opener's chords and the tooltip
-// lamp's bare backslash, 2026-11-10) and the dispatch below it
+// its router IS the whole vocabulary (its opener's chords) and the dispatch
+// below it
 // never runs. THE EDITORS ARE THE SAME
 // KIND OF WORLD and, being modals, ask nothing (2026-10-25): an editor's
 // own keys (Backspace, its ctrl-exact clipboard chords, its printable
@@ -525,10 +525,6 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // that the lamp is always on there (kValueDragIterationsCard). Every modified `[`, and the whole of `]`,
         // are unbound.
         case GuiKeys::BracketLeft: return bare;
-        // Toggle Tooltips (architect 2026-09-29), the bare BACKSLASH, bound in
-        // both modes: the lamp is chrome and the `h` view's allowlist admits
-        // it. Every modified backslash is unbound.
-        case GuiKeys::Backslash: return bare;
         // Toggle the release of the sound device (architect 2026-11-26, the
         // RELEASE lamp's internal chord, is_release_lamp_key), bare in both
         // modes: device state the `h` view's allowlist admits. Its one
@@ -667,14 +663,6 @@ static_assert(chord_is_bound(GuiKeys::Grave, GuiInputState{}, false) &&
               "the backtick is the magnification lamp, bare in both modes and "
               "no decoration of it; bare `[` is the value drag lamp "
               "(2026-10-11), and no decoration of it binds");
-static_assert(chord_is_bound(GuiKeys::Backslash, GuiInputState{}, false) &&
-                  chord_is_bound(GuiKeys::Backslash, GuiInputState{}, true) &&
-                  !chord_is_bound(GuiKeys::Backslash,
-                                  GuiInputState{false, true, false}, false) &&
-                  !chord_is_bound(GuiKeys::Backslash,
-                                  GuiInputState{true, false, false}, false),
-              "the bare backslash is the tooltip lamp in both modes, and no "
-              "decoration of it binds");
 static_assert(!chord_is_bound(GuiKeys::J, GuiInputState{}, false) &&
                   chord_is_bound(GuiKeys::J,
                                  GuiInputState{true, false, false}, false) &&
@@ -1262,23 +1250,6 @@ inline bool is_phase_reset_state_paste_key(GuiKey key, GuiInputState mods) {
 // admission is the plain open on a bound axis, refuses it on its card.
 inline bool is_label_paste_key(GuiKey key, GuiInputState mods) {
     return key == GuiKeys::Return && mods.shift && !mods.ctrl && !mods.alt;
-}
-
-// True for the chord that toggles THE TOOLTIP LAMP (architect 2026-09-29,
-// Enable Tooltips): the BARE BACKSLASH exactly — no ctrl, no shift, no alt.
-// It arrives as its level-0 keysym (GuiKeys::Backslash), so a shifted press is
-// the backslash plus the shift bit and this predicate refuses it. A chrome
-// posture that authors nothing. One-shot (a held toggle would flicker). ITS
-// READERS: the read-only allowlist (read_only_key_blocked, which ADMITS it,
-// and the grid-iterations lock's gate falls through to that list), the `h`
-// view's allowlist (history_mode_key_blocked, which admits it — the lamp is
-// chrome, not that view's business), the dispatch arm (Backslash's case in
-// handle_plain_bare_keys, input_key_dispatch.cpp, which the bare road alone
-// reaches) and the three overlays' routers (2026-11-10;
-// route_render_player_key, route_picker_key, route_score_viewer_key: the
-// lamp stays live under every overlay).
-inline bool is_tooltip_lamp_key(GuiKey key, GuiInputState mods) {
-    return key == GuiKeys::Backslash && !mods.ctrl && !mods.shift && !mods.alt;
 }
 
 // True for the chord that toggles THE RELEASE LAMP (architect 2026-11-26;

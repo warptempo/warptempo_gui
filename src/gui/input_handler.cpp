@@ -123,11 +123,9 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // the BPM form) — ranked under the prompt (the player's load
     // confirmation, the picker's Revert and the viewer's Reset are prompts
     // and outrank them); at most one stands. While one stands ITS ROUTER IS
-    // THE WHOLE VOCABULARY, and the vocabulary is its opener's chords and
-    // the tooltip lamp's bare backslash (architect 2026-10-30: no keyboard
-    // stands under an overlay, and the roster lifts its veil admits are the
-    // opener's and the tooltip lamp's (2026-11-10),
-    // run_roster_key; the routers' contracts are at their
+    // THE WHOLE VOCABULARY, and the vocabulary is its opener's chords
+    // (architect 2026-10-30: no keyboard stands under an overlay, and the
+    // roster lift its veil admits is the opener's, run_roster_key; the routers' contracts are at their
     // declarations). No key meets an overlay's own row press or scrub, the
     // touch window having one owner (the statement below at the gestures).
     if (app.render_player.active) {
@@ -3166,59 +3164,11 @@ void GuiInputHandler::drop_phase_reset_crossing() {
     viewport.kick_waveform_sync();
 }
 
-void GuiInputHandler::apply_gui_scale(int percent) {
-    // THE LIVE ROAD for the product's one scale axis: the value feeds main.cpp's
-    // per-lane height table and every other painted dimension, so a change moves
-    // every strip boundary and the waveform area with them. Five steps —
-    // assign, PERSIST, push, full
-    // invalidate, resize-path geometry-and-cache rebuild — so the new layout is
-    // on screen at the commit rather than at the next restart. The sole caller
-    // (the settings editor's `gui_scale=` commit) gates the no-op case.
-    //
-    // THE PERSIST IS PART OF THE COMMIT: the scale is a per-DEVICE
-    // preference (device_config.h) and Ctrl+S does not carry it,
-    // so the only moment it can be written is the moment it changes. The write
-    // is advisory — the live value stands either way — and SAID: the writer
-    // composes the failure's two clauses at its one
-    // failure point (GuiFailure, failure.h), this site prints the diagnostic
-    // and cards the display. It goes through THE LIVE CONFIG
-    // (AppState::device_config, the loop's one struct): the file holds every
-    // key of kDeviceConfigKeys (device_config.cpp) and is rewritten whole, and
-    // that struct is the one place all of them are live at once, across every
-    // reopen (the ownership rule is at write_device_config, device_config.h).
-    app.gui_scale = percent;
-    app.device_config->gui_scale = percent;
-    if (auto failure = write_device_config(*app.device_config)) {
-        std::fprintf(stderr, "warptempo_gui: %s\n",
-                     failure->diagnostic.c_str());
-        notifications.notify(AppState::NotificationClass::Normal,
-                             failure->display);
-    }
-    set_gui_scale_percent(percent);
-    // THE INPUT CORE'S TOUCH SLOP IS A SCALED LENGTH TOO, and the core sits
-    // below the GUI model and cannot resolve it (the contract and the
-    // two-call-site inventory are at GuiInputCore::set_touch_slop_px). This is
-    // the LIVE road — the settings editor's `gui_scale=` commit; gui_main's
-    // startup read of the device config is the other. The push must follow
-    // set_gui_scale_percent:
-    // drag_moved_threshold_px() reads the value that call just installed.
-    gui.set_touch_slop_px(drag_moved_threshold_px());
-    relayout_window();
-}
-
 void GuiInputHandler::apply_waveform_grow(int quarters) {
     // The contract is at the declaration (input_handler.h): the push, then
     // the whole window's damage; the commit's arm owns the persist.
     set_waveform_grow_quarters(quarters);
     viewport.invalidate_all();
-}
-
-void GuiInputHandler::relayout_window() {
-    // A RE-LAID FACE PAINTS ITS LOOK AT ONCE (AppState::FaceFades' WHAT
-    // DOES NOT FADE): every record dropped, so no fade crosses a relayout.
-    app.face_fades.drop_all();
-    viewport.invalidate_all();
-    paint_handler.on_resize(app.width, app.height);
 }
 
 void GuiInputHandler::set_tab_read_only(char tab_view, bool value) {
@@ -3272,7 +3222,6 @@ void GuiInputHandler::seat_lit_lamps(const DeviceLitLamps& lamps) {
     // 2026-11-24).
     if (lamps.follow)   playback_lifecycle.toggle_follow();
     if (lamps.restrict) playback_lifecycle.toggle_restrict();
-    if (lamps.tips)     set_show_tooltips(true);
     if (lamps.release)  playback.release_device();
     app.magnification_seat_pending = lamps.magnify;
 }
@@ -3289,13 +3238,4 @@ void GuiInputHandler::settle_pending_magnification() {
     if (!waveform_magnification_toggle_actionable(audio)) return;
     app.magnification_seat_pending = false;
     set_show_waveform_magnification(true);
-}
-
-void GuiInputHandler::set_show_tooltips(bool desired) {
-    // The contract — sole writer, sticky (the device key `lit_lamps`),
-    // history-less — is at the declaration (input_handler.h), and so are
-    // its callers: the main page's bare-backslash arm, the three overlays'
-    // routers' own backslash arms and the open's seat
-    // (GuiInputHandler::seat_lit_lamps).
-    app.show_tooltips = desired;
 }
