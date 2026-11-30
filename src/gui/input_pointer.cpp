@@ -1656,7 +1656,8 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
     // platform suppresses frames where BOTH raw deltas are no-ops, so a
     // two-finger frame carrying pure centroid travel arrives here and dies
     // here, and so does the scale's begin frame — having seated the pivot on
-    // its way past, which is the whole of the ordering above. THE DOWNGRADE'S TRANSITION FRAME IS THE PLATFORM'S
+    // its way past, which is the whole of the ordering above. THE DOWNGRADE'S
+    // TRANSITION FRAME IS THE PLATFORM'S
     // ONE EXEMPTION FROM THAT SUPPRESSION and dies here too, which is exactly
     // what it is for: its whole errand is the CLEAR at the top of this body,
     // and it must apply nothing, seat nothing and consume no double-click
@@ -2103,7 +2104,7 @@ void GuiInputHandler::begin_touch_region(const GuiPointerPlace& at) {
 
 void GuiInputHandler::update_touch_region(const GuiPointerPlace& at) {
     // The drag's ONE motion path (apply_region_drag_motion): the shared
-    // Chebyshev gate from the down point, the trim's moving end, no playhead
+    // drag gate from the down point, the trim's moving end, no playhead
     // write. Self-guarded on the drag's own active bit,
     // which is what makes a refused begin's stream free — and what covers a
     // lost-button motion that ended it mid-gesture.
@@ -5245,15 +5246,15 @@ void GuiInputHandler::apply_region_drag_motion(const GuiPointerPlace& at) {
     const GuiRect area = waveform_area(app);
     if (area.w <= 0) return;
     // Sub-threshold: the press has not yet become a sweep. Below the shared
-    // Chebyshev gate NOTHING HAS HAPPENED AT ALL beyond the begin's deselect —
+    // drag gate NOTHING HAS HAPPENED AT ALL beyond the begin's deselect —
     // no trim is written, and the release owes no commit tail (the armed
     // sweep begins past the slop, so its first frame crosses at once). Once
     // a drag, always a drag
     // (moved never re-engages).
     if (!app.region_drag.moved) {
-        if (real_travel_px(app.region_drag.press_x,
-                           app.region_drag.press_y, at.rx, at.ry) <
-                drag_moved_threshold_px()) {
+        if (!travel_passes_slop(app.region_drag.press_x,
+                                app.region_drag.press_y, at.rx, at.ry,
+                                drag_moved_threshold_px())) {
             return;
         }
     }
@@ -5440,8 +5441,8 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         // Sub-threshold: still the pending click. The press did nothing, so
         // nothing happens here either — the fork IS the threshold.
         if (!sd.moved) {
-            if (real_travel_px(sd.press_x, sd.press_y, at.rx, at.ry) <
-                    drag_moved_threshold_px()) {
+            if (!travel_passes_slop(sd.press_x, sd.press_y, at.rx, at.ry,
+                                    drag_moved_threshold_px())) {
                 return;
             }
             // THE CROSSING ENDS THE CLICK AND BEGINS NOTHING: `moved` is what
@@ -5484,9 +5485,9 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
     // own fields below.
     if (app.trim_bar_press.active &&
         (!mods.primary_button_held ||
-         real_travel_px(app.trim_bar_press.press_x,
-                        app.trim_bar_press.press_y, at.rx, at.ry) >=
-             drag_moved_threshold_px())) {
+         travel_passes_slop(app.trim_bar_press.press_x,
+                            app.trim_bar_press.press_y, at.rx, at.ry,
+                            drag_moved_threshold_px()))) {
         app.trim_bar_press = TrimBarPressSeed{};
     }
     // THE ONE SURVIVING DEFERRED CLICK (PendingClickAct, app_state.h): the trim
@@ -5511,9 +5512,9 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         // bar is one surface with one gate, so this crossing and the pending
         // trim drag's below read the same distance and the set and the drag
         // it hands to resolve on one event.
-        if (real_travel_px(app.pending_click.press_x,
-                           app.pending_click.press_y, at.rx, at.ry) <
-                drag_moved_threshold_px()) {
+        if (!travel_passes_slop(app.pending_click.press_x,
+                                app.pending_click.press_y, at.rx, at.ry,
+                                drag_moved_threshold_px())) {
             return;   // still a click; leave the pending armed, do nothing
         }
         // THE CROSSING SPENDS THE ARM. Read, disarm, then
@@ -5557,9 +5558,9 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
             disarm_pending_trim_drag();
             return;
         }
-        if (real_travel_px(app.pending_trim_drag.press_x,
-                           app.pending_trim_drag.press_y, at.rx, at.ry) <
-                drag_moved_threshold_px()) {
+        if (!travel_passes_slop(app.pending_trim_drag.press_x,
+                                app.pending_trim_drag.press_y, at.rx, at.ry,
+                                drag_moved_threshold_px())) {
             return;   // still a click; leave the pending armed, do nothing
         }
         // Threshold crossed: begin the trim drag anchored at the PRESS's place so
@@ -5641,9 +5642,9 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         // platform's touch slop, every drag's, architect 2026-11-30) — and
         // this one crossing is where BOTH of the flag's drags fork, the value
         // drag and the horizontal reposition below.
-        if (real_travel_px(app.pending_marker_press.press_x,
-                           app.pending_marker_press.press_y, at.rx, at.ry) <
-                drag_moved_threshold_px()) {
+        if (!travel_passes_slop(app.pending_marker_press.press_x,
+                                app.pending_marker_press.press_y, at.rx,
+                                at.ry, drag_moved_threshold_px())) {
             return;   // still a click; leave the pending armed, do nothing
         }
         // THE CROSSING SPENDS THE ARM into the drag. Read, disarm, then act —

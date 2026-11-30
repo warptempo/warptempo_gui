@@ -1320,7 +1320,7 @@ struct GuiInputHandler {
     // refused stream is dead rather than a fallback pan, the lamp lit.
     //
     // update_touch_region(x, y): the drag's one motion path — the shared
-    // Chebyshev gate from the down point, then the trim written from the
+    // drag gate from the down point, then the trim written from the
     // anchor to the moving end (the platform's first frame is the
     // crossing position, so the gate opens at once). end_touch_region(): the
     // release path's own body (the moved drag has ALREADY written the trim,
@@ -1776,7 +1776,7 @@ struct GuiInputHandler {
     // touch half): on_motion's region branch (pointer motion under the held
     // button, past its own button-lost arm) and update_touch_region (the
     // platform's per-frame region hook, which never has a button to lose). The
-    // whole live body: the shared Chebyshev gate from the press/down point
+    // whole live body: the shared drag gate from the press/down point
     // (moved latches once), the moved-drag double-click-candidate clear, the
     // moving endpoint at the pointer's real place through the click->frame basis, THE
     // TRIM WRITE from the anchor to that endpoint (write_trim_from_sweep) — and

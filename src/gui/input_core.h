@@ -153,6 +153,29 @@ struct GuiPointerPlace {
 // against it, and it is no platform value.
 inline constexpr double kDefaultTouchSlopPx = 9.0;
 
+// THE ONE TRAVEL TEST EVERY GATE OF A PRESS ASKS (architect 2026-11-30, stock
+// where Android has a value): has the pointer gone PAST the slop from its
+// down? GestureDetector.onTouchEvent's ACTION_MOVE arm, as stock compares
+// it: the SQUARED STRAIGHT-LINE DISTANCE from the down, STRICTLY GREATER than
+// the squared slop (distance > mTouchSlopSquare), so a travel of exactly the
+// slop is still a tap. On the pointer's REAL places (architect 2026-11-15,
+// the no-grid arc; stock truncates each delta to an int first), so no gate
+// flips on which pixel a place fell in. THIS IS A CHOICE BETWEEN TWO STOCK
+// OPTIONS: Android's scrolling containers (ScrollView, RecyclerView) measure
+// one axis against the slop, the gesture detector the straight line; the
+// straight line is taken because this is ONE GATE for every drag of the
+// canvas, pans and grabs alike, as the gesture detector's is one gate for
+// every gesture it starts. ITS READERS: the touch core's window resolve and
+// its single-finger latch (input_core.cpp) and the GUI's drag gate, every
+// state drag_moved_threshold_px lists (app_state.h) — one metric and one
+// boundary on both sides of the twin-gate invariant (set_touch_slop_px).
+inline bool travel_passes_slop(double x0, double y0, double x1, double y1,
+                               double slop) {
+    const double dx = x1 - x0;
+    const double dy = y1 - y0;
+    return dx * dx + dy * dy > slop * slop;
+}
+
 class GuiInputCore {
 public:
     // The pointer deliveries carry THE PLACE, the real position beside its
@@ -296,7 +319,8 @@ public:
     //     finger count and the live ctrl bit — three measurements and the two
     //     bits the GUI forks on, every field read. THE START IS THE
     //     PLATFORM'S: ONE FINGER is delivered from its travel past the touch
-    //     slop (Chebyshev) from the down point, the crossing update folding
+    //     slop from the down point (travel_passes_slop), the crossing update
+    //     folding
     //     the whole accumulated delta — the strip drag's own
     //     press-becomes-drag model; it is born past that latch, existing only
     //     by crossing the window's slop, the same distance in the same metric
@@ -406,9 +430,10 @@ public:
     // THE TOUCH SLOP'S ONE DOOR — the travel, in DEVICE pixels, that this layer
     // measures every finger against. THREE USES: the window's resolve by
     // motion (single-finger nav or the armed sweep on the pan surface, the
-    // one place a window opens) and the single-finger nav's LATCH, both
-    // Chebyshev and `>=` (a single-finger nav is born past the latch by
-    // construction); and, DOUBLED, the pair's span slop — the change of the
+    // one place a window opens) and the single-finger nav's LATCH, both by
+    // travel_passes_slop, the straight line strictly past it (a
+    // single-finger nav is born past the latch by construction); and,
+    // DOUBLED, the pair's span slop — the change of the
     // finger distance a scale begins past, strictly greater, stock's
     // ScaleGestureDetector (getScaledTouchSlop() * 2; the tests at
     // deliver_touch_nav_frame). A second finger landing on a live pointer

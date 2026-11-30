@@ -1033,8 +1033,9 @@ struct RegionDragState {
 // the drag gate) seeds the next Marker double-tap candidate and nothing else
 // (the seed is a release act by family rule — only the release knows the
 // press stayed a tap).
-// A CROSSING of drag_moved_threshold_px() (Chebyshev from the press; the
-// platform's touch slop, every drag's one gate, architect 2026-11-30) begins
+// A CROSSING of drag_moved_threshold_px() (travel_passes_slop from the
+// press; the platform's touch slop, every drag's one gate, architect
+// 2026-11-30) begins
 // the reposition drag, or the value drag where
 // value_drag_posture holds (the lamp lit), or nothing where
 // horizontal_flag_drag_refused holds — the click's acts already stand from the press, so the
@@ -1101,8 +1102,9 @@ struct PendingMarkerPress {
 // The trim sibling of PendingMarkerPress: the press CLAIMS the cap/bridge geometry
 // but arms only this pending state; begin_trim_drag runs (and the trim-drag
 // machinery takes over) only once the pointer crosses drag_moved_threshold_px()
-// (Chebyshev from the press). A SUB-THRESHOLD PRESS-RELEASE IS A CONSUMED
-// NOTHING (architect 2026-07-30): the click stops nothing, deselects nothing
+// (travel_passes_slop from the press). A SUB-THRESHOLD PRESS-RELEASE IS A
+// CONSUMED NOTHING (architect 2026-07-30): the click stops nothing, deselects
+// nothing
 // and commits
 // nothing on BOTH end paths (clean release and lost button). The DRAG carries the
 // setter's deselect and the trim-mutation stop at its first accepted bound
@@ -1346,7 +1348,7 @@ struct ScrollDragState {
     bool   active   = false;
     bool   moved    = false;  // crossed the threshold: no longer a click
     // The press's REAL place (window px; architect 2026-11-15, the no-grid
-    // arc): the Chebyshev gate's reference AND the
+    // arc): the drag gate's reference AND the
     // deferred click act's place (the point the user aimed at; sub-threshold
     // travel is jitter).
     double press_x  = 0.0;
@@ -1742,8 +1744,8 @@ struct DoubleClickCandidate {
 // THE SEED'S RULE IS THE MARKER'S (architect 2026-11-21, "2
 // agree"; PendingMarkerPress's seed, on_button_release): ANY LIFT THAT NEVER
 // BECAME A DRAG IS A DOUBLE TAP'S FIRST TAP. The record survives to the lift
-// only while the pointer's REAL travel (real_travel_px) from the press stays
-// under the drag gate, drag_moved_threshold_px — the distance the pill's
+// only while the pointer's REAL travel from the press stays within the drag
+// gate (travel_passes_slop), drag_moved_threshold_px — the distance the pill's
 // drag begins at and the gate a flag's drag reads, so the bar and a marker
 // have one slop: a motion reaching it drops the record (on_motion),
 // on the pill beginning its drag and on the bare trough nothing, so a press
@@ -2840,9 +2842,11 @@ inline int64_t long_press_timeout_ms() {
 // and View's own press is let go there — so a press that GRABS A THING (a
 // flag, the trim bar) and a press
 // that begins a gesture over a surface (a pan, a sweep) become their drags
-// at the same travel. THE READERS, re-grepped 2026-11-30, six states each
-// latching its own crossing in on_motion (input_pointer.cpp), the pending
-// presses comparing `<` (still a click under it), the press record `>=`:
+// at the same travel. THE TEST IS GestureDetector'S, the straight line
+// strictly past the slop (travel_passes_slop, input_core.h, where the choice
+// between stock's two measures is stated). THE READERS, re-grepped
+// 2026-11-30, six states each latching its own crossing in on_motion
+// (input_pointer.cpp), every one asking that one test from its press:
 //   * ScrollDragState — THE PENDING CLICK, whose crossing ends the click and
 //     begins nothing but the placement lanes' head drag (architect
 //     2026-10-30: on glass the pan and the one-finger zoom are the touch
@@ -2860,7 +2864,7 @@ inline int64_t long_press_timeout_ms() {
 //     its crossing RESOLVES the arm outright, running the set and handing
 //     over to the endcap drag above on the same event;
 //   * TrimBarPressSeed — the trim bar's press record, its framing double
-//     tap's first half: travel reaching the gate drops the record, so a
+//     tap's first half: travel past the gate drops the record, so a
 //     press that moved that far and came back seeds nothing at its lift.
 // THE TRIM BAR AND A FLAG SHARE THE ONE SLOP (architect 2026-11-21: "what is
 // the slop on the drag? Is it the same as on the markers? If not, it should
@@ -2890,18 +2894,6 @@ inline int drag_moved_threshold_px() {
     return platform_gestures().touch_slop_px;
 }
 
-// THE TRAVEL EVERY PRESS GATE MEASURES (architect 2026-11-15, the no-grid
-// arc): the Chebyshev distance between two REAL pointer places, window px —
-// the press's and the pointer's now. One spelling for every press gate, so
-// the GUI's gates and the touch core's slop
-// (GuiInputCore::touch_slop_px_, which has always measured the real travel)
-// judge one number by one metric: a drift the core's window kept under the
-// slop is under the drag gate here by construction, and no gate can flip on
-// which pixel a place happened to fall in. Each site keeps its own compare
-// (`<` stays a click) against its own length.
-inline double real_travel_px(double x0, double y0, double x1, double y1) {
-    return std::max(std::abs(x1 - x0), std::abs(y1 - y0));
-}
 
 // What action triggered the modal prompt; the activate-response dispatch
 // switches on this together with the response key. Discard / Cancel / Save

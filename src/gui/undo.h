@@ -201,7 +201,8 @@ struct Undo {
     void do_redo();
 
     // Whether the current eligible gesture press of `kind` coalesces into the
-    // burst's existing undo entry — TRUE for a press inside tap_coalesce_ms() of
+    // burst's existing undo entry — TRUE for a press inside tap_coalesce_ms()
+    // of
     // the last accepted event with the subject unchanged (the full shape is
     // at the definition). When it returns true the caller SKIPS its undo
     // push — and a coalesced press has NO other side effect. Either way the
@@ -222,7 +223,8 @@ struct Undo {
     // picks which is even possible:
     //   * THE BYTE-EQUAL POP, on a MERGED press only (architect 2026-09-01):
     //     when the burst's surviving entry would restore the marker stores that
-    //     are ALREADY LIVE — a tap Right then a tap Left inside tap_coalesce_ms()
+    //     are ALREADY LIVE — a tap Right then a tap Left inside
+    //     tap_coalesce_ms()
     //     — the entry comes off the undo stack, the stamp is cleared and the
     //     dirty flag is re-derived, so the burst dissolves as if it had never
     //     happened and the next press opens its own entry. This is the

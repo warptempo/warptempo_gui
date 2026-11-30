@@ -28,7 +28,7 @@ namespace {
 // THE SLOP IS touch_slop_px_, a settable member whose default is the
 // construction value kDefaultTouchSlopPx and whose live value the GUI pushes
 // down, the platform's touch slop (set_touch_slop_px, input_core.h — the
-// contract, the two uses and
+// contract, its uses and
 // the twin-gate invariant are all stated there, the value's owner being
 // the door rather than this block).
 
@@ -169,7 +169,7 @@ void GuiInputCore::resolve_touch_window_to_pointer() {
     // (architect 2026-11-15, the no-grid arc): the window's slop test runs on
     // the real travel (touch_motion's Pending arm) and the GUI's press gates
     // measure the SAME real travel against the same number (the twin-gate
-    // invariant at set_touch_slop_px; real_travel_px, app_state.h), so a
+    // invariant at set_touch_slop_px; travel_passes_slop), so a
     // drift this window kept under the slop is under the GUI's gate too and
     // is delivered as it is.
     if (touch_window_moved_ &&
@@ -186,10 +186,11 @@ void GuiInputCore::resolve_touch_window_to_single_nav() {
     // raised. The seed is the two-finger seed's own shape measured from the
     // DOWN point, unlatched with last_cx still holding the start, so the
     // first delivered frame runs deliver_touch_nav_frame's ordinary latch
-    // test — the crossing position is already >= touch_slop_px_ away in the
-    // same Chebyshev metric — and FOLDS the whole accumulated delta. The
+    // test — the crossing position already passed travel_passes_slop from
+    // the same down point — and FOLDS the whole accumulated delta. The
     // distance fields stay 0.0 and the pair's scale tests are not asked:
-    // the ratio guard delivers 1.0 (no zoom from one finger); the GUI body's one fork on the finger count is
+    // the ratio guard delivers 1.0 (no zoom from one finger); the GUI body's
+    // one fork on the finger count is
     // the pan-or-zoom fork itself — one finger pans, two fingers zoom.
     touch_phase_      = TouchPhase::Nav;
     touch_nav_single_ = true;
@@ -697,8 +698,8 @@ void GuiInputCore::touch_motion(int32_t id, double x, double y) {
             // TRIM lamp or the ADD SEL lamp (architect 2026-11-10), and
             // which former the Region phase drives is the GUI's
             // begin's choice, not this machine's.
-            if (std::max(std::abs(x - touch_down_x_),
-                         std::abs(y - touch_down_y_)) >= touch_slop_px_) {
+            if (travel_passes_slop(touch_down_x_, touch_down_y_, x, y,
+                                   touch_slop_px_)) {
                 if (!mod_ctrl_ && touch_sweep_armed_hook_ &&
                          touch_sweep_armed_hook_())
                     resolve_touch_window_to_region();
@@ -828,14 +829,14 @@ void GuiInputCore::deliver_touch_nav_frame(bool deliver_even_if_no_op) {
         }
     } else if (!touch_nav_latched_) {
         // THE SINGLE-FINGER LATCH: nothing navigates until the finger has
-        // travelled the touch slop from the down point (Chebyshev, the drag
-        // gate's own metric; set_touch_slop_px) — crossed on its first frame
-        // by construction, since a single nav exists only by crossing the
-        // window's slop, the same distance in the same metric from the same
-        // down point. The crossing folds the whole accumulated delta (the
-        // strip drag's own crossing model): last_cx still holds the start.
-        if (std::max(std::abs(cx - touch_nav_start_cx_),
-                     std::abs(cy - touch_nav_start_cy_)) < touch_slop_px_)
+        // gone past the touch slop from the down point (travel_passes_slop,
+        // the drag gate's own test; set_touch_slop_px) — crossed on its first
+        // frame by construction, since a single nav exists only by crossing
+        // the window's slop, the same test from the same down point. The
+        // crossing folds the whole accumulated delta (the strip drag's own
+        // crossing model): last_cx still holds the start.
+        if (!travel_passes_slop(touch_nav_start_cx_, touch_nav_start_cy_, cx,
+                                cy, touch_slop_px_))
             return;
         touch_nav_latched_ = true;
     }
