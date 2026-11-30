@@ -746,4 +746,3 @@ void GuiScoreViewer::take_gpu_page_report() {
         }
     }
 }
-

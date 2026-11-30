@@ -2236,11 +2236,15 @@ int32_t GuiPlatform::on_input_event(AInputEvent* event) {
         // the one asker android_main's tail shares — so run() returns,
         // gui_main returns and the activity goes exactly as Quit's does.
         // THE FRAMEWORK NEVER SEES IT: MainActivity's OnBackPressedCallback,
-        // always enabled, takes every Back, the key's and the gesture's, and
-        // sends it down as a KEYCODE_BACK release (the JNI contract's
-        // nativeKey, android_bridge_glue.cpp), so the system's own default,
-        // which reaches no GUI road at all, never runs and a dirty session is
-        // never torn down silently.
+        // always enabled and the last one asked, takes every Back nothing in
+        // front took, the key's and the gesture's (architect 2026-11-30: a
+        // window of its own, the editor's row and the score viewer or the
+        // history view each leave first; MainPageSurface's THE SYSTEM'S
+        // BACK), and sends it down as a KEYCODE_BACK release (the JNI
+        // contract's nativeKey, android_bridge_glue.cpp), so the system's own
+        // default, which reaches no GUI road at all, never runs and a dirty
+        // session is never torn down silently. A Back therefore arrives here
+        // only from the bare main page.
         //
         // THE CALLBACK FIRES ON THE ACTION_UP alone, where the gesture is
         // complete and where the platform's own convention puts it; a DOWN

@@ -2763,7 +2763,9 @@ void GuiInputHandler::folder_overlay_open_row(int index) {
 }
 
 void GuiInputHandler::on_window_close() {
-    // The window close (Android's Back, the one quit road) routes
+    // The window close (Android's Back, the one quit road, reaching here
+    // only from the bare main page: what stands in front leaves first,
+    // MainPageSurface's THE SYSTEM'S BACK, architect 2026-11-30) routes
     // through the unsaved-work dialog when dirty. END any
     // in-flight pointer
     // gesture before the prompt goes up: while the prompt is up the pointer

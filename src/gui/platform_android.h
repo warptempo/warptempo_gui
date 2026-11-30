@@ -239,8 +239,12 @@ public:
     void set_on_button_release(ButtonCallback cb);
     void set_on_motion(MotionCallback cb);
     // THE CLOSE HOOK'S PRODUCER HERE IS BACK (architect 2026-08-29):
-    // MainActivity's OnBackPressedCallback takes every Back, the key's and
-    // the gesture's, and sends a KEYCODE_BACK release down (the JNI
+    // MainActivity's OnBackPressedCallback, the last one asked, takes every
+    // Back nothing in front took (architect 2026-11-30: a window of its own,
+    // the editor's row and the score viewer or the history view each leave
+    // first; MainPageSurface's THE SYSTEM'S BACK), so Back reaches the loop
+    // only from the bare main page, the key's and the gesture's alike, and
+    // sends a KEYCODE_BACK release down (the JNI
     // contract's nativeKey, android_bridge_glue.cpp), which on_input_event's
     // BACK arm turns into this callback — a REQUEST the program answers
     // (GuiInputHandler::on_window_close) with the unsaved-work prompt when

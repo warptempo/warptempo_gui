@@ -7,6 +7,8 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import androidx.activity.OnBackPressedCallback;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.view.menu.MenuBuilder;
 import androidx.appcompat.view.menu.MenuPopupHelper;
 import com.google.android.material.badge.BadgeDrawable;
@@ -232,6 +234,8 @@ final class MainPageSurface implements UiSurface {
     private Slider scoreSlider;
     private TextView scoreLabel;
     private boolean scoreStands;
+    // Whether the history view stands (the BAR section's page).
+    private boolean historyStands;
 
     @Override
     public void attach(UiHub hub) {
@@ -239,7 +243,11 @@ final class MainPageSurface implements UiSurface {
         final ViewGroup root = hub.root();
         final TextView name = root.findViewById(R.id.piece_name);
         final TextView timestamp = root.findViewById(R.id.timestamp);
-        hub.subscribe(UiModels.Bar.class, bar -> name.setText(bar.title));
+        hub.subscribe(UiModels.Bar.class, bar -> {
+            name.setText(bar.title);
+            historyStands = bar.page == UiModels.Bar.PAGE_HISTORY;
+            syncBack();
+        });
         // The timestamp's words, set only where they differ from what it shows
         // (the section changes at every tick of a play; showScoreScrub says
         // why).
@@ -269,6 +277,72 @@ final class MainPageSurface implements UiSurface {
         });
         hub.subscribe(UiModels.Keys.class, this::onKeys);
         attachScoreRow(root);
+        attachBack();
+    }
+
+    // ---- THE SYSTEM'S BACK ------------------------------------------------
+
+    // BACK LEAVES THE PAGE IN FRONT BEFORE IT CLOSES THE APP (architect
+    // 2026-11-30: stock Android as Google writes it). Every surface that is
+    // a window of its own takes Back in that window (the dialogs, the sheet,
+    // the menus, the keyboard), and the editor's row adds its own callback;
+    // THE TWO STANDING PAGES THAT ARE NO WINDOW, the score viewer (its page
+    // the canvas's, its keys this bottom row) and the history view (these
+    // rows with their stand-ins), take it here: while one stands Back sends
+    // ITS OWN LEAVE, the tap its user would make on the key that opened it,
+    // the Score key for the viewer and the History key for the view (each
+    // tap the page's close, which asks nothing), the glyph the key wears now
+    // carried as every key tap carries it (Family.tap, PlayerSurface.leave).
+    // The viewer is asked first: it is the page in front wherever it stands.
+    // THE CALLBACK IS ENABLED EXACTLY WHILE that key is live, so where its tap
+    // would be refused (a question, an editor or the progress page in front,
+    // the whole roster published disabled) Back passes on, and with neither
+    // page standing it passes to the activity's own callback, the last one
+    // asked, the native close request (MainActivity's Back).
+    private final OnBackPressedCallback back = new OnBackPressedCallback(false) {
+        @Override
+        public void handleOnBackPressed() {
+            final UiModels.Keys keys = hub.latest(UiModels.Keys.class);
+            final String leave = backLeaveKey();
+            if (keys == null || roster == null || leave == null) return;
+            final int index = roster.indexOf(leave);
+            if (index < 0 || index >= keys.keys.size()) return;
+            UiCommands.keyTap(index, false, keys.keys.get(index).glyph);
+        }
+    };
+
+    // THE ORDER OF THE BACK CALLBACKS ON THE ACTIVITY'S DISPATCHER: the
+    // dispatcher asks the newest enabled callback first, and a callback tied
+    // to the activity's lifecycle (addCallback with the activity as its
+    // owner) is added anew, at the end, at every start, in the order those
+    // callbacks were registered, while one added with no owner keeps its
+    // place and so falls behind them after a stop and a start. EVERY
+    // CALLBACK ON IT IS THEREFORE TIED TO THE ACTIVITY'S LIFECYCLE, and the
+    // later one registered is the one asked first: the activity's own
+    // (MainActivity's Back, registered in onCreate), this page's, then the
+    // editor's row while it stands (EditorSurface.openRow, registered at its
+    // open and removed at its close). The surfaces attach before onCreate
+    // registers the activity's own, so this one's registration is posted,
+    // to run once onCreate has returned.
+    private void attachBack() {
+        final AppCompatActivity activity = hub.activity();
+        hub.root().post(() ->
+                activity.getOnBackPressedDispatcher().addCallback(activity, back));
+    }
+
+    /** The roster key whose tap leaves the page that stands; null for none. */
+    private String backLeaveKey() {
+        if (scoreStands) return "IconScore";
+        if (historyStands) return "IconHistory";
+        return null;
+    }
+
+    private void syncBack() {
+        final UiModels.Keys keys = hub.latest(UiModels.Keys.class);
+        final String leave = backLeaveKey();
+        final UiModels.Key k = keys == null || leave == null ? null : key(keys, leave);
+        final boolean enabled = k != null && k.live();
+        if (back.isEnabled() != enabled) back.setEnabled(enabled);
     }
 
     // ---- THE KEYS: seats, families, dots --------------------------------
@@ -300,6 +374,7 @@ final class MainPageSurface implements UiSurface {
             }
             setShown(g, any);
         }
+        syncBack();
     }
 
     private static void setShown(View v, boolean shown) {
@@ -573,6 +648,7 @@ final class MainPageSurface implements UiSurface {
         setShown(root.findViewById(R.id.bottom_main), !score);
         setShown(root.findViewById(R.id.bottom_score), score);
         scoreStands = score;
+        syncBack();
         if (!score) return;
         final List<String> names = new ArrayList<>();
         for (UiModels.Button b : overlay.buttons) names.add(b.name);

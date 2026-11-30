@@ -357,9 +357,13 @@ public class MainActivity extends AppCompatActivity {
         // machine exists yet.
         nativeCreate(getAssets(), getFilesDir().getAbsolutePath());
 
-        // BACK IS THE NATIVE SIDE'S CLOSE REQUEST (the contract's nativeKey):
-        // a callback always enabled takes every Back, the key's and the
-        // gesture's, and sends it down as a KEYCODE_BACK release, on which
+        // BACK IS THE NATIVE SIDE'S CLOSE REQUEST (the contract's nativeKey)
+        // WHERE NOTHING IN FRONT TAKES IT (architect 2026-11-30: Back leaves
+        // the page in front before it closes the app; the rule at
+        // MainPageSurface's back callback): this callback is the last one
+        // asked, behind the windows of their own and the surfaces' callbacks,
+        // and always enabled, so every Back that reaches it, the key's and the
+        // gesture's, goes down as a KEYCODE_BACK release, on which
         // on_input_event's BACK arm asks the unsaved-work question or exits.
         // The framework's own handling never runs, so a dirty session is never
         // torn down by the system's default finish.

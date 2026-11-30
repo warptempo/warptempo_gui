@@ -219,18 +219,20 @@ final class EditorSurface implements UiSurface {
         // (UiHub.noticeAnchor).
         hub.anchorNotices(row);
 
-        // BACK WHILE THE ROW STANDS IS ITS CANCEL: a callback added now is
-        // the dispatcher's newest, so it runs before the activity's own
-        // (MainActivity's, which sends Back down as the native close
-        // request). With the keyboard up, the keyboard takes the first Back
-        // and goes down, as everywhere on the platform.
+        // BACK WHILE THE ROW STANDS IS ITS CANCEL: its callback, tied to the
+        // activity's lifecycle and registered after the activity's own and
+        // MainPageSurface's, is asked before both at every start
+        // (MainPageSurface's THE ORDER OF THE BACK CALLBACKS), so a stop and
+        // a start while the row stands keep Back the row's. With the
+        // keyboard up, the keyboard takes the first Back and goes down, as
+        // everywhere on the platform. close removes it, observer and all.
         back = new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 UiCommands.editorCancel(shown);
             }
         };
-        hub.activity().getOnBackPressedDispatcher().addCallback(back);
+        hub.activity().getOnBackPressedDispatcher().addCallback(hub.activity(), back);
 
         // THE KEYBOARD AT ONCE, once the focused field is attached.
         field.requestFocus();
