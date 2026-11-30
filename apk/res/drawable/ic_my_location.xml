@@ -3,8 +3,10 @@
      github.com/google/material-design-icons at commit
      10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7,
      symbols/android/my_location/materialsymbolsoutlined/my_location_24px.xml (Apache License 2.0).
-     A key's drawing (MainActivity's ICON TABLE); its tint is the button's
-     iconTint, which replaces the file's own colorControlNormal. -->
+     Written by tools/icons/import_material_symbols.py from its list,
+     material_symbols.txt beside it, which names what the glyph serves; its
+     tint is its view's where the view sets one (a button's iconTint), which
+     replaces the file's own colorControlNormal. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"

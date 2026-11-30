@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols, Outlined, filled (FILL 1): bookmarks, copied unchanged from
+     github.com/google/material-design-icons at commit
+     10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7,
+     symbols/android/bookmarks/materialsymbolsoutlined/bookmarks_fill1_24px.xml (Apache License 2.0).
+     Written by tools/icons/import_material_symbols.py from its list,
+     material_symbols.txt beside it, which names what the glyph serves; its
+     tint is its view's where the view sets one (a button's iconTint), which
+     replaces the file's own colorControlNormal. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960"
+    android:tint="?attr/colorControlNormal">
+  <path
+      android:fillColor="@android:color/white"
+      android:pathData="M120,920L120,280Q120,247 143.5,223.5Q167,200 200,200L600,200Q633,200 656.5,223.5Q680,247 680,280L680,920L400,800L120,920ZM760,800L760,120Q760,120 760,120Q760,120 760,120L240,120L240,40L760,40Q793,40 816.5,63.5Q840,87 840,120L840,800L760,800Z"/>
+</vector>

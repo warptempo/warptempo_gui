@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A lit key's drawing: the outlined swap_vert at rest and the FILLED one
+     while the key is checked, the key lit, as Material 3 marks a selected
+     toggle icon button (architect 2026-11-29: a lit key is "the filled glyph
+     in the accent, no container"). Both drawings are Material Symbols' own,
+     ic_swap_vert.xml and ic_swap_vert_filled.xml beside this file; written by
+     tools/icons/import_material_symbols.py. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true" android:drawable="@drawable/ic_swap_vert_filled" />
+    <item android:drawable="@drawable/ic_swap_vert" />
+</selector>
