@@ -13,12 +13,12 @@
 // coverage stamp (the well's regions — the trim bar, the ruler, the marker
 // lane — are painted by render_trim_flags, paint_ruler_row and the flag
 // pass). The lengths are program_spec.h's and render.h's (each a rounded
-// part); the colors Arc-Dark's compiled row's (gui_theme.h) — the flat look's tones
+// part); the colors the system palette's roles (the row of
+// canvas_tones_from_scheme, gui_theme.h) — the flat look's tones
 // (materials.h's THE WELL) and the palette's, every one read from palette(). THE PLAYHEAD'S OWN COLORS are the palette's
-// `playhead_head` — the head in the ruler, A5ABB5, the stem's color
+// `playhead_head` — the head in the ruler, the stem's role
 // (architect 2026-11-21) — and `playhead_line` — the line's one
-// static tone in the canvas (2026-11-21; A5ABB5, Arc's `.h4`) —
-// their lines of kArcDarkTones (gui_theme.h), as the
+// static tone in the canvas (2026-11-21) — both colorOnSurface, as the
 // marker's chip is the palette's `cue_fill` (the accent, 2026-11-13), a
 // disabled one's `inactive_cue`, no outline (2026-11-19).
 // THE TRIANGLES ARE SMOOTH-EDGED AT THEIR EXACT PLACES (architect 2026-11-14:

@@ -28,9 +28,9 @@
 // under its own question (RESET's) — painted in THE MODAL FAMILY'S BOX
 // (modal_box.h, the geometry's one owner): the box's interior is the page,
 // SCALED TO FIT by the smaller of the two ratios and centered on both axes,
-// the rest the field ground — THE SCORE VIEWER'S PANE, 262A33 (the
-// waveform's ink, kArcDarkTones' `score_pane_face`), the box's one
-// exception (modal_box.h's `score_pane_face`, architect 2026-11-01) —
+// the rest the field ground — THE SCORE VIEWER'S PANE, the row's
+// `score_pane_face` (the canvas's ground, colorSurface; gui_theme.h), the
+// box's one exception (modal_box.h's `score_pane_face`, architect 2026-11-01) —
 // (paint_modal_dialog's score branch). It is the
 // sixth modal owner (AppState::ModalDialogOwner::Score), ranked with the
 // player and the picker, and NO TAB SWITCH HAPPENS UNDER IT ("just like with

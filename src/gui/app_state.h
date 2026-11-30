@@ -828,9 +828,9 @@ struct UndoHistory {
 // highlight's moved edges for each accepted write,
 // apply_region_drag_motion). AND THE CANVAS HIGHLIGHT STANDS ON THE SWEPT SPAN WHILE
 // EITHER SWEEP'S POINTER IS DOWN (architect 2026-11-12: "it could just be
-// an alpha overlay with a config key for tuning ... a blend towards white";
-// one look for this former and the ADD SEL former below): a blend toward
-// white, the canvas list's LAST record, over everything the list draws in
+// an alpha overlay"; one look for this former and the ADD SEL former
+// below): Material's pressed state layer (paint_sweep_highlight), the
+// canvas list's LAST record, over everything the list draws in
 // the waveform area, every line included ("everything in waveform area";
 // the enumeration at paint_sweep_highlight, paint_handler.cpp), its columns
 // DERIVED, never stored for this former — the trim bar's own span, its two
@@ -4366,8 +4366,8 @@ struct AppState {
     // the outer in the plate's ink and the inner a solid fill in the core
     // over it (architect 2026-11-04, render.h's THE CORE; antialiased with
     // its shape on the GPU, kListFragmentShader,
-    // gl_canvas.cpp; the inks kArcDarkTones' `waveform_ink` and
-    // `waveform_core` — the rule is at render_waveform_columns'
+    // gl_canvas.cpp; the inks the row's `waveform_ink` and
+    // `waveform_core`, gui_theme.h — the rule is at render_waveform_columns'
     // declaration); DARK,
     // the raw picture alone. THE BIT IS THE ANSWER, read by waveform_magnified
     // (warp_frame_map_view.h) and by the lamp's face, and by nothing else —
@@ -5482,9 +5482,9 @@ struct AppState {
     // (architect 2026-11-21, of its hover: "very hard to see ... very hard
     // to stably trigger"): a tap on it places the playhead as any ruler tap
     // does, so the waveform's hover line and its triangle stand there. THE
-    // TONES are resolve_flag_face's (render.cpp: the table's four hover
-    // pairs, a disabled marker its own pair — a grey chip, a dimmer label —,
-    // the strike in the label's ink as mixed); the painter takes the Hover
+    // TONES are resolve_flag_face's (render.cpp: the table's two hover
+    // pairs, on the chip alone, a disabled marker its own pair; the label
+    // keeps its ink, 2026-11-30); the painter takes the Hover
     // weight of the stored mix as a number (GuiPaintHandler::cue_hover_of),
     // never a clock, and starts no fade. THE ACT IS NEVER DELAYED: no input
     // predicate reads a record — the fade is paint alone.
@@ -5818,7 +5818,7 @@ struct AppState {
     //     the waveform, where a tip-down would seat the zoom, the line at the
     //     place the zoom anchor's stem would take. Never under a contact, the
     //     pen latch, a veil, a card at the place, no audio or a load, a live
-    //     drag, or while the zoom's seat stands (the white stem is then the
+    //     drag, or while the zoom's seat stands (the anchor stem is then the
     //     mark); the predicate at the walk.
     //   THE LINE'S PLACE IS DERIVED AT THE PAINT from `place`, the pointer's
     //     real place and the picture being painted
@@ -17333,8 +17333,9 @@ ItemViewportBasis item_viewport_basis(const AppState& app,
 //     edge for edge, the song's walls included: under the slider's box,
 //     the bounds' own places, the pill's ink the seat inside each bound
 //     (architect 2026-11-18, render.h's THE SLIDER'S BOX AND ITS CORE).
-// THE PAINTER lays the span through the sink's blended rect at Arc's
-// row-hover 3 % (kSweepHighlightPct, paint_handler.cpp); THE DAMAGE SITES take
+// THE PAINTER lays the span through the sink's blended rect at the press's
+// state-layer percent (paint_sweep_highlight, paint_handler.cpp); THE
+// DAMAGE SITES take
 // sweep_highlight_rect, THE SPAN'S BOUNDING CELLS — its floor through its
 // ceiling over the canvas's rows, every cell the blend touches — where the
 // highlight leaves whole (the lift), and sweep_highlight_change, THE CELLS
@@ -17384,7 +17385,7 @@ SweepHighlightChange sweep_highlight_change(
 // finger alike: the end while the pen's frame stands right of the down's,
 // the begin while it stands left of it (region_drag.moving_begin, the
 // sweep's write's own order) — the two roads that move the span, which
-// wear Arc's slider:active, the sweep's on its moving end's cap AS AN END
+// wear the accent, `selected_fill`, the sweep's on its moving end's cap AS AN END
 // HELD (architect 2026-11-20: "it should look like the end endcap
 // is being dragged b/c effectively that is what it is"), at the lift the
 // bar back to the hover's answer (the pen over the waveform: the pill

@@ -4,8 +4,8 @@
 #include "warp_frame_map.h"   // WarpFrameMapSegment for target-view waveform
 #include "waveform_gain.h"    // WaveformGainCurve, the waveform picture's gain
 #include "gui_font.h"         // GuiFont, the face owner's face at a scale
-#include "program_spec.h"     // kProgramSpec, the program's lengths (both icon rows)
-#include "gui_theme.h"        // kArcDarkTones, the compiled row (install_palette, the word readers)
+#include "program_spec.h"     // the records of where the program's lengths went
+#include "gui_theme.h"        // GuiThemeTones, the canvas's row of tones (install_palette, the word readers)
 
 #include <algorithm>
 #include <array>
@@ -142,7 +142,7 @@ struct GuiColor {
 
 // Build a GuiColor from a 0xRRGGBB word, converting each 8-bit channel to an
 // exact [0,1] double — the one road from a byte triple (a word of the
-// row, kArcDarkTones, or a named literal's) to a colour. RGB only: the
+// canvas's row of tones, canvas_tones) to a colour. RGB only: the
 // palette composites nothing (its head, below), and the renderer hands colours
 // to cairo through set_palette_source and set_waveform_source.
 inline constexpr GuiColor hex(uint32_t rgb) {
@@ -172,18 +172,20 @@ struct TrimRange {
 // THE SURFACE'S COLORS ARE THE PALETTE'S TONES AND NOTHING ELSE (architect
 // 2026-10-04; the split 2026-10-07): THE PALETTE holds every color the
 // canvas column draws (the lanes' tones, the waveform's canvas, the
-// canvas's grid and center line, the markers' chips and stem, the playhead
-// and the scanner) — ONE PALETTE, COMPILED (architect 2026-11-21: its tones
-// the compiled row kArcDarkTones, gui_theme.h, each line its source). The
-// keys', the rows' and the pages' colors are the Material chrome's own and
-// no field here (architect 2026-11-29). Every member and the row's tone
-// that fills it are the fill table (kGuiPaletteFill, palette_file.h, the
-// one owner). There is NO LEVEL (architect 2026-10-04). The app derives no
-// palette color: every steady tone is a word of the compiled row, each
-// computed tone's arithmetic told at its line there (gui_theme.h). The
-// standing mixes at paint time are between compiled words alone — a fading
-// marker's tone between its looks' endpoints (StampTone, materials.h) and
-// the sweep highlight's blend toward white (paint_sweep_highlight).
+// canvas's center lines, the markers' chips and stem, the playhead, the
+// scanner and the sweep highlight) — ONE PALETTE, its tones the canvas's
+// row (GuiThemeTones, gui_theme.h), made at the launch from the system
+// palette's roles by the one mapping there (canvas_tones_from_scheme;
+// architect 2026-11-29). The keys', the rows' and the pages' colors are the
+// Material chrome's own and no field here (architect 2026-11-29). Every
+// member and the row's tone that fills it are the fill table
+// (kGuiPaletteFill, palette_file.h, the one owner). There is NO LEVEL
+// (architect 2026-10-04). Every steady tone is a word of the row, a
+// composite (a state layer over a tone) made there by the row's one rule.
+// The standing mixes at paint time are between the row's words alone — a
+// fading marker chip's tone between its rest and hover (StampTone,
+// materials.h) — and the sweep highlight's state layer over what stands
+// under it (paint_sweep_highlight).
 // EVERY COLOUR A PAINTER HANDS CAIRO is one of GuiPalette's fields through
 // the one accessor palette() (the text tones, the well's tones — the trim
 // bar, the ruler, its ticks, the marker lane — the score's pane and the
@@ -193,15 +195,17 @@ struct TrimRange {
 // 2026-11-20). EVERY MARK PLACED BY TIME stands at exact coverage (THE
 // COVERAGE STAMP, cool_edit_paint.h), and THE WAVEFORM PLATE'S EDGE is
 // antialiased and blended on the GPU (2026-10-30, render_waveform_columns'
-// head).
+// head). NOTHING ASSUMES A DARK GROUND: every antialiased edge, line, tint
+// and plate fringe composites over the pixel actually beneath it (the
+// list's blend, gl_canvas.cpp), never over a fixed word.
 //
 // A HEX HERE IS AN sRGB BYTE TRIPLE, AS A SCREENSHOT READ THROUGH ITS
 // PROFILE RECORDS IT (architect 2026-10-08: "if I open that image in the
 // web browser, it would have the identical color on the GUI") — a palette
-// member, the compiled row's word (kArcDarkTones), a named literal. THE
+// member, the row's word. THE
 // TABLET'S WINDOW IS AN ORDINARY sRGB LAYER (GuiPlatform::adopt_window,
 // platform_android.cpp) AND NOTHING CONVERTS (architect 2026-11-29): the
-// authored bytes are the bytes the window receives, as every Android app
+// role's bytes are the bytes the window receives, as every Android app
 // hands its colors. The compositor converts the layer into the panel's
 // Display-P3 output, so a tablet screencap holds P3 bytes under a true
 // Display-P3 tag (measured 2026-11-29; tools/mockup/README.md).
@@ -218,9 +222,9 @@ struct TrimRange {
 //                 THE MARKER LANE, below);
 //   THE PROGRAM'S the waveform's canvas (THE WAVEFORM, below; the plate's
 //                 ink and core are no palette field, the plate taking the
-//                 row's two words, waveform_plate_inks); THE CANVAS'S TWO
-//                 LINES, Cool Edit's grammar — `grid` under the waveform and
-//                 `center` on each channel's zero, over it (THE WAVEFORM);
+//                 row's two words, waveform_plate_inks); THE CENTER LINES,
+//                 Cool Edit's grammar — `center` on each channel's zero, over
+//                 the waveform (THE WAVEFORM);
 //                 THE MARKER'S CHIP (architect 2026-11-04; 2026-11-05) —
 //                 `cue_fill` every enabled fill (the accent, 2026-11-13) —
 //                 NO OUTLINE (2026-11-19) — `cue_outline` the selected
@@ -234,12 +238,12 @@ struct TrimRange {
 //                 HOVER's three (2026-11-21) — `hover_line` the waveform's
 //                 hover line and its triangle in the ruler, `cue_hover` and
 //                 `inactive_cue_hover` a hovered chip, enabled and disabled
-//                 (a hovered disabled marker's label
-//                 `inactive_cue_label_hover`); and the `scanner` — the
-//                 playback line AND THE ZOOM ANCHOR'S STEM, the white of
-//                 the stems that belong to the controls (architect
-//                 2026-10-09). THE ERASE'S `face` is the row's body tone
-//                 `body_face` (2026-11-19).
+//                 (a label keeps its ink under the pen); the `scanner` —
+//                 the playback line AND THE ZOOM ANCHOR'S STEM, the stems
+//                 that belong to the controls (architect 2026-10-09); and
+//                 `sweep_highlight`, the sweep's pressed state layer
+//                 (paint_sweep_highlight). THE ERASE'S `face` is the row's
+//                 body tone `body_face`.
 // THE CANVAS RUNS THE SURFACE'S WHOLE WIDTH (architect 2026-11-19, edge to
 // edge; THE WELL'S EDGES): its two channels' wells are parted by one line
 // of `well_border` (waveform_divider), its edges the surface's columns.
@@ -253,7 +257,7 @@ struct TrimRange {
 // and no site calls cairo_set_source_rgb(a) itself (none outside
 // render.cpp's bodies): set_palette_source for the lanes — every word and
 // mark, and every surface — and
-// set_waveform_source for the canvas's cairo fills, its ground and grid
+// set_waveform_source for the canvas's cairo fills, its ground
 // (render_canvas) and its center lines (render_center_lines). Each hands
 // the authored sRGB color over as it stands; the plate's own
 // pixels are written as words (argb32_opaque_word), not through cairo. TEXT
@@ -265,27 +269,24 @@ void set_waveform_source(cairo_t* cr, GuiColor c);
 
 // -- THE ACTIVE PALETTE ---------------------------------------------------------
 //
-// The resolved colors, ONE STRUCT (2026-10-07): the chrome's tones and the
+// The resolved colors, ONE STRUCT (2026-10-07): the lanes' tones and the
 // program's, one field each, and the panel's `face` — every field filled
-// off the compiled row (kArcDarkTones, gui_theme.h; Arc-Dark's, architect
-// 2026-11-21) by the fill table, in this struct's order
+// off the canvas's row of tones (GuiThemeTones, gui_theme.h, made from the
+// system palette's roles) by the fill table, in this struct's order
 // (kGuiPaletteFill, palette_file.h, whose static_asserts prove it covers the
 // struct exactly); the mapping above says what each paints. Every field is
-// a solid byte triple; THE CARRIED FILL'S opacity is no field — it
-// rides the row's word (tone_alpha above), so the table still covers the
-// struct in GuiColors alone.
+// a solid byte triple, so the table covers the struct in GuiColors alone.
 struct GuiPalette {
     // THE LANES' AND THE LABELS' TONES (materials.h's head owns each rule;
-    // their numbers the compiled row's, gui_theme.h).
+    // their roles the row's, gui_theme.h).
     GuiColor selected_fill;   // the selection's fill (a held trim end)
     GuiColor body_face;       // THE BODY TONE (`face` below is this tone)
-    GuiColor text;            // a hovered marker's label, the trim bar's resting caps
+    GuiColor trim_cap_face;   // the trim bar's resting caps
     GuiColor sidebar_text;    // the marker labels' ink
     GuiColor text_dim;        // a disabled marker's label
-    GuiColor inactive_cue_label_hover; // a disabled marker's label ink under the hovering pen
     GuiColor ruler_face;      // the ruler
     GuiColor ruler_tick;      // the ruler's ticks
-    GuiColor ruler_text;      // the ruler's digits (the text at 55 % over the ruler, Arc's `.dim-label`)
+    GuiColor ruler_text;      // the ruler's digits
     GuiColor lane_face;       // the marker lane
     GuiColor trim_bar_face;   // the trim bar's trough (render_trim_flags)
     GuiColor trim_span_face;  // the trim bar's pill at rest, the span
@@ -296,7 +297,6 @@ struct GuiPalette {
     // plate's ink and core are no field: the plate takes the row's two words
     // (waveform_plate_inks below).
     GuiColor waveform_canvas;
-    GuiColor grid;
     GuiColor center;
     GuiColor cue_fill;
     GuiColor cue_hover;
@@ -307,6 +307,7 @@ struct GuiPalette {
     GuiColor playhead_line;
     GuiColor hover_line;
     GuiColor scanner;
+    GuiColor sweep_highlight;
     // THE ERASE'S GROUND (render_background; architect 2026-10-09, Cool
     // Edit's canvas grammar): THE BODY TONE `body_face`, under the lanes'
     // own fills.
@@ -319,20 +320,25 @@ struct GuiPalette {
 // construction state (black), never painted.
 const GuiPalette& palette();
 
-// Install every color off THE COMPILED ROW (kArcDarkTones, gui_theme.h;
-// Arc-Dark's, architect 2026-11-21): every member of the palette,
-// the chrome's, the program's and the panel's `face` alike, through the
-// fill table (kGuiPaletteFill, palette_file.h, proven to cover the struct
-// exactly). Its one caller: gui_main's startup, before the window and every
-// cache exist, so nothing cached is rebuilt. It bumps palette_generation below,
-// its one writer: the launch's install leaves the generation past the
-// construction state's 0, so no cache's construction-state fingerprint
-// matches a painted palette.
-// The few readers that need the sRGB WORD rather than a GuiColor (the glyph
-// road's tone, key_ink in materials.h; the carried fills' opacity,
-// tone_alpha; the plate's two inks, waveform_plate_inks below) read
-// kArcDarkTones itself.
+// Make THE CANVAS'S ROW OF TONES from the system palette's roles the
+// activity sent (set_canvas_scheme, gui_theme.h; the one mapping
+// canvas_tones_from_scheme there) and install every color off it: every
+// member of the palette, the lanes', the program's and the panel's `face`
+// alike, through the fill table (kGuiPaletteFill, palette_file.h, proven to
+// cover the struct exactly). A start whose roles were never sent is a
+// program bug: one FATAL stderr line and abort, its one tripwire. Its one
+// caller: gui_main's startup, before the window and every cache exist, so
+// nothing cached is rebuilt. It bumps palette_generation below, its one
+// writer: the launch's install leaves the generation past the construction
+// state's 0, so no cache's construction-state fingerprint matches a painted
+// palette.
 void install_palette();
+
+// THE INSTALLED ROW (install_palette's, construction state before it): the
+// readers that need the row's sRGB WORD or its number rather than a
+// GuiColor — the plate's two inks (waveform_plate_inks below) and the sweep
+// highlight's percent (paint_sweep_highlight).
+const GuiThemeTones& canvas_tones();
 
 // THE PALETTE'S GENERATION — a counter install_palette bumps, so a
 // cached surface whose pixels carry palette colors keys the palette BY
@@ -372,8 +378,8 @@ uint64_t palette_generation();
 // drawing, paint_trim's ground step the trough and the lines, trim_lane_h_px
 // the rows; architect 2026-11-17): under the
 // line under the top icon row, THE TROUGH (trim_trough_h_px, 12 U, 24 device rows at
-// 200 %) across the waveform area's columns in `trim_bar_face` (Arc's scrollbar
-// trough, its line of kArcDarkTones), and on it THE SPAN AS
+// 200 %) across the waveform area's columns in `trim_bar_face` (the canvas's
+// ground, colorSurface; gui_theme.h), and on it THE SPAN AS
 // ARC'S SLIDER, A PILL (trim_pill_h_px, 6 U, centered, the seat of trough above
 // and below), the trim window from the begin bound's exact place to the end
 // bound's (architect 2026-11-14) — THE SLIDER'S BOX, the pill its core
@@ -392,12 +398,12 @@ uint64_t palette_generation();
 // no dots on the trim bar"). THE BAR'S STATES AND ITS TWO CAPS (architect
 // 2026-11-19 / 2026-11-20; THE TRIM BAR'S CAPS AND GRABS in the
 // lanes block below, the one table at trim_bar_tones): at rest the pill
-// alone in `trim_span_face` (Arc's scrollbar slider), as Arc
+// alone in `trim_span_face` (colorOutline), as Arc
 // and Kdenlive draw it; under the hovering pen, the bar's own press or a
 // TRIM sweep that wrote, A CAP AT EACH END OF THE PILL — the pill's own end
 // cut by one vertical line, ours — and the part under the pen or the press
-// in Thunar's hover tone `trim_span_hover_face` or Arc's slider:active
-// `selected_fill`, a TRIM sweep's moving end wearing `selected_fill` as a
+// in the hovered tone `trim_span_hover_face` (Material's hover state layer
+// over the pill) or the accent `selected_fill`, a TRIM sweep's moving end wearing `selected_fill` as a
 // held end does (architect 2026-11-20: "it should look like the
 // end endcap is being dragged b/c effectively that is what it is";
 // trim_bar_look, app_state.h). The lane's grabs are the
@@ -414,9 +420,8 @@ uint64_t palette_generation();
 // RULER'S FOOT, the major 2 U and the minor 1 U (4 and 2 device rows at
 // 200 %, scaled_px), overlaying its bottom pad, NO SHADOW; THE DIGITS the
 // ruler face (GuiFace::Small, BOLD 10 U, 20 device px at 200 %, Arc's
-// `font-size: smaller`) in `ruler_text` (the text at 55 % over the ruler,
-// Arc's `.dim-label` of the font color, arc_dark 9197A2: under the head
-// A5ABB5, over the hover line 767B87; architect 2026-11-21), bare, ON THE
+// `font-size: smaller`) in `ruler_text` (colorOnSurfaceVariant, Material's
+// lower-emphasis content on surface; gui_theme.h), bare, ON THE
 // LINE-BOX BASELINE (ruler_baseline_px, the ruler block below); then THE
 // WELL'S LINE, one U, the ruler lane's last (ruler_lane_h_px).
 
@@ -439,7 +444,7 @@ uint64_t palette_generation();
 // CANVAS A SOLID LINE, ONE U, AT ITS FRAME'S EXACT PLACE (architect
 // 2026-11-04; the exact place architect 2026-11-14, waveform_line_span;
 // canvas_line, the scanner's form) in
-// THE PALETTE'S `playhead_line` (arc_dark A5ABB5), down
+// THE PALETTE'S `playhead_line` (colorOnSurface), down
 // the area's whole height, the stereo divider's row included (architect 2026-11-02) — ONE STATIC
 // TONE, opaque on the pixels it covers whole and the same over the ink and
 // over the canvas, blended over them by its coverage on the pixels its
@@ -454,7 +459,8 @@ uint64_t palette_generation();
 // stands in the line's place (the paint order playhead, stems, scanner; THE
 // MARKER LANE's selection stem, below; the line under a stem on its own
 // exact place is not drawn, paint_playheads' THE COINCIDENT LINES), so the
-// dark stem is what shows there and the ruler's head marks the playhead; on
+// selection's stem is what shows there and the ruler's head marks the
+// playhead; on
 // any other marker the line shows as it stands.
 // THE HEAD IS GRABBED AND DRAGGED, as Cool Edit's is (architect 2026-10-09
 // ~17:40): its HIT is the head at its exact place, the chip's hit extent
@@ -474,15 +480,13 @@ uint64_t palette_generation();
 // rest of the ruler, its triangle under this head (render_hover_line).
 // NO HOLD LAMP (architect 2026-10-05): the head paints the same whether or
 // not AppState::camera_hold stands.
-// THE PLAYHEAD WEARS ITS TWO COLORS: `playhead_head` is its head, A5ABB5,
-// the stem's own number ("the triangle for the playhead should probably
-// become the same color as the stem", architect 2026-11-21), and
-// `playhead_line` its line, A5ABB5 (architect 2026-11-21: "the stem is too
-// bright" at the font color; the source at their lines of kArcDarkTones,
-// gui_theme.h); neither is
+// THE PLAYHEAD WEARS ITS TWO COLORS: `playhead_head` is its head, the
+// stem's own role ("the triangle for the playhead should probably become
+// the same color as the stem", architect 2026-11-21), and `playhead_line`
+// its line, both colorOnSurface (gui_theme.h); neither is
 // lent to a marker (the selection is the
 // chip's, THE MARKER LANE below). THE STEMS THAT BELONG TO THE
-// CONTROLS ARE WHITE, ONE TONE, `scanner` (architect 2026-10-09: "the zoom
+// CONTROLS ARE ONE TONE, `scanner` (architect 2026-10-09: "the zoom
 // stem and the scanner are both white, which unifies them: the non-playhead
 // stems that are related to the controls should be white, and then the
 // playhead is [colored]"): THE SCANNER — the moving playback line,
@@ -491,11 +495,8 @@ uint64_t palette_generation();
 // U, waveform_line_px's rule; the exact place architect 2026-11-14), and
 // THE ZOOM ANCHOR'S STEM
 // (render_strip_anchor_stem), the same solid line at the pivot's exact
-// place;
-// WHITE FFFFFF — COOL EDIT'S OWN CONSTANT (architect 2026-10-16, observed
-// in Cool Edit Pro 2.1: the scanner is white on every preset he tried; the
-// zoom anchor's stem is the same design, so both are canonical; his
-// "let's go back to a white scanner", 2026-10-07).
+// place; both colorOnSurface, the role that reads on a light and a dark
+// ground alike (gui_theme.h).
 
 // -- THE MARKER LANE: COOL EDIT'S CUES ---------------------------------------------
 //
@@ -512,9 +513,9 @@ uint64_t palette_generation();
 // at 200 %), on the lane's last rows, its apex ON THE STEM'S CENTER on the
 // bottom edge of the lane's last row, directly above the well's line
 // under the lane, NO SHADOW (2026-11-02);
-// THE LABEL — the marker's one label, at rest in `sidebar_text` (Arc's
-// sidebar text, arc_dark BAC3CF; an inert label `text_dim`; architect
-// 2026-11-19; resolve_flag_face's table), NO SHADOW (2026-11-02), in
+// THE LABEL — the marker's one label, in `sidebar_text` (colorOnSurface; an
+// inert label `text_dim`; architect 2026-11-19; resolve_flag_face's
+// table), NO SHADOW (2026-11-02), in
 // THE LABEL FACE, REGULAR Label 12 U, 24 device px at 200 % (gui_font.h's
 // kGuiFaceSizes; "yes, regular is good"), starting the chip's reach
 // right and a gap of 5 U
@@ -572,9 +573,8 @@ uint64_t palette_generation();
 // stroke on its own strikeout rows, gui_font_strike_band). THE TABLE —
 // which fill, which
 // stem, which label, which strike, AND WHAT EACH WEARS UNDER THE HOVERING
-// PEN (its four hover pairs: a cue a tap would act on lights its chip and
-// its label over Arc's 200 ms, a disabled one in its own pair, a grey chip
-// and a dimmer label;
+// PEN (its two hover pairs: a cue a tap would act on lights its chip over
+// 200 ms, a disabled one in its own pair, the label keeping its ink;
 // architect 2026-11-21; the gate, the fade, the key and the damage
 // AppState::FaceFades' THE MARKER'S FACE) — is resolve_flag_face's
 // head (render.cpp), the one resolver every cue goes through.
@@ -610,8 +610,8 @@ uint64_t palette_generation();
 // stem — the two never cross (architect 2026-11-11); the strike
 // rides every row):
 //   UNSELECTED  the `cue_fill` fill alone, no outline,
-//             the label in `sidebar_text` at rest and `text` under the
-//             hovering pen (cue_label_ink, render.cpp); no stem,
+//             the label in `sidebar_text`, hovered or not
+//             (cue_label_ink, render.cpp); no stem,
 //             the playhead on it or not (architect 2026-11-05);
 //   SELECTED  a member of the selection set, enabled or disabled: its own
 //             chip as at rest (the `cue_fill` fill, or the disabled grey), and A SOLID
@@ -645,11 +645,11 @@ uint64_t palette_generation();
 //             THE TEXT CHANGED and THE DISABLED STYLE MEANS REMOVED
 //             (architect 2026-11-11; render_history_diff_flags
 //             and resolve_flag_face's history rows own them);
-//   DISABLED  A SOLID GREY CHIP (architect 2026-11-05, "disabled marker
+//   DISABLED  A SOLID CHIP (architect 2026-11-05, "disabled marker
 //             gets dim label"; the inert look's reason 2026-10-10, "the
 //             arrow needs to be legible for me, but the text doesn't …
 //             since it's disabled, it's inert"): the `inactive_cue` fill
-//             alone, no outline, the label inert,
+//             (colorOutline) alone, no outline, the label inert,
 //             the playhead on it or not; the same inert label on a tie
 //             follower's cells (one look for inert cue text). A disabled
 //             marker is selectable (architect 2026-10-07 ~15:10), and
@@ -659,10 +659,11 @@ uint64_t palette_generation();
 //             whatever the chip's fill, its chip and label unchanged — so a
 //             disable toggle of a selected marker flips the chip's fill and
 //             the label and leaves the stem.
-// A CUE'S HOVER IS ITS CHIP'S AND ITS LABEL'S INK (architect 2026-11-21):
-// under the hovering pen, where a tap would act on it, each goes toward its
-// hover tone over Arc's 200 ms and back — resolve_flag_face's table, its
-// four hover pairs; the stem, the selection's, is untouched. A CUE HAS NO
+// A CUE'S HOVER IS ITS CHIP'S (architect 2026-11-21; the label keeps its
+// ink, 2026-11-30): under the hovering pen, where a tap would act on it, the
+// chip goes toward its hover tone over 200 ms and back — resolve_flag_face's
+// table, its two hover pairs; the label and the stem, the selection's, are
+// untouched. A CUE HAS NO
 // PRESS FACE: the press look is the keys' and the lists' rows' alone
 // (materials.h's head),
 // never a marker's; under a contact its hover fades out.
@@ -704,10 +705,10 @@ uint64_t palette_generation();
 // (the rule is at render_waveform_columns' declaration), THE OUTER IN THE INK
 // AND THE INNER A SOLID FILL OVER IT in the `waveform_core` tone (architect
 // 2026-11-04, THE CORE below; antialiased with its shape on the GPU,
-// 2026-10-30) — the row's `waveform_core`, THE KEY FACE (architect
-// 2026-11-07): 444A58 over the 262A33 ink on the 404552 canvas, one step
-// over the canvas (THE CORE below; the number's source at its line of
-// kArcDarkTones, gui_theme.h). THE PLATE WEARS THE INK AND THE
+// 2026-10-30) — the row's `waveform_core`, colorOnSecondary over the
+// colorSecondary ink on the colorSurface canvas (THE CORE below; the roles'
+// reasons at their lines of canvas_tones_from_scheme, gui_theme.h). THE
+// PLATE WEARS THE INK AND THE
 // CORE AS PUBLISHED (the sink writes their words, GuiCanvasSink::plate),
 // so the pair rides the cache's fingerprint (waveform_plate_inks) and
 // publishes with the plate; the canvas is laid live under the plate's
@@ -718,17 +719,11 @@ uint64_t palette_generation();
 // well's paragraph above; waveform_area, main.cpp; architect 2026-11-03), so
 // every column mapping, hit test and damage box reads the interior and the
 // canvas reads the well's whole width with the ground directly beside it.
-// THE ORDER, bottom to top: UNDER THE WAVEFORM, in render_canvas's
-// one pass, the `waveform_canvas` fill and THE HORIZONTAL GRID — per
-// channel, a `grid` line one U tall (the unit of 2026-11-04) CENTERED ON
-// ITS EXACT ROW (architect 2026-11-14; canvas_hline_span), the
-// channel's exact zero ± k · H / 4 rows for k = 1, 2, 3, H the
-// channel's half height (its zero to its band's edge; the k = 4 line
-// would stand on the band's edge and is not drawn), soft where that row
-// falls between device rows, the canvas's full width,
-// Cool Edit's grid under the ink; then THE WAVEFORM'S PLATE (antialiased,
-// its soft edge blended over the canvas and the grid,
-// render_waveform_columns' head); then THE CENTER
+// THE ORDER, bottom to top: UNDER THE WAVEFORM, render_canvas's
+// `waveform_canvas` fill — NO GRID LINES (architect 2026-11-29: the
+// waveform's grid lines go; the stereo divider and each channel's center
+// line stay); then THE WAVEFORM'S PLATE (antialiased, its soft edge
+// blended over the canvas, render_waveform_columns' head); then THE CENTER
 // LINE per channel centered on its exact zero, one U, in `center`, OVER THE INK
 // (architect 2026-10-09 evening: "it's supposed to be visible over the
 // waveform. Otherwise, in a project like this with tape hiss, there's never
@@ -741,16 +736,15 @@ uint64_t palette_generation();
 // line, under every other (ITS ORDER at render_hover_line below); then
 // the lead-in ring, the playhead's line, the selection stems over it, the
 // scanner and the zoom anchor; and LAST, while a sweep's pointer is down, THE SWEEP HIGHLIGHT
-// (paint_sweep_highlight, architect 2026-11-12: a blend toward white over
-// everything in the waveform area — the canvas, the grid, the ink, the
-// core, the center lines and every line above them) (build_canvas_list's
-// order). THE PICTURE IS ONE THING — the
-// canvas, the grid, the ink if any, the center lines — SO THE CENTER LINES
-// PAINT WHENEVER THE GRID DOES: over the plate while audio is loaded (a
-// frame before the first plate included, its plate record absent), and with
-// none loaded — no source, or a load running — directly over the canvas and
-// its grid, right after render_canvas, the divider after them
-// (build_canvas_list's `plate_branch`).
+// (paint_sweep_highlight, architect 2026-11-12: a state layer over
+// everything in the waveform area — the canvas, the ink, the core, the
+// center lines and every line above them) (build_canvas_list's order). THE
+// PICTURE IS ONE THING — the canvas, the ink if any, the center lines — SO
+// THE CENTER LINES PAINT WHENEVER THE CANVAS DOES: over the plate while
+// audio is loaded (a frame before the first plate included, its plate
+// record absent), and with none loaded — no source, or a load running —
+// directly over the canvas, right after render_canvas, the divider after
+// them (build_canvas_list's `plate_branch`).
 // NO VERTICAL GRID (architect 2026-10-09: Cool Edit's verticals on the
 // ruler's major ticks "compete" with the markers — "drop them"). HIS
 // PRINCIPLE, recorded
@@ -759,8 +753,8 @@ uint64_t palette_generation();
 // where usability says so, while "truthfulness applies to the way we
 // interact" (an invisible hit box is untruthful; on screen is as painted).
 // A recorded departure from Cool Edit, as THE CENTER LINE OVER THE INK is.
-// The waveform's plate is drawn over the ground and the grid, the ink over
-// every grid line, the center lines over the ink. Each
+// The waveform's plate is drawn over the ground, the center lines over the
+// ink. Each
 // channel's band and zero are the plate's own (waveform_channel_band
 // below), so the lines stand where the plate's zero is. THE CHANNELS FILL
 // THEIR WELLS (architect 2026-10-09, "remove", the channels
@@ -789,9 +783,9 @@ uint64_t palette_generation();
 // THE PLATE'S TWO BAKED INKS, as words: the plate cache's fingerprint field
 // that carries the active ink and core to the paint (the draw list's plate
 // records, GuiCanvasSink::plate; the waveform worker computes bounds alone
-// and never sees them), the compiled row's two tones (kArcDarkTones'
-// `waveform_ink` and `waveform_core`, gui_theme.h), the authored sRGB words
-// as they stand, which the sink writes as they come.
+// and never sees them), the row's two tones (canvas_tones()'s
+// `waveform_ink` and `waveform_core`, gui_theme.h), the sRGB words as they
+// stand, which the sink writes as they come.
 struct WaveformPlateInks {
     uint32_t ink_rgb  = 0;
     uint32_t core_rgb = 0;
@@ -970,7 +964,7 @@ constexpr int kMinWindowHeightPx = 480;
 // canvas column draws: THE WELL'S LINES (the lines under the trough, the
 // ruler and the marker lane, and the stereo divider; THE WELL'S EDGES
 // below) AND EVERY LINE ON THE CANVAS, waveform_line_px below being this
-// one (the grid, the center lines, the stems, the cursor, the scanner, the
+// one (the center lines, the stems, the cursor, the scanner, the
 // anchor, the lead-in ring, the ruler's ticks; the lit core an area of the
 // plate's, render.h's THE CORE). Everything else keeps scaled_px, AREAS:
 // the lanes' heights, the flags' triangles and the cue boxes.
@@ -1321,8 +1315,8 @@ inline int cue_chip_hit_right_px() {
 // their lines and the canvas run the panel's whole width"), so the waveform
 // area is x 0 .. the surface's last column.
 //
-// THE WELL'S LINES (architect 2026-11-17: "lets use the thunar border" —
-// Arc's $borders_color; the tone `well_border`, gui_theme.h): ONE U, ACROSS
+// THE WELL'S LINES (the tone `well_border`, colorOutlineVariant, Material's
+// divider; gui_theme.h): ONE U, ACROSS
 // THE SURFACE'S WHOLE WIDTH — the trim lane's last row (under the trough),
 // the ruler lane's last row, the lane's foot line, and on the canvas THE
 // STEREO DIVIDER (render_waveform_divider). ONE PAINTER for its parts
@@ -1372,8 +1366,8 @@ WellColumns well_columns(const AppState& a);
 // resting cursor
 // (render_playhead), the selection stems (paint_marker_stems), the
 // zoom anchor's stem (render_strip_anchor_stem), the phase-reset lead-in
-// ring's four sides (paint_phase_reset_overlay_ring), the canvas's GRID
-// AND CENTER LINES (render_canvas, render_center_lines: a t-thick line
+// ring's four sides (paint_phase_reset_overlay_ring), the canvas's
+// CENTER LINES (render_center_lines: a t-thick line
 // centered on its band's exact row, canvas_hline_span) — and THE STEREO
 // DIVIDER, whole rows (chrome
 // standing on the canvas, waveform_divider) — and, off the canvas, THE
@@ -1394,7 +1388,7 @@ WellColumns well_columns(const AppState& a);
 // column left of the boundary and the frame's own, each whole. Nothing
 // moves in the lattice, the camera, the landings or the
 // plate: the line's paint alone. THE HORIZONTAL LINES ARE CENTERED ON THEIR
-// EXACT ROWS LIKEWISE (the grid and the center lines, canvas_hline_span:
+// EXACT ROWS LIKEWISE (the center lines, canvas_hline_span:
 // the band's zero is the middle of a row on an odd band, the tablet's 535
 // rows with the key 28 U tall, so a center line is half a row, a whole row
 // and half a row; on an even band a row boundary, the line two whole rows).
@@ -1855,11 +1849,9 @@ inline bool flag_hit_rect_contains(const FlagHitRect& r, double x, double y) {
 // recolours, the playheads and the marker stems paint on — cold frames (no
 // plate yet) included.
 //
-// render_canvas ALSO owns THE CANVAS'S LINES UNDER THE WAVEFORM (architect
-// 2026-10-09; THE WAVEFORM block's canvas paragraph owns the rule): after
-// its fill, each
-// channel's horizontal grid, the channels' bands the plate's own
-// (waveform_channel_band) — no vertical grid. render_waveform_divider owns
+// render_canvas lays nothing but the fill: NO GRID LINES (architect
+// 2026-11-29; THE WAVEFORM block's canvas paragraph owns the order).
+// render_waveform_divider owns
 // THE STEREO DIVIDER'S ROW across the area (architect 2026-10-16,
 // waveform_divider: chrome on the canvas, through the sink), a pass AFTER
 // THE PLATE and the center lines (its
@@ -1966,8 +1958,8 @@ bool direct_pixel_target(cairo_t* cr, DirectPixelTarget& out);
 // file is two wells, one per channel, with a seam between them — "make sure
 // it has no separation from the main chrome"): THE FLAT WELL'S SEAM IS ONE
 // LINE OF `well_border`, THE WELL'S LINES' TONE (architect 2026-11-17: the
-// well's lines and the stereo divider in one tone; its line of
-// kArcDarkTones, gui_theme.h), ONE U (hairline_px, the line rule of
+// well's lines and the stereo divider in one tone; colorOutlineVariant,
+// gui_theme.h), ONE U (hairline_px, the line rule of
 // 2026-11-04), across the waveform area, the panel's whole width
 // (2026-11-19). CHROME, NOT WAVEFORM:
 // inert to every input (point_on_waveform_divider below). THE ROW STANDS
@@ -1978,7 +1970,7 @@ bool direct_pixel_target(cairo_t* cr, DirectPixelTarget& out);
 // (render_waveform_divider, after the plate and the center lines,
 // build_canvas_list's order), so the GL canvas draws it from its list
 // (canvas_sink.h's head).
-// THE PLATE'S BANDS, THE GRID AND THE CENTER LINES stand inside the two
+// THE PLATE'S BANDS AND THE CENTER LINES stand inside the two
 // bands and paint nothing on it; EVERY VERTICAL LINE CROSSES IT, THE DIVIDER
 // BEING JUST ANOTHER GRID LINE (architect 2026-11-02: "the divider is just
 // another grid line now") — the selection stems, the cursor, the lead-in
@@ -2014,8 +2006,8 @@ inline WaveformDivider waveform_divider(int area_h) {
 }
 
 // ONE CHANNEL'S BAND, area-local rows: the plate's (render_waveform_to_cache_
-// surface, its one layout) and the canvas's grid and center lines'
-// (render_canvas), so the lines stand on the zero the plate's bars
+// surface, its one layout) and the canvas's center lines'
+// (render_center_lines), so the lines stand on the zero the plate's bars
 // straddle. EACH CHANNEL'S BAND IS ITS WELL'S INTERIOR (architect
 // 2026-10-16, the stereo divider above): (area_h − divider_px) / 2 rows,
 // floored, EXACTLY EQUAL — channel 0 [0, h) under the canvas's top frame
@@ -2026,9 +2018,7 @@ inline WaveformDivider waveform_divider(int area_h) {
 // y + h / 2.0, EXACT (architect 2026-11-14) — render_waveform_columns'
 // centre y + h · 0.5, a real row: the middle of a row where h is odd (the
 // tablet's 535), a row boundary where it is even; its HALF
-// HEIGHT H = h / 2.0, the grid's (THE WAVEFORM block's canvas paragraph),
-// runs from the
-// zero to the band's edge.
+// HEIGHT H = h / 2.0 runs from the zero to the band's edge.
 // h is 0 only on a canvas under the divider and two rows.
 struct WaveformChannelBand {
     int y = 0;
@@ -2049,8 +2039,8 @@ inline WaveformChannelBand waveform_channel_band(int area_h, int divider_px,
 // `yc` (window y) is the real interval [yc − t / 2, yc + t / 2], CUT TO THE
 // AREA'S ROWS [area.y, area.y + area.h] as a real interval, painted across
 // the area's whole columns at each row's exact coverage (the sink's blended
-// rect, canvas_sink.h). The grid's and the center lines' (render_canvas,
-// render_center_lines, render.cpp). ON THE TABLET'S ODD BAND the zero is
+// rect, canvas_sink.h). The center lines' (render_center_lines,
+// render.cpp). ON THE TABLET'S ODD BAND the zero is
 // the middle of a row, so a center line is half a row, a whole row and half
 // a row — truly centered on the plate's zero; on a band of even height it
 // is the two whole rows either side of the zero's row boundary.
@@ -2567,7 +2557,7 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 //
 // THE ANTIALIASING (2026-10-30) IS exact coverage of
 // one grown shape, computed on the GPU from the column bounds — the plate's
-// own road; the lines of the canvas (the grid, the center lines, the stem,
+// own road; the lines of the canvas (the center lines, the stem,
 // the playhead, the scanner, the anchor: one U, waveform_line_px) take
 // their exact coverage at their exact places by a rule of their own
 // (architect 2026-11-14; the line rule at waveform_line_px), the
@@ -2641,7 +2631,7 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // the grown inner's, the alpha the union's — the inner over the outer where
 // they overlap is the magnification rule's order; kListFragmentShader's
 // head owns the rule) and the GL blend lays it source-over on the
-// canvas and the grid beneath; where a bar covers whole (coverage one) its
+// canvas beneath; where a bar covers whole (coverage one) its
 // word lands exactly, and where nothing covers the
 // fragment discards and the plate stays transparent. RETURNS false where it
 // refuses without bounds (a degenerate area, basis or pyramid, or a band
@@ -2671,7 +2661,7 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // frame before the first plate shows the same ground. The one record that
 // recolours a plate pixel after the plate's is THE SWEEP HIGHLIGHT, the
 // list's last, while a sweep's pointer is down (paint_sweep_highlight,
-// architect 2026-11-12): a blend toward white over the gaps and the set
+// architect 2026-11-12): a state layer over the gaps and the set
 // pixels alike, the GL blend's work, so it needs nothing of the plate; no
 // reason needs the gaps over an opaque canvas-coloured plate, and the plate
 // stays as it is.
@@ -2711,12 +2701,11 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 //
 // THE CORE (architect 2026-11-04) — THE GROWN INNER SHAPE (the inner bars of all columns with
 // their contour, dilated by the `waveform_grow` key) FILLED SOLID in the
-// `waveform_core` tone, THE KEY FACE (architect 2026-11-07, on real
-// MAGNIFY-lit captures; the number and its Arc source at its line of
-// kArcDarkTones, gui_theme.h): his ask a lighter core from a tone the
-// palette already holds, with no antialiasing halo. 444A58 over the 262A33
-// ink, one step over the 404552 canvas, so the center line (the ink, over
-// the plate) reads hard across the core (his "yes"). His word of 2026-11-04
+// `waveform_core` tone (architect 2026-11-07, on real MAGNIFY-lit
+// captures: a core from a tone the palette already holds, with no
+// antialiasing halo): colorOnSecondary over the colorSecondary ink, the
+// role Material gives a mark on secondary (its line of
+// canvas_tones_from_scheme, gui_theme.h). His word of 2026-11-04
 // stands: "the absence of it would indicate a quiet section". The core lies
 // over
 // the outer bar's ink: the composite is area-correct, the core over the
@@ -3116,13 +3105,12 @@ struct GuiPlateColumns {
 // measured ~46 % app / ~53 % SurfaceFlinger at 90 presents a second, the
 // present itself the cost — "seems like it's unavoidable"): a solid one-U line, opaque
 // on every pixel it covers whole,
-// in the palette's `playhead_line` (2026-11-21; its line of
-// kArcDarkTones, gui_theme.h): A5ABB5, Arc's `.h4` / `.category-label`,
-// under the scanner's FFFFFF and over the waveform's hover line 767B87, his
-// brightness order (told once at render_hover_line below) — its own pixel
-// the same over the ink and over the canvas,
+// in the palette's `playhead_line` (colorOnSurface; its line of
+// canvas_tones_from_scheme, gui_theme.h), over the waveform's hover line,
+// his brightness order (told once at render_hover_line below) — its own
+// pixel the same over the ink and over the canvas,
 // stopped or playing; the ruler's head keeps its own `playhead_head`, the
-// scanner its FFFFFF. NOTHING IS DAMAGED AT REST: the line moves only with the cursor,
+// scanner its `scanner`. NOTHING IS DAMAGED AT REST: the line moves only with the cursor,
 // whose writers own the damage (playhead_invalidate_rect, main.cpp).
 //
 // THE LINE IS THE WHOLE FUNCTION (2026-08-02): the cursor's head is
@@ -3162,7 +3150,7 @@ void render_playhead(GuiCanvasSink& sink,
 //     HELD, over the waveform alone, where a tip-down would anchor the zoom
 //     (pointer_barrel_held_'s one exception, input_handler.h), WITH NO
 //     TRIANGLE (the anchor's stem it previews has no head); once the zoom
-//     seats, the white anchor stem is the mark and no hover line is drawn.
+//     seats, the anchor stem is the mark and no hover line is drawn.
 //     The gate — the pen in range with no contact, the pen latch not
 //     holding (no line after a lift until 18 U of motion or a leave: "it
 //     should wait to prevent every lift turning into a hover blip"), the
@@ -3180,14 +3168,15 @@ void render_playhead(GuiCanvasSink& sink,
 //     the main page's waveform's lower half (the press's own half test,
 //     waveform_lower_half above, architect 2026-11-24), not with the barrel
 //     held.
-//   ITS TONE, THE BRIGHTNESS ORDER ON THE WAVEFORM (his words above): the
-//     scanner and the zoom anchor's stem FFFFFF ("The scanner should be this
+//   ITS TONE, THE EMPHASIS ORDER ON THE WAVEFORM (his words above): the
+//     scanner and the zoom anchor's stem ("The scanner should be this
 //     brightest one. And I guess the zoom stem should also be quite bright.
-//     Same color as the scanner"), the playhead's line `playhead_line`
-//     (A5ABB5), and this line `hover_line` (767B87, Arc's scrollbar slider:
-//     "an even more dark and faint version of the playhead stem"), ITS
-//     TRIANGLE THE SAME TONE ("same color as the hover stem").
-//     The order is the compiled row's numbers' (kArcDarkTones, gui_theme.h).
+//     Same color as the scanner") and the playhead's line `playhead_line`
+//     colorOnSurface, and this line `hover_line` colorOutline ("an even more
+//     dark and faint version of the playhead stem"), one step down
+//     Material's emphasis ladder, ITS TRIANGLE THE SAME TONE ("same color as
+//     the hover stem"). The roles are canvas_tones_from_scheme's
+//     (gui_theme.h).
 //   ITS FORM: the playhead's line's — a one-U line (waveform_line_px)
 //     centered on its exact place `x` (device px from area.x), drawn wherever
 //     any of its real interval lies inside the strip and cut at both edges
@@ -3245,7 +3234,7 @@ void render_playhead(GuiCanvasSink& sink,
 //     place (zoom_anchor_seat_at — the pen's real column clamped into the
 //     waveform's [0, w − 1], the song position under it on the live
 //     viewport, no frame taken and no song clamp) through the anchor stem's
-//     own place (strip_anchor_stem_x), so the white stem replaces the line
+//     own place (strip_anchor_stem_x), so the anchor stem replaces the line
 //     in place when the zoom starts. The two places part by up to half a
 //     frame's width (the tap's whole frame); past either end of the song,
 //     by the whole stretch past it (the anchor stands under the pen); and
@@ -3302,7 +3291,7 @@ void render_hover_line(GuiCanvasSink& sink,
 // [0, area.w − 1]: strip_anchor_stem_x, warp_frame_map_view.h),
 // spanning the canvas's whole height (the stereo divider's row crossed,
 // architect 2026-11-02), solid, in the `scanner` role — the
-// white of the stems that belong to the controls, the playhead wearing its
+// tone of the stems that belong to the controls, the playhead wearing its
 // own two roles (architect 2026-10-09; the palette block's
 // playhead paragraph owns
 // the rule).
@@ -3576,15 +3565,16 @@ struct TrimBarHit {
 //     otherwise), the other road that moves the span — the bound the pen
 //     sets, the end while the pen stands right of the down's frame and the
 //     begin while it stands left of it.
-// THE TABLE (trim_bar_tones), first match:
-//   held body ........ the body `selected_fill`, BOTH CAPS `text`
+// THE TABLE (trim_bar_tones; the roles at gui_theme.h), first match:
+//   held body ........ the body `selected_fill`, BOTH CAPS `trim_cap_face`
 //   held end, or the
 //   swept end ........ THAT CAP `selected_fill`, the body at rest, the
-//                      other cap `text` — the sweep IS an end held
+//                      other cap `trim_cap_face` — the sweep IS an end held
 //                      (architect 2026-11-20)
-//   hovered body ..... the body `trim_span_hover_face`, BOTH CAPS `text`
+//   hovered body ..... the body `trim_span_hover_face`, BOTH CAPS
+//                      `trim_cap_face`
 //   hovered end ...... THAT CAP `trim_span_hover_face`, the body at rest,
-//                      the other cap `text`
+//                      the other cap `trim_cap_face`
 //   none ............. the body at rest (`trim_span_face`), NO CAPS — the
 //                      bar as Arc and Kdenlive draw it.
 // WHEREVER CAPS SHOW, BOTH STAND, AT EVERY LENGTH OF THE PILL, the end's

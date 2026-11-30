@@ -340,9 +340,9 @@ constexpr const char* kCanvasFragmentShader =
 //     (2026-11-07). The nested form counts the inner's subcells
 //     twice where 0 < cov_i and cov_o < 1: it differs from the exact result
 //     by cov_i · (1 − cov_o) · (ink − G) per channel, at most |ink − G| / 4
-//     (cov_i ≤ cov_o) — a dark fringe at the core's edges of up to 8 levels
-//     (waveform_ink 262A33 over waveform_canvas 404552: 31 on blue, over 4)
-//     before byte rounding, hence the first arm. Where a bar covers whole
+//     (cov_i ≤ cov_o) — a fringe at the core's edges of up to a quarter of
+//     the ink's distance from the ground before byte rounding, hence the
+//     first arm. Where a bar covers whole
 //     (cov_o = 1, cov_i 0 or 1) the factors are exactly 1 and 0 and the
 //     word lands exactly — the ink, or the core; where nothing covers (n_o
 //     = 0) the fragment discards and the plate stays transparent there.
@@ -1582,7 +1582,7 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // the canvas clip, UNDER THE BLEND (GL_BLEND enabled for this draw alone
 // and disabled after, its function the fixed state's premultiplied
 // source-over, bind_fixed_state): the plate's antialiased fringe blends
-// with the ground and the grid drawn before it, a tint blends over what
+// with the ground drawn before it, a tint blends over what
 // lies beneath by its percent and each pixel's coverage (a line at its
 // exact place, the sweep highlight; architect 2026-11-14), and
 // every pixel written at alpha 1 — an opaque rect's, a tint's at 100

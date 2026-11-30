@@ -8,64 +8,61 @@
 // THE MATERIALS — THE FLAT LOOK OF THE CANVAS COLUMN (architect 2026-11-01:
 // "whatever ruling it needs to, we need to reverse to go flat"). This header
 // is the one owner of the well's tones' and the text tones' RULES; THEIR
-// NUMBERS ARE ARC-DARK'S, COMPILED (architect 2026-11-21: the row
-// kArcDarkTones, gui_theme.h, each line its Arc source; palette_file.h's
-// head) — every painter reads palette()'s member for the role (render.h's
-// GuiPalette; the fill table kGuiPaletteFill, palette_file.h); nothing
-// outside the compiled row names a color. (The keys, their rows and every
+// COLORS ARE THE SYSTEM PALETTE'S ROLES (architect 2026-11-29: the row
+// canvas_tones_from_scheme makes, gui_theme.h, each line its role and why;
+// palette_file.h's head) — every painter reads palette()'s member for the
+// role (render.h's GuiPalette; the fill table kGuiPaletteFill,
+// palette_file.h); nothing outside that row names a color. (The keys, their rows and every
 // page are the Material chrome's, architect 2026-11-29: no key, hover or
 // group is painted here.)
 //
-// THE GROUND UNDER THE LANES is THE BODY TONE `body_face` — 383C4A, Arc's
-// $bg_color — the erase (render_background), which every lane's own fill
-// covers. The well's lines — under the trough, the ruler and the marker
+// THE GROUND UNDER THE LANES is THE BODY TONE `body_face` — colorSurface,
+// the canvas's one ground — the erase (render_background), which every
+// lane's own fill covers. The well's lines — under the trough, the ruler and the marker
 // lane, and the stereo divider — are `well_border`, each one U (render.h's
 // hairline_px). FLAT, NO GRADIENT, NO SHADOW: every pixel is a solid fill
 // through the palette's chokepoint (set_palette_source, render.h), with no
 // cache of its own. The palette's `face` IS THE BODY TONE (palette_file.h's
 // fill table).
 //
-// THE TEXT TONES (architect 2026-11-02, 2026-11-19; every number at its
-// line of kArcDarkTones, gui_theme.h): the marker labels wear
-// `sidebar_text` (`text` under the hovering pen) and the ruler's digits
-// `ruler_text`; `text_dim`, 7E838F, is an inert marker's label. NO PRINT
+// THE TEXT TONES (architect 2026-11-02, 2026-11-19; every role at its
+// line of canvas_tones_from_scheme, gui_theme.h): the marker labels wear
+// `sidebar_text`, hovered or not, and the ruler's digits `ruler_text`;
+// `text_dim` is an inert marker's label. NO PRINT
 // WEARS A SHADOW (2026-11-01, "no shadow anywhere"): every word, digit,
 // tick and triangle is ink alone.
 //
 // THE WELL (architect 2026-11-01, "THE MAIN PAGE IS SETTLED"; THE TROUGH
 // architect 2026-11-17; EDGE TO EDGE 2026-11-19): FLAT REGIONS ACROSS THE
 // SURFACE'S WHOLE WIDTH, no ring, no frame (render.h's well_columns). THE
-// LINES, `well_border` (Arc's $borders_color, Thunar's pane border): one U
+// LINES, `well_border` (colorOutlineVariant, Material's divider): one U
 // between the lanes, and the stereo divider in the same tone (render.h's
 // THE WELL'S EDGES). Top to bottom — THE TRIM BAR, ARC'S SCROLLBAR: the
 // 12-U trough `trim_bar_face`, and on it THE PILL, the span,
 // `trim_span_face`, at rest — its hovered, held and
 // swept looks and the caps THE TRIM BAR'S TWO TONES below and render.h's
-// one table, trim_bar_tones; the line; THE RULER `ruler_face`,
-// THE CANVAS'S TONE (architect 2026-11-17: "the ruler lane is light, the
-// marker lane is dark, and then the canvas is lighter"), with the
+// one table, trim_bar_tones; the line; THE RULER `ruler_face`, with the
 // `ruler_text` digits and the `ruler_tick` ticks; the line; THE MARKER
-// LANE `lane_face`; the line; THE CANVAS (the
-// palette's `waveform_canvas`), its stereo divider the lines' tone. Every
-// number at its line of kArcDarkTones (gui_theme.h).
+// LANE `lane_face`; the line; THE CANVAS (the palette's
+// `waveform_canvas`), its stereo divider the lines' tone. EVERY GROUND IS
+// ONE ROLE, colorSurface (architect 2026-11-29: the dark panel is the
+// canvas); every role at its line of canvas_tones_from_scheme
+// (gui_theme.h).
 //
 // THE TRIM BAR'S TWO TONES (render_trim_flags): `trim_bar_face`, the trough,
-// is Arc's scrollbar trough (architect 2026-11-17);
-// `trim_span_face`, the pill at rest, is Arc's scrollbar slider (their
-// numbers at their lines of kArcDarkTones, gui_theme.h). ITS STATES' TONES
-// (architect 2026-11-20; the one table at render.h's trim_bar_tones): the
-// part under the hovering pen — the pill's body or an end's cap —
-// `trim_span_hover_face` (Arc's slider:hover, Thunar's slider under the
-// pointer), the part the bar's own
-// press holds and the end a TRIM sweep is moving `selected_fill` (Arc's
-// slider:active; the sweep an end held, architect 2026-11-20),
-// and every cap neither hovered, held nor moved by a sweep `text` (his "the
-// default text";
-// the caps, Kdenlive's and ours, have no tone of Arc's). No fade: they
-// change at once.
+// is the canvas's ground; `trim_span_face`, the pill at rest, colorOutline
+// (their roles at their lines of canvas_tones_from_scheme, gui_theme.h).
+// ITS STATES' TONES (architect 2026-11-20; the one table at render.h's
+// trim_bar_tones): the part under the hovering pen — the pill's body or an
+// end's cap — `trim_span_hover_face` (Material's hover state layer over the
+// pill), the part the bar's own press holds and the end a TRIM sweep is
+// moving `selected_fill` (the accent; the sweep an end held, architect
+// 2026-11-20), and every cap neither hovered, held nor moved by a sweep
+// `trim_cap_face` (his "the default text": content on surface). No fade:
+// they change at once.
 //
-// THE SELECTION'S FILL (architect 2026-11-01, 2026-11-06): Arc's one
-// selection, the accent 5294E2 (`selected_fill`): the trim bar's held part.
+// THE SELECTION'S FILL (architect 2026-11-01, 2026-11-06): the accent,
+// colorPrimary (`selected_fill`): the trim bar's held part.
 
 // A STAMP'S TONE: an authored color — or THE MIX OF AUTHORED COLORS AS
 // PAINTED (architect 2026-11-21, the marker's hover fade,

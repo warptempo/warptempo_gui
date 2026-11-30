@@ -1,29 +1,77 @@
 #pragma once
 
+#include <array>
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
 
-// THE LOOK'S TONES, COMPILED (architect 2026-11-21: "the alt end
-// state is what i effectively want and it seems cheaper to get there - we
-// would still track arc-dark provenance for each color in the comments").
-// One look, GTK's Arc-Dark at 9 pt ("i am committed"), so its tones are ONE
-// COMPILED ROW, kArcDarkTones below: no file is read for a color, nothing
-// derives one at run time and no key spells one. render.cpp's
-// install_palette fills every GuiPalette member off this row at the launch
-// (palette_file.h's fill table); the readers that need the sRGB word itself
-// (the plate's two inks, waveform_plate_inks) read the row directly. THE ROW
-// IS THE CANVAS COLUMN'S (architect 2026-11-29: the chrome's tones are the
-// Material chrome's own): the lanes, the canvas and what stands on them —
-// and the launcher icon's two (`ground`, `text`: apk/build_apk.sh).
+// THE CANVAS'S TONES ARE THE SYSTEM PALETTE'S ROLES (architect 2026-11-29:
+// the app follows the tablet's system palette, Material dynamic color, light
+// and dark by the system; the slate `colorSurfaceContainerHighest` is the
+// chrome's ground, and the dark panel `colorSurface` "could go for the
+// waveform itself" — "the slate is sort of like the setting, and then the
+// black is the foreground"). The canvas column (the trim trough, the ruler,
+// the marker lane, the waveform, the score viewer's page) paints in the
+// roles of the activity's theme, read once by Java when the theme is applied
+// (apk/java/com/warptempo/gui/CanvasScheme.java) and handed down before the
+// loop thread exists (android_bridge_glue.cpp's JNI CONTRACT,
+// nativeCanvasScheme), with Material's state-layer opacities. ONE MAPPING,
+// canvas_tones_from_scheme below, makes the canvas's row of tones off them;
+// render.cpp's install_palette makes it at the launch and fills every
+// GuiPalette member off it (palette_file.h's fill table); the readers that
+// need a word itself (the plate's two inks, waveform_plate_inks; the sweep
+// highlight's percent) read the same row (canvas_tones, render.h). NO TONE
+// IS HAND-SET and nothing assumes a dark ground: a light / dark switch of
+// the system re-themes the canvas at the next launch (architect 2026-11-29),
+// nothing being sent later.
 
-// Every sRGB word the GUI paints (0xRRGGBB). What reads each member and
-// where its number comes from is told at its line of kArcDarkTones.
+// THE ROLES THE CANVAS READS, AND THEIR ORDER'S ONE OWNER (2026-11-30): the
+// Java array CanvasScheme.ROLES is built in this order and the native takes
+// the colors by these indices. Only the roles the mapping reads are sent.
+enum class GuiSchemeRole : int {
+    Surface = 0,      // colorSurface
+    OnSurface,        // colorOnSurface
+    OnSurfaceVariant, // colorOnSurfaceVariant
+    Outline,          // colorOutline
+    OutlineVariant,   // colorOutlineVariant
+    Primary,          // colorPrimary
+    OnPrimary,        // colorOnPrimary
+    Secondary,        // colorSecondary
+    OnSecondary,      // colorOnSecondary
+    Count
+};
+inline constexpr std::size_t kGuiSchemeRoleCount =
+    static_cast<std::size_t>(GuiSchemeRole::Count);
+
+// WHAT CROSSES ONCE: each role's sRGB word (0xRRGGBB; a scheme role is
+// opaque, so Java's alpha byte is dropped at the native) and the two
+// state-layer opacities the canvas uses, each as its one owner writes it —
+// the hover's apk/res/values/hover.xml's `hover_state_layer_opacity`, the
+// press's apk/res/values/canvas.xml's `pressed_state_layer_opacity`.
+struct GuiCanvasScheme {
+    std::array<uint32_t, kGuiSchemeRoleCount> rgb{};
+    double hover_opacity   = 0.0;
+    double pressed_opacity = 0.0;
+    uint32_t operator[](GuiSchemeRole r) const {
+        return rgb[static_cast<std::size_t>(r)];
+    }
+};
+
+// THE SCHEME'S ONE WRITE (render.cpp, beside the palette it fills): called by
+// the native nativeCanvasScheme on the UI thread, before nativeCreate creates
+// the loop thread — the thread's creation is the happens-before for every
+// read, so no lock and no atomic. install_palette's start without it is a
+// program bug, its one tripwire there.
+void set_canvas_scheme(const GuiCanvasScheme& scheme);
+
+// The canvas's row of tones: every sRGB word the canvas paints (0xRRGGBB),
+// and the sweep highlight's percent. What reads each member and the role
+// that fills it is told at its line of canvas_tones_from_scheme.
 struct GuiThemeTones {
-    uint32_t ground;
     uint32_t body_face;
-    uint32_t text;
+    uint32_t trim_cap_face;
     uint32_t sidebar_text;
     uint32_t text_dim;
-    uint32_t inactive_cue_label_hover;
     uint32_t ruler_face;
     uint32_t ruler_tick;
     uint32_t ruler_text;
@@ -37,7 +85,6 @@ struct GuiThemeTones {
     uint32_t waveform_canvas;
     uint32_t waveform_ink;
     uint32_t waveform_core;
-    uint32_t grid;
     uint32_t center;
     uint32_t cue_fill;
     uint32_t cue_hover;
@@ -48,171 +95,149 @@ struct GuiThemeTones {
     uint32_t playhead_line;
     uint32_t hover_line;
     uint32_t scanner;
+    uint32_t sweep_highlight;
+    // THE SWEEP HIGHLIGHT'S PERCENT, the tint record's whole percent
+    // (GuiCanvasSink::blended_rect): the press's opacity in hundredths,
+    // nearbyint(opacity · 100) — Material's state-layer opacities are whole
+    // percents (0.10 is 10).
+    int      sweep_highlight_percent;
 };
 
-// ARC-DARK'S TONES, THE ONE ROW. Every number is read from arc-theme's
-// sources: jnsh/arc-theme (the fork Arch packages), commit
-// 94ac8c7d67d68de0cc688bbd4c3105b9815b446e (2025-10-18), GPL-3.0, variant
-// 'dark', transparency off — common/gtk-3.0/sass/_colors.scss, _common.scss
-// and common/xfwm4/dark/assets.svg, the sass's lighten / darken / mix
-// resolved to sRGB bytes, and the compiled GTK 3 sheet's selectors quoted
-// below (no file of arc-theme ships; THIRD_PARTY.md credits it). Arc-Dark is
-// dark throughout (Arc-Darker's light content panels not used). A few numbers
-// were MEASURED ON HIS ARC-DARK DESKTOP (his shots, named at their lines),
-// and a few are OURS (named so). A COMPUTED TONE is told as its arithmetic
-// with its inputs' numbers: "X at t over Y" is, per channel,
-// Y + t · (X − Y) rounded half to even (an alpha byte aa is t = aa / 255),
-// each inner word rounded before it is reused. Two members may hold one
-// number and stay two (`waveform_canvas` / `ruler_face`): a tone is what it
-// paints, not its value. The bytes are
-// sRGB, and the window receives them as they stand (render.h's palette
-// block).
-//
-// THE PROOF IS THE DUMP, NOT AN ASSERT: the row was checked word for word
-// by a dump against the arithmetic its lines tell; a static_assert of these
-// literals against the same literals would prove nothing, so none pins them.
-//
-// THE WAVEFORM'S BRIGHTNESS ORDER IS HIS (architect 2026-11-21):
-// the scanner and the zoom anchor's stem FFFFFF ("the scanner should be this
-// brightest one"), the playhead's stem A5ABB5, the hover line 767B87 ("an
-// even more dark and faint version of the playhead stem").
-//
-// KEEP `.ground` AND `.text` EACH ON ONE LINE, `    .<member> = 0x<RRGGBB>,`
-// exactly (six uppercase hex digits): apk/build_apk.sh reads the launcher
-// icon's ground and ink off those two lines with one sed each.
-inline constexpr GuiThemeTones kArcDarkTones = {
-    // THE TITLE TONE: Arc's $header_bg (= wm_bg), the headerbar and the
-    // titlebar, the darkest main chrome: the launcher icon's ground
-    // (apk/build_apk.sh), no painter's.
+// A STATE LAYER'S ALPHA BYTE: what Android makes of an opacity t on an opaque
+// color — round(255 · t), as ColorStateList's android:alpha and
+// MaterialColors.layer both do — so the canvas's hovered tone is the byte the
+// chrome's own hover fill composites with.
+inline uint32_t state_layer_alpha_byte(double opacity) {
+    const double a = std::floor(255.0 * opacity + 0.5);
+    return static_cast<uint32_t>(a < 0.0 ? 0.0 : (a > 255.0 ? 255.0 : a));
+}
+
+// THE ROW'S ONE ARITHMETIC RULE, "X at t over Y": per channel
+// Y + t · (X − Y), rounded half to even (nearbyint under the default
+// rounding mode), t = aa / 255 for the alpha byte aa — a COMPOSITE (a state
+// layer over a tone) is made here, once, never at a painter.
+inline uint32_t layer_over(uint32_t x, uint32_t alpha_byte, uint32_t y) {
+    const double t = static_cast<double>(alpha_byte) / 255.0;
+    uint32_t out = 0;
+    for (int shift = 16; shift >= 0; shift -= 8) {
+        const double yc = static_cast<double>((y >> shift) & 0xFFu);
+        const double xc = static_cast<double>((x >> shift) & 0xFFu);
+        const double v  = std::nearbyint(yc + t * (xc - yc));
+        out |= static_cast<uint32_t>(v) << shift;
+    }
+    return out;
+}
+
+// THE ONE MAPPING, role to tone (2026-11-30, from the rulings above and the
+// approved real-tone mock), each line its role and why. Two members may
+// hold one role and stay two: a tone is what it paints, not its value.
+// Material's emphasis ladder for content on a surface steps down onSurface,
+// onSurfaceVariant, outline, outlineVariant; a hovered fill is its
+// container's content color as a state layer at the hover opacity over the
+// container; a pressed one the same at the press opacity.
+inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
+    using R = GuiSchemeRole;
+    const uint32_t hover = state_layer_alpha_byte(s.hover_opacity);
+    return GuiThemeTones{
+        // THE ERASE UNDER THE LANES (render_background) and the palette's
+        // `face`: colorSurface — the canvas is one ground, no second tone
+        // between lanes (architect 2026-11-29).
+        .body_face = s[R::Surface],
+        // THE TRIM BAR'S RESTING CAPS (trim_bar_tones): colorOnSurface — the
+        // caps are the pill's brighter ends, content on surface.
+        .trim_cap_face = s[R::OnSurface],
+        // A LIVE MARKER'S LABEL: colorOnSurface, content on surface.
+        .sidebar_text = s[R::OnSurface],
+        // A DISABLED MARKER'S LABEL and its strike bar: colorOutline, the
+        // ladder's step for a de-emphasized mark that still reads.
+        .text_dim = s[R::Outline],
+        // THE RULER'S GROUND: colorSurface, the one ground.
+        .ruler_face = s[R::Surface],
+        // THE RULER'S TICKS: colorOnSurfaceVariant, Material's
+        // lower-emphasis content on surface.
+        .ruler_tick = s[R::OnSurfaceVariant],
+        // THE RULER'S DIGITS: colorOnSurfaceVariant, the same.
+        .ruler_text = s[R::OnSurfaceVariant],
+        // THE MARKER LANE'S GROUND: colorSurface, the one ground.
+        .lane_face = s[R::Surface],
+        // THE TRIM BAR'S TROUGH: colorSurface, the one ground.
+        .trim_bar_face = s[R::Surface],
+        // THE TRIM BAR'S PILL AT REST: colorOutline, the mock's default.
+        .trim_span_face = s[R::Outline],
+        // THE TRIM BAR'S PART UNDER THE HOVERING PEN (the pill's body or an
+        // end's cap): colorOnSurface at the hover opacity over colorOutline
+        // — outline has no "on" role of its own, so the ground's content
+        // color is the layer.
+        .trim_span_hover_face =
+            layer_over(s[R::OnSurface], hover, s[R::Outline]),
+        // THE LANES' LINES AND THE STEREO DIVIDER: colorOutlineVariant,
+        // Material's role for a divider.
+        .well_border = s[R::OutlineVariant],
+        // THE TRIM BAR'S HELD PART (the palette's `selected_fill`):
+        // colorPrimary, the accent.
+        .selection_fill = s[R::Primary],
+        // THE SCORE VIEWER'S FIELD round the page: colorSurface, the canvas's
+        // ground.
+        .score_pane_face = s[R::Surface],
+        // THE WAVEFORM'S GROUND: colorSurface (architect 2026-11-29: the
+        // dark panel is the waveform).
+        .waveform_canvas = s[R::Surface],
+        // THE WAVEFORM'S BARS, the plate's outer ink (waveform_plate_inks):
+        // colorSecondary, the mock's default.
+        .waveform_ink = s[R::Secondary],
+        // MAGNIFY'S INNER BAR (waveform_plate_inks): colorOnSecondary — it
+        // is always drawn on the outer bar, which is secondary, and
+        // onSecondary is the role Material gives a mark on secondary.
+        .waveform_core = s[R::OnSecondary],
+        // EACH CHANNEL'S ZERO LINE: colorOutlineVariant, a divider.
+        .center = s[R::OutlineVariant],
+        // AN ENABLED MARKER'S CHIP, and the history view's added and changed
+        // items (resolve_flag_face): colorPrimary, the accent.
+        .cue_fill = s[R::Primary],
+        // AN ENABLED CHIP UNDER THE HOVERING PEN: colorOnPrimary at the
+        // hover opacity over colorPrimary, Material's hovered state.
+        .cue_hover = layer_over(s[R::OnPrimary], hover, s[R::Primary]),
+        // THE SELECTION STEM down the canvas and the phase-reset lead-in
+        // ring: colorPrimary, the accent marks the selection.
+        .cue_outline = s[R::Primary],
+        // A DISABLED MARKER'S CHIP (and the history view's removed items'):
+        // colorOutline, the mock's default, a de-emphasized mark that still
+        // reads.
+        .inactive_cue = s[R::Outline],
+        // A DISABLED CHIP UNDER THE HOVERING PEN: colorOnSurface at the hover
+        // opacity over colorOutline (outline has no "on" role of its own).
+        .inactive_cue_hover =
+            layer_over(s[R::OnSurface], hover, s[R::Outline]),
+        // THE PLAYHEAD'S HEAD IN THE RULER: colorOnSurface, the stem's role.
+        .playhead_head = s[R::OnSurface],
+        // THE PLAYHEAD'S STEM ON THE WAVEFORM: colorOnSurface, the mock's
+        // default.
+        .playhead_line = s[R::OnSurface],
+        // THE WAVEFORM'S HOVER LINE AND ITS TRIANGLE IN THE RULER:
+        // colorOutline — one step under the playhead on the emphasis ladder
+        // ("an even more dark and faint version of the playhead stem",
+        // architect 2026-11-21); on this tablet onSurfaceVariant equals
+        // onSurface, so the step that shows is outline.
+        .hover_line = s[R::Outline],
+        // THE SCANNER AND THE ZOOM ANCHOR'S STEM: colorOnSurface — a mark
+        // that must read on a light and a dark ground takes an "on" role.
+        .scanner = s[R::OnSurface],
+        // THE SWEEP HIGHLIGHT's layer (paint_sweep_highlight): colorOnSurface
+        // at the press opacity over whatever stands there — the swept span is
+        // the surface under a held pointer, Material's pressed state layer.
+        .sweep_highlight = s[R::OnSurface],
+        .sweep_highlight_percent =
+            static_cast<int>(std::nearbyint(s.pressed_opacity * 100.0)),
+    };
+}
+
+// THE LAUNCHER ICON'S TWO COLORS, apk/build_apk.sh's alone (its
+// launcher_tone reads each line below with one sed); no painter reads them.
+struct GuiLauncherTones {
+    uint32_t ground;
+    uint32_t text;
+};
+inline constexpr GuiLauncherTones kLauncherTones = {
     .ground = 0x2F343F,
-    // THE BODY TONE: Arc's $bg_color (`@define-color bg_color #383C4A`):
-    // the palette's `body_face` and its `face`, the erase under the lanes
-    // (render_background).
-    .body_face = 0x383C4A,
-    // THE FONT COLOR: Arc's $fg_color (`@define-color fg_color #D3DAE3`).
-    // The palette's `text` — a hovered marker's label, the trim bar's
-    // resting caps — and the launcher icon's ink (apk/build_apk.sh).
     .text = 0xD3DAE3,
-    // THE SIDEBAR TEXT: Arc's $dark_sidebar_fg. The live marker labels' ink
-    // (architect 2026-11-19).
-    .sidebar_text = 0xBAC3CF,
-    // THE DIM TEXT: Arc's insensitive text, $insensitive_fg_color (the font
-    // color at 45 % alpha), `button:disabled label { color: rgba(211, 218,
-    // 227, 0.45); }` read flat — the font color D3DAE3 at 45 % over the body
-    // tone 383C4A -> 7E838F. A disabled marker's label at rest and its
-    // strike bar.
-    .text_dim = 0x7E838F,
-    // A DISABLED MARKER'S LABEL UNDER THE HOVERING PEN (its rest `text_dim`):
-    // Arc's dim button under its row's hover, `.gedit-document-panel
-    // row:hover:not(:selected) button { color: #9da3ad; }` (architect
-    // 2026-11-21: "just make sure they're all colors from Arc,
-    // dark").
-    .inactive_cue_label_hover = 0x9DA3AD,
-    // THE RULER: Arc's $base_color, the canvas's
-    // own number — THE RULER WEARS THE CANVAS'S TONE (architect 2026-11-17:
-    // "otherwise it looks too bright").
-    .ruler_face = 0x404552,
-    // THE RULER'S TICKS: Arc's `scale marks { color: alpha(currentColor,
-    // 0.4); }` of the font color — D3DAE3 at 40 % (the byte 66) over the
-    // ruler 404552 -> 7B818C.
-    .ruler_tick = 0x7B818C,
-    // THE RULER'S DIGITS: Arc's `.dim-label { opacity: 0.55; }` of the font
-    // color over the ruler's ground — D3DAE3 at 55 % over 404552 -> 9197A2,
-    // under the triangle A5ABB5 and over the hover line 767B87 (architect
-    // 2026-11-21; paint_ruler_row).
-    .ruler_text = 0x9197A2,
-    // THE MARKER LANE: Arc's $dark_sidebar_bg (`@define-color text_view_bg
-    // #353945`), between $header_bg and $bg_color.
-    .lane_face = 0x353945,
-    // THE TRIM BAR'S 12-U TROUGH under the pill: Arc's scrollbar trough,
-    // `scrollbar { background-color: #3e434f; }`, $_scrollbar_bg_color =
-    // darken($base_color, 1%) (architect 2026-11-17: "the scroll bar and
-    // the trough should be accurate to whatever Arc uses").
-    .trim_bar_face = 0x3E434F,
-    // THE TRIM BAR'S PILL AT REST, the span: Arc's scrollbar slider,
-    // `scrollbar slider { background-color: #767b87; }`, mix($fg_color,
-    // $bg_color, 40%) (render.h's trim_bar_tones).
-    .trim_span_face = 0x767B87,
-    // THE TRIM BAR'S PART UNDER THE HOVERING PEN, the pill's body or an
-    // end's cap: Arc's `scrollbar slider:hover { background-color: #676b78;
-    // }`, Thunar's slider under the pointer as MEASURED ON HIS DESKTOP
-    // (2026-11-20; trim_bar_tones; GuiInputHandler::walk_trim_bar_hover).
-    .trim_span_hover_face = 0x676B78,
-    // THE WELL'S LINES — the one-U lines across the surface and the stereo
-    // divider: Arc's $borders_color (`@define-color borders
-    // #2b2e39`), darken($bg_color, 6%), Thunar's pane border (architect
-    // 2026-11-17: "lets use the thunar border").
-    .well_border = 0x2B2E39,
-    // THE SELECTION'S BAR, the palette's `selected_fill`: the trim bar's
-    // held part (trim_bar_tones). Arc's $selected_bg_color, its one
-    // selection.
-    .selection_fill = 0x5294E2,
-    // THE SCORE VIEWER'S PANE, the page's mat: the waveform's ink, Arc's
-    // $header_border, the one tone reused (modal_box.h's score pane).
-    .score_pane_face = 0x262A33,
-    // THE CANVAS: Arc's $base_color (`@define-color base_color #404552`),
-    // its content base, Thunar's list view (architect 2026-11-17: "Thunar's
-    // is the official"; render_canvas).
-    .waveform_canvas = 0x404552,
-    // THE WAVEFORM, the plate's outer bar (waveform_plate_inks, render.h):
-    // Arc's $header_border, darken($header_bg, 4%) — one step above the
-    // selection stem 21252B, CIELAB L* 2.50 (the stem-over-ink rule's 3.61,
-    // ballpark).
-    .waveform_ink = 0x262A33,
-    // THE MAGNIFIED INNER BAR'S SOLID FILL (waveform_plate_inks): Arc's
-    // $button_bg, lighten($base_color, 2%) (architect 2026-11-07, his pick on real
-    // MAGNIFY-lit captures: a lighter core from a tone the palette
-    // already holds, no halo; render.h's THE CORE).
-    .waveform_core = 0x444A58,
-    // THE CANVAS'S QUARTER LINES (render_canvas): Arc's separator
-    // $borders_color 2B2E39 at 35 % (the byte 59) over the canvas 404552 ->
-    // 393D49.
-    .grid = 0x393D49,
-    // EACH CHANNEL'S ZERO LINE (render_center_lines): the waveform's ink,
-    // Arc's $header_border — the zero line IS the ink.
-    .center = 0x262A33,
-    // EVERY ENABLED MARKER'S CHIP, selected or not, and the history view's
-    // added and changed items (resolve_flag_face): THE ACCENT, Arc's
-    // $selected_bg_color (architect 2026-11-17: "the marker should take
-    // selection blue").
-    .cue_fill = 0x5294E2,
-    // AN ENABLED MARKER'S CHIP UNDER THE HOVERING PEN: Arc's hover of a blue
-    // thing, `.documents-entry-tag:hover { background: #639fe5; }` (the tag
-    // at rest 5294E2, the accent) (architect 2026-11-21).
-    .cue_hover = 0x639FE5,
-    // THE SELECTION STEM down the canvas and the phase-reset lead-in ring
-    // (no chip and no ruler head wears an outline): the xfwm4 frame's edge
-    // fill (assets.svg); _common.scss's dark window outline,
-    // darken($header_bg, 7%), resolves to about 20232B.
-    .cue_outline = 0x21252B,
-    // A DISABLED MARKER'S CHIP (and the history view's removed items'):
-    // Arc's titlebar glyph of an unfocused window, `@define-color
-    // wm_icon_unfocused_bg #666A74;` — a fully clickable thing at rest, as
-    // a disabled marker is.
-    .inactive_cue = 0x666A74,
-    // A DISABLED MARKER'S CHIP UNDER THE HOVERING PEN: the same titlebar
-    // glyph awake, `@define-color wm_icon_bg #90939B;` (architect
-    // 2026-11-21: a disabled marker "is ignored by the parser, but
-    // otherwise fully clickable and actionable").
-    .inactive_cue_hover = 0x90939B,
-    // THE PLAYHEAD'S TRIANGLE IN THE RULER: the stem's color, Arc's `.h4,
-    // .category-label { color: #a5abb5; }` (architect 2026-11-21:
-    // "the triangle for the playhead should probably become the same color
-    // as the stem").
-    .playhead_head = 0xA5ABB5,
-    // THE PLAYHEAD'S STEM ON THE WAVEFORM, its one static tone
-    // (render_playhead): Arc's `.h4, .category-label { color: #a5abb5; }`
-    // (architect 2026-11-21: "the stem is too bright" at the font
-    // color).
-    .playhead_line = 0xA5ABB5,
-    // THE WAVEFORM'S HOVER LINE AND ITS TRIANGLE IN THE RULER: Arc's
-    // scrollbar slider, `scrollbar slider { background-color: #767b87; }`
-    // (architect 2026-11-21; the triangle: "same color as
-    // the hover stem. for symmetry"; render_hover_line).
-    .hover_line = 0x767B87,
-    // THE SCANNER AND THE ZOOM ANCHOR'S STEM: OURS, white, canonical, no
-    // Arc number (architect 2026-10-09: "the non-playhead stems that are
-    // related to the controls should be white"; 2026-11-21: "the
-    // scanner should be this brightest one").
-    .scanner = 0xFFFFFF,
 };

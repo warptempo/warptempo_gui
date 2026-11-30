@@ -16,6 +16,8 @@
 #include <array>
 #include <cassert>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -165,9 +167,8 @@ namespace {
 // rows, as ONE BLENDED RECT at 100 percent across the area's whole columns
 // — the word itself on every row it covers whole, the word over what lies
 // beneath by the row's coverage where its edge crosses a row; whole rows at
-// both edges are an opaque rect's bytes. The grid's and the center lines'
-// one form (render_canvas, render_center_lines); an empty span paints
-// nothing (the sink's rule).
+// both edges are an opaque rect's bytes. The center lines' one form
+// (render_center_lines); an empty span paints nothing (the sink's rule).
 void canvas_hline(GuiCanvasSink& sink, const GuiRect& area, double yc,
                   GuiColor color) {
     const CanvasRowSpan rows = canvas_hline_span(area, yc);
@@ -178,46 +179,7 @@ void canvas_hline(GuiCanvasSink& sink, const GuiRect& area, double yc,
 } // namespace
 
 namespace {
-// THE GRID across `area` (its columns; its rows the canvas's), in `color`.
-void canvas_grid_lines(GuiCanvasSink& sink, const GuiRect& area,
-                       GuiColor color) {
-    // THE LINES UNDER THE WAVEFORM, in the canvas order of render.h's THE
-    // WAVEFORM block's canvas paragraph: the
-    // horizontal grid — t = waveform_line_px() thick, ONE U (2 device px on
-    // the tablet at 200 %, the unit, architect 2026-11-04), each inside
-    // its band. THE CENTER LINES STAND OVER THE WAVEFORM
-    // (architect 2026-10-09), render_center_lines below, a pass after
-    // the plate. NO VERTICAL GRID (architect 2026-10-09, the
-    // rule and its reason at THE WAVEFORM block's canvas paragraph).
-    // THE HORIZONTAL GRID per channel, on the plate's own bands
-    // (waveform_channel_band), AT ITS EXACT ROWS (architect 2026-11-14):
-    // the k-th line pair stands k · H / n rows either side of THE BAND'S
-    // EXACT ZERO — the plate's own centre, WaveformChannelBand::zero — H the
-    // channel's half height h / 2.0 and n the grid's divisions, k = 1 ..
-    // n − 1 (the n-th on the band's edge not drawn), each line centered on
-    // that real row (canvas_hline), so the lines go soft where the band's
-    // division falls between rows: on a 525-row band, 65.625, 131.25 and
-    // 196.875 rows from a zero on a row's
-    // middle. Each band is its well's interior (no inset, architect
-    // 2026-10-09; the two wells 2026-10-16), so H is half a band, every
-    // line inside it.
-    const WaveformDivider div = waveform_divider(area.h);
-    for (int ch = 0; ch < 2; ++ch) {
-        const WaveformChannelBand band =
-            waveform_channel_band(area.h, div.h(), ch);
-        if (band.h <= 0) continue;
-        const double zero = static_cast<double>(area.y) + band.zero();
-        const double half = static_cast<double>(band.h) / 2.0;
-        const int n = kProgramSpec.grid_divisions;
-        for (int k = 1; k < n; ++k) {
-            const double d =
-                static_cast<double>(k) * half / static_cast<double>(n);
-            canvas_hline(sink, area, zero - d, color);
-            canvas_hline(sink, area, zero + d, color);
-        }
-    }
-}
-// THE CENTER LINES across `area`, the same way.
+// THE CENTER LINES across `area`.
 void canvas_center_lines(GuiCanvasSink& sink, const GuiRect& area,
                          GuiColor color) {
     // THE CENTER LINE per channel ON ITS BAND'S EXACT ZERO, OVER THE
@@ -226,7 +188,7 @@ void canvas_center_lines(GuiCanvasSink& sink, const GuiRect& area,
     // hiss, there's never enough zero that the red line would become visible
     // ever"; the order at render.h's THE WAVEFORM block's canvas paragraph):
     // one U, the
-    // grid's row rule (canvas_hline), in the palette's `center`, the
+    // horizontals' row rule (canvas_hline), in the palette's `center`, the
     // channels' bands the plate's own (waveform_channel_band), so it is
     // TRULY CENTERED ON THE ZERO THE PLATE'S BARS STRADDLE (architect
     // 2026-11-14): on an odd band (the tablet's 535 rows, the canvas's 1072
@@ -253,15 +215,15 @@ GuiRect canvas_divider_rect(const GuiRect& area) {
 }
 } // namespace
 
-// THROUGH THE CANVAS SINK (2026-10-13, canvas_sink.h): the ground's rect and
-// the lines' blended rects as list records. The stereo divider's row is
-// render_waveform_divider's, a pass of its own over the plate (below).
+// THROUGH THE CANVAS SINK (2026-10-13, canvas_sink.h): the ground's rect as
+// a list record. NO GRID LINES (architect 2026-11-29: the waveform's grid
+// lines go; the stereo divider and each channel's center line stay). The
+// stereo divider's row is render_waveform_divider's, a pass of its own over
+// the plate (below).
 void render_canvas(GuiCanvasSink& sink, const GuiRect& area) {
     if (area.w <= 0 || area.h <= 0) return;
-    const GuiPalette& pal = palette();
     // The ground is the `waveform_canvas` tone (THE WAVEFORM block, render.h).
-    sink.rects(std::span<const GuiRect>(&area, 1), pal.waveform_canvas);
-    canvas_grid_lines(sink, area, pal.grid);
+    sink.rects(std::span<const GuiRect>(&area, 1), palette().waveform_canvas);
 }
 
 void render_center_lines(GuiCanvasSink& sink, const GuiRect& area) {
@@ -285,8 +247,9 @@ void render_center_lines(GuiCanvasSink& sink, const GuiRect& area) {
 // published), and whose ink would otherwise cross the live divider's row.
 // Painted after the plate, the live divider is on top whatever plate stands;
 // painted before the lead-in ring, the stems, the cursor, the scanner and
-// the anchor, it lies UNDER them, each crossing it as any grid line
-// (architect 2026-11-02: "the divider is just another grid line now").
+// the anchor, it lies UNDER them, each crossing it as it crosses the center
+// lines (architect 2026-11-02: "the divider is just another grid line
+// now").
 void render_waveform_divider(GuiCanvasSink& sink, const GuiRect& area) {
     if (area.w <= 0 || area.h <= 0) return;
     const GuiRect r = canvas_divider_rect(area);
@@ -856,11 +819,11 @@ void render_strip_anchor_stem(GuiCanvasSink& sink, GuiRect area, double x) {
     // place and cut at both edges (waveform_line_span), so an anchor
     // pinned to the first or the last column paints its columns inside.
 
-    // THE ANCHOR STEM IS THE SCANNER'S WHITE (architect 2026-10-09: "the zoom
+    // THE ANCHOR STEM IS THE SCANNER'S TONE (architect 2026-10-09: "the zoom
     // stem and the scanner are both white, which unifies them: the
-    // non-playhead stems that are related to the controls should be white,
-    // and then the playhead is yellow"): a control's line during a gesture,
-    // as the scanner is playback's, in the one `scanner` tone — the playhead
+    // non-playhead stems that are related to the controls should be white"):
+    // a control's line during a gesture, as the scanner is playback's, in
+    // the one `scanner` tone (colorOnSurface, gui_theme.h) — the playhead
     // wears its own two tones (render.h's playhead paragraph).
     // The canvas's whole height (2026-10-09: no line crosses the row of
     // ground above the canvas; the stereo divider's row it crosses, architect
@@ -982,8 +945,8 @@ TrimBarTones trim_bar_tones(const TrimBarLook& look) {
     t.body = p.trim_span_face;
     const auto with_caps = [&](TrimBarPart part, GuiColor tone) {
         t.caps      = true;
-        t.begin_cap = p.text;
-        t.end_cap   = p.text;
+        t.begin_cap = p.trim_cap_face;
+        t.end_cap   = p.trim_cap_face;
         if (part == TrimBarPart::Body)  t.body = tone;
         if (part == TrimBarPart::Begin) t.begin_cap = tone;
         if (part == TrimBarPart::End)   t.end_cap = tone;
@@ -1100,8 +1063,8 @@ void render_trim_flags(cairo_t* cr,
     // (CoverageStampPass, cool_edit_paint.h; coverage_of_rounded_rect,
     // coverage_stamp.h) over the trough paint_trim laid. ITS TONE and whether
     // the caps show are `look`'s through the one table (trim_bar_tones,
-    // render.h): at rest `trim_span_face` (Arc's scrollbar
-    // slider) and no caps. No outline. NO PLAYHEAD IN THE BAR (architect
+    // render.h): at rest `trim_span_face` (colorOutline, gui_theme.h) and
+    // no caps. No outline. NO PLAYHEAD IN THE BAR (architect
     // 2026-10-09, "I thought we agreed no dots on the trim bar").
     //
     // THE CAPS (render.h's THE TRIM BAR'S CAPS AND GRABS; architect
@@ -1541,8 +1504,8 @@ enum class GuiFlagSide { Live, Added, Removed, Changed };
 // whole triangle, no outline), whether the cue PUBLISHES ITS
 // STEM ENTRY (every selected cue, enabled or disabled, MarkerStem: the stem
 // is the selection's), and whether its label is STRUCK (show_cue_label's bar). The
-// label's other look is the segment's own (inert, or the text tone,
-// materials.h's `text`); the selection never reaches it.
+// label's other look is the segment's own (inert `text_dim`, or the
+// sidebar text `sidebar_text`); the selection never reaches it.
 struct FlagFace {
     GuiColor fill;
     bool     stem;
@@ -1571,8 +1534,8 @@ struct FlagFace {
 //   ADDED     any         cue_fill      selected  sidebar    never
 //   CHANGED   any         cue_fill      selected  sidebar    per segment
 // — warp or phase reset alike. THE LIVE ROWS: EVERY ENABLED CHIP IS
-// THE `cue_fill`, THE ACCENT (arc_dark 5294E2, the lit keys' face;
-// architect 2026-11-13: "we revert the rule so that markers
+// THE `cue_fill`, THE ACCENT (colorPrimary, gui_theme.h; architect
+// 2026-11-13: "we revert the rule so that markers
 // get accent color instead of icon glyph color"), selected or not, WITH NO
 // OUTLINE — the bare triangle of the nominal rows (architect 2026-11-19:
 // "I would consider removing the outline of the
@@ -1580,16 +1543,16 @@ struct FlagFace {
 // prefer the smaller version without the outline"). EVERY
 // SELECTED CUE, ENABLED OR DISABLED, ADDS THE STEM (architect
 // 2026-11-11: "disabled markers also get the dark stem, same as
-// enabled ones") — a solid one-U `cue_outline` line from the chip's apex
+// enabled ones") — a solid one-U `cue_outline` line (the accent) from the chip's apex
 // row down the canvas's whole height at the cue's exact place, in the
 // playhead's line's place where the two coincide (paint_marker_stems), the
 // playhead on it or not; no
 // other stem exists (none is painted at rest). THE DISABLED AXIS IS THE
 // CHIP'S AND THE LABEL'S ALONE, THE SELECTION THE STEM'S ALONE: the two
 // never cross, so the stem stands through a disable toggle of a selected
-// marker while its chip flips. A DISABLED CHIP IS SOLID GREY (architect
-// 2026-11-05, "disabled marker gets dim label"): the `inactive_cue` 666A74
-// fill alone, the playhead on it or not, selected or not; THE STEM STAYS `cue_outline` on
+// marker while its chip flips. A DISABLED CHIP IS SOLID (architect
+// 2026-11-05, "disabled marker gets dim label"): the `inactive_cue`
+// (colorOutline) fill alone, the playhead on it or not, selected or not; THE STEM STAYS `cue_outline` on
 // every selected cue, disabled too — the stem is the one mark of the
 // selection. THE CHIP CARRIES THE SELECTION, THE PLAYHEAD THE FOCUS (architect
 // 2026-11-05: "only 1 playhead onscreen ever"): the focused member has no
@@ -1614,49 +1577,37 @@ struct FlagFace {
 // (render_history_diff_flags); the stem the selection's as on the live
 // rows. An inert label's text and its bar are the inert label (`text_dim`)
 // (CueSegment); the bar is part of the text (show_cue_label).
-// THE LABELS' TWO INKS (architect 2026-11-19, Arc's
-// sidebar): THE SIDEBAR TEXT `sidebar_text` (Arc's $dark_sidebar_fg,
-// arc_dark BAC3CF) on every live label, and THE INERT LABEL `text_dim`
-// (Arc's insensitive text, arc_dark 7E838F; the inert look's reason
+// THE LABELS' TWO INKS (architect 2026-11-19; their roles gui_theme.h's):
+// THE SIDEBAR TEXT `sidebar_text` (colorOnSurface) on every live label, and
+// THE INERT LABEL `text_dim` (colorOutline; the inert look's reason
 // 2026-10-10, "the arrow needs to be legible for me, but the text
 // doesn't … since it's disabled, it's inert") on every INERT label — a
 // disabled cue's segments, a tie follower's cells and a removed history
-// item's label — selected or not. THE LABEL'S INK AND THE CHIP'S FILL PART
-// HERE: the disabled chip keeps `inactive_cue` (arc_dark 666A74, the one
-// inert chip tone) while its label wears `text_dim`, the text tones being
-// Arc's. A DISABLED
-// STRUCK CUE — the red set counts disabled rows
-// (warp_red_flag_set_cached's (3)) — is the grey chip with its inert label
-// struck.
-// THE HOVER'S FOUR PAIRS (architect 2026-11-21: "The markers could
+// item's label — selected or not. A DISABLED STRUCK CUE — the red set
+// counts disabled rows (warp_red_flag_set_cached's (3)) — is the disabled
+// chip with its inert label struck.
+// THE HOVER'S TWO PAIRS (architect 2026-11-21: "The markers could
 // get a hover action ... if the pen is on the marker's lane, the marker
-// flags would light up"; every tone arc_dark's own, Arc's numbers): A CUE
-// THE HOVERING PEN IS ON — where a tap there would act on it, the faces'
-// gate (AppState::FaceFades' THE MARKER'S FACE, which owns the gate, the
-// fade, the key and the damage) — wears, of each tone below, THE MIX OF ITS
-// REST AND ITS HOVER BY ITS FACE'S STORED WEIGHT (StampTone, materials.h;
-// Arc's 200 ms both ways, a reversal from the value reached):
-//   chip   `cue_fill`      (arc_dark 5294E2) -> `cue_hover`          (639FE5,
-//          Arc's hover of a blue thing) — every row whose fill is the accent;
-//   chip   `inactive_cue`  (666A74)          -> `inactive_cue_hover` (90939B)
-//          — every row whose fill is the disabled grey;
-//   label  `sidebar_text`  (BAC3CF)          -> `text`               (D3DAE3)
-//          — a live label;
-//   label  `text_dim`      (7E838F)          -> `inactive_cue_label_hover`
-//          (9DA3AD) — an inert label (cue_label_ink below).
+// flags would light up"; the hovered tones Material's hovered state layer,
+// gui_theme.h): A CUE THE HOVERING PEN IS ON — where a tap there would act
+// on it, the faces' gate (AppState::FaceFades' THE MARKER'S FACE, which
+// owns the gate, the fade, the key and the damage) — wears, on its CHIP,
+// THE MIX OF ITS REST AND ITS HOVER BY ITS FACE'S STORED WEIGHT (StampTone,
+// materials.h; 200 ms both ways, a reversal from the value reached):
+//   `cue_fill`     -> `cue_hover`          — every row whose fill is the
+//                                            accent;
+//   `inactive_cue` -> `inactive_cue_hover` — every row whose fill is the
+//                                            disabled tone.
+// THE LABEL KEEPS ITS INK (2026-11-30): Material's state layer acts on a
+// container, and text keeps its color (cue_label_ink below).
 // A DISABLED MARKER HOVERS TOO, IN ITS OWN PAIR (architect 2026-11-21: "a
 // disabled button means that it can't be clicked, whereas our disabled
 // marker means that it's ignored by the parser, but otherwise fully
-// clickable and actionable ... the analogy doesn't quite apply"), and a
-// hovered disabled marker still reads disabled — ITS LABEL BY BEING DIMMER
-// (9DA3AD against an enabled label's BAC3CF at rest), ITS CHIP BY ITS HUE:
-// 90939B is a GREY of about the accent's brightness (relative luminance
-// 0.292 against 5294E2's 0.285), so it is not dimmer than the enabled chip
-// at rest but grey against the accent. THE SELECTION CHANGES NOTHING OF IT
-// (the stem stands as it stands); A STRIKE IS LAID IN THE LABEL'S INK AS
-// MIXED (show_cue_label: the bar is part of the text); the `h` view's items
-// take the pair of their row's fill and their segments' inertness, a
-// removed item the disabled pair, an added or changed one the enabled pair.
+// clickable and actionable ... the analogy doesn't quite apply").
+// THE SELECTION CHANGES NOTHING OF IT (the stem stands as it stands); A
+// STRIKE IS LAID IN THE LABEL'S INK (show_cue_label: the bar is part of the
+// text); the `h` view's items take the pair of their row's fill, a removed
+// item the disabled pair, an added or changed one the enabled pair.
 FlagFace resolve_flag_face(GuiFlagSide side, bool disabled, bool strike,
                            bool selected) {
     const GuiPalette& p = palette();
@@ -1681,14 +1632,13 @@ FlagFace resolve_flag_face(GuiFlagSide side, bool disabled, bool strike,
     return with_strike(enabled_face, strike);
 }
 
-// A LABEL'S INK AS PAINTED (the table above): an inert label's `text_dim`
-// toward `inactive_cue_label_hover`, every other's `sidebar_text` toward
-// `text`, by the cue's hover weight — the one color at 0, byte for byte the
-// resting road.
-static StampTone cue_label_ink(bool inert, double hover) {
+// A LABEL'S INK AS PAINTED (the table above): an inert label's `text_dim`,
+// every other's `sidebar_text`, under the hovering pen as at rest — the
+// hover is a state layer on the chip, its container; text keeps its color
+// (Material's state layers, 2026-11-30).
+static StampTone cue_label_ink(bool inert) {
     const GuiPalette& p = palette();
-    return inert ? StampTone(p.text_dim, p.inactive_cue_label_hover, hover)
-                 : StampTone(p.sidebar_text, p.text, hover);
+    return StampTone(inert ? p.text_dim : p.sidebar_text);
 }
 
 // ONE SEGMENT OF A CUE'S LABEL, as the pass paints it: its shaped run (the
@@ -1710,10 +1660,9 @@ struct CueSegment {
     // item's one segment and a changed item's older one (2026-11-11).
     bool   struck   = false;
 };
-// THE CUE LABEL'S ONE TEXT PAINTER: the run in `ink` — a tone, the label's
-// rest and hover inks mixed by its cue's hover weight as painted
-// (cue_label_ink; resolve_flag_face's THE HOVER'S FOUR PAIRS), plain at
-// rest — NO SHADOW (architect
+// THE CUE LABEL'S ONE TEXT PAINTER: the run in `ink` — the label's one tone
+// (cue_label_ink; resolve_flag_face's THE HOVER'S TWO PAIRS) — NO SHADOW
+// (architect
 // 2026-11-02, the well's part of the flat look, "no shadow anywhere").
 // Every label look on the lane's face goes through here — resting, struck,
 // inert.
@@ -1845,9 +1794,9 @@ static CuePassScratch g_cue_pass_scratch;
 // hides an earlier label only across its own extent, a selected label as at
 // rest (2026-11-02); then
 // the chips LEFT TO RIGHT, each in its face's fill, no outline
-// (resolve_flag_face; architect 2026-11-19) — chip and label each
-// the mix of its rest and hover tones by the cue's hover weight (the table's
-// hover pairs; CueDraw::hover), plain at rest; then the
+// (resolve_flag_face; architect 2026-11-19) — the chip the mix of its rest
+// and hover tones by the cue's hover weight (the table's hover pairs;
+// CueDraw::hover), plain at rest, the label its one ink; then the
 // publication — one FlagHitRect per cue (its label box and its
 // chip, both clipped to the waveform's columns),
 // and one MarkerStem per cue whose face says `stem` — every SELECTED cue,
@@ -1949,14 +1898,13 @@ static void paint_cue_ink(cairo_t* cr, const GuiRect& lane, int x0,
         if (spans.empty()) continue;
         for (const CueSegment& s : c.seg) {
             if (!s.present) continue;
-            // The label's ink (resolve_flag_face's table and its hover's
-            // pairs): the inert label `text_dim` or the sidebar text
-            // `sidebar_text`, selected or not, each mixed toward its hover
-            // tone by the cue's weight (cue_label_ink); a struck segment's
-            // bar in the same ink (show_cue_label). The pen is the
-            // segment's exact one.
+            // The label's ink (resolve_flag_face's table): the inert label
+            // `text_dim` or the sidebar text `sidebar_text`, selected or
+            // not, hovered or not (cue_label_ink); a struck segment's bar in
+            // the same ink (show_cue_label). The pen is the segment's exact
+            // one.
             show_cue_label(cr, *s.run, cue_segment_text_x(s, pad), base,
-                           cue_label_ink(s.inert, c.hover), s.struck,
+                           cue_label_ink(s.inert), s.struck,
                            spans.data(), static_cast<int>(spans.size()));
         }
     }
@@ -2011,8 +1959,8 @@ static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
     // COVERS IT (architect 2026-10-12 for the text, the marker slowdown at
     // coarse zoom; 2026-10-13 for the box, the flag cache's solid fills
     // measuring 12.8 % of the CPU; exact by the no-grid rule, 2026-11-15):
-    // the box is the lane's own flat face (arc_dark 353945,
-    // materials.h's `lane_face`) — the one color of every pixel under the
+    // the box is the lane's own flat face (`lane_face`, colorSurface,
+    // gui_theme.h) — the one color of every pixel under the
     // cues, which the lane's painter lays before this cache is blitted over
     // it — so all a box would do is hide an earlier label's ink, and a
     // label whose ink is laid only where it shows needs no box at all. The
@@ -2520,7 +2468,7 @@ namespace {
 
 // Whether two laid-out cues PAINT ALIKE: every input paint_cues reads of a
 // cue but its place in the order — its exact place, the chip's two colors
-// and its hover weight (the chip's and the label's mix),
+// and its hover weight (the chip's mix),
 // and each segment's presence, run, box, look and strike; `segments_are_cells`
 // beside them, which no pixel reads but the published hit rect does
 // (FlagHitRect's two boundaries), so that "no cue differs" also says "no
@@ -2856,22 +2804,41 @@ namespace {
     // before the window exists (the gui_scale shape).
     GuiPalette        g_palette{};
     uint64_t          g_palette_generation = 0;
+    // THE SCHEME AS SENT (set_canvas_scheme's contract, gui_theme.h: written
+    // on the UI thread before the loop thread exists, read on it after) and
+    // the row install_palette makes of it.
+    GuiCanvasScheme   g_scheme{};
+    bool              g_scheme_sent = false;
+    GuiThemeTones     g_tones{};
 } // namespace
 
+void set_canvas_scheme(const GuiCanvasScheme& scheme) {
+    g_scheme      = scheme;
+    g_scheme_sent = true;
+}
+
 const GuiPalette& palette() { return g_palette; }
+
+const GuiThemeTones& canvas_tones() { return g_tones; }
 
 uint64_t palette_generation() { return g_palette_generation; }
 WaveformPlateInks waveform_plate_inks() {
     // The row's two tones (the struct's declaration, render.h).
-    return WaveformPlateInks{kArcDarkTones.waveform_ink,
-                             kArcDarkTones.waveform_core};
+    return WaveformPlateInks{g_tones.waveform_ink, g_tones.waveform_core};
 }
 
 void install_palette() {
-    // The contract is at the declaration (render.h): every member off the
-    // row (kArcDarkTones, gui_theme.h) through the fill table
-    // (palette_file.h), which covers the struct exactly.
+    // The contract is at the declaration (render.h): the row off the sent
+    // roles (canvas_tones_from_scheme, gui_theme.h), then every member off
+    // the row through the fill table (palette_file.h), which covers the
+    // struct exactly.
+    if (!g_scheme_sent) {
+        std::fprintf(stderr, "warptempo_gui: FATAL: the canvas's color roles "
+                             "were never sent (nativeCanvasScheme)\n");
+        std::abort();
+    }
+    g_tones = canvas_tones_from_scheme(g_scheme);
     for (const GuiPaletteFill& f : kGuiPaletteFill)
-        g_palette.*(f.member) = hex(kArcDarkTones.*(f.tone));
+        g_palette.*(f.member) = hex(g_tones.*(f.tone));
     ++g_palette_generation;
 }

@@ -36,9 +36,9 @@
 // 2026-11-14: "the anti-aliasing I would like to commit to that as
 // well, the full anti-aliasing") — the verticals on their frames' exact
 // places (displayed_x_at, warp_frame_map_view.h, which lists them), the
-// grid and the center lines on their bands' exact rows
+// center lines on their bands' exact rows
 // (render.h's canvas_hline_span) — each a rect with REAL edges drawn at
-// its exact coverage — and the highlight is a blend toward white on its
+// its exact coverage — and the highlight is a state layer on its
 // span's real edges, so the
 // sink's vocabulary is three
 // records: a RECT, THE PLATE (the per-bar quarter-row tips,
@@ -60,7 +60,7 @@
 // whole, and a cell a line's edge crosses is that color blended over what
 // lies beneath by the cell's coverage; THE HIGHLIGHT BLENDS OVER THEM ALL,
 // by his word 2026-11-12 (over "everything in waveform area"), so every
-// line under a standing highlight is lightened with the canvas beneath it.
+// line under a standing highlight is tinted with the canvas beneath it.
 //
 // ONE SINK, ONE ROAD (architect 2026-10-30: the GL canvas the one road): the
 // sink appends each primitive to the frame's GuiCanvasDrawList in paint
@@ -387,8 +387,8 @@ GuiCanvasDrawList& gui_canvas_frame();
 // word) at `percent` whole percent (at most 100)
 // times each cell's exact coverage (architect 2026-11-14: a line
 // at its exact place is this record at 100 percent, the sweep highlight of
-// 2026-11-12 the same record at Arc's 3, kSweepHighlightPct) — nothing for
-// an empty rect.
+// 2026-11-12 the same record at the press's state-layer percent,
+// paint_sweep_highlight) — nothing for an empty rect.
 class GuiCanvasSink {
 public:
     explicit GuiCanvasSink(GuiCanvasDrawList& list);

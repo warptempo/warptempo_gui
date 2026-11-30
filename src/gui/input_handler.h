@@ -3013,9 +3013,9 @@ private:
     //     press's own hit, its chip's hit extent or its label's box
     //     (hit_test_flag's walk), the rightmost on top; enabled or disabled,
     //     selected or not, struck or not, a live column's marker or an `h`
-    //     view item — its chip and its label's ink toward their hover tones
-    //     (resolve_flag_face's table: a disabled marker its own pair, a grey
-    //     chip and a dimmer label), on the keys' 200 ms both ways, the
+    //     view item — its chip toward its hover tone, the label keeping its
+    //     ink (resolve_flag_face's table: a disabled marker its own pair),
+    //     on the keys' 200 ms both ways, the
     //     walk's one hit for it and for the hover line
     //     (plain_lane_press_at). The main page's gate
     //     (hover_admitted_on_main_page); no marker
@@ -3171,7 +3171,7 @@ private:
     //     barrel would only work in the place where the barrel works"): with
     //     the barrel held the line shows OVER THE WAVEFORM ALONE — where a
     //     tip-down seats the one-finger zoom — at the place the zoom anchor's
-    //     stem would take (zoom_anchor_seat_at, app_state.h), so the white
+    //     stem would take (zoom_anchor_seat_at, app_state.h), so the anchor
     //     stem replaces it in place when the zoom starts; over the ruler and
     //     the marker lane it hides the line as it hides every hover.
     // THE BIT IS THE LAST MOTION'S, NOT THE BUTTON'S, and lags it in one

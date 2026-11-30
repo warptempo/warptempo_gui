@@ -233,7 +233,7 @@ void render_waveform_to_plate_columns(
     // ink reaches. Purely a vertical band offset: no bar's frame span
     // moves, so each bar's purity and both views' identity are untouched.
     // THE TWO BANDS' ONE LAYOUT is waveform_channel_band (render.h), which the
-    // canvas's grid and center lines read too (render_canvas), so the lines
+    // canvas's center lines read too (render_center_lines), so the lines
     // stand on these bands' zeros.
     const WaveformChannelBand b0 = waveform_channel_band(area_h, divider_px, 0);
     const WaveformChannelBand b1 = waveform_channel_band(area_h, divider_px, 1);

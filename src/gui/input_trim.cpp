@@ -1587,7 +1587,7 @@ void GuiInputHandler::arm_pending_trim_drag(bool is_begin, bool both,
     app.pending_trim_drag.press_x  = press_x;
     app.pending_trim_drag.press_y  = press_y;
     // THE BAR TAKES ITS HELD LOOK AT THE PRESS (architect 2026-11-17:
-    // Arc's slider:active, `selected_fill`, on the
+    // the accent, `selected_fill`, on the
     // part held — the body, or that end's cap — with both caps showing,
     // architect 2026-11-20: trim_bar_look, app_state.h, and render.h's
     // trim_bar_tones): every arm — an end's grab or the

@@ -1028,8 +1028,8 @@ private:
 
     // (At rest TRIM recolors no plate pixel, architect 2026-07-26: the trim
     // bar spanning the window is the inside-the-window signal; while a TRIM
-    // sweep's pointer is down the sweep highlight blends its span toward
-    // white over the plate (paint_sweep_highlight, architect 2026-11-12).)
+    // sweep's pointer is down the sweep highlight lays its state layer over
+    // the plate (paint_sweep_highlight, architect 2026-11-12).)
 
     // The phase-reset overlay band's two edges for this frame, or
     // valid == false when no band shows (wrong view, no eligible focused reset,
@@ -1195,8 +1195,8 @@ private:
     void paint_strip_drag_anchor(GuiCanvasSink& sink, const GuiRect& area);
     // THE SWEEP HIGHLIGHT (architect 2026-11-12) — the canvas list's LAST
     // record while a TRIM or ADD SEL sweep's pointer is down: one tint
-    // blending the swept span — TRIM's on the trim bar's span's real edges —
-    // toward white over everything the list drew there. The rule at the
+    // laying Material's pressed state layer on the swept span — TRIM's on the
+    // trim bar's span's real edges — over everything the list drew there. The rule at the
     // definition.
     void paint_sweep_highlight(GuiCanvasSink& sink, const GuiRect& area);
 };

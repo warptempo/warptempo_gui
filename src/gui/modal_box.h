@@ -15,8 +15,8 @@
 // (render.h's well_columns, edge to edge, architect 2026-11-19); no frame,
 // no ring, no line of its own. The page's field round the page is the GPU's,
 // in `score_pane_face` (score_viewer.cpp's score_viewer_publish_gpu_page;
-// architect 2026-11-01, "THE SCORE VIEWER IS SETTLED": "not lighter" — the
-// score's page is a picture on a dark mat). The viewer's keys and its scrub
+// architect 2026-11-01, "THE SCORE VIEWER IS SETTLED") — the score's page
+// is a picture on the canvas's own ground, colorSurface (gui_theme.h). The viewer's keys and its scrub
 // are the Material chrome's, in the bottom row's place
 // (MainPageSurface.java).
 //

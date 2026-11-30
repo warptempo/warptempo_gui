@@ -133,7 +133,7 @@ namespace {
 // (GuiPaintHandler::on_resize), the backbuffer's own. ONE LANE STACK, from
 // the surface's first row down: THE TRIM lane (trim_lane_h_px(): Arc's 12-U
 // scrollbar trough with its pill, and the line under it, 13 U), the RULER
-// lane (ruler_lane_h_px(), the column header in Arc's tones, 16 U — the Bold
+// lane (ruler_lane_h_px(), 16 U — the Bold
 // Small (10 U) timestamps on their line-box baseline, the ticks and the
 // PLAYHEAD'S HEAD on its foot rows — and its line; a PLACEMENT LANE: a
 // motionless click places the playhead and every drag there does nothing
@@ -1872,7 +1872,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // of either project: every painter answers its no-piece road
             // (no_audio_to_dispatch_on, app_state.h, or the canvas's own
             // `plate_branch`, on_redraw). WHAT IT CARRIES, read off on_redraw:
-            //   * THE CANVAS: its ground, the grid, the two center lines and
+            //   * THE CANVAS: its ground, the two center lines and
             //     the stereo divider's rows over them (render_canvas,
             //     render_center_lines, render_waveform_divider — the GL
             //     canvas's list, build_canvas_list's arm without audio).
@@ -2878,10 +2878,10 @@ int gui_main() {
     // frame's draw list; the other road is the settings editor's commit and
     // its value list's tap (GuiInputHandler::apply_waveform_grow).
     set_waveform_grow_quarters(device_config.waveform_grow_quarters);
-    // THE PALETTE, ONCE PER PROCESS (architect 2026-11-21: one
-    // look, Arc-Dark, its tones compiled — kArcDarkTones, gui_theme.h):
-    // every member installed off the row before there is a window, the
-    // program's and the chrome's alike (install_palette, render.h). Every
+    // THE PALETTE, ONCE PER PROCESS (architect 2026-11-29: the canvas
+    // follows the system palette's roles, sent by the activity before this
+    // thread existed; gui_theme.h): the row made and every member installed
+    // off it before there is a window (install_palette, render.h). Every
     // painter reads the palette through palette() (render.h's palette block).
     install_palette();
 

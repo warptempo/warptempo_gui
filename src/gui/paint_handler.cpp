@@ -517,8 +517,7 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // THE DIGITS: THUNAR'S COLUMN HEADER (architect 2026-11-19) — THE
     // RULER FACE (gui_font.h's table, `Small`: BOLD 10 U,
     // Arc's `font-size: smaller`, 20 device px on the tablet) in
-    // `ruler_text` (the text tone at .55 over the ruler's face, Arc's
-    // `.dim-label`; arc_dark 9197A2, architect 2026-11-21), BARE,
+    // `ruler_text` (colorOnSurfaceVariant, gui_theme.h), BARE,
     // ON THE LINE-BOX BASELINE, +11 U of
     // the ruler's 16 (render.h's ruler_baseline_px: 22 rows on the tablet).
     const GuiFont font = gui_font(GuiFace::Small);
@@ -690,7 +689,7 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // CENTER (architect 2026-11-14: "I think the chips should also go
     // anti-aliased", "Agree on both."; cool_edit_paint.h's THE CUE'S CHIP
     // owns the drawing, render.h's cue block its lengths) — its fill the
-    // palette's `playhead_head` (arc_dark A5ABB5, the stem's color,
+    // palette's `playhead_head` (colorOnSurface, the stem's role,
     // architect 2026-11-21), NO SHADOW (2026-11-02), the head's own tone
     // beside the line's static `playhead_line` (render_playhead), THE
     // TRIANGLE ON THE RULER'S LAST cue_chip_h_px DEVICE ROWS (200 %: rows
@@ -824,7 +823,7 @@ void GuiPaintHandler::paint_waveform_plate(GuiCanvasSink& sink,
     // gaps show that ground, the canvas having that one painter. No pass
     // recolours the waveform at rest (no out-of-trim dim: the trim bar is
     // the window's picture, 2026-07-26); WHILE A SWEEP'S
-    // POINTER IS DOWN the sweep highlight blends its span toward white over
+    // POINTER IS DOWN the sweep highlight lays its state layer over its span,
     // the plate and every line after it (paint_sweep_highlight, the list's
     // last record, architect 2026-11-12).
     //
@@ -871,7 +870,7 @@ GuiPaintHandler::plate_viewport_basis() const {
 //   Anchor: the zoom's seat at the pen's real place (zoom_anchor_seat_at,
 //     the seat's own conversion) through the anchor stem's own place
 //     (strip_anchor_stem_x, as paint_strip_drag_anchor reads it), so the
-//     white stem stands where this line stood when the zoom starts.
+//     anchor stem stands where this line stood when the zoom starts.
 // None with no place, no area or no plate span to place on.
 std::optional<double> GuiPaintHandler::hover_line_x() const {
     using Place = AppState::HoverLine::Place;
@@ -1248,7 +1247,7 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
 //
 // THE RING IS FOUR SOLID ONE-U LINES IN THE `cue_outline` (architect
 // 2026-11-04; the ring and the cue one unit, 2026-09-17, so it wears the
-// selection stem's dark line, 21252B, its line of kArcDarkTones), WHATEVER THE
+// selection stem's tone, the accent, gui_theme.h), WHATEVER THE
 // SELECTION, a coincident reset's too (its
 // struck label the mark, architect 2026-10-26),
 // EVERY SIDE AT ITS EXACT PLACE (architect 2026-11-14: "the
@@ -1809,8 +1808,8 @@ GuiRect GuiPaintHandler::marker_stem_damage_rect(const GuiRect& area,
 
 // Paints the anchor stem (the Ableton pivot affordance) at the zoom anchor's
 // current column, full waveform height — a live zoom gesture's, or the S
-// Pen's retained one between strokes — WHITE, in the scanner's role: the
-// stems that belong to the controls are white and the playhead wears its
+// Pen's retained one between strokes — in the scanner's role: the
+// stems that belong to the controls are one tone and the playhead wears its
 // own two roles (architect 2026-10-09; render_strip_anchor_stem). ONE
 // PRODUCER, THE TOUCH ZOOM (touch_nav_zoom.seated — the contract is at
 // TouchNavZoomState, app_state.h; architect 2026-08-14, from the rig, asking
@@ -1880,57 +1879,39 @@ void GuiPaintHandler::paint_strip_drag_anchor(GuiCanvasSink& sink,
 
 // -- GuiPaintHandler::paint_sweep_highlight ------------------------------
 
-// THE SWEEP HIGHLIGHT'S PERCENT (the painter's paragraph below): Arc's own
-// row-hover white, 3 %.
-inline constexpr int kSweepHighlightPct = 3;
-
 // THE SWEEP HIGHLIGHT (architect 2026-11-12: "the add selection
 // relies on the marker stems, which are dark in color, and they don't show
 // exactly the bound that's being swept ... it could just be an alpha
-// overlay with a config key for tuning. And it would just be a blend
-// towards white, the same way that we do the playhead stem"; "highlight
-// should also [go] over stem from marker/playhead (ie everything in
-// waveform area)"). ONE LOOK FOR BOTH SWEEPS, TRIM's and ADD SEL's, SHOWN
-// ONLY WHILE THE SWEEP'S POINTER IS DOWN: one tint record (GuiCanvasSink::
-// blended_rect) over the columns sweep_highlight_columns answers
-// (app_state.h — the real span, the formers and the empty states; its
-// damage sites read the same owner's cells, sweep_highlight_rect and
-// sweep_highlight_change),
-// blending it toward WHITE at kSweepHighlightPct below.
-// THE PERCENT IS ARC'S OWN ROW-HOVER WHITE, 3 (architect 2026-11-22:
-// "just use their numbers, just like we do for hover"): Arc-Dark's
-// `row.activatable:hover { background-color: rgba(255, 255, 255, 0.03); }`,
-// 404552 -> 464B57 over the lists' view). THE BLEND IS THE TINT'S (gl_canvas.cpp's head):
-// G · (1 − a) + 255 · a per channel in float, a = float(3) / 100 on a
-// whole cell, rounded once to the byte. ON THE ROW'S BYTES, the bytes the
-// window receives, the swept tones are:
-//   the canvas `waveform_canvas` 404552 -> 464B57 (69.73, 74.58, 87.19);
-//   the plate's ink `waveform_ink` 262A33 -> 2D3039 (44.51, 48.39, 57.12);
-//   the MAGNIFY core `waveform_core` 444A58 -> 4A4F5D (73.61, 79.43,
-//     93.01);
-//   the quarter lines `grid` 393D49 -> 3F434E (62.94, 66.82, 78.46);
-//   the zero lines `center` 262A33 -> 2D3039, the ink's;
-//   the stereo divider `well_border` 2B2E39 -> 31343F (49.36, 52.27,
-//     62.94);
-//   the selection stems and the lead-in ring `cue_outline` 21252B ->
-//     282C31 (39.66, 43.54, 49.36);
-//   the playhead's line `playhead_line` A5ABB5 -> A8AEB7 (167.70, 173.52,
-//     183.22).
+// overlay"; "highlight should also [go] over stem from marker/playhead (ie
+// everything in waveform area)"). ONE LOOK FOR BOTH SWEEPS, TRIM's and ADD
+// SEL's, SHOWN ONLY WHILE THE SWEEP'S POINTER IS DOWN: one tint record
+// (GuiCanvasSink::blended_rect) over the columns sweep_highlight_columns
+// answers (app_state.h — the real span, the formers and the empty states;
+// its damage sites read the same owner's cells, sweep_highlight_rect and
+// sweep_highlight_change).
+// THE TINT IS MATERIAL'S PRESSED STATE LAYER (2026-11-30): the swept span is
+// the surface under a held pointer, so it takes the content color on
+// surface, the palette's `sweep_highlight` (colorOnSurface), at the press's
+// state-layer opacity, the row's `sweep_highlight_percent` (the one owner of
+// the number is apk/res/values/canvas.xml; gui_theme.h says how it crosses).
+// THE BLEND IS THE TINT'S (gl_canvas.cpp's head): G · (1 − a) + C · a per
+// channel in float over the pixel G actually beneath, a = percent / 100 on
+// a whole cell, rounded once to the byte — so it reads on a light and a dark
+// ground alike, and every tone under it (the ground, the plate's ink and
+// core, the center lines, the stereo divider, the stems, the lead-in ring,
+// the playhead's line and the scanner) steps toward the content color.
 // THE HOVER LINE NEVER STANDS UNDER A SWEEP: the sweep's pointer is down,
 // and the line's gate wants no press held (pen_hovers_unlatched). A TRIM
 // SWEEP STOPS PLAY at its first accepted write (write_trim_from_sweep), the
 // write that raises the highlight, so no scanner stands under it. AN ADD SEL
-// SWEEP plays on to the lift, so THE SCANNER `scanner` FFFFFF may stand
-// under it, FFFFFF -> FFFFFF (white toward white is white).
-// WHITE IS SPELLED HERE, no palette role and no theme tone: "a blend
-// towards white", the scanner's canonical white the precedent (render.h's
-// scanner paragraph).
+// SWEEP plays on to the lift, so the scanner, in the same role as the
+// layer, may stand under it unchanged.
 // THE LIST'S LAST RECORD (build_canvas_list): it blends over everything the
-// canvas list draws in the waveform area — the ground, the grid, the
+// canvas list draws in the waveform area — the ground, the
 // plate's ink and magnify core, the center lines, the stereo divider, the
 // hover line, the lead-in ring, the playhead's line, the selection stems,
 // the scanner and the zoom anchor's stem — so every line under it is
-// lightened with the
+// tinted with the
 // canvas (the one exception to the lines' own color, canvas_sink.h's head),
 // and nothing in the list paints over it. A record that changes under it
 // owes the damage it always did (canvas_sink.h's damage contract); every
@@ -1943,12 +1924,13 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
     // sweep_highlight_columns): TRIM's the trim bar's own span edge for
     // edge, ADD SEL's from the down's real place to the pen's (architect
     // 2026-11-15, the no-grid arc) — one blended rect over the canvas's
-    // rows, each cell an edge crosses lightened by its coverage's share of
+    // rows, each cell an edge crosses tinted by its coverage's share of
     // the percent.
     const SweepHighlightColumns span = sweep_highlight_columns(app, audio);
     sink.blended_rect(span.x0, static_cast<double>(area.y), span.x1,
-                      static_cast<double>(area.y + area.h), hex(0xFFFFFF),
-                      kSweepHighlightPct);
+                      static_cast<double>(area.y + area.h),
+                      palette().sweep_highlight,
+                      canvas_tones().sweep_highlight_percent);
 }
 
 // -- GuiPaintHandler::paint_hover_line -----------------------------------
@@ -2017,8 +1999,8 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     //
     // THE CURSOR PLAYHEAD ALWAYS PAINTS (architect 2026-07-30): ONE playhead
     // form at the resting cursor column whatever the selection is doing — a
-    // SOLID ONE-U LINE in the palette's `playhead_line` (A5ABB5, its line of
-    // kArcDarkTones; render.h's playhead paragraph), opaque
+    // SOLID ONE-U LINE in the palette's `playhead_line` (colorOnSurface,
+    // gui_theme.h; render.h's playhead paragraph), opaque
     // on every pixel it covers whole. It paints
     // BEFORE paint_marker_stems, whose selection stem stands over it
     // (architect 2026-11-04; the stem the selection's, 2026-11-05),
@@ -2077,13 +2059,12 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
 // SO THE SCANNER STANDS OVER EVERY LINE IN THE WAVEFORM AREA while it runs —
 // over the stems, over the cursor where they overlap, over the waveform's
 // hover line (render.h's render_hover_line), over the plate; only
-// the zoom anchor's stem and a standing sweep highlight (which lightens it
+// the zoom anchor's stem and a standing sweep highlight (which tints it
 // with everything else, paint_sweep_highlight, architect 2026-11-12) come
 // after it. Everything it covers is a per-frame repaint anyway.
 //
 // THE SCANNER IS THE MOVING LINE, and it HAS ITS OWN ROLE, `scanner`
-// (architect 2026-10-05), WHITE (architect
-// 2026-10-07: "let's go back to a white scanner") — SOLID, ONE U wide
+// (architect 2026-10-05; colorOnSurface, gui_theme.h) — SOLID, ONE U wide
 // (architect 2026-11-04, the unit, waveform_line_px's rule, render.h), AT
 // THE PREDICTOR POSITION'S EXACT PLACE (architect 2026-11-14: the
 // line moves by the real distance the position moved, so at a coarse zoom
@@ -2374,12 +2355,12 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     // THE GROUND SPLIT: the erase above covers the exposed rect less the
     // canvas's paint area — the rows of the three lanes and the foot line,
     // each repainted by its own painter below — and the waveform area is the
-    // GPU's (the block above): its `waveform_canvas` ground with the
-    // horizontal grid over it (render_canvas, render.h's THE WAVEFORM
-    // block's canvas paragraph) is the list's first record, so a cold frame
-    // (loading, no audio, or no plate before the first worker publish) shows
-    // canvas where the waveform will be. THE CENTER LINES PAINT WHENEVER THE
-    // GRID DOES and THE STEREO DIVIDER LIKEWISE (build_canvas_list's
+    // GPU's (the block above): its `waveform_canvas` ground (render_canvas,
+    // render.h's THE WAVEFORM block's canvas paragraph) is the list's first
+    // record, so a cold frame (loading, no audio, or no plate before the
+    // first worker publish) shows canvas where the waveform will be. THE
+    // CENTER LINES PAINT WHENEVER THE CANVAS DOES and THE STEREO DIVIDER
+    // LIKEWISE (build_canvas_list's
     // `plate_branch`, the same paragraph). One CLEAR empties the canvas's
     // paint area, so its pixels are alpha 0 (canvas_sink.h's transparency
     // invariant).
@@ -2451,19 +2432,19 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         // own pass's class plus a pointer here — and it is derived from the
         // call sequence below plus the unconditional passes above this
         // branch. THE CANVAS INTERIOR'S SHARE of it (2026-10-13,
-        // canvas_sink.h) — step 2's canvas and grid (and center lines and
+        // canvas_sink.h) — step 2's canvas (and center lines and
         // divider without audio), step 3, steps 5 to 7 and step 10 — is the
         // frame's draw list in this same order, drawn by the GPU
         // (build_canvas_list); the CPU's share leaves that interior alpha 0:
         //   1. render_background — the erase over the exposed rect less the
         //      canvas's paint area (above, unconditional).
         //   2. the lane's foot line (above, unconditional), then
-        //      render_canvas — the waveform area's ground and the horizontal
-        //      grid (2026-10-09; no vertical grid, render.h's THE WAVEFORM
-        //      block's canvas paragraph) — and, on a frame with no audio
+        //      render_canvas — the waveform area's ground (no grid lines,
+        //      architect 2026-11-29; render.h's THE WAVEFORM block's canvas
+        //      paragraph) — and, on a frame with no audio
         //      loaded (no source, or a load running: !plate_branch), THE
         //      CENTER LINES straight over it (render_center_lines), so the
-        //      grid never stands without them, then THE STEREO DIVIDER'S
+        //      canvas never stands without them, then THE STEREO DIVIDER'S
         //      ROWS (render_waveform_divider, 2026-10-16).
         //   3. waveform plate -> THE CENTER LINES over the ink
         //      (render_center_lines, architect 2026-10-09 evening; with audio
@@ -2474,8 +2455,8 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      old bands until the worker republishes, never crosses the live
         //      divider — in the steady state no ink stands there, so the
         //      order changes no pixel; UNDER every vertical line, step 3's
-        //      hover line through step 10, each crossing it as any grid line,
-        //      architect 2026-11-02) -> THE WAVEFORM'S HOVER LINE
+        //      hover line through step 10, each crossing it as it crosses
+        //      the center lines, architect 2026-11-02) -> THE WAVEFORM'S HOVER LINE
         //      (paint_hover_line, architect 2026-11-21: the pen's
         //      would-be playhead in the palette's `hover_line`, UNDER EVERY
         //      OTHER LINE — the ring, the cursor's, the stems, the scanner,
@@ -2507,8 +2488,8 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //  10. the strip-drag anchor stem (waveform, mid-gesture only), then
         //      THE SWEEP HIGHLIGHT (paint_sweep_highlight, architect
         //      2026-11-12; while a TRIM or ADD SEL sweep's pointer is down
-        //      only), the canvas list's LAST record: a blend toward white
-        //      over everything steps 2 through 10 put in the waveform area.
+        //      only), the canvas list's LAST record: a state layer over
+        //      everything steps 2 through 10 put in the waveform area.
         //  11. THE SCORE VIEWER'S PAGE HOLE (below): while the page stands
         //      its box — the surface whole — is CLEARED, and the GPU draws
         //      the page's field and the page there (2026-10-27). The
@@ -2522,9 +2503,9 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         // Two structural rulings live in this sequence:
         //   THE RECOLOR MODEL (architect 2026-07-26) — a highlight REPLACES
         //     colors, it never washes over them — WITH ONE EXCEPTION, THE
-        //     SWEEP HIGHLIGHT (architect 2026-11-12: "an alpha overlay ...
-        //     a blend towards white"), which washes the swept span toward
-        //     white over every canvas pass while the sweep's pointer is down
+        //     SWEEP HIGHLIGHT (architect 2026-11-12: "an alpha overlay"),
+        //     Material's pressed state layer, which washes the swept span
+        //     over every canvas pass while the sweep's pointer is down
         //     (step 10); no other pass recolours the waveform. The phase-reset
         //     overlay contributes no ground (architect 2026-07-27): its
         //     RING is its whole visual — four solid one-U lines in the

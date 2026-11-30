@@ -237,8 +237,8 @@ struct DeviceLitLamps {
 // only an empty VALUE.
 //
 // The members are in the writer's order. (No key names a color: every
-// color is Arc-Dark's, the one compiled row kArcDarkTones, gui_theme.h;
-// architect 2026-11-21.)
+// canvas color is a role of the system palette, gui_theme.h; architect
+// 2026-11-29.)
 struct DeviceConfig {
     int         gui_scale = 138;
     std::string projects_repo;

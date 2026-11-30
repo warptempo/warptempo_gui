@@ -3,16 +3,14 @@
 
 // THE PROGRAM SPEC (architect 2026-10-09 ~06:55, "chrome means chrome, the
 // program is Cool Edit"): the program's lanes keep COOL EDIT PRO 2.1'S
-// EDIT VIEW's grammar from the toolbar down — the lane order, the grid and
-// center lines, the triangles, the playhead, the stereo divider — worn in
-// the one look, Arc-Dark's (materials.h; the window paints no chrome of its
-// own, the tablet's window the whole panel). This header holds the
-// program's one remaining field, the canvas grid's divisions (read by
-// render.cpp's canvas grid), and records below where the program's lengths
-// went: render.h's blocks, each a whole U through scaled_px, read by the
-// lane table (main.cpp) and the painters (cool_edit_paint.h). It holds no
-// color (the palette's constants, palette_file.h, and the flat look's,
-// materials.h).
+// EDIT VIEW's grammar from the toolbar down — the lane order, the center
+// lines, the triangles, the playhead, the stereo divider — worn in the
+// system palette's roles (gui_theme.h). NO GRID LINES (architect
+// 2026-11-29). This header holds no field: it records where the program's
+// lengths went — render.h's blocks, each a whole U through scaled_px, read
+// by the lane table (main.cpp) and the painters (cool_edit_paint.h). It
+// holds no color (the canvas's row of tones, gui_theme.h, and the palette's
+// fill, palette_file.h).
 //
 // NO PROPORTIONAL FIT (architect 2026-10-09 ~10:25, "I'd like to see it at
 // 20"): every one of Cool Edit's measurements (his Cool Edit
@@ -40,7 +38,7 @@
 // the pill on it), its line, THE RULER FLIPPED (16 U), its line,
 // THE MARKER LANE of Cool Edit's cues (16 U, the ruler's height; the flag
 // editor's box on its whole rows), its line, THE CANVAS — the waveform
-// area, its grid and its center lines, its two channels' wells with the
+// area and its center lines, its two channels' wells with the
 // stereo divider between them — and the well's foot; then THE BOTTOM ICON
 // ROW, 7 U, the case, 7 U; then THE STATUS BAR, its line and 22 U, on the
 // window's foot. The keys' outermost faces stand 6 U inside the panel
@@ -71,36 +69,24 @@
 // solid, one U (2026-11-04). THE WELL'S
 // ROWS are render.h's (the well's lanes block): skin lengths, hairlines and
 // the faces' own metrics, each its own rounded part.
-struct ProgramSpec {
-    // (THE CASE HAS NO U TERM HERE: the key is render.h's case block,
-    // kKeyWidthU x kKeyHeightU.)
-    // (THE STRIPS' RUN GAP AND PADS are render.h's: kRunGapU, the toolbar
-    // pads, the panel's inset kEdgeInsetU — THE EDGE RULE
-    // at well_columns, the strips' seats paint_handler.cpp's icon_row_seats
-    // and bottom_row_seats. THE TIME FIELDS are plain text (architect
-    // 2026-11-19), the overlays' label's slot paint_handler.cpp's time_label_w_px
-    // (the specimen's advance rounded up to a whole U), the bottom icon
-    // row's left run's pen render.h's kBottomLeftPenU.)
+// (THE CASE HAS NO U TERM HERE: the key is render.h's case block,
+// kKeyWidthU x kKeyHeightU.)
+// (THE STRIPS' RUN GAP AND PADS are render.h's: kRunGapU, the toolbar
+// pads, the panel's inset kEdgeInsetU — THE EDGE RULE
+// at well_columns, the strips' seats paint_handler.cpp's icon_row_seats
+// and bottom_row_seats. THE TIME FIELDS are plain text (architect
+// 2026-11-19), the overlays' label's slot paint_handler.cpp's time_label_w_px
+// (the specimen's advance rounded up to a whole U), the bottom icon
+// row's left run's pen render.h's kBottomLeftPenU.)
 
-    // -- THE WELL (THE CANVAS COLUMN) -----------------------------------------
-    // (The well runs the panel's whole width, 2026-11-19.)
-    // THE CANVAS'S HORIZONTAL GRID (architect 2026-10-09, "grid 4 per half
-    // channel"; Cool Edit's GrdL): each
-    // channel's half height divided into this many, a line at every inner
-    // division above and below the zero (render_canvas, render.h's THE
-    // WAVEFORM block's canvas paragraph).
-    int  grid_divisions;
-    // (THE TRIM BAR'S HEIGHT is render.h's (2026-11-17), the 12-U
-    // trough kTrimTroughU in THE WELL'S LANES block, which derives every
-    // length of the well at the element.)
-    // (THE CUE'S HORIZONTAL LENGTHS — the fill's pad and the
-    // segment gap — are render.h's skin
-    // lengths, cue_fill_pad_px and cue_segment_gap_px.)
-};
-
-inline constexpr ProgramSpec kProgramSpec = {
-    .grid_divisions        = 4,
-};
+// -- THE WELL (THE CANVAS COLUMN) -----------------------------------------
+// (The well runs the panel's whole width, 2026-11-19.)
+// (THE TRIM BAR'S HEIGHT is render.h's (2026-11-17), the 12-U
+// trough kTrimTroughU in THE WELL'S LANES block, which derives every
+// length of the well at the element.)
+// (THE CUE'S HORIZONTAL LENGTHS — the fill's pad and the
+// segment gap — are render.h's skin
+// lengths, cue_fill_pad_px and cue_segment_gap_px.)
 
 // (Every lane of the top icon row and of the bottom icon row is a skin
 // length in U, render.h's case block; the well's lanes are device px

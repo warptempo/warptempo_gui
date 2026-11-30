@@ -207,8 +207,8 @@ std::expected<DeviceConfig, std::string> read_device_config_stream(
             out.last_project = value;
             return {};
         }
-        // No key names a color: every color is Arc-Dark's (kArcDarkTones,
-        // gui_theme.h).
+        // No key names a color: every canvas color is a role of the system
+        // palette (gui_theme.h).
         // THE PLATE'S GROW (2026-10-31, a permanent key): under its one
         // grammar owner (parse_waveform_grow, device_config.h), required
         // like every key; any other spelling the launch's hard fail.

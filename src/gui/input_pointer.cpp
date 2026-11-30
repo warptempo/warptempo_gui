@@ -1647,7 +1647,7 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
         // (architect 2026-10-31, contract at TouchNavZoomState). The camera
         // the seat was taken against is recorded for re-seat (B) below.
         // ONE CONVERSION, zoom_anchor_seat_at (app_state.h), which the
-        // waveform's hover line reads with the barrel held, so the white stem
+        // waveform's hover line reads with the barrel held, so the anchor stem
         // takes the hover line's place when the zoom starts.
         const ZoomAnchorSeat seat = zoom_anchor_seat_at(
             app, audio,
@@ -4605,7 +4605,7 @@ void GuiInputHandler::settle_trim_bar_hover() {
 // finger never shows one), the main page takes a press at the place
 // (main_page_takes_press_at_pointer: no modal, no overlay, no card there,
 // audio and no load, no live drag), the zoom's seat does not stand (a zoom
-// running, a pinch, the pen's retained anchor: THE WHITE STEM IS THE MARK)
+// running, a pinch, the pen's retained anchor: THE ANCHOR STEM IS THE MARK)
 // and then, BY THE BARREL:
 //   NOT HELD — a plain press there would place the playhead, or on the main
 //     page's waveform's lower half audition and place none

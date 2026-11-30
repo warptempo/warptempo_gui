@@ -25,16 +25,31 @@
 // RegisterNatives), the class's static initialiser's
 // System.loadLibrary("warptempo_gui") being what makes them findable, as
 // nativeMediaCommand is bound. CanvasView
-// calls the motion, fling and surface natives through the activity class. THE
+// calls the motion, fling and surface natives through the activity class,
+// and CanvasScheme the scheme's. THE
 // ONE is nativeCommand, declared on com.warptempo.gui.UiCommands, the chrome's
 // sender, and bound by name the same way (the activity's load has run before
 // any view can send). Every native is called ON THE UI THREAD.
 //
 // NATIVES (Java -> C++):
+//   static native void nativeCanvasScheme(int[] roles, float hoverOpacity,
+//                                         float pressedOpacity);
+//       THE CANVAS'S COLORS (2026-11-30; gui_theme.h's head owns the rule):
+//       CanvasScheme.send, from onCreate ONCE, after dynamic color and
+//       super.onCreate have themed the activity and BEFORE nativeCreate, so
+//       the values are written before the loop thread exists (its creation
+//       is the happens-before; no lock, no queue). `roles` is the theme's
+//       color roles as ARGB ints, one per GuiSchemeRole in that enum's order
+//       (gui_theme.h, the order's one owner; a length other than
+//       kGuiSchemeRoleCount is a hard fail); the two floats are the hover's
+//       and the press's state-layer opacities (apk/res/values/hover.xml,
+//       apk/res/values/canvas.xml). Stored by set_canvas_scheme; nothing is
+//       sent later (a light / dark switch re-themes at the next launch).
 //   private native void nativeCreate(android.content.res.AssetManager assets,
 //                                    String filesDir);
 //       INSTANCE method (its `this` becomes ANativeActivity::clazz, a global
-//       ref). Called ONCE, from onCreate, before anything below. `assets` is
+//       ref). Called ONCE, from onCreate, after nativeCanvasScheme and before
+//       every native below. `assets` is
 //       getAssets(); `filesDir` is getFilesDir().getAbsolutePath() — what
 //       NativeActivity handed as internalDataPath, so the device config, the
 //       render cache and the git clone stay where they are. Starts the loop
@@ -153,6 +168,7 @@
 // ===========================================================================
 
 #include "canvas_scroll.h"   // the fling's offer and its door (nativeFling)
+#include "gui_theme.h"       // GuiCanvasScheme, set_canvas_scheme (nativeCanvasScheme)
 #include "ui_command.h"
 
 #include <android/api-level.h>
@@ -436,6 +452,30 @@ void release_surface(Bridge& b) {
 }
 
 } // namespace
+
+// THE CANVAS'S COLORS (the contract's nativeCanvasScheme): each role's
+// ARGB int to its sRGB word (a scheme role is opaque, so the alpha byte is
+// dropped), the opacities as sent, stored once on this thread before the
+// loop thread is created.
+extern "C" JNIEXPORT void JNICALL
+Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
+                                                       jclass /*clazz*/,
+                                                       jintArray roles,
+                                                       jfloat hover_opacity,
+                                                       jfloat pressed_opacity) {
+    if (!roles || env->GetArrayLength(roles) !=
+                      static_cast<jsize>(kGuiSchemeRoleCount))
+        bridge_fatal("nativeCanvasScheme: the roles do not match GuiSchemeRole");
+    jint argb[kGuiSchemeRoleCount];
+    env->GetIntArrayRegion(roles, 0, static_cast<jsize>(kGuiSchemeRoleCount),
+                           argb);
+    GuiCanvasScheme scheme;
+    for (std::size_t i = 0; i < kGuiSchemeRoleCount; ++i)
+        scheme.rgb[i] = static_cast<uint32_t>(argb[i]) & 0xFFFFFFu;
+    scheme.hover_opacity   = static_cast<double>(hover_opacity);
+    scheme.pressed_opacity = static_cast<double>(pressed_opacity);
+    set_canvas_scheme(scheme);
+}
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_warptempo_gui_MainActivity_nativeCreate(JNIEnv* env, jobject thiz,

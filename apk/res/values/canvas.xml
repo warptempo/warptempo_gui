@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE CANVAS'S PRESSED STATE LAYER (2026-11-30): the sweep highlight, the
+     swept span of the waveform under a held pointer, is Material's pressed
+     state layer, the content color on surface at the pressed state-layer
+     opacity (src/gui/paint_handler.cpp's paint_sweep_highlight; the number
+     crosses to the native side with the canvas's roles, CanvasScheme.java).
+
+     THE OPACITY, pressed_state_layer_opacity below: 0.10, Material Components
+     1.14.0's m3_sys_state_pressed_state_layer_opacity as its res/values
+     writes it. values-v21 sets it to 0.2, pre-scaled for RippleDrawable
+     (values/hover.xml's head says why the variants are not the number), so
+     the library's dimen is not read; a direct layer writes this one number. -->
+<resources>
+    <item name="pressed_state_layer_opacity" format="float" type="dimen">0.10</item>
+</resources>

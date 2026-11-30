@@ -165,7 +165,14 @@ public class MainActivity extends AppCompatActivity {
     // takes on the loop's thread).
     // ---------------------------------------------------------------------
 
-    // ONCE, from onCreate, before anything below: `this` becomes the native
+    // THE CANVAS'S COLORS (CanvasScheme.send, from onCreate ONCE, before
+    // nativeCreate): the theme's color roles in src/gui/gui_theme.h's
+    // GuiSchemeRole order and the hover's and the press's state-layer
+    // opacities.
+    static native void nativeCanvasScheme(int[] roles, float hoverOpacity,
+                                          float pressedOpacity);
+    // ONCE, from onCreate, after nativeCanvasScheme and before every native
+    // below: `this` becomes the native
     // side's activity reference, the assets its asset manager, the files
     // directory its internal data path (where the device config, the render
     // cache and the git clone have always lived). Starts the loop's thread.
@@ -318,10 +325,16 @@ public class MainActivity extends AppCompatActivity {
         hub = new UiHub(this);
         for (UiSurface surface : surfaces()) surface.attach(hub);
 
+        // THE CANVAS'S COLORS CROSS BEFORE THE LOOP EXISTS (the contract's
+        // nativeCanvasScheme): the theme is applied by now (dynamic color,
+        // super.onCreate), and the loop's thread, created below, reads them.
+        CanvasScheme.send(this);
+
         // THE LOOP'S THREAD STARTS HERE (the contract: once, from onCreate,
-        // before every other native). The media session and the focus machine
-        // below are built after it, which is why that block takes the lock and
-        // why mediaState asks whether the focus machine exists yet.
+        // after the scheme and before every other native). The media session
+        // and the focus machine below are built after it, which is why that
+        // block takes the lock and why mediaState asks whether the focus
+        // machine exists yet.
         nativeCreate(getAssets(), getFilesDir().getAbsolutePath());
 
         // BACK IS THE NATIVE SIDE'S CLOSE REQUEST (the contract's nativeKey):
