@@ -9,12 +9,13 @@
      SETS NO COLOR ROLE. -->
 <resources>
     <style name="Theme.Warptempo" parent="Theme.Material3Expressive.DayNight.NoActionBar">
-        <!-- THE CHROME'S GROUND AND THE SYSTEM'S BARS: colorSurfaceContainerHigh
-             (values/themes.xml's twin items say why and what is still a
-             guess). -->
-        <item name="android:windowBackground">?attr/colorSurfaceContainerHigh</item>
-        <item name="android:statusBarColor">?attr/colorSurfaceContainerHigh</item>
-        <item name="android:navigationBarColor">?attr/colorSurfaceContainerHigh</item>
+        <!-- THE CHROME'S GROUND AND THE SYSTEM'S BARS:
+             colorSurfaceContainerHighest, the role that holds the tablet's
+             slate (values/themes.xml's twin items say why, with the measured
+             numbers). -->
+        <item name="android:windowBackground">?attr/colorSurfaceContainerHighest</item>
+        <item name="android:statusBarColor">?attr/colorSurfaceContainerHighest</item>
+        <item name="android:navigationBarColor">?attr/colorSurfaceContainerHighest</item>
         <!-- Light icons on the dark bars (dark mode). -->
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>

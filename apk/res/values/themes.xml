@@ -14,11 +14,11 @@
        values-v31) replaces every color role, android:colorBackground and the
        text colors by the library's m3_sys_color_dynamic_light_* resources; at
        API 34 and up (the tablet) those are the device's own
-       @android:color/system_*_light (values-v34: colorSurfaceContainerHigh
-       is system_surface_container_high_light, colorOnSurface
-       system_on_surface_light, and so on).
+       @android:color/system_*_light (values-v34:
+       colorSurfaceContainerHighest is system_surface_container_highest_light,
+       colorOnSurface system_on_surface_light, and so on).
      - So on screen: the window, the system's bars, the top bar's ground and
-       the key row's ground are colorSurfaceContainerHigh (the items below; the
+       the key row's ground are colorSurfaceContainerHighest (the items below; the
        MaterialToolbar paints a transparent background of its own, the row
        none, so both show the window); the bar's title colorOnSurface (its
        TitleLarge text appearance's textColorPrimary, the overlay's
@@ -33,22 +33,24 @@
      stay stock. -->
 <resources>
     <style name="Theme.Warptempo" parent="Theme.Material3Expressive.DayNight.NoActionBar">
-        <!-- THE CHROME'S GROUND AND THE SYSTEM'S BARS: colorSurfaceContainerHigh
-             (architect's lean, 2026-11-29: the chrome wears the tone of Brave's
-             tab strip, 24262E measured on the tablet in dark, and the canvas
-             will wear colorSurface, the darker tone of Brave's toolbar).
-             WHICH CONTAINER ROLE IS THE TAB STRIP'S TONE on this tablet, High or
-             Highest, is not known off glass: High is the first guess and
-             MainActivity's palette probe settles it. These are read from the
+        <!-- THE CHROME'S GROUND AND THE SYSTEM'S BARS:
+             colorSurfaceContainerHighest, THE ROLE THAT HOLDS THE TABLET'S SLATE
+             (architect 2026-11-29: "the ground for the majority of the app, at
+             least the title bar, the top icon row, the bottom row was the slate
+             of Brave", 24262E measured on the tablet in dark). The tablet's own
+             palette, read 2026-11-29: system_surface_container_highest_dark is
+             23262E (the slate), system_surface_container_high_dark 4D4D52 (a
+             mid-gray), system_surface_dark 17171A. Light mode takes the same
+             role, so the two modes stay one rule. These are read from the
              theme when the window's decor is made (setContentView), after
              DynamicColors has overlaid the activity's theme, so the ?attr
              resolves to the system's role. The window background replaces the
              parent's ?android:attr/colorBackground; the bars replace the
              framework's default (the status bar takes colorPrimaryDark, which
              the parent sets to colorPrimary; the navigation bar black). -->
-        <item name="android:windowBackground">?attr/colorSurfaceContainerHigh</item>
-        <item name="android:statusBarColor">?attr/colorSurfaceContainerHigh</item>
-        <item name="android:navigationBarColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="android:windowBackground">?attr/colorSurfaceContainerHighest</item>
+        <item name="android:statusBarColor">?attr/colorSurfaceContainerHighest</item>
+        <item name="android:navigationBarColor">?attr/colorSurfaceContainerHighest</item>
         <!-- Dark icons on the light bars (light mode). -->
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
