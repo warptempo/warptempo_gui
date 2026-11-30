@@ -390,8 +390,7 @@ void paint_ink_rect(cairo_t* cr, const GuiRectF& r, GuiColor c) {
 
 // THE SCALE (render.h's scrub block, Arc's plain scale; architect
 // 2026-11-18 / 19): one coverage-stamp
-// pass at exact coverage — the trough's pill in `scale_trough`; WHERE
-// `has_origin` (its readers at the declaration) the played
+// pass at exact coverage — the trough's pill in `scale_trough`; the played
 // part, the same pill cut at the knob's center, in the accent; the knob's
 // disc — at rest `key_face` inside a one-U `scale_slider_border` rim,
 // hovered its fill `key_hover_face`, held the whole disc the accent — AS
@@ -399,7 +398,7 @@ void paint_ink_rect(cairo_t* cr, const GuiRectF& r, GuiColor c) {
 // the fill and the rim each the mix of their looks' tones (the stamp's
 // tone); the knob wholly held is the one accent disc.
 void paint_scale(cairo_t* cr, const GuiRect& item, double knob_x,
-                 const FaceMix& knob, bool has_origin) {
+                 const FaceMix& knob) {
     if (item.w <= 0 || item.h <= 0) return;
     const GuiPalette& p = palette();
     const GuiRectF tr   = scale_trough_box(item);
@@ -411,7 +410,7 @@ void paint_scale(cairo_t* cr, const GuiRect& item, double knob_x,
     pass.begin(cr);
     pass.rounded_rect(tr.x, tr.y, tr.x + tr.w, tr.y + tr.h, tr_r, tr_r,
                       p.scale_trough);
-    if (has_origin && knob_x > tr.x)
+    if (knob_x > tr.x)
         pass.rounded_rect_cut(tr.x, tr.y, tr.x + tr.w, tr.y + tr.h, tr_r, tr_r,
                               tr.x, tr.y, std::min(knob_x, tr.x + tr.w),
                               tr.y + tr.h, p.cue);
@@ -3029,15 +3028,6 @@ void install_true_colors(bool on) {
     // owes are at the declaration (render.h).
     display_transform::set_true_colors(on);
     ++g_palette_generation;
-}
-
-bool install_calibration(const display_transform::Calibration& calibration) {
-    // The contract, the no-op and the apply shape the caller owes are at the
-    // declaration (render.h).
-    if (display_transform::calibration() == calibration) return false;
-    display_transform::set_calibration(calibration);
-    ++g_palette_generation;
-    return true;
 }
 
 // -- The flag editor's unrolled box ---------------------------------------

@@ -6,7 +6,6 @@
 #include <GLES3/gl3.h>
 
 #include <algorithm>
-#include <array>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -14,7 +13,6 @@
 #include <cstdlib>
 #include <string>
 #include <string_view>
-#include <tuple>
 #include <vector>
 
 // THE GL CANVAS'S OWNER (the class's head, gl_canvas.h): the programs, the
@@ -1228,14 +1226,9 @@ static_assert(sizeof(GuiCanvasPrimitive::edges) == 4 * sizeof(float),
 // H − 1 − int(gl_FragCoord.y), u_height the surface's height — THE PAGE'S
 // TEXEL where the pixel lies inside u_rect (x, y, w, h in surface px, row 0
 // the top: the page's place, gui_page_place), fetched by integer coordinate
-// from the R8 texture on unit 2 (its row 0 the page's top row, as uploaded),
-// its byte g recovered whole — the 8-bit UNORM texel is g / 255, the texture
-// triangle's own argument, and g / 255 * 255 rounds back to g — and THE GRAY
-// TABLE's word g written in its stead (GuiCanvasPage's head, canvas_sink.h):
-// texel g of the 256 x 1 RGBA8 table on unit 3, its three channels as they
-// come, alpha 1 — at the identity table the texel is (g, g, g) / 255, the
-// very value the page's texel is, so the byte written is the page's own —
-// and THE FIELD'S WORD elsewhere,
+// from the R8 texture on unit 2 (its row 0 the page's top row, as uploaded)
+// and written (g, g, g, 1) — an 8-bit UNORM texel round-trips to its byte,
+// the texture triangle's own argument — and THE FIELD'S WORD elsewhere,
 // written as the list's words are (word_color: k / 255 per channel, alpha
 // 1). An empty u_rect (no page held) writes the field alone.
 constexpr const char* kPageFragmentShader =
@@ -1243,7 +1236,6 @@ constexpr const char* kPageFragmentShader =
     "precision highp float;\n"
     "precision highp int;\n"
     "uniform highp sampler2D u_page;\n"
-    "uniform highp sampler2D u_gray;\n"
     "uniform int u_height;\n"
     "uniform ivec4 u_rect;\n"
     "uniform uint u_field;\n"
@@ -1252,8 +1244,8 @@ constexpr const char* kPageFragmentShader =
     "    ivec2 q = ivec2(int(gl_FragCoord.x), u_height - 1 - int(gl_FragCoord.y))\n"
     "            - u_rect.xy;\n"
     "    if (q.x >= 0 && q.y >= 0 && q.x < u_rect.z && q.y < u_rect.w) {\n"
-    "        int g = int(texelFetch(u_page, q, 0).r * 255.0 + 0.5);\n"
-    "        o_color = vec4(texelFetch(u_gray, ivec2(g, 0), 0).rgb, 1.0);\n"
+    "        float g = texelFetch(u_page, q, 0).r;\n"
+    "        o_color = vec4(g, g, g, 1.0);\n"
     "        return;\n"
     "    }\n"
     "    o_color = vec4(float((u_field >> 16u) & 255u),\n"
@@ -1264,13 +1256,6 @@ constexpr const char* kPageFragmentShader =
 // AT MOST ONE PAGE UPLOADED A PRESENT (the page textures' rule,
 // gl_canvas.h): about 2.2 MB at the tablet's box.
 constexpr int kPageUploadsPerPresent = 1;
-
-// THE GRAY TABLE'S WIDTH, one texel a byte of the page (kPageFragmentShader
-// indexes it by the byte): the request's words, one each.
-constexpr int kGrayTableWords = 256;
-static_assert(std::tuple_size_v<decltype(GuiCanvasPage::gray)> ==
-                  kGrayTableWords,
-              "the gray table's texture holds one texel a byte of the page");
 
 // One list record as the instance attributes read it: the rect (location
 // 0), {kind, period, origin, fine row} (location 1: `period` re-pointed at
@@ -1450,28 +1435,16 @@ void GuiGlCanvas::ensure_programs() {
         glActiveTexture(GL_TEXTURE0);
     }
     // THE PAGE PROGRAM (2026-10-27; kPageFragmentShader's head): the texture
-    // triangle's vertex shader, the page's sampler on unit 2 and THE GRAY
-    // TABLE's on unit 3 (architect 2026-11-28) — its texture made here,
-    // 256 x 1 immutable RGBA8, NEAREST both ways (texelFetch reads no
-    // filter), its words uploaded by the page's draw (draw_page).
+    // triangle's vertex shader, its sampler on unit 2.
     if (!page_program_) {
         const GLuint prog =
             link_canvas_program(host_, kCanvasVertexShader, kPageFragmentShader);
         glUseProgram(prog);
         glUniform1i(glGetUniformLocation(prog, "u_page"), 2);
-        glUniform1i(glGetUniformLocation(prog, "u_gray"), 3);
         page_height_uniform_ = glGetUniformLocation(prog, "u_height");
         page_rect_uniform_   = glGetUniformLocation(prog, "u_rect");
         page_field_uniform_  = glGetUniformLocation(prog, "u_field");
         page_program_ = prog;
-        glGenTextures(1, &gray_texture_);
-        glActiveTexture(GL_TEXTURE3);
-        glBindTexture(GL_TEXTURE_2D, gray_texture_);
-        glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA8, kGrayTableWords, 1);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glActiveTexture(GL_TEXTURE0);
-        gray_generation_ = 0;
     }
 }
 
@@ -1573,8 +1546,8 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // over the whole clip, and every texel outside it is opaque).
 // WHILE THE SCORE VIEWER'S PAGE STANDS the clip is the box's interior and
 // THE PAGE draws there in the list's stead (draw_page), under the same
-// scissor: the field's word and the held page's gray bytes through the gray
-// table, the window's words by GuiCanvasPage's rule.
+// scissor: the field's word and the held page's gray bytes, the window's
+// bytes by GuiCanvasPage's rule.
 // THE PICTURE IS THE BACKBUFFER'S BYTES EXACTLY outside the clip and
 // under every opaque overlay: an 8-bit UNORM texel
 // fetched without a filter round-trips to the same 8-bit value in the
@@ -1896,8 +1869,6 @@ void GuiGlCanvas::forget() {
     page_height_uniform_ = -1;
     page_rect_uniform_   = -1;
     page_field_uniform_  = -1;
-    gray_texture_        = 0;
-    gray_generation_     = 0;
     pages_.clear();
     for (GuiGlRect& h : upload_hulls_) h = GuiGlRect{0, 0, 0, 0};
     upload_seeded_       = false;
@@ -1969,30 +1940,9 @@ void GuiGlCanvas::reconcile_pages(GuiCanvasPage& page) {
 // failed (it is the page on screen); else the shown page's texture where it
 // is held; else the last painted page's where it is held; else the field
 // alone — placed in the clip, the box's interior, by gui_page_place, and
-// drawn by the page program under the scissor to that interior, THE GRAY
-// TABLE re-uploaded first where the request's generation is not the one
-// last uploaded (GuiCanvasPage's head: it moves only when the words do;
-// each word R, G, B as its texel's bytes, alpha 255). The report
+// drawn by the page program under the scissor to that interior. The report
 // takes the session and the page now on screen (-1: none).
 void GuiGlCanvas::draw_page(GuiCanvasPage& page, const int clip[4]) {
-    if (page.gray_generation != gray_generation_) {
-        std::array<uint8_t, 4 * kGrayTableWords> texels{};
-        for (size_t g = 0; g < page.gray.size(); ++g) {
-            const uint32_t w = page.gray[g];
-            texels[4 * g + 0] = static_cast<uint8_t>((w >> 16) & 0xFF);
-            texels[4 * g + 1] = static_cast<uint8_t>((w >> 8) & 0xFF);
-            texels[4 * g + 2] = static_cast<uint8_t>(w & 0xFF);
-            texels[4 * g + 3] = 0xFF;
-        }
-        glActiveTexture(GL_TEXTURE3);
-        glBindTexture(GL_TEXTURE_2D, gray_texture_);
-        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-        glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, kGrayTableWords, 1, GL_RGBA,
-                        GL_UNSIGNED_BYTE, texels.data());
-        glActiveTexture(GL_TEXTURE0);
-        gray_generation_ = page.gray_generation;
-    }
     const auto find = [&](uint64_t serial) -> const PageTexture* {
         if (serial == 0) return nullptr;
         for (const PageTexture& t : pages_)
@@ -2018,8 +1968,6 @@ void GuiGlCanvas::draw_page(GuiCanvasPage& page, const int clip[4]) {
     glUniform1i(page_height_uniform_, texture_h_);
     glUniform4i(page_rect_uniform_, at.x, at.y, at.w, at.h);
     glUniform1ui(page_field_uniform_, page.field);
-    glActiveTexture(GL_TEXTURE3);
-    glBindTexture(GL_TEXTURE_2D, gray_texture_);
     glActiveTexture(GL_TEXTURE2);
     glBindTexture(GL_TEXTURE_2D, t != nullptr ? t->name : 0);
     glDrawArrays(GL_TRIANGLES, 0, 3);

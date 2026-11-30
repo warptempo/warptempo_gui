@@ -4,7 +4,6 @@
 #include "gui_display_context.h"
 #include "warp_frame_map_view.h"
 #include "marker_drag.h"
-#include "calibration_page.h"
 #include "folder_overlay.h"
 #include "onscreen_keyboard.h"
 #include "paint_handler.h"
@@ -304,8 +303,7 @@ constexpr ToolbarChord kToolbarChords[] = {
     // iterations admit both (the lock governs the keys, not
     // the editor — read_only_key_blocked). No repeat, NO MODIFIER (architect
     // 2026-10-28: "plain press only. retire long press"). The key sits lit
-    // while the page or a sub-page it swaps in (the value list, the
-    // calibration page) stands, its lift the
+    // while the page or the value list it swaps in stands, its lift the
     // close (redesign_button_selected, route_picker_key).
     {RedesignButton::IconSettings, GuiKeys::Semicolon, false, false, false}, // bare ;
     // ENABLE TOOLTIPS (architect 2026-09-29), behind Settings: the bare
@@ -845,7 +843,7 @@ bool point_on_playhead_head(const AppState& app, double x, double y) {
 // AND ONLY WHERE THE WAVEFORM IS PAINTED (2026-10-10, ON SCREEN IS AS
 // PAINTED): the extent is the waveform's painted rect,
 // onscreen_keyboard::waveform_paint_area — waveform_area less the modal
-// family's box as painted (modal_box.h) or the
+// family's box (nothing at all while the box stands, modal_box.h) or the
 // on-screen keyboard's surface (onscreen_keyboard.h's placement block).
 // Those rows answer nothing: what lies under a surface is covered. ONE RECT
 // FOR
@@ -854,20 +852,6 @@ bool point_on_playhead_head(const AppState& app, double x, double y) {
 // is not painted, whatever later stands over it. The COORDINATES stay
 // waveform_area's (every column conversion reads it, the half split
 // included) — this rect is only where the surface ends.
-//
-// AND NOWHERE WHILE A MODAL BOX STANDS — THE RULE'S ONE STATEMENT (architect
-// 2026-11-28, on "everything above the panel a picture only, only SETUP
-// and TIPS acting": "2, agree"): under the standing box the painted rect is
-// empty and says so by itself; under THE CALIBRATION PANEL the upper well
-// stays painted above the shorter box (modal_box.h's modal_box_rect) AND IS
-// NO NAVIGATION SURFACE — no press, no placement, no pan, no pinch, no
-// barrel zoom, no hover line and no triangle in the ruler, every reader
-// below answered through this one term (modal_box_stands). The readers'
-// own gates already refuse there by the overlay's STANDING (the picker's
-// veil and the band's full claim on the press, main_page_takes_press_at_
-// pointer on the hovers, the pan zone's carve-out and the navigation body's
-// refusal on the touch road); this is the surface saying it of itself, so a
-// reader that asks nothing else is answered too.
 //
 // ITS READERS: the press router (its
 // `inside_waveform`, the waveform arm at the router's foot, which arms the
@@ -879,7 +863,6 @@ bool point_on_playhead_head(const AppState& app, double x, double y) {
 // resolves to the pointer translation, where a tap places and a drag does
 // nothing).
 bool point_on_nav_surface(const AppState& app, int x, int y) {
-    if (modal_box_stands(app)) return false;
     return rect_contains(onscreen_keyboard::waveform_paint_area(app), x, y) &&
            !point_on_waveform_divider(waveform_area(app), y);
 }
@@ -2381,12 +2364,9 @@ bool GuiInputHandler::touch_point_in_pan_zone(
         rect_contains(onscreen_keyboard::claim_rect(app), x, y))
         return false;
     // AND IT YIELDS UNDER THE FOLDER OVERLAY'S BAND (2026-08-28), for the two
-    // clauses above's reason exactly and for one more: the panel takes the
-    // waveform whole (its band is the modal family's panel, everything
-    // above the controls row, modal_panel_rect, modal_box.h — the standing
-    // area under the calibration page too, whose shorter box leaves the
-    // upper well painted above it and inside this band, a picture only,
-    // architect 2026-11-28), the whole
+    // clauses above's reason exactly and for one more: the panel paints over
+    // the waveform whole (its band is the modal family's panel, everything
+    // above the controls row, modal_panel_rect, modal_box.h), the whole
     // waveform is the pan zone, and
     // BOTH of the band's gestures live on the POINTER — the row press, whose
     // act is at the lift, and the band's own SCROLL DRAG, which is that same
@@ -2756,10 +2736,9 @@ bool GuiInputHandler::arm_modal_dialog_press(int x, int y) {
     // CLAIM READS THE PAINTED FACE (architect 2026-09-24, strictly
     // as-painted), the per-tick comparator (main.cpp) keeping it honest, and
     // a face painted live dispatches, its act answering for itself. THE
-    // PLAYER'S, THE SCORE VIEWER'S, THE TRIM PRESETS LIST'S, THE BPM
-    // FORM'S AND THE CALIBRATION PAGE'S BUTTONS ARE THE ONLY ONES THAT
-    // PUBLISH IT (paint_handler.cpp), so this line is inert off those five
-    // rows.
+    // PLAYER'S, THE SCORE VIEWER'S, THE TRIM PRESETS LIST'S AND THE BPM
+    // FORM'S BUTTONS ARE THE ONLY ONES THAT PUBLISH IT (paint_handler.cpp),
+    // so this line is inert off those four rows.
     const AppState::ModalDialogButton& hb =
         app.modal_dialog.buttons[static_cast<size_t>(hit)];
     if (!hb.enabled) return true;
@@ -2986,8 +2965,7 @@ bool GuiInputHandler::dispatch_modal_dialog_button(int index, bool shifted) {
     // bit. Its word is what leaving does (kModalCancelLabel's rule,
     // app_state.h, architect 2026-10-28 night): Cancel under the project
     // picker and the value list, Close under the settings page (the trim
-    // presets list's, the BPM form's and the calibration page's rows are
-    // their own arms, below). Under a VALUE LIST it RETURNS TO THE SETTINGS PAGE, seated on
+    // presets list's row is its own arm, below). Under a VALUE LIST it RETURNS TO THE SETTINGS PAGE, seated on
     // the list's key, nothing applied (return_to_settings_page, architect
     // 2026-10-28 night: the list is the page's sub-page); under every other
     // content it runs the one close body.
@@ -3054,38 +3032,6 @@ bool GuiInputHandler::dispatch_modal_dialog_button(int index, bool shifted) {
         }
         return false;
     }
-    // THE CALIBRATION PAGE'S ROW (architect 2026-11-28), the BPM form's
-    // shape: its published face decides — a word painted dead (Save with
-    // nothing to save, Reset at the neutral calibration) is consumed — and
-    // each act is the page's own (calibration_page_reset, _cancel, _save).
-    // No member admits a modifier.
-    if (app.picker.active && calibration_page::stands(app)) {
-        if (!b.enabled) return true;
-        switch (b.calib_act) {
-            case AppState::CalibrationButtonAct::Reset:
-                calibration_page_reset();
-                return true;
-            case AppState::CalibrationButtonAct::Cancel:
-                calibration_page_cancel();
-                return true;
-            case AppState::CalibrationButtonAct::Save:
-                calibration_page_save();
-                return true;
-            case AppState::CalibrationButtonAct::None:
-                return false;
-        }
-        return false;
-    }
-    // A CALIBRATION WORD UNDER ANOTHER CONTENT IS A CONSUMED NOTHING: the
-    // page's swap back to the settings page keeps the picker's session, so
-    // the stash still answers as current, and a press armed on the page's
-    // painted row (a second Save before the return is painted) lifts here
-    // under the settings page — the slot's own act names the page it was
-    // painted on, and a press armed under one content does nothing under
-    // another.
-    if (app.picker.active &&
-        b.calib_act != AppState::CalibrationButtonAct::None)
-        return false;
     if (app.picker.active) {
         if (app.folder_overlay.owner ==
             AppState::FolderOverlay::Owner::ValueList)
@@ -3754,15 +3700,13 @@ bool GuiInputHandler::finish_onscreen_keyboard_release() {
 // THE ROW AND OPENS IT — a click activates (architect 2026-08-29): the act
 // is at the one edge that can tell a click from a drag.
 //
-// ONE PRESS ROUTER, SEVEN CONTENTS. The claim below stands ABOVE the two mode
-// veils (the player's and the picker's, the picker's serving all six of
+// ONE PRESS ROUTER, SIX CONTENTS. The claim below stands ABOVE the two mode
+// veils (the player's and the picker's, the picker's serving all five of
 // its contents), each of which admits exactly the band and its own modal row, and
 // BELOW the prompt gate, which outranks every surface as it always has. What
 // the OPEN means is the owner's, and the two forks below are the whole of it
 // for the rows: nothing else in this file asks which content fills them (the
-// opener key's veil exemption asks is_folder_overlay_opener) — but the
-// calibration page, which has no row: its press is a slider's grab, its arm
-// the same (claim_calibration_slider_press).
+// opener key's veil exemption asks is_folder_overlay_opener).
 
 // THE MOTIONLESS LIFT'S FIRST HALF: the band moves, under every owner — the
 // picker has no field beside it (architect 2026-08-28), so the band IS what
@@ -3788,9 +3732,6 @@ void GuiInputHandler::folder_overlay_highlight_row(int index) {
         case AppState::FolderOverlay::Owner::BpmForm:
             picker_set_highlight(index);
             return;
-        case AppState::FolderOverlay::Owner::Calibration:
-            // No row: the page's press is its sliders' (the claim's arm).
-            return;
     }
 }
 
@@ -3801,9 +3742,7 @@ void GuiInputHandler::folder_overlay_highlight_row(int index) {
 // page closes and the settings editor opens on the row's key, its entry the
 // key's value (its Enter and Esc reopening the page on that row,
 // handle_settings_editor_key),
-// the row of a key with a value list swaps that list in, and the
-// `calibration` row swaps the calibration page in (open_calibration_page;
-// the page has no row of its own to open); under the value
+// or the row of a key with a value list swaps that list in; under the value
 // list (2026-10-25) the row's value is
 // committed to the listed key and the settings page returns, seated on that
 // key's row; under the trim presets list (2026-10-28 night) the row's preset
@@ -3837,9 +3776,6 @@ void GuiInputHandler::folder_overlay_open_row(int index) {
         case AppState::FolderOverlay::Owner::BpmForm:
             bpm_form_commit(index);
             return;
-        case AppState::FolderOverlay::Owner::Calibration:
-            // No row to open (the claim's calibration arm).
-            return;
     }
 }
 
@@ -3871,17 +3807,6 @@ bool GuiInputHandler::claim_folder_overlay_press(
     // same way): the modified press claims the band and arms nothing
     // wherever it lands, no card.
     if (mods.ctrl) return true;
-    // THE CALIBRATION PAGE HAS NO ROW: its press is a slider's grab
-    // (claim_calibration_slider_press, below), consumed wherever it lands —
-    // AND ONLY ON THE PAGE AS PAINTED (ON SCREEN IS AS PAINTED): until the
-    // painter has shown the page (AppState::FolderOverlay::
-    // calibration_painted) the picture is still the settings list the open
-    // replaced, and the press is consumed with no grab.
-    if (calibration_page::stands(app)) {
-        if (app.folder_overlay.calibration_painted)
-            claim_calibration_slider_press(at);
-        return true;
-    }
     const int hit = folder_overlay::row_at(app, at.rx, at.ry);
     if (hit < 0) return true;
     // THE PRESS ONLY ARMS — a click activates, but the act rides the
@@ -3914,21 +3839,6 @@ void GuiInputHandler::update_folder_overlay_press_motion(
         const GuiPointerPlace& at) {
     AppState::FolderOverlayPress& press = app.folder_overlay.press;
     if (!press.armed) return;
-    // A SLIDER'S GRAB (the calibration page): the knob carried, each motion
-    // the value under its carried center — a step only where it changed
-    // (calibration_page_set's own no-op), so the apply runs per value, never
-    // per motion event.
-    if (calibration_page::stands(app)) {
-        const calibration_page::Layout l = calibration_page::layout(app);
-        // Only a laid slider is carried (calibration_page::laid; the claim
-        // arms no other): an empty item has no travel to read a value from.
-        if (!calibration_page::laid(l, press.row)) return;
-        calibration_page_set(
-            press.row,
-            calibration_page::value_at(l.item[static_cast<size_t>(press.row)],
-                                       at.rx - press.grab_dx));
-        return;
-    }
     if (!press.scrolling) {
         // THE DRAG GATE, the sweeps' and pans' crossing threshold (a flag and
         // the trim bar, the grab surfaces, read twice it), spelled here as at
@@ -3987,12 +3897,6 @@ bool GuiInputHandler::finish_folder_overlay_release(
         const GuiPointerPlace& at) {
     AppState::FolderOverlayPress press = app.folder_overlay.press;
     if (!press.armed) return false;
-    // A SLIDER'S LIFT (the calibration page): the grab ends, nothing more
-    // owed — every step was applied as it came.
-    if (calibration_page::stands(app)) {
-        end_calibration_slider_grab();
-        return true;
-    }
     app.folder_overlay.press = AppState::FolderOverlayPress{};
     if (press.row >= 0)
         viewport.invalidate_rect(
@@ -4132,84 +4036,10 @@ void GuiInputHandler::clear_notification_hover() {
 void GuiInputHandler::clear_folder_overlay_press() {
     AppState::FolderOverlayPress& press = app.folder_overlay.press;
     if (!press.armed) return;
-    // A SLIDER'S GRAB'S HARD END (the calibration page): the lift's own end —
-    // the values the grab set stand, applied and on the page, as the page
-    // shows them; nothing is written until Save.
-    if (calibration_page::stands(app)) {
-        end_calibration_slider_grab();
-        return;
-    }
     const int row = press.row;
     press = AppState::FolderOverlayPress{};
     if (folder_overlay::stands(app) && row >= 0)
         viewport.invalidate_rect(hull(folder_overlay::row_rect(app, row)));
-}
-
-// -- THE CALIBRATION PAGE'S SLIDERS' POINTER HALF (architect 2026-11-28;
-//    calibration_page.h, the geometry and the value's place; the arm is the
-//    folder overlay's own press, its fields at AppState::FolderOverlay's
-//    `press`) -----------------------------------------------------------------
-//
-// THE SCRUB'S PRESS, GTK'S WARPING SLIDER (render.h's scrub block;
-// claim_player_scrub_press the model): a press on a slider's ITEM — the
-// trough's columns by the knob's rows — TAKES THAT SLIDER'S KNOB AND HOLDS
-// IT, however the press took it: on THE KNOB'S DISC (scale_knob_hit, the
-// pointer's real place) the knob is taken where it stands, the grab offset
-// kept so it does not jump; ANYWHERE ELSE on the item it is WARPED to the
-// press's real place and the same press carries it. The knob wears the
-// accent from the grab to the lift (paint_calibration_page: the held look),
-// turning toward it over the knob's 200 ms (press_face). UNLIKE THE SCRUB,
-// EVERY STEP IS LIVE (architect 2026-11-28, "4. Yes"): the value under the
-// carried center is the page's at the press and at every motion
-// (calibration_page_set, a no-op where the value did not change), the whole
-// interface retuned with it; THE LIFT AND EVERY HARD END ONLY END THE GRAB
-// (end_calibration_slider_grab) — the values stand as the page shows them,
-// nothing written until Save. A press off every item — on the panel the
-// troughs' rows above and under the knobs, the value's slot, the gutter,
-// the ground and the place of a slider that is not laid
-// (calibration_page::laid: its item is empty); ABOVE THE PANEL the trim
-// bar, the ruler, the marker lane and
-// the upper well, a picture only, all inside the band's claim
-// (folder_overlay::surface_rect, the standing area) — is consumed and
-// arms nothing, and so is every press before the page is first painted
-// (the caller's gate, AppState::FolderOverlay::calibration_painted).
-void GuiInputHandler::claim_calibration_slider_press(
-        const GuiPointerPlace& at) {
-    const calibration_page::Layout l = calibration_page::layout(app);
-    const int slider = calibration_page::slider_at_item(l, at.x, at.y);
-    if (slider < 0) return;
-    const size_t  k    = static_cast<size_t>(slider);
-    const GuiRect item = l.item[k];
-    const double  kx   = calibration_page::knob_x(
-        item, calibration_page::number(app.folder_overlay.calibration, slider));
-    const bool on_knob = scale_knob_hit(item, kx, at.rx, at.ry);
-    press_face(calibration_page::knob_face(app, slider));
-    AppState::FolderOverlayPress& press = app.folder_overlay.press;
-    press         = AppState::FolderOverlayPress{};
-    press.armed   = true;
-    press.row     = slider;
-    press.press_x = at.rx;
-    press.press_y = at.ry;
-    press.grab_dx = on_knob ? at.rx - kx : 0.0;
-    // THE GRAB'S LOOK: the slider's cell (the held knob).
-    viewport.invalidate_rect(l.row[k]);
-    // THE WARP: a trough press moves the value to the press's place; a press
-    // on the knob finds its own value there, a no-op.
-    calibration_page_set(slider,
-                         calibration_page::value_at(item, at.rx - press.grab_dx));
-}
-
-// THE GRAB'S END — the lift's and every hard end's alike (the block above):
-// the arm dropped, the knob's held fade stopped where it stands (hold_face),
-// the slider's cell damaged for the knob's look; no value moves.
-void GuiInputHandler::end_calibration_slider_grab() {
-    AppState::FolderOverlayPress& press = app.folder_overlay.press;
-    const int slider = press.row;
-    press = AppState::FolderOverlayPress{};
-    if (slider < 0 || slider >= calibration_page::kSliderCount) return;
-    hold_face(calibration_page::knob_face(app, slider));
-    viewport.invalidate_rect(
-        calibration_page::layout(app).row[static_cast<size_t>(slider)]);
 }
 
 // -- THE PLAY-SCRUB'S POINTER HALF (2026-08-28) --------------------------------
@@ -4870,11 +4700,10 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
     }
 
     // THE PICKER'S VEIL (2026-08-28), the player's shape one mode over: while
-    // a picker stands the pointer has TWO targets, the overlay's rows — the
-    // calibration page's sliders in their stead (claimed above) — and the
-    // modal row's buttons — Cancel under the project picker and the value
-    // list, Close under the settings page, the trim presets list's, the BPM
-    // form's and the calibration page's clusters (the arm every
+    // a picker stands the pointer has TWO targets, the overlay's rows
+    // (claimed above) and the modal row's buttons — Cancel under the project
+    // picker and the value list, Close under the settings page, the trim
+    // presets list's and the BPM form's clusters (the arm every
     // dialog button takes), beside the top icon row (below: the opener key
     // and the tooltip lamp, architect 2026-11-10), and EVERY
     // OTHER PRESS IS CONSUMED. A ROW CLICK IS
@@ -4887,8 +4716,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
     // the face leaves live (redesign_button_enabled's overlay arm: the
     // opener and the tooltip lamp), and the
     // lift is that key's chord — Ctrl+O under the project picker, `;` under
-    // the settings page, the value list and the calibration page — which the
-    // picker's router
+    // the settings page and the value list — which the picker's router
     // answers with its close, the lamp's bare backslash with the lamp's
     // toggle.
     if (app.picker.active) {
@@ -6236,8 +6064,7 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& at,
     // row's armed Cancel through the one shared dispatch, and every
     // other lift consumed — the veil's answer — but the chrome arms the
     // veil admits (overlay_admits_chrome): the opener's (Open Project,
-    // Settings under the settings page, the value list and the calibration
-    // page, Presets
+    // Settings under the settings page and the value list, Presets
     // under its list, BPM under its form), the roster button the picker
     // leaves live as its way out (2026-10-25) and the tooltip lamp's
     // (architect 2026-11-10), lifted through the chrome act's own body as
@@ -6659,9 +6486,8 @@ void GuiInputHandler::recompute_redesign_button_hover() {
     // rule's one expression; the tail's cue arm reads this). A KEY is asked
     // the same owner by its own index inside the walk, at the column the
     // pointer is on: under an overlay the keys it leaves live answer false.
-    const bool cue_wait_refused = tooltip_dwell_suppressed(
-        AppState::RedesignTooltip::Owner{
-            AppState::RedesignTooltip::Surface::Marker});
+    const bool cue_wait_refused =
+        tooltip_dwell_suppressed(/*roster_key=*/-1);
     // THE MODALS' VEIL (2026-08-12; every editor, 2026-10-25): under a
     // PROMPT, ANY EDITOR or THE PROGRESS MODAL the WHOLE roster is refused —
     // nothing behind the modal is pressable, so no roster button is under
@@ -6704,9 +6530,7 @@ void GuiInputHandler::recompute_redesign_button_hover() {
         // membership, so the key that answers a press there is the key that
         // explains itself). Asked after the column test, so one key a
         // walk at most reaches it.
-        if (tooltip_dwell_suppressed(
-                {AppState::RedesignTooltip::Surface::Roster, i}))
-            continue;
+        if (tooltip_dwell_suppressed(i)) continue;
         // MEMBERSHIP IS THE CONSTANT TABLE'S (2026-09-01): this asks only
         // whether the button HAS a tooltip — a null line 1 (every roster
         // button has one); the stateful overload
@@ -6775,11 +6599,10 @@ void GuiInputHandler::recompute_redesign_button_hover() {
     // the platform close's), which takes any standing box down at once.
     //
     // A STANDING DIALOG'S WAIT IS THE DIALOG'S (2026-08-13): this walk
-    // answers for the ROSTER's index space, the calibration page's sliders
-    // (2026-11-28) and the marker lane's cues only
+    // answers for the ROSTER's index space and the marker lane's cues only
     // (2026-11-09; the `h` view's items, 2026-11-11), IN EVERY STATE, so
-    // with none under the pointer it hands "none" to the writer (a soft
-    // end for a standing ROSTER, SLIDER, MARKER or HISTORY box),
+    // with neither under the pointer it hands "none" to the writer (a soft
+    // end for a standing ROSTER, MARKER or HISTORY box),
     // HARD-ENDS a DIALOG owner — the wait's or the standing box's — whose
     // surface is gone or replaced, and leaves a DIALOG wait whose surface
     // stands and still wears the stash that armed it: the modal's own walk
@@ -6847,27 +6670,6 @@ void GuiInputHandler::recompute_redesign_button_hover() {
         if (t.hovered.surface == AppState::RedesignTooltip::Surface::Dialog &&
             t.hovered.index >= 0)
             return;
-        // THE CALIBRATION PAGE'S SLIDERS (architect 2026-11-28: "We could
-        // have tooltips instead for the sliders"; the Slider owner at
-        // AppState::RedesignTooltip): with no key's column under the
-        // pointer, the slider whose TARGET holds it — its own cell, its
-        // column's width by its row, the number included
-        // (calibration_page::slider_at_target; never a slider that is not
-        // laid) — is the owner, its name (calibration_page::kSliderWords)
-        // its box's one line. Under the same gates as a cue: the
-        // TIPS lamp lit, no veil, no card over it, and the no-wait rule,
-        // which admits a slider under its own page alone.
-        if (app.show_tooltips && !modal_veil && !under_card &&
-            calibration_page::stands(app)) {
-            const AppState::RedesignTooltip::Owner slider{
-                AppState::RedesignTooltip::Surface::Slider,
-                calibration_page::slider_at_target(
-                    calibration_page::layout(app), mx, my)};
-            if (slider.index >= 0 && !tooltip_dwell_suppressed(slider)) {
-                note_tooltip_hover(slider);
-                return;
-            }
-        }
         // THE MARKER LANE'S CUES (architect 2026-11-09: "with
         // tooltips on, hover should show resolved value for marker. same
         // placement as for icons"; the Marker owner at AppState::
@@ -6879,8 +6681,7 @@ void GuiInputHandler::recompute_redesign_button_hover() {
         // whole flag line where the painted label is cut). Under the same
         // gates as a key: no
         // veil, no card over it, the no-wait rule (a cue's under every
-        // overlay: the lane is covered there, or, above the calibration
-        // panel, in view and claimed, a picture only); the P column answers no live
+        // overlay, the lane covered there); the P column answers no live
         // cue through the two owners. IN THE `h` VIEW THE ITEM UNDER THE PEN
         // IS THE HISTORY OWNER (architect 2026-11-11: TIPS shows
         // the diff; history_cue_hit, history_cue_tooltip_text — every item,
@@ -6995,12 +6796,8 @@ bool GuiInputHandler::score_scrub_takes_press() const {
 //   ROSTER — the modals veil the whole roster (the press router's ranks: a
 //     question, any editor, the progress page); under an overlay the press
 //     reaches the top icon row alone (the three veils' claim); then
-//     the painted bits: enabled, THE ACT'S BIT (under an overlay only the
-//     keys it leaves live hold it, redesign_button_enabled's overlay arm —
-//     under the calibration panel too, where the dead keys wear the main
-//     page's faces through the look's bit, `face_enabled`, which this gate
-//     never reads: a key that only looks live hovers nothing; architect
-//     2026-11-28) and
+//     the painted bits: enabled (under an overlay only the keys it leaves
+//     live are painted enabled, redesign_button_enabled's overlay arm) and
 //     NOT SELECTED — a lit key is unchanged. NOISE'S ENTRY THE SAME
 //     (architect 2026-11-24): arm_level_case_press arms on its painted
 //     enabled bit under the same veils, and it is never selected.
@@ -7014,10 +6811,7 @@ bool GuiInputHandler::score_scrub_takes_press() const {
 //     UP, DOWN, the pass key and Tab where they mean nothing, architect
 //     2026-11-20 / 21).
 //   KNOB — the stash as for a button, the scrub's item and its knob
-//     published, no drag armed, and the owner's claim taking a press; A
-//     CALIBRATION PAGE'S KNOB (the picker's stash, architect 2026-11-28) its
-//     page standing, no slider's grab armed and its slider laid
-//     (calibration_page::laid: every knob laid there takes a press).
+//     published, no drag armed, and the owner's claim taking a press.
 //   MARKER (architect 2026-11-21; AppState::FaceFades' THE
 //     MARKER'S FACE) — the main page taking a press at the pointer (its
 //     refusals: no veil, no overlay, no card, audio and no load, no live
@@ -7093,11 +6887,6 @@ bool GuiInputHandler::hover_face_live(
         }
         case Surface::Knob: {
             if (!stash_is_faces()) return false;
-            if (calibration_page::is_page_knob(face))
-                return calibration_page::stands(app) &&
-                       !app.folder_overlay.press.armed &&
-                       calibration_page::laid(calibration_page::layout(app),
-                                              face.index);
             if (dlg.scrub.w <= 0 || dlg.scrub.h <= 0 ||
                 dlg.scrub_thumb_x < 0.0)
                 return false;
@@ -7142,9 +6931,7 @@ bool GuiInputHandler::hover_face_live(
 // key the grid's (onscreen_keyboard::key_at: a shared line the key's left of
 // / above it); THE LIST'S BAND, claimed whole while the list stands and is
 // painted, its row row_at's (claim_folder_overlay_press's own claim and
-// hit; architect 2026-11-21) — under the calibration page, which has no
-// row, a slider's knob, its disc where it is drawn (architect 2026-11-28);
-// THE DIALOG STASH's buttons
+// hit; architect 2026-11-21); THE DIALOG STASH's buttons
 // (modal_dialog_button_hit: the painted box less its seam), then THE SCRUB'S
 // KNOB, its disc where it is painted (the published center,
 // render_player_scrub_handle_hit); then THE ROSTER, the chord table's keys
@@ -7179,30 +6966,11 @@ AppState::FaceFades::Face GuiInputHandler::hover_face_under_pointer(
         // THE LIST'S BAND, the press's own claim and hit
         // (claim_folder_overlay_press: the surface opaque, the row row_at's —
         // the head pad, the empty view under a short list and the box's lines
-        // no row, so no face) — or, UNDER THE CALIBRATION PAGE, a slider's
-        // knob, its disc where it is drawn (the slider press's own test,
-        // claim_calibration_slider_press: scale_knob_hit at the working
-        // value's place).
-        if (calibration_page::stands(app)) {
-            const calibration_page::Layout l = calibration_page::layout(app);
-            const int slider = calibration_page::slider_at_item(l, at.x, at.y);
-            if (slider >= 0) {
-                const GuiRect& item = l.item[static_cast<size_t>(slider)];
-                if (scale_knob_hit(item,
-                                   calibration_page::knob_x(
-                                       item, calibration_page::number(
-                                                 app.folder_overlay.calibration,
-                                                 slider)),
-                                   at.rx, at.ry))
-                    found = calibration_page::knob_face(app, slider);
-            }
-        } else {
-            const int hit = folder_overlay::row_at(app, at.rx, at.ry);
-            if (hit >= 0)
-                found = Face{Surface::ListRow, hit,
-                             AppState::ModalDialogOwner::None,
-                             app.folder_overlay.listing};
-        }
+        // no row, so no face).
+        const int hit = folder_overlay::row_at(app, at.rx, at.ry);
+        if (hit >= 0)
+            found = Face{Surface::ListRow, hit, AppState::ModalDialogOwner::None,
+                         app.folder_overlay.listing};
     } else {
         const AppState::ModalDialogGeometry& dlg = app.modal_dialog;
         if (modal_dialog_stash_current()) {
@@ -7247,8 +7015,7 @@ AppState::FaceFades::Face GuiInputHandler::hover_face_under_pointer(
 // key's box holds both its seam columns; a word button has none), a
 // keyboard key's face (its hull, key_rect:
 // the grid's lines do not move), the knob's disc at its published center
-// (its hull, cut to the item) — a calibration page's knob's disc where it is
-// drawn (its hull, calibration_page::knob_box). EMPTY where the face's stash is no longer its
+// (its hull, cut to the item). EMPTY where the face's stash is no longer its
 // own — whatever replaced that surface repainted it — and for a marker's
 // face, whose damage is its comparator's (GuiPaintHandler::
 // damage_lane_hovers and sync_lane_hovers: a cue's own extent).
@@ -7281,17 +7048,7 @@ GuiRect GuiInputHandler::face_extent(
                 app, onscreen_keyboard::page_of_key_index(face.index),
                 face.index);
         case Surface::Knob:
-            if (!stash_is_faces) break;
-            // A CALIBRATION PAGE'S KNOB: its disc's hull where it is drawn
-            // (calibration_page::knob_box), while its page stands.
-            if (calibration_page::is_page_knob(face)) {
-                if (!calibration_page::stands(app) || face.index < 0 ||
-                    face.index >= calibration_page::kSliderCount)
-                    break;
-                return hull(calibration_page::knob_box(
-                    app, calibration_page::layout(app), face.index));
-            }
-            if (dlg.scrub_thumb_x < 0.0) break;
+            if (!stash_is_faces || dlg.scrub_thumb_x < 0.0) break;
             return scale_knob_move_rect(dlg.scrub, dlg.scrub_thumb_x,
                                         dlg.scrub_thumb_x);
         case Surface::ListRow: {
@@ -7893,17 +7650,10 @@ void GuiInputHandler::settle_face_fades() {
                            onscreen_keyboard::page_of_key_index(r.face.index) !=
                                app.onscreen_keyboard.page;
                 case Surface::Dialog:
+                case Surface::Knob:
                     return live_session == 0 ||
                            r.face.dialog_session != live_session ||
                            r.face.dialog_owner != live_owner;
-                case Surface::Knob:
-                    // A calibration page's knob goes with its page too (the
-                    // picker's session outlives it: the settings page back).
-                    return live_session == 0 ||
-                           r.face.dialog_session != live_session ||
-                           r.face.dialog_owner != live_owner ||
-                           (calibration_page::is_page_knob(r.face) &&
-                            !calibration_page::stands(app));
                 case Surface::None:
                     return true;
                 case Surface::Roster: {
@@ -8472,8 +8222,7 @@ void GuiInputHandler::finish_chrome_press_release(
     // release blocks' overlay_admits_chrome read again here. THE OPENER'S
     // (architect 2026-10-13 for Play Renders under the player, 2026-10-25 for
     // Open Project under the project picker, 2026-10-28 for Settings under
-    // the settings page and the value list it swaps in (2026-11-28 under the
-    // calibration page it swaps in too), the same day for
+    // the settings page and the value list it swaps in, the same day for
     // Trim Presets under its list, 2026-10-29 for BPM under its form
     // — the tag's
     // answer, is_folder_overlay_opener; 2026-10-26 for the SCORE key under
@@ -8978,9 +8727,7 @@ bool GuiInputHandler::handle_history_mode_press(
     // mode's surface is no special case and no mode term is needed.
     // It is also the plain press's waveform at the walk's foot below
     // (2026-10-10, the live router's own reading): where the waveform is
-    // painted and no modal box stands, so rows the modal family's box
-    // covers, and the upper well in view above the calibration panel, take
-    // no press (point_on_nav_surface's rule).
+    // painted, so rows the modal family's box covers take no press.
     const bool on_nav_surface = point_on_nav_surface(app, x, y);
 
     // THE MULTI-SELECTION'S MODIFIED CLICK (architect 2026-08-05), the one
@@ -9440,8 +9187,8 @@ void GuiInputHandler::tick_tooltip() {
 
 // THE NO-WAIT RULE — the rule's one expression, read by the roster's hover
 // walk and on_key's modal-opening tooltip end, each for the owner it holds:
-// a key by its roster index, a slider, or an owner that is no key (a marker
-// lane cue, a history item). TWO CLASSES OF SURFACE (2026-11-11):
+// `roster_key` the roster index of a key, or negative for an owner that is
+// no key (a marker lane cue). TWO CLASSES OF SURFACE (2026-11-11):
 //   * THE MODALS VEIL EVERYTHING — the prompt, every editor
 //     (keyboard_modal_editor_active, the one predicate for a keyboard-taking
 //     modal, the lane editors among them) and the progress modal: no key's
@@ -9454,28 +9201,19 @@ void GuiInputHandler::tick_tooltip() {
 //     opener and the tooltip
 //     lamp, overlay_admits_button's membership (app_state.h) and no second
 //     list — the face's, the lit bit's and the lift's own, so a key explains
-//     itself exactly where it answers — AND THE CALIBRATION PAGE ADMITS
-//     ITS OWN SLIDERS (architect 2026-11-28: "We could have tooltips
-//     instead for the sliders"), the one overlay whose view carries a hint
-//     of its own. A cue is refused: the lane is covered — or, above the
-//     calibration panel, a picture only.
+//     itself exactly where it answers. A cue is refused: the lane is covered.
 // The `h` view keeps its hints: a view, not an overlay. The overlay term is
 // the lift's own spelling (finish_chrome_press_release's overlay_refuses).
-bool GuiInputHandler::tooltip_dwell_suppressed(
-        const AppState::RedesignTooltip::Owner& owner) const {
+bool GuiInputHandler::tooltip_dwell_suppressed(int roster_key) const {
     if (app.prompt.active || keyboard_modal_editor_active() ||
         app.batch_progress.active)
         return true;
     if (!(app.render_player.active || app.picker.active ||
           app.score_viewer.active))
         return false;
-    using Surface = AppState::RedesignTooltip::Surface;
-    if (owner.surface == Surface::Slider)
-        return !calibration_page::stands(app);
-    if (owner.surface != Surface::Roster) return true;
-    return owner.index < 0 || owner.index >= kRedesignButtonCount ||
+    return roster_key < 0 || roster_key >= kRedesignButtonCount ||
            !overlay_admits_button(app,
-                                  static_cast<RedesignButton>(owner.index));
+                                  static_cast<RedesignButton>(roster_key));
 }
 
 // THE ARMED CHROME PRESS, dropped — the pointer-leave hook's clear (main.cpp),
@@ -9769,8 +9507,7 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
     }
     // THE FOLDER OVERLAY'S MOTION, for EVERY content and at the press
     // claim's own rank: a standing row arm follows the pointer (the band's
-    // scroll drag once the gate is crossed; under the calibration page a
-    // slider's grab, each motion a value step) and owns the motion whole, and with no arm standing the
+    // scroll drag once the gate is crossed) and owns the motion whole, and with no arm standing the
     // motion carries on below to the player's and the picker's own motion
     // branches (a row's hover face is the walk's at this body's head,
     // walk_hover_face; architect 2026-11-21). A

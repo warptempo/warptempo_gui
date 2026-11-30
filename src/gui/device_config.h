@@ -1,6 +1,5 @@
 #pragma once
 
-#include "display_transform.h"   // display_transform::Calibration, the calibration key's value
 #include "failure.h"
 
 #include <charconv>
@@ -14,7 +13,7 @@
 #include <system_error>
 
 // THE DEVICE CONFIG — the preferences that describe the MACHINE rather than the
-// piece (architect 2026-08-27). Thirteen keys live here and nowhere else,
+// piece (architect 2026-08-27). Twelve keys live here and nowhere else,
 // EVERY ONE REQUIRED (architect 2026-10-12, his "yes" 2026-10-14; the
 // strictness paragraph below):
 //
@@ -42,28 +41,6 @@
 //                            GuiInputHandler::apply_true_colors); the
 //                            first-run value the defaults file's (THE
 //                            FIRST-RUN VALUES below)
-//   calibration=<eleven>     THE DISPLAY CALIBRATION (architect
-//                            2026-11-28: "combine them all into one key";
-//                            the rule and the math at display_transform.h's
-//                            head): eleven signed whole numbers each in
-//                            [-100, 100], in the order of THE calibration
-//                            GRAMMAR below (warmth, tint, dark warmth, dark
-//                            tint, gamma, then each primary's hue and
-//                            saturation), comma-separated, no spaces, all
-//                            0 the neutral calibration, today's picture;
-//                            part of the sRGB -> Display-P3 conversion, so
-//                            true colors off bypasses it; REQUIRED, read at
-//                            launch to seed the transform's calibration;
-//                            THE SETTINGS PAGE LISTS IT (its `key=value`
-//                            line, a disabled row while true colors is
-//                            off) AND ITS ONE DOOR
-//                            IS THE CALIBRATION PAGE that row opens
-//                            (calibration_page.h; kSettingsCalibrationPageKey,
-//                            settings_editor.h), the settings page's
-//                            sub-page, live at every step
-//                            (GuiInputHandler::apply_calibration) and
-//                            written whole at its Save; the first-run value
-//                            the defaults file's (THE FIRST-RUN VALUES below)
 //   waveform_grow=<px>       THE WAVEFORM PLATE'S GROW (architect
 //                            2026-10-31; the rule at render.h's
 //                            kWaveformSubcells, the plate shader's GROW,
@@ -207,9 +184,8 @@
 //
 // THAT IS THE WRITER'S ORDER and it is the architect's own (2026-08-30):
 // the scale and the three of the projects first (gui_scale, projects_repo,
-// projects_path, last_project), then the display keys (`true_colors`, then
-// `calibration`, which calibrates the conversion that key switches,
-// 2026-11-28, then `waveform_grow`), then the noise's five — folder, level, the level its
+// projects_path, last_project), then the display keys (`true_colors`,
+// `waveform_grow`), then the noise's five — folder, level, the level its
 // tap restores, attenuation, crossfade — then the sticky lamps
 // (`lit_lamps`, 2026-11-24), the last. The list above is
 // this file's telling of it and
@@ -243,7 +219,7 @@
 // (architect 2026-11-08: "there should be a pipeline in place
 // that snapshots it each time we do an arc … so my settings are durable and
 // git-historied"; the design the planner's on his "I defer to you"): THIS
-// FILE'S OWN GRAMMAR AND KEY ORDER, all thirteen lines, last_project and
+// FILE'S OWN GRAMMAR AND KEY ORDER, all twelve lines, last_project and
 // projects_path included, its values the tablet's own config as
 // snapshotted — tools/snapshot_device_defaults.sh refreshes it from the
 // tablet at every arc's last commit, and a changed file rides that commit.
@@ -268,7 +244,7 @@
 // CANONICAL REWRITE, load_device_config below, 2026-11-24) and every later
 // commit rewrites it — so any violation is a hand edit, which the
 // two-category rule makes ADVERSARIAL: whole-file schema, EXACTLY the
-// thirteen keys and each at most once, EVERY KEY REQUIRED (architect
+// twelve keys and each at most once, EVERY KEY REQUIRED (architect
 // 2026-10-12, deferred, his "yes" 2026-10-14: "if one of these lines is not
 // in place, it means something's wrong with the config or the setup" — the
 // writer emits every line and the defaults file spells every key, so an absent
@@ -300,11 +276,10 @@
 // The chokepoints are the callers inventory at write_device_config below.
 //
 // EVERY EDITABLE KEY HAS AN IN-APP ROAD (architect 2026-09-02): THE
-// SETTINGS PAGE's row (settings_editor.h) — its value list, the line
-// editor holding the value alone (architect 2026-11-19), or the
-// calibration page (2026-11-28) — for
+// SETTINGS PAGE's row (settings_editor.h) — its value list, or the line
+// editor holding the value alone (architect 2026-11-19) — for
 // `gui_scale`, `projects_repo`, `projects_path`, `true_colors`,
-// `calibration`, `waveform_grow`, `noise`, `noise_attenuation_level` and
+// `waveform_grow`, `noise`, `noise_attenuation_level` and
 // `noise_crossfade_s` (kSettingsEditorKeys) — Tab recalling a key's current value and
 // completing the path key's folders, each committed through this file's
 // writer under the key's own grammar below. THREE KEYS ARE EDITED ON THE
@@ -369,9 +344,6 @@ struct DeviceConfig {
     // TRUE COLORS (2026-10-21, the head's list): required; `on` the
     // construction state.
     bool        true_colors = true;
-    // THE DISPLAY CALIBRATION (2026-11-28, the head's list): required; the
-    // neutral calibration the construction state.
-    display_transform::Calibration calibration;
     // THE WAVEFORM PLATE'S GROW in quarters of a device px (2026-10-31, the
     // head's list; a permanent key): required; the construction state is
     // 1 px (kWaveformGrowDefaultQuarters below).
@@ -546,9 +518,8 @@ inline std::optional<bool> parse_true_colors(std::string_view v) {
     return std::nullopt;
 }
 
-// A CANONICAL SIGNED INTEGER (the shared lexis of the noise's crossfade and
-// the calibration's eleven numbers): an optional `-`,
-// then digits with no leading zero, and no `-0` — exactly what `%d` prints,
+// A CANONICAL SIGNED INTEGER (the lexis of the noise's crossfade): an
+// optional `-`, then digits with no leading zero, and no `-0` — exactly what `%d` prints,
 // so the reader admits back only the writer's spelling. At most nine digits,
 // which every range below sits far inside, so the accumulation cannot
 // overflow. The one lexer the integer grammars read; each owns its own
@@ -568,44 +539,6 @@ inline std::optional<int> parse_canonical_config_int(std::string_view v) {
         n = n * 10 + (c - '0');
     }
     return neg ? -n : n;
-}
-
-// THE calibration GRAMMAR (architect 2026-11-28, the head's list) — the one
-// owner the reader and the writer read (format_calibration,
-// parse_calibration), lit_lamps' shape: ELEVEN CANONICAL SIGNED INTEGERS
-// (parse_canonical_config_int above: decimal, a `-` for a negative, no `+`,
-// no leading zero, no `-0`), each in [-kCalibrationRange,
-// kCalibrationRange] (display_transform.h, the scale's owner), in the order
-// of display_transform::kCalibrationNumbers — warmth, tint, dark warmth,
-// dark tint, gamma, red hue, red saturation, green hue, green saturation,
-// blue hue, blue saturation — joined by `,` with no space. ONE SPELLING PER
-// STATE, the file being program-written: the reader admits exactly what the
-// writer spells — a number out of range or out of spelling, fewer or more
-// than eleven, an empty item and a space each refuse, the launch's hard fail
-// like any key's bad value.
-inline constexpr const char* kCalibrationGrammarReason =
-    "must be eleven integers in [-100, 100] in canonical spelling, "
-    "comma-separated: warmth, tint, dark warmth, dark tint, gamma, red hue, "
-    "red saturation, green hue, green saturation, blue hue, blue saturation";
-std::string format_calibration(const display_transform::Calibration& c);
-inline std::optional<display_transform::Calibration> parse_calibration(
-        std::string_view v) {
-    display_transform::Calibration out;
-    constexpr int kNumbers = display_transform::kCalibrationNumberCount;
-    for (int i = 0; i < kNumbers; ++i) {
-        const size_t comma = v.find(',');
-        const bool last = i + 1 == kNumbers;
-        // Every number but the last ends at a comma; the last at the end.
-        if (last != (comma == std::string_view::npos)) return std::nullopt;
-        const std::optional<int> n =
-            parse_canonical_config_int(v.substr(0, comma));
-        if (!n || *n < -display_transform::kCalibrationRange ||
-            *n > display_transform::kCalibrationRange)
-            return std::nullopt;
-        out.*display_transform::kCalibrationNumbers[i] = *n;
-        if (!last) v.remove_prefix(comma + 1);
-    }
-    return out;
 }
 
 // THE LEVEL GRAMMAR — `noise_level` AND, LESS `-inf`,
@@ -960,10 +893,8 @@ std::expected<DeviceConfig, std::string> parse_device_config_text(
 // THREE CALL SITES CARRY THE KEY COMMITS, and this is their inventory:
 // the scale's chokepoint GuiInputHandler::apply_gui_scale (input_handler.cpp);
 // the settings editor's ONE persist (GuiSettingsEditor::persist_device_config),
-// which serves its ONE device-key body — eight keys, `projects_repo=`,
-// `projects_path=`, `true_colors=`, `calibration=` (its live act
-// GuiInputHandler::apply_calibration, run at every step of its page
-// before its Save commits), `waveform_grow=` (its live act
+// which serves its ONE device-key body — seven keys, `projects_repo=`,
+// `projects_path=`, `true_colors=`, `waveform_grow=` (its live act
 // GuiInputHandler::apply_waveform_grow), `noise=` (its
 // GuiNoise::change_folder), `noise_attenuation_level=` (its
 // GuiNoise::set_attenuation_db) and `noise_crossfade_s=`

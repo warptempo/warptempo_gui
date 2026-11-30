@@ -215,9 +215,7 @@ struct GuiCanvasPrimitive {
 // FLOATERS' HULLS below. The keyboard slot needs no hull: its tenants stand
 // outside the clip (the keyboard alone, the flag editor's, below the paint
 // area; the modal family's box — the folder overlay, a question's page, the
-// progress page, a line editor's value sub-page — emptying it, or, the
-// calibration panel's shorter box, cutting it at the box's top line, the
-// upper well alone left in it, architect 2026-11-28;
+// progress page, a line editor's value sub-page — emptying it;
 // onscreen_keyboard::waveform_paint_area), and a clip that moved makes the
 // platform's next walk whole. THE PROCESS'S ONE OBJECT
 // (gui_canvas_frame below), because the platform reads it at present and
@@ -244,18 +242,10 @@ struct GuiCanvasPrimitive {
 // the score viewer's pane, modal_box.h's `score_pane_face`) and over it THE
 // PAGE, one R8 texture of THE GRAY STORE's
 // bytes (GuiScoreGrayPage, score_page_worker.h), texelFetched at integer
-// coordinates, each byte g written as THE GRAY TABLE's word g at
-// gui_page_place's rect, centered.
-// THE GRAY TABLE (architect 2026-11-28: the calibration is a display
-// calibration and the whole interface follows it): 256 words, entry g the
-// window's word for the neutral g g g (display_transform::display_rgb of
-// g * 0x010101 — the conversion's switch and the calibration both in it), so
-// a page's paper takes the white and the tone curve of the chrome around it
-// while the store's bytes stay the page as authored, decoded once whatever
-// the conversion. UNDER TRUE COLORS OFF, AND AT THE NEUTRAL CALIBRATION, THE
-// TABLE IS THE IDENTITY — entry g the word g g g, by the proof at
-// score_page_worker.h's head — so the page's picture there is each byte
-// written (g, g, g, 1), byte for byte.
+// coordinates and written (g, g, g, 1) at gui_page_place's rect, centered.
+// NO COLOR TABLE: sRGB -> P3 is the identity on every neutral word (all 256
+// checked 2026-10-27, score_page_worker.h), so the gray byte is the window's
+// byte under either conversion bit.
 // TWO HALVES, the GUI's and the GL owner's:
 //   * THE REQUEST — written by the GUI at every frame's first damage rect
 //     (score_viewer_publish_gpu_page, score_viewer.cpp): whether the page
@@ -275,14 +265,7 @@ struct GuiCanvasPrimitive {
 //     with them (GuiScoreViewer::settle_gray_on_gpu, which writes the
 //     request's bytes in the tick), so a held page's record carries no
 //     bytes and the reconciliation, which uploads only an unheld page,
-//     never needs them; and THE GRAY TABLE's words (`gray`, 0xRRGGBB) with
-//     THEIR GENERATION (`gray_generation`), WHICH MOVES ONLY WHEN THE WORDS
-//     CHANGE: the publish rebuilds the words only where palette_generation
-//     moved since it built them (`gray_built_at`, 0 before the first build)
-//     — every change of the window's conversion bumps it
-//     (install_true_colors, install_calibration, render.h) — and bumps the
-//     table's generation only where the rebuilt words differ, so the GL
-//     owner re-uploads the table only then (GuiGlCanvas::draw_page).
+//     never needs them.
 //   * THE REPORT — written by GuiGlCanvas::present_frame: the serials it
 //     holds as textures, ascending, and, at each present that drew the page,
 //     the session it drew for and the page it put on screen (-1 the field
@@ -311,9 +294,6 @@ struct GuiCanvasPage {
     int      last_page    = -1;
     uint64_t last_serial  = 0;
     std::vector<GuiCanvasPageTexture> want;
-    std::array<uint32_t, 256> gray{};
-    uint64_t gray_generation = 0;
-    uint64_t gray_built_at   = 0;
     // The report.
     std::vector<uint64_t> held;
     uint64_t drawn_session = 0;
@@ -334,10 +314,7 @@ inline GuiRect gui_page_place(const GuiRect& box, int w, int h) {
 // and a line editor's value sub-page are none: each stands on the modal
 // family's box, under which the canvas is not painted, modal_box.h's
 // modal_box_stands, so nothing of a modal floats over the canvas;
-// architect 2026-11-20; the calibration panel's box stands under the
-// painted upper well, never over it, and a slider's tooltip that rises
-// across the panel's top line into the well is the tooltip family's, in
-// its hull as every tooltip is) — in surface px, empty where the family paints
+// architect 2026-11-20) — in surface px, empty where the family paints
 // nothing, every pixel the family may have standing in the backbuffer
 // inside it (a hull, generous, never a mask). WRITTEN BY THE PAINT
 // HANDLER: emptied at the frame's first rect

@@ -151,9 +151,7 @@ std::expected<std::vector<cairo_surface_t*>, std::string> raster_regions(
 // Display-P3 window each pixel of a raster is converted IN PLACE once, at
 // raster time — cairo's premultiplied word un-premultiplied, converted and
 // premultiplied again (display_transform::display_premultiplied, which keeps
-// whole a word whose straight color the transform leaves unchanged), under
-// the calibration standing (display_transform.h's head); off a P3 window
-// it touches nothing. The
+// a neutral's word whole); off a P3 window it touches nothing. The
 // conversion keeps every pixel's alpha.
 void convert_to_display(cairo_surface_t* s);
 

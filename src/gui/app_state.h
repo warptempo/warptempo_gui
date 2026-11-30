@@ -2206,9 +2206,8 @@ enum class RedesignButton {
     // iteration gate inherits — the lock governs the keys, not the editor,
     // the 2026-09-04 rule, and the page's editor is the device keys' one
     // road) — and an editor already standing is the veil's, the press
-    // never reaching it. It is lit while the page or a sub-page it
-    // swaps in (the value list, the calibration page) stands, its press the
-    // close (the overlay openers'
+    // never reaching it. It is lit while the page or the value list it
+    // swaps in stands, its press the close (the overlay openers'
     // pattern, redesign_button_selected).
     IconSettings,
     // ENABLE TOOLTIPS (architect 2026-09-29), directly after Settings
@@ -2230,7 +2229,7 @@ enum class RedesignButton {
     // only with the WHOLE ROSTER at redesign_button_enabled's head gate, no
     // audio to dispatch on. IT STAYS LIVE UNDER EVERY OVERLAY (architect
     // 2026-11-10: "tips should remain open in all situations") — the render
-    // player, the picker's six contents and the score viewer: enabled and
+    // player, the picker's five contents and the score viewer: enabled and
     // lit when on there (overlay_admits_button, the overlay's opener its one
     // companion), its press admitted through each veil
     // (finish_chrome_press_release's head) and its chord answered by each
@@ -4171,8 +4170,7 @@ struct GuiAuditionSequence {
 // those functions.
 //
 // The globals every row reads: the window's size, the scale and the palette
-// (palette_generation, which also moves with True Colors and the
-// calibration). The one face set
+// (palette_generation, which also moves with True Colors). The one face set
 // and the one icon set are compiled in and move nothing.
 struct GuiChromeGlobalsFingerprint {
     int      width         = 0;
@@ -4183,10 +4181,7 @@ struct GuiChromeGlobalsFingerprint {
 };
 // The top icon row (paint_icon_row): its lane, the `h` view (the stand-ins
 // and the hide), and each STANDING member in the walk's order with its run,
-// its face terms — `enabled` THE LOOK'S BIT, redesign_button_face_enabled
-// (the picture's input; the act's bit paints only through the press and the
-// hover, whose edges damage themselves) — its glyph index
-// (redesign_button_glyph) and the drawing
+// its face terms, its glyph index (redesign_button_glyph) and the drawing
 // it wears (redesign_button_icon's stateful overload, 2026-11-02: FIT /
 // RECALL and INHERIT / TIE move the drawing with no index of their own).
 struct GuiIconRowMember {
@@ -5647,15 +5642,6 @@ struct AppState {
     // read these stashed bits and never the live predicates, so input agrees with what is on screen; the comparator is
     // what keeps them true, and a face painted live whose act has since become
     // refused dispatches and its act answers for itself.
-    // `face_enabled` IS THE LOOK'S ENABLED BIT (architect 2026-11-28, the
-    // calibration panel's exception, redesign_button_enabled's overlay arm;
-    // redesign_button_face_enabled): what the key's painted state reads
-    // (key_state's `enabled`, NOISE's entry's), stashed and refreshed beside
-    // `enabled` under the same covering clip and riding the same comparator.
-    // EQUAL TO `enabled` EVERYWHERE BUT UNDER THE CALIBRATION PANEL, where a
-    // key the overlay leaves dead is painted as the main page would paint it
-    // while `enabled`, the claim's bit, stays false — so no input road reads
-    // this one, and a key that only looks live answers nothing.
     struct RedesignButtonFace {
         GuiRect rect{0, 0, 0, 0};
         // THE SEAM (2026-11-19, Arc's linked buttons): the columns
@@ -5664,7 +5650,6 @@ struct AppState {
         // a group but its first, 0 there, on NOISE and on an empty rect.
         int     seam = 0;
         bool    enabled       = true;
-        bool    face_enabled  = true;
         bool    selected      = false;
         // The painted glyph's index (redesign_button_glyph: 0 the table
         // glyph, 1 the second, 2 and 3 Save's Pull and Check) — the third
@@ -6144,18 +6129,6 @@ struct AppState {
     // Cancel · Render: "agree"). No OK: a row's tap is the edit and RENDER
     // the answer. The faces are bpm_form_button_enabled's.
     enum class BpmFormButtonAct { None, Cancel, Render };
-    // THE CALIBRATION PAGE'S BUTTONS (architect 2026-11-28; calibration_page.h),
-    // its dispatch vocabulary, in the row's order, the BPM form's cluster
-    // flush right: RESET at the far left — the eleven numbers to 0, live,
-    // nothing saved, the page standing (calibration_page_reset) — then CANCEL
-    // — the key's value applied back and the settings page back on the
-    // `calibration` row (calibration_page_cancel), the Cancel word
-    // kModalCancelLabel's rule — then SAVE, the affirmative at the right
-    // end — the key written with the eleven numbers and the settings page back
-    // on that row, lit (calibration_page_save): [Reset] [Cancel] [Save], a
-    // question's three answers' order (PromptState's fact (i)). The faces are
-    // calibration_button_enabled's.
-    enum class CalibrationButtonAct { None, Reset, Cancel, Save };
     struct ModalDialogButton {
         // The PAINTED BOX, border included (architect 2026-11-19: "the
         // border is clickable") — the hit box (point_on_key, materials.h; the
@@ -6173,7 +6146,6 @@ struct AppState {
         ScoreButtonAct  score_act  = ScoreButtonAct::None;   // the score viewer's
         TrimPresetsButtonAct trim_act = TrimPresetsButtonAct::None;  // the trim list's
         BpmFormButtonAct     bpm_act  = BpmFormButtonAct::None;      // the BPM form's
-        CalibrationButtonAct calib_act = CalibrationButtonAct::None; // the calibration page's
         // THE PLAYER ROW'S DISABLED FACE (architect 2026-08-30: the
         // transport keys are their own class), published per frame exactly
         // as the rects are, from render_player_button_enabled (whose
@@ -6187,10 +6159,9 @@ struct AppState {
         // SCORE VIEWER'S ROW publishes it the same way, from
         // score_viewer_button_enabled, under the same comparator, and so
         // does THE TRIM PRESETS LIST'S (2026-10-28 night), from
-        // trim_presets_button_enabled, THE BPM FORM'S (2026-10-29), from
-        // bpm_form_button_enabled, and THE CALIBRATION PAGE'S (2026-11-28),
-        // from calibration_button_enabled — the picker's three contents with
-        // a stateful row. Every other owner's builder leaves it true — a prompt's, the
+        // trim_presets_button_enabled, and THE BPM FORM'S (2026-10-29), from
+        // bpm_form_button_enabled — the picker's two contents with a
+        // stateful row. Every other owner's builder leaves it true — a prompt's, the
         // progress page's and the other picker contents' buttons are always
         // live while their surface stands.
         bool        enabled      = true;
@@ -7044,9 +7015,8 @@ struct AppState {
     // PAINTED FOR THE FIRST TIME OR RE-LAID paints its look at once (no record,
     // or its box not the record's: a dialog, an overlay's row, the keyboard
     // appearing or changing its page, a relayout); THE WHOLE LIST IS DROPPED
-    // on a relayout and on a change of the window's conversion, a True
-    // Colors commit or a calibration step (GuiInputHandler::relayout_window,
-    // rebuild_converted_pixels: drop_all), so
+    // on a relayout and on a True Colors commit
+    // (GuiInputHandler::relayout_window, apply_true_colors: drop_all), so
     // every face paints its look at once;
     // A SURFACE THAT LEAVES drops its faces (settle_face_fades: the keyboard
     // gone or on another page, a dialog stash's owner or session no longer
@@ -7205,8 +7175,8 @@ struct AppState {
     // pen is on (a row the pen is still on keeps the hover); A ROW OF ANOTHER LISTING — every rebuild of the rows is
     // a new listing (FolderOverlay::listing), and the settle drops every row
     // record whose listing is not the standing one, or once the list stands
-    // no more or is hidden; every row after a relayout, a True Colors
-    // change or a calibration step (drop_all). A hover edge's damage is the two rows' own boxes
+    // no more or is hidden; every row after a relayout or a True Colors
+    // change (drop_all). A hover edge's damage is the two rows' own boxes
     // (face_extent), never the list: the row reached one frame (the step
     // that lands it), the row left ceil(150 / 22.2) + 1 = 8 frames at most.
     // THE FRAMES — NOTHING IS DAMAGED AT REST: while a face fades, every step
@@ -7230,7 +7200,7 @@ struct AppState {
     // box as their target and nothing else (AppState::RedesignTooltip).
     // THE BOUND: `records` is reserved kCapacity at construction and never
     // grows past it — every roster key, the largest keyboard page's keys,
-    // every dialog button and the knobs, a seam each beside a linked key, and
+    // every dialog button and the knob, a seam each beside a linked key, and
     // the few list rows and markers that hover or fade (a resting one holds
     // none), are a
     // few hundred at most — so the clock and the painters allocate
@@ -7243,9 +7213,7 @@ struct AppState {
         // index (RedesignButton), Dialog the index into modal_dialog.buttons
         // with the stash's owner and session, Keyboard the key's index
         // (onscreen_keyboard::key_index, which names its page), Knob index 0
-        // with the stash's owner and session (a scrub's knob) or THE
-        // CALIBRATION PAGE'S SLIDER 0..10 with the picker's owner and session
-        // (architect 2026-11-28; calibration_page::knob_face), ListRow the folder overlay's
+        // with the stash's owner and session, ListRow the folder overlay's
         // row index with ITS LISTING in `dialog_session`
         // (FolderOverlay::listing: a rebuilt list is another listing, so its
         // rows are new faces), Marker its cue's key (CueKey, render.h: the
@@ -7850,26 +7818,22 @@ struct AppState {
     // (0 = no chain: never armed, lapsed, broken, or spent into a box). `button_held` is the logical
     // primary button's state as the last pointer event delivered it.
     //
-    // AN OWNER NAMES ONE OF FIVE SURFACES: the roster's keys, a dialog's
+    // AN OWNER NAMES ONE OF THREE SURFACES: the roster's keys, a dialog's
     // buttons (architect 2026-08-13: "we just do a tooltip just like
-    // the regular icon tooltips"), THE MARKER LANE'S CUES
+    // the regular icon tooltips"), and THE MARKER LANE'S CUES
     // (architect 2026-11-09: "with tooltips on, hover should
-    // show resolved value for marker. same placement as for icons"), the `h`
-    // view's diff flags, and the calibration page's sliders.
+    // show resolved value for marker. same placement as for icons").
     // THE ENCODING, stated once here and nowhere restated: `surface` says
     // WHICH index space `index` lives in — Roster indexes the redesign roster
     // (redesign_buttons / RedesignButton), Dialog indexes
     // AppState::modal_dialog.buttons, Marker indexes THE WARP STORE
     // (app.warpmarkers, the W column's cue the pen is on), History indexes
     // THE `h` VIEW'S DIFF FLAGS (history_mode.flags, either column's item the
-    // pen is on; architect 2026-11-11, history_cue_tooltip_text), Slider
-    // indexes THE CALIBRATION PAGE'S ELEVEN SLIDERS (architect 2026-11-28: "We
-    // could have tooltips instead for the sliders"; calibration_page.h, the
-    // key's order)
+    // pen is on; architect 2026-11-11, history_cue_tooltip_text)
     // — and `index` < 0 means NO OWNER in any. The pair is compared whole (the
-    // defaulted ==), so index 0 of the roster, of a dialog, of the store, of
-    // the diff flags and of the sliders are different owners and a slide
-    // between them is an arrival. It is deliberately ONE
+    // defaulted ==), so index 0 of the roster, of a dialog, of the store and
+    // of the diff flags are different owners and a slide between them is an
+    // arrival. It is deliberately ONE
     // state rather than parallel tooltip states — there is at most one box in
     // the product, one painter for it and one clock — so the timeouts, the
     // arrival, the chain (spanning keys and cues alike), the hard ends
@@ -7910,25 +7874,10 @@ struct AppState {
     // the painted runs (`painted_struck`, `painted_line1`) against the live
     // ones, and an index the pen no longer rests on is a new arrival at the
     // walk's next pass.
-    // A SLIDER OWNER'S BOX (architect 2026-11-28; "Number 3. Agree" to the
-    // mock's seat): ITS NAME (calibration_page::kSliderWords), one line;
-    // its TARGET the slider's own cell, its column's width by its row, the
-    // number included (calibration_page::slider_at_target), so the pen
-    // anywhere on the slider asks and the eleven are told apart without
-    // touching one; its SEAT OFF
-    // THE KNOB'S FACE (calibration_page::knob_box), ABOVE it as every face
-    // that is no top-row key's, its left edge on the knob's, the gap 1 U,
-    // held inside the panel (tooltip_box_rect). It is walked by the roster
-    // walk's tail where no key's column holds the pointer (the cues' arm's
-    // place), admitted under its own page by the no-wait rule; a held knob
-    // is a held press, so no wait starts while one is held. The words never
-    // move under a resting pen (no comparator owed), and the knob moves only
-    // under a press, which is a hard end.
     //
     // WHO WRITES THE WAIT: the two hover walks, each through
     // note_tooltip_hover — recompute_redesign_button_hover for the roster's
-    // keys and, where no key's column holds the pointer, the calibration
-    // page's sliders (2026-11-28) or the marker lane's
+    // keys and, where no key's column holds the pointer, the marker lane's
     // cues (2026-11-09), update_modal_dialog_hover for a standing dialog,
     // each reading its targets off its surface's published faces. No other
     // route starts a wait: the tooltip is the hovering pointer's alone.
@@ -7943,8 +7892,7 @@ struct AppState {
     // stands), painted last, over the overlay; its words the
     // stateful overload's, read at paint time under whatever stands. Every
     // other roster key is dead there and silent, and a cue's lane is
-    // covered; the calibration page's sliders keep theirs under their own
-    // page (architect 2026-11-28). The rule's one expression is
+    // covered. The rule's one expression is
     // GuiInputHandler::tooltip_dwell_suppressed. The overlay's CLOSE needs
     // no end of its own: a close by a press — the opener's lift, a
     // controls-row button — is a hard end already, and any other leaves the
@@ -7962,7 +7910,7 @@ struct AppState {
     // player's row). The defaulted == compares them too, so a stash change
     // under a standing index is a new arrival.
     struct RedesignTooltip {
-        enum class Surface { Roster, Dialog, Marker, History, Slider };
+        enum class Surface { Roster, Dialog, Marker, History };
         struct Owner {
             Surface          surface        = Surface::Roster;
             int              index          = -1;
@@ -8940,7 +8888,7 @@ struct AppState {
     //
     // THE FIELD-LESS MODAL OVER THE FOLDER OVERLAY'S LIST — "we're not
     // allowing free-form typing there; the preview doesn't use a text field
-    // and it works fine". SIX CONTENTS: the OPEN PROJECT PICKER (the Open
+    // and it works fine". FIVE CONTENTS: the OPEN PROJECT PICKER (the Open
     // Project button, Ctrl+O; the valid project folders as rows, the open act a
     // REOPEN through gui_main's loop); THE SETTINGS PAGE (architect
     // 2026-10-28: the Settings button and bare `;`; the keys of
@@ -8951,19 +8899,13 @@ struct AppState {
     // open act the editor opened on the row's key, PREFILLED with its value
     // (2026-11-19), once
     // the page has closed — or, on the row of a key with a value list, that
-    // list swapped in under the same session, and on `calibration`'s row
-    // the calibration page); the VALUE LIST
+    // list swapped in under the same session); and the VALUE LIST
     // (2026-10-28 night for `true_colors`,
     // `noise` and `noise_crossfade_s`, 2026-10-31 for `waveform_grow`;
     // reached through the page's row for its key alone; the key's values as
     // rows, the open act
     // the value's commit through the typed line's own body, then the return
     // to the page, as its Cancel returns — a sub-page of the page);
-    // THE CALIBRATION PAGE (architect 2026-11-28; calibration_page.h:
-    // reached through the page's `calibration` row alone; a panel over the
-    // canvas's lower half, eleven sliders in two columns, no rows, its
-    // controls row Reset · Cancel · Save,
-    // CalibrationButtonAct — the page's second sub-page);
     // and THE TRIM PRESETS LIST (architect 2026-10-28 night: the PRESETS key
     // and bare `t`; the piece's named trim windows, a row's tap applying its
     // pair to the active tab's trim and closing the list (architect
@@ -8978,8 +8920,8 @@ struct AppState {
     // The struct keeps its shape rather
     // than folding into the overlay's tag, the two saying different things:
     // this one that A PICKER STANDS (the modal owner), the tag WHOSE ROWS the
-    // band carries (ProjectPicker, SettingsPage, ValueList, Calibration,
-    // TrimPresets or BpmForm). It is the
+    // band carries (ProjectPicker, SettingsPage, ValueList, TrimPresets or
+    // BpmForm). It is the
     // FOURTH ModalDialogOwner (Picker), never an
     // editor: no buffer, no caret, no keyboard-modal gate — the router
     // GuiInputHandler::route_picker_key is its whole chord vocabulary (the
@@ -8993,9 +8935,7 @@ struct AppState {
     // list, Close under the settings page (kModalCancelLabel's rule,
     // app_state.h, architect 2026-10-28 night); THE TRIM PRESETS LIST'S ROW
     // IS THE PLAYER'S SHAPE instead, the highlight pair and six words, its
-    // last Close (TrimPresetsButtonAct), and the BPM form's and the
-    // calibration page's rows their own words (BpmFormButtonAct,
-    // CalibrationButtonAct). The opener
+    // last Close (TrimPresetsButtonAct). The opener
     // refuses under a prompt, an editor,
     // a standing picker and a load — under the render player it is never
     // reached (2026-09-03: the player's router consumes Ctrl+O and the Open
@@ -9003,18 +8943,15 @@ struct AppState {
     // the one close body is
     // GuiInputHandler::close_picker (the one button, the opener's
     // chord —
-    // Ctrl+O under the project picker, `;` under the settings page and its
-    // two sub-pages, `t` under the trim presets list, Ctrl+B under the BPM form
+    // Ctrl+O under the project picker, `;` under the settings page and the
+    // value list, `t` under the trim presets list, Ctrl+B under the BPM form
     // — the exit road, the same-project no-op, the name editor ahead
     // of its open and the page's and the form's row opens ahead of their
     // editor all pass through it — the editor's Enter and Esc reopening the
     // page, the trim list or the form, handle_settings_editor_key; every
     // road that LEAVES the BPM form takes the BPM mode down with it
-    // (close_bpm_form, and the exit road's close_modal_editors_no_commit), and
-    // every road that closes the calibration page applies the key's value
-    // back first (AppState::FolderOverlay::calibration's invariant) — but under a
-    // value list or the calibration page Cancel returns to the page, as the
-    // list's commit and the page's Save do,
+    // (close_bpm_form, and the exit road's close_modal_editors_no_commit) — but under a
+    // value list Cancel returns to the page, as its commit does,
     // GuiInputHandler::return_to_settings_page; a reopen
     // ends the session with the picker standing, the whole AppState going
     // with it), which
@@ -9025,8 +8962,7 @@ struct AppState {
     //   `session`  its modal session id from the one counter
     //              (text_editor::next_session_id), minted at every open.
     // It authors nothing by itself: no undo, no dirty, legal on a read-only
-    // tab (a value list's pick and the calibration page's Save write a device
-    // key, never the piece, and the
+    // tab (a value list's pick writes a device key, never the piece, and the
     // page's rows open the editor, whose commit arms carry the lock per key;
     // the trim presets list writes the trim, which is band, and its own
     // device-local file, never the piece; the BPM form writes the owner's
@@ -9533,7 +9469,7 @@ struct AppState {
     // -- THE FOLDER OVERLAY'S WHOLE STATE (2026-08-28) ---------------------
     //
     // The keyboard-slot list panel (folder_overlay.h): ONE row table, whoever
-    // fills it. SEVEN CONTENTS FILL IT: the RENDER PLAYER, with the project's
+    // fills it. SIX CONTENTS FILL IT: the RENDER PLAYER, with the project's
     // output folders and their wavs; the OPEN PROJECT PICKER, with the
     // valid project folders under `projects_path`; THE SETTINGS PAGE
     // (architect 2026-10-28), with the keys of kSettingsEditorKeys
@@ -9547,15 +9483,10 @@ struct AppState {
     // crossfades or the grow's nine quarters — the page's row for that
     // key's content; THE TRIM PRESETS LIST (2026-10-28), the piece's named
     // trim windows (`trim/presets.txt`, trim_presets_file.h), the PRESETS
-    // key's; THE BPM FORM (2026-10-29), the sweep's three values as
+    // key's; and THE BPM FORM (2026-10-29), the sweep's three values as
     // `key=value` lines, no title row, the BPM key's (architect:
     // "since settings has a multiline page, we should make bpm a form like
-    // settings. then we make @ and [] not necessary"); and THE CALIBRATION
-    // PAGE (architect 2026-11-28; calibration_page.h), the settings page's
-    // row for `calibration`'s content, NO ROWS — eleven sliders in two
-    // columns on the view of a shorter box, the canvas's lower half, the
-    // main page a picture above it (calibration_panel_stands) — its working
-    // value `calibration` below.
+    // settings. then we make @ and [] not necessary").
     // Everything the panel remembers is here and nothing else is:
     //   `owner`       WHOSE CONTENT THE ROWS ARE, and THE PANEL'S ONE
     //                 STANDING PREDICATE: the overlay stands iff this is not
@@ -9564,11 +9495,10 @@ struct AppState {
     //                 function). The player writes Player at its open and
     //                 None at its close; the picker writes ProjectPicker or
     //                 SettingsPage at its open and ValueList at the page's
-    //                 row for a listed key, Calibration at the page's
-    //                 `calibration` row, SettingsPage again at the
-    //                 sub-page's return, or TrimPresets at the PRESETS key's open
+    //                 row for a listed key, SettingsPage again at the
+    //                 list's return, or TrimPresets at the PRESETS key's open
     //                 and the name editor's return, or BpmForm at the BPM
-    //                 key's open and the field editor's return (the six
+    //                 key's open and the field editor's return (the five
     //                 picker contents, one AppState::Picker each time) and None at every close
     //                 path (all of them through close_picker; a reopen
     //                 ends the session with it standing, and the AppState
@@ -9582,10 +9512,8 @@ struct AppState {
     //                 project, under the settings page opens the settings
     //                 editor on the row's key, prefilled with its value
     //                 (whose Enter and
-    //                 Esc reopen the page on that row), swaps in the
-    //                 key's value list, or on the `calibration` row swaps in
-    //                 the calibration page (settings_page_commit, the three
-    //                 doors' fork), and under the
+    //                 Esc reopen the page on that row) or swaps in the
+    //                 key's value list (settings_page_commit), and under the
     //                 value list commits the row's value to the listed key,
     //                 then returns to the page (value_list_commit), and
     //                 under the trim presets list applies the row's preset
@@ -9598,8 +9526,6 @@ struct AppState {
     //                 highlight is every owner's alike (a picker's band IS
     //                 its whole state — there is no field to feed), an inert
     //                 row taking neither half (folder_overlay::row_is_inert);
-    //                 the calibration page has no row to open, its press the
-    //                 sliders' (`press` below);
     //   `rows`        the listing, rebuilt WHOLE at every folder entry and
     //                 never kept fresh (a render completing meanwhile shows on
     //                 the next entry of its folder);
@@ -9666,15 +9592,6 @@ struct AppState {
     //                 no act. No hold and no modifier
     //                 rides it: a shift or ctrl press on a row is a consumed
     //                 no-op, and nothing on a row reads kHoldBeatMs.
-    //                 UNDER THE CALIBRATION PAGE THE SAME ARM IS A SLIDER'S
-    //                 GRAB (architect 2026-11-28; the scrub's press, render.h's
-    //                 scrub block): `row` the slider, `grab_dx` the press's
-    //                 real distance from the knob's center (zero where the
-    //                 press warped the knob to it), every motion a value
-    //                 step, the lift and the three hard ends ending the grab
-    //                 with nothing more owed — each step applied as it came
-    //                 (GuiInputHandler::calibration_page_set); `inside` and
-    //                 `scrolling` unread there;
     // A ROW'S KIND decides its glyph, its ink and whether it acts: Folder
     // wears the folder glyph, Wav the wav glyph (the headphones, the player's
     // opener's; architect 2026-11-22), PLAIN ITS
@@ -9694,8 +9611,7 @@ struct AppState {
     // IFF A CONTENT PRODUCES IT.
     // THE PRODUCERS: the render player Folder and Wav rows; the project
     // picker Folder rows alone; the SETTINGS PAGE Plain and Disabled
-    // rows (its fourteen editable key lines — `calibration`'s Disabled while
-    // true colors is off — and the two
+    // rows (its sixteen editable key lines and the two
     // the BPM key writes, build_settings_page_rows);
     // the value list Plain rows (build_value_list_rows), each carrying
     // in `value` the key's spelling the tap commits, its `name` the same
@@ -9703,8 +9619,7 @@ struct AppState {
     // (build_trim_presets_rows), row i the overlay's preset i, its text the
     // preset's name alone (architect 2026-10-28 night); the BPM form three
     // Plain rows (build_bpm_form_rows), row f the field f
-    // (GuiBpmField), its text the field's line; the calibration page none.
-    // A Plain
+    // (GuiBpmField), its text the field's line. A Plain
     // row's `path` and `entry` stay empty, as a Disabled row's do, and
     // `value` is set on a value list's rows alone.
     struct FolderOverlayRow {
@@ -9723,60 +9638,22 @@ struct AppState {
         double  scroll_at_press = 0.0;
         bool    inside          = true;
         bool    scrolling       = false;
-        double  grab_dx         = 0.0;   // the calibration page's grab offset
     };
     struct FolderOverlay {
-        // THE SEVEN CONTENTS. The tag IS the standing predicate
+        // THE SIX CONTENTS. The tag IS the standing predicate
         // (folder_overlay_stands, below), and it is the one thing the open act
-        // forks on — and, between the six picker contents, the router's
+        // forks on — and, between the five picker contents, the router's
         // opener arms, the controls row and the opener key's lit face
         // (is_folder_overlay_opener).
         // Everything else about the panel — the band, the scroll, the walk —
         // is the widget's and knows nothing about which content fills it.
         enum class Owner { None, Player, ProjectPicker, SettingsPage,
-                           ValueList, TrimPresets, BpmForm, Calibration };
+                           ValueList, TrimPresets, BpmForm };
         Owner              owner         = Owner::None;
         // THE KEY A VALUE LIST LISTS (kSettingsValueListKeys,
         // settings_editor.h), which its commit routes the row's value to;
         // empty under every other owner.
         std::string        value_key;
-        // THE CALIBRATION PAGE'S WORKING VALUE (architect 2026-11-28:
-        // "on save, it would update just the one key, which would have all
-        // four values"; calibration_page.h): the page's eleven numbers, PAGE
-        // STATE — seeded with the key's value at the page's open
-        // (GuiInputHandler::open_calibration_page), moved by the sliders and
-        // Reset, THE APPLIED CALIBRATION FOLLOWING THEM AT EVERY STEP
-        // (GuiInputHandler::apply_calibration: the whole interface live,
-        // "4. Yes") — and THE KEY WRITTEN AT SAVE ALONE
-        // (calibration_page_save). THE INVARIANT, ITS ONE STATEMENT:
-        // OUTSIDE THE PAGE THE APPLIED CALIBRATION IS THE KEY'S. Every
-        // road off the page keeps it — Save writes the key to this value,
-        // already applied; Cancel applies the key's value back before its
-        // return to the settings page (calibration_page_cancel); and every
-        // other road tears the picker down through its one close body,
-        // close_picker, which applies the key's value back first — the
-        // Settings key's lift and its chord, the platform's close road
-        // (GuiPrompt::request_close). No other road ends the page: it opens
-        // no line editor, no question rises over it, and no reopen starts
-        // under it (every other opener is dead under the overlay, the picker's
-        // router consuming their chords). The neutral calibration under every
-        // other owner, unread there.
-        display_transform::Calibration calibration;
-        // THE CALIBRATION PAGE AS PAINTED (ON SCREEN IS AS PAINTED, the rule
-        // displayed_or_live_target_map states; the scrubs' claim reads the
-        // painter's published item and knob the same way,
-        // ModalDialogGeometry::scrub): false from the page's open — the
-        // `= FolderOverlay{}` its open lays — until the page's painter
-        // (paint_handler.cpp's paint_calibration_page) runs on a frame whose
-        // clip covers the page's view, then true while the page stands. A
-        // slider takes a press only while it is true
-        // (GuiInputHandler::claim_folder_overlay_press's calibration arm), so
-        // a press between the settings row's lift and the first frame that
-        // shows the page — the settings list still on screen — is consumed
-        // and arms nothing. No damage of its own: the open damages the whole
-        // window, so the frame after it covers the view. False under every
-        // other owner, unread there.
-        bool calibration_painted = false;
         // THE TRIM PRESETS THE LIST SHOWS (architect 2026-10-28 night), IN
         // THE LIST'S ORDER (trim_preset_before, trim_presets_file.h — the
         // music's order), sorted by the read at the list's open and by the
@@ -10230,12 +10107,10 @@ inline bool folder_overlay_stands(const AppState& a) {
 // IS `b` THE STANDING CONTENT'S OPENER KEY? (architect 2026-10-25: "that
 // button should be usable as a way of getting out also"), ONE ANSWER PER
 // OWNER, the tag deciding: PLAY RENDERS under the player, OPEN PROJECT under
-// the project picker, SETTINGS under the settings page AND under its two
-// sub-pages, the value list and the calibration page (architect 2026-10-28:
-// the page's row for a listed key swaps that key's value list in under the
-// same key, so the key that opened the page closes either; the calibration
-// page the same, architect 2026-11-28: "Just follow the precedent"), PRESETS
-// under the trim presets list (2026-10-28
+// the project picker, SETTINGS under the settings page AND under the value
+// list (architect 2026-10-28: the page's row for a listed key swaps that
+// key's value list in under the same key, so the key that opened the page
+// closes either), PRESETS under the trim presets list (2026-10-28
 // night), BPM under the BPM form (2026-10-29). It is the key a standing
 // overlay leaves live and lit as its own way out
 // (redesign_button_enabled's overlay arm, redesign_button_selected), its arm
@@ -10258,7 +10133,6 @@ inline bool is_folder_overlay_opener(AppState::FolderOverlay::Owner owner,
             return b == RedesignButton::OpenProject;
         case AppState::FolderOverlay::Owner::SettingsPage:
         case AppState::FolderOverlay::Owner::ValueList:
-        case AppState::FolderOverlay::Owner::Calibration:
             return b == RedesignButton::IconSettings;
         case AppState::FolderOverlay::Owner::TrimPresets:
             return b == RedesignButton::IconTrimPresets;
@@ -10309,9 +10183,7 @@ inline bool score_viewer_stands(const AppState& a) {
 // THE ONE PREDICATE: a prompt up or a batch's progress standing, each a
 // full page over whatever stands — the main page, the `h` view or an
 // overlay, which stays open under it. Its readers are the page's
-// consequences, each at its owner: the modal family's box stands, the
-// standing box whatever stood — over the calibration panel too, whose
-// shorter box yields to it (calibration_panel_stands, below) — so the
+// consequences, each at its owner: the modal family's box stands, so the
 // waveform is not painted (modal_box_stands, modal_box.h); the bottom icon
 // row yields to the page's answers (paint_handler.cpp's
 // modal_owns_bottom_row); the folder overlay's list is not painted
@@ -10330,32 +10202,6 @@ inline bool score_viewer_stands(const AppState& a) {
 // the save-failed rung replaces a question standing already.
 inline bool modal_page_stands(const AppState& a) {
     return a.prompt.active || a.batch_progress.active;
-}
-
-// DOES THE CALIBRATION PANEL STAND — THE ONE OVERLAY THAT LEAVES THE MAIN
-// PAGE ON SCREEN ABOVE IT (architect 2026-11-28: "I used the upper half of
-// the waveform to tune. That was the most helpful ... I would rather just
-// have the swatch be ... something like the OSK that's like an overlay and
-// it shows up at the bottom, but you know, leaving the top channel of the
-// waveform visible"; calibration_page.h's head, the panel's owner) — THE ONE
-// PREDICATE: the folder overlay's calibration content standing AND NO
-// QUESTION'S PAGE OR PROGRESS PAGE OVER IT (modal_page_stands: a page is
-// the full view whatever stood, so under one the box is the standing box
-// and the roster greys whole; no road raises one over this content today,
-// AppState::FolderOverlay::calibration's record, and the term keeps the two
-// shapes apart should one). ITS READERS ARE THE PANEL'S CONSEQUENCES, each
-// at its owner: the box as painted is the shorter one, from the stereo
-// divider's rows down (modal_box.h's modal_box_rect), so the canvas's
-// painted rect is the upper well (onscreen_keyboard::waveform_paint_area);
-// and every top-row key WEARS THE FACE THE MAIN PAGE WOULD GIVE IT
-// (redesign_button_face_enabled, below). WHAT THE OVERLAY CLAIMS AND DAMAGES
-// DOES NOT READ IT: the area stays the standing one, the trim lane's first
-// row down (modal_box.h's modal_panel_rect), so everything above the panel
-// is a picture only.
-inline bool calibration_panel_stands(const AppState& a) {
-    return a.folder_overlay.owner ==
-               AppState::FolderOverlay::Owner::Calibration &&
-           !modal_page_stands(a);
 }
 
 // DOES THE STANDING SCORE VIEWER HOLD THE ENGINE? (2026-10-26 night) — its
@@ -10381,10 +10227,8 @@ inline bool is_overlay_opener(const AppState& a, RedesignButton b) {
 
 // THE LEAVE WORDS — A BUTTON'S WORD SAYS WHAT LEAVING DOES (architect
 // 2026-10-28 night, "agree all"). CANCEL leaves a question unanswered: the
-// PROJECT PICKER, the VALUE LIST, THE BPM FORM (2026-10-29, its RENDER
-// the answer, its Cancel the mode's end) and THE CALIBRATION PAGE
-// (2026-11-28, its SAVE the answer, its Cancel the working value discarded)
-// ask for a choice and Cancel
+// PROJECT PICKER, the VALUE LIST and THE BPM FORM (2026-10-29, its RENDER
+// the answer, its Cancel the mode's end) ask for a choice and Cancel
 // declines it, and the PROGRESS PAGE's Cancel cancels the render (A LINE
 // EDITOR, where a typed line is pending, CARRIES NO WORD AT ALL: its
 // sub-page has no button, its commit and its cancel the on-screen
@@ -10401,8 +10245,7 @@ inline bool is_overlay_opener(const AppState& a, RedesignButton b) {
 // RENDER PLAYER and the SCORE VIEWER (both its roads) carry no Close, their
 // lit opener the way out; the SETTINGS PAGE's row is its one Close and THE
 // TRIM PRESETS LIST's ends on one (TrimPresetsButtonAct::Close); the project
-// picker, the value list, the BPM form and the calibration page keep their
-// Cancel. Every
+// picker, the value list and the BPM form keep their Cancel. Every
 // overlay's lit opener says its word too, as THAT KEY'S TOOLTIP under its
 // overlay (overlay_leave_word below), whether or not the row also carries
 // the button. ONE OWNER FOR BOTH WORDS AND THIS RULE, here, where the
@@ -10422,14 +10265,12 @@ inline constexpr const char* kModalCloseLabel  = "Close";
 //   the RENDER PLAYER (PLAYER)            Close
 //   the PROJECT PICKER (OPEN PROJECT)     Cancel, its controls row's word
 //   the SETTINGS PAGE and its VALUE LIST  Close, the page's row's word: the
-//     and CALIBRATION PAGE (SETUP)        SETUP key closes the WHOLE panel
-//                                         from either sub-page too, nothing
-//                                         applied — the calibration page's
-//                                         working value discarded, the key's
-//                                         applied back (close_picker) —
-//                                         where the sub-page's own Cancel
-//                                         returns to the page: the page's
-//                                         word, not the sub-page's
+//     (SETUP)                             SETUP key closes the WHOLE panel
+//                                         from the list too, nothing applied
+//                                         (route_picker_key), where the
+//                                         list's own Cancel returns to the
+//                                         page — the page's word, not the
+//                                         list's
 //   the TRIM PRESETS LIST (PRESETS)       Close, its row's last word
 //   the BPM FORM (BPM)                    Cancel, its controls row's word
 //   the SCORE VIEWER (SCORE)              Close
@@ -10448,7 +10289,6 @@ inline const char* overlay_leave_word(const AppState& a) {
         case AppState::FolderOverlay::Owner::Player:
         case AppState::FolderOverlay::Owner::SettingsPage:
         case AppState::FolderOverlay::Owner::ValueList:
-        case AppState::FolderOverlay::Owner::Calibration:
         case AppState::FolderOverlay::Owner::TrimPresets:
             return kModalCloseLabel;
         case AppState::FolderOverlay::Owner::ProjectPicker:
@@ -10462,14 +10302,12 @@ inline const char* overlay_leave_word(const AppState& a) {
 // OWNER (architect 2026-11-10): THE OVERLAY'S OPENER (is_overlay_opener, its
 // lift the overlay's close) AND THE TOOLTIP LAMP ("tips should remain open
 // in all situations": bare backslash, answered by every overlay's router).
-// Asked with an overlay standing — the render player, the picker's six
+// Asked with an overlay standing — the render player, the picker's five
 // contents or the score viewer; its three readers ask it there:
 // redesign_button_enabled's overlay arm (the face: every other roster key
 // disabled, a lit one keeping its lit bit and so wearing the lit-but-inert
 // look, architect 2026-11-11 — redesign_button_selected's
-// head; under the calibration panel the dead keys' LOOK is the main page's,
-// that arm's recorded exception, and this membership is unmoved: the two
-// keys that act), finish_chrome_press_release's overlay term (the lift,
+// head), finish_chrome_press_release's overlay term (the lift,
 // input_pointer.cpp) and GuiInputHandler::tooltip_dwell_suppressed (the
 // tooltip's gate, input_pointer.cpp — the keys that answer there keep
 // their hints, architect 2026-11-11). NOTHING ELSE answers under an overlay:
@@ -11049,21 +10887,6 @@ bool trim_presets_render_all_actionable(const AppState& a);
 // returning to a freshly built form (whole-window damage).
 bool bpm_form_button_enabled(const AppState& a,
                              AppState::BpmFormButtonAct act);
-
-// THE CALIBRATION PAGE'S CONTROLS ROW FACES (architect 2026-11-28), THE
-// TRUTHFUL GREY's owner for that row (every button is truthful, greyed where
-// its act would do nothing): SAVE live exactly when the page's eleven numbers
-// differ from the key's (AppState::FolderOverlay::calibration against
-// DeviceConfig::calibration), RESET exactly when any of the eleven is not 0,
-// CANCEL always, while the page stands. Defined beside the page's acts
-// (input_key_dispatch.cpp). ITS READER is the plan builder
-// (paint_modal_dialog, publishing the bit as painted), the press and the
-// dispatch reading the published bit; ITS TERMS' ONE EDGE is a step of the
-// working value (GuiInputHandler::calibration_page_set,
-// calibration_page_reset), whose apply damages the whole window, the row with
-// it — so it needs no per-tick comparator.
-bool calibration_button_enabled(const AppState& a,
-                                AppState::CalibrationButtonAct act);
 
 // IS THERE A FOLDER TO GO UP TO — THE UP WALL'S ONE OWNER (architect
 // 2026-09-01): false at the root, which
@@ -16293,23 +16116,12 @@ inline bool roster_greyed_whole(const AppState& a) {
     return a.text_editor_session() != 0 || modal_page_stands(a);
 }
 
-// THE ROSTER'S TWO ANSWERS (architect 2026-11-28, the calibration panel's
-// exception, its statement at redesign_button_enabled's overlay arm): ACT —
-// would the key's press act, the answer every input road and the stash's
-// `enabled` bit hold — and FACE — does the key wear a live face, the answer
-// the painter's look reads (the stash's `face_enabled`,
-// redesign_button_face_enabled). THE TWO ARE ONE ANSWER EVERYWHERE BUT UNDER
-// THE CALIBRATION PANEL (calibration_panel_stands), where a key the overlay
-// leaves dead wears the face the main page would give it.
-enum class RosterAnswer : uint8_t { Act, Face };
-
 inline bool redesign_button_enabled(const AppState& a,
                                     const GuiAudio& audio,
                                     int64_t total_frames,
                                     const GuiPlayback& playback,
                                     const GuiTargetRender& target_render,
-                                    RedesignButton b,
-                                    RosterAnswer answer = RosterAnswer::Act) {
+                                    RedesignButton b) {
     // INTERFACE GREYS, A MODAL DOES NOT (architect 2026-10-14: "picker/player
     // stay truthful b/c they are interface and not modal. modals are modal so
     // by definition they steal focus and control"). THE RENDER PLAYER AND THE
@@ -16331,17 +16143,14 @@ inline bool redesign_button_enabled(const AppState& a,
     // predicate, input_handler.h). This is the one record of the rule.
     //
     // THE THREE CLASSES (architect 2026-10-25): THE MODALS above; THE
-    // OVERLAYS, the render player, the picker's six contents (the
-    // project picker, the settings page and the two sub-pages it swaps in —
-    // the value list and the calibration page, architect 2026-11-28: "Just
-    // follow the precedent" — the trim presets list and the BPM form) and
-    // the score viewer, which end at
-    // a pick, a row's open, a Save or a load and also leave on THEIR OPENER
-    // KEY — Play Renders, Open Project, Settings (the page's and both its
-    // sub-pages'), Presets, BPM and Score — and every overlay without a
-    // scrub on its leave button too, the project picker's, the value list's,
-    // the calibration page's and the BPM form's Cancel, the settings page's
-    // and the trim presets list's
+    // OVERLAYS, the render player, the picker's five contents (the
+    // project picker, the settings page and the value list it swaps in, the
+    // trim presets list and the BPM form) and the score viewer, which end at
+    // a pick, a row's open or a load and also leave on THEIR OPENER KEY —
+    // Play Renders, Open Project, Settings (the page's and the value list's
+    // both), Presets, BPM and Score — and every overlay without a scrub on
+    // its leave button too, the project picker's, the value list's and the
+    // BPM form's Cancel, the settings page's and the trim presets list's
     // Close (the render player and the score viewer, which have a scrub,
     // leaving by their opener alone: the rule at kModalCancelLabel, architect
     // 2026-11-11; the opener's tooltip naming the leave act
@@ -16350,11 +16159,7 @@ inline bool redesign_button_enabled(const AppState& a,
     // "the only reason they still show the one button lit is that you can
     // exit by pressing it"), the rest of the roster grey but the
     // tooltip lamp (architect 2026-11-10, the arm below) — a lit one
-    // keeping its lit face, dimmed (architect 2026-11-11); UNDER THE
-    // CALIBRATION PANEL ALONE, which leaves the main page on screen above
-    // it as the picture he tunes to, the dead keys wear the main page's
-    // faces instead (architect 2026-11-28, the overlay arm's exception
-    // below) — and EVERY DEAD
+    // keeping its lit face, dimmed (architect 2026-11-11) — and EVERY DEAD
     // KEY'S HINT SUPPRESSED, the two live keys keeping theirs (architect
     // 2026-11-11: the opener and the tooltip lamp explain themselves there —
     // GuiInputHandler::tooltip_dwell_suppressed); and THE `h` HISTORY VIEW,
@@ -16470,36 +16275,8 @@ inline bool redesign_button_enabled(const AppState& a,
     // answers the state's own fact under an overlay), so a lit one wears the
     // lit-but-inert look and an unlit one the rest face, both under the dim
     // glyph (materials.h's THE KEY).
-    //
-    // THE CALIBRATION PANEL'S EXCEPTION — A RECORDED DEPARTURE FROM "EVERY
-    // BUTTON IS TRUTHFUL", FOR THIS ONE SURFACE, ITS ONE STATEMENT (architect
-    // 2026-11-28: "for this, we would make an exception also that the lamps
-    // would not be dark, and even though they would be not reachable, they
-    // should be visible for purposes of tuning to the actual accent color";
-    // and on "everything above the panel a picture only, only SETUP and
-    // TIPS acting": "2, agree"). While the calibration panel stands
-    // (calibration_panel_stands: the main page on screen above it, the
-    // picture he tunes to) THE ACT'S ANSWER IS THIS ARM'S AS UNDER EVERY
-    // OVERLAY — only the opener and the tooltip lamp act — AND THE FACE'S
-    // ANSWER (RosterAnswer::Face, redesign_button_face_enabled) FALLS
-    // THROUGH TO THE ARMS BELOW for every key this arm leaves dead: each
-    // wears the face the main page would give it — a lit lamp the full
-    // accent and not the lit-and-inert look, a resting key its rest face, a
-    // key the main page itself greys its grey, NOISE's entry its number and
-    // its level line — the `h` view's partition included where the view
-    // stands under the overlay. PAINT ALONE: the act's answer is what the
-    // stash's `enabled` bit holds and every input road reads (the press
-    // arms, the lift, the hold, the hover's gate; the tooltip's no-wait
-    // rule and the picker's veil ask overlay_admits_button itself), so a key
-    // that looks live there takes no press, no pressed face, no hover face,
-    // no tooltip, no hold and no chord. Under a question's page over the
-    // panel the first arm above greys the whole roster, as over every
-    // overlay.
-    if (folder_overlay_stands(a) || score_viewer_stands(a)) {
-        if (overlay_admits_button(a, b)) return true;
-        if (!(answer == RosterAnswer::Face && calibration_panel_stands(a)))
-            return false;
-    }
+    if (folder_overlay_stands(a) || score_viewer_stands(a))
+        return overlay_admits_button(a, b);
     // THE `h` HISTORY VIEW IS THE ONE MODE-SCOPED EXCEPTION TO THE ROWS' FACE
     // SCOPES (architect 2026-08-04): while it stands, EVERY button whose act the
     // view consumes wears its row's disabled face and ignores the pointer, and
@@ -17054,8 +16831,7 @@ inline bool redesign_button_enabled(const AppState& a,
         // standing
         // picker, a load) are states this face is already grey or veiled in;
         // an editor already standing is the veil's, whose press never reaches
-        // this button. While the page or a sub-page it swaps in (the value
-        // list, the calibration page)
+        // this button. While the page or the value list it swaps in
         // stands, the overlay arm above answers first and keeps this key
         // live, its press the picker's close.
         case RedesignButton::IconSettings:
@@ -17725,25 +17501,6 @@ inline bool redesign_button_enabled(const AppState& a,
     return true;
 }
 
-// THE FACE'S ENABLED BIT — DOES THE KEY WEAR A LIVE FACE (RosterAnswer::Face;
-// the rule and the one place the two answers part at
-// redesign_button_enabled's overlay arm: under the calibration panel a key
-// the overlay leaves dead wears the main page's face, architect 2026-11-28).
-// THREE READERS, ALL THE PICTURE'S: the painter's publication
-// (publish_button_face, the stash's `face_enabled`, which the key's look and
-// NOISE's entry read), main.cpp's staleness comparator and the upper rows'
-// fingerprint (GuiPaintHandler::upper_rows_fingerprint). No input road reads
-// it.
-inline bool redesign_button_face_enabled(const AppState& a,
-                                         const GuiAudio& audio,
-                                         int64_t total_frames,
-                                         const GuiPlayback& playback,
-                                         const GuiTargetRender& target_render,
-                                         RedesignButton b) {
-    return redesign_button_enabled(a, audio, total_frames, playback,
-                                   target_render, b, RosterAnswer::Face);
-}
-
 // THE TOGGLED-ON ("selected") FACE'S PREDICATE — the lamps, the three
 // pairs' six radios (architect 2026-10-14: two view pairs, one axis each;
 // 2026-11-24: the tab pair, the tab) and the
@@ -17759,10 +17516,7 @@ inline bool redesign_button_face_enabled(const AppState& a,
 // LIT-BUT-INERT LOOK — Arc's button:disabled:checked, the dimmed accent
 // under the dimmed print (materials.h's THE KEY) — exactly
 // as a key dead on a locked tab or under grid iterations does: ONE RULE for a
-// dead checked key everywhere BUT UNDER THE CALIBRATION PANEL, where a dead
-// key wears the main page's face and a lit one the full accent (the
-// exception's one statement at redesign_button_enabled's overlay arm,
-// architect 2026-11-28). The opener and the tooltip lamp, the keys an
+// dead checked key everywhere. The opener and the tooltip lamp, the keys an
 // overlay leaves live, wear their live looks. A MODAL lights no key behind
 // it and puts none out: the bits are the page's it rose over — under a
 // value sub-page the list it was opened from, whose opener stays lit (the
@@ -17802,7 +17556,7 @@ inline std::string view_pair_label(char audio, char column) {
 // painter asks the class. Exactly the seven: the
 // history opener (the `h` view), Open Project (the picker), Play Renders (the
 // render player),
-// Settings (the settings page and its two sub-pages), Presets (the trim
+// Settings (the settings page and its value list), Presets (the trim
 // presets list), BPM (the BPM form) and Score (the score viewer). In code a
 // door is its overlay's opener (is_overlay_opener for the six overlays, the
 // `h` view's own arm for the history opener); the class is the twin rule's
@@ -17952,9 +17706,8 @@ inline bool redesign_button_selected(const AppState& a, int64_t total_frames,
         // player's (bare `l`, whose closer is route_render_player_key),
         // OPEN PROJECT the project picker's (Ctrl+O, whose picker arm is the
         // picker's Cancel, route_picker_key), SETTINGS the settings page's
-        // and the two sub-pages' it swaps in, the value list's and the
-        // calibration page's (2026-10-28: `;` opens the page and closes any
-        // of the three), PRESETS the trim presets list's
+        // and the value list's it swaps in (2026-10-28: `;` opens the
+        // page and closes either), PRESETS the trim presets list's
         // (2026-10-28: bare `t` opens and closes it), BPM the BPM
         // form's (2026-10-29: Ctrl+B opens and closes it). So
         // the key stands lit (the checked key's fill, materials.h) while its
@@ -17962,7 +17715,7 @@ inline bool redesign_button_selected(const AppState& a, int64_t total_frames,
         // history opener's face over its view — the key the overlay
         // leaves live as its way out (redesign_button_enabled's overlay arm;
         // the tooltip lamp the other live key, 2026-11-10). The per-tick
-        // comparator carries the edge. The six picker contents share the
+        // comparator carries the edge. The five picker contents share the
         // picker's bit,
         // so the tag says whose key is lit (is_folder_overlay_opener) — THE
         // TAG OF THE PAGE WHOSE OPENER THE ROSTER LIGHTS
@@ -19552,7 +19305,7 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
 // OVERLAY (architect 2026-11-11, his "agree"): there the key's lift is the
 // overlay's leave act, so its LINE 1
 // IS THAT ACT'S WORD (overlay_leave_word: Close under the render player,
-// the settings page and its two sub-pages, the trim presets list and the score
+// the settings page and its value list, the trim presets list and the score
 // viewer; Cancel under the project picker and the BPM form) in place of the
 // key's ordinary name — whether or not the overlay's row also carries the
 // button (the render player's and the score viewer's carry none, the

@@ -248,7 +248,6 @@ void GuiSettingsEditor::open(const std::string& key) {
     // THE KEY THE COMMIT WRITES AND THE ROW THE CLOSE RETURNS TO (page_key's
     // contract, settings_editor.h): an editable row's, by the one caller.
     assert(is_settings_editor_key(key) && !settings_key_has_value_list(key) &&
-           !settings_key_has_calibration_page(key) &&
            "the line editor opens on an editable row's key");
     page_key_ = key;
     // THE MODAL PLAYBACK STOP IS THE OPENER'S, past the return above — the
@@ -702,8 +701,7 @@ void GuiSettingsEditor::commit() {
 // project's own name reads as "already open" until a relaunch or a different
 // project is opened first — a rename-by-hand case, accepted.
 // `true_colors` (2026-10-21): AT ONCE,
-// live, no card — its arm below; `calibration` (2026-11-28) at its page's
-// Save, live already, no card — its arm after it; `noise` (2026-10-28) and `waveform_grow`
+// live, no card — its arm below; `noise` (2026-10-28) and `waveform_grow`
 // (2026-10-31) the same, their arms after
 // it, `noise_attenuation_level` (2026-11-05 night) and `noise_crossfade_s`
 // (2026-10-28) the same, at once and no
@@ -712,11 +710,10 @@ void GuiSettingsEditor::commit() {
 // road, kSettingsEditorKeys).
 // The
 // commit is the line editor's Enter for the keys whose row opens it,
-// a list row's tap for the four keys with a value list
+// and a list row's tap for the four keys with a value list
 // (kSettingsValueListKeys, settings_editor.h), whose rows open the list and
-// never the line editor, and the calibration page's Save for `calibration`
-// (kSettingsCalibrationPageKey) — ONE BODY BEHIND THE THREE DOORS
-// (apply_device_setting below).
+// never the line editor — ONE BODY BEHIND BOTH DOORS (apply_device_setting
+// below).
 //
 // THE LINE'S DOOR (the contract at the declaration): the one body decides,
 // and this door does to the field what the outcome says — the refused field
@@ -788,27 +785,6 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
         if (*on == app.device_config->true_colors) return unchanged();
         app.device_config->true_colors = *on;
         input->apply_true_colors(*on);
-        (void)persist();
-        return applied();
-    }
-
-    // THE CALIBRATION (architect 2026-11-28, a device key): eleven numbers
-    // under their one grammar owner (parse_calibration, device_config.h),
-    // committed by the calibration page's Save alone (its one door,
-    // kSettingsCalibrationPageKey) with the page's working value — which the
-    // page has applied live at every step, so the live apply here
-    // (GuiInputHandler::apply_calibration) finds it standing and does
-    // nothing — then persisted; NO CARD: the colors on screen are the
-    // answer. A failed write keeps the live value for the session, the card
-    // saying the persist failed; a value the key already holds is the
-    // unchanged no-op (the page's Save greys there).
-    if (key == "calibration") {
-        const std::optional<display_transform::Calibration> c =
-            parse_calibration(value);
-        if (!c) return reject(kCalibrationGrammarReason);
-        if (*c == app.device_config->calibration) return unchanged();
-        app.device_config->calibration = *c;
-        input->apply_calibration(*c);
         (void)persist();
         return applied();
     }

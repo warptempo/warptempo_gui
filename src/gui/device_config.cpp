@@ -23,7 +23,7 @@
 namespace {
 
 // The file's key set, in on-disk order — the writer's order, and THE
-// REQUIRED SET, every one of them: THIRTEEN keys (architect 2026-11-22 /
+// REQUIRED SET, every one of them: TWELVE keys (architect 2026-11-22 /
 // 2026-11-26: a tuning number he has settled is a constexpr of the program,
 // not a key — the on-screen keyboard's key box and cap among them,
 // device_config.h's head). THE ORDER IS THE
@@ -39,12 +39,8 @@ namespace {
 // TRUE COLORS (architect 2026-10-21): `true_colors` FOLLOWS last_project,
 // the display keys' head.
 //
-// THE DISPLAY CALIBRATION (architect 2026-11-28): `calibration` FOLLOWS
-// `true_colors`, the conversion it calibrates beside the key that switches
-// it.
-//
 // THE PLATE'S GROW (architect 2026-10-31): `waveform_grow` FOLLOWS
-// `calibration`, the display keys' end — a permanent key, the canvas's one
+// `true_colors`, the display keys' end — a permanent key, the canvas's one
 // scaling concession (device_config.h's head).
 //
 // THE NOISE'S FOUR (architect 2026-10-28; the attenuation 2026-11-05):
@@ -62,7 +58,6 @@ constexpr const char* kDeviceConfigKeys[] = {
     "projects_path",
     "last_project",
     "true_colors",
-    "calibration",
     "waveform_grow",
     "noise",
     "noise_level",
@@ -148,19 +143,6 @@ std::string format_lit_lamps(const DeviceLitLamps& lamps) {
     return s;
 }
 
-// The calibration's canonical spelling (2026-11-28; the grammar's words at
-// parse_calibration, device_config.h): the eleven numbers as `%d`, in the
-// key's order (display_transform::kCalibrationNumbers), joined by `,` —
-// exactly what parse_calibration admits back.
-std::string format_calibration(const display_transform::Calibration& c) {
-    std::string s;
-    for (int i = 0; i < display_transform::kCalibrationNumberCount; ++i) {
-        if (i > 0) s += ',';
-        s += std::to_string(c.*display_transform::kCalibrationNumbers[i]);
-    }
-    return s;
-}
-
 // The plate's grow's canonical spelling (2026-10-31; the grammar's words at
 // parse_waveform_grow's head, device_config.h): the quarters as the shortest
 // exact decimal — the integer part, then the fraction in hundredths with
@@ -217,9 +199,6 @@ std::string format_device_config_text(const DeviceConfig& cfg) {
         } else if (k == "true_colors") {
             // The switch's word (format_true_colors, the grammar's owner).
             s += format_true_colors(cfg.true_colors);
-        } else if (k == "calibration") {
-            // The eleven numbers in canonical spelling (format_calibration).
-            s += format_calibration(cfg.calibration);
         } else if (k == "waveform_grow") {
             // The grow's canonical decimal (format_waveform_grow).
             s += format_waveform_grow(cfg.waveform_grow_quarters);
@@ -327,18 +306,6 @@ std::expected<DeviceConfig, std::string> read_device_config_stream(
                 return bad_value(ln, key, value, kTrueColorsGrammarReason);
             }
             out.true_colors = *on;
-            return {};
-        }
-        // THE DISPLAY CALIBRATION (2026-11-28): eleven numbers under their one
-        // grammar owner (parse_calibration, device_config.h), required like
-        // every key; any other spelling the launch's hard fail.
-        if (key == "calibration") {
-            const std::optional<display_transform::Calibration> c =
-                parse_calibration(value);
-            if (!c) {
-                return bad_value(ln, key, value, kCalibrationGrammarReason);
-            }
-            out.calibration = *c;
             return {};
         }
         // THE NOISE'S FIVE KEYS (2026-10-28; the attenuation 2026-11-05;

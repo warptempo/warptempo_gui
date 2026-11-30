@@ -22,31 +22,6 @@ authored sRGB bytes under the same tag. So:
   byte itself. A P3 byte in an untagged file reads pale and desaturated (his word on the split sheet's right half);
   an sRGB byte in a tagged file reads oversaturated.
 
-THE CALIBRATION (architect 2026-11-28; `src/gui/display_transform.h`'s THE CALIBRATION): the tablet's `calibration`
-key, tuned on the Settings page's calibration page against his reference display, is part of the app's transform
-while true colors is on, so under any calibration but the neutral one (all eleven numbers 0) the app's bytes, and a
-`true_colors=on` screencap's, are CALIBRATED P3 bytes. Its value, written CALIBRATION below, is the key's own
-spelling, eleven whole numbers in [-100, 100], comma-separated, in the key's order:
-
-```
-warmth,tint,dark_warmth,dark_tint,gamma,red_hue,red_saturation,green_hue,green_saturation,blue_hue,blue_saturation
-```
-
-The rule above stands (such a capture is right as it is in the Gallery: the same bytes on the same panel), with two
-additions:
-
-- A COLOR INSERTED INTO A TAGGED MOCK goes through the transform UNDER THE TABLET'S CALIBRATION, or it will not match
-  the app beside it: `road.py p3 ... --calibration CALIBRATION` (`road.py capture` prints the tablet's line).
-- AN UNTAGGED sRGB FILE FOR HIS REFERENCE DISPLAY made from a calibrated capture has the calibration taken out
-  (`road.py srgb ... --calibration CALIBRATION`); left in, the reference would show the calibration twice over. A
-  `true_colors=off` capture is never calibrated, so its stripped bytes are the authored ones under any calibration:
-  the simplest reference picture for a tuning session.
-
-`road.py`'s port follows the app's `p3_word_from_srgb` term for term (`primaries_matrix`'s two branches,
-`calibrated_levels`' one table a channel) and equals it on all 2^24 words, at the neutral calibration and under six
-calibrations covering both of `primaries_matrix`'s branches and both of `calibrated_levels`' (checked 2026-11-28
-against the header).
-
 THE PROOF OF 2026-10-22:
 two split sheets of one screen, the left half a true-colors-off capture's bytes and the right half a true-colors-on
 capture's, one file tagged and one untagged, beside the live app. His verdict: untagged — the left (sRGB) half
@@ -63,7 +38,6 @@ tools/mockup/road.py capture <name> [--device D]   screencap into /sdcard/Downlo
                                                    tag kept or stripped by the app's true_colors key (read by run-as)
 tools/mockup/road.py srgb <in> <out> [--bytes srgb|p3]   an untagged sRGB file from any file (tagged input converted P3 -> sRGB)
 tools/mockup/road.py p3 <in> <out> [--bytes srgb|p3]     a tagged P3 file from any file (untagged input converted sRGB -> P3)
-                                                   both take `--calibration CALIBRATION`: `p3` converts under it, `srgb` takes it out
                                                    `--bytes` names the input's bytes where its tag lies — a RAW true-colors-off
                                                    screencap, sRGB bytes under the device's tag, is the one such file (`--bytes srgb`)
 tools/mockup/road.py check <png...>                each file's kind and sample means

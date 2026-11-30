@@ -22,13 +22,8 @@ struct GuiInputHandler;
 // overlay's list of kSettingsEditorKeys below, one `key=value` row each,
 // `scale` and `bpm` shown beside them as disabled rows
 // (kSettingsPagePieceKeys, architect 2026-10-29)
-// (GuiInputHandler::open_settings_page). A ROW HAS ONE OF THREE KINDS OF
-// DOOR (GuiInputHandler::settings_page_commit, where a row picks its door):
-// THIS LINE EDITOR; THE VALUE LIST, for a key whose domain is a short closed
-// list (kSettingsValueListKeys below); and THE CALIBRATION PAGE, for the
-// `calibration` key alone, a page of sliders (kSettingsCalibrationPageKey
-// below; calibration_page.h). The tap of an
-// editable row whose key has neither list nor page closes the page and opens this
+// (GuiInputHandler::open_settings_page), and the tap of an
+// editable row whose key has no value list closes the page and opens this
 // editor ON THAT ROW'S KEY, ITS ENTRY PREFILLED WITH THE VALUE THE KEY HOLDS,
 // selected whole, the caret at its end (text_editor::select_whole_text,
 // architect 2026-11-27). It is the flag editor's primitive (text_editor::State,
@@ -101,13 +96,12 @@ struct GuiInputHandler;
 // The editor is a keyboard front-end to THE EDITABLE KEYS THE SETTINGS PAGE
 // LISTS whose domain is no short list: the piece's `title`, `notes`, `url`
 // and `cover` and the score's folder `score_path`, and the per-device
-// config's `gui_scale` and every editable device key without a value list
-// or the calibration page —
+// config's `gui_scale` and every editable device key without a value list —
 // projects_repo, projects_path and the noise's fixed attenuation
 // noise_attenuation_level; the four
 // keys with a value list — true_colors, waveform_grow, the noise's folder
 // noise and its crossfade noise_crossfade_s — commit through this editor's
-// own body from their lists, and `calibration` from its page's Save. (The config's key last_project is the
+// own body from their lists. (The config's key last_project is the
 // program's own and has no editor; the level noise_level and the level its
 // tap restores, noise_restore_level, are the top icon row's NOISE case's,
 // and lit_lamps is the sticky lamps' own keys', the main-page rule at
@@ -115,12 +109,11 @@ struct GuiInputHandler;
 // funnels each key into the SAME code its other door uses (no parallel
 // writers). commit() routes the open's key through:
 // 1. The device keys other than the scale — projects_repo, projects_path,
-//    true_colors, calibration, waveform_grow, noise, noise_attenuation_level
-//    and noise_crossfade_s — in ONE body,
+//    true_colors, waveform_grow, noise, noise_attenuation_level and
+//    noise_crossfade_s — in ONE body,
 //    apply_device_setting (commit_device_setting the line's door onto it,
-//    the value list another, the four listed keys reaching it through the
-//    list alone, and the calibration page's Save the third, `calibration`
-//    reaching it through the page alone): the key's own grammar owner in device_config.h decides (a
+//    the value list the other, the four listed keys reaching it through the
+//    list alone): the key's own grammar owner in device_config.h decides (a
 //    refused commit and its card), the live struct takes the value, and the
 //    commit WRITES THE DEVICE CONFIG — that write is the whole persist,
 //    Ctrl+S carrying only the sidecar keys.
@@ -128,9 +121,7 @@ struct GuiInputHandler;
 //    live field); projects_path is in force for the next Open project and the
 //    next launch, the open project staying open, and the commit says so on a
 //    card; true_colors at once, applied live at the list's tap, no card (the
-//    screen is the answer); calibration at its page's Save, the page having
-//    applied every step live already, no card (the screen is the answer);
-//    waveform_grow the same as true_colors,
+//    screen is the answer); waveform_grow the same,
 //    the window repainted (GuiInputHandler::apply_waveform_grow), no card
 //    (the waveform is the answer); the noise's attenuation at once, handed
 //    to the one GuiNoise (GuiNoise::set_attenuation_db: the gain
@@ -170,14 +161,13 @@ struct GuiInputHandler;
 // IS NO CHOICE EDITOR EITHER (2026-10-28): its other rows commit nothing,
 // each opening this line editor.
 //
-// THE EDITABLE KEYS — ONE TABLE, THE FOURTEEN (architect 2026-11-26;
-// `calibration` 2026-11-28): the
+// THE EDITABLE KEYS — ONE TABLE, THE THIRTEEN (architect 2026-11-26): the
 // five
 // PIECE keys a hand edits (the
 // piece's metadata, the engine keys of engine_settings.h, and the score
 // folder, the score viewer's file's, typed only for another movement's
 // folder, architect 2026-10-26), then the DEVICE
-// CONFIG's nine editable keys in that file's
+// CONFIG's eight editable keys in that file's
 // writer order (kDeviceConfigKeys, device_config.cpp — `last_project` has
 // no editor, nor have the level, the level its tap restores and the sticky
 // lamps, below). THE TABLE IS THE SETTINGS PAGE'S
@@ -209,8 +199,7 @@ struct GuiInputHandler;
 inline constexpr const char* kSettingsEditorKeys[] = {
     "title", "notes", "url", "cover", "score_path",
     "gui_scale", "projects_repo", "projects_path", "true_colors",
-    "calibration", "waveform_grow", "noise", "noise_attenuation_level",
-    "noise_crossfade_s",
+    "waveform_grow", "noise", "noise_attenuation_level", "noise_crossfade_s",
 };
 // THE PIECE KEYS' COUNT — the table's first five; the rest are the device
 // config's. The page's two runs of rows split the table here, and the asserts pin
@@ -223,8 +212,7 @@ static_assert(std::string_view(kSettingsEditorKeys[kSettingsEditorPieceKeyCount 
                   "gui_scale");
 
 // IS `key` ONE OF kSettingsEditorKeys — a key the settings page lists as an
-// editable row, and so one this editor, its value list or the calibration
-// page writes?
+// editable row, and so one this editor or its value list writes?
 inline constexpr bool is_settings_editor_key(std::string_view key) {
     for (const char* k : kSettingsEditorKeys)
         if (key == k) return true;
@@ -263,9 +251,7 @@ static_assert(settings_page_piece_keys_pinned());
 // GuiSettingsEditor::value_choices below), and a row's tap commits that value
 // at once through apply_device_setting, the device keys' one body, then
 // returns to the page on that key's row (the list a sub-page of the page,
-// architect 2026-10-28). The `calibration` row opens its page
-// (kSettingsCalibrationPageKey below), the settings page's two disabled
-// piece rows open nothing, and every other row opens the line editor. Each
+// architect 2026-10-28). Every other page row opens the line editor. Each
 // is a device key with a short domain the list can show whole: the two words, the
 // folders under `noise/`, the crossfade's 30 whole seconds and the grow's
 // 9 quarters. A LIST IS FLAT, its rows the values alone, no title row
@@ -282,36 +268,6 @@ inline bool settings_key_has_value_list(std::string_view key) {
     for (const char* k : kSettingsValueListKeys)
         if (key == k) return true;
     return false;
-}
-
-// THE KEY WITH A CALIBRATION PAGE — THE THIRD KIND OF DOOR, ITS ONE MEMBER
-// (architect 2026-11-28: "Couldn't we just extend the precedent to a new
-// type of page for calibration and tuning, with sliders, so I can visually
-// tune and it actually updates the colors live"; calibration_page.h): the
-// settings page's row for `calibration` swaps the folder overlay's content
-// to THE CALIBRATION PAGE under the same picker session
-// (GuiInputHandler::open_calibration_page) — a panel over the canvas's
-// lower half, the main page a picture above it: eleven sliders in two
-// columns, Reset · Cancel · Save — whose Save commits the eleven numbers at once
-// through apply_device_setting, the device keys' one body, and whose Save
-// and Cancel return to the page on that key's row, a sub-page as the value
-// lists are. THE PAGE IS THE KEY'S ONE DOOR: its row never opens the line
-// editor (settings_page_commit) and no typed road writes the key.
-// WHILE TRUE COLORS IS OFF ITS ROW IS A DISABLED ROW (the planner's
-// derivation, 2026-11-28, from the rule that a control greys where its act
-// would do nothing: the calibration is part of the conversion true colors
-// switches, display_transform.h's THE SWITCH, so nothing it sets would show;
-// build_settings_page_rows, settings_calibration_row_inert).
-inline constexpr std::string_view kSettingsCalibrationPageKey = "calibration";
-inline bool settings_key_has_calibration_page(std::string_view key) {
-    return key == kSettingsCalibrationPageKey;
-}
-// IS THE CALIBRATION PAGE'S ROW INERT NOW — true colors off (the block
-// above). Its one reader, the page's builder (build_settings_page_rows);
-// the row follows a flip of true colors with no hook of its own, the flip's
-// value list returning to a rebuilt page (return_to_settings_page).
-inline bool settings_calibration_row_inert(const AppState& a) {
-    return a.device_config != nullptr && !a.device_config->true_colors;
 }
 
 struct GuiSettingsEditor {
@@ -357,8 +313,7 @@ struct GuiSettingsEditor {
 
     // THE ONE OPEN (the head, architect 2026-10-28; the value alone,
     // architect 2026-11-19): the editor on `key`, an editable row's key that
-    // opens neither a value list nor the calibration page
-    // (GuiInputHandler::settings_page_commit, its one
+    // opens no value list (GuiInputHandler::settings_page_commit, its one
     // caller, after the page's close; asserted), its entry prefilled with
     // THE VALUE THE KEY HOLDS (setting_value, the writer's spelling), landed
     // as every Tab advance lands — through text_editor::replace_selection,
@@ -421,15 +376,12 @@ struct GuiSettingsEditor {
     // does nothing.
     bool autocomplete_value();
 
-    // THE DEVICE KEYS' COMMIT — ONE BODY, THREE DOORS (architect 2026-10-25,
-    // 2026-10-28 for the value lists' keys, 2026-11-28 for `calibration`):
-    // the line editor's commit
+    // THE DEVICE KEYS' COMMIT — ONE BODY, TWO DOORS (architect 2026-10-25,
+    // 2026-10-28 for the value lists' keys): the line editor's commit
     // (commit_device_setting, below, the editor's door) for `projects_repo`,
-    // `projects_path` and `noise_attenuation_level`, a VALUE LIST's pick
+    // `projects_path` and `noise_attenuation_level`, and a VALUE LIST's pick
     // (GuiInputHandler::value_list_commit) for `true_colors`,
-    // `waveform_grow`, `noise` and `noise_crossfade_s`, and THE CALIBRATION
-    // PAGE'S SAVE (GuiInputHandler::calibration_page_save) for
-    // `calibration`, each key reaching it by
+    // `waveform_grow`, `noise` and `noise_crossfade_s`, each key reaching it by
     // its one door since the line's key is its row's (architect 2026-11-19)
     // — one body per key (the head's item 1). The key's grammar decides, a
     // refusal printed and carded ("Settings edit rejected: <reason>"); a
@@ -440,8 +392,8 @@ struct GuiSettingsEditor {
     // live value standing for the session), with a card on success for
     // `projects_path` alone. THE EDITOR IS NOT TOUCHED HERE: the line's door
     // refuses or closes its field on the outcome, and the list's door
-    // returns to the settings page whatever the outcome, as the calibration
-    // page's Save does. NotDeviceKey for any other key.
+    // returns to the settings page whatever the outcome. NotDeviceKey for
+    // any other key.
     enum class DeviceSettingOutcome { NotDeviceKey, Refused, Unchanged, Applied };
     DeviceSettingOutcome apply_device_setting(const std::string& key,
                                               const std::string& value);

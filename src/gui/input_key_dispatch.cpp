@@ -5,7 +5,6 @@
 
 #include "input_handler.h"
 
-#include "calibration_page.h"  // the calibration page's geometry and numbers
 #include "file_loader.h"     // source_load_dry_run (the Open project picker's act)
 #include "folder_overlay.h"  // the player's and the picker's key routers (the list walk)
 #include "frame_format.h"    // format_authored_frame (the revert act's line)
@@ -5860,11 +5859,10 @@ void GuiInputHandler::close_modal_editors_no_commit() {
 // -- THE PICKER (the contract is at the declaration) --------------------------
 //
 // Four openers (the project picker's, the settings page's, whose rows for
-// the keys with a value list open that key's value list and whose
-// `calibration` row opens the calibration page, the trim presets
-// list's and the BPM form's), five list builders, five open acts, the
-// calibration page's open and acts, and the machinery the six contents
-// share: the highlight, the close and the key router.
+// the keys with a value list open that key's value list, the trim presets
+// list's and the BPM form's), five list builders, five open acts, and the
+// machinery the five contents share: the highlight, the close and the key
+// router.
 
 // The Open project picker's opener. Every guard returns without touching
 // playback (a refused open never interrupts a listening session); the shared
@@ -6123,10 +6121,7 @@ void GuiInputHandler::open_settings_page(std::string_view seat_key) {
 // knowledge"). Every key's text is ITS `key=value` LINE
 // (GuiSettingsEditor::setting_line, the recall's one owner), an editable
 // key's on a Plain row, a disabled one's on an inert Disabled row, which is
-// never seated and opens nothing (folder_overlay::row_is_inert) — and
-// `calibration`'s too WHILE TRUE COLORS IS OFF (settings_calibration_row_
-// inert, settings_editor.h: nothing would show what its page sets; a flip
-// of true colors returns to a page rebuilt here, so the row follows it). THE SEAT is
+// never seated and opens nothing (folder_overlay::row_is_inert). THE SEAT is
 // `seat_key`'s row — a value list's return (return_to_settings_page) seats
 // the key it was showing, the line editor's return (open_settings_page from
 // handle_settings_editor_key) the key it was opened with — and, with no seat
@@ -6141,10 +6136,7 @@ void GuiInputHandler::build_settings_page_rows(std::string_view seat_key) {
     int seat = -1;
     const auto list = [&](std::span<const char* const> keys) {
         for (const char* key : keys) {
-            const bool editable =
-                is_settings_editor_key(key) &&
-                !(settings_key_has_calibration_page(key) &&
-                  settings_calibration_row_inert(app));
+            const bool editable = is_settings_editor_key(key);
             if (editable && !seat_key.empty() && seat_key == key)
                 seat = static_cast<int>(ov.rows.size());
             AppState::FolderOverlayRow row;
@@ -6162,55 +6154,22 @@ void GuiInputHandler::build_settings_page_rows(std::string_view seat_key) {
     folder_overlay::scroll_row_centered(app, ov.highlight_row);
 }
 
-// THE RETURN FROM A SUB-PAGE — A VALUE LIST OR THE CALIBRATION PAGE
-// (architect 2026-10-28: "the cancel
+// THE RETURN FROM A VALUE LIST (architect 2026-10-28: "the cancel
 // button should return to the main setup panel … otherwise it's assumed i
 // am editing one key only. setting a value should also return to the main
-// page"; the calibration page the same, 2026-11-28: "Just follow the
-// precedent"): each is a SUB-PAGE of the settings page. The list's two
-// roads — Cancel (dispatch_modal_dialog_button) and a value's commit
-// (value_list_commit's tail) — and the calibration page's two — Cancel
-// (calibration_page_cancel) and Save (calibration_page_save) — all land
-// here: THE PAGE'S
+// page"): the list is a SUB-PAGE of the settings page. Its two roads —
+// Cancel (dispatch_modal_dialog_button) and a value's commit
+// (value_list_commit's tail) — both land here: THE PAGE'S
 // ROWS ARE REBUILT under the SAME picker session (no new session, no modal
 // stop again, the Settings key lit throughout), SEATED ON `seat_key`'s ROW,
-// the key the sub-page was showing, whose text is its line as it now
-// stands. The way out of the whole panel is the opener's, bare `;` and the
-// Settings key's lift (route_picker_key). The key is taken by value: the
-// rebuild resets the overlay that holds the list's own `value_key`.
-// THE CALIBRATION PAGE'S CONTROLS ROW AND THE SETTINGS PAGE'S ARE NEW FACES
-// AT EVERY SWAP BETWEEN THEM (architect 2026-11-28, the page; this the rule
-// of AppState::FaceFades' WHAT DOES NOT FADE applied to it, 2026-11-28: a
-// face first shown or re-laid paints its look at once). The picker's session
-// outlives the swap, so the settle (settle_face_fades) keeps every Dialog
-// record of the row, and a button at an index whose box did not move (the
-// page's Save, its Cancel) would retarget from the look its last press left
-// — the accent fading out under a greyed or resting word. So the swap's two
-// edges — the page's open (open_calibration_page) and the return from it
-// (return_to_settings_page, both its roads, Save and Cancel) — drop the
-// picker's Dialog records here, ITS ONE BODY: the row's buttons and their
-// seams of the picker's owner and live session, nothing else (the knobs,
-// the roster, the tooltip untouched). The value list's swap keeps its
-// records: its Cancel and the page's Close are one index on one box.
-static void drop_picker_row_faces(AppState& app) {
-    std::erase_if(app.face_fades.records,
-                  [&](const AppState::FaceFades::Record& r) {
-                      return r.face.surface ==
-                                 AppState::FaceFades::Surface::Dialog &&
-                             r.face.dialog_owner ==
-                                 AppState::ModalDialogOwner::Picker &&
-                             r.face.dialog_session == app.picker.session;
-                  });
-}
-
+// the key the list was showing, whose text is its line as it now stands.
+// The way out of the whole panel is the opener's, bare `;` and the Settings
+// key's lift (route_picker_key). The key is taken by value: the rebuild
+// resets the overlay that holds the list's own `value_key`.
 void GuiInputHandler::return_to_settings_page(std::string seat_key) {
     if (!app.picker.active) return;
     if (app.folder_overlay.owner !=
-            AppState::FolderOverlay::Owner::ValueList &&
-        app.folder_overlay.owner !=
-            AppState::FolderOverlay::Owner::Calibration) return;
-    // From the calibration page, its row's faces go (drop_picker_row_faces).
-    if (calibration_page::stands(app)) drop_picker_row_faces(app);
+        AppState::FolderOverlay::Owner::ValueList) return;
     build_settings_page_rows(seat_key);
     viewport.invalidate_all();
 }
@@ -6226,11 +6185,7 @@ void GuiInputHandler::return_to_settings_page(std::string seat_key) {
 // SWAPPED IN,
 // in place, under this same picker session (build_value_list_rows), a
 // sub-page whose commit and Cancel return to this page
-// (return_to_settings_page); ON `calibration`'S ROW (settings_key_has_
-// calibration_page, the third kind of door, architect 2026-11-28) THE
-// CALIBRATION PAGE IS SWAPPED IN the same way (open_calibration_page),
-// its Save and Cancel returning here — a row inert while true colors is
-// off, refused above. On every other row THE PAGE
+// (return_to_settings_page). On every other row THE PAGE
 // CLOSES (close_picker — the overlay and the on-screen keyboard never both
 // stand, and the editor is a modal whose sub-page takes the page's place)
 // AND THE SETTINGS EDITOR
@@ -6253,10 +6208,6 @@ void GuiInputHandler::settings_page_commit(int index) {
     if (settings_key_has_value_list(key)) {
         build_value_list_rows(key);
         viewport.invalidate_all();
-        return;
-    }
-    if (settings_key_has_calibration_page(key)) {
-        open_calibration_page();
         return;
     }
     // THE SUB-PAGE'S LIST'S OPENER (AppState::value_page): the settings
@@ -6331,123 +6282,6 @@ void GuiInputHandler::value_list_commit(int index) {
         app.folder_overlay.rows[static_cast<size_t>(index)].value;
     (void)settings_editor.apply_device_setting(key, value);
     return_to_settings_page(key);
-}
-
-// -- THE CALIBRATION PAGE (architect 2026-11-28; calibration_page.h, the
-//    page's owner; the contract at the declaration) --------------------------
-//
-// The picker's sixth content, the settings page's row for `calibration`: its
-// open, its one step, its controls row's three acts and their faces. The
-// working value's invariant — outside the page the applied calibration is
-// the key's — is stated once at AppState::FolderOverlay::calibration; each
-// road off the page below keeps it, and close_picker keeps it for every
-// other.
-
-// THE OPEN — the settings page's `calibration` row (settings_page_commit),
-// its one road: the page swapped in under the same picker session, as a
-// value list is (no new session, no modal stop again, the Settings key lit
-// throughout), its eleven numbers the key's — the calibration applied now, by
-// the invariant — and the whole window damaged: the panel and its controls
-// row take the list's lower half and its Close's place, THE LANES AND THE
-// UPPER WELL THE LIST COVERED COME BACK AS A PICTURE above the panel (the
-// canvas's clip moves from nothing to the upper well on this frame,
-// onscreen_keyboard::waveform_paint_area), and the top icon row's keys take
-// the main page's faces (redesign_button_enabled's overlay arm).
-void GuiInputHandler::open_calibration_page() {
-    if (!app.picker.active) return;
-    if (app.folder_overlay.owner !=
-        AppState::FolderOverlay::Owner::SettingsPage) return;
-    AppState::FolderOverlay& ov = app.folder_overlay;
-    ov             = AppState::FolderOverlay{};
-    ov.owner       = AppState::FolderOverlay::Owner::Calibration;
-    ov.calibration = app.device_config->calibration;
-    // The page's row is new faces (drop_picker_row_faces).
-    drop_picker_row_faces(app);
-    viewport.invalidate_all();
-}
-
-// THE ONE STEP — a slider's value moved to `value` (the slider's grab, its
-// press and every motion, input_pointer.cpp): A VALUE EQUAL TO THE ONE
-// STANDING DOES NOTHING, so the apply runs when the value changes and never
-// per motion event; otherwise the page state takes it, the slider's cell
-// (its knob and its number) and the controls row (Save's and Reset's faces,
-// calibration_button_enabled) are damaged, and THE WHOLE INTERFACE IS
-// RETUNED AT ONCE (architect 2026-11-28, "4. Yes"): apply_calibration, the
-// conversion's whole apply shape — every cached converted pixel rebuilt, the
-// whole window damaged — the main page's picture above the panel (the lanes,
-// the upper well's plate, the top icon row's faces) and every chrome around
-// the page with it. Nothing is written: the key waits for Save.
-void GuiInputHandler::calibration_page_set(int slider, int value) {
-    if (!calibration_page::stands(app)) return;
-    if (slider < 0 || slider >= calibration_page::kSliderCount) return;
-    int& n = calibration_page::number(app.folder_overlay.calibration, slider);
-    if (n == value) return;
-    n = value;
-    viewport.invalidate_rect(
-        calibration_page::layout(app).row[static_cast<size_t>(slider)]);
-    viewport.invalidate_modal_dialog_area();
-    apply_calibration(app.folder_overlay.calibration);
-}
-
-// RESET (the controls row's far left): THE ELEVEN NUMBERS TO 0, LIVE, NOTHING
-// SAVED, THE PAGE STANDING — the neutral calibration applied as a step's is
-// (apply_calibration), the area the overlay takes and its controls row
-// damaged (the panel's view within it; the apply damages the whole window). Its
-// face greys while all eleven are 0 (calibration_button_enabled), the press
-// then consumed by the face, so the guard states the rule.
-void GuiInputHandler::calibration_page_reset() {
-    if (!calibration_page::stands(app)) return;
-    if (app.folder_overlay.calibration.neutral()) return;
-    app.folder_overlay.calibration = display_transform::Calibration{};
-    viewport.invalidate_rect(folder_overlay::surface_rect(app));
-    viewport.invalidate_modal_dialog_area();
-    apply_calibration(app.folder_overlay.calibration);
-}
-
-// CANCEL: THE KEY'S VALUE APPLIED BACK (the invariant), the working value
-// discarded, then THE SETTINGS PAGE BACK on the `calibration` row
-// (return_to_settings_page, the value list's Cancel's road), nothing
-// written.
-void GuiInputHandler::calibration_page_cancel() {
-    if (!calibration_page::stands(app)) return;
-    apply_calibration(app.device_config->calibration);
-    return_to_settings_page(std::string(kSettingsCalibrationPageKey));
-}
-
-// SAVE, THE AFFIRMATIVE: THE ONE KEY WRITTEN WITH ALL ELEVEN NUMBERS (architect
-// 2026-11-28: "on save, it would update just the one key, which would have
-// all four values") through the device keys' one body
-// (GuiSettingsEditor::apply_device_setting — the grammar, the live struct,
-// the apply, which finds the working value standing, and the device-config
-// write, a failed write carding as every key's does), then THE SETTINGS PAGE
-// BACK seated on the `calibration` row, lit — the row just edited, its line
-// carrying the new value (return_to_settings_page). No card on success: the
-// colors on screen are the answer. Its face greys while the eleven equal the
-// key's (calibration_button_enabled).
-void GuiInputHandler::calibration_page_save() {
-    if (!calibration_page::stands(app)) return;
-    (void)settings_editor.apply_device_setting(
-        std::string(kSettingsCalibrationPageKey),
-        format_calibration(app.folder_overlay.calibration));
-    return_to_settings_page(std::string(kSettingsCalibrationPageKey));
-}
-
-// THE CONTROLS ROW'S FACES (the contract at the declaration, app_state.h).
-bool calibration_button_enabled(const AppState& a,
-                                AppState::CalibrationButtonAct act) {
-    using Act = AppState::CalibrationButtonAct;
-    switch (act) {
-        case Act::Save:
-            return a.device_config != nullptr &&
-                   a.folder_overlay.calibration != a.device_config->calibration;
-        case Act::Reset:
-            return !a.folder_overlay.calibration.neutral();
-        case Act::Cancel:
-            return true;
-        case Act::None:
-            return false;
-    }
-    return false;
 }
 
 // -- THE TRIM PRESETS LIST (architect 2026-10-28; the contract is at
@@ -7351,12 +7185,6 @@ void GuiInputHandler::seat_value_page() {
 // lifts with them.
 void GuiInputHandler::close_picker() {
     if (!app.picker.active) return;
-    // THE CALIBRATION PAGE'S INVARIANT (AppState::FolderOverlay::
-    // calibration): a close from the page — the Settings key's lift and its
-    // chord, the exit road — discards its working value as Cancel does, the
-    // key's value applied back before the overlay goes.
-    if (calibration_page::stands(app))
-        apply_calibration(app.device_config->calibration);
     app.picker         = AppState::Picker{};
     app.folder_overlay = AppState::FolderOverlay{};
     viewport.invalidate_all();
@@ -7382,17 +7210,15 @@ void GuiInputHandler::route_picker_key(GuiKey key, GuiInputState mods) {
     // finish_chrome_press_release). Every other act the picker has is its
     // row's tap or a controls-row button, reached through the pointer
     // (claim_folder_overlay_press, dispatch_modal_dialog_button), never here.
-    // The six picker contents share this router and the overlay's tag says
+    // The five picker contents share this router and the overlay's tag says
     // whose opener a chord is, so each content's opener chords act under it
-    // alone. The settings page and the two sub-pages it swaps in, the value
-    // list and the calibration page, share ONE
+    // alone. The settings page and the value list it swaps in share ONE
     // opener, the Settings key (is_folder_overlay_opener, 2026-10-28).
     const bool project_picker =
         app.folder_overlay.owner == AppState::FolderOverlay::Owner::ProjectPicker;
     const bool settings_opener =
         app.folder_overlay.owner == AppState::FolderOverlay::Owner::SettingsPage ||
-        app.folder_overlay.owner == AppState::FolderOverlay::Owner::ValueList ||
-        app.folder_overlay.owner == AppState::FolderOverlay::Owner::Calibration;
+        app.folder_overlay.owner == AppState::FolderOverlay::Owner::ValueList;
     const bool trim_presets =
         app.folder_overlay.owner == AppState::FolderOverlay::Owner::TrimPresets;
     const bool bpm_form =
@@ -7401,8 +7227,7 @@ void GuiInputHandler::route_picker_key(GuiKey key, GuiInputState mods) {
     // BARE BACKSLASH TOGGLES THE TOOLTIP LAMP UNDER EVERY CONTENT (architect
     // 2026-11-10: "tips should remain open in all situations"): the TIPS
     // key's lift under the picker — the project picker, the settings page,
-    // the value list, the calibration page, the trim presets list and the
-    // BPM form alike — runs
+    // the value list, the trim presets list and the BPM form alike — runs
     // the lamp's one setter (set_show_tooltips), the main window's own arm;
     // the picker stays standing, its rows and highlight untouched, the lamp's
     // face the per-tick comparator's.
@@ -7420,14 +7245,11 @@ void GuiInputHandler::route_picker_key(GuiKey key, GuiInputState mods) {
         return;
     }
 
-    // BARE `;` CLOSES THE SETTINGS PAGE AND ITS TWO SUB-PAGES (architect
-    // 2026-10-25 for the list, 2026-10-28 for the page, 2026-11-28 for the
-    // calibration page, the same rule one content over): the Settings key's
-    // lift under any of the three, the opener's own
-    // chord, runs the one close body — under a swapped-in sub-page too, the
-    // whole panel closing with nothing applied (the calibration page's
-    // working value discarded, close_picker applying the key's back), the
-    // opener key being the way
+    // BARE `;` CLOSES THE SETTINGS PAGE AND THE VALUE LIST (architect
+    // 2026-10-25 for the list, 2026-10-28 for the page, the same rule one
+    // content over): the Settings key's lift under either, the opener's own
+    // chord, runs the one close body — under the swapped-in list too, the
+    // whole panel closing with nothing applied, the opener key being the way
     // out of the panel where Cancel returns to the page (architect
     // 2026-10-28: "setup button still should close the whole panel").
     if (settings_opener && bare && key == GuiKeys::Semicolon) {

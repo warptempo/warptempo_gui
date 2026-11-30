@@ -427,7 +427,7 @@ struct GuiRenderPlayer {
     void delete_render(const AppState::RenderEntry& entry);
     // The widget's two mechanics with the player's damage on top
     // (folder_overlay.h owns the clamps and the scroll-into-view; the
-    // overlay's other list contents drive the same mechanics through their own
+    // overlay's other five contents drive the same mechanics through their own
     // damage): move the highlight by
     // `delta` rows, and seat it on `index` — the click's first half, the open
     // being its second, the list not scrolled (folder_overlay::

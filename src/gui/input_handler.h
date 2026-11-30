@@ -1487,9 +1487,7 @@ struct GuiInputHandler {
     // the press router (on_button_press) meets before any well target's
     // claim (2026-11-20): A VEIL — a modal (a question, a
     // dialog editor, the progress page, a lane editor: nothing behind one
-    // is pressable) or an overlay (it claims the lanes whole: its box
-    // covers them, or, above the calibration panel's shorter box, they
-    // stand in view as a picture only); A CARD over
+    // is pressable) or an overlay (its box covers the lanes); A CARD over
     // the place (a card is opaque to the pointer); NO AUDIO, or a load
     // running (the router's `app.loading || audio.total_frames() <= 0`);
     // A LIVE DRAG (the marker drag, the trim drag, a region gesture — the
@@ -1732,18 +1730,15 @@ struct GuiInputHandler {
 
     // THE NO-WAIT RULE — its ONE expression, asked by the roster's pointer
     // walk (recompute_redesign_button_hover), the only route that starts a
-    // roster, a slider's or a cue wait, and by on_key's modal-opening end,
-    // which takes a standing roster, slider or cue hint down under a surface
-    // the key raised. `owner` is the owner asked about (its surface and, for
-    // a key, its roster index; a cue's or an item's index is not read). True
-    // under a prompt, an editor or the progress modal for every owner; under
-    // an overlay for every owner BUT THE KEYS IT LEAVES LIVE, its opener and
-    // the tooltip lamp (architect 2026-11-11; overlay_admits_button,
-    // app_state.h), AND THE CALIBRATION PAGE'S SLIDERS UNDER THEIR OWN PAGE
-    // (architect 2026-11-28). The membership and its reasons are at the
-    // definition.
-    bool tooltip_dwell_suppressed(
-        const AppState::RedesignTooltip::Owner& owner) const;
+    // roster or a cue wait, and by on_key's modal-opening end, which takes a
+    // standing roster or cue hint down under a surface the key raised.
+    // `roster_key` is the owner asked about: a key's roster index, or
+    // negative for an owner that is no key (a cue). True under a prompt, an
+    // editor or the progress modal for every owner; under an overlay for
+    // every owner BUT THE KEYS IT LEAVES LIVE, its opener and the tooltip
+    // lamp (architect 2026-11-11; overlay_admits_button, app_state.h). The
+    // membership and its reasons are at the definition.
+    bool tooltip_dwell_suppressed(int roster_key) const;
 
     // THE CHROME ACT'S TWO HALVES (architect 2026-08-13, act-at-release — the
     // authoritative rule, the arm state and its contract are at
@@ -2935,12 +2930,10 @@ private:
     // Close under the settings page (a button's word says what leaving does,
     // kModalCancelLabel, app_state.h, architect 2026-10-28) —
     // the trim presets list's row the player's shape instead, the BPM
-    // form's Cancel and RENDER and the calibration page's Reset, Cancel and
-    // Save in that cluster — and route_picker_key below is its whole
-    // key vocabulary, its opener's chords and the tooltip lamp's. SIX CONTENTS — the project picker, the settings
+    // form's Cancel and RENDER in that cluster — and route_picker_key below is its whole
+    // key vocabulary, its opener's chords and the tooltip lamp's. FIVE CONTENTS — the project picker, the settings
     // page (2026-10-28), the value list (2026-10-25), the page's row for a
-    // listed key, the calibration page (2026-11-28), the page's row for
-    // `calibration`, the trim presets list (2026-10-28) and the BPM form
+    // listed key, the trim presets list (2026-10-28) and the BPM form
     // (2026-10-29):
     //
     //   THE OPEN PROJECT PICKER — Open Project and Ctrl+O, one chord
@@ -3028,8 +3021,7 @@ private:
     //       editor.h), the device keys first and then the piece rows
     //       (kSettingsPagePieceKeys, with
     //       `scale` and `bpm` shown as DISABLED rows, architect
-    //       2026-10-29, and `calibration`'s DISABLED while true colors is
-    //       off, settings_calibration_row_inert); each key a row wearing SETUP's gear whose text is the line
+    //       2026-10-29); each key a row wearing SETUP's gear whose text is the line
     //       the editor would open with, `key=value`
     //       (GuiSettingsEditor::setting_line), Plain for an editable key,
     //       each disabled row inert
@@ -3041,13 +3033,10 @@ private:
     //       only where it reflects something, folder_overlay.h's head,
     //       architect 2026-11-27).
     //     settings_page_commit: THE OPEN ACT on row `index` — the row's tap,
-    //       its one road, where A ROW PICKS ITS DOOR (THE THREE KINDS,
-    //       settings_editor.h's head): on the row of a key with a value list
+    //       its one road: on the row of a key with a value list
     //       (settings_key_has_value_list, settings_editor.h) THAT KEY'S VALUE
     //       LIST is swapped in, in place, under the same picker session
-    //       (build_value_list_rows), a sub-page returning here; on
-    //       `calibration`'s row (settings_key_has_calibration_page) THE
-    //       CALIBRATION PAGE the same way (open_calibration_page); on every
+    //       (build_value_list_rows), a sub-page returning here; on every
     //       other row close_picker and
     //       then GuiSettingsEditor::open prefilled with the row's line,
     //       selected whole, the caret at its end — the overlay and the
@@ -3083,41 +3072,12 @@ private:
     //       road's), then return_to_settings_page — no card on success, the
     //       change being the answer; the live row commits nothing and returns
     //       the same.
-    //     return_to_settings_page: A SUB-PAGE'S RETURN, one body for the
-    //       list's two roads — Cancel and the commit's tail — and the
-    //       calibration page's two — Cancel and Save: the page's rows
+    //     return_to_settings_page: THE LIST'S RETURN, one body for its two
+    //       roads — Cancel and the commit's tail: the page's rows
     //       rebuilt under the SAME picker session (no new session, no modal
-    //       stop), seated on the sub-page's key's row (build_settings_page_rows),
+    //       stop), seated on the listed key's row (build_settings_page_rows),
     //       its line the key's value as it now stands. A no-op unless a
-    //       value list or the calibration page stands.
-    //
-    //   THE CALIBRATION PAGE (architect 2026-11-28: "Couldn't we just extend
-    //   the precedent to a new type of page for calibration and tuning, with
-    //   sliders, so I can visually tune and it actually updates the colors
-    //   live"; calibration_page.h, the page's owner) — THE SETTINGS PAGE'S
-    //   ROW'S CONTENT for `calibration`, its one road, A SUB-PAGE OF THE
-    //   SETTINGS PAGE as the value list is, A PANEL OVER THE CANVAS'S LOWER
-    //   HALF, the main page a picture above it: eleven sliders in two
-    //   columns (the key's numbers, calibration_page::kSliderWords), no
-    //   rows, no swatch, its
-    //   controls row Reset, Cancel and Save (AppState::CalibrationButtonAct;
-    //   the faces calibration_button_enabled). Its working value and the
-    //   invariant every road off it keeps are
-    //   AppState::FolderOverlay::calibration's.
-    //     open_calibration_page: the page swapped in under the same picker
-    //       session, its eleven numbers the key's, the whole window damaged.
-    //     calibration_page_set: ONE SLIDER'S STEP to `value` (the slider's
-    //       grab, input_pointer.cpp: its press and every motion) — a value
-    //       equal to the one standing does nothing; otherwise the page state
-    //       takes it, the slider's cell and the controls row are damaged and
-    //       the whole interface is retuned at once (apply_calibration).
-    //     calibration_page_reset: RESET — the eleven to 0, live, nothing
-    //       saved, the page standing.
-    //     calibration_page_cancel: CANCEL — the key's value applied back and
-    //       return_to_settings_page on the `calibration` row.
-    //     calibration_page_save: SAVE — the one key written with the eleven
-    //       through GuiSettingsEditor::apply_device_setting, then
-    //       return_to_settings_page on that row, lit.
+    //       value list stands.
     //
     //   THE TRIM PRESETS LIST (architect 2026-10-28) — the TRIM key and bare
     //   `t`, one chord
@@ -3303,12 +3263,11 @@ private:
     //       arm) and the trim presets list's highlight pair's walk.
     //     close_picker: THE ONE CLOSE BODY — the one button
     //       under the project picker (Cancel) and the settings page (Close;
-    //       under a value list and the calibration page Cancel returns to
-    //       the page, return_to_settings_page), Ctrl+O
+    //       under a value list Cancel returns to the page,
+    //       return_to_settings_page), Ctrl+O
     //       (the Open Project key's lift) under the project picker,
-    //       `;` (the Settings key's lift) under the settings page and its
-    //       two sub-pages — under the calibration page applying the key's
-    //       value back first (its invariant) — the
+    //       `;` (the Settings key's lift) under the settings page and the
+    //       value list, the
     //       platform's close road (GuiPrompt::request_close, at its head
     //       beside the player's close, on the exit road alone), the page's
     //       row open ahead of its editor, the trim presets list's Close,
@@ -3334,8 +3293,8 @@ private:
     //       under every content, set_show_tooltips, the picker standing):
     //       under the project picker Ctrl+O closes and Ctrl+Alt+O (the Open Project
     //       key's long press) runs Revert (revert_project, its question
-    //       standing over the picker), under the settings page and its two
-    //       sub-pages `;` closes the whole panel, under the trim presets list `t`
+    //       standing over the picker), under the settings page and the value
+    //       list `;` closes the whole panel, under the trim presets list `t`
     //       closes it, under the BPM form Ctrl+B closes it and the mode
     //       (close_bpm_form, as its Cancel does). EVERY OTHER KEY IS
     //       CONSUMED. The picker's other acts are its rows' taps and its
@@ -3358,8 +3317,7 @@ private:
     // line and its Tab completion stand unchanged, and both roads commit
     // through the one body (GuiSettingsEditor::apply_device_setting), so
     // they cannot drift. THE SETTINGS PAGE IS NO SECOND ROAD: its rows open
-    // the one editor, a value list or the calibration page, the
-    // `calibration` key's one door.
+    // the one editor or a value list.
     void open_project_picker();
     void build_project_picker_rows();
     void open_project_commit(int index);
@@ -3369,11 +3327,6 @@ private:
     void build_value_list_rows(const std::string& key);
     void value_list_commit(int index);
     void return_to_settings_page(std::string seat_key);
-    void open_calibration_page();
-    void calibration_page_set(int slider, int value);
-    void calibration_page_reset();
-    void calibration_page_cancel();
-    void calibration_page_save();
     void open_trim_presets(std::optional<std::string_view> return_seat);
     void build_trim_presets_rows(int highlight);
     void trim_presets_apply(int index);
@@ -4282,25 +4235,6 @@ private:
     // window exists (main.cpp), with nothing cached to rebuild.
     void apply_true_colors(bool on);
 
-    // THE CALIBRATION'S ONE LIVE ACT (architect 2026-11-28; the rule at
-    // display_transform.h's head; the `calibration` device key): installs
-    // `calibration` through install_calibration and, WHEN IT MOVED, runs
-    // true colors' apply shape, the one body below; a calibration equal to
-    // the one standing does nothing, no generation bumped and no damage
-    // (install_calibration's answer), so the calibration page may call it at
-    // every slider step. It writes no config and cards nothing; the launch
-    // seeds the calibration before the window exists (main.cpp).
-    void apply_calibration(const display_transform::Calibration& calibration);
-
-    // THE APPLY SHAPE OF A CHANGE TO THE WINDOW'S CONVERSION, the one body
-    // under apply_true_colors and apply_calibration (the steps and why they
-    // are enough at install_true_colors' declaration, render.h), run after
-    // the install with the plate's inks as they were before it: the icon
-    // rasters dropped, every face's fade dropped, the plate kicked when its
-    // inks moved and the flag cache refreshed otherwise, the whole window
-    // invalidated.
-    void rebuild_converted_pixels(const WaveformPlateInks& inks_before);
-
     // The read-only bit's one setter (2026-09-04: one setter, so no two
     // roads drift apart on damage). One road writes the bit in-app: bare `o`
     // on the active tab, which the top icon row's Read-Only button reaches by
@@ -4587,14 +4521,7 @@ private:
     // (past the drag gate — the sweeps' and pans' Chebyshev crossing, on
     // EITHER axis — the arm is the band's scroll drag), and the hard end (the
     // pointer-leave hook, the button-lost edge and the force-end finalizer —
-    // the arm dropped, nothing committed). UNDER THE CALIBRATION PAGE, WHICH
-    // HAS NO ROW, THE SAME FOUR BODIES ARE A SLIDER'S GRAB (architect
-    // 2026-11-28; the arm's fields at AppState::FolderOverlay's `press`): the
-    // press on a slider's scale takes its knob — where it stands on the disc,
-    // warped to the press on the trough beside it, GTK's warping slider, the
-    // scrub's rule — every motion a value step (calibration_page_set), the
-    // lift and the hard end ending the grab with nothing more owed. The
-    // claim is RANKED under the
+    // the arm dropped, nothing committed). The claim is RANKED under the
     // prompt gate and ABOVE the TWO mode veils (the player's and the picker's), each of which
     // admits exactly the band and its own modal row;
     // it owns its own button gate so the rank costs the veils nothing.
@@ -4608,12 +4535,6 @@ private:
     // a wav; the project picker reopens the row's project).
     void folder_overlay_highlight_row(int index);
     void folder_overlay_open_row(int index);
-    // THE CALIBRATION PAGE'S SLIDER GRAB (architect 2026-11-28; the rule at
-    // its bodies, input_pointer.cpp): the press on a slider's item — the
-    // knob taken on its disc, warped to the press on the trough — and the
-    // grab's one end, the lift's and every hard end's.
-    void claim_calibration_slider_press(const GuiPointerPlace& at);
-    void end_calibration_slider_grab();
     // (clear_folder_overlay_press is public, beside clear_modal_dialog_press:
     // main.cpp's pointer-leave hook and the force-end finalizer are its other
     // callers.)

@@ -80,10 +80,8 @@
 // STANDS (the hardware honors a P3-tagged layer); what the app hands it
 // (2026-10-08): every authored color is an sRGB byte triple,
 // and the painters convert each to the Display-P3 triple that presents it as
-// a browser does (display_transform.h's head) — at the neutral calibration;
-// the `calibration` key shapes that conversion for the panel, 2026-11-28 —
-// so the bytes this file hands the window are the converted ones, placed
-// byte for byte. (While the
+// a browser does (display_transform.h's head), so the bytes this file hands
+// the window are the converted ones, placed byte for byte. (While the
 // settings page's `true_colors` is off, for a screenshot, the painters
 // convert nothing and the bytes are the authored sRGB ones.) THE TAG IS
 // EGL'S (2026-10-13, the GL canvas): the window surface is created with

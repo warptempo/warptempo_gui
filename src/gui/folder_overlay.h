@@ -1,13 +1,12 @@
 #pragma once
 
 // THE FOLDER OVERLAY — the LIST PANEL (architect design 2026-08-28), laid in
-// the modal family's box (modal_box.h). ONE WIDGET, SEVEN CONTENTS: the RENDER
+// the modal family's box (modal_box.h). ONE WIDGET, SIX CONTENTS: the RENDER
 // PLAYER's output folders and their wavs, the OPEN PROJECT PICKER's valid
-// project folders, THE SETTINGS PAGE's sixteen keys as `key=value` lines
+// project folders, THE SETTINGS PAGE's fifteen keys as `key=value` lines
 // (architect 2026-10-28: "yes" to the list; no title row, architect
 // 2026-11-22: "the user is expected to have expert knowledge") — the
-// fourteen editable keys of kSettingsEditorKeys (`calibration`'s a disabled
-// row while true colors is off) and, among the piece's
+// thirteen editable keys of kSettingsEditorKeys and, among the piece's
 // lines, `scale` and `bpm` as disabled rows (architect 2026-10-29) — and
 // THE VALUE LIST, one listed key's values, the page's row for that key's
 // content (architect 2026-10-25: "maybe a drop down would make it quicker,
@@ -18,19 +17,7 @@
 // kSettingsValueListKeys (settings_editor.h), a SUB-PAGE of the settings
 // page, whose Cancel and commit return to the page on that key's row
 // and whose opener key closes the whole panel (architect 2026-10-28 night,
-// GuiInputHandler::return_to_settings_page); THE CALIBRATION PAGE
-// (architect 2026-11-28; calibration_page.h, its one owner), the page's row
-// for `calibration`'s content, the settings page's SECOND SUB-PAGE in the
-// value list's shape — the same opener, Cancel and Save returning to the
-// page on that row — BUT NO LIST AND A SHORTER BOX: eleven sliders in two
-// columns, no swatch, no row, no highlight and no scroll, IN A BOX PAINTED
-// FROM THE STEREO DIVIDER'S ROWS DOWN, the main page on screen above it as
-// a picture only (modal_box.h's THE BOX AS PAINTED, AND THE AREA THE MODAL
-// TAKES; the panel still takes the whole standing area, surface_rect
-// below), its painter
-// (paint_handler.cpp's paint_calibration_page) and its press (the slider's
-// grab on this panel's own press arm, input_pointer.cpp) its own, every
-// mechanism below that walks rows walking none there; and THE TRIM PRESETS LIST
+// GuiInputHandler::return_to_settings_page); and THE TRIM PRESETS LIST
 // (architect 2026-10-28 night), the piece's named trim windows
 // (trim_presets_file.h), each row the preset's name alone
 // (build_trim_presets_rows), a row's tap applying
@@ -80,18 +67,12 @@
 // content's opener key, its own closer (is_folder_overlay_opener), and the
 // tooltip lamp (overlay_admits_button, architect 2026-11-10); a lit key
 // left dead keeps its lit face, dimmed (architect 2026-11-11,
-// redesign_button_selected's head) — UNDER EVERY CONTENT BUT THE
-// CALIBRATION PAGE, above whose panel the dead keys wear the main page's
-// faces, a lit one the full accent (architect 2026-11-28; the exception's
-// one statement at redesign_button_enabled's overlay arm). The waveform's own
+// redesign_button_selected's head). The waveform's own
 // passes paint nothing
 // (onscreen_keyboard::waveform_paint_area, whose gate reads both tenants and
-// whose clip reads the STANDING one's own rect as painted, and which this
-// panel reduces to a zero-height rect, its top above the canvas's) while the
-// lanes it covers paint and are covered — BUT UNDER THE CALIBRATION PAGE,
-// whose shorter box leaves the lanes and the canvas's upper well painted
-// and seen above it, inert inside this panel's claim (architect
-// 2026-11-28). THE VIEW'S EDGE IS THE PANEL'S ONE
+// whose clip reads the STANDING one's own rect, and which this panel
+// reduces to a zero-height rect, its top above the canvas's) while the
+// lanes it covers paint and are covered. THE VIEW'S EDGE IS THE PANEL'S ONE
 // EDGE; the FIRST ROW STANDS UNDER THE LIST'S HEAD PAD, which seats its
 // capitals on THE PAGE MARGIN's top and scrolls with the rows (head_pad_px
 // below; architect 2026-11-20), no header above it.
@@ -200,11 +181,8 @@
 // entry the key's value alone (architect 2026-11-19; the value sub-page,
 // architect 2026-11-20), whose Enter and Esc reopen
 // the page on that row (architect 2026-10-28 night,
-// GuiInputHandler::handle_settings_editor_key), on the row of a key with
-// a value list swaps that list in, and on the `calibration` row swaps the
-// calibration page in (open_calibration_page; settings_page_commit, the
-// three doors' fork); the calibration page has no row (its press is a
-// slider's, calibration_page.h); under
+// GuiInputHandler::handle_settings_editor_key), or on the row of a key with
+// a value list swaps that list in (settings_page_commit); under
 // the VALUE LIST
 // it commits the row's value to the listed key and returns to the settings
 // page on that key's row (value_list_commit, return_to_settings_page);
@@ -386,18 +364,11 @@ inline int content_height_px(const AppState& a) {
 // SHRANK leaves nothing standing above a shorter one and there is no second
 // "the band at its ceiling" rect to remember to use (a rect exists iff it
 // answers a question). It is what
-// a list's painter grounds, what a damage erases and what the band's OUTER
-// CLAIM contains — the press router asks this rect to decide that the band,
-// not the waveform under it, owns the press. The controls row under it is
-// the modal dialog's (paint_modal_dialog), never this claim's. The rows are
-// painted and hit inside the content rect below, the box's interior.
-// IT IS THE AREA THE PANEL TAKES, THE STANDING BOX ALWAYS (modal_box.h's
-// modal_panel_rect; architect 2026-11-28): under the calibration page the
-// box AS PAINTED is shorter (modal_box_rect, the stereo divider's rows
-// down) and this rect is not — so the trim bar, the ruler, the marker lane
-// and the upper well painted above that box lie inside this claim, opaque
-// to the pointer and off the pan zone, and a damage of this rect repaints
-// them with the panel.
+// the painter grounds, what a damage erases and what the band's OUTER CLAIM
+// contains — the press router asks this rect to decide that the band, not the
+// waveform under it, owns the press. The controls row under it is the modal
+// dialog's (paint_modal_dialog), never this claim's. The rows are painted
+// and hit inside the content rect below, the box's interior.
 //
 // A degenerate stack answers a zero-height rect, which the painter and the hit
 // test already read as nothing. An EMPTY LISTING is a painted band with no
@@ -408,21 +379,17 @@ inline int content_height_px(const AppState& a) {
 // always lists at least the project that is open, the settings page its
 // key rows (the editable keys plus the inert `scale` and
 // `bpm`), the BPM form its three, and every other value list its key's
-// whole domain). THE CALIBRATION PAGE HOLDS NO ROW BY DESIGN: its view is
-// its sliders' (calibration_page.h).
+// whole domain).
 // THE KEYBOARD NEVER STANDS UNDER IT (the record at onscreen_keyboard::stands),
-// so the surface is the standing box over the lanes, nothing of the
+// so the surface is the box's panel over the lanes, nothing of the
 // keyboard's to cut from it.
 inline GuiRect surface_rect(const AppState& a) {
     return modal_panel_rect(a);
 }
 
-// The rows' band: THE BOX'S INTERIOR AS PAINTED, THE VIEW
-// (modal_box_interior_rect) — from the row under the top icon row's line to
-// the row over the bottom icon row's line, the panel's whole width (edge to
-// edge); under the calibration page, which has no row, the shorter box's
-// interior, the lower well's rows, where its sliders are laid
-// (calibration_page::layout).
+// The rows' band: THE BOX'S INTERIOR, THE VIEW (modal_box_interior_rect) —
+// from the row under the top icon row's line to the row over the bottom icon
+// row's line, the panel's whole width (edge to edge).
 // Every geometry below reads this and not the surface — the rows,
 // the scroll ceiling, the keep-visible walk, the painter's row-walk clip and
 // row_at's containment — so a row can never paint onto the lines round the
@@ -633,7 +600,7 @@ inline bool scroll_row_centered(AppState& a, int index) {
 // THE DAMAGE IS THE CALLER'S: each of the movers answers whether the band's
 // pixels changed and writes none of them, so the panel needs no Viewport and
 // no include of one — the player damages through its own helper, the
-// picker's list contents through the input handler's. Nothing else about the highlight lives
+// picker's five contents through the input handler's. Nothing else about the highlight lives
 // anywhere else: what the band MEANS is the owner's, where it can sit is
 // here.
 

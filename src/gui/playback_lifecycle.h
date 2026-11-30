@@ -351,9 +351,8 @@ struct GuiPlaybackLifecycle {
     // instead of an absence:
     //   * THE MODAL FAMILY'S SURFACES — the one dialog editor, the prompts
     //     and the progress modal — and THE TWO OVERLAYS, the picker (all
-    //     six of its contents, the project picker, the settings page and
-    //     the two sub-pages it swaps in under the same session, the value
-    //     list and the calibration page, the trim presets list, whose name
+    //     five of its contents, the project picker, the settings page and
+    //     the value list it swaps in, the trim presets list, whose name
     //     editor's open finds playback already stopped, and the BPM form,
     //     whose line editor's likewise) and the
     //     render player (whose own transport begins where the project's

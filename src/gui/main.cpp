@@ -40,7 +40,6 @@
 #include "renders_dir.h"
 #include "active_views.h"
 #include "ab_audition.h"
-#include "calibration_page.h"
 #include "folder_overlay.h"
 #include "render_player.h"
 #include "score_viewer.h"
@@ -768,9 +767,8 @@ GuiRectF tooltip_box_rect(const AppState& a, const GuiRectF& face, double w,
 
 // The owner's painted face, read as the painter reads it (the stash's button
 // for a dialog owner, the key's box for a roster owner, the
-// cue's face in the live flag stash for a marker owner, marker_cue_face,
-// the item's for a history owner, history_cue_face, and the knob's disc's
-// hull for a slider owner, calibration_page::knob_box) —
+// cue's face in the live flag stash for a marker owner, marker_cue_face, and
+// the item's for a history owner, history_cue_face) —
 // without the painter's stash-session and value refusals, which only ever
 // empty a box, so the damage stays the wider of the two.
 static GuiRect tooltip_owner_face(const AppState& a) {
@@ -780,13 +778,6 @@ static GuiRect tooltip_owner_face(const AppState& a) {
         return marker_cue_face(a, o.index);
     if (o.surface == AppState::RedesignTooltip::Surface::History)
         return history_cue_face(a, o.index);
-    if (o.surface == AppState::RedesignTooltip::Surface::Slider) {
-        if (calibration_page::stands(a) && o.index >= 0 &&
-            o.index < calibration_page::kSliderCount)
-            return hull(calibration_page::knob_box(
-                a, calibration_page::layout(a), o.index));
-        return GuiRect{0, 0, 0, 0};
-    }
     if (o.surface == AppState::RedesignTooltip::Surface::Dialog) {
         if (a.modal_dialog.valid && o.index >= 0 &&
             o.index < static_cast<int>(a.modal_dialog.buttons.size()))
@@ -1831,8 +1822,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // (display_transform.h's head, architect 2026-10-08). True Colors,
         // the switch's other bit, is never reset here: it is the process's,
         // seeded from the `true_colors` key before the first session
-        // (install_true_colors, gui_main), as the calibration is from its
-        // key (install_calibration).
+        // (install_true_colors, gui_main).
         display_transform::set_window_display_p3(gui.window_is_display_p3());
         // THE DISPLAY KEEP-ALIVE'S NUMBERS, announced once per process so a
         // build carrying the brief window is confirmable in logcat (the
@@ -3061,14 +3051,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // strip — is what both repaints the pixels and republishes the
             // stash, in one pass.
             //
-            // THE LOOK'S ENABLED TERM (architect 2026-11-28; `face_enabled`,
-            // redesign_button_face_enabled): the bit the key's state is
-            // painted from, compared beside the act's — the two move apart
-            // only at the calibration panel's edges (its open, each return
-            // to the settings list, its close, a question over it), where a
-            // key the overlay leaves dead takes or gives back the main
-            // page's face with its act's bit unmoved.
-            //
             // THE GLYPH TERM (2026-08-15): a stateful GLYPH changes a
             // button's pixels without moving either of the other two bits.
             // THREE buttons have a second glyph (redesign_button_glyph's
@@ -3168,9 +3150,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
                     f.enabled  != redesign_button_enabled(
                                       app, audio, audio.total_frames(),
                                       playback, target_render, id) ||
-                    f.face_enabled != redesign_button_face_enabled(
-                                          app, audio, audio.total_frames(),
-                                          playback, target_render, id) ||
                     f.selected != redesign_button_selected(
                                       app, audio.total_frames(), id) ||
                     f.glyph != redesign_button_glyph(app, id) ||
@@ -4324,12 +4303,6 @@ int gui_main() {
     // window and every cache that converts exist, so the launch owes none of
     // the live commit's apply shape (GuiInputHandler::apply_true_colors).
     install_true_colors(device_config.true_colors);
-    // THE CALIBRATION RIDES THE SAME ROAD (the `calibration` key, architect
-    // 2026-11-28; display_transform.h's head): seeded here, before the window
-    // and every cache that converts exist, so the launch owes none of the
-    // live act's apply shape (GuiInputHandler::apply_calibration). Its
-    // answer, whether the calibration moved, asks nothing of a launch.
-    install_calibration(device_config.calibration);
 
     // THE NOISE, ONCE PER PROCESS (architect 2026-10-28, noise.h): the
     // background sound's one owner, constructed beside the config it reads —

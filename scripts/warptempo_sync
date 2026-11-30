@@ -215,8 +215,10 @@ shopt -s nocaseglob
 #      Arc-Dark, the seven tuning keys key_height, key_width, run_gap,
 #      lamp_hold_ms, tooltip_delay_ms, sweep_highlight and
 #      waveform_fade_px, retired 2026-11-22 into the program's constants,
-#      and the on-screen keyboard's three tuning keys osk_key_w, osk_key_h
-#      and osk_font_px, retired 2026-11-26 into the program's constants
+#      the on-screen keyboard's three tuning keys osk_key_w, osk_key_h
+#      and osk_font_px, retired 2026-11-26 into the program's constants,
+#      and calibration, the display calibration's eleven numbers, retired
+#      2026-11-29 with the calibration itself
 #      (RETIRED_KEYS below; src/gui/device_config.h); every other line is
 #      kept.
 #   6. THE NOISE FOLDER (2026-10-28): the laptop's noise/ mirrored to the
@@ -349,7 +351,10 @@ ADDED_KEYS_SHOWN="${ADDED_KEYS_SHOWN% }"
 # tuning keys of 2026-10-29, retired 2026-11-26, each now a constant in the
 # program: osk_key_w and osk_key_h, the keyboard's key box (the program key
 # rotated, 28 x 36 U, src/gui/render.h's kKeyHeightU x kKeyWidthU), and
-# osk_font_px, its caps' size (the Keys face's 12 U, src/gui/gui_font.h).
+# osk_font_px, its caps' size (the Keys face's 12 U, src/gui/gui_font.h);
+# and calibration, the display calibration's key of 2026-11-28 (eleven
+# numbers), retired 2026-11-29 with the calibration: the program converts
+# with no calibration.
 # A LEVEL TUNED UNDER THE OLD NAME DOES NOT TRAVEL THROUGH setup:
 # the old line is deleted and ADDED_LINES' noise_level line (the defaults
 # file's) takes its place, so the planner renames the two lines by hand at the
@@ -372,7 +377,8 @@ RETIRED_KEYS=(sync_path theme_level
               bright_mix icons theme
               key_height key_width run_gap lamp_hold_ms tooltip_delay_ms
               sweep_highlight waveform_fade_px
-              osk_key_w osk_key_h osk_font_px)
+              osk_key_w osk_key_h osk_font_px
+              calibration)
 TABLET_KEY="${WARPTEMPO_TABLET_DEPLOY_KEY:-}"
 # THE NOISE FOLDER on the tablet, relative to run-as's home (mirror_noise):
 # beside the app's settings file, the folder the app's NOISE slider plays.
@@ -1341,8 +1347,9 @@ apply_setup() {
     # width's key, the color preset's waveform and chrome, the tooltip's
     # gap, the project voice's level, the waveform's switch width, the
     # bright tones' mix, the icon set, the window's theme, the seven
-    # tuning keys of 2026-11-22 and the on-screen keyboard's three of
-    # 2026-11-26, RETIRED_KEYS), the rest kept.
+    # tuning keys of 2026-11-22, the on-screen keyboard's three of
+    # 2026-11-26 and the display calibration's of 2026-11-29, RETIRED_KEYS),
+    # the rest kept.
     # READ CHECKED, because it is rewritten from what is read: the whole file and
     # then a `warptempo_sync-end` mark (so a truncated reading cannot pass for the
     # file), or `warptempo_sync-absent`; a failed or unmarked reading stops setup

@@ -36,7 +36,7 @@
 // SHADOW: every pixel of either ground is a solid fill through the
 // palette's chokepoint (set_palette_source, render.h), which converts it for
 // the window as it converts every color (display_color), so True Colors
-// and the calibration hold with no cache of their own. The palette's `face` IS THE BODY TONE
+// holds with no cache of its own. The palette's `face` IS THE BODY TONE
 // (palette_file.h's fill table), the chrome's `ground` role the title tone.
 //
 // THE KEY IS ARC'S BUTTON (architect 2026-11-18 / 2026-11-19; Arc's gtk3
@@ -105,10 +105,7 @@
 // app_state.h, whose head owns the rule), so a lit one wears the lit and
 // inert look and an unlit one the disabled look — ONE RULE for a dead key
 // wherever it is dead; the overlay's opener and the tooltip lamp, live
-// there, keep their live states. (ONE SURFACE DEPARTS, THE CALIBRATION
-// PANEL, architect 2026-11-28: the dead keys above it wear the main page's
-// faces, the picture he tunes to — the exception's statement at
-// redesign_button_enabled's overlay arm.) UNDER EVERY MODAL — WHILE THE ON-SCREEN
+// there, keep their live states. UNDER EVERY MODAL — WHILE THE ON-SCREEN
 // KEYBOARD STANDS (every editor) AND WHILE A QUESTION'S PAGE OR THE PROGRESS
 // PAGE STANDS — EVERY ROSTER KEY IS DEAD AND LOOKS IT, the same rule: each
 // wears the disabled look, a lit one the lit and inert look — the main
