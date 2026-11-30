@@ -208,6 +208,7 @@ public class MainActivity extends AppCompatActivity {
             new PickerSettingsSurface(),
             new PlayerSurface(),
             new EditorSurface(),
+            new PresetsBpmSurface(),
         };
     }
 

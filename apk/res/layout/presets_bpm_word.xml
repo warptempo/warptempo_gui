@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A WORD BUTTON OF THE TRIM PRESETS SHEET'S ROW (PresetsBpmSurface):
+     MATERIAL 3 EXPRESSIVE'S TEXT BUTTON (Widget.Material3Expressive.Button.
+     TextButton, what ?attr/borderlessButtonStyle resolves to under the theme;
+     Material Components 1.14.0, docs/components/Button.md), its word the
+     model's, with the key's two standing departures and nothing else:
+     - THE TOUCH PADDING OFF (architect 2026-11-29: "we can remove anything
+       that's designed for touch padding"): the stock button is a 40 dp
+       container inside a 48 dp minimum, 4 dp insets above and below; here the
+       insets and the minimum height are 0 and the box is the container's own
+       40 dp, the key row's height (values/styles.xml's Widget.Warptempo.Key
+       says the same of the key).
+     - THE HOVER IS THE CONTAINER'S FILL, color/key_container.xml as the
+       background tint (its head says why the ripple's own hover layer is not
+       used on this tablet). The text button's theme overlay
+       (ThemeOverlay.Material3.Button.TextButton) sets the colorOnContainer
+       that list reads to the button's own label color, so the hover is the
+       label's color at Material's 8 %, the stock text button's hover state
+       layer, and at rest the container stays the stock transparent. -->
+<com.google.android.material.button.MaterialButton
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.Material3Expressive.Button.TextButton"
+    android:layout_width="wrap_content"
+    android:layout_height="40dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+    android:minHeight="0dp"
+    app:backgroundTint="@color/key_container" />

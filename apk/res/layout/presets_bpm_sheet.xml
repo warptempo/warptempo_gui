@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE TRIM PRESETS AS A MODAL BOTTOM SHEET (PresetsBpmSurface, architect
+     2026-11-29: "the screen wouldn't have to change underneath"): the
+     content of a stock BottomSheetDialog (Material Components 1.14.0,
+     docs/components/BottomSheet.md: the modal sheet, its scrim, its 640 dp
+     maximum width, its top corners, its drag, Back and a tap outside), top to
+     bottom:
+     - THE DRAG HANDLE, the stock BottomSheetDragHandleView the document's
+       anatomy and sample put at a sheet's top (it also takes the
+       accessibility services' expand and collapse);
+     - THE PRESETS' ROWS, a RecyclerView of layout/presets_bpm_row.xml, the
+       list's order the model's. Its height is 0 dp with a weight so that a
+       list taller than the window shrinks to the room the window leaves and
+       scrolls, the sheet's nested scrolling child, while the button row
+       stays on screen (a LinearLayout measured short of its content hands
+       the shortfall to its weighted child); a short list takes its own
+       height;
+     - THE BUTTON ROW, the model's buttons in the model's order, flush right
+       (the end), each inflated from presets_bpm_key.xml (a glyph) or
+       presets_bpm_word.xml (a word). Its 16 dp sides and foot are the
+       Material list's own side spacing (m3_comp_list_list_item_leading_space);
+       no ruling names a number here. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <com.google.android.material.bottomsheet.BottomSheetDragHandleView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/presets_bpm_sheet_rows"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <LinearLayout
+        android:id="@+id/presets_bpm_sheet_buttons"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="end|center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="16dp" />
+</LinearLayout>

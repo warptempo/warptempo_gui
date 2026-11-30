@@ -123,6 +123,8 @@ navigate_before             outlined  Previous Page
 navigate_next               outlined  Next Page
 
 ## Trim presets
+keyboard_arrow_down         outlined  Highlight Next
+keyboard_arrow_up           outlined  Highlight Previous
 save                        outlined  Save
 save_as                     outlined  Save As
 drive_file_rename_outline   outlined  Rename

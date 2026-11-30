@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ONE ROW OF THE TRIM PRESETS SHEET OR THE BPM FORM (PresetsBpmSurface,
+     architect 2026-11-29, the port to real Material 3 components): MATERIAL 3
+     EXPRESSIVE'S STANDARD LIST ITEM, AS ITS OWN CATALOG BUILDS IT (Material
+     Components 1.14.0, docs/components/List.md and the catalog's
+     cat_list_item_viewholder.xml): a ListItemLayout (the row's place in the
+     list: first, middle, last, single, set by ListItemViewHolder.bind) holding
+     a checkable ListItemCardView (?attr/listItemCardViewStyle, stock: its fill
+     transparent at rest and colorSecondaryContainer CHECKED, which is how the
+     model's lit row shows; its ripple, its corners by state), holding the
+     leading drawing and the words. The inner views DUPLICATE THE CARD'S STATE
+     (List.md: a child that should follow the card's checked, pressed or
+     hovered state duplicates it), so the label's and the drawing's stock
+     selectors read the lit row. No swipe: a ListItemLayout with no reveal
+     layout beside its card drags nothing.
+
+     THE SIZES ARE THE LIBRARY'S: the 8 dp side padding is the catalog's
+     viewholder's; the card's content padding is its style's
+     (m3_comp_list_list_item_leading / trailing / top / bottom space); the
+     leading drawing is Material 3's 24 dp list icon, the Material Symbols'
+     own size; the 12 dp from the drawing to the words is the catalog's.
+
+     THE SUPPORTING LINE is the BPM form's value under its key (a two-line
+     item); the trim presets' rows are one line and leave it gone. -->
+<com.google.android.material.listitem.ListItemLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="8dp">
+
+    <com.google.android.material.listitem.ListItemCardView
+        android:id="@+id/presets_bpm_row_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:checkable="true"
+        android:clickable="true"
+        android:focusable="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/presets_bpm_row_icon"
+                style="@style/Widget.Material3.ImageView.ListItem.LeadingIcon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:duplicateParentState="true" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:duplicateParentState="true"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/presets_bpm_row_label"
+                    style="@style/Widget.Material3.TextView.ListItem.LabelText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:duplicateParentState="true" />
+
+                <TextView
+                    android:id="@+id/presets_bpm_row_supporting"
+                    style="@style/Widget.Material3.TextView.ListItem.SupportingText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:duplicateParentState="true"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.listitem.ListItemCardView>
+</com.google.android.material.listitem.ListItemLayout>

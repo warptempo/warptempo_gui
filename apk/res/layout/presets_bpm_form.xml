@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE BPM FORM'S ROWS (PresetsBpmSurface): the custom view of a stock
+     Material alert dialog (MaterialAlertDialogBuilder.setView; Material
+     Components 1.14.0, docs/components/Dialog.md), a RecyclerView of
+     layout/presets_bpm_row.xml, each a two-line item, the field's key over its
+     value. The dialog has no title (the model gives the form none) and a
+     custom view gets no padding of the dialog's, so the list stands
+     ?attr/dialogPreferredPadding (the dialog's own content padding) under the
+     dialog's top; the rows' own sides already put their words at that
+     padding (the row layout's 8 dp and the card's 16 dp). -->
+<androidx.recyclerview.widget.RecyclerView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/presets_bpm_form_rows"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingTop="?attr/dialogPreferredPadding" />

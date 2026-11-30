@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A GLYPH BUTTON OF THE TRIM PRESETS SHEET'S ROW (PresetsBpmSurface): the
+     highlight's walk pair, each THE KEY AS IT STANDS (values/styles.xml's
+     Widget.Warptempo.Key.MaterialHover: the 40 dp small icon button, its
+     touch padding off, its hover the container's fill). Its drawing, its
+     hover name and its face are set from the model. -->
+<com.google.android.material.button.MaterialButton
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.Warptempo.Key.MaterialHover"
+    android:layout_width="40dp"
+    android:layout_height="40dp" />
