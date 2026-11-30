@@ -157,16 +157,12 @@ struct GuiWarpMarkersOps {
     // by direction of travel — ONE cent per bare keypress (no modifier is a
     // magnitude, 2026-11-08; gui_input.h's THE ARROW STEP). With a 2+
     // selection it dispatches to the all-or-nothing group step below.
-    // `synthesized_repeat` is
-    // the dispatching key event's platform repeat bit, read only by the
-    // undo-coalesce verdict (undo.h).
     // BOTH ARMS STOP A LIVE PLAY on a press that writes (architect
     // 2026-10-14): the cent step is a marker mutation
     // (the keyboard stop rule, at stop_playback_if_playing's declaration in
     // playback_lifecycle.h), each arm stopping past its refusals and ahead of
     // its first write.
-    GuiOpRefusal adjust_tempo_cents(int64_t delta_cents,
-                                    bool synthesized_repeat);
+    GuiOpRefusal adjust_tempo_cents(int64_t delta_cents);
     // THE VERTICAL ARROWS' SECOND STEP BODY (architect 2026-09-04): steps one
     // bound of the focused marker's iteration bracket — `side` Lower or Upper,
     // the addressed cell the dispatch forks on (AppState::addressed_cell) —
@@ -180,9 +176,8 @@ struct GuiWarpMarkersOps {
     // group arm answers it. Its predicates are the tempo
     // step's shape one for one (app_state.h, the bound step's block). IT RECORDS
     // NOTHING (architect 2026-09-10): no undo entry, no coalescing kind and no
-    // dirty re-derive — the iteration bracket is outside the undo domain, so
-    // this body takes no `synthesized_repeat` either, a held run simply
-    // stepping. Its write goes through iter_bound_step_write (app_state.h),
+    // dirty re-derive — the iteration bracket is outside the undo domain.
+    // Its write goes through iter_bound_step_write (app_state.h),
     // which is where a pair landing on two zeroes clears back to the blank
     // bracket. It changes no map: no render trigger, no re-land, no
     // target-view refusal — a bracket is target-legal. Never stops playback:
@@ -200,8 +195,7 @@ struct GuiWarpMarkersOps {
     // nudge_camera: dark follows the edge, standing holds the column),
     // forwarded to the shared tail untouched.
     GuiOpRefusal nudge_selected_markers(HorizontalArrowStep step,
-                                        NudgeCamera camera,
-                                        bool synthesized_repeat);
+                                        NudgeCamera camera);
 
    private:
     // The two batch verbs' ONE BODY EACH, the shifted form a flag on it
@@ -215,6 +209,5 @@ struct GuiWarpMarkersOps {
     // `delta_cents` without leaving the tempo bracket, or the whole press
     // refuses on its own sentence (2026-08-30); then each steps
     // its own tempo_cents by delta_cents. See the definition for the wall set.
-    GuiOpRefusal adjust_tempo_cents_group(int64_t delta_cents,
-                                          bool synthesized_repeat);
+    GuiOpRefusal adjust_tempo_cents_group(int64_t delta_cents);
 };

@@ -1004,12 +1004,6 @@ RenderOutcome do_render(const RenderRequest& req,
         // it to target view.
         if (req.output_buffer) {
             if (cancel_requested()) return cancelled_outcome();
-            // Past the last gate: the engaged frames are published to the
-            // dispatcher whole, beside the buffer it is about to bind (the
-            // field's contract at RenderRequest::limiter_engaged_frames).
-            if (req.limiter_engaged_frames) {
-                *req.limiter_engaged_frames = std::move(limiter_engaged_frames);
-            }
         }
 
         // Atomic publish: staging → final. Buffer path skips this — the

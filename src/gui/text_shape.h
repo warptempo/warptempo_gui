@@ -178,19 +178,6 @@ SharedRun memoized_run(const GuiFont& font, std::string_view utf8);
 // callers and the threads that never reach it).
 void show_shaped_run(cairo_t* cr, const ShapedRun& run, double x, double y);
 
-// PAINT ONE BYTE RANGE OF `run` — the glyphs whose cluster begins in
-// [byte_begin, byte_end) — EACH AT THE PLACE THE WHOLE RUN'S PLACEMENT AT
-// (x, y) GIVES IT (the one fixed arithmetic, never a sub-run laid out
-// again), in cairo's current source. THE EDITORS' COLOR SPLIT (architect
-// 2026-11-15, the no-grid arc): a selection's edges stand on byte
-// boundaries, between glyphs, so the selected bytes and the bytes around
-// them are whole glyphs each and take their own ink with no clip at all —
-// a line painted as its ranges is the line painted whole, less only cairo's
-// saturating sum where two glyphs of different ranges overlap, each then
-// laid in its own ink. A range that holds no cluster paints nothing.
-void show_shaped_run_bytes(cairo_t* cr, const ShapedRun& run, double x,
-                           double y, size_t byte_begin, size_t byte_end);
-
 // PAINT `run` AT EXACTLY (x, y), CUT TO THE VISIBLE INTERVALS OF x
 // (text_raster::show_glyphs_within, whose contract this hands on: `visible`
 // ascending and disjoint, the run's coverage multiplied column by column by
@@ -199,58 +186,5 @@ void show_shaped_run_bytes(cairo_t* cr, const ShapedRun& run, double x,
 void show_shaped_run_within(cairo_t* cr, const ShapedRun& run, double x,
                             double y, const text_raster::XSpan* visible,
                             int nvisible);
-
-// A RUN'S FIRST INK, in pixels from the run's pen origin to THE REAL LEFT
-// EDGE OF ITS INK — the left side bearing of the run as it is painted
-// (negative where a glyph overhangs its origin), UNROUNDED (architect
-// 2026-11-15, the no-grid arc), as against the origin `width_px` measures
-// from; an empty run, or one with no ink, answers 0. Measured on the run's
-// OWN positioned glyphs by the raster road's own outlines
-// (text_raster::ink_box: each glyph's hinted outline's box in 26.6, the box
-// its raster is rendered on — the light hinter leaves every x as designed,
-// so this is the design's own edge at the size), so it is the ink
-// show_shaped_run puts down — the chokepoint's one-run property, said of
-// ink — and a seat that aligns ink to an edge aligns it exactly.
-//
-// ITS CONSUMERS: THE TITLE BAR (render.h's title bar block): the right group's
-// runs and its battery cell spaced off each other's ink, the percent's first
-// ink the lamps' seat; and THE TIMESTAMP'S DAMAGE CELL (paint_handler.cpp's
-// bottom_left_clock_cell, off timestamp_metrics): the widest-digit
-// specimen's advance united with its ink's real edges, so an ink that
-// overhangs the pen still lies inside the damage. The time fields themselves
-// stand at their pens, each slot its specimen's advance (paint_handler.cpp's
-// THE TIME FIELDS block). Every other
-// layout wants a reserved CELL, which is `width_px`'s job.
-double ink_left_px(const ShapedRun& run);
-// A RUN'S LAST INK, in pixels from the run's pen origin to the real right
-// edge of its ink, measured the same way (the run's own positioned glyphs'
-// outline boxes, unrounded); an empty run answers 0. ITS CONSUMERS: THE
-// TITLE BAR'S RIGHT GROUP (render.h's title bar block): the clock run's last
-// ink 8 U inside the panel's right edge (paint_handler.cpp's
-// logo_legend_layout, which reads ink_left_px for the percent's first ink
-// column — the lamps' seat); and THE TIMESTAMP'S DAMAGE CELL
-// (paint_handler.cpp's bottom_left_clock_cell): the widest-digit specimen's
-// advance united with its ink's real edges, so an ink that runs past the
-// advance still lies inside the damage.
-double ink_right_px(const ShapedRun& run);
-
-// THE BYTE ADDRESS OF A SHAPED RUN: `byte_count + 1` pen offsets, in pixels
-// from the run's origin, one per byte BOUNDARY of the shaped string — index 0
-// is 0.0 and index `byte_count` is exactly `run.width_px`, so the vector spans
-// the run end to end and every caret position and selection edge is one lookup.
-//
-// This exists because a proportional run has no advance to divide by: the
-// only faithful road from a pixel to a byte is the run's OWN accumulated pen,
-// read at the boundaries the glyphs' clusters name. Editors are the
-// consumers (caret
-// placement, selection extents, click-to-byte); labels never need it.
-//
-// The walk is: accumulate the pen glyph by glyph, and when a glyph's cluster is
-// reached, every boundary up to and including it takes the pen's CURRENT value.
-// A byte in the MIDDLE of a multi-byte cluster therefore reports its cluster's
-// START — a caret cannot land inside an indivisible glyph, which is the correct
-// answer and not an approximation. Boundaries past the last glyph take the full
-// width. Monotone non-decreasing by construction.
-std::vector<double> byte_offsets_px(const ShapedRun& run, size_t byte_count);
 
 } // namespace text_shape

@@ -41,11 +41,6 @@ void GuiPlaybackLifecycle::stop_playback_if_playing() {
     // which reads the phase before calling here and advances after). The
     // complete edge inventory is at GuiAuditionSequence (app_state.h).
     clear_audition_sequence(app);
-    // THE LIMITER LAMP'S SPAN IS VOIDED HERE, AHEAD OF THE GUARD (architect
-    // 2026-11-06): a stop and a launch in one act (the main
-    // view's scrub click) leave no tick between to see the play stopped, so
-    // the stop itself says a span ends (AppState::limiter_lamp_prev_frame).
-    app.limiter_lamp_prev_frame = -1;
     // THE RENDER PLAYER'S FORK, INSIDE THE ONE STOP BODY (2026-08-28): the
     // player's transport is a session over ITS OWN buffer with no scanner and
     // no waveform picture, so its "a session stood" state is
@@ -116,7 +111,6 @@ void GuiPlaybackLifecycle::stop_playback_if_playing() {
             active_view_state(app).score_position = playback.cursor();
         playback.stop();
         app.score_viewer.transport = ScoreTransport::Paused;
-        viewport.invalidate_rect(bottom_row_area(app));
         return;
     }
     if (!playback.is_playing() && !app.playhead_scanner_active) return;
@@ -156,7 +150,6 @@ void GuiPlaybackLifecycle::stop_playback_if_playing() {
     // playhead_pixel_x (app_state.h).
     if (app.playhead_scanner_active) viewport.invalidate_standing_scanner();
     app.playhead_scanner_active = false;
-    viewport.invalidate_clock_area();
     // THE STOP LEAVES THE FOLLOW LAMP ALONE (architect 2026-09-23): it is a
     // lamp, not a one-shot, so the next play follows while it stays lit
     // (AppState::follow).
@@ -638,10 +631,6 @@ bool GuiPlaybackLifecycle::seek_live_session_by(int64_t delta_frames) {
     // THE SEED (the launch body's own shape, Viewport::
     // invalidate_standing_scanner on the plate basis).
     viewport.invalidate_standing_scanner();
-    // THE LIMITER LAMP'S SPAN IS VOIDED (AppState::limiter_lamp_prev_frame):
-    // the play stands across the jump, so the tick would test the frames it
-    // skipped as heard — the render player's live seek's line.
-    app.limiter_lamp_prev_frame = -1;
     if (w.loop_begin == kPlaybackNoLoop) {
         playback.play(target, w.end);
     } else {
@@ -661,7 +650,6 @@ bool GuiPlaybackLifecycle::seek_live_session_by(int64_t delta_frames) {
     app.playhead_scanner_precise = static_cast<double>(target);
     seek_frame_owed = true;
     viewport.invalidate_standing_scanner();
-    viewport.invalidate_clock_area();
     return true;
 }
 
@@ -891,7 +879,6 @@ bool GuiPlaybackLifecycle::launch_playback_window(int64_t start, int64_t end,
     // damage and synchronous rebuild, so the launch is wide exactly when the
     // camera moved; an offscreen place is an empty rect and declares nothing.
     viewport.invalidate_standing_scanner();
-    viewport.invalidate_clock_area();
     // THE LIVE SESSION'S WINDOW, the console's seek's record (live_window_'s
     // contract at the declaration).
     live_window_ = LiveWindow{start, end, loop_begin};

@@ -5,8 +5,8 @@
 // (architect 2026-10-30) — become two FT faces, and the pixel table
 // (gui_font.h's kGuiFaceSizes) picks its uses among them.
 //
-// THE FACES (Liberation Sans and its Bold — the Regular the body text's,
-// the Bold the title bar's, the ruler's and the caps', gui_font.h's table
+// THE FACES (Liberation Sans and its Bold — the Regular the cues' labels',
+// the Bold the ruler's digits', gui_font.h's table
 // — TrueType,
 // FT_New_Memory_Face) are
 // FT faces wrapped as
@@ -39,8 +39,7 @@
 // and every x equals the unhinted outline's exactly. The face's blue zones
 // snap the "H" and the "x" to whole rows — the hinter's rounding of the ink,
 // which the per-em seats do not read (every label stands on the line box,
-// gui_font_line_box_u); the one reader of the hinted ink is
-// the ink band (gui_font_ink_band), which counts the rows the paint covers.
+// gui_font_line_box_u).
 // The advances stay unhinted (text_shape's come off hb-ft, which loads its own glyphs
 // unhinted), so every scale measures one set of widths. The vertical
 // metrics are the file's own hhea per em, read at the install (gui_font.h,
@@ -100,7 +99,6 @@ struct OutlineFace {
 struct FileMetrics {
     double ascent_em  = 0.0;
     double descent_em = 0.0;
-    double line_em    = 0.0;
     double l_stem_em  = 0.0;
     double strike_em  = 0.0;
 };
@@ -248,7 +246,6 @@ bool gui_font_install_bundled(const GuiFontBytes (&files)[kGuiFontFileCount]) {
             const double upem = static_cast<double>(ft->units_per_EM);
             m.ascent_em  = static_cast<double>(ft->ascender) / upem;
             m.descent_em = -static_cast<double>(ft->descender) / upem;
-            m.line_em    = static_cast<double>(ft->height) / upem;
             if (const auto* os2 = static_cast<const TT_OS2*>(
                     FT_Get_Sfnt_Table(ft, FT_SFNT_OS2)))
                 m.strike_em =
@@ -263,27 +260,6 @@ bool gui_font_install_bundled(const GuiFontBytes (&files)[kGuiFontFileCount]) {
     for (const OutlineFace& f : g_outline)
         if (!outline_ft_backed(f)) ok = false;
     return ok;
-}
-
-double gui_font_ascent_px(const GuiFont& f) {
-    return std::nearbyint(g_metrics[file_of(f.face)].ascent_em * gui_font_em_px(f));
-}
-double gui_font_descent_px(const GuiFont& f) {
-    return std::nearbyint(g_metrics[file_of(f.face)].descent_em * gui_font_em_px(f));
-}
-double gui_font_line_px(const GuiFont& f) {
-    return std::nearbyint(g_metrics[file_of(f.face)].line_em * gui_font_em_px(f));
-}
-
-// The exact forms (gui_font.h: what a placement reads).
-double gui_font_ascent_exact_px(const GuiFont& f) {
-    return g_metrics[file_of(f.face)].ascent_em * gui_font_em_px(f);
-}
-double gui_font_descent_exact_px(const GuiFont& f) {
-    return g_metrics[file_of(f.face)].descent_em * gui_font_em_px(f);
-}
-double gui_font_line_exact_px(const GuiFont& f) {
-    return g_metrics[file_of(f.face)].line_em * gui_font_em_px(f);
 }
 
 // THE LINE BOX IN U (gui_font.h): the file's ascender and descender times
@@ -311,60 +287,6 @@ GuiStrikeBand gui_font_strike_band(const GuiFont& f) {
 
 const GuiSignAxis& gui_sign_axis(GuiFace face) {
     return g_sign_axis[file_of(face)];
-}
-
-GuiInkBand gui_font_ink_band(const GuiFont& f, std::string_view set) {
-    // The rule is at the declaration (gui_font.h): the set shaped and painted
-    // through the chokepoint (text_shape's shape_text_run and
-    // show_shaped_run — the painter's own road, text_raster's, on its own
-    // scaled font and placement, the lifted marks at their lifted seats)
-    // onto a scratch A8 surface at an integer baseline, and the rows holding
-    // any coverage counted. Kept per file, em and set.
-    struct Entry {
-        std::size_t file = 0;
-        double      em   = 0.0;
-        std::string set;
-        GuiInkBand  band;
-    };
-    // A handful of sets (each a reader's constant) at the scales visited, so
-    // a walk that allocates nothing on a hit: the lane table asks on every
-    // layout.
-    static std::vector<Entry> memo;
-    const std::size_t file = file_of(f.face);
-    const double em = gui_font_em_px(f);
-    const auto it = std::find_if(memo.begin(), memo.end(), [&](const Entry& e) {
-        return e.file == file && e.em == em && e.set == set;
-    });
-    if (it != memo.end()) return it->band;
-    Entry e{file, em, std::string(set), {}};
-    const text_shape::ShapedRun run = text_shape::shape_text_run(f, set);
-    // The margin holds any ink: no glyph of a set reaches an em past the
-    // baseline either way or an em past its advance, two rows spare.
-    const int margin = static_cast<int>(std::ceil(em)) + 2;
-    const int w = static_cast<int>(std::ceil(run.width_px)) + 2 * margin;
-    const int h = 4 * margin;
-    const int baseline = 2 * margin;
-    cairo_surface_t* surface = cairo_image_surface_create(CAIRO_FORMAT_A8, w, h);
-    cairo_t* cr = cairo_create(surface);
-    cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 1.0);
-    text_shape::show_shaped_run(cr, run, static_cast<double>(margin),
-                                static_cast<double>(baseline));
-    cairo_destroy(cr);
-    cairo_surface_flush(surface);
-    const int stride = cairo_image_surface_get_stride(surface);
-    const unsigned char* data = cairo_image_surface_get_data(surface);
-    int top = -1, bottom = -1;
-    for (int y = 0; y < h; ++y) {
-        const unsigned char* row = data + static_cast<std::ptrdiff_t>(y) * stride;
-        if (std::any_of(row, row + w, [](unsigned char a) { return a != 0; })) {
-            if (top < 0) top = y;
-            bottom = y;
-        }
-    }
-    cairo_surface_destroy(surface);
-    if (top >= 0) e.band = GuiInkBand{baseline - top, bottom + 1 - baseline};
-    memo.push_back(std::move(e));
-    return memo.back().band;
 }
 
 cairo_scaled_font_t* gui_outline_scaled_font(const GuiFont& f) {

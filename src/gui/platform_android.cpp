@@ -60,7 +60,7 @@
 // 2026-10-01), so a surface pixel, a window pixel, a GUI pixel and a touch
 // coordinate are one grid (the rule is at width_, platform_android.h; the
 // app paints no window frame, architect 2026-10-24). The POLICY (the touch
-// state machine, the key-repeat synthesis, the logical pointer, the
+// state machine, the logical pointer, the
 // containment conversion) is in GuiInputCore; every input
 // event decoded below is handed to that object in plain window-pixel doubles.
 //
@@ -763,51 +763,6 @@ Java_com_warptempo_gui_MainActivity_nativeMediaCommand(JNIEnv* /*env*/,
     AndroidCallbacks::media_command(cmd);
 }
 
-// THE HOST'S BATTERY, the sliver's last ACTION_BATTERY_CHANGED broadcast
-// (architect 2026-10-24; the road's reasoning is at battery_status's
-// declaration). ONE ATOMIC WORD, written by the JNI entry below on the UI
-// thread and read by battery_status on the loop's thread, so neither side
-// takes a lock and no wake is owed — the tick reads it on its own cadence.
-// THE PACKING: bit 16 has_battery, bits 8-9 GuiBattery::Plugged's value,
-// bits 0-7 the percentage plus one (0 = the level is unknown). PROCESS-WIDE,
-// unlike the media sink: it is a reading, not a queue, so it outlives every
-// project and a push before init() or after shutdown() is simply the newest
-// reading. The initial word is a battery whose level and plug state are
-// unknown (the declaration's cold answer).
-namespace {
-constexpr uint32_t pack_battery(const GuiBattery& b) {
-    return (b.has_battery ? 1u << 16 : 0u) |
-           (static_cast<uint32_t>(b.plugged) << 8) |
-           static_cast<uint32_t>(b.percent + 1);
-}
-std::atomic<uint32_t> g_battery_word{
-    pack_battery(GuiBattery{true, -1, GuiBattery::Plugged::Unknown})};
-} // namespace
-
-// THE JNI ENTRY for the battery (name-based resolution, as the car's):
-// MainActivity's `private static native void nativeBatteryState(boolean
-// present, int percent, int plugged)`. `percent` is 0..100 or -1 for a level
-// the broadcast did not carry; `plugged` is the Java side's COMPOSED answer to
-// whether the cable is attached (architect 2026-11-05; the rule at
-// MainActivity.pushBattery, from Android's EXTRA_PLUGGED or Samsung's
-// `online` cable type, which stays up through the battery protection's
-// charging pause) — 0 unplugged, positive attached, and -1 for no answer:
-// Unknown.
-extern "C" JNIEXPORT void JNICALL
-Java_com_warptempo_gui_MainActivity_nativeBatteryState(JNIEnv* /*env*/,
-                                                        jclass /*clazz*/,
-                                                        jboolean present,
-                                                        jint percent,
-                                                        jint plugged) {
-    GuiBattery b;
-    b.has_battery = present == JNI_TRUE;
-    b.percent     = percent < 0 ? -1 : (percent > 100 ? 100 : percent);
-    b.plugged     = plugged < 0  ? GuiBattery::Plugged::Unknown
-                  : plugged == 0 ? GuiBattery::Plugged::Unplugged
-                                 : GuiBattery::Plugged::Plugged;
-    g_battery_word.store(pack_battery(b), std::memory_order_relaxed);
-}
-
 // ---------------------------------------------------------------------------
 // Construction / destruction
 // ---------------------------------------------------------------------------
@@ -962,14 +917,6 @@ bool GuiPlatform::init(int width, int height, const char* /*title*/) {
     // cold answer until a window is adopted below.
     width_  = width;
     height_ = height;
-
-    // THE KEY-REPEAT RATE IS HARD-CODED HERE (architect ruling 2026-08-23).
-    // Android advertises no repeat rate to a native activity — no system
-    // setting a native app can read — so the number is labwc's default,
-    // taken BY CONVENTION: 25 Hz, a 40 ms period, labwc's <repeatRate> (its
-    // <repeatDelay> the product's fixed beat, kHoldBeatMs, gui_input.h). It
-    // paces the chrome buttons' hold-repeat through key_repeat_period_ms().
-    input_.set_repeat_rate(25);
 
     timerfd_ = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC);
     if (timerfd_ < 0) {
@@ -1898,7 +1845,7 @@ int GuiPlatform::detect_refresh_rate_ms() {
     // pinned, which is what makes a hard-coded number honest here.
     //
     // THE DIRECTION THAT COSTS NOTHING is downward: the tick only POLLS
-    // deadlines (key repeat, the audition's rests) and drives
+    // deadlines (the audition's rests, the cards' clock) and drives
     // the playback scanner, so a tick faster than half the refresh is wasted
     // work and never a wrong frame (the paint waits for the vsync callback
     // either way), while a slower one would visibly step the playhead.
@@ -2177,7 +2124,7 @@ void GuiPlatform::run() {
     // THE LOOP HAS TWO WAKE SOURCES of its own (architect 2026-10-14; the
     // reason at pump's tail):
     // the periodic timerfd, so the blocking poll never waits longer than one
-    // tick period for the tick's work (key repeat), and the
+    // tick period for the tick's work (its deadlines), and the
     // vsync callback, posted while damage
     // waits, so declared damage paints at the next vsync. The stop bit is this
     // run's alone (platform.h): cleared here, set by the reopen, never by an
@@ -2956,17 +2903,6 @@ void GuiPlatform::release_pen_zoom_anchor() {
     if (pen_zoom_anchor_release_hook_) pen_zoom_anchor_release_hook_();
 }
 
-// THE HOST'S BATTERY (the declaration's contract): the atomic word the JNI
-// entry (beside nativeMediaCommand's) last stored, unpacked.
-GuiBattery GuiPlatform::battery_status() {
-    const uint32_t w = g_battery_word.load(std::memory_order_relaxed);
-    GuiBattery b;
-    b.has_battery = ((w >> 16) & 1u) != 0;
-    b.plugged     = static_cast<GuiBattery::Plugged>((w >> 8) & 0x3u);
-    b.percent     = static_cast<int>(w & 0xFFu) - 1;
-    return b;
-}
-
 // THE MATERIAL CHROME'S COMMANDS (the declarations' contract; ui_command.h):
 // the hook's seat, and the delivery the activity bridge calls on the loop
 // thread for each command it takes off the ordered queue.
@@ -3203,7 +3139,6 @@ void GuiPlatform::set_history_prefetch_completion_fd(int fd, std::function<void(
 void GuiPlatform::set_on_button_press(ButtonCallback cb)        { input_.set_on_button_press(std::move(cb)); }
 void GuiPlatform::set_on_button_release(ButtonCallback cb)      { input_.set_on_button_release(std::move(cb)); }
 void GuiPlatform::set_on_motion(MotionCallback cb)              { input_.set_on_motion(std::move(cb)); }
-int64_t GuiPlatform::key_repeat_period_ms() const { return input_.key_repeat_period_ms(); }
 void GuiPlatform::set_pointer_left_hook(std::function<void()> cb) { input_.set_pointer_left_hook(std::move(cb)); }
 void GuiPlatform::set_touch_nav_hooks(
     std::function<void(const GuiTouchNavFrame&)> update,

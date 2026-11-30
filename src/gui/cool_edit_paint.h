@@ -1,6 +1,6 @@
 #pragma once
 
-#include "materials.h"   // the skin's inks and the key's constants
+#include "materials.h"   // StampTone, a stamp's tone
 #include "render.h"   // GuiRect, GuiColor, palette(), the program's accessors
 
 #include <array>
@@ -180,21 +180,6 @@ public:
     void rounded_rect_bands(double x0, double y0, double x1, double y1,
                             double rl, double rr, double c0, double c1,
                             GuiColor t0, GuiColor t1, GuiColor t2);
-    // THE ROUNDED RING (2026-11-19: a GTK box's border, the word
-    // buttons' and the entries'): the rounded rect [x0, x1] x [y0, y1] of
-    // radius `r` on all four corners LESS its padding box — `bw` inside it
-    // on every side, of radius max(r − bw, 0) — each pixel the outer's
-    // coverage less the padding box's (the kit's gtk_box), in `color`.
-    void rounded_ring(double x0, double y0, double x1, double y1, double r,
-                      double bw, StampTone tone);
-    // THE ROUNDED RECT CUT TO A RECT (2026-11-19: Arc's entry
-    // progress, the entry's inner box cut at the level's real end and to its
-    // foot's rows): rounded_rect's shape, left corners `rl`, right `rr`,
-    // inside [cx0, cx1] x [cy0, cy1], each pixel the shape's area inside the
-    // cut rect over the cell (area_of_rounded_rect_in_rect), in `tone`.
-    void rounded_rect_cut(double x0, double y0, double x1, double y1,
-                          double rl, double rr, double cx0, double cy0,
-                          double cx1, double cy1, StampTone tone);
     // THE DOWN-POINTING 45° TRIANGLE of apex (ax, ay) and height `h` in the
     // context's user space (coverage_of_triangle's shape, coverage_stamp.h),
     // in `tone` (a plain color, or a hovered chip's mix as painted):

@@ -3,7 +3,6 @@
 #include "car_transport.h"          // GuiCarTransport::kCarSeekSeconds (the car's one seek)
 #include "failure.h"                // GuiFailure (the decode refusal's shape)
 #include "folder_overlay.h"
-#include "render_cache.h"           // read_fingerprint_sidecar (the item's limiter line)
 #include "text_editor.h"            // next_session_id (the one modal counter)
 #include "wav_io.h"                 // wav_probe, checked_audio_sample_count,
                                     // wav_read_full — called, never changed
@@ -826,28 +825,6 @@ bool GuiRenderPlayer::play_wav(const std::filesystem::path& path,
     rp.frames = frames;
     playback.rebind_buffer(GuiBoundAudio::float32(
         rp.buffer.data(), rp.frames, audio.sample_rate(), 0));
-    // THE ITEM'S OWN LIMITER LIST (architect 2026-11-05): the bind has left the target buffer, so the lamp's
-    // snapshot (AppState::bound_limiter_frames) is retaken from the item's
-    // .fingerprint — its limiter line, read on the stat pair's identity
-    // alone (read_fingerprint_sidecar: the player has no recipe to compare),
-    // the item's wav frames being the list's domain and this bind's
-    // domain_begin 0, so the frames are buffer-local as the tick wants them.
-    // A record missing, malformed or of an earlier layout leaves the list
-    // empty — the lamp dark for this item — with one stderr line; the item
-    // is never re-rendered in place.
-    app.bound_limiter_frames.clear();
-    {
-        FingerprintSidecarRecord record;
-        if (read_fingerprint_sidecar(path.string(), record)) {
-            app.bound_limiter_frames = std::move(record.limiter_frames);
-        } else {
-            std::fprintf(stderr,
-                "warptempo_gui: Render player: no limiter list for '%s' "
-                "(no .fingerprint of the current layout beside it)\n",
-                path.string().c_str());
-        }
-    }
-
     // THE SEAT BELOW IS GATED ON THIS, read before the item is overwritten
     // (the fence above touches no field of the item): the band follows the
     // transport at an item CHANGE, and a play on the item already resting
@@ -1196,10 +1173,6 @@ void GuiRenderPlayer::seek_to(int64_t frame) {
         // takes over (resume_at, the scrub's lift, clamps the same way).
         const int64_t live_target = std::min<int64_t>(target, rp.frames - 2);
         if (live_target < 0) return;
-        // THE LIMITER LAMP'S SPAN IS VOIDED (architect 2026-11-06): the
-        // play stands across the jump, so the tick would test the
-        // skipped frames as heard; -1 makes its next tick seed afresh.
-        app.limiter_lamp_prev_frame = -1;
         playback.play(live_target, rp.frames);
         // The head unit's clock, re-anchored on the seek (the inventory at
         // the declaration).
@@ -1715,10 +1688,6 @@ void GuiRenderPlayer::unload_item(UnloadTail tail) {
         playback.rebind_buffer(GuiBoundAudio::float32(
             audio.samples_ptr(), audio.total_frames(), audio.sample_rate(), 0));
     }
-    // The source is bound: the limiter lamp's snapshot is cleared with the
-    // bind (AppState::bound_limiter_frames); the fork below re-takes it
-    // where ensure_ready rebinds the target.
-    app.bound_limiter_frames.clear();
     // THE S/T FLIP'S OWN TAIL FORK, verbatim (switch_active_audio_view_to,
     // input_handler.cpp): target view rebinds the current preview or
     // dispatches a fresh one, source view rebinds source.wav.

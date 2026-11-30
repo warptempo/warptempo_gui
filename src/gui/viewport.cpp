@@ -126,91 +126,28 @@ bool playhead_end_jump_actionable(const AppState& app, const GuiAudio& audio,
 // flag positions depend on the viewport, so any pan/zoom has to refresh
 // flags as well as waveform. The scanner keeps its own narrow rect — its
 // per-frame advance, its launch and its stop (invalidate_scanner_line and
-// invalidate_standing_scanner below). The rect and the lanes it holds are at the
-// declaration (viewport.h); the rows above it are owed a check
-// (damage_window_top_rows). THE AREA WHOLE.
+// invalidate_standing_scanner below). The rect and the lanes it holds are at
+// the declaration (viewport.h). THE AREA WHOLE.
 void Viewport::invalidate_waveform_area() {
     const GuiRect a = waveform_area(app);
     damage_window_top_rows(app, gui, a.y + a.h);
 }
 
-// THE WINDOW-TOP RECT, SPLIT AT THE VIEWPORT'S LANES (2026-10-13; the rule
-// at the declaration, viewport.h): the rows from viewport_lanes_top_y down
-// are damaged now, the rows above it owed to every paint target's check.
+// THE SURFACE-TOP RECT (the rule at the declaration, viewport.h).
 void damage_window_top_rows(AppState& app, GuiPlatform& gui, int y1) {
-    const int top = viewport_lanes_top_y(app);
-    // A rect that reaches no viewport lane brings no frame of its own to
-    // check at, so it is declared as it stands (unreached by the callers,
-    // each of which reaches the waveform's top or the top strip's foot).
-    if (y1 <= top || top <= 0) {
-        gui.invalidate_region(0, 0, app.width, y1);
-        return;
-    }
-    gui.invalidate_region(0, top, app.width, y1 - top);
-    for (int t = 0; t < GuiPlatform::kPaintTargetCount; ++t) {
-        int& owed = app.upper_rows_painted[static_cast<std::size_t>(t)].owed_y1;
-        owed = std::max(owed, y1);
-    }
+    gui.invalidate_region(0, 0, app.width, y1);
 }
 
-// THE PROCESS LINE'S DAMAGE — the status bar's lane whole (2026-11-19).
-// The caller inventory and why the writers declare it beside
-// the tick's comparator are at the declaration, viewport.h. The lane is the
-// lane table's, on the window's foot.
-void Viewport::invalidate_status_bar_area() {
-    const GuiRect t = status_bar_area(app);
-    if (t.w > 0 && t.h > 0) gui.invalidate_region(t.x, t.y, t.w, t.h);
-}
-
-// THE MODAL'S DAMAGE — every rect the score viewer's box and row can paint
-// and every rect their close must give back, the bottom icon row's lane
-// among them (the viewer stands in the row, and the row's own tenants come
-// back on a close). No cell arithmetic: the rects below are the modal
-// family's own geometry. While the viewer stands, OR WHILE THE LAST PAINT
-// DREW IT (the stash's owner, which a closer reads before any paint: its
-// surface is gone from the state but not yet from the screen), the damage
-// is the lane UNITED WITH THE MODAL FAMILY'S WHOLE AREA (modal_area_rect —
-// the line under the top icon row to the bottom icon row's foot), so a
-// close erases the box and brings the lanes, the canvas and the bottom
-// icon row back. Every other surface over the main page is the Material
-// chrome's, under which the canvas paints the main page as it stands, so
-// its close owes the lane alone (a face the close moved is the tick's face
-// comparator's). The OPENER does not come through here — nothing is painted
-// before a surface's first paint, so it invalidates the whole window.
-// Caller inventory at the declaration.
-void Viewport::invalidate_modal_dialog_area() {
-    const GuiRect t = bottom_row_area(app);
-    gui.invalidate_region(t.x, t.y, t.w, t.h);
-    if (score_viewer_stands(app) ||
-        app.modal_dialog.owner == AppState::ModalDialogOwner::Score)
-        invalidate_rect(modal_area_rect(app));
-    // THE STANDING DIALOG TOOLTIP (the rule is at the declaration): its
-    // published rect and the band every seat of it lies in
-    // (tooltip_damage_band), which holds the recomposed box whole.
-    const AppState::RedesignTooltip& tip = app.redesign_tooltip;
-    if (tip.visible &&
-        tip.owner.surface == AppState::RedesignTooltip::Surface::Dialog) {
-        invalidate_rect(tip.rect);
-        invalidate_rect(tooltip_damage_band(app));
-    }
-}
-
-void Viewport::invalidate_clock_area() {
-    const GuiRect c = clock_invalidate_rect(app);
-    gui.invalidate_region(c.x, c.y, c.w, c.h);
-}
-
-// The clock cell's check owed to every paint target (the rule and the
-// callers at the declaration, viewport.h).
-void Viewport::owe_clock_check() {
-    for (int t = 0; t < GuiPlatform::kPaintTargetCount; ++t)
-        app.clock_painted[static_cast<std::size_t>(t)].owed = true;
+// THE KEEPERS' ONE CELL (the declaration).
+void Viewport::invalidate_keep_alive_cell() {
+    const GuiRect a = waveform_area(app);
+    gui.invalidate_region(a.x, a.y, 1, 1);
 }
 
 void Viewport::invalidate_playhead_columns(int old_px, int new_px) {
     const GuiRect area = waveform_area(app);
-    const GuiRect r_old = playhead_invalidate_rect(app, area, old_px);
-    const GuiRect r_new = playhead_invalidate_rect(app, area, new_px);
+    const GuiRect r_old = playhead_invalidate_rect(area, old_px);
+    const GuiRect r_new = playhead_invalidate_rect(area, new_px);
     // Union when close (common case: 1px nudges overlap) — one expose.
     if (rects_intersect(r_old, r_new) ||
         std::abs(new_px - old_px) < 4) {
@@ -580,7 +517,6 @@ void Viewport::reseat_playhead(int64_t new_sample, bool own_columns) {
         else
             invalidate_waveform_area();
     }
-    invalidate_clock_area();
     if (playback.is_playing()) playback.resync_predictor();
 }
 
@@ -616,7 +552,6 @@ void Viewport::translate_playhead_to(int64_t new_sample) {
     // Full waveform-area damage for the no-scroll branch's reason above (the
     // cursor's pixels are plate-registered; rule at playhead_pixel_x).
     invalidate_waveform_area();
-    invalidate_clock_area();
     // NO PREDICTOR RESYNC, unlike the reseat: the caller runs with playback
     // stopped (restore_history_entry's head), so there is no play in flight
     // to re-anchor.
@@ -688,7 +623,6 @@ void Viewport::tow_playhead_to(int64_t new_sample) {
         invalidate_waveform_area();
     else
         invalidate_playhead_columns(old_px, plate_playhead_column_());
-    invalidate_clock_area();
 }
 
 // Repair the LIVE display-state fields after a total-changing map edit. The
@@ -722,7 +656,6 @@ void Viewport::clamp_display_state_to_live_domain() {
     if (clamped != app.playhead_cursor_sample) {
         app.playhead_cursor_sample = clamped;
         invalidate_waveform_area();
-        invalidate_clock_area();
     }
 
     // The TRIM's bounds are SOURCE frames, walled at load and at every
@@ -823,7 +756,6 @@ void Viewport::apply_zoom_change(double new_zoom_level) {
     // the playhead or the scanner, so the clock's value cannot change here —
     // the record for all three zoom appliers is at owe_clock_check's
     // declaration (viewport.h).
-    owe_clock_check();
     // Flags live in the top strip — rect positions change when the viewport
     // scale changes (the selected marker's lane text rides its flag there;
     // the status bar says nothing a zoom can move). The top strip's rows
@@ -916,7 +848,6 @@ void Viewport::apply_strip_drag_zoom(double new_zoom_level, double anchor_sample
     invalidate_waveform_area();
     // A check of the clock, like apply_zoom_change's (the record is at
     // owe_clock_check's declaration, viewport.h).
-    owe_clock_check();
     // Flags live in the top strip — rect positions change when the viewport
     // scale or start changes (the rows above the viewport's lanes owed a
     // check, damage_window_top_rows).
@@ -1085,7 +1016,6 @@ void Viewport::apply_zoom_to_start(double new_zoom_level, int64_t new_start,
     invalidate_waveform_area();
     // A check of the clock, like apply_zoom_change's (the record is at
     // owe_clock_check's declaration, viewport.h).
-    owe_clock_check();
     // Flags live in the top strip — rect positions change with the viewport
     // (the rows above the viewport's lanes owed a check,
     // damage_window_top_rows).
@@ -1306,7 +1236,7 @@ void Viewport::invalidate_all() {
 //     2026-10-29), passing the exact x the cursor painted at before the drop
 //     on the item basis, read before the seat, and then re-arms the bit like
 //     the restore.
-// A held arrow's repeats and a held arrow button's fires reach the first two
+// Every arrow press reaches the first two
 // through the same act bodies, so the hold runs at every step. The write
 // below changes the camera, so the chokepoint puts the posture out; the nudge
 // keeps it across its whole act at its dispatch (AppState::camera_hold's

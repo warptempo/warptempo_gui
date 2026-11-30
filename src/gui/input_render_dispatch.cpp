@@ -285,7 +285,6 @@ void GuiInputHandler::finalize_render_run() {
     // whose inventory and reason are at its declaration, viewport.h), the
     // ordering every status-clear path takes.
     if (status_promoted_) {
-        viewport.invalidate_status_bar_area();
         app.queue_progress_text.clear();
     }
     // Drop the deferred message and disarm the signal, both unconditionally.
@@ -389,7 +388,6 @@ void GuiInputHandler::tick_promote_render_status() {
     // without ever touching another owner's message. The batch's direct write
     // raises the same bit for the same reason.
     status_promoted_ = true;
-    viewport.invalidate_status_bar_area();
 }
 
 // WHY "Rendering..." OR "Updating..." CAN SHOW NOTHING, recorded here
@@ -704,11 +702,8 @@ void GuiInputHandler::open_batch_progress(int total) {
     AppState::BatchProgress& bp = app.batch_progress;
     if (bp.active) return;
     // A modal surface is opening: the shared modal stop (the picker's and the
-    // player's openers take the same one), and the roster hint goes with the
-    // activation (the dwell stays suppressed while it stands,
-    // tooltip_dwell_suppressed).
+    // player's openers take the same one).
     playback_lifecycle.stop_playback_for_modal_open();
-    hide_shift_tooltip();
     bp.active  = true;
     bp.session = text_editor::next_session_id();
     bp.index   = 1;
@@ -736,7 +731,6 @@ void GuiInputHandler::close_batch_progress() {
 }
 
 void GuiInputHandler::swap_batch_progress_for_player() {
-    hide_shift_tooltip();
     close_batch_progress();
     // THE RENDER PLAYER ON THE NEW FOLDER: open() enters the newest batch
     // folder (max_renders_batch_index, renders_dir.h), which is this batch's
@@ -877,7 +871,7 @@ void GuiInputHandler::dispatch_next_batch_entry() {
     // ("Grid Iterations" / "BPM Iterations", a control's NAME) and this line, a
     // card and a stderr tag, stays
     // sentence case like every other card, a card being a DESCRIPTION (the
-    // two-class rule; paint_handler.cpp's capitalization block owns it). The label is one string shared
+    // two-class rule; notifications.h's capitalization block owns it). The label is one string shared
     // with the stderr summary above,
     // where it fills the TAG SLOT ahead of the message proper
     // ("warptempo_gui: grid iterations: Rendered 3 of 8 entries") — the same
@@ -887,7 +881,7 @@ void GuiInputHandler::dispatch_next_batch_entry() {
     // "BPM" is an acronym and so capitalizes everywhere (architect
     // 2026-08-02), while "iterations" falls mid-sentence in both surfaces and
     // so is lowercase by the sentence-case rule itself (the product's text
-    // rules are stated once at paint_handler.cpp's text-rules block).
+    // rules are stated once at notifications.h's text-rules block).
     char buf[128];
     std::snprintf(buf, sizeof(buf),
                   "Rendering %d of %d %s...",
@@ -957,7 +951,6 @@ void GuiInputHandler::dispatch_next_batch_entry() {
     //    worker or out of the pump that ran after its kill drained, so the
     //    preview that wrote it is dead or superseded, and an explicit command
     //    outranks a derived preview.
-    viewport.invalidate_status_bar_area();
     app.queue_progress_text = buf;
     status_promoted_        = true;
 
@@ -1016,7 +1009,7 @@ void GuiInputHandler::on_batch_entry_complete(RenderOutcome outcome,
 // bpm= field and promoted into the source .settings on the cell's
 // load-in-place.
 // DATA, NOT DISPLAY, and so verbatim by the text rules' own data clause (the
-// one statement is at paint_handler.cpp's text-rules block): no paint site reads
+// one statement is at notifications.h's text-rules block): no paint site reads
 // this string — it is a sidecar value that also feeds the render fingerprint
 // (render_cache.cpp's EngineField::Bpm arm), so its " bpm " stays lowercase
 // where the display label capitalizes the acronym, and capitalizing it would

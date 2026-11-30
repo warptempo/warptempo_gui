@@ -33,15 +33,15 @@
 // nothing). The worker completion fds are the per-project
 // workers' own and are RE-REGISTERED by the next iteration and forgotten by
 // the teardown (each setter takes -1); the callbacks are re-installed since
-// they capture the new objects. NOTHING IS RESET FOR THE CORE'S KEY REPEAT,
-// ITS TOUCH WINDOW OR A POINTER CAPTURE, and that is by construction rather
+// they capture the new objects. NOTHING IS RESET FOR THE CORE'S
+// TOUCH WINDOW OR A POINTER CAPTURE, and that is by construction rather
 // than by a cancel road: a reopen happens from a key press or a button lift
 // on the Open project picker, a modal — no pointer gesture is live, no capture can
 // stand (a capture is the nav drag's, refused under a modal), a finger that
 // committed opened no touch window (the picker lies off the pan zone and
 // outside any editor field, so its down was the pointer on contact — the
 // only touch windows are the waveform's and the editor field's), and the
-// key that committed is a session key the repeat probe never arms. The
+// key that committed is a session key. The
 // next set's first geometry is redelivered explicitly (redeliver_geometry),
 // since no INIT_WINDOW comes for the window already adopted.
 // PLAYBACK DOES NOT SURVIVE: it is per project, shut down and re-inited with

@@ -2,20 +2,22 @@
 
 #include "app_state.h"
 #include "audio.h"
+#include "flag_editor.h"        // the editor's extra keys' live bits
 #include "folder_overlay.h"
 #include "gui_input.h"
 #include "history_diff.h"       // compute_commit_delta, the History key's dot
 #include "history_prefetch.h"
 #include "icons.h"
-#include "input_handler.h"      // roster_key_repeats, the chord table's column
+#include "input_handler.h"      // ui_scrub_carried, a scrub drag's knob
 #include "overlay_buttons.h"    // the OVERLAY section's buttons
-#include "paint_handler.h"      // clock_time_text, roster_key_seated
 #include "phaseresetmarkers.h"
 #include "platform.h"
 #include "playback.h"
 #include "score_viewer.h"
 #include "settings_editor.h"    // settings_key_name, the settings rows' names
+#include "target_render.h"
 #include "text_editor.h"
+#include "time_format.h"        // format_timestamp, the timestamp's spelling
 #include "warpmarkers.h"
 
 #include <algorithm>
@@ -42,8 +44,13 @@ struct Published {
 std::array<Published, kUiSectionCount> g_published;
 
 // WHAT THE CHROME WAS LAST TOLD OF EACH ROSTER KEY: present and enabled, from
-// the KEYS section last published (ui_snapshot_key_published_live). False
-// before the first publish.
+// the KEYS section last published. False before the first publish. THE KEYS
+// ARE ON SCREEN AS PUBLISHED (architect 2026-11-29, the port to real Material
+// 3 components): the chrome draws its keys from the KEYS section alone, so
+// the picture a tap was made on is the section last sent, and the tap's gate
+// (ui_snapshot_key_published_live, GuiInputHandler::ui_key_tap) reads these
+// bits, never the live predicates: a key the chrome still shows dead takes
+// nothing, and a key it shows live dispatches, its act answering for itself.
 std::array<bool, kRedesignButtonCount> g_published_live{};
 
 // THE NOTICES' EPOCH (ui_snapshot_begin_project); 0 before the first
@@ -132,21 +139,13 @@ const char* roster_key_name(RedesignButton b) {
 }
 
 // SECTION 0, ROSTER. THE LAYOUT:
-//   u32 repeat_delay_ms    a held repeating key's first fire after its press
-//                          (kHoldBeatMs, gui_input.h: the product's fixed
-//                          beat, the painted keys' own first fire)
-//   u32 repeat_period_ms   the time between its later fires (GuiPlatform::
-//                          key_repeat_period_ms, the core's repeat rate)
 //   u32 count              the roster's size (kRedesignButtonCount)
 //   then per key, in roster order (its place is its INDEX, the KEYS
 //   section's order and the KeyTap command's key):
 //     str name             the enumerator's spelling (roster_key_name):
 //                          "Save", "IconFollow", "TransportPlayStop"
-// The chrome binds its views by name and reads the two numbers here, so it
-// restates neither a table nor a duration.
-void write_roster(std::vector<std::byte>& out, GuiPlatform& gui) {
-    put_u32(out, static_cast<uint32_t>(kHoldBeatMs));
-    put_u32(out, static_cast<uint32_t>(gui.key_repeat_period_ms()));
+// The chrome binds its views by name, so it restates no table.
+void write_roster(std::vector<std::byte>& out) {
     put_u32(out, static_cast<uint32_t>(kRedesignButtonCount));
     for (int i = 0; i < kRedesignButtonCount; ++i)
         put_cstr(out, roster_key_name(static_cast<RedesignButton>(i)));
@@ -231,13 +230,14 @@ bool history_badge_shown(const AppState& app,
 // SECTION 1, KEYS. THE LAYOUT:
 //   u32 count              the roster's size
 //   then per key, in roster order:
-//     u8  present          1 when the key stands on the page now (its
-//                          painted box not empty: hidden in the history
-//                          view, yielded under a page or the on-screen
-//                          keyboard, dropped by the row's fit, it is 0)
-//     u8  enabled          1 when its press acts (the roster's act bit)
-//     u8  lit              1 when the key is lit (a lamp, a view pair's
-//                          standing member, an overlay's opener)
+//     u8  present          1 when the key is on the page now
+//                          (roster_key_present, app_state.h: seated in the
+//                          view that stands and not yielded to the score
+//                          viewer's row)
+//     u8  enabled          1 when its press acts (redesign_button_enabled)
+//     u8  lit              1 when the key is lit (redesign_button_selected: a
+//                          lamp, a view pair's standing member, an overlay's
+//                          opener)
 //     u8  glyph            the glyph index the key wears (redesign_button_
 //                          glyph: 0 its own, 1 its second face, 2 and 3
 //                          Save's Pull and Check): what a KeyTap carries
@@ -245,18 +245,16 @@ bool history_badge_shown(const AppState& app,
 //     u8  admits_hold      1 when the key has a hold of its own
 //                          (redesign_button_shift_admits): its long click is
 //                          sent with the command's held bit
-//     u8  repeats          1 when a held press repeats the key's act (the
-//                          chord table's column, roster_key_repeats); no
-//                          repeating key admits a hold
 //     str icon             the drawing the key wears now, by its name
 //                          (icons.h's kIconNames: "MediaPlaybackStart" /
-//                          "MediaPlaybackStop" for Play / Stop, "EditUndo"):
-//                          a stateful key's drawing follows the act its next
+//                          "MediaPlaybackStop" for Play / Stop, "EditUndo";
+//                          redesign_button_icon's stateful overload): a
+//                          stateful key's drawing follows the act its next
 //                          press runs
-//     str tooltip          the key's name as its tooltip words it now
+//     str tooltip          the key's name as its hover name words it now
 //                          (redesign_button_tooltip's stateful overload: the
 //                          forks, and the leave word on a lit opener)
-//     str tooltip_hold     the tooltip's second line, what the hold does;
+//     str tooltip_hold     the hover name's second line, what the hold does;
 //                          empty where the key has no hold or its hold would
 //                          do nothing different now
 //     u8  badge            1 while the key wears its dirty dot (architect
@@ -266,39 +264,36 @@ bool history_badge_shown(const AppState& app,
 //                          (history_badge_shown above); 0 on every other key
 //     u8  seated           1 when the key stands on its row in the view that
 //                          stands, the main page or the history view
-//                          (roster_key_seated, paint_handler.cpp: the history
+//                          (roster_key_seated, app_state.h: the history
 //                          view's stand-ins and the keys it hides); a key not
 //                          seated is no part of that view's rows
 // A KEY TAKES A TAP ONLY WHERE present AND enabled ARE BOTH 1 (the gate at
-// GuiInputHandler::ui_key_tap, read off `live` below). THE FACE'S SOURCE IS
-// THE ROSTER'S AS-PAINTED STASH (AppState::redesign_buttons,
-// publish_button_face, paint_handler.cpp): the faces the painted page last
-// showed, the very bits its own presses read (strictly as-painted, architect
-// 2026-09-24), so the chrome and the painted rows agree and both trail a
-// state edge by the one frame that repaints it. THE TOOLTIP'S WORDS ARE
-// ALWAYS PUBLISHED, whatever the TIPS lamp says (architect 2026-11-29: the
-// Material chrome shows the system's hover names; the lamp governs the
-// painted tooltip alone). THE DOT AND THE SEAT ARE THE LIVE STATE'S: no
-// painted face carries either.
+// GuiInputHandler::ui_key_tap, read off `live` below as last published).
+// EVERY FIELD IS THE LIVE STATE'S, the roster's own predicates asked on the
+// tick that builds the section (architect 2026-11-29: the chrome is the
+// keys' one picture, and nothing is painted for them here). THE HOVER NAME'S
+// WORDS ARE ALWAYS PUBLISHED: the chrome shows the system's hover names.
 void write_keys(std::vector<std::byte>& out, const AppState& app,
-                const GuiAudio& audio, const GuiHistoryPrefetch& history,
+                const GuiAudio& audio, const GuiPlayback& playback,
+                const GuiTargetRender& target_render,
+                const GuiHistoryPrefetch& history,
                 std::array<bool, kRedesignButtonCount>& live) {
     put_u32(out, static_cast<uint32_t>(kRedesignButtonCount));
     const int64_t total_frames = audio.total_frames();
     for (int i = 0; i < kRedesignButtonCount; ++i) {
         const RedesignButton id = static_cast<RedesignButton>(i);
-        const AppState::RedesignButtonFace& f =
-            app.redesign_buttons[static_cast<size_t>(i)];
-        const bool present = f.rect.w > 0 && f.rect.h > 0;
+        const bool present = roster_key_present(app, id);
+        const bool enabled = redesign_button_enabled(
+            app, audio, total_frames, playback, target_render, id);
         const RedesignTooltipText tip =
             redesign_button_tooltip(app, audio, total_frames, id);
         put_bool(out, present);
-        put_bool(out, f.enabled);
-        put_bool(out, f.selected);
-        put_u8(out, static_cast<uint8_t>(f.glyph));
+        put_bool(out, enabled);
+        put_bool(out, redesign_button_selected(app, total_frames, id));
+        put_u8(out, static_cast<uint8_t>(redesign_button_glyph(app, id)));
         put_bool(out, redesign_button_shift_admits(id));
-        put_bool(out, roster_key_repeats(id));
-        put_cstr(out, icons::kIconNames[static_cast<int>(f.icon)]);
+        put_cstr(out, icons::kIconNames[static_cast<int>(
+                          redesign_button_icon(app, audio, id))]);
         put_cstr(out, tip.line1);
         put_cstr(out, tip.line2);
         const bool badge =
@@ -307,7 +302,7 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
                                                 : false;
         put_bool(out, badge);
         put_bool(out, roster_key_seated(id, app.history_mode.active));
-        live[static_cast<size_t>(i)] = present && f.enabled;
+        live[static_cast<size_t>(i)] = present && enabled;
     }
 }
 
@@ -800,18 +795,38 @@ void write_scrub(std::vector<std::byte>& out, const AppState& app,
     put_str(out, {});
 }
 
+// THE TIMESTAMP'S WORDS: "MM:SS.mmm" (format_timestamp, time_format.h, the
+// spelling's and the cap's one owner: a source past 59:59.999 truncates) AT
+// THE SCANNER WHILE IT RUNS, what the user hears, AND AT THE CURSOR
+// OTHERWISE (the scanner's sample means something only while it is active);
+// the playheads' samples are source frames and the rate the loaded file's.
+// WITH NO PIECE THE WORDS ARE EMPTY (architect 2026-10-27: blank, not
+// 00:00.000, a time of no piece; the one owner no_audio_to_dispatch_on).
+std::string timestamp_text(const AppState& app, const GuiAudio& audio) {
+    if (no_audio_to_dispatch_on(app, audio.total_frames())) return {};
+    const int64_t ts_sample = app.playhead_scanner_active
+        ? app.playhead_scanner_sample
+        : app.playhead_cursor_sample;
+    const int sr = audio.sample_rate();
+    double seconds = 0.0;
+    if (sr > 0) {
+        seconds = static_cast<double>(ts_sample) /
+                  static_cast<double>(sr);
+    }
+    if (seconds < 0.0) seconds = 0.0;
+    return format_timestamp(seconds);
+}
+
 // SECTION 8, TIMESTAMP: the main page's timestamp. THE LAYOUT:
-//   str text         the bottom left's words (clock_time_text,
-//                    paint_handler.cpp: "MM:SS.mmm" at the scanner while it
-//                    runs, at the cursor otherwise; empty with no piece)
+//   str text         the bottom left's words (timestamp_text above)
 // A SECTION OF ITS OWN (architect 2026-11-29: the timestamp's string moves
 // with every tick of a play, so it rides no section the other faces ride):
-// compared every tick like every section and sent only when the words the
-// canvas would show differ from the words last sent, at most once a frame
-// beat while the scanner runs (ui_snapshot_publish's THE MOVING SECTIONS).
+// compared every tick like every section and sent only when its words
+// differ from the words last sent, at most once a frame beat while the
+// scanner runs (ui_snapshot_publish's THE MOVING SECTIONS).
 void write_timestamp(std::vector<std::byte>& out, const AppState& app,
                      const GuiAudio& audio) {
-    put_str(out, clock_time_text(app, audio));
+    put_str(out, timestamp_text(app, audio));
 }
 
 // CLOCK_MONOTONIC in ns (steady_clock is CLOCK_MONOTONIC on this platform,
@@ -880,6 +895,7 @@ uint32_t ui_overlay_button_act(const AppState& app,
 // drag carries its knob. Every other section crosses on change.
 void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
                          const GuiAudio& audio, const GuiPlayback& playback,
+                         const GuiTargetRender& target_render,
                          const GuiHistoryPrefetch& history,
                          const GuiInputHandler& input) {
     static std::vector<std::byte> bytes;
@@ -889,12 +905,12 @@ void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
     bool sent = false;
 
     bytes.clear();
-    write_roster(bytes, gui);
+    write_roster(bytes);
     sent |= publish_if_changed(gui, kUiSectionRoster, bytes);
 
     bytes.clear();
     std::array<bool, kRedesignButtonCount> live{};
-    write_keys(bytes, app, audio, history, live);
+    write_keys(bytes, app, audio, playback, target_render, history, live);
     if (publish_if_changed(gui, kUiSectionKeys, bytes)) {
         g_published_live = live;
         sent = true;

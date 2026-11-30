@@ -1,12 +1,10 @@
 package com.warptempo.gui;
 
 import android.animation.ValueAnimator;
-import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.res.AssetManager;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
@@ -14,7 +12,6 @@ import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
-import android.os.BatteryManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -47,8 +44,8 @@ import java.nio.charset.StandardCharsets;
  * snapshot's upcall is handed whole to the hub, UiHub, whose class comment is
  * the surfaces' contract, and none of the chrome lives in this class's body);
  * the MediaSession that hands the head unit's buttons down to the render
- * player and its state back up (the block at the end of this comment); the
- * system clipboard; and the battery broadcast the painted title bar reads.
+ * player and its state back up (the block at the end of this comment); and
+ * the system clipboard.
  *
  * <p>THE SYSTEM'S BARS ARE SHOWN (architect 2026-11-29): the window is laid
  * inside the status bar and the taskbar (targetSdk 34; deps/toolchain/00_env.sh
@@ -59,9 +56,8 @@ import java.nio.charset.StandardCharsets;
  *
  * <p>THE CLASSES BESIDE THIS ONE: CanvasView, the surface's view, whose head
  * says what it forwards; and the chrome's own (UiHub, UiModels, UiCommands,
- * UiKeys, UiSurface and one class a surface). The MediaSession.Callback, the
- * focus listener and
- * the battery receiver stay inner classes here, each its framework's own
+ * UiKeys, UiSurface and one class a surface). The MediaSession.Callback and
+ * the focus listener stay inner classes here, each its framework's own
  * listener shape. onDestroy's last act still ENDS THE PROCESS, so every launch
  * is cold (the reason at that act), and onCreate still asks for UNBUFFERED
  * touch and stylus dispatch (the reason at the call). One need is still known
@@ -150,8 +146,8 @@ public class MainActivity extends AppCompatActivity {
 
     // THE LIBRARY IS LOADED HERE, AND THIS LOAD IS WHAT BINDS EVERY NATIVE
     // BELOW BY NAME (Java_com_warptempo_gui_MainActivity_<name>; the library
-    // has no JNI_OnLoad and registers nothing): the activity bridge's natives,
-    // nativeMediaCommand and nativeBatteryState. It also starts nothing: the
+    // has no JNI_OnLoad and registers nothing): the activity bridge's natives
+    // and nativeMediaCommand. It also starts nothing: the
     // loop's thread is nativeCreate's, from onCreate.
     static {
         System.loadLibrary("warptempo_gui");
@@ -386,18 +382,6 @@ public class MainActivity extends AppCompatActivity {
         synchronized (this) {
             createSessionLocked();
         }
-
-        // THE BATTERY, for the painted title bar's legend (shown inside the
-        // canvas): the registration answers
-        // the sticky ACTION_BATTERY_CHANGED intent at once, so the native
-        // side's cold answer (level and plug unknown) is replaced within the
-        // activity's first moments, and the receiver keeps it current (the
-        // block at batteryReceiver). No permission is needed, and no export
-        // flag: the action is a protected system broadcast, which a
-        // context-registered receiver may take without one.
-        final Intent sticky = registerReceiver(batteryReceiver,
-                new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-        if (sticky != null) pushBattery(sticky);
 
         // AUDIO FOCUS: the request carries the attributes the AAudio stream
         // opens with (USAGE_MEDIA / CONTENT_TYPE_MUSIC, playback_aaudio.cpp),
@@ -647,78 +631,9 @@ public class MainActivity extends AppCompatActivity {
     // (the session stands for the app's life, the step-aside apart), so this is
     // the abandon a running app always reaches -- which is also why it was
     // already written to cover a process ending with something still sounding.
-    // THE BATTERY, THE SECOND JNI ROAD DOWN (architect 2026-10-24): one call
-    // per ACTION_BATTERY_CHANGED, the car's road (nativeMediaCommand) rather
-    // than a native read up into Java at each refresh, because the broadcast
-    // IS the change (the reasoning is at GuiPlatform::battery_status,
-    // src/gui/platform_android.h). The native side stores the reading in one
-    // atomic word, so the call is safe before the native loop's init and after
-    // its shutdown and needs no lock here. `percent` is 0..100, or -1 for a
-    // level the intent did not carry (a missing or negative EXTRA_LEVEL, or no
-    // usable EXTRA_SCALE); `plugged` is pushBattery's composed answer to
-    // "is the cable attached" (the rule at pushBattery) -- 1 attached, 0
-    // unplugged, -1 for no answer, which the legend shows as the battery
-    // (gui_battery.h's GuiLogoGlyph).
-    private static native void nativeBatteryState(boolean present, int percent,
-                                                  int plugged);
-
-    // THE PLUGGED ANSWER MEANS THE CABLE IS ATTACHED, NOT THAT CURRENT FLOWS
-    // (architect 2026-11-05 night: the glyph is there "to tell me if I've
-    // successfully plugged in or not. Sometimes the connection may be weak or
-    // the plug may have come loose. So if that little sign is there, it tells
-    // me that the plug, I don't need to worry about plugging it in"). THIS IS
-    // THE ONE PLACE THE INTENT IS READ, and the answer is composed here:
-    //   * EXTRA_PLUGGED > 0 -> 1: Android says a source is attached;
-    //   * else Samsung's `online` >= 2 -> 1: the cable is attached while
-    //     Android's flag is down;
-    //   * else EXTRA_PLUGGED == 0 -> 0: unplugged;
-    //   * else -1: neither extra carried, Unknown.
-    // EXTRA_PLUGGED ALONE FAILS: One UI's battery protection pauses the
-    // charge with the cable in and zeroes it (measured on the tablet
-    // 2026-11-05 night: plugged 0, status DISCHARGING, the level falling,
-    // for half an hour on the charger). `online` is SAMSUNG'S VENDOR EXTRA on
-    // the same sticky intent, the sec_battery cable type (the kernel's power
-    // supply online type): 1 none, the battery alone, on every true unplug;
-    // >= 2 a cable, measured 3 and 6 during the charger's negotiation and 19
-    // and 38 the settled HV / PD types, the whole protection pause included;
-    // 0 unknown, read as no answer. Its neighbors charger_type and hv_charger
-    // are not the key: they read 0 / false through the negotiation's first
-    // seconds while `online` already says 3. A host without the extra falls
-    // back to Android's flag alone.
-    private void pushBattery(Intent intent) {
-        final boolean present =
-                intent.getBooleanExtra(BatteryManager.EXTRA_PRESENT, true);
-        final int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
-        final int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
-        final int percent = (level >= 0 && scale > 0) ? level * 100 / scale : -1;
-        final int androidPlugged =
-                intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1);
-        final int samsungOnline = intent.getIntExtra("online", -1);
-        final int plugged = androidPlugged > 0  ? 1
-                          : samsungOnline >= 2  ? 1
-                          : androidPlugged == 0 ? 0
-                                                : -1;
-        nativeBatteryState(present, percent, plugged);
-    }
-
-    // THE RECEIVER keeps the reading current for the activity's life:
-    // registered in onCreate (whose registration also answers the sticky
-    // intent) and unregistered in onDestroy. onReceive runs on the UI thread.
-    private final BroadcastReceiver batteryReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            if (intent != null) pushBattery(intent);
-        }
-    };
-
-    // THE BATTERY RECEIVER IS UNREGISTERED right after the loop has ended
-    // (2026-10-24): its pushes touch one native atomic and nothing the
-    // session's lock guards, and unregistering a receiver registered in
-    // onCreate is the pairing the framework expects.
     @Override
     protected void onDestroy() {
         nativeDestroy();
-        unregisterReceiver(batteryReceiver);
         super.onDestroy();
         synchronized (this) {
             released = true;

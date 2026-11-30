@@ -931,8 +931,7 @@ WarpTempoStart warp_tempo_step_start(const GuiWarpMarker& m,
 //
 // The grid is structural: authored tempo is integer cents by type, so every
 // stored value is on-grid and the step is plain integer addition.
-GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents,
-                                                   bool synthesized_repeat) {
+GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
     // THE LEADING REFUSAL BLOCK IS NAMED WHOLE (tempo_cent_step_actionable,
     // app_state.h — the column gate plus the empty-selection and invalid-focus
     // refusals), and IT HAS TWO READERS (2026-08-30, the truthful-buttons
@@ -980,7 +979,7 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents,
     // target-only coincidence refusal, the constructive per-marker clamp).
     // Its refusal is ITS OWN sentence, forwarded verbatim.
     if (app.selected_markers.size() >= 2)
-        return adjust_tempo_cents_group(delta_cents, synthesized_repeat);
+        return adjust_tempo_cents_group(delta_cents);
     // THE KIND REFUSAL IS ASKED FIRST (architect 2026-09-13, the Up / Down
     // pair greying on it): a label ref in either view, and in
     // target view a coincident member, refuse on a CARD through the
@@ -1038,7 +1037,7 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents,
     // the SUBJECT the tap arm compares is this singleton selection, unchanged
     // by the collapse below.
     const bool merge =
-        undo.coalesce_gesture(GestureKind::TempoStep, synthesized_repeat);
+        undo.coalesce_gesture(GestureKind::TempoStep);
     // architect ruling 2026-07-22: the Up/Down tempo step stays reachable off
     // its source home (target view is exactly where you want to hear/see a tempo
     // change). It is the warp column's TEMPO exception there (the list is at
@@ -1458,7 +1457,7 @@ bool tempo_cent_step_direction_actionable(const AppState& a,
 }
 
 GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
-        int64_t delta_cents, bool synthesized_repeat) {
+        int64_t delta_cents) {
     // THE WALL SCAN IS THE CONST OWNER ABOVE (2026-08-31;
     // tempo_cent_step_group_actionable — the wall set, the red-flag cache
     // read and the direction's bracket edge, all of it): ANY walled member
@@ -1501,16 +1500,13 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
     // THE COALESCE VERDICT, now past the one refusal this act has. It is
     // computed BEFORE the invalidate inside the call (the hybrid's order rule
     // at coalesce_gesture), and `merge` is consumed below; order-independent of
-    // the mutation otherwise. On the REPEAT arm coalesce_gesture keys on the
-    // kind + the repeat bit and NOT on any marker index,
-    // so a held key over the SAME group collapses to one entry (a selection change
-    // requires a command, and a command ends the hold). On the TAP arm the
+    // the mutation otherwise. The
     // selection IS compared (architect 2026-08-01), which is what keeps a rapid
     // re-tap over a RE-MADE group from merging into the previous group's entry —
     // the group is coalesce-eligible unchanged either way, and the Up/Down step is
     // the only route reaching here with kind TempoStep.
     const bool merge =
-        undo.coalesce_gesture(GestureKind::TempoStep, synthesized_repeat);
+        undo.coalesce_gesture(GestureKind::TempoStep);
     const auto& mv = app.warpmarkers.markers();
     const int n = static_cast<int>(mv.size());
     std::vector<GuiWarpMarker> pre_state = mv;
@@ -1545,10 +1541,9 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
     if (touched.empty()) return std::nullopt;
     // ONE undo entry per press, with identity hints: no reorder happens
     // (positions untouched), so touched_snapshot == touched_live == the stepped
-    // indices. A coalesced repeat skips the push: THE BURST'S OPENER owns the
-    // pre-burst snapshot and its hints — a held KEY's own physical press, a
-    // held arrow BUTTON's first fire, the two-surface rule stated once at
-    // Undo::coalesce_gesture. NO SELECTION-DRIVEN STEM WORK IS
+    // indices. A merged tap skips the push: THE BURST'S OPENER owns the
+    // pre-burst snapshot and its hints (the tap window's rule, stated once at
+    // Undo::coalesce_gesture). NO SELECTION-DRIVEN STEM WORK IS
     // OWED HERE: the step leaves the selection as it was (the selection's
     // stems stand on the same members, render.h's THE STATES), so the
     // group's cue is its members' stems plus the landed cursor.
@@ -1641,10 +1636,7 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
 // the store and damages the marker lane; there is no snapshot, no undo entry,
 // no coalesce verdict, no gesture stamp and no dirty re-derive — the bracket
 // is outside the undo domain whole, and the mode it lives in freezes the
-// history while it stands (authoring_locked, app_state.h). A HELD RUN SIMPLY
-// STEPS: the hold-repeat producers go on firing this body and each fire is a
-// write, there being no burst entry for a repeat to open or merge into, which
-// is why `synthesized_repeat` reaches nothing here.
+// history while it stands (authoring_locked, app_state.h).
 //
 // IT HAS A TWIN (2026-09-09), GuiPhaseResetMarkersOps::adjust_iter_bound_
 // hops, which is this body clause for clause in the HOP domain over the
@@ -1791,7 +1783,7 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_iter_bound_cents(
 // reorder-and-remap below; the render boundary collapses an exact-frame tie to one
 // 1.00 owner.
 GuiOpRefusal GuiWarpMarkersOps::nudge_selected_markers(
-        HorizontalArrowStep step, NudgeCamera camera, bool synthesized_repeat) {
+        HorizontalArrowStep step, NudgeCamera camera) {
     // Shared guard prologue: the WHOLE refusal set as one predicate (the Left /
     // Right buttons' own marker_nudge_actionable — the state and geometry
     // guards, the focused-index belt and THE WALL, all of it ahead of the
@@ -1808,7 +1800,7 @@ GuiOpRefusal GuiWarpMarkersOps::nudge_selected_markers(
     // edge terms alone.
     const PositionNudgePrologue pro = position_nudge_prologue(
         app, audio, playback_lifecycle, selection, viewport, undo,
-        GestureKind::WarpNudge, synthesized_repeat, step);
+        GestureKind::WarpNudge, step);
     // The one carded refusal of the set, the painted-edge term (the rule at
     // marker_nudge_verdict's declaration, app_state.h).
     if (!pro.ok)
@@ -1877,12 +1869,11 @@ GuiOpRefusal GuiWarpMarkersOps::nudge_selected_markers(
     // marker (the prologue collapsed to it).
     std::vector<int> touched_live(app.selected_markers.begin(),
                                   app.selected_markers.end());
-    // Coalesce a held key or button: THE BURST'S OPENER pushed the pre-burst
-    // snapshot with the identity hints — a held KEY's own physical press, a
-    // held arrow BUTTON's first fire, the two-surface rule stated once at
-    // Undo::coalesce_gesture; each synthesized repeat behind it skips the
+    // Coalesce a run of taps: THE BURST'S OPENER pushed the pre-burst
+    // snapshot with the identity hints (the tap window's rule, stated once at
+    // Undo::coalesce_gesture); each merged tap behind it skips the
     // redundant push and instead REFRESHES the surviving entry's touched_live
-    // to this fire's post-reorder index (touched_snapshot stays the opener's pre-burst
+    // to this press's post-reorder index (touched_snapshot stays the opener's pre-burst
     // coordinates — a restore produces that snapshot, and the whole hold moves the
     // same marker, since a selection change needs a command and a command ends the
     // hold). The post-mutation re-record happens in the shared tail.

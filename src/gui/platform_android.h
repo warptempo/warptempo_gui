@@ -1,6 +1,5 @@
 #pragma once
 #include "device_config.h"
-#include "gui_battery.h"
 #include "gui_input.h"
 #include "gui_media.h"
 #include "ui_command.h"
@@ -241,13 +240,6 @@ public:
     // and no window verb on the seam; Android's own navigation minimizes and
     // Back is the close road.
 
-    // THE PAINT TARGETS (2026-10-13): the buffers this backend paints into
-    // and, inside the paint loop (paint_one_frame), the one this frame
-    // paints — the index the GUI's as-painted records keep per target
-    // (GuiUpperRowsRecord, app_state.h). ONE: the persistent backbuffer every
-    // frame paints into.
-    static constexpr int kPaintTargetCount = 1;
-    int painting_target() const { return 0; }
     // THE GL CANVAS'S FRAME (2026-10-13; the seam's contract at platform.h's
     // head): present() reads the list it names — its records, or the score
     // viewer's page while it stands, drawn under a scissor to its clip, its
@@ -278,13 +270,6 @@ public:
     // targets SDK 34, so the framework dispatches the legacy KEYCODE_BACK to
     // the activity — measured on the tablet (docs/engineering/android_notes.md).
     void set_on_close(CloseCallback cb);
-
-    // THE KEY-REPEAT INTERVAL in milliseconds. Contract at
-    // GuiInputCore::key_repeat_period_ms, input_core.h. Android advertises no
-    // repeat cadence of its own, so init() seeds the core with the hard-coded
-    // rate (the ruling and the number are at that call, platform_android.cpp)
-    // and this answers off it.
-    int64_t key_repeat_period_ms() const;
 
     // Contract at GuiInputCore::set_pointer_left_hook, input_core.h.
     void set_pointer_left_hook(std::function<void()> cb);
@@ -494,27 +479,6 @@ public:
     // hold, which drops it.
     void set_on_ui_command(std::function<void(const GuiUiCommand&)> cb);
     void deliver_ui_command(const GuiUiCommand& cmd);
-
-    // THE HOST'S BATTERY (architect 2026-10-24): what the host knows of its
-    // battery NOW, for the title bar's battery + clock group (gui_battery.h
-    // owns the type and the composer). CALLED ON EVERY TICK from the loop
-    // thread — main.cpp's tick is the title bar's right group's one refresh
-    // site (refresh_logo_legend), composing only when the wall-clock minute or
-    // this answer changed — so it answers cheaply. IT IS THE SLIVER'S LAST
-    // BROADCAST:
-    // MainActivity registers for the sticky ACTION_BATTERY_CHANGED (no
-    // permission; the registration hands back the sticky intent at once and
-    // the receiver keeps it current) and pushes each one down through
-    // nativeBatteryState — ONE JAVA->NATIVE CALL PER CHANGE, the car's road
-    // (nativeMediaCommand) rather than a native->Java read at each refresh,
-    // because the broadcast IS the change: the group follows it within a
-    // tick, with no binder call on the loop's thread. The push stores one
-    // atomic word and needs no wake, the tick reading it on its own cadence
-    // (the word and its packing are at g_battery_word, platform_android.cpp).
-    // Before the first push it answers a battery whose level and plug state
-    // are unknown — the honest cold answer, which the registration's sticky
-    // intent replaces within the activity's first moments.
-    GuiBattery battery_status();
 
 private:
     // The glue's callback tables are C function pointers taking `android_app*`,

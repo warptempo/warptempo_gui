@@ -88,57 +88,22 @@ namespace GuiKeys {
     constexpr GuiKey Release    = 0xff13;
 }
 
-// THE HOLD DELAY (architect 2026-09-29) — 300 ms: how long a hand rests on a
-// thing before the rest crosses into its held meaning. It is the delay of
-// THE PRODUCT'S ONE HOLD and of nothing else: THE
-// CHROME SHIFT LONG PRESS (chrome_shift_hold_ms, app_state.h), at all three
-// of its read sites — the roster lift, the RENDER PLAYER'S MODAL ROW
-// (2026-08-28: its skips and Delete admit a modified press, and their
-// long press reaches it), and THE NOTIFICATION CARD'S LIFT
-// (2026-10-01: a long press on any card dismisses every card) — one value and
-// one term. NO HOLD ON THE TRIM BAR MEANS ANYTHING (architect 2026-11-21:
-// "the double tap will be enough, and we can remove the long press"): a
-// still press there of any length is a tap, its double tap the bar's
-// framing gesture (TrimBarPressSeed, app_state.h), and the barrel's
-// press there reads no clock either (PendingClickAct, app_state.h).
-// It has NO VISUAL
-// ANNOUNCEMENT: the span is measured where the act runs (the lift) and
-// nothing on screen marks the moment
-// it is crossed. No hold on the waveform reads it: the waveform's sweep is the
-// TRIM arm lamp's (architect 2026-11-07; GuiInputCore's touch state block).
-// A constant by the tuning rule (a number under tuning is a device key, a
-// settled one a constant): he ran 300 on the tablet and ruled it settled
-// ("very good"), and the tablet is the authoring device, so the tablet's
-// number is the product's.
-// It rides NO SCALE: a duration is not a length.
-constexpr int kHoldDelayMs = 300;
-
 // THE PRODUCT'S FIXED BEAT (architect 2026-09-29) — 600 ms, the beat of the
-// CADENCES; the holds read kHoldDelayMs above (the readers split by WHAT
-// THEY MEASURE). This is the beat's one inventory.
+// CADENCES. This is the beat's one inventory. (A KEY'S HOLD is the
+// system's long click, the Material chrome's own delay, architect
+// 2026-11-29; NO HOLD ON THE TRIM BAR MEANS ANYTHING, architect 2026-11-21:
+// a still press there of any length is a tap, TrimBarPressSeed, app_state.h;
+// and no hold on the waveform means anything either, architect 2026-11-07.)
 //
-// A CADENCE measures the gap between presses or the pace of a stream of
-// repeats, and none is a hand resting on a thing until it crosses into a held
-// meaning, which is what the hold delay times. (THE HOVER TOOLTIP reads
-// neither: its waits are GTK's own, 500 and 60 ms — architect 2026-11-22;
-// render.h's THE TIMING, AppState::RedesignTooltip.)
-// FOUR READERS:
+// A CADENCE measures the gap between two presses. TWO READERS:
 //   * THE DOUBLE TAP'S WINDOW (kDoubleClickMs, app_state.h; architect
 //     2026-11-21, "an even 600") — the interval a deliberate SECOND
 //     TAP has to arrive inside, on the three double-tap surfaces;
 //   * THE UNDO TAP-COALESCE WINDOW (kTapCoalesceMs, undo.h; 2026-08-28) —
 //     the interval a deliberate SECOND PRESS of the same
 //     authoring key has to arrive inside to land in the burst's existing undo
-//     entry instead of opening its own. The architect tied it to the beat
-//     ("the global wait time for long press, key repeat, etc."); it gates the
-//     TAP arm alone, and the held-key arm beside it consults no clock at all;
-//   * THE HOLD-REPEATING BUTTONS' FIRST FIRE (input_pointer.cpp's arm, where
-//     every LATER fire is the platform's repeat interval) — a repeat delay,
-//     the first beat of a stream;
-//   * THE BACKEND'S KEY-REPEAT DELAY (platform_android.cpp — the platform
-//     advertises no delay to ask for; the ruling is at that site).
-// So a keyboard hold's first repeat, a held button's first repeat, a double
-// tap and a re-tapped nudge all land on the same beat.
+//     entry instead of opening its own.
+// So a double tap and a re-tapped nudge land on the same beat.
 //
 // 600 ms BY CONVENTION WITH THE ARCHITECT'S LAPTOP KEY-REPEAT DELAY, the
 // number's source, matched DELIBERATELY and not by coincidence: it is his own
@@ -146,10 +111,6 @@ constexpr int kHoldDelayMs = 300;
 // product's other pauses), so the beat
 // the hand knows from every held key there is the beat this program's own
 // cadences use.
-// Android advertises no repeat delay at all to a native activity, which is
-// why the inventory above lists the backend as a reader: a fallback where
-// there is nothing to track, not a second opinion about a setting that
-// exists.
 //
 // It rides NO SCALE, deliberately: a duration is not a length, so gui_scale
 // has nothing to say about it.
@@ -171,27 +132,6 @@ struct GuiInputState {
     bool     shift               = false;
     bool     alt                 = false;
     bool     primary_button_held = false;
-    // True iff this key event is a SYNTHESIZED REPEAT — one the process
-    // generated itself from a HELD input rather than a fresh physical press.
-    // TWO PRODUCERS, one per surface of a held key (the chord table's
-    // `repeats` rows, 2026-08-16): GuiInputHandler::tick_chrome_press_repeat
-    // for a held PAINTED key, and GuiInputHandler::ui_key_tap's `repeat` for
-    // a held MATERIAL key (the chrome's own hold, architect 2026-11-29). The
-    // two carry the same meaning to the same senior consumer. EACH BURST'S
-    // OPENER GOES OUT WITH THE BIT FALSE and takes undo's PHYSICAL arm,
-    // because a key's press dispatches nothing (its act is at the lift,
-    // 2026-08-13) and the first fire stands in for it (the painted flip and
-    // its argument at tick_chrome_press_repeat, input_pointer.cpp; the
-    // chrome's first fire a plain tap, ui_key_tap). Its senior consumer is
-    // undo coalescing, where it selects the ARM (the hybrid is stated at the
-    // head of undo.h): a repeat merges into the burst by IDENTITY with no
-    // clock consulted, so a held key coalesces by construction at any repeat
-    // delay. A PHYSICAL press takes the
-    // other arm — rapid manual taps of the same kind merge too (2026-08-01),
-    // on a fixed 600 ms window (kTapCoalesceMs, undo.h, the product's fixed
-    // beat) plus a subject test, and presses beyond it stay
-    // separately undoable.
-    bool     synthesized_repeat  = false;
 };
 
 // -- THE ARROW STEP (architect 2026-08-31; ONE RUNG, 2026-11-08) -------------
@@ -200,8 +140,8 @@ struct GuiInputState {
 // chrome road, so no press on the Up / Down keys spells a larger rung). Each
 // press steps ONE unit, whatever the
 // bare Up / Down's own act steps on the addressed cell — a CENT on the tempo
-// (singleton and group), a cent or a hop on a bound — and the held button's
-// repeat is the way to go further.
+// (singleton and group), a cent or a hop on a bound — and no key repeats
+// (architect 2026-11-30): a further step is a further press.
 //
 // THE HORIZONTAL PAIR HAS NO LADDER (architect 2026-09-21, on every column):
 // horizontal placement is
@@ -209,7 +149,8 @@ struct GuiInputState {
 // so Shift+Left / Shift+Right are UNBOUND on every column, for the marker and
 // the playhead alike (chord_is_bound), and silent as every unbound chord is.
 // Left / Right take ONE STEP IN THE ACTIVE COLUMN'S UNIT (horizontal_arrow_step
-// below); the buttons' hold-repeat is the way to go further.
+// below); a further step is a further press, and the marker's drag is the
+// way to go far (architect 2026-11-30).
 // NO MODIFIER IS THE CAMERA EITHER: Ctrl+Left / Ctrl+Right BIND NOTHING
 // (2026-09-23) — the nudge's camera is the hold posture's (NudgeCamera
 // below), so this function is never asked about a horizontal press.
@@ -881,7 +822,7 @@ static_assert(chord_is_bound(GuiKeys::T, GuiInputState{}, false) &&
 // Ctrl+Alt Revert — and no shifted spelling of any of them. (Open
 // Project's icon-row button reaches Revert by a shift press, the button's
 // lift turning it into this alt — the icon road's twin, never a keyboard
-// spelling; architect 2026-10-07, at finish_chrome_press_release.)
+// spelling; architect 2026-10-07, at run_roster_key.)
 static_assert(chord_is_bound(GuiKeys::O,
                              GuiInputState{true, false, true}, false) &&
                   chord_is_bound(GuiKeys::O,
@@ -1067,10 +1008,9 @@ inline bool is_open_project_key(GuiKey key, GuiInputState mods) {
 // admits it: the act writes nothing and discards only what was never saved)
 // and the `h` view's allowlist (history_mode_key_blocked, which admits it
 // beside Ctrl+O). The act is GuiInputHandler::revert_project, whose body
-// carries its own refusals. Not repeat-eligible, so a held chord reverts
-// once. ITS ONE ROAD IS THE TOP ICON ROW'S OPEN PROJECT BUTTON'S shifted
+// carries its own refusals. ITS ONE ROAD IS THE TOP ICON ROW'S OPEN PROJECT BUTTON'S shifted
 // press (architect 2026-10-07): the button's lift turns its shift into this
-// chord's alt (finish_chrome_press_release), so the spelling here stays
+// chord's alt (run_roster_key), so the spelling here stays
 // shift-free — the icon's twin is the icon road's, and Ctrl+Shift+O binds
 // nothing.
 inline bool is_revert_project_key(GuiKey key, GuiInputState mods) {
@@ -1118,7 +1058,7 @@ inline bool is_phase_reset_drop_key(GuiKey key, GuiInputState mods) {
 // commit under the default title with no question asked. ITS TWO PRODUCERS
 // are the Save button's: its long press on the main page (the twin,
 // redesign_button_shift_admits) and its plain lift in the `h` view
-// (save_button_publishes), both spelled at finish_chrome_press_release.
+// (save_button_publishes), both spelled at run_roster_key.
 // Ctrl+S beside it is the plain save in both views. THREE READERS, one
 // shape: on_key's `s` arm (input_handler.cpp), the read-only allowlist
 // (read_only_key_blocked, which admits it as it admits the save — a
@@ -1193,8 +1133,7 @@ inline bool is_trim_frame_key(GuiKey key, GuiInputState mods) {
 // centre (Viewport::zoom_step), writing no store, no trim and no playhead, so the
 // read-only allowlist (read_only_key_blocked, which the grid-iterations lock
 // falls through to) and the `h` view's (history_mode_key_blocked) both ADMIT
-// it, as the view admits the barrel-held drag zoom. ONE-SHOT
-// (repeat_eligible names neither key). THREE READERS: on_key's dispatch arm
+// it, as the view admits the barrel-held drag zoom. THREE READERS: on_key's dispatch arm
 // (input_handler.cpp) and the two allowlists; the Zoom In / Zoom Out keys
 // reach the first through on_key.
 inline bool is_zoom_step_key(GuiKey key, GuiInputState mods) {
@@ -1232,7 +1171,7 @@ inline bool is_tab_selector_key(GuiKey key, GuiInputState mods) {
 // FORWARD and CTRL+SHIFT+TAB the PAIRED MARCH BACKWARD — the walk's own
 // direction bit under the ctrl (bare Tab Next Marker, Shift+Tab Previous
 // Marker), each the walk key's hold (the lift's ruled translation,
-// finish_chrome_press_release). Ctrl-exact on the key with either shift, no
+// run_roster_key). Ctrl-exact on the key with either shift, no
 // alt. ONE ANSWER FOR BOTH DIRECTIONS at every gate that names the march:
 // the iteration lock's delta (a), the read-only allowlist and the `h` view's
 // own vocabulary (history_mode_owns_key, which claims both to consume them

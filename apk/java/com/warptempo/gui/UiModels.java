@@ -94,24 +94,15 @@ final class UiModels {
     }
 
     /**
-     * SECTION 0, ROSTER (write_roster): every roster key's NAME by its index,
-     * and the native side's two key-repeat numbers. A surface binds a view to
-     * a key by name (UiKeys.bind does it) and never writes an index.
+     * SECTION 0, ROSTER (write_roster): every roster key's NAME by its index.
+     * A surface binds a view to a key by name (UiKeys.bind does it) and never
+     * writes an index.
      */
     static final class Roster {
-        /**
-         * The native key repeat's first fire after its press, ms. Decoded,
-         * read by no surface: no key repeats (UiKeys' class comment).
-         */
-        final int repeatDelayMs;
-        /** The time between its later fires, ms. Read by no surface. */
-        final int repeatPeriodMs;
         /** The keys' names, the index a key's place: "Save", "IconFollow". */
         final List<String> names;
 
         Roster(ByteBuffer b) {
-            repeatDelayMs  = b.getInt();
-            repeatPeriodMs = b.getInt();
             final int count = b.getInt();
             final List<String> list = new ArrayList<>(count);
             for (int i = 0; i < count; ++i) list.add(string(b));
@@ -136,11 +127,6 @@ final class UiModels {
         final int glyph;
         /** It has a hold of its own: its long click is sent held. */
         final boolean admitsHold;
-        /**
-         * The native side marks the key repeating. Decoded, read by no
-         * surface: no key repeats (UiKeys' class comment).
-         */
-        final boolean repeats;
         /** The drawing it wears now, by name: "MediaPlaybackStart". */
         final String icon;
         /** Its name as its tooltip words it now: "Play", "Stop", "Close". */
@@ -158,7 +144,6 @@ final class UiModels {
             lit         = flag(b);
             glyph       = b.get() & 0xFF;
             admitsHold  = flag(b);
-            repeats     = flag(b);
             icon        = string(b);
             tooltip     = string(b);
             tooltipHold = string(b);

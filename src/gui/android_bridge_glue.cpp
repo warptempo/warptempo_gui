@@ -23,8 +23,8 @@
 // com.warptempo.gui.MainActivity and bound BY NAME
 // (Java_com_warptempo_gui_MainActivity_<name>; no JNI_OnLoad, no
 // RegisterNatives), the class's static initialiser's
-// System.loadLibrary("warptempo_gui") being what makes them findable, as the
-// existing nativeMediaCommand and nativeBatteryState are bound. CanvasView
+// System.loadLibrary("warptempo_gui") being what makes them findable, as
+// nativeMediaCommand is bound. CanvasView
 // calls the motion, fling and surface natives through the activity class. THE
 // ONE is nativeCommand, declared on com.warptempo.gui.UiCommands, the chrome's
 // sender, and bound by name the same way (the activity's load has run before
@@ -106,7 +106,7 @@
 //       above), then APP_CMD_DESTROY is posted and the call BLOCKS until
 //       android_main has returned and the loop thread has ended (the NDK
 //       glue's android_app_free). Every native after it is a no-op.
-//   (Unchanged and still declared: nativeMediaCommand, nativeBatteryState.)
+//   (Declared beside them: nativeMediaCommand, platform_android.cpp.)
 //   No START / STOP / FOCUS / CONFIG_CHANGED native exists: on_app_cmd
 //   reads none of them (its arms are INIT_WINDOW, TERM_WINDOW,
 //   WINDOW_RESIZED, CONFIG_CHANGED, RESUME, PAUSE and DESTROY, and

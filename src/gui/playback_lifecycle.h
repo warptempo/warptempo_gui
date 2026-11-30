@@ -189,7 +189,7 @@ struct GuiPlaybackLifecycle {
     // launches that ran; `n2_toggle_branch` names the exit toggle_playback
     // took last (the PLAY key's lift resets it before its dispatch). Their
     // readers are the two stderr lines alone: the PLAY key's lift
-    // (finish_chrome_press_release) and the media roads (main.cpp).
+    // (run_roster_key) and the media roads (main.cpp).
     uint64_t    n2_launch_count  = 0;
     const char* n2_toggle_branch = "not reached";
 

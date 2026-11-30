@@ -282,7 +282,6 @@ void ValueDragOps::commit() {
     // out at the mode's edges, `[` refused), so this write changes nothing
     // and the next drag is armed as this one was.
     app.value_drag_lamp = false;
-    viewport.invalidate_rect(bottom_row_area(app));
 
     // A BOUND DRAG COMMITS NOTHING AT ALL: every write it made already stands
     // in the store and already damaged its cues, a bracket pushes no undo

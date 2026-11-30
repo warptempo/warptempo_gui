@@ -258,28 +258,6 @@ void show_shaped_run(cairo_t* cr, const ShapedRun& run, double x, double y) {
                              static_cast<int>(placed_glyphs.size()));
 }
 
-void show_shaped_run_bytes(cairo_t* cr, const ShapedRun& run, double x,
-                           double y, size_t byte_begin, size_t byte_end) {
-    if (run.glyphs.empty() || byte_end <= byte_begin) return;
-    // The whole run placed (show_shaped_run's buffer and arithmetic), then
-    // the range's glyphs alone handed down: clusters do not decrease across
-    // an LTR run, so the range is one stretch of the placement.
-    thread_local std::vector<cairo_glyph_t> placed_glyphs;
-    place_glyphs(run, x, y, placed_glyphs);
-    std::size_t first = 0;
-    while (first < run.glyphs.size() &&
-           static_cast<size_t>(run.glyphs[first].cluster) < byte_begin)
-        ++first;
-    std::size_t last = first;
-    while (last < run.glyphs.size() &&
-           static_cast<size_t>(run.glyphs[last].cluster) < byte_end)
-        ++last;
-    if (last <= first) return;
-    text_raster::show_glyphs(cr, gui_outline_scaled_font(run.font),
-                             placed_glyphs.data() + first,
-                             static_cast<int>(last - first));
-}
-
 void show_shaped_run_within(cairo_t* cr, const ShapedRun& run, double x,
                             double y, const text_raster::XSpan* visible,
                             int nvisible) {
@@ -291,86 +269,6 @@ void show_shaped_run_within(cairo_t* cr, const ShapedRun& run, double x,
                                     placed_glyphs.data(),
                                     static_cast<int>(placed_glyphs.size()),
                                     visible, nvisible);
-}
-
-// THE RUN'S INK BOX at pen origin (0, 0): the paint's own placement
-// (place_glyphs) measured by the raster road's own outlines
-// (text_raster::ink_box — each glyph's hinted outline's box, unrounded, the
-// box its raster is rendered on). It places into a buffer of its own, never
-// the painter's, so the two cannot alias whatever the call order.
-static text_raster::InkBox run_ink_box(const ShapedRun& run) {
-    thread_local std::vector<cairo_glyph_t> placed;
-    place_glyphs(run, 0.0, 0.0, placed);
-    return text_raster::ink_box(gui_outline_scaled_font(run.font),
-                                placed.data(),
-                                static_cast<int>(placed.size()));
-}
-
-double ink_left_px(const ShapedRun& run) {
-    // The contract is at the declaration: the first ink's real edge, 0 for a
-    // run with no ink.
-    if (run.glyphs.empty()) return 0.0;
-    const text_raster::InkBox box = run_ink_box(run);
-    return box.empty ? 0.0 : box.x0;
-}
-
-double ink_right_px(const ShapedRun& run) {
-    // The contract is at the declaration: ink_left_px's measure, its right
-    // edge.
-    if (run.glyphs.empty()) return 0.0;
-    const text_raster::InkBox box = run_ink_box(run);
-    return box.empty ? 0.0 : box.x1;
-}
-
-std::vector<double> byte_offsets_px(const ShapedRun& run, size_t byte_count) {
-    // byte_count + 1 boundaries; the contract (including the
-    // every-byte-of-a-cluster-reports-its-cluster's-START rule) is at the
-    // declaration.
-    //
-    // THE WALK IS BY CLUSTER, NOT BY GLYPH, and that distinction is the whole
-    // correctness argument. Filling boundaries up to each glyph's cluster as
-    // it arrives would quietly give every INTERIOR byte of a cluster the pen
-    // of where that cluster ENDS — so an `fi` ligature's byte 1 would report
-    // the ligature's right edge, and a press just past the rendered ligature
-    // would tie against that interior boundary and put the caret between the
-    // `f` and the `i`. Here the fill for a cluster happens only once its SUCCESSOR is
-    // known, using the pen recorded at the cluster's FIRST glyph, so every byte
-    // the cluster covers reports that one start.
-    std::vector<double> out(byte_count + 1, 0.0);
-    double pen         = 0.0;   // running pen across the whole run
-    double cluster_pen = 0.0;   // pen at the current cluster's first glyph
-    size_t cluster_lo  = 0;     // that cluster's first byte
-    bool   open        = false; // a cluster is being accumulated
-    for (const ShapedGlyph& glyph : run.glyphs) {
-        const size_t cluster = static_cast<size_t>(glyph.cluster);
-        // Several glyphs may share one cluster (a decomposed character); only
-        // the first of them sets the pen the cluster's bytes will report.
-        if (!open || cluster != cluster_lo) {
-            if (open) {
-                for (size_t b = cluster_lo; b < cluster && b <= byte_count; ++b)
-                    out[b] = cluster_pen;
-            }
-            cluster_lo  = cluster;
-            cluster_pen = pen;
-            open        = true;
-        }
-        pen += glyph.x_advance_px;
-    }
-    // The LAST cluster's bytes, by the same rule — its successor is the end of
-    // the string rather than another cluster (without it a run ending in a
-    // ligature would report its end pen for its interior bytes).
-    if (open) {
-        for (size_t b = cluster_lo; b <= byte_count; ++b) out[b] = cluster_pen;
-    }
-    // THE TRAILING BOUNDARY IS ALWAYS THE RUN'S END — it is the caret position
-    // after the last cluster, not a byte inside one, so it is written last and
-    // unconditionally. `pen` is that width by construction (run.width_px is the
-    // same sum), so this is not a second derivation.
-    out[byte_count] = pen;
-    // Bytes BEFORE the first cluster (which LTR shaping does not produce — the
-    // first glyph's cluster is 0) keep their zero initialisation, the correct
-    // answer for a boundary at the run's origin.
-    return out;
 }
 
 } // namespace text_shape

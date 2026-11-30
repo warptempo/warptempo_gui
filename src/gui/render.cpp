@@ -387,53 +387,6 @@ void paint_ink_rect(cairo_t* cr, const GuiRectF& r, GuiColor c) {
     cairo_set_antialias(cr, was);
 }
 
-// THE SCALE (render.h's scrub block, Arc's plain scale; architect
-// 2026-11-18 / 19): one coverage-stamp
-// pass at exact coverage — the trough's pill in `scale_trough`; the played
-// part, the same pill cut at the knob's center, in the accent; the knob's
-// disc — at rest `key_face` inside a one-U `scale_slider_border` rim,
-// hovered its fill `key_hover_face`, held the whole disc the accent — AS
-// PAINTED, `knob` its FaceMix (Rest, Hover and Lit; architect 2026-11-20):
-// the fill and the rim each the mix of their looks' tones (the stamp's
-// tone); the knob wholly held is the one accent disc.
-void paint_scale(cairo_t* cr, const GuiRect& item, double knob_x,
-                 const FaceMix& knob) {
-    if (item.w <= 0 || item.h <= 0) return;
-    const GuiPalette& p = palette();
-    const GuiRectF tr   = scale_trough_box(item);
-    const GuiRectF kn   = scale_knob_box(item, knob_x);
-    const double tr_r   = tr.h / 2.0;
-    const double kn_r   = kn.w / 2.0;
-    const double b      = static_cast<double>(hairline_px());
-    CoverageStampPass pass;
-    pass.begin(cr);
-    pass.rounded_rect(tr.x, tr.y, tr.x + tr.w, tr.y + tr.h, tr_r, tr_r,
-                      p.scale_trough);
-    if (knob_x > tr.x)
-        pass.rounded_rect_cut(tr.x, tr.y, tr.x + tr.w, tr.y + tr.h, tr_r, tr_r,
-                              tr.x, tr.y, std::min(knob_x, tr.x + tr.w),
-                              tr.y + tr.h, p.cue);
-    if (knob == FaceMix::of(FaceLook::Lit)) {
-        pass.rounded_rect(kn.x, kn.y, kn.x + kn.w, kn.y + kn.h, kn_r, kn_r,
-                          p.cue);
-    } else {
-        const double in_r = std::max(0.0, kn_r - b);
-        pass.rounded_rect(kn.x + b, kn.y + b, kn.x + kn.w - b, kn.y + kn.h - b,
-                          in_r, in_r,
-                          mix_looks(knob, [&](FaceLook l) {
-                              return l == FaceLook::Lit     ? p.cue
-                                   : l == FaceLook::Hover   ? p.key_hover_face
-                                                            : p.key_face;
-                          }));
-        pass.rounded_ring(kn.x, kn.y, kn.x + kn.w, kn.y + kn.h, kn_r, b,
-                          mix_looks(knob, [&](FaceLook l) {
-                              return l == FaceLook::Lit ? p.cue
-                                                        : p.scale_slider_border;
-                          }));
-    }
-    pass.end();
-}
-
 // THE COLUMN BOUNDS (2026-10-13; the contract is at the declaration, render.h):
 // the plate's render, its product the quarter-row tips the GL canvas's plate
 // rasterizes (waveform_cache.cpp's render_waveform_to_plate_columns;
@@ -2894,9 +2847,6 @@ void set_palette_source(cairo_t* cr, GuiColor c) {
 }
 void set_waveform_source(cairo_t* cr, GuiColor c) {
     cairo_set_source_rgb(cr, c.r, c.g, c.b);
-}
-void set_palette_source_alpha(cairo_t* cr, GuiColor c, double alpha) {
-    cairo_set_source_rgba(cr, c.r, c.g, c.b, alpha);
 }
 
 // -- The active palette (the contract is at its declaration, render.h) -----

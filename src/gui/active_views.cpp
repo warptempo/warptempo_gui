@@ -220,7 +220,6 @@ void GuiActiveViews::switch_active_tab_view_to(char target_tab) {
     // status bar's selection count rides the tick's comparator like every
     // selection write (refresh_status_bar).
     viewport.kick_waveform_sync();
-    viewport.invalidate_clock_area();
 }
 
 // THE COLUMN ENTRY — an absolute entry that names its destination column

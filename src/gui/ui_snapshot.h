@@ -20,12 +20,11 @@
 // end of that writer and of its decoder, in one act.
 //
 // WHAT EACH SECTION IS:
-//   ROSTER   every RedesignButton by index and NAME, with the held repeat's
-//            two numbers, so the chrome binds a key by name and mirrors no
-//            number table;
+//   ROSTER   every RedesignButton by index and NAME, so the chrome binds a
+//            key by name and mirrors no table;
 //   KEYS     every roster key's face (present, enabled, lit, drawing, glyph,
-//            hold, repeat), its tooltip's words, its dirty dot and its
-//            seat in the view that stands;
+//            hold), its hover name's words, its dirty dot and its seat in
+//            the view that stands;
 //   BAR      the piece's name and the page (main or the history view);
 //   OVERLAY  the standing overlay: its rows, its highlight and its buttons;
 //   MODAL    the question or the progress page that stands;
@@ -38,19 +37,20 @@
 //   TIMESTAMP the main page's timestamp, the bottom left's words: a section
 //            of its own for the scrub's reason, its words moving with every
 //            tick of a play.
-// THE MAIN PAGE'S STANDING LINE IS NOT PUBLISHED (architect 2026-11-29:
-// "Selection count, gone. The process line, gone. The history walk, none of
-// that stuff is really that important."): status_bar_text
-// (paint_handler.cpp) is the painted status bar's alone.
+// NO STANDING LINE IS PUBLISHED (architect 2026-11-29: "Selection count,
+// gone. The process line, gone. The history walk, none of that stuff is
+// really that important.").
 
 #include "app_state.h"
 
 #include <cstdint>
+#include <string>
 
 class GuiHistoryPrefetch;
 class GuiPlatform;
 class GuiPlayback;
 struct GuiInputHandler;
+struct GuiTargetRender;
 
 // The section numbers (publish's `section`); the Java decoder's SECTION_*
 // constants are this list, edited in one act.
@@ -80,24 +80,26 @@ void ui_snapshot_begin_project();
 // The epoch the NOTICES section carries now (CardDismiss's session).
 uint64_t ui_snapshot_notices_epoch();
 
-// THE PUBLISH, from the tick (main.cpp), after the face comparator and its
-// tooltip compares, and once more in a set's first tick just before the
-// open's held frame (the empty state, so the old project's chrome leaves at
-// the switch): each section built from the live state and sent only where
-// its bytes changed, the two moving sections at most once a frame beat
-// (THE MOVING SECTIONS at the definition), then the burst's end
-// (kUiBurstEnd) where any section went. `history` is the history walk's
-// prefetch store, which the History key's dirty dot reads (write_keys);
-// `input` carries a scrub drag's knob (write_scrub). Loop thread only.
+// THE PUBLISH, from the tick (main.cpp), and once more in a set's first tick
+// just before the open's held frame (the empty state, so the old project's
+// chrome leaves at the switch): each section built from the live state and
+// sent only where its bytes changed, the two moving sections at most once a
+// frame beat (THE MOVING SECTIONS at the definition), then the burst's end
+// (kUiBurstEnd) where any section went. `playback` and `target_render` are
+// the keys' enabled predicate's (redesign_button_enabled); `history` is the
+// history walk's prefetch store, which the History key's dirty dot reads
+// (write_keys); `input` carries a scrub drag's knob (write_scrub). Loop
+// thread only.
 void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
                          const GuiAudio& audio, const GuiPlayback& playback,
+                         const GuiTargetRender& target_render,
                          const GuiHistoryPrefetch& history,
                          const GuiInputHandler& input);
 
 // WAS THE ROSTER KEY AT `index` LAST PUBLISHED PRESENT AND ENABLED? The
-// key tap's as-published gate (GuiInputHandler::ui_key_tap): the chrome's
-// own "on screen is as painted". False before the first KEYS publish and
-// outside the roster.
+// key tap's as-published gate (GuiInputHandler::ui_key_tap; the rule at
+// ui_snapshot.cpp's record of what the chrome was last told). False before
+// the first KEYS publish and outside the roster.
 bool ui_snapshot_key_published_live(int index);
 
 // AN OVERLAY BUTTON'S ACT CODE, the OVERLAY section's per-button `act` and

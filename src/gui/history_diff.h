@@ -467,44 +467,6 @@ struct GuiHistoryCommitSidecars {
 // git answer is.
 std::string short_sha(const std::string& sha);
 
-// A COMMIT'S TIME IN GITHUB'S WORDS — the text after "Committed " on the
-// history view's commit walk line (history_walk_line, paint_handler.cpp;
-// architect 2026-11-27: "I think I'd like to use natural language like
-// GitHub does. Like, for example, 15 hours ago, yesterday, 2 days ago ...
-// that is the scale at which granularity matters ... changes from a long
-// time ago all sort of blur together anyways"; "Let's just use the GitHub
-// rule ... we should just use the rule exactly"). `then` is the commit's
-// time and `now` the moment asked about, both seconds since the epoch, both
-// parameters: one pure function, no git and no clock of its own.
-//
-// THE RULE IS GITHUB'S <relative-time> ELEMENT WITH ITS DEFAULTS
-// (github/relative-time-element, read at main 2026-11-27:
-// src/relative-time-element.ts and src/duration.ts, elapsedTime and
-// roundToSingleUnit), its English words Intl.RelativeTimeFormat's under
-// `numeric: 'auto'`:
-//   * 30 DAYS OR MORE (the element's `P30D` threshold): the date, "on Oct 3",
-//     the year after a comma where it is not now's ("on Oct 3, 2025"), in
-//     the device's local calendar.
-//   * UNDER IT, the elapsed time split into whole days, hours, minutes and
-//     seconds and ROUNDED TO ONE UNIT: 55 seconds or more round up a minute,
-//     55 minutes or more an hour; from 21 hours (or any whole day) THE DAYS
-//     ARE CALENDAR DAYS, local, so "yesterday" is the day before today
-//     however few hours back (21 hours or more on today's own date reads
-//     "yesterday" too, the element's rounding of hours to a day); 6 to 26
-//     days round to weeks (6..10 one, 11..17 two, 18..24 three, 25..26 four,
-//     which is a month); 27 days or more are a month where the local
-//     calendar month differs, else the days stand.
-//   * THE WORDS: under 10 seconds "now", else "N seconds ago"; "1 minute
-//     ago" / "N minutes ago"; "1 hour ago" / "N hours ago"; "yesterday" /
-//     "N days ago"; "last week" / "N weeks ago"; "last month" / "N months
-//     ago".
-// NOT PORTED: the element measures its 30 days by adding the elapsed time's
-// 30-day "months" to now on the UTC calendar, so its switch to a date can
-// come a day or two late (in March); ours is 30 days flat. A TIME AHEAD OF
-// `now` (a commit made on a clock ahead of the device's) reads "now", a
-// domain clamp where the element would say "in N ...".
-std::string github_relative_time(std::int64_t then, std::int64_t now);
-
 // READ ONE COMMIT'S SIDECARS BY SPELLING — the load-in-place-from-a-commit
 // path's input
 // (GuiInputHandler::load_history_commit_in_place), and the session walk's per-commit
@@ -847,14 +809,6 @@ public:
 
     // Full 40-char SHA, newest first. Empty for an out-of-range index.
     const std::string& sha_at(std::size_t index) const;
-
-    // THE COMMIT'S COMMITTER TIME, UTC seconds, as the walk read it
-    // (GuiHistoryCommitSidecars::commit_time) — no git at the call. Empty for
-    // an out-of-range index, which is the empty window, whose walk line is
-    // empty (architect 2026-11-25; its one reader the walk line's
-    // `Committed <time>` segment, history_walk_line, through
-    // github_relative_time).
-    std::optional<std::int64_t> commit_time_at(std::size_t index) const;
 
     // The commit's delta IN ONE OF THE TWO READINGS (GuiHistoryCompare above),
     // computed on first call and cached per (index, compare) — the two answers

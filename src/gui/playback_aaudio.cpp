@@ -301,12 +301,9 @@ aaudio_data_callback_result_t playback_data_callback(AAudioStream* /*stream*/,
     }
     // THE CLIP, ON BOTH ARMS (playback_common.h's head): every sample of
     // what the arm wrote (the render arm's block the project voice, unscaled
-    // at 0 dB) clamped. A BLOCK THAT CLAMPED COUNTS (2026-11-05, the clip
-    // lamp: GuiPlaybackState::clipped_blocks, one release increment the GUI
-    // tick reads with acquire; no allocation, no syscall).
-    if (playback_clip_block(channel_buffers, kPlaybackOutputChannels, frames,
-                            channel_count))
-        impl->state.clipped_blocks.fetch_add(1, std::memory_order_release);
+    // at 0 dB) clamped.
+    playback_clip_block(channel_buffers, kPlaybackOutputChannels, frames,
+                        channel_count);
     return AAUDIO_CALLBACK_RESULT_CONTINUE;
 }
 
@@ -1000,13 +997,6 @@ bool GuiPlayback::device_absent() const {
 int64_t GuiPlayback::cursor() const {
     if (!impl_) return 0;
     return playback_cursor(impl_->state);
-}
-
-// The clip lamp's read (contract at the declaration): the callback's
-// counter, acquire.
-uint64_t GuiPlayback::clipped_blocks() const {
-    if (!impl_) return 0;
-    return impl_->state.clipped_blocks.load(std::memory_order_acquire);
 }
 
 GuiPlaybackPosition GuiPlayback::position_at(int64_t at_ns) const {

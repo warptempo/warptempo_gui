@@ -224,7 +224,6 @@
 
 #include "app_state.h"
 #include "audio.h"
-#include "icons.h"           // the keys' glyphs (score_viewer_button_icon)
 #include "modal_box.h"
 #include "playback.h"
 #include "playback_lifecycle.h"
@@ -440,41 +439,6 @@ inline bool score_viewer_button_enabled(const AppState& a,
     return false;
 }
 
-// THE KEYS' GLYPHS (architect 2026-11-01; the acts' drawings as ruled
-// 2026-11-02, icons.h's roster), on each key's face, the act's name the
-// tooltip's (score_viewer_button_hint below): PREV / NEXT
-// GoPreviousViewPage / GoNextViewPage (the page road, our own head
-// without a stem, Next's mirrored: architect 2026-11-23), BACK / FWD
-// MediaSeekBackward / MediaSeekForward, RESET EditReset, START ZoneIn,
-// Papirus's bookmark-new, a bookmark ribbon with a plus cut out of it, END
-// ZoneOut, Papirus's bookmark-remove, the same ribbon with a minus cut out
-// (architect 2026-11-24, "G, the bookmarks": his re-picks, Papirus's
-// drawings untouched, in the importer's table).
-// PLAY / PAUSE's NAMES ITS NEXT PRESS by its face (score_viewer_play_face,
-// the owner the tooltip reads too): MediaPlaybackPause where the press
-// would pause, else MediaPlaybackStart. The skips
-// keep one drawing for both forms (architect 2026-10-27), as the roster's
-// START / END do. No glyph for None.
-inline std::optional<icons::Icon> score_viewer_button_icon(
-        AppState::ScoreButtonAct act, PlayerPlayFace face) {
-    using Act = AppState::ScoreButtonAct;
-    using icons::Icon;
-    switch (act) {
-        case Act::PrevPage:    return Icon::GoPreviousViewPage;
-        case Act::NextPage:    return Icon::GoNextViewPage;
-        case Act::SkipBack:    return Icon::MediaSeekBackward;
-        case Act::SkipForward: return Icon::MediaSeekForward;
-        case Act::PlayPause:
-            return face == PlayerPlayFace::Pause ? Icon::MediaPlaybackPause
-                                                 : Icon::MediaPlaybackStart;
-        case Act::Reset:       return Icon::EditReset;
-        case Act::SetStart:    return Icon::ZoneIn;
-        case Act::SetEnd:      return Icon::ZoneOut;
-        case Act::None:        break;
-    }
-    return std::nullopt;
-}
-
 // THE TOOLTIPS: the act's name alone, Title Case, no key named, in the
 // roster's and the player's own form (render_player_button_hint; architect
 // 2026-10-30); PLAY / PAUSE names its face as the player's does; the skips
@@ -535,106 +499,11 @@ inline const char* score_viewer_button_shift_hint(
     return "";
 }
 
-// THE PAGE SCRUB'S MAPPING (the page road) over the painter's PUBLISHED
-// item (AppState::ModalDialogGeometry::scrub), the player's travel exactly,
-// the knob inside the trough (scrub_travel_x0 /
-// _usable_span, render.h's scrub block): the range's first page at
-// the travel's start, its last at its end, page i at EXACTLY
-// (i − first) / (count − 1) of the travel — the resting thumb's center, a
-// real x, nothing rounded onto a column (architect 2026-11-15, the no-grid
-// arc; the player's mapping, app_state.h); the
-// inverse rounds to the nearest page (a page is whole), the page under a
-// dragged thumb's carried center (architect 2026-10-27, the steps the page
-// changes in). One page: the thumb at the left, the scrub dead (the press
-// claim).
-inline double score_scrub_x_of(const AppState& a, int page) {
-    const GuiRect item = a.modal_dialog.scrub;
-    const double x0 = scrub_travel_x0(item);
-    const int span  = scrub_usable_span(item);
-    const ScoreViewerRange r = score_viewer_range(a);
-    if (span <= 0 || r.count() <= 1) return x0;
-    const double t = static_cast<double>(page - r.first) /
-                     static_cast<double>(r.count() - 1);
-    return x0 + t * static_cast<double>(span);
-}
-inline int score_scrub_page_at(const AppState& a, double x) {
-    const GuiRect item = a.modal_dialog.scrub;
-    const double x0 = scrub_travel_x0(item);
-    const int span  = scrub_usable_span(item);
-    const ScoreViewerRange r = score_viewer_range(a);
-    if (span <= 0 || r.count() <= 1) return r.first;
-    const double cx = std::clamp(x, x0, x0 + static_cast<double>(span));
-    const double t = (cx - x0) / static_cast<double>(span);
-    return r.first + static_cast<int>(
-                         std::nearbyint(t * static_cast<double>(r.count() - 1)));
-}
-
-// THE SOUNDTRACK SCRUB'S MAPPING (the media player's face), over the range's
-// frames:
-// the range's first frame at the travel's start, its end at the travel's
-// end, the thumb's center at its frame's exact place (a real x; the inverse
-// rounds to a frame alone); a zero item or an empty range the travel's
-// start and the first frame.
-inline double score_scrub_x_of_frame(const AppState& a, int64_t frame) {
-    const GuiRect item = a.modal_dialog.scrub;
-    const double x0 = scrub_travel_x0(item);
-    const int span  = scrub_usable_span(item);
-    const ScoreFrameRange fr = score_viewer_frame_range(a);
-    if (span <= 0 || fr.length() <= 0) return x0;
-    const int64_t f = std::clamp(frame, fr.begin, fr.end);
-    const double t = static_cast<double>(f - fr.begin) /
-                     static_cast<double>(fr.length());
-    return x0 + t * static_cast<double>(span);
-}
-inline int64_t score_scrub_frame_at(const AppState& a, double x) {
-    const GuiRect item = a.modal_dialog.scrub;
-    const double x0 = scrub_travel_x0(item);
-    const int span  = scrub_usable_span(item);
-    const ScoreFrameRange fr = score_viewer_frame_range(a);
-    if (span <= 0 || fr.length() <= 0) return fr.begin;
-    const double cx = std::clamp(x, x0, x0 + static_cast<double>(span));
-    const double t = (cx - x0) / static_cast<double>(span);
-    return fr.begin + static_cast<int64_t>(std::nearbyint(
-                          t * static_cast<double>(fr.length())));
-}
-// WHERE THE HELD SOUNDTRACK SCRUB'S DROP LANDS — THE ONE DERIVATION
-// (architect 2026-11-10, the timestamp follows the thumb; the render
-// player's render_player_scrub_drop_frame, app_state.h): the frame a lift
-// with the thumb's center at the real place `thumb_x` hands the seek, and
-// NOTHING where the
-// lift seeks nothing — a motionless tap on the thumb. TWO READERS: THE LIFT
-// (finish_score_scrub_release, the carried center) and THE CLOCK'S PAINTER,
-// whose elapsed time shows this frame's time within the range while the
-// drag stands and the cursor's where this answers nothing. The seek's own
-// end clamp (play_from, score_viewer_seek_landing) stays the seek's. The
-// page road has no clock: its page cell reads the shown page, which the
-// drag already moves (display_page).
-inline std::optional<int64_t> score_scrub_drop_frame(
-        const AppState& a, const AppState::ScoreViewer::ScrubDrag& drag,
-        double thumb_x) {
-    if (drag.on_thumb && !drag.moved) return std::nullopt;
-    return score_scrub_frame_at(a, thumb_x);
-}
-
-// THE PAGE UNDER A DRAGGED THUMB'S CARRIED CENTER, a real place, the one
-// answer of both
-// faces (architect 2026-10-27, "the picture follows the thumb, the
-// sound waits for the lift"; input_pointer.cpp's score-scrub block): on the
-// page road the page the place rounds to (score_scrub_page_at, the steps);
-// under the soundtrack the page holding the place's frame
-// (score_page_for_position over score_scrub_frame_at), the very frame the
-// lift seeks, so the seek's page is the page the drag showed.
-inline int score_scrub_page_under(const AppState& a, double cx) {
-    if (score_viewer_has_soundtrack(a))
-        return score_page_for_position(a, score_scrub_frame_at(a, cx));
-    return score_scrub_page_at(a, cx);
-}
-
 // THE PAGE STANDS: the viewer stands with a score loaded — under a question
 // too (RESET's Material dialog stands over the viewer as it stands,
-// architect 2026-11-29) — which is paint_modal_dialog's score branch's
-// condition exactly: the box's interior is then the frame's hole and the GPU
-// draws the page (GuiCanvasPage::stands, canvas_sink.h).
+// architect 2026-11-29): the page's box is then the frame's hole and the GPU
+// draws the page (GuiCanvasPage::stands, canvas_sink.h; on_redraw's page
+// hole, paint_handler.cpp).
 inline bool score_viewer_page_stands(const AppState& a) {
     return a.score_viewer.active && a.score.has_value();
 }
@@ -855,12 +724,10 @@ private:
     // stamped where unstamped; whole with a stamp, the completion's timing
     // line printed and the stamp cleared.
     void note_gray_complete();
-    // Damage: the modal family's whole area, the box's interior, the
-    // controls row. WHILE THE PAGE STANDS, THE INTERIOR'S DAMAGE IS A FRAME
-    // (request_frame): its pixels are the GPU's, redrawn
-    // whole at every swap from the state the frame publishes, and the CPU's
-    // share of them is alpha 0, so a page change owes the CPU nothing.
-    void damage();
+    // THE PAGE'S DAMAGE. WHILE THE PAGE STANDS IT IS A FRAME (request_frame):
+    // the box's pixels are the GPU's, redrawn whole at every swap from the
+    // state the frame publishes, and the CPU's share of them is alpha 0, so
+    // a page change owes the CPU nothing; with no page (no score decoded)
+    // the box's rect.
     void damage_interior();
-    void damage_row();
 };

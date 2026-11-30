@@ -54,8 +54,6 @@ struct GuiPhaseResetMarkersOps {
     GuiOpRefusal drop_phase_reset_lead_in_at_playhead();
     void delete_selected_phase_reset();
     void toggle_phase_reset_disabled();
-    // `synthesized_repeat` is the dispatching key event's platform repeat bit,
-    // read only by the undo-coalesce verdict (undo.h).
     // Returns the refusal's own sentence for the dispatcher to card, or
     // std::nullopt for "nothing to say" (GuiOpRefusal, warpmarkers_ops.h —
     // the contract is stated once there).
@@ -68,8 +66,7 @@ struct GuiPhaseResetMarkersOps {
     // the edge, standing holds the column), forwarded to the shared tail
     // untouched.
     GuiOpRefusal nudge_selected_phase_resets(HorizontalArrowStep step,
-                                             NudgeCamera camera,
-                                             bool synthesized_repeat);
+                                             NudgeCamera camera);
     // THE VERTICAL ARROWS' SECOND STEP BODY ON THIS COLUMN (2026-09-09), the
     // twin of GuiWarpMarkersOps::adjust_iter_bound_cents clause for clause in
     // the HOP domain: it steps one bound of the focused reset's iteration
@@ -82,8 +79,7 @@ struct GuiPhaseResetMarkersOps {
     // predicates are the shared three (app_state.h, the bound step's block,
     // each forking on the live column inside its own body). IT RECORDS NOTHING
     // either, the warp twin's ruling of that same day: no undo entry, no
-    // coalescing kind and no dirty re-derive, so no `synthesized_repeat`
-    // either. Its write goes through phase_iter_bound_step_write
+    // coalescing kind and no dirty re-derive. Its write goes through phase_iter_bound_step_write
     // (app_state.h), which is where a pair landing on two zeroes clears back
     // to the blank bracket. It changes no map and no position: no render
     // trigger, no re-land, no damage but the top strip's. Never stops

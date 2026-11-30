@@ -110,19 +110,6 @@ set(WARPTEMPO_GUI_SOURCES
     # builds the product's faces (gui_font.h's kGuiFontFiles: Liberation
     # Sans and its bold) through FreeType from the APK's font assets.
     src/gui/gui_font_bundled.cpp
-    # GUI-ONLY: the icons (icons.cpp: the load, the raster cache, the
-    # draws) and the wrapper over resvg it reads the bundled drawings through
-    # (svg_icon.cpp, the one file that includes <resvg.h>) are a painting
-    # concern and exist only here, so like text_shape.cpp they are
-    # deliberately in none of the four shared per-directory source lists —
-    # warptempo_cli must never carry them, nor resvg. resvg is the
-    # cross-built static one (deps/85_resvg.sh), found in the Android
-    # branch below.
-    src/gui/icons.cpp
-    src/gui/svg_icon.cpp
-    # GUI-ONLY, a painting concern: THE FLAT LOOK's key painter and the
-    # group gap (architect 2026-11-01, materials.h).
-    src/gui/materials.cpp
     src/gui/render.cpp
     # THE PROGRAM'S PAINTERS (2026-10-09): Cool Edit's band, row 8 and its
     # case, the same under every chrome (cool_edit_paint.h).
@@ -184,7 +171,7 @@ set(WARPTEMPO_GUI_SOURCES
     src/gui/save_ops.cpp
     # GUI-ONLY: the GitHub recheck's history model reads the projects
     # repository's corpus AND owns the product's three mutating git routes
-    # (the checkpoint act, the GitHub check's fetch, the pull). Like text_shape.cpp and icons.cpp it is
+    # (the checkpoint act, the GitHub check's fetch, the pull). Like text_shape.cpp it is
     # deliberately in none of the four shared per-directory source lists —
     # warptempo_cli must never carry it. Its git questions go through
     # git_repo.cpp below.
@@ -263,7 +250,7 @@ set(WARPTEMPO_GUI_SOURCES
 #  the loop thread (android_bridge_glue.cpp), whose entry android_main
 #  (platform_android.cpp) calls gui_main (main.cpp).
 #
-#  Every dependency (the four graphics libraries, resvg, fftw, and the git
+#  Every dependency (the four graphics libraries, fftw, and the git
 #  stack) is found through the M1 sysroot's own .pc files:
 #  apk/configure.sh passes PKG_CONFIG_EXECUTABLE (the toolchain's
 #  wrapper, which hard-forces PKG_CONFIG_LIBDIR at deps/prebuilt/<abi>) and
@@ -277,12 +264,6 @@ if(ANDROID)
     # its own check because the static link needs its archive named
     # explicitly inside the group below.
     pkg_check_modules(WT_ANDROID_GFX REQUIRED cairo cairo-ft harfbuzz freetype2)
-    # The icon renderer (svg_icon.cpp): resvg's C API, static, its resvg.pc
-    # written by deps/85_resvg.sh (upstream ships none without
-    # cargo-c). Its STATIC_LDFLAGS carry the Rust archive's native-static-libs
-    # (-llog -lunwind -ldl -lm -lc), all the NDK's own: DT_NEEDED gains
-    # nothing the ten do not already name (build_apk.sh's allowlist).
-    pkg_check_modules(WT_ANDROID_RESVG REQUIRED resvg)
     # The history view's git (git_repo.cpp): libgit2 with its SSH transport.
     # Static like everything here; libgit2.pc's Requires.private names
     # libssh2, whose own .pc names libcrypto, so --static (the STATIC_LDFLAGS
@@ -321,7 +302,6 @@ if(ANDROID)
         ${WARPTEMPO_GLUE_DIR}
         ${FFTW3_INCLUDE_DIRS}
         ${WT_ANDROID_GFX_INCLUDE_DIRS}
-        ${WT_ANDROID_RESVG_INCLUDE_DIRS}
         ${WT_ANDROID_GIT_INCLUDE_DIRS}
     )
     # -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ IS LOAD-BEARING and is
@@ -344,7 +324,6 @@ if(ANDROID)
         -Wl,--no-undefined
         -Wl,--start-group
         ${WT_ANDROID_GFX_STATIC_LDFLAGS}
-        ${WT_ANDROID_RESVG_STATIC_LDFLAGS}
         ${WT_ANDROID_GIT_STATIC_LDFLAGS}
         ${FFTW3_THREADS_LIB}
         ${FFTW3_LIBRARIES}

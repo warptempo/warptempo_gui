@@ -1831,16 +1831,10 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     std::sort(stems.begin(), stems.end());
     stems.erase(std::unique(stems.begin(), stems.end()), stems.end());
 
-    const AppState::RedesignTooltip& tip = app.redesign_tooltip;
-    const bool cue_tooltip_stands =
-        tip.visible &&
-        (tip.owner.surface == AppState::RedesignTooltip::Surface::Marker ||
-         tip.owner.surface == AppState::RedesignTooltip::Surface::History);
     std::vector<GuiRect>& rects = flag_cache.damage_scratch;
     rects.clear();
     bool narrow = frame_matches && flag_cache.layout_stands &&
-                  !flag_cache.ring_drawn_undeclared && !history_active &&
-                  !cue_tooltip_stands;
+                  !flag_cache.ring_drawn_undeclared && !history_active;
     if (narrow) {
         cue_pass_changed_rects(flag_lanes, wave_w, rects);
         // The two sorted lists of distinct places, walked together: a place

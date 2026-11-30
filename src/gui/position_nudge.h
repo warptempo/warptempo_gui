@@ -159,10 +159,8 @@ struct PositionNudgePrologue {
 // 2+ selection passes the wall term unconditionally: it collapses and lands
 // below, so the press changes the screen whatever the step then does (the full
 // reasoning is at the predicate).
-// Then (2) the undo-coalesce verdict: coalesce_gesture reads the press's own
-// repeat bit, which `synthesized_repeat` carries down from the on_key event
-// that reached the handler, to pick its arm — identity for a held key, the
-// fixed tap window plus a subject test for a physical re-press — and it just
+// Then (2) the undo-coalesce verdict: coalesce_gesture's tap window plus its
+// subject test for a re-press — and it just
 // has to run before record_gesture stamps the burst in the tail. IT SITS
 // BEHIND EVERY REFUSAL AND AHEAD OF THE COLLAPSE, and both halves of that are
 // load-bearing: behind, because A WALL NO-OP TOUCHES NOTHING (2026-08-31 — a
@@ -202,8 +200,7 @@ struct PositionNudgePrologue {
 // here). The lead-in workflow (parking the playhead upstream to audition the
 // approach) is supplied by the audition scrub instead. The twins keep their own
 // GestureKind (WarpNudge / PhaseResetNudge).
-// `synthesized_repeat` is the dispatching key event's platform repeat bit,
-// consumed by the coalesce verdict alone. `step` is the press's own ONE STEP
+// `step` is the press's own ONE STEP
 // IN THE ACTIVE COLUMN'S UNIT (horizontal_arrow_step, gui_input.h) — ±1
 // millisecond on the warp column, ±1 hop on the phase-reset column — consumed by
 // the wall term at (1) alone, which is what makes the refusal DIRECTIONAL,
@@ -215,7 +212,7 @@ PositionNudgePrologue position_nudge_prologue(
     AppState& app, const GuiAudio& audio,
     GuiPlaybackLifecycle& playback_lifecycle, Selection& selection,
     Viewport& viewport, Undo& undo,
-    GestureKind kind, bool synthesized_repeat, HorizontalArrowStep step);
+    GestureKind kind, HorizontalArrowStep step);
 
 // ONE MILLISECOND A PRESS (architect 2026-11-15, the no-grid arc: "the
 // left-right nudge should be recalibrated to one millisecond left or right
@@ -330,8 +327,7 @@ int64_t position_nudge_landing(const AppState& app, const GuiAudio& audio,
 //     2026-09-24, strictly as painted), clamped to the waveform's edge columns
 //     (the rule at its definition, viewport.cpp). Every press that reaches this tail moved its
 //     marker — the twins return on the post-clamp identity no-op first — so a
-//     walled press moves no camera, and a held key's or button's repeats each
-//     run the tail with the camera their chord carries.
+//     walled press moves no camera.
 // (g) THE A/B AUDITION: a position nudge ENDS it, unconditionally — (e) above
 //     and the prologue's collapse land are both playhead movement owners and
 //     end it there (the rule at Viewport::move_playhead_to, viewport.cpp), so

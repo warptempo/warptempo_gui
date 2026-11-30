@@ -108,7 +108,7 @@ struct GuiInputHandler;
 // and then ARMS THE REST before the next play (kAuditionPairGapMs inside a
 // pair, kAuditionSwitchGapMs across the switch; both at app_state.h, with the
 // hand pacing they transcribe). The rest's deadline is sampled by fire_if_due
-// on the run loop's existing deadline tick — the one the key-repeat deadline
+// on the run loop's existing deadline tick — the one the cards' clock
 // already rides — so no timer is added and the
 // granularity is that tick's (up to one timer period beyond each rest's own
 // milliseconds; the first play's rest of zero is that one period). A rest
@@ -188,8 +188,7 @@ struct GuiInputHandler;
 // the press is a caller of clearing owner (1) and not a new owner. A REST
 // COUNTS AS RUNNING, `phase` being the act's one running bit in both halves, so
 // the test is the same `phase != Idle` it always was (and the same term the
-// transport fork and the play/stop glyph read); Space is one-shot in
-// repeat_eligible, so no repeat arrives.
+// transport fork and the play/stop glyph read).
 // No card: the silence stops, which is the answer.
 //
 // REFUSALS, all at the press, all at start, and EACH ONE CARDED

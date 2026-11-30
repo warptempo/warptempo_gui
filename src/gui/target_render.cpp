@@ -250,7 +250,6 @@ void GuiTargetRender::trigger() {
         // reaches the clock through stop_playback_if_playing; this freeze is
         // its own stop and owes the same repaint. Caller inventory at
         // Viewport::invalidate_clock_area (viewport.h).
-        viewport.invalidate_clock_area();
         // THE SCANNER'S TEARDOWN OWES ITS OWN DAMAGE (2026-11-04, session
         // 33; canvas_sink.h's damage contract: a change reaches the glass
         // only with a frame damage invites): the scanner's last line goes
@@ -349,7 +348,6 @@ void GuiTargetRender::stamp_updating() {
         return;
     }
     app.queue_progress_text = "Updating...";
-    viewport.invalidate_status_bar_area();
 }
 
 // (A MISSING "Updating..." / "Rendering..." NOTICE IS NOT A DEFECT in this
@@ -390,7 +388,6 @@ void GuiTargetRender::tick_updating_hold() {
     // arriving late. Guarded on the text being OURS — an archival "Rendering..."
     // in the shared slot belongs to a live session and is not ours to erase.
     if (app.queue_progress_text == "Updating...") {
-        viewport.invalidate_status_bar_area();
         app.queue_progress_text.clear();
     }
 }
@@ -425,7 +422,6 @@ void GuiTargetRender::dispatch_render_now() {
         // still on screen.
         run_active_ = false;
         if (app.queue_progress_text == "Updating...") {
-            viewport.invalidate_status_bar_area();
             app.queue_progress_text.clear();
         }
         return;
@@ -524,17 +520,9 @@ void GuiTargetRender::dispatch_render_now() {
     // the in-memory source samples with no source-changed refusal.
     last_fingerprint_ = compute_live_render_fingerprint(app, audio);
 
-    // The limiter's engaged frames replay with the audio on both reuse
-    // rungs below (the contract at AppState::target_limiter_frames): the
-    // list is cleared first and filled from the validated pair's own
-    // sidecar line, so a hit binds exactly the list written beside the
-    // bytes it reads, never a stale one.
-    app.target_limiter_frames.clear();
     if (render_cache.lookup(last_fingerprint_, audio.channels(),
-                            audio.sample_rate(), app.target_buffer,
-                            &app.target_limiter_frames)) {
-        // Hit: target_buffer now holds the cached audio and
-        // target_limiter_frames its entry's list. Mirror on_render_done()'s
+                            audio.sample_rate(), app.target_buffer)) {
+        // Hit: target_buffer now holds the cached audio. Mirror on_render_done()'s
         // Success tail with no async render; in_flight_ stays false since
         // no worker round trip is pending. Live state IS the request state
         // on this synchronous rung, so the dispatch's own verdict is exact
@@ -570,15 +558,13 @@ void GuiTargetRender::dispatch_render_now() {
     // renders quantize in place before cache publication and the codec
     // roundtrip is exact.
     ArtifactStatIdentity candidate_identity{};
-    std::vector<int64_t> candidate_limiter_frames;
     const std::string artifact_candidate =
         compose_render_output_path(
             render_output_directory(app.source_audio_path),
             render_output_stem(app.engine_settings))
             .string();
     if (fingerprint_sidecar_matches(artifact_candidate, last_fingerprint_,
-                                    &candidate_identity,
-                                    &candidate_limiter_frames) &&
+                                    &candidate_identity) &&
         read_wav_to_float(artifact_candidate, audio.channels(),
                           audio.sample_rate(), app.target_buffer)) {
         // Identity bind (TOCTOU): re-stat AFTER the read completes and
@@ -592,11 +578,6 @@ void GuiTargetRender::dispatch_render_now() {
             post_read == candidate_identity) {
             // Live state IS the request state on this synchronous rung,
             // so the dispatch's own verdict is exact here.
-            // The engaged frames are the artifact's own: its sidecar's
-            // limiter line, parsed by the matches call above (layout 2,
-            // architect 2026-11-05) — taken only now that the identity bind
-            // has proven the read bytes are the validated record's.
-            app.target_limiter_frames = std::move(candidate_limiter_frames);
             dispatched_buffer_start_frame_ = verdict.start_frame;
             // Reuse skips do_render's trim-plan block; print the fallback
             // signal here — same rationale as the cache rung above (this
@@ -654,14 +635,9 @@ void GuiTargetRender::dispatch_render_now() {
     // Clear the target buffer; do_render appends synthesised samples
     // into it via std::vector::insert. The buffer's domain anchor is stamped
     // below from the request's trim values and travels to the completion rebind
-    // through dispatched_buffer_start_frame_. The engaged-frames list goes
-    // with the buffer (the contract at AppState::target_limiter_frames), and
-    // the bind's snapshot of it (AppState::bound_limiter_frames): the engine
-    // is frozen here and the completion's rebind re-takes it.
+    // through dispatched_buffer_start_frame_.
     app.target_buffer.clear();
     app.target_buffer_frames = 0;
-    app.target_limiter_frames.clear();
-    app.bound_limiter_frames.clear();
 
     RenderRequest req = build_render_request(
         app.source_audio_path, app.warpmarkers.markers(),
@@ -688,12 +664,6 @@ void GuiTargetRender::dispatch_render_now() {
     // chain — the target-view preview gets the same cropping and limiting
     // as the disk path.
     req.output_buffer = &app.target_buffer;
-    // The limiter's engaged frames land beside the buffer, assigned whole by
-    // do_render at its last gate on Success alone; the worker owns both
-    // members until on_render_done, exactly as it owns target_buffer (the
-    // contracts at RenderRequest::limiter_engaged_frames and
-    // AppState::target_limiter_frames).
-    req.limiter_engaged_frames = &app.target_limiter_frames;
     // The process's single RenderCache (this struct's own member, wired from
     // main.cpp). do_render uses it on this path only to queue the writer-thread
     // canonical encode after a successful limited target render.
@@ -731,12 +701,9 @@ void GuiTargetRender::on_render_done(RenderOutcome outcome) {
     } else if (outcome == RenderOutcome::Cancelled) {
         std::fprintf(stderr, "warptempo_gui: Target render cancelled\n");
         // Leave the target buffer's frames count at 0 — playback
-        // gating checks this to refuse Space. The engaged-frames list goes
-        // with the buffer, the bind's snapshot of it too.
+        // gating checks this to refuse Space.
         app.target_buffer.clear();
         app.target_buffer_frames = 0;
-        app.target_limiter_frames.clear();
-        app.bound_limiter_frames.clear();
         // THE RE-PUMP BELOW IS WHAT MAKES ensure_ready'S GENERATION GUARD SAFE
         // (architect 2026-09-02): a cancelled render whose successor is
         // parked in pending_ for the current generation dispatches from
@@ -808,8 +775,6 @@ void GuiTargetRender::on_render_done(RenderOutcome outcome) {
                              "Target render failed");
         app.target_buffer.clear();
         app.target_buffer_frames = 0;
-        app.target_limiter_frames.clear();
-        app.bound_limiter_frames.clear();
     }
 
     if (outcome != RenderOutcome::Success && !run_active_ &&
@@ -830,7 +795,6 @@ void GuiTargetRender::on_render_done(RenderOutcome outcome) {
         // pending — clearing here would blink the label off between two renders
         // of one continuous gesture. The run's own end clears it
         // (tick_updating_hold, once the quiet window passes with the work idle).
-        viewport.invalidate_status_bar_area();
         app.queue_progress_text.clear();
     }
 
@@ -871,8 +835,6 @@ void GuiTargetRender::complete_successful_buffer(
             "warptempo_gui: Target render superseded; discarding\n");
         app.target_buffer.clear();
         app.target_buffer_frames = 0;
-        app.target_limiter_frames.clear();
-        app.bound_limiter_frames.clear();   // the buffer is gone (its contract)
         // THE "Updating..." LABEL DELIBERATELY STAYS UP, unlike every other
         // road out of a completion: the update is not over. pending_ stands by
         // construction here (the mutation that superseded this render was a
@@ -930,11 +892,6 @@ void GuiTargetRender::complete_successful_buffer(
             playback.rebind_buffer(GuiBoundAudio::float32(
                 app.target_buffer.data(), app.target_buffer_frames,
                 audio.sample_rate(), dispatched_buffer_start_frame_));
-            // THE BIND'S SNAPSHOT OF THE LIMITER'S ENGAGED FRAMES (the
-            // contract at AppState::bound_limiter_frames): taken HERE, on
-            // the GUI thread, the worker done with the list — the fresh
-            // render's completion and both reuse rungs reach this rebind.
-            app.bound_limiter_frames = app.target_limiter_frames;
         }
         // Buffer now matches the engine input that produced it. Gate the clear
         // behind the rebind path: a render that completed while
@@ -962,7 +919,6 @@ void GuiTargetRender::complete_successful_buffer(
     // with the work idle). Outside a run this is the ordinary immediate clear it
     // has always been.
     if (!run_active_ && app.queue_progress_text == "Updating...") {
-        viewport.invalidate_status_bar_area();
         app.queue_progress_text.clear();
     }
 }
@@ -1153,12 +1109,6 @@ void GuiTargetRender::ensure_ready() {
         playback.rebind_buffer(GuiBoundAudio::float32(
             app.target_buffer.data(), app.target_buffer_frames,
             audio.sample_rate(), dispatched_buffer_start_frame_));
-        // The bind's snapshot of the limiter's engaged frames, as the
-        // completion's rebind takes it (the contract at
-        // AppState::bound_limiter_frames): no render is in flight on this
-        // path — the same fact that lets it rebind target_buffer's data —
-        // so the list is the GUI thread's to copy.
-        app.bound_limiter_frames = app.target_limiter_frames;
         return;
     }
 
@@ -1265,7 +1215,6 @@ void GuiTargetRender::cancel_in_flight_update() {
     // to is going away, so any run goes with it and this clear is unheld.
     run_active_ = false;
     if (app.queue_progress_text == "Updating...") {
-        viewport.invalidate_status_bar_area();
         app.queue_progress_text.clear();
     }
 }
@@ -1299,7 +1248,4 @@ void GuiTargetRender::rebind_to_source() {
         playback.rebind_buffer(GuiBoundAudio::float32(
             audio.samples_ptr(), audio.total_frames(), audio.sample_rate(), 0));
     }
-    // The bind has left the target buffer: the limiter lamp's snapshot goes
-    // (the contract at AppState::bound_limiter_frames).
-    app.bound_limiter_frames.clear();
 }

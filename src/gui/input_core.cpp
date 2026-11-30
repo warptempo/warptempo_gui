@@ -71,10 +71,6 @@ void GuiInputCore::set_ctrl(bool ctrl) {
 
 }
 
-void GuiInputCore::set_repeat_rate(int32_t rate) {
-    repeat_period_us_ = 1'000'000ull / static_cast<uint64_t>(rate);
-}
-
 GuiInputState GuiInputCore::current_mods() const {
     GuiInputState s;
     s.ctrl = mod_ctrl_;

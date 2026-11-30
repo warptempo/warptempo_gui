@@ -4,7 +4,6 @@
 #include "audio.h"
 #include "playback.h"
 #include "render.h"
-#include "canvas_sink.h"   // GuiFloaterHulls, the known-clear record's hulls
 #include "platform.h"
 #include "warp_frame_map.h"   // WarpFrameMapSegment
 
@@ -39,41 +38,6 @@ struct GuiTargetRender;
 //   - GuiPlayback& is non-const because on_resize calls
 //     playback.resync_predictor(), which mutates atomic predictor state.
 
-// THE TITLE BAR'S RIGHT GROUP RECT for `legend` at this geometry (render.h's
-// title bar block; paint_handler.cpp's logo_legend_layout, the painter's own
-// layout): the bar's rows from the group's first ink column (the limiter
-// lamp's) through the panel's right edge. The tick's damage for a changed legend
-// (main.cpp's refresh_logo_legend) is this rect united with the one the
-// painter last published (AppState::logo_legend_rect).
-GuiRect logo_legend_extent(const AppState& app, const GuiLogoLegend& legend);
-// THE TWO LAMPS' SQUARES for `legend` at this geometry (render.h's THE TWO
-// LAMPS; the same layout as the extent's, so the two cannot disagree): the
-// tick damages one when one of its lit bits flips (main.cpp's
-// refresh_logo_lamps, under the hold); no press reads them (the title bar is
-// inert whole, architect 2026-11-24). THE SQUARES ARE EXACT RECTS (architect
-// 2026-11-15, the no-grid rule: off the percent run's real ink edge, their
-// top on the title bar's cap band); a reader that names PIXELS takes the
-// hull (render.h) — the tick's damage.
-struct LogoLampRects {
-    GuiRectF limiter;
-    GuiRectF clip;
-};
-LogoLampRects logo_lamp_rects(const AppState& app, const GuiLogoLegend& legend);
-
-// THE STATUS BAR'S STRING (architect 2026-11-19): its one composer,
-// the fields and their rules at the body (paint_handler.cpp), read by the
-// painter (GuiPaintHandler::paint_status_bar) and by the tick's comparator
-// (refresh_status_bar, main.cpp), so the two cannot disagree.
-std::string status_bar_text(AppState& app);
-
-// -- Constants used by paint code ----------------------------------------
-//
-// Declared here so paint_handler.cpp can reach them. gui_font(face), the
-// faces at the live scale, lives in render.h, so
-// render.cpp can reach it without pulling paint_handler.h into the
-// lower-layer include graph. The strips' ends and the modal controls row's
-// are the well's first and last columns (render.h's well_columns).
-
 // THE `h` HISTORY LANE'S ONE LABEL SPELLING — THE LINE'S OWN TEXT AS THE
 // LIVE LANE SHOWS IT, NO SIGN (architect 2026-10-26: "we could also
 // remove the brackets plus minus, because that becomes redundant at that
@@ -94,9 +58,6 @@ std::string status_bar_text(AppState& app);
 //     `reset` live, `#reset` disabled. A phase-reset same-frame CHANGED item
 //     IS a disable toggle, so `reset` (struck) beside `#reset` — or the
 //     reverse — is the toggle in the file's own spelling.
-// (The status bar's walk line shows no token: a changed scale is its two
-// words `Scale changed`, history_walk_line in paint_handler.cpp.)
-//
 // A warp token is rest-of-line, the whole payload. ASCII by construction:
 // every token comes from a sidecar grammar that is ASCII-only.
 std::string history_diff_label(bool disabled, std::string_view token);
@@ -599,18 +560,6 @@ struct FlagCache {
     ~FlagCache() { destroy_surface(); }
 };
 
-// THE TIMESTAMP'S WORDS, "MM:SS.mmm" at the scanner while it runs and at the
-// cursor otherwise, empty with no piece: the bottom left's run, and the
-// Material chrome's timestamp (ui_snapshot.cpp's TIMESTAMP section). The
-// rule is at the definition (paint_handler.cpp's THE CLOCK'S RUN).
-std::string clock_time_text(const AppState& app, const GuiAudio& audio);
-
-// DOES ROSTER KEY `b` STAND ON ITS ROW IN THE MAIN PAGE (`history` false) OR
-// THE HISTORY VIEW (true)? The Material chrome's seats (ui_snapshot.cpp's
-// KEYS `seated`); the rule is at the definition (paint_handler.cpp, beside
-// the history stand-ins' tables it reads).
-bool roster_key_seated(RedesignButton b, bool history);
-
 // -- GuiPaintHandler -----------------------------------------------------
 //
 // Extracted from main.cpp's set_on_redraw / set_on_resize lambdas.
@@ -621,12 +570,6 @@ struct GuiPaintHandler {
     AppState&          app;
     const GuiAudio&    audio;
     GuiPlayback&       playback;
-    // THE TARGET RENDER DISPATCHER, read for ONE fact (2026-08-30): the
-    // preview's readiness, which the play/stop button's enabled face asks
-    // through the one publisher (publish_button_face) since the
-    // truthful-buttons ruling — the painter stashes what it paints and the
-    // predicate needs the object. Const here; nothing in the painter drives it.
-    const GuiTargetRender& target_render;
     WaveformCache&     wf_cache;
     FlagCache&         flag_cache;
     GuiWaveformWorker& waveform_worker;
@@ -635,7 +578,6 @@ struct GuiPaintHandler {
     GuiPaintHandler(AppState&          app_,
                     const GuiAudio&    audio_,
                     GuiPlayback&       playback_,
-                    const GuiTargetRender& target_render_,
                     WaveformCache&     wf_cache_,
                     FlagCache&         flag_cache_,
                     GuiWaveformWorker& waveform_worker_,
@@ -643,7 +585,6 @@ struct GuiPaintHandler {
         : app(app_),
           audio(audio_),
           playback(playback_),
-          target_render(target_render_),
           wf_cache(wf_cache_),
           flag_cache(flag_cache_),
           waveform_worker(waveform_worker_),
@@ -801,22 +742,6 @@ struct GuiPaintHandler {
     // and a value drag's tied cues.
     static constexpr std::size_t kFlagRebuildNarrowRects = 12;
 
-    // THE BOX A TOOLTIP'S SHOW IS ABOUT TO PAINT (architect 2026-11-16, the
-    // beats: the tooltip's show damages its box's own rect, not a band the
-    // window's width): the hull paint_shift_tooltip lays the standing
-    // owner's box out on GROWN BY ITS SHADOW'S REACH (Arc's shadow,
-    // 2026-11-19: tooltip_painted_extent, render.h — the
-    // painter's published rect the same extent), ASKED OF THE PAINTER ITSELF — the box's size is
-    // its shaped words under its pads and its seat its owner's face, which
-    // only that body derives, so this runs it in its MEASURE form on a
-    // target that holds no pixel: the body composes the words, lays the box
-    // out and stops at the hull, painting nothing and publishing nothing
-    // (the as-painted record is the real paint's alone). Empty where the
-    // body would paint no box. ONE CALLER, the show (show_tooltip_box,
-    // input_pointer.cpp), through Viewport::tooltip_box_for_show_ (wired in
-    // main.cpp).
-    GuiRect tooltip_box_for_show();
-
     // Resolve the history mode's CURRENT commit into app.history_mode.flags, the
     // painted-order list the lane's diff pass consumes. Called from
     // maybe_rebuild_flag_cache's history arm and nowhere else, so the list is
@@ -857,28 +782,13 @@ struct GuiPaintHandler {
     void owe_waveform_rebuild();
     void flush_owed_waveform_rebuild();
 
-    // THE PRE-PAINT CHECK OF WHAT THE NARROWED ROUTES OWE (2026-10-13): the
-    // rows above the viewport's lanes and the bottom icon row's clock cell
-    // (the timestamp), each repainted
-    // only where the live fingerprint has moved past what the target shows.
-    // Called at the end of the pre-paint hook (main.cpp); the rule is at the
-    // definition (paint_handler.cpp), the contract at GuiUpperRowsFingerprint
-    // (app_state.h).
-    void settle_owed_lane_damage();
-
     // THE GL CANVAS'S FRAME BOUNDARY (2026-10-13, canvas_sink.h): clears the
     // two per-frame bits on_redraw's canvas block keeps — the list's clip
-    // written and its floaters' hulls emptied, the list built — so the next
-    // frame's first damage rect does both again and its first rect meeting
-    // the canvas's paint area builds the list. Called from the pre-paint
-    // hook (main.cpp), the one seat that opens every painted frame.
+    // written, the list built — so the next frame's first damage rect writes
+    // the clip again and its first rect meeting the canvas's paint area
+    // builds the list. Called from the pre-paint hook (main.cpp), the one
+    // seat that opens every painted frame.
     void begin_canvas_frame();
-    // THE FRAMES BEGUN (architect 2026-11-16, the beats): one more at every
-    // begin_canvas_frame — the pre-paint hook, which runs once for each
-    // frame that paints and never without its paint. ONE READER, the
-    // roster's face comparator (main.cpp), which asks whether a frame has
-    // painted since it declared a key's own rect.
-    uint64_t frames_begun = 0;
 
     // THE PLATE PAINT BASIS: vp_start and samples-per-pixel LOCKED
     // to the published plate (wf_cache.fp_*) while the worker rebuilds against a
@@ -1035,42 +945,27 @@ private:
     bool waveform_rebuild_owed = false;
 
     // THE GL CANVAS'S PER-FRAME BITS (begin_canvas_frame above, on_redraw's
-    // canvas block): the frame's list clip written and its floaters' hulls
-    // emptied, and the frame's list built.
+    // canvas block): the frame's list clip written, and the frame's list
+    // built.
     bool canvas_frame_seen = false;
     bool canvas_list_built = false;
-    // THE CANVAS PAINT AREA'S KNOWN-CLEAR RECORD (2026-10-14; OUTSIDE THE
-    // FLOATERS' HULLS, 2026-11-19; the rule at on_redraw's
-    // canvas block, where the CLEAR it narrows stands). Between painted
-    // frames: `canvas_clear_known` — every backbuffer pixel of
+    // THE CANVAS PAINT AREA'S KNOWN-CLEAR RECORD (2026-10-14; the rule at
+    // on_redraw's canvas block, where the CLEAR it spares stands). Between
+    // painted frames: `canvas_clear_known` — every backbuffer pixel of
     // `canvas_clear_area` (the last painted frame's paint area, client px)
-    // outside `canvas_clear_hulls` (that frame's floaters' hulls as it
-    // finished them, GuiCanvasDrawList::floaters) is 0. Through a frame, the
-    // summary the next frame's first rect folds into it: `canvas_clear_open`
-    // (a painted frame's summary is pending), the frame's decision
-    // `canvas_clear_narrow` (its clears only where a rect meets a hull), and
+    // is 0. Through a frame, the summary the next frame's first rect folds
+    // into it: `canvas_clear_open` (a painted frame's summary is pending),
+    // the frame's decision `canvas_clear_skip` (it clears nothing), and
     // whether a rect of it covered the area whole (`canvas_clear_covered`).
     // on_resize forgets it.
     bool            canvas_clear_known   = false;
     GuiRect         canvas_clear_area{0, 0, 0, 0};
-    GuiFloaterHulls canvas_clear_hulls{};
     bool            canvas_clear_open    = false;
-    bool            canvas_clear_narrow  = false;
+    bool            canvas_clear_skip    = false;
     bool            canvas_clear_covered = false;
-    // THE FLOATERS' HULLS (canvas_sink.h's GuiCanvasDrawList::floaters):
-    // empty at the frame's first rect, and written after each run's floaters
-    // paint by what they published that run — the definition
-    // (paint_handler.cpp, beside tooltip_overlays_owed_rows) holds the rule.
-    void widen_floater_hulls(GuiFloaterHulls& h);
     // The frame's draw list from the canvas passes, through the sink, in
     // on_redraw's paint order (the definition, paint_handler.cpp).
     void build_canvas_list(GuiCanvasDrawList& frame, bool plate_branch);
-
-    // The two as-painted fingerprints and the paint's half of their record
-    // (settle_owed_lane_damage's block, paint_handler.cpp).
-    GuiUpperRowsFingerprint upper_rows_fingerprint();
-    GuiClockFingerprint     clock_fingerprint();
-    void note_upper_rows_painted(const GuiRect& exposed);
 
     // Waveform fingerprint inputs derived from current app state. This is
     // the single source of truth for the desired waveform fingerprint —
@@ -1198,77 +1093,6 @@ private:
     // (the two lanes' faces and their lines) and publishes cold: no head,
     // no triangle.
     void paint_ruler_row(cairo_t* cr, bool content);
-    // THE TWO ICON ROWS — THE TOP ICON ROW (top lane 0 under the title bar:
-    // the view, mode and action keys of kIconRowButtons and the right run,
-    // no border of its own; in the `h` view the stand-ins of
-    // kIconRowHistoryStandIns take their seats and the keys
-    // history_mode_hides_button names are not painted), and THE BOTTOM ICON
-    // ROW's keys (declared below: the right block of linked groups, the run
-    // gap between two (row8_block), its last key's face ending on the
-    // row's cases_right (bottom_row_seats, well_columns); in the `h` view
-    // the walk's two steps stand in the nudge pair's seats,
-    // kTransportHistoryStandIns).
-    // Both PUBLISH their buttons' hit rects into app.redesign_buttons —
-    // the painter is the only place a shaped label's width exists, so the
-    // pointer code reads the stash instead of re-shaping (the displayed-basis
-    // doctrine) — and every one stashes the ENABLED and SELECTED bits it
-    // painted beside them, through the one publisher (publish_button_face),
-    // for main.cpp's staleness comparator.
-    //
-    // Both are called from on_redraw OUTSIDE the loading / total>0
-    // branches, each gated on its OWN exposure — they are the passes with no
-    // dependence on the loaded audio, so a button is visible exactly whenever it
-    // is clickable (their press claims sit above the pointer path's loading
-    // guard). The exposure gate matters: each shapes labels through HarfBuzz,
-    // which a narrow per-frame playhead damage must not pay for. Nothing painted
-    // after them touches their lanes, the flag cache being transparent there.
-    void paint_icon_row(cairo_t* cr);
-    // THE TITLE BAR (2026-11-19; render.h's title bar block): the first
-    // 28 U of `band`, the one lane of the title bar and the top icon row —
-    // its own fill in the title tone, the note, the
-    // title (title_bar_run, cut on the right group's first column) and the
-    // right group (the lamps, the percent, the battery, the
-    // pipe, the clock) — painted by paint_icon_row after the lane's body
-    // tone; publishes the right group's rect (AppState::logo_legend_rect).
-    void paint_title_bar(cairo_t* cr, const GuiRect& band);
-    // THE STATUS BAR (2026-11-19; the contract at the body).
-    void paint_status_bar(cairo_t* cr);
-    // THE BOTTOM ICON ROW'S KEYS AND ITS LEFT RUN (the layout architect
-    // 2026-09-29): at the left one
-    // plain-text run — the timestamp alone (architect 2026-11-19; alone,
-    // 2026-11-24; the .cpp's bottom_left_run) — then the
-    // right block packed against the panel's right inset (bottom_row_seats)
-    // — the COPY / PASTE duo, the two skips, Go to Start and Go to End, the
-    // MARKER-VERB GROUP (its membership is kMarkerVerbGroup's, in the .cpp),
-    // the step and walk and the nudge and play with Play / Stop its last
-    // case — each group one linked group, the run gap between two —
-    // painted onto the lane paint_bottom_strip has already grounded — that
-    // painter is the lane's one chrome owner and the only caller of this
-    // body, which stands apart only because the key groups' tables and the
-    // left run's metrics live beside it.
-    void paint_bottom_row_buttons_and_clock(cairo_t* cr);
-
-    // THE TOOLTIP, painted TOPMOST — after every row pass, so it overlaps the
-    // rows it hangs over. It PUBLISHES the rect it painted (its box and its
-    // shadow's reach)
-    // (AppState::redesign_tooltip.rect) only so the hide edge can damage it,
-    // and empties it when no box stands and the run's clip has repainted
-    // where the last one stood (the rule at the body's head, 2026-11-16).
-    // IT SERVES TWO SURFACES — the roster and the score viewer's row, one
-    // tooltip state whose owner names which (the
-    // encoding is at AppState::RedesignTooltip) — which is why it paints
-    // AFTER paint_modal_dialog: it reads the stash that call publishes, and a
-    // hint over the modal is the one floating surface a modal does coexist
-    // with.
-    void paint_shift_tooltip(cairo_t* cr);
-    // THE MEASURE FORM'S TWO BITS (tooltip_box_for_show, above): while
-    // `tooltip_measuring_` stands paint_shift_tooltip composes the words,
-    // lays the box out, leaves its hull in `tooltip_measured_` and returns —
-    // nothing painted, no record touched.
-    bool    tooltip_measuring_ = false;
-    GuiRect tooltip_measured_{0, 0, 0, 0};
-    // (The tooltip is Arc's, on paint_floating_box's rounded box at its
-    // carried opacity, paint_handler.cpp.)
     // THE CANVAS PASSES PAINT THROUGH THE CANVAS SINK (2026-10-13,
     // canvas_sink.h): the plate, the ring, the stems and their runs, the
     // cursor, the scanner, the anchor and the sweep highlight below — into
@@ -1375,13 +1199,4 @@ private:
     // toward white over everything the list drew there. The rule at the
     // definition.
     void paint_sweep_highlight(GuiCanvasSink& sink, const GuiRect& area);
-    void paint_bottom_strip(cairo_t* cr);
-    // THE MODAL (2026-08-13): THE SCORE VIEWER'S BOX AND CONTROLS ROW
-    // (modal_box.h, 2026-10-14), the one modal surface painted here; the
-    // bottom icon row's own painter yields the lane to it while the viewer
-    // stands (modal_owns_bottom_row). Painted from on_redraw unconditionally:
-    // it publishes AppState::modal_dialog, the geometry the pointer path's
-    // veil and button claims read. The full design record is at the
-    // definition.
-    void paint_modal_dialog(cairo_t* cr);
 };

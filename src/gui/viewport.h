@@ -28,24 +28,14 @@ class GuiPlayback;
 // neighbours.
 enum class LandingKind { Walk, Restore };
 
-// THE WINDOW-TOP RECT [0, y1) AT THE WINDOW'S WIDTH, SPLIT AT THE VIEWPORT'S
-// LANES: the rows from viewport_lanes_top_y down are damaged
-// now, and the rows above it — the title bar and the top icon row — are OWED
-// to every paint target a check
-// (GuiUpperRowsRecord::owed_y1, app_state.h), which the pre-paint hook pays
-// (GuiPaintHandler::settle_owed_lane_damage): the whole rect where the rows'
-// fingerprint has moved past what the target shows or a floating surface
-// stands, nothing more where it has not. The ONE road for every rect that ran
-// from the window's top to cover the lanes of the viewport, the zoom or the
-// cursor: Viewport::invalidate_waveform_area (whose declaration below holds
-// the lane inventory), the viewport routes' top-strip damage, and the
-// waveform cache's four (the async publish, the synchronous rebuild, the
-// deferred basis repair and the flag cache's stage wherever it declares the
-// whole area, waveform_cache.cpp).
-// THE SPLIT ROW IS CLEAN: nothing a lane paints crosses the top icon row's
-// foot — the row ends there and the trim lane and the modal family's box
-// begin there — so the two halves paint exactly the pixels the one rect
-// did (the floating surfaces, which do cross it, take the whole rect).
+// THE SURFACE-TOP RECT [0, y1) AT THE SURFACE'S WIDTH, damaged now: the
+// lanes of the viewport, the zoom and the cursor stand from the surface's
+// first row (render.h's THE SURFACE IS THE CANVAS COLUMN). The ONE road for
+// every rect that covers them from the top: Viewport::invalidate_waveform_area
+// (whose declaration below holds the lane inventory), the viewport routes'
+// top-strip damage, and the waveform cache's four (the async publish, the
+// synchronous rebuild, the deferred basis repair and the flag cache's stage
+// wherever it declares the whole area, waveform_cache.cpp).
 void damage_window_top_rows(AppState& app, GuiPlatform& gui, int y1);
 
 // Viewport mutators and invalidation helpers. The struct holds references
@@ -274,7 +264,7 @@ struct Viewport {
     // camera moves and the edit tails all read live or displayed state — and
     // the readers below read it in a LATER event of the same drain):
     //   * GuiInputHandler::run_waveform_lane_playhead_step, ahead of its
-    //     plate-basis read: a held arrow's next repeat in the same drain must
+    //     plate-basis read: a second step in the same drain must
     //     read the column the previous step's camera write placed, which the
     //     inline rebuild had published;
     //   * GuiInputHandler::republish_history_lane_now, after its kick: the
@@ -369,14 +359,6 @@ struct Viewport {
     // invalidate_standing_scanner below, which widens to the whole area
     // unwired.
     std::function<double()> plate_scanner_x_;
-    // THE TOOLTIP'S BOX AS ITS PAINTER WILL LAY IT OUT (architect
-    // 2026-11-16): GuiPaintHandler::tooltip_box_for_show — the
-    // hull of the standing owner's box, or empty where none would paint —
-    // for the show edge's damage (show_tooltip_box, input_pointer.cpp),
-    // which cannot size a box whose words only the painter shapes. Wired in
-    // main.cpp; unwired, the show falls back to its full-width band.
-    std::function<GuiRect()> tooltip_box_for_show_;
-
     // Viewport mutators.
     // THE MOVEMENT OWNER — the cursor's live chokepoint, and one of the TWO
     // owners that END THE A/B AUDITION (the other being the land). A command
@@ -572,157 +554,26 @@ struct Viewport {
 
     // Invalidation.
     //
-    // THE VIEWPORT'S LANES (ON SCREEN IS AS PAINTED): the rect
-    // runs, at the window's whole width, from the top icon row's foot
-    // (viewport_lanes_top_y, app_state.h) through the waveform's bottom, and
-    // holds every lane that DRAWS the viewport, the zoom or the cursor — the
-    // trim lane (paint_trim: the trim window is the
-    // span), the ruler (its ticks and digits, the cursor's head), the marker
-    // lane (the cues and their labels), the lane's foot line, and the
-    // canvas (the plate, the grid, the center lines, the stems, the
-    // playheads, the overlays) — with the floating surfaces over them and
-    // the folder overlay's band, which starts at the same row. THE ROWS
-    // ABOVE IT DRAW NONE OF THOSE: the title bar and the top icon row paint
-    // the title bar's battery and clock and the roster's faces. Those FACES
-    // may be predicates over the view (Zoom to Fit's reads the zoom level
-    // and the viewport start — its plain fork and its frame term),
-    // and many more move with the acts that
-    // reach this rect beside a viewport change (Undo / Redo and Save after
-    // an edit, an undo or a load in place), so the rows are not dropped
-    // from the damage but OWED A CHECK (damage_window_top_rows, above the
-    // struct): their fingerprint, every input they read enumerated at
-    // upper_rows_fingerprint (paint_handler.cpp), is compared before the
-    // frame paints, and the rows repaint when it has moved — so every
-    // caller of this owner that relied on its rect reaching the window's
-    // top is covered by one check rather than by a list.
+    // THE VIEWPORT'S LANES (ON SCREEN IS AS PAINTED): the rect runs, at the
+    // surface's whole width, from its first row through the waveform's
+    // bottom — the surface whole — and holds every lane that DRAWS the
+    // viewport, the zoom or the cursor: the trim lane (paint_trim: the trim
+    // window is the span), the ruler (its ticks and digits, the cursor's
+    // head), the marker lane (the cues and their labels), the lane's foot
+    // line, and the canvas (the plate, the grid, the center lines, the
+    // stems, the playheads, the overlays).
     void invalidate_waveform_area();
-    // THE STATUS BAR'S DAMAGE FOR THE PROCESS LINE (architect 2026-11-19;
-    // the bar under the bottom icon row): status_bar_area whole, the bar's own lane. The bar is
-    // STATE — the tick's comparator (refresh_status_bar, main.cpp) holds the
-    // composed string against the one last painted and damages this same
-    // lane while they differ, so no change of the bar can go stale. These
-    // calls are the WRITERS' OWN DECLARATION beside it, for one reason: the
-    // comparator runs at the tick, ahead of the pump's worker completions
-    // (GuiPlatform::pump's order), so a line a completion clears would
-    // reach the screen one beat after the picture that completion also
-    // damaged; the writer's own damage puts both in one frame. A field
-    // written elsewhere (the selection count) rides the comparator alone.
-    //
-    // THE CALLER INVENTORY — membership is "this route writes the process
-    // line, queue_progress_text", nine sites:
-    //   * input_render_dispatch's THREE (the promote, the BATCH'S OWN WRITE at
-    //     each cell's dispatch, and finalize_render_run);
-    //   * target_render's SIX (the "Updating..." stamp, the run hold's late
-    //     clear, the TWO context-ending clears — the target view leaving and
-    //     the T->S exit — the render-done failure clear and the completion
-    //     tail's guarded one).
-    // The `h` WALK LINE has no site of its own here: it rides the mode's
-    // edges, which invalidate the whole window. Routes that damage the whole
-    // window (the loads, the resize path) cover this lane as a superset.
-    void invalidate_status_bar_area();
-    // THE MODAL'S SURFACE — THE BOTTOM ICON ROW'S LANE, WITH THE MODAL
-    // FAMILY'S WHOLE AREA while the score viewer stands or was last painted
-    // (modal_box.h — the box over the canvas column and its controls row;
-    // the definition says why). ITS CALLERS are THE PER-TICK COMPARATORS
-    // (main.cpp): the score viewer row's enabled-face drift, and a standing
-    // row tooltip whose words the row's paint has recomposed past the ones
-    // the box last drew (below). The PROMPTS are deliberately absent: every
-    // raise and every answer damages the whole window (prompt.cpp).
-    //
-    // A STANDING ROW TOOLTIP RIDES THIS DAMAGE: a row key's hint is composed
-    // by the row's own paint (paint_modal_dialog publishes it on the stash)
-    // and its box hangs OFF the controls row, past this rect — ABOVE ITS
-    // BUTTON (architect 2026-11-07; tooltip_box_rect) — so a row repaint
-    // alone would recompose the words (the Play / Pause face's "Pause"
-    // becoming "Play" at a pause) and leave the old box's pixels standing.
-    // While a tooltip stands on a Dialog owner this owner also damages the
-    // box's published rect (erasing the old words, which may measure wider)
-    // and the band every seat of the recomputed box lies in
-    // (tooltip_damage_band), so the frame that repaints the row repaints the
-    // hint from the same composition.
-    void invalidate_modal_dialog_area();
-    // The bottom icon row's CLOCK CELL, and the authoritative inventory of
-    // who wants it (the rects and the reason the cell has its own owner are
-    // at clock_invalidate_rect, app_state.h). MEMBERSHIP IS "THIS ROUTE CHANGES
-    // WHAT THE CLOCK SHOWS" — a write to the playhead or the scanner, the
-    // only two values the clock reads, or a flip of WHICH of the two it
-    // reads (the playback edges). Each member below with its own reason:
-    //
-    //   CLOCK ALONE —
-    //   * Viewport's four CURSOR WRITERS: reseat_playhead_to (the live
-    //     chokepoint's write half — move_playhead_to and drag_playhead_to
-    //     are that same write with the audition's end in front of it, so
-    //     all three spellings damage this
-    //     cell through the one body), translate_playhead_to (the undo/redo
-    //     restore's no-scroll re-land), tow_playhead_to (the
-    //     marker drag's no-scroll tow) and
-    //     clamp_display_state_to_live_domain's playhead repair.
-    //   (Viewport's three ZOOM APPLIERS — apply_zoom_change,
-    //     apply_strip_drag_zoom, apply_zoom_to_start — are NOT members:
-    //     they move the VIEWPORT AND ZOOM ONLY — none contains a
-    //     playhead write or a playhead clamp, and the `c` command's centring
-    //     READS the resting cursor without moving it — so they owe the cell
-    //     a check instead, owe_clock_check below.)
-    //   * The playback lifecycle's stop and launch: each flips which value
-    //     the clock reads (scanner vs cursor).
-    //   * target_render's TRIGGER-FREEZE stop (the target-view edit halt),
-    //     the same flip: reachable mid-audition by the W+target cent step —
-    //     the one mutator the keyboard stop rule lets through un-stopped —
-    //     whose re-land is idempotent and whose stop the tick's catch-up
-    //     branch cannot see (both flags already false). The ensure_ready /
-    //     rebind_to_source conditional stops are recorded dead-in-practice
-    //     backstops behind the S/T toggle's own lifecycle stop
-    //     (input_handler.cpp's "before mutating playhead state" call) and
-    //     deliberately carry no clock call.
-    //   * main.cpp's tick sites: the pre-paint scanner advance (the value
-    //     advances), the car's loop wrap (the scanner jumps back to the
-    //     trim's start, beside its full-area waveform damage), and the
-    //     PAINT-CLOCK KEEPERS, which change nothing the clock shows and are
-    //     members because the cell is on screen whenever the bottom icon row
-    //     is: the playing heartbeat's OFFSCREEN FALLBACK (when the scanner's
-    //     line yields no damage), the
-    //     A/B audition's REST (every tick while a rest
-    //     stands, so the display's idle timer never fires inside the act)
-    //     and the display keep-alive's brief window after a
-    //     fast Stop (the tick's head, one damage per
-    //     GuiPlatform::kDisplayKeepAliveMs). (The resize/total-change
-    //     repair's geometry-moved arm owes the cell a check,
-    //     like the zoom appliers — owe_clock_check below; the cursor clamp
-    //     that CAN move the value damages the clock itself inside
-    //     clamp_display_state_to_live_domain.)
-    //   * input_pointer's one direct cursor write:
-    //     seat_playhead_on_domain_frame — the direct writer every marker land,
-    //     Tab/`c` jump and history diff-flag click rides (history lands call
-    //     it directly; seat_playhead_on_source_frame is the source-to-domain
-    //     wrapper feeding it for marker lands, whether through
-    //     land_playhead_on_marker / land_playhead_on_domain_frame or
-    //     reseat_playhead_on_marker). (No trim writer moves the playhead:
-    //     architect 2026-11-07.)
-    //
-    //   * THE A/B TAB SWITCH (GuiActiveViews::switch_active_tab_view_to):
-    //     the entering tab's restored playhead, beside the switch's own
-    //     window-top damage (kick_waveform_sync), which reaches no part of
-    //     this row.
-    // Routes that damage the
-    // WHOLE window (the S/T audio-view toggle's full-window invalidate, the
-    // loads, the resize path) cover this cell as a superset and are
-    // deliberately unlisted; routes that funnel
-    // through a listed owner (the settings editor's active-tab playhead
-    // commit through move_playhead_to, every marker land through
-    // seat_playhead_on_domain_frame (via seat_playhead_on_source_frame), the nudges through their shared tail)
-    // need no row of their own.
-    void invalidate_clock_area();
-    // THE CLOCK CELL'S CHECK, the zoom appliers' clock damage —
-    // apply_zoom_change, apply_strip_drag_zoom and apply_zoom_to_start —
-    // and main.cpp's tick repair's geometry-moved arm: each moves the
-    // viewport and the zoom and never the playhead or the scanner (the
-    // cursor clamp that can move the value damages the clock itself, inside
-    // clamp_display_state_to_live_domain), so the cell is owed a check of
-    // its fingerprint (clock_fingerprint, paint_handler.cpp) rather than a
-    // repaint, and repaints only where what it shows has moved. Each caller
-    // damages the viewport's lanes beside it, so a frame — and its pre-paint
-    // check (GuiPaintHandler::settle_owed_lane_damage) — follows.
-    void owe_clock_check();
+    // THE PAINT-CLOCK KEEPERS' DAMAGE: ONE CELL OF THE WAVEFORM AREA, its
+    // first, which changes no pixel and invites a frame (a frame is
+    // presented only where damage lies on the surface, GuiPlatform::present).
+    // ITS CALLERS are main.cpp's tick: the playing heartbeat's OFFSCREEN
+    // FALLBACK (the scanner's line yielding no damage), the A/B audition's
+    // REST (every tick while a rest stands, so the display's idle timer
+    // never fires inside the act) and the display keep-alive's brief window
+    // after a fast Stop (the tick's head, one damage per
+    // GuiPlatform::kDisplayKeepAliveMs). (The timestamp is the chrome's, the
+    // TIMESTAMP section, ui_snapshot.cpp: it owes the canvas no damage.)
+    void invalidate_keep_alive_cell();
     // Narrow PLAYHEAD damage: the union (or the pair) of the two given
     // COLUMNS' rects (playhead_invalidate_rect; playhead_pixel_x's
     // columns, each holding the line and the head painted at the exact

@@ -36,8 +36,7 @@ struct GuiUiCommand {
         // section's), `b` the glyph index the key wore when it was tapped
         // (the KEYS section's `glyph`), `flags` kHeld when the tap is the
         // long click (the hold, fired at the system's delay with the pointer
-        // still down) and kRepeat on every fire of a held repeating key but
-        // its first.
+        // still down).
         KeyTap = 0,
         // A QUESTION'S ANSWER. `session` the question's, `a` the answer's
         // key (the MODAL section's per-answer `key`).
@@ -76,9 +75,8 @@ struct GuiUiCommand {
     uint32_t    flags   = 0;
     std::string text;
 
-    // KeyTap's and OverlayAct's flag bits.
+    // KeyTap's and OverlayAct's flag bit.
     static constexpr uint32_t kHeld   = 1u << 0;
-    static constexpr uint32_t kRepeat = 1u << 1;
     // EditorKey's `flags`: the tempo (or bound) step up and down, Toggle
     // Inherit, the completion.
     static constexpr uint32_t kEditorKeyUp      = 0;

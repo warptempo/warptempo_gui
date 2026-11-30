@@ -31,36 +31,10 @@ void GuiNotifications::notify(AppState::NotificationClass cls,
                               std::string text) {
     std::vector<AppState::Notification>& cards = app.notifications.cards;
     const int64_t now = monotonic_ms();
-    // DELIBERATE PRESSES STACK THEIR DUPLICATES (architect 2026-09-01): a
-    // PHYSICAL press
+    // EVERY PRESS STACKS ITS DUPLICATE (architect 2026-09-01): a press
     // pushes its own card whatever stands, so hitting a wall three times
     // shows three cards — "I am very deliberate with my presses", and the
     // count IS the confirmation that each press was seen.
-    //
-    // THE ONE CARVE-OUT IS A HELD INPUT'S SYNTHESIZED REPEATS, which coalesce
-    // into one: a burst at the platform's repeat cadence is
-    // ONE gesture, not thirty presses, and letting it stack would empty the
-    // room of every other card in half a second. The bit is the key event's,
-    // set at on_key's head and dispatch-scoped
-    // (AppState::Notifications::held_repeat_dispatch) — it covers the held
-    // BUTTON as well as the held KEY, both of that bit's producers dispatching
-    // through that one body, and it reads false on every other road into this
-    // function (a worker's verdict, a pointer gesture), which is the
-    // deliberate-press answer for them too.
-    //
-    // WHY THE REPEAT MOVES ITS CARD, and does not re-arm it in place: the top
-    // is what the chrome shows (the newest timed card is the snackbar), so it
-    // is the one place the answer to the act the user is this moment
-    // performing is certain to be seen, and it is also what a repeated event
-    // means to the reader: the top says the last time it happened. ONE RULE
-    // FOR BOTH CLASSES — a critical duplicate moves to the top too.
-    if (app.notifications.held_repeat_dispatch) {
-        for (size_t i = 0; i < cards.size(); ++i) {
-            if (cards[i].cls != cls || cards[i].text != text) continue;
-            cards.erase(cards.begin() + static_cast<std::ptrdiff_t>(i));
-            break;
-        }
-    }
     AppState::Notification card;
     card.id   = app.notifications.next_id++;
     card.cls  = cls;

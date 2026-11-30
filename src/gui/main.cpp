@@ -23,7 +23,6 @@
 #include "history_prefetch.h"
 #include "audio.h"
 #include "device_config.h"
-#include "icons.h"         // the icon set's launch load
 #include "waveform_worker.h"
 #include "file_loader.h"
 #include "flag_editor.h"
@@ -76,13 +75,10 @@
 
 namespace {
 
-// The strip/lane geometry is a fixed-pixel per-strip lane stack derived from
-// the authored gui_scale row heights (icon_row_h_px() — its key's rows, and
-// the bottom icon row's, render.h's kKeyHeightU —
-// the well's four, its foot, plus bottom_row_h_px() —
-// the bottom icon row — and the status bar's), kRowGapPx and kFlagBottomLiftPx (see the
-// geometry helpers below); nothing is window-proportional or
-// font-proportional.
+// The lane geometry is a fixed-pixel lane stack derived from the authored
+// gui_scale row heights (the well's four lanes, render.h's THE WELL'S
+// LANES), kRowGapPx and kFlagBottomLiftPx (see the geometry helpers below);
+// nothing is surface-proportional or font-proportional.
 
 // No pointer grab tolerance is file-local here: the marker stems have no
 // pointer surface, and the trim bar's grabs are each its drawn cap and the
@@ -130,326 +126,118 @@ namespace {
 // non-static: it is called from input_render_dispatch.cpp (the queue/dispatch
 // view-anchor math), so it cannot be main-private.
 //
-// Per-strip lane stacks with per-lane heights. Top and bottom strips DIFFER in
-// height; the waveform takes what they leave, and TWO FLEXIBLE GAPS stand
-// either side of it, both 0 (the vertical rule below). THE PAGE ON ARC'S
-// NUMBERS (architect 2026-11-19): the TOP strip is FIVE lanes — from the
-// window edge inward:
-// THE TITLE BAR AND THE TOP ICON ROW, ONE LANE (icon_row_h_px(), at the
-// surface's top): THE TITLE BAR (28 U, render.h's title bar block) and THE
-// TOP ICON ROW (Arc's toolbar: 7 U, the key — kKeyWidthU wide by
-// kKeyHeightU tall, 36 x 28 U, Arc's icon button — and 7 U; render.h's THE
-// TITLE BAR AND THE TOP ICON ROW), then FLEXIBLE GAP 1, then THE WELL — THE
-// PROGRAM'S CANVAS
-// COLUMN, flat regions RUNNING THE PANEL'S WHOLE WIDTH (render.h's THE
-// WELL'S EDGES): the TRIM lane (trim_lane_h_px(), the line under the top
-// icon row, Arc's 12-U scrollbar trough with its pill and the line under
-// it, 14 U), the RULER lane (ruler_lane_h_px(), the column header in
-// Arc's tones, 16 U — the Bold Small (10 U) timestamps on their line-box
-// baseline, the ticks and the PLAYHEAD'S HEAD on its foot rows — and its
-// line; a PLACEMENT LANE: a motionless click places the playhead
-// and every drag there does nothing but the head's, which drags the playhead
-// (2026-10-09), the navigation surface being the waveform alone
-// (point_on_placement_lanes and point_on_playhead_head, input_pointer.cpp)),
-// the MARKER lane (marker_lane_h_px(), 16 U, the ruler's height, Cool
-// Edit's cues, the label's box and the flag editor's the whole lane)
-// and THE LANE'S FOOT
-// LINE (lane_foot_line_h_px(), one hairline), whose bottom edge is the
-// waveform top. EVERY LANE rides the gui_scale axis, its lines one U rounded
-// at the element (render.h's line rule). The BOTTOM strip is THREE LANES,
-// from the window's foot inward: THE STATUS BAR (status_bar_lane_h_px(), its
-// line and 22 U, Thunar's; render.h's status bar block), THE BOTTOM ICON ROW
-// (bottom_row_h_px(), 7 U, the key, 7 U) — the timestamp alone in plain
-// text (architect 2026-11-24), and, packed against the right
-// edge, the COPY / PASTE duo, the two skips, the MARKER-VERB GROUP
-// (kMarkerVerbGroup, paint_handler.cpp, owns its membership), the step and
-// walk, the nudge and play with Play / Stop last, each a plain run of cases
-// — and THE WELL'S FOOT (well_foot_h_px(), a hairline) directly under the
-// waveform; the flexible gap 2 above them. NO TENANT MOVES A LANE: the
-// score viewer's box and controls row (modal_box.h) stand over the lanes
-// above the status bar, and every lane here keeps its rows under them.
-// ACROSS, EVERY LANE SPANS THE WHOLE WINDOW (architect
-// 2026-10-21: strip_row_rect).
+// THE SURFACE IS THE CANVAS COLUMN (architect 2026-11-29, the port to real
+// Material 3 components; render.h's THE SURFACE IS THE CANVAS COLUMN): the
+// SurfaceView stands between the Material chrome's top row and its bottom
+// row (MainPageSurface.java), and `AppState::width` / `height` are ITS size
+// (GuiPaintHandler::on_resize), the backbuffer's own. ONE LANE STACK, from
+// the surface's first row down: THE TRIM lane (trim_lane_h_px(): Arc's 12-U
+// scrollbar trough with its pill, and the line under it, 13 U), the RULER
+// lane (ruler_lane_h_px(), the column header in Arc's tones, 16 U — the Bold
+// Small (10 U) timestamps on their line-box baseline, the ticks and the
+// PLAYHEAD'S HEAD on its foot rows — and its line; a PLACEMENT LANE: a
+// motionless click places the playhead and every drag there does nothing
+// but the head's, which drags the playhead (2026-10-09), the navigation
+// surface being the waveform alone (point_on_placement_lanes and
+// point_on_playhead_head, input_pointer.cpp)), the MARKER lane
+// (marker_lane_h_px(), 16 U, the ruler's height, Cool Edit's cues) and THE
+// LANE'S FOOT LINE (lane_foot_line_h_px(), one hairline), whose bottom edge
+// is the waveform top. EVERY LANE rides the gui_scale axis, its lines one U
+// rounded at the element (render.h's line rule). THE WAVEFORM IS THE LANES'
+// LEFTOVER, NOTHING ELSE (architect 2026-10-07: no maximum height): every
+// row under the foot line to the surface's foot, across the surface's whole
+// width (waveform_area's x 0). NO TENANT MOVES A LANE: the score viewer's
+// page stands over the surface whole (modal_box.h) and every lane here
+// keeps its rows under it.
 //
-// THE VERTICAL RULE — THE WAVEFORM IS THE LANES' LEFTOVER, NOTHING ELSE
-// (architect 2026-10-07: no maximum height), AND THE TOP ICON ROW STANDS AT
-// THE WINDOW'S TOP WITH FLEXIBLE GAP 1 UNDER IT (architect 2026-09-09, the
-// toolbar-at-the-top shape of kdenlive, QEMU and virt-manager). The window
-// stacks, top to bottom:
-//   THE TITLE BAR AND THE TOP ICON ROW, at the window's top, at their
-//     natural height;
-//   GAP 1 — flexible blank window ground;
-//   THE CENTERED BLOCK — the trim lane, the ruler, the marker lane, the
-//     lane's foot line, then THE WAVEFORM, the canvas's interior, every one
-//     of them across the panel's whole width (waveform_area's x 0);
-//   GAP 2 — flexible blank window ground;
-//   THE WELL'S FOOT, THE BOTTOM ICON ROW and THE STATUS BAR at the window's
-//   foot.
+// THE STACK, THE ONE RECORD (read off the lane table; every line one U, 2
+// device px on the tablet; the ruler's text 10 U; the device rows the
+// tablet's at 200 %). Every lane is its own composite of rounded parts
+// (scaled_px's rule), so the device rows below are read off the lane
+// accessors, never off a total times the factor:
+//   U 0..11    THE TROUGH        device rows 0..23
+//   U 12       its line          24..25
+//   U 13..28   THE RULER         26..57
+//   U 29       its line          58..59
+//   U 30..45   THE MARKER LANE   60..91
+//   U 46       THE FOOT LINE     92..93
+//   U 47..     THE WAVEFORM      94 to the surface's last row
+// 47 U above the waveform, 94 device rows. The surface's own height is the
+// chrome's to decide (the window less the system's bars and the two rows
+// of keys).
 //
-// THE POSITIONING RULE: the block sits so THE WAVEFORM'S VERTICAL MIDPOINT IS
-// THE WINDOW'S VERTICAL MIDPOINT — centered within the APP SURFACE, which
-// is the whole geometry (the app paints no window chrome), so no chrome's
-// rows need arithmetic here. `win_h` below is the clamped window height. The derivation, all of
-// it in the four functions below (the gap's SIZE is the centering's
-// remainder above the block, and the lanes above the gap are part of the top
-// lane stack whichever side of it they sit on):
-//   leftover = win_h - (the top lanes whole) - the bottom strip's two lanes
-//              = centered_leftover_h; the lane's foot line is top lane
-//                4 and the well's foot bottom lane 2, so the waveform is
-//                the canvas's interior and nothing inside its area is a
-//                border,
-//   W        = max(0, leftover)                            = waveform_h,
-//   gap 1    = max(0, win_h/2 - (the top lanes whole) - W/2)
-//              = top_flex_gap,
-//   gap 2    = max(0, leftover - W - gap 1)                = bottom_flex_gap.
-// WITH THE WAVEFORM THE WHOLE LEFTOVER, BOTH GAPS ARE ZERO ON EVERY WINDOW
-// (2026-10-07): gap 1's midpoint term comes to half the bottom
-// strip less half the top stack, negative at every scale (118 U above
-// against 66 U below on the tablet's lanes), so it floors at 0,
-// and gap 2 is the leftover's remainder after W, 0. The centering is
-// infeasible by construction and the waveform takes the whole leftover,
-// which is the rule's own floor rather than a special case; the two gaps'
-// derivations stand, answering 0, and every consumer below still reads its
-// lane through them.
-//
-// THE STACKS BELOW, THE ONE RECORD (read off the lane table; every line
-// one U, 2 device px on the tablet; the text 12 U, the ruler's 10 U; the
-// device rows below the tablet's at 200 %, the key 28 U tall). Every
-// lane is its own composite of rounded parts (scaled_px's rule), so the
-// device rows below are read off the lane accessors, never off a total
-// times the factor.
-//   2304x1440 AT gui_scale 200, THE GLASS HOST AND THE ONE HOST (the
-//   tablet's WHOLE SURFACE, full screen with both system bars hidden,
-//   2026-10-01 — MainActivity.java's head): THE TITLE BAR AND THE TOP ICON
-//   ROW 140 (the title bar
-//   0–55, the top icon row's pad 56–69, its faces 70–125, its pad 126–139)
-//   + THE TRIM LANE 28 (the line 140–141, the trough 142–165, the line
-//   166–167) + THE RULER LANE 34 (the ruler 168–199, the line 200–201) +
-//   THE MARKER LANE 32 (202–233) + THE FOOT LINE 2 (234–235) = 236 above
-//   (the ruler and the marker lane 16 U each, architect 2026-11-19; the
-//   icon rows' pads 7 U above and below, architect 2026-11-20);
-//   132 below (THE WELL'S FOOT 1308–1309, THE BOTTOM ICON ROW 1310–1393, its
-//   faces 1324–1379, THE STATUS BAR'S LINE 1394–1395 and THE BAR 1396–1439);
-//   leftover 1072: the waveform 1072 rows on 236–1307, both gaps 0; the
-//   waveform the panel's whole width, columns 0–2303.
-//
-// THE TWO GAPS HIT NOTHING AND BOTH ARE BLANK WINDOW GROUND:
-// render_background's chrome erase paints them and no lane painter covers
-// them. A press in either falls to a consumed nothing (gap 1 through the top
-// strip's empty-spot return, gap 2 through the press path's tail). ONE
-// OWNER: the two gaps enter the geometry at exactly three
-// expressions in this file — strip_row_rect's inset for every top lane from
-// kTopFlexGapLane down (the trim lane and everything below it), top_strip_h's
-// total and bottom_strip_h's total (which is what makes waveform_area's h -
-// top - bottom arithmetic yield W with no second expression of the rule) — so
-// every consumer (hit tests, paint, damage, the touch pan zone, the notification stack, the modal family's box starting at the trim
-// lane's rows, modal_box.h) inherits the shifted y's through the lane
-// accessors with no second site.
-// The lanes pack tight — the inter-lane gaps kRowGapPx and the
-// outer/waveform-side gaps kFlagBottomLiftPx are all 0 — and the derivation
-// below keeps them explicit so the stack reappears correct if either constant
-// is ever un-zeroed. That property has NO EXCEPTION LIST among the consumers:
-// every lane-anchored pixel reaches its lane through a lane rect computed here.
-// The render.cpp sites that stack marker geometry take their LANE RECT as a
-// parameter, resolved by their callers from top_marker_row_area — whose rows
-// the empty-lane press gate tests (marker_lane_press_area) — so painted flags
-// and flag hit rects move with the lane by construction and cannot drift from
-// each other.
+// The lanes pack tight — the inter-lane gaps kRowGapPx and the outer and
+// waveform-side gaps kFlagBottomLiftPx are all 0 — and the derivation below
+// keeps them explicit so the stack reappears correct if either constant is
+// ever un-zeroed. That property has NO EXCEPTION LIST among the consumers:
+// every lane-anchored pixel reaches its lane through a lane rect computed
+// here. The render.cpp sites that stack marker geometry take their LANE
+// RECT as a parameter, resolved by their callers from top_marker_row_area —
+// whose rows the empty-lane press gate tests (marker_lane_press_area) — so
+// painted flags and flag hit rects move with the lane by construction and
+// cannot drift from each other.
 //
 // NO ASSET SPANS A SEAM (2026-10-09): a marker's cue — its triangle and its
 // label — stands inside the marker lane, and the playhead's head on the
-// ruler's own bottom rows. Every seam — the window top|icon seam,
-// icon|trim (GAP 1; where gap 1 is zero the trim lane's
-// own first row is the boundary), trim|ruler, ruler|marker, marker|foot
-// line, well's foot|bottom icon row, bottom icon row|status bar, and both outer
-// kFlagBottomLiftPx gaps — is
-// honored structurally by the loop below and by every consumer. (The focused
-// cue's stem and the playhead's line are the canvas's, below the lane's foot
-// line; the
-// stereo divider stands inside the waveform area (render.h's
-// waveform_divider), the ground round it painted by
-// paint_canvas_column_frame and the lanes' own painters off the lanes'
-// rects, paint_handler.cpp.) ONE shared helper
-// — strip_row_rect — is the single geometry owner; every named accessor
-// delegates to it, so a lane is a pure index from its strip's window edge,
-// and a bottom lane's y is its inset flipped about the window midline (THE
-// STATUS BAR — its line and the bar — rests ON the window's foot as bottom
-// lane 0, THE BOTTOM ICON ROW above it as lane 1 and the well's foot above
-// that as lane 2 — gap 2 above all three, in bottom_strip_h's total rather
-// than in a lane's inset).
+// ruler's own bottom rows. Every seam — trim|ruler, ruler|marker,
+// marker|foot line and both outer kFlagBottomLiftPx gaps — is honored
+// structurally by the loop below and by every consumer. (The focused cue's
+// stem and the playhead's line are the canvas's, below the lane's foot
+// line; the stereo divider stands inside the waveform area (render.h's
+// waveform_divider).) ONE shared helper — strip_row_rect — is the single
+// geometry owner; every named accessor delegates to it, so a lane is a pure
+// index from the surface's top.
 
-// Defensive backstop only: floor the window dims to the 640x480 minimum before
-// any geometry arithmetic so no code path can compute a negative/zero waveform,
-// regardless of what size the window reports.
+// Defensive backstop only: floor the surface dims to the 640x480 minimum
+// before any geometry arithmetic so no code path can compute a negative or
+// zero waveform, regardless of what size the surface reports.
 static void clamp_dims(int& w, int& h) {
     if (w < kMinWindowWidthPx)  w = kMinWindowWidthPx;
     if (h < kMinWindowHeightPx) h = kMinWindowHeightPx;
 }
 
 namespace {
-// Per-lane pixel heights, indexed from each strip's window edge inward. EVERY
-// LANE IN BOTH STRIPS BUT THE WELL'S TWO FRAME LINES is an authored length
-// on the GUI-SCALE axis, a composite of its rounded parts (icon_row_h_px(),
-// the well's first three — trim_lane_h_px(), ruler_lane_h_px(),
-// marker_lane_h_px() — and bottom_row_h_px()); THE TWO FRAME LINES
-// (lane_foot_line_h_px(), well_foot_h_px()) are ONE U, the hairline itself
+// Per-lane pixel heights, indexed from the surface's top down. THE THREE
+// LANES are authored lengths on the GUI-SCALE axis, each a composite of its
+// rounded parts (trim_lane_h_px(), ruler_lane_h_px(), marker_lane_h_px());
+// THE FOOT LINE (lane_foot_line_h_px()) is ONE U, the hairline itself
 // (hairline_px: 2 device rows on the tablet at 200 %, 1 at 100 % and
 // below, the unit of 2026-11-04). The lanes' rulings are at those
-// accessors' declarations in render.h.
-//
-// THE CSS BOX MODEL: the architect's stated content height excludes borders,
-// and the lane owns every pixel it paints. The ICON lane is THE TITLE BAR
-// AND THE TOP ICON ROW: the title bar, the pad, the key (its height
-// render.h's kKeyHeightU) and the pad again (render.h's THE TITLE BAR AND
-// THE TOP ICON ROW, icon_row_h_px), the well's four lanes the trim bar, the
-// ruler, the marker lane and the lane's foot line (render.h's THE WELL'S
-// LANES): 28 + 34 + 32
-// + 2 = 96 device rows on the tablet — THE WELL'S FOOT one U too
-// (well_foot_h_px), THE BOTTOM ICON ROW the strip (bottom_row_h_px) and THE
-// STATUS BAR its line and its bar (status_bar_lane_h_px; 2026-11-19).
-constexpr int kTopLaneCount    = 5;
-constexpr int kBottomLaneCount = 3;
-// THE FIRST PROGRAM LANE, the title bar and the top icon row, AT THE
-// WINDOW'S TOP.
-constexpr int kTopProgramLane      = 0;
-// THE LANE GAP 1 OPENS ABOVE — the first top lane whose inset carries the
-// flexible gap (strip_row_rect below): THE TRIM LANE, lane 1, so the top
-// icon row stands at the window's top and everything from the trim lane
-// down is the centered block. ONE number, read by strip_row_rect's inset.
-constexpr int kTopFlexGapLane  = 1;
-// THE WELL'S LANES, top lanes 1 to 4.
-constexpr int kTopTrimLane        = 1;
-constexpr int kTopRulerLane       = 2;
-constexpr int kTopMarkerLane      = 3;
-constexpr int kTopLaneFootLane    = 4;
-static_assert(kTopFlexGapLane == kTopTrimLane);
-int top_lane_height(int lane) {
+// accessors' declarations in render.h. THE CSS BOX MODEL: a lane owns every
+// pixel it paints, its line among them.
+constexpr int kLaneCount       = 4;
+constexpr int kTrimLane        = 0;
+constexpr int kRulerLane       = 1;
+constexpr int kMarkerLane      = 2;
+constexpr int kLaneFootLane    = 3;
+int lane_height(int lane) {
     switch (lane) {
-        // THE TITLE BAR AND THE TOP ICON ROW: the title bar, the pad, the
-        // case, the pad.
-        case kTopProgramLane: return icon_row_h_px();
         // THE WELL'S THREE (architect 2026-10-09: Cool Edit's lane order;
         // flat, 2026-11-01; render.h's THE WELL'S LANES the accessors): the
-        // trim bar, the flipped ruler and the cues' marker
-        // lane.
-        case kTopTrimLane:    return trim_lane_h_px();      // the trim bar
-        case kTopRulerLane:   return ruler_lane_h_px();     // ruler / placement
-        case kTopMarkerLane:  return marker_lane_h_px();    // the cues
+        // trim bar, the flipped ruler and the cues' marker lane.
+        case kTrimLane:    return trim_lane_h_px();      // the trim bar
+        case kRulerLane:   return ruler_lane_h_px();     // ruler / placement
+        case kMarkerLane:  return marker_lane_h_px();    // the cues
         // THE LANE'S FOOT LINE, one of the well's lines; bottom edge =
         // waveform top.
-        case kTopLaneFootLane: return lane_foot_line_h_px();
+        case kLaneFootLane: return lane_foot_line_h_px();
         default: return 0;
     }
 }
-// The bottom strip's THREE lanes, indexed from the WINDOW'S FOOT inward
-// like every lane table here: lane 0 is THE STATUS BAR on the window's foot
-// (architect 2026-11-19: its line and its 22 U; render.h's status
-// bar block), lane 1 THE BOTTOM ICON ROW (the timestamp left, the buttons
-// flush right; the layout is
-// paint_bottom_row_buttons_and_clock's), lane 2 THE WELL'S FOOT (one of the
-// well's lines). THE ORDER IS FIXED: no tenant of the row moves a lane — the
-// score viewer's box and controls row stand over these rows (modal_box.h),
-// the box above the status bar. GAP 2
-// sits ABOVE the three, in bottom_strip_h's total
-// rather than in a lane's inset, so lane 0 is flush with the window edge
-// like the top strip's own lane 0 (and gap 2 being 0, lane 2's top is the
-// waveform's bottom).
-constexpr int kBottomStatusLane   = 0;
-constexpr int kBottomRowLane      = 1;
-constexpr int kBottomWellFootLane = 2;
-int bottom_lane_height(int lane) {
-    switch (lane) {
-        // THE STATUS BAR (2026-11-19): its line and the bar, on the
-        // window's foot (render.h's status_bar_lane_h_px).
-        case kBottomStatusLane:   return status_bar_lane_h_px();
-        case kBottomRowLane:      return bottom_row_h_px();
-        // THE WELL'S FOOT, the canvas's bottom line; top edge = waveform
-        // bottom.
-        case kBottomWellFootLane: return well_foot_h_px();
-        default: return 0;
-    }
-}
-// The UN-GAPPED lane sum — the strip's lanes and their (zero) authored gaps
-// alone, with NO flexible gap in it. Each strip's public height adds its own
-// flexible gap to this (top_strip_h / bottom_strip_h below), so this stays the
-// gap derivation's own input and the two can never be circular.
-int strip_total_h(bool top_strip) {
+// The lane sum with the (zero) authored gaps: the distance from the
+// surface's top to the waveform's top.
+int lanes_total_h() {
     int sum = 2 * static_cast<int>(kFlagBottomLiftPx);  // outer + waveform-side gaps
-    const int lanes = top_strip ? kTopLaneCount : kBottomLaneCount;
-    for (int i = 0; i < lanes; ++i)
-        sum += top_strip ? top_lane_height(i) : bottom_lane_height(i);
-    sum += (lanes - 1) * static_cast<int>(kRowGapPx);   // inter-lane gaps
+    for (int i = 0; i < kLaneCount; ++i) sum += lane_height(i);
+    sum += (kLaneCount - 1) * static_cast<int>(kRowGapPx);   // inter-lane gaps
     return sum;
-}
-// THE LEFTOVER the waveform and the two flexible gaps share (the vertical rule
-// above): the window less the whole top lane stack and less the bottom row.
-// EACH VOCABULARY'S WELL IS THE LEFTOVER OF ITS OWN LANES (the planner's
-// design, 2026-10-07, under the architect's free rein): a vocabulary lays
-// its lanes at its own period's metrics and the well takes what they leave,
-// no lane squeezed to hold a number. On the tablet's 2304 x 1440 at
-// gui_scale 200, the key 28 U tall, the lanes leave 1440 − 236 − 132 = 1072
-// device rows.
-// No color moves a lane. May
-// be NEGATIVE on an absurd window (a lane stack taller than the window itself —
-// the silent-wrong guard at waveform_area owns that case). Takes the CLAMPED
-// window height, exactly as every other geometry entry point does.
-int centered_leftover_h(int win_h) {
-    return win_h - strip_total_h(/*top_strip=*/true)
-                 - strip_total_h(/*top_strip=*/false);
-}
-// THE WAVEFORM'S HEIGHT: THE LEFTOVER, NOTHING ELSE (architect 2026-10-07:
-// no maximum). The floor at 0 is what keeps a degenerate
-// window's negative leftover out of the gap arithmetic below;
-// waveform_area's own guard answers the rect.
-int waveform_h(int win_h) {
-    const int leftover = centered_leftover_h(win_h);
-    return leftover > 0 ? leftover : 0;
-}
-// GAP 1 — the flexible gap BETWEEN THE TOP ICON ROW AND THE TRIM LANE (the vertical
-// rule above carries the ruling): whatever it takes to put the
-// waveform's midpoint on the window's, floored at 0 where that is infeasible.
-// strip_total_h(top) is exactly the rule's "the top lanes whole", above and
-// below the gap alike, because the gap's SIZE does not depend on where in the
-// stack it opens.
-int top_flex_gap(int win_h) {
-    const int gap = win_h / 2 - strip_total_h(/*top_strip=*/true)
-                              - waveform_h(win_h) / 2;
-    return gap > 0 ? gap : 0;
-}
-// GAP 2 — the flexible blank gap between the waveform's bottom edge and the
-// bottom strip's lanes (the well's foot over the bottom icon row): the
-// REMAINDER of the leftover, which is what makes the stack add up to the
-// window exactly. Zero, the waveform taking the whole leftover (the vertical
-// rule above).
-// The floor is defensive only: gap 1 can never exceed the remainder, since that
-// would need the bottom strip to be taller than the whole top stack.
-int bottom_flex_gap(int win_h) {
-    const int gap = centered_leftover_h(win_h) - waveform_h(win_h)
-                                               - top_flex_gap(win_h);
-    return gap > 0 ? gap : 0;
 }
 } // namespace
 
-// The TOP strip's public height INCLUDES GAP 1: it is the distance
-// from the window top to the WAVEFORM top, which is what every consumer asks of
-// it — top_strip_area then spans gap 1 above the trim lane (its
-// damage covering it is correct: the gap is repainted as window ground by
-// render_background's chrome erase), and waveform_area's y is this sum with
-// no second expression.
-int top_strip_h(const AppState& a) {
-    int w = a.width, h = a.height;
-    clamp_dims(w, h);
-    return strip_total_h(/*top_strip=*/true) + top_flex_gap(h);
-}
-// The BOTTOM strip's public height INCLUDES GAP 2: it is the distance from
-// the waveform bottom to the window bottom,
-// which is what every consumer actually asks of it — the blank gap is
-// repainted in the window ground, and waveform_area's h - top - bottom
-// arithmetic yields the waveform height with no second expression.
-int bottom_strip_h(const AppState& a) {
-    int w = a.width, h = a.height;
-    clamp_dims(w, h);
-    return strip_total_h(/*top_strip=*/false) + bottom_flex_gap(h);
+// The top strip's height: the distance from the surface's top to the
+// WAVEFORM top, which is what every consumer asks of it.
+int top_strip_h(const AppState&) {
+    return lanes_total_h();
 }
 
 GuiRect top_strip_area(const AppState& a) {
@@ -461,18 +249,11 @@ GuiRect top_strip_area(const AppState& a) {
 GuiRect waveform_area(const AppState& a) {
     int w = a.width, h = a.height;
     clamp_dims(w, h);
-    // BOTH strip heights INCLUDE their flexible gap (the two-gap
-    // centering, both gaps 0: the waveform is the whole leftover),
-    // so the h - top - bot arithmetic below yields the waveform height — the
-    // leftover wherever it is non-negative — and the y lands the waveform
-    // flush under the marker lane with no second expression of the vertical
-    // rule here.
     const int top_h = top_strip_h(a);
-    const int bot_h = bottom_strip_h(a);
-    // THE CANVAS ACROSS IS THE PANEL'S WHOLE WIDTH — EDGE TO EDGE
+    // THE CANVAS ACROSS IS THE SURFACE'S WHOLE WIDTH — EDGE TO EDGE
     // (architect 2026-11-19: "NO SIDE MARGINS: the lanes, their lines and
     // the canvas run the panel's whole width"): the area is x 0 .. the
-    // window's last column, EVERY COLUMN OF
+    // surface's last column, EVERY COLUMN OF
     // IT, no floor (every basis that carries a span recovers the painter's q
     // exactly at any width over 16 px: recovered_painter_spp,
     // warp_frame_map_view.h). On the tablet's 2304 at 200 %: x 0, 2304
@@ -484,158 +265,94 @@ GuiRect waveform_area(const AppState& a) {
     // DEFENSIVE NON-NEGATIVE FLOOR on the height, a constructive DOMAIN INVARIANT
     // (a silent-wrong guard): no stderr, no refusal, no settings clamped.
     //
-    // THE LANE STACK IS SCHEMA-LEGAL PAST THE WINDOW: the lanes scale with
-    // gui_scale (lane by lane, each from its rounded parts, which is not one
-    // multiply of the sum), the well's lines one U each (2026-11-04), and at
-    // the 1000 % ceiling (architect 2026-10-05) they PASS the tablet's 1440
-    // rows at the key 28 U tall: the title bar and the top icon row
-    // (280 + 70 + 280 + 70 = 700) and the bottom icon row (70 + 280 + 70 =
-    // 420) and the status bar (10 + 220) take 1350 before the well's lanes,
-    // so the top of the vocabulary lands on this floor (one U is 10 device
-    // px there). (The tablet runs far below it at 200 % on its 1440-tall
-    // surface, where they take 368 and leave the waveform 1072, the stack
-    // record at the lane table above.) The guard does not rest on that
-    // arithmetic, because the ceiling is a vocabulary the architect moves
-    // and the lane set is one that changes. If
-    // the sum ever exceeds the window this subtraction goes NEGATIVE on it.
-    // A negative-height rect is a silent-wrong input to every consumer
-    // that takes a width/height pair, which is exactly the class this project
-    // keeps a guard for; the absurd-but-legal combination is allowed to look
-    // broken (strips overlapping out the bottom of the window) but is not
-    // allowed to compute nonsense.
+    // THE LANE STACK IS SCHEMA-LEGAL PAST THE SURFACE: the lanes scale with
+    // gui_scale (lane by lane, each from its rounded parts), and at the
+    // 1000 % ceiling (architect 2026-10-05) their 47 U are 470 device rows,
+    // which a short surface may not hold. If the sum ever exceeds the
+    // surface this subtraction goes NEGATIVE on it. A negative-height rect
+    // is a silent-wrong input to every consumer that takes a width/height
+    // pair, which is exactly the class this project keeps a guard for; the
+    // absurd-but-legal combination is allowed to look broken (lanes running
+    // out the bottom of the surface) but is not allowed to compute nonsense.
     //
     // ZERO, not a positive minimum: zero is the honest answer ("no room left"),
     // and every consumer already handles it — the painters gate on `w <= 0 ||
     // h <= 0`, the plate render and the flag/waveform caches skip an empty area,
-    // playhead_invalidate_rect and scanner_invalidate_rect yield an empty rect
-    // (the scanner's tick fallback damages the clock cell instead), and cairo
-    // treats an empty rectangle as a no-op.
+    // playhead_invalidate_rect and scanner_invalidate_rect yield an empty
+    // rect, and cairo treats an empty rectangle as a no-op.
     // A positive floor would instead invent a strip of waveform that has nowhere
-    // to live. The guard costs one compare
-    // and it is the class of fault (silent-wrong geometry) the project keeps
-    // guards for. (NEITHER FLEXIBLE GAP CAN DEEPEN AN OVERFLOW: both floor at
-    // 0 and both derive from the same leftover this subtraction reads, which is
-    // negative exactly when the lane stack overruns the window — so a window
-    // too short for its lanes computes a ZERO waveform here between two
-    // zero-height gaps, rather than a negative one. No lane's height depends
-    // on the window, so no term can deepen an overflow.)
-    const int h_avail = h - top_h - bot_h;
+    // to live. No lane's height depends on the surface, so no term can
+    // deepen an overflow.
+    const int h_avail = h - top_h;
     return GuiRect{inner_x, top_h, effective_w, h_avail < 0 ? 0 : h_avail};
 }
 
-// ONE shared layout contract for every strip lane — the single geometry owner,
+// ONE shared layout contract for every lane — the single geometry owner,
 // FILE-LOCAL (2026-10-10: every reader takes a named accessor below and
 // no lane index leaves this file, so a lane added or moved is one table's
 // edit).
-// A lane is a pure index from its strip's window edge (0 = the edge-most lane):
-// the outer gap kFlagBottomLiftPx sits between the window edge and lane 0, and
-// each successive lane is one prior-lane height + one inter-lane gap kRowGapPx
-// further inward — PLUS, for every top lane from kTopFlexGapLane down, GAP 1
-// (the vertical rule at the head of this block: the flexible gap opens
-// between the top icon row and the trim lane, so the trim lane and every
-// lane below it carry the gap while the icon row stands at the window's
-// top). The
-// bottom strip's own gap 2 is NOT an inset here: its lanes count up from the
-// window's foot, and the gap sits above them, inside bottom_strip_h. The top
-// strip counts downward from y=0; the bottom strip mirrors it about the
-// window midline (`h - inset - lane_h`).
+// A lane is a pure index from the surface's top (0 = the first lane):
+// the outer gap kFlagBottomLiftPx sits between the surface's edge and lane
+// 0, and each successive lane is one prior-lane height + one inter-lane gap
+// kRowGapPx further down.
 //
-// ACROSS, EVERY LANE SPANS THE WINDOW (architect 2026-10-21: "every row
-// grows 1 W px each side"). Every damage rect and painter reads its lane
-// here, and every hit rect its rows: the well's three upper lanes are
-// pressed on the waveform area's columns alone (their press rects, below
-// top_marker_row_area) — the panel's whole width (2026-11-19, edge to
-// edge).
+// ACROSS, EVERY LANE SPANS THE SURFACE (architect 2026-10-21). Every damage
+// rect and painter reads its lane here, and every hit rect its rows: the
+// three upper lanes are pressed on the waveform area's columns alone (their
+// press rects, below top_marker_row_area) — the surface's whole width
+// (2026-11-19, edge to edge).
 //
-// Paint/hit agreement invariant: the TRIM BAR is TOP lane 1 (the ruler lane
-// 2, the marker lane lane 3 and the lane's foot line lane 4), and
-// hit_test_trim_endcap / the pair-drag y-gate read the rows render_trim_flags
-// painted the trim bar in (published as AppState::trim_bar_hit's `lane`),
-// because
-// the PAINTER is handed top_trim_row_area(app) as a parameter
-// (GuiPaintHandler::paint_trim passes it as render_trim_flags' `trim_bar`)
-// instead of re-deriving a lane y from the row heights above it. Both sides
-// therefore reach the lane through this one helper, so paint and hit cannot
-// drift when a lane above the trim bar changes height, is removed, or gains a
-// gap.
+// Paint/hit agreement invariant: the TRIM BAR is lane 0 (the ruler lane 1,
+// the marker lane 2 and the lane's foot line 3), and hit_test_trim_endcap /
+// the pair-drag y-gate read the rows render_trim_flags painted the trim bar
+// in (published as AppState::trim_bar_hit's `lane`), because the PAINTER is
+// handed top_trim_row_area(app) as a parameter (GuiPaintHandler::paint_trim
+// passes it as render_trim_flags' `trim_bar`) instead of re-deriving a lane
+// y from the row heights above it. Both sides therefore reach the lane
+// through this one helper, so paint and hit cannot drift when a lane
+// changes height, is removed, or gains a gap.
 namespace {
-GuiRect strip_row_rect(const AppState& a, bool top_strip,
-                       int lane_from_window_edge) {
+GuiRect strip_row_rect(const AppState& a, int lane) {
     int w = a.width, h = a.height;
     clamp_dims(w, h);
-    const auto lane_height = [&](int i) {
-        return top_strip ? top_lane_height(i) : bottom_lane_height(i);
-    };
     int inset = static_cast<int>(kFlagBottomLiftPx);
-    for (int i = 0; i < lane_from_window_edge; ++i) {
+    for (int i = 0; i < lane; ++i) {
         inset += lane_height(i);
         inset += static_cast<int>(kRowGapPx);
     }
-    // GAP 1 opens ABOVE THE TRIM LANE, under the icon row (the vertical
-    // rule): the trim lane and every lane below it sit under it, the rows
-    // above it do not, and the bottom strip's arithmetic never sees it.
-    if (top_strip && lane_from_window_edge >= kTopFlexGapLane)
-        inset += top_flex_gap(h);
-    const int lane_h = lane_height(lane_from_window_edge);
-    const int y = top_strip ? inset : (h - inset - lane_h);
-    return GuiRect{0, y, w, lane_h};
+    return GuiRect{0, inset, w, lane_height(lane)};
 }
 } // namespace
 
-// THE TWO BLANK GAPS HAVE NO ACCESSOR (architect 2026-10-30: nothing reads
-// a rect of theirs): both are
-// fall-throughs — a press claims nothing, the touch pan zone has no term for
-// them and answers as it answers the lanes around them, and
-// render_background paints them as window ground.
-
-// Top strip lanes, counted down from the window top (index 0 = the window edge).
-// Lane 0 is THE TITLE BAR AND THE TOP ICON ROW, at the window's top, the
-// title bar over the row's keys (the view/mode/action buttons —
-// kIconRowButtons, kIconRowHistoryOpener, kIconRowViewPairs and the history
-// stand-ins, paint_handler.cpp, are the count's authority). Lane 1 is the
-// TRIM lane (the trim bar: the span and its two ends, every trim
-// gesture and the span-framing double tap), the first lane UNDER GAP 1
-// and the CENTERED BLOCK's cap; lane 2 is the RULER lane (the timestamp
-// ladder and the playhead's head; a placement lane); lane 3 is the MARKER
-// lane (the cues); lane 4 is THE LANE'S FOOT LINE, one of the well's lines, whose
-// bottom edge is
-// flush with the waveform area top. Every lane spans the window
-// (strip_row_rect, 2026-10-21).
-GuiRect top_icon_row_area(const AppState& a) {
-    return strip_row_rect(a, /*top_strip=*/true, kTopProgramLane);
-}
-
-int viewport_lanes_top_y(const AppState& a) {
-    // The inventory is at Viewport::invalidate_waveform_area (viewport.h):
-    // the viewport's lanes start under the top icon row, the last of the
-    // rows above them.
-    const GuiRect band = top_icon_row_area(a);
-    return band.y + band.h;
-}
-
+// The lanes, counted down from the surface's top. Lane 0 is the TRIM lane
+// (the trim bar: the span and its two ends, every trim gesture and the
+// span-framing double tap); lane 1 is the RULER lane (the timestamp ladder
+// and the playhead's head; a placement lane); lane 2 is the MARKER lane
+// (the cues); lane 3 is THE LANE'S FOOT LINE, one of the well's lines,
+// whose bottom edge is flush with the waveform area top. Every lane spans
+// the surface (strip_row_rect, 2026-10-21).
 GuiRect top_trim_row_area(const AppState& a) {
-    return strip_row_rect(a, /*top_strip=*/true, kTopTrimLane);
+    return strip_row_rect(a, kTrimLane);
 }
 
 GuiRect top_ruler_row_area(const AppState& a) {
-    return strip_row_rect(a, /*top_strip=*/true, kTopRulerLane);
+    return strip_row_rect(a, kRulerLane);
 }
 
 GuiRect top_marker_row_area(const AppState& a) {
-    return strip_row_rect(a, /*top_strip=*/true, kTopMarkerLane);
+    return strip_row_rect(a, kMarkerLane);
 }
 
 // THE WELL'S LANES' PRESS RECTS — what a press on the trim bar, the ruler or
 // the marker lane claims: THE LANE'S WHOLE ROWS ON THE WAVEFORM AREA'S
 // COLUMNS, where each lane paints its face (the trough and its pill, the
-// ruler's face, the marker lane's cues) — the panel's whole width
+// ruler's face, the marker lane's cues) — the surface's whole width
 // (2026-11-19, edge to edge), so the lane rects and the press rects
-// coincide on a full window; anything a narrower area left beside it would
-// be ground, "ground is not a button" (architect 2026-11-02). THE
-// TRIM BAR'S HIT IS
+// coincide; anything a narrower area left beside it would be ground,
+// "ground is not a button" (architect 2026-11-02). THE TRIM BAR'S HIT IS
 // THE LANE'S WHOLE ROWS (architect 2026-11-17). A gesture begun
-// inside one runs on over chrome until the lift: the drags'
-// motions and releases never re-test these.
+// inside one runs on until the lift: the drags' motions and releases never
+// re-test these.
 namespace {
 GuiRect well_lane_press_rect(const AppState& a, const GuiRect& lane) {
     const GuiRect area = waveform_area(a);
@@ -655,142 +372,18 @@ GuiRect marker_lane_press_area(const AppState& a) {
     return well_lane_press_rect(a, top_marker_row_area(a));
 }
 
-// THE WELL'S COLUMNS, THE LANE'S FOOT LINE (top lane 4) and THE WELL'S FOOT
-// (bottom lane 2) — render.h's well-edge accessors; the lines' one painter
-// is paint_well_frame_rows (paint_handler.cpp), the foot line's and the
-// foot's rows paint_canvas_column_frame's. THE WELL'S COLUMNS ARE THE
-// PANEL'S (architect 2026-11-19: edge to edge): the waveform area's own.
+// THE WELL'S COLUMNS and THE LANE'S FOOT LINE (lane 3) — render.h's
+// well-edge accessors; the lines' one painter is paint_well_frame_rows
+// (paint_handler.cpp). THE WELL'S COLUMNS ARE THE SURFACE'S (architect
+// 2026-11-19: edge to edge): the waveform area's own.
 WellColumns well_columns(const AppState& a) {
     const GuiRect area = waveform_area(a);
     return WellColumns{area.x, area.x + area.w};
 }
 
 GuiRect lane_foot_line_area(const AppState& a) {
-    return strip_row_rect(a, /*top_strip=*/true, kTopLaneFootLane);
+    return strip_row_rect(a, kLaneFootLane);
 }
-
-GuiRect well_foot_area(const AppState& a) {
-    return strip_row_rect(a, /*top_strip=*/false, kBottomWellFootLane);
-}
-
-// THE BOTTOM ICON ROW (render.h's THE STRIP) — Arc's pad 7 U, the key, the pad 7 U on the body tone
-// (architect 2026-11-19; 7 U above and below, architect 2026-11-20), at the
-// left one plain-text run — the timestamp alone (architect 2026-11-24;
-// paint_handler.cpp's bottom_left_run) — and, packed against
-// the right edge, the COPY / PASTE duo, the skips (Go to Start, Go to End;
-// 2026-10-24), the MARKER-VERB GROUP (kMarkerVerbGroup, paint_handler.cpp,
-// owns its membership), the step and walk (Down, Up, Previous Marker, Next
-// Marker) and the nudge and play (Center, Left, Right and Play /
-// Stop, the last case; architect 2026-10-18), each one linked group,
-// the run gap of bare ground between two (render.h's program_run_gap_px,
-// kRunGapU). It is BOTTOM LANE 1, over the status bar (lane 0)
-// and under the well's foot (lane 2, well_foot_area above), the window's whole
-// width, whatever stands over it (the score viewer's controls row on its
-// rows is never a lane: modal_box.h).
-// Gap 2 stands above lane 1 inside bottom_strip_h and is zero: the
-// waveform is the whole leftover.
-// THE ROW CARRIES NO DIRTY MARK: Save's dot is the mark (architect
-// 2026-11-29, save_badge_shown), and no title carries one (the
-// tablet's window shows none).
-// Paint and hit agree through
-// the one accessor exactly as the top rows' do through theirs.
-GuiRect bottom_row_area(const AppState& a) {
-    return strip_row_rect(a, /*top_strip=*/false, kBottomRowLane);
-}
-
-// THE STATUS BAR'S LANE (architect 2026-11-19; render.h's status
-// bar block): BOTTOM LANE 0, on the window's foot under the bottom icon
-// row, the window's whole width — its first hairline the line over the bar,
-// the rest the bar. The score viewer stands above it (its controls row
-// reads bottom_row_area), so the bar stays painted under it.
-GuiRect status_bar_area(const AppState& a) {
-    return strip_row_rect(a, /*top_strip=*/false, kBottomStatusLane);
-}
-
-// THE HOVER TOOLTIP'S SEAT AND ITS DAMAGE BAND (the contract at the
-// declaration, app_state.h; architect 2026-11-07).
-// A FACE IN THE TOP ICON ROW'S LANE — a top-row key's — gets its box under
-// it (2026-11-19; the contract at tooltip_box_rect's declaration): its
-// bottom edge within that lane's rows (the title bar and the top icon
-// row).
-static bool tooltip_face_in_band(const AppState& a, const GuiRectF& face) {
-    const GuiRect band = top_icon_row_area(a);
-    return face.y + face.h <= static_cast<double>(band.y + band.h);
-}
-GuiRectF tooltip_box_rect(const AppState& a, const GuiRectF& face, double w,
-                          double h) {
-    // LEFT-ALIGNED ON THE FACE: the box's left edge the face's.
-    double x = face.x;
-    // UNDER A TOP-ROW KEY, ABOVE EVERY OTHER FACE (2026-11-19): the
-    // box's top edge the gap (kTooltipGapU, render.h) under a top-row face's
-    // bottom edge, else its bottom edge the gap over the face's top edge.
-    const double gap = static_cast<double>(tooltip_gap_px());
-    double y = tooltip_face_in_band(a, face) ? face.y + face.h + gap
-                                             : face.y - gap - h;
-    // THE EDGE RULE (2026-11-19): the box inside the panel's
-    // columns — the right clamp first, pulling a box that would run past the
-    // right edge back to end on it, then the left, so a box wider than the
-    // panel pins its left edge.
-    const WellColumns keys = well_columns(a);
-    if (x + w > static_cast<double>(keys.end))
-        x = static_cast<double>(keys.end) - w;
-    if (x < static_cast<double>(keys.x)) x = static_cast<double>(keys.x);
-    // NEVER ABOVE THE WINDOW'S TOP: where the face stands too near it for the
-    // box and the gap, the box lays over the face's top rows instead.
-    if (y < 0.0) y = 0.0;
-    return GuiRectF{x, y, w, h};
-}
-
-// The owner's painted face, read as the painter reads it (the stash's button
-// for a dialog owner, the key's box for a roster owner, the
-// cue's face in the live flag stash for a marker owner, marker_cue_face, and
-// the item's for a history owner, history_cue_face) —
-// without the painter's stash-session and value refusals, which only ever
-// empty a box, so the damage stays the wider of the two.
-static GuiRect tooltip_owner_face(const AppState& a) {
-    const AppState::RedesignTooltip& t = a.redesign_tooltip;
-    const AppState::RedesignTooltip::Owner& o = t.owner;
-    if (o.surface == AppState::RedesignTooltip::Surface::Marker)
-        return marker_cue_face(a, o.index);
-    if (o.surface == AppState::RedesignTooltip::Surface::History)
-        return history_cue_face(a, o.index);
-    if (o.surface == AppState::RedesignTooltip::Surface::Dialog) {
-        if (a.modal_dialog.valid && o.index >= 0 &&
-            o.index < static_cast<int>(a.modal_dialog.buttons.size()))
-            return a.modal_dialog.buttons[static_cast<size_t>(o.index)].rect;
-        return GuiRect{0, 0, 0, 0};
-    }
-    if (o.index >= 0 && o.index < kRedesignButtonCount)
-        return a.redesign_buttons[static_cast<size_t>(o.index)].rect;
-    return GuiRect{0, 0, 0, 0};
-}
-
-GuiRect tooltip_damage_band(const AppState& a) {
-    const GuiRect face = tooltip_owner_face(a);
-    if (face.w <= 0 || face.h <= 0) return GuiRect{0, 0, 0, 0};
-    // The bound's rows on the box's side: starting on the gap's bottom under
-    // a top-row face, else ending on the gap's top — or from the window's top
-    // where they would rise past it, which holds the clamped seat too — AND
-    // THE SHADOW'S REACH ON BOTH SIDES OF THEM (Arc's shadow: it hangs
-    // outside the box, over the gap and the face's rows
-    // too; tooltip_shadow_reach, render.h).
-    const int band_h = tooltip_damage_h_px();
-    const TooltipShadowReach reach = tooltip_shadow_reach();
-    const GuiRectF facef{static_cast<double>(face.x),
-                         static_cast<double>(face.y),
-                         static_cast<double>(face.w),
-                         static_cast<double>(face.h)};
-    const int y = tooltip_face_in_band(a, facef)
-                      ? face.y + face.h + tooltip_gap_px()
-                      : std::max(0, face.y - tooltip_gap_px() - band_h);
-    const int y0 = std::max(0, y - reach.top);
-    return GuiRect{0, y0, a.width, y + band_h + reach.bottom - y0};
-}
-
-// (THE STATUS BAR — architect 2026-11-19: Thunar's bar under the bottom
-// icon row, status_bar_area above, its string paint_handler.cpp's
-// status_bar_text. It shows no RESOLVED READOUT — "The text field would get
-// very long and very short depending on which marker I select".)
 
 // Resolve the SOURCE-view trim NAVIGATION range from AppState's trim
 // pair. (`Viewport::trim_range` is not "the target-view half" of a pair with
@@ -1368,7 +961,7 @@ bool rects_intersect(GuiRect a, GuiRect b) {
 // built on the column the paint uses — and the box is placed at
 // area.x + col, the canvas's own origin (0: the canvas stands edge to
 // edge, 2026-11-19).
-GuiRect playhead_invalidate_rect(const AppState& a, const GuiRect& area,
+GuiRect playhead_invalidate_rect(const GuiRect& area,
                                  int px_col) {
     const int col = area.x + px_col;
     const int reach = cue_chip_paint_reach_px();
@@ -1389,14 +982,9 @@ GuiRect playhead_invalidate_rect(const AppState& a, const GuiRect& area,
     // lane's painter is clip-driven; a stash a narrow clip does not cover is
     // not republished — the trim bar's, a key's — and the ruler head's own
     // as-painted hit, whose hull is the head's rows inside these columns,
-    // is). THE ROWS ABOVE THE LANES — the title bar and the top icon row —
-    // ARE LEFT OUT: nothing of the playhead stands there, and a column of
-    // them repainted on every motion would lay a slice of a key's face in
-    // its live state ahead of the tick's comparator (a face split for a
-    // frame) and run the upper rows' fingerprint each time
-    // (note_upper_rows_painted). A layout with no row from the lanes' top to
-    // the waveform's foot gives an empty rect.
-    const int y0 = std::max(0, viewport_lanes_top_y(a));
+    // is): the surface's first row through the waveform's foot. A layout
+    // with no such row gives an empty rect.
+    const int y0 = 0;
     const int y1 = area.y + area.h;
     if (y1 <= y0) return GuiRect{area.x, 0, 0, 0};
     return GuiRect{x0, y0, x1 - x0, y1 - y0};
@@ -1433,9 +1021,8 @@ GuiRect playhead_invalidate_rect(const AppState& a, const GuiRect& area,
 // the tick's offscreen fallback in this file reads only the WIDTH, as an
 // emptiness test. The narrow-on-plate shape (the rule and the per-site
 // table at playhead_pixel_x, app_state.h).
-// WHAT IT DOES NOT COVER IS NOT THE SCANNER'S: the clock cell, whose run
-// reads the scanner's time, is damaged beside it by the same sites
-// (clock_invalidate_rect below); the passes drawn after the scanner (the
+// WHAT IT DOES NOT COVER IS NOT THE SCANNER'S: the passes drawn after the
+// scanner (the
 // zoom anchor's stem, the sweep highlight) blend over whatever stands under
 // them pixel by pixel and are damaged by their own producers; every road
 // that moves the scanner's place by moving the VIEWPORT (a pan, a zoom,
@@ -1446,45 +1033,6 @@ GuiRect scanner_invalidate_rect(const GuiRect& area, double x) {
     return hull(GuiRectF{span.x0, static_cast<double>(area.y),
                          span.x1 - span.x0, static_cast<double>(area.h)});
 }
-
-// (THE BOTTOM ROW HAS TWO RECT OWNERS: the clock cell below and
-// Viewport::invalidate_modal_dialog_area's lane. The process line stands in
-// the status bar under the row, status_bar_area above.)
-
-// THE CLOCK'S RECT — the bottom icon row's timestamp cell as the
-// painter last drew it, the timestamp's own box at the lane's left
-// (AppState::clock_cell_rect, whose stash contract is at the field; the
-// specimen's advance by the line box, architect 2026-11-19,
-// bottom_left_clock_cell). Narrow by construction: on_redraw
-// clips to the damage region, so paint_bottom_strip runs but its buttons
-// fall outside the clip
-// and cost nothing (the ground round the digits is repainted identically
-// under it), which is what makes this
-// affordable at the pre-paint hook's per-frame cadence. At a window narrow
-// enough for the right block to cover the clock, the cases the box reaches
-// are inside the clip and repaint over the clock in it, the block painted
-// last (the z rule, architect 2026-10-14, at paint_bottom_row_buttons_and_clock),
-// so this damage never puts the clock back on top. The
-// cell's width is the shaped widest specimen (one width at
-// every time) and only the painter knows its origin,
-// so a move of the cell moves nothing here.
-//
-// THE CELL IS THE TIMESTAMP ALONE (architect 2026-10-18), the bottom left's
-// one text (architect 2026-11-24).
-//
-// BEFORE THE ROW'S FIRST PAINT the stash is zero and the answer is the WHOLE
-// lane — the honest widening, and unreachable in practice: the first frame
-// damages the window entire. THE MODAL STATE READS THE SAME ZERO (2026-08-13):
-// the row's painter zeroes the cell while it yields to the score viewer's
-// row (paint_handler.cpp's modal_owns_bottom_row), so a clock-moving route
-// there widens to the lane instead of damaging a cell that is not being
-// painted.
-GuiRect clock_invalidate_rect(const AppState& a) {
-    const GuiRect cell = a.clock_cell_rect;
-    if (cell.w <= 0 || cell.h <= 0) return bottom_row_area(a);
-    return cell;
-}
-
 
 namespace {
 
@@ -1499,56 +1047,6 @@ struct GuiProjectOutcome {
     int         exit_status = 0;
     std::string reopen;
 };
-
-// THE TITLE BAR'S RIGHT GROUP (the "logo legend": the battery and the clock),
-// ITS ONE WRITER (architect 2026-10-24; render.h's title bar block,
-// gui_battery.h's composer): called once as the project
-// set is built and then ON EVERY TICK, ahead of the tick's early returns —
-// the legend is the wall clock's and the host's, never the project's, so no
-// mode or load can hold it back. It recomposes only when the wall-clock
-// minute or the host's battery answer moved (time() / 60 turns over with
-// the local clock's minute, every real zone a whole number of minutes off
-// UTC), and DAMAGES THE LEGEND'S RECT ALONE, only when the composed legend
-// changed — the rect the painter last published united with the new
-// legend's own layout (logo_legend_extent), so a percent growing leftward
-// ("99%" to "100%") repaints its new columns too — and with them every
-// column where the title's clip, which ends on the extent's first column,
-// cuts more or less of a long title (the proof at render.h's title bar
-// block). The note and the title are never damaged here: the piece's name
-// changes only under the open's hold, whose release repaints the window.
-void refresh_logo_legend(AppState& app, GuiPlatform& gui) {
-    const std::time_t now    = std::time(nullptr);
-    const int64_t     minute = static_cast<int64_t>(now) / 60;
-    const GuiBattery  battery = gui.battery_status();
-    if (minute == app.logo_legend_minute &&
-        battery == app.logo_legend_battery)
-        return;
-    app.logo_legend_minute  = minute;
-    app.logo_legend_battery = battery;
-    const GuiLogoLegend legend = compose_logo_legend(battery, now);
-    if (legend == app.logo_legend) return;
-    app.logo_legend = legend;
-    GuiRect r = logo_legend_extent(app, legend);
-    const GuiRect& was = app.logo_legend_rect;
-    if (was.w > 0 && was.h > 0) r = union_rect(r, was);
-    if (r.w > 0 && r.h > 0) gui.invalidate_region(r.x, r.y, r.w, r.h);
-}
-
-// THE STATUS BAR'S COMPARATOR (architect 2026-11-19: the bar is
-// STATE, NEVER AN EVENT): ON EVERY TICK, ahead of the early
-// returns (a render's line moves under any mode), the live string
-// (status_bar_text, paint_handler.h — the painter's own composer) is held
-// against the one last painted (AppState::status_bar_painted), and the
-// bar's own lane is damaged — nothing else — while they differ or nothing
-// has been recorded (canvas_sink.h's contract: every visible change owes
-// declared damage). No timeout, no hold.
-void refresh_status_bar(AppState& app, GuiPlatform& gui) {
-    if (app.status_bar_painted_valid &&
-        status_bar_text(app) == app.status_bar_painted)
-        return;
-    const GuiRect r = status_bar_area(app);
-    if (r.w > 0 && r.h > 0) gui.invalidate_region(r.x, r.y, r.w, r.h);
-}
 
 // THE STICKY LAMPS' ONE WRITER (architect 2026-11-24: the sticky lamps are
 // stored as they stand): ON EVERY TICK, ahead of the tick's early returns,
@@ -1593,115 +1091,6 @@ void refresh_lit_lamps(AppState& app, GuiSettingsEditor& settings_editor,
     (void)settings_editor.persist_device_config();
 }
 
-// THE TWO LAMPS BY THE BATTERY, THEIR ONE WRITER (architect 2026-11-05;
-// render.h's THE TWO LAMPS owns every number and reason; the six fields'
-// contract at AppState::clip_lamp_lit): called ON EVERY TICK right after
-// refresh_logo_legend, ahead of the tick's early returns, because the clip
-// is the device's — it clamps under the render player, the score viewer and
-// the silence between plays alike — and a lamp's dark edge is owed
-// whatever mode stands. THE HOLD (architect 2026-11-05:
-// the tick is the
-// platform's 5 ms timer (GuiPlatform::detect_refresh_rate_ms,
-// platform_android.cpp) while only the PRESENT waits for the vsync, one
-// beat apart, 22.2 ms at the pinned 90 Hz (kFrameBeat, platform_android.cpp),
-// so a lamp lit for one 5 ms tick can be cleared before any
-// present and never be painted — the clip clamps a RUN of blocks and its
-// lamp spans ticks, but the limiter's engaged frames are POINTS, and a
-// one-tick lamp goes unseen on the glass): EACH LAMP IS LIT FROM ITS LAST
-// EVENT FOR AT LEAST THE HOLD — a tick whose test sees the event stamps now
-// + kLampHoldMs (below), and the lamp's bit is the event seen this tick or
-// now before the stamp. So an event re-arms the hold (a run of clamping
-// blocks keeps the lamp lit until the hold after its last block), the dark
-// edge lands on the first tick at or past the stamp, and 85 ms is about
-// three and four fifths presents at the beat. NO TIMER OF ITS OWN: the tick is the clock, the
-// stamps' arithmetic independent of the poll cadence (`now_ms`, monotonic_ms(), read once per refresh).
-// A DEAD DEVICE STREAM SHOWS NOTHING HERE (architect 2026-11-24: the clip
-// lamp is lit or at rest, no third face; the next play reopens the stream).
-// Each EDGE of a bit damages
-// that lamp's own square (logo_lamp_rects, the painter's own layout)
-// through the platform's damage road, and nothing is damaged while a bit
-// holds.
-//   THE CLIP LAMP: the engine's clamped-block count (GuiPlayback::
-//   clipped_blocks, the audio thread's counter read with acquire) against
-//   the count this tick's predecessor saw; the event iff it moved. Both
-//   words live the engine's life (the counter) and the project's (the seen
-//   word and the stamps), one lifetime, so a project switch starts them at
-//   zero together.
-//   THE LIMITER LAMP, THE TARGET BUFFER'S AND THE PLAYER'S ITEMS' (architect
-//   2026-11-05: the item's .fingerprint carries its list, render_cache.h's
-//   THE SIDECAR'S SIX LINES; the score's soundtrack stays dark): with the engine playing and the bind's
-//   snapshot of the limiter's engaged frames non-empty
-//   (AppState::bound_limiter_frames: filled by the target bind and the
-//   player's item bind, cleared by the score viewer's binds and the T→S
-//   leg, so "the bound buffer carries a list" is that vector's
-//   non-emptiness and needs no view term beside it), the
-//   cursor in BUFFER-LOCAL frames — GuiPlayback::cursor() reports the domain
-//   position, the bind's domain offset (domain_begin) subtracted — against
-//   the one the tick before saw: the event iff the sorted list holds a
-//   frame in [prev, now), a binary search. A span that runs backward (a
-//   loop wrap, a scrub, a restart) tests nothing on that tick; the first
-//   tick of a play seeds prev = now and tests nothing; every tick that does
-//   not test voids prev, so the next play seeds afresh. GUI-thread logic
-//   over the stored list, no atomic stamp. A lamp lit when the play stops
-//   keeps its hold out, dark at its stamp like any other.
-// THE HOLD IS 85 MS (architect 2026-11-22: "The lamp hold can also be
-// retired"): a constant at the value he tuned on his glass; about three and
-// four fifths presents at the 22.2 ms beat, so a one-tick limiter event is
-// painted.
-inline constexpr int64_t kLampHoldMs = 85;
-void refresh_logo_lamps(AppState& app, GuiPlatform& gui,
-                        const GuiPlayback& playback) {
-    const int64_t now_ms  = monotonic_ms();
-    const int64_t hold_ms = kLampHoldMs;
-
-    // THE CLIP LAMP.
-    const uint64_t clipped = playback.clipped_blocks();
-    const bool clip_event = clipped != app.clip_lamp_seen_blocks;
-    app.clip_lamp_seen_blocks = clipped;
-    if (clip_event) app.clip_lamp_lit_until_ms = now_ms + hold_ms;
-    const bool clip_lit = clip_event || now_ms < app.clip_lamp_lit_until_ms;
-
-    // THE LIMITER LAMP.
-    bool limiter_event = false;
-    if (playback.is_playing() && !app.bound_limiter_frames.empty()) {
-        const int64_t now = playback.cursor() - playback.domain_begin();
-        const int64_t prev = app.limiter_lamp_prev_frame;
-        if (prev >= 0 && now > prev) {
-            const std::vector<int64_t>& f = app.bound_limiter_frames;
-            limiter_event = std::lower_bound(f.begin(), f.end(), prev) !=
-                            std::lower_bound(f.begin(), f.end(), now);
-        }
-        app.limiter_lamp_prev_frame = now;
-    } else {
-        app.limiter_lamp_prev_frame = -1;
-    }
-    if (limiter_event) app.limiter_lamp_lit_until_ms = now_ms + hold_ms;
-    const bool limiter_lit =
-        limiter_event || now_ms < app.limiter_lamp_lit_until_ms;
-
-    // THE EDGES, each damaging its own square; the layout is asked only
-    // when a bit flips.
-    if (clip_lit == app.clip_lamp_lit && limiter_lit == app.limiter_lamp_lit)
-        return;
-    const LogoLampRects rects = logo_lamp_rects(app, app.logo_legend);
-    if (clip_lit != app.clip_lamp_lit) {
-        app.clip_lamp_lit = clip_lit;
-        // The square's hull: the whole pixels it touches (render.h).
-        const GuiRect r = hull(rects.clip);
-        if (r.w > 0 && r.h > 0) gui.invalidate_region(r.x, r.y, r.w, r.h);
-    }
-    if (limiter_lit != app.limiter_lamp_lit) {
-        app.limiter_lamp_lit = limiter_lit;
-        const GuiRect r = hull(rects.limiter);
-        if (r.w > 0 && r.h > 0) gui.invalidate_region(r.x, r.y, r.w, r.h);
-    }
-}
-
-// ONE PROJECT'S SESSION — everything that is ONE PER PROJECT, built around
-// `project`'s source, run, and torn down before this returns (the loop
-// contract is at platform.h; gui_main below is the loop). The window, the
-// input core, the device config, the held display width and the
-// render cache are the caller's and outlive every call.
 GuiProjectOutcome run_project(GuiPlatform&            gui,
                               DeviceConfig&           device_config,
                               int&                    held_display_width_px,
@@ -1838,7 +1227,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // changes through its on_resize (the shared geometry-and-cache rebuild
     // path). The settings-editor gui_scale commit uses the input handler's own
     // paint_handler ref for the same rebuild.
-    GuiPaintHandler paint_handler(app, audio, playback, target_render,
+    GuiPaintHandler paint_handler(app, audio, playback,
                                   wf_cache, flag_cache, waveform_worker, gui);
     // file_loader holds a GuiTargetRender& (its end-of-load ensure_ready()
     // dispatches the eager target preview), so it must be constructed after
@@ -2000,11 +1389,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // the cursor's column on the PLATE basis, the basis paint_playheads and
     // the ruler's head draw it through — the same three fields, read the
     // way the pre-paint hook's scanner advance reads them.
-    // The tooltip's show's seam (architect 2026-11-16, the beats; the
-    // contract at its Viewport declaration): the box as the painter lays it
-    // out.
-    viewport.tooltip_box_for_show_ =
-        [&]() { return paint_handler.tooltip_box_for_show(); };
     viewport.plate_playhead_column_ = [&]() {
         const GuiPaintHandler::PlateViewportBasis pb =
             paint_handler.plate_viewport_basis();
@@ -2065,9 +1449,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // (redesign_button_enabled's no-piece term, the face that frame
     // paints), and after it on a piece the glass has not shown. The one frame
     // is a paint, not a release, so presentation_held() reads true across it
-    // and the drop spans the whole open. Dropped: the key press and
-    // its repeat (the repeat-eligibility probe answers false, so a dropped
-    // press arms none and a held key's fire disarms it), the
+    // and the drop spans the whole open. Dropped: the key press, the
     // button press, a touch navigation frame, the armed sweep's begin, and
     // the car's buttons. A DROP, NOT A
     // QUEUE: input arriving during the load (read when the loop resumes)
@@ -2129,7 +1511,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             GuiFlingOffer{velocity_px_s, distance_px, duration_ms});
     });
 
-    auto invalidate_clock_area       = [&]() { viewport.invalidate_clock_area(); };
     auto invalidate_scanner_line     = [&](double a, double b) { viewport.invalidate_scanner_line(a, b); };
     auto follow_scanner              = [&]() { viewport.follow_scanner(); };
 
@@ -2180,7 +1561,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         paint_handler.on_resize(w, h);
     });
 
-    auto invalidate_top_strip     = [&]() { viewport.invalidate_top_strip(); };
 
     // payload_eligibility is a free function in app_state.{h,cpp} (its
     // boolean face payload_eligible_marker beside it). The two acts reach it
@@ -2317,16 +1697,13 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         input_handler.on_button_release(at, mods);
     });
 
-    // Pointer-leave drop. THIS BODY IS THE AUTHORITATIVE
-    // EFFECT LIST for the hook — tooltip hide, the armed chrome press, the
-    // modal dialog's armed button, the score viewer's scrub drag, the trim
-    // bar's leave stamp and THE HOVER FACE'S LEAVE (AppState::FaceFades: the
-    // face the pen hovered FADES OUT from this edge, as Arc's does when the
-    // pointer leaves the widget — a key's, the scrub's knob's — and the pen
-    // latch clears; architect
-    // 2026-11-18 / 2026-11-20). The platform-side
-    // sites name their OWN concern and point here rather than each keeping a list that can drift (the setter contract
-    // and the member comment in input_core.h).
+    // Pointer-leave drop. THIS BODY IS THE AUTHORITATIVE EFFECT LIST for the
+    // hook — the trim bar's leave stamp, THE HOVERS' LEAVE (AppState::
+    // FaceFades: the marker the pen hovered FADES OUT from this edge; the
+    // waveform's hover line goes at once) and the pen latch's clear. The
+    // platform-side sites name their OWN concern and point here rather than
+    // each keeping a list that can drift (the setter contract and the member
+    // comment in input_core.h).
     // THE FIRES ARE THE PEN'S HOVER ENDING and a touch pointer
     // translation's end — the contact's own lift and the hard end alike,
     // and ONLY on its no-focus arm: with the
@@ -2337,69 +1714,16 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // state where a finger last was is precisely what the
     // no-hover-under-touch consequence asks for. The fire sites are the
     // touch edge inventory's, input_core.h (THE POINTER LEAVE'S THREE FIRES).
-    // ONE OF THOSE FIRINGS IS THE TOUCH HARD END (a cancel, capability or
-    // the activity's pause on a live pointer translation, hard_end_touch_stream), whose
-    // end is the ABNORMAL one — no release is delivered, so the three press
-    // ARMS this body drops are what stops a system-taken touch dispatching
-    // whatever the finger was resting on.
-    // WHAT MAKES EVERY CLEAR HERE SAFE is that each drops a VISUAL FACE, a
-    // hover's state or a press CLAIM, so a later motion or release lands
-    // unowned or as a harmless no-op.
-    // The pointer-position-dependent state must therefore be cleared here, or
-    // a pointer that has gone leaves it standing: the notification cards'
-    // hover among it (below).
-    // THE ARMED CHROME PRESS joins it, and since the act runs at the release
-    // (2026-08-13) this is sharper than a face: the arm is a pending ACT, and
-    // this is the BUTTON-LOST edge — the hold stops being the pointer's to
-    // show and the act must not wait on a release that may never come.
-    // THE TOOLTIP'S HOVER ENDS ON THIS EDGE TOO (hide_shift_tooltip, its hard
-    // end), and it must end HERE rather than be left to the tick's hover
-    // recompute, which refuses outright while the pointer is outside. EVERY
-    // FIRE ALIKE (the always-show model, 2026-11-07,
-    // AppState::RedesignTooltip): the box goes down in this same event,
-    // through the one hide that damages the box's own published rect as well
-    // as the strip (the box hangs outside the strip), the wait stops, the
-    // chain breaks and the column is forgotten — a translated contact's lift
-    // included: nothing is spent to keep across it, and a finger's lift
-    // raises no hint because no walk runs after it. (The S Pen's lift off an
-    // empty glass never reaches this body, 2026-10-07: the pen stays the
-    // pointer at its lift, the restore motion's arm — pointer_focus_at.) No
+    // WHAT MAKES EVERY CLEAR HERE SAFE is that each drops a hover's state,
+    // so a later motion or release lands unowned or as a harmless no-op. No
     // effect here tells the fires apart, so the hook is handed no reason.
     gui.set_pointer_left_hook([&] {
         app.pointer_in_window = false;
-        input_handler.hide_shift_tooltip();
-        // THE RELEASE-TIME ARMS. This hook is not their only end:
-        // they also die at the BUTTON-LOST edge, an unheld
-        // motion while one of them stands — which is what the touch layer's
-        // abnormal end delivers, and what a lost physical button delivers too
-        // (clear_release_time_press_arms). The calls stay spelled out here
-        // rather than routed through that owner because THIS edge asks a
-        // different question and clears more with it: a pointer that has left
-        // is on no button AND at no position, so the tooltip goes too whether
-        // or not anything was armed. The narrower
-        // owner is a subset of
-        // this body, deliberately.
-        input_handler.clear_redesign_button_press();
-        // The MODAL's armed dialog button goes on the same edge and for a
-        // sharper reason than the roster's face: that arm is an act that has
-        // not happened yet, and the pointer is on no button now (the contract
-        // is at clear_modal_dialog_press).
-        input_handler.clear_modal_dialog_press();
-        // THE SCORE VIEWER'S SCRUB goes on the same edge — an act that has
-        // not happened yet, dropped uncommitted here exactly as at the
-        // button-lost edge (clear_release_time_press_arms).
-        input_handler.clear_score_scrub_drag();
-        // AND THE HOVER FACE (AppState::FaceFades): a pointer that has left
-        // — or a finger that has lifted, or a pen whose hover has ended — is
-        // on no face, so the walk answers none (its gate reads the in-window
-        // bit dropped above) and THE HOVERED FACE FADES OUT over Arc's
-        // 200 ms (AppState::FaceFades) from the value it had reached, every fire
-        // alike. THE HOVER_EXIT BEFORE A TIP DOWN is one of them
-        // (input_core.h's THE POINTER LEAVE'S THREE FIRES): its fade-out
-        // runs a millisecond, under one painted level, before the DOWN's
-        // press arm turns the face toward the accent from there over Arc's
-        // 50 ms (GuiInputHandler::press_face; architect 2026-11-20) —
-        // nothing darkens for a frame. THE TRIM BAR'S
+        // THE HOVERS (AppState::FaceFades): a pointer that has left — or a
+        // finger that has lifted, or a pen whose hover has ended — is on no
+        // marker, so the walk answers none (its gate reads the in-window bit
+        // dropped above) and THE HOVERED MARKER FADES OUT over its 200 ms
+        // from the value it had reached, every fire alike. THE TRIM BAR'S
         // HOVERED PART, which has no fade, is NOT cleared here: the leave
         // stamps it (stamp_trim_bar_leave) and the walk keeps it, damaging
         // nothing, until the tick drops it kTrimBarLeaveHoldMs on or a
@@ -2413,31 +1737,21 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         input_handler.stamp_trim_bar_leave();
         input_handler.walk_hover_face();
         // AND THE PEN'S HOT-FACE LATCH (GuiInputHandler::pen_hot_latch_, the
-        // hold on every hover face after a lift): every leave clears it, the
+        // hold on every hover after a lift): every leave clears it, the
         // next down's among them.
         input_handler.clear_pen_hot_latch();
     });
 
-    // WINDOW-ACTIVATION EDGE -> THE TOOLTIP'S HARD END (architect
-    // 2026-09-29: a tooltip shows only while its window is active). THE
+    // WINDOW-ACTIVATION EDGE -> RELEASE'S RETURN (architect 2026-11-26). THE
     // ACTIVATION IS THE ACTIVITY'S RESUMED STATE (architect 2026-11-29;
-    // GuiPlatform::set_activation_changed_hook owns the rule): the app
-    // leaving the front or returning is
-    // the user acting elsewhere, not a pointer grazing a gap. hide_shift_tooltip carries its
-    // own damage, and forgets the column, so a pointer still on one after
-    // the flip is an arrival at the next walk and waits 500 ms (the
-    // always-show model, 2026-11-07; nothing gates the walk on activation —
-    // on the tablet the pause ends the pen's hover, end_pen_hover, so the
-    // pointer has left). The hook fires only when the window's activation actually
-    // flips (the platform owns the edge test). NOTHING ELSE TAKES AN
-    // UNFOCUSED LOOK (architect 2026-10-03: one selected pair, focused or not,
-    // render.h's palette block).
-    // AND RELEASE'S RETURN (architect 2026-11-26): the same edge is the app
-    // leaving for another screen and coming back, so its direction goes to
-    // the return's watch (GuiPlaybackLifecycle::note_window_activation),
-    // which ends a release at the gain after a loss seen under the lit lamp.
+    // GuiPlatform::set_activation_changed_hook owns the rule): the edge is
+    // the app leaving for another screen and coming back, so its direction
+    // goes to the return's watch
+    // (GuiPlaybackLifecycle::note_window_activation), which ends a release
+    // at the gain after a loss seen under the lit lamp. The hook fires only
+    // when the window's activation actually flips (the platform owns the
+    // edge test).
     gui.set_activation_changed_hook([&] {
-        input_handler.hide_shift_tooltip();
         playback_lifecycle.note_window_activation(gui.window_activated());
         input_handler.settle_device_release_lamp();
     });
@@ -2459,13 +1773,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // the audio thread's cursor and mirrors it into the main-thread playhead,
     // invalidating just the columns and timestamp that changed. Also
     // detects natural end-of-playback via the session word's playing bit.
-    // THE TITLE BAR'S RIGHT GROUP before the first paint (refresh_logo_legend).
-    refresh_logo_legend(app, gui);
-    // THE FACE COMPARATOR'S OWN-RECT RECORD (the comparator's block in the
-    // tick below, where the rule is): per roster key, the frame count at
-    // which the comparator last declared that key's own rect, 0 while the
-    // key does not drift.
-    std::array<uint64_t, kRedesignButtonCount> face_narrow_frame{};
     gui.set_on_tick([&]() {
         // THE NOTIFICATION CARDS' CLOCK, THE TICK'S FIRST TENANT — the one
         // thing this body does on EVERY tick, ahead of all five of its early
@@ -2480,11 +1787,11 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // leave at all. So it sits as early as a deadline sampler can sit,
         // on the timerfd expiry itself.
         //
-        // This is the run loop's own deadline tick, the same expiry the
-        // chrome button hold-repeat and the A/B audition's rests below ride;
-        // the cards are the tick's THIRD software deadline and, like the
-        // other two, schedule nothing (kNotificationMs, gui_input.h; the
-        // model at notifications.h). One size test when no card stands.
+        // This is the run loop's own deadline tick, the same expiry the A/B
+        // audition's rests below ride; the cards are the tick's other
+        // software deadline and, like the rests, schedule nothing
+        // (kNotificationMs, gui_input.h; the model at notifications.h). One
+        // size test when no card stands.
         notifications.fire_if_due();
 
         // THE STRUCK CARD, ON EVERY TICK ONCE A PIECE IS LOADED (architect
@@ -2509,24 +1816,14 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // id compare when no card stands.
         notifications.sync_github_card();
 
-        // THE TITLE BAR'S RIGHT GROUP, ON EVERY TICK for the same reason: the
-        // wall clock and the battery move whatever the project is doing
-        // (refresh_logo_legend, its rule and its damage). THE TWO LAMPS
-        // BESIDE IT the same way (refresh_logo_lamps, 2026-11-05): the clip
-        // is the device's under every mode below, and a lit lamp owes its
-        // dark edge to the first tick past its hold.
-        refresh_logo_legend(app, gui);
-        refresh_logo_lamps(app, gui, playback);
-        // THE STATUS BAR the same way (refresh_status_bar): its
-        // string is standing state, compared each tick with the one painted.
-        refresh_status_bar(app, gui);
-        // THE STICKY LAMPS the same way (2026-11-24): MAGNIFY's deferred
-        // seat first (GuiInputHandler::settle_pending_magnification, one
-        // compare once seated), RELEASE's face settle beside it (architect
-        // 2026-11-26; GuiInputHandler::settle_device_release_lamp, the face's
-        // mirror of the device's fact and its damage, one compare at rest),
-        // then the one writer of their device key (refresh_lit_lamps), five
-        // compares on a still tick.
+        // THE STICKY LAMPS, ON EVERY TICK for the same reason (2026-11-24):
+        // MAGNIFY's deferred seat first
+        // (GuiInputHandler::settle_pending_magnification, one compare once
+        // seated), RELEASE's settle beside it (architect 2026-11-26;
+        // GuiInputHandler::settle_device_release_lamp, the lamp's mirror of
+        // the device's fact, one compare at rest), then the one writer of
+        // their device key (refresh_lit_lamps), five compares on a still
+        // tick.
         input_handler.settle_pending_magnification();
         input_handler.settle_device_release_lamp();
         refresh_lit_lamps(app, settings_editor, playback);
@@ -2544,22 +1841,19 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // (GuiPlaybackLifecycle::display_keep_alive_wanted) is the platform
         // asked whether a frame is due (GuiPlatform::display_keep_alive_due:
         // focused, no hold, no damage waiting, kDisplayKeepAliveMs since the
-        // last present), and a yes damages THE CLOCK CELL, the audition
-        // rest's own road below ("A REST KEEPS THE PAINT CLOCK RUNNING", its
-        // reasoning): a cell that always paints and whose repaint changes no
-        // pixel — a small repaint, one per kDisplayKeepAliveMs. Past the
-        // window nothing is asked and nothing presents at
+        // last present), and a yes damages THE KEEPERS' ONE CELL
+        // (Viewport::invalidate_keep_alive_cell, the audition rest's own road
+        // below, "A REST KEEPS THE PAINT CLOCK RUNNING", its reasoning): a
+        // cell whose repaint changes no pixel — one per kDisplayKeepAliveMs.
+        // Past the window nothing is asked and nothing presents at
         // rest. HERE, AT THE HEAD, ahead of every early return, so every mode
-        // reaches it — the render player, the score viewer, the blank window,
-        // a modal, an overlay (the open's hold answers no: it withholds every
-        // paint). THE RECT IS THE CLOCK'S OWN OWNER'S (clock_invalidate_rect):
-        // the published cell, or the whole lane while the row has yielded to
-        // the score viewer's row (the cell then reads zero); either way a
-        // rect on screen, so the present follows from the damage alone,
-        // whatever the forks below paint there.
+        // reaches it — the render player, the score viewer, the blank
+        // surface, a modal, an overlay (the open's hold answers no: it
+        // withholds every paint). The cell is on the surface, so the present
+        // follows from the damage alone, whatever the forks below paint.
         if (playback_lifecycle.display_keep_alive_wanted(monotonic_ms()) &&
             gui.display_keep_alive_due())
-            invalidate_clock_area();
+            viewport.invalidate_keep_alive_cell();
 
         // (THE PLAYHEAD'S LINE OWES THE TICK NOTHING: one static tone,
         // 2026-11-04, render_playhead's paragraph, render.h.)
@@ -2580,39 +1874,25 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // `plate_branch`, on_redraw). WHAT IT CARRIES, read off on_redraw:
             //   * THE CANVAS: its ground, the grid, the two center lines and
             //     the stereo divider's rows over them (render_canvas,
-            //     render_center_lines, render_waveform_divider — on_redraw's
-            //     !plate_branch arm; the GL canvas's list the same, its
-            //     build_canvas_list arm), in the well's ground
-            //     (paint_canvas_column_frame).
+            //     render_center_lines, render_waveform_divider — the GL
+            //     canvas's list, build_canvas_list's arm without audio).
             //   * THE TOP STRIP — the trim lane, the ruler, the marker lane —
             //     IN THEIR OWN GROUNDS, EMPTY (architect 2026-11-21):
             //     paint_trim and paint_ruler_row run their ground steps
             //     alone (on_redraw's !plate_branch arm) — the trim lane's
-            //     face and trough, the ruler's face, the marker lane's face,
+            //     trough, the ruler's face, the marker lane's face,
             //     their lines — with no pill, digit, tick, head or cue (the
             //     flag blit is the plate branch's), and nothing published
             //     to grab.
-            //   * THE BOTTOM ICON ROW: the timestamp empty
-            //     (clock_time_text's no-piece arm); THE STATUS BAR empty (no progress text, no
-            //     selection, no `h` view).
-            //   * THE KEYS grey and dark: redesign_button_enabled's and
-            //     redesign_button_selected's no-piece terms; the glyphs as
-            //     the roster draws them.
-            //   * THE TITLE BAR: the note, the title "Warptempo" alone (no
-            //     piece yet: title_bar_run's empty arm, render.h), the right
-            //     group as always (refresh_logo_legend above).
-            //   * NO CARD, NO TOOLTIP, NO OVERLAY: none can stand in a fresh
-            //     set before its load (every press is dropped, and nothing
-            //     raises a card ahead of the load).
-            // AND THE MATERIAL CHROME TAKES THE SAME EMPTY STATE FIRST
+            // THE MATERIAL CHROME TAKES THE SAME EMPTY STATE FIRST
             // (architect 2026-11-30; ui_snapshot.h): this set's snapshot,
             // published once before the load blocks the loop, so the old
             // project's chooser, question, name and keys leave the screen at
             // the switch, as a stock chooser closes at the pick — the bare
             // bar, no overlay, no question, no editor. The load blocks the
             // loop thread alone; the UI thread applies the burst meanwhile.
-            ui_snapshot_publish(gui, app, audio, playback, history_prefetch,
-                                input_handler);
+            ui_snapshot_publish(gui, app, audio, playback, target_render,
+                                history_prefetch, input_handler);
             gui.present_held_frame();
             // THE WHOLE RESOLVED PROJECT, not just its source path: the load
             // takes the project's NAME from here rather than deriving one from
@@ -2787,9 +2067,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
                 if (app.zoom_level != old_zoom ||
                     app.viewport_start_sample != old_vp) {
                     viewport.invalidate_waveform_area();
-                    // A check of the clock, not a repaint (the record is at
-                    // owe_clock_check's declaration, viewport.h).
-                    viewport.owe_clock_check();
                     viewport.kick_waveform_sync();
                 }
             }
@@ -2835,436 +2112,27 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             }
         }
 
-        // THE REDESIGNED BUTTONS' STATE-VECTOR STALENESS COMPARATOR — the ONE
-        // site that repairs a stale DISABLED or SELECTED face, and the reason no
-        // route that pushes/pops history, toggles read-only, flips
-        // iteration mode, finishes a load — or MUTATES THE
-        // SELECTION, switches a view or steps the history walk (the
-        // truthful-buttons ruling's face terms, redesign_button_enabled) —
-        // carries an invalidate of its own.
-        // Those facts change with no top-strip damage whatsoever, so the strip
-        // would keep showing yesterday's faces; here the LIVE bits are compared
-        // against the ones the painter last painted
-        // (RedesignButtonFace::enabled and ::selected) and any drift pays
-        // THE DRIFTED KEYS' OWN RECTS, or the key's home strip whole (the
-        // damage's rule at the walk below; architect 2026-11-16, the beats).
-        // The repaint rewrites each repainted key's stash, so
-        // the faces settle in one pass — including the cold case, where the
-        // roster's bits start at their defaults and the first compare corrects
-        // them (no painted extent yet: the strip). (A standing BOTTOM-ROW hint's words, compared below, settle in
-        // two frames; the reason is at that compare.)
-        // IT IS ALSO WHAT MAKES THE PAINTED CLAIM TRUTHFUL (architect
-        // 2026-09-24, strictly as-painted): every chrome claim — the roster's
-        // press, lift, hold-repeat, the score viewer's row — reads the
-        // painted bit rather than the
-        // live predicate, so these walks are what carry reality to the face
-        // the input acts on.
-        // ONE MECHANISM, BOTH HALVES: the selected half shares this
-        // comparator rather than growing a second one, because it is the same problem — a
-        // painted bit whose source mutates with no damage — with the same
-        // answer. `f` and `i` are the pure cases (a bare flag flip and nothing
-        // else); `t` and `p` happen to damage anyway and still go through here
-        // rather than being trusted to. WHAT IT WATCHES, per roster button:
-        // the enabled bit, the selected bit, the glyph index and THE DRAWING
-        // (2026-11-02: the key's glyph names the next press's act — FIT /
-        // RECALL and INHERIT / TIE move with no damage of their own; the
-        // publication's coverage is the union of the old and new painted
-        // extents, publish_button_face, and the damage below is that union
-        // or the whole strip).
-        // Placed ABOVE the loading/blank return below on purpose: loading and
-        // total<=0 are themselves inputs to the enabled predicate, so the
-        // transition INTO and OUT OF a load is exactly a drift this must catch.
-        // THE HOVER TOOLTIP'S CLOCK — the whole timer, two compares on a tick
-        // that already runs (the always-show model, architect 2026-11-07:
-        // the chain's lapse and the wait's ripening; the timeout is chosen
-        // where a wait starts). No timer object, no callback, no
-        // per-frame damage: each edge damages once, inside the owner
-        // (GuiInputHandler::tick_tooltip, whose body carries the damage rule).
-        input_handler.tick_tooltip();
-        // THE FACE FADES' CLOCK, the same shape (architect 2026-11-18 /
-        // 2026-11-20; AppState::FaceFades, the one owner of
-        // Arc's hover and of every face's fade): the walk, the settle (a
-        // surface that left drops its faces), and each fade stepped to now —
-        // a step that moves a face's stored mix damages that face's own
-        // painted extent and nothing else (more than four faces of one
-        // surface in a step, their union), so a frame is invited on every
-        // beat for the 50, 150 or 200 ms a fade runs; with no fade running
-        // nothing is damaged (GuiInputHandler::tick_face_fades).
+        // THE MARKER'S HOVER AND ITS FADE'S CLOCK (architect 2026-11-21;
+        // AppState::FaceFades, the one owner): the walk, the settle, and
+        // each fade stepped to now — a step that moves a cue's stored mix
+        // damages that cue's own extent and nothing else, so a frame is
+        // invited on every beat for the 200 ms a fade runs; with no fade
+        // running nothing is damaged (GuiInputHandler::tick_face_fades).
+        // Above the loading return below: the walk's own gate answers none
+        // with no piece.
         input_handler.tick_face_fades();
-
-        {
-            // THE TWO STRIPS, EACH ITS OWN VERDICT: a key's home strip is
-            // the bottom icon row (redesign_button_in_transport_row) or the
-            // top strip. A
-            // drifted key damages ONE RECT OF ITS OWN — its stashed painted
-            // extent united with its face — and
-            // its home strip, whole, only under the named fallbacks (the
-            // damage's rule below); a fallback on one strip leaves the other
-            // strip's keys their own rects. The walk runs the whole roster.
-            //
-            // THE STASH IT COMPARES AGAINST IS AS-PAINTED, NOT AS-COMPUTED
-            // (2026-08-15; the mechanism lives at publish_button_face,
-            // paint_handler.cpp): a row painter runs whole on any damage
-            // intersecting its lane, but the publisher refreshes a face's
-            // bits only when the current clip covers that button's pixels.
-            // Without that gate a NARROW lane damage in the same frame as the
-            // state edge — the click act's stop damaging the clock cell, the
-            // natural end-of-song teardown doing the same — would stamp the
-            // stash live under a clip that never redrew the buttons, and this
-            // comparator would see stash equal to live forever. With the
-            // gate, the drift survives the masking frame, this walk catches
-            // it on the next tick, and the damage below — the drifted key's
-            // own rect, which is the coverage that gate asks, or its home
-            // strip — is what both repaints the pixels and republishes the
-            // stash, in one pass.
-            //
-            // THE GLYPH TERM (2026-08-15): a stateful GLYPH changes a
-            // button's pixels without moving either of the other two bits.
-            // THREE buttons have a second glyph (redesign_button_glyph's
-            // nonzero arms) — Save, Render and the play/stop button — and
-            // the term carries the index the press reads;
-            // THE DRAWING TERM beside it (2026-11-02) is the painted glyph's
-            // own (redesign_button_icon's stateful overload, app_state.h).
-            // FIT / RECALL and
-            // INHERIT / TIE move the drawing with no index, and Render's
-            // Cancel drawing reads the progress modal besides, so the index
-            // alone would miss those edges. RENDER'S mid-render Cancel face
-            // needs the term: queue_running moves neither enabled nor
-            // selected, so this term is the one repaint of that edge
-            // (finalize_render_run clears the bit from an async
-            // completion), the glyph predicate reading queue_running itself
-            // with no per-tick mirror between them (architect 2026-09-24).
-            // THE DAMAGE IS THE DRIFTED KEY'S OWN (architect 2026-11-16, the
-            // beats: the key, not the whole strip — a lamp tapped during a
-            // play adds a key's few pixels to the scanner's frames, not the
-            // strip): ONE RECT A DRIFTED KEY, THE UNION OF ITS STASHED PAINTED
-            // EXTENT AND ITS BOX (RedesignButtonFace::painted and ::rect —
-            // the key's box, border included (the linked groups,
-            // 2026-11-19)). That rect holds every pixel the
-            // drift can change — every pixel a linked member's state moves
-            // lies inside its own box, its seams and its group's corners
-            // included (materials.h's paint_linked_group), and the repaint
-            // under it paints the whole group from each member's state as
-            // published — THE REPAINT DOES NOT JUMP THE KEY: it republishes
-            // the bits and its painter, resolving the new look, begins the
-            // key's fade from the picture on screen and paints that picture
-            // (AppState::FaceFades::as_painted; architect 2026-11-20), the
-            // fade's own steps damaging the key from the next tick
-            // (tick_face_fades) — and it is exactly the coverage publish_button_face
-            // asks before it refreshes the key's stash, so the frame repaints
-            // the key and republishes it and this walk finds no drift at the
-            // next tick. A drift never widens a key or moves a neighbor (the
-            // groups' pitch is the row's), so no other key's seat follows a
-            // drift.
-            // THE HOME STRIP STAYS, WHOLE, for a strip on which this tick
-            // finds any of:
-            //   * a drifted key with NO PAINTED EXTENT (the cold case; a key
-            //     hidden, yielded or overflowed has an empty rect and its
-            //     stash refreshes unconditionally, so it does not drift), or
-            //     whose published box is not whole — not the key's height,
-            //     or its painted extent not its box (the top icon row's
-            //     overflow publishes a member empty rather than cut, so no
-            //     live key fails this; the test stays the guard);
-            //   * A KEY THAT STILL DRIFTS AFTER A FRAME PAINTED ITS OWN RECT
-            //     (face_narrow_frame: the frames begun when the rect was
-            //     declared, against GuiPaintHandler::frames_begun now) — the
-            //     publisher did not refresh it under that rect, for whatever
-            //     reason, and the strip is the repaint that always settles
-            //     (the stash rewritten under a clip that covers every key),
-            //     so the walk cannot declare one key's rect tick after tick;
-            //   * MORE THAN kFaceComparatorKeys drifted keys: each rect is
-            //     one on_redraw call (GuiPlatform::invalidate_surface_rect's
-            //     note), and a tick that flips many faces at
-            //     once — a load, an overlay opening over a dead roster, a
-            //     selection arriving under the bottom icon row's marker
-            //     verbs — is one
-            //     repaint of the strip, as cheap. Four holds what a tap
-            //     flips: a lamp, a radio pair, a key and its twin.
-            // Until a frame paints, each tick re-declares the same rect
-            // (coalesced). The walk runs the whole roster, so a key that no
-            // longer drifts clears its record.
-            constexpr int kFaceComparatorKeys = 4;
-            struct StripDrift {
-                bool                                     whole = false;
-                int                                      n     = 0;
-                std::array<GuiRect, kFaceComparatorKeys> rects{};
-            };
-            StripDrift top;
-            StripDrift row8;
-            const uint64_t frame_now = paint_handler.frames_begun + 1;
-            for (int i = 0; i < kRedesignButtonCount; ++i) {
-                const RedesignButton id = static_cast<RedesignButton>(i);
-                const AppState::RedesignButtonFace& f = app.redesign_buttons[i];
-                const bool drifted =
-                    f.enabled  != redesign_button_enabled(
-                                      app, audio, audio.total_frames(),
-                                      playback, target_render, id) ||
-                    f.selected != redesign_button_selected(
-                                      app, audio.total_frames(), id) ||
-                    f.glyph != redesign_button_glyph(app, id) ||
-                    f.icon != redesign_button_icon(app, audio, id);
-                if (!drifted) {
-                    face_narrow_frame[static_cast<size_t>(i)] = 0;
-                    continue;
-                }
-                StripDrift& strip =
-                    redesign_button_in_transport_row(id) ? row8 : top;
-                if (strip.whole) continue;
-                uint64_t& declared = face_narrow_frame[static_cast<size_t>(i)];
-                const bool whole_face =
-                    f.painted.w > 0 && f.painted.h > 0 &&
-                    f.rect.h == icon_case_h_px() &&
-                    f.painted.x == f.rect.x && f.painted.w == f.rect.w;
-                const bool painted_since = declared != 0 &&
-                                           declared != frame_now;
-                if (!whole_face || painted_since ||
-                    strip.n == kFaceComparatorKeys) {
-                    strip.whole = true;
-                    continue;
-                }
-                strip.rects[static_cast<size_t>(strip.n++)] =
-                    union_rect(f.painted, f.rect);
-                declared = frame_now;
-            }
-            if (top.whole) {
-                invalidate_top_strip();
-            } else {
-                for (int k = 0; k < top.n; ++k)
-                    viewport.invalidate_rect(
-                        top.rects[static_cast<size_t>(k)]);
-            }
-            if (row8.whole) {
-                viewport.invalidate_rect(bottom_row_area(app));
-            } else {
-                for (int k = 0; k < row8.n; ++k)
-                    viewport.invalidate_rect(
-                        row8.rects[static_cast<size_t>(k)]);
-            }
-            // A STANDING HINT IS A FACE TOO (architect 2026-09-24, strictly
-            // as-painted; every stateful hint, 2026-09-29): a roster hint's words are
-            // the stateful overload's (redesign_button_tooltip), which fork on
-            // live state — Play / Stop on the transport, Center on the focus,
-            // a second line dropping where its modified press would not act —
-            // and the box hangs OUTSIDE what the walk above damages (a key's
-            // own rect, or its strip). The
-            // box's words are published AS PAINTED (AppState::RedesignTooltip,
-            // paint_shift_tooltip), so live words that have moved past the
-            // painted pair are a box standing stale: this damages the old
-            // box's published rect, the owner's strip (its glyph, below) and
-            // the band every seat of the new one lies in
-            // (tooltip_damage_band), which holds the new box whole
-            // whatever it measures (viewport.h's floating-surface damage
-            // rule), so the frame that paints it publishes its words (the
-            // painter publishes only under a clip that covers the box,
-            // paint_shift_tooltip). Should a frame's clip still miss it, the
-            // painter publishes the union of the old and new rects with the
-            // old words, and the next tick's compare damages that rect whole:
-            // two frames at most, once per words change, never a standing
-            // per-tick damage. Asked once, outside the walk, of the hint's
-            // owner alone: the walk's damage is the drifted keys' own rects
-            // or their home strips, and neither holds the box.
-            //
-            // THE OWNER'S GLYPH DRIFT IS THE SAME TEST ONE TICK EARLIER: two
-            // hints read the button's PAINTED glyph rather than live state —
-            // Render's Cancel and Save's Pull and Check — so their live words
-            // move only
-            // once the frame that repaints the button republishes the glyph,
-            // and that frame paints the box under the key's own clip (or its
-            // strip's), which does not cover it. Damaging the box on the owner's glyph drift puts
-            // the button and its hint in one frame. (One general test, so no
-            // stateful hint, Play / Stop's among them, stands stale under a
-            // still pointer.)
-            // NOT WHILE THE BOX'S SHOW IS PENDING (architect 2026-11-16, the
-            // beats; AppState::RedesignTooltip::show_pending): nothing of a
-            // box just shown has been painted, its first paint is owed by
-            // the show's own damage, and the painted words are an earlier
-            // box's — this test and its three twins below (the cue's, the
-            // history item's, the dialog's) hold until that paint.
-            const int tip_i = app.redesign_tooltip.owner.index;
-            if (app.redesign_tooltip.visible &&
-                !app.redesign_tooltip.show_pending &&
-                app.redesign_tooltip.owner.surface ==
-                    AppState::RedesignTooltip::Surface::Roster &&
-                tip_i >= 0 && tip_i < kRedesignButtonCount) {
-                const RedesignButton tip_id =
-                    static_cast<RedesignButton>(tip_i);
-                const RedesignTooltipText live = redesign_button_tooltip(
-                    app, audio, audio.total_frames(), tip_id);
-                const bool glyph_drift =
-                    app.redesign_buttons[static_cast<size_t>(tip_i)].glyph !=
-                    redesign_button_glyph(app, tip_id);
-                // (A button with no words paints no box, so it owes nothing.)
-                const bool words_drift =
-                    live.line1 != nullptr &&
-                    (app.redesign_tooltip.painted_line1 != live.line1 ||
-                     app.redesign_tooltip.painted_line2 !=
-                         (live.line2 != nullptr ? live.line2 : ""));
-                if (glyph_drift || words_drift) {
-                    viewport.invalidate_rect(app.redesign_tooltip.rect);
-                    if (redesign_button_in_transport_row(tip_id))
-                        viewport.invalidate_rect(bottom_row_area(app));
-                    else
-                        invalidate_top_strip();
-                    viewport.invalidate_rect(tooltip_damage_band(app));
-                }
-            }
-            // A STANDING CUE'S BOX, the same words test (architect
-            // 2026-11-09; the Marker owner at AppState::
-            // RedesignTooltip): its one line's two runs — the cue's resolved
-            // value as the plain run, or a cut label's whole flag line,
-            // struck where the lane strikes it (architect 2026-11-17) —
-            // recomposed live through the one owner
-            // (marker_tooltip_text: the value memoized on the store's
-            // generation and the audio identity, the cut line two short
-            // strings over the memoized red set, so a tick costs little more
-            // than a compare), held against the painted pair
-            // (`painted_struck`, `painted_line1`; the box has no line 2), the
-            // History arm's test below — a strike that comes or goes under a
-            // resting pen moves the line between the runs, a drift too; a
-            // change damages the old box's published rect and the band every
-            // seat of the new one lies in (tooltip_damage_band). An empty live
-            // pair owes nothing here (no box paints for it, as a key with no
-            // words): the walk's next pass finds no owner on the cue and ends
-            // the box, its hide damaging the painted rect.
-            if (app.redesign_tooltip.visible &&
-                !app.redesign_tooltip.show_pending &&
-                app.redesign_tooltip.owner.surface ==
-                    AppState::RedesignTooltip::Surface::Marker) {
-                const MarkerTooltipText live = marker_tooltip_text(
-                    app, audio, app.redesign_tooltip.owner.index);
-                if (!live.empty() &&
-                    (app.redesign_tooltip.painted_struck != live.struck ||
-                     app.redesign_tooltip.painted_line1 != live.plain ||
-                     !app.redesign_tooltip.painted_line2.empty())) {
-                    viewport.invalidate_rect(app.redesign_tooltip.rect);
-                    viewport.invalidate_rect(tooltip_damage_band(app));
-                }
-            }
-            // A STANDING HISTORY ITEM'S BOX, the same words test (architect
-            // 2026-11-11; the History owner at AppState::
-            // RedesignTooltip): its one line's two runs, the struck and the
-            // plain (architect 2026-11-11), recomposed off the
-            // painted list (history_cue_tooltip_text) and held against the
-            // painted pair (`painted_struck`, `painted_line1`; the box has
-            // no line 2) — a step or a switch that rebuilt the list under a
-            // resting pen changes them, and a struck run moving to the plain
-            // side or back is a drift too — the same two damages on a drift;
-            // an empty live pair owes nothing here, the walk's next pass
-            // ending the box.
-            if (app.redesign_tooltip.visible &&
-                !app.redesign_tooltip.show_pending &&
-                app.redesign_tooltip.owner.surface ==
-                    AppState::RedesignTooltip::Surface::History) {
-                const HistoryCueTooltipText live = history_cue_tooltip_text(
-                    app, app.redesign_tooltip.owner.index);
-                if (!live.empty() &&
-                    (app.redesign_tooltip.painted_struck != live.struck ||
-                     app.redesign_tooltip.painted_line1 != live.plain ||
-                     !app.redesign_tooltip.painted_line2.empty())) {
-                    viewport.invalidate_rect(app.redesign_tooltip.rect);
-                    viewport.invalidate_rect(tooltip_damage_band(app));
-                }
-            }
-        }
 
         // THE MATERIAL CHROME'S SNAPSHOT (architect 2026-11-29;
         // ui_snapshot.h owns the sections and their bytes): the roster's
-        // keys off the as-painted stash the comparator above keeps honest,
-        // the bar, the standing overlay, question, progress page and editor,
-        // the cards and the scrub, each section published only when its
-        // bytes changed. Above the loading return, like the comparator, so a
-        // load's edges reach the chrome.
-        ui_snapshot_publish(gui, app, audio, playback, history_prefetch,
-                            input_handler);
-
-        // THE SCORE VIEWER'S ROW, the roster's comparator for the second
-        // stash (2026-10-26; strictly as-painted, architect 2026-09-24):
-        // its PLAY key's face (score_viewer_button_enabled) moves with the
-        // soundtrack's load landing, the device and a render run ending, and
-        // its skips' faces (2026-10-27) with the playing cursor, whose frames
-        // damage the clock and the scrub alone — none of which damages the
-        // keys (the painter carries their bits as painted).
-        if (app.score_viewer.active && app.modal_dialog.valid &&
-            app.modal_dialog.owner == AppState::ModalDialogOwner::Score &&
-            app.modal_dialog.session == app.score_viewer.session) {
-            for (const AppState::ModalDialogButton& b :
-                 app.modal_dialog.buttons) {
-                if (b.enabled != score_viewer_button_enabled(
-                                     app, playback, b.score_act)) {
-                    viewport.invalidate_modal_dialog_area();
-                    break;
-                }
-            }
-        }
-
-        // A STANDING DIALOG HINT IS A FACE TOO (2026-09-29; the
-        // roster's words test above, one surface over): a modal
-        // button's words are recomposed onto the stash by every paint of the
-        // row (paint_modal_dialog), and some of those paints reach the row
-        // alone — the score viewer's clock and scrub cells at scanner
-        // cadence — with no row damage at all. The box's words are published AS PAINTED (AppState::
-        // RedesignTooltip), so a stash that has moved past them is a box
-        // standing stale, and the row's damage owner repaints the row, the
-        // old box and the rows the new one hangs into. Only while the owner
-        // is the stash that armed it (the owner tag and session the painter
-        // stamped), since a replaced surface takes the box down on its own.
-        if (app.redesign_tooltip.visible && app.modal_dialog.valid &&
-            !app.redesign_tooltip.show_pending &&
-            app.redesign_tooltip.owner.surface ==
-                AppState::RedesignTooltip::Surface::Dialog &&
-            app.redesign_tooltip.owner.dialog_owner == app.modal_dialog.owner &&
-            app.redesign_tooltip.owner.dialog_session ==
-                app.modal_dialog.session &&
-            app.redesign_tooltip.owner.index >= 0 &&
-            app.redesign_tooltip.owner.index <
-                static_cast<int>(app.modal_dialog.buttons.size())) {
-            const AppState::ModalDialogButton& b =
-                app.modal_dialog.buttons[static_cast<size_t>(
-                    app.redesign_tooltip.owner.index)];
-            // (A button with no words paints no box, so it owes nothing.)
-            if (!b.tooltip.empty() &&
-                (b.tooltip != app.redesign_tooltip.painted_line1 ||
-                 b.tooltip2 != app.redesign_tooltip.painted_line2))
-                viewport.invalidate_modal_dialog_area();
-        }
-
-        // THE ROSTER WALK IS NOT MOTION-ONLY. It resolves the tooltip's owner
-        // (recompute_redesign_button_hover) from the
-        // pointer's last position against the painter's rects — and those
-        // rects move without any pointer event: a live gui_scale commit
-        // relays out every rect under a pointer that never moved, and a
-        // modal's yield zeroes the bottom row's. Each would leave the hint's
-        // owner wrong until the next motion.
-        //
-        // So the ONE walk runs here as well: a handful of rect
-        // compares, damaging only where an armed press's face crosses its
-        // key. (The hover face's walk runs on every tick by its own clock,
-        // tick_face_fades above, ungated: a contact answers none there.)
-        // It runs AFTER the comparator so it reads the freshest published
-        // stash.
-        //
-        // GATED ON "no pointer gesture", which preserves the standing rule that
-        // an ACTIVE GESTURE FREEZES THE WALK — the motion path enforces that by
-        // returning before its tail, and an ungated tick would quietly undo it.
-        // A pointer that has LEFT the window is handled inside the walk
-        // (it returns early on app.pointer_in_window), so the tick cannot
-        // start a hint for a pointer the leave hook let go.
-        if (!any_pointer_gesture_active(app))
-            input_handler.recompute_redesign_button_hover();
-
-        // THE CHROME BUTTON HOLD-REPEAT (architect 2026-08-16): while a press
-        // stands on a button whose chord row carries `repeats` (the bottom
-        // row's four cardinal arrows, Undo / Redo), this
-        // synthesizes its chord on the keyboard's own cadence — a hold beat,
-        // then the platform's repeat rate (key_repeat_period_ms) — stamped as
-        // a repeat so
-        // the undo coalescing is the held key's own rule. One kind compare when
-        // idle; every firing condition (the arm, the schedule, the pointer on
-        // the button, the enabled bit, the eligibility) lives in the body.
-        // Deliberately NOT gated on any_pointer_gesture_active, unlike the
-        // roster walk above: the held button IS a live pointer act, and the
-        // rows' presses arm no gesture that predicate names.
-        input_handler.tick_chrome_press_repeat();
+        // keys off the live predicates, the bar, the standing overlay,
+        // question, progress page and editor, the cards, the scrub and the
+        // timestamp, each section published only when its bytes changed.
+        // ON EVERY TICK PAST THE OPEN'S LOAD, above the loading return
+        // below, so a load's edges and every state edge reach the chrome
+        // with no paint of the canvas between: a key's face is what the tick
+        // after its state's change says.
+        ui_snapshot_publish(gui, app, audio, playback, target_render,
+                            history_prefetch, input_handler);
 
         if (app.loading || audio.total_frames() <= 0) return;
 
@@ -3313,8 +2181,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // stop body, and the natural-end branch below is then unreachable this
         // tick because that body lowers the scanner flag).
         // This is the run loop's own deadline tick, the same timerfd expiry
-        // the chrome button hold-repeat above and the notification cards'
-        // clock at this body's head ride; the act
+        // the notification cards' clock at this body's head rides; the act
         // adds no timer of its own. One enum compare when no rest stands. It
         // sits ahead of ma_playing so a play launched here takes this tick's
         // scanner heartbeat rather than waiting for the next.
@@ -3344,22 +2211,19 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // third beat — the home tab's first play — would start under a 30 Hz
         // panel: its first frames 33 ms apart, the scanner stepping three
         // times coarser until 90 Hz returns (the architect saw the scanner
-        // skip ahead and then play smoothly). THE CLOCK CELL is the
-        // OFFSCREEN FALLBACK's rect below — the smallest rect that produces a
-        // paint, on screen whenever an act can rest (the clock's owner,
-        // clock_invalidate_rect) — and its repaint during
-        // a rest changes no pixel (the timestamp shows the resting cursor's
-        // time). EVERY REST TAKES IT, the pair rests with the switch rest:
+        // skip ahead and then play smoothly). THE KEEPERS' ONE CELL
+        // (Viewport::invalidate_keep_alive_cell) is the OFFSCREEN FALLBACK's
+        // rect below — one cell of the waveform area, on the surface
+        // whenever an act can rest — and its repaint during a rest changes
+        // no pixel. EVERY REST TAKES IT, the pair rests with the switch rest:
         // one rule rather than a threshold against one device's timer. It sits
         // AFTER fire_if_due: a rest that
         // fired this tick is waiting no longer, and the launch's own damage
-        // covers that frame: the scanner's own rect and the clock cell
-        // (architect 2026-11-16; the launch's success tail,
-        // playback_lifecycle.cpp), the clock cell the one rect that always
-        // produces a paint.
+        // covers that frame: the scanner's own rect (architect 2026-11-16;
+        // the launch's success tail, playback_lifecycle.cpp).
         if (app.audition_sequence.phase != GuiAuditionSequence::Phase::Idle &&
             app.audition_sequence.waiting)
-            invalidate_clock_area();
+            viewport.invalidate_keep_alive_cell();
 
         // THE PLAYING BIT, ONE READ: the audio thread's own flag, which
         // drops at the natural end — the fence/bypass reasoning below is
@@ -3399,7 +2263,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             if (playback.consume_loop_wrap()) {
                 playback.resync_predictor();
                 viewport.invalidate_waveform_area();
-                viewport.invalidate_clock_area();
                 car_transport.note_loop_wrap();
             }
             // Heartbeat: invalidate the scanner's line at the current
@@ -3449,17 +2312,16 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // can never come back. So ask the rect builder rather than
             // re-derive its bounds test here (the tick damages one
             // place, so that single rect decides it), and when it yields
-            // nothing, damage the CLOCK CELL instead: it is the honest
-            // rect — the clock tracks the SCANNER's time while playing, so
-            // it is frozen alongside the line for exactly the same stretch —
-            // and on screen whenever a project play runs, so a paint is
-            // produced: every surface that covers the bottom icon row
-            // stopped play at its open (every editor's open stops it too,
-            // architect 2026-11-20; stop_playback_for_modal_open). Follow is untouched: no
-            // viewport work is added here, and a following viewport keeps
-            // the line onscreen so the fallback simply never fires.
+            // nothing, damage THE KEEPERS' ONE CELL instead
+            // (Viewport::invalidate_keep_alive_cell): a cell of the waveform
+            // area, on the surface, so a paint is produced and the pre-paint
+            // hook advances the scanner (and, each tick, the timestamp the
+            // chrome shows, ui_snapshot.cpp's TIMESTAMP section). Follow is
+            // untouched: no viewport work is added here, and a following
+            // viewport keeps the line onscreen so the fallback simply never
+            // fires.
             if (scanner_invalidate_rect(waveform_area(app), x).w <= 0)
-                invalidate_clock_area();
+                viewport.invalidate_keep_alive_cell();
             return;
         }
 
@@ -3728,7 +2590,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // schedules nothing (the post is the loop pass's tail's,
         // GuiPlatform::invalidate_surface_rect).
         invalidate_scanner_line(old_x, new_x);
-        invalidate_clock_area();
         // RESTRICT'S STOP (architect 2026-10-29, AppState::restrict): under the
         // lit lamp a RESTRICTABLE play — Space's or the scrub's, the entry's
         // own bit (GuiPlaybackLifecycle::restrictable_play), so the car's loop
@@ -3844,15 +2705,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // (cue_pass_changed_rects), which declares a cue whose weight moved
         // since the pass before, as it must. Its damage is read by the
         // frame about to paint (paint_one_frame reads the list after this
-        // hook), and the owed check below is the rows above the viewport's
-        // lanes and the clock, which this touches neither.
+        // hook).
         paint_handler.sync_lane_hovers();
-        // THE OWED CHECK LAST (2026-10-13): the rows above the viewport's
-        // lanes and the clock cell, which the narrowed routes owe a check
-        // rather than a repaint, are compared after every write the advance
-        // made (a Follow scroll among them) and before the damage list is
-        // read (GuiPaintHandler::settle_owed_lane_damage, where the rule is).
-        paint_handler.settle_owed_lane_damage();
         // THE GL CANVAS'S FRAME OPENS (2026-10-13, canvas_sink.h): the frame
         // about to paint writes its draw list's clip again and builds the
         // list at its first rect meeting the canvas (begin_canvas_frame).
@@ -4009,17 +2863,6 @@ int gui_main() {
             return 1;
         }
         device_config = *cfg;
-    }
-    // THE ICONS ARE LOADED NEXT, ONCE (architect 2026-10-06, icons.h's
-    // load_set): THE ONE SET, assets/icons/ (Papirus's, architect
-    // 2026-11-21), read in place from the bundle and every drawing
-    // parsed before the window exists, so no paint meets a half-loaded set.
-    // A file missing or not well-formed SVG is a build defect, the
-    // validation doctrine's class (1): the same road, one line naming the
-    // file and the error, and no window.
-    if (const std::optional<std::string> err = icons::load_set()) {
-        std::fprintf(stderr, "warptempo_gui: %s\n", err->c_str());
-        return 1;
     }
     // THIS IS THE SCALE'S INIT ROAD, and it runs BEFORE
     // gui.init(): the two pushes here install the scale into the renderer and

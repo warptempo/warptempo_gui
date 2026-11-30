@@ -607,7 +607,7 @@ std::string clone_name(const std::string& repo_root) {
 // the push composes stderr's "Push refused: "), and an appended reason does not
 // start a second sentence — the rule is stated once in notifications.h's card
 // section, over the product's one statement of the text rules at
-// paint_handler.cpp's text-rules block.
+// notifications.h's text-rules block.
 // AND EACH IS TWO CLAUSES (GuiFailure, failure.h): the clone's FULL path on
 // the diagnostic for stderr, its folder name on the display for the card
 // (clone_name above), the setting's own spelling and the remote's URL on
@@ -935,109 +935,6 @@ std::optional<GuiGitRepo> open_clone_for(const std::string& repo_root,
 // the contract is at the declaration.
 std::string short_sha(const std::string& sha) {
     return (sha.size() >= 7) ? sha.substr(0, 7) : sha;
-}
-
-// GitHub's rule, step for step (the rule, its source and what is not ported
-// are at the declaration): elapsedTime's split, then roundToSingleUnit's
-// rounding, then the words.
-std::string github_relative_time(std::int64_t then, std::int64_t now) {
-    const std::int64_t elapsed = std::max<std::int64_t>(now - then, 0);
-    const std::time_t then_t = static_cast<std::time_t>(then);
-    const std::time_t now_t  = static_cast<std::time_t>(now);
-    std::tm t{};
-    std::tm n{};
-    localtime_r(&then_t, &t);
-    localtime_r(&now_t, &n);
-
-    if (elapsed >= std::int64_t{30} * 86400) {
-        static constexpr const char* kMonths[12] = {
-            "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-        std::string s = "on ";
-        s += kMonths[t.tm_mon];
-        s += ' ';
-        s += std::to_string(t.tm_mday);
-        if (t.tm_year != n.tm_year) {
-            s += ", ";
-            s += std::to_string(t.tm_year + 1900);
-        }
-        return s;
-    }
-
-    // elapsedTime: integer floors.
-    const std::int64_t sec = elapsed;
-    const std::int64_t min = sec / 60;
-    const std::int64_t hr  = min / 60;
-    const std::int64_t day = hr / 24;
-    std::int64_t days    = day;
-    std::int64_t hours   = hr - day * 24;
-    std::int64_t minutes = min - hr * 60;
-    std::int64_t seconds = sec - min * 60;
-
-    // roundToSingleUnit.
-    if (seconds >= 55) minutes += 1;              // round(seconds / 60)
-    if (minutes || hours || days) seconds = 0;
-    if (minutes >= 55) hours += 1;                // round(minutes / 60)
-    if (hours || days) minutes = 0;
-    if (days || hours >= 21) {
-        // The local calendar's day numbers (days since the epoch of each
-        // side's local date).
-        const auto day_number = [](const std::tm& x) {
-            using namespace std::chrono;
-            return static_cast<std::int64_t>(
-                sys_days{year{x.tm_year + 1900} /
-                         month{static_cast<unsigned>(x.tm_mon + 1)} /
-                         std::chrono::day{static_cast<unsigned>(x.tm_mday)}}
-                    .time_since_epoch()
-                    .count());
-        };
-        const std::int64_t cal = std::abs(day_number(n) - day_number(t));
-        if (cal) {
-            days = cal;                 // "yesterday" is a calendar day
-        } else if (days) {
-            hours += days * 24;         // the same date (a 25 hour day)
-            days = 0;
-        } else {
-            days += 1;                  // round(hours / 24), hours 21..24
-        }
-    }
-    if (days) hours = 0;
-    std::int64_t weeks  = 0;
-    std::int64_t months = 0;
-    if (days) {
-        if (days < 27) {
-            if (days >= 6) {
-                weeks = (days + 3) / 7;   // round(days / 7): no half falls
-                days  = 0;
-            }
-        } else {
-            months = std::abs(
-                static_cast<std::int64_t>(t.tm_year - n.tm_year) * 12 +
-                (t.tm_mon - n.tm_mon));
-            if (months) days = 0;
-        }
-    }
-    if (weeks >= 4) {                     // round(weeks / 4)
-        months += 1;
-        weeks = 0;
-    }
-
-    // The words (Intl.RelativeTimeFormat, `numeric: 'auto'`).
-    const auto ago = [](std::int64_t k, const char* unit) {
-        std::string s = std::to_string(k);
-        s += ' ';
-        s += unit;
-        if (k != 1) s += 's';
-        s += " ago";
-        return s;
-    };
-    if (months) return months == 1 ? "last month" : ago(months, "month");
-    if (weeks)  return weeks == 1 ? "last week" : ago(weeks, "week");
-    if (days)   return days == 1 ? "yesterday" : ago(days, "day");
-    if (hours)  return ago(hours, "hour");
-    if (minutes) return ago(minutes, "minute");
-    if (seconds < 10) return "now";
-    return ago(seconds, "second");
 }
 
 bool read_commit_sidecars(const std::string&        repo_root,
@@ -1859,13 +1756,6 @@ const std::string& GuiHistoryDiff::sha_at(std::size_t index) const {
     const std::deque<GuiHistoryCommitSidecars>& m = members();
     if (index >= m.size()) return kNone;
     return m[index].sha;
-}
-
-std::optional<std::int64_t> GuiHistoryDiff::commit_time_at(
-    std::size_t index) const {
-    const std::deque<GuiHistoryCommitSidecars>& m = members();
-    if (index >= m.size()) return std::nullopt;
-    return m[index].commit_time;
 }
 
 // THE TYPED LINE DIFF OF ONE PAIR OF SIDES (the contract is at the

@@ -656,7 +656,7 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
 //
 // TWO ROSTER SURFACES THE GATE EATS ANSWER IT IN THEIR OWN WAY. THE VIEW
 // PAIRS' four selectors ARE in the membership (2026-09-10), so their
-// PRESS dies at arm_redesign_press's disabled line as a standing overlay's
+// PRESS dies at ui_key_tap's as-published gate as a standing overlay's
 // does and their FACE is the top icon row's disabled face; their hint names
 // the act, so this gate's card is the only thing that SPEAKS the reason (the
 // account is at their arm in redesign_button_enabled). The propagate
@@ -1662,7 +1662,7 @@ bool history_mode_owns_key(GuiKey key, GuiInputState mods) {
     // 2026-11-24: "I don't use the walk in history view, so we can just
     // refuse the walk in all cases in history view"). They arrive as the
     // holds of Next and Previous Marker (the lift's ctrl translation,
-    // finish_chrome_press_release), which stay lit in the view for their
+    // run_roster_key), which stay lit in the view for their
     // plain steps; the view's handle_history_mode_key consumes them silently,
     // no card. CLAIMED, NOT LEFT UNCLAIMED, because an unclaimed key falls
     // past this mode to the ordinary dispatch (on_key keeps no gate on the
@@ -1883,10 +1883,6 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
     // chord's twin and flips the axis in both directions; with one button
     // there is no wrong half to press.
     //
-    // NOT REPEAT-ELIGIBLE (repeat_eligible below, which lists the chords
-    // that DO repeat and leaves this one out, exactly as it leaves `u` out): a
-    // held toggle over two walks can only flap.
-    //
     // A STEP TOWARD A WALK THIS VISIT NEVER BOOTSTRAPPED IS REFUSED AT THE
     // SWITCH OWNER (2026-09-04), which is why this arm carries no term of its
     // own: it names the next walk in row order and the owner answers whether
@@ -1923,10 +1919,6 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
     // stash dropped, lane republished synchronously, window
     // damaged — and the two can never come to do different amounts of work.
     //
-    // ONE-SHOT, NOT REPEAT-ELIGIBLE (repeat_eligible below, which lists the
-    // chords that DO repeat and leaves this one out): a held toggle can only
-    // flap, exactly as the ctrl cycle can.
-    //
     // THE BIT IS THE VISIT'S (architect 2026-11-17: CUMUL "like
     // session already does"): HistoryMode::cumulative, reset to Iterative at
     // both mode edges with the walk source (its contract at that field), so
@@ -1950,9 +1942,7 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
     // ACT — the same mode edge below, in the same order — so the two shapes
     // differ in one expression and in nothing else; and standing at the wall it
     // names, it is the step's own consumed nothing.
-    // NEITHER SHAPE REPEATS (architect 2026-10-30): the two step buttons carry
-    // no `repeats` (kToolbarChords), their long press being the jump, and
-    // repeat_eligible names neither key.
+    // THE STEP KEYS' LONG PRESS IS THE JUMP (architect 2026-10-30).
     // THE TWO STEP BUTTONS ARE THESE KEYS (RedesignButton::HistoryOlder /
     // HistoryNewer, the bottom icon row's, in the Left / Right arrows' seats
     // in the view, which keeps bare Left /
@@ -2182,7 +2172,7 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
     // (run_waveform_lane_playhead_step): one step in the active column's unit
     // (a painted column on W, a hop on P), the camera the hold posture's
     // (nudge_camera — `c` and the diff-flag walk's centring arm it in
-    // here), the hold kept across the step, the key repeating as live.
+    // here), the hold kept across the step.
     // That body's live-selection clear is skipped in the view: the live
     // selection is the live world's and the view writes none of it, and the
     // mode's own pair is empty by this very branch, so the step clears
@@ -2304,7 +2294,7 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 //                             THE TOP ICON ROW'S TWO VIEW PAIRS need no rule
 //                             of their own: their buttons synthesize these very chords
 //                             through the chrome press's release half
-//                             (finish_chrome_press_release), like every other
+//                             (run_roster_key), like every other
 //                             redesigned button.
 //   - k (bare)              → ADD TO SELECTION, the sticky ctrl (architect
 //                             2026-09-17, from the tablet: the key "does not
@@ -2397,7 +2387,7 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 //                             nothing is dispatched from here. The Save
 //                             button reaches it by spelling this chord at its
 //                             lift while the mode stands
-//                             (finish_chrome_press_release) and wears the
+//                             (run_roster_key) and wears the
 //                             commit icon and the tooltip "Force Save and
 //                             Commit".
 //   - Ctrl+S                → THE PLAIN DISK SAVE (architect 2026-10-10). It
@@ -2761,7 +2751,7 @@ bool history_mode_key_blocked_in_every_state(GuiKey key, GuiInputState mods) {
 //      tap.
 //   2. FORCE SAVE AND COMMIT — THE `h` VIEW'S SAVE KEY, whose plain lift
 //      spells this chord there (save_button_publishes,
-//      finish_chrome_press_release). The one act allowed to write a view-only
+//      run_roster_key). The one act allowed to write a view-only
 //      change: it saves whatever the dirty mark says and commits any change
 //      git sees in the sidecars, the view band and the trim included
 //      (architect 2026-11-17).
@@ -3943,89 +3933,6 @@ bool modal_editor_tab(GuiKey key, GuiInputState mods) {
 
 }  // namespace
 
-// Press-time key-repeat eligibility (see the declaration). Repeat serves
-// held-step gestures and editor typing; edge-triggered commands never repeat.
-// Eligibility is judged under the PRESS-TIME context, so a press that opens an
-// editor (evaluated before the open) does not arm, while typing inside an
-// already-open editor does.
-bool GuiInputHandler::repeat_eligible(GuiKey key, GuiInputState mods) const {
-    // A press a live pointer gesture would swallow must not arm: its owning
-    // context rejected the press, and the gate lifting later must not
-    // retroactively empower the hold (e.g. a chord held through a marker drag
-    // must not repeat onto the just-committed marker once the finger lifts).
-    if (any_pointer_gesture_active(app)) return false;
-    // NOTHING REPEATS UNDER A PROMPT, THE PROGRESS MODAL OR AN OVERLAY
-    // (architect 2026-10-30): no key arrives under any of them but an
-    // overlay's opener, which is one-shot, so a hold has nothing to continue
-    // there — and a prompt's one-key answers are the destructive shape a
-    // repeat must never reach. A held roster button whose burst was armed
-    // before one of them rose is disarmed at its next fire by this answer
-    // (tick_chrome_press_repeat re-asks it per fire).
-    if (app.prompt.active || app.batch_progress.active ||
-        app.render_player.active || app.picker.active ||
-        app.score_viewer.active)
-        return false;
-    // UNDER AN EDITOR ONLY UP / DOWN REPEAT, wherever they are live
-    // (step_keys_live, the keys' one predicate: the flag editor's tempo step
-    // and the bound editor's bound step on the text,
-    // handle_top_flag_editor_key; architect 2026-11-20 / 21) — the main
-    // page's UP / DOWN keys' own hold, bare alone. Every other key there is
-    // one-shot: the session keys, the Tab family (a completion that advanced
-    // leaves a buffer AT its completion, so a second fire could advance
-    // nothing) and the pass key, the flag editor's Toggle Inherit on its
-    // text, as the main page's Toggle Inherit is.
-    if (any_text_editor_active()) {
-        return (key == GuiKeys::Up || key == GuiKeys::Down) && !mods.ctrl &&
-               !mods.alt && !mods.shift && step_keys_live(app);
-    }
-    // Global dispatch: only the continuous step gestures repeat, and THE ONE
-    // READER OUT HERE IS THE ROSTER'S HOLD-REPEAT (tick_chrome_press_repeat,
-    // input_pointer.cpp; architect 2026-10-30): an editor's keys arrive only
-    // under an editor, so a global key arrives only from a key's lift or tap
-    // or its burst, and a burst runs only on a `repeats` row of
-    // kToolbarChords — the four ARROWS (Left/Right being the playhead step in
-    // the waveform lane and the position nudge in the marker lane, Up/Down the
-    // VALUE STEP on the addressed cell — the tempo or a bound; the lane split
-    // is decided per fire at dispatch, so the arrows repeat as one family) and
-    // UNDO / REDO, Ctrl+Z / Ctrl+Shift+Z. These
-    // arms name exactly those rows' chords; every other chord is one-shot.
-    // THE FOUR ARROWS REPEAT IN THEIR ONE FORM, BARE (architect 2026-08-31;
-    // every arrow binds bare alone, 2026-11-08, gui_input.h's THE ARROW
-    // STEP): a held Up / Down
-    // button walks a cent a fire — the burst continues the gesture the press
-    // began, which is the whole meaning of a hold; a held Left / Right
-    // button walks one step of the active column's unit a fire, a hop on the
-    // phase-reset column, keeping its column at every fire while the hold
-    // posture stands. The lane
-    // split and the unit are decided per fire at dispatch, so the arm is
-    // their own rather than a term in the bare list above; CTRL, SHIFT and
-    // ALT spell nothing to repeat.
-    if ((key == GuiKeys::Left || key == GuiKeys::Right) &&
-        !mods.ctrl && !mods.alt && !mods.shift)
-        return true;
-    if (!mods.ctrl && !mods.alt && !mods.shift &&
-        (key == GuiKeys::Up || key == GuiKeys::Down))
-        return true;
-    // Ctrl+Z / Ctrl+Shift+Z (undo / redo) repeat while held (architect
-    // 2026-07-23): stepping through history is a continuous step gesture
-    // like the arrows' — each fire is a full command (touched-set
-    // selection, offscreen-only recenter, the sync re-warp where the entry
-    // demands it), costs bounded like the tempo step. The single condition
-    // covers both, shift distinguishing undo from redo. THE UNDO AND REDO
-    // BUTTONS are its readers, both rows carrying `repeats` in kToolbarChords
-    // (input_pointer.cpp); the button's chord is built from its row at the
-    // press. A repeat that finds the stack empty is silent at the dispatch
-    // arm (input_handler.cpp).
-    if (mods.ctrl && !mods.alt && key == GuiKeys::Z)
-        return true;
-    // THE ZOOM STEP'S `=` / `-` ARE DELIBERATELY ABSENT (architect
-    // 2026-10-27): the step is one-shot like Home / End, and its two keys on
-    // the top icon row take no repeat either (is_zoom_step_key, gui_input.h:
-    // bare exactly, no hold). CTRL+0 is absent because it
-    // binds nothing at all — and an unbound chord has no repeat to ask about.
-    return false;
-}
-
 // The KEYBOARD-MODAL editor key gate, the sibling of read_only_key_blocked's
 // allowlist shape. True when key+mods is not on the allowlist and should be
 // dropped. It serves EVERY editor kind (text_editor::Kind is the list) — the
@@ -4099,7 +4006,7 @@ bool GuiInputHandler::modal_editor_key_blocked(GuiKey key,
 }
 
 // The render cancel as a callable body, the RENDER key's Cancel face's act
-// (finish_chrome_press_release) and the progress modal's Cancel
+// (run_roster_key) and the progress modal's Cancel
 // (cancel_batch_progress). Requesting cancellation has two effects:
 //   1. async_renderer.request_cancel() sets the worker's cancel flag,
 //      which do_render passes through to the engine.
@@ -4696,7 +4603,7 @@ void GuiInputHandler::run_iteration_sweep_render() {
     // because the sentence already leads with "Rendering". It falls
     // mid-sentence in both surfaces and so is lowercase by the sentence-case
     // rule itself, no exception to anything (the product's text rules are
-    // stated once at paint_handler.cpp's text-rules block); the BPM batch's twin label
+    // stated once at notifications.h's text-rules block); the BPM batch's twin label
     // capitalizes its acronym and lowercases its noun for the same reason.
     if (async_renderer.is_busy()) {
         // A render dispatch kills the running render. Park the fully
@@ -4735,7 +4642,6 @@ void GuiInputHandler::run_iteration_sweep_render() {
     // at both edges. The bottom lane is damaged so the button's lit face (the
     // mode's, value_drag_armed) goes dark in this frame.
     app.value_drag_lamp = false;
-    viewport.invalidate_rect(bottom_row_area(app));
     viewport.invalidate_top_strip();
 }
 
@@ -5106,7 +5012,6 @@ void GuiInputHandler::apply_recipe_in_place(
     auto_select_marker_at_playhead(app, audio, selection, viewport);
     viewport.kick_waveform_sync();
     viewport.invalidate_waveform_area();
-    viewport.invalidate_clock_area();
 
     // The trigger owns the rebind for a session standing in TARGET view: it
     // marks the buffer stale and dispatches the loaded-in-place state's target
@@ -7110,7 +7015,7 @@ void GuiInputHandler::route_picker_key(GuiKey key, GuiInputState mods) {
     // after its close, and the roster's two lifts the picker's veil admits
     // are the content's own opener's and the tooltip lamp's,
     // overlay_admits_button at
-    // finish_chrome_press_release). Every other act the picker has is its
+    // run_roster_key). Every other act the picker has is its
     // row's tap or a button, reached through the chrome's RowTap and
     // OverlayAct commands (input_ui_commands.cpp), never here.
     // The five picker contents share this router and the overlay's tag says
@@ -7192,7 +7097,7 @@ void GuiInputHandler::route_picker_key(GuiKey key, GuiInputState mods) {
 
     // CTRL+ALT+O RUNS REVERT UNDER THE PROJECT PICKER (architect
     // 2026-10-25): the long press on the Open Project key under the picker,
-    // whose lift turns its Shift into this chord (finish_chrome_press_release),
+    // whose lift turns its Shift into this chord (run_roster_key),
     // runs the same body the ordinary dispatch's arm calls, with the same
     // (default) question_asked. Revert's question then stands over the picker
     // as the pick's does (the overlay under its own question,
@@ -7524,7 +7429,6 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
         // bottom icon row's, and a mode toggle must light in the frame it was
         // asked for rather than on the per-tick face comparator's next pass.
         if (app.iteration_mode_enabled) selection_consumed(app);
-        viewport.invalidate_rect(bottom_row_area(app));
         viewport.invalidate_top_strip();
         return true;
     }
@@ -7801,7 +7705,6 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
     if (key == GuiKeys::K && !ctrl && !shift && !alt) {
         app.add_to_selection = !app.add_to_selection;
         if (app.add_to_selection && app.trim_armed) set_trim_armed(false);
-        viewport.invalidate_rect(bottom_row_area(app));
         return true;
     }
 
@@ -7842,7 +7745,6 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
             return true;
         }
         app.value_drag_lamp = !app.value_drag_lamp;
-        viewport.invalidate_rect(bottom_row_area(app));
         return true;
     }
 
@@ -7893,7 +7795,7 @@ void GuiInputHandler::open_render_player() {
 // stands under the player, its opener refusing under every editor, and the
 // two roster lifts its veil admits are Play Renders', bare `l`, and the
 // tooltip lamp's, bare backslash,
-// overlay_admits_button at finish_chrome_press_release). Bare `l` closes
+// overlay_admits_button at roster_arm_veiled). Bare `l` closes
 // it (the opener key the way out, architect 2026-10-25); BARE BACKSLASH
 // TOGGLES THE TOOLTIP LAMP (architect 2026-11-10: "tips should remain open
 // in all situations" — the lamp's one setter, the player standing, so its
@@ -8442,7 +8344,7 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
     // it to play a portion and back; the march walks the pair in lockstep.
     // Their pointer roads are the walk keys' holds (Next Marker's the
     // forward march, Previous Marker's the backward one; the lift's ruled
-    // translation, finish_chrome_press_release). ON THE MAIN PAGE ALONE: the
+    // translation, run_roster_key). ON THE MAIN PAGE ALONE: the
     // `h` view claims both chords ahead of this family and consumes them as
     // nothing (handle_history_mode_key, architect 2026-11-24).
     //
@@ -8669,9 +8571,8 @@ void GuiInputHandler::run_waveform_lane_playhead_step(
     // viewport so the cursor paints in that same column, clamped to the
     // waveform's edge columns (never changing the zoom), in every view,
     // target view on the warp column included; a walled step moved nothing
-    // and moves no camera. Every press and every held repeat — the keys' and
-    // the arrow buttons' — runs through this body, so the posture is kept
-    // and read again at each step.
+    // and moves no camera. Every press runs through this body, so the
+    // posture is kept and read again at each step.
     //
     // THE PRIOR COLUMN IS THE PAINTED ONE (architect 2026-09-24, strictly as
     // painted): the column the playhead's pixels stand in, on the basis they

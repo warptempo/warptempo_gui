@@ -4,7 +4,6 @@
 #include "folder_overlay.h"
 #include "gui_display_context.h"
 #include "paint_handler.h"
-#include "icons.h"                  // drop_rasters on a scale change
 #include "render.h"
 #include "device_config.h"
 #include "settings_io.h"
@@ -55,47 +54,6 @@ static void card_op_refusal(GuiNotifications& notifications,
                              std::move(*reason));
 }
 
-namespace {
-
-// THE HELD-REPEAT CARVE-OUT'S SCOPE (architect 2026-09-01, the duplicates
-// ruling): deliberate presses stack their duplicate cards and a held input's
-// SYNTHESIZED REPEATS coalesce into one, so the notify chokepoint has to know
-// which kind of fire it is answering — and the raise sites are everywhere on
-// this dispatch (the gates here, the ops' returned GuiOpRefusal sentences, the
-// editors' refusals), so threading a parameter down every chain would be a
-// dozen signatures for one fact that arrives once, at the top, with the event.
-// This guard writes that fact into AppState::Notifications for the length of
-// the dispatch and takes it away again at EVERY return of on_key's body,
-// including the early ones the gates take — which is what keeps a card raised
-// by a worker, a pointer gesture or a paint from ever reading a stale true.
-//
-// IT SAVES AND RESTORES rather than clearing: on_key does not re-enter itself
-// (the two synthetic callers are the roster's lift and its repeat burst,
-// both from the pointer road), and restoring the previous value is what would
-// keep a future nested dispatch honest instead of silently ending the outer
-// one's scope.
-struct HeldRepeatDispatchScope {
-    AppState& a;
-    bool      was;
-    HeldRepeatDispatchScope(AppState& app_, bool repeat)
-        : a(app_), was(app_.notifications.held_repeat_dispatch) {
-        a.notifications.held_repeat_dispatch = repeat;
-    }
-    ~HeldRepeatDispatchScope() {
-        a.notifications.held_repeat_dispatch = was;
-    }
-};
-
-// A body run at every return of the scope it is declared in (on_key's
-// modal-tooltip end below, whose body's many early returns are the reason).
-template <typename F>
-struct AtScopeExit {
-    F f;
-    ~AtScopeExit() { f(); }
-};
-
-} // namespace
-
 // THE HANDS-OFF END (the rule and its entries at the declaration): one enum
 // compare when no act stands, which is nearly every press.
 void GuiInputHandler::end_audition_for_press() {
@@ -104,9 +62,6 @@ void GuiInputHandler::end_audition_for_press() {
 }
 
 void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
-    // The dispatch's own repeat scope, first statement so it covers the whole
-    // body (the ruling and the reasoning are at the guard above).
-    const HeldRepeatDispatchScope repeat_scope(app, mods.synthesized_repeat);
     // The double tap's lifecycle, KEY half (the family at DoubleClickSurface,
     // app_state.h): any chord between two taps (a roster lift, an on-screen
     // keyboard key) breaks EVERY pending candidate (Marker, EmptyLane and
@@ -114,8 +69,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // a key between its two presses, and a cross-context consume (seed a
     // candidate, run a command, click again to consume in a different context)
     // must not fire. The consume lives entirely in on_button_press (nothing on
-    // the keyboard path reads the candidate), and key-repeat re-entering here is
-    // equally fine — no candidate can survive a held key. The pointer-side
+    // the keyboard path reads the candidate). The pointer-side
     // per-branch clears (the on_button_press top-of-frame clear, the moved-drag
     // clears, the force-end finalizer's clear) stay: they own the pointer half of the
     // lifetime; this owns the keyboard half.
@@ -132,37 +86,6 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     if (key != GuiKeys::Space &&
         chord_is_bound(key, mods, app.history_mode.active))
         end_audition_for_press();
-    // KEYS DO NOT HIDE THE HOVER TOOLTIP (architect 2026-10-06; the model is
-    // at AppState::RedesignTooltip): a hint standing while the user types stays.
-    // A KEY THAT RAISES A MODAL TAKES A ROSTER HINT DOWN WITH IT (A CUE'S
-    // TOO, 2026-11-09: the same walk's owner), at every
-    // return of this body: a tooltip stands only over the surface that has
-    // the activation, and a modal takes it. The test is the roster walk's
-    // own no-wait rule (tooltip_dwell_suppressed — a prompt, any editor, the
-    // progress modal, and the three overlays for every owner but the keys
-    // they leave live, 2026-11-11), asked OF THE STANDING BOX'S OWNER after
-    // the key has run — a roster key by its index, a cue as no key —
-    // so a hint never stands over the modal the key just opened, advertising
-    // a chord that modal's gate now swallows, for the frames before the
-    // tick's walk would find no owner (the walk then also stops a wait still
-    // counting, so it never comes due under the modal). A DIALOG owner needs
-    // no term: a surface raised over its row replaces the stash, and the
-    // painter refuses a box whose stamp differs (paint_shift_tooltip).
-    const AtScopeExit modal_tooltip_end{[this] {
-        const AppState::RedesignTooltip& t = app.redesign_tooltip;
-        if (t.visible &&
-            t.owner.surface != AppState::RedesignTooltip::Surface::Dialog &&
-            tooltip_dwell_suppressed(
-                t.owner.surface == AppState::RedesignTooltip::Surface::Roster
-                    ? t.owner.index
-                    : -1))
-            hide_shift_tooltip();
-    }};
-    // (THE HELD ARROW BUTTONS' REPEAT BURST is NOT disarmed here: the burst's
-    // own fires dispatch THROUGH on_key, and no other key can arrive while
-    // its button is held — the touch window has one owner, and the chrome's
-    // commands arrive between touches (the burst's edge inventory is at
-    // AppState::ChromePress).)
     const bool ctrl  = mods.ctrl;
     const bool shift = mods.shift;
     const bool alt   = mods.alt;
@@ -173,9 +96,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // editors' keys are the two producers of every key, and neither reaches a
     // standing prompt — an editor's keys arrive only under an editor, which
     // every prompt's raise finds absent or takes down first,
-    // GuiPrompt::request_close, and the roster's lift, tap and hold-repeat
-    // are refused under it: on_button_release's prompt gate, ui_key_tap's and
-    // repeat_eligible's blanket). The Answer command (input_ui_commands.cpp)
+    // GuiPrompt::request_close, and the roster's tap
+    // is refused under it: ui_key_tap's question veil). The Answer command (input_ui_commands.cpp)
     // reaches activate_response. This gate consumes whatever key could still arrive, so marker
     // edits / playback / viewport keys cannot sneak in while the prompt is up.
     // THE PLATFORM'S CLOSE (BACK) over a standing prompt is ignored:
@@ -188,8 +110,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // above every other gate — no list owner or editor stands beside it. ITS ONE ROAD IS
     // ITS CANCEL BUTTON (the batch's cancel road, cancel_batch_progress — the
     // render cancel's own act); no key reaches it (the prompt's reasons, the
-    // roster's lift refused under it at finish_chrome_press_release and its
-    // hold-repeat at repeat_eligible), so this gate consumes whatever could,
+    // roster's tap refused under it at roster_arm_veiled), so this gate consumes whatever could,
     // and authoring stays locked for the batch's whole run. BACK, the
     // platform's close, is the quit road, and over a running batch it asks the
     // unsaved-work question (or proceeds), request_close taking nothing down
@@ -206,7 +127,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // the tooltip lamp's bare backslash (architect 2026-10-30: no keyboard
     // stands under an overlay, and the roster lifts its veil admits are the
     // opener's and the tooltip lamp's (2026-11-10),
-    // finish_chrome_press_release; the routers' contracts are at their
+    // run_roster_key; the routers' contracts are at their
     // declarations). No key meets an overlay's own row press or scrub, the
     // touch window having one owner (the statement below at the gestures).
     if (app.render_player.active) {
@@ -227,9 +148,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // SPANS THIS WHOLE STATE (platform.h's head: armed before the set's run()
     // and released only after its load), and its key hook drops every
     // platform press before this body runs (run_project's hook block,
-    // main.cpp); the chrome's synthesized presses (a key's lift, its
-    // hold-repeat) need a press that same hold dropped, and the car's roads
-    // are dropped at their own hook. So no key reaches this gate, which
+    // main.cpp); a chrome key's tap is dropped at its own hook (the UI
+    // command hook's hold term), and the car's roads at theirs. So no key reaches this gate, which
     // consumes whatever could and raises no card (the type rule). A Back
     // pressed during the blocking load is read when run() resumes after it.
     if (no_audio_to_dispatch_on(app, audio.total_frames())) return;
@@ -293,8 +213,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // THE TOUCH WINDOW'S ONE OWNER (GuiInputCore::touch_down, input_core.cpp):
     // a gesture is the first contact's, and a second contact landing while it
     // stands — Pointer, Region, a pen-side Nav — is ignored whole, never
-    // routed. A painted roster chord is a button's lift (or its hold-repeat,
-    // armed only by a press on that button); a chrome key's tap is refused
+    // routed. A chrome key's tap is refused
     // while a contact is down (ui_key_tap's door), and an editor's keys
     // arrive only under an editor, whose veil swallows every press. None can
     // be delivered while another contact owns a gesture, so every gesture below
@@ -588,7 +507,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         // WHO REACHES IT (the roster and the on-screen
         // keyboard the two producers of every key, the keyboard never reaching
         // this gate): a GREYED button never does, its press being consumed at
-        // arm_redesign_press's disabled line (the grey IS the message), and
+        // ui_key_tap's as-published gate (the grey IS the message), and
         // every button whose chord — or any modifier twin it can spell — the
         // READ-ONLY list drops greys on that same lock (redesign_button_
         // enabled's read-only arm, the mirror at read_only_key_blocked's
@@ -769,8 +688,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // is restated here. THE `h` VIEW IS NOT ONE OF THOSE STATES (architect
     // 2026-08-29, "admit both"): its allowlist ADMITS this chord,
     // so the Open Project key stands lit in the view and the picker opens over
-    // it. Not repeat-eligible: that gate is an allowlist of the stepping keys
-    // and this letter is not on it.
+    // it.
     if (is_open_project_key(key, mods)) {
         open_project_picker();
         return;
@@ -787,7 +705,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // same body (2026-10-25, route_picker_key), so under the picker the act
     // runs without reaching this line. The `h` view and both locks ADMIT it (their
     // allowlists name the shared predicate). Ctrl+alt-exact through that
-    // predicate (is_revert_project_key, gui_input.h); not repeat-eligible.
+    // predicate (is_revert_project_key, gui_input.h).
     if (is_revert_project_key(key, mods)) {
         revert_project();
         return;
@@ -824,10 +742,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // that. history_mode_owns_key's bare list is `h`/`u`/`g`/Home/End/`c` and
     // names no `v`, so the key falls past the mode's own arm to this line.
     //
-    // BARE-EXACT, and one-shot: repeat_eligible's
-    // global arms name no bare letter (the step gestures, the cycle and the
-    // five repeating Ctrl chords are the whole of it), so a held `v` reverts
-    // once.
+    // BARE-EXACT.
     if (app.history_mode.active && !ctrl && !shift && !alt &&
         key == GuiKeys::V) {
         run_history_revert();
@@ -949,8 +864,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // rule's other decorations of Space staying consumed no-ops). THE CHORD IS
     // A TOGGLE (architect 2026-08-31): a press that finds the act standing
     // STOPS it through the one stop body — the same body bare Space's fork
-    // reaches — instead of refusing, which is also what a held key meets
-    // (Space is one-shot in repeat_eligible, so no repeat ever arrives).
+    // reaches — instead of refusing.
     // Every refusal is the act's own AND CARDED THERE
     // (GuiAbAudition::start, whose header holds the inventory): a dead or
     // absent device, and either tab with nothing to play from — a preview not
@@ -1144,7 +1058,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // ALT IS UNBOUND HERE and stays that way (closed_questions.md): an
     // alt-carrying shape is a plain no-op under strict modifier validation.
     if (ctrl && !alt && key == GuiKeys::Z) {
-        run_undo_redo_command(/*redo=*/shift, mods.synthesized_repeat);
+        run_undo_redo_command(/*redo=*/shift);
         return;
     }
 
@@ -1213,7 +1127,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         // 2026-11-24), carrying THE TWO ACTS (run_publish_chord's head owns
         // them): on the main page SAVE AND COMMIT, SAVE's long press, and in
         // the `h` view FORCE SAVE AND COMMIT, the view's Save button, whose
-        // lift spells this chord there (finish_chrome_press_release) — the
+        // lift spells this chord there (run_roster_key) — the
         // pull, the check or the save and commit under the default title by
         // the GitHub status. CTRL+S IS THE PLAIN SAVE IN BOTH VIEWS (architect
         // 2026-10-10). Both chords are admitted by the read-only gate — a save
@@ -1340,8 +1254,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // iteration sweep, or untie them again (architect 2026-09-19) — every
     // cell of the grid then applies the same delta to each tied member, so
     // three markers with the first two tied make a 3 x 2 grid rather than a
-    // 3 x 3 x 2 one. Ctrl-and-shift exact, ONE-SHOT: a tie repeats onto
-    // itself, so the chord is in no repeat_eligible list.
+    // 3 x 3 x 2 one. Ctrl-and-shift exact.
     //
     // IT IS THE INHERIT TOGGLE'S OWN LETTER AND ITS OWN BUTTON: the tie has
     // no button of its own — it rides IconMarkerInherit's
@@ -1363,9 +1276,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     }
     // CTRL+F AND CTRL+SHIFT+F: flatten EVERY warp marker's TEMPO DEVIATIONS
     // (architect 2026-09-19) — the plain chord CLEARS the terms, the shifted
-    // twin COLLAPSES them to their one sum. Ctrl-exact and ctrl+shift-exact,
-    // and ONE-SHOT: a flatten repeats onto itself, so neither form is in
-    // repeat_eligible. Bare `f` is the FOLLOW lamp's (toggle_follow).
+    // twin COLLAPSES them to their one sum. Ctrl-exact and ctrl+shift-exact.
+    // Bare `f` is the FOLLOW lamp's (toggle_follow).
     //
     // UNIVERSAL, AND NO SELECTION IS READ (architect 2026-09-19, after using
     // the feature: "Universal always. Otherwise I just have to shift-click
@@ -1607,8 +1519,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         switch (app.addressed_cell) {
         case MarkerCell::Payload:
             card_op_refusal(notifications,
-                            warpops.adjust_tempo_cents(
-                                delta, mods.synthesized_repeat));
+                            warpops.adjust_tempo_cents(delta));
             return;
         case MarkerCell::Lower:
         case MarkerCell::Upper:
@@ -1780,9 +1691,6 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
             key == GuiKeys::Left ? -1 : +1, app.active_markers_view);
         const NudgeCamera camera = nudge_camera(app);
         const bool hold_before = app.camera_hold;
-        // Both routes take the press's platform repeat bit: it is what makes a
-        // HELD arrow one undo entry (Undo::coalesce_gesture).
-        const bool rpt = mods.synthesized_repeat;
         // T+W IS THE CONSUMED REFUSAL, through the HOME-VIEW RULE'S OWN OWNER
         // (active_column_authoring_allowed, app_state.h) rather than a second
         // spelling of it: a one-owner rule with a hand copy beside it is a
@@ -1818,8 +1726,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         // column, each the same body over its own store.
         const auto refusal =
             app.active_markers_view == 'P'
-                ? phase_resets.nudge_selected_phase_resets(step, camera, rpt)
-                : warpops.nudge_selected_markers(step, camera, rpt);
+                ? phase_resets.nudge_selected_phase_resets(step, camera)
+                : warpops.nudge_selected_markers(step, camera);
         app.camera_hold = hold_before;
         card_op_refusal(notifications, refusal);
         return;
@@ -1897,11 +1805,10 @@ bool GuiInputHandler::authoring_lock_refuses_chord(GuiKey key,
 }
 
 // THE UNDO / REDO COMMAND — Ctrl+Z's and Ctrl+Shift+Z's arm (on_key), whose
-// caller has already passed every head gate; `synthesized_repeat` is the
-// key's own repeat bit. The Undo / Redo roster buttons reach it through their
-// chord on on_key, so the gates above hold for them unchanged.
-void GuiInputHandler::run_undo_redo_command(bool redo,
-                                            bool synthesized_repeat) {
+// caller has already passed every head gate. The Undo / Redo roster keys
+// reach it through their chord on on_key, so the gates above hold for them
+// unchanged.
+void GuiInputHandler::run_undo_redo_command(bool redo) {
     // THE ITERATION LOCK REFUSES FIRST (architect 2026-09-10: "They just
     // don't go in the undo stack at all; they're considered transient by
     // design" — so while the lamp is lit the history is frozen whole, both
@@ -1933,23 +1840,10 @@ void GuiInputHandler::run_undo_redo_command(bool redo,
     // the cross-tab case the active tab's own lock cannot explain (the
     // keyboard gate ahead of this body already answers a locked ACTIVE tab). ONE CARD
     // PER PRESS: the ops' own guard is the belt behind this and stays
-    // silent, and both buttons grey on the same predicate, so neither a
-    // lift nor a held button's fire reaches this line.
+    // silent, and both keys grey on the same predicate.
     const std::vector<UndoEntry>& stack =
         redo ? app.history.redo_stack : app.history.undo_stack;
     if (!history_step_actionable(app, stack)) {
-        // A HELD Ctrl+Z THAT RUNS OUT OF HISTORY STOPS SILENTLY (architect
-        // 2026-09-13): a SYNTHESIZED REPEAT meeting the empty stack is a
-        // benign one-dimensional refusal already at its state — the hold
-        // walked the history to its end, and the restores it just ran are
-        // the screen's answer. A DELIBERATE press keeps the card, the
-        // counter-class rule (notifications.h) standing for it. The other
-        // tab's lock below is not a wall the hold ran into but a reason,
-        // so it cards on a repeat too, once per burst through
-        // HeldRepeatDispatchScope. The held BUTTON never reaches this
-        // line: its face greys on the same predicate and its burst rests
-        // there (tick_chrome_press_repeat).
-        if (stack.empty() && synthesized_repeat) return;
         notifications.notify(
             AppState::NotificationClass::Normal,
             stack.empty()
@@ -2014,7 +1908,7 @@ void GuiInputHandler::run_undo_redo_without_key(bool redo) {
         redesign_button_tooltip(redo ? RedesignButton::Redo
                                      : RedesignButton::Undo).line1;
     if (authoring_lock_refuses_chord(key, mods, act)) return;
-    run_undo_redo_command(redo, /*synthesized_repeat=*/false);
+    run_undo_redo_command(redo);
 }
 
 // THE CAR'S PLAY AND ITS LIVE SEEK MEET SPACE'S OWN GATES (architect
@@ -3301,9 +3195,6 @@ void GuiInputHandler::apply_gui_scale(int percent) {
                              failure->display);
     }
     set_gui_scale_percent(percent);
-    // THE ICON RASTERS ARE PER ZOOM (icons.h): the cache drops the old
-    // scale's and refills lazily at the new scale's zooms.
-    icons::drop_rasters();
     // THE INPUT CORE'S TOUCH SLOP IS A SCALED LENGTH TOO, and the core sits
     // below the GUI model and cannot resolve it (the contract and the
     // two-call-site inventory are at GuiInputCore::set_touch_slop_px). This is
@@ -3353,34 +3244,25 @@ void GuiInputHandler::set_show_waveform_magnification(bool desired) {
 }
 
 void GuiInputHandler::set_trim_armed(bool desired) {
-    // The contract — sole writer, per-project, history-less, its own face's
-    // damage — is at the declaration (input_handler.h). THE FACE IS DAMAGED
-    // HERE, on an actual edge, for every writer (2026-11-10): bare `w`, the sweep's commit and ADD SEL's lit edge all
-    // light or darken TRIM in the frame asked, the key's own painted extent
-    // through invalidate_roster_press_face — the per-tick comparator would
-    // catch it only on a timer tick, which a vsync-only pump never runs.
-    if (app.trim_armed != desired)
-        invalidate_roster_press_face(
-            static_cast<int>(RedesignButton::IconTrimArm));
+    // The contract — sole writer, per-project, history-less — is at the
+    // declaration (input_handler.h). The key's face is the chrome's: the
+    // KEYS section follows the bit at the next tick (ui_snapshot.cpp).
     app.trim_armed = desired;
     // THE RADIO (architect 2026-11-10: "1 radio"): TRIM's lit
-    // edge puts ADD SEL out — the two lamps each arm the next waveform drag
-    // — with that lamp's own damage, bare `k`'s bottom-row invalidate, so
-    // its face darkens in the frame asked. The off edge puts nothing out.
+    // edge puts ADD SEL out — the two lamps each arm the next waveform
+    // drag. The off edge puts nothing out.
     if (desired && app.add_to_selection) {
         app.add_to_selection = false;
-        viewport.invalidate_rect(bottom_row_area(app));
     }
 }
 
 void GuiInputHandler::darken_sweep_lamps() {
     // The contract — the two sweep lamps, each through its own off road, the
-    // damage on an actual edge alone, the one caller — is at the declaration
-    // (input_handler.h; architect 2026-11-25).
+    // one caller — is at the declaration (input_handler.h; architect
+    // 2026-11-25).
     if (app.trim_armed) set_trim_armed(false);
     if (app.add_to_selection) {
         app.add_to_selection = false;
-        viewport.invalidate_rect(bottom_row_area(app));
     }
 }
 
@@ -3396,13 +3278,9 @@ void GuiInputHandler::seat_lit_lamps(const DeviceLitLamps& lamps) {
 }
 
 void GuiInputHandler::settle_device_release_lamp() {
-    // The rule — the face's one writer, the edge's own damage — is at the
-    // declaration (input_handler.h; architect 2026-11-26).
-    const bool released = playback.device_released();
-    if (released == app.device_released) return;
-    app.device_released = released;
-    invalidate_roster_press_face(
-        static_cast<int>(RedesignButton::IconRelease));
+    // The rule — the lamp's bit's one writer — is at the declaration
+    // (input_handler.h; architect 2026-11-26).
+    app.device_released = playback.device_released();
 }
 
 void GuiInputHandler::settle_pending_magnification() {
@@ -3415,12 +3293,9 @@ void GuiInputHandler::settle_pending_magnification() {
 
 void GuiInputHandler::set_show_tooltips(bool desired) {
     // The contract — sole writer, sticky (the device key `lit_lamps`),
-    // history-less, the dark edge ending the model whole — is at the
-    // declaration (input_handler.h), and so are its callers: the main
-    // window's bare-backslash arm (which the icon row's button reaches by
-    // synthesizing that press), the three overlays' routers' own backslash
-    // arms and the open's seat (GuiInputHandler::seat_lit_lamps).
+    // history-less — is at the declaration (input_handler.h), and so are
+    // its callers: the main page's bare-backslash arm, the three overlays'
+    // routers' own backslash arms and the open's seat
+    // (GuiInputHandler::seat_lit_lamps).
     app.show_tooltips = desired;
-    if (desired) return;
-    hide_shift_tooltip();
 }

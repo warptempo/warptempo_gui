@@ -114,10 +114,10 @@ void Undo::recompute_dirty() {
     // outside the undo domain whole — nothing pushes it and every push strips
     // it from its snapshot — so nothing about a bracket reaches the history
     // and nothing about it reaches the flag. There is no class to skip.
-    // ITS PICTURE IS SAVE'S FACE (plain_save_actionable, app_state.h; Save's
-    // dot is a comparison of its own, save_badge_shown), which the roster's
-    // per-tick face comparator repaints and the snapshot republishes on a
-    // transition (main.cpp, ui_snapshot.cpp), so this body owes no damage.
+    // ITS PICTURES ARE SAVE'S FACE (plain_save_actionable, app_state.h) AND
+    // SAVE'S DOT (a comparison of its own, save_badge_shown, save_ops), which
+    // the snapshot republishes on a transition (ui_snapshot.cpp), so this
+    // body owes no damage.
 }
 
 // THE PUSH HELPERS ALL STRIP THE SESSION-ONLY ITERATION BRACKET from
@@ -216,36 +216,31 @@ void Undo::stamp_top_entry_with_landing_view() {
     if (top.op_mode != 'S') top.landing_column = app.active_markers_view;
 }
 
-bool Undo::coalesce_gesture(GestureKind kind, bool synthesized_repeat) {
-    // THE HYBRID VERDICT (architect 2026-08-01). Two arms over one stamp; the
-    // shared precondition is that the stamp is VALID for this kind and there is an
-    // entry to merge into.
+bool Undo::coalesce_gesture(GestureKind kind) {
+    // THE VERDICT (architect 2026-08-01). The precondition is that the stamp
+    // is VALID for this kind and there is an entry to merge into.
     //
-    // `kind` separates a nudge burst from a tempo-step burst. A repeat re-enters
-    // the full dispatcher, so a hold's kind cannot change mid-burst and the test is
-    // expected always-true on the repeat arm; on the tap arm it is load-bearing (a
-    // nudge tap after a tempo tap must not merge). The non-empty-stack guard covers
-    // a stack cleared by a load/reset.
+    // `kind` separates a nudge burst from a tempo-step burst (a nudge tap
+    // after a tempo tap must not merge). The non-empty-stack guard covers a
+    // stack cleared by a load/reset.
     //
     // THE KIND IS BLIND TO DIRECTION: a Left tap and a Right tap inside the
     // window merge into one entry. That is right — an undo entry restores a
     // SNAPSHOT taken before the run, so what the run did between taps is not
-    // the entry's business, and the one-entry-per-BURST rule is untouched (a
-    // held key's repeats all carry the press's own chord, so a burst has one
-    // direction by construction).
+    // the entry's business, and the one-entry-per-BURST rule is untouched.
     //
     // EVERY CHANGE OF THE UNDO-STACK TOP CLEARS THE STAMP — the four push
     // helpers (push_undo_warp / push_undo_phase_reset / push_undo_both /
     // push_settings_undo) and
     // restore_history_entry, the shared do_undo/do_redo
     // core, one line each — so a valid stamp can never coexist with a foreign stack
-    // top, and that is what lets BOTH arms assume the top of the undo stack is the
+    // top, and that is what lets the verdict assume the top of the undo stack is the
     // burst's own entry (refresh_coalesced_touched_live's precondition). AND SO
     // DOES EVERY CHANGE OF THE SAVED REFERENCE (note_saved, 2026-09-02): the
     // save moves the reference onto the burst's live state without touching a
     // stack top, and a merge behind it would rewrite that state with no entry
     // between it and the file — so a valid stamp can never coexist with a
-    // reference the burst has moved either, and both arms may also assume the
+    // reference the burst has moved either, and the verdict may also assume the
     // saved reference sits where the burst's own push left it (the pop belt at
     // UndoHistory::pop_undo_top_with_saved_ref rests on that).
     const bool stamp_matches =
@@ -259,155 +254,94 @@ bool Undo::coalesce_gesture(GestureKind kind, bool synthesized_repeat) {
 
     bool merge = false;
     if (stamp_matches) {
-        if (synthesized_repeat) {
-            // ARM (1), REPEAT IDENTITY — NO CLOCK. A press the process
-            // synthesized itself from a still-held input merges without a
-            // clock, because the burst's structure already supplies the
-            // adjacency a clock would enforce numerically. Three parts:
-            // (a) and (b) buy the window, (c) tests the subject.
-            // (a) No command can run between a held key's fires: the
-            // painted hold (tick_chrome_press_repeat, whose repeat-eligible
-            // members are the four cardinal arrows and Undo / Redo, whose
-            // restores push nothing through this body and clear the stamp
-            // (restore_history_entry) — the membership is kToolbarChords' own
-            // `repeats` column, never a second list) owns the one touch
-            // window, and a chrome key's tap is refused while a contact is
-            // down (ui_key_tap's door), so a synthesized repeat STRUCTURALLY
-            // CANNOT arrive after another INPUT-BORNE command ran (the
-            // inventory is at AppState::ChromePress). (b) The burst's OPENER
-            // is guaranteed to have taken the PHYSICAL arm first: it is the
-            // burst's FIRST FIRE, which each producer dispatches with
-            // synthesized_repeat CLEARED because a key's press acts at the
-            // lift and pushes nothing (the painted flip is the tick's own,
-            // stated at its head; the chrome's first fire a plain tap).
-            // The opener runs the arrival-invalidate
-            // and the tap arm's own rules, and only the repeats BEHIND it
-            // reach this arm — without that, a hold begun over a surviving
-            // foreign stamp would merge its first fire into
-            // another subject's entry. What (a) and (b) together buy is the
-            // WINDOW: no clock is needed, and none is asked. THE SUBJECT IS
-            // NOT bought by them — see (c) below. Keeping it clock-free is
-            // deliberate: a hold must coalesce at ANY platform repeat delay or
-            // rate, and that independence is the whole reason the repeat arm
-            // reads no clock.
-            //
-            // (c) AND THE SUBJECT IS TESTED ANYWAY (2026-08-29) — the tap
-            // arm's own subject terms, minus the clock. Halves (a) and (b)
-            // argue
-            // that no COMMAND runs between a burst's opener and its repeats,
-            // and layer (1) does disarm at every input edge; what neither can
-            // see is the RUN LOOP'S TICK, which is not an input edge and which
-            // the A/B AUDITION uses to switch tabs mid-act (GuiAbAudition's
-            // natural-end branch calls switch_active_tab_view_to, which clears
-            // the selection and runs the coincidence auto-select). A held
-            // Up/Down straddling that switch would otherwise step the OTHER
-            // tab's marker with no push of its own, so one Ctrl+Z would revert
-            // two markers on two tabs — the exact two-subject composition the
-            // arrival-invalidate below was written to kill, arriving on the
-            // repeat side through the one edge the premise did not cover. A
-            // MISMATCH OPENS A NEW ENTRY; a legitimate burst still merges,
-            // record_gesture re-taking them all on every accepted fire, so
-            // the terms compare a repeat against the fire before it. The
-            // clock stays out: a hold must coalesce at any repeat rate.
-            merge = last_gesture_tab_ == app.active_tab_view
-                 && last_gesture_audio_view_ == app.active_audio_view
-                 && last_gesture_selection_ == app.selected_markers;
-        } else {
-            // ARM (2), THE TAP WINDOW — a physical press merging into the previous
-            // one. Two extra conditions, because a tap has NONE of the repeat
-            // arm's structure:
-            //   * WITHIN kTapCoalesceMs of the LAST ACCEPTED coalesce event (the
-            //     push, or the last merge — physical or synthesized), so a run of
-            //     taps extends press by press rather than racing one deadline from
-            //     the first;
-            //   * THE SUBJECT STILL STANDS. Almost nothing disarms anything
-            //     between two taps: a marker click, a Tab jump, a shift-range
-            //     extension or a tab switch can all run in the gap and push
-            //     NOTHING, leaving the stamp and the stack top untouched (the
-            //     one gap act that DOES disarm is the SAVE, which clears the
-            //     stamp at note_saved because it moves the saved reference —
-            //     no subject term could see that). Without this test the second
-            //     tap would merge a DIFFERENT marker's nudge into the first
-            //     marker's entry and then overwrite that entry's touched_live
-            //     hints — one Ctrl+Z reverting two unrelated edits, which is the
-            //     exact composition the arrival-invalidate was introduced to kill
-            //     on the repeat side. The selection is the honest subject for all
-            //     three eligible kinds (the nudges act on its focus, the tempo step
-            //     on its members) and THE TAB AND THE AUDIO VIEW ARE TWO OF THE
-            //     THREE TAGS THE ENTRY IS FILED UNDER — the restore writes the
-            //     A/B tab, the W/P column and the S/T audio view back, so a `t`
-            //     between two taps must open a new entry exactly as a tab switch
-            //     does, or Ctrl+Z would land the view the burst OPENED in while
-            //     the last press was authored in the other. THE COLUMN NEEDS NO
-            //     TERM OF ITS OWN: switching it clears the selection, and each of
-            //     the three has ONE BODY over ONE store, so there is no second body
-            //     on the other column for a tap to merge into.
-            // The comparison runs on the clock's OWN duration, never on a
-            // whole-millisecond count: duration_cast truncates toward zero, so
-            // counting first would admit every real interval inside
-            // the millisecond ABOVE the window as if it were the window's own
-            // last one. Compared directly, the boundary is exactly
-            // kTapCoalesceMs.
-            const std::chrono::steady_clock::duration elapsed =
-                std::chrono::steady_clock::now() - last_gesture_time_;
-            merge = elapsed <= std::chrono::milliseconds{kTapCoalesceMs}
-                 && last_gesture_tab_ == app.active_tab_view
-                 && last_gesture_audio_view_ == app.active_audio_view
-                 && last_gesture_selection_ == app.selected_markers;
-        }
+        // THE TAP WINDOW — a press merging into the previous one. Two
+        // conditions:
+        //   * WITHIN kTapCoalesceMs of the LAST ACCEPTED coalesce event (the
+        //     push, or the last merge), so a run of taps extends press by
+        //     press rather than racing one deadline from the first;
+        //   * THE SUBJECT STILL STANDS. Almost nothing disarms anything
+        //     between two taps: a marker click, a Tab jump, a shift-range
+        //     extension or a tab switch can all run in the gap and push
+        //     NOTHING, leaving the stamp and the stack top untouched (the
+        //     one gap act that DOES disarm is the SAVE, which clears the
+        //     stamp at note_saved because it moves the saved reference —
+        //     no subject term could see that) — and THE RUN LOOP'S TICK is
+        //     no input edge at all: the A/B AUDITION switches tabs mid-act
+        //     (GuiAbAudition's natural-end branch calls
+        //     switch_active_tab_view_to, which clears the selection and
+        //     runs the coincidence auto-select). Without this test the
+        //     second tap would merge a DIFFERENT marker's nudge into the
+        //     first marker's entry and then overwrite that entry's
+        //     touched_live hints — one Ctrl+Z reverting two unrelated edits.
+        //     The selection is the honest subject for all three eligible
+        //     kinds (the nudges act on its focus, the tempo step on its
+        //     members) and THE TAB AND THE AUDIO VIEW ARE TWO OF THE THREE
+        //     TAGS THE ENTRY IS FILED UNDER — the restore writes the A/B
+        //     tab, the W/P column and the S/T audio view back, so a `t`
+        //     between two taps must open a new entry exactly as a tab switch
+        //     does, or Ctrl+Z would land the view the burst OPENED in while
+        //     the last press was authored in the other. THE COLUMN NEEDS NO
+        //     TERM OF ITS OWN: switching it clears the selection, and each
+        //     of the three has ONE BODY over ONE store, so there is no
+        //     second body on the other column for a tap to merge into.
+        // The comparison runs on the clock's OWN duration, never on a
+        // whole-millisecond count: duration_cast truncates toward zero, so
+        // counting first would admit every real interval inside
+        // the millisecond ABOVE the window as if it were the window's own
+        // last one. Compared directly, the boundary is exactly
+        // kTapCoalesceMs.
+        const std::chrono::steady_clock::duration elapsed =
+            std::chrono::steady_clock::now() - last_gesture_time_;
+        merge = elapsed <= std::chrono::milliseconds{kTapCoalesceMs}
+             && last_gesture_tab_ == app.active_tab_view
+             && last_gesture_audio_view_ == app.active_audio_view
+             && last_gesture_selection_ == app.selected_markers;
     }
 
-    // AN ELIGIBLE PHYSICAL PRESS INVALIDATES THE STAMP ON ARRIVAL (2026-07-29;
-    // BELOW the verdict under the hybrid) — this
-    // query's one side effect, and the reason it is not const. Every eligible route
-    // asks this question past the refusals ITS BUTTON GREYS ON and ahead of every
-    // other, so a press that goes on to REFUSE for a reason the face cannot see
-    // leaves the stamp INVALID; a press that COMMITS re-stamps it
-    // in record_gesture, which is why clearing here costs the tap arm nothing.
-    // WHAT IT PREVENTS: a physical press can REFUSE without
-    // committing (the eligible refusals here are the ineligible tempo
-    // steps — a label ref, or in target view a coincident member, each
-    // needing a COMMAND to flip; the WALL refusals run ahead of this
-    // call, below),
-    // which pushes nothing and so clears nothing; if the refusal then FLIPS
-    // mid-hold the first synthesized repeat would commit
-    // and find a stale same-kind stamp from a DIFFERENT subject's burst, skipping
-    // its own push and refreshing that older entry's touched_live. One Ctrl+Z would
-    // then revert two separate holds, with snapshot and live identity hints naming
-    // different markers. Clearing on stack-top changes alone could not see this: the
-    // intervening acts (a pointer selection command, or the refusing press's OWN
-    // focus collapse under the focus-act prologue) change no stack top.
+    // AN ELIGIBLE PRESS INVALIDATES THE STAMP ON ARRIVAL (2026-07-29; BELOW
+    // the verdict) — this query's one side effect, and the reason it is not
+    // const. Every eligible route asks this question past the refusals ITS
+    // KEY GREYS ON and ahead of every other, so a press that goes on to
+    // REFUSE for a reason the face cannot see leaves the stamp INVALID; a
+    // press that COMMITS re-stamps it in record_gesture, which is why
+    // clearing here costs the window nothing. WHAT IT PREVENTS: a press can
+    // REFUSE without committing (the eligible refusals here are the
+    // ineligible tempo steps — a label ref, or in target view a coincident
+    // member; the WALL refusals run ahead of this call, below), which pushes
+    // nothing and so clears nothing; a later press of the same kind inside
+    // the window would then find a same-kind stamp standing across a
+    // refused act. Clearing on stack-top changes alone could not see this:
+    // the intervening acts (a pointer selection command, or the refusing
+    // press's OWN focus collapse under the focus-act prologue) change no
+    // stack top.
     //
     // A WALL NO-OP TOUCHES NOTHING: for the wall class a refused press does
-    // not split the run (planner-ruled 2026-08-31). TWO SURFACES, ONE WALL:
-    // the truthful-buttons
-    // ruling greys a button wherever its press would change nothing, and a
-    // greyed press never dispatches — so with the wall test BEHIND this call
-    // the key would poison the stamp and the button would not, and one Ctrl+Z
-    // after "step to the wall, press again, step back" would undo a different
-    // amount depending on which surface was used. THE THREE WALL ROUTES run their
-    // wall test AHEAD of this call and refuse without reaching it: the position
-    // nudges' shared prologue (through marker_nudge_actionable, which is the
-    // Left / Right face's own term), the singleton cent step (through
-    // tempo_cent_step_direction_actionable) and the group cent step (through
-    // tempo_cent_step_group_actionable). THE DISCRIMINATOR IS THE FACE, NOT THE
-    // CARD: a refusal the button greys on runs ahead of the stamp — the group
-    // step's card moves with it, and so does the singleton
-    // cent step's carded KIND refusal, asked just ahead of its wall — while a
-    // refusal that keeps a LIVE face stays behind it, so both surfaces poison
-    // alike there.
+    // not split the run (planner-ruled 2026-08-31). The truthful-buttons
+    // ruling greys a key wherever its press would change nothing, and a
+    // greyed key's tap is never delivered (ui_key_tap's as-published gate),
+    // so the wall test stands AHEAD of this call on every road that reaches
+    // it and a wall press leaves the stamp as the greyed key does. THE THREE
+    // WALL ROUTES run their wall test AHEAD of this call and refuse without
+    // reaching it: the position nudges' shared prologue (through
+    // marker_nudge_actionable, which is the Left / Right face's own term),
+    // the singleton cent step (through tempo_cent_step_direction_actionable)
+    // and the group cent step (through tempo_cent_step_group_actionable).
+    // THE DISCRIMINATOR IS THE FACE, NOT THE CARD: a refusal the key greys
+    // on runs ahead of the stamp — the group step's card moves with it, and
+    // so does the singleton cent step's carded KIND refusal, asked just
+    // ahead of its wall — while a refusal that keeps a LIVE face stays
+    // behind it.
     // WHAT IT COSTS, accepted: a refused wall press does not end the previous
-    // burst, so a later press of the same kind can merge into it (the tap arm
-    // within kTapCoalesceMs, or a repeat behind a mid-hold flip). That is
-    // exactly what the greyed button already gave, and the merged run is
-    // HARMLESS BY CONSTRUCTION: the refusal wrote nothing, so one entry over
-    // both runs restores the same state two entries would. The composition this
-    // invalidate exists to kill — merging into ANOTHER subject's burst — is
-    // killed regardless by the subject terms both arms carry (the tab, the
-    // audio view and the selection; clause (c) above on the repeat arm).
-    // THE ORDER IS THE WHOLE TRICK under the hybrid: verdict first, invalidate
-    // second. Invalidating first would kill the
-    // very stamp a tap needs to read, so the tap arm would never fire.
+    // burst, so a later press of the same kind can merge into it within
+    // kTapCoalesceMs. That is exactly what the greyed key already gave, and
+    // the merged run is HARMLESS BY CONSTRUCTION: the refusal wrote nothing,
+    // so one entry over both runs restores the same state two entries would.
+    // The composition this invalidate exists to kill — merging into ANOTHER
+    // subject's burst — is killed regardless by the subject terms above (the
+    // tab, the audio view and the selection).
+    // THE ORDER IS THE WHOLE TRICK: verdict first, invalidate second.
+    // Invalidating first would kill the very stamp a tap needs to read, so
+    // no tap would ever merge.
     // ONE SITE, DELIBERATELY: the invalidate lives HERE rather than being spelled at
     // each of the eligible routes, so a route cannot forget it and no enumeration
     // has to be kept in sync — the standing "one authoritative site per concept"
@@ -415,17 +349,15 @@ bool Undo::coalesce_gesture(GestureKind kind, bool synthesized_repeat) {
     // the Up/Down cent step (grep this function's callers; the Up/Down BOUND
     // step asks no verdict, the iteration bracket being outside the undo
     // domain).
-    if (!synthesized_repeat) last_gesture_kind_ = GestureKind::None;
+    last_gesture_kind_ = GestureKind::None;
 
-    // NO ACCEPTED DELTA REMAINS on either arm. record_gesture runs AFTER the push
-    // at every eligible route — FOUR routes over THREE call sites
-    // (the warp and phase-reset position nudges through their
-    // shared commit tail, and the singleton and group arms of the Up/Down cent
-    // step) — and ONLY
-    // on the
-    // accepted path, so a REFUSED press
-    // never enables a later merge into an older entry, tap or repeat. Presses
-    // beyond the window, or after a subject change, open their own entries.
+    // NO ACCEPTED DELTA REMAINS. record_gesture runs AFTER the push at every
+    // eligible route — FOUR routes over THREE call sites (the warp and
+    // phase-reset position nudges through their shared commit tail, and the
+    // singleton and group arms of the Up/Down cent step) — and ONLY on the
+    // accepted path, so a REFUSED press never enables a later merge into an
+    // older entry. Presses beyond the window, or after a subject change,
+    // open their own entries.
     return merge;
 }
 
@@ -497,8 +429,8 @@ void Undo::record_gesture(GestureKind kind, bool merged) {
         // net-zero wobble over a saved file must read CLEAN again. The callers'
         // own call right after is then a same-state re-ask, and costs nothing:
         // recompute_dirty owes no damage (its one picture, Save's face,
-        // repaints at the per-tick face comparator on a TRANSITION), and the
-        // transition has already happened here.
+        // is republished on a TRANSITION), and the transition has already
+        // happened here.
         recompute_dirty();
         return;
     }
@@ -516,7 +448,7 @@ void Undo::record_gesture(GestureKind kind, bool merged) {
 }
 
 void Undo::note_saved() {
-    // THE SAVE ENDS THE TAP WINDOW (architect 2026-09-02). The tap arm's
+    // THE SAVE ENDS THE TAP WINDOW (architect 2026-09-02). The verdict's
     // merge test reads the clock and the subject terms, and a Ctrl+S changes
     // none of them and no stack top — so a stamp left standing would let the
     // next press inside kTapCoalesceMs MERGE across the save: the store
@@ -531,11 +463,7 @@ void Undo::note_saved() {
     // to, so no caller can move the reference and forget the stamp: the next
     // eligible press finds no burst to merge into and PUSHES the pre-press
     // snapshot — the state the file holds — and the reference steps to −1
-    // under push()'s own arithmetic, Save lighting again. A synthesized
-    // repeat cannot follow a save inside its own burst at all (the save is a
-    // key's tap of its own, and no tap lands while a held key's contact is
-    // down: AppState::ChromePress's inventory), and one that somehow did
-    // would find the stamp None and push likewise. A save
+    // under push()'s own arithmetic, Save lighting again. A save
     // is a deliberate act between taps, so the entry it opens is the honest
     // history anyway. Neither stack is touched: Ctrl+Z still reverts the last
     // op, and the ONE undo entry a merged run had stays one.
@@ -543,16 +471,15 @@ void Undo::note_saved() {
     last_gesture_kind_ = GestureKind::None;
     // THE MARK IS RE-DERIVED HERE, by the owner that moved the reference — the
     // same shape as the byte-equal pop above. Its one picture, Save's face,
-    // repaints at the roster's per-tick face comparator on the transition
-    // (recompute_dirty's head), so the save itself asks for no damage.
+    // is the chrome's (the KEYS section's next publish; recompute_dirty's
+    // head), so the save itself asks for no damage.
     recompute_dirty();
 }
 
 void Undo::refresh_coalesced_touched_live(std::vector<int> touched_live) {
-    // Single-writer: the burst's entry is the top of the undo stack on BOTH
-    // coalesce arms (a repeat admits no intervening push — a command would have
-    // ended the hold; a tap admits none either — every stack-top change clears
-    // the stamp the merge was verdicted on).
+    // Single-writer: the burst's entry is the top of the undo stack (a tap
+    // admits no intervening push — every stack-top change clears the stamp
+    // the merge was verdicted on).
     // Overwrite only touched_live; the first-press touched_snapshot stays the
     // restore-produces coordinates.
     if (app.history.undo_stack.empty()) return;
@@ -696,7 +623,7 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     from.pop_back();
     // A restore rewrites BOTH stack tops, so it invalidates the coalesce stamp for
     // the same reason a push does (see coalesce_gesture): the entry the stamp named
-    // is no longer the one a later repeat would merge into. Neither do_undo nor
+    // is no longer the one a later tap would merge into. Neither do_undo nor
     // do_redo is a coalescing route, so this only ever removes a stale merge.
     last_gesture_kind_ = GestureKind::None;
 
@@ -1149,7 +1076,6 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // cursor is the whole playhead and keeps its own value. Every other
     // op_mode lands through the visual tail above, on its restored focus in
     // both arms.
-    viewport.invalidate_clock_area();
     // Unconditional by ruling — rationale at GuiTargetRender::trigger; an
     // undo/redo restoring only normalization-inert state (e.g. a disabled-
     // marker-only restore) stops playback and re-previews through

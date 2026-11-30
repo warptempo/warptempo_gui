@@ -6,7 +6,7 @@
 #include <optional>
 
 // GuiInputCore: the product's PLATFORM-NEUTRAL INPUT POLICY, in one object.
-// It owns the touch translation state machine, the key-repeat cadence, the
+// It owns the touch translation state machine, the
 // ctrl bit, the logical pointer (position, focus and the touch translation's
 // left hold), and the one fractional->pixel conversion the whole product converts through (containing_pixel below,
 // beside the place every delivery carries, GuiPointerPlace).
@@ -26,12 +26,10 @@
 // state and the same DELIVERED events give the same coordinate arithmetic and the same authored result on this panel — the
 // width fixes the grid's pitch. IT DOES NOT PROMISE THE SAME RESULT FOR THE
 // SAME PHYSICAL GESTURE, because the event sampling and the tick schedule
-// are not the gesture: a held arrow's repeats fire on due ticks scheduled
-// from now, dropping catch-up (tick_chrome_press_repeat, input_pointer.cpp),
-// so the same hold can count one step more or less; the value drag's travel
+// are not the gesture: the value drag's travel
 // counts from the first delivered sample past the grab gate, not from the
 // gate's own line (the crossing's origin, input_pointer.cpp), so the same
-// stroke can land a step apart. Both are stated local policies, not faults;
+// stroke can land a step apart. A stated local policy, not a fault;
 // a physical replay would need the same samples and tick decisions too.
 //
 // WHAT IT CONSUMES: primitive input events in PLAIN UNITS from exactly ONE
@@ -47,12 +45,10 @@
 // (every file that includes platform.h) hold GuiPlatform, and every setter
 // and query on that class forwards to the body living here. COMMENTS HERE
 // SPEAK THE CORE'S EVENT NAMES (touch_frame, touch_cancel, pointer_leave,
-// set_ctrl, set_repeat_rate); a provenance sentence (labwc's repeat rate)
-// keeps its words.
+// set_ctrl).
 
 // THE POINTER LEAVE'S THREE FIRES — one hook, no reason handed (2026-11-07:
-// no consumer reads one, the tooltip's always-show model,
-// AppState::RedesignTooltip). Every consumer reads every fire alike:
+// no consumer reads one). Every consumer reads every fire alike:
 //   * THE ORDINARY LEAVE, the pointer focus dropping: pointer_leave, and a
 //     touch POINTER TRANSLATION's ABNORMAL end WITH NO POINTER FOCUSED — the
 //     window system took the contact and no pen hovers in the window, so
@@ -195,10 +191,6 @@ public:
     // so the one-finger zoom's pivot seats and clears at the edge itself.
     void set_ctrl(bool ctrl);
 
-    // THE KEY-REPEAT CADENCE, as the platform gives it (the backend's
-    // hard-coded rate, platform_android.cpp's init): `rate` in Hz, positive.
-    void set_repeat_rate(int32_t rate);
-
     void pointer_enter(double x, double y);
     // THE CONTACT'S INSTRUMENT STAYS AS THE POINTER (architect 2026-10-07,
     // the S Pen's lift): pointer_enter's focus and position with NO motion
@@ -252,26 +244,6 @@ public:
     void set_on_button_press(ButtonCallback cb);
     void set_on_button_release(ButtonCallback cb);
     void set_on_motion(MotionCallback cb);
-
-    // THE PLATFORM'S KEY-REPEAT INTERVAL, in milliseconds (the field's
-    // contract is at repeat_period_us_). A platform truth handed out as a
-    // query: the GUI holds this class by reference and reads it directly, no
-    // hook.
-    //
-    // ITS READERS are the CHROME BUTTON HOLD-REPEAT (tick_chrome_press_repeat,
-    // input_pointer.cpp), which paces a held repeating BUTTON at the
-    // platform's rate rather than at a constant of its own, READ PER FIRE and
-    // never cached, and the snapshot's header (ui_snapshot.cpp), which hands
-    // the same rate to the chrome's own holds.
-    //
-    // The advertised value is a RATE in Hz, so the period is exact only for
-    // divisors of 1000; the microsecond field is rounded to the nearest
-    // millisecond here and floored at 1.
-    int64_t key_repeat_period_ms() const {
-        const int64_t ms =
-            static_cast<int64_t>((repeat_period_us_ + 500ull) / 1000ull);
-        return ms < 1 ? 1 : ms;
-    }
 
     // Fired when the pointer LEAVES (pointer_leave — the pen's hover ending)
     // and at a touch pointer translation's end on its NO-FOCUS arm only
@@ -525,10 +497,6 @@ private:
     // The tracked ctrl bit, written by set_ctrl alone and read into every
     // GuiInputState this layer builds.
     bool mod_ctrl_  = false;
-
-    // The key-repeat interval (1_000_000 / rate, from set_repeat_rate), in
-    // microseconds; a sensible default if the platform is mute (30 Hz).
-    uint64_t repeat_period_us_ = 33'000;
 
     // THE HOVERING PEN'S FOCUS AND LAST-KNOWN POSITION. The backend hands over
     // the pen's surface-local hover position as a fractional DOUBLE;
@@ -983,10 +951,9 @@ private:
     // input reads: the finger is the centroid and the distance stays 0.0, so
     // the pinch latch arm is structurally false and the ratio guard delivers
     // 1.0 — everything downstream is shared verbatim.
-    // A DELIVERED FRAME IS NEITHER A KEY-REPEAT DISARM EDGE NOR A TRANSPORT
-    // HOLD EDGE, by judgment rather than omission: those are ruled event-edge
-    // enumerations (a key press, a pointer press) and a navigation frame is
-    // neither.
+    // A DELIVERED FRAME IS NO TRANSPORT HOLD EDGE, by judgment rather than
+    // omission: that is a ruled event-edge enumeration (a key press, a
+    // pointer press) and a navigation frame is neither.
     // deliver_even_if_no_op exempts THIS call from the body's exact-no-op
     // return (dx 0.0 and ratio 1.0 deliver nothing), and it has TWO callers,
     // each a change of meaning under a finger that may be standing still (the

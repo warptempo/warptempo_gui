@@ -362,9 +362,8 @@
 //     its idle family (no render loaded, seeking before playback), the
 //     position nudge at its wall in both columns, a clean session's plain Ctrl+S
 //     (architect 2026-10-05, GuiSaveOps::save_from_key) and its Save and
-//     Commit on the main page (architect 2026-11-24, run_publish_chord),
-//     and a held
-//     Ctrl+Z / Ctrl+Shift+Z whose repeat runs out of history. THE COUNTER-CLASS IS THE TEST: a command whose effect
+//     Commit on the main page (architect 2026-11-24, run_publish_chord).
+//     THE COUNTER-CLASS IS THE TEST: a command whose effect
 //     would have spread across the screen keeps its card even where its
 //     button greys, "because they can be subtle and required me to check the
 //     whole screen" — undo / redo over an empty stack on a deliberate press,
@@ -427,8 +426,64 @@
 //     git is what cards); and what is TRUE NOW — the two state strings
 //     (the struck warp markers the one state that cards, above).
 //
-// THE WORDS ON A CARD (the product's text rules are stated once at
-// paint_handler.cpp's text-rules block; a card is a DESCRIPTION, sentence case):
+// THE PRODUCT'S TEXT RULES, STATED ONCE AND HERE (architect 2026-08-01;
+// settled 2026-09-03: kdenlive's two-class rule, taken whole — universal
+// rules, an exception in user-facing text being the sign that the thing
+// carrying it is poorly designed). Every other site states its own class
+// and points here.
+//
+//   * A CONTROL'S NAME IS TITLE CASE — a WORD button ("Copy to
+//     Clipboard") and A TOOLTIP THAT NAMES A GLYPH BUTTON'S
+//     ACT ("Drop Marker", "Go to Start", "Toggle Grid Iterations").
+//     The evidence is kdenlive's own: the Title Case hover on an icon button
+//     IS the QAction's name echoed back by Qt, while every tooltip kdenlive
+//     writes by hand is a sentence. A LAMP'S "Toggle <Mode>" IS A NAME
+//     under this — Qt names a checkable action the same way ("Show Audio
+//     Thumbnails") — the lamp FACE, never the words, carrying the state.
+//   * A DESCRIPTION IS SENTENCE CASE — a label, a field prefix, the SECOND
+//     modifier line of a tooltip (a sentence-case clause with no terminal
+//     period, a caption: "Hold for the A/B audition"; architect 2026-10-31),
+//     a card, a prompt (a question), and a page's row labels and prose.
+//     A TOOLTIP'S FIRST LINE IS NEVER IN THIS CLASS (architect 2026-09-12):
+//     a tooltip is the act's NAME, never a state or a reason — the grey is
+//     the message and the reason is the key's card — so the only
+//     sentence-case text a tooltip carries is its second line.
+//   * SO ONE ACT SPLITS BY SURFACE, and that is the rule doing its work rather
+//     than a carve-out: a CARD naming an act stays a sentence because a card
+//     is a description ("BPM iterations work in source view"), while the
+//     TOOLTIP naming the same act is that control's name ("Render Grid
+//     Iterations"), which is also the icon-row button's own
+//     ("BPM Iterations"). No reader compares any of these as strings, so
+//     each surface is free to spell its own class.
+//   * TITLE CASE SPELLING: principal words capitalized; articles,
+//     conjunctions and prepositions of three letters or fewer lowercase unless
+//     they lead ("Copy to Clipboard", "Load in Place", "Force Save and Commit", "Up
+//     a Folder", "Toggle Add to Selection"); a hyphenated compound capitalizes
+//     both halves ("Toggle Read-Only"); a single word is the same string
+//     in either class and settles nothing.
+//   * NO CARD, LABEL OR TOOLTIP NAMES A KEY (architect 2026-10-30; the
+//     tooltip's rule at redesign_button_tooltip's head, app_state.h): a
+//     tooltip names the act and, on its second line, the glass gesture that
+//     reaches a twin ("Hold to …"). A button's word is a plain word, no
+//     letter underlined and never a bracket (architect 2026-10-30: an
+//     access key has no producer).
+//   * ACRONYMS KEEP THEIR CAPS wherever they fall, in either case ("BPM
+//     iterations work in source view", "GUI Scale", "URL").
+//   * DATA IS VERBATIM: user-authored marker labels, titles and filenames,
+//     literal settings and config KEY names shown as keys (`projects_path`),
+//     and the routing/category tokens that are data rather than prose.
+//   * AN APPENDED REASON IS LOWERCASE: "<Act> refused: <reason>" is ONE
+//     sentence, so its tail starts no second one. A producer whose string is
+//     ever used WHOLE is itself a sentence and capitalizes at that producer;
+//     the system's own words (`ec.message()`, `strerror`) arrive capitalized
+//     and are the accepted class. The card-side statement is below,
+//     and the one seam helper is lowercase_initial.
+//
+// STDERR / STDOUT PROSE FOLLOWS THE SAME RULES (2026-08-02): ONE set for
+// both surfaces.
+//
+// THE WORDS ON A CARD (the product's text rules are the block above; a card
+// is a DESCRIPTION, sentence case):
 //   * ONE CLAUSE PER CARD, a statement, not a paragraph: no sentence-final
 //     period, no second sentence, no instruction clause after the reason, no
 //     number said twice. A PROMPT, by contrast, is always a QUESTION.
@@ -445,26 +500,10 @@
 // ONE PUSH CHOKEPOINT: GuiNotifications::notify. Every producer above calls
 // it and nothing else writes a card.
 //
-// DELIBERATE PRESSES STACK THEIR DUPLICATES (architect 2026-09-01, retiring
-// the 2026-08-30 unconditional dedup): each PHYSICAL press pushes its OWN
-// card, so a wall hit three times shows three cards — his confirmation count,
-// the same fact the roster's grey cannot give him because a key's refusal is
-// what he is reading. THE ONE CARVE-OUT IS A HELD INPUT'S SYNTHESIZED
-// REPEATS, which coalesce exactly as everything did before: a text identical
-// to a card already in the stack in the same class removes that card and
-// pushes it again at the TOP with a fresh clock, in both classes alike. The
-// rule is "multiples are for distinct presses, not for a 30 Hz flood", and the
-// bit that decides it is the key event's own
-// (AppState::Notifications::held_repeat_dispatch, set from
-// GuiInputState::synthesized_repeat at on_key's head — both of that bit's
-// producers, the held KEY and the held BUTTON, dispatch through that body).
-// A card raised off any other road — a worker's verdict, a pointer gesture —
-// reads the bit false and stacks, which is the deliberate-press answer.
-//
-// WHY THE REPEAT MOVES ITS CARD rather than re-arming it where it stands: the
-// top is what the chrome shows (the newest timed card is the snackbar), and
-// the answer to the act the user is this moment performing must be visible.
-// The top is also what a repeat means — the last time it happened.
+// EVERY PRESS STACKS ITS DUPLICATE (architect 2026-09-01): each press pushes
+// its OWN card, so a wall hit three times shows three cards — his
+// confirmation count, the same fact the roster's grey cannot give him
+// because a key's refusal is what he is reading.
 //
 // THE STACK HOLDS kNotificationCapacity CARDS AND NOTHING QUEUES (architect
 // 2026-08-30, "cards bump each other off the screen — newest on top, the
@@ -722,7 +761,7 @@ inline constexpr const char* kHistoryViewMovesNoMarkersCard =
 
 // AN APPENDED REASON IS LOWERCASE (architect 2026-09-01, the capitalization
 // sweep; the rule is stated once in this header's card section, over the one
-// statement of the product's text rules at paint_handler.cpp's text-rules
+// statement of the product's text rules at notifications.h's text-rules
 // block). A sentence composed as "<Act> refused: <reason>" is ONE sentence, so
 // its tail does not start a second one; a producer whose string is ever used
 // WHOLE is a sentence in its own right and capitalizes at that producer.
@@ -754,7 +793,7 @@ inline constexpr const char* kHistoryViewMovesNoMarkersCard =
 //
 // THE TERMINAL'S CASES (architect approval 2026-08-02, the terminal
 // capitalization pass — text-only, otherwise byte-identical; stderr / stdout
-// prose follows the product's one set of text rules, paint_handler.cpp's
+// prose follows the product's one set of text rules, notifications.h's
 // text-rules block): the first prose word after the program-name prefix
 // capitalizes (`warptempo_gui:` / `warptempo_cli:` and routing tags such as
 // `icons:` keep their spelling); a new sentence after ". " capitalizes; text
@@ -802,10 +841,8 @@ struct GuiNotifications {
     // started here; then THE BUMP brings the stack back inside
     // kNotificationCapacity by removing the oldest NORMAL card, never a
     // critical one and never the card just pushed (the full argument is at the
-    // site). A DUPLICATE STACKS (2026-09-01) unless this dispatch is a HELD
-    // INPUT'S SYNTHESIZED REPEAT, in which case the matching card is removed
-    // and re-pushed at the top with a fresh clock, in both classes alike — the
-    // ruling and its one bit are at the site and at the head of this file.
+    // site). A DUPLICATE STACKS (2026-09-01) — the ruling is at the site and
+    // at the head of this file.
     void notify(AppState::NotificationClass cls, std::string text);
 
     // THE CARD'S DISMISSAL (architect 2026-10-01), the CardDismiss door's

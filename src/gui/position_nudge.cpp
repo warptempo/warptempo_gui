@@ -28,7 +28,7 @@ PositionNudgePrologue position_nudge_prologue(
     AppState& app, const GuiAudio& audio,
     GuiPlaybackLifecycle& playback_lifecycle, Selection& selection,
     Viewport& viewport, Undo& undo,
-    GestureKind kind, bool synthesized_repeat, HorizontalArrowStep step) {
+    GestureKind kind, HorizontalArrowStep step) {
     PositionNudgePrologue r;
     // EVERY REFUSAL HERE IS SILENT BUT ONE, AND EACH FOR ITS OWN REASON (judged
     // 2026-08-30 under the strictness ruling "a card for every silent
@@ -84,17 +84,15 @@ PositionNudgePrologue position_nudge_prologue(
         r.off_edge = verdict == MarkerNudgeVerdict::OffEdge;
         return r;
     }
-    // The undo-coalescing verdict, the FIRST thing past the refusals. It
-    // reads the press's own repeat bit to pick its arm — a held key's
-    // continuation presses carry synthesized_repeat and merge by identity, a
-    // rapid MANUAL re-tap merges on the tap arm's fixed window plus its
-    // subject test (architect 2026-08-01) — and it just has to run before
+    // The undo-coalescing verdict, the FIRST thing past the refusals — a
+    // rapid re-tap merges on the tap window plus its subject test
+    // (architect 2026-08-01) — and it just has to run before
     // record_gesture stamps the burst in the tail.
     // IT STAYS AHEAD OF THE COLLAPSE, and that is load-bearing: the SUBJECT
     // the tap arm compares is read here, PRE-collapse, against what
     // record_gesture stamped POST-collapse in the tail; a steady run of taps
     // has already collapsed, so the two agree from the second press on.
-    const bool merge = undo.coalesce_gesture(kind, synthesized_repeat);
+    const bool merge = undo.coalesce_gesture(kind);
     const int focused = app.last_selected_marker;
     // HORIZONTAL MOVEMENT IS A FOCUS ACT (architect 2026-07-29): a 2+ selection
     // collapses to its focus here, and the playhead lands on that focus — the
@@ -245,7 +243,6 @@ void finish_position_nudge(
     // the render-entry load-in-place and the undo restores — pays the same
     // full call).
     viewport.invalidate_waveform_area();
-    viewport.invalidate_clock_area();
     // (e) playhead follows the nudged marker's committed frame through the
     // movement owner. THE SUBJECT'S PRIOR PLACE is captured first, for (f):
     // THE EXACT PLACE THE FOCUSED MARKER PAINTED AT before the write, on the
@@ -273,8 +270,7 @@ void finish_position_nudge(
     // holds the column — the viewport is placed so the playhead (e)
     // just landed on the nudged marker paints in the column the marker
     // painted in before the nudge, clamped to the waveform's edge columns — at
-    // every step, a held key's repeats and a held button's fires included,
-    // because each of them runs this tail. This tail is the nudge's CHANGED
+    // every step, because each of them runs this tail. This tail is the nudge's CHANGED
     // path (each twin returns on its post-clamp identity no-op before reaching
     // it), so a walled press moves no camera — a 2+ press walled after its
     // collapse keeps the collapse and the land, and nothing more. The hold's
@@ -286,7 +282,7 @@ void finish_position_nudge(
     // nudged marker's new frame, so the chip and the selected marker's stem
     // are laid out from the committed store before any frame paints — else
     // a frame served before the tick's rebuild shows the line and the stem
-    // a step apart for a frame at every press and every held repeat.
+    // a step apart for a frame at every press.
     // Fingerprint-guarded (the store's generation moved), no plate render.
     viewport.refresh_flag_cache();
     // (g) A POSITION NUDGE ENDS AN A/B AUDITION, needing no call of its own:

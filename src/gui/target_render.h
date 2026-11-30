@@ -33,7 +33,7 @@ std::vector<uint8_t> compute_live_render_fingerprint(const AppState& app,
 
 // THE "Updating..." RUN HOLD (architect 2026-08-08), and its two windows. Both
 // read nothing but the wall-clock spacing of output-affecting triggers, whatever
-// produced them — which is what lets one rule cover key repeat, a pointer drag
+// produced them — which is what lets one rule cover a pointer drag
 // and manual input with no input classification anywhere.
 //
 // THE LABEL IS HELD FOR A RUN'S WHOLE LIFE AND IS NEVER SUPPRESSED. Once a run
@@ -51,10 +51,8 @@ std::vector<uint8_t> compute_live_render_fingerprint(const AppState& app,
 // which is coincidence, not coupling — change one without the other freely.
 
 // DETECT: a trigger arriving within this of the previous one makes a RUN. It
-// covers the MACHINE-CADENCE producers with headroom and nothing else — roughly
-// TWICE the 40 ms hold-repeat interval (25 a second, platform_android.cpp's
-// set_repeat_rate) and far above a drag's
-// per-pointer-frame cadence (~8-16 ms) —
+// covers the MACHINE-CADENCE producers with headroom and nothing else — far
+// above a drag's per-pointer-frame cadence (~8-16 ms) —
 // while deliberately EXCLUDING leisurely manual tapping, which is a series of
 // distinct actions and keeps the one-off lifecycle.
 inline constexpr long long kUpdatingRunDetectMs = 75;
@@ -434,13 +432,11 @@ private:
     //
     // WHY AN EDGE HERE AND A PLAIN PRESS COUNT ON THE ARCHIVAL CHORDS: the
     // ruling is one card per deliberate act, and a preview dispatch is not one.
-    // trigger() fires from every output-affecting mutation — a held arrow's
-    // synthesized repeats, a marker drag's per-motion commits, a settings
+    // trigger() fires from every output-affecting mutation — a marker
+    // drag's per-motion commits, a settings
     // commit, undo/redo, a tab switch — and each one re-dispatches under a
     // trim window that has not changed. The notification layer stacks
-    // duplicates for everything that is not a held input's own repeat
-    // (notifications.h), and these dispatches reach it off the render road
-    // rather than through on_key, so they would read that bit false and stack
+    // duplicates (notifications.h), so these dispatches would stack
     // one card per keystroke. The edge answers the only thing the user has not
     // already been told: that the window he has just made is one the render
     // cannot honor.

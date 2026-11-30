@@ -15,33 +15,18 @@
 struct GuiTargetRender;
 struct GuiInputHandler;
 
-// UNDO COALESCING, A HYBRID OF TWO RULES (architect 2026-08-01: rapid manual
-// taps must not each push their own entry). A burst of eligible keyboard
-// gestures — THREE of them, GestureKind below: the
-// TWO COLUMNS' position nudges (Left/Right in the
-// marker lane) and the one coalescing arm of the Up/Down VALUE STEP on the
-// addressed cell — the tempo cent step — each
-// blind to direction (the record is at coalesce_gesture) — collapses
-// into ONE undo entry under EITHER rule:
-//   (1) REPEAT IDENTITY, for a HELD BUTTON: the burst's OPENER
-//       pushes the pre-burst snapshot, and every SYNTHESIZED REPEAT behind it
-//       (GuiInputState::synthesized_repeat, whose producer here is
-//       GuiInputHandler::tick_chrome_press_repeat for a held painted key and
-//       GuiInputHandler::ui_key_tap's `repeat` for a held Material one; the
-//       membership is the chord table's `repeats` column) SKIPS its own push.
-//       A held key's burst opens with the burst's FIRST FIRE, dispatched with
-//       the bit cleared, because a key's press acts at the lift and pushes
-//       nothing (the painted flip and its argument are at
-//       tick_chrome_press_repeat, input_pointer.cpp).
-//       NO CLOCK IS CONSULTED on this arm, and that independence is the
-//       point of keeping it: a hold coalesces at any key-repeat delay, so
-//       nothing here can drift out of sync with the platform's repeat
-//       cadence.
-//   (2) THE TAP WINDOW, for consecutive PHYSICAL presses: a press of the same
-//       kind arriving within kTapCoalesceMs of the last ACCEPTED coalesce event
-//       merges too. FIXED compiled constant, no settings key, no platform
-//       coupling — the full derivation is at the constant below.
-// Either way the visible move, reorder/remap, dirty tracking, and the target-view
+// UNDO COALESCING, THE TAP WINDOW (architect 2026-08-01: rapid manual taps
+// must not each push their own entry). A burst of eligible gestures — THREE
+// of them, GestureKind below: the TWO COLUMNS' position nudges (Left/Right
+// in the marker lane) and the one coalescing arm of the Up/Down VALUE STEP
+// on the addressed cell — the tempo cent step — each blind to direction (the
+// record is at coalesce_gesture) — collapses into ONE undo entry: a press of
+// the same kind arriving within kTapCoalesceMs of the last ACCEPTED coalesce
+// event, its subject still standing, merges. FIXED compiled constant, no
+// settings key, no platform coupling — the full derivation is at the
+// constant below. EVERY PRESS IS A TAP: no key repeats (architect
+// 2026-11-30; GuiInputHandler::ui_key_tap), so the window is the whole rule.
+// The visible move, reorder/remap, dirty tracking, and the target-view
 // preview stay per-press and unchanged — only the redundant history push is
 // suppressed, and a single Ctrl+Z reverts the whole burst.
 // Presses BEYOND the window are separate entries.
@@ -60,16 +45,11 @@ struct GuiInputHandler;
 // is equal. The rule, its reach and what it deliberately does not give back are
 // at Undo::record_gesture.
 //
-// "Same target / same tab / same history" follow for FREE on arm (1): a
-// synthesized repeat can
-// only arrive while the hold is still armed, and no other command lands
-// while a held key's contact is down (the inventory, and why the pointer
-// edges need no mirror there, are at AppState::ChromePress) — so no command
-// can run between a burst's opener and the repeats behind it. ARM (2) HAS NO SUCH
-// STRUCTURE — a pointer click, a Tab, a view switch can all run between two taps
-// without pushing anything — so the tap arm carries an explicit SUBJECT TEST in
-// their place (the stamped selection and A/B tab must still stand); the
-// derivation is at coalesce_gesture's definition.
+// NOTHING DISARMS THE STAMP BETWEEN TWO TAPS BY ITSELF — a marker tap, a
+// walk, a view switch can all run between them without pushing anything — so
+// the verdict carries an explicit SUBJECT TEST (the stamped selection, A/B
+// tab and audio view must still stand); the derivation is at
+// coalesce_gesture's definition.
 // THE ELIGIBLE KINDS, one per coalescing gesture plus None: the TWO position
 // nudges and the Up/Down value step's one coalescing arm — the cent step
 // (TempoStep, singleton and group) — each its own kind, so a nudge burst and
@@ -81,32 +61,24 @@ enum class GestureKind {
     None, WarpNudge, PhaseResetNudge, TempoStep
 };
 
-// THE TAP-COALESCE WINDOW (architect 2026-08-01): two consecutive PHYSICAL
-// presses of the same eligible kind, no more than this many milliseconds apart,
-// land in ONE undo entry. Measured on std::chrono::steady_clock from the last
-// ACCEPTED coalesce event (the push, or the last merge — physical or synthesized
-// alike), so a whole run of taps extends the window press by press rather than
-// racing one fixed deadline from the first.
-//
-// IT GATES ONLY THE TAP ARM, and that is what keeps the undo history
-// legible: held input coalesces by identity with no clock at all (arm (1) at
-// the head of this file), so a clock that gated ALL coalescing would have to
-// exceed the platform's key-repeat delay, a number this process cannot see.
-// This one has one job — cover the interval a human leaves between
-// deliberate taps of the same key — and reads no platform setting.
+// THE TAP-COALESCE WINDOW (architect 2026-08-01): two consecutive presses
+// of the same eligible kind, no more than this many milliseconds apart, land
+// in ONE undo entry. Measured on std::chrono::steady_clock from the last
+// ACCEPTED coalesce event (the push, or the last merge), so a whole run of
+// taps extends the window press by press rather than racing one fixed
+// deadline from the first. It has one job — cover the interval a human
+// leaves between deliberate taps of the same key — and reads no platform
+// setting.
 //
 // IT IS kHoldBeatMs (gui_input.h), THE PRODUCT'S FIXED BEAT — 600 ms
 // (architect 2026-08-28: "increase the coalesce wait to 575 ms, the global
-// wait time for long press, key repeat, etc."; the beat set at 600,
-// 2026-09-29). The argument for the SIZE of it
+// wait time"; the beat set at 600, 2026-09-29). The argument for the SIZE of it
 // — the interval a human leaves between deliberate taps of one key is the
 // same interval a deliberate second tap has to arrive inside — so the product
 // asks the hand for ONE cadence rather than for a number per surface. The
 // beat's own declaration carries the readers' one inventory, the double-click
-// window beside this one: this is not a hold, and so it STAYS ON THE BEAT while
-// the holds read the hold delay (kHoldDelayMs; architect 2026-09-29: a window
-// measures the gap between two presses, not a hand resting on a thing until
-// it changes meaning).
+// window beside this one (architect 2026-09-29: a window measures the gap
+// between two presses).
 inline constexpr long long kTapCoalesceMs = kHoldBeatMs;
 
 // Undo-cluster operations.
@@ -230,29 +202,22 @@ struct Undo {
     void do_redo();
 
     // Whether the current eligible gesture press of `kind` coalesces into the
-    // burst's existing undo entry — TRUE on either arm of the hybrid (a
-    // synthesized repeat of a matching burst, or a physical press inside
-    // kTapCoalesceMs of the last accepted event with the subject unchanged; the
-    // full shape is at the definition). `synthesized_repeat` is the bit AS
-    // DELIVERED (GuiInputState::synthesized_repeat), threaded from the key
-    // event that reached the handler — a held BUTTON burst's first fire
-    // arrives here PHYSICAL by its producer's own flip (the opener; arm (1)
-    // at the head of this file). When it returns true the caller SKIPS its
-    // undo push — and a coalesced press has NO other side effect. Either way
-    // the caller then calls record_gesture.
-    // NOT A PURE QUERY (2026-07-29): a PHYSICAL
-    // press (synthesized_repeat false) INVALIDATES the coalescing stamp here, on
-    // arrival, AFTER computing its own verdict — so a press that goes on to REFUSE
-    // leaves no stamp for anything later to merge through, while a press that
-    // COMMITS re-stamps in record_gesture. It stays callable
-    // anywhere before record_gesture and in any order with the handler's own
-    // refusals, and WHERE EACH CALLER PUTS IT IS RULED BY THE FACE
-    // (2026-08-31): behind every refusal the act's BUTTON GREYS ON — the
-    // walls, which therefore leave the stamp exactly as a greyed press does —
-    // and ahead of every refusal a per-tick face cannot see, which is what
-    // keeps a key and its button coalescing alike. The full rule and its cost
-    // are at the definition.
-    bool coalesce_gesture(GestureKind kind, bool synthesized_repeat);
+    // burst's existing undo entry — TRUE for a press inside kTapCoalesceMs of
+    // the last accepted event with the subject unchanged (the full shape is
+    // at the definition). When it returns true the caller SKIPS its undo
+    // push — and a coalesced press has NO other side effect. Either way the
+    // caller then calls record_gesture.
+    // NOT A PURE QUERY (2026-07-29): a press INVALIDATES the coalescing
+    // stamp here, on arrival, AFTER computing its own verdict — so a press
+    // that goes on to REFUSE leaves no stamp for anything later to merge
+    // through, while a press that COMMITS re-stamps in record_gesture. It
+    // stays callable anywhere before record_gesture and in any order with
+    // the handler's own refusals, and WHERE EACH CALLER PUTS IT IS RULED BY
+    // THE FACE (2026-08-31): behind every refusal the act's KEY GREYS ON —
+    // the walls, which therefore leave the stamp exactly as a greyed key's
+    // undelivered tap does — and ahead of every refusal the face cannot
+    // see. The full rule and its cost are at the definition.
+    bool coalesce_gesture(GestureKind kind);
     // SETTLE THE BURST at the tail of an eligible press. Two outcomes, and
     // `merged` (the verdict coalesce_gesture returned for this same press)
     // picks which is even possible:
@@ -270,9 +235,8 @@ struct Undo {
     //   * OTHERWISE THE STAMP, written as one unit: the KIND, the
     //     ACCEPTED-EVENT TIMESTAMP the tap window measures from, and the
     //     SUBJECT — the selection, the A/B tab and the S/T AUDIO VIEW
-    //     (2026-08-29), which both the tap arm and the held-key arm re-test
-    //     (the audio view because the A/B audition's tick-driven switch can
-    //     land between a burst's opener and its repeats).
+    //     (2026-08-29), which the verdict re-tests (the audio view because
+    //     the A/B audition's tick-driven switch can land between two taps).
     // Call after the push / skip and after the mutation — and ONLY on the
     // accepted path, which is what makes a refusing press leave the stamp
     // invalid and is what keeps the pop off every no-op press.
@@ -283,9 +247,7 @@ struct Undo {
     // touched_snapshot (the pre-burst snapshot coordinates a restore produces),
     // but its touched_live — the coordinates a redo of the whole coalesced op must
     // re-select — must track the final after-state as later presses reorder
-    // further. THE STACK TOP IS THIS BURST'S ENTRY on both coalesce arms: on the
-    // REPEAT arm because no command can run between the opener that pushed
-    // it and the repeats that merge into it, and on the TAP arm because every
+    // further. THE STACK TOP IS THIS BURST'S ENTRY because every
     // route that changes the undo-stack top CLEARS the stamp, so no merge can be
     // verdicted against an entry that has since moved. A no-op on
     // an empty stack (defensive).
@@ -323,23 +285,21 @@ struct Undo {
     // reference, 2026-09-02), so a merge cannot rewrite the state the
     // file was just written from — the file load resets the history whole and
     // needs no clear (the stamp is inert against an empty stack, see
-    // note_saved); and coalesce_gesture itself clears it when the arriving
-    // press is PHYSICAL, so a press that then refuses for a reason its button
+    // note_saved); and coalesce_gesture itself clears it on every arriving
+    // press, so a press that then refuses for a reason its key
     // cannot show leaves nothing behind — a press refused AT A WALL never
     // reaches the call at all (2026-08-31; both reasons, and the face rule
     // that divides them, are stated at coalesce_gesture's definition).
     GestureKind last_gesture_kind_ = GestureKind::None;
-    // The last ACCEPTED coalesce event's instant, read ONLY by the tap arm.
+    // The last ACCEPTED coalesce event's instant, read ONLY by the verdict.
     // steady_clock: monotonic, immune to a wall-clock step. The default-
     // constructed epoch value is never consulted — the kind stamp gates every
     // read and starts None.
     std::chrono::steady_clock::time_point last_gesture_time_{};
-    // THE SUBJECT the stamped burst acted on, standing in for the structural
-    // adjacency the platform's repeat contract gives arm (1) for free and
-    // arm (2) not at all; the repeat arm tests it too (2026-08-29; clause (c)
-    // at coalesce_gesture — the run loop's tick is not an input edge, so the
-    // A/B audition can switch tabs between a burst's opener and its
-    // repeats). All three eligible gesture
+    // THE SUBJECT the stamped burst acted on (2026-08-29; the terms at
+    // coalesce_gesture — nothing disarms the stamp between two taps by
+    // itself, and the run loop's tick is not an input edge, so the A/B
+    // audition can switch tabs between them). All three eligible gesture
     // families derive their target from the selection (the nudges from its
     // focus, the tempo step from its members) and AN UNDO
     // ENTRY IS FILED UNDER THREE VIEW TAGS — the A/B

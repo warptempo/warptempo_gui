@@ -495,7 +495,7 @@ void GuiPhaseResetMarkersOps::toggle_phase_reset_disabled() {
 // below). Crossing a neighbor is legal and goes through the reorder-and-remap
 // path below.
 GuiOpRefusal GuiPhaseResetMarkersOps::nudge_selected_phase_resets(
-        HorizontalArrowStep step, NudgeCamera camera, bool synthesized_repeat) {
+        HorizontalArrowStep step, NudgeCamera camera) {
     // Shared guard prologue: the WHOLE refusal set as one predicate (the Left /
     // Right buttons' own marker_nudge_actionable — the state and geometry
     // guards, the focused-index belt and THE WALL, all of it ahead of the
@@ -509,7 +509,7 @@ GuiOpRefusal GuiPhaseResetMarkersOps::nudge_selected_phase_resets(
     // `step` is passed for the wall and edge terms alone.
     const PositionNudgePrologue pro = position_nudge_prologue(
         app, audio, playback_lifecycle, selection, viewport, undo,
-        GestureKind::PhaseResetNudge, synthesized_repeat, step);
+        GestureKind::PhaseResetNudge, step);
     // The one carded refusal of the set, the painted-edge term (the rule at
     // marker_nudge_verdict's declaration, app_state.h).
     if (!pro.ok)
@@ -572,12 +572,11 @@ GuiOpRefusal GuiPhaseResetMarkersOps::nudge_selected_phase_resets(
     // reset (the prologue collapsed to it).
     std::vector<int> touched_live(app.selected_markers.begin(),
                                   app.selected_markers.end());
-    // Coalesce a held key or button: THE BURST'S OPENER pushed the pre-burst
-    // snapshot with the identity hints — a held KEY's own physical press, a
-    // held arrow BUTTON's first fire, the two-surface rule stated once at
-    // Undo::coalesce_gesture; each synthesized repeat behind it skips the
+    // Coalesce a run of taps: THE BURST'S OPENER pushed the pre-burst
+    // snapshot with the identity hints (the tap window's rule, stated once at
+    // Undo::coalesce_gesture); each merged tap behind it skips the
     // redundant push and REFRESHES the surviving entry's touched_live to this
-    // fire's post-reorder index (touched_snapshot stays the opener's pre-burst coordinates). The
+    // press's post-reorder index (touched_snapshot stays the opener's pre-burst coordinates). The
     // post-mutation re-record happens in the shared tail.
     if (merge) {
         undo.refresh_coalesced_touched_live(std::move(touched_live));

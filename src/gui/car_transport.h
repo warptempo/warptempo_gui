@@ -154,9 +154,8 @@ struct GuiInputHandler;
 // GuiInputHandler::run_undo_redo_without_key, the one body Ctrl+Z's arm
 // shares, and the play and the seek call car_play_refused_by_key_gates for
 // Space's own head gates — no key is pressed, no modal ring is touched, no
-// dispatch runs — each as a DELIBERATE press (a synthesized repeat's silent
-// empty-stack wall is the held Undo / Redo button's alone; the car does not
-// repeat). A step meets no live session: at rest is its mode.
+// dispatch runs — each as a DELIBERATE press. A step meets no live session:
+// at rest is its mode.
 //
 // THE TWO MODES (architect 2026-11-19 / 20; his words at the head)
 // FORK ON ONE PREDICATE, transport_session_live — the predicate the

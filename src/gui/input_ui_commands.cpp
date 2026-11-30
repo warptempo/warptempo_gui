@@ -66,8 +66,7 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
     case Kind::KeyTap:
         ui_key_tap(static_cast<int>(cmd.a),
                    (cmd.flags & GuiUiCommand::kHeld) != 0,
-                   static_cast<int>(cmd.b),
-                   (cmd.flags & GuiUiCommand::kRepeat) != 0);
+                   static_cast<int>(cmd.b));
         return;
 
     // A QUESTION'S ANSWER: the live question's session, and a key of its

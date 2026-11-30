@@ -1055,9 +1055,7 @@ void GuiFlagEditor::paste_payload_onto_selection(
 
 // THE NOT-WELL-FORMED CARD: one sentence on the card, in words that say the
 // text was judged, not committed. NO STDERR LINE, as the keys' other refusal
-// cards write none (the label reference's, the coincidence's): a held UP on
-// a malformed text fires once per synthesized repeat, the card coalescing
-// (held_repeat_dispatch) where a line per fire would not.
+// cards write none (the label reference's, the coincidence's).
 void GuiFlagEditor::card_unparsed_editor_text(const std::string& sentence) {
     notifications.notify(AppState::NotificationClass::Normal, sentence);
 }

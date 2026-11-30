@@ -90,7 +90,7 @@ void score_viewer_publish_gpu_page(const AppState& app, GuiCanvasPage& out) {
     out.want.clear();
     if (!app.score) return;
     // THE STORE AT THE INTERIOR'S BOX, or nothing (the declaration).
-    const GuiRect box = modal_box_interior_rect(app);
+    const GuiRect box = modal_box_rect(app);
     if (box.w <= 0 || box.h <= 0 || box.w != sv.gray_box_w ||
         box.h != sv.gray_box_h)
         return;
@@ -149,7 +149,6 @@ bool GuiScoreViewer::open() {
     sv.painted_page   = -1;
     sv.scrub          = AppState::ScoreViewer::ScrubDrag{};
     sv.transport      = Transport::Idle;
-    sv.painted_cursor = -1;
     sv.position_owed  = false;
     sv.forward        = false;
     sv.asked.clear();
@@ -196,9 +195,6 @@ void GuiScoreViewer::close() {
                 audio.samples_ptr(), audio.total_frames(), audio.sample_rate(),
                 0));
         }
-        // The source is bound: the limiter lamp's snapshot goes with the
-        // bind (AppState::bound_limiter_frames); ensure_ready re-takes it.
-        app.bound_limiter_frames.clear();
         if (app.active_audio_view == 'T') {
             target_render.ensure_ready();
         } else {
@@ -220,7 +216,6 @@ bool GuiScoreViewer::display_page(int index) {
     if (index == sv.page) return false;
     sv.page = index;
     damage_interior();
-    damage_row();
     return true;
 }
 
@@ -253,9 +248,6 @@ bool GuiScoreViewer::bind_soundtrack() {
     playback.rebind_buffer(GuiBoundAudio::pcm16(app.score_audio.samples(),
                                                 app.score_audio.frames(),
                                                 app.score_audio.rate()));
-    // The bind has left the target buffer: the limiter lamp's snapshot goes
-    // (AppState::bound_limiter_frames; the soundtrack carries no sidecar).
-    app.bound_limiter_frames.clear();
     sv.transport = Transport::Paused;
     return true;
 }
@@ -282,7 +274,6 @@ void GuiScoreViewer::pause() {
     playback_lifecycle.stop_playback_if_playing();
     follow_cursor(active_view_state(app).score_position);
     write_score_viewer_file(app);
-    damage_row();
 }
 
 void GuiScoreViewer::play() {
@@ -328,7 +319,6 @@ void GuiScoreViewer::play_from(int64_t frame) {
 
 bool GuiScoreViewer::play_live_from(int64_t from) {
     AppState::ScoreViewer& sv = app.score_viewer;
-    sv.painted_cursor = -1;
     playback.play(from, score_viewer_frame_range(app).end);
     if (playback.device_unavailable()) {
         rest_at_refused_launch(from);
@@ -336,7 +326,6 @@ bool GuiScoreViewer::play_live_from(int64_t from) {
     }
     sv.transport = Transport::Live;
     follow_cursor(from);
-    damage_row();
     return true;
 }
 
@@ -369,7 +358,6 @@ void GuiScoreViewer::rest_at_refused_launch(int64_t from) {
     active_view_state(app).score_position = from;
     follow_cursor(from);
     write_score_viewer_file(app);
-    damage_row();
     notifications.notify(AppState::NotificationClass::Normal,
                          kPlaybackDeviceUnavailableCard);
 }
@@ -387,12 +375,10 @@ void GuiScoreViewer::seek_to(int64_t frame) {
         // seek_to): no stop-and-restart, the window still the range's; a
         // target in its last frame stops one short so the natural end takes
         // over.
-        sv.painted_cursor = -1;
         playback.play(*landing, score_viewer_frame_range(app).end);
     }
     rest = *landing;
     follow_cursor(rest);
-    damage_row();
     write_score_viewer_file(app);
 }
 
@@ -420,7 +406,6 @@ void GuiScoreViewer::set_start() {
     app.score_first_page = app.score_viewer.page + 1;
     range_changed();
     write_score_viewer_file(app);
-    damage_row();
 }
 
 void GuiScoreViewer::set_end() {
@@ -430,7 +415,6 @@ void GuiScoreViewer::set_end() {
     app.score_last_page = app.score_viewer.page + 1;
     range_changed();
     write_score_viewer_file(app);
-    damage_row();
 }
 
 void GuiScoreViewer::range_changed() {
@@ -448,7 +432,6 @@ void GuiScoreViewer::range_changed() {
     if (sv.transport == Transport::Live) {
         if (fr.length() < 2) return;
         const int64_t at = std::clamp(playback.cursor(), fr.begin, fr.end - 2);
-        sv.painted_cursor = -1;
         playback.play(at, fr.end);
         rest = at;
     } else {
@@ -477,7 +460,7 @@ void GuiScoreViewer::confirm_reset() {
     app.score_last_page  = 0;
     range_changed();
     write_score_viewer_file(app);
-    damage();
+    damage_interior();
 }
 
 void GuiScoreViewer::on_natural_end() {
@@ -493,7 +476,6 @@ void GuiScoreViewer::on_natural_end() {
     active_view_state(app).score_position = fr.end;
     follow_cursor(fr.end);
     write_score_viewer_file(app);
-    damage_row();
 }
 
 void GuiScoreViewer::tick() {
@@ -507,7 +489,7 @@ void GuiScoreViewer::tick() {
     const GuiScoreAudio::State audio_state = app.score_audio.state();
     if (audio_state != sv.seen_audio) {
         sv.seen_audio = audio_state;
-        damage();
+        damage_interior();
     }
 
     if (sv.transport == Transport::Live) {
@@ -530,35 +512,9 @@ void GuiScoreViewer::tick() {
             on_natural_end();
         } else {
             // THE PAGE FOLLOWS THE CURSOR, the turn's position owed until the
-            // turn is on screen; THE SCRUB tracks every position change and
-            // THE CLOCK every change of its label's text (the render player's
-            // damage rule, GuiRenderPlayer::tick: the two cells the painter
-            // published, the row before its first paint; the label the
-            // painter's own, time_label_text over score_viewer_position's
-            // clamp into the range, at the soundtrack's rate).
-            const int64_t cur = playback.cursor();
-            if (follow_cursor(cur)) sv.position_owed = true;
-            if (cur != sv.painted_cursor) {
-                const ScoreFrameRange fr = score_viewer_frame_range(app);
-                const int64_t rate = app.score_audio.rate();
-                const auto label_at = [&](int64_t c) {
-                    return time_label_text(
-                        std::clamp(c, fr.begin, fr.end) - fr.begin,
-                        fr.length(), rate);
-                };
-                const bool label_moved =
-                    sv.painted_cursor < 0 ||
-                    label_at(cur) != label_at(sv.painted_cursor);
-                sv.painted_cursor = cur;
-                const GuiRect clock = app.modal_dialog.clock;
-                const GuiRect scrub = app.modal_dialog.scrub;
-                if (label_moved && clock.w > 0 && clock.h > 0)
-                    viewport.invalidate_rect(clock);
-                if (scrub.w > 0 && scrub.h > 0) viewport.invalidate_rect(scrub);
-                if ((clock.w <= 0 || clock.h <= 0) &&
-                    (scrub.w <= 0 || scrub.h <= 0))
-                    damage_row();
-            }
+            // turn is on screen. (The scrub and its label are the chrome's:
+            // the SCRUB section carries the live position, ui_snapshot.cpp.)
+            if (follow_cursor(playback.cursor())) sv.position_owed = true;
         }
     }
 
@@ -689,7 +645,7 @@ void GuiScoreViewer::note_gray_complete() {
 void GuiScoreViewer::feed_decoder() {
     AppState::ScoreViewer& sv = app.score_viewer;
     if (!sv.active || !app.score) return;
-    const GuiRect box = modal_box_interior_rect(app);
+    const GuiRect box = modal_box_rect(app);
     if (box.w <= 0 || box.h <= 0) return;
     // THE BOX PRINTED (architect 2026-10-26): the fit box every page job
     // carries, ONE stderr line per geometry (the tablet's logcat
@@ -767,20 +723,16 @@ void GuiScoreViewer::feed_decoder() {
     sv.decoder.request(std::move(jobs));
 }
 
-void GuiScoreViewer::damage() {
-    viewport.invalidate_rect(modal_area_rect(app));
-}
-
 void GuiScoreViewer::damage_interior() {
     if (score_viewer_page_stands(app)) {
         request_frame();
         return;
     }
-    viewport.invalidate_rect(modal_box_interior_rect(app));
+    viewport.invalidate_rect(modal_box_rect(app));
 }
 
 void GuiScoreViewer::request_frame() {
-    const GuiRect box = modal_box_interior_rect(app);
+    const GuiRect box = modal_box_rect(app);
     if (box.w <= 0 || box.h <= 0) return;
     viewport.invalidate_rect(GuiRect{box.x, box.y, 1, 1});
 }
@@ -792,7 +744,7 @@ void GuiScoreViewer::take_gpu_page_report() {
     // for this session; a report from before the open is another session's.
     if (gp.drawn_session == sv.session) sv.painted_page = gp.drawn_page;
     if (!score_viewer_page_stands(app)) return;
-    const GuiRect box = modal_box_interior_rect(app);
+    const GuiRect box = modal_box_rect(app);
     if (box.w != sv.gray_box_w || box.h != sv.gray_box_h) return;
     // Only an entry with bytes can be uploaded: a failed one has none, and a
     // released one is held (settle_gray_on_gpu).
@@ -805,6 +757,3 @@ void GuiScoreViewer::take_gpu_page_report() {
     }
 }
 
-void GuiScoreViewer::damage_row() {
-    viewport.invalidate_rect(modal_controls_row_rect(app));
-}

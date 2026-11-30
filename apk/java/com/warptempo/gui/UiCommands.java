@@ -42,8 +42,7 @@ final class UiCommands {
     private static final int KIND_EDITOR_KEY      = 8;
     private static final int KIND_SCRUB           = 9;
 
-    // GuiUiCommand's flag bits and values (its repeat bit, 2, is sent by
-    // nothing: no key repeats, UiKeys' class comment).
+    // GuiUiCommand's flag bit and values.
     private static final int FLAG_HELD    = 1;
     private static final int SCRUB_BEGIN  = 0;
     private static final int SCRUB_MOVE   = 1;
