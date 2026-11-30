@@ -244,7 +244,11 @@ today, and the GPU only places those pixels. Pixel identity is PROVED by
    INTO THE WINDOW'S OWN BUFFER.)* *(REVERSED AGAIN 2026-11-16 night, send S: every frame drawn whole and
    swapped plain — no buffer age, no damage region, no swap with damage; the damage
    invites the frame and narrows the CPU side alone. `GuiPlatform::present`'s head,
-   `GuiGlCanvas::present_frame`'s THE WHOLE DRAW.)*
+   `GuiGlCanvas::present_frame`'s THE WHOLE DRAW.)* *(ONE EXCEPTION SINCE 2026-11-29, the port to
+   Material 3: a frame whose rows are stretched at the song's end is drawn whole into a second
+   target and shown through one more full-viewport pass, Android's stretch mapping; every other
+   frame goes into the window's own buffer as before. `GuiGlCanvas::present_frame`'s THE STRETCH PASS,
+   `src/gui/stretch_mapping.h`.)*
 10. **P4 — one rebuild per frame.** `Viewport::kick_waveform_sync` marks the
     rebuild OWED instead of running it; the pre-paint hook runs it once, at
     its tail after the scanner advance and Follow's page (which may kick)
@@ -256,7 +260,7 @@ today, and the GPU only places those pixels. Pixel identity is PROVED by
     inventory at the kick's declaration names them).
 11. **The platform seam.** THE GL OWNER IS ONE FILE, `src/gui/gl_canvas.{h,cpp}`
     (`GuiGlCanvas`, 2026-10-14): everything GLES 3.0 and neither EGL nor a
-    window — the three programs, the backbuffer's texture, the list's
+    window — the three programs (four since 2026-11-29, the stretch pass's with them), the backbuffer's texture, the list's
     instance buffer and the plate's bounds texture, the upload walk less the
     canvas clip, the clear, the list's draw under the scissor and the
     texture's draw — driven by each platform's `present` with its context

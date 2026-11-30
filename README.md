@@ -26,7 +26,7 @@ cmake --build build -j$(nproc)
 
 The program always opens a project — a folder under the tablet's `projects_path`, holding the source WAV and the program-written sidecar files beside it. It opens the project it had open last, or the first valid project folder it finds; Open Project (the OPEN key) switches projects from inside. `scripts/warptempo_sync` moves the source audio and the scores from the laptop to the tablet, and nothing back: the tablet commits the sidecars, and the laptop pulls them and renders again (the runbook has the detail).
 
-Two documents carry the rest: [`docs/HELP.md`](docs/HELP.md), the concepts and the working method, and [`docs/INSTALL.md`](docs/INSTALL.md), the runbook for installing, building, rendering, the tablet and upkeep. The interface is documented by its own tooltips.
+Two documents carry the rest: [`docs/HELP.md`](docs/HELP.md), the concepts and the working method, and [`docs/INSTALL.md`](docs/INSTALL.md), the runbook for installing, building, rendering, the tablet and upkeep. The interface is documented by the names its keys show under the hovering pen.
 
 ## Projects
 
@@ -48,4 +48,4 @@ GPL v3. See `LICENSE`.
 
 **Concept — Ableton Live.** Warp markers as a way of working come from Ableton Live, which is where the author first encountered them; the label definitions and references this project adds exist because Live has no equivalent. Two smaller interactions were taken as ideas: auditioning by clicking the waveform's lower half, and the zoom-and-pan drag on the ruler. Nothing of Ableton's is included in any form.
 
-**Interface design — kdenlive.** The page's layout (the rows of keys, the trim bar and the ruler) was first reproduced from observation of [kdenlive](https://kdenlive.org), with metrics measured from screenshots; the look it wears today is Arc-Dark's, the Arc GTK theme's dark variant, its tones compiled into `src/gui/gui_theme.h`. No kdenlive code or artwork is included, and the reference screenshots are not distributed. kdenlive is a KDE project, licensed GPL-2.0-or-later; no license obligation follows from reproducing a layout, and the credit is given because the design is theirs.
+**Interface design — Material 3, and kdenlive before it.** The interface is Google's Material 3 in Android's own components (Material Components for Android; `THIRD_PARTY.md`), in the tablet's own system colors and typeface. The page's layout (the rows of keys, the trim bar and the ruler) was first reproduced from observation of [kdenlive](https://kdenlive.org), with metrics measured from screenshots, and the order of the waveform's lanes is still that one. No kdenlive code or artwork is included, and the reference screenshots are not distributed. kdenlive is a KDE project, licensed GPL-2.0-or-later; no license obligation follows from reproducing a layout, and the credit is given because the design is theirs.

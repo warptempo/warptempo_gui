@@ -1169,7 +1169,8 @@ lamp for it, RELEASE (Release Sound Device, the top icon row, before NOISE until
 DEVICE STREAM AND LIGHTS THE LAMP — the dead-stream state entered on purpose —
 AND THE LAMP GOES OUT, THE STREAM REOPENED AND THE KEEP-ALIVE WITH IT, AT THE
 FIRST OF the app's return from another screen (the window's focus regained
-after a loss seen while lit), a play (every road that reopens a dead stream;
+after a loss seen while lit; since the port of 2026-11-29 the activity's resume
+after a pause seen while lit, §17.3), a play (every road that reopens a dead stream;
 NOISE's wake was one until 2026-11-29, send FFF, and nothing replaces it), or a
 second press. No timer; a sticky lamp, the fifth word of
 `lit_lamps`. It is no standing mode: the stream started per play stays ruled
@@ -1367,6 +1368,8 @@ exactly one entry, `playback_common.cpp.o`. `libaaudio.so` stays the only new
 ---
 
 ## 12. The Java sliver — immersive mode (2026-08-26)
+
+*(Since the port of 2026-11-29 / 30 the system's bars are shown and the activity is an `AppCompatActivity`: §17. This section is the record of the NativeActivity sliver.)*
 
 > **IMMERSIVE MODE WAS RETIRED THE NEXT DAY** (architect 2026-08-27) as a
 > reversible experiment — one commit a later `git revert` undoes whole. The
@@ -1635,6 +1638,8 @@ surface's colorspace instead (§16).
 
 ## 13. The on-screen keyboard (M5, 2026-08-27)
 
+*(The program's own keyboard left with the port of 2026-11-29 / 30; the editors are stock text fields under the system's keyboard: §17. This section is the record.)*
+
 The glass had no way to type. This is the surface that gives it one, and it is
 PRODUCT code in `src/gui/` rather than anything Android-specific: the only
 platform-shaped parts are the two seam members that gate it.
@@ -1902,6 +1907,8 @@ socket fails with EACCES), a placed clone and the deploy key in
 
 ## 15. The icon renderer — resvg (2026-10-06)
 
+*(resvg left the build 2026-11-30: the drawings are vector drawables and the score's pages decode through the platform's AImageDecoder; §17.5. This section is the record.)*
+
 ONE RENDERER FOR EVERY ICON SET (architect 2026-10-06): resvg's C API, the
 in-tree SVG-subset reader retired. `src/gui/svg_icon.cpp` is the one file that
 includes `<resvg.h>`; its head owns the wrapper and the launch's error rule.
@@ -2061,3 +2068,103 @@ Not verified on this side: neither APK was compiled here (the Linux build
 compiles the shared code and the list road's GUI half); the planner builds
 both variants and runs the screencap identity harness (the design record's
 §5).
+
+---
+
+## 17. The port to Material 3 — an activity, a bridge, a contract (2026-11-29 / 30)
+
+The chrome left the native side. Until this arc the app was one NativeActivity window that C++ painted whole
+(§10, §12, §13); since it, an ordinary Android activity lays out real Material components, and the native side
+keeps the engine, the deciding and one `SurfaceView`, the canvas. This section records the architecture as it
+landed; the live rules are at their owners (the JNI contract at `src/gui/android_bridge_glue.cpp`'s head,
+`src/gui/ui_snapshot.h`'s head, `src/gui/ui_command.h`'s head, `UiHub`'s class comment), and CLAUDE.md's "The
+contract" indexes them. Sections 12 (immersive mode), 13 (the on-screen keyboard) and 15 (resvg) stand as the
+record of what the port replaced.
+
+### 17.1 The shape
+
+- **The activity.** `MainActivity` is an `AppCompatActivity` under `Theme.Warptempo` (Material 3 Expressive,
+  day / night, the system's palette through `DynamicColors`). Its layout, `apk/res/layout/main.xml`, is a top
+  row of keys, the canvas's host, a bottom row of keys; the system's status and navigation bars are shown and the
+  window is laid inside them (targetSdk 34 earns its first reason again: §1's note on Android 15's edge-to-edge enforcement). The library is
+  Material Components for Android 1.14.0 over AppCompat, the Views library, in Java.
+- **No Gradle.** The Java half is assembled by hand (`apk/package_java.sh`): aapt2 compiles each library's
+  resources and the app's and links them once with the libraries as overlays, javac compiles against
+  `android.jar` and the libraries' jars, d8 dexes with no R8; the libraries' manifests are not merged. The
+  closure is 54 pinned files (`deps/toolchain/material_closure.txt`, fetched by
+  `deps/toolchain/35_fetch_material.sh`).
+- **The bridge.** `src/gui/android_bridge_glue.cpp` replaces the NDK's `android_native_app_glue.c` and offers the
+  same `struct android_app`, so `platform_android.cpp`'s loop, EGL, beat and pen machine run on it unchanged.
+  The natives are bound by name on `MainActivity` (and one on `UiCommands`); the loop thread starts at
+  `nativeCreate` and runs `android_main`. Three natives block and no other: the first `surfaceChanged` of a
+  surface, `surfaceDestroyed`, and `nativeDestroy`.
+- **The canvas.** `CanvasView` is a `SurfaceView`. It forwards every touch, hover and generic motion event as
+  a native copy of the real event (`AMotionEvent_fromJava`, resolved by `dlsym` at `nativeCreate`), asks its
+  parent never to intercept a gesture it began, and takes no focus on a tap, so a floating editor's field keeps
+  the keyboard. The decor still asks for unbuffered dispatch (`gui_perf_campaign_2026_10.md`'s THE TRIAL).
+- **One ordered queue.** Motion events, keys, the chrome's commands and the fling's offer join one queue in
+  arrival order and are drained on the loop thread, so a command and a touch keep their order; the lifecycle
+  (the surface, activation, destroy) rides the old command pipe.
+
+### 17.2 The contract
+
+- **Up: sections.** The native side publishes nine byte blocks (the roster, the keys, the bar, the overlay, the
+  modal, the editor, the notices, the scrub, the timestamp), each only when its bytes change, each layout stated
+  once at its writer in `src/gui/ui_snapshot.cpp` and decoded field for field in `UiModels.java`. A tick's
+  changed sections end in one burst mark and `UiHub` applies the burst in one pass on the UI thread. The two
+  sections that move with the sound (the scrub, the timestamp) cross at most once a frame beat.
+- **Down: commands.** Ten kinds through one typed native (`UiCommands.nativeCommand`); their doors are one
+  switch, `GuiInputHandler::on_ui_command`, and a key's tap has its own, `GuiInputHandler::ui_key_tap`. Every
+  command of a page carries the session of the model its view was built from, and a stale one is dropped in
+  silence. A key's tap is admitted on what was last published for that key: the chrome runs a thread behind
+  the brain, and input acts on what the user was shown.
+- **A surface decides nothing.** It shows the newest model and sends commands; a page closes when its model
+  says so, and a dismissal by the system sends the page's own cancel.
+
+### 17.3 Activation, Back, the process
+
+- **Activation is the activity's pause and resume** (`nativeActivityResumed`, posted as `APP_CMD_RESUME` /
+  `APP_CMD_PAUSE`; architect 2026-11-29: "Accept."). The window's focus is read nowhere: a Material menu, a
+  dialog, a sheet and a pull of the notification shade take the focus and are no leave. §11.4a's RELEASE now
+  ends at the resume after a pause seen while lit, where it says "the window's focus regained".
+- **Back** goes through an always-enabled callback to the native close (the unsaved-work question); a dialog
+  or a page of the chrome takes its own Back first.
+- **Every destroy of the activity ends the process**, as before, so every launch is cold, and the manifest's
+  `configChanges` keeps the activity from being recreated; a light / dark switch therefore shows at the next
+  launch (ruled 2026-11-30: keep).
+- **The clipboard is the system's** (two upcalls, bytes not strings); the "Copied" chip is the system's own.
+
+### 17.4 The fling and the stretch
+
+The waveform's fling takes its numbers from the platform in Java (the velocity tracker, the minimum fling
+velocity, one `Scroller`'s distance and duration, offered just ahead of the lift's event) and runs natively:
+`src/gui/scroll_physics.{h,cpp}` and `src/gui/stretch_mapping.h` are ports of the Android Open Source
+Project's spline, edge effect and stretch shader (`android-15.0.0_r1`; THIRD_PARTY.md), stepped at each
+frame's own time at the app's 45 frames a second. A stretched frame is drawn into a second target and mapped in
+one more pass (`gpu_canvas_2026_10.md`'s record gains the fourth program).
+
+### 17.5 What Java hands down at the start
+
+Three natives run on the UI thread before `nativeCreate` makes the loop thread, so no read of them needs a lock:
+`nativeCanvasScheme` (the color roles of the activity's theme that the canvas paints in, with Material's hover
+and pressed state-layer opacities; `CanvasScheme.java`, `canvas_tones_from_scheme` in `src/gui/gui_theme.h`),
+`nativeDisplayDensity` (the display's density, the app's one scale since `gui_scale` left: `set_display_density`,
+render.h) and `nativeViewConfiguration` (the platform's touch slop, double-tap slop and double-tap timeout:
+`src/gui/platform_gestures.h`). A start that lacks one of the three is a program bug and aborts with one FATAL
+line in logcat. `nativeAnimatorsEnabled` follows at every resume (the system's "Remove animations": no edge
+stretches).
+
+The canvas's typeface is asked natively, at the font install: the NDK's font matcher answers the system's
+sans-serif at the weight Material's label roles name, and `src/gui/gui_font_system.cpp` opens that file through
+FreeType, its variation coordinates set before cairo sees the face (cairo snapshots them at the face's making).
+The sizes cross once by an upcall (`MainActivity.spToPx`), because Android's font scaling lives in Java. No
+face, no drawing and no renderer ship in the APK any more: its one asset is `device_config_defaults`, the
+drawings are vector drawables of Material Symbols, and resvg (§15) left the build.
+
+### 17.6 What is NOT verified
+
+Nothing of this section has run. The Mac that wrote the port compiles and links the native half and assembles
+the Java half; it has no emulator and no tablet. Before the port's arc the spike (the activity, the bridge, the
+`SurfaceView`, six keys) ran on the tablet and held the beat (599 frames in 12 s, 45.6 a second, none dropped).
+The first glass of the whole port is the architect's: the launch and the canvas's first frame, the keys, each
+surface, the hover fills, the editor's row above the system's keyboard, the fling at the walls.
