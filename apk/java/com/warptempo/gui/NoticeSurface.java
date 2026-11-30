@@ -1,23 +1,78 @@
 package com.warptempo.gui;
 
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import com.google.android.material.snackbar.Snackbar;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
- * THE NOTICES' MATERIAL PART (architect 2026-11-29, the port to real Material
- * 3 components): A SNACKBAR FOR EACH NEW CARD, at the stock LONG duration,
- * anchored on the window's root, while the painted card still shows inside
- * the canvas. A CARD IS NEW ONLY WHERE ITS ID IS GREATER THAN EVERY ID THIS
- * SURFACE HAS SEEN IN THE CARD'S EPOCH (UiModels.Notices): the section lists
- * every standing card, so a dismissal, which leaves older cards standing and
- * the list's head an older card, raises nothing, and neither does a card
- * re-worded in place, which keeps its id. A burst that brings several new
- * cards shows the newest, the list's head.
+ * THE NOTICES (architect 2026-11-29, the port to real Material 3 components:
+ * "STANDING ERRORS: Whatever is stock, whatever is normal"). The NOTICES
+ * section (UiModels.Notices) shown in two stock forms; THE NATIVE SIDE OWNS
+ * EVERY CARD'S LIFE (src/gui/notifications.h's head: the ids, a timed card's
+ * clock, the standing cards' sync and words) and this surface mirrors the
+ * section, keeping no clock of its own.
+ *
+ * <p>A TIMED CARD IS THE STOCK SNACKBAR, ONE AT A TIME: a timed card new to
+ * the section shows as a Snackbar (Material Components 1.14.0) made on the
+ * window's root (UiHub.root; Snackbar.make seats it in the content frame, at
+ * the window's foot), LENGTH_INDEFINITE so that the section and not a second
+ * clock says how long it stands: IT GOES WHEN ITS CARD LEAVES THE SECTION
+ * (its time ran out at the native side, a dismissal, the native bump). A new
+ * card replaces the one showing by the library's own rule (SnackbarManager:
+ * a show dismisses the current one and the new one follows it); a burst that
+ * brings several new cards shows the newest, the list's head. A CARD IS NEW
+ * ONLY WHERE ITS ID IS GREATER THAN EVERY ID THIS SURFACE HAS SEEN IN THE
+ * CARD'S EPOCH (UiModels.Notices): the section lists every standing card, so a
+ * dismissal, which leaves older cards in the list, raises nothing.
+ * A HELD INPUT'S REPEAT IS ONE CARD: the native side answers each repeat of
+ * one refusal by removing the card and pushing the same words again under a
+ * new id (GuiNotifications::notify's carve-out), so a new card whose words are
+ * the showing snackbar's, arriving in the model that took the showing card
+ * away, takes over the snackbar that stands instead of replacing it; a
+ * deliberate second press leaves the first card standing and shows anew.
+ * THE SNACKBAR TAKES NO GESTURE: its swipe exists only inside a
+ * CoordinatorLayout (BaseTransientBottomBar sets up its SwipeDismissBehavior
+ * only there), and the content frame is none.
+ *
+ * <p>THE STANDING CARD: every standing notice (UiModels.Card.standing: the
+ * struck card, the GitHub card, the checkpoint's and the pull's failures),
+ * ONE LINE EACH in the model's order, newest first, in ONE Material card in
+ * the error-container tones floating at the canvas's top right
+ * (layout/notice_card.xml, in UiHub.canvasOverlayHost), added while one stands
+ * and removed when none does. A LINE IS RE-WORDED IN PLACE as the model
+ * re-words its card (the card keeps its id). A TAP ON A LINE DISMISSES THAT
+ * CARD (UiCommands.cardDismiss) and the next model takes the line away; the
+ * stylus button does nothing on a line (the barrel has no chrome road). A
+ * press anywhere on the card is the card's (it consumes what no line takes,
+ * as the snackbar's own view does), so nothing reaches the canvas under it.
+ * A new epoch, a new project, rebuilds the card from the new model, so every
+ * line's dismissal carries the epoch of the model it was built from.
  */
 final class NoticeSurface implements UiSurface {
 
     private UiHub hub;
     private long epoch;
     private long newestSeen;
+
+    // THE SNACKBAR showing, the timed card it shows (its id and words); null
+    // with none.
+    private Snackbar snackbar;
+    private long snackbarId;
+    private String snackbarText;
+
+    // THE STANDING CARD, its line container, and each line by its card's id
+    // in the order shown; null and empty while no standing card stands.
+    private View card;
+    private LinearLayout lines;
+    private final List<Long> lineIds = new ArrayList<>();
+    private final Map<Long, TextView> lineViews = new HashMap<>();
 
     @Override
     public void attach(UiHub hub) {
@@ -29,12 +84,97 @@ final class NoticeSurface implements UiSurface {
         if (notices.epoch != epoch) {
             epoch = notices.epoch;
             newestSeen = 0;
+            if (snackbar != null) snackbar.dismiss();
+            snackbar = null;
+            removeCard();
         }
-        if (notices.cards.isEmpty()) return;
-        final UiModels.Card head = notices.cards.get(0);
-        if (head.id <= newestSeen) return;
-        newestSeen = head.id;
-        if (head.text.isEmpty()) return;
-        Snackbar.make(hub.root(), head.text, Snackbar.LENGTH_LONG).show();
+        showTimed(notices.cards);
+        showStanding(notices.cards);
+        for (UiModels.Card c : notices.cards) newestSeen = Math.max(newestSeen, c.id);
+    }
+
+    private void showTimed(List<UiModels.Card> cards) {
+        UiModels.Card fresh = null;
+        UiModels.Card shown = null;
+        for (UiModels.Card c : cards) {
+            if (c.standing) continue;
+            if (fresh == null && c.id > newestSeen) fresh = c;
+            if (snackbar != null && c.id == snackbarId) shown = c;
+        }
+        if (fresh != null) {
+            if (snackbar != null && shown == null && fresh.text.equals(snackbarText)) {
+                snackbarId = fresh.id;
+                return;
+            }
+            snackbar = Snackbar.make(hub.root(), fresh.text, Snackbar.LENGTH_INDEFINITE);
+            snackbarId = fresh.id;
+            snackbarText = fresh.text;
+            snackbar.show();
+            return;
+        }
+        if (snackbar == null) return;
+        if (shown == null) {
+            snackbar.dismiss();
+            snackbar = null;
+        } else if (!shown.text.equals(snackbarText)) {
+            snackbarText = shown.text;
+            snackbar.setText(shown.text);
+        }
+    }
+
+    private void showStanding(List<UiModels.Card> cards) {
+        final List<UiModels.Card> standing = new ArrayList<>();
+        for (UiModels.Card c : cards) {
+            if (c.standing) standing.add(c);
+        }
+        if (standing.isEmpty()) {
+            removeCard();
+            return;
+        }
+        if (card == null) {
+            final FrameLayout host = hub.canvasOverlayHost();
+            card = LayoutInflater.from(host.getContext())
+                    .inflate(R.layout.notice_card, host, false);
+            card.setOnTouchListener((v, event) -> true);
+            lines = card.findViewById(R.id.notice_lines);
+            host.addView(card);
+        }
+        final List<Long> ids = new ArrayList<>(standing.size());
+        for (UiModels.Card c : standing) ids.add(c.id);
+        if (!ids.equals(lineIds)) {
+            lines.removeAllViews();
+            final Map<Long, TextView> kept = new HashMap<>();
+            for (UiModels.Card c : standing) {
+                TextView line = lineViews.get(c.id);
+                if (line == null) line = newLine(c.id);
+                kept.put(c.id, line);
+                lines.addView(line);
+            }
+            lineViews.clear();
+            lineViews.putAll(kept);
+            lineIds.clear();
+            lineIds.addAll(ids);
+        }
+        for (UiModels.Card c : standing) {
+            final TextView line = lineViews.get(c.id);
+            if (!c.text.contentEquals(line.getText())) line.setText(c.text);
+        }
+    }
+
+    private TextView newLine(long id) {
+        final TextView line = (TextView) LayoutInflater.from(lines.getContext())
+                .inflate(R.layout.notice_line, lines, false);
+        final long builtEpoch = epoch;
+        line.setOnClickListener(v -> UiCommands.cardDismiss(builtEpoch, id));
+        line.setOnContextClickListener(v -> true);
+        return line;
+    }
+
+    private void removeCard() {
+        if (card != null) hub.canvasOverlayHost().removeView(card);
+        card = null;
+        lines = null;
+        lineIds.clear();
+        lineViews.clear();
     }
 }
