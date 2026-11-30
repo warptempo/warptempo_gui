@@ -7,7 +7,6 @@
 #include "gui_font.h"
 #include "folder_overlay.h"
 #include "icons.h"
-#include "display_transform.h"
 #include "materials.h"
 #include "onscreen_keyboard.h"
 #include "render.h"
@@ -5444,9 +5443,8 @@ inline constexpr int kSweepHighlightPct = 3;
 // the lists' hover face's own number (gui_theme.h's `list_hover_face`,
 // 404552 -> 464B57). THE BLEND IS THE TINT'S (gl_canvas.cpp's head):
 // G · (1 − a) + 255 · a per channel in float, a = float(3) / 100 on a
-// whole cell, rounded once to the byte. ON THE ROW'S BYTES (True Colors
-// off; with it on the same blend runs over the transformed words) the
-// swept tones are:
+// whole cell, rounded once to the byte. ON THE ROW'S BYTES, the bytes the
+// window receives, the swept tones are:
 //   the canvas `waveform_canvas` 404552 -> 464B57 (69.73, 74.58, 87.19);
 //   the plate's ink `waveform_ink` 262A33 -> 2D3039 (44.51, 48.39, 57.12);
 //   the MAGNIFY core `waveform_core` 444A58 -> 4A4F5D (73.61, 79.43,
@@ -8332,7 +8330,7 @@ static void paint_modal_box(cairo_t* cr, const AppState& app,
 // render player's opener, icons.h's head); every other row its
 // LISTING'S OPENER KEY'S drawing (is_folder_overlay_opener's pairs, read off
 // redesign_button_icon so the row can never drift from its key) — the
-// settings page and its four value lists SETUP's gear, the trim presets
+// settings page and its three value lists SETUP's gear, the trim presets
 // PRESETS' bookmark, the BPM form BPM's note. THE VALUE SUB-PAGE IS A TEXT
 // INPUT AND WEARS NONE (paint_value_page). The drawing is the set's whole
 // 16 U canvas (kListDrawingBoxU) at the margin across and CENTERED IN THE

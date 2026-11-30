@@ -98,8 +98,8 @@ struct GuiInputHandler;
 // and `cover` and the score's folder `score_path`, and the per-device
 // config's `gui_scale` and every editable device key without a value list —
 // projects_repo, projects_path and the noise's fixed attenuation
-// noise_attenuation_level; the four
-// keys with a value list — true_colors, waveform_grow, the noise's folder
+// noise_attenuation_level; the three
+// keys with a value list — waveform_grow, the noise's folder
 // noise and its crossfade noise_crossfade_s — commit through this editor's
 // own body from their lists. (The config's key last_project is the
 // program's own and has no editor; the level noise_level and the level its
@@ -109,10 +109,10 @@ struct GuiInputHandler;
 // funnels each key into the SAME code its other door uses (no parallel
 // writers). commit() routes the open's key through:
 // 1. The device keys other than the scale — projects_repo, projects_path,
-//    true_colors, waveform_grow, noise, noise_attenuation_level and
+//    waveform_grow, noise, noise_attenuation_level and
 //    noise_crossfade_s — in ONE body,
 //    apply_device_setting (commit_device_setting the line's door onto it,
-//    the value list the other, the four listed keys reaching it through the
+//    the value list the other, the three listed keys reaching it through the
 //    list alone): the key's own grammar owner in device_config.h decides (a
 //    refused commit and its card), the live struct takes the value, and the
 //    commit WRITES THE DEVICE CONFIG — that write is the whole persist,
@@ -120,8 +120,7 @@ struct GuiInputHandler;
 //    projects_repo is in force at once (every reader reads the
 //    live field); projects_path is in force for the next Open project and the
 //    next launch, the open project staying open, and the commit says so on a
-//    card; true_colors at once, applied live at the list's tap, no card (the
-//    screen is the answer); waveform_grow the same,
+//    card; waveform_grow at once, applied live at the list's tap,
 //    the window repainted (GuiInputHandler::apply_waveform_grow), no card
 //    (the waveform is the answer); the noise's attenuation at once, handed
 //    to the one GuiNoise (GuiNoise::set_attenuation_db: the gain
@@ -161,13 +160,13 @@ struct GuiInputHandler;
 // IS NO CHOICE EDITOR EITHER (2026-10-28): its other rows commit nothing,
 // each opening this line editor.
 //
-// THE EDITABLE KEYS — ONE TABLE, THE THIRTEEN (architect 2026-11-26): the
+// THE EDITABLE KEYS — ONE TABLE, THE TWELVE (architect 2026-11-26): the
 // five
 // PIECE keys a hand edits (the
 // piece's metadata, the engine keys of engine_settings.h, and the score
 // folder, the score viewer's file's, typed only for another movement's
 // folder, architect 2026-10-26), then the DEVICE
-// CONFIG's eight editable keys in that file's
+// CONFIG's seven editable keys in that file's
 // writer order (kDeviceConfigKeys, device_config.cpp — `last_project` has
 // no editor, nor have the level, the level its tap restores and the sticky
 // lamps, below). THE TABLE IS THE SETTINGS PAGE'S
@@ -198,7 +197,7 @@ struct GuiInputHandler;
 // (architect 2026-11-22).
 inline constexpr const char* kSettingsEditorKeys[] = {
     "title", "notes", "url", "cover", "score_path",
-    "gui_scale", "projects_repo", "projects_path", "true_colors",
+    "gui_scale", "projects_repo", "projects_path",
     "waveform_grow", "noise", "noise_attenuation_level", "noise_crossfade_s",
 };
 // THE PIECE KEYS' COUNT — the table's first five; the rest are the device
@@ -245,14 +244,14 @@ consteval bool settings_page_piece_keys_pinned() {
 }
 static_assert(settings_page_piece_keys_pinned());
 
-// THE KEYS WITH A VALUE LIST — ONE TABLE, THE FOUR (architect 2026-10-28,
+// THE KEYS WITH A VALUE LIST — ONE TABLE, THE THREE (architect 2026-10-28,
 // 2026-10-31 for `waveform_grow`): the settings page's row for one of these swaps the folder overlay's content to THE
 // KEY'S VALUES (GuiInputHandler::build_value_list_rows, its rows from
 // GuiSettingsEditor::value_choices below), and a row's tap commits that value
 // at once through apply_device_setting, the device keys' one body, then
 // returns to the page on that key's row (the list a sub-page of the page,
 // architect 2026-10-28). Every other page row opens the line editor. Each
-// is a device key with a short domain the list can show whole: the two words, the
+// is a device key with a short domain the list can show whole: the
 // folders under `noise/`, the crossfade's 30 whole seconds and the grow's
 // 9 quarters. A LIST IS FLAT, its rows the values alone, no title row
 // (architect 2026-11-22: "the user is expected to have expert
@@ -262,7 +261,7 @@ static_assert(settings_page_piece_keys_pinned());
 // (The noise's attenuation is NOT here: a decimal is no short domain, so
 // its row opens the line editor.)
 inline constexpr const char* kSettingsValueListKeys[] = {
-    "true_colors", "waveform_grow", "noise", "noise_crossfade_s",
+    "waveform_grow", "noise", "noise_crossfade_s",
 };
 inline bool settings_key_has_value_list(std::string_view key) {
     for (const char* k : kSettingsValueListKeys)
@@ -291,7 +290,7 @@ struct GuiSettingsEditor {
     // dependency is a cycle resolved with a pointer set post-construction —
     // the same shape as the viewport request_* callbacks). Used to reach the
     // live acts that live on GuiInputHandler: apply_gui_scale and the device
-    // keys' apply_* (apply_true_colors and apply_waveform_grow).
+    // keys' apply_* (apply_waveform_grow).
     GuiInputHandler*      input = nullptr;
 
     GuiSettingsEditor(AppState&             app_,
@@ -344,8 +343,7 @@ struct GuiSettingsEditor {
     // THE VALUE LIST'S VALUES for `key`, one of kSettingsValueListKeys, in
     // the list's order, each value in the key's own spelling, which the
     // row shows, unitless, and its tap commits — the list's rows, one per
-    // value (GuiInputHandler::build_value_list_rows): `true_colors`
-    // kTrueColorsWords (`on`, `off`); `noise`
+    // value (GuiInputHandler::build_value_list_rows): `noise`
     // the folders under `noise/` beside the device config, sorted by byte —
     // settings_editor.cpp's folder_names for an empty prefix (directories
     // through a link, no dot-directory) — that the key's grammar
@@ -380,8 +378,8 @@ struct GuiSettingsEditor {
     // 2026-10-28 for the value lists' keys): the line editor's commit
     // (commit_device_setting, below, the editor's door) for `projects_repo`,
     // `projects_path` and `noise_attenuation_level`, and a VALUE LIST's pick
-    // (GuiInputHandler::value_list_commit) for `true_colors`,
-    // `waveform_grow`, `noise` and `noise_crossfade_s`, each key reaching it by
+    // (GuiInputHandler::value_list_commit) for `waveform_grow`, `noise`
+    // and `noise_crossfade_s`, each key reaching it by
     // its one door since the line's key is its row's (architect 2026-11-19)
     // — one body per key (the head's item 1). The key's grammar decides, a
     // refusal printed and carded ("Settings edit rejected: <reason>"); a

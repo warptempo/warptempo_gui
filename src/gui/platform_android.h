@@ -242,18 +242,6 @@ public:
     // the first load.
     int display_width_px() const;
 
-    // THE WINDOW'S COLOR SPACE (architect 2026-10-08, display_transform.h's
-    // head): true when the window is a Display-P3 layer, so the painters
-    // convert every authored sRGB color at their entry — here once the EGL
-    // surface's Display-P3 passthrough colorspace was accepted
-    // (ensure_gl_surface), false if it was refused (the layer then stays sRGB
-    // and nothing is converted). init() adopts the live window, so the answer
-    // stands by the time gui_main reads it, once, right after init(); every
-    // later adoption asks the same of the same panel, and a later surface
-    // answering otherwise is fatal (ensure_gl_surface: gui_main reads the
-    // first answer alone).
-    bool window_is_display_p3() const { return window_display_p3_; }
-
     // NO WINDOW CHROME OF ITS OWN (architect 2026-10-24): the tablet's
     // full-screen window has no caption, no sizing frame
     // and no window verb on the seam; Android's own navigation minimizes and
@@ -555,8 +543,6 @@ private:
     // means painting is suspended.
     struct android_app*   app_    = nullptr;
     struct ANativeWindow* window_ = nullptr;
-    // The last adoption's DISPLAY_P3 tag accepted (window_is_display_p3).
-    bool                  window_display_p3_ = false;
 
     // -- Damage accumulator --
     // Set by invalidate_region() at any time; consumed by the next paint pass
@@ -608,9 +594,6 @@ private:
     // posts through it, gated or not, the hold's one frame included); 0
     // before the first. display_keep_alive_due's one reading.
     int64_t               last_present_ms_ = 0;
-    // THE FIRST SURFACE'S DISPLAY-P3 ANSWER, the one gui_main read; a later
-    // surface answering otherwise is fatal (ensure_gl_surface).
-    std::optional<bool>   gl_first_display_p3_;
     GuiGlCanvas           gl_canvas_;
     void ensure_gl_context();
     void ensure_gl_surface();

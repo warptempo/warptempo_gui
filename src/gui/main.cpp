@@ -1817,13 +1817,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             return {1, {}};
         }
         window_up = true;
-        // THE WINDOW'S COLOR SPACE, read once, here: after init() adopted the
-        // window and before any painter or worker thread runs
-        // (display_transform.h's head, architect 2026-10-08). True Colors,
-        // the switch's other bit, is never reset here: it is the process's,
-        // seeded from the `true_colors` key before the first session
-        // (install_true_colors, gui_main).
-        display_transform::set_window_display_p3(gui.window_is_display_p3());
         // THE DISPLAY KEEP-ALIVE'S NUMBERS, announced once per process so a
         // build carrying the brief window is confirmable in logcat (the
         // ruling at kDisplayKeepAliveFastStopMs, playback_lifecycle.h). No
@@ -4298,11 +4291,6 @@ int gui_main() {
     // program's and the chrome's alike (install_palette, render.h). Every
     // painter reads the palette through palette() (render.h's palette block).
     install_palette();
-    // TRUE COLORS IS THE CONFIG'S TOO (the `true_colors` key, 2026-10-21;
-    // display_transform.h's head): the switch's bit seeded here, before the
-    // window and every cache that converts exist, so the launch owes none of
-    // the live commit's apply shape (GuiInputHandler::apply_true_colors).
-    install_true_colors(device_config.true_colors);
 
     // THE NOISE, ONCE PER PROCESS (architect 2026-10-28, noise.h): the
     // background sound's one owner, constructed beside the config it reads —

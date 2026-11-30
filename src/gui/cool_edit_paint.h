@@ -100,8 +100,7 @@ void paint_ce_cue_chip(cairo_t* cr, double x, double yb, StampTone fill);
 // arithmetic, and blends only the pixels an edge crosses; a pixel the shape
 // does not reach is not touched (the blend at a == 0 is the target's word).
 // WHAT A PASS READS ONCE (the same bytes by construction: each is a pure
-// function of its input and of state no paint changes — the scale, the
-// installed display transform): THE CHIP'S THREE LENGTHS, at the pass's
+// function of its input and of state no paint changes — the scale): THE CHIP'S THREE LENGTHS, at the pass's
 // first chip (a pass of rects alone never reads them), and A COLOR'S WORD,
 // kept for the last sixteen colors the pass was handed — a lane's chips
 // take one fill each, the enabled one's and the disabled one's interleaved
@@ -141,11 +140,10 @@ void paint_ce_cue_chip(cairo_t* cr, double x, double yb, StampTone fill);
 
 // THE INK OF A TONE OFF THE STAMP (architect 2026-11-20: a face's
 // print and drawing fade with it; materials.h's StampTone): the word
-// StampTone's rule makes of `tone` — each color converted for the window
-// (cue_fill_pixel), weighed, rounded once — and the context's source set to
-// it: a plain tone through the palette's chokepoint as ever (set_palette_source,
-// byte for byte every unmixed print), a mix as its word's own bytes, already
-// the window's. The text road masks the source with its coverage
+// StampTone's rule makes of `tone` — each color's word (cue_fill_pixel),
+// weighed, rounded once — and the context's source set to it: a plain tone
+// through the palette's chokepoint as ever (set_palette_source, byte for
+// byte every unmixed print), a mix as its word's own bytes. The text road masks the source with its coverage
 // (text_raster.h), so a mixed print costs nothing more than a plain one.
 uint32_t stamp_tone_word(const StampTone& tone);
 void set_stamp_tone_source(cairo_t* cr, const StampTone& tone);

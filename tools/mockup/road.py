@@ -1,40 +1,40 @@
 #!/usr/bin/env python3
-"""THE TABLET'S COLOR ROAD for captures and mocks (measured on the architect's glass
+"""THE TABLET'S COLOR ROAD for captures and mocks (the rule measured on the architect's glass
 2026-10-22; the record is tools/mockup/README.md).
 
-THE RULE: THE iCCP TAG SAYS WHAT THE BYTES ARE. His viewer, Fossify Gallery, honors a
+THE RULE: THE iCCP TAG SAYS WHAT THE BYTES ARE. His viewer, Samsung Gallery, honors a
 PNG's Display-P3 tag: a TAGGED file's bytes are shown as Display-P3 coordinates, an
-UNTAGGED file's as sRGB. The app's window is a Display-P3 layer, so with `true_colors=on`
-its bytes -- and a screencap's, which carries the Skia Display-P3 iCCP -- are P3; with
-`true_colors=off` they are the authored sRGB bytes under the same tag. Hence:
-  * a screencap taken with true_colors=on is right AS IT IS (the tag kept);
-  * a screencap taken with true_colors=off is right only with its tag STRIPPED -- tagged,
+UNTAGGED file's as sRGB. The app's window is an ordinary sRGB layer and nothing converts
+(architect 2026-11-29), so its bytes -- and a screencap's -- are the authored sRGB bytes;
+where the device writes its Display-P3 iCCP over them, the tag misstates them. Hence:
+  * capture strips the tag ALWAYS: the file it keeps is untagged, the authored hex;
+  * a raw screencap taken any other way is right only with its tag STRIPPED -- tagged,
     the Gallery reads its sRGB bytes as P3, oversaturated (the "bright orange" of
     2026-10-22, the "wrong in every region" of 2026-10-21);
-  * a color inserted into a TAGGED mock goes through the app's transform (srgb_to_p3,
-    src/gui/display_transform.h's math byte for byte); into an UNTAGGED mock as the sRGB
-    byte itself. A P3 byte in an untagged file reads pale.
+  * a color inserted into a mock is the plain sRGB byte in an UNTAGGED file; into a
+    TAGGED file it goes through srgb_to_p3. A P3 byte in an untagged file reads pale.
+Whether an untagged file in the Gallery reads on the glass as the app's window does is
+NOT MEASURED (README.md): a capture's bytes are the truth, its look there unproven.
 
     road.py capture <name> [--device D]   screencap the tablet to /sdcard/Download/<name>.png
-                                          (the media scanner told) and ./<name>.png, reading
-                                          the app's true_colors key through run-as: on -> the
-                                          tag kept (P3 bytes), off -> the tag stripped (sRGB)
+                                          (the media scanner told) and ./<name>.png, the tag
+                                          stripped always (the authored sRGB bytes, untagged)
     road.py srgb <in.png> <out.png> [--bytes srgb|p3]
                                           an untagged sRGB file from any file (a tagged one
                                           converted P3 -> sRGB, clipped to the sRGB gamut)
     road.py p3 <in.png> <out.png> [--bytes srgb|p3]
                                           a tagged P3 file from any file (an untagged one
-                                          converted sRGB -> P3, tagged with the app's profile)
-    --bytes names the input's bytes where its tag lies: A RAW true_colors=off SCREENCAP is
-    the one such file (sRGB bytes under the device's tag) -- `--bytes srgb`. Without it the
-    tag is believed.
+                                          converted sRGB -> P3, tagged with the device's profile)
+    --bytes names the input's bytes where its tag lies: A RAW TABLET SCREENCAP is the one
+    such file (sRGB bytes under the device's tag) -- `--bytes srgb`. Without it the tag is
+    believed.
     road.py check <png...>                each file's kind (tagged or not) and sample means
 
 As a library: srgb_to_p3(arr) and p3_to_srgb(arr) on uint8 H x W x 3 arrays; TAG the
-520-byte Display-P3 profile every tablet capture carries (display_p3.icc beside this file).
-Verified 2026-10-22: srgb_to_p3 of a true_colors=off capture equals the true_colors=on
-capture of the same screen on 3,302,322 of 3,317,760 pixels, the rest antialiased edges
-within one step (the app blends converted colors; a converted blend differs by rounding).
+520-byte Skia Display-P3 profile the tablet's screencap has written (display_p3.icc beside
+this file). Verified 2026-10-22: srgb_to_p3 reproduces the tablet's own sRGB -> P3
+conversion of that day on 3,302,322 of 3,317,760 pixels of one screen, the rest
+antialiased edges within one step (README.md's proof).
 """
 import os
 import subprocess
@@ -46,12 +46,16 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 TAG = open(os.path.join(HERE, 'display_p3.icc'), 'rb').read()
 DEVICE_DEFAULT = '192.168.1.87:5555'
-APP = 'com.warptempo.gui'
-CONFIG = 'files/warptempo_gui/config'
 DOWNLOAD = '/sdcard/Download'
 
 
-# ---- the app's transform (display_transform.h: decode, one matrix, the decision levels)
+# ---- sRGB <-> Display-P3, the file verbs' math. Both spaces D65 (0.3127, 0.3290) and both
+# on IEC 61966-2-1's transfer curve, so no chromatic adaptation enters: decode each byte
+# through the curve, one 3x3 on the linear triple, encode back through the same curve to
+# the nearest byte. Each RGB -> XYZ matrix is the textbook construction from its primaries
+# and the white (the primaries' XYZ as columns, each scaled so the white is their sum):
+#   sRGB (IEC 61966-2-1)          R 0.64/0.33   G 0.30/0.60   B 0.15/0.06
+#   Display-P3 (DCI-P3 primaries) R 0.680/0.320 G 0.265/0.690 B 0.150/0.060
 def _rgb_to_xyz(rx, ry, gx, gy, bx, by, wx, wy):
     p = np.array([[rx / ry, gx / gy, bx / by], [1.0, 1.0, 1.0],
                   [(1 - rx - ry) / ry, (1 - gx - gy) / gy, (1 - bx - by) / by]])
@@ -67,11 +71,12 @@ P3_TO_SRGB = np.linalg.inv(_SRGB) @ _P3
 
 
 def _decode(e):
+    """IEC 61966-2-1's piecewise curve, encoded -> linear."""
     return np.where(e <= 0.04045, e / 12.92, ((e + 0.055) / 1.055) ** 2.4)
 
 
 _DECODE = _decode(np.arange(256) / 255.0)
-_LEVELS = _decode((np.arange(255) + 0.5) / 255.0)   # byte k | k+1 boundaries
+_LEVELS = _decode((np.arange(255) + 0.5) / 255.0)   # byte k | k+1 boundaries, linear
 
 
 def _transform(arr, m):
@@ -82,12 +87,13 @@ def _transform(arr, m):
 
 
 def srgb_to_p3(arr):
-    """The app's p3_word_from_srgb on every pixel."""
+    """sRGB bytes -> the Display-P3 bytes that present the same color (every
+    sRGB color lies inside P3, so nothing clips)."""
     return _transform(arr, SRGB_TO_P3)
 
 
 def p3_to_srgb(arr):
-    """The tool's own inverse of srgb_to_p3 (clips outside the sRGB gamut)."""
+    """srgb_to_p3's inverse (clips outside the sRGB gamut)."""
     return _transform(arr, P3_TO_SRGB)
 
 
@@ -147,25 +153,23 @@ def adb(device, *args, binary=False):
 
 
 def capture(name, device):
-    cfg = adb(device, 'shell', 'run-as', APP, 'cat', CONFIG)
-    on = [l for l in cfg.splitlines() if l.startswith('true_colors=')]
-    assert on, 'no true_colors line in the tablet config'
-    tagged = on[0] == 'true_colors=on'
     raw = adb(device, 'exec-out', 'screencap', '-p', binary=True)
     tmp = name + '.raw.png'
     with open(tmp, 'wb') as f:
         f.write(raw)
     a, icc = load(tmp)
     os.remove(tmp)
-    assert icc == TAG, 'the screencap carries another profile than display_p3.icc'
+    # THE TAG IS STRIPPED ALWAYS: the app's bytes are the authored sRGB ones, whatever
+    # profile the device wrote over them (the docstring's rule); the line says which.
+    found = 'the device profile' if icc == TAG else ('another profile' if icc else 'no profile')
     local = name + '.png'
-    save(local, a, tagged=tagged)
+    save(local, a, tagged=False)
     remote = '%s/%s.png' % (DOWNLOAD, name)
     adb(device, 'push', local, remote)
     adb(device, 'shell', 'touch', remote)
     adb(device, 'shell', 'am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE',
         '-d', 'file://' + remote)
-    print('%s: %s, %s -> %s and %s' % (name, on[0], kind(tagged and TAG), local, remote))
+    print('%s: screencap with %s, %s -> %s and %s' % (name, found, kind(None), local, remote))
 
 
 def main(argv):

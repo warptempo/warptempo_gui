@@ -27,7 +27,7 @@ GuiCanvasSink::GuiCanvasSink(GuiCanvasDrawList& list) : list_(list) {
 }
 
 void GuiCanvasSink::rects(std::span<const GuiRect> rs, GuiColor color) {
-    const uint32_t word = argb32_opaque_word(display_color(color));
+    const uint32_t word = argb32_opaque_word(color);
     for (const GuiRect& r : rs) {
         if (r.w <= 0 || r.h <= 0) continue;
         GuiCanvasPrimitive p;
@@ -66,7 +66,7 @@ void GuiCanvasSink::blended_rect(double x0, double y0, double x1, double y1,
     p.r.y   = static_cast<int>(std::floor(y0));
     p.r.w   = static_cast<int>(std::ceil(x1)) - p.r.x;
     p.r.h   = static_cast<int>(std::ceil(y1)) - p.r.y;
-    p.word  = argb32_opaque_word(display_color(toward));
+    p.word  = argb32_opaque_word(toward);
     p.word2 = static_cast<uint32_t>(percent);
     p.edges[0] = static_cast<float>(x0 - static_cast<double>(p.r.x));
     p.edges[1] = static_cast<float>(y0 - static_cast<double>(p.r.y));

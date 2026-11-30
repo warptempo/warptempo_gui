@@ -13,7 +13,7 @@
 // because I don't like having to type it in every time. We rejected drop
 // downs because it was too much work to make them Windows identical, but
 // now we don't have the responsibility" — "brief it as a scrolling list",
-// "Yes"; this widget as it stands, no new chrome) — for the four keys of
+// "Yes"; this widget as it stands, no new chrome) — for the three keys of
 // kSettingsValueListKeys (settings_editor.h), a SUB-PAGE of the settings
 // page, whose Cancel and commit return to the page on that key's row
 // and whose opener key closes the whole panel (architect 2026-10-28 night,

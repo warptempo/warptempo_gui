@@ -94,8 +94,8 @@ struct GuiThemeTones {
 // each inner word rounded before it is reused. Two members may hold one
 // number and stay two (`cue` / `cue_fill`, `waveform_canvas` /
 // `ruler_face`): a tone is what it paints, not its value. The bytes are
-// sRGB; the tablet converts each at the painter's entry
-// (display_transform.h's head).
+// sRGB, and the window receives them as they stand (render.h's palette
+// block).
 //
 // THE PROOF IS THE DUMP, NOT AN ASSERT: the row was checked word for word
 // by a dump against the arithmetic its lines tell; a static_assert of these

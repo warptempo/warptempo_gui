@@ -3048,9 +3048,9 @@ private:
     //
     //   THE VALUE LIST (architect 2026-10-25: "maybe a drop
     //   down would make it quicker, because I don't like having to type it
-    //   in every time" — "brief it as a scrolling list", "Yes"; the four
-    //   keys of kSettingsValueListKeys in the same shape: `true_colors`,
-    //   `waveform_grow`, `noise` and `noise_crossfade_s`)
+    //   in every time" — "brief it as a scrolling list", "Yes"; the three
+    //   keys of kSettingsValueListKeys in the same shape: `waveform_grow`,
+    //   `noise` and `noise_crossfade_s`)
     //   — THE SETTINGS PAGE'S ROW'S
     //   CONTENT for a key of kSettingsValueListKeys, its one road, and A
     //   SUB-PAGE OF THE SETTINGS PAGE (architect 2026-10-28: "the
@@ -3062,7 +3062,7 @@ private:
     //     build_value_list_rows: the key's values
     //       (GuiSettingsEditor::value_choices), one Plain row each (SETUP's gear),
     //       its text what it shows and its `value` what it commits, both
-    //       the key's value as written, `on`, `4`; the key recorded on the overlay (`value_key`); the band
+    //       the key's value as written, `rain`, `4`; the key recorded on the overlay (`value_key`); the band
     //       opens on the LIVE value's row, centered in the band
     //       (folder_overlay::scroll_row_centered, 2026-10-26).
     //     value_list_commit: THE OPEN ACT on row `index` — the row's tap,
@@ -4221,19 +4221,6 @@ private:
     // on-screen keyboard's coming and going moves no lane, so it does not
     // call it: onscreen_keyboard.h's placement block.)
     void relayout_window();
-
-
-    // TRUE COLORS' ONE LIVE ACT (architect 2026-10-08; the ruling at
-    // display_transform.h's head; a device key): the
-    // settings editor's `true_colors=` commit sets the conversion's bit to
-    // `on` through install_true_colors and runs the apply shape its
-    // declaration owes (render.h): the icon rasters dropped, the plate
-    // kicked when its inks moved and the flag cache
-    // refreshed otherwise, the whole window invalidated. It cards nothing:
-    // the screen is the answer. The commit gates the no-op and writes the
-    // device config; the launch sets the bit from the config before the
-    // window exists (main.cpp), with nothing cached to rebuild.
-    void apply_true_colors(bool on);
 
     // The read-only bit's one setter (2026-09-04: one setter, so no two
     // roads drift apart on damage). One road writes the bit in-app: bare `o`

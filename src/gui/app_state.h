@@ -4170,7 +4170,7 @@ struct GuiAuditionSequence {
 // those functions.
 //
 // The globals every row reads: the window's size, the scale and the palette
-// (palette_generation, which also moves with True Colors). The one face set
+// (palette_generation). The one face set
 // and the one icon set are compiled in and move nothing.
 struct GuiChromeGlobalsFingerprint {
     int      width         = 0;
@@ -7015,8 +7015,7 @@ struct AppState {
     // PAINTED FOR THE FIRST TIME OR RE-LAID paints its look at once (no record,
     // or its box not the record's: a dialog, an overlay's row, the keyboard
     // appearing or changing its page, a relayout); THE WHOLE LIST IS DROPPED
-    // on a relayout and on a True Colors commit
-    // (GuiInputHandler::relayout_window, apply_true_colors: drop_all), so
+    // on a relayout (GuiInputHandler::relayout_window: drop_all), so
     // every face paints its look at once;
     // A SURFACE THAT LEAVES drops its faces (settle_face_fades: the keyboard
     // gone or on another page, a dialog stash's owner or session no longer
@@ -7175,8 +7174,7 @@ struct AppState {
     // pen is on (a row the pen is still on keeps the hover); A ROW OF ANOTHER LISTING — every rebuild of the rows is
     // a new listing (FolderOverlay::listing), and the settle drops every row
     // record whose listing is not the standing one, or once the list stands
-    // no more or is hidden; every row after a relayout or a True Colors
-    // change (drop_all). A hover edge's damage is the two rows' own boxes
+    // no more or is hidden; every row after a relayout (drop_all). A hover edge's damage is the two rows' own boxes
     // (face_extent), never the list: the row reached one frame (the step
     // that lands it), the row left ceil(150 / 22.2) + 1 = 8 frames at most.
     // THE FRAMES — NOTHING IS DAMAGED AT REST: while a face fades, every step
@@ -8900,8 +8898,8 @@ struct AppState {
     // (2026-11-19), once
     // the page has closed — or, on the row of a key with a value list, that
     // list swapped in under the same session); and the VALUE LIST
-    // (2026-10-28 night for `true_colors`,
-    // `noise` and `noise_crossfade_s`, 2026-10-31 for `waveform_grow`;
+    // (2026-10-28 night for `noise` and `noise_crossfade_s`, 2026-10-31
+    // for `waveform_grow`;
     // reached through the page's row for its key alone; the key's values as
     // rows, the open act
     // the value's commit through the typed line's own body, then the return
@@ -9479,7 +9477,7 @@ struct AppState {
     // VALUE LIST, one listed key's values (architect 2026-10-25: "maybe a
     // drop down would make it quicker, because I don't like having to type
     // it in every time" — "brief it as a scrolling list", "Yes"):
-    // `true_colors`'s two words, the folders under `noise/`, the 30
+    // the folders under `noise/`, the 30
     // crossfades or the grow's nine quarters — the page's row for that
     // key's content; THE TRIM PRESETS LIST (2026-10-28), the piece's named
     // trim windows (`trim/presets.txt`, trim_presets_file.h), the PRESETS
@@ -9600,7 +9598,7 @@ struct AppState {
     // presets' PRESETS' bookmark, the BPM form's BPM's note;
     // paint_handler.cpp's THE LIST VIEW, list_row_drawing; architect
     // 2026-10-28: a settings page row is
-    // the line the editor opens with, `true_colors=on`, and a value list's
+    // the line the editor opens with, `gui_scale=200`, and a value list's
     // rows the value as the config spells it, `-9`, `4`), and DISABLED the
     // same drawing in its dim print, AND IT IS
     // INERT (architect 2026-10-29, the settings page's `scale` and `bpm`:

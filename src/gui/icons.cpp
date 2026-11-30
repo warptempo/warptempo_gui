@@ -230,8 +230,8 @@ cairo_surface_t* placed_raster(Icon icon, double x, double y, double box_px,
         // THE CROP: the render at the box's zoom under `color`, AT THE
         // PLACE'S FRACTION (the drawing moved right and down by it, in
         // device px — svg_icon::rasterise_zoom's phase), the hull of its
-        // ink (alpha_bounds) copied out into a surface of exactly that size,
-        // then converted for the window. Every pixel left out is wholly
+        // ink (alpha_bounds) copied out into a surface of exactly that size.
+        // Every pixel left out is wholly
         // transparent. At phase (0, 0) the render is the phase-less one.
         Surface full(svg_icon::rasterise_zoom(document(index, rgb), zoom,
                                               px / 64.0, py / 64.0));
@@ -244,7 +244,6 @@ cairo_surface_t* placed_raster(Icon icon, double x, double y, double box_px,
             cairo_set_source_surface(c, full.get(), -b->x, -b->y);
             cairo_paint(c);
             cairo_destroy(c);
-            svg_icon::convert_to_display(raster.surface.get());
             raster.x = b->x;
             raster.y = b->y;
         }

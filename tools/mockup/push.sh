@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# tools/mockup/push.sh — sheets onto the tablet's /sdcard/Download, where Samsung Gallery shows a PNG byte for byte
-# when it carries the Display-P3 iCCP chunk and nothing else. The planner runs it; the coder never does.
+# tools/mockup/push.sh — sheets onto the tablet's /sdcard/Download, where Samsung Gallery shows a PNG by its iCCP tag
+# (README.md's color road: an untagged file's bytes as sRGB, a Display-P3-tagged file's as P3). The planner runs it;
+# the coder never does.
 #   push.sh <png...>             each file in NAME ORDER: pushed, touched there (Gallery orders by the file's time),
 #                                announced to the media scanner, then two seconds before the next, so the sheets
 #                                land in Gallery in their names' order

@@ -259,8 +259,7 @@ GuiRect canvas_divider_rect(const GuiRect& area) {
 void render_canvas(GuiCanvasSink& sink, const GuiRect& area) {
     if (area.w <= 0 || area.h <= 0) return;
     const GuiPalette& pal = palette();
-    // The ground is the `waveform_canvas` tone (THE WAVEFORM block, render.h),
-    // display_color applied by the sink.
+    // The ground is the `waveform_canvas` tone (THE WAVEFORM block, render.h).
     sink.rects(std::span<const GuiRect>(&area, 1), pal.waveform_canvas);
     canvas_grid_lines(sink, area, pal.grid);
 }
@@ -2973,16 +2972,13 @@ double gui_scale_factor()  {
 // render.h) ---------------------------------------------------------------
 
 void set_palette_source(cairo_t* cr, GuiColor c) {
-    const GuiColor d = display_color(c);
-    cairo_set_source_rgb(cr, d.r, d.g, d.b);
+    cairo_set_source_rgb(cr, c.r, c.g, c.b);
 }
 void set_waveform_source(cairo_t* cr, GuiColor c) {
-    const GuiColor d = display_color(c);
-    cairo_set_source_rgb(cr, d.r, d.g, d.b);
+    cairo_set_source_rgb(cr, c.r, c.g, c.b);
 }
 void set_palette_source_alpha(cairo_t* cr, GuiColor c, double alpha) {
-    const GuiColor d = display_color(c);
-    cairo_set_source_rgba(cr, d.r, d.g, d.b, alpha);
+    cairo_set_source_rgba(cr, c.r, c.g, c.b, alpha);
 }
 
 // -- The active palette (the contract is at its declaration, render.h) -----
@@ -3007,11 +3003,9 @@ GuiColor surface_text(GuiSurface surface) {
 }
 uint64_t palette_generation() { return g_palette_generation; }
 WaveformPlateInks waveform_plate_inks() {
-    // The window's words (the struct's declaration, render.h), the row's
-    // two tones.
-    return WaveformPlateInks{
-        display_transform::display_rgb(kArcDarkTones.waveform_ink),
-        display_transform::display_rgb(kArcDarkTones.waveform_core)};
+    // The row's two tones (the struct's declaration, render.h).
+    return WaveformPlateInks{kArcDarkTones.waveform_ink,
+                             kArcDarkTones.waveform_core};
 }
 
 void install_palette() {
@@ -3020,13 +3014,6 @@ void install_palette() {
     // (palette_file.h), which covers the struct exactly.
     for (const GuiPaletteFill& f : kGuiPaletteFill)
         g_palette.*(f.member) = hex(kArcDarkTones.*(f.tone));
-    ++g_palette_generation;
-}
-
-void install_true_colors(bool on) {
-    // The contract, the caches it rebuilds and the apply shape the caller
-    // owes are at the declaration (render.h).
-    display_transform::set_true_colors(on);
     ++g_palette_generation;
 }
 

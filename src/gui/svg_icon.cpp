@@ -1,7 +1,5 @@
 #include "svg_icon.h"
 
-#include "display_transform.h"
-
 #include <resvg.h>
 
 #include <algorithm>
@@ -260,21 +258,6 @@ std::optional<InkBounds> ink_bounds(const Document& doc) {
     resvg_rect r{};
     if (!resvg_get_image_bbox(doc.tree.get(), &r)) return std::nullopt;
     return InkBounds{r.x, r.y, r.width, r.height};
-}
-
-void convert_to_display(cairo_surface_t* s) {
-    if (!display_transform::active()) return;
-    cairo_surface_flush(s);
-    const int w = cairo_image_surface_get_width(s);
-    const int h = cairo_image_surface_get_height(s);
-    unsigned char* data = cairo_image_surface_get_data(s);
-    const int stride = cairo_image_surface_get_stride(s);
-    for (int y = 0; y < h; ++y) {
-        auto* row = reinterpret_cast<uint32_t*>(data + y * stride);
-        for (int x = 0; x < w; ++x)
-            row[x] = display_transform::display_premultiplied(row[x]);
-    }
-    cairo_surface_mark_dirty(s);
 }
 
 } // namespace svg_icon

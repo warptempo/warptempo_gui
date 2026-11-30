@@ -146,13 +146,4 @@ std::expected<std::vector<cairo_surface_t*>, std::string> raster_regions(
     std::string_view bytes, const RasterInfo& info,
     std::span<const RasterRegion> regions);
 
-// THE WINDOW'S COPY (architect 2026-10-08, display_transform.h's head): an
-// icon's own inks are sRGB, as every authored color, so on the tablet's
-// Display-P3 window each pixel of a raster is converted IN PLACE once, at
-// raster time — cairo's premultiplied word un-premultiplied, converted and
-// premultiplied again (display_transform::display_premultiplied, which keeps
-// a neutral's word whole); off a P3 window it touches nothing. The
-// conversion keeps every pixel's alpha.
-void convert_to_display(cairo_surface_t* s);
-
 } // namespace svg_icon

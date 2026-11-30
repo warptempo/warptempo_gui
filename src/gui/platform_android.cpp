@@ -7,7 +7,6 @@
 #include <android/asset_manager.h>
 #include <android/choreographer.h>
 #include <android/configuration.h>
-#include <android/data_space.h>
 #include <android/input.h>
 #include <android/log.h>
 #include <android/looper.h>
@@ -68,28 +67,14 @@
 // android_main lives at the bottom of this file: it is this platform's entry
 // point and calls the one portable GUI body, gui_main (gui_main.h).
 //
-// THE WINDOW IS A DISPLAY-P3 LAYER (architect 2026-10-02; the rule is at
-// adopt_window, the manifest's colorMode beside it). The measurement behind
-// it: a screencap of a gallery viewer showing a screencap PNG of this app is
-// bit-identical to a screencap of the live app, yet on the glass the viewer
-// reads paler and less saturated — SurfaceFlinger's record shows the viewer's
-// layer tagged DISPLAY_P3 and composed by the hardware composer against this
-// app's V0_SRGB, so the difference is Samsung's display hardware treating a
-// P3-tagged layer its own way, in closed code. Tagging this window P3 hands
-// the app to the hardware exactly as the viewer is handed. THE MEASUREMENT
-// STANDS (the hardware honors a P3-tagged layer); what the app hands it
-// (2026-10-08): every authored color is an sRGB byte triple,
-// and the painters convert each to the Display-P3 triple that presents it as
-// a browser does (display_transform.h's head), so the bytes this file hands
-// the window are the converted ones, placed byte for byte. (While the
-// settings page's `true_colors` is off, for a screenshot, the painters
-// convert nothing and the bytes are the authored sRGB ones.) THE TAG IS
-// EGL'S (2026-10-13, the GL canvas): the window surface is created with
-// EGL_GL_COLORSPACE_DISPLAY_P3_PASSTHROUGH_EXT (ensure_gl_surface), and the
-// bytes reach the layer through a texture that places them unfiltered
-// (present), so the measurement rests on that attribute's acceptance —
-// logged once at the first adoption — and on the layer's dataspace in
-// `dumpsys SurfaceFlinger`, which a screencap does not show.
+// THE WINDOW IS AN ORDINARY sRGB LAYER (architect 2026-11-29; the rule is
+// at adopt_window): every authored color is an sRGB byte triple, NOTHING
+// CONVERTS (render.h's palette block), and the bytes this file hands the
+// window are the authored ones, placed byte for byte, as every Android app
+// hands its colors. THE SURFACE IS EGL'S (2026-10-13, the GL canvas): the
+// window surface is created with no colorspace attribute, EGL's default
+// (ensure_gl_surface), and the bytes reach the layer through a texture that
+// places them unfiltered (present).
 
 // ---------------------------------------------------------------------------
 // The logcat sink for the GUI's own diagnostics
@@ -1100,14 +1085,11 @@ void GuiPlatform::adopt_window(bool fire_resize) {
 
     // THE WINDOW ADOPTS THROUGH EGL (2026-10-13, the GL canvas): EGL owns
     // the buffers' format and their dataspace — the window surface's config
-    // sets RGBA_8888, and its colorspace attribute is the Display-P3 tag
-    // (ensure_gl_surface, where the refusal rule is). THE WINDOW IS A
-    // DISPLAY-P3 LAYER (architect 2026-10-02; the measurement is at this
-    // file's head): the app's bytes are handed over under that tag (the
-    // manifest's colorMode makes the compositor honor it), so the panel
-    // receives them as it receives a gallery viewer's P3-tagged image, and
-    // THOSE BYTES ARE ALREADY P3 (architect 2026-10-08, display_transform.h's
-    // head). A re-adoption of the same window keeps its surface.
+    // sets RGBA_8888, and the surface asks no colorspace, EGL's default
+    // (ensure_gl_surface). THE WINDOW IS AN ORDINARY sRGB LAYER (architect
+    // 2026-11-29; this file's head): the buffers hold the authored sRGB
+    // bytes, which the panel receives as it receives any app's. A
+    // re-adoption of the same window keeps its surface.
     ensure_gl_surface();
 
     // PIN THE PANEL TO 90 Hz (architect 2026-11-16, kept by flat 45 the same
@@ -1287,17 +1269,12 @@ void GuiPlatform::ensure_gl_context() {
 
 // THE WINDOW'S SURFACE, made at an adoption of a window this object has no
 // surface for (the first, and each after a loss) and bound current with the
-// process's context. THE DISPLAY-P3 TAG IS THE SURFACE'S COLORSPACE ATTRIBUTE
-// (architect 2026-10-02 for the tag, the file head for its measurement;
-// 2026-10-13 for this road): EGL_GL_COLORSPACE_DISPLAY_P3_PASSTHROUGH_EXT
-// tags the layer P3 and the bytes written go out as they are, never encoded,
-// and window_display_p3_ reads true iff it was accepted. A REFUSAL IS
-// REPORTED AND NOT FATAL: an EGL_BAD_ATTRIBUTE or EGL_BAD_MATCH retries the
-// plain surface, the flag
-// reads false, one line names it, and the painters convert nothing. Any
-// other failure, and a failure of the plain surface or of the make current,
-// is fatal (gl_fatal). The programs are built at the first make current and
-// the context's fixed state (no dither, no depth or scissor test, the blend
+// process's context. THE SURFACE ASKS NO COLORSPACE (architect 2026-11-29;
+// the file head): it is EGL's default window surface, an ordinary app's,
+// and the bytes written go out as they are, never encoded. A failure of the
+// surface or of the make current is fatal (gl_fatal). The programs are
+// built at the first make current and the context's fixed state (no
+// dither, no depth or scissor test, the blend
 // off at rest and enabled for the canvas list's draw alone) is
 // set at each — both GuiGlCanvas's (gl_canvas.cpp) — and the swap interval 1
 // per surface.
@@ -1306,44 +1283,9 @@ void GuiPlatform::ensure_gl_surface() {
     EGLDisplay dpy = egl_display_;
     if (egl_surface_ && egl_window_ == window_) return;
     destroy_gl_surface();
-    const EGLint p3_attribs[] = {
-        EGL_GL_COLORSPACE_KHR, EGL_GL_COLORSPACE_DISPLAY_P3_PASSTHROUGH_EXT,
-        EGL_NONE,
-    };
-    EGLSurface surf = eglCreateWindowSurface(dpy, egl_config_, window_,
-                                             p3_attribs);
-    bool p3 = surf != EGL_NO_SURFACE;
-    if (!p3) {
-        const EGLint err = eglGetError();
-        if (err != EGL_BAD_ATTRIBUTE && err != EGL_BAD_MATCH)
-            gl_fatal("eglCreateWindowSurface (Display-P3 passthrough) failed",
-                     err);
-        std::fprintf(stderr,
-                     "warptempo_gui: EGL_GL_COLORSPACE_DISPLAY_P3_PASSTHROUGH_EXT "
-                     "refused (0x%x); the window stays sRGB\n",
-                     static_cast<unsigned>(err));
-        surf = eglCreateWindowSurface(dpy, egl_config_, window_, nullptr);
-        if (surf == EGL_NO_SURFACE)
-            gl_fatal("eglCreateWindowSurface failed", eglGetError());
-    }
-    // THE ANSWER IS THE FIRST SURFACE'S FOR THE PROCESS (2026-10-13): every
-    // surface made here — the first adoption's, and each after a window's
-    // loss (background and return, doze, rotation) — asks the passthrough
-    // again, but gui_main reads window_is_display_p3 ONCE, at the first
-    // window (main.cpp, display_transform::set_window_display_p3), and every
-    // painter converts by that reading. A later surface answering otherwise
-    // would leave every color converted for the wrong space — silently wrong
-    // bytes on the glass — so it is a program fault caught at the last point
-    // before them: fatal, naming both answers, with no re-conversion road.
-    // This is window_display_p3_'s one write.
-    if (gl_first_display_p3_ && *gl_first_display_p3_ != p3)
-        gl_fatal(p3 ? "Display-P3 passthrough: the first surface refused it, "
-                      "this surface accepted it"
-                    : "Display-P3 passthrough: the first surface accepted it, "
-                      "this surface refused it",
-                 static_cast<int>(p3));
-    gl_first_display_p3_ = p3;
-    window_display_p3_ = p3;
+    EGLSurface surf = eglCreateWindowSurface(dpy, egl_config_, window_, nullptr);
+    if (surf == EGL_NO_SURFACE)
+        gl_fatal("eglCreateWindowSurface failed", eglGetError());
     if (!eglMakeCurrent(dpy, surf, surf, static_cast<EGLContext>(egl_context_)))
         gl_fatal("eglMakeCurrent failed", eglGetError());
     egl_surface_ = surf;
@@ -1352,18 +1294,16 @@ void GuiPlatform::ensure_gl_surface() {
     eglSwapInterval(dpy, 1);
     gl_canvas_.ensure_programs();
     // THE DRIVER NAMED ONCE, permanently (the frame-rate line's shape): the
-    // EGL vendor and version, the GL renderer and version, and the P3
-    // attribute's verdict at the first surface.
+    // EGL vendor and version, the GL renderer and version, at the first
+    // surface.
     if (!gl_identity_logged_) {
         gl_identity_logged_ = true;
         std::fprintf(stderr,
-                     "warptempo_gui: EGL %s %s; GL %s, %s; Display-P3 "
-                     "passthrough %s\n",
+                     "warptempo_gui: EGL %s %s; GL %s, %s\n",
                      eglQueryString(dpy, EGL_VENDOR),
                      eglQueryString(dpy, EGL_VERSION),
                      reinterpret_cast<const char*>(glGetString(GL_RENDERER)),
-                     reinterpret_cast<const char*>(glGetString(GL_VERSION)),
-                     p3 ? "accepted" : "refused");
+                     reinterpret_cast<const char*>(glGetString(GL_VERSION)));
         // THE EGL CAPABILITY LINE, PERMANENT (architect 2026-11-16), beside
         // the identity: what the present
         // stands on and nothing it does not — the presentation-time

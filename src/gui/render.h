@@ -5,7 +5,6 @@
 #include "waveform_gain.h"    // WaveformGainCurve, the waveform picture's gain
 #include "gui_font.h"         // GuiFont, the face owner's face at a scale
 #include "program_spec.h"     // kProgramSpec, the program's lengths (both icon rows)
-#include "display_transform.h" // display_color's transform (sRGB -> the window's space)
 #include "gui_theme.h"        // kArcDarkTones, the compiled row (install_palette, the word readers)
 
 #include <algorithm>
@@ -151,22 +150,6 @@ inline constexpr GuiColor hex(uint32_t rgb) {
     };
 }
 
-// An authored (sRGB) color as the window takes it — THE PAINTER'S ENTRY's
-// one GuiColor road (the rule, the math and every site that runs it are at
-// display_transform.h's head, architect 2026-10-08): where the switch is on
-// (a Display-P3 window with True Colors on) the byte triple converted to the
-// P3 triple that presents the same color, elsewhere the color itself. Every authored color is a
-// byte triple, so each channel is read as its byte (std::nearbyint).
-inline GuiColor display_color(GuiColor srgb) {
-    if (!display_transform::active()) return srgb;
-    const auto byte = [](double u) {
-        return static_cast<uint32_t>(
-            std::clamp(std::nearbyint(u * 255.0), 0.0, 255.0));
-    };
-    return hex(display_transform::p3_word_from_srgb(
-        (byte(srgb.r) << 16) | (byte(srgb.g) << 8) | byte(srgb.b)));
-}
-
 // Trim boundaries in domain-frame samples (source-frame in source view,
 // target-frame in target view), consumed by render_trim_flags to place the
 // trim bar's span. Values
@@ -251,12 +234,10 @@ struct TrimRange {
 // A HEX HERE IS AN sRGB BYTE TRIPLE, AS EVERY SCREENSHOT RECORDS IT
 // (architect 2026-10-08: "if I open that image in the web browser, it
 // would have the identical color on the GUI") — a palette member, the
-// compiled row's word (kArcDarkTones), a named literal. The tablet's window
-// is a Display-P3 layer (GuiPlatform::adopt_window, platform_android.cpp), so
-// THE TABLET CONVERTS sRGB -> DISPLAY-P3 AT THE PAINTER'S ENTRY
-// (display_color; the math and every converting site at
-// display_transform.h's head) and the panel presents the color the browser
-// presents.
+// compiled row's word (kArcDarkTones), a named literal. THE TABLET'S WINDOW
+// IS AN ORDINARY sRGB LAYER (GuiPlatform::adopt_window, platform_android.cpp)
+// AND NOTHING CONVERTS (architect 2026-11-29): the authored bytes are the
+// bytes the window receives, as every Android app hands its colors.
 //
 // NO RELIEF (the flat look, architect 2026-11-01; the overlays' part
 // 2026-11-02): no edge in the product is raised, sunken or two-toned. THE
@@ -363,18 +344,16 @@ struct TrimRange {
 // every surface, the flat ground and the keys among them (the flat look,
 // materials.h) — and
 // set_waveform_source for the canvas's cairo fills, its ground and grid
-// (render_canvas) and its center lines (render_center_lines). Each converts
-// the authored sRGB color for the window (display_color, the painter's
-// entry) and hands it over; the plate's own
-// pixels are written as words (argb32_opaque_word), not through cairo,
-// converting at their own entry. TEXT
+// (render_canvas) and its center lines (render_center_lines). Each hands
+// the authored sRGB color over as it stands; the plate's own
+// pixels are written as words (argb32_opaque_word), not through cairo. TEXT
 // takes its ink from the source these set: no glyph road sets a color of its
 // own (text_shape.cpp draws in the current source), and every text road
 // sets its ink through set_palette_source, never a surface's.
 void set_palette_source(cairo_t* cr, GuiColor c);
 void set_waveform_source(cairo_t* cr, GuiColor c);
 // THE CHROME'S SOURCE AT AN OPACITY (2026-11-19): the
-// color converted as set_palette_source converts it, handed to cairo with
+// authored color, as set_palette_source hands it, handed to cairo with
 // `alpha` (0..1) — THE CARRIED FILLS (the tooltip's and the cards' boxes at
 // their row's opacity, tone_alpha) and the tooltip's shadow's black. The
 // palette's one translucent road: a box painted through it composites over
@@ -470,10 +449,9 @@ struct GuiPalette {
 };
 
 // THE ONE ACCESSOR every painter reads. The installed palette is file-scope
-// state in render.cpp, written by the install family below alone:
-// install_palette at gui_main's startup, before the window exists, and
-// install_true_colors. Before the first install it is construction state
-// (black), never painted.
+// state in render.cpp, written by install_palette below alone, at
+// gui_main's startup, before the window exists. Before that install it is
+// construction state (black), never painted.
 const GuiPalette& palette();
 
 // THE SURFACES WHOSE TEXT ROLE MAY DEPEND ON THE CHROME (2026-10-09): each
@@ -496,60 +474,23 @@ GuiColor surface_text(GuiSurface surface);
 // the chrome's, the program's and the panel's `face` alike, through the
 // fill table (kGuiPaletteFill, palette_file.h, proven to cover the struct
 // exactly). Its one caller: gui_main's startup, before the window and every
-// cache exist, so it owes no apply shape. It bumps palette_generation below,
-// as install_true_colors does: the launch's two installs (this one, then
-// install_true_colors, gui_main) leave the generation past the construction
-// state's 0, so no cache's construction-state fingerprint matches a painted
-// palette.
+// cache exist, so nothing cached is rebuilt. It bumps palette_generation below,
+// its one writer: the launch's install leaves the generation past the
+// construction state's 0, so no cache's construction-state fingerprint
+// matches a painted palette.
 // The few readers that need the sRGB WORD rather than a GuiColor (the glyph
 // road's tone, key_ink in materials.h; the carried fills' opacity,
 // tone_alpha; the plate's two inks, waveform_plate_inks below) read
 // kArcDarkTones itself.
 void install_palette();
 
-// THE PALETTE'S GENERATION — a counter the install family bumps, so a
+// THE PALETTE'S GENERATION — a counter install_palette bumps, so a
 // cached surface whose pixels carry palette colors keys the palette BY
 // FIELD (the flag cache, FlagCache::fp_palette_generation, and the stem
 // stash its rebuild stages, AppState::staged_marker_stems). The waveform
 // plate bakes only its two inks and keys those directly
 // (waveform_plate_inks).
 uint64_t palette_generation();
-
-// THE INSTALL FAMILY'S SECOND MEMBER, TRUE COLORS (architect 2026-10-08;
-// the rule and the ruling at display_transform.h's head): the
-// `true_colors` device key (2026-10-21) — read at launch and committed by
-// the settings editor — writes the switch's process-lifetime
-// bit (display_transform::set_true_colors) and bumps palette_generation, as
-// every color the window is handed moves with it. EVERY CACHED CONVERTED
-// PIXEL IS REBUILT, against the head's list of converting sites: the flag
-// cache by the generation bumped here; the
-// waveform plate by its inks' fingerprint (waveform_plate_inks hands the
-// window's words). THE APPLY SHAPE THE
-// CALLER OWES, after the call (GuiInputHandler::apply_true_colors; the
-// launch's call, before the window and every cache exist, owes none): the
-// icon rasters dropped (icons::drop_rasters — they convert at raster time
-// and key on the zoom and, a key glyph's, its sRGB tone, which the
-// flip does not move), then the waveform
-// plate kicked when its inks moved — the waveform_plate_inks pair read
-// before and after the call; when it moved, the synchronous plate rebuild
-// (Viewport::kick_waveform_sync — the plate re-rendered in the new inks, the
-// flag cache rebuilt at its tail, keyed by the generation) — and otherwise
-// the flag cache alone, synchronously (Viewport::refresh_flag_cache, so a
-// frame callback served before the tick cannot blit flags in the old
-// colors), then the whole window invalidated — every color changes. WHY
-// THAT IS ENOUGH: the palette bakes into two cached things alone — the
-// waveform plate, keyed by its two inks (waveform_plate_inks, carried in
-// the plate cache's fingerprint and written by the draw list's plate
-// records), and the flag cache, keyed by the generation
-// (FlagCache::fp_palette_generation), whose rebuild also stages the stem
-// stash (AppState::staged_marker_stems, swapped in at the publish; the
-// stem's color read live); every other reader paints live from palette()
-// each frame — the chrome's flat ground, keys and words, the canvas, its
-// grid and its center lines (render_canvas), the
-// selection stems (paint_marker_stems), the playhead's head and line,
-// the open flag editor (render_flag_editor_box), the lead-in ring, the zoom
-// anchor's stem and the scanner.
-void install_true_colors(bool on);
 
 // -- THE CANVAS COLUMN: THE TRIM BAR, THE RULER, THE PLAYHEAD -------------------
 //
@@ -1030,12 +971,8 @@ void install_true_colors(bool on);
 // that carries the active ink and core to the paint (the draw list's plate
 // records, GuiCanvasSink::plate; the waveform worker computes bounds alone
 // and never sees them), the compiled row's two tones (kArcDarkTones'
-// `waveform_ink` and `waveform_core`, gui_theme.h). THE WORDS ARE THE WINDOW'S
-// (architect 2026-10-08, display_transform.h's head): waveform_plate_inks
-// hands the two tones through display_transform::display_rgb on the GUI
-// thread, so the sink writes them as they come, and a flip of True Colors
-// (install_true_colors) moves the fingerprint exactly when it moves a
-// colored ink — a gray ink converts to itself and re-renders nothing.
+// `waveform_ink` and `waveform_core`, gui_theme.h), the authored sRGB words
+// as they stand, which the sink writes as they come.
 struct WaveformPlateInks {
     uint32_t ink_rgb  = 0;
     uint32_t core_rgb = 0;
@@ -3621,9 +3558,8 @@ inline WaveformFadeBand waveform_fade_band(double q, int64_t column) {
 // the exact n/255 hex palette, decisive only if a mixed colour ever ties. The
 // one word owner for every image the painters write as words: the GPU
 // canvas's sink (canvas_sink.cpp: its records and the plate's two inks),
-// handed the color already converted for the window (display_color); a
-// bound icon's color (icons.cpp) takes the authored word's low 24 bits, its
-// raster converted after.
+// handed the authored color; a bound icon's color (icons.cpp) takes the
+// authored word's low 24 bits.
 inline uint32_t argb32_opaque_word(GuiColor c) {
     return (UINT32_C(255) << 24) |
            (static_cast<uint32_t>(std::nearbyint(c.r * 255.0)) << 16) |
@@ -3795,7 +3731,7 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // colour rather than a table.
 //
 // THE INKS (WaveformPlateInks, the `waveform_ink` and `waveform_core`
-// roles AS THE WINDOW TAKES THEM — already converted, waveform_plate_inks)
+// roles' authored words, waveform_plate_inks)
 // ride the plate's publication, not this function: the plate paints in the
 // ink with the lamp dark, and lit the outer in the ink with the inner in
 // the core over it (THE WAVEFORM block) — it

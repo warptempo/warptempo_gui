@@ -16,20 +16,19 @@
 namespace {
 
 // The pixel cairo's fill writes for an opaque `c` set by set_palette_source
-// (cairo_set_source_rgb of its window color): each channel's 16-bit short,
+// (cairo_set_source_rgb of the authored color): each channel's 16-bit short,
 // d x 65535 + 0.5 truncated, its high byte (cairo-color.c's
 // _cairo_color_double_to_short, cairo-image-compositor.c's color_to_uint32)
 // — the stamp's source word, so a pixel the stamp covers whole holds the
 // bytes cairo's own opaque fill of that color leaves.
 uint32_t cue_fill_pixel(GuiColor c) {
-    const GuiColor d = display_color(c);
     const auto ch = [](double v) {
         if (v < 0.0) v = 0.0;
         if (v > 1.0) v = 1.0;
         const uint16_t s = static_cast<uint16_t>(v * 65535.0 + 0.5);
         return static_cast<uint32_t>(s >> 8);
     };
-    return 0xff000000u | (ch(d.r) << 16) | (ch(d.g) << 8) | ch(d.b);
+    return 0xff000000u | (ch(c.r) << 16) | (ch(c.g) << 8) | ch(c.b);
 }
 
 // ONE PIXEL OF A SHAPE at coverage `a`: the word itself where the pixel is

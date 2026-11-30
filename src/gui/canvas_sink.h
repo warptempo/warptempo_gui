@@ -28,7 +28,7 @@
 // before it, nothing over it), in that order (build_canvas_list,
 // paint_handler.cpp, after
 // on_redraw's paint-order block). The ground and the divider's row are
-// each a solid converted color on whole device pixels (the divider's row
+// each a solid authored color on whole device pixels (the divider's row
 // chrome, a solid integral rect), the plate is the
 // antialiased waveform (architect 2026-10-30, render_waveform_columns'
 // head), EVERY LINE STANDS AT ITS EXACT PLACE, one U wide
@@ -64,8 +64,8 @@
 //
 // ONE SINK, ONE ROAD (architect 2026-10-30: the GL canvas the one road): the
 // sink appends each primitive to the frame's GuiCanvasDrawList in paint
-// order, every word argb32_opaque_word(display_color(color)) — the word a
-// cairo source stores for that opaque color (display_color's channels are
+// order, every word argb32_opaque_word(color) — the word a
+// cairo source stores for that opaque color (an authored color's channels are
 // n/255, and cairo stores the byte n; cue_fill_pixel, cool_edit_paint.cpp,
 // spells the identity), so a canvas record and a chrome pixel of the same
 // color carry the same bytes — the plate's two words its published inks'.
@@ -238,14 +238,13 @@ struct GuiCanvasPrimitive {
 // is not painted into the backbuffer: the box's interior is the frame's hole
 // (the list's clip) and the GPU draws it at every swap while it stands,
 // every frame presenting whatever its damage (change_undescribed) — THE FIELD
-// GROUND (`field`, argb32_opaque_word of display_color, the sink's word for
+// GROUND (`field`, argb32_opaque_word of the authored color, the sink's word for
 // the score viewer's pane, modal_box.h's `score_pane_face`) and over it THE
 // PAGE, one R8 texture of THE GRAY STORE's
 // bytes (GuiScoreGrayPage, score_page_worker.h), texelFetched at integer
 // coordinates and written (g, g, g, 1) at gui_page_place's rect, centered.
-// NO COLOR TABLE: sRGB -> P3 is the identity on every neutral word (all 256
-// checked 2026-10-27, score_page_worker.h), so the gray byte is the window's
-// byte under either conversion bit.
+// NO COLOR TABLE: nothing converts (render.h's palette block), so the gray
+// byte is the window's byte.
 // TWO HALVES, the GUI's and the GL owner's:
 //   * THE REQUEST — written by the GUI at every frame's first damage rect
 //     (score_viewer_publish_gpu_page, score_viewer.cpp): whether the page
@@ -362,13 +361,13 @@ GuiCanvasDrawList& gui_canvas_frame();
 // it rebuilds the list's records from empty (the clip and the floaters'
 // hulls are the caller's), the generation moved at construction; the plate's
 // columns are kept while their revision holds (GuiCanvasDrawList's plate
-// payload). rects append in `color` (an authored color,
-// display_color applied here); plate the cache's
+// payload). rects append in `color` (an authored color, its word as it
+// stands); plate the cache's
 // published plate at `area` from its `columns` (not rendered: nothing),
 // `inks` the published inks, the grow the seat's (plate_grow);
 // blended_rect one Tint record blending THE REAL RECT [x0, x1) x [y0, y1)
-// (surface px, doubles) toward `toward` (an authored color, display_color
-// applied here, the rects' word) at `percent` whole percent (at most 100)
+// (surface px, doubles) toward `toward` (an authored color, the rects'
+// word) at `percent` whole percent (at most 100)
 // times each cell's exact coverage (architect 2026-11-14: a line
 // at its exact place is this record at 100 percent, the sweep highlight of
 // 2026-11-12 the same record at Arc's 3, kSweepHighlightPct) — nothing for

@@ -34,9 +34,8 @@
 // foot and the status bar's line — are `well_border`, each one U
 // (render.h's hairline_px). FLAT, NO GRADIENT, NO
 // SHADOW: every pixel of either ground is a solid fill through the
-// palette's chokepoint (set_palette_source, render.h), which converts it for
-// the window as it converts every color (display_color), so True Colors
-// holds with no cache of its own. The palette's `face` IS THE BODY TONE
+// palette's chokepoint (set_palette_source, render.h), with no cache of
+// its own. The palette's `face` IS THE BODY TONE
 // (palette_file.h's fill table), the chrome's `ground` role the title tone.
 //
 // THE KEY IS ARC'S BUTTON (architect 2026-11-18 / 2026-11-19; Arc's gtk3
@@ -341,12 +340,9 @@ inline constexpr KeyState key_state(bool checked, bool pressed, bool enabled) {
 // 2026-11-20, every state's fade: "i'd like to see arc-truthful version
 // instead"; THE FACE'S FADE below): up to kMaxTerms colors, each
 // with its weight, taken per channel BETWEEN THE COLORS' OWN WORDS — the
-// bytes the stamp stores and blends in, each color converted for the window
-// first (cool_edit_paint.cpp's cue_fill_pixel) — the weighed sum ROUNDED
-// ONCE, half to even, so a tone of one color is that color's word to the
-// byte, on a window that converts its colors as on one that does not (a mix
-// of the authored colors would be converted after it and land a level off
-// between the ends). `add` merges a color it holds already (the same three
+// bytes the stamp stores and blends in (cool_edit_paint.cpp's
+// cue_fill_pixel) — the weighed sum ROUNDED ONCE, half to even, so a tone
+// of one color is that color's word to the byte. `add` merges a color it holds already (the same three
 // doubles) and drops a weight under 1e-9, so A TONE WHOSE WEIGHTS ALL FALL
 // ON ONE COLOR IS THAT COLOR, PLAIN — a face at rest, and a fade between two
 // looks that wear one tone there (the hover's border, the print through a

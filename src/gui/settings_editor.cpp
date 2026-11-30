@@ -297,14 +297,12 @@ std::string GuiSettingsEditor::setting_value(const std::string& key) const {
 // row's text carries NO UNIT (architect 2026-10-28 night: "the units are not
 // present in the setup main page, so let's remove it from the lists.
 // consistent with linux unitless values (ffmpeg, etc)"): it is the value as
-// the config and the page's own `key=value` row spell it, `on`, `4`, the unit
+// the config and the page's own `key=value` row spell it, `rain`, `4`, the unit
 // living in the key's name and its grammar alone.
 std::vector<std::string> GuiSettingsEditor::value_choices(
         const std::string& key) const {
     std::vector<std::string> out;
-    if (key == "true_colors") {
-        for (const char* word : kTrueColorsWords) out.emplace_back(word);
-    } else if (key == "noise") {
+    if (key == "noise") {
         const std::filesystem::path home = noise_home();
         if (!home.empty()) {
             std::vector<std::string> names = folder_names(home, "");
@@ -700,17 +698,16 @@ void GuiSettingsEditor::commit() {
 // (open_project_commit), so a folder under the new path carrying the open
 // project's own name reads as "already open" until a relaunch or a different
 // project is opened first — a rename-by-hand case, accepted.
-// `true_colors` (2026-10-21): AT ONCE,
-// live, no card — its arm below; `noise` (2026-10-28) and `waveform_grow`
-// (2026-10-31) the same, their arms after
-// it, `noise_attenuation_level` (2026-11-05 night) and `noise_crossfade_s`
+// `noise` (2026-10-28) and `waveform_grow` (2026-10-31): AT ONCE,
+// live, no card — their arms below; `noise_attenuation_level` (2026-11-05
+// night) and `noise_crossfade_s`
 // (2026-10-28) the same, at once and no
 // card, their arms after them (the level, `noise_level`, has no arm,
 // 2026-11-05 night: no Settings row, the top icon row's NOISE case its one
 // road, kSettingsEditorKeys).
 // The
 // commit is the line editor's Enter for the keys whose row opens it,
-// and a list row's tap for the four keys with a value list
+// and a list row's tap for the three keys with a value list
 // (kSettingsValueListKeys, settings_editor.h), whose rows open the list and
 // never the line editor — ONE BODY BEHIND BOTH DOORS (apply_device_setting
 // below).
@@ -718,7 +715,7 @@ void GuiSettingsEditor::commit() {
 // THE LINE'S DOOR (the contract at the declaration): the one body decides,
 // and this door does to the field what the outcome says — the refused field
 // standing as it was, or the editor closed. The key is the open's, one
-// of the line editor's rows (architect 2026-11-19), so the four
+// of the line editor's rows (architect 2026-11-19), so the three
 // listed keys' arms below are reached through the list's door alone.
 bool GuiSettingsEditor::commit_device_setting(const std::string& key,
                                               const std::string& value) {
@@ -769,25 +766,6 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
             key.c_str(), value.c_str());
         return DeviceSettingOutcome::Applied;
     };
-
-    // TRUE COLORS (architect 2026-10-21, a device key): one of the two words under its one owner
-    // (parse_true_colors, device_config.h), APPLIED LIVE AT THE COMMIT, which
-    // is the line editor's Enter or the value list's row tap, through
-    // the toggle's own apply shape (GuiInputHandler::apply_true_colors — the
-    // switch's bit, the icon rasters, the plate or the flag cache, the whole
-    // window), so NO CARD: the colors on screen are the
-    // answer; a failed write keeps the live value for the session, the card
-    // saying the persist failed, and a value that leaves the file as it
-    // stands is the unchanged no-op.
-    if (key == "true_colors") {
-        const std::optional<bool> on = parse_true_colors(value);
-        if (!on) return reject(kTrueColorsGrammarReason);
-        if (*on == app.device_config->true_colors) return unchanged();
-        app.device_config->true_colors = *on;
-        input->apply_true_colors(*on);
-        (void)persist();
-        return applied();
-    }
 
     // THE NOISE'S FOLDER (architect 2026-10-28; noise.h owns the sound): one
     // folder name under its one grammar owner (is_noise_folder_name,

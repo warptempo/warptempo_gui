@@ -1553,8 +1553,8 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // fetched without a filter round-trips to the same 8-bit value in the
 // RGBA8 framebuffer, dithering is off, the texture's draw is unblended (or,
 // inside a floater's hull, blended, which lands an opaque texel exactly), and
-// the framebuffer is plain RGBA (the passthrough colorspace encodes nothing
-// — never an sRGB framebuffer, which is what makes the plate's blend the
+// the framebuffer is plain RGBA (the window surface's default colorspace
+// encodes nothing — never an sRGB framebuffer, which is what makes the plate's blend the
 // byte-space blend ruled); inside the clip it is the list's words, each a
 // chrome pixel's bytes for its color by the sink's construction, on the
 // plate's fringe their coverage blend, and under a tint the blend toward

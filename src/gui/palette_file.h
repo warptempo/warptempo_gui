@@ -47,8 +47,8 @@
 // it's inert"): its chip `inactive_cue`, its label and strike bar the
 // chrome's dim print `text_dim` (render.cpp's cue_label_ink,
 // resolve_flag_face's table). THE BYTES ARE sRGB (architect 2026-10-08
-// ~05:15) and the tablet converts them at the painter's entry
-// (display_transform.h's head).
+// ~05:15), the window receiving them as they stand (render.h's palette
+// block).
 
 // THE FILL TABLE — THE ONE ENUMERATION of the palette's members, in
 // GuiPalette's order: the member each fills and the row's tone that fills

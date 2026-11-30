@@ -13,7 +13,7 @@
 #include <system_error>
 
 // THE DEVICE CONFIG — the preferences that describe the MACHINE rather than the
-// piece (architect 2026-08-27). Twelve keys live here and nowhere else,
+// piece (architect 2026-08-27). Eleven keys live here and nowhere else,
 // EVERY ONE REQUIRED (architect 2026-10-12, his "yes" 2026-10-14; the
 // strictness paragraph below):
 //
@@ -30,17 +30,6 @@
 //                            first (blank means nothing opened yet), a name
 //                            the device lacks falling through to the first
 //                            valid project (startup_source, project_model.h)
-//   true_colors=<on|off>     THE sRGB -> DISPLAY-P3 CONVERSION'S SWITCH
-//                            (architect 2026-10-21; the ruling at
-//                            display_transform.h's head): `on` or `off`, the
-//                            two lowercase words and nothing else, any other
-//                            word the launch's hard fail; REQUIRED, read at
-//                            launch to seed the switch and applied LIVE at
-//                            the settings editor's commit from the settings
-//                            page's value list's tap (the apply shape,
-//                            GuiInputHandler::apply_true_colors); the
-//                            first-run value the defaults file's (THE
-//                            FIRST-RUN VALUES below)
 //   waveform_grow=<px>       THE WAVEFORM PLATE'S GROW (architect
 //                            2026-10-31; the rule at render.h's
 //                            kWaveformSubcells, the plate shader's GROW,
@@ -184,8 +173,8 @@
 //
 // THAT IS THE WRITER'S ORDER and it is the architect's own (2026-08-30):
 // the scale and the three of the projects first (gui_scale, projects_repo,
-// projects_path, last_project), then the display keys (`true_colors`,
-// `waveform_grow`), then the noise's five — folder, level, the level its
+// projects_path, last_project), then the display key (`waveform_grow`),
+// then the noise's five — folder, level, the level its
 // tap restores, attenuation, crossfade — then the sticky lamps
 // (`lit_lamps`, 2026-11-24), the last. The list above is
 // this file's telling of it and
@@ -219,7 +208,7 @@
 // (architect 2026-11-08: "there should be a pipeline in place
 // that snapshots it each time we do an arc … so my settings are durable and
 // git-historied"; the design the planner's on his "I defer to you"): THIS
-// FILE'S OWN GRAMMAR AND KEY ORDER, all twelve lines, last_project and
+// FILE'S OWN GRAMMAR AND KEY ORDER, all eleven lines, last_project and
 // projects_path included, its values the tablet's own config as
 // snapshotted — tools/snapshot_device_defaults.sh refreshes it from the
 // tablet at every arc's last commit, and a changed file rides that commit.
@@ -244,7 +233,7 @@
 // CANONICAL REWRITE, load_device_config below, 2026-11-24) and every later
 // commit rewrites it — so any violation is a hand edit, which the
 // two-category rule makes ADVERSARIAL: whole-file schema, EXACTLY the
-// twelve keys and each at most once, EVERY KEY REQUIRED (architect
+// eleven keys and each at most once, EVERY KEY REQUIRED (architect
 // 2026-10-12, deferred, his "yes" 2026-10-14: "if one of these lines is not
 // in place, it means something's wrong with the config or the setup" — the
 // writer emits every line and the defaults file spells every key, so an absent
@@ -278,7 +267,7 @@
 // EVERY EDITABLE KEY HAS AN IN-APP ROAD (architect 2026-09-02): THE
 // SETTINGS PAGE's row (settings_editor.h) — its value list, or the line
 // editor holding the value alone (architect 2026-11-19) — for
-// `gui_scale`, `projects_repo`, `projects_path`, `true_colors`,
+// `gui_scale`, `projects_repo`, `projects_path`,
 // `waveform_grow`, `noise`, `noise_attenuation_level` and
 // `noise_crossfade_s` (kSettingsEditorKeys) — Tab recalling a key's current value and
 // completing the path key's folders, each committed through this file's
@@ -341,9 +330,6 @@ struct DeviceConfig {
     std::string projects_repo;
     std::string projects_path;
     std::string last_project;
-    // TRUE COLORS (2026-10-21, the head's list): required; `on` the
-    // construction state.
-    bool        true_colors = true;
     // THE WAVEFORM PLATE'S GROW in quarters of a device px (2026-10-31, the
     // head's list; a permanent key): required; the construction state is
     // 1 px (kWaveformGrowDefaultQuarters below).
@@ -498,24 +484,6 @@ inline bool is_projects_repo(const std::string& v) {
     if (v.find('\n') != std::string::npos) return false;
     if (v.find('\r') != std::string::npos) return false;
     return true;
-}
-
-// THE true_colors GRAMMAR (2026-10-21) — the two lowercase words, exactly;
-// the one owner the reader, the writer, the settings editor's commit and its
-// recall read (format_true_colors, parse_true_colors), and the words its
-// value list shows (kTrueColorsWords).
-inline constexpr const char* kTrueColorsOn  = "on";
-inline constexpr const char* kTrueColorsOff = "off";
-inline constexpr const char* kTrueColorsWords[] = {kTrueColorsOn,
-                                                   kTrueColorsOff};
-inline constexpr const char* kTrueColorsGrammarReason = "must be on or off";
-inline const char* format_true_colors(bool on) {
-    return on ? kTrueColorsOn : kTrueColorsOff;
-}
-inline std::optional<bool> parse_true_colors(std::string_view v) {
-    if (v == kTrueColorsOn)  return true;
-    if (v == kTrueColorsOff) return false;
-    return std::nullopt;
 }
 
 // A CANONICAL SIGNED INTEGER (the lexis of the noise's crossfade): an
@@ -893,8 +861,8 @@ std::expected<DeviceConfig, std::string> parse_device_config_text(
 // THREE CALL SITES CARRY THE KEY COMMITS, and this is their inventory:
 // the scale's chokepoint GuiInputHandler::apply_gui_scale (input_handler.cpp);
 // the settings editor's ONE persist (GuiSettingsEditor::persist_device_config),
-// which serves its ONE device-key body — seven keys, `projects_repo=`,
-// `projects_path=`, `true_colors=`, `waveform_grow=` (its live act
+// which serves its ONE device-key body — six keys, `projects_repo=`,
+// `projects_path=`, `waveform_grow=` (its live act
 // GuiInputHandler::apply_waveform_grow), `noise=` (its
 // GuiNoise::change_folder), `noise_attenuation_level=` (its
 // GuiNoise::set_attenuation_db) and `noise_crossfade_s=`

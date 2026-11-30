@@ -193,13 +193,6 @@ struct Viewport {
     //    plate CONTENT change with no geometry behind it, so the reclamp below
     //    is a pure no-op for it. It touches no audio: the gain is the
     //    picture's.
-    //  - THE PLATE'S INKS (2026-10-05): a True Colors flip
-    //    (install_true_colors' apply shape, render.h) moves the window's
-    //    words of the waveform ink and outline the plate bakes and of the
-    //    flag faces the flag cache bakes, and kicks so the new plate
-    //    and the new flags land in the act's frame rather than a paint ahead
-    //    of the next tick — a CONTENT change with no geometry behind it, the
-    //    gain's shape.
     //  - TARGET-WARP-MAP mutations: a build_warp_frame_map INPUT changed, so the
     //    target-view plate itself re-warps. The members: THE TEMPO WRITES,
     //    through their one shared tail
@@ -343,9 +336,7 @@ struct Viewport {
     void     kick_waveform_sync_if_gain_changed(uint64_t prior_hash);
 
     // THE MARKER DRAG RELEASE'S SEAM (2026-09-14; the rule
-    // is at MarkerDragOps::commit_drag's tail), a True Colors flip's
-    // that leaves the plate's inks alone (the apply shape at
-    // install_true_colors' declaration, render.h), and every same-event
+    // is at MarkerDragOps::commit_drag's tail), and every same-event
     // rebuild of the stems' ONE-STATE RULE — the selection's publish among
     // them (2026-11-05; the inventory is at
     // GuiPaintHandler::paint_marker_stems, paint_handler.cpp).

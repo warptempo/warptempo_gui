@@ -23,7 +23,7 @@
 namespace {
 
 // The file's key set, in on-disk order — the writer's order, and THE
-// REQUIRED SET, every one of them: TWELVE keys (architect 2026-11-22 /
+// REQUIRED SET, every one of them: ELEVEN keys (architect 2026-11-22 /
 // 2026-11-26: a tuning number he has settled is a constexpr of the program,
 // not a key — the on-screen keyboard's key box and cap among them,
 // device_config.h's head). THE ORDER IS THE
@@ -36,11 +36,8 @@ namespace {
 // and not demanded: "if one of these lines is not in place, it means
 // something's wrong with the config or the setup" (architect 2026-10-10).
 //
-// TRUE COLORS (architect 2026-10-21): `true_colors` FOLLOWS last_project,
-// the display keys' head.
-//
 // THE PLATE'S GROW (architect 2026-10-31): `waveform_grow` FOLLOWS
-// `true_colors`, the display keys' end — a permanent key, the canvas's one
+// last_project, the one display key — a permanent key, the canvas's one
 // scaling concession (device_config.h's head).
 //
 // THE NOISE'S FOUR (architect 2026-10-28; the attenuation 2026-11-05):
@@ -57,7 +54,6 @@ constexpr const char* kDeviceConfigKeys[] = {
     "projects_repo",
     "projects_path",
     "last_project",
-    "true_colors",
     "waveform_grow",
     "noise",
     "noise_level",
@@ -196,9 +192,6 @@ std::string format_device_config_text(const DeviceConfig& cfg) {
         } else if (k == "last_project") {
             // The folder name verbatim, blank until the first successful open.
             s += cfg.last_project;
-        } else if (k == "true_colors") {
-            // The switch's word (format_true_colors, the grammar's owner).
-            s += format_true_colors(cfg.true_colors);
         } else if (k == "waveform_grow") {
             // The grow's canonical decimal (format_waveform_grow).
             s += format_waveform_grow(cfg.waveform_grow_quarters);
@@ -297,17 +290,6 @@ std::expected<DeviceConfig, std::string> read_device_config_stream(
         }
         // No key names a color: every color is Arc-Dark's (kArcDarkTones,
         // gui_theme.h).
-        // TRUE COLORS (2026-10-21): one of the two words under its one owner
-        // (parse_true_colors, device_config.h), required like every key; any
-        // other word the launch's hard fail.
-        if (key == "true_colors") {
-            const std::optional<bool> on = parse_true_colors(value);
-            if (!on) {
-                return bad_value(ln, key, value, kTrueColorsGrammarReason);
-            }
-            out.true_colors = *on;
-            return {};
-        }
         // THE NOISE'S FIVE KEYS (2026-10-28; the attenuation 2026-11-05;
         // the restore level 2026-11-24): each under its one grammar owner
         // (is_noise_folder_name, parse_level_db,

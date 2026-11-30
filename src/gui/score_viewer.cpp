@@ -81,7 +81,7 @@ void score_viewer_publish_gpu_page(const AppState& app, GuiCanvasPage& out) {
     // THE FIELD ROUND THE PAGE IS THE SCORE VIEWER'S PANE, the palette's
     // `score_pane_face` (its line of kArcDarkTones; modal_box.h's head, the
     // one exception to the box's pane).
-    out.field        = argb32_opaque_word(display_color(palette().score_pane_face));
+    out.field        = argb32_opaque_word(palette().score_pane_face);
     out.shown_page   = sv.page;
     out.shown_serial = 0;
     out.shown_failed = false;

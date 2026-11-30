@@ -196,10 +196,9 @@ struct WaveformCache {
     int       fp_divider_px  = -1;
     // THE TWO INKS the live plate is published with (the `waveform_ink` and
     // `waveform_core` tones, waveform_plate_inks, render.h): the sink
-    // writes their words (GuiCanvasSink::plate), so a change that moves
-    // either (a True Colors flip, install_true_colors, render.h)
-    // republishes the plate BY FIELD, keyed directly like the
-    // divider's height (architect 2026-10-03).
+    // writes their words (GuiCanvasSink::plate), so they ride the plate
+    // BY FIELD, keyed directly like the divider's height (architect
+    // 2026-10-03).
     WaveformPlateInks fp_inks{};
     // THE GAIN FIELD the live pixels were rendered under — the derived
     // curve's version where the picture is magnified, 0 where the gate answers
@@ -459,8 +458,8 @@ struct FlagCache {
     // render.h — architect 2026-10-03): every flag pixel is a palette color
     // (the cue triangle,
     // the inactive cue of a disabled one, the label inks; the lane's face
-    // boxes a constant), so an install (install_palette, at startup alone; a True
-    // Colors flip, install_true_colors) re-renders the surface BY FIELD, the scale's
+    // boxes a constant), so an install (install_palette, at startup alone)
+    // re-renders the surface BY FIELD, the scale's
     // shape. (No axis or side colors a cue, so no color needs a field beyond
     // this generation: fp_active_markers_view keys the lane's CONTENT — which
     // column's markers, and which column's half of the history delta — not a
