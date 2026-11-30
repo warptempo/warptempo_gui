@@ -10,9 +10,15 @@
      no height of its own: the stock text field (textInputStyle, the outlined
      box) is the tallest child.
 
-     THE FIELD: one line, no label (the editors stand without a title, his
-     ruling of 2026-11-22), the keyboard's action key Done (the commit) and
-     never the landscape extract view, the whole text selected on focus.
+     THE FIELD: one line, CARRYING MATERIAL'S LABEL (architect 2026-11-30:
+     "now we have a rule. ok to add label"): the layout's hint at the
+     library's defaults, its words set from the model by EditorSurface,
+     standing in its small form on the outline; the label's room is a top
+     margin of half its collapsed height inside the layout
+     (TextInputLayout.calculateLabelMarginTop), so the row, as tall as the
+     field, grows by that much upward over the canvas and the canvas is not
+     relaid. The keyboard's action key Done (the commit) and never the
+     landscape extract view, the whole text selected on focus.
 
      THE KEYS the system keyboard does not have, each the key style that
      stands (Widget.Warptempo.Key.MaterialHover: values/styles.xml), its hover
@@ -32,8 +38,7 @@
         android:id="@+id/editor_surface_row_layout"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        app:hintEnabled="false">
+        android:layout_weight="1">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/editor_surface_row_field"

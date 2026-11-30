@@ -2776,8 +2776,9 @@ private:
     //     bpm_form_commit: THE OPEN ACT on row `index` — the row's tap, its
     //       one road: the form closes (close_picker, the mode STANDING — an
     //       overlay and an editor never both stand) and THE
-    //       LINE EDITOR opens PREFILLED with the row's VALUE alone, no label
-    //       (architect 2026-11-19, 2026-11-20 and 2026-11-22), selected
+    //       LINE EDITOR opens PREFILLED with the row's VALUE alone
+    //       (architect 2026-11-19 and 2026-11-20), labeled with the row's
+    //       key (editor_label, ui_snapshot.cpp; architect 2026-11-30), selected
     //       whole, the caret at its end, on the line editor's buffer
     //       (text_editor::Kind::BpmField, `target` the field). Its commit is
     //       GuiFlagEditor::commit_bpm_field; its Enter and Esc return to the

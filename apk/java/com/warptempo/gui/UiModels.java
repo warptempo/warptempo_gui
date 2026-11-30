@@ -397,6 +397,11 @@ final class UiModels {
          * typing by it where the kind's grammar is ASCII.
          */
         final int cap;
+        /**
+         * THE FIELD'S LABEL (editor_label, ui_snapshot.cpp): EditorSurface
+         * sets it as the text field's label, Material's floating hint.
+         */
+        final String label;
 
         Editor(ByteBuffer b) {
             active = flag(b);
@@ -407,6 +412,7 @@ final class UiModels {
                 anchor = caret = revision = 0;
                 stepLive = inheritLive = tabLive = false;
                 cap = 0;
+                label = "";
                 return;
             }
             session = b.getLong();
@@ -420,6 +426,7 @@ final class UiModels {
             inheritLive = flag(b);
             tabLive     = flag(b);
             cap         = b.getInt();
+            label       = string(b);
         }
 
         /** A byte offset into the text's UTF-8 as a Java index into it. */

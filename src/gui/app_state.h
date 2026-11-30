@@ -7255,8 +7255,9 @@ struct AppState {
     };
     FolderOverlay folder_overlay;
 
-    // THE LINE EDITOR'S ONE WORD OF STATE (architect 2026-11-20; the editor
-    // carries no label, architect 2026-11-22). THE THREE OPENERS OF A
+    // THE LINE EDITOR'S ONE WORD OF STATE (architect 2026-11-20; the
+    // field's label is editor_label's, ui_snapshot.cpp, architect
+    // 2026-11-30). THE THREE OPENERS OF A
     // LINE EDITOR — the settings page's row
     // (GuiInputHandler::settings_page_commit), the trim presets list's Save
     // As and Rename (open_trim_preset_name_editor, their one open) and the

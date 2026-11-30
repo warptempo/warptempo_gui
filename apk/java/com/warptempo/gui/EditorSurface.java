@@ -28,7 +28,14 @@ import com.google.android.material.textfield.TextInputLayout;
  * section (UiModels.Editor) while it says an editor stands. STOCK DECIDES THE
  * SHAPE (architect 2026-11-29: "Just do whatever is normal with Android. I
  * closed OK because of the GTK language."), two shapes for the section's
- * kinds:
+ * kinds, and EVERY FIELD CARRIES MATERIAL'S LABEL (architect 2026-11-30:
+ * "no labels was due to lack of design precedent/rule - now we have a rule.
+ * ok to add label"): the TextInputLayout's hint at the library's defaults
+ * (hintEnabled true, TextInputLayout's constructor), its words the model's
+ * (Editor.label; editor_label, ui_snapshot.cpp, composes them). The label
+ * floats onto the outline while the field is focused or holds text
+ * (TextInputLayout.updateLabelState), so on these fields, which open focused,
+ * it stands in its small form on the outline from the open:
  * <ul>
  * <li>THE FORM EDITORS (a settings value, a trim preset's name, a BPM form
  *   field) are the platform's one-field dialog (MaterialAlertDialogBuilder,
@@ -125,6 +132,11 @@ final class EditorSurface implements UiSurface {
         } else {
             openDialog();
         }
+        // THE LABEL, the model's words (Editor.label), as the layout's hint:
+        // TextInputLayout.setHint, the hint set on the layout and never on
+        // its EditText (the library's TextField.md). A session's label does
+        // not change, so it is set once, at the open.
+        fieldLayout.setHint(model.label);
         seatLengthLimit(model);
         takeText(model);
     }

@@ -6006,7 +6006,8 @@ void GuiInputHandler::return_to_settings_page(std::string seat_key) {
 // AND THE SETTINGS EDITOR
 // OPENS ON THE ROW'S KEY, ITS ENTRY THE VALUE THE KEY HOLDS, selected whole,
 // the caret at its end (GuiSettingsEditor::open; architect 2026-11-19: "One,
-// agree." — the value alone; no label, architect 2026-11-22), THE LINE
+// agree." — the value alone; its label the key's name, editor_label,
+// ui_snapshot.cpp, architect 2026-11-30), THE LINE
 // EDITOR (architect 2026-11-20; the chrome's, 2026-11-29): its Enter and
 // Esc reopen this page on the row's key
 // (handle_settings_editor_key, architect 2026-10-28).
@@ -6748,7 +6749,8 @@ void GuiInputHandler::build_bpm_form_rows(std::optional<GuiBpmField> seat) {
 // road (no Enter reaches a row): THE FORM CLOSES
 // (close_picker, the mode standing) AND THE LINE EDITOR OPENS PREFILLED WITH
 // THE ROW'S VALUE as listed — its line past the first `=`, the value alone
-// (architect 2026-11-19; the sub-page 2026-11-20, no label 2026-11-22) —
+// (architect 2026-11-19; the sub-page 2026-11-20; its label the row's name,
+// editor_label, ui_snapshot.cpp, 2026-11-30) —
 // selected whole, the caret at its end, the
 // settings editor's open (GuiSettingsEditor::open): an empty session, then
 // the value through the one incoming filter, silent on capacity (the text is

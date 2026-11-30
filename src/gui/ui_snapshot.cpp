@@ -645,6 +645,43 @@ struct EditorSeen {
 };
 EditorSeen g_editor_seen;
 
+// THE FIELD'S LABEL (architect 2026-11-30: "no labels was due to lack of
+// design precedent/rule - now we have a rule. ok to add label"): EVERY TEXT
+// FIELD CARRIES MATERIAL'S LABEL, and its words are the interface's own name
+// for the value being edited, composed here alone:
+//   a settings value   the key's name as its row on the Settings page shows
+//                      it (settings_key_name: "Projects Path"), the open's
+//                      key (GuiSettingsEditor::page_key);
+//   a trim preset's    "Name";
+//   name
+//   a BPM form field   its row's own name on the form, the field's key
+//                      (kBpmFieldKeys, as build_bpm_form_rows lists it),
+//                      the session's target the field;
+//   a marker's flag    "Label", the interface's word for the flag's line:
+//                      EDIT's hover name ("Hold to paste the label",
+//                      redesign_button_tooltip) and the help's ("A label
+//                      being edited");
+//   an iteration bound "Lower Bound" or "Upper Bound" by the session's side
+//                      bit, the bound keys' hover names' words ("Lower Bound
+//                      Up", redesign_button_tooltip's stateful overload).
+// Each a string of static storage.
+std::string_view editor_label(const text_editor::State& ed,
+                              const GuiInputHandler& input) {
+    switch (ed.kind) {
+        case text_editor::Kind::FlagPayload:
+            return "Label";
+        case text_editor::Kind::IterBound:
+            return ed.iter_upper ? "Upper Bound" : "Lower Bound";
+        case text_editor::Kind::SettingsAssignment:
+            return settings_key_name(input.settings_editor.page_key());
+        case text_editor::Kind::TrimPresetName:
+            return "Name";
+        case text_editor::Kind::BpmField:
+            return kBpmFieldKeys[ed.target];
+    }
+    return {};
+}
+
 // SECTION 5, EDITOR. THE LAYOUT:
 //   u8  active       1 while an editor stands; 0 and nothing after it
 //                    otherwise
@@ -668,7 +705,11 @@ EditorSeen g_editor_seen;
 //   u32 cap          the editor's text cap in BYTES (text_editor::pending_cap):
 //                    the chrome's field limits its typing by it where the
 //                    kind's grammar is ASCII (EditorSurface)
-void write_editor(std::vector<std::byte>& out, const AppState& app) {
+//   str label        the field's label, the words editor_label composes: the
+//                    chrome sets it as the text field's label (Material's
+//                    floating hint) and decides nothing
+void write_editor(std::vector<std::byte>& out, const AppState& app,
+                  const GuiInputHandler& input) {
     const text_editor::State* ed = nullptr;
     if (app.dialog_editor_session() != 0)
         ed = &app.settings_editor;
@@ -711,6 +752,7 @@ void write_editor(std::vector<std::byte>& out, const AppState& app) {
     put_bool(out, pass_key_live(app));
     put_bool(out, tab_key_live(app));
     put_u32(out, static_cast<uint32_t>(text_editor::pending_cap(*ed)));
+    put_str(out, editor_label(*ed, input));
 }
 
 // SECTION 6, NOTICES. THE LAYOUT:
@@ -972,7 +1014,7 @@ void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
     sent |= publish_if_changed(gui, kUiSectionModal, bytes);
 
     bytes.clear();
-    write_editor(bytes, app);
+    write_editor(bytes, app, input);
     sent |= publish_if_changed(gui, kUiSectionEditor, bytes);
 
     bytes.clear();
