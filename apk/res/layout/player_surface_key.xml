@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ONE KEY OF THE RENDER PLAYER'S FOOT ROW (PlayerSurface inflates one per
+     button of the model): the key that stands, Widget.Warptempo.Key in its
+     hover look (values/styles.xml: the 40 dp small icon button, the touch
+     padding off; the hover the container's state-driven fill). Checked only
+     from the model (toggleCheckedStateOnClick false); the surface makes the
+     lamp checkable. -->
+<com.google.android.material.button.MaterialButton
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.Warptempo.Key.MaterialHover"
+    android:layout_width="40dp"
+    android:layout_height="40dp"
+    app:toggleCheckedStateOnClick="false" />

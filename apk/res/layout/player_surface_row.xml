@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ONE ROW OF THE RENDER PLAYER'S LIST (PlayerSurface binds it): Material
+     Components 1.14.0's own list item, as docs/components/List.md lays it
+     out — a ListItemLayout holding a ListItemCardView (the theme's
+     listItemCardViewStyle, Widget.Material3.ListItemCardView: its paddings,
+     its ripple, its corners by the row's place in the list), the leading
+     icon and the label text in the library's list styles, at the doc's
+     sample sizes (a 20 dp icon, 12 dp before the label).
+
+     THE CARD IS CHECKABLE AND ITS CHECKED STATE IS THE LIT ROW: the stock
+     selected container (the token's colorSecondaryContainer) and the stock
+     selected icon and label colors, set from the model alone (MaterialCardView
+     never toggles itself on a click). The children duplicate the card's
+     state, so the icon's and the label's color lists see it checked, pressed,
+     hovered or disabled (List.md: the state passes to state-aware children
+     through duplicateParentState). -->
+<com.google.android.material.listitem.ListItemLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <com.google.android.material.listitem.ListItemCardView
+        android:id="@+id/player_row_card"
+        style="?attr/listItemCardViewStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:checkable="true"
+        android:clickable="true"
+        android:focusable="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/player_row_icon"
+                style="@style/Widget.Material3.ImageView.ListItem.LeadingIcon"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:duplicateParentState="true" />
+
+            <TextView
+                android:id="@+id/player_row_name"
+                style="@style/Widget.Material3.TextView.ListItem.LabelText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:duplicateParentState="true"
+                android:maxLines="1" />
+        </LinearLayout>
+    </com.google.android.material.listitem.ListItemCardView>
+</com.google.android.material.listitem.ListItemLayout>

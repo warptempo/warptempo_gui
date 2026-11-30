@@ -660,6 +660,10 @@ void write_notices(std::vector<std::byte>& out, const AppState& app) {
 //                    stands in [0, length]
 //   u32 rate         a time scrub: frames per second, for a time label;
 //                    0 on a page scrub
+//   str label        a time scrub: its time label as the painted scrub's
+//                    clock spells it, `mm:ss / mm:ss` (time_label_text over
+//                    this position, length and rate: whole seconds,
+//                    floored); empty on a page scrub and with none
 // THE POSITION IS THE LIVE ONE, EXACT: while the transport sounds it moves on
 // every tick, so this section is republished at the tick's cadence then and
 // at rest not at all. A Scrub command's `a` is a position in these units.
@@ -672,9 +676,12 @@ void write_scrub(std::vector<std::byte>& out, const AppState& app,
         put_bool(out, rp.frames > 0 && !rp.item.empty());
         put_bool(out,
                  rp.transport == AppState::RenderPlayer::Transport::Live);
-        put_i64(out, render_player_position(app, playback));
-        put_i64(out, rp.frames > 0 ? rp.frames : 0);
+        const int64_t pos    = render_player_position(app, playback);
+        const int64_t length = rp.frames > 0 ? rp.frames : 0;
+        put_i64(out, pos);
+        put_i64(out, length);
         put_u32(out, static_cast<uint32_t>(audio.sample_rate()));
+        put_str(out, time_label_text(pos, length, audio.sample_rate()));
         return;
     }
     if (app.score_viewer.active && app.score) {
@@ -686,9 +693,12 @@ void write_scrub(std::vector<std::byte>& out, const AppState& app,
             put_bool(out, true);
             put_bool(out,
                      sv.transport == AppState::ScoreViewer::Transport::Live);
-            put_i64(out, score_viewer_position(app, playback) - fr.begin);
+            const int64_t at = score_viewer_position(app, playback) - fr.begin;
+            put_i64(out, at);
             put_i64(out, fr.length());
             put_u32(out, static_cast<uint32_t>(app.score_audio.rate()));
+            put_str(out, time_label_text(at, fr.length(),
+                                         app.score_audio.rate()));
             return;
         }
         const ScoreViewerRange r = score_viewer_range(app);
@@ -700,6 +710,7 @@ void write_scrub(std::vector<std::byte>& out, const AppState& app,
                          std::clamp(sv.page, r.first, r.last) - r.first));
         put_i64(out, static_cast<int64_t>(r.count() - 1));
         put_u32(out, 0);
+        put_str(out, {});
         return;
     }
     put_u8(out, 0);
@@ -709,6 +720,7 @@ void write_scrub(std::vector<std::byte>& out, const AppState& app,
     put_i64(out, 0);
     put_i64(out, 0);
     put_u32(out, 0);
+    put_str(out, {});
 }
 
 // One section's publish: sent only where the bytes differ from the last

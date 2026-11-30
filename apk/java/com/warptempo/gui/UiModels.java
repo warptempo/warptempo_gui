@@ -494,6 +494,11 @@ final class UiModels {
         final long length;
         /** Frames per second on a time scrub, 0 on a page scrub. */
         final int rate;
+        /**
+         * A time scrub's time label, "01:05 / 03:12" (the painted clock's
+         * words); empty on a page scrub.
+         */
+        final String label;
 
         Scrub(ByteBuffer b) {
             kind     = b.get() & 0xFF;
@@ -503,6 +508,7 @@ final class UiModels {
             position = b.getLong();
             length   = b.getLong();
             rate     = b.getInt();
+            label    = string(b);
         }
     }
 }

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE RENDER PLAYER'S PAGE, ITS WINDOW (PlayerSurface's class comment owns
+     the page; architect 2026-11-29, the port to real Material 3 components).
+
+     A FULL-SCREEN DIALOG. Material Components 1.14.0 ships no full-screen
+     dialog of its own (docs/components/Dialog.md: "There is no specific
+     Material implementation of a full-screen dialog"), so the page is a stock
+     AppCompatDialog wearing this overlay. AN OVERLAY, NOT A THEME: Dialog
+     wraps its context in a ContextThemeWrapper that copies the activity's
+     theme (the tablet's dynamic color already applied, MainActivity.onCreate)
+     and applies this style on top, so every color role stays the system's and
+     only the window's three items below change:
+     - windowIsFloating false: the dialog's window is the screen's whole
+       content area (PhoneWindow sizes a floating window to its content and
+       any other to the parent), the system's bars standing as the
+       activity's do;
+     - windowBackground colorSurface: Material 3's full-screen dialog
+       container color (the token md.comp.full-screen-dialog.container.color,
+       md.sys.color.surface);
+     - backgroundDimEnabled false: nothing shows under the page to dim. -->
+<resources>
+    <style name="ThemeOverlay.Warptempo.PlayerSurface" parent="">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+</resources>
