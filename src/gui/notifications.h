@@ -114,8 +114,7 @@
 //     refuse_march, architect 2026-11-24: on the main page a march runs only
 //     where both tabs have a stop that way, and names the tab that has none;
 //     the `h` view runs no march and its holds raise nothing);
-//     kNoRenderRunningCard (the RENDER key's
-//     Cancel face with no render running); the render player's (GuiRenderPlayer::
+//     the render player's (GuiRenderPlayer::
 //     status and its load act's `refuse`, render_player.cpp /
 //     input_key_dispatch.cpp: "Nothing to play: no renders under tmp/",
 //     "Render player is unavailable while rendering", "A folder carries no

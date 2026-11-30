@@ -24,8 +24,8 @@
 // a question's and the progress page's `session`, an overlay's `session` and
 // its `listing`, an editor's `session`, the notices' `epoch`, the scrub's
 // `session`. A KEY TAP carries none: the main page is no session, and its
-// door reads the key's bits as last published instead
-// (GuiInputHandler::ui_key_tap).
+// door reads the key's bits as last published instead, and the face it was
+// tapped on, its glyph (GuiInputHandler::ui_key_tap).
 
 #include <cstdint>
 #include <string>
@@ -34,16 +34,19 @@ struct GuiUiCommand {
     enum class Kind : int32_t {
         // A ROSTER KEY'S TAP. `a` the key's roster index (the ROSTER
         // section's), `b` the glyph index the key wore when it was tapped
-        // (the KEYS section's `glyph`), `flags` kHeld when the tap is the
-        // long click (the hold, fired at the system's delay with the pointer
-        // still down).
+        // (the KEYS section's `glyph`), judged against the glyph it wears
+        // when the tap lands (GuiInputHandler::ui_key_tap's refusals),
+        // `flags` kHeld when the tap is the long click (the hold, fired at
+        // the system's delay with the pointer still down).
         KeyTap = 0,
         // A QUESTION'S ANSWER. `session` the question's, `a` the answer's
         // key (the MODAL section's per-answer `key`).
         Answer = 1,
         // AN OVERLAY BUTTON'S ACT. `session` the overlay's, `a` the button's
-        // act code (the OVERLAY section's per-button `act`), `flags` kHeld
-        // for the long click.
+        // act code (the OVERLAY section's per-button `act`: the act and the
+        // word it was shown with, so a button whose word has since changed
+        // matches nothing; ui_snapshot.cpp's overlay_button_id), `flags`
+        // kHeld for the long click.
         OverlayAct = 2,
         // A LIST ROW'S TAP. `session` the listing's id (the OVERLAY
         // section's `listing`), `a` the row's index.

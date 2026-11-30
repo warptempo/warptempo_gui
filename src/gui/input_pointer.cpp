@@ -4813,20 +4813,13 @@ void GuiInputHandler::run_roster_key(int index, int glyph, bool held) {
             // shown Cancel never dispatches a render; the ACT is gated on
             // the LIVE explicit-act bit, so it can never reach a PREVIEW
             // session through cancel_archival_session's wider is_busy
-            // branch — the face never advertised one. ON THE STALE EDGE (the
-            // explicit render finished, the tap landed before the chrome
-            // was told) the face advertised Cancel and there is nothing to
-            // cancel, so the tap CARDS it (kNoRenderRunningCard) rather than
-            // consuming a press the screen asked for. The reverse edge needs
-            // no arm: a shown RENDER whose queue has gone live dispatches
-            // the chord below, and a dispatch killing the running render and
-            // starting anew is the chord's own semantics
-            // (GuiTargetRender::trigger).
-            if (app.queue_running)
-                cancel_archival_session();
-            else
-                notifications.notify(AppState::NotificationClass::Normal,
-                                     kNoRenderRunningCard);
+            // branch — the face never advertised one. NEITHER STALE EDGE
+            // REACHES HERE: ui_key_tap drops a tap whose glyph is not the
+            // one the key wears now (architect 2026-11-29, INPUT ACTS ON THE
+            // PICTURE LAST SHOWN), so a shown Cancel arrives here only while
+            // queue_running stands, and a shown Render only while it does
+            // not.
+            if (app.queue_running) cancel_archival_session();
             return;
         }
         // THE HOLD IS THE KEY'S SHIFT (architect 2026-08-13; the system's
@@ -4903,6 +4896,15 @@ void GuiInputHandler::run_roster_key(int index, int glyph, bool held) {
 //     tap that crossed a publish in flight). A key shown live whose act has
 //     since become refused dispatches and its act answers for itself, the
 //     roster's rule;
+//   * A FACE THE KEY NO LONGER WEARS (architect 2026-11-29, INPUT ACTS ON
+//     THE PICTURE LAST SHOWN): the glyph the tap carries (the KEYS
+//     section's `glyph`, the face the user tapped) is not the glyph the key
+//     wears now (redesign_button_glyph, the function the KEYS writer
+//     publishes). A stateful key's drawing follows the act its next press
+//     runs, so a tap on a face the key has since left asks for an act that
+//     has already happened or no longer exists — the Stop of an audition
+//     that ended by itself, the Cancel of a render that finished, Save's
+//     Pull or Check once the status has moved;
 //   * A CONTACT ON THE CANVAS: no key arrives while a touch is down — the
 //     touch window has one owner (GuiInputCore::touch_down) — which the
 //     chrome's layout keeps by sending every further pointer of a gesture to
@@ -4917,6 +4919,8 @@ void GuiInputHandler::run_roster_key(int index, int glyph, bool held) {
 void GuiInputHandler::ui_key_tap(int index, bool held, int glyph) {
     if (index < 0 || index >= kRedesignButtonCount) return;
     if (!ui_snapshot_key_published_live(index)) return;
+    if (glyph != redesign_button_glyph(app, static_cast<RedesignButton>(index)))
+        return;
     if (gui.touch_contact_active()) return;
     if (app.prompt.active || roster_arm_veiled(index)) return;
     run_roster_key(index, glyph, held);

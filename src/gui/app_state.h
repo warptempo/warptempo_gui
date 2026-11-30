@@ -8824,13 +8824,6 @@ inline bool load_in_place_render_blocked(const AppState& a) {
 inline constexpr const char* kRenderPlayerWhileRenderingCard =
     "Render player is unavailable while rendering";
 
-// THE PAINTED CANCEL'S STALE EDGE (architect 2026-09-24, strictly
-// as-painted): the Render button's lift on a face painted as Cancel after the
-// explicit render has already finished, before the comparator's repaint caught
-// up (run_roster_key's Render arm). The face advertised an act, so
-// the lift answers with a card rather than a silent consume.
-inline constexpr const char* kNoRenderRunningCard = "No render is running";
-
 // THE PLAYER'S ITEM POSITION — the engine's cursor while the transport is
 // live (the bound item's own domain, offset 0), the resume point otherwise;
 // 0 with no item. ONE READER CLASS on three surfaces: the modal row's clock
@@ -15473,8 +15466,9 @@ inline int redesign_button_glyph(const AppState& a, RedesignButton b) {
         // strictly as-painted): run_roster_key's Render arm runs
         // the cancel act on a face painted Cancel — the roster's one ruled
         // exception to THE BUTTON IS ITS CHORD — gating the act on the live
-        // bit so it never reaches a preview session, and carding the stale
-        // edge (kNoRenderRunningCard). Readers of this condition:
+        // bit so it never reaches a preview session; a tap on a face the key
+        // has since left is dropped (GuiInputHandler::ui_key_tap's refusals).
+        // Readers of this condition:
         // this arm (the painter's glyph and the comparator) and the Render arm
         // of redesign_button_enabled, both face SOURCES; the stateful tooltip
         // overload reads the PAINTED glyph this arm produces, not the bit, so
@@ -15638,7 +15632,8 @@ inline bool redesign_button_glyph_swapped(const AppState& a, RedesignButton b) {
 // the `h` view (architect 2026-11-24): the marches run on the main page
 // alone, and the view's own dispatch consumes both chords as nothing
 // (handle_history_mode_key). What follows the state is the advertised FACE:
-// the tooltip's shift line, at the override below.
+// the tooltip's shift line, at the override below, and for the walk pair in
+// the view the hold the chrome is told of (redesign_button_hold_published).
 //
 // It lives here rather than as a column in the press claim's chord table
 // because it has THREE readers that must not drift: that table's shift rule,
@@ -15648,7 +15643,9 @@ inline bool redesign_button_glyph_swapped(const AppState& a, RedesignButton b) {
 // THE SHIFT LONG PRESS, whose membership is this same
 // predicate rather than a fourth list: the system's long click reaches the
 // twin, which is what gives the glass the shifted half of each pair (the
-// hold's contract is at that reader, GuiInputHandler::run_roster_key).
+// hold's contract is at that reader, GuiInputHandler::run_roster_key; the
+// chrome's key takes the long click where redesign_button_hold_published,
+// this predicate less the walk pair in the `h` view, says so).
 //
 // THE NON-MEMBERS, each with its reason:
 //   * THE FOUR ARROWS (architect 2026-10-30): a press is one step and the
@@ -15734,6 +15731,27 @@ static_assert(redesign_button_shift_admits(RedesignButton::TransportSkipBack) &&
                   redesign_button_shift_admits(RedesignButton::TransportSkipForward),
     "Go to Start / Go to End (Home / End) admit Shift, reaching the whole "
     "piece's ends, Shift+Home / Shift+End (architect 2026-10-24)");
+
+// THE HOLD AS PUBLISHED (architect 2026-11-29, the port to real Material 3
+// components): the KEYS section's `admits_hold` (ui_snapshot.cpp's
+// write_keys), on which the chrome's key takes the system's long click as
+// its hold or leaves the long press to the framework, its tooltip. It is the
+// structural admission above LESS THE WALK PAIR WHILE THE `h` VIEW STANDS,
+// where the pair's hold does nothing by ruling (architect 2026-11-24: no
+// march runs in the view, handle_history_mode_key consuming both chords),
+// so a long press there shows the key's tooltip as on a key with no hold.
+// The tooltip's march roads drop the pair's hold line on this same
+// predicate (redesign_button_tooltip_forks), so the line and the admission
+// stand together. The lift's chord build reads the structural admission
+// (run_roster_key): a held tap that still arrives there is consumed by the
+// view.
+inline bool redesign_button_hold_published(const AppState& a,
+                                           RedesignButton b) {
+    if (a.history_mode.active && (b == RedesignButton::TransportWalk ||
+                                  b == RedesignButton::TransportWalkPrevious))
+        return false;
+    return redesign_button_shift_admits(b);
+}
 
 // THE HOVER TOOLTIP'S TEXT — the act's name and, where a twin exists, the
 // glass gesture that reaches it, one row per button. It sits with the roster (rather than with the chord table in
@@ -16788,9 +16806,13 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
         // key: the tabs share one diff-flag focus there, so a march could
         // only land both on one flag, and he does not walk there). The first
         // line never forks.
+        // The view's term is the published hold's own predicate
+        // (redesign_button_hold_published), so the line drops exactly where
+        // the chrome leaves the long press to the tooltip.
         case RedesignButton::TransportWalk:
         case RedesignButton::TransportWalkPrevious:
-            if (a.iteration_mode_enabled || a.history_mode.active)
+            if (a.iteration_mode_enabled ||
+                !redesign_button_hold_published(a, b))
                 return {redesign_button_tooltip(b).line1, nullptr};
             break;
         // OPEN TEXT EDITOR'S PASTE LINE (architect 2026-11-10), the march

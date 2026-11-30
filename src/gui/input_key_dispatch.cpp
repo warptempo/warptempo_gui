@@ -6283,9 +6283,9 @@ void GuiInputHandler::trim_presets_render(bool all) {
         return;
     // THE TAP WITH NO ROW LIT CARDS (architect 2026-11-27; the rule and the
     // reason at trim_presets_button_enabled's declaration): the key is live
-    // for Render All alone, so its plain press names what it lacks, in
-    // kNoRenderRunningCard's words' shape, and does nothing else, the list
-    // standing.
+    // for Render All alone, so its plain press names what it lacks, in the
+    // words' shape "No <subject> is selected", and does nothing else, the
+    // list standing.
     const int lit = ov.highlight_row;
     if (!all &&
         (lit < 0 || lit >= static_cast<int>(ov.trim_presets.size()))) {
@@ -8136,8 +8136,8 @@ void GuiInputHandler::render_player_delete(bool all) {
     // THE TAP WITH NO ROW LIT CARDS (architect 2026-11-27; the rule and the
     // reason at render_player_delete_actionable's declaration): the key is
     // live for its long press alone, so its plain press names what it lacks,
-    // in kNoRenderRunningCard's words' shape, and does nothing else — no
-    // question, no pause, the list standing.
+    // in the words' shape "No <subject> is selected", and does nothing else —
+    // no question, no pause, the list standing.
     if (!all && !render_player_delete_actionable(app)) {
         notifications.notify(AppState::NotificationClass::Normal,
                              in_folder ? "No render is selected"

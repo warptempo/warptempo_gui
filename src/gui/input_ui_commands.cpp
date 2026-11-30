@@ -90,7 +90,9 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
     // section's: the render player's, the picker's or the score viewer's),
     // no question or progress page over it (the overlay waits under the
     // page, its acts with it), the button of the LIVE PLAN that carries the
-    // act code (overlay_buttons.h, ui_overlay_button_act), and then THE
+    // act code — its act and the word it wears now, so a button tapped on a
+    // word it has since left finds none (overlay_buttons.h,
+    // ui_overlay_button_act) — and then THE
     // OVERLAYS' ONE ACT BODY (run_overlay_button), which reads the live face
     // and hands the hold to the acts that admit one.
     case Kind::OverlayAct: {

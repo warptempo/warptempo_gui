@@ -104,8 +104,9 @@ bool ui_snapshot_key_published_live(int index);
 
 // AN OVERLAY BUTTON'S ACT CODE, the OVERLAY section's per-button `act` and
 // the OverlayAct command's `a`: a button of the standing overlay's live plan
-// (overlay_buttons.h) named by its act, never by its place in the row, so a
-// command names the same act whatever the row holds when it lands
+// (overlay_buttons.h) named by its act and the word it wears now, never by
+// its place in the row, so a command names the same act whatever the row
+// holds when it lands, and names nothing once the button's word has changed
 // (GuiInputHandler::on_ui_command's OverlayAct door finds the button that
 // carries the code). 0 for a button that carries no overlay's act. The
 // codes' table is at the definition.

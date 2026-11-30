@@ -2,19 +2,22 @@
 
 // THE STANDING OVERLAY'S BUTTONS, LIVE (architect 2026-11-29, the port to
 // real Material 3 components): the one plan of an overlay's buttons, a
-// function of the model with no painter in the road. Its readers are the
-// OVERLAY section's writer (ui_snapshot.cpp's write_overlay, the buttons a
-// Material surface shows), the OverlayAct door (input_ui_commands.cpp, the
-// button a command names, its act run through
-// GuiInputHandler::run_overlay_button) and the score viewer's painted row
-// (paint_handler.cpp's paint_modal_dialog, which seats these on its row and
-// publishes them with their boxes in AppState::modal_dialog).
+// function of the model with no painter in the road. Its two readers are
+// the OVERLAY section's writer (ui_snapshot.cpp's write_overlay, the buttons
+// a Material surface shows) and the OverlayAct door (input_ui_commands.cpp,
+// the button a command names, its act run through
+// GuiInputHandler::run_overlay_button); both name a button by the one act
+// code (ui_overlay_button_act) computed from the same live plan.
 //
 // ON SCREEN IS AS PUBLISHED: a Material surface shows the snapshot it was
 // built from, and every command it sends carries that snapshot's session;
 // a command whose session is no longer the standing overlay's is dropped
-// whole (ui_command.h's head), so the act a command runs is decided here,
-// against the live model, the moment it arrives.
+// whole (ui_command.h's head), AND ONE WHOSE BUTTON'S WORD HAS SINCE
+// CHANGED MATCHES NO BUTTON OF THE LIVE PLAN, the act code naming the word
+// the button was shown with (architect 2026-11-29; ui_snapshot.cpp's
+// overlay_button_id), so a tap on a face the button has left runs nothing.
+// The act a command runs is decided here, against the live model, the
+// moment it arrives.
 //
 // THE PLAN, by the standing overlay (the render player, then the picker's
 // contents, then the score viewer: no two stand together), in the order its

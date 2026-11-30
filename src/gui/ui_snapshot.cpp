@@ -241,10 +241,16 @@ bool history_badge_shown(const AppState& app,
 //     u8  glyph            the glyph index the key wears (redesign_button_
 //                          glyph: 0 its own, 1 its second face, 2 and 3
 //                          Save's Pull and Check): what a KeyTap carries
-//                          back as the glyph it was tapped on
-//     u8  admits_hold      1 when the key has a hold of its own
-//                          (redesign_button_shift_admits): its long click is
-//                          sent with the command's held bit
+//                          back as the glyph it was tapped on and is judged
+//                          against (a tap on a face the key no longer wears
+//                          is dropped, GuiInputHandler::ui_key_tap)
+//     u8  admits_hold      1 when the key's hold acts now
+//                          (redesign_button_hold_published: the structural
+//                          admission, redesign_button_shift_admits, less the
+//                          walk pair in the history view, where its hold does
+//                          nothing): its long click is sent with the
+//                          command's held bit; at 0 the long press is the
+//                          framework's, the key's tooltip
 //     str icon             the drawing the key wears now, by its name
 //                          (icons.h's kIconNames: "MediaPlaybackStart" /
 //                          "MediaPlaybackStop" for Play / Stop, "EditUndo";
@@ -291,7 +297,7 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
         put_bool(out, enabled);
         put_bool(out, redesign_button_selected(app, total_frames, id));
         put_u8(out, static_cast<uint8_t>(redesign_button_glyph(app, id)));
-        put_bool(out, redesign_button_shift_admits(id));
+        put_bool(out, redesign_button_hold_published(app, id));
         put_cstr(out, icons::kIconNames[static_cast<int>(
                           redesign_button_icon(app, audio, id))]);
         put_cstr(out, tip.line1);
@@ -367,9 +373,20 @@ StandingOverlay standing_overlay(const AppState& app) {
 // trim presets list's (TrimPresetsButtonAct), 4 the BPM form's
 // (BpmFormButtonAct), 5 the one leave word of the project picker, the
 // settings page and the value list (Cancel or Close, kModalCancelLabel's
-// rule; the picker's one button, which carries no act). THE ACT CODE
-// (ui_overlay_button_act) is the family in the second byte and the
-// enumerator's value in the first.
+// rule; the picker's one button, which carries no act).
+// THE ACT CODE (ui_overlay_button_act) NAMES THE ACT AND THE WORD IT WAS
+// SHOWN WITH (architect 2026-11-29, INPUT ACTS ON THE PICTURE LAST SHOWN):
+// the enumerator's value in the first byte, the family in the second, and
+// in bits 16 to 30 a 15-bit hash of the button's word as it stands now (its
+// `tooltip`, the OVERLAY section's `word`: "Pause", "Play", "Close",
+// "Cancel"; FNV-1a over its bytes, folded to 15 bits); bit 31 stays clear,
+// the chrome holding the code in an int. So a command built from a button
+// whose word has since changed matches no button of the live plan and the
+// OverlayAct door drops it: the player's or the score viewer's Pause tapped
+// as the item ends (the live face Play), the value list's Cancel tapped
+// after its row's tap returned the settings page under the same session
+// (the live leave Close). An in-build identity nothing persists, as the
+// command kinds' numbers are (ui_command.h's head).
 struct OverlayButtonId {
     uint32_t    act  = 0;
     const char* name = "";
@@ -380,8 +397,14 @@ OverlayButtonId overlay_button_id(const AppState& app,
     using S = AppState::ScoreButtonAct;
     using T = AppState::TrimPresetsButtonAct;
     using B = AppState::BpmFormButtonAct;
-    const auto code = [](uint32_t family, int value) {
-        return (family << 8) | static_cast<uint32_t>(value);
+    uint32_t hash = 2166136261u;                 // FNV-1a's offset basis
+    for (const char c : b.tooltip) {
+        hash ^= static_cast<unsigned char>(c);
+        hash *= 16777619u;                       // FNV-1a's prime
+    }
+    const uint32_t word = (hash ^ (hash >> 15)) & 0x7FFFu;
+    const auto code = [word](uint32_t family, int value) {
+        return (word << 16) | (family << 8) | static_cast<uint32_t>(value);
     };
     if (b.player_act != P::None) {
         const char* name = "";
@@ -469,7 +492,9 @@ OverlayButtonId overlay_button_id(const AppState& app,
 //                    spells it; empty elsewhere
 //   u32 button_count
 //   then per button, in the plan's order (overlay_buttons.h):
-//     u32 act        the act's code (ui_overlay_button_act): OverlayAct's `a`
+//     u32 act        the act's code (ui_overlay_button_act): the act and the
+//                    word it is shown with (overlay_button_id's head);
+//                    OverlayAct's `a`, which the chrome carries back opaque
 //     str name       the act's name, unique in its overlay
 //                    (overlay_button_id): what a surface binds a view to
 //     str word       the button's word as it stands now ("Pause", "Save As",
