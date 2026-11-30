@@ -42,8 +42,8 @@
 // rather than this track's start. It is the iPod / car-head-unit convention,
 // and it is POSITION-BASED RATHER THAN PRESS-TIMED on purpose: a position
 // window makes a SECOND press "previous" at any press speed at all, since the
-// first one landed the cursor at 0, where a double-press window (kHoldBeatMs
-// included) would be outrun by a slow press.
+// first one landed the cursor at 0, where any double-press window would be
+// outrun by a slow press.
 //
 // IT IS ASKED IN EVERY TRANSPORT STATE by home() — at IDLE there is no item
 // and so no file before it (the invariant at AppState::RenderPlayer::

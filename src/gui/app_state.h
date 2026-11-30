@@ -2823,6 +2823,15 @@ inline int double_click_slack_px() {
     return platform_gestures().double_tap_slop_px;
 }
 
+// THE PLATFORM'S LONG-PRESS TIMEOUT, ms: ViewConfiguration.getLongPressTimeout()
+// (a static reading the system's Settings.Secure.LONG_PRESS_TIMEOUT,
+// Accessibility's touch-and-hold delay, its default
+// DEFAULT_LONG_PRESS_TIMEOUT, 400 ms; platform_gestures.h). Its one reader is
+// the undo's tap-coalesce window (tap_coalesce_ms, undo.h, the rule's owner).
+inline int64_t long_press_timeout_ms() {
+    return platform_gestures().long_press_timeout_ms;
+}
+
 // THE DRAG GATE — THE ONE TRAVEL THAT MAKES ANY PRESS OF THE CANVAS ITS DRAG
 // (architect 2026-11-30): the platform's touch slop,
 // ViewConfiguration.getScaledTouchSlop(), device px as the platform scaled

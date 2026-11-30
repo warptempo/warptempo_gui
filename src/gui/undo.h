@@ -2,8 +2,7 @@
 
 #include "active_views.h"
 #include "app_state.h"
-#include "gui_input.h"          // kHoldBeatMs, the product's fixed beat — the
-                                // tap-coalesce window below IS it
+#include "gui_input.h"
 #include "playback_lifecycle.h"
 #include "selection.h"
 #include "viewport.h"
@@ -21,10 +20,10 @@ struct GuiInputHandler;
 // in the marker lane) and the one coalescing arm of the Up/Down VALUE STEP
 // on the addressed cell — the tempo cent step — each blind to direction (the
 // record is at coalesce_gesture) — collapses into ONE undo entry: a press of
-// the same kind arriving within kTapCoalesceMs of the last ACCEPTED coalesce
-// event, its subject still standing, merges. FIXED compiled constant, no
-// settings key, no platform coupling — the full derivation is at the
-// constant below. EVERY PRESS IS A TAP: no key repeats (architect
+// the same kind arriving within tap_coalesce_ms() of the last ACCEPTED
+// coalesce event, its subject still standing, merges. The window is the
+// platform's long-press timeout, no settings key of ours — the derivation is
+// at tap_coalesce_ms below. EVERY PRESS IS A TAP: no key repeats (architect
 // 2026-11-30; GuiInputHandler::ui_key_tap), so the window is the whole rule.
 // The visible move, reorder/remap, dirty tracking, and the target-view
 // preview stay per-press and unchanged — only the redundant history push is
@@ -67,18 +66,19 @@ enum class GestureKind {
 // ACCEPTED coalesce event (the push, or the last merge), so a whole run of
 // taps extends the window press by press rather than racing one fixed
 // deadline from the first. It has one job — cover the interval a human
-// leaves between deliberate taps of the same key — and reads no platform
-// setting.
+// leaves between deliberate taps of the same key.
 //
-// IT IS kHoldBeatMs (gui_input.h), THE PRODUCT'S FIXED BEAT — 600 ms
-// (architect 2026-08-28: "increase the coalesce wait to 575 ms, the global
-// wait time"; the beat set at 600, 2026-09-29) — the interval a human leaves
-// between deliberate taps of one key. The beat's own declaration carries its
-// one inventory (architect 2026-09-29: a window measures the gap between two
-// presses). It is no double tap, whose window is the platform's
-// (double_tap_timeout_ms, app_state.h; architect 2026-11-30), and
-// ViewConfiguration has no value for it, so it stays on the beat.
-inline constexpr long long kTapCoalesceMs = kHoldBeatMs;
+// IT IS THE PLATFORM'S LONG-PRESS TIMEOUT (architect 2026-11-30, the
+// candidate he agreed to, stock where Android has a value:
+// ViewConfiguration.getLongPressTimeout(), long_press_timeout_ms,
+// app_state.h): the delay a press waits before it becomes a hold — the
+// system's own measure of a deliberate press's length, and the very delay a
+// key's hold takes here (the system's long click, UiKeys) — so a second tap
+// inside it belongs to the first one's burst. It is no double tap, whose
+// window is the platform's double-tap timeout (double_tap_timeout_ms,
+// app_state.h). A duration, so it rides no scale; read once at the start,
+// a change of the system's setting is the next launch's.
+inline long long tap_coalesce_ms() { return long_press_timeout_ms(); }
 
 // Undo-cluster operations.
 // The struct holds references to the long-lived state the methods read and
@@ -201,7 +201,7 @@ struct Undo {
     void do_redo();
 
     // Whether the current eligible gesture press of `kind` coalesces into the
-    // burst's existing undo entry — TRUE for a press inside kTapCoalesceMs of
+    // burst's existing undo entry — TRUE for a press inside tap_coalesce_ms() of
     // the last accepted event with the subject unchanged (the full shape is
     // at the definition). When it returns true the caller SKIPS its undo
     // push — and a coalesced press has NO other side effect. Either way the
@@ -222,7 +222,7 @@ struct Undo {
     // picks which is even possible:
     //   * THE BYTE-EQUAL POP, on a MERGED press only (architect 2026-09-01):
     //     when the burst's surviving entry would restore the marker stores that
-    //     are ALREADY LIVE — a tap Right then a tap Left inside kTapCoalesceMs
+    //     are ALREADY LIVE — a tap Right then a tap Left inside tap_coalesce_ms()
     //     — the entry comes off the undo stack, the stamp is cleared and the
     //     dirty flag is re-derived, so the burst dissolves as if it had never
     //     happened and the next press opens its own entry. This is the

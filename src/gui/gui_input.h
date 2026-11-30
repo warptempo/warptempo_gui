@@ -77,34 +77,6 @@ namespace GuiKeys {
     constexpr GuiKey Release    = 0xff13;
 }
 
-// THE PRODUCT'S FIXED BEAT (architect 2026-09-29) — 600 ms, the beat of the
-// CADENCES. This is the beat's one inventory. (A KEY'S HOLD is the
-// system's long click, the Material chrome's own delay, architect
-// 2026-11-29; NO HOLD ON THE TRIM BAR MEANS ANYTHING, architect 2026-11-21:
-// a still press there of any length is a tap, TrimBarPressSeed, app_state.h;
-// and no hold on the waveform means anything either, architect 2026-11-07.)
-//
-// A CADENCE measures the gap between two presses. ONE READER: THE UNDO
-// TAP-COALESCE WINDOW (kTapCoalesceMs, undo.h; 2026-08-28) — the interval a
-// deliberate SECOND PRESS of the same authoring key has to arrive inside to
-// land in the burst's existing undo entry instead of opening its own. (THE
-// DOUBLE TAP'S WINDOW IS NOT ON THE BEAT: it is the platform's,
-// ViewConfiguration.getDoubleTapTimeout() — double_tap_timeout_ms,
-// app_state.h; architect 2026-11-30, "We defer to stock, including in timing
-// of presses ... double-click timings". The coalescing window is no double
-// tap and has no platform value, so it stays here.)
-//
-// 600 ms BY CONVENTION WITH THE ARCHITECT'S LAPTOP KEY-REPEAT DELAY, the
-// number's source, matched DELIBERATELY and not by coincidence: it is his own
-// labwc <repeatDelay> on the laptop (both 600, 2026-09-29, even like the
-// product's other pauses), so the beat
-// the hand knows from every held key there is the beat this program's own
-// cadences use.
-//
-// It rides NO SCALE, deliberately: a duration is not a length, so the
-// density has nothing to say about it.
-constexpr int kHoldBeatMs = 600;
-
 // THE NOTIFICATION CARD'S LIFE (architect design 2026-08-29): a NORMAL card
 // leaves the stack on its own this long after its push, the clock's one
 // start (GuiNotifications::notify; the model is at GuiNotifications,

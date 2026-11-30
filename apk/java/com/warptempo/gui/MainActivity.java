@@ -173,13 +173,14 @@ public class MainActivity extends AppCompatActivity {
     static native void nativeDisplayDensity(float density);
     // THE CANVAS'S GESTURE NUMBERS (from onCreate ONCE, before nativeCreate):
     // the activity's touch slop and double-tap slop in device px as the
-    // platform scaled them, the double-tap timeout in ms, and the minimum
-    // scaling span in device px (src/gui/platform_gestures.h, the rule's
-    // owner).
+    // platform scaled them, the double-tap timeout in ms, the minimum
+    // scaling span in device px, and the long-press timeout in ms
+    // (src/gui/platform_gestures.h, the rule's owner).
     static native void nativeViewConfiguration(int touchSlopPx,
                                                int doubleTapSlopPx,
                                                int doubleTapTimeoutMs,
-                                               int minScalingSpanPx);
+                                               int minScalingSpanPx,
+                                               int longPressTimeoutMs);
     // ONCE, from onCreate, after nativeCanvasScheme, nativeDisplayDensity
     // and nativeViewConfiguration and before every native below: `this`
     // becomes the native side's activity reference, the assets its asset manager, the files
@@ -350,7 +351,8 @@ public class MainActivity extends AppCompatActivity {
         nativeViewConfiguration(gestures.getScaledTouchSlop(),
                                 gestures.getScaledDoubleTapSlop(),
                                 ViewConfiguration.getDoubleTapTimeout(),
-                                gestures.getScaledMinimumScalingSpan());
+                                gestures.getScaledMinimumScalingSpan(),
+                                ViewConfiguration.getLongPressTimeout());
 
         // THE LOOP'S THREAD STARTS HERE (the contract: once, from onCreate,
         // after the scheme, the density and the gesture numbers and before every

@@ -35,7 +35,10 @@
 //     pushed down to the touch core beside the slop at gui_main's start
 //     (GuiInputCore::set_min_scaling_span_px; the scale detector's two tests
 //     at GuiInputCore::deliver_touch_nav_frame, which also takes the
-//     detector's span slop, twice touch_slop_px).
+//     detector's span slop, twice touch_slop_px);
+//   * long_press_timeout_ms — ViewConfiguration.getLongPressTimeout(): the
+//     undo's tap-coalesce window (long_press_timeout_ms, app_state.h;
+//     tap_coalesce_ms, undo.h).
 // The canvas's other thresholds, and why no platform value is their twin,
 // are stated at their own owners (the zoom's rate, kNavZoomPxPerLevel; the
 // value drag's step, kValueDragPxPerStep, its length the touch slop's
@@ -46,6 +49,7 @@ struct GuiPlatformGestures {
     int  double_tap_slop_px    = 0;
     int  double_tap_timeout_ms = 0;
     int  min_scaling_span_px   = 0;
+    int  long_press_timeout_ms = 0;
     bool sent                  = false;
 };
 
@@ -59,10 +63,11 @@ namespace platform_gestures_detail {
 // before nativeCreate.
 inline void set_platform_gestures(int touch_slop_px, int double_tap_slop_px,
                                   int double_tap_timeout_ms,
-                                  int min_scaling_span_px) {
+                                  int min_scaling_span_px,
+                                  int long_press_timeout_ms) {
     platform_gestures_detail::g_platform_gestures = GuiPlatformGestures{
         touch_slop_px, double_tap_slop_px, double_tap_timeout_ms,
-        min_scaling_span_px, true};
+        min_scaling_span_px, long_press_timeout_ms, true};
 }
 
 // THE READ, every gesture gate's (the accessors in app_state.h). Unchecked:
@@ -81,7 +86,7 @@ inline const GuiPlatformGestures& platform_gestures() {
 // platform's. Otherwise ONE LINE names what the start took: the display's
 // density as the percent the canvas's scale applied (`density_percent`,
 // gui_main's display_density_percent(), render.h's GUI scale block) and the
-// four gesture numbers received (stderr, which the platform routes to
+// five gesture numbers received (stderr, which the platform routes to
 // logcat under the app's tag, as the start's other lines), so the glass can
 // read what One UI hands an app.
 inline void announce_platform_gestures(int density_percent) {
@@ -95,7 +100,9 @@ inline void announce_platform_gestures(int density_percent) {
     std::fprintf(stderr,
                  "warptempo_gui: the platform's numbers: density %d %%, "
                  "touch slop %d px, double-tap slop %d px, double-tap "
-                 "timeout %d ms, minimum scaling span %d px\n",
+                 "timeout %d ms, minimum scaling span %d px, long-press "
+                 "timeout %d ms\n",
                  density_percent, g.touch_slop_px, g.double_tap_slop_px,
-                 g.double_tap_timeout_ms, g.min_scaling_span_px);
+                 g.double_tap_timeout_ms, g.min_scaling_span_px,
+                 g.long_press_timeout_ms);
 }

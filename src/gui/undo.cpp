@@ -256,7 +256,7 @@ bool Undo::coalesce_gesture(GestureKind kind) {
     if (stamp_matches) {
         // THE TAP WINDOW — a press merging into the previous one. Two
         // conditions:
-        //   * WITHIN kTapCoalesceMs of the LAST ACCEPTED coalesce event (the
+        //   * WITHIN tap_coalesce_ms() of the LAST ACCEPTED coalesce event (the
         //     push, or the last merge), so a run of taps extends press by
         //     press rather than racing one deadline from the first;
         //   * THE SUBJECT STILL STANDS. Almost nothing disarms anything
@@ -289,10 +289,10 @@ bool Undo::coalesce_gesture(GestureKind kind) {
         // counting first would admit every real interval inside
         // the millisecond ABOVE the window as if it were the window's own
         // last one. Compared directly, the boundary is exactly
-        // kTapCoalesceMs.
+        // tap_coalesce_ms().
         const std::chrono::steady_clock::duration elapsed =
             std::chrono::steady_clock::now() - last_gesture_time_;
-        merge = elapsed <= std::chrono::milliseconds{kTapCoalesceMs}
+        merge = elapsed <= std::chrono::milliseconds{tap_coalesce_ms()}
              && last_gesture_tab_ == app.active_tab_view
              && last_gesture_audio_view_ == app.active_audio_view
              && last_gesture_selection_ == app.selected_markers;
@@ -333,7 +333,7 @@ bool Undo::coalesce_gesture(GestureKind kind) {
     // behind it.
     // WHAT IT COSTS, accepted: a refused wall press does not end the previous
     // burst, so a later press of the same kind can merge into it within
-    // kTapCoalesceMs. That is exactly what the greyed key already gave, and
+    // tap_coalesce_ms(). That is exactly what the greyed key already gave, and
     // the merged run is HARMLESS BY CONSTRUCTION: the refusal wrote nothing,
     // so one entry over both runs restores the same state two entries would.
     // The composition this invalidate exists to kill — merging into ANOTHER
@@ -377,7 +377,7 @@ void Undo::record_gesture(GestureKind kind, bool merged) {
     // zoom sits OFF the grid and Right+Left lands it ON the grid, up to half a
     // column from where it started — a real change, whose entry then correctly
     // stays and whose Save correctly stays lit),
-    // so a tap Right then a tap Left inside kTapCoalesceMs would leave the
+    // so a tap Right then a tap Left inside tap_coalesce_ms() would leave the
     // burst's surviving entry byte-equal to the live store: one Ctrl+Z that
     // changes nothing at all, and Save lit over a store equal to the
     // file — on all three coalesce-eligible kinds alike.
@@ -451,7 +451,7 @@ void Undo::note_saved() {
     // THE SAVE ENDS THE TAP WINDOW (architect 2026-09-02). The verdict's
     // merge test reads the clock and the subject terms, and a Ctrl+S changes
     // none of them and no stack top — so a stamp left standing would let the
-    // next press inside kTapCoalesceMs MERGE across the save: the store
+    // next press inside tap_coalesce_ms() MERGE across the save: the store
     // mutated with no push, the reference (just rebound to 0, the burst's live
     // state) staying at 0, and recompute_dirty reading CLEAN over a store that
     // no longer matches the file (and the byte-equal pop giving the wobble a
