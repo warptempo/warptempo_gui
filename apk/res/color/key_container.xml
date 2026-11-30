@@ -1,52 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- THE KEY'S CONTAINER FILL, ITS HOVER (values/styles.xml's
-     Widget.Warptempo.Key.MaterialHover hands it to MaterialButton as
+<!-- THE KEY'S CONTAINER FILL, ITS HOVER (values/hover.xml's road 1; THE HOVER
+     RULE IS THAT FILE'S HEAD: why a hover is a state-driven fill and not the
+     ripple's own hover layer on this tablet, and why its opacity is
+     hover_state_layer_opacity and not the library's dimen). values/styles.xml's
+     Widget.Warptempo.Key.MaterialHover hands this list to MaterialButton as
      backgroundTint, which tints the container's MaterialShapeDrawable; a
      stateful list makes that drawable stateful, so a hover re-evaluates it and
-     invalidates; a translucent tint draws translucent, as the stock button's
-     own disabled fills do).
-
-     A HOVER IS A STATE-DRIVEN CONTENT FILL, NEVER THE RIPPLE'S OWN HOVER LAYER
-     (architect's glass 2026-11-29). On this tablet the RippleDrawable's hover
-     background is not drawn: the stock ripple, whose hovered layer asks for
-     8 % (below), showed nothing under his pen, while a state-list content
-     layer under the ripple showed (One UI's framework cannot be read, so
-     this is by elimination). The hover is therefore painted in the content:
-     this list, Material's own container shape filled (architect 2026-11-29:
-     "Let's go with that").
-
-     THE STOCK RIPPLE ALREADY ASKED FOR AN 8 % HOVER: Material Components
-     1.14.0 sets m3_sys_state_hover_state_layer_opacity (behind its ripple
-     lists' m3_ripple_hovered_alpha) to 0.08 in res/values, 0.16 in values-v21
-     and 0.40 in values-v28, the last pre-scaled for RippleDrawable, which
-     draws its hover layer at a fifth of the color's alpha (0.40 x 0.2 = 8 %);
-     at the manifest's floor of 30 the link keeps the v28 value alone. So the
-     stock ripple's hover is 8 % as Material means it, and on this tablet it
-     does not show.
+     invalidates, in the container's own shape and press morph.
 
      THE ITEMS: disabled and pressed transparent (the press is the stock
-     ripple's own pressed layer, which does show); hovered, the key's icon
-     color at 0.08, Material's hover state-layer opacity as the library's
-     res/values writes it (m3_sys_state_hover_state_layer_opacity's base
-     value; the dimen itself is not named here, because the linked one is the
-     ripple's pre-scaled 0.40, a fivefold fill): colorOnContainer for an
+     ripple's own pressed layer, which does show); hovered, the content color
+     the stock ripple (m3_button_ripple_color_selector) gives the hovered
+     state at the hover state-layer opacity: colorOnContainer for an
      uncheckable key, colorOnContainerChecked / Unchecked for a checkable one,
      the roles the icon button's theme overlay
      (ThemeOverlay.Material3Expressive.Button.IconButton.Standard) sets and the
      stock ripple and icon tint read (colorOnSurfaceVariant, and colorPrimary
      when checked), resolved in the button's own themed context; at rest
-     transparent, the stock container. -->
+     transparent, the stock container (the standard icon button's
+     backgroundTint is transparent in every state). -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
   <item android:state_enabled="false" android:color="@android:color/transparent"/>
   <item android:state_pressed="true" android:color="@android:color/transparent"/>
   <!-- Uncheckable -->
   <item android:state_checkable="false" android:state_hovered="true"
-    android:alpha="0.08" android:color="?attr/colorOnContainer"/>
+    android:alpha="@dimen/hover_state_layer_opacity" android:color="?attr/colorOnContainer"/>
   <!-- Checkable, checked -->
   <item android:state_checked="true" android:state_hovered="true"
-    android:alpha="0.08" android:color="?attr/colorOnContainerChecked"/>
+    android:alpha="@dimen/hover_state_layer_opacity" android:color="?attr/colorOnContainerChecked"/>
   <!-- Checkable, unchecked -->
   <item android:state_hovered="true"
-    android:alpha="0.08" android:color="?attr/colorOnContainerUnchecked"/>
+    android:alpha="@dimen/hover_state_layer_opacity" android:color="?attr/colorOnContainerUnchecked"/>
   <item android:color="@android:color/transparent"/>
 </selector>

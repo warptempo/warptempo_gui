@@ -6,9 +6,11 @@
      DayNight resolves to the dark Material 3 Expressive theme, whose dynamic
      overlay is ThemeOverlay.Material3Expressive.DynamicColors.Dark: on the
      tablet every role is the device's @android:color/system_*_dark. THIS THEME
-     SETS NO COLOR ROLE. -->
+     SETS NO COLOR ROLE. Its parent is the light twin's,
+     Base.Theme.Warptempo (values/hover.xml), whose own parent's DayNight name
+     resolves here to the dark theme. -->
 <resources>
-    <style name="Theme.Warptempo" parent="Theme.Material3Expressive.DayNight.NoActionBar">
+    <style name="Theme.Warptempo" parent="Base.Theme.Warptempo">
         <!-- THE CHROME'S GROUND AND THE SYSTEM'S BARS:
              colorSurfaceContainerHighest, the role that holds the tablet's
              slate (values/themes.xml's twin items say why, with the measured

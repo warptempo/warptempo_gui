@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE THEME'S selectableItemBackgroundBorderless (values/hover.xml's road
+     5; the head of that file is the rule): the toolbars' back arrows
+     (AppCompat's controlBackground) and the text field's end icon
+     (actionBarItemBackground) take it.
+
+     THE HOVERED FILL, a 40 dp circle at the view's center
+     (color/control_hover_fill.xml): an icon button's state layer, Material's
+     40 dp container, the circle Material Components 1.14.0's own borderless
+     icon grounds give their ripple (android:radius 20dp:
+     m3_action_bar_item_background, m3_default_control_background); then THE
+     STOCK RIPPLE, the framework's item_background_borderless_material as the
+     library copies it (m3_default_item_background_borderless: unbounded,
+     colorControlHighlight), as its own layer, so it keeps its unbounded press
+     (a mask or a content layer inside the ripple would bound it). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <item android:width="40dp" android:height="40dp" android:gravity="center">
+    <shape android:shape="oval">
+      <solid android:color="@color/control_hover_fill" />
+    </shape>
+  </item>
+
+  <item>
+    <ripple android:color="?android:attr/colorControlHighlight" />
+  </item>
+
+</layer-list>

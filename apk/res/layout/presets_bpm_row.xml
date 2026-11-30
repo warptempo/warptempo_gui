@@ -5,9 +5,10 @@
      Components 1.14.0, docs/components/List.md and the catalog's
      cat_list_item_viewholder.xml): a ListItemLayout (the row's place in the
      list: first, middle, last, single, set by ListItemViewHolder.bind) holding
-     a checkable ListItemCardView (?attr/listItemCardViewStyle, stock: its fill
-     transparent at rest and colorSecondaryContainer CHECKED, which is how the
-     model's lit row shows; its ripple, its corners by state), holding the
+     a checkable ListItemCardView (?attr/listItemCardViewStyle, the stock card
+     with its hover fill, values/hover.xml's road 3: its fill transparent at
+     rest and colorSecondaryContainer CHECKED, which is how the model's lit
+     row shows; its ripple, its corners by state), holding the
      leading drawing and the words. The inner views DUPLICATE THE CARD'S STATE
      (List.md: a child that should follow the card's checked, pressed or
      hovered state duplicates it), so the label's and the drawing's stock

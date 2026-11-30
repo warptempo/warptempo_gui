@@ -1,12 +1,14 @@
 package com.warptempo.gui;
 
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
-import androidx.appcompat.widget.PopupMenu;
+import androidx.appcompat.view.menu.MenuBuilder;
+import androidx.appcompat.view.menu.MenuPopupHelper;
 import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.badge.BadgeUtils;
 import com.google.android.material.button.MaterialButton;
@@ -40,10 +42,10 @@ import java.util.Map;
  * system's hover names are always on (architect 2026-11-29).
  *
  * <p>THE FAMILIES (architect 2026-11-29: "Number 4, agree"): ONE KEY EACH
- * that opens a stock popup menu (AppCompat's PopupMenu, the Material 3
- * menu under the theme; its icons shown through its public
- * setForceShowIcon) and WEARS THE CHOSEN MEMBER'S ICON, lit, where a member
- * is lit, the family's own icon otherwise: PLAY MODE (Normal, Follow,
+ * that opens a stock popup menu (AppCompat's PopupMenu as it composes
+ * itself, the Material 3 menu under the theme, its icons shown; Family.show
+ * says why from its two parts) and WEARS THE CHOSEN MEMBER'S ICON, lit,
+ * where a member is lit, the family's own icon otherwise: PLAY MODE (Normal, Follow,
  * Restrict: a radio, Normal neither lamp lit), ITERATIONS (BPM Iterations,
  * Grid Iterations, Flatten, Flatten into One), PHASE RESET CLIPBOARD (Copy,
  * Paste, Paste Their State) and THE THREE-DOT MENU (Settings, Score). AN
@@ -62,7 +64,9 @@ import java.util.Map;
  * prefer the pairs"): each a connected button group whose two members are
  * two roster keys, their checked state their lit bit, so the group shows
  * what KEYS says and decides nothing (a press on the lit member selects the
- * other, the native side's pop).
+ * other, the native side's pop). A member's hover is its tonal container
+ * layered in code (HoverFill.container, once at the attach;
+ * res/values/hover.xml's road 2).
  *
  * <p>THE TWO DIRTY DOTS: Material's badge with no number on SAVE and on
  * HISTORY (the KEYS section's `badge`: the markers against the last save,
@@ -188,6 +192,11 @@ final class MainPageSurface implements UiSurface {
         R.id.group_verbs, R.id.group_walk, R.id.group_nudge,
     };
 
+    // THE THREE PAIRS, the connected groups of tonal members.
+    private static final int[] PAIRS = {
+        R.id.pair_audio, R.id.pair_markers, R.id.pair_tab,
+    };
+
     // The score viewer's buttons before its slider (the painted row's
     // leading three, paint_handler.cpp's score rows); the rest follow its
     // label.
@@ -224,6 +233,12 @@ final class MainPageSurface implements UiSurface {
             UiKeys.bind(hub, root.findViewById(KEY_VIEWS[i]), KEY_NAMES[i], ICONS);
         }
         buildFamilies(root);
+        for (int id : PAIRS) {
+            final ViewGroup pair = root.findViewById(id);
+            for (int c = 0; c < pair.getChildCount(); ++c) {
+                HoverFill.container((MaterialButton) pair.getChildAt(c));
+            }
+        }
         saveBadge = badge(root.findViewById(R.id.key_save));
         historyBadge = badge(root.findViewById(R.id.key_history));
 
@@ -376,9 +391,19 @@ final class MainPageSurface implements UiSurface {
         void show() {
             final UiModels.Keys keys = hub.latest(UiModels.Keys.class);
             if (keys == null || roster == null) return;
-            final PopupMenu popup = new PopupMenu(button.getContext(), button);
+            // THE MENU IS APPCOMPAT'S PopupMenu AS IT COMPOSES ITSELF (its
+            // two-argument constructor: a MenuBuilder shown by a
+            // MenuPopupHelper on the anchor under the theme's popupMenuStyle,
+            // no gravity), built here from those two parts because PopupMenu
+            // keeps its list to its own package and the rows' hover needs it
+            // (HoverFill.rows; res/values/hover.xml's road 4). An item's own
+            // click listener runs and the menu closes as PopupMenu's do
+            // (MenuBuilder.performItemAction).
+            final MenuBuilder menu = new MenuBuilder(button.getContext());
+            final MenuPopupHelper popup = new MenuPopupHelper(button.getContext(),
+                    menu, button, false, androidx.appcompat.R.attr.popupMenuStyle, 0);
+            popup.setGravity(Gravity.NO_GRAVITY);
             popup.setForceShowIcon(true);
-            final Menu menu = popup.getMenu();
             boolean anyLit = false;
             for (Item item : items) {
                 final UiModels.Key k = key(keys, item.key);
@@ -421,6 +446,7 @@ final class MainPageSurface implements UiSurface {
             }
             if (normalItem) menu.setGroupCheckable(1, true, true);
             popup.show();
+            HoverFill.rows(popup.getListView());
         }
 
         private void tap(Item item, UiModels.Key k) {

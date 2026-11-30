@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE TEXT BUTTON'S CONTAINER FILL, ITS HOVER (values/hover.xml's road 1:
+     the backgroundTint of Widget.Warptempo.TextButton and the alert dialog's
+     three button styles there; the head of that file is the rule).
+
+     THE STOCK LIST WITH THE HOVERED FILL ADDED: Material Components 1.14.0's
+     m3_button_background_color_selector, the backgroundTint the Expressive
+     text button inherits from Widget.Material3.Button, item for item (the
+     disabled container colorOnSurface at material_emphasis_disabled_background,
+     then the checked, unchecked and plain containers, which the text button's
+     theme overlay, ThemeOverlay.Material3Expressive.Button.TextButton, sets
+     transparent), and before the containers the HOVERED FILL: the content
+     color m3_button_ripple_color_selector (the button's stock ripple) gives
+     the hovered state, colorOnContainer, colorOnContainerChecked or
+     colorOnContainerUnchecked as the button is uncheckable, checked or
+     unchecked, at the hover state-layer opacity; over a transparent container
+     the fill is the state layer alone. Not while pressed (the stock ripple's
+     pressed layer). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:state_enabled="false"
+    android:alpha="@dimen/material_emphasis_disabled_background" android:color="?attr/colorOnSurface"/>
+  <!-- Hovered: uncheckable, checked, unchecked -->
+  <item android:state_checkable="false" android:state_hovered="true" android:state_pressed="false"
+    android:alpha="@dimen/hover_state_layer_opacity" android:color="?attr/colorOnContainer"/>
+  <item android:state_checked="true" android:state_hovered="true" android:state_pressed="false"
+    android:alpha="@dimen/hover_state_layer_opacity" android:color="?attr/colorOnContainerChecked"/>
+  <item android:state_hovered="true" android:state_pressed="false"
+    android:alpha="@dimen/hover_state_layer_opacity" android:color="?attr/colorOnContainerUnchecked"/>
+  <!-- The stock containers -->
+  <item android:state_checkable="true" android:state_checked="true" android:color="?attr/colorContainerChecked"/>
+  <item android:state_checkable="true" android:color="?attr/colorContainerUnchecked"/>
+  <item android:color="?attr/colorContainer"/>
+</selector>

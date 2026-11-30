@@ -1,18 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A STANDING NOTICE'S LINE, ITS FILL (layout/notice_line.xml's background,
-     a ColorStateListDrawable at the manifest's floor; the theme's role
-     resolved by the line's own context).
-
-     A HOVER IS A STATE-DRIVEN CONTENT FILL, NEVER THE RIPPLE'S OWN HOVER
-     LAYER (architect's glass 2026-11-29; color/key_container.xml's head says
-     why: on this tablet the RippleDrawable's hover layer is not drawn). THE
-     ITEMS: pressed transparent (the press is the stock ripple's, the line's
-     foreground); hovered, the line's words' role at 0.08, Material's hover
-     state-layer opacity as key_container.xml takes it; at rest transparent,
-     the card's own container showing. -->
+<!-- A STANDING NOTICE'S LINE, ITS FILL (values/hover.xml's road 6, that
+     file's head the rule; layout/notice_line.xml's background, a
+     ColorStateListDrawable at the manifest's floor; the theme's role resolved
+     by the line's own context). THE ITEMS: pressed transparent (the press is
+     the stock ripple's, the line's foreground); hovered, the line's words'
+     role, colorOnErrorContainer, at the hover state-layer opacity; at rest
+     transparent, the card's own container showing. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
   <item android:state_pressed="true" android:color="@android:color/transparent"/>
   <item android:state_hovered="true"
-    android:alpha="0.08" android:color="?attr/colorOnErrorContainer"/>
+    android:alpha="@dimen/hover_state_layer_opacity" android:color="?attr/colorOnErrorContainer"/>
   <item android:color="@android:color/transparent"/>
 </selector>

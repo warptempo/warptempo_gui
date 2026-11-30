@@ -38,7 +38,7 @@ import java.util.List;
  * reopens that project (or closes, on the open one), the value list commits
  * the value at once and the settings page comes back. The radio moves at the
  * tap, as a stock single-choice list's does, and the model's next lit row
- * then stands.
+ * then stands. A row hovers as a list row (res/values/hover.xml's road 4).
  *
  * <p>THE SETTINGS PAGE (OWNER_SETTINGS_PAGE) is a FULL-SCREEN DIALOG
  * (values/picker_settings.xml says whose recipe) holding a Material top bar
@@ -201,6 +201,8 @@ final class PickerSettingsSurface implements UiSurface {
         choiceSession = session;
         choiceListing = listing;
         choice.show();
+        // The rows' hover (HoverFill.rows; res/values/hover.xml's road 4).
+        HoverFill.rows(choice.getListView());
         // The button sends the act and leaves the closing to the model
         // (a stock dialog button dismisses its dialog at the tap).
         final Button button = choice.getButton(DialogInterface.BUTTON_NEGATIVE);

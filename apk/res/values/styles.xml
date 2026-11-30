@@ -52,8 +52,8 @@
          with that"). The button keeps MaterialButton's own background (the
          container shape, the press morph, the stock ripple on press); the
          hover is THE CONTAINER'S FILL, color/key_container.xml as the
-         backgroundTint (its head says why the hover is a fill and not the
-         ripple's own hover layer). -->
+         backgroundTint (values/hover.xml's road 1; that file's head is the
+         hover's rule). -->
     <style name="Widget.Warptempo.Key.MaterialHover">
         <item name="backgroundTint">@color/key_container</item>
     </style>
@@ -64,9 +64,11 @@
          its checked container is the selected member's), with the key's own
          geometry: the 40 dp cell, the same five overrides and the same reason
          as Widget.Warptempo.Key. The group (layout/main.xml) sets the
-         connected shape and the 2 dp between the two. It keeps the tonal
-         container as its backgroundTint, so no hover fill of the key's
-         stands on it. -->
+         connected shape and the 2 dp between the two. ITS HOVER is the stock
+         tonal container list layered with the hovered content color in code
+         (HoverFill.container, which MainPageSurface applies to every pair
+         member: values/hover.xml's road 2), a filled container having no
+         color state list road. -->
     <style name="Widget.Warptempo.Pair" parent="Widget.Material3Expressive.Button.IconButton.Tonal">
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">0dp</item>
@@ -82,7 +84,7 @@
          (Widget.Material3Expressive.Button.TonalButton, its small size: the
          label in the small button's label face between 16 dp of padding, 10 dp
          above and below, so 40 dp tall with the insets at 0), the touch
-         minimums removed as on the key. -->
+         minimums removed as on the key; its hover as the glyph member's. -->
     <style name="Widget.Warptempo.Pair.Letter" parent="Widget.Material3Expressive.Button.TonalButton">
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">0dp</item>

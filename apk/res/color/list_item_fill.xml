@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A LIST ROW'S HOVER FILL (values/hover.xml's roads 3 and 4: the list item
+     card's foreground, a popup menu row's and an alert dialog single-choice
+     row's background; the head of that file is the rule).
+
+     HOVERED, the hovered list item's state-layer color at the hover
+     state-layer opacity: colorOnSurface, the color Material Components
+     1.14.0's list item ripple (m3_list_item_ripple_color_selector) gives the
+     hovered and the selected-hovered items alike
+     (m3_comp_list_list_item_hover_state_layer_color,
+     m3_comp_list_list_item_selected_hover_state_layer_color), so a checked
+     card's fill composes over its selected container. The library has no
+     token of its own for a popup menu's row: the list item's stands. Not
+     while pressed (the stock ripple's pressed layer, or the list's selector)
+     nor disabled; at rest transparent. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:state_enabled="false" android:color="@android:color/transparent"/>
+  <item android:state_hovered="true" android:state_pressed="false"
+    android:alpha="@dimen/hover_state_layer_opacity" android:color="?attr/colorOnSurface"/>
+  <item android:color="@android:color/transparent"/>
+</selector>
