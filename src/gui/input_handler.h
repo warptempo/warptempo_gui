@@ -658,6 +658,13 @@ bool authoring_lock_drops_chord(const AppState& app, GuiKey key,
 // a click that never becomes a drag is a consumed nothing,
 // stopping no audition and destroying no selection.
 
+// DOES A HELD PRESS REPEAT THIS ROSTER KEY'S ACT? The chord table's own
+// `repeats` column (kToolbarChords, input_pointer.cpp, whose table has
+// internal linkage), read out for the Material chrome's KEYS section
+// (ui_snapshot.cpp's write_keys); the membership and its reasons are the
+// column's (ToolbarChord::repeats).
+bool roster_key_repeats(RedesignButton b);
+
 // -- GuiInputHandler ----------------------------------------------------
 //
 // The batch render runner lives on this struct as private helper methods
@@ -1790,6 +1797,50 @@ struct GuiInputHandler {
     // any_pointer_gesture_active: the held button IS a live pointer act, and
     // the button rows' claims arm no gesture that predicate names.
     void tick_chrome_press_repeat();
+
+    // -- THE MATERIAL CHROME'S COMMANDS (architect 2026-11-29, the port to
+    // real Material 3 components; ui_command.h owns the vocabulary) ---------
+    //
+    // on_ui_command is THE DOORS' ONE SWITCH (input_ui_commands.cpp), called
+    // on the loop thread for each command in its place among the touches
+    // (main.cpp's hook). EVERY DOOR DRIVES THE MODEL THE PAINTED SURFACE
+    // DRIVES, through the same act the painted press runs, so a Material
+    // view and its painted twin answer the same state and either may act.
+    // Each door's gates are stated at its definition; the rule they share is
+    // the command's session, compared with the live surface's before
+    // anything runs.
+    void on_ui_command(const GuiUiCommand& cmd);
+    // THE KEY TAP'S DOOR (input_pointer.cpp, beside the chord table): the
+    // roster key at `index`, `held` the chrome's long click, `glyph` the
+    // glyph index the key wore, `repeat` a held repeating key's fire after
+    // its first. Its refusals and its road are at the definition.
+    void ui_key_tap(int index, bool held, int glyph, bool repeat);
+    // THE ROSTER KEY'S ACT, ONE DOOR FOR BOTH ROADS (input_pointer.cpp): the
+    // painted lift (finish_chrome_press_release, once the lift has landed on
+    // a face painted enabled) and the Material key's tap (ui_key_tap) both
+    // end here. `arm` names the key and carries the press's stamp and glyph
+    // for the play key's diagnostic; `glyph` is the glyph the key wore at
+    // the act; `held` the caller's hold verdict; `repeat` marks a held
+    // repeating key's later fire.
+    void run_roster_key(const AppState::ChromePress& arm, int glyph,
+                        bool held, bool repeat);
+    // THE ROSTER ARM'S VEIL (the lift's head owns the terms and their
+    // reasons, finish_chrome_press_release): true while an editor, an
+    // overlay that does not admit the key, or the progress page stands.
+    bool roster_arm_veiled(int index) const;
+    // A MATERIAL SCRUB'S GESTURE AS IT STANDS (on_ui_command's Scrub door,
+    // its one writer and reader): the scrub's session, whether the knob's
+    // taking paused a sounding transport, whether the knob has moved, and
+    // the page the score viewer showed when it was taken. `active` false
+    // between gestures.
+    struct UiScrub {
+        bool     active     = false;
+        uint64_t session    = 0;
+        bool     was_live   = false;
+        bool     moved      = false;
+        int      press_page = 0;
+    };
+    UiScrub ui_scrub_;
 
     // THE ARMED CHROME PRESS, dropped — the pointer-leave hook's clear: a
     // pointer that has left the window is on no button, and the act runs at
@@ -3539,7 +3590,7 @@ private:
     //   Chebyshev, the drag gate's own metric (on_motion's prologue) — the
     //   same motion's hover walk then answers as usual, the face under the
     //   pen fading in; (b) by every leave (the pointer-leave
-    //   hook, main.cpp): a HOVER_EXIT, focus loss —
+    //   hook, main.cpp): a HOVER_EXIT, the activity's pause —
     //   and THE NEXT DOWN, which is one of them: the latch stands only while
     //   the pen's hover does, and every first down ends that hover through
     //   its leave (end_pen_hover).

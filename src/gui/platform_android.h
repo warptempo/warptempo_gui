@@ -3,6 +3,7 @@
 #include "gui_battery.h"
 #include "gui_input.h"
 #include "gui_media.h"
+#include "ui_command.h"
 #include "input_core.h"
 #include "gl_canvas.h"   // GuiGlCanvas, the GL canvas's owner
 #include <cairo/cairo.h>
@@ -179,7 +180,7 @@ public:
     static constexpr int64_t kDisplayKeepAliveMs = 200;
 
     // IS A KEEP-ALIVE FRAME DUE NOW (architect 2026-11-13):
-    // true when the window stands in front — adopted and focused
+    // true when the window stands in front — adopted, the activity resumed
     // (window_activated_) and its first configure done — no hold withholds
     // the paint, no damage already waits for its frame, and no frame has
     // presented for kDisplayKeepAliveMs. The platform answers WHEN; the GUI
@@ -301,12 +302,17 @@ public:
     // Contract at GuiInputCore::set_pointer_left_hook, input_core.h.
     void set_pointer_left_hook(std::function<void()> cb);
 
-    // Fired ONLY on a CHANGE of the window's activation (keyboard focus),
-    // from the focus commands (APP_CMD_GAINED_FOCUS / LOST_FOCUS). No face
-    // takes an unfocused look, so the edge is the only consumer: main.cpp
-    // wires it to end the tooltip and to RELEASE's return watch, the same
-    // shape the pointer-leave hook takes for the same reason (a platform
-    // edge with no other event to carry its effect). Null-safe.
+    // Fired ONLY on a CHANGE of the window's activation. ACTIVATION IS THE
+    // ACTIVITY'S RESUMED STATE (architect 2026-11-29: "Accept."), from the
+    // activity's onResume and onPause (APP_CMD_RESUME / APP_CMD_PAUSE; the
+    // bridge's nativeActivityResumed), NEVER THE WINDOW'S FOCUS: a Material
+    // menu, dialog or sheet is a window of its own and takes the activity
+    // window's focus, and none of them is the app leaving, so none is an
+    // edge here; nor is a pull of the notification shade, which pauses
+    // nothing. No face takes an inactive look, so the edge is the only
+    // consumer: main.cpp wires it to end the tooltip and to RELEASE's return
+    // watch, the same shape the pointer-leave hook takes for the same reason
+    // (a platform edge with no other event to carry its effect). Null-safe.
     void set_activation_changed_hook(std::function<void()> cb);
     // THE ACTIVATION THE EDGE LEFT (window_activated_), read by the hook to
     // tell a loss from a gain: RELEASE's return watch (main.cpp's hook,
@@ -379,7 +385,7 @@ public:
     //       GLASS, THE FIRST REPORT SHOWING IT UP. A HOVER_EXIT, or nothing
     //       at all (out of range), releases nothing (the exit drops a
     //       pending);
-    //   (d) THE HARD ENDS — a CANCEL and focus loss.
+    //   (d) THE HARD ENDS — a CANCEL and the activity's pause.
     // The GUI's body (GuiInputHandler::release_pen_zoom_anchor) clears only a
     // RETAINED seat, so a fire that meets a live gesture's seat is inert.
     void set_pen_zoom_anchor_release_hook(std::function<void()> cb);
@@ -521,6 +527,16 @@ public:
     // drops.
     void publish_ui(int32_t section, std::span<const std::byte> bytes);
 
+    // THE MATERIAL CHROME'S COMMANDS, DOWN (architect 2026-11-29;
+    // ui_command.h owns the vocabulary): the hook each command taken off the
+    // ordered queue is handed to on the loop thread (deliver_ui_command,
+    // ui_command.h). INSTALLED PER PROJECT AND CLEARED AT THE SESSION'S TAIL
+    // (main.cpp), as the car's hook is and for its reason: the producer is
+    // another thread that keeps producing between two projects, and a
+    // command that lands there meets the null test and is dropped.
+    void set_on_ui_command(std::function<void(const GuiUiCommand&)> cb);
+    void deliver_ui_command(const GuiUiCommand& cmd);
+
     // THE HOST'S BATTERY (architect 2026-10-24): what the host knows of its
     // battery NOW, for the title bar's battery + clock group (gui_battery.h
     // owns the type and the composer). CALLED ON EVERY TICK from the loop
@@ -651,9 +667,11 @@ private:
     bool held_frame_owed_   = true;
     bool release_owed_      = false;
     bool has_initial_configure_ = false;
-    // Latest focus reading (APP_CMD_GAINED_FOCUS / LOST_FOCUS): false until the
-    // first GAINED_FOCUS, the honest cold answer; the launched activity is
-    // focused, so the flag flips before any frame paints.
+    // THE ACTIVATION (set_activation_changed_hook's head): the activity's
+    // resumed state as last told. Seated by init() from the state the bridge
+    // kept (the launched activity resumes before its surface exists, so that
+    // RESUME is consumed ahead of init's hook; the reading's reason is at
+    // the seat), then moved by each APP_CMD_RESUME / APP_CMD_PAUSE.
     bool window_activated_ = false;
     // THE S PEN IS HOVERING AS THE POINTER (2026-09-25): true between the
     // pen's translated HOVER_ENTER (the core's pointer_enter) — or the pen's
@@ -661,7 +679,7 @@ private:
     // rule at on_motion_event's hover arm, architect 2026-10-07) — and the
     // edge that ends it — HOVER_EXIT (the pen leaving the platform's range,
     // pen_report_in_range), ANY first contact down (the pen's tip or a
-    // finger), or focus loss, each delivering the core's pointer_leave
+    // finger), or the activity's pause, each delivering the core's pointer_leave
     // (end_pen_hover). What
     // makes the doors sequence sanely is that one owner: a hover never
     // overlaps a touch the core is translating (on_motion_event's hover and
@@ -671,12 +689,12 @@ private:
     // THE STANDING CTRL BIT WAS SET BY THE PEN'S BUTTON (set_pen_ctrl's
     // record): true from a sampled pen event reporting the button, while the
     // pen owns what it would steer, until the pen's lift, a cancel, a hover
-    // exit, a finger's first down or focus loss clears it. The clears read
+    // exit, a finger's first down or the activity's pause clears it. The clears read
     // this record rather than the clearing event's own stylus metadata, so a
     // cancel that does not enumerate the pen still drops the bit.
     bool pen_ctrl_ = false;
     // THE PEN IS A CONTACT ON THE GLASS: true from a down whose acting
-    // pointer is the pen until its own lift, a cancel or focus loss. KEYED ON
+    // pointer is the pen until its own lift, a cancel or the activity's pause. KEYED ON
     // THE ACTIONS, never on the distance axis (the driver writes distance 0
     // when the pen leaves range, so 0 is not "touching"); read by
     // on_motion_event's sampling (its `hovering_report`) for the one action
@@ -702,7 +720,7 @@ private:
     // release: a HOVER_EXIT (the hover arm), a hovering report showing the
     // button held or one the pen does not steer, every contact report (the
     // pen's DOWN: sampled released it releases at once, (b); sampled held the
-    // anchor stands), a CANCEL and focus loss. WHY (measured 2026-10-31 on
+    // anchor stands), a CANCEL and the activity's pause. WHY (measured 2026-10-31 on
     // the raw stylus stream, `getevent -lt` on sec_e-pen): the S Pen's
     // firmware reports the barrel button RELEASED the instant the pen leaves
     // sensing range — the hand never let go — in its own sync, the last
@@ -759,6 +777,8 @@ private:
     int                          media_command_fd_ = -1;
     std::vector<GuiMediaCommand> media_queue_;
     std::function<void(GuiMediaCommand)> on_media_command_;
+    // The Material chrome's command hook (set_on_ui_command).
+    std::function<void(const GuiUiCommand&)> on_ui_command_;
     // UP: the glue thread's JNIEnv (attached once in init(), detached in
     // shutdown() — a thread that exits attached is a VM abort) and the
     // method ids, looked up once. Null when the attach or the lookup failed,

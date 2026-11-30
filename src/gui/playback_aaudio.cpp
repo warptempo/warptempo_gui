@@ -88,8 +88,10 @@
 // dead-stream state below entered by choice — the latch, the rate 0, the
 // playing bit down, no stream — plus the one fact `suppressed`, the lamp.
 // THE FIRST OF THREE ENDS IT, and that reopen restarts the keep-alive with
-// the stream: the app's return from another screen (GuiPlaybackLifecycle::
-// note_window_activation), a play — any road that reopens a dead stream:
+// the stream: the app's return from another screen (the activity resumed
+// after a pause seen while lit, never a mere change of window focus:
+// GuiPlaybackLifecycle::note_window_activation), a play — any road that
+// reopens a dead stream:
 // the launch gates, the car's Play, the render player's and the score
 // viewer's play — and a second press on the lit lamp. No timer.
 // The fact is cleared in the one body every reopen runs

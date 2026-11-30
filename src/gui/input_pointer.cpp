@@ -9,6 +9,7 @@
 #include "paint_handler.h"
 #include "render.h"
 #include "text_editor.h"
+#include "ui_snapshot.h"
 
 #include <algorithm>
 #include <cmath>
@@ -6312,7 +6313,7 @@ void GuiInputHandler::finalize_active_drags() {
     // no release here (the button is still held), and a force-end is not a
     // click — the same rule the arms above state for their own unmoved
     // presses, and the same one the touch layer's ABNORMAL end (a hard end —
-    // cancel, capability or focus loss — on a live pointer translation,
+    // cancel, capability or the activity's pause — on a live pointer translation,
     // hard_end_touch_stream) delivers by leaving the button unheld. A pending
     // otherwise resolves only by the threshold crossing or a real release /
     // button loss.
@@ -7990,12 +7991,9 @@ void GuiInputHandler::finish_chrome_press_release(
     // members one predicate, overlay_admits_button (app_state.h), the face's
     // own. Any other arm under an overlay is the mid-hold case above and
     // stays refused.
-    const bool overlay_refuses =
-        (app.render_player.active || app.picker.active ||
-         score_viewer_stands(app)) &&
-        !overlay_admits_button(app, static_cast<RedesignButton>(arm.index));
-    if (keyboard_modal_editor_active() || overlay_refuses ||
-        app.batch_progress.active) return;
+    // (The terms are one expression, roster_arm_veiled below, which the
+    // Material key's tap asks too.)
+    if (roster_arm_veiled(arm.index)) return;
     switch (arm.kind) {
     case AppState::ChromePress::Kind::None:
         return;
@@ -8035,6 +8033,45 @@ void GuiInputHandler::finish_chrome_press_release(
         const AppState::RedesignButtonFace& face =
             app.redesign_buttons[static_cast<size_t>(arm.index)];
         if (!face.enabled) return;
+        // THE ACT IS THE ROSTER KEY'S ONE DOOR (run_roster_key, below), with
+        // the glyph the face wears and THE PAINTED KEY'S HOLD VERDICT: the
+        // press held past chrome_shift_hold_ms(), measured here, at the
+        // lift, against the arm's own press stamp — no timer, no tick,
+        // nothing polled, and no state beyond the int64 the arm already
+        // carries.
+        run_roster_key(arm, face.glyph,
+                       monotonic_ms() - arm.press_ms >= chrome_shift_hold_ms(),
+                       /*repeat=*/false);
+        return;
+    }
+}
+
+// THE ROSTER ARM'S VEIL (the declaration; the terms' reasons are at
+// finish_chrome_press_release's head).
+bool GuiInputHandler::roster_arm_veiled(int index) const {
+    const bool overlay_refuses =
+        (app.render_player.active || app.picker.active ||
+         score_viewer_stands(app)) &&
+        !overlay_admits_button(app, static_cast<RedesignButton>(index));
+    return keyboard_modal_editor_active() || overlay_refuses ||
+           app.batch_progress.active;
+}
+
+// THE ROSTER KEY'S ACT, FROM "THE FACE IS ENABLED" DOWN — ONE DOOR FOR THE
+// PAINTED LIFT AND THE MATERIAL KEY'S TAP (architect 2026-11-29, the port to
+// real Material 3 components; the declaration names the arguments). Its
+// callers have already refused what is theirs to refuse: the painted lift
+// its veil, its re-hit and its face painted grey
+// (finish_chrome_press_release), the Material tap its veil, a contact on the
+// canvas and a key last published dead (ui_key_tap). What runs here is the
+// roster's own: Render's Cancel off the glyph the key wore, the chord from
+// the key's kToolbarChords row with the hold's shift, the walk pair's and
+// Open Project's translations, the history view's Save, then on_key, where
+// every gate the chord meets is asked.
+void GuiInputHandler::run_roster_key(const AppState::ChromePress& arm,
+                                     int glyph, bool held, bool repeat) {
+    for (const ToolbarChord& tc : kToolbarChords) {
+        if (redesign_button_index(tc.id) != arm.index) continue;
         // THE RENDER BUTTON IS CANCEL WHILE A RENDER IS LIVE (architect
         // 2026-08-11) — THE ROSTER'S ONE RULED EXCEPTION TO "THE BUTTON IS ITS
         // CHORD": while the face is PAINTED as Cancel (its stashed
@@ -8051,12 +8088,12 @@ void GuiInputHandler::finish_chrome_press_release(
         // button IS Cancel, letting the hold slip through to the miscellaneous
         // render would start a render from a button that says Cancel. It
         // takes that answer by construction: this branch
-        // returns ABOVE the chord build where the hold is measured, so a finger
+        // returns ABOVE the chord build where the hold is read, so a finger
         // held on a painted Cancel cancels exactly as a quick tap does. That is
         // the honest reading — the face says Cancel for the whole hold, and a
         // button that changed its act at some invisible mark while its label
         // stood still would be the lie this exception exists to prevent.
-        if (tc.id == RedesignButton::Render && face.glyph != 0) {
+        if (tc.id == RedesignButton::Render && glyph != 0) {
             // BOTH HALVES OF THE FACE-MIRRORS-THE-ACT HONESTY (architect
             // 2026-09-24, strictly as-painted): the CLAIM reads the painted
             // glyph, so a lift on a painted Cancel never dispatches a render;
@@ -8088,9 +8125,11 @@ void GuiInputHandler::finish_chrome_press_release(
         // button with no shifted chord is held for as long as you like and
         // still gets its plain act.
         //
-        // Measured at the LIFT against the arm's own press stamp: no timer, no
-        // tick, nothing polled, and no state beyond the int64 the arm already
-        // carries.
+        // THE VERDICT IS THE CALLER'S (`held`): the painted key's is measured
+        // at its lift against the arm's own press stamp
+        // (finish_chrome_press_release), the Material key's is the system's
+        // long click, fired at the system's delay with the pointer still
+        // down (architect 2026-11-29, "yes, accept the stock"; ui_key_tap).
         //
         // THE HOLD HAS NO VISUAL ANNOUNCEMENT (architect 2026-09-29): the hand
         // learns the hold delay, and nothing on screen marks the
@@ -8128,8 +8167,7 @@ void GuiInputHandler::finish_chrome_press_release(
         // A NON-REPEATING shift-admitting button is untouched: the hold is its
         // road to its twin.
         const bool held_to_shift =
-            !tc.repeats && redesign_button_shift_admits(tc.id) &&
-            monotonic_ms() - arm.press_ms >= chrome_shift_hold_ms();
+            !tc.repeats && redesign_button_shift_admits(tc.id) && held;
         // The shift term ORs the table's own (Redo's Ctrl+Shift+Z, PREV's
         // Shift+Tab) with the hold, so this one expression spells both
         // members of each shifted pair — for every row but PREVIOUS MARKER,
@@ -8178,13 +8216,78 @@ void GuiInputHandler::finish_chrome_press_release(
         // THE `h` VIEW'S SAVE IS THE PUBLISH CHORD (save_button_publishes).
         if (save_button_publishes(tc.id, app.history_mode.active))
             chord.shift = true;
+        // A HELD REPEATING KEY'S LATER FIRE carries the repeat bit on_key
+        // understands (GuiInputState::synthesized_repeat: the undo
+        // coalescing's identity arm, the cards' dedup); a tap, a lift and a
+        // burst's first fire carry none (the flip at
+        // tick_chrome_press_repeat's head).
+        chord.synthesized_repeat = repeat;
         if (tc.id == RedesignButton::TransportPlayStop) {
-            n2_play_key_dispatch(arm, face.glyph, tc.key, chord, held_to_shift);
+            n2_play_key_dispatch(arm, glyph, tc.key, chord, held_to_shift);
             return;
         }
         on_key(tc.key, chord);
         return;
     }
+}
+
+// THE MATERIAL KEY'S TAP (architect 2026-11-29; GuiUiCommand::Kind::KeyTap,
+// ui_command.h), the chrome's twin of the painted lift, through the roster
+// key's one door above. ITS REFUSALS, each a dropped tap:
+//   * AS PUBLISHED: a key the chrome was last told is absent or disabled
+//     takes nothing (ui_snapshot_key_published_live: the lift's own "a face
+//     painted grey is a consumed nothing", read off what the chrome shows;
+//     Android itself delivers no click to a disabled button, so this is the
+//     tap that crossed a publish in flight). A face shown live whose act has
+//     since become refused dispatches and its act answers for itself, the
+//     roster's rule;
+//   * A CONTACT ON THE CANVAS: no key arrives while a touch is down — the
+//     touch window has one owner (main.cpp's key hook, on_key) — which the
+//     chrome's layout keeps by sending every further pointer of a gesture to
+//     the canvas (motion-event splitting off on its root), and this keeps at
+//     the door;
+//   * THE VEILS: a question (the painted lift's own gate is
+//     on_button_release's, above its call), and the lift's veil
+//     (roster_arm_veiled) — a surface raised while the tap was in flight.
+// THE HOLD IS THE SYSTEM'S (`held`): the chrome's long click, sent while the
+// pointer is still down. A HELD REPEATING KEY IS THE CHROME'S TOO: its
+// first fire arrives as a plain tap one repeat delay after the press and
+// every later one with `repeat`, at the two numbers the ROSTER section
+// carries; a later fire is dropped where the key's chord may not repeat now
+// (repeat_eligible, the painted burst's own per-fire question) and on a row
+// that does not repeat.
+void GuiInputHandler::ui_key_tap(int index, bool held, int glyph,
+                                 bool repeat) {
+    if (index < 0 || index >= kRedesignButtonCount) return;
+    if (!ui_snapshot_key_published_live(index)) return;
+    if (gui.touch_contact_active()) return;
+    if (app.prompt.active || roster_arm_veiled(index)) return;
+    if (repeat) {
+        for (const ToolbarChord& tc : kToolbarChords) {
+            if (redesign_button_index(tc.id) != index) continue;
+            GuiInputState chord{};
+            chord.ctrl  = tc.ctrl;
+            chord.shift = tc.shift;
+            chord.alt   = tc.alt;
+            if (!tc.repeats || !repeat_eligible(tc.key, chord)) return;
+            break;
+        }
+    }
+    // Designated: the record's fields are its contract, never a position.
+    const AppState::ChromePress arm{
+        .kind          = AppState::ChromePress::Kind::Roster,
+        .index         = index,
+        .press_ms      = monotonic_ms(),
+        .painted_glyph = glyph};
+    run_roster_key(arm, glyph, held, repeat);
+}
+
+// The chord table's `repeats` column, read out (the declaration,
+// input_handler.h).
+bool roster_key_repeats(RedesignButton b) {
+    for (const ToolbarChord& tc : kToolbarChords)
+        if (tc.id == b) return tc.repeats;
+    return false;
 }
 
 // N2, THE STOP THAT PLAYS (architect 2026-11-17: "add the two lines - i
@@ -8995,7 +9098,7 @@ void GuiInputHandler::clear_release_time_press_arms() {
     // arm dies on that stable code and on nothing else this edge can reach, so
     // a key whose lift never came would repeat forever. The producer is real
     // and is the touch stream's own: the TOUCH HARD END (a cancel, capability
-    // or focus loss on a live pointer translation, hard_end_touch_stream)
+    // or the activity's pause on a live pointer translation, hard_end_touch_stream)
     // delivers no button release at all (the fork is at
     // GuiInputCore::end_touch_left_hold), only this unheld motion — so a
     // system-taken touch while a letter is held is exactly the case, and
@@ -9451,7 +9554,7 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
             // A LOST BUTTON COMMITS NOTHING and simply disarms — the standing
             // rule for every lift-act surface, the same answer the force-end
             // finalizer gives, and the way the TOUCH layer's ABNORMAL end (a
-            // hard end — cancel, capability or focus loss — on a live pointer
+            // hard end — cancel, capability or the activity's pause — on a live pointer
             // translation, hard_end_touch_stream) reaches this state for
             // free: it delivers a motion with the button unheld precisely so
             // an unmoved press commits nothing.
@@ -9580,7 +9683,7 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
             // A LOST BUTTON DISARMS AND SEEDS NOTHING — it is not a clean
             // click sequence. The CLICK is not taken back: it committed at the
             // press (2026-08-17), so the touch layer's ABNORMAL end (a hard
-            // end — cancel, capability or focus loss — on a live pointer
+            // end — cancel, capability or the activity's pause — on a live pointer
             // translation, hard_end_touch_stream, reaching here with the
             // button unheld) leaves the flag press committed — the accepted
             // cost of press-time acting, with undo as the mitigation

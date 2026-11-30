@@ -30,30 +30,26 @@ import android.view.View;
 import android.view.WindowManager;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
-import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.DynamicColors;
-import com.google.android.material.snackbar.Snackbar;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 
 /**
- * THE ACTIVITY (architect 2026-11-29, the port to real Material 3 components;
- * Package 0, the spike): an androidx.appcompat AppCompatActivity whose layout
+ * THE ACTIVITY (architect 2026-11-29, the port to real Material 3
+ * components): an androidx.appcompat AppCompatActivity whose layout
  * (res/layout/main.xml) holds a Material top bar, one row of six Material keys
  * and CanvasView, the SurfaceView on which the native library paints the whole
- * old GUI and takes its touches. The library's loop runs on its own thread
+ * painted GUI and takes its touches. The library's loop runs on its own thread
  * behind the activity bridge (src/gui/android_bridge_glue.cpp, whose head is
  * THE JNI CONTRACT this class is built from: every native declared below,
  * every upcall, and the ordering and blocking rules). Its body is the bridge's
- * lifecycle half (nativeCreate at onCreate, the window focus, Back,
- * nativeDestroy at onDestroy; the surface's half is CanvasView's); THE
- * SNAPSHOT'S CHROME (publish: the keys, the title, the notices) and the keys'
- * taps back down; the MediaSession that hands the head unit's buttons down to
- * the render player and its state back up (the block at the end of this
- * comment); the system clipboard; and the battery broadcast the old painted
- * title bar still reads.
+ * lifecycle half (nativeCreate at onCreate, the activation at onResume and
+ * onPause, Back, nativeDestroy at onDestroy; the surface's half is
+ * CanvasView's); THE MATERIAL CHROME'S ONE REGISTRATION SITE (surfaces(): the
+ * snapshot's upcall is handed whole to the hub, UiHub, whose class comment is
+ * the surfaces' contract, and none of the chrome lives in this class's body);
+ * the MediaSession that hands the head unit's buttons down to the render
+ * player and its state back up (the block at the end of this comment); the
+ * system clipboard; and the battery broadcast the painted title bar reads.
  *
  * <p>THE SYSTEM'S BARS ARE SHOWN (architect 2026-11-29): the window is laid
  * inside the status bar and the taskbar (targetSdk 34; deps/toolchain/00_env.sh
@@ -62,9 +58,10 @@ import java.nio.charset.StandardCharsets;
  * or colors a bar; onCreate applies dynamic color, which the theme's bar items
  * then read.
  *
- * <p>TWO TOP-LEVEL CLASSES: this one and CanvasView, the surface's view, whose
- * head says what it forwards (the chrome is views, so the Java side is no
- * longer one class). The MediaSession.Callback, the focus listener and
+ * <p>THE CLASSES BESIDE THIS ONE: CanvasView, the surface's view, whose head
+ * says what it forwards; and the chrome's own (UiHub, UiModels, UiCommands,
+ * UiKeys, UiSurface and one class a surface). The MediaSession.Callback, the
+ * focus listener and
  * the battery receiver stay inner classes here, each its framework's own
  * listener shape. onDestroy's last act still ENDS THE PROCESS, so every launch
  * is cold (the reason at that act), and onCreate still asks for UNBUFFERED
@@ -182,62 +179,30 @@ public class MainActivity extends AppCompatActivity {
     static native void nativeSurfaceDestroyed();
     static native void nativeMotion(MotionEvent event);
     static native void nativeKey(KeyEvent event);
-    static native void nativeKeyTap(int index);
-    static native void nativeWindowFocus(boolean hasFocus);
+    static native void nativeActivityResumed(boolean resumed);
     static native void nativeDestroy();
 
     // ---------------------------------------------------------------------
-    // THE SNAPSHOT'S CHROME (src/gui/ui_snapshot.h; the byte layouts are
-    // stated at their writers, ui_snapshot.cpp's write_keys, write_title and
-    // write_notice, and the decoders below read them exactly).
+    // THE MATERIAL CHROME (architect 2026-11-29). THE HUB (UiHub) takes the
+    // snapshot's upcall and hands each section's model to the surfaces; its
+    // class comment is their whole contract. Built in onCreate once the
+    // layout is inflated, BEFORE the loop's thread starts, since that thread
+    // may publish at once (volatile: written on the UI thread, read by the
+    // loop's). `uiHandler` is the UI thread's, for the quit's upcall.
     // ---------------------------------------------------------------------
-
-    // The section numbers (kUiSectionKeys / Title / Notice) and the spike's key
-    // count (kUiSpikeKeyCount): ONE LIST WITH ui_snapshot.h, EDITED IN ONE ACT
-    // (the media command table's rule: nothing compiles this file against the
-    // header).
-    private static final int SECTION_KEYS   = 1;
-    private static final int SECTION_TITLE  = 2;
-    private static final int SECTION_NOTICE = 3;
-    private static final int SECTION_COUNT  = 4;   // the array below, 1-based
-    private static final int KEY_COUNT      = 6;
-    private static final int KEY_PLAY_STOP  = 0;
-    private static final int KEY_FOLLOW     = 3;
-
-    // THE ICON TABLE: the snapshot's icon NAMES (icons.h's kIconNames, the
-    // drawing the old painted key wears now) to the Material Symbols drawings
-    // under res/drawable/. Each of the six keys can wear only these
-    // (redesign_button_icon, app_state.h: Play / Stop's two faces, the other
-    // five one each). AN UNKNOWN NAME is one logcat line and the key keeps its
-    // drawing.
-    private static final String[] ICON_NAMES = {
-        "MediaPlaybackStart", "MediaPlaybackStop", "EditUndo", "EditRedo",
-        "GoJump", "ZoomIn", "ZoomOut",
-    };
-    private static final int[] ICON_DRAWABLES = {
-        R.drawable.ic_play_arrow, R.drawable.ic_stop, R.drawable.ic_undo,
-        R.drawable.ic_redo, R.drawable.ic_my_location_toggle,
-        R.drawable.ic_zoom_in, R.drawable.ic_zoom_out,
-    };
-
-    // THE NEWEST BLOCK PER SECTION, written by publish on the loop's thread
-    // and taken by applySnapshot on the UI thread, under their own small lock
-    // (NEVER this activity's monitor, which mediaState takes on the loop's
-    // thread and a blocking native's caller must not hold). `applyPosted` is
-    // true while one apply is queued on the main Handler, so a burst of
-    // publishes costs one pass that applies only the newest of each.
-    private final Object publishLock = new Object();
-    private final byte[][] pendingSections = new byte[SECTION_COUNT][];
-    private boolean applyPosted;
+    private volatile UiHub hub;
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
-    private final Runnable applySnapshot = this::applyPendingSections;
 
-    // The chrome's views (onCreate, from res/layout/main.xml), the key whose
-    // drawing each wears now, and the last notice's id (0 before any).
-    private MaterialToolbar toolbar;
-    private final MaterialButton[] keys = new MaterialButton[KEY_COUNT];
-    private final int[] keyDrawables = new int[KEY_COUNT];
-    private long lastNoticeId;
+    // THE SURFACES, THE CHROME'S ONE REGISTRATION SITE: ONE LINE A SURFACE,
+    // each a class of its own (UiSurface) with its own layout files. Each is
+    // attached once, in this order, after the layout is inflated and before
+    // the loop's thread starts.
+    private static UiSurface[] surfaces() {
+        return new UiSurface[] {
+            new MainPageSurface(),
+            new NoticeSurface(),
+        };
+    }
 
     // THE COMMAND TABLE, SHARED WITH THE NATIVE SIDE BY NUMBER: these are
     // GuiMediaCommand::Kind's enumerator values (src/gui/gui_media.h), in that
@@ -342,9 +307,10 @@ public class MainActivity extends AppCompatActivity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         // THE CHROME FIRST, then the loop: the loop's thread may publish at
-        // once, and the posted apply reads these views.
+        // once, and the hub must stand to take it.
         setContentView(R.layout.main);
-        bindChrome();
+        hub = new UiHub(this);
+        for (UiSurface surface : surfaces()) surface.attach(hub);
 
         // THE LOOP'S THREAD STARTS HERE (the contract: once, from onCreate,
         // before every other native). The media session and the focus machine
@@ -411,8 +377,8 @@ public class MainActivity extends AppCompatActivity {
             createSessionLocked();
         }
 
-        // THE BATTERY, for the old painted title bar's legend (still shown
-        // inside the canvas in the spike): the registration answers
+        // THE BATTERY, for the painted title bar's legend (shown inside the
+        // canvas): the registration answers
         // the sticky ACTION_BATTERY_CHANGED intent at once, so the native
         // side's cold answer (level and plug unknown) is replaced within the
         // activity's first moments, and the receiver keeps it current (the
@@ -531,164 +497,33 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // THE WINDOW'S FOCUS, handed down as the native side's activation
-    // (APP_CMD_GAINED_FOCUS / LOST_FOCUS: exactly NativeActivity's meaning,
-    // kept in the spike; the contract's nativeWindowFocus). Does not block.
+    // THE APP'S ACTIVATION IS THIS ACTIVITY'S RESUMED STATE (architect
+    // 2026-11-29: "Accept."; the contract's nativeActivityResumed, the rule
+    // at GuiPlatform::set_activation_changed_hook): onResume and onPause
+    // hand it down, and the window's focus is handed nowhere, so a Material
+    // menu, dialog or sheet, each a window that takes this one's focus,
+    // neither ends a RELEASE nor ends a touch, and a pull of the
+    // notification shade, which pauses nothing, is no edge either. Neither
+    // call blocks.
     @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        nativeWindowFocus(hasFocus);
+    protected void onResume() {
+        super.onResume();
+        nativeActivityResumed(true);
     }
 
-    // THE CHROME'S BINDING (onCreate, after setContentView): the bar, and the
-    // six keys in the snapshot's index order, each tap sent down as its index
-    // (nativeKeyTap, into the ordered queue, so a key tap and a touch keep
-    // their order; the door that refuses a tap on a key last published dead,
-    // or made while a contact is on the canvas, is ui_snapshot_key_tap's).
-    // EVERY KEY STARTS DISABLED, the truth until the first KEYS section says
-    // otherwise. THE BARREL HAS NO CHROME ROAD: a stock button clicks on a tap
-    // made with the stylus button held, so each key takes that tap's context
-    // click and consumes it, and View then ignores the lift that follows.
-    private void bindChrome() {
-        toolbar = findViewById(R.id.toolbar);
-        final int[] ids = {
-            R.id.key_play_stop, R.id.key_undo, R.id.key_redo,
-            R.id.key_follow, R.id.key_zoom_in, R.id.key_zoom_out,
-        };
-        final int[] drawings = {   // as res/layout/main.xml dresses them
-            R.drawable.ic_play_arrow, R.drawable.ic_undo, R.drawable.ic_redo,
-            R.drawable.ic_my_location_toggle, R.drawable.ic_zoom_in,
-            R.drawable.ic_zoom_out,
-        };
-        for (int i = 0; i < KEY_COUNT; ++i) {
-            final int index = i;
-            final MaterialButton key = findViewById(ids[i]);
-            keys[i] = key;
-            keyDrawables[i] = drawings[i];
-            key.setEnabled(false);
-            key.setOnClickListener(v -> nativeKeyTap(index));
-            key.setOnContextClickListener(v -> true);
-        }
+    @Override
+    protected void onPause() {
+        nativeActivityResumed(false);
+        super.onPause();
     }
 
     // THE SNAPSHOT'S UPCALL (GuiPlatform::publish_ui), ON THE LOOP'S THREAD:
-    // one section's bytes, sent only when they changed. It keeps the newest
-    // block of the section and posts ONE apply to the main Handler, then
-    // returns: it never waits on the UI thread, which may itself be waiting
-    // on the loop (the contract's upcall rule). A section the chrome does not
-    // know is one logcat line.
+    // one section's bytes, sent only when they changed, handed whole to the
+    // hub, which keeps the newest block of the section, posts one apply to
+    // the UI thread and returns (UiHub.publish; it never waits on the UI
+    // thread, the contract's upcall rule).
     public void publish(int section, byte[] data) {
-        if (section < SECTION_KEYS || section >= SECTION_COUNT || data == null) {
-            Log.w(TAG, "snapshot: section " + section + " is not the chrome's");
-            return;
-        }
-        synchronized (publishLock) {
-            pendingSections[section] = data;
-            if (applyPosted) return;
-            applyPosted = true;
-        }
-        uiHandler.post(applySnapshot);
-    }
-
-    // THE APPLY, ON THE UI THREAD: every section's newest block taken at once
-    // and applied, so a burst of publishes is one pass and an older block of a
-    // section is never shown after a newer one.
-    private void applyPendingSections() {
-        final byte[][] taken = new byte[SECTION_COUNT][];
-        synchronized (publishLock) {
-            for (int s = 0; s < SECTION_COUNT; ++s) {
-                taken[s] = pendingSections[s];
-                pendingSections[s] = null;
-            }
-            applyPosted = false;
-        }
-        if (taken[SECTION_KEYS] != null)   applyKeys(taken[SECTION_KEYS]);
-        if (taken[SECTION_TITLE] != null)  applyTitle(taken[SECTION_TITLE]);
-        if (taken[SECTION_NOTICE] != null) applyNotice(taken[SECTION_NOTICE]);
-    }
-
-    // A SECTION'S BYTES ARE LITTLE-ENDIAN, a string its UTF-8 bytes after
-    // their count in a u32 (ui_snapshot.cpp's encoders). A block that does
-    // not decode is a program bug and fails as one (the exception's stack in
-    // logcat): both sides are this build's own.
-    private static ByteBuffer sectionBuffer(byte[] data) {
-        return ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
-    }
-
-    private static String readString(ByteBuffer b) {
-        final int length = b.getInt();
-        final byte[] utf8 = new byte[length];
-        b.get(utf8);
-        return new String(utf8, StandardCharsets.UTF_8);
-    }
-
-    // SECTION 1, KEYS (write_keys): a u32 count, then per key in index order
-    // present, enabled and lit (one byte each) and the icon's name. A KEY IS
-    // LIVE WHERE IT IS PRESENT AND ENABLED, as the native door gates its tap;
-    // a key absent from the old page (hidden in the history view, yielded
-    // under a page) shows disabled, never hidden, so the row never relays.
-    // FOLLOW's lit byte is its checked state, the one writer of it. Play /
-    // Stop's tooltip follows its face: the drawing names the act its next
-    // press runs.
-    private void applyKeys(byte[] data) {
-        final ByteBuffer b = sectionBuffer(data);
-        final int count = b.getInt();
-        if (count != KEY_COUNT) {
-            throw new IllegalStateException("snapshot KEYS carries " + count
-                    + " keys; the chrome has " + KEY_COUNT);
-        }
-        for (int i = 0; i < KEY_COUNT; ++i) {
-            final boolean present = b.get() != 0;
-            final boolean enabled = b.get() != 0;
-            final boolean lit     = b.get() != 0;
-            final String  icon    = readString(b);
-            final MaterialButton key = keys[i];
-            key.setEnabled(present && enabled);
-            if (i == KEY_FOLLOW) key.setChecked(lit);
-            setKeyIcon(i, icon);
-            if (i == KEY_PLAY_STOP) {
-                key.setTooltipText("MediaPlaybackStop".equals(icon) ? "Stop"
-                                                                    : "Play");
-            }
-        }
-    }
-
-    private void setKeyIcon(int index, String name) {
-        for (int k = 0; k < ICON_NAMES.length; ++k) {
-            if (!ICON_NAMES[k].equals(name)) continue;
-            if (keyDrawables[index] != ICON_DRAWABLES[k]) {
-                keys[index].setIconResource(ICON_DRAWABLES[k]);
-                keyDrawables[index] = ICON_DRAWABLES[k];
-            }
-            return;
-        }
-        Log.w(TAG, "snapshot KEYS: key " + index + " wears '" + name
-                + "', which no drawing maps; it keeps its drawing");
-    }
-
-    // SECTION 2, TITLE (write_title): the old title bar's run,
-    // "<piece> - Warptempo" or "Warptempo", the top bar's title.
-    private void applyTitle(byte[] data) {
-        toolbar.setTitle(readString(sectionBuffer(data)));
-    }
-
-    // SECTION 3, NOTICE (write_notice): the newest standing card's id (0 for
-    // none), its standing byte and its words. A SNACKBAR FOR EACH NEW NOTICE,
-    // a changed id with words, at the stock LONG duration, while the old
-    // painted card still shows inside the canvas (the spike proves the
-    // strings crossing, not the replacement). The id is remembered whatever
-    // it carries, so a card re-worded in place, which republishes under its
-    // own id, raises nothing new.
-    private void applyNotice(byte[] data) {
-        final ByteBuffer b = sectionBuffer(data);
-        final long id = b.getLong();
-        b.get();   // the standing byte: the spike's snackbar is one kind
-        final String text = readString(b);
-        if (id != lastNoticeId && !text.isEmpty()) {
-            Snackbar.make(findViewById(R.id.root), text, Snackbar.LENGTH_LONG)
-                    .show();
-        }
-        lastNoticeId = id;
+        hub.publish(section, data);
     }
 
     // THE QUIT'S UPCALL (finish_activity_once, platform_android.cpp; at most

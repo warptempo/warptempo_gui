@@ -1,0 +1,100 @@
+#pragma once
+// THE MATERIAL CHROME'S COMMANDS, UI TO C++ (architect 2026-11-29, the port
+// to real Material 3 components): one message per act of a Material view,
+// carried down by UiCommands.nativeCommand (the JNI contract's statement is
+// at the head of android_bridge_glue.cpp), queued IN THE ONE ORDERED QUEUE
+// the input events ride, so a command and a touch keep their arrival order,
+// and handed on the loop thread to GuiPlatform::deliver_ui_command, whose
+// hook is the project's (main.cpp: GuiInputHandler::on_ui_command, the doors'
+// one switch; a command that lands between two projects or under the open's
+// hold is dropped).
+//
+// THIS STRUCT IS THE COMMANDS' ONE STATEMENT: the kinds, and what each kind's
+// fields carry. The Java sender (UiCommands.java) has one typed method per
+// kind and fills exactly these fields. THE KIND NUMBERS ARE SHARED WITH IT BY
+// NUMBER (its KIND_* constants): ONE LIST, EDITED IN ONE ACT, an in-build
+// identity nothing persists.
+//
+// EVERY MESSAGE FROM A PAGE CARRIES THAT PAGE'S SESSION and is dropped
+// against a page that has since changed (ON SCREEN IS AS PAINTED under an
+// asynchronous chrome: the view the user touched showed the snapshot that
+// carried that id). The ids are the snapshot's (ui_snapshot.cpp's writers):
+// a question's and the progress page's `session`, an overlay's `session` and
+// its `listing`, an editor's `session`, the notices' `epoch`, the scrub's
+// `session`. A KEY TAP carries none: the main page is no session, and its
+// door reads the key's bits as last published instead
+// (GuiInputHandler::ui_key_tap).
+
+#include <cstdint>
+#include <string>
+
+struct GuiUiCommand {
+    enum class Kind : int32_t {
+        // A ROSTER KEY'S TAP. `a` the key's roster index (the ROSTER
+        // section's), `b` the glyph index the key wore when it was tapped
+        // (the KEYS section's `glyph`), `flags` kHeld when the tap is the
+        // long click (the hold, fired at the system's delay with the pointer
+        // still down) and kRepeat on every fire of a held repeating key but
+        // its first.
+        KeyTap = 0,
+        // A QUESTION'S ANSWER. `session` the question's, `a` the answer's
+        // key (the MODAL section's per-answer `key`).
+        Answer = 1,
+        // AN OVERLAY BUTTON'S ACT. `session` the overlay's, `a` the button's
+        // act code (the OVERLAY section's per-button `act`), `flags` kHeld
+        // for the long click.
+        OverlayAct = 2,
+        // A LIST ROW'S TAP. `session` the listing's id (the OVERLAY
+        // section's `listing`), `a` the row's index.
+        RowTap = 3,
+        // A CARD'S DISMISSAL. `session` the notices' epoch, `a` the card's
+        // id.
+        CardDismiss = 4,
+        // THE PROGRESS PAGE'S CANCEL. `session` the page's.
+        ProgressCancel = 5,
+        // AN EDITOR'S COMMIT (the field's action key). `session` the
+        // editor's, `text` the field's whole text, UTF-8.
+        EditorCommit = 6,
+        // AN EDITOR'S CANCEL. `session` the editor's.
+        EditorCancel = 7,
+        // ONE OF THE EDITOR'S EXTRA KEYS. `session` the editor's, `text` the
+        // field's whole text as it stands, `a` and `b` its selection as BYTE
+        // offsets into that UTF-8 text, anchor then caret (equal: a caret
+        // alone), `flags` which key (kEditorKey*).
+        EditorKey = 8,
+        // A SCRUB'S GESTURE. `session` the scrub's (the SCRUB section's),
+        // `flags` the phase (kScrub*), `a` the knob's position in the
+        // section's own units on Move and End.
+        Scrub = 9,
+    };
+    Kind        kind    = Kind::KeyTap;
+    uint64_t    session = 0;
+    int64_t     a       = 0;
+    int64_t     b       = 0;
+    uint32_t    flags   = 0;
+    std::string text;
+
+    // KeyTap's and OverlayAct's flag bits.
+    static constexpr uint32_t kHeld   = 1u << 0;
+    static constexpr uint32_t kRepeat = 1u << 1;
+    // EditorKey's `flags`: the tempo (or bound) step up and down, Toggle
+    // Inherit, the completion.
+    static constexpr uint32_t kEditorKeyUp      = 0;
+    static constexpr uint32_t kEditorKeyDown    = 1;
+    static constexpr uint32_t kEditorKeyInherit = 2;
+    static constexpr uint32_t kEditorKeyTab     = 3;
+    // Scrub's `flags`: the knob taken, moved, dropped, and the gesture lost
+    // (a cancel commits nothing).
+    static constexpr uint32_t kScrubBegin  = 0;
+    static constexpr uint32_t kScrubMove   = 1;
+    static constexpr uint32_t kScrubEnd    = 2;
+    static constexpr uint32_t kScrubCancel = 3;
+};
+inline constexpr int32_t kGuiUiCommandKindCount = 10;
+
+class GuiPlatform;
+// THE DELIVERY, on the loop thread, of one command taken off the ordered
+// queue (android_bridge_glue.cpp's process_input, its one caller): the
+// platform's hook (GuiPlatform::set_on_ui_command), or nothing where no
+// project has one installed. Defined in platform_android.cpp.
+void deliver_ui_command(GuiPlatform& gui, const GuiUiCommand& cmd);

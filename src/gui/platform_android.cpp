@@ -944,6 +944,14 @@ bool GuiPlatform::init(int width, int height, const char* /*title*/) {
     app_->userData     = this;
     app_->onAppCmd     = AndroidCallbacks::app_cmd;
     app_->onInputEvent = AndroidCallbacks::input_event;
+    // THE ACTIVATION'S FIRST READING (set_activation_changed_hook's head):
+    // the launch's RESUME was posted before the first surface and consumed
+    // by android_main's wait for the window, ahead of the hook above, so the
+    // state the bridge kept for it is read here (android_bridge_glue.cpp's
+    // process_cmd). No edge fires: the launch's own resume ends nothing
+    // (GuiPlaybackLifecycle::note_window_activation). A RESUME or PAUSE
+    // still in the pipe arrives through the hook as an edge.
+    window_activated_ = app_->activityState == APP_CMD_RESUME;
 
     // The panel's own size is the truth; the caller's advisory pair is the
     // cold answer until a window is adopted below.
@@ -1825,9 +1833,9 @@ GuiPlatform::PresentOutcome GuiPlatform::present() {
 
 // THE DISPLAY KEEP-ALIVE'S QUESTION (the contract at the declaration; the
 // facts and the ruling at kDisplayKeepAliveFastStopMs, playback_lifecycle.h).
-// THE GATES BEFORE THE CLOCK: a window adopted and FOCUSED
-// (window_activated_: doze, a task switch and the notification shade all
-// take focus, and a window gone takes window_) with its first configure
+// THE GATES BEFORE THE CLOCK: a window adopted and THE ACTIVITY RESUMED
+// (window_activated_: doze and a task switch pause it, and a window gone
+// takes window_) with its first configure
 // done, the open's hold not standing (it withholds every paint; its release
 // frame presents), and NO DAMAGE WAITING — a frame already owed presents by
 // itself, so a play, a pan or the audition rest's every-tick clock damage is
@@ -2240,7 +2248,7 @@ void GuiPlatform::on_app_cmd(int32_t cmd) {
             // survives, holding the last frame, so the next INIT_WINDOW at the
             // same size re-posts without a repaint. Input state is untouched:
             // a lost window is not a lost touch stream (the hard end has its
-            // own edge, APP_CMD_LOST_FOCUS below and touch_cancel).
+            // own edge, APP_CMD_PAUSE below and touch_cancel).
             // THE GL CANVAS LETS GO OF THE WINDOW HERE: its EGL surface is
             // destroyed before the glue releases the window, the context and
             // the texture kept — the texture's content goes back up with the
@@ -2266,9 +2274,14 @@ void GuiPlatform::on_app_cmd(int32_t cmd) {
             if (app_->window) adopt_window(/*fire_resize=*/true);
             break;
 
-        case APP_CMD_GAINED_FOCUS:
-        case APP_CMD_LOST_FOCUS: {
-            const bool active = (cmd == APP_CMD_GAINED_FOCUS);
+        // ACTIVATION IS THE ACTIVITY'S RESUMED STATE (architect 2026-11-29;
+        // set_activation_changed_hook's head owns the rule): the bridge
+        // posts these two from onResume and onPause, and the window's focus
+        // is not read at all, so a Material menu, dialog or sheet taking it
+        // reaches nothing here.
+        case APP_CMD_RESUME:
+        case APP_CMD_PAUSE: {
+            const bool active = (cmd == APP_CMD_RESUME);
             if (active == window_activated_) break;
             window_activated_ = active;
             // What the edge does is the caller's business (main.cpp's
@@ -2277,7 +2290,7 @@ void GuiPlatform::on_app_cmd(int32_t cmd) {
             // under the lit lamp ends the release, architect 2026-11-26);
             // this hook is the EDGE.
             if (activation_changed_hook_) activation_changed_hook_();
-            // FOCUS LEAVING PAUSES NOTHING, and that is recorded rather than
+            // THE ACTIVITY'S PAUSE STOPS NO SOUND, and that is recorded rather than
             // fixed (2026-09-02): "no background playback" is BUILD scope —
             // no service ships to keep sound alive properly — not behaviour,
             // so a backgrounded tablet keeps sounding, which is right for the
@@ -2286,15 +2299,17 @@ void GuiPlatform::on_app_cmd(int32_t cmd) {
             // is the activity's onStop (MainActivity.java). A stop-body arm
             // here is the shape if the architect ever wants the other answer.
             if (!active) {
-                // FOCUS LEAVING IS A HARD END FOR TOUCH: the window system has
-                // taken the contacts (a notification shade pull, a task
-                // switch), and no further event on them can arrive. The
-                // contract is the core's, shared whole with touch_cancel.
+                // THE PAUSE IS A HARD END FOR TOUCH: the activity is leaving
+                // the front (a task switch, the screen going off) and the
+                // window system has taken the contacts. The contract is the
+                // core's, shared whole with touch_cancel. A TOUCH LOST WITH
+                // NO PAUSE (a pull of the notification shade) is the
+                // framework's ACTION_CANCEL, the cancel arm's own.
                 input_.touch_capability_lost();
                 // AND A HOVERING PEN LEAVES WITH IT: no HOVER_EXIT is owed to
-                // a window that lost focus, so the pointer's leave (the
+                // a paused activity, so the pointer's leave (the
                 // tooltip's wait, the hover face — the activation hook above
-                // has already taken a standing tooltip box down, focus loss
+                // has already taken a standing tooltip box down, the pause
                 // being its hard end) is delivered here, and the pen's Ctrl
                 // bit drops.
                 end_pen_hover();
@@ -2604,7 +2619,7 @@ void GuiPlatform::on_motion_event(AInputEvent* event) {
             // change between the lift and the re-entry for a frame or more.
             // The hover so begun stands until the platform's HOVER_EXIT
             // (architect 2026-11-23: the app reads no height). THE HOVER
-            // ENDS — a HOVER_EXIT, a first down, focus loss — through
+            // ENDS — a HOVER_EXIT, a first down, the activity's pause — through
             // end_pen_hover's leave (the exit the platform sends just before
             // every tip DOWN arrives in its own delivery, so a frame may
             // paint before the
@@ -2984,6 +2999,20 @@ GuiBattery GuiPlatform::battery_status() {
     b.plugged     = static_cast<GuiBattery::Plugged>((w >> 8) & 0x3u);
     b.percent     = static_cast<int>(w & 0xFFu) - 1;
     return b;
+}
+
+// THE MATERIAL CHROME'S COMMANDS (the declarations' contract; ui_command.h):
+// the hook's seat, and the delivery the activity bridge calls on the loop
+// thread for each command it takes off the ordered queue.
+void GuiPlatform::set_on_ui_command(
+        std::function<void(const GuiUiCommand&)> cb) {
+    on_ui_command_ = std::move(cb);
+}
+void GuiPlatform::deliver_ui_command(const GuiUiCommand& cmd) {
+    if (on_ui_command_) on_ui_command_(cmd);
+}
+void deliver_ui_command(GuiPlatform& gui, const GuiUiCommand& cmd) {
+    gui.deliver_ui_command(cmd);
 }
 
 // ---------------------------------------------------------------------------

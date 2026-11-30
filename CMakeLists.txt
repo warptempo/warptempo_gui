@@ -237,10 +237,12 @@ set(WARPTEMPO_GUI_SOURCES
     # activity bridge, whose android_main is the loop thread's entry and calls
     # main.cpp's gui_main.
     src/gui/platform_android.cpp
-    # THE MATERIAL CHROME'S SNAPSHOT (architect 2026-11-29, the port's first
-    # slice): the sections published up to MainActivity and the chrome's key
-    # taps carried down (ui_snapshot.h).
+    # THE MATERIAL CHROME'S CONTRACT (architect 2026-11-29, the port to real
+    # Material 3 components): the sections published up to MainActivity
+    # (ui_snapshot.h) and the doors of the commands carried down
+    # (ui_command.h; GuiInputHandler::on_ui_command).
     src/gui/ui_snapshot.cpp
+    src/gui/input_ui_commands.cpp
 )
 
 # ============================================================

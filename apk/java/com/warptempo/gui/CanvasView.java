@@ -9,8 +9,8 @@ import android.view.ViewParent;
 
 /**
  * THE CANVAS'S VIEW (architect 2026-11-29, the port to real Material 3
- * components; Package 0, the spike): the SurfaceView on which the native
- * library paints the whole old GUI with EGL, and the view that hands it every
+ * components): the SurfaceView on which the native
+ * library paints the whole painted GUI with EGL, and the view that hands it every
  * pointer event. Its two halves of the JNI contract
  * (src/gui/android_bridge_glue.cpp's head) are called through MainActivity,
  * where the natives are declared, and always on the UI thread.

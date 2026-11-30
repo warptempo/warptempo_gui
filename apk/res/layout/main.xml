@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- THE SPIKE'S PAGE (architect 2026-11-29, the port to real Material 3
-     components; Package 0): a Material top bar carrying the snapshot's title,
-     ONE ROW OF THE SIX KEYS, and CanvasView, the SurfaceView on which the whole
-     old GUI still paints and takes its touches, filling the rest.
+<!-- THE PAGE (architect 2026-11-29, the port to real Material 3
+     components): a Material top bar carrying the snapshot's title, ONE ROW OF
+     THE SIX KEYS, and CanvasView, the SurfaceView on which the whole painted
+     GUI stands and takes its touches, filling the rest inside its host.
 
      THE SURFACE'S SIZE NEVER CHANGES WHILE THE APP RUNS: the bar and the row
      are fixed heights and nothing here is ever shown, hidden or resized, so the
@@ -10,27 +10,37 @@
      scaled; snackbars float over the page in the content frame, the soft
      keyboard is the manifest's adjustNothing).
 
-     MOTION-EVENT SPLITTING IS OFF ON THE ROOT (splitMotionEvents): every further
-     pointer of a gesture goes to the view that took its first, so a finger
-     cannot tap a key while the pen holds the canvas; the touch window keeps one
-     owner, as ui_snapshot_key_tap's door also keeps.
+     THE CANVAS'S HOST (canvas_overlay_host): a FrameLayout that takes the
+     room under the row and holds the canvas, which fills it. IT IS WHERE A
+     SURFACE FLOATS A VIEW OVER THE CANVAS (UiHub.canvasOverlayHost; the
+     hub's class comment says how): a child added after the canvas draws
+     above it, the canvas's surface standing behind the window, and neither
+     the host's size nor the canvas's moves for it, the host's being the
+     layout's and the canvas's the host's whole. It holds the canvas alone
+     here.
+
+     MOTION-EVENT SPLITTING IS OFF ON THE ROOT AND ON THE HOST
+     (splitMotionEvents): every further pointer of a gesture goes to the view
+     that took its first, so a finger cannot tap a key, or a view floating
+     over the canvas, while the pen holds the canvas; the touch window keeps
+     one owner, as the key tap's door also keeps (GuiInputHandler::ui_key_tap).
 
      THE BAR IS 56 dp, Chromium's toolbar height (his ruled model for the front
      page's metrics) where Material's small app bar is 64 dp. THE KEYS are
      Material 3 Expressive's standard icon buttons in a 40 dp cell, each wearing
      ONE STYLE OF OURS (values/styles.xml: Widget.Warptempo.Key holds the
-     geometry and why the cell is 40 dp; the cell is the spike's number, to be
-     judged under his pen). Their order is the snapshot's index order
-     (ui_snapshot.h): 0 Play / Stop, 1 Undo, 2 Redo, 3 Follow, 4 Zoom In,
-     5 Zoom Out. FOLLOW is checkable and its checked state is set ONLY from the
+     geometry and why the cell is 40 dp; the 40 dp key is ruled, architect
+     2026-11-29). Each is bound by its id to its roster key, by
+     name (MainPageSurface): Play / Stop, Undo, Redo, Follow, Zoom In,
+     Zoom Out. FOLLOW is checkable and its checked state is set ONLY from the
      snapshot (toggleCheckedStateOnClick false). THE HOVER, TWO LOOKS FOR HIM TO
-     COMPARE (architect 2026-11-29, neither chosen): keys 0 to 4 wear
+     COMPARE (architect 2026-11-29, neither chosen): the first five keys wear
      Widget.Warptempo.Key.MaterialHover (the container's own shape, filled),
-     key 5 Widget.Warptempo.Key.ChromiumHover (Chromium's oval); each style's
-     comment says what it paints. Each key's tooltip is the system's, shown on
-     a hovering pen after 500 ms; Play / Stop's follows the face
-     (MainActivity). The row takes no padding of its own (a number nobody
-     ruled). -->
+     Zoom Out Widget.Warptempo.Key.ChromiumHover (Chromium's oval); each
+     style's comment says what it paints. Each key's tooltip is the system's,
+     shown on a hovering pen after 500 ms, its words the snapshot's (UiKeys;
+     the text here stands until the first snapshot). The row takes no padding
+     of its own (a number nobody ruled). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
@@ -102,9 +112,16 @@
             app:icon="@drawable/ic_zoom_out" />
     </LinearLayout>
 
-    <com.warptempo.gui.CanvasView
-        android:id="@+id/canvas"
+    <FrameLayout
+        android:id="@+id/canvas_overlay_host"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_weight="1"
+        android:splitMotionEvents="false">
+
+        <com.warptempo.gui.CanvasView
+            android:id="@+id/canvas"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </FrameLayout>
 </LinearLayout>

@@ -1,0 +1,500 @@
+package com.warptempo.gui;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * THE SNAPSHOT'S MODELS AND THEIR DECODER (architect 2026-11-29, the port to
+ * real Material 3 components): one plain immutable object per section of the
+ * snapshot the native side publishes, and the one function that makes each
+ * from its bytes. THE BYTE LAYOUTS ARE NOT STATED HERE: each is stated once,
+ * at its writer in src/gui/ui_snapshot.cpp (write_roster, write_keys,
+ * write_bar, write_overlay, write_modal, write_editor, write_notices,
+ * write_scrub), and each decoder below reads its writer field for field, in
+ * order. A FIELD ADDED TO A SECTION IS ADDED AT THE END OF ITS WRITER AND OF
+ * ITS DECODER IN ONE ACT (nothing compiles this file against the native
+ * side). The section numbers are src/gui/ui_snapshot.h's kUiSection*, the
+ * same list.
+ *
+ * <p>A surface never decodes: it takes these objects from the hub (UiHub,
+ * whose class comment is the surfaces' contract) and reads their fields.
+ * Every object is immutable and its lists unmodifiable, so a surface may keep
+ * the one it was handed. A block that does not decode is a program bug and
+ * fails as one (the exception's stack in logcat): both sides are this build's
+ * own.
+ */
+final class UiModels {
+
+    private UiModels() {
+    }
+
+    static final int SECTION_ROSTER  = 0;
+    static final int SECTION_KEYS    = 1;
+    static final int SECTION_BAR     = 2;
+    static final int SECTION_OVERLAY = 3;
+    static final int SECTION_MODAL   = 4;
+    static final int SECTION_EDITOR  = 5;
+    static final int SECTION_NOTICES = 6;
+    static final int SECTION_SCRUB   = 7;
+    static final int SECTION_COUNT   = 8;
+
+    /** Each section's model class, by section number. */
+    private static final Class<?>[] MODEL_CLASSES = {
+        Roster.class, Keys.class, Bar.class, Overlay.class, Modal.class,
+        Editor.class, Notices.class, Scrub.class,
+    };
+
+    /** The section a model class is decoded from. */
+    static int sectionOf(Class<?> model) {
+        for (int s = 0; s < SECTION_COUNT; ++s) {
+            if (MODEL_CLASSES[s] == model) return s;
+        }
+        throw new IllegalArgumentException(model + " is no snapshot model");
+    }
+
+    /** One section's bytes into its model. */
+    static Object decode(int section, byte[] data) {
+        final ByteBuffer b = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
+        switch (section) {
+            case SECTION_ROSTER:  return new Roster(b);
+            case SECTION_KEYS:    return new Keys(b);
+            case SECTION_BAR:     return new Bar(b);
+            case SECTION_OVERLAY: return new Overlay(b);
+            case SECTION_MODAL:   return new Modal(b);
+            case SECTION_EDITOR:  return new Editor(b);
+            case SECTION_NOTICES: return new Notices(b);
+            case SECTION_SCRUB:   return new Scrub(b);
+            default:
+                throw new IllegalArgumentException("snapshot section " + section);
+        }
+    }
+
+    // THE DECODERS' THREE READERS (ui_snapshot.cpp's encoders): a byte as a
+    // flag, a string as its UTF-8 bytes after their count in a u32, and that
+    // string's raw bytes where a byte offset into it must be turned into a
+    // Java index.
+    private static boolean flag(ByteBuffer b) {
+        return b.get() != 0;
+    }
+
+    private static byte[] bytes(ByteBuffer b) {
+        final byte[] utf8 = new byte[b.getInt()];
+        b.get(utf8);
+        return utf8;
+    }
+
+    private static String string(ByteBuffer b) {
+        return new String(bytes(b), StandardCharsets.UTF_8);
+    }
+
+    /**
+     * SECTION 0, ROSTER (write_roster): every roster key's NAME by its index,
+     * and the held repeat's two numbers. A surface binds a view to a key by
+     * name (UiKeys.bind does it) and never writes an index.
+     */
+    static final class Roster {
+        /** A held repeating key's first fire after its press, ms. */
+        final int repeatDelayMs;
+        /** The time between its later fires, ms. */
+        final int repeatPeriodMs;
+        /** The keys' names, the index a key's place: "Save", "IconFollow". */
+        final List<String> names;
+
+        Roster(ByteBuffer b) {
+            repeatDelayMs  = b.getInt();
+            repeatPeriodMs = b.getInt();
+            final int count = b.getInt();
+            final List<String> list = new ArrayList<>(count);
+            for (int i = 0; i < count; ++i) list.add(string(b));
+            names = Collections.unmodifiableList(list);
+        }
+
+        /** The index of the key named `name`, -1 where the roster has none. */
+        int indexOf(String name) {
+            return names.indexOf(name);
+        }
+    }
+
+    /** One roster key's face (SECTION 1's per-key fields). */
+    static final class Key {
+        /** The key stands on the page now. */
+        final boolean present;
+        /** Its press acts. */
+        final boolean enabled;
+        /** It is lit: a lamp, a pair's standing member, an overlay's opener. */
+        final boolean lit;
+        /** The glyph index it wears; a key tap carries it back. */
+        final int glyph;
+        /** It has a hold of its own: its long click is sent held. */
+        final boolean admitsHold;
+        /** A held press repeats its act. No repeating key admits a hold. */
+        final boolean repeats;
+        /** The drawing it wears now, by name: "MediaPlaybackStart". */
+        final String icon;
+        /** Its name as its tooltip words it now: "Play", "Stop", "Close". */
+        final String tooltip;
+        /** What its hold does; empty where it has none or none that differs. */
+        final String tooltipHold;
+
+        Key(ByteBuffer b) {
+            present     = flag(b);
+            enabled     = flag(b);
+            lit         = flag(b);
+            glyph       = b.get() & 0xFF;
+            admitsHold  = flag(b);
+            repeats     = flag(b);
+            icon        = string(b);
+            tooltip     = string(b);
+            tooltipHold = string(b);
+        }
+
+        /** A KEY TAKES A TAP ONLY WHERE IT IS PRESENT AND ENABLED. */
+        boolean live() {
+            return present && enabled;
+        }
+    }
+
+    /** SECTION 1, KEYS (write_keys): every roster key's face, by index. */
+    static final class Keys {
+        final List<Key> keys;
+
+        Keys(ByteBuffer b) {
+            final int count = b.getInt();
+            final List<Key> list = new ArrayList<>(count);
+            for (int i = 0; i < count; ++i) list.add(new Key(b));
+            keys = Collections.unmodifiableList(list);
+        }
+    }
+
+    /** SECTION 2, BAR (write_bar): the title and the page. */
+    static final class Bar {
+        static final int PAGE_MAIN    = 0;
+        static final int PAGE_HISTORY = 1;
+
+        /** "<piece> - Warptempo", or "Warptempo" with no piece open. */
+        final String title;
+        /** PAGE_MAIN or PAGE_HISTORY (the history view). */
+        final int page;
+
+        Bar(ByteBuffer b) {
+            title = string(b);
+            page  = b.get() & 0xFF;
+        }
+    }
+
+    /** One row of an overlay's listing. */
+    static final class Row {
+        static final int KIND_FOLDER   = 0;
+        static final int KIND_WAV      = 1;
+        static final int KIND_PLAIN    = 2;
+        /** A disabled row takes no tap. */
+        static final int KIND_DISABLED = 3;
+
+        final int kind;
+        /** The row's words (a settings row its `key=value` line). */
+        final String name;
+        /** A value list's row: the value its tap commits; empty elsewhere. */
+        final String value;
+
+        Row(ByteBuffer b) {
+            kind  = b.get() & 0xFF;
+            name  = string(b);
+            value = string(b);
+        }
+    }
+
+    /** One button of an overlay's row of controls. */
+    static final class Button {
+        /** The act's code: UiCommands.overlayAct's `act`. Opaque. */
+        final int act;
+        /** The act's name, unique in its overlay: "PlayPause", "Leave". */
+        final String name;
+        /** The button's word as it stands now: "Pause", "Save As", "Close". */
+        final String word;
+        /** What its hold does; empty where it has none (send no held act). */
+        final String hold;
+        final boolean enabled;
+        final boolean lit;
+
+        Button(ByteBuffer b) {
+            act     = b.getInt();
+            name    = string(b);
+            word    = string(b);
+            hold    = string(b);
+            enabled = flag(b);
+            lit     = flag(b);
+        }
+    }
+
+    /**
+     * SECTION 3, OVERLAY (write_overlay): the overlay that stands, OWNER_NONE
+     * with none. Its buttons' names by owner (the acts' own enumerators):
+     * the render player Home, PlayPause, NextTrack, RepeatOne,
+     * HighlightDown, HighlightUp, Up, LoadInPlace, Delete; the score viewer
+     * PrevPage, NextPage, SkipBack, PlayPause, SkipForward, Reset, SetStart,
+     * SetEnd; the trim presets HighlightDown, HighlightUp, Save, SaveAs,
+     * Rename, Delete, Render, Close; the BPM form Cancel, Render; the project
+     * picker, the settings page and a value list the one button Leave (its
+     * word Cancel or Close).
+     */
+    static final class Overlay {
+        static final int OWNER_NONE           = 0;
+        static final int OWNER_PLAYER         = 1;
+        static final int OWNER_PROJECT_PICKER = 2;
+        static final int OWNER_SETTINGS_PAGE  = 3;
+        static final int OWNER_VALUE_LIST     = 4;
+        static final int OWNER_TRIM_PRESETS   = 5;
+        static final int OWNER_BPM_FORM       = 6;
+        static final int OWNER_SCORE          = 7;
+
+        final int owner;
+        /** The overlay's session: UiCommands.overlayAct's. */
+        final long session;
+        /** The listing's id: UiCommands.rowTap's. New with every new listing. */
+        final long listing;
+        /** A question or the progress page stands in the overlay's place. */
+        final boolean covered;
+        /** The lit row, -1 for none. */
+        final int highlight;
+        final List<Row> rows;
+        final List<Button> buttons;
+
+        Overlay(ByteBuffer b) {
+            owner     = b.get() & 0xFF;
+            session   = b.getLong();
+            listing   = b.getLong();
+            covered   = flag(b);
+            highlight = b.getInt();
+            final int rowCount = b.getInt();
+            final List<Row> rowList = new ArrayList<>(rowCount);
+            for (int i = 0; i < rowCount; ++i) rowList.add(new Row(b));
+            rows = Collections.unmodifiableList(rowList);
+            final int buttonCount = b.getInt();
+            final List<Button> buttonList = new ArrayList<>(buttonCount);
+            for (int i = 0; i < buttonCount; ++i) buttonList.add(new Button(b));
+            buttons = Collections.unmodifiableList(buttonList);
+        }
+
+        /** The button named `name`, null where the row has none now. */
+        Button button(String name) {
+            for (Button button : buttons) {
+                if (button.name.equals(name)) return button;
+            }
+            return null;
+        }
+    }
+
+    /** One answer of a question. */
+    static final class Answer {
+        /** The answer's key: UiCommands.answer's `key`. KEY_CANCEL is Cancel's. */
+        static final int KEY_CANCEL = 27;
+
+        final int key;
+        /** Its word, the act's own verb: "Save", "Delete", "Cancel". */
+        final String word;
+
+        Answer(ByteBuffer b) {
+            key  = b.getInt();
+            word = string(b);
+        }
+    }
+
+    /**
+     * SECTION 4, MODAL (write_modal): the question or the progress page that
+     * stands, KIND_NONE with neither. A question's answers stand in their
+     * table's order: the affirmative LAST, Cancel beside it.
+     */
+    static final class Modal {
+        static final int KIND_NONE     = 0;
+        static final int KIND_QUESTION = 1;
+        static final int KIND_PROGRESS = 2;
+
+        final int kind;
+        /** The page's session: UiCommands.answer's and progressCancel's. */
+        final long session;
+        /** A question: its one line. A progress page: its sentence. */
+        final String text;
+        /** A question's answers; empty otherwise. */
+        final List<Answer> answers;
+        /** A progress page's count, "3 of 11"; empty otherwise. */
+        final String count;
+        /** A progress page's done fraction, 0 to 1; 0 otherwise. */
+        final double done;
+
+        Modal(ByteBuffer b) {
+            kind    = b.get() & 0xFF;
+            session = b.getLong();
+            final List<Answer> list = new ArrayList<>();
+            if (kind == KIND_QUESTION) {
+                text = string(b);
+                final int n = b.getInt();
+                for (int i = 0; i < n; ++i) list.add(new Answer(b));
+                count = "";
+                done  = 0.0;
+            } else if (kind == KIND_PROGRESS) {
+                text  = string(b);
+                count = string(b);
+                done  = b.getDouble();
+            } else {
+                text  = "";
+                count = "";
+                done  = 0.0;
+            }
+            answers = Collections.unmodifiableList(list);
+        }
+    }
+
+    /**
+     * SECTION 5, EDITOR (write_editor): the editor that stands. The native
+     * side counts the selection in UTF-8 bytes; `anchor` and `caret` here are
+     * JAVA INDICES into `text`, converted once, so a field takes them as they
+     * are (and UiCommands.editorKey converts a field's indices back).
+     */
+    static final class Editor {
+        static final int WHICH_FLAG          = 0;
+        static final int WHICH_BOUND         = 1;
+        static final int WHICH_SETTING_VALUE = 2;
+        static final int WHICH_PRESET_NAME   = 3;
+        static final int WHICH_BPM_FIELD     = 4;
+
+        /** An editor stands; every other field is its zero when false. */
+        final boolean active;
+        /** The editor's session: the editor commands'. */
+        final long session;
+        final int which;
+        final String text;
+        /** The selection's fixed end; equal to `caret` with none. */
+        final int anchor;
+        /** The caret, the selection's moving end. */
+        final int caret;
+        /**
+         * THE TEXT REVISION: it moves when the native side's text or
+         * selection has moved (a rewrite by an extra key, a new editor). A
+         * field takes `text`, `anchor` and `caret` when this has changed
+         * since it last did, and keeps its own typing otherwise.
+         */
+        final int revision;
+        /** The step keys act (UiCommands.EDITOR_KEY_UP / _DOWN). */
+        final boolean stepLive;
+        /** Toggle Inherit acts (EDITOR_KEY_INHERIT). */
+        final boolean inheritLive;
+        /** The completion acts (EDITOR_KEY_TAB). */
+        final boolean tabLive;
+        /** The editor stands on the marker lane and its box is known. */
+        final boolean placed;
+        /** That box in the canvas view's own px (CanvasView's coordinates). */
+        final double x, y, w, h;
+
+        Editor(ByteBuffer b) {
+            active = flag(b);
+            if (!active) {
+                session = 0;
+                which = WHICH_FLAG;
+                text = "";
+                anchor = caret = revision = 0;
+                stepLive = inheritLive = tabLive = placed = false;
+                x = y = w = h = 0.0;
+                return;
+            }
+            session = b.getLong();
+            which   = b.get() & 0xFF;
+            final byte[] utf8 = bytes(b);
+            text    = new String(utf8, StandardCharsets.UTF_8);
+            anchor  = javaIndex(utf8, b.getInt());
+            caret   = javaIndex(utf8, b.getInt());
+            revision    = b.getInt();
+            stepLive    = flag(b);
+            inheritLive = flag(b);
+            tabLive     = flag(b);
+            placed      = flag(b);
+            if (placed) {
+                x = b.getDouble();
+                y = b.getDouble();
+                w = b.getDouble();
+                h = b.getDouble();
+            } else {
+                x = y = w = h = 0.0;
+            }
+        }
+
+        /** A byte offset into the text's UTF-8 as a Java index into it. */
+        private static int javaIndex(byte[] utf8, int byteOffset) {
+            final int n = Math.max(0, Math.min(byteOffset, utf8.length));
+            return new String(utf8, 0, n, StandardCharsets.UTF_8).length();
+        }
+    }
+
+    /** One card. */
+    static final class Card {
+        /** With the notices' epoch, the card's name: UiCommands.cardDismiss's. */
+        final long id;
+        /** A standing card (an error that stands until it is dealt with). */
+        final boolean standing;
+        final String text;
+
+        Card(ByteBuffer b) {
+            id       = b.getLong();
+            standing = flag(b);
+            text     = string(b);
+        }
+    }
+
+    /**
+     * SECTION 6, NOTICES (write_notices): every card, NEWEST FIRST. Inside
+     * one epoch a later card's id is greater and a re-worded card keeps its
+     * id; a new project is a new epoch, its ids from 1 again. A CARD IS NEW
+     * ONLY WHERE ITS ID IS GREATER THAN EVERY ID SEEN IN ITS EPOCH: a
+     * dismissal leaves older cards standing, and those were shown already.
+     */
+    static final class Notices {
+        final long epoch;
+        final List<Card> cards;
+
+        Notices(ByteBuffer b) {
+            epoch = b.getLong();
+            final int count = b.getInt();
+            final List<Card> list = new ArrayList<>(count);
+            for (int i = 0; i < count; ++i) list.add(new Card(b));
+            cards = Collections.unmodifiableList(list);
+        }
+    }
+
+    /**
+     * SECTION 7, SCRUB (write_scrub): the standing overlay's scrub, KIND_NONE
+     * where none stands. `position` stands in [0, length]: frames from the
+     * scrub's start on a time scrub (seconds are position / rate), a page's
+     * index in the range on a page scrub. While the transport sounds the
+     * position arrives at the native tick's cadence.
+     */
+    static final class Scrub {
+        static final int KIND_NONE  = 0;
+        static final int KIND_TIME  = 1;
+        static final int KIND_PAGES = 2;
+
+        final int kind;
+        /** The scrub's session: the scrub commands'. */
+        final long session;
+        /** The scrub takes a press. */
+        final boolean live;
+        /** The transport sounds. */
+        final boolean playing;
+        final long position;
+        final long length;
+        /** Frames per second on a time scrub, 0 on a page scrub. */
+        final int rate;
+
+        Scrub(ByteBuffer b) {
+            kind     = b.get() & 0xFF;
+            session  = b.getLong();
+            live     = flag(b);
+            playing  = flag(b);
+            position = b.getLong();
+            length   = b.getLong();
+            rate     = b.getInt();
+        }
+    }
+}

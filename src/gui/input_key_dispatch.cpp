@@ -5810,7 +5810,7 @@ bool GuiInputHandler::route_modal_editor_key(
     if (action == text_editor::KeyAction::OverCapacity) {
         repaint();
         notifications.notify(AppState::NotificationClass::Normal,
-                             "This field is full");
+                             kFieldFullCard);
         return true;
     }
     // (The platform's close over a standing editor tears it down

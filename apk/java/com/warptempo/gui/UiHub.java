@@ -1,0 +1,223 @@
+package com.warptempo.gui;
+
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import androidx.appcompat.app.AppCompatActivity;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * THE HUB, AND THE SURFACES' WHOLE CONTRACT (architect 2026-11-29, the port to
+ * real Material 3 components). The native side publishes its state as
+ * sections (src/gui/ui_snapshot.h); the hub decodes each into an immutable
+ * model (UiModels) and hands it, ON THE UI THREAD, to the surfaces that
+ * subscribed to it. A SURFACE (UiSurface) is one class of its own, with its
+ * own layout files, that shows models in Material views and sends commands
+ * (UiCommands). It touches nothing of the hub, the models, the sender, the
+ * key binder or the native side; its one line outside its own files is its
+ * entry in MainActivity.surfaces().
+ *
+ * <p>WHAT A SURFACE DOES, in attach(UiHub hub):
+ * <pre>
+ *   hub.subscribe(UiModels.Modal.class, this::onModal);   // one per section shown
+ * </pre>
+ * THE MODELS, one class per section: UiModels.Roster (the keys' names and the
+ * repeat's numbers), Keys (every roster key's face), Bar (the title, the
+ * page), Overlay (the standing overlay's rows and buttons), Modal (the
+ * question or the progress page), Editor (the standing editor), Notices
+ * (every card), Scrub (the overlay's scrub). Each class's comment says what
+ * its fields are.
+ *
+ * <p>THE LISTENER'S RULES:
+ * <ul>
+ * <li>It is called on the UI thread, AT ONCE at the subscribe where the
+ *   section has already been published, then at every change of the section
+ *   and at nothing else: a model is never repeated unchanged.
+ * <li>It is handed THE NEWEST model only. A burst of publishes is one pass
+ *   that applies the newest of each section, in section order (Roster before
+ *   Keys, so a key is bound by the time its face arrives); an older model of
+ *   a section is never delivered after a newer one.
+ * <li>THE MODEL IS THE WHOLE TRUTH OF ITS SECTION: a surface shows what the
+ *   model says and keeps no state of its own about the native side. A page
+ *   that stands is a model that says so (Modal.kind, Overlay.owner,
+ *   Editor.active); when the model stops saying so, the surface takes its
+ *   views down. A surface never closes a page by itself: it sends the
+ *   command (an answer, Cancel, the leave button) and the next model closes
+ *   it. A dialog dismissed by the system (Back, a tap outside) sends the
+ *   page's own cancel the same way.
+ * <li>hub.latest(UiModels.Keys.class) reads the newest model of a section
+ *   without subscribing (null before its first publish).
+ * <li>hub.unsubscribe(listener) ends a subscription.
+ * </ul>
+ *
+ * <p>THE WAY BACK is UiCommands, one static typed method per command, called
+ * on the UI thread: keyTap, answer, overlayAct, rowTap, cardDismiss,
+ * progressCancel, editorCommit, editorCancel, editorKey, scrubBegin /
+ * scrubMove / scrubEnd / scrubCancel. EVERY COMMAND OF A PAGE CARRIES THE
+ * SESSION OF THE MODEL THE VIEW WAS BUILT FROM (UiCommands' class comment
+ * says which field); the native side drops a command sent from a page that
+ * has since changed, so a surface needs no guard of its own against a stale
+ * tap. A ROSTER KEY is bound by UiKeys.bind(hub, button, "Save", icons),
+ * which owns its whole behavior (the face, the tap, the hold, the repeat,
+ * the tooltip, the stylus button); a surface that shows roster keys calls it
+ * once a key and writes no listener of its own on that button.
+ *
+ * <p>WHERE A SURFACE PUTS ITS VIEWS:
+ * <ul>
+ * <li>hub.activity(): the activity, for a dialog, a bottom sheet or a menu
+ *   (each a window of its own: it takes the activity window's focus, which
+ *   the native side does not read; the app's activation is the activity's
+ *   pause and resume).
+ * <li>hub.root(): the window's content root (res/layout/main.xml's root), the
+ *   anchor of a snackbar and the parent a surface may find its own fixed
+ *   views under by id.
+ * <li>hub.canvasOverlayHost(): the FrameLayout that holds the canvas, for a
+ *   view that FLOATS OVER THE CANVAS (a standing card at its top right, a
+ *   row pinned to its foot). A surface adds its own child there with its own
+ *   FrameLayout.LayoutParams (a gravity, margins) and removes it when its
+ *   model says so. THE CANVAS IS NEVER RELAID: the host's size is fixed by
+ *   the layout, the canvas fills it, and a floating child changes neither.
+ *   Nothing may be added under the canvas (index 0 is the canvas's), and
+ *   nothing may resize, hide or reorder the layout's fixed parts
+ *   (main.xml's head says why).
+ * </ul>
+ * A pointer that goes down on the canvas belongs to the canvas until it
+ * lifts, wherever it travels; a view floating over the canvas takes the
+ * pointers that go down on it.
+ *
+ * <p>THE THREADS. publish is the native loop's upcall, on the loop's thread:
+ * it keeps the newest bytes of the section and posts ONE apply to the main
+ * Handler, then returns; it never waits on the UI thread, which may itself be
+ * waiting on the loop (the JNI contract's upcall rule,
+ * src/gui/android_bridge_glue.cpp's head). Everything else here is the UI
+ * thread's.
+ */
+final class UiHub {
+
+    private static final String TAG = "warptempo";
+
+    /** A surface's listener for one section's model. */
+    interface Listener<M> {
+        void onModel(M model);
+    }
+
+    private final AppCompatActivity activity;
+    private final ViewGroup root;
+    private final FrameLayout canvasOverlayHost;
+
+    // THE NEWEST BLOCK PER SECTION, written by publish on the loop's thread
+    // and taken by the apply on the UI thread, under their own small lock
+    // (never the activity's monitor, which mediaState takes on the loop's
+    // thread and a blocking native's caller must not hold). `applyPosted` is
+    // true while one apply is queued on the main Handler.
+    private final Object publishLock = new Object();
+    private final byte[][] pending = new byte[UiModels.SECTION_COUNT][];
+    private boolean applyPosted;
+    private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private final Runnable apply = this::applyPending;
+
+    // UI thread only: each section's newest block, its model once somebody
+    // has asked for it (a section nobody shows is never decoded), and its
+    // listeners.
+    private final byte[][] latestBytes = new byte[UiModels.SECTION_COUNT][];
+    private final Object[] latest = new Object[UiModels.SECTION_COUNT];
+    private final List<List<Listener<Object>>> listeners = new ArrayList<>();
+
+    UiHub(AppCompatActivity activity) {
+        this.activity = activity;
+        this.root = activity.findViewById(R.id.root);
+        this.canvasOverlayHost = activity.findViewById(R.id.canvas_overlay_host);
+        for (int s = 0; s < UiModels.SECTION_COUNT; ++s) {
+            listeners.add(new ArrayList<>());
+        }
+    }
+
+    AppCompatActivity activity() {
+        return activity;
+    }
+
+    ViewGroup root() {
+        return root;
+    }
+
+    FrameLayout canvasOverlayHost() {
+        return canvasOverlayHost;
+    }
+
+    /**
+     * Subscribe `listener` to the section whose model is `model`. Called at
+     * once with the newest model where one has been published.
+     */
+    @SuppressWarnings("unchecked")
+    <M> void subscribe(Class<M> model, Listener<? super M> listener) {
+        final int section = UiModels.sectionOf(model);
+        listeners.get(section).add((Listener<Object>) listener);
+        final Object newest = model(section);
+        if (newest != null) listener.onModel(model.cast(newest));
+    }
+
+    /** End every subscription of `listener`. */
+    void unsubscribe(Listener<?> listener) {
+        for (List<Listener<Object>> list : listeners) list.remove(listener);
+    }
+
+    /** The newest model of a section, null before its first publish. */
+    <M> M latest(Class<M> model) {
+        return model.cast(model(UiModels.sectionOf(model)));
+    }
+
+    // A section's newest model, decoded from its newest block at the first
+    // ask; null before the section's first publish.
+    private Object model(int section) {
+        if (latest[section] == null && latestBytes[section] != null) {
+            latest[section] = UiModels.decode(section, latestBytes[section]);
+        }
+        return latest[section];
+    }
+
+    /**
+     * THE SNAPSHOT'S UPCALL (MainActivity.publish hands it on), ON THE LOOP'S
+     * THREAD: one section's bytes, sent only when they changed. A section the
+     * chrome does not know is one logcat line.
+     */
+    void publish(int section, byte[] data) {
+        if (section < 0 || section >= UiModels.SECTION_COUNT || data == null) {
+            Log.w(TAG, "snapshot: section " + section + " is not the chrome's");
+            return;
+        }
+        synchronized (publishLock) {
+            pending[section] = data;
+            if (applyPosted) return;
+            applyPosted = true;
+        }
+        uiHandler.post(apply);
+    }
+
+    // THE APPLY, ON THE UI THREAD: every section's newest block taken at
+    // once, then decoded and delivered in section order. A listener may
+    // subscribe or unsubscribe while it is called (the list is copied for
+    // the walk).
+    private void applyPending() {
+        final byte[][] taken = new byte[UiModels.SECTION_COUNT][];
+        synchronized (publishLock) {
+            for (int s = 0; s < UiModels.SECTION_COUNT; ++s) {
+                taken[s] = pending[s];
+                pending[s] = null;
+            }
+            applyPosted = false;
+        }
+        for (int s = 0; s < UiModels.SECTION_COUNT; ++s) {
+            if (taken[s] == null) continue;
+            latestBytes[s] = taken[s];
+            latest[s] = null;
+            if (listeners.get(s).isEmpty()) continue;
+            final Object model = model(s);
+            for (Listener<Object> listener : new ArrayList<>(listeners.get(s))) {
+                listener.onModel(model);
+            }
+        }
+    }
+}

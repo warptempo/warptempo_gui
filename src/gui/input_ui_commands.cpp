@@ -1,0 +1,347 @@
+// THE MATERIAL CHROME'S COMMANDS, THEIR DOORS (architect 2026-11-29, the port
+// to real Material 3 components; ui_command.h's GuiUiCommand is the
+// vocabulary's one statement). One command per act of a Material view,
+// handed here on the loop thread in its place among the touches (main.cpp's
+// hook; the open's hold and the gap between two projects drop it before
+// this).
+//
+// THE RULE EVERY DOOR KEEPS: A COMMAND ACTS ONLY ON THE SURFACE IT WAS SENT
+// FROM. The view the user touched showed a snapshot (ui_snapshot.cpp), the
+// command carries that snapshot's session, and a command whose session is no
+// longer the live surface's is dropped whole: ON SCREEN IS AS PAINTED under
+// an asynchronous chrome. Behind that compare EACH DOOR RUNS THE VERY ACT THE
+// PAINTED SURFACE'S PRESS RUNS, so its refusals, cards and damage are that
+// act's own and nothing is decided twice.
+//
+// THE KEY TAP'S DOOR is ui_key_tap, in input_pointer.cpp beside the chord
+// table it reads.
+
+#include "input_handler.h"
+
+#include "folder_overlay.h"
+#include "notifications.h"
+#include "onscreen_keyboard.h"
+#include "score_viewer.h"
+#include "text_editor.h"
+#include "ui_command.h"
+#include "ui_snapshot.h"
+
+#include <algorithm>
+#include <cstdint>
+#include <optional>
+#include <string>
+
+namespace {
+
+// THE EDITOR THAT STANDS, the one whose session the EDITOR section carries
+// (ui_snapshot.cpp's write_editor, the same two-rung walk): the value
+// sub-page's line editor, else the marker lane's; null with none.
+text_editor::State* standing_editor(AppState& app) {
+    if (app.dialog_editor_session() != 0) return &app.settings_editor;
+    if (text_editor::is_active(app.top_flag_editor))
+        return &app.top_flag_editor;
+    return nullptr;
+}
+
+// A BYTE OFFSET INTO `text`, clamped into it and stepped back onto a UTF-8
+// codepoint boundary (the editors' invariant, text_editor.h's head): the
+// sender converts whole Java characters, so a well-formed offset is
+// untouched.
+int editor_offset(const std::string& text, int64_t offset) {
+    int at = static_cast<int>(
+        std::clamp<int64_t>(offset, 0, static_cast<int64_t>(text.size())));
+    while (at > 0 && at < static_cast<int>(text.size()) &&
+           (static_cast<unsigned char>(text[static_cast<size_t>(at)]) &
+            0xC0u) == 0x80u)
+        --at;
+    return at;
+}
+
+} // namespace
+
+void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
+    using Kind = GuiUiCommand::Kind;
+    switch (cmd.kind) {
+    case Kind::KeyTap:
+        ui_key_tap(static_cast<int>(cmd.a),
+                   (cmd.flags & GuiUiCommand::kHeld) != 0,
+                   static_cast<int>(cmd.b),
+                   (cmd.flags & GuiUiCommand::kRepeat) != 0);
+        return;
+
+    // A QUESTION'S ANSWER: the live question's session, and a key of its
+    // live answers (PromptState::answers), then the prompt's one answer
+    // road (GuiPrompt::activate_response, what the painted word button's
+    // lift runs through dispatch_modal_dialog_button). THE PAINTED GATE
+    // (PromptState::painted) IS NOT ASKED: it guards a press on the painted
+    // row's rects, which can be an earlier question's; this answer names
+    // its question by session, so it cannot answer one the user has not
+    // seen.
+    case Kind::Answer: {
+        if (!app.prompt.active || app.prompt.session != cmd.session) return;
+        for (const PromptAnswer& live : app.prompt.answers) {
+            if (static_cast<int64_t>(static_cast<unsigned char>(live.key)) ==
+                cmd.a) {
+                prompt.activate_response(live.key);
+                return;
+            }
+        }
+        return;
+    }
+
+    // AN OVERLAY BUTTON'S ACT: the painted row's stash must be this
+    // overlay's (its session the command's; a question's or the progress
+    // page's stash carries its own session, so a command sent before the
+    // page rose finds no match), the button the one that carries the act
+    // code (ui_overlay_button_act), and then THE MODAL ROW'S ONE ACT BODY
+    // (dispatch_modal_dialog_button), which asks the stash against the live
+    // surface, reads the button's bit as painted and hands the hold to the
+    // acts that admit one.
+    case Kind::OverlayAct: {
+        const AppState::ModalDialogGeometry& dlg = app.modal_dialog;
+        if (!dlg.valid || dlg.session == 0 || dlg.session != cmd.session)
+            return;
+        if (cmd.a == 0) return;
+        for (size_t i = 0; i < dlg.buttons.size(); ++i) {
+            if (static_cast<int64_t>(
+                    ui_overlay_button_act(app, dlg.buttons[i])) != cmd.a)
+                continue;
+            (void)dispatch_modal_dialog_button(
+                static_cast<int>(i), (cmd.flags & GuiUiCommand::kHeld) != 0);
+            return;
+        }
+        return;
+    }
+
+    // A LIST ROW'S TAP: the listing must be the one the row was shown in
+    // (FolderOverlay::listing) and no question or progress page may stand
+    // over it (the painted press's own order: the prompt gate is above the
+    // overlay's claim); then the painted row's motionless lift, both halves
+    // (finish_folder_overlay_release: an inert row is no choice, the
+    // highlight seats on the row, the row opens).
+    case Kind::RowTap: {
+        if (!folder_overlay::stands(app) ||
+            app.folder_overlay.listing != cmd.session)
+            return;
+        if (modal_page_stands(app)) return;
+        const int n = static_cast<int>(app.folder_overlay.rows.size());
+        if (cmd.a < 0 || cmd.a >= n) return;
+        const int row = static_cast<int>(cmd.a);
+        if (folder_overlay::row_is_inert(app, row)) return;
+        folder_overlay_highlight_row(row);
+        folder_overlay_open_row(row);
+        return;
+    }
+
+    // A CARD'S DISMISSAL: this project's cards (the epoch), then the card's
+    // own lift (GuiNotifications::dismiss, which asks whether the card still
+    // stands).
+    case Kind::CardDismiss:
+        if (cmd.session != ui_snapshot_notices_epoch()) return;
+        if (cmd.a <= 0) return;
+        notifications.dismiss(static_cast<uint64_t>(cmd.a));
+        return;
+
+    // THE PROGRESS PAGE'S CANCEL: the live page's session, no question over
+    // it (a question owns the row while it stands), then the batch's cancel
+    // road (cancel_batch_progress, the painted Cancel's act).
+    case Kind::ProgressCancel:
+        if (!app.batch_progress.active ||
+            app.batch_progress.session != cmd.session)
+            return;
+        if (app.prompt.active) return;
+        cancel_batch_progress();
+        return;
+
+    // THE EDITOR'S THREE. The chrome's field owns the typing, so each
+    // command that reads the text BRINGS IT: the field's whole text replaces
+    // the editor's through THE ONE INCOMING FILTER (text_editor::
+    // replace_selection, the whole text selected first, as the extra keys'
+    // rewrite does), a text past the editor's cap refused whole with the
+    // field's own card (kFieldFullCard) and nothing run. Then THE EDITOR'S OWN KEY goes
+    // through on_key, the road the painted keyboard's keys take: Return for
+    // the commit, Escape for the cancel, Up / Down / the pass key / Tab for
+    // the extra keys, each under the keyboard-modal gate and the extra
+    // keys' live predicate (onscreen_keyboard::key_live). A REFUSED COMMIT
+    // LEAVES THE EDITOR STANDING, its card raised (text_editor::refuse),
+    // and the EDITOR section says the text it holds.
+    case Kind::EditorCommit:
+    case Kind::EditorCancel:
+    case Kind::EditorKey: {
+        text_editor::State* ed = standing_editor(app);
+        if (ed == nullptr || ed->session != cmd.session) return;
+        if (app.prompt.active || app.batch_progress.active) return;
+        if (cmd.kind == Kind::EditorCancel) {
+            on_key(GuiKeys::Escape, GuiInputState{});
+            return;
+        }
+        if (ed->pending != cmd.text) {
+            const text_editor::State before = *ed;
+            if (ed->pending.empty()) {
+                ed->selection_anchor = -1;
+                ed->cursor_pos       = 0;
+            } else {
+                ed->selection_anchor = 0;
+                ed->cursor_pos = static_cast<int>(ed->pending.size());
+            }
+            if (!text_editor::replace_selection(*ed, cmd.text)) {
+                *ed = before;
+                notifications.notify(AppState::NotificationClass::Normal,
+                                     kFieldFullCard);
+                return;
+            }
+            // The painted editor shows the text too: its damage is the whole
+            // window's, one frame (the lane's box and the value sub-page's
+            // entry both lie in it).
+            viewport.invalidate_all();
+        }
+        if (cmd.kind == Kind::EditorCommit) {
+            on_key(GuiKeys::Return, GuiInputState{});
+            return;
+        }
+        // THE EXTRA KEY ACTS ON THE TEXT WHERE THE FIELD'S SELECTION STANDS:
+        // the anchor and the caret as the field has them, byte offsets
+        // seated on codepoint boundaries (a caret alone where they meet).
+        const int anchor = editor_offset(ed->pending, cmd.a);
+        const int caret  = editor_offset(ed->pending, cmd.b);
+        if (ed->cursor_pos != caret ||
+            (text_editor::has_selection(*ed) ? ed->selection_anchor
+                                             : ed->cursor_pos) != anchor) {
+            ed->cursor_pos       = caret;
+            ed->selection_anchor = anchor != caret ? anchor : -1;
+            viewport.invalidate_all();
+        }
+        GuiKey key = 0;
+        switch (cmd.flags) {
+            case GuiUiCommand::kEditorKeyUp:      key = GuiKeys::Up; break;
+            case GuiUiCommand::kEditorKeyDown:    key = GuiKeys::Down; break;
+            case GuiUiCommand::kEditorKeyInherit: key = GuiKeys::Pass; break;
+            case GuiUiCommand::kEditorKeyTab:     key = GuiKeys::Tab; break;
+            default: return;
+        }
+        on_key(key, GuiInputState{});
+        return;
+    }
+
+    // A SCRUB'S GESTURE, THE PAINTED SCRUBS' ONE RULE on a position instead
+    // of a pixel (input_pointer.cpp's play-scrub and score-scrub blocks own
+    // the rule and its rulings): THE SOUND PAUSES WHILE THE KNOB IS HELD, a
+    // sounding transport paused at Begin; a Move seeks nothing (the score
+    // viewer shows the page under the knob, display only); THE DROP COMMITS,
+    // End seeking to the dropped position and a transport the gesture paused
+    // playing on from it, never through the play key's end rule; A KNOB
+    // DROPPED WHERE IT WAS TAKEN SEEKS NOTHING (an End with no Move before
+    // it: the paused transport plays on from its pause); a Cancel commits
+    // nothing and leaves a paused transport paused. `a` is the SCRUB
+    // section's position, clamped into its length. A gesture stands between
+    // its Begin and its End or Cancel (ui_scrub_), and yields to a painted
+    // scrub's own held knob.
+    case Kind::Scrub: {
+        const uint32_t phase = cmd.flags;
+        const bool player = app.render_player.active &&
+                            app.render_player.session == cmd.session;
+        const bool score  = !player && app.score_viewer.active &&
+                            score_viewer != nullptr && app.score &&
+                            app.score_viewer.session == cmd.session;
+        if (!player && !score) {
+            if (ui_scrub_.session == cmd.session) ui_scrub_ = UiScrub{};
+            return;
+        }
+        if (modal_page_stands(app)) return;
+        if (phase == GuiUiCommand::kScrubBegin) {
+            if (player ? (!player_scrub_takes_press() ||
+                          app.render_player.scrub.armed)
+                       : (!score_scrub_takes_press() ||
+                          app.score_viewer.scrub.armed))
+                return;
+            ui_scrub_ = UiScrub{};
+            ui_scrub_.active  = true;
+            ui_scrub_.session = cmd.session;
+            if (player) {
+                ui_scrub_.was_live =
+                    app.render_player.transport ==
+                    AppState::RenderPlayer::Transport::Live;
+                if (ui_scrub_.was_live) render_player.pause();
+            } else {
+                ui_scrub_.was_live =
+                    score_viewer_has_soundtrack(app) &&
+                    app.score_viewer.transport ==
+                        AppState::ScoreViewer::Transport::Live;
+                if (ui_scrub_.was_live) score_viewer->pause();
+                // The page the knob's taking found, after the pause (which
+                // shows the page holding the paused cursor): a cancel's
+                // return and the page road's commit read it.
+                ui_scrub_.press_page = app.score_viewer.page;
+            }
+            return;
+        }
+        if (!ui_scrub_.active || ui_scrub_.session != cmd.session) return;
+        if (phase == GuiUiCommand::kScrubCancel) {
+            const UiScrub ended = ui_scrub_;
+            ui_scrub_ = UiScrub{};
+            if (score) score_viewer->display_page(ended.press_page);
+            return;
+        }
+        if (phase != GuiUiCommand::kScrubMove &&
+            phase != GuiUiCommand::kScrubEnd)
+            return;
+        if (player) {
+            const int64_t frames = app.render_player.frames;
+            const int64_t at = std::clamp<int64_t>(cmd.a, 0, frames);
+            if (phase == GuiUiCommand::kScrubMove) {
+                ui_scrub_.moved = true;
+                return;
+            }
+            const UiScrub ended = ui_scrub_;
+            ui_scrub_ = UiScrub{};
+            const std::optional<int64_t> drop =
+                ended.moved ? std::optional<int64_t>(at) : std::nullopt;
+            if (ended.was_live &&
+                app.render_player.transport !=
+                    AppState::RenderPlayer::Transport::Live) {
+                render_player.resume_at(
+                    drop ? *drop : app.render_player.resume_frame);
+            } else if (drop) {
+                render_player.seek_to(*drop);
+            }
+            return;
+        }
+        if (!score_viewer_has_soundtrack(app)) {
+            // THE PAGE ROAD: the position is a page of the range.
+            const ScoreViewerRange r = score_viewer_range(app);
+            const int page = r.first + static_cast<int>(std::clamp<int64_t>(
+                                           cmd.a, 0, r.count() - 1));
+            if (phase == GuiUiCommand::kScrubMove) {
+                ui_scrub_.moved = true;
+                score_viewer->display_page(page);
+                return;
+            }
+            const UiScrub ended = ui_scrub_;
+            ui_scrub_ = UiScrub{};
+            if (ended.moved) score_viewer->display_page(page);
+            if (app.score_viewer.page != ended.press_page)
+                score_viewer->write_page_position();
+            return;
+        }
+        const ScoreFrameRange fr = score_viewer_frame_range(app);
+        const int64_t at =
+            fr.begin + std::clamp<int64_t>(cmd.a, 0, fr.length());
+        if (phase == GuiUiCommand::kScrubMove) {
+            ui_scrub_.moved = true;
+            score_viewer->display_page(score_page_for_position(app, at));
+            return;
+        }
+        const UiScrub ended = ui_scrub_;
+        ui_scrub_ = UiScrub{};
+        const std::optional<int64_t> drop =
+            ended.moved ? std::optional<int64_t>(at) : std::nullopt;
+        if (ended.was_live) {
+            score_viewer->play_from(
+                drop ? *drop : active_view_state(app).score_position);
+        } else if (drop) {
+            score_viewer->seek_to(*drop);
+        }
+        return;
+    }
+    }
+}

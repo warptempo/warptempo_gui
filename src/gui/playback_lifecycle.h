@@ -596,19 +596,24 @@ struct GuiPlaybackLifecycle {
     void toggle_device_release();
 
     // THE APP'S RETURN ENDS A RELEASE (architect 2026-11-26: "Number 1,
-    // agree"): the window's focus edge (GuiPlatform's activation hook,
-    // main.cpp; APP_CMD_GAINED_FOCUS / LOST_FOCUS), `active` its new value.
+    // agree"): the activation edge (GuiPlatform's activation hook,
+    // main.cpp), `active` its new value. THE ACTIVATION IS THE ACTIVITY'S
+    // RESUMED STATE, its onPause the loss and its onResume the gain
+    // (architect 2026-11-29: "Accept."; GuiPlatform::
+    // set_activation_changed_hook owns the rule).
     // A LOSS with the lamp lit is remembered; the NEXT GAIN, the lamp still
     // lit, ends the release (GuiPlayback::end_device_release, Return) — the
     // stream reopened with silence before any play. A gain with no loss
-    // seen under the lamp ends nothing, so the launch's own first focus over
-    // a seated lamp leaves it lit. Every loss of focus counts: Settings and
-    // every other screen, the task switcher, the notification shade, the
-    // screen dozing (each a LOST_FOCUS, its return the GAINED_FOCUS).
+    // seen under the lamp ends nothing, so the launch's own first resume
+    // over a seated lamp leaves it lit. Every pause counts: Settings and
+    // every other screen, the task switcher, the screen dozing. WHAT TAKES
+    // THE WINDOW'S FOCUS AND PAUSES NOTHING ENDS NO RELEASE: a Material
+    // menu, dialog or sheet of the app's own, and a pull of the
+    // notification shade.
     void note_window_activation(bool active);
 
 private:
-    // A FOCUS LOSS SEEN WITH RELEASE LIT, not yet answered by a gain
+    // A PAUSE SEEN WITH RELEASE LIT, not yet answered by a gain
     // (note_window_activation, its one writer and reader). Per project
     // session, as this cluster is.
     bool left_while_released_ = false;

@@ -1,11 +1,19 @@
 #include "ui_snapshot.h"
 
 #include "app_state.h"
+#include "audio.h"
+#include "folder_overlay.h"
 #include "gui_input.h"
 #include "icons.h"
+#include "input_handler.h"      // roster_key_repeats, the chord table's column
+#include "onscreen_keyboard.h"  // key_live, the editor's extra keys' grey
 #include "platform.h"
-#include "render.h"   // title_bar_run, the title's one spelling
+#include "playback.h"
+#include "render.h"             // title_bar_run, the title's one spelling
+#include "score_viewer.h"
+#include "text_editor.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -17,35 +25,6 @@
 
 namespace {
 
-// THE SPIKE'S SIX KEYS (ui_snapshot.h's index list): each its roster member
-// and ITS CHORD, COPIED FROM ITS kToolbarChords ROW (input_pointer.cpp —
-// whose table has internal linkage, so the rows are restated here, read
-// 2026-11-29: TransportPlayStop bare Space, Undo Ctrl+Z, Redo Ctrl+Shift+Z,
-// IconFollow bare f, IconZoomIn bare =, IconZoomOut bare -). None of the six
-// admits the hold's shift and none carries alt, so the row's own chord is the
-// whole of what the roster's lift dispatches for a tap
-// (finish_chrome_press_release), Play's diagnostic line aside.
-struct SpikeKey {
-    RedesignButton id;
-    GuiKey         key;
-    bool           ctrl;
-    bool           shift;
-};
-constexpr std::array<SpikeKey, kUiSpikeKeyCount> kSpikeKeys = {{
-    {RedesignButton::TransportPlayStop, GuiKeys::Space, false, false},
-    {RedesignButton::Undo,              GuiKeys::Z,     true,  false},
-    {RedesignButton::Redo,              GuiKeys::Z,     true,  true},
-    {RedesignButton::IconFollow,        GuiKeys::F,     false, false},
-    {RedesignButton::IconZoomIn,        GuiKeys::Equal, false, false},
-    {RedesignButton::IconZoomOut,       GuiKeys::Minus, false, false},
-}};
-
-// THE SYNTHESIZED KEYS' STABLE CODES (synthesize_key's `stable_code`: the
-// caller's own per-key identity, never the keysym, which the core's repeat
-// cancel compares): this base plus the index, clear of the on-screen
-// keyboard's, which are its key indices (claim_onscreen_keyboard_press).
-constexpr uint32_t kSpikeStableCodeBase = 0x10000;
-
 // THE LAST PUBLISHED COPY OF EACH SECTION, and whether one was published:
 // the process's (one activity per process, one loop thread), so a project's
 // reopen compares against what the chrome still shows.
@@ -53,21 +32,25 @@ struct Published {
     bool                   valid = false;
     std::vector<std::byte> bytes;
 };
-Published g_keys;
-Published g_title;
-Published g_notice;
+std::array<Published, kUiSectionCount> g_published;
 
-// WHAT THE CHROME WAS LAST TOLD OF EACH KEY: present and enabled, from the
-// KEYS section last published — the tap's as-published gate
-// (ui_snapshot_key_tap). False before the first publish.
-std::array<bool, kUiSpikeKeyCount> g_published_acts{};
+// WHAT THE CHROME WAS LAST TOLD OF EACH ROSTER KEY: present and enabled, from
+// the KEYS section last published (ui_snapshot_key_published_live). False
+// before the first publish.
+std::array<bool, kRedesignButtonCount> g_published_live{};
+
+// THE NOTICES' EPOCH (ui_snapshot_begin_project); 0 before the first
+// project.
+uint64_t g_notices_epoch = 0;
 
 // THE ENCODERS, little-endian whatever the host (the tablet is): a byte, a
-// 32-bit and a 64-bit unsigned integer, and a string as its UTF-8 bytes
-// after their count in a u32.
+// 32-bit and a 64-bit unsigned integer, a signed 32-bit and 64-bit integer
+// as their two's complement, a double as its IEEE 754 bits in a u64, and a
+// string as its UTF-8 bytes after their count in a u32.
 void put_u8(std::vector<std::byte>& out, uint8_t v) {
     out.push_back(static_cast<std::byte>(v));
 }
+void put_bool(std::vector<std::byte>& out, bool v) { put_u8(out, v ? 1 : 0); }
 void put_u32(std::vector<std::byte>& out, uint32_t v) {
     for (int i = 0; i < 4; ++i)
         out.push_back(static_cast<std::byte>((v >> (8 * i)) & 0xFFu));
@@ -76,140 +59,706 @@ void put_u64(std::vector<std::byte>& out, uint64_t v) {
     for (int i = 0; i < 8; ++i)
         out.push_back(static_cast<std::byte>((v >> (8 * i)) & 0xFFu));
 }
+void put_i32(std::vector<std::byte>& out, int32_t v) {
+    put_u32(out, static_cast<uint32_t>(v));
+}
+void put_i64(std::vector<std::byte>& out, int64_t v) {
+    put_u64(out, static_cast<uint64_t>(v));
+}
+void put_f64(std::vector<std::byte>& out, double v) {
+    uint64_t bits = 0;
+    static_assert(sizeof(bits) == sizeof(v));
+    std::memcpy(&bits, &v, sizeof(bits));
+    put_u64(out, bits);
+}
 void put_str(std::vector<std::byte>& out, std::string_view s) {
     put_u32(out, static_cast<uint32_t>(s.size()));
     const auto* p = reinterpret_cast<const std::byte*>(s.data());
     out.insert(out.end(), p, p + s.size());
 }
+void put_cstr(std::vector<std::byte>& out, const char* s) {
+    put_str(out, s != nullptr ? std::string_view(s) : std::string_view{});
+}
+
+// A ROSTER KEY'S NAME, the enumerator's own spelling: what the chrome binds
+// a view to (the ROSTER section). Exhaustive with no default, so a key added
+// to the roster fails to build here until it is named.
+const char* roster_key_name(RedesignButton b) {
+    switch (b) {
+#define WT_ROSTER_NAME(name) \
+        case RedesignButton::name: return #name;
+        WT_ROSTER_NAME(OpenProject) WT_ROSTER_NAME(Save)
+        WT_ROSTER_NAME(Undo) WT_ROSTER_NAME(Redo) WT_ROSTER_NAME(Render)
+        WT_ROSTER_NAME(IconZoomIn) WT_ROSTER_NAME(IconZoomOut)
+        WT_ROSTER_NAME(IconZoomFitBest)
+        WT_ROSTER_NAME(IconWaveformMagnification)
+        WT_ROSTER_NAME(IconFollow) WT_ROSTER_NAME(IconRestrict)
+        WT_ROSTER_NAME(IconTrimArm) WT_ROSTER_NAME(IconTrimPresets)
+        WT_ROSTER_NAME(IconBpm) WT_ROSTER_NAME(IconIter)
+        WT_ROSTER_NAME(IconFlatten) WT_ROSTER_NAME(IconListen)
+        WT_ROSTER_NAME(IconReadOnly) WT_ROSTER_NAME(IconScore)
+        WT_ROSTER_NAME(IconSettings) WT_ROSTER_NAME(IconTooltips)
+        WT_ROSTER_NAME(IconRelease) WT_ROSTER_NAME(IconHistory)
+        WT_ROSTER_NAME(SessionHistory) WT_ROSTER_NAME(HistoryCumulative)
+        WT_ROSTER_NAME(HistoryRevert) WT_ROSTER_NAME(HistoryOlder)
+        WT_ROSTER_NAME(HistoryNewer) WT_ROSTER_NAME(IconLoadInPlace)
+        WT_ROSTER_NAME(ViewSource) WT_ROSTER_NAME(ViewTarget)
+        WT_ROSTER_NAME(ViewWarp) WT_ROSTER_NAME(ViewPhase)
+        WT_ROSTER_NAME(ViewTabA) WT_ROSTER_NAME(ViewTabB)
+        WT_ROSTER_NAME(TransportPlayStop)
+        WT_ROSTER_NAME(TransportSkipBack)
+        WT_ROSTER_NAME(TransportSkipForward)
+        WT_ROSTER_NAME(IconMarkerDrop) WT_ROSTER_NAME(IconMarkerDelete)
+        WT_ROSTER_NAME(IconMarkerDisable) WT_ROSTER_NAME(IconMarkerInherit)
+        WT_ROSTER_NAME(IconJumpToDefiningMarker)
+        WT_ROSTER_NAME(IconOpenTextEditor)
+        WT_ROSTER_NAME(IconAddToSelection) WT_ROSTER_NAME(IconValueDrag)
+        WT_ROSTER_NAME(IconCopyPhaseResets)
+        WT_ROSTER_NAME(IconPastePhaseResets)
+        WT_ROSTER_NAME(TransportWalkPrevious) WT_ROSTER_NAME(TransportWalk)
+        WT_ROSTER_NAME(IconZoomOriginal)
+        WT_ROSTER_NAME(TransportDown) WT_ROSTER_NAME(TransportUp)
+        WT_ROSTER_NAME(TransportLeft) WT_ROSTER_NAME(TransportRight)
+#undef WT_ROSTER_NAME
+    }
+    return "";
+}
+
+// SECTION 0, ROSTER. THE LAYOUT:
+//   u32 repeat_delay_ms    a held repeating key's first fire after its press
+//                          (kHoldBeatMs, gui_input.h: the product's fixed
+//                          beat, the painted keys' own first fire)
+//   u32 repeat_period_ms   the time between its later fires (GuiPlatform::
+//                          key_repeat_period_ms, the core's repeat rate)
+//   u32 count              the roster's size (kRedesignButtonCount)
+//   then per key, in roster order (its place is its INDEX, the KEYS
+//   section's order and the KeyTap command's key):
+//     str name             the enumerator's spelling (roster_key_name):
+//                          "Save", "IconFollow", "TransportPlayStop"
+// The chrome binds its views by name and reads the two numbers here, so it
+// restates neither a table nor a duration.
+void write_roster(std::vector<std::byte>& out, GuiPlatform& gui) {
+    put_u32(out, static_cast<uint32_t>(kHoldBeatMs));
+    put_u32(out, static_cast<uint32_t>(gui.key_repeat_period_ms()));
+    put_u32(out, static_cast<uint32_t>(kRedesignButtonCount));
+    for (int i = 0; i < kRedesignButtonCount; ++i)
+        put_cstr(out, roster_key_name(static_cast<RedesignButton>(i)));
+}
 
 // SECTION 1, KEYS. THE LAYOUT:
-//   u32 count                       the spike's six (kUiSpikeKeyCount)
-//   then per key, in index order (ui_snapshot.h):
-//     u8  present   1 when the key stands on the old page now (its painted
-//                   box not empty: hidden in the history view, yielded under
-//                   a page or the on-screen keyboard, it is 0)
-//     u8  enabled   1 when its press acts (the roster's act bit)
-//     u8  lit       1 when the key is lit (FOLLOW's lamp)
-//     str icon      the drawing the key wears now, by its file's name
-//                   (icons.h's kIconNames: "MediaPlaybackStart" /
-//                   "MediaPlaybackStop" for Play / Stop, "EditUndo", ...): a
-//                   stateful key's drawing follows the act its next press
-//                   runs.
+//   u32 count              the roster's size
+//   then per key, in roster order:
+//     u8  present          1 when the key stands on the page now (its
+//                          painted box not empty: hidden in the history
+//                          view, yielded under a page or the on-screen
+//                          keyboard, dropped by the row's fit, it is 0)
+//     u8  enabled          1 when its press acts (the roster's act bit)
+//     u8  lit              1 when the key is lit (a lamp, a view pair's
+//                          standing member, an overlay's opener)
+//     u8  glyph            the glyph index the key wears (redesign_button_
+//                          glyph: 0 its own, 1 its second face, 2 and 3
+//                          Save's Pull and Check): what a KeyTap carries
+//                          back as the glyph it was tapped on
+//     u8  admits_hold      1 when the key has a hold of its own
+//                          (redesign_button_shift_admits): its long click is
+//                          sent with the command's held bit
+//     u8  repeats          1 when a held press repeats the key's act (the
+//                          chord table's column, roster_key_repeats); no
+//                          repeating key admits a hold
+//     str icon             the drawing the key wears now, by its name
+//                          (icons.h's kIconNames: "MediaPlaybackStart" /
+//                          "MediaPlaybackStop" for Play / Stop, "EditUndo"):
+//                          a stateful key's drawing follows the act its next
+//                          press runs
+//     str tooltip          the key's name as its tooltip words it now
+//                          (redesign_button_tooltip's stateful overload: the
+//                          forks, and the leave word on a lit opener)
+//     str tooltip_hold     the tooltip's second line, what the hold does;
+//                          empty where the key has no hold or its hold would
+//                          do nothing different now
 // A KEY TAKES A TAP ONLY WHERE present AND enabled ARE BOTH 1 (the gate at
-// ui_snapshot_key_tap). THE SOURCE IS THE ROSTER'S AS-PAINTED STASH
-// (AppState::redesign_buttons, publish_button_face, paint_handler.cpp): the
-// faces the old page last painted, the very bits its own presses read
-// (strictly as-painted, architect 2026-09-24), so the chrome and the painted
-// row agree and both trail a state edge by the one frame that repaints it.
+// GuiInputHandler::ui_key_tap, read off `live` below). THE FACE'S SOURCE IS
+// THE ROSTER'S AS-PAINTED STASH (AppState::redesign_buttons,
+// publish_button_face, paint_handler.cpp): the faces the painted page last
+// showed, the very bits its own presses read (strictly as-painted, architect
+// 2026-09-24), so the chrome and the painted rows agree and both trail a
+// state edge by the one frame that repaints it. THE TOOLTIP'S WORDS ARE
+// ALWAYS PUBLISHED, whatever the TIPS lamp says (architect 2026-11-29: the
+// Material chrome shows the system's hover names; the lamp governs the
+// painted tooltip alone).
 void write_keys(std::vector<std::byte>& out, const AppState& app,
-                std::array<bool, kUiSpikeKeyCount>& acts) {
-    put_u32(out, kUiSpikeKeyCount);
-    for (int i = 0; i < kUiSpikeKeyCount; ++i) {
+                const GuiAudio& audio,
+                std::array<bool, kRedesignButtonCount>& live) {
+    put_u32(out, static_cast<uint32_t>(kRedesignButtonCount));
+    const int64_t total_frames = audio.total_frames();
+    for (int i = 0; i < kRedesignButtonCount; ++i) {
+        const RedesignButton id = static_cast<RedesignButton>(i);
         const AppState::RedesignButtonFace& f =
-            app.redesign_buttons[static_cast<size_t>(
-                redesign_button_index(kSpikeKeys[static_cast<size_t>(i)].id))];
+            app.redesign_buttons[static_cast<size_t>(i)];
         const bool present = f.rect.w > 0 && f.rect.h > 0;
-        put_u8(out, present ? 1 : 0);
-        put_u8(out, f.enabled ? 1 : 0);
-        put_u8(out, f.selected ? 1 : 0);
-        put_str(out, icons::kIconNames[static_cast<int>(f.icon)]);
-        acts[static_cast<size_t>(i)] = present && f.enabled;
+        const RedesignTooltipText tip =
+            redesign_button_tooltip(app, audio, total_frames, id);
+        put_bool(out, present);
+        put_bool(out, f.enabled);
+        put_bool(out, f.selected);
+        put_u8(out, static_cast<uint8_t>(f.glyph));
+        put_bool(out, redesign_button_shift_admits(id));
+        put_bool(out, roster_key_repeats(id));
+        put_cstr(out, icons::kIconNames[static_cast<int>(f.icon)]);
+        put_cstr(out, tip.line1);
+        put_cstr(out, tip.line2);
+        live[static_cast<size_t>(i)] = present && f.enabled;
     }
 }
 
-// SECTION 2, TITLE. THE LAYOUT:
-//   str title     the old title bar's run (title_bar_run, render.h, the
+// SECTION 2, BAR. THE LAYOUT:
+//   str title     the title bar's run (title_bar_run, render.h, the
 //                 spelling's one owner): "<piece> - Warptempo", or
-//                 "Warptempo" alone with no piece open.
-void write_title(std::vector<std::byte>& out, const AppState& app) {
+//                 "Warptempo" alone with no piece open
+//   u8  page      0 the main page, 1 the history view
+void write_bar(std::vector<std::byte>& out, const AppState& app) {
     put_str(out, title_bar_run(app.project_name));
+    put_u8(out, app.history_mode.active ? 1 : 0);
 }
 
-// SECTION 3, NOTICE. THE LAYOUT:
-//   u64 id        the newest standing card's id (AppState::Notifications::
-//                 cards, newest first), 0 when no card stands (ids start at
-//                 1)
-//   u8  standing  1 for a standing card (NotificationClass::Critical: the
-//                 struck card, the GitHub card, ...), 0 for a timed one
-//   str text      its words, empty when no card stands
-// A CARD RE-WORDED IN PLACE (the struck card's count) republishes under its
-// id; a dismissal that leaves an older card newest publishes that card's id,
-// lower than one already sent. Ids restart at 1 with each project's open.
-void write_notice(std::vector<std::byte>& out, const AppState& app) {
-    const auto& cards = app.notifications.cards;
-    if (cards.empty()) {
+// THE OVERLAY THAT STANDS, by its owner code (the OVERLAY section's `owner`)
+// and its modal session: the render player, one of the picker's five
+// contents (AppState::FolderOverlay::Owner), or the score viewer. No two
+// stand together (AppState::ModalDialogOwner's ranks).
+constexpr uint8_t kOverlayNone          = 0;
+constexpr uint8_t kOverlayPlayer        = 1;
+constexpr uint8_t kOverlayProjectPicker = 2;
+constexpr uint8_t kOverlaySettingsPage  = 3;
+constexpr uint8_t kOverlayValueList     = 4;
+constexpr uint8_t kOverlayTrimPresets   = 5;
+constexpr uint8_t kOverlayBpmForm       = 6;
+constexpr uint8_t kOverlayScore         = 7;
+struct StandingOverlay {
+    uint8_t  owner   = kOverlayNone;
+    uint64_t session = 0;
+};
+StandingOverlay standing_overlay(const AppState& app) {
+    using Owner = AppState::FolderOverlay::Owner;
+    if (app.render_player.active)
+        return {kOverlayPlayer, app.render_player.session};
+    if (app.picker.active) {
+        switch (app.folder_overlay.owner) {
+            case Owner::ProjectPicker:
+                return {kOverlayProjectPicker, app.picker.session};
+            case Owner::SettingsPage:
+                return {kOverlaySettingsPage, app.picker.session};
+            case Owner::ValueList:
+                return {kOverlayValueList, app.picker.session};
+            case Owner::TrimPresets:
+                return {kOverlayTrimPresets, app.picker.session};
+            case Owner::BpmForm:
+                return {kOverlayBpmForm, app.picker.session};
+            case Owner::None:
+            case Owner::Player:
+                break;
+        }
+        return {};
+    }
+    if (app.score_viewer.active)
+        return {kOverlayScore, app.score_viewer.session};
+    return {};
+}
+
+// AN OVERLAY BUTTON'S NAME, what a surface binds a view to: the act's own
+// enumerator, unique inside its overlay ("PlayPause", "Save", "Leave").
+// THE FAMILIES, each with its act vocabulary (app_state.h): 1 the render
+// player's (PlayerButtonAct), 2 the score viewer's (ScoreButtonAct), 3 the
+// trim presets list's (TrimPresetsButtonAct), 4 the BPM form's
+// (BpmFormButtonAct), 5 the one leave word of the project picker, the
+// settings page and the value list (Cancel or Close, kModalCancelLabel's
+// rule; a button of the picker's stash that carries no act). THE ACT CODE
+// (ui_overlay_button_act) is the family in the second byte and the
+// enumerator's value in the first.
+struct OverlayButtonId {
+    uint32_t    act  = 0;
+    const char* name = "";
+};
+OverlayButtonId overlay_button_id(const AppState& app,
+                                  const AppState::ModalDialogButton& b) {
+    using P = AppState::PlayerButtonAct;
+    using S = AppState::ScoreButtonAct;
+    using T = AppState::TrimPresetsButtonAct;
+    using B = AppState::BpmFormButtonAct;
+    const auto code = [](uint32_t family, int value) {
+        return (family << 8) | static_cast<uint32_t>(value);
+    };
+    if (b.player_act != P::None) {
+        const char* name = "";
+        switch (b.player_act) {
+            case P::Home:          name = "Home"; break;
+            case P::PlayPause:     name = "PlayPause"; break;
+            case P::NextTrack:     name = "NextTrack"; break;
+            case P::RepeatOne:     name = "RepeatOne"; break;
+            case P::HighlightDown: name = "HighlightDown"; break;
+            case P::HighlightUp:   name = "HighlightUp"; break;
+            case P::Up:            name = "Up"; break;
+            case P::LoadInPlace:   name = "LoadInPlace"; break;
+            case P::Delete:        name = "Delete"; break;
+            case P::None:          break;
+        }
+        return {code(1, static_cast<int>(b.player_act)), name};
+    }
+    if (b.score_act != S::None) {
+        const char* name = "";
+        switch (b.score_act) {
+            case S::PrevPage:    name = "PrevPage"; break;
+            case S::NextPage:    name = "NextPage"; break;
+            case S::SkipBack:    name = "SkipBack"; break;
+            case S::PlayPause:   name = "PlayPause"; break;
+            case S::SkipForward: name = "SkipForward"; break;
+            case S::Reset:       name = "Reset"; break;
+            case S::SetStart:    name = "SetStart"; break;
+            case S::SetEnd:      name = "SetEnd"; break;
+            case S::None:        break;
+        }
+        return {code(2, static_cast<int>(b.score_act)), name};
+    }
+    if (b.trim_act != T::None) {
+        const char* name = "";
+        switch (b.trim_act) {
+            case T::HighlightDown: name = "HighlightDown"; break;
+            case T::HighlightUp:   name = "HighlightUp"; break;
+            case T::Save:          name = "Save"; break;
+            case T::SaveAs:        name = "SaveAs"; break;
+            case T::Rename:        name = "Rename"; break;
+            case T::Delete:        name = "Delete"; break;
+            case T::Render:        name = "Render"; break;
+            case T::Close:         name = "Close"; break;
+            case T::None:          break;
+        }
+        return {code(3, static_cast<int>(b.trim_act)), name};
+    }
+    if (b.bpm_act != B::None) {
+        const char* name = "";
+        switch (b.bpm_act) {
+            case B::Cancel: name = "Cancel"; break;
+            case B::Render: name = "Render"; break;
+            case B::None:   break;
+        }
+        return {code(4, static_cast<int>(b.bpm_act)), name};
+    }
+    if (b.response_key == 0 &&
+        app.modal_dialog.owner == AppState::ModalDialogOwner::Picker)
+        return {code(5, 0), "Leave"};
+    return {};
+}
+
+// THE OVERLAY'S BUTTONS AS LAST PAINTED, kept while a question or the
+// progress page stands in the overlay's place: the painted row then holds
+// the page's answers (AppState::ModalDialogGeometry has one stash), the
+// overlay stands underneath untouched (AN OVERLAY STAYS STANDING UNDER ITS
+// OWN QUESTION), and the section keeps saying the buttons it will be back
+// with. Keyed by the overlay's session and owner; another overlay's copy is
+// never shown.
+struct OverlayButtonsCopy {
+    uint64_t               session = 0;
+    uint8_t                owner   = kOverlayNone;
+    std::vector<std::byte> bytes;
+};
+OverlayButtonsCopy g_overlay_buttons;
+
+// SECTION 3, OVERLAY. THE LAYOUT:
+//   u8  owner        0 none, 1 the render player, 2 the project picker,
+//                    3 the settings page, 4 a value list, 5 the trim presets
+//                    list, 6 the BPM form, 7 the score viewer
+//   u64 session      the overlay's modal session (the player's, the picker's
+//                    or the score viewer's): OverlayAct's session, 0 with
+//                    none
+//   u64 listing      the listing's id (AppState::FolderOverlay::listing):
+//                    RowTap's session; a new id whenever the rows are another
+//                    listing's; 0 under the score viewer, which lists
+//                    nothing
+//   u8  covered      1 while a question or the progress page stands in the
+//                    overlay's place (the MODAL section says which)
+//   i32 highlight    the lit row, -1 for none (A ROW IS LIT ONLY WHERE IT
+//                    REFLECTS SOMETHING, folder_overlay.h's head)
+//   u32 row_count
+//   then per row, in the listing's order:
+//     u8  kind       0 a folder, 1 a wav, 2 a plain row, 3 a disabled row
+//                    (AppState::FolderOverlayRow::Kind; a disabled row takes
+//                    no tap)
+//     str name       the row's words (a settings row its `key=value` line)
+//     str value      a value list's row: the value its tap commits; empty
+//                    elsewhere
+//   u32 button_count
+//   then per button, in the painted row's order:
+//     u32 act        the act's code (ui_overlay_button_act): OverlayAct's `a`
+//     str name       the act's name, unique in its overlay
+//                    (overlay_button_id): what a surface binds a view to
+//     str word       the button's word as it stands now ("Pause", "Save As",
+//                    "Close"): a key's tooltip, a word button's face
+//     str hold       what the hold does, the tooltip's second line; empty
+//                    where the button has no hold or its hold would do
+//                    nothing different now. A button with a hold line sends
+//                    its long click with the command's held bit
+//     u8  enabled    1 when its press acts
+//     u8  lit        1 when it is lit (the player's Repeat One)
+// THE BUTTONS' SOURCE IS THE PAINTED ROW'S STASH (AppState::modal_dialog,
+// paint_modal_dialog's plan): the faces the painted row last showed, which
+// its own presses read, so both doors agree; under a page that covers the
+// overlay they are the copy kept above. With no overlay standing the section
+// is the owner byte 0 and zeros.
+void write_overlay(std::vector<std::byte>& out, const AppState& app) {
+    const StandingOverlay ov = standing_overlay(app);
+    put_u8(out, ov.owner);
+    put_u64(out, ov.session);
+    if (ov.owner == kOverlayNone) {
         put_u64(out, 0);
         put_u8(out, 0);
-        put_str(out, std::string_view{});
+        put_i32(out, -1);
+        put_u32(out, 0);
+        put_u32(out, 0);
         return;
     }
-    const AppState::Notification& card = cards.front();
-    put_u64(out, card.id);
-    put_u8(out, card.cls == AppState::NotificationClass::Critical ? 1 : 0);
-    put_str(out, card.text);
+    const bool lists = ov.owner != kOverlayScore;
+    put_u64(out, lists ? app.folder_overlay.listing : 0);
+    put_bool(out, modal_page_stands(app));
+    put_i32(out, lists ? app.folder_overlay.highlight_row : -1);
+    if (lists) {
+        const auto& rows = app.folder_overlay.rows;
+        put_u32(out, static_cast<uint32_t>(rows.size()));
+        for (const AppState::FolderOverlayRow& row : rows) {
+            put_u8(out, static_cast<uint8_t>(row.kind));
+            put_str(out, row.name);
+            put_str(out, row.value);
+        }
+    } else {
+        put_u32(out, 0);
+    }
+    // The stash is the overlay's own row where the painter stamped this
+    // overlay's session on it (a question's or the progress page's stash
+    // carries its own).
+    const AppState::ModalDialogGeometry& dlg = app.modal_dialog;
+    if (dlg.valid && dlg.session == ov.session) {
+        std::vector<std::byte>& buttons = g_overlay_buttons.bytes;
+        buttons.clear();
+        put_u32(buttons, static_cast<uint32_t>(dlg.buttons.size()));
+        for (const AppState::ModalDialogButton& b : dlg.buttons) {
+            const OverlayButtonId id = overlay_button_id(app, b);
+            put_u32(buttons, id.act);
+            put_cstr(buttons, id.name);
+            put_str(buttons, b.tooltip);
+            put_str(buttons, b.tooltip2);
+            put_bool(buttons, b.enabled);
+            put_bool(buttons, b.lit);
+        }
+        g_overlay_buttons.session = ov.session;
+        g_overlay_buttons.owner   = ov.owner;
+    }
+    if (g_overlay_buttons.session == ov.session &&
+        g_overlay_buttons.owner == ov.owner) {
+        out.insert(out.end(), g_overlay_buttons.bytes.begin(),
+                   g_overlay_buttons.bytes.end());
+    } else {
+        put_u32(out, 0);
+    }
+}
+
+// SECTION 4, MODAL: the question or the progress page that stands, the
+// question first where both do (AppState::ModalDialogOwner's ranks). THE
+// LAYOUT:
+//   u8  kind         0 none, 1 a question, 2 the progress page
+//   u64 session      the page's modal session (PromptState::session,
+//                    BatchProgress::session): Answer's and ProgressCancel's
+//                    session; 0 with none
+//   a question then carries:
+//     str text       the question, one line
+//     u32 answer_count
+//     then per answer, in its table's order (the affirmative last, Cancel
+//     beside it: AppState::PromptState's fact (i)):
+//       u32 key      the answer's dispatch char (PromptAnswer::key; 27 is
+//                    Cancel's): Answer's `a`
+//       str word     the answer's word, the act's own verb
+//   the progress page carries:
+//     str sentence   BatchProgress::sentence
+//     str count      BatchProgress::count, "3 of 11"
+//     f64 done       BatchProgress::done_fraction, 0 to 1
+void write_modal(std::vector<std::byte>& out, const AppState& app) {
+    if (app.prompt.active) {
+        put_u8(out, 1);
+        put_u64(out, app.prompt.session);
+        put_str(out, app.prompt.text);
+        put_u32(out, static_cast<uint32_t>(app.prompt.answers.size()));
+        for (const PromptAnswer& a : app.prompt.answers) {
+            put_u32(out, static_cast<uint32_t>(
+                             static_cast<unsigned char>(a.key)));
+            put_cstr(out, a.word);
+        }
+        return;
+    }
+    if (app.batch_progress.active) {
+        put_u8(out, 2);
+        put_u64(out, app.batch_progress.session);
+        put_str(out, app.batch_progress.sentence());
+        put_str(out, app.batch_progress.count());
+        put_f64(out, app.batch_progress.done_fraction());
+        return;
+    }
+    put_u8(out, 0);
+    put_u64(out, 0);
+}
+
+// THE EDITOR'S TEXT REVISION: a count that moves whenever the standing
+// editor's text or selection moves on this side (a key of the painted
+// keyboard, an extra key's rewrite, a commit's text taken in), and with every
+// new session. The chrome's own field owns the typing between two commands,
+// so it takes the section's text only when this count has moved, never on a
+// change of the section's other bytes (the box's place under a pan).
+struct EditorSeen {
+    uint64_t    session  = 0;
+    std::string text;
+    int         anchor   = 0;
+    int         caret    = 0;
+    uint32_t    revision = 0;
+};
+EditorSeen g_editor_seen;
+
+// SECTION 5, EDITOR. THE LAYOUT:
+//   u8  active       1 while an editor stands; 0 and nothing after it
+//                    otherwise
+//   u64 session      the editor's session (text_editor::State::session): the
+//                    editor commands' session
+//   u8  which        0 a marker's flag, 1 an iteration bound, 2 a settings
+//                    value, 3 a trim preset's name, 4 a BPM form field
+//                    (text_editor::Kind)
+//   str text         the editor's whole text
+//   u32 anchor       the selection's fixed end, a BYTE offset into `text`
+//   u32 caret        its moving end, the caret, a BYTE offset; equal to the
+//                    anchor where nothing is selected (an editor opens with
+//                    its text selected whole, text_editor::select_whole_text)
+//   u32 revision     the text revision (EditorSeen above)
+//   u8  step_live    1 where the step keys act (EditorKey up and down)
+//   u8  inherit_live 1 where Toggle Inherit acts
+//   u8  tab_live     1 where the completion acts
+//                    (the three: onscreen_keyboard::key_live, the editor's
+//                    extra keys' one predicate)
+//   u8  placed       1 where the editor stands on the marker lane and its
+//                    box has been painted (a flag's or a bound's); then:
+//   f64 x, y, w, h   that box in the canvas surface's device px, real edges
+//                    (FlagEditorBox::box, as painted): the marker's place
+void write_editor(std::vector<std::byte>& out, const AppState& app) {
+    const text_editor::State* ed = nullptr;
+    if (app.dialog_editor_session() != 0)
+        ed = &app.settings_editor;
+    else if (text_editor::is_active(app.top_flag_editor))
+        ed = &app.top_flag_editor;
+    if (ed == nullptr) {
+        put_u8(out, 0);
+        return;
+    }
+    const int caret  = ed->cursor_pos;
+    const int anchor = text_editor::has_selection(*ed) ? ed->selection_anchor
+                                                       : caret;
+    EditorSeen& seen = g_editor_seen;
+    if (seen.session != ed->session) {
+        seen = EditorSeen{ed->session, ed->pending, anchor, caret,
+                          seen.revision + 1};
+    } else if (seen.text != ed->pending || seen.anchor != anchor ||
+               seen.caret != caret) {
+        seen.text   = ed->pending;
+        seen.anchor = anchor;
+        seen.caret  = caret;
+        ++seen.revision;
+    }
+    uint8_t which = 0;
+    switch (ed->kind) {
+        case text_editor::Kind::FlagPayload:        which = 0; break;
+        case text_editor::Kind::IterBound:          which = 1; break;
+        case text_editor::Kind::SettingsAssignment: which = 2; break;
+        case text_editor::Kind::TrimPresetName:     which = 3; break;
+        case text_editor::Kind::BpmField:           which = 4; break;
+    }
+    put_u8(out, 1);
+    put_u64(out, ed->session);
+    put_u8(out, which);
+    put_str(out, ed->pending);
+    put_u32(out, static_cast<uint32_t>(anchor));
+    put_u32(out, static_cast<uint32_t>(caret));
+    put_u32(out, seen.revision);
+    using Role = onscreen_keyboard::Role;
+    put_bool(out, onscreen_keyboard::key_live(app, Role::Up));
+    put_bool(out, onscreen_keyboard::key_live(app, Role::Pass));
+    put_bool(out, onscreen_keyboard::key_live(app, Role::Tab));
+    const bool placed =
+        ed == &app.top_flag_editor && app.flag_editor_box.valid;
+    put_bool(out, placed);
+    if (placed) {
+        const GuiRectF& box = app.flag_editor_box.box;
+        put_f64(out, box.x);
+        put_f64(out, box.y);
+        put_f64(out, box.w);
+        put_f64(out, box.h);
+    }
+}
+
+// SECTION 6, NOTICES. THE LAYOUT:
+//   u64 epoch        the project's notices epoch (ui_snapshot_begin_project):
+//                    CardDismiss's session. A card is named by its epoch and
+//                    its id together: a project's ids start at 1 again
+//   u32 count
+//   then per card, NEWEST FIRST (AppState::Notifications::cards):
+//     u64 id         the card's id; inside one epoch a later card's id is
+//                    greater, and a card re-worded in place keeps its id
+//     u8  standing   1 for a standing card (NotificationClass::Critical: the
+//                    struck card, the GitHub card), 0 for a timed one
+//     str text       its words
+// A CARD IS NEW TO THE CHROME ONLY WHERE ITS ID IS GREATER THAN EVERY ID THE
+// CHROME HAS SEEN IN THE EPOCH: a dismissal leaves older cards standing, and
+// those were shown already.
+void write_notices(std::vector<std::byte>& out, const AppState& app) {
+    const auto& cards = app.notifications.cards;
+    put_u64(out, g_notices_epoch);
+    put_u32(out, static_cast<uint32_t>(cards.size()));
+    for (const AppState::Notification& card : cards) {
+        put_u64(out, card.id);
+        put_bool(out, card.cls == AppState::NotificationClass::Critical);
+        put_str(out, card.text);
+    }
+}
+
+// SECTION 7, SCRUB: the standing overlay's scrub. THE LAYOUT:
+//   u8  kind         0 none (no overlay with a scrub stands), 1 a time scrub
+//                    (the render player's item, the score viewer's
+//                    soundtrack), 2 a page scrub (the score viewer with no
+//                    soundtrack)
+//   u64 session      the overlay's modal session: the Scrub command's
+//                    session; 0 with none
+//   u8  live         1 where the scrub takes a press (an item bound; a score
+//                    with more than one page to show)
+//   u8  playing      1 while the transport sounds
+//   i64 position     a time scrub: the play position in frames from the
+//                    scrub's start (render_player_position; the soundtrack's
+//                    position less its range's begin); a page scrub: the
+//                    shown page's index in the range, from 0
+//   i64 length       a time scrub: the length in frames; a page scrub: the
+//                    last index (the range's page count less one). position
+//                    stands in [0, length]
+//   u32 rate         a time scrub: frames per second, for a time label;
+//                    0 on a page scrub
+// THE POSITION IS THE LIVE ONE, EXACT: while the transport sounds it moves on
+// every tick, so this section is republished at the tick's cadence then and
+// at rest not at all. A Scrub command's `a` is a position in these units.
+void write_scrub(std::vector<std::byte>& out, const AppState& app,
+                 const GuiAudio& audio, const GuiPlayback& playback) {
+    if (app.render_player.active) {
+        const AppState::RenderPlayer& rp = app.render_player;
+        put_u8(out, 1);
+        put_u64(out, rp.session);
+        put_bool(out, rp.frames > 0 && !rp.item.empty());
+        put_bool(out,
+                 rp.transport == AppState::RenderPlayer::Transport::Live);
+        put_i64(out, render_player_position(app, playback));
+        put_i64(out, rp.frames > 0 ? rp.frames : 0);
+        put_u32(out, static_cast<uint32_t>(audio.sample_rate()));
+        return;
+    }
+    if (app.score_viewer.active && app.score) {
+        const AppState::ScoreViewer& sv = app.score_viewer;
+        if (score_viewer_has_soundtrack(app)) {
+            const ScoreFrameRange fr = score_viewer_frame_range(app);
+            put_u8(out, 1);
+            put_u64(out, sv.session);
+            put_bool(out, true);
+            put_bool(out,
+                     sv.transport == AppState::ScoreViewer::Transport::Live);
+            put_i64(out, score_viewer_position(app, playback) - fr.begin);
+            put_i64(out, fr.length());
+            put_u32(out, static_cast<uint32_t>(app.score_audio.rate()));
+            return;
+        }
+        const ScoreViewerRange r = score_viewer_range(app);
+        put_u8(out, 2);
+        put_u64(out, sv.session);
+        put_bool(out, r.count() > 1);
+        put_bool(out, false);
+        put_i64(out, static_cast<int64_t>(
+                         std::clamp(sv.page, r.first, r.last) - r.first));
+        put_i64(out, static_cast<int64_t>(r.count() - 1));
+        put_u32(out, 0);
+        return;
+    }
+    put_u8(out, 0);
+    put_u64(out, 0);
+    put_u8(out, 0);
+    put_u8(out, 0);
+    put_i64(out, 0);
+    put_i64(out, 0);
+    put_u32(out, 0);
 }
 
 // One section's publish: sent only where the bytes differ from the last
 // published copy (or none was published), then kept as that copy.
-bool publish_if_changed(GuiPlatform& gui, int32_t section, Published& last,
-                        std::vector<std::byte>&& bytes) {
+bool publish_if_changed(GuiPlatform& gui, int32_t section,
+                        std::vector<std::byte>& bytes) {
+    Published& last = g_published[static_cast<size_t>(section)];
     if (last.valid && last.bytes == bytes) return false;
     gui.publish_ui(section, std::span<const std::byte>(bytes));
-    last.bytes = std::move(bytes);
+    last.bytes.swap(bytes);
     last.valid = true;
     return true;
 }
 
 } // namespace
 
-void ui_snapshot_publish(GuiPlatform& gui, const AppState& app) {
-    {
-        std::vector<std::byte> bytes;
-        std::array<bool, kUiSpikeKeyCount> acts{};
-        write_keys(bytes, app, acts);
-        if (publish_if_changed(gui, kUiSectionKeys, g_keys, std::move(bytes)))
-            g_published_acts = acts;
-    }
-    {
-        std::vector<std::byte> bytes;
-        write_title(bytes, app);
-        publish_if_changed(gui, kUiSectionTitle, g_title, std::move(bytes));
-    }
-    {
-        std::vector<std::byte> bytes;
-        write_notice(bytes, app);
-        publish_if_changed(gui, kUiSectionNotice, g_notice, std::move(bytes));
-    }
+void ui_snapshot_begin_project() {
+    g_notices_epoch = text_editor::next_session_id();
 }
 
-// THE TAP, AS THE ROSTER'S LIFT WOULD DISPATCH IT, through the platform's
-// public key door (GuiPlatform::synthesize_key: the core's key_event, the
-// open's-hold drop in main.cpp's key hook, then GuiInputHandler::on_key,
-// whose gates — a question, the progress page, an overlay's router, the
-// editor veil — each act's own body answers): the press with the row's own
-// modifiers, then at once the release on the same stable code, which ends a
-// repeat the press armed (Undo and Redo are repeat-eligible; the spike's tap
-// is one act). TWO REFUSALS AT THE DOOR, each a dropped tap:
-//   * AS PUBLISHED: a key the chrome was last told is absent or disabled
-//     takes nothing (the lift's own "a face painted grey is a consumed
-//     nothing", finish_chrome_press_release, read off what the chrome
-//     shows); a face shown live whose act has since become refused
-//     dispatches and its act answers for itself, the roster's rule;
-//   * A CONTACT ON THE CANVAS: no key arrives while a touch is down — the
-//     touch window has one owner (main.cpp's key hook, on_key) — which
-//     the chrome's layout keeps by sending every further pointer of a
-//     gesture to the canvas (motion-event splitting off on its root), and
-//     this keeps at the door.
-// The core ORs its tracked modifiers in (the pen's barrel, its Ctrl): a tap
-// made with the barrel held is then a chord no key binds, silent.
-void ui_snapshot_key_tap(GuiPlatform& gui, int index) {
-    if (index < 0 || index >= kUiSpikeKeyCount) return;
-    if (!g_published_acts[static_cast<size_t>(index)]) return;
-    if (gui.touch_contact_active()) return;
-    const SpikeKey& k = kSpikeKeys[static_cast<size_t>(index)];
-    const uint32_t code = kSpikeStableCodeBase + static_cast<uint32_t>(index);
-    gui.synthesize_key(k.key, code, /*pressed=*/true, /*codepoint=*/0,
-                       GuiCarriedMods{k.ctrl, k.shift});
-    gui.synthesize_key(k.key, code, /*pressed=*/false, /*codepoint=*/0,
-                       GuiCarriedMods{});
+uint64_t ui_snapshot_notices_epoch() { return g_notices_epoch; }
+
+bool ui_snapshot_key_published_live(int index) {
+    if (index < 0 || index >= kRedesignButtonCount) return false;
+    return g_published_live[static_cast<size_t>(index)];
+}
+
+uint32_t ui_overlay_button_act(const AppState& app,
+                               const AppState::ModalDialogButton& button) {
+    return overlay_button_id(app, button).act;
+}
+
+// THE ROSTER FIRST, so the chrome can bind its keys by name before the KEYS
+// section that follows in the same burst is applied (the hub applies a
+// burst's sections in section order). One scratch buffer serves every
+// section, its bytes swapped into the published copy on a change.
+void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
+                         const GuiAudio& audio, const GuiPlayback& playback) {
+    static std::vector<std::byte> bytes;
+    bytes.clear();
+    write_roster(bytes, gui);
+    publish_if_changed(gui, kUiSectionRoster, bytes);
+
+    bytes.clear();
+    std::array<bool, kRedesignButtonCount> live{};
+    write_keys(bytes, app, audio, live);
+    if (publish_if_changed(gui, kUiSectionKeys, bytes))
+        g_published_live = live;
+
+    bytes.clear();
+    write_bar(bytes, app);
+    publish_if_changed(gui, kUiSectionBar, bytes);
+
+    bytes.clear();
+    write_overlay(bytes, app);
+    publish_if_changed(gui, kUiSectionOverlay, bytes);
+
+    bytes.clear();
+    write_modal(bytes, app);
+    publish_if_changed(gui, kUiSectionModal, bytes);
+
+    bytes.clear();
+    write_editor(bytes, app);
+    publish_if_changed(gui, kUiSectionEditor, bytes);
+
+    bytes.clear();
+    write_notices(bytes, app);
+    publish_if_changed(gui, kUiSectionNotices, bytes);
+
+    bytes.clear();
+    write_scrub(bytes, app, audio, playback);
+    publish_if_changed(gui, kUiSectionScrub, bytes);
 }

@@ -2285,6 +2285,20 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         input_handler.on_key(key, mods);
     });
 
+    // THE MATERIAL CHROME'S COMMANDS (architect 2026-11-29; ui_command.h
+    // owns the vocabulary, GuiInputHandler::on_ui_command the doors): each
+    // command the activity bridge takes off the ordered queue, in its place
+    // among the touches. Dropped under the open's hold, as a key is (the
+    // chrome may still show the project that is going), and CLEARED AT THE
+    // SESSION'S TAIL beside the car's hook, for the same reason. The
+    // project's notices epoch is minted here, once per set
+    // (ui_snapshot_begin_project).
+    ui_snapshot_begin_project();
+    gui.set_on_ui_command([&](const GuiUiCommand& cmd) {
+        if (open_unseen()) return;
+        input_handler.on_ui_command(cmd);
+    });
+
     // THE CAR'S BUTTONS: each command the platform drained is ACTED ON
     // DIRECTLY — the car is its own interface and nothing here is a key, no
     // chord is synthesized (the contract at
@@ -2301,7 +2315,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // `!rp.active` belt stays inside its body: this fork is the partition,
     // that guard is the player's own statement about the state it needs.
     //
-    // Installed per project like every other handler, and — unlike them —
+    // Installed per project like every other handler, and — unlike them,
+    // the Material chrome's command hook aside —
     // CLEARED at the session tail, so a button pressed between two projects
     // is dropped by the platform's null test rather than delivered against a
     // dead set (the hook captures this session's two owners).
@@ -2430,7 +2445,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // no-hover-under-touch consequence asks for. The fire sites are the
     // touch edge inventory's, input_core.h (THE POINTER LEAVE'S THREE FIRES).
     // ONE OF THOSE FIRINGS IS THE TOUCH HARD END (a cancel, capability or
-    // focus loss on a live pointer translation, hard_end_touch_stream), whose
+    // the activity's pause on a live pointer translation, hard_end_touch_stream), whose
     // end is the ABNORMAL one — no release is delivered, so the three press
     // ARMS this body drops are what stops a system-taken touch dispatching
     // whatever the finger was resting on.
@@ -2520,13 +2535,15 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     });
 
     // WINDOW-ACTIVATION EDGE -> THE TOOLTIP'S HARD END (architect
-    // 2026-09-29: a tooltip shows only while its window is active): focus
-    // leaving or arriving is
+    // 2026-09-29: a tooltip shows only while its window is active). THE
+    // ACTIVATION IS THE ACTIVITY'S RESUMED STATE (architect 2026-11-29;
+    // GuiPlatform::set_activation_changed_hook owns the rule): the app
+    // leaving the front or returning is
     // the user acting elsewhere, not a pointer grazing a gap. hide_shift_tooltip carries its
     // own damage, and forgets the column, so a pointer still on one after
     // the flip is an arrival at the next walk and waits 500 ms (the
     // always-show model, 2026-11-07; nothing gates the walk on activation —
-    // on the tablet a focus loss ends the pen's hover, end_pen_hover, so the
+    // on the tablet the pause ends the pen's hover, end_pen_hover, so the
     // pointer has left). The hook fires only when the window's activation actually
     // flips (the platform owns the edge test). NOTHING ELSE TAKES AN
     // UNFOCUSED LOOK (architect 2026-10-03: one selected pair, focused or not,
@@ -3258,13 +3275,14 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             }
         }
 
-        // THE MATERIAL CHROME'S SNAPSHOT (architect 2026-11-29, the port's
-        // first slice; ui_snapshot.h owns the sections and their bytes): the
-        // spike's six keys off the roster's as-painted stash the comparator
-        // above keeps honest, the title and the newest card, each section
-        // published only when its bytes changed. Above the loading return,
-        // like the comparator, so a load's edges reach the chrome.
-        ui_snapshot_publish(gui, app);
+        // THE MATERIAL CHROME'S SNAPSHOT (architect 2026-11-29;
+        // ui_snapshot.h owns the sections and their bytes): the roster's
+        // keys off the as-painted stash the comparator above keeps honest,
+        // the bar, the standing overlay, question, progress page and editor,
+        // the cards and the scrub, each section published only when its
+        // bytes changed. Above the loading return, like the comparator, so a
+        // load's edges reach the chrome.
+        ui_snapshot_publish(gui, app, audio, playback);
 
         // THE RENDER PLAYER'S MODAL ROW, the same comparator for the second
         // stash (architect 2026-09-24, strictly as-painted): a button's face
@@ -4094,10 +4112,12 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     gui.set_waveform_worker_completion_fd(-1, {});
     gui.set_history_worker_completion_fd(-1, {});
     gui.set_history_prefetch_completion_fd(-1, {});
-    // The car's hook goes with them (its install above says why it alone of
-    // the handlers is cleared): its producer is another thread that keeps
-    // producing between sessions.
+    // The car's hook goes with them (its install above says why it is
+    // cleared where the other handlers are not): its producer is another
+    // thread that keeps producing between sessions.
     gui.set_on_media_command({});
+    // And the Material chrome's command hook (its install above).
+    gui.set_on_ui_command({});
     // ON ANDROID THIS IS ONE STREAM STOP AND ONE START PER REOPEN: the AAudio
     // stream stays started between plays (the car's Bluetooth stutter,
     // playback_aaudio.cpp's THE STREAM'S LIFECYCLE), and a reopen is the one

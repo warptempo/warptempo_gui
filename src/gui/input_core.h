@@ -73,7 +73,7 @@
 //   * THE PEN'S HOVER END, the Android backend's S Pen hover ending
 //     (GuiPlatform::end_pen_hover, through pointer_leave: a HOVER_EXIT,
 //     which the platform sends when the pen leaves its range and just
-//     before every tip DOWN; any first down; focus loss. The range is the
+//     before every tip DOWN; any first down; the activity's pause. The range is the
 //     platform's own, architect 2026-11-23, GuiPlatform::
 //     pen_report_in_range). THE HOVER END
 //     BEFORE A TIP DOWN DARKENS NOTHING A FRAME COULD SHOW (architect
@@ -238,7 +238,7 @@ public:
     // the button state, so the press and the motions read the bit that event
     // carried; the pen's own lift is not sampled (its last leg keeps the
     // stroke's bit), and the bit drops after that lift, at a cancel, a hover
-    // exit, a finger's first down and focus loss. It owes the touch machine
+    // exit, a finger's first down and the activity's pause. It owes the touch machine
     // ONE thing of its own: a ctrl edge under a live single-finger nav is announced to the GUI
     // as a nav frame (the exemption at set_touch_nav_hooks' update contract),
     // so the one-finger zoom's pivot seats and clears at the edge itself.

@@ -188,7 +188,8 @@
 //     commit_gui_setting's, apply_device_setting's, and the engine arm's
 //     invalid value and source-clobber guard); the text editor's two capacity refusals, reported by text_editor.cpp and
 //     carded by the dispatch ("The pasted text is too long for this field",
-//     "This field is full" at route_modal_editor_key — the settings recall's
+//     "This field is full" at route_modal_editor_key and at the Material
+//     field's door, GuiInputHandler::on_ui_command — the settings recall's
 //     own replace_selection call staying silent, that text being the
 //     product's). The card drops the offending text, which stands on screen
 //     in the refused field as it was (text_editor::refuse, architect
@@ -636,6 +637,14 @@ inline constexpr const char* kTabReadOnlyCard = "This tab is read-only";
 // key's hold (GuiFlagEditor::paste_payload_onto_selection).
 inline constexpr const char* kPasteTooLongCard =
     "The pasted text is too long for this field";
+
+// THE FIELD'S OVER-CAPACITY SENTENCE (architect 2026-08-30): the editor had
+// no room for what was put in and left its text as it stood. TWO READERS,
+// one sentence: a typed character the field has no room for
+// (route_modal_editor_key, the one place every editor's keys pass) and the
+// Material chrome's field handing in a whole text past the cap
+// (GuiInputHandler::on_ui_command's editor door).
+inline constexpr const char* kFieldFullCard = "This field is full";
 
 // THE SAME LOCK'S SENTENCE WITH THE ACT IN IT, composed once — "<Act> is
 // not available on a read-only tab" (architect 2026-10-30: a card never

@@ -1494,7 +1494,7 @@ struct ScrollDragState {
 //     landing without its button, the pen's button up sampled in its range
 //     (on the glass the first report, hovering the second consecutive sync,
 //     the firmware's release at a range leave never firing it), a cancel
-//     and focus loss
+//     and the activity's pause
 //     (the inventory is at GuiPlatform::set_pen_zoom_anchor_release_hook,
 //     platform_android.h) — and at every clear above that reaches any seat:
 //     the view-state writers and the source load. A motionless button-held
@@ -5430,7 +5430,7 @@ struct AppState {
     // pointer gesture and so deliberately not in the pointer-gesture clear
     // lists: it is seated and cleared by the touch nav body itself and by
     // end_touch_nav, which the platform fires on every end — a finger lift,
-    // a cancel and focus loss alike — and which clears it at
+    // a cancel and the activity's pause alike — and which clears it at
     // every end but the pen's lift with its button held, where a one-finger
     // seat stays RETAINED until the platform's release hook
     // (release_pen_zoom_anchor) or a view-state clear takes it.
@@ -6790,7 +6790,7 @@ struct AppState {
     //     button's box less its seam, the keyboard's key_at, the knob's disc
     //     as painted), under no card.
     // EVERY LEAVE FADES OUT, as Arc's does when the pointer leaves the
-    // widget: the pen rising out of range (its HOVER_EXIT), focus loss (the
+    // widget: the pen rising out of range (its HOVER_EXIT), the activity's pause (the
     // pointer-leave hook, main.cpp, through the walk). THE HOVER_EXIT THE
     // PLATFORM SENDS A MILLISECOND BEFORE EVERY TIP DOWN (input_core.h's THE
     // POINTER LEAVE'S THREE FIRES) starts that fade-out, and the DOWN's

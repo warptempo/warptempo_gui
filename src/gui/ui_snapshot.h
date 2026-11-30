@@ -1,41 +1,89 @@
 #pragma once
-// THE SNAPSHOT, ITS FIRST SLICE (architect 2026-11-29, the port to real
-// Material 3 components; Package 0, the spike): the C++ state the Material
-// chrome shows, carried up to MainActivity.publish(int section, byte[] data)
-// (GuiPlatform::publish_ui; the JNI contract's one statement is at the head
-// of android_bridge_glue.cpp), and the chrome's key taps carried back down.
+// THE SNAPSHOT (architect 2026-11-29, the port to real Material 3
+// components): the C++ state the Material chrome shows, carried up to
+// MainActivity.publish(int section, byte[] data) (GuiPlatform::publish_ui;
+// the JNI contract's one statement is at the head of
+// android_bridge_glue.cpp), where the hub (UiHub.java) decodes each section
+// into a model and hands it to the surfaces that show it. The way back down
+// is the commands' (ui_command.h; GuiInputHandler::on_ui_command).
 //
-// THREE SECTIONS, each a little-endian byte block (ints, length-prefixed
-// UTF-8 bytes — bytes, never a jstring, the rule recorded at
+// EIGHT SECTIONS, each a little-endian byte block (ints, length-prefixed
+// UTF-8 bytes; bytes, never a jstring, the rule recorded at
 // MainActivity.clipboardGet), each PUBLISHED ALONE AND ONLY WHEN ITS BYTES
-// DIFFER from the last published copy. THE BYTE LAYOUTS ARE STATED AT THEIR
-// WRITERS (ui_snapshot.cpp: write_keys, write_title, write_notice), the Java
-// reader's contract.
+// DIFFER from the last published copy. EACH LAYOUT IS STATED ONCE, AT ITS
+// WRITER in ui_snapshot.cpp (write_roster, write_keys, write_bar,
+// write_overlay, write_modal, write_editor, write_notices, write_scrub),
+// which is the Java decoder's contract (UiModels.java reads them field for
+// field). A surface that needs one more field of its section adds it at the
+// end of that writer and of its decoder, in one act.
 //
-// THE SPIKE'S SIX KEYS, by index — the order of the KEYS section and the
-// `index` of nativeKeyTap; their roster members and chords are
-// ui_snapshot.cpp's kSpikeKeys:
-//   0 Play / Stop   1 Undo   2 Redo   3 Follow   4 Zoom In   5 Zoom Out
+// WHAT EACH SECTION IS:
+//   ROSTER   every RedesignButton by index and NAME, with the held repeat's
+//            two numbers, so the chrome binds a key by name and mirrors no
+//            number table;
+//   KEYS     every roster key's face (present, enabled, lit, drawing, glyph,
+//            hold, repeat) and its tooltip's words;
+//   BAR      the title and the page (main or the history view);
+//   OVERLAY  the standing overlay: its rows, its highlight and its buttons;
+//   MODAL    the question or the progress page that stands;
+//   EDITOR   the editor that stands: its text, selection and extra keys;
+//   NOTICES  every card, newest first;
+//   SCRUB    the standing overlay's scrub: position, length, playing. It is
+//            a section of its own because its position moves on every tick
+//            of a play, and the overlay's rows must not be republished with
+//            it.
+// THE MAIN PAGE'S STANDING LINE IS NOT PUBLISHED (architect 2026-11-29:
+// "Selection count, gone. The process line, gone. The history walk, none of
+// that stuff is really that important."): status_bar_text
+// (paint_handler.cpp) is the painted status bar's alone.
+
+#include "app_state.h"
 
 #include <cstdint>
 
 class GuiPlatform;
-struct AppState;
+class GuiPlayback;
 
-// The section numbers (publish's `section`).
-inline constexpr int32_t kUiSectionKeys   = 1;
-inline constexpr int32_t kUiSectionTitle  = 2;
-inline constexpr int32_t kUiSectionNotice = 3;
+// The section numbers (publish's `section`); the Java decoder's SECTION_*
+// constants are this list, edited in one act.
+inline constexpr int32_t kUiSectionRoster  = 0;
+inline constexpr int32_t kUiSectionKeys    = 1;
+inline constexpr int32_t kUiSectionBar     = 2;
+inline constexpr int32_t kUiSectionOverlay = 3;
+inline constexpr int32_t kUiSectionModal   = 4;
+inline constexpr int32_t kUiSectionEditor  = 5;
+inline constexpr int32_t kUiSectionNotices = 6;
+inline constexpr int32_t kUiSectionScrub   = 7;
+inline constexpr int32_t kUiSectionCount   = 8;
 
-inline constexpr int kUiSpikeKeyCount = 6;
+// A PROJECT'S OPEN (main.cpp, once per project set, before its first tick):
+// mints the notices' epoch, since a project's cards number from 1 again
+// (AppState::Notifications is the project's), so a card is named by its
+// epoch and its id together. The id source is the one session counter
+// (text_editor::next_session_id), unique for the process's life.
+void ui_snapshot_begin_project();
+// The epoch the NOTICES section carries now (CardDismiss's session).
+uint64_t ui_snapshot_notices_epoch();
 
 // THE PUBLISH, one call from the tick (main.cpp), after the face comparator
-// and its tooltip compares: each section built from AppState and sent only
-// where its bytes changed. Loop thread only.
-void ui_snapshot_publish(GuiPlatform& gui, const AppState& app);
+// and its tooltip compares: each section built from the live state and sent
+// only where its bytes changed. Loop thread only.
+void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
+                         const GuiAudio& audio, const GuiPlayback& playback);
 
-// THE KEY TAP'S DOOR (nativeKeyTap, drained on the loop thread in the
-// ordered queue): the key's chord through GuiPlatform::synthesize_key, press
-// then release, under the two refusals stated at the definition. An index
-// outside the six is dropped.
-void ui_snapshot_key_tap(GuiPlatform& gui, int index);
+// WAS THE ROSTER KEY AT `index` LAST PUBLISHED PRESENT AND ENABLED? The
+// key tap's as-published gate (GuiInputHandler::ui_key_tap): the chrome's
+// own "on screen is as painted". False before the first KEYS publish and
+// outside the roster.
+bool ui_snapshot_key_published_live(int index);
+
+// AN OVERLAY BUTTON'S ACT CODE, the OVERLAY section's per-button `act` and
+// the OverlayAct command's `a`: the painted row's button (AppState::
+// ModalDialogButton) named by its act, never by its place in the row, so a
+// command names the same act whatever the row holds when it lands
+// (GuiInputHandler::on_ui_command's OverlayAct door finds the button that
+// carries the code). 0 for a button that is no overlay's (a question's
+// answer, the progress page's Cancel). The codes' table is at the
+// definition.
+uint32_t ui_overlay_button_act(const AppState& app,
+                               const AppState::ModalDialogButton& button);

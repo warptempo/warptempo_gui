@@ -1,7 +1,7 @@
 // THE ACTIVITY BRIDGE: the glue between MainActivity (an AppCompatActivity
 // whose layout holds the Material chrome and CanvasView, a SurfaceView) and
 // this library's loop (architect 2026-11-29, the port to real Material 3
-// components; Package 0, the spike). IT REPLACES THE NDK'S
+// components). IT REPLACES THE NDK'S
 // android_native_app_glue.c AND OFFERS THE SAME `struct android_app`
 // (android_native_app_glue.h, still included for the types), so
 // platform_android.cpp — android_main, the loop, the vsync gate and the beat,
@@ -10,21 +10,25 @@
 // `looper`, `window`, `userData`, `onAppCmd`, `onInputEvent`,
 // `destroyRequested`, the two poll sources' `process` (the drain and
 // pump_glue_until run whatever LOOPER_ID_MAIN / LOOPER_ID_INPUT names), and
-// `activity->{vm, clazz, assetManager, internalDataPath}`. Nothing reads
-// `config`, `savedState`, `contentRect`, `activityState` or `inputQueue`, so
-// none is kept.
+// `activity->{vm, clazz, assetManager, internalDataPath}`, and
+// `activityState`, which GuiPlatform::init reads once (process_cmd keeps it,
+// below). Nothing reads `config`, `savedState`, `contentRect` or
+// `inputQueue`, so none is kept.
 //
 // ===========================================================================
 // THE JNI CONTRACT — ITS ONE STATEMENT (the Java half is built from this)
 // ===========================================================================
 //
-// THE CLASS: every native below is declared on com.warptempo.gui.MainActivity
-// and bound BY NAME (Java_com_warptempo_gui_MainActivity_<name>; no
-// JNI_OnLoad, no RegisterNatives), the class's static initialiser's
+// THE CLASS: every native below but one is declared on
+// com.warptempo.gui.MainActivity and bound BY NAME
+// (Java_com_warptempo_gui_MainActivity_<name>; no JNI_OnLoad, no
+// RegisterNatives), the class's static initialiser's
 // System.loadLibrary("warptempo_gui") being what makes them findable, as the
 // existing nativeMediaCommand and nativeBatteryState are bound. CanvasView
-// calls the motion and surface natives through the activity class. Every
-// native is called ON THE UI THREAD.
+// calls the motion and surface natives through the activity class. THE ONE
+// is nativeCommand, declared on com.warptempo.gui.UiCommands, the chrome's
+// sender, and bound by name the same way (the activity's load has run before
+// any view can send). Every native is called ON THE UI THREAD.
 //
 // NATIVES (Java -> C++):
 //   private native void nativeCreate(android.content.res.AssetManager assets,
@@ -64,14 +68,21 @@
 //       KEYCODE_BACK) (a DOWN may precede it; it acts nothing).
 //       AKeyEvent_fromJava, the same queue; on_input_event's BACK arm fires
 //       the close request on the UP. No other key is sent.
-//   static native void nativeKeyTap(int index);
-//       A tap on one of the chrome's keys: `index` is the spike's key index
-//       (ui_snapshot.h, kUiSpikeKeyCount: 0 Play / Stop, 1 Undo, 2 Redo,
-//       3 Follow, 4 Zoom In, 5 Zoom Out). The SAME QUEUE as the events.
-//   static native void nativeWindowFocus(boolean hasFocus);
-//       From onWindowFocusChanged: APP_CMD_GAINED_FOCUS / LOST_FOCUS, exactly
-//       NativeActivity's meaning (window focus; redefining activation is a
-//       ruling still open). Does not block.
+//   (UiCommands) static native void nativeCommand(int kind, long session,
+//                                    long a, long b, int flags, byte[] text);
+//       ONE COMMAND OF THE MATERIAL CHROME (ui_command.h's GuiUiCommand, the
+//       commands' one statement: the kinds by number and what each kind's
+//       fields carry): a key's tap, a question's answer, an overlay button's
+//       act, a row's tap, a card's dismissal, the progress page's cancel, an
+//       editor's commit, cancel or extra key, a scrub's gesture. `text` is
+//       UTF-8 bytes or null (bytes, never a jstring). The SAME QUEUE as the
+//       events; a kind outside the list is dropped.
+//   static native void nativeActivityResumed(boolean resumed);
+//       From onResume (true) and onPause (false): APP_CMD_RESUME /
+//       APP_CMD_PAUSE, THE APP'S ACTIVATION (architect 2026-11-29; the rule
+//       at GuiPlatform::set_activation_changed_hook). The window's focus is
+//       not sent: a Material menu, dialog or sheet takes it and is no
+//       activation edge. Does not block.
 //   static native void nativeDestroy();
 //       From onDestroy, FIRST (before the media session's release, as
 //       NativeActivity's super.onDestroy came first), then killProcess as
@@ -80,9 +91,9 @@
 //       android_main has returned and the loop thread has ended (the NDK
 //       glue's android_app_free). Every native after it is a no-op.
 //   (Unchanged and still declared: nativeMediaCommand, nativeBatteryState.)
-//   No START / RESUME / PAUSE / STOP / CONFIG_CHANGED native exists:
-//   on_app_cmd reads none of them (its arms are INIT_WINDOW, TERM_WINDOW,
-//   WINDOW_RESIZED, CONFIG_CHANGED, the two focus commands and DESTROY, and
+//   No START / STOP / FOCUS / CONFIG_CHANGED native exists: on_app_cmd
+//   reads none of them (its arms are INIT_WINDOW, TERM_WINDOW,
+//   WINDOW_RESIZED, CONFIG_CHANGED, RESUME, PAUSE and DESTROY, and
 //   CONFIG_CHANGED's adoption is WINDOW_RESIZED's own, which the surface's
 //   change already brings).
 //
@@ -94,8 +105,8 @@
 //       THE SNAPSHOT (GuiPlatform::publish_ui; ui_snapshot.h): one section's
 //       bytes, published only when they differ from the last published copy.
 //       Java keeps the newest block per section and posts the work to the UI
-//       thread. The sections: 1 KEYS, 2 TITLE, 3 NOTICE; their byte layouts
-//       are stated at their writers in ui_snapshot.cpp.
+//       thread (UiHub). The sections and their numbers are ui_snapshot.h's;
+//       their byte layouts are stated at their writers in ui_snapshot.cpp.
 //   public void finishFromNative()
 //       THE QUIT (finish_activity_once, platform_android.cpp; at most once):
 //       posts finish() to the UI thread and returns.
@@ -103,11 +114,12 @@
 //   (FLAG_KEEP_SCREEN_ON is Java's: the window flag NativeActivity's
 //   ANativeActivity_setWindowFlags set is now set by MainActivity.)
 //
-// THE ORDERED QUEUE: every nativeMotion, nativeKey and nativeKeyTap item
+// THE ORDERED QUEUE: every nativeMotion, nativeKey and nativeCommand item
 // joins ONE FIFO in arrival order, drained on the loop thread under
-// LOOPER_ID_INPUT, so a key tap and a touch keep their order. The commands
-// (the surface, focus and destroy) ride the command pipe under
-// LOOPER_ID_MAIN, as the NDK glue's did, a source of their own.
+// LOOPER_ID_INPUT, so a chrome command and a touch keep their order. The
+// lifecycle commands (the surface, the activation and destroy) ride the
+// command pipe under LOOPER_ID_MAIN, as the NDK glue's did, a source of
+// their own.
 //
 // THE BLOCKING RULE: three natives block the UI thread until the loop has
 // answered — the first surfaceChanged of a surface, surfaceDestroyed and
@@ -117,7 +129,7 @@
 // upcall before it answers.
 // ===========================================================================
 
-#include "ui_snapshot.h"
+#include "ui_command.h"
 
 #include <android/api-level.h>
 #include <android/asset_manager.h>
@@ -191,11 +203,11 @@ void resolve_java_input() {
 }
 
 // ONE ITEM OF THE ORDERED QUEUE: a native copy of a Java input event (its
-// release owed after the dispatch), or a chrome key's tap (`key_tap` >= 0,
-// no event).
+// release owed after the dispatch), or one command of the chrome (owned by
+// the item: deleted after its delivery, or at the loop's end undelivered).
 struct BridgeItem {
-    const AInputEvent* event   = nullptr;
-    int                key_tap = -1;
+    const AInputEvent*  event   = nullptr;
+    const GuiUiCommand* command = nullptr;
 };
 
 // THE BRIDGE'S STATE, one per process (the process ends with the activity,
@@ -238,7 +250,11 @@ void write_cmd(Bridge& b, int8_t cmd) {
 // on_app_cmd (its EGL surface is destroyed there) and clears it AFTER, which
 // is the moment the blocked surfaceDestroyed is released; DESTROY raises
 // destroyRequested before on_app_cmd, which android_main's two waits and the
-// drain read. Every other command passes through untouched.
+// drain read; RESUME and PAUSE are kept in `activityState` before on_app_cmd,
+// the NDK glue's own step, because the launch's RESUME is posted before the
+// first surface exists and is consumed by android_main's wait for the window,
+// which runs with no handler hooked: GuiPlatform::init reads the state it
+// left. Every other command passes through untouched.
 void process_cmd(android_app* app, android_poll_source* /*source*/) {
     int8_t cmd = 0;
     if (read(app->msgread, &cmd, sizeof(cmd)) != sizeof(cmd)) {
@@ -255,6 +271,10 @@ void process_cmd(android_app* app, android_poll_source* /*source*/) {
             break;
         case APP_CMD_DESTROY:
             app->destroyRequested = 1;
+            break;
+        case APP_CMD_RESUME:
+        case APP_CMD_PAUSE:
+            app->activityState = cmd;
             break;
         default:
             break;
@@ -274,9 +294,9 @@ void process_cmd(android_app* app, android_poll_source* /*source*/) {
 // event goes to onInputEvent — on_input_event, or nothing when no platform is
 // hooked (android_main's two waits) — and is released; its answer has no
 // queue to finish into and is dropped (Java's view answers true itself). A
-// key tap goes to the snapshot's door (ui_snapshot_key_tap) with the hooked
-// platform, `userData` being GuiPlatform::init's `this`; with none hooked it
-// is dropped.
+// command goes to the hooked platform's delivery (deliver_ui_command,
+// ui_command.h), `userData` being GuiPlatform::init's `this`; with none
+// hooked it is dropped.
 void process_input(android_app* app, android_poll_source* /*source*/) {
     Bridge& b = bridge_of(app);
     uint64_t count = 0;
@@ -296,9 +316,11 @@ void process_input(android_app* app, android_poll_source* /*source*/) {
                 (void)app->onInputEvent(app,
                                         const_cast<AInputEvent*>(item.event));
             g_java_input.release(item.event);
-        } else if (app->userData) {
-            ui_snapshot_key_tap(*static_cast<GuiPlatform*>(app->userData),
-                                item.key_tap);
+        } else if (item.command) {
+            if (app->userData)
+                deliver_ui_command(*static_cast<GuiPlatform*>(app->userData),
+                                   *item.command);
+            delete item.command;
         }
     }
 }
@@ -307,7 +329,8 @@ void process_input(android_app* app, android_poll_source* /*source*/) {
 // sources registered with their poll sources as data (what the drain and
 // pump_glue_until hand to `process`), `running` raised for nativeCreate's
 // wait, android_main, and the end: the sources unwatched, every queued event
-// released, `destroyed` raised for nativeDestroy's wait.
+// released and every queued command deleted, `destroyed` raised for
+// nativeDestroy's wait.
 void* bridge_entry(void* param) {
     android_app* app = static_cast<android_app*>(param);
     Bridge& b = bridge_of(app);
@@ -329,8 +352,10 @@ void* bridge_entry(void* param) {
     ALooper_removeFd(looper, b.input_wake_fd);
     {
         std::lock_guard<std::mutex> lock(b.input_mutex);
-        for (const BridgeItem& item : b.input_queue)
+        for (const BridgeItem& item : b.input_queue) {
             if (item.event) g_java_input.release(item.event);
+            delete item.command;
+        }
         b.input_queue.clear();
     }
     pthread_mutex_lock(&app->mutex);
@@ -494,7 +519,7 @@ Java_com_warptempo_gui_MainActivity_nativeMotion(JNIEnv* env,
     Bridge* b = g_bridge;
     if (!b || !event) return;
     const AInputEvent* copy = g_java_input.motion_from_java(env, event);
-    if (copy) enqueue(*b, BridgeItem{copy, -1});
+    if (copy) enqueue(*b, BridgeItem{copy, nullptr});
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -503,26 +528,51 @@ Java_com_warptempo_gui_MainActivity_nativeKey(JNIEnv* env, jclass /*clazz*/,
     Bridge* b = g_bridge;
     if (!b || !event) return;
     const AInputEvent* copy = g_java_input.key_from_java(env, event);
-    if (copy) enqueue(*b, BridgeItem{copy, -1});
+    if (copy) enqueue(*b, BridgeItem{copy, nullptr});
+}
+
+// ONE COMMAND OF THE CHROME (the contract's nativeCommand; ui_command.h): the
+// six arguments are GuiUiCommand's fields as they stand, the text's bytes
+// copied out. A kind outside the list is dropped here, the one test the
+// boundary owes (both sides are this build's own, so it is a program bug's
+// tripwire and no more).
+extern "C" JNIEXPORT void JNICALL
+Java_com_warptempo_gui_UiCommands_nativeCommand(JNIEnv* env, jclass /*clazz*/,
+                                                jint kind, jlong session,
+                                                jlong a, jlong b_value,
+                                                jint flags, jbyteArray text) {
+    Bridge* b = g_bridge;
+    if (!b) return;
+    if (kind < 0 || kind >= kGuiUiCommandKindCount) {
+        __android_log_print(ANDROID_LOG_ERROR, kLogTag,
+                            "the activity bridge: command kind %d is not "
+                            "one of the chrome's", static_cast<int>(kind));
+        return;
+    }
+    GuiUiCommand* cmd = new GuiUiCommand();
+    cmd->kind    = static_cast<GuiUiCommand::Kind>(kind);
+    cmd->session = static_cast<uint64_t>(session);
+    cmd->a       = static_cast<int64_t>(a);
+    cmd->b       = static_cast<int64_t>(b_value);
+    cmd->flags   = static_cast<uint32_t>(flags);
+    if (text) {
+        const jsize n = env->GetArrayLength(text);
+        if (n > 0) {
+            cmd->text.resize(static_cast<size_t>(n));
+            env->GetByteArrayRegion(
+                text, 0, n, reinterpret_cast<jbyte*>(cmd->text.data()));
+        }
+    }
+    enqueue(*b, BridgeItem{nullptr, cmd});
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_warptempo_gui_MainActivity_nativeKeyTap(JNIEnv* /*env*/,
-                                                 jclass /*clazz*/,
-                                                 jint index) {
+Java_com_warptempo_gui_MainActivity_nativeActivityResumed(JNIEnv* /*env*/,
+                                                          jclass /*clazz*/,
+                                                          jboolean resumed) {
     Bridge* b = g_bridge;
     if (!b) return;
-    enqueue(*b, BridgeItem{nullptr, static_cast<int>(index)});
-}
-
-extern "C" JNIEXPORT void JNICALL
-Java_com_warptempo_gui_MainActivity_nativeWindowFocus(JNIEnv* /*env*/,
-                                                      jclass /*clazz*/,
-                                                      jboolean has_focus) {
-    Bridge* b = g_bridge;
-    if (!b) return;
-    write_cmd(*b, has_focus == JNI_TRUE ? APP_CMD_GAINED_FOCUS
-                                        : APP_CMD_LOST_FOCUS);
+    write_cmd(*b, resumed == JNI_TRUE ? APP_CMD_RESUME : APP_CMD_PAUSE);
 }
 
 extern "C" JNIEXPORT void JNICALL
