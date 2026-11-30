@@ -882,8 +882,16 @@ inline GuiFont gui_font(GuiFace face) {
 }
 
 // One authored length in U -> device pixels, the ONE conversion every
-// scaled dimension in the tree takes: device = std::nearbyint(authored ×
-// percent / 100), like every other integer-domain conversion.
+// scaled dimension in the tree takes, AS ANDROID CONVERTS dp TO px
+// (architect 2026-11-30, stock where Android has a value;
+// TypedValue.complexToDimensionPixelSize): f = authored × percent / 100,
+// ROUNDED HALF AWAY FROM ZERO ((int)(f + 0.5) for f >= 0, (int)(f - 0.5)
+// below), and A NONZERO LENGTH THAT ROUNDS TO 0 IS ONE PIXEL (1, or -1 for a
+// negative one; 0 stays 0). At the tablet's density of 2 every whole U is
+// a whole px either way; a length differs from round-half-to-even only
+// where authored × density lands exactly on a half (an odd U at 1.5, hdpi:
+// 3 U is 5 px, not 4), and the one-pixel rule only under a density of 0.5,
+// which Android names none of.
 //
 // THE UNIT (architect 2026-11-05: "do the rebase to 200%. output should be
 // pixel identical"; "seems odd to use 300% and 2dpx"; architect 2026-11-29:
@@ -918,20 +926,22 @@ inline GuiFont gui_font(GuiFace face) {
 // fields) and every `k…Px` constant scale through
 // it alike.
 inline int scaled_px(double authored) {
-    return static_cast<int>(std::nearbyint(authored * gui_scale_factor()));
+    const double f   = authored * gui_scale_factor();
+    const int    res = static_cast<int>(f >= 0.0 ? f + 0.5 : f - 0.5);
+    if (res != 0) return res;
+    if (authored == 0.0) return 0;
+    return authored > 0.0 ? 1 : -1;
 }
 // The floored form: `floor_px` is the PER-METRIC minimum the accessor states,
 // so a small factor cannot zero a structural dimension. Each floor is a
 // constructive domain invariant: it never refuses and clamps no setting.
 //
-// THE FLOORS KEEP A SURFACE AT ANY DENSITY: under s = 0.5 every AUTHORED
-// 1 px rounds to 0 — std::nearbyint is banker's rounding and takes 0.5 DOWN —
-// and at such a factor each 1px border, edge, pad and separator in the tree
-// would reach its floor and paint as the one pixel that keeps the surface
-// visible. (The lowest density bucket Android names is ldpi's 0.75,
-// DisplayMetrics.DENSITY_LOW, where a 1 rounds to 1 by itself; the floors
-// are domain invariants, not guards.) A metric whose authored value
-// may legitimately vanish floors at 0 and says so at its own accessor.
+// THE FLOORS KEEP A SURFACE AT ANY DENSITY: the conversion above already
+// keeps every nonzero authored length at least one pixel (stock's rule), so
+// a floor of 1 is met by construction on a positive length and a floor
+// above 1 is the one that binds; the floors are domain invariants, not
+// guards. A metric whose authored value may legitimately vanish floors at 0
+// and says so at its own accessor.
 inline int scaled_px(double authored, int floor_px) {
     const int v = scaled_px(authored);
     return v < floor_px ? floor_px : v;
