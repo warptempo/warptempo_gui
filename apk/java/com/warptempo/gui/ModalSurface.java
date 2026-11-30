@@ -47,9 +47,6 @@ import java.util.List;
  * replacing a question, the save-failed rung) is a new dialog. A system
  * dismissal (Back, the outside tap) takes the dialog down at once; the next
  * model closes the page, or, if it still stands, shows it again.
- *
- * <p>THE BARREL HAS NO CHROME ROAD: a stylus-button press on an answer is a
- * consumed no-op, as on every key (UiKeys).
  */
 final class ModalSurface implements UiSurface {
 
@@ -125,7 +122,6 @@ final class ModalSurface implements UiSurface {
         dialog.setCanceledOnTouchOutside(false);
         final Button cancel = dialog.getButton(DialogInterface.BUTTON_NEGATIVE);
         cancel.setOnClickListener(v -> UiCommands.progressCancel(session));
-        cancel.setOnContextClickListener(v -> true);
     }
 
     private void updateProgress(UiModels.Modal modal) {
@@ -154,7 +150,6 @@ final class ModalSurface implements UiSurface {
         final Button button = dialog.getButton(which);
         final int key = answer.key;
         button.setOnClickListener(v -> UiCommands.answer(session, key));
-        button.setOnContextClickListener(v -> true);
     }
 
     // A system dismissal took `d` down: forget it if it is still ours.

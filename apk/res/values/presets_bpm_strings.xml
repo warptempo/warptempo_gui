@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE BPM FORM'S HEADLINE (PresetsBpmSurface; architect 2026-11-30: titles
+     where Material's own components carry one): the name the interface
+     already gives the form (its opener's, Title Case). The trim presets' sheet
+     takes none: a stock bottom sheet has no headline. -->
+<resources>
+    <string name="presets_bpm_form_title">BPM Iterations</string>
+</resources>

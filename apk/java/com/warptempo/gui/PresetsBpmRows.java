@@ -111,8 +111,6 @@ final class PresetsBpmRows extends RecyclerView.Adapter<PresetsBpmRows.Holder> {
             final int row = holder.getBindingAdapterPosition();
             if (row != RecyclerView.NO_POSITION) tap.onRow(row);
         });
-        // The barrel has no chrome road (UiKeys' class comment).
-        holder.card.setOnContextClickListener(v -> true);
         return holder;
     }
 

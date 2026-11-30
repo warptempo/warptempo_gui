@@ -37,7 +37,7 @@ import java.util.Map;
  * Center, Left, Right, Play.
  *
  * <p>EVERY ROSTER KEY ON A ROW IS BOUND BY NAME (UiKeys.bind, which owns its
- * face, tap, hold, repeat, tooltip and stylus button), through KEYS below.
+ * face, tap, hold and tooltip), through KEYS below.
  * THE ONE KEY OF THE ROSTER STANDING NOWHERE IS TIPS (IconTooltips): the
  * system's hover names are always on (architect 2026-11-29).
  *
@@ -349,7 +349,6 @@ final class MainPageSurface implements UiSurface {
             this.normalItem = normalItem;
             button.setEnabled(false);
             button.setTooltipText(name);
-            button.setOnContextClickListener(v -> true);
             button.setOnClickListener(v -> show());
         }
 
@@ -451,7 +450,7 @@ final class MainPageSurface implements UiSurface {
 
         private void tap(Item item, UiModels.Key k) {
             final int index = roster.indexOf(item.key);
-            if (index >= 0) UiCommands.keyTap(index, item.held, k.glyph, false);
+            if (index >= 0) UiCommands.keyTap(index, item.held, k.glyph);
         }
     }
 
@@ -508,7 +507,6 @@ final class MainPageSurface implements UiSurface {
 
     private void attachScoreRow(ViewGroup root) {
         final Slider slider = root.findViewById(R.id.score_slider);
-        slider.setOnContextClickListener(v -> true);
         slider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
             @Override
             public void onStartTrackingTouch(Slider s) {
@@ -569,7 +567,6 @@ final class MainPageSurface implements UiSurface {
             final ViewGroup parent = leads ? lead : trail;
             final MaterialButton key = (MaterialButton) inflater.inflate(
                     R.layout.main_page_score_key, parent, false);
-            key.setOnContextClickListener(v -> true);
             key.setOnClickListener(v -> act(session, name, false));
             key.setOnLongClickListener(v -> {
                 final UiModels.Button b = scoreFaces.get(name);

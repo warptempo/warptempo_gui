@@ -42,9 +42,9 @@ final class UiCommands {
     private static final int KIND_EDITOR_KEY      = 8;
     private static final int KIND_SCRUB           = 9;
 
-    // GuiUiCommand's flag bits and values.
+    // GuiUiCommand's flag bits and values (its repeat bit, 2, is sent by
+    // nothing: no key repeats, UiKeys' class comment).
     private static final int FLAG_HELD    = 1;
-    private static final int FLAG_REPEAT  = 2;
     private static final int SCRUB_BEGIN  = 0;
     private static final int SCRUB_MOVE   = 1;
     private static final int SCRUB_END    = 2;
@@ -69,13 +69,11 @@ final class UiCommands {
      * A ROSTER KEY'S TAP. `key` is its roster index (UiModels.Roster),
      * `glyph` the glyph index the key wore when it was tapped
      * (UiModels.Key.glyph), `held` true for the long click of a key that
-     * admits a hold, `repeat` true on every fire of a held repeating key but
-     * its first. UiKeys.bind sends all of this for a bound key; a surface
+     * admits a hold. UiKeys.bind sends all of this for a bound key; a surface
      * calls this only for a key it drives by another view (a menu item).
      */
-    static void keyTap(int key, boolean held, int glyph, boolean repeat) {
-        nativeCommand(KIND_KEY_TAP, 0L, key, glyph,
-                      (held ? FLAG_HELD : 0) | (repeat ? FLAG_REPEAT : 0), null);
+    static void keyTap(int key, boolean held, int glyph) {
+        nativeCommand(KIND_KEY_TAP, 0L, key, glyph, held ? FLAG_HELD : 0, null);
     }
 
     /** A QUESTION'S ANSWER: UiModels.Modal.session and the Answer's key. */

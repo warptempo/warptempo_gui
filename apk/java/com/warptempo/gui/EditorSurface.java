@@ -64,9 +64,7 @@ import com.google.android.material.textfield.TextInputLayout;
  * it (UiHub's listener rules), but for a dialog the system dismisses itself
  * (Back, a tap outside), whose cancel is then sent.
  *
- * <p>The system's own copy and paste serve the fields. Every key and button
- * here consumes the stylus button's context click (the barrel has no chrome
- * road).
+ * <p>The system's own copy and paste serve the fields.
  */
 final class EditorSurface implements UiSurface {
 
@@ -184,7 +182,6 @@ final class EditorSurface implements UiSurface {
         bindKey(tab, UiCommands.EDITOR_KEY_TAB);
         final long shown = session;
         cancel.setOnClickListener(v -> UiCommands.editorCancel(shown));
-        cancel.setOnContextClickListener(v -> true);
 
         // AT THE HOST'S FOOT, over the canvas, lifted by the keyboard
         // (seatRow) at every inset the window dispatches.
@@ -275,7 +272,6 @@ final class EditorSurface implements UiSurface {
 
     private void bindKey(MaterialButton key, int which) {
         key.setOnClickListener(v -> sendKey(which));
-        key.setOnContextClickListener(v -> true);
     }
 
     private void commit() {
@@ -343,13 +339,11 @@ final class EditorSurface implements UiSurface {
                 com.google.android.material.R.id.text_input_end_icon);
         if (icon != null) {
             icon.setTooltipText(name);
-            icon.setOnContextClickListener(v -> true);
         }
     }
 
-    // A dialog's button: its click and the stylus button's context click.
+    // A dialog's button: its click.
     private static void bindButton(View button, View.OnClickListener click) {
         button.setOnClickListener(click);
-        button.setOnContextClickListener(v -> true);
     }
 }

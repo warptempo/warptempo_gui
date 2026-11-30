@@ -5,8 +5,9 @@
      and the transport.
 
      THE TOP BAR is the stock MaterialToolbar at the top app bar's own height
-     (docs/components/TopAppBar.md lays it at ?attr/actionBarSize), no title,
-     its navigation the back arrow that leaves.
+     (docs/components/TopAppBar.md lays it at ?attr/actionBarSize), the page's
+     title, "Renders", as a stock top app bar carries one (app:title;
+     architect 2026-11-30), its navigation the back arrow that leaves.
      THE LIST is a stock RecyclerView (its own scroll and fling), rows from
      layout/player_surface_row.xml.
      THE FOOT ROW is as tall as its tallest child, the stock Slider (its own
@@ -22,7 +23,8 @@
         android:id="@+id/player_toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        app:navigationIcon="@drawable/ic_arrow_back" />
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:title="@string/player_surface_title" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/player_list"

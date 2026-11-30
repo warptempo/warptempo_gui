@@ -24,12 +24,11 @@ import java.util.List;
  * <pre>
  *   hub.subscribe(UiModels.Modal.class, this::onModal);   // one per section shown
  * </pre>
- * THE MODELS, one class per section: UiModels.Roster (the keys' names and the
- * repeat's numbers), Keys (every roster key's face), Bar (the title, the
- * page), Overlay (the standing overlay's rows and buttons), Modal (the
- * question or the progress page), Editor (the standing editor), Notices
- * (every card), Scrub (the overlay's scrub). Each class's comment says what
- * its fields are.
+ * THE MODELS, one class per section: UiModels.Roster (the keys' names),
+ * Keys (every roster key's face), Bar (the title, the page), Overlay (the
+ * standing overlay's rows and buttons), Modal (the question or the progress
+ * page), Editor (the standing editor), Notices (every card), Scrub (the
+ * overlay's scrub). Each class's comment says what its fields are.
  *
  * <p>THE LISTENER'S RULES:
  * <ul>
@@ -61,9 +60,9 @@ import java.util.List;
  * says which field); the native side drops a command sent from a page that
  * has since changed, so a surface needs no guard of its own against a stale
  * tap. A ROSTER KEY is bound by UiKeys.bind(hub, button, "Save", icons),
- * which owns its whole behavior (the face, the tap, the hold, the repeat,
- * the tooltip, the stylus button); a surface that shows roster keys calls it
- * once a key and writes no listener of its own on that button.
+ * which owns its whole behavior (the face, the tap, the hold, the
+ * tooltip); a surface that shows roster keys calls it once a key and writes
+ * no listener of its own on that button.
  *
  * <p>WHERE A SURFACE PUTS ITS VIEWS:
  * <ul>

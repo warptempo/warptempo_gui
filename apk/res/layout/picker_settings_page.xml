@@ -3,10 +3,12 @@
      don't need anything fancy"; PickerSettingsSurface owns it), the content of
      its full-screen dialog (values/picker_settings.xml): a Material top bar at
      its stock height whose one control is THE BACK ARROW, the page's way out
-     (the lit Settings key's and the painted page's Close), and NO TITLE (the app
-     writes no titles, architect 2026-11-22); under it the rows, a RecyclerView
-     of two-line list items (layout/picker_settings_row.xml) with the library's
-     stock scroll and fling. -->
+     (the lit Settings key's and the painted page's Close), and THE PAGE'S
+     TITLE, "Settings", as a stock top app bar carries one
+     (docs/components/TopAppBar.md, app:title; architect 2026-11-30); under it
+     the rows, a RecyclerView of two-line list items
+     (layout/picker_settings_row.xml) with the library's stock scroll and
+     fling. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -17,7 +19,8 @@
         android:id="@+id/picker_settings_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:navigationIcon="@drawable/ic_arrow_back" />
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:title="@string/picker_settings_page_title" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/picker_settings_list"

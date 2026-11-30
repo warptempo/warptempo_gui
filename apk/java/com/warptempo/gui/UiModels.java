@@ -95,13 +95,16 @@ final class UiModels {
 
     /**
      * SECTION 0, ROSTER (write_roster): every roster key's NAME by its index,
-     * and the held repeat's two numbers. A surface binds a view to a key by
-     * name (UiKeys.bind does it) and never writes an index.
+     * and the native side's two key-repeat numbers. A surface binds a view to
+     * a key by name (UiKeys.bind does it) and never writes an index.
      */
     static final class Roster {
-        /** A held repeating key's first fire after its press, ms. */
+        /**
+         * The native key repeat's first fire after its press, ms. Decoded,
+         * read by no surface: no key repeats (UiKeys' class comment).
+         */
         final int repeatDelayMs;
-        /** The time between its later fires, ms. */
+        /** The time between its later fires, ms. Read by no surface. */
         final int repeatPeriodMs;
         /** The keys' names, the index a key's place: "Save", "IconFollow". */
         final List<String> names;
@@ -133,7 +136,10 @@ final class UiModels {
         final int glyph;
         /** It has a hold of its own: its long click is sent held. */
         final boolean admitsHold;
-        /** A held press repeats its act. No repeating key admits a hold. */
+        /**
+         * The native side marks the key repeating. Decoded, read by no
+         * surface: no key repeats (UiKeys' class comment).
+         */
         final boolean repeats;
         /** The drawing it wears now, by name: "MediaPlaybackStart". */
         final String icon;

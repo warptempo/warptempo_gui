@@ -49,7 +49,10 @@ import java.util.Map;
  * would show a row at most and no button.
  *
  * <p>THE BPM FORM IS A MATERIAL ALERT DIALOG (MaterialAlertDialogBuilder;
- * docs/components/Dialog.md; layout/presets_bpm_form.xml): its rows as
+ * docs/components/Dialog.md; layout/presets_bpm_form.xml) wearing its
+ * headline, the form's name "BPM Iterations" (architect 2026-11-30: titles
+ * where Material's own components carry one; the sheet above takes none, a
+ * stock bottom sheet having no headline): its rows as
  * two-line list items, the field's key over its value (each wearing the
  * note; A ROW'S TAP its RowTap, which opens the field's editor), and THE
  * MODEL'S BUTTONS AS THE DIALOG'S OWN, BY THEIR PLACE IN THE MODEL'S ORDER:
@@ -64,8 +67,7 @@ import java.util.Map;
  * at the system's delay, the pointer still down, and the lift then sends
  * nothing; its hover name is its word and that line. Every other button
  * takes no long-click listener: its long press is a tap at the lift, or, on
- * a key, the system's tooltip (UiKeys' class comment, the same rule). THE
- * BARREL HAS NO CHROME ROAD: every button and row consumes its context click.
+ * a key, the system's tooltip (UiKeys' class comment, the same rule).
  *
  * <p>WHAT CLOSES A PAGE (the hub's rule: the model is the whole truth):
  * <ul>
@@ -274,7 +276,6 @@ final class PresetsBpmSurface implements UiSurface {
                     if (glyph != null) view.setIconResource(glyph);
                     final String name = b.name;
                     view.setOnClickListener(v -> act(name, false));
-                    view.setOnContextClickListener(v -> true);
                     buttonRow.addView(view);
                     names.add(name);
                     views.put(name, view);
@@ -321,6 +322,7 @@ final class PresetsBpmSurface implements UiSurface {
             list.setLayoutManager(new LinearLayoutManager(context));
             rows = new PresetsBpmRows(R.drawable.ic_music_note, true, this::row);
             list.setAdapter(rows);
+            builder.setTitle(R.string.presets_bpm_form_title);
             builder.setView(list);
             final int n = model.buttons.size();
             for (int k = 0; k < slots.length && k < n; ++k) {
@@ -351,7 +353,6 @@ final class PresetsBpmSurface implements UiSurface {
                 final String name = slots[k];
                 final Button view = dialog.getButton(DIALOG_SLOTS[k]);
                 view.setOnClickListener(v -> act(name, false));
-                view.setOnContextClickListener(v -> true);
             }
             bind(model);
         }

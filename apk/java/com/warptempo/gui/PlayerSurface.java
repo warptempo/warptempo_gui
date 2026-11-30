@@ -36,7 +36,9 @@ import java.util.Set;
  *
  * <p>THE PAGE (layout/player_surface.xml; its window values/player_surface.xml):
  * <ul>
- * <li>THE TOP BAR, a MaterialToolbar with no title and the back arrow, which
+ * <li>THE TOP BAR, a MaterialToolbar titled with the page's name, "Renders"
+ *   (architect 2026-11-30: titles where Material's own components carry
+ *   one; values/player_surface_strings.xml), and the back arrow, which
  *   LEAVES: it taps the PLAYER key, the lit opener (roster "IconListen"), the
  *   one way out of an overlay with a scrub (the player has no leave button of
  *   its own). The system's Back sends the same tap. The arrow's name is the
@@ -53,7 +55,7 @@ import java.util.Set;
  *   says, named by its word with its hold's line under it, and acts by
  *   OverlayAct, held on the system's long click where the model gives a hold
  *   line (Go to Start's and Next Track's twins, Delete's whole folder or
- *   every folder). The barrel does nothing on a key.
+ *   every folder).
  * <li>THE SCRUB, Material's Slider, continuous, no value label: taken, carried
  *   and dropped as the SCRUB section's Begin / Move / End (a tap on the track
  *   is all three: the knob jumps there, GTK's warping slider); its position
@@ -188,7 +190,6 @@ final class PlayerSurface implements UiSurface {
         keysRight = dialog.findViewById(R.id.player_keys_right);
         time = dialog.findViewById(R.id.player_time);
         slider = dialog.findViewById(R.id.player_scrub);
-        slider.setOnContextClickListener(v -> true);
         slider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
             @Override
             public void onStartTrackingTouch(@NonNull Slider s) {
@@ -245,7 +246,7 @@ final class PlayerSurface implements UiSurface {
         if (roster == null || faces == null) return;
         final int index = roster.indexOf(OPENER);
         if (index < 0 || index >= faces.keys.size()) return;
-        UiCommands.keyTap(index, false, faces.keys.get(index).glyph, false);
+        UiCommands.keyTap(index, false, faces.keys.get(index).glyph);
     }
 
     // The arrow's name: the opener's tooltip, which reads the leave word.
@@ -370,7 +371,6 @@ final class PlayerSurface implements UiSurface {
                 final int at = holder.getBindingAdapterPosition();
                 if (at != RecyclerView.NO_POSITION) tapRow(id, at);
             } : null);
-            card.setOnContextClickListener(v -> true);
         }
     }
 
@@ -422,7 +422,6 @@ final class PlayerSurface implements UiSurface {
                     R.layout.player_surface_key, group, false);
             key.setCheckable(LAMP.equals(name));
             key.setOnClickListener(v -> act(name, false));
-            key.setOnContextClickListener(v -> true);
             group.addView(key);
             keys.put(name, key);
         }

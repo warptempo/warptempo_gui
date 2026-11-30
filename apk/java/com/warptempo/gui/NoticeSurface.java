@@ -15,16 +15,20 @@ import java.util.Map;
  * THE NOTICES (architect 2026-11-29, the port to real Material 3 components:
  * "STANDING ERRORS: Whatever is stock, whatever is normal"). The NOTICES
  * section (UiModels.Notices) shown in two stock forms; THE NATIVE SIDE OWNS
- * EVERY CARD'S LIFE (src/gui/notifications.h's head: the ids, a timed card's
- * clock, the standing cards' sync and words) and this surface mirrors the
- * section, keeping no clock of its own.
+ * THE CARDS (src/gui/notifications.h's head: the ids, the standing cards'
+ * sync and words), BUT A TIMED CARD'S TIME IS THE SNACKBAR'S OWN.
  *
  * <p>A TIMED CARD IS THE STOCK SNACKBAR, ONE AT A TIME: a timed card new to
  * the section shows as a Snackbar (Material Components 1.14.0) made on the
  * window's root (UiHub.root; Snackbar.make seats it in the content frame),
- * anchored above the main page's bottom row (setAnchorView), LENGTH_INDEFINITE so that the section and not a second
- * clock says how long it stands: IT GOES WHEN ITS CARD LEAVES THE SECTION
- * (its time ran out at the native side, a dismissal, the native bump). A new
+ * anchored above the main page's bottom row (setAnchorView), AT THE STOCK
+ * DURATION, Snackbar.LENGTH_LONG (architect 2026-11-30: stock wherever
+ * Google's design has an answer; the library's SnackbarManager times it,
+ * lengthened where the system's accessibility timeout asks). WHEN THE
+ * SNACKBAR LEAVES BY ITS OWN TIMEOUT THE SURFACE DISMISSES ITS CARD
+ * (UiCommands.cardDismiss), so the model follows the component. IT ALSO
+ * GOES WHEN ITS CARD LEAVES THE SECTION FIRST (a dismissal, the native bump,
+ * the native side's own clock where that runs out first). A new
  * card replaces the one showing by the library's own rule (SnackbarManager:
  * a show dismisses the current one and the new one follows it); a burst that
  * brings several new cards shows the newest, the list's head. A CARD IS NEW
@@ -48,8 +52,7 @@ import java.util.Map;
  * (layout/notice_card.xml, in UiHub.canvasOverlayHost), added while one stands
  * and removed when none does. A LINE IS RE-WORDED IN PLACE as the model
  * re-words its card (the card keeps its id). A TAP ON A LINE DISMISSES THAT
- * CARD (UiCommands.cardDismiss) and the next model takes the line away; the
- * stylus button does nothing on a line (the barrel has no chrome road). A
+ * CARD (UiCommands.cardDismiss) and the next model takes the line away. A
  * press anywhere on the card is the card's (it consumes what no line takes,
  * as the snackbar's own view does), so nothing reaches the canvas under it.
  * A new epoch, a new project, rebuilds the card from the new model, so every
@@ -106,8 +109,14 @@ final class NoticeSurface implements UiSurface {
                 snackbarId = fresh.id;
                 return;
             }
-            snackbar = Snackbar.make(hub.root(), fresh.text, Snackbar.LENGTH_INDEFINITE);
+            snackbar = Snackbar.make(hub.root(), fresh.text, Snackbar.LENGTH_LONG);
             snackbar.setAnchorView(R.id.bottom_row);
+            snackbar.addCallback(new Snackbar.Callback() {
+                @Override
+                public void onDismissed(Snackbar gone, int event) {
+                    timedOut(gone, event);
+                }
+            });
             snackbarId = fresh.id;
             snackbarText = fresh.text;
             snackbar.show();
@@ -121,6 +130,17 @@ final class NoticeSurface implements UiSurface {
             snackbarText = shown.text;
             snackbar.setText(shown.text);
         }
+    }
+
+    // THE SNACKBAR'S OWN TIMEOUT DISMISSES THE CARD IT SHOWS NOW (its id
+    // follows a held input's repeat, the class comment), in the epoch it
+    // stands in. A snackbar already replaced or dropped by the section left
+    // by another event, or is no longer the one this surface shows: it
+    // sends nothing.
+    private void timedOut(Snackbar gone, int event) {
+        if (event != Snackbar.Callback.DISMISS_EVENT_TIMEOUT || gone != snackbar) return;
+        snackbar = null;
+        UiCommands.cardDismiss(epoch, snackbarId);
     }
 
     private void showStanding(List<UiModels.Card> cards) {
@@ -167,7 +187,6 @@ final class NoticeSurface implements UiSurface {
                 .inflate(R.layout.notice_line, lines, false);
         final long builtEpoch = epoch;
         line.setOnClickListener(v -> UiCommands.cardDismiss(builtEpoch, id));
-        line.setOnContextClickListener(v -> true);
         return line;
     }
 

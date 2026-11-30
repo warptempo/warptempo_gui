@@ -6,7 +6,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.Button;
-import android.widget.ImageButton;
 import android.widget.ListView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -19,6 +18,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.listitem.ListItemViewHolder;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * THE PROJECT PICKER AND THE SETTINGS PAGE'S MATERIAL PART (architect
@@ -30,8 +30,13 @@ import java.util.List;
  * <p>THE PROJECT PICKER (OWNER_PROJECT_PICKER) and THE VALUE LIST
  * (OWNER_VALUE_LIST, the settings page's sub-page for a key with a short
  * list of values) are ONE SHAPE: a stock single-choice dialog
- * (MaterialAlertDialogBuilder.setSingleChoiceItems), no title, the model's
- * rows in the model's order (the picker's natural order is the native
+ * (MaterialAlertDialogBuilder.setSingleChoiceItems) WEARING ITS HEADLINE, as
+ * Material's basic dialog shows one (architect 2026-11-30: titles where
+ * Material's own components carry one): the picker's "Open Project"
+ * (values/picker_settings_strings.xml), a value list's the name of the
+ * settings row whose tap opened it, as the model gave that row ("Waveform
+ * Grow"; the page stands under the list, and only its row opens one); the
+ * model's rows in the model's order (the picker's natural order is the native
  * side's), the checked row the model's lit row (the open project, the key's
  * value; none where none is lit), its one button the overlay's Leave button,
  * whose word the model gives (Cancel). A row's tap is RowTap: the picker
@@ -43,7 +48,8 @@ import java.util.List;
  * <p>THE SETTINGS PAGE (OWNER_SETTINGS_PAGE) is a FULL-SCREEN DIALOG
  * (values/picker_settings.xml says whose recipe) holding a Material top bar
  * whose back arrow leaves (the Leave button's act; its hover name the
- * button's word, Close) and no title, over a list of TWO-LINE ITEMS
+ * button's word, Close) and whose title is the page's name, "Settings"
+ * (layout/picker_settings_page.xml), over a list of TWO-LINE ITEMS
  * (layout/picker_settings_row.xml): the key's name in words over its value,
  * the two fields the native side publishes apart (settings_key_name,
  * src/gui/settings_editor.h). A disabled row (the BPM key's two) is a
@@ -91,6 +97,9 @@ final class PickerSettingsSurface implements UiSurface {
     private long pageSession;
     private long pageListing;
     private UiModels.Button pageLeave;
+    // The name of the page's row last tapped: the headline of the value list
+    // that row opens.
+    private String tappedName = "";
 
     @Override
     public void attach(UiHub hub) {
@@ -190,7 +199,12 @@ final class PickerSettingsSurface implements UiSurface {
         final int act = leave.act;
         final CharSequence[] names = new CharSequence[model.rows.size()];
         for (int i = 0; i < names.length; ++i) names[i] = model.rows.get(i).name;
+        final CharSequence headline =
+                model.owner == UiModels.Overlay.OWNER_PROJECT_PICKER
+                        ? hub.activity().getString(R.string.picker_settings_picker_title)
+                        : tappedName;
         choice = new MaterialAlertDialogBuilder(hub.activity())
+                .setTitle(headline)
                 .setSingleChoiceItems(names, model.highlight,
                         (dialog, row) -> UiCommands.rowTap(listing, row))
                 .setNegativeButton(leave.word, null)
@@ -246,16 +260,9 @@ final class PickerSettingsSurface implements UiSurface {
         }
         pageBar = page.findViewById(R.id.picker_settings_bar);
         pageBar.setNavigationOnClickListener(v -> leavePage());
-        // THE BACK ARROW IS A KEY: the stylus button has no chrome road.
-        for (int i = 0; i < pageBar.getChildCount(); ++i) {
-            final View child = pageBar.getChildAt(i);
-            if (child instanceof ImageButton) {
-                child.setOnContextClickListener(v -> true);
-            }
-        }
         pageList = page.findViewById(R.id.picker_settings_list);
         pageList.setLayoutManager(new LinearLayoutManager(page.getContext()));
-        pageAdapter = new PageAdapter();
+        pageAdapter = new PageAdapter(name -> tappedName = name);
         pageList.setAdapter(pageAdapter);
         pageListing = 0;
         page.setOnCancelListener(dialog -> leavePage());
@@ -278,10 +285,15 @@ final class PickerSettingsSurface implements UiSurface {
     }
 
     // THE PAGE'S ROWS: one two-line item a row, the listing's id kept with
-    // them for the row's tap.
+    // them for the row's tap, which also hands the row's name to `tapped`.
     private static final class PageAdapter extends RecyclerView.Adapter<RowHolder> {
+        private final Consumer<String> tapped;
         private List<UiModels.Row> rows = Collections.emptyList();
         private long listing;
+
+        PageAdapter(Consumer<String> tapped) {
+            this.tapped = tapped;
+        }
 
         void show(List<UiModels.Row> newRows, long newListing) {
             rows = newRows;
@@ -310,7 +322,9 @@ final class PickerSettingsSurface implements UiSurface {
             final long rowListing = listing;
             holder.card.setOnClickListener(live ? v -> {
                 final int at = holder.getBindingAdapterPosition();
-                if (at != RecyclerView.NO_POSITION) UiCommands.rowTap(rowListing, at);
+                if (at == RecyclerView.NO_POSITION) return;
+                tapped.accept(rows.get(at).name);
+                UiCommands.rowTap(rowListing, at);
             } : null);
         }
 

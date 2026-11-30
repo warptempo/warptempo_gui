@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE PROJECT PICKER'S AND THE SETTINGS PAGE'S HEADLINES (PickerSettingsSurface;
+     architect 2026-11-30: titles where Material's own components carry one):
+     the picker's single-choice dialog's headline and the settings page's top
+     app bar title, the names the interface already gives these pages (the
+     openers' own, Title Case). A value list's headline is its settings row's
+     name as the model gives it, so it has no line here. -->
+<resources>
+    <string name="picker_settings_picker_title">Open Project</string>
+    <string name="picker_settings_page_title">Settings</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE RENDER PLAYER'S TOP APP BAR TITLE (PlayerSurface; architect
+     2026-11-30: titles where Material's own components carry one): the page's
+     name, Title Case. -->
+<resources>
+    <string name="player_surface_title">Renders</string>
+</resources>
