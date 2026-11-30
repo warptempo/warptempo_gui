@@ -324,6 +324,8 @@ final class UiModels {
         final String count;
         /** A progress page's done fraction, 0 to 1; 0 otherwise. */
         final double done;
+        /** A progress page's one button's word, "Cancel"; empty otherwise. */
+        final String cancelWord;
 
         Modal(ByteBuffer b) {
             kind    = b.get() & 0xFF;
@@ -335,14 +337,17 @@ final class UiModels {
                 for (int i = 0; i < n; ++i) list.add(new Answer(b));
                 count = "";
                 done  = 0.0;
+                cancelWord = "";
             } else if (kind == KIND_PROGRESS) {
                 text  = string(b);
                 count = string(b);
                 done  = b.getDouble();
+                cancelWord = string(b);
             } else {
                 text  = "";
                 count = "";
                 done  = 0.0;
+                cancelWord = "";
             }
             answers = Collections.unmodifiableList(list);
         }

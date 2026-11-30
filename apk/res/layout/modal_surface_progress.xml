@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE PROGRESS DIALOG'S CUSTOM VIEW (ModalSurface, whose head owns the
+     page's rules): under the dialog's own message (the batch's sentence), a
+     determinate LinearProgressIndicator at its stock style and the count
+     ("3 of 11") beneath it. The dialog's custom panel carries no padding of
+     its own (the library's m3expressive_alert_dialog.xml), so this view takes
+     the message's side padding, ?attr/dialogPreferredPadding. The library
+     sets no step between a message and a custom view: the bar stands 16 dp
+     under the message, the library's step between a dialog's title and its
+     body (m3_alert_dialog_title_bottom_margin), and the count 8 dp under the
+     bar, half that step (ours). The count is supporting text in the
+     dialog's own supporting tone, colorOnSurfaceVariant (the body text's,
+     MaterialAlertDialog.Material3.Body.Text), at bodySmall, a caption's
+     size. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="?attr/dialogPreferredPadding"
+    android:paddingEnd="?attr/dialogPreferredPadding">
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/modal_surface_progress_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:indeterminate="false" />
+
+    <TextView
+        android:id="@+id/modal_surface_progress_count"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+</LinearLayout>

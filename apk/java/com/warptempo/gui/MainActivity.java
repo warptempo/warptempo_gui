@@ -204,6 +204,7 @@ public class MainActivity extends AppCompatActivity {
         return new UiSurface[] {
             new MainPageSurface(),
             new NoticeSurface(),
+            new ModalSurface(),
         };
     }
 

@@ -478,6 +478,8 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app) {
 //     str sentence   BatchProgress::sentence
 //     str count      BatchProgress::count, "3 of 11"
 //     f64 done       BatchProgress::done_fraction, 0 to 1
+//     str cancel     its one button's word, kModalCancelLabel (the painted
+//                    page's own, paint_modal_dialog's progress arm)
 void write_modal(std::vector<std::byte>& out, const AppState& app) {
     if (app.prompt.active) {
         put_u8(out, 1);
@@ -497,6 +499,7 @@ void write_modal(std::vector<std::byte>& out, const AppState& app) {
         put_str(out, app.batch_progress.sentence());
         put_str(out, app.batch_progress.count());
         put_f64(out, app.batch_progress.done_fraction());
+        put_cstr(out, kModalCancelLabel);
         return;
     }
     put_u8(out, 0);
