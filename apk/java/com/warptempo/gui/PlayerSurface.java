@@ -127,9 +127,14 @@ final class PlayerSurface implements UiSurface {
     private long tappedListing;
     private int tappedRow = -1;
 
-    // A scrub gesture: its session from the Begin to the End.
+    // A scrub gesture: its session from the Begin to the End, and whether
+    // it sent a Move; `atDrop` from a drop that sent one until the next
+    // SCRUB model, the knob left where it was dropped (the stop callback
+    // says why).
     private boolean dragging;
     private long dragSession;
+    private boolean dragMoved;
+    private boolean atDrop;
 
     @Override
     public void attach(UiHub hub) {
@@ -157,6 +162,7 @@ final class PlayerSurface implements UiSurface {
 
     private void onScrub(UiModels.Scrub model) {
         scrub = model;
+        atDrop = false;
         if (dialog != null) showScrub();
     }
 
@@ -205,20 +211,39 @@ final class PlayerSurface implements UiSurface {
             public void onStartTrackingTouch(@NonNull Slider s) {
                 if (dragging || scrub == null) return;
                 dragging = true;
+                dragMoved = false;
                 dragSession = scrub.session;
                 UiCommands.scrubBegin(dragSession);
             }
 
+            // THE KNOB STAYS WHERE IT WAS DROPPED UNTIL THE MODEL ANSWERS
+            // (2026-11-30): after a touch that sent a Move (a drag, or a tap
+            // on the track, which the library snaps the knob to) the End's
+            // seek moves the position and a SCRUB model follows a tick and a
+            // post later; the model in hand until then is older than the
+            // drop, so nothing seats the knob from it — not this callback,
+            // not an OVERLAY model's showScrub (a resume's Pause word crosses
+            // at once, the sounding SCRUB section up to a beat later):
+            // showScrub waits on `atDrop`, and the next SCRUB model seats the
+            // knob (onScrub). A drop on the position the model already holds
+            // may bring no model: the knob already stands there. A touch that
+            // sent no Move seeks nothing (the Scrub door's own rule), so the
+            // knob goes back on the model's place at once.
             @Override
             public void onStopTrackingTouch(@NonNull Slider s) {
                 if (!dragging) return;
                 dragging = false;
                 UiCommands.scrubEnd(dragSession, Math.round(s.getValue()));
+                if (dragMoved) atDrop = true;
+                dragMoved = false;
                 showScrub();
             }
         });
         slider.addOnChangeListener((s, value, fromUser) -> {
-            if (fromUser && dragging) UiCommands.scrubMove(dragSession, Math.round(value));
+            if (fromUser && dragging) {
+                dragMoved = true;
+                UiCommands.scrubMove(dragSession, Math.round(value));
+            }
         });
 
         nameLeave();
@@ -253,6 +278,8 @@ final class PlayerSurface implements UiSurface {
         tappedListing = 0;
         tappedRow = -1;
         dragging = false;
+        dragMoved = false;
+        atDrop = false;
     }
 
     // THE WAY OUT: the lit opener's tap, the glyph it wears carried as every
@@ -496,7 +523,7 @@ final class PlayerSurface implements UiSurface {
         if (slider.isEnabled() != live) slider.setEnabled(live);
         final String label = shown ? scrub.label : "";
         if (!label.contentEquals(time.getText())) time.setText(label);
-        if (dragging) return;
+        if (dragging || atDrop) return;
         // The range is the item's frames; with no item a range of one, the
         // knob at its start (the slider asks for valueTo above valueFrom).
         final float to = shown && scrub.length > 0 ? (float) scrub.length : 1f;

@@ -2124,7 +2124,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
 
         // THE MATERIAL CHROME'S SNAPSHOT (architect 2026-11-29;
         // ui_snapshot.h owns the sections and their bytes): the roster's
-        // keys off the live predicates, the bar, the standing overlay,
+        // keys off the live predicates (every one greyed while the open's
+        // hold stands, write_keys), the bar, the standing overlay,
         // question, progress page and editor, the cards, the scrub and the
         // timestamp, each section published only when its bytes changed.
         // ON EVERY TICK PAST THE OPEN'S LOAD, above the loading return

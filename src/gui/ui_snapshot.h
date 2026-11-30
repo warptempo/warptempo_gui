@@ -88,8 +88,9 @@ uint64_t ui_snapshot_notices_epoch();
 // (kUiBurstEnd) where any section went. `playback` and `target_render` are
 // the keys' enabled predicate's (redesign_button_enabled); `history` is the
 // history walk's prefetch store, which the History key's dirty dot reads
-// (write_keys); `input` carries a scrub drag's knob (write_scrub). Loop
-// thread only.
+// (write_keys); `input` carries a scrub drag's knob (write_scrub); `gui`'s
+// presentation_held() greys every key under the open's hold (write_keys's
+// `enabled` line). Loop thread only.
 void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
                          const GuiAudio& audio, const GuiPlayback& playback,
                          const GuiTargetRender& target_render,

@@ -234,7 +234,17 @@ bool history_badge_shown(const AppState& app,
 //                          (roster_key_present, app_state.h: seated in the
 //                          view that stands and not yielded to the score
 //                          viewer's row)
-//     u8  enabled          1 when its press acts (redesign_button_enabled)
+//     u8  enabled          1 when its press acts (redesign_button_enabled);
+//                          0 ON EVERY KEY UNDER THE OPEN'S HOLD (2026-11-30;
+//                          `open_held`, GuiPlatform::presentation_held: the
+//                          hold and its owed release's frame alike), whatever
+//                          the predicate says, because the command hook drops
+//                          every command the hold sees (main.cpp's install of
+//                          set_on_ui_command): a key the door will drop is a
+//                          no-op, and EVERY BUTTON IS TRUTHFUL. Every other
+//                          field stands as the live state says, so the rows
+//                          keep their places, greyed, and light at the first
+//                          tick after the hold ends
 //     u8  lit              1 when the key is lit (redesign_button_selected: a
 //                          lamp, a view pair's standing member, an overlay's
 //                          opener)
@@ -275,21 +285,22 @@ bool history_badge_shown(const AppState& app,
 //                          seated is no part of that view's rows
 // A KEY TAKES A TAP ONLY WHERE present AND enabled ARE BOTH 1 (the gate at
 // GuiInputHandler::ui_key_tap, read off `live` below as last published).
-// EVERY FIELD IS THE LIVE STATE'S, the roster's own predicates asked on the
+// EVERY FIELD IS THE LIVE STATE'S (but `enabled` under the open's hold, its
+// line above), the roster's own predicates asked on the
 // tick that builds the section (architect 2026-11-29: the chrome is the
 // keys' one picture, and nothing is painted for them here). THE HOVER NAME'S
 // WORDS ARE ALWAYS PUBLISHED: the chrome shows the system's hover names.
 void write_keys(std::vector<std::byte>& out, const AppState& app,
                 const GuiAudio& audio, const GuiPlayback& playback,
                 const GuiTargetRender& target_render,
-                const GuiHistoryPrefetch& history,
+                const GuiHistoryPrefetch& history, bool open_held,
                 std::array<bool, kRedesignButtonCount>& live) {
     put_u32(out, static_cast<uint32_t>(kRedesignButtonCount));
     const int64_t total_frames = audio.total_frames();
     for (int i = 0; i < kRedesignButtonCount; ++i) {
         const RedesignButton id = static_cast<RedesignButton>(i);
         const bool present = roster_key_present(app, id);
-        const bool enabled = redesign_button_enabled(
+        const bool enabled = !open_held && redesign_button_enabled(
             app, audio, total_frames, playback, target_render, id);
         const RedesignTooltipText tip =
             redesign_button_tooltip(app, audio, total_frames, id);
@@ -935,7 +946,8 @@ void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
 
     bytes.clear();
     std::array<bool, kRedesignButtonCount> live{};
-    write_keys(bytes, app, audio, playback, target_render, history, live);
+    write_keys(bytes, app, audio, playback, target_render, history,
+               gui.presentation_held(), live);
     if (publish_if_changed(gui, kUiSectionKeys, bytes)) {
         g_published_live = live;
         sent = true;

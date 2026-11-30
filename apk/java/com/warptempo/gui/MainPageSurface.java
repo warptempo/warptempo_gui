@@ -217,13 +217,18 @@ final class MainPageSurface implements UiSurface {
 
     // THE SCORE ROW, built from the session and the button names of the
     // OVERLAY model it shows; `scoreTracking` while the slider is held, when
-    // the model's position is not applied under the pen.
+    // the model's position is not applied under the pen; `scoreMoved` when
+    // the touch that holds it sent a Move; `scoreAtDrop` from a drop that
+    // sent one until the next SCRUB model, the knob left where it was dropped
+    // (the stop callback says why).
     private long scoreSession;
     private List<String> scoreNames = new ArrayList<>();
     private final Map<String, MaterialButton> scoreKeys = new HashMap<>();
     private final Map<String, UiModels.Button> scoreFaces = new HashMap<>();
     private UiModels.Scrub scrub;
     private boolean scoreTracking;
+    private boolean scoreMoved;
+    private boolean scoreAtDrop;
     // The row's slider and label, held; and whether the score viewer is the
     // overlay that stands (the SCRUB section is another overlay's otherwise).
     private Slider scoreSlider;
@@ -537,21 +542,26 @@ final class MainPageSurface implements UiSurface {
             public void onStartTrackingTouch(Slider s) {
                 if (scoreTracking || scrub == null) return;
                 scoreTracking = true;
+                scoreMoved = false;
                 UiCommands.scrubBegin(scrub.session);
             }
 
-            // The End, then the knob back on the model's place, as the
-            // player's is.
+            // The End, then the knob as the player's is (PlayerSurface's
+            // stop callback says why): left where it was dropped after a
+            // Move, back on the model's place after none.
             @Override
             public void onStopTrackingTouch(Slider s) {
                 if (!scoreTracking) return;
                 scoreTracking = false;
                 if (scrub != null) UiCommands.scrubEnd(scrub.session, position(s.getValue()));
+                if (scoreMoved) scoreAtDrop = true;
+                scoreMoved = false;
                 showScoreScrub();
             }
         });
         scoreSlider.addOnChangeListener((s, value, fromUser) -> {
             if (fromUser && scoreTracking && scrub != null) {
+                scoreMoved = true;
                 UiCommands.scrubMove(scrub.session, position(value));
             }
         });
@@ -640,6 +650,7 @@ final class MainPageSurface implements UiSurface {
     // shown only then.
     private void onScrub(UiModels.Scrub model) {
         scrub = model.kind == UiModels.Scrub.KIND_NONE ? null : model;
+        scoreAtDrop = false;
         if (scoreStands) showScoreScrub();
     }
 
@@ -657,7 +668,7 @@ final class MainPageSurface implements UiSurface {
         showScoreLabel(scrub.kind == UiModels.Scrub.KIND_TIME ? scrub.label : scrub.pages);
         final boolean live = scrub.live && scrub.length > 0;
         if (scoreSlider.isEnabled() != live) scoreSlider.setEnabled(live);
-        if (scoreTracking) return;
+        if (scoreTracking || scoreAtDrop) return;
         if (scrub.kind == UiModels.Scrub.KIND_PAGES) {
             final float last = Math.max(1, scrub.length);
             seatSlider(0f, last, 1f, Math.min(last, Math.max(0, scrub.position)));

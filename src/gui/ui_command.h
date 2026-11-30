@@ -7,9 +7,10 @@
 // and handed on the loop thread to GuiPlatform::deliver_ui_command, whose
 // hook is the project's (main.cpp: GuiInputHandler::on_ui_command, the doors'
 // one switch). A COMMAND UNDER THE OPEN'S HOLD IS DROPPED by the hook
-// (main.cpp's install); one sent between two projects waits in the queue,
-// since nothing drains it between two sessions, and reaches the next
-// project's hook under that project's hold, which drops it.
+// (main.cpp's install), and the keys stand greyed under it (ui_snapshot.cpp's
+// write_keys, its `enabled` line); one sent between two projects waits in
+// the queue, since nothing drains it between two sessions, and reaches the
+// next project's hook under that project's hold, which drops it.
 //
 // THIS STRUCT IS THE COMMANDS' ONE STATEMENT: the kinds, and what each kind's
 // fields carry. The Java sender (UiCommands.java) has one typed method per
