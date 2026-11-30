@@ -1081,6 +1081,34 @@ struct GuiInputHandler {
     // RETAINED anchor (architect 2026-09-27; the platform answers the pen
     // facts, GuiPlatform::pen_lift_keeps_zoom_anchor).
     void end_touch_nav();
+    // THE WAVEFORM'S FLING AND ITS STRETCH (architect 2026-11-29; the rule
+    // at canvas_scroll.h's head, the bodies in canvas_scroll.cpp, each
+    // stating its own half):
+    //   * note_fling_offer — the platform's hook: the lift's offer stored;
+    //   * catch_canvas_scroll — every first contact's down (asked through
+    //     the pan-zone query's hook, main.cpp): a live fling stopped, and on
+    //     the rows that scroll with the song a showing stretch caught and
+    //     the contact marked; an offer no pan took discarded;
+    //   * swallow_caught_press — on_button_press's arm: whether this press
+    //     is the catching contact's, and so no act;
+    //   * stretch_takes_pan_travel / pull_canvas_stretch — the pan arm's two
+    //     calls (apply_touch_nav_update): the travel a showing stretch takes
+    //     ahead of the scroll, and the travel a wall refused of the
+    //     placement just made (the held frame and the column asked for);
+    //   * lift_canvas_scroll — end_touch_nav's call: the fling's fork and
+    //     the release;
+    //   * tick_canvas_scroll — the tick's: the veil, a held stretch no
+    //     contact holds, and the damage that invites the next frame;
+    //   * step_canvas_scroll — the pre-paint hook's: the fling and the
+    //     springs at the frame's own time, and the frame's stretch.
+    void note_fling_offer(const GuiFlingOffer& offer);
+    void catch_canvas_scroll(const GuiPointerPlace& at);
+    bool swallow_caught_press();
+    double stretch_takes_pan_travel(double dx);
+    void pull_canvas_stretch(double anchor_sample, double anchor_col);
+    void lift_canvas_scroll(bool pan_live, double pan_anchor_sample);
+    void tick_canvas_scroll();
+    void step_canvas_scroll(int64_t frame_ns);
     // THE PEN'S RETAINED ANCHOR RELEASED — the platform's release hook
     // (GuiPlatform::set_pen_zoom_anchor_release_hook, whose inventory is the
     // list of what ends it): a

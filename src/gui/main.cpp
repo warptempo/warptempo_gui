@@ -2168,6 +2168,13 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         },
         [&]() { input_handler.end_touch_nav(); },
         [&](const GuiPointerPlace& at) {
+            // THE FIRST CONTACT'S DOWN CATCHES THE WAVEFORM'S FLING AND
+            // STRETCH (architect 2026-11-29; canvas_scroll.h's WHAT ENDS A
+            // FLING, GuiInputHandler::catch_canvas_scroll): this query is the
+            // platform's one call at every first contact's down, wherever it
+            // lands and ahead of anything that down delivers, so the catch
+            // rides it; the zone's answer below reads nothing of it.
+            input_handler.catch_canvas_scroll(at);
             return input_handler.touch_point_in_pan_zone(at);
         },
         [&]() { return input_handler.touch_sweep_armed(); },
@@ -2202,6 +2209,16 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // face until the pen moves (architect 2026-10-09; the rule at GuiInputHandler::pen_hot_latch_, the producer at
     // GuiPlatform::set_pen_lift_hook, platform_android.h).
     gui.set_pen_lift_hook([&]() { input_handler.arm_pen_hot_latch(); });
+    // THE LIFT'S FLING, AS ANDROID ANSWERED IT (architect 2026-11-29;
+    // canvas_scroll.h's THE OFFER): the platform passes the bridge's message
+    // through, immediately ahead of the lift's own event, and the pan's end
+    // inside that lift takes it (GuiInputHandler::note_fling_offer,
+    // end_touch_nav).
+    gui.set_fling_offer_hook([&](int velocity_px_s, int distance_px,
+                                 int duration_ms) {
+        input_handler.note_fling_offer(
+            GuiFlingOffer{velocity_px_s, distance_px, duration_ms});
+    });
 
     auto invalidate_dialog_editor_box = [&]() { viewport.invalidate_dialog_editor_box(); };
     auto invalidate_clock_area       = [&]() { viewport.invalidate_clock_area(); };
@@ -2651,6 +2668,12 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         input_handler.settle_pending_magnification();
         input_handler.settle_device_release_lamp();
         refresh_lit_lamps(app, settings_editor, playback);
+        // THE WAVEFORM'S FLING AND STRETCH the same way (architect
+        // 2026-11-29; GuiInputHandler::tick_canvas_scroll, canvas_scroll.h):
+        // on every tick, ahead of the returns below, because a page that
+        // comes to stand over the lanes ends them; while either lives it
+        // declares the damage that invites each frame. One bool at rest.
+        input_handler.tick_canvas_scroll();
 
         // THE DISPLAY KEEP-ALIVE (architect 2026-11-13; the
         // facts and the ruling — a brief window after a fast Stop — at
@@ -3791,8 +3814,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // by the scroll's condition, where every term ahead of FOLLOW's already
     // holds (the advance's returns; a playing engine is a raised scanner
     // bit, the launch raising it and every stop lowering it with the
-    // engine). The scroll's two PAUSE terms — a pointer gesture, a touch
-    // contact — are its own and no part of this.
+    // engine). The scroll's three PAUSE terms — a pointer gesture, a touch
+    // contact, the waveform's fling — are its own and no part of this.
     const auto following_play = [&]() {
         return !app.loading && audio.total_frames() > 0 &&
                !app.render_player.active && !score_viewer_stands(app) &&
@@ -3842,6 +3865,17 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // alone whichever way the frame goes; read at the scanner gate.
         const bool seek_frame = playback_lifecycle.seek_frame_owed;
         playback_lifecycle.seek_frame_owed = false;
+
+        // THE WAVEFORM'S FLING AND STRETCH AT THIS FRAME'S OWN TIME
+        // (architect 2026-11-29; GuiInputHandler::step_canvas_scroll,
+        // canvas_scroll.h): the fling's place and the edges' springs at the
+        // time of the vsync whose frame this hook precedes (the scanner's
+        // rule, below), and the frame's stretch for the GL canvas — ahead of
+        // every return below (a fling runs with or without a play, and a
+        // still canvas still owes the frame a stretch of 0) and ahead of the
+        // scanner's advance and the follow scroll, which read the camera it
+        // leaves.
+        input_handler.step_canvas_scroll(gui.painting_vsync_frame_ns());
 
         if (app.loading || audio.total_frames() <= 0) return;
         // UNDER THE RENDER PLAYER the engine's cursor is the item's, not the
@@ -3998,10 +4032,12 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
                 return;
             }
         }
-        // FOLLOW NEVER SCROLLS UNDER A LIVE AIM (the two refusal terms
+        // FOLLOW NEVER SCROLLS UNDER A LIVE AIM (the first two refusal terms
         // below). The follow scroll (Viewport::follow_scanner, the rule's one
-        // owner) is the product's one AUTONOMOUS viewport mover: it fires
-        // from the clock rather than from an event, and every aiming gesture
+        // owner) is an AUTONOMOUS viewport mover — it fires
+        // from the clock rather than from an event; the waveform's fling is
+        // the other, and it needs no pause, because every contact's down ends
+        // it (canvas_scroll.h's WHAT ENDS A FLING) — and every aiming gesture
         // converts a WINDOW COLUMN through the CURRENT viewport at some later
         // moment than the press the user aimed with —
         //   * the pending nav-surface click (ScrollDragState) converts its
@@ -4034,9 +4070,14 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // by their own `c`, so the act's phase standing turns the scroll off
         // (the render player never reaches here, its return above). Those
         // terms are THE FOLLOWING PLAY's (following_play above, the one
-        // predicate); the two pause terms beside it are this scroll's own.
+        // predicate); the pause terms beside it are this scroll's own.
+        // AND A LIVE FLING IS THE PAN CONTINUED (architect 2026-11-29;
+        // canvas_scroll.h): the third pause term, so the scroll never fights
+        // the fling's own placement; the fling's camera changes have
+        // suspended this play's follow as a pan's do.
         if (following_play() &&
-            !any_pointer_gesture_active(app) && !gui.touch_contact_active())
+            !any_pointer_gesture_active(app) && !gui.touch_contact_active() &&
+            !app.canvas_scroll.fling.live)
             follow_scanner();
     };
     gui.set_on_pre_paint([&]() {

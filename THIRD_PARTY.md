@@ -48,6 +48,16 @@ tone, its arithmetic. No file of arc-theme is in this repository or the APK.
 | the Rust standard library inside `libresvg.a` (core, alloc, std and their crates) | rustc 1.99.0 | MIT OR Apache-2.0 |
 | the NDK's libc++, libc++abi and libunwind (`-static-libstdc++`); of `android_native_app_glue` the header's types alone (the glue is ours, `src/gui/android_bridge_glue.cpp`) | NDK r29 | Apache-2.0 WITH LLVM-exception; the header Apache-2.0 |
 
+## Code ported from the Android Open Source Project
+
+The waveform's fling and its stretch at the song's ends are ports of the framework's own code (architect 2026-11-29),
+each file's head naming its source: `src/gui/scroll_physics.{h,cpp}` from `core/java/android/widget/OverScroller.java`
+(the fling's spline) and `core/java/android/widget/EdgeEffect.java` (the stretch type's spring), and
+`src/gui/stretch_mapping.h` from `libs/hwui/effects/StretchEffect.{h,cpp}` (the stretch's shader and its uniforms), all
+of platform/frameworks/base at the tag `android-15.0.0_r1`; two rules of
+`recyclerview/widget/RecyclerView.java` (androidx, platform/frameworks/support) are restated in
+`src/gui/scroll_physics.cpp`. Apache-2.0, © The Android Open Source Project.
+
 ## The APK's Java libraries
 
 The chrome is Android's own Material 3 components (architect 2026-11-29): the Views library and what it needs at run

@@ -115,6 +115,13 @@ struct GuiRectF {
 //     text under whole-U pads, their seats a face's and the panel's whole
 //     edges. What is painted IN such a box — its text, its inner marks — is
 //     exact.
+// ONE RULED DEPARTURE FROM THE RULE ITSELF (architect 2026-11-29, on the
+// waveform stretching at the song's ends as a stock Android list does: "I
+// don't care that it's a distortion. I think that's the point of the
+// stretch"): on a stretched frame the rows that scroll with the song are
+// shown through Android's stretch mapping, so a mark there stands where the
+// mapping puts it, for those frames alone. Its owner and its extent are
+// GuiGlCanvas::present_frame's THE STRETCH PASS (gl_canvas.cpp).
 inline GuiRect hull(const GuiRectF& r) {
     const int x0 = static_cast<int>(std::floor(r.x));
     const int y0 = static_cast<int>(std::floor(r.y));

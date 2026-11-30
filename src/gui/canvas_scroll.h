@@ -1,0 +1,200 @@
+#pragma once
+// THE WAVEFORM FLINGS AND STRETCHES AT THE SONG'S ENDS LIKE A STOCK ANDROID
+// LIST (architect 2026-11-29, the port to real Material 3 components: "I
+// wouldn't mind letting the waveform ride with that [the stock fling]. I
+// think that would make it feel more stock. The fact that we don't have
+// Fling right now ... is one of those usability things that makes it feel
+// counterfeit"; on the walls, "I think eventually I will want the waveform
+// to stretch, and I don't care that it's a distortion. I think that's the
+// point of the stretch"). THIS FILE OWNS THE RULE; its state is
+// AppState::canvas_scroll, its bodies GuiInputHandler's in canvas_scroll.cpp.
+//
+// WHOSE NUMBERS. The velocity is Android's (VelocityTracker, in CanvasView);
+// the fling's distance and duration are Android's on this device (the
+// platform's scrollers asked once at the lift, in CanvasView: the scroll
+// friction and the display's density are inside them); the curve between
+// them, the edge's spring and the stretch's picture are ports of the
+// framework's own code (scroll_physics.h, stretch_mapping.h), and how a
+// list feeds them is RecyclerView's, restated at each body.
+//
+// THE FLING IS THE PAN CONTINUED. A one-contact pan (the pen's or a
+// finger's; the main page's and the history view's alike) that ends at a
+// lift carrying Android's fling goes on as if the contact kept travelling:
+// the song frame the pan held (TouchNavZoomState::pan_anchor_sample) is
+// placed each frame at the column the lift left it at plus the curve's
+// travel so far, through the pan's own placement
+// (Viewport::apply_strip_drag_zoom at the standing level, the lattice kept),
+// so the lattice, the walls and the follow's suspension are the live pan's.
+// NOTHING ELSE HAS INERTIA: the barrel's zoom and the pinch (a stock pinch
+// has none, and the pen's retained anchor needs the zoom to stand still), the
+// trim sweep, a marker drag, the scrubs.
+//
+// THE OFFER (GuiFlingOffer below): CanvasView sends the lift's numbers as
+// one message placed immediately before the lift's own event in the bridge's
+// ordered queue, and only where the velocity passes the platform's minimum
+// fling velocity. It stands in AppState until the pan's end takes it
+// (GuiInputHandler::end_touch_nav, inside that lift's delivery) and no
+// longer than the next first contact's down, which discards one no pan took
+// (a tap's, a sweep's): no end of a pan runs between a last lift and the next
+// first down, so an offer is only ever taken by the lift it was read at.
+//
+// AT ITS FRAME'S OWN TIME. The fling and the springs are state on the loop
+// thread, evaluated in the pre-paint hook at the time of the vsync whose
+// frame is about to paint (GuiPlatform::painting_vsync_frame_ns; the
+// scanner's rule, main.cpp's pre_paint_advance), so a frame's step is the
+// curve's travel over the spacing of two vsyncs exactly, whatever ran ahead
+// of the hook. While either lives the tick declares the scrolling lanes'
+// damage, which is what invites each frame (tick_canvas_scroll). THE BEAT:
+// the canvas presents every second refresh of the 90 Hz panel (kFrameBeat,
+// platform_android.cpp), so the fling and the stretch run at 45 frames a
+// second where a stock list runs at the panel's 90; accepted (architect
+// 2026-11-29).
+//
+// WHAT ENDS A FLING: its duration; a wall (below); A TOUCH — any contact on
+// the canvas's surface stops it at the down (the camera never moves under a
+// contact), and a contact on the rows that scroll with the song is THE
+// CATCH: its lift is no tap (a stock list swallows the click that stops a
+// fling; a contact that moves is a new pan), where a contact on the trim
+// trough or the painted chrome is that surface's own and acts
+// (catch_canvas_scroll); ANOTHER CAMERA MOVE — a zoom, a fit, a framing, a tab
+// or view switch: the camera the fling last
+// settled no longer stands, and it ends instead of re-seating; and a page
+// standing over the lanes (canvas_scroll_veiled). FOLLOW's scroll is paused
+// while a fling lives, as it is under a contact (main.cpp's pre_paint_advance);
+// after it the play's follow is whatever a pan leaves.
+//
+// THE WALLS ARE STOCK'S STRETCH (Android 12 and later). Each end of the song
+// holds one edge effect (GuiEdgeStretch), `at_start` the left wall's (the
+// camera at frame 0) and `at_end` the right's (the camera on
+// max_viewport_start_grid), fed as RecyclerView feeds its two:
+//   * A DRAG PAST A WALL PULLS (pullGlows): the travel the wall refused, as
+//     a fraction of the waveform's width;
+//   * A DRAG OVER A STRETCH THAT SHOWS GOES TO THE STRETCH FIRST
+//     (releaseHorizontalGlow): the edge takes the travel, either way, and
+//     only what it leaves scrolls; a stretch dragged back to 0 is released,
+//     and so is one whose wall the camera has left;
+//   * THE LIFT RELEASES both edges (releaseGlows), after the fling's fork:
+//     over a stretch that shows, a lift whose velocity runs into the wall,
+//     or whose fling would be shorter than the stretch, is ABSORBED and
+//     flings nothing (shouldAbsorb); any other flings;
+//   * A FLING LEAVING A STRETCH takes it down first, four times as fast as it
+//     travels (consumeFlingInStretch);
+//   * A FLING THAT REACHES A WALL IS ABSORBED at the curve's velocity there
+//     and ends (absorbGlows; RecyclerView's ViewFlinger stops its scroller
+//     where the list can scroll no further);
+//   * A TOUCH CATCHES a stretch in flight (stopGlowAnimations): it holds
+//     where it stands under the contact and goes back at the lift.
+// WITH THE WHOLE SONG IN VIEW (the camera parked at 0, on both walls) every
+// drag and every fling is refused whole and goes to an edge, the start's for
+// rightward travel and the end's for leftward: RecyclerView stretches a list
+// too short to scroll the same way (its pulls ask only that the over-scroll
+// mode is not OVER_SCROLL_NEVER).
+// THE PICTURE is the frame the app draws at the wall shown through HWUI's
+// mapping over the rows that scroll with the song — the ruler, the marker
+// lane and the canvas as one picture (canvas_scroll_rect); the trim trough
+// and the chrome do not scroll and do not stretch
+// (GuiGlCanvas::present_frame's THE STRETCH PASS, the departure from the
+// no-grid rule recorded there).
+//
+// INPUT DURING A STRETCH IS THE CATCH, stock's answer for a list: a contact
+// landing on the stretched rows holds the stretch and acts on nothing under
+// it — its lift is no tap, so none is aimed through a picture the catch
+// holds stretched; a contact that moves pans, the stretch taking its travel
+// first.
+// The hovering pen acts on nothing, and its line stands where the
+// unstretched arithmetic puts it.
+
+#include "scroll_physics.h"
+
+#include <cstdint>
+
+struct AppState;
+class GuiAudio;
+class GuiPlatform;
+struct GuiRect;
+
+// THE LIFT'S FLING, AS ANDROID ANSWERED IT (CanvasView; the JNI contract's
+// nativeFling line at android_bridge_glue.cpp's head): the lifting pointer's
+// velocity along x (VelocityTracker, device px a second, positive
+// rightward), and the fling the platform makes of it — its signed distance
+// in device px (OverScroller.fling's getFinalX from 0) and its duration in
+// milliseconds (Scroller.fling's getDuration: the two scrollers compute the
+// duration by one formula, and only Scroller's is public).
+struct GuiFlingOffer {
+    int velocity_px_s = 0;
+    int distance_px   = 0;
+    int duration_ms   = 0;
+};
+
+// THE BRIDGE'S DOOR (android_bridge_glue.cpp's fling item, drained on the
+// loop thread in the ordered queue): the offer handed to the platform's
+// hook, GuiPlatform::deliver_fling_offer. Defined in canvas_scroll.cpp.
+void canvas_fling_offer(GuiPlatform& gui, const GuiFlingOffer& offer);
+
+// THE STATE (AppState::canvas_scroll), the loop thread's alone.
+struct GuiCanvasScroll {
+    // THE OFFER, standing from its message until the pan's end takes it or
+    // the next first contact's down discards it.
+    bool          offered = false;
+    GuiFlingOffer offer{};
+
+    // THE FLING: the curve and the monotonic time of the lift it started at
+    // (CLOCK_MONOTONIC ns, the vsync times' clock); the curve's travel as of
+    // the last frame; the pan's seat it carries on — the held song frame
+    // (active domain) and the column it stands at, the lift's plus the
+    // travel scrolled so far, absolute like the pan's own seat so the
+    // lattice's snap never accumulates; and the camera its last frame
+    // settled, which another writer's move is told by (the pan's own compare,
+    // TouchNavZoomState::pan_vp .. pan_audio_view).
+    struct Fling {
+        bool          live = false;
+        GuiFlingCurve curve{};
+        int64_t       start_ns      = 0;
+        double        last_position = 0.0;
+        double        anchor_sample = 0.0;
+        double        anchor_col    = 0.0;
+        int64_t       vp     = 0;
+        int64_t       origin = 0;
+        double        level  = 0.0;
+        char          tab_view   = 'A';
+        char          audio_view = 'S';
+    } fling;
+
+    // THE SONG'S TWO ENDS.
+    GuiEdgeStretch at_start{};
+    GuiEdgeStretch at_end{};
+
+    // THE CATCH: the contact now on the glass landed on the scrolling rows
+    // over a live fling or a showing stretch, so the press its lift (or its
+    // down, off the pan zone) delivers is swallowed. Written at every first
+    // contact's down, cleared by the swallow.
+    bool caught = false;
+
+    // Whether any of it is in motion or showing: the one test every tick
+    // and every pre-paint of a still canvas pays.
+    bool live() const {
+        return fling.live || !at_start.finished() || !at_end.finished();
+    }
+    // THE FRAME'S STRETCH VECTOR: each edge's distance through
+    // EdgeEffect's damping, the start's positive and the end's negative,
+    // added as RenderNode.stretch merges two effects on one node.
+    double stretch_vector() const {
+        return gui_stretch_vector(at_start.distance) -
+               gui_stretch_vector(at_end.distance);
+    }
+};
+
+// THE ROWS THAT SCROLL WITH THE SONG, in surface px: from the ruler's first
+// row through the canvas's last, on the waveform area's columns (the panel's
+// whole width) — the stretch's rect and the size its edges measure pulls
+// against (its width). Empty where the canvas has no room.
+GuiRect canvas_scroll_rect(const AppState& app);
+
+// A PAGE STANDS OVER THOSE ROWS, or there is nothing to scroll: the states in
+// which a pan frame navigates nothing (apply_touch_nav_update's state
+// refusal, less the live pointer gesture, which is no page). Under them a
+// fling ends and a stretch is finished at once: the frame's picture over the
+// rect is then another surface's, not the lanes'. `editor` is the handler's
+// keyboard_modal_editor_active.
+bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
+                          bool editor);

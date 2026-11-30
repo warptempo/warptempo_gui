@@ -25,8 +25,8 @@
 // RegisterNatives), the class's static initialiser's
 // System.loadLibrary("warptempo_gui") being what makes them findable, as the
 // existing nativeMediaCommand and nativeBatteryState are bound. CanvasView
-// calls the motion and surface natives through the activity class. THE ONE
-// is nativeCommand, declared on com.warptempo.gui.UiCommands, the chrome's
+// calls the motion, fling and surface natives through the activity class. THE
+// ONE is nativeCommand, declared on com.warptempo.gui.UiCommands, the chrome's
 // sender, and bound by name the same way (the activity's load has run before
 // any view can send). Every native is called ON THE UI THREAD.
 //
@@ -63,6 +63,16 @@
 //       (each then returns true). AMotionEvent_fromJava makes a native copy,
 //       queued to the loop (THE ORDERED QUEUE, below) and handed to
 //       on_input_event there, then AInputEvent_release.
+//   static native void nativeFling(int velocityX, int distanceX,
+//                                  int durationMs);
+//       THE LIFT'S FLING (architect 2026-11-29; canvas_scroll.h's
+//       GuiFlingOffer owns the three numbers), from CanvasView's
+//       onTouchEvent at an ACTION_UP whose velocity passes the platform's
+//       minimum fling velocity, IMMEDIATELY BEFORE that event's own
+//       nativeMotion: the lifting pointer's x velocity in px a second
+//       (VelocityTracker), and the fling the platform makes of it, its
+//       signed distance in px and its duration in ms. The SAME QUEUE as the
+//       events, so it is drained just ahead of the lift it belongs to.
 //   static native void nativeKey(android.view.KeyEvent event);
 //       Back: an OnBackPressedCallback sends a KeyEvent(ACTION_UP,
 //       KEYCODE_BACK) (a DOWN may precede it; it acts nothing).
@@ -114,7 +124,8 @@
 //   (FLAG_KEEP_SCREEN_ON is Java's: the window flag NativeActivity's
 //   ANativeActivity_setWindowFlags set is now set by MainActivity.)
 //
-// THE ORDERED QUEUE: every nativeMotion, nativeKey and nativeCommand item
+// THE ORDERED QUEUE: every nativeMotion, nativeKey, nativeCommand and
+// nativeFling item
 // joins ONE FIFO in arrival order, drained on the loop thread under
 // LOOPER_ID_INPUT, so a chrome command and a touch keep their order. The
 // lifecycle commands (the surface, the activation and destroy) ride the
@@ -129,6 +140,7 @@
 // upcall before it answers.
 // ===========================================================================
 
+#include "canvas_scroll.h"   // the fling's offer and its door (nativeFling)
 #include "ui_command.h"
 
 #include <android/api-level.h>
@@ -204,10 +216,15 @@ void resolve_java_input() {
 
 // ONE ITEM OF THE ORDERED QUEUE: a native copy of a Java input event (its
 // release owed after the dispatch), or one command of the chrome (owned by
-// the item: deleted after its delivery, or at the loop's end undelivered).
+// the item: deleted after its delivery, or at the loop's end undelivered),
+// or a lift's fling (`fling`, below).
 struct BridgeItem {
     const AInputEvent*  event   = nullptr;
     const GuiUiCommand* command = nullptr;
+    // THE LIFT'S FLING (nativeFling): `fling` marks the item, no event and
+    // no command; the offer is the three numbers as Java read them.
+    bool                fling   = false;
+    GuiFlingOffer       offer{};
 };
 
 // THE BRIDGE'S STATE, one per process (the process ends with the activity,
@@ -308,6 +325,16 @@ void process_input(android_app* app, android_poll_source* /*source*/) {
             if (b.input_queue.empty()) return;
             item = b.input_queue.front();
             b.input_queue.pop_front();
+        }
+        // A FLING'S OFFER goes to its door (canvas_fling_offer,
+        // canvas_scroll.h) with the hooked platform, in its place in the
+        // order: ahead of the lift's event, the item behind it. With none
+        // hooked it is dropped.
+        if (item.fling) {
+            if (app->userData)
+                canvas_fling_offer(*static_cast<GuiPlatform*>(app->userData),
+                                   item.offer);
+            continue;
         }
         if (item.event) {
             // The copy is const in the NDK's signature; the dispatch reads it
@@ -520,6 +547,22 @@ Java_com_warptempo_gui_MainActivity_nativeMotion(JNIEnv* env,
     if (!b || !event) return;
     const AInputEvent* copy = g_java_input.motion_from_java(env, event);
     if (copy) enqueue(*b, BridgeItem{copy, nullptr});
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_warptempo_gui_MainActivity_nativeFling(JNIEnv* /*env*/,
+                                                jclass /*clazz*/,
+                                                jint velocity_x,
+                                                jint distance_x,
+                                                jint duration_ms) {
+    Bridge* b = g_bridge;
+    if (!b) return;
+    BridgeItem item;
+    item.fling = true;
+    item.offer = GuiFlingOffer{static_cast<int>(velocity_x),
+                               static_cast<int>(distance_x),
+                               static_cast<int>(duration_ms)};
+    enqueue(*b, item);
 }
 
 extern "C" JNIEXPORT void JNICALL

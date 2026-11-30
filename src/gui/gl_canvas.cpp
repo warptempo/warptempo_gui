@@ -2,6 +2,7 @@
 
 #include "canvas_sink.h"   // GuiCanvasDrawList, GuiCanvasPrimitive
 #include "device_config.h" // kWaveformGrowMaxQuarters, the key's lattice (the plate's asserts)
+#include "stretch_mapping.h" // the stretch pass's shader and uniforms (HWUI's mapping)
 
 #include <GLES3/gl3.h>
 
@@ -1308,7 +1309,7 @@ GLuint compile_canvas_shader(const GuiGlCanvasHost& host, GLenum kind,
 }
 
 // Link a program from two shader sources; a failure is fatal, the canvas
-// program's rule (both programs, ensure_programs).
+// program's rule (every program, ensure_programs).
 GLuint link_canvas_program(const GuiGlCanvasHost& host, const char* vs_source,
                            const char* fs_source) {
     const GLuint vs = compile_canvas_shader(host, GL_VERTEX_SHADER, vs_source);
@@ -1369,7 +1370,7 @@ void GuiGlCanvas::bind_fixed_state() {
     glDisable(GL_SCISSOR_TEST);
 }
 
-// THE THREE PROGRAMS, built at the first make current and kept with the
+// THE FOUR PROGRAMS, built at the first make current and kept with the
 // context.
 void GuiGlCanvas::ensure_programs() {
     if (!program_) {
@@ -1446,6 +1447,64 @@ void GuiGlCanvas::ensure_programs() {
         page_field_uniform_  = glGetUniformLocation(prog, "u_field");
         page_program_ = prog;
     }
+    // THE STRETCH PROGRAM (architect 2026-11-29; kStretchFragmentShader's
+    // head, stretch_mapping.h): the texture triangle's vertex shader, its
+    // sampler on unit 3, HWUI's interpolation strength set once (a constant
+    // of the mapping), the rest of its uniforms each stretched frame's
+    // (present_frame's THE STRETCH PASS). Built here with the other three so
+    // a shader this driver refuses stops the launch, never the first pull at
+    // a wall; its target is the first stretched frame's (ensure_stretch_target).
+    if (!stretch_program_) {
+        const GLuint prog = link_canvas_program(host_, kCanvasVertexShader,
+                                                kStretchFragmentShader);
+        glUseProgram(prog);
+        glUniform1i(glGetUniformLocation(prog, "u_frame"), 3);
+        glUniform1f(glGetUniformLocation(prog, "uInterpolationStrength"),
+                    kStretchInterpolationStrength);
+        stretch_rect_uniform_ = glGetUniformLocation(prog, "u_rect");
+        stretch_overscroll_uniform_ =
+            glGetUniformLocation(prog, "uOverscrollX");
+        stretch_affected_uniform_ =
+            glGetUniformLocation(prog, "uStretchAffectedDistX");
+        stretch_distance_uniform_ =
+            glGetUniformLocation(prog, "uDistanceStretchedX");
+        stretch_inverse_uniform_ =
+            glGetUniformLocation(prog, "uInverseDistanceStretchedX");
+        stretch_diff_uniform_ = glGetUniformLocation(prog, "uDistDiffX");
+        stretch_viewport_uniform_ =
+            glGetUniformLocation(prog, "viewportWidth");
+        stretch_program_ = prog;
+    }
+}
+
+// THE STRETCH PASS'S TARGET (architect 2026-11-29; gl_canvas.h's THE STRETCH
+// PASS'S OBJECTS): one GL_RGBA8 texture of the backbuffer's size on unit 3,
+// immutable storage, one level, NEAREST both ways (the pass reads it with
+// texelFetch alone), under a framebuffer of its own — made at the first
+// stretched frame and remade when the size moves, kept otherwise. RGBA8 is
+// color-renderable in GLES 3.0, so an incomplete framebuffer is a failure of
+// the setup and fatal like every other (canvas_fatal).
+void GuiGlCanvas::ensure_stretch_target() {
+    if (stretch_fbo_ && stretch_w_ == texture_w_ && stretch_h_ == texture_h_)
+        return;
+    if (stretch_texture_) glDeleteTextures(1, &stretch_texture_);
+    if (!stretch_fbo_) glGenFramebuffers(1, &stretch_fbo_);
+    glGenTextures(1, &stretch_texture_);
+    glActiveTexture(GL_TEXTURE3);
+    glBindTexture(GL_TEXTURE_2D, stretch_texture_);
+    glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA8, texture_w_, texture_h_);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glActiveTexture(GL_TEXTURE0);
+    glBindFramebuffer(GL_FRAMEBUFFER, stretch_fbo_);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+                           GL_TEXTURE_2D, stretch_texture_, 0);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+        canvas_fatal(host_, "the GL canvas: the stretch pass's framebuffer "
+                            "is incomplete");
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    stretch_w_ = texture_w_;
+    stretch_h_ = texture_h_;
 }
 
 // THE CANVAS TEXTURE FOLLOWS THE BACKBUFFER: one GL_RGBA8 texture of its
@@ -1579,6 +1638,36 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // pixels (measured on the tablet 2026-11-15, about 1.4 % of the canvas).
 // Each frame is composed in the window buffer it presents, on the beat's
 // 22.2 ms (kFrameBeat, platform_android.cpp).
+//
+// THE STRETCH PASS (architect 2026-11-29: the waveform stretches at the
+// song's ends like a stock Android list, "I don't care that it's a
+// distortion. I think that's the point of the stretch"; the list's
+// GuiCanvasDrawList::stretch, canvas_sink.h). ON A FRAME WHOSE STRETCH VECTOR
+// IS NOT EMPTY (gui_stretch_vector_empty, HWUI's own test) the whole draw
+// above — the clear, the list or the page, the texture — goes, unchanged,
+// INTO THE STRETCH TARGET (ensure_stretch_target) instead of the window's
+// buffer: that is the frame the app would have drawn at the wall, HWUI's
+// layer. Then ONE MORE FULL-VIEWPORT TRIANGLE draws the window's buffer from
+// it (kStretchFragmentShader, stretch_mapping.h): outside the stretch's rect
+// each pixel is the target's own texel, placed, so the rows that do not
+// scroll with the song are the frame's bytes; inside it each pixel reads its
+// own row at the place HWUI's mapping answers for it, linear between two
+// texels. THE ONE DEPARTURE FROM THE NO-GRID RULE (render.h's `hull`: what is
+// painted stands where its arithmetic puts it), ruled for the stretch's own
+// frames alone: inside the rect a mark stands where the mapping puts it, up
+// to about 3 percent of the rect's width from its place. AND THE ONE
+// OFFSCREEN FRAME, for those frames alone, against the paragraph above: a
+// blended pixel of a stretched frame rounds as the target rounds it, inside
+// the rect, where the mapping resamples it anyway; outside the rect every
+// pixel is an opaque texel of the backbuffer, which a GL_RGBA8 target holds
+// exactly. WHAT STANDS IN THE BACKBUFFER OVER THE RECT'S ROWS STRETCHES WITH
+// THEM: a card or the tooltip floating there is part of the frame, not of a
+// layer above it. A FRAME WITH NO STRETCH TAKES NONE OF
+// THIS: one float compare, then the draw above into the window's buffer.
+// THE COST OF A STRETCHED FRAME over an unstretched one: the target's bind
+// and one full-viewport pass of two fetches a pixel in the rect and one
+// outside it; the target's 4 bytes a pixel of storage stand from the first
+// stretched frame on.
 // THE FRAME'S CANVAS in surface px (the GUI's own: the app paints no window
 // frame): an empty clip — no list yet, or a paint area the modal
 // family's box emptied (the folder overlay, a question's or the progress
@@ -1752,6 +1841,16 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
 
     if (list) reconcile_pages(list->page);
 
+    // THE STRETCH PASS'S FIRST HALF (the rule at THE STRETCH PASS above): a
+    // stretched frame's whole draw goes into the stretch target.
+    const bool stretched =
+        list && !gui_stretch_vector_empty(list->stretch.vector) &&
+        list->stretch.rect.w > 0 && list->stretch.rect.h > 0;
+    if (stretched) {
+        ensure_stretch_target();
+        glBindFramebuffer(GL_FRAMEBUFFER, stretch_fbo_);
+    }
+
     glViewport(0, 0, surface_w, surface_h);
     // THE CLEAR IS OPAQUE BLACK.
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
@@ -1837,6 +1936,31 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
         glDisable(GL_SCISSOR_TEST);
         glDisable(GL_BLEND);
     }
+    // THE STRETCH PASS'S SECOND HALF (the rule at THE STRETCH PASS above):
+    // the window's buffer drawn from the target through the mapping, its
+    // uniforms HWUI's for the rect's width and this frame's vector
+    // (gui_stretch_uniforms); the rect handed in GL's window px, its row 0
+    // the bottom.
+    if (stretched) {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        const GuiRect& r = list->stretch.rect;
+        const GuiStretchUniforms u = gui_stretch_uniforms(
+            static_cast<float>(r.w), list->stretch.vector);
+        glUseProgram(stretch_program_);
+        glUniform4f(stretch_rect_uniform_, static_cast<float>(r.x),
+                    static_cast<float>(texture_h_ - (r.y + r.h)),
+                    static_cast<float>(r.w), static_cast<float>(r.h));
+        glUniform1f(stretch_overscroll_uniform_, u.overscroll);
+        glUniform1f(stretch_affected_uniform_, u.stretch_affected_dist);
+        glUniform1f(stretch_distance_uniform_, u.distance_stretched);
+        glUniform1f(stretch_inverse_uniform_, u.inverse_distance_stretched);
+        glUniform1f(stretch_diff_uniform_, u.dist_diff);
+        glUniform1f(stretch_viewport_uniform_, u.viewport_width);
+        glActiveTexture(GL_TEXTURE3);
+        glBindTexture(GL_TEXTURE_2D, stretch_texture_);
+        glDrawArrays(GL_TRIANGLES, 0, 3);
+        glActiveTexture(GL_TEXTURE0);
+    }
     page_stood_ = page_stands;
     return true;
 }
@@ -1872,6 +1996,18 @@ void GuiGlCanvas::forget() {
     pages_.clear();
     for (GuiGlRect& h : upload_hulls_) h = GuiGlRect{0, 0, 0, 0};
     upload_seeded_       = false;
+    stretch_program_      = 0;
+    stretch_rect_uniform_ = -1;
+    stretch_overscroll_uniform_ = -1;
+    stretch_affected_uniform_   = -1;
+    stretch_distance_uniform_   = -1;
+    stretch_inverse_uniform_    = -1;
+    stretch_diff_uniform_       = -1;
+    stretch_viewport_uniform_   = -1;
+    stretch_fbo_          = 0;
+    stretch_texture_      = 0;
+    stretch_w_            = 0;
+    stretch_h_            = 0;
 }
 
 // THE PAGE TEXTURES' RECONCILIATION (2026-10-27; the rule at gl_canvas.h's

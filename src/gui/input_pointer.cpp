@@ -2021,12 +2021,17 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
         // frame and every refused frame (above), so a pan after a pinch's
         // downgrade or a refused stretch seats afresh; (2) the gesture's end
         // (end_touch_nav); (3) A PLACEMENT THE WALLS REFUSED (below the
-        // apply): the seat moves to the content now under the finger, so a
-        // reversal at the song's ends follows the finger at once, the Android
-        // way, no rubber band; and (4) a camera another writer moved under the
+        // apply): the seat moves to the content now under the finger, so the
+        // travel spent past the song's end is the stretch's alone
+        // (pull_canvas_stretch) and never the pan's to give back; (4) a
+        // camera another writer moved under the
         // finger (a key, a view switch, a load — the camera the last pan frame
         // settled no longer stands), seated afresh exactly as on a first
-        // frame. The column convention is the zooms' own (the
+        // frame; and (5) A STRETCH SHOWING AT THE SONG'S END TOOK PART OF THIS
+        // FRAME'S TRAVEL (below the seat): the seat becomes the content the
+        // rest of the travel brings under the finger, so a reversal takes the
+        // stretch back first and then moves the content, as a stock list's
+        // does. The column convention is the zooms' own (the
         // waveform's column, window x less the area's x, against the live
         // viewport), and no clamp is needed on the column: the placement runs
         // through the viewport chokepoint's own clamps, and (3) reads them.
@@ -2043,6 +2048,17 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
             z.pan_anchor_sample = vp + (pan_col - eff_dx) * spp_old;
             z.pan_seated        = true;
         }
+        // RE-SEAT (5), A STRETCH THAT SHOWS TAKES THE TRAVEL FIRST (architect
+        // 2026-11-29; canvas_scroll.h's THE WALLS, RecyclerView's
+        // releaseHorizontalGlow): the edge takes this frame's travel, either
+        // way, and answers the part left to scroll. Where it took any, the
+        // camera stands on its wall, so the seat is the content that
+        // remaining travel brings under the finger; where it took all of it,
+        // that is the content under the finger now, and the placement below
+        // asks for the camera as it stands.
+        if (const double scrolls = stretch_takes_pan_travel(eff_dx);
+            scrolls != eff_dx)
+            z.pan_anchor_sample = vp + (pan_col - scrolls) * spp_old;
         anchor_sample = z.pan_anchor_sample;
         anchor_col    = pan_col;
     } else {
@@ -2138,8 +2154,9 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
         // snap owner — architect 2026-10-31), and a
         // settled start anywhere else is the chokepoint's wall (or the
         // whole-song park at 0). The seat then becomes the content under the
-        // finger NOW, so the travel spent pushing past the end is forgotten
-        // and a reversal moves the content on its first frame. The applier's
+        // finger NOW, so the travel spent pushing past the end is the
+        // stretch's (the pull below) and never the pan's to give back. The
+        // applier's
         // true-no-op skip and the camera compare are untouched by this: it
         // reads only where the start settled.
         TouchNavZoomState& z = app.touch_nav_zoom;
@@ -2147,6 +2164,12 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
         if (spp_now > 0.0) {
             const int64_t requested = static_cast<int64_t>(
                 std::nearbyint(anchor_sample - anchor_col * spp_now));
+            // THE TRAVEL THE WALL REFUSED PULLS THE STRETCH (architect
+            // 2026-11-29; canvas_scroll.h's THE WALLS, RecyclerView's
+            // pullGlows): the same refusal the re-seat below reads, measured
+            // by its owner off the placement just made; nothing where the
+            // placement landed.
+            pull_canvas_stretch(anchor_sample, anchor_col);
             if (nearest_viewport_grid_point(requested, spp_now,
                                             app.viewport_lattice_origin) !=
                 app.viewport_start_sample)
@@ -2232,6 +2255,12 @@ void GuiInputHandler::end_touch_nav() {
     // (2026-10-22; its record at apply_touch_nav_update's one-finger arm): a
     // fresh landing grabs fresh content.
     TouchNavZoomState& z = app.touch_nav_zoom;
+    // THE PAN'S END IS WHERE THE FLING STARTS AND THE STRETCH IS RELEASED
+    // (architect 2026-11-29; canvas_scroll.h, lift_canvas_scroll): asked
+    // while the pan's seat still says whether a pan stood at this end and
+    // which song frame it held. A zoom's end, an end under a page and a
+    // cancel fling nothing (no seat, or no offer).
+    lift_canvas_scroll(z.pan_seated, z.pan_anchor_sample);
     z.pan_seated = false;
     if (z.seated && z.one_finger && gui.pen_lift_keeps_zoom_anchor())
         z.retained = true;
@@ -4561,6 +4590,15 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
     // the id still stands — a card that left between paint and lift lands
     // nothing.
     if (claim_notification_press(x, y)) return;
+
+    // THE CONTACT THAT CAUGHT THE WAVEFORM'S FLING OR STRETCH IS NO TAP
+    // (architect 2026-11-29; canvas_scroll.h's WHAT ENDS A FLING and INPUT
+    // DURING A STRETCH, GuiInputHandler::catch_canvas_scroll): a stock list
+    // swallows the click that stops it, so this press arms nothing and its
+    // release finds nothing to run — a press on the rows that scroll with
+    // the song, the one place a contact catches, under the cards' claim
+    // alone.
+    if (swallow_caught_press()) return;
 
     // THE ON-SCREEN KEYBOARD, ABOVE EVERY GATE (2026-08-27). While it stands
     // its rect belongs to no other surface, so there is nothing below to

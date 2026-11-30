@@ -10,9 +10,10 @@ struct GuiCanvasPage;
 
 // THE GL CANVAS'S OWNER (2026-10-14; the design record is
 // docs/engineering/gpu_canvas_2026_10.md): everything of the GPU canvas that
-// is GLES 3.0 and neither EGL nor a window — the three programs and their
+// is GLES 3.0 and neither EGL nor a window — the four programs and their
 // shaders, the backbuffer's texture, the canvas list's instance buffer, the
-// plate's bounds texture and the score viewer's page textures, the upload
+// plate's bounds texture and the score viewer's page textures, the stretch
+// pass's target, the upload
 // walk and the frame's draw — in ONE platform-neutral object the
 // platform's present drives (the one canvas road, architect 2026-10-30).
 // THE PLATFORM KEEPS
@@ -52,11 +53,12 @@ public:
     // (the premultiplied source-over of the plate's fringe and the tint,
     // enabled for the canvas list's draw alone, 2026-10-30).
     void bind_fixed_state();
-    // THE THREE PROGRAMS, built at the first make current (each a no-op once
+    // THE FOUR PROGRAMS, built at the first make current (each a no-op once
     // made): the texture triangle's, the canvas list's — at the plate's
     // default grow, the source being specialized per grow (build_list_program
     // below) — with its vertex array, its instance buffer and the plate's
-    // bounds texture, and the GPU page's (2026-10-27).
+    // bounds texture, the GPU page's (2026-10-27) and the stretch pass's
+    // (architect 2026-11-29).
     void ensure_programs();
     // THE CANVAS TEXTURE FOLLOWS THE BACKBUFFER (the definition): remade at
     // a size of w x h it does not have.
@@ -66,7 +68,10 @@ public:
     // with the list's request; the clear; the list's draw — or the page's,
     // while it stands — under the scissor; the texture's draw over it,
     // blended only inside the list's floater hulls (canvas_sink.h's
-    // GuiCanvasDrawList::floaters).
+    // GuiCanvasDrawList::floaters); and ON A FRAME THE LIST MARKS STRETCHED
+    // (GuiCanvasDrawList::stretch, architect 2026-11-29) all of that drawn
+    // into the stretch pass's target and shown through the stretch's mapping
+    // (THE STRETCH PASS at the definition).
     // `list` the GUI's canvas frame (its px the surface's: the app paints no
     // window frame), null before the first, its page's
     // REPORT written here (GuiCanvasPage, canvas_sink.h); `surface_w` x
@@ -200,4 +205,26 @@ private:
     // Whether the last frame drew the score viewer's page
     // (change_undescribed: the page's leaving presents too).
     bool         page_stood_          = false;
+    // THE STRETCH PASS'S OBJECTS (architect 2026-11-29; the pass at
+    // present_frame's THE STRETCH PASS, the mapping stretch_mapping.h's):
+    // the program and its uniforms, made with the other three, and THE
+    // TARGET — a framebuffer over one GL_RGBA8 texture of the backbuffer's
+    // size, on unit 3 — MADE AT THE FIRST STRETCHED FRAME and kept, remade
+    // when the backbuffer's size moves (ensure_stretch_target), so a session
+    // that never meets a wall holds no target and no frame without a stretch
+    // touches one. forget() forgets the names; the context's destruction
+    // frees the objects.
+    void ensure_stretch_target();
+    unsigned int stretch_program_      = 0;
+    int          stretch_rect_uniform_ = -1;
+    int          stretch_overscroll_uniform_ = -1;
+    int          stretch_affected_uniform_   = -1;
+    int          stretch_distance_uniform_   = -1;
+    int          stretch_inverse_uniform_    = -1;
+    int          stretch_diff_uniform_       = -1;
+    int          stretch_viewport_uniform_   = -1;
+    unsigned int stretch_fbo_          = 0;
+    unsigned int stretch_texture_      = 0;
+    int          stretch_w_            = 0;
+    int          stretch_h_            = 0;
 };

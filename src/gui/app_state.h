@@ -1,5 +1,6 @@
 #pragma once
 
+#include "canvas_scroll.h"   // the waveform's fling and stretch (AppState::canvas_scroll)
 #include "device_config.h"
 #include "engine/engine_geometry.h"  // kN, kRs — the phase-reset lead-in's one quantity
 #include "engine_settings.h"
@@ -5435,6 +5436,14 @@ struct AppState {
     // seat stays RETAINED until the platform's release hook
     // (release_pen_zoom_anchor) or a view-state clear takes it.
     TouchNavZoomState touch_nav_zoom;
+
+    // THE WAVEFORM'S FLING AND ITS STRETCH AT THE SONG'S ENDS (architect
+    // 2026-11-29; the rule, the state's members and its lifetime at
+    // canvas_scroll.h's head): the lift's offer, the fling the pan goes on
+    // as, the two ends' edge effects and the catch. No pointer gesture and in
+    // none of their clear lists, like the seat above: its own bodies start
+    // and end it (GuiInputHandler's, canvas_scroll.cpp).
+    GuiCanvasScroll canvas_scroll;
 
     // Pointer drag-to-select inside the active text editor. Cleared on
     // button release, on a lost button mid-drag, and on file load.
@@ -11197,8 +11206,10 @@ inline int64_t snap_authored_frame(double frame) {
 //   * the run loop's per-tick redesign-button hover refresh (main.cpp) — an
 //     active gesture FREEZES hover;
 //   * the run loop's PRE-PAINT FOLLOW CHASE (main.cpp) — the follow scroll
-//     (Viewport::follow_scanner) is the product's one autonomous viewport
-//     mover, and every aiming gesture converts a window column through the
+//     (Viewport::follow_scanner) is an autonomous viewport mover (the
+//     waveform's fling, the other, ends at every contact's down and asks
+//     nothing here: canvas_scroll.h), and every aiming gesture converts a
+//     window column through the
 //     CURRENT viewport later than the press it was aimed with, so the chase
 //     is PAUSED (it writes nothing here, so this is no follow producer) for
 //     the gesture's whole life. Its touch

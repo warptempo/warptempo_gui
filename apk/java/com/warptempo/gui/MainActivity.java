@@ -163,7 +163,7 @@ public class MainActivity extends AppCompatActivity {
     // states them (src/gui/android_bridge_glue.cpp's head, their one
     // statement: what each does, when it blocks). Every one is called ON THE
     // UI THREAD; the static ones are package-private because CanvasView calls
-    // the surface and motion natives through this class. THE BLOCKING RULE:
+    // the surface, motion and fling natives through this class. THE BLOCKING RULE:
     // the first nativeSurfaceChanged of a surface, nativeSurfaceDestroyed and
     // nativeDestroy wait for the loop, and none is ever called holding a lock
     // an upcall takes (this activity's monitor above all, which mediaState
@@ -178,6 +178,10 @@ public class MainActivity extends AppCompatActivity {
     static native void nativeSurfaceChanged(Surface surface);
     static native void nativeSurfaceDestroyed();
     static native void nativeMotion(MotionEvent event);
+    // THE LIFT'S FLING (CanvasView.offerFling, immediately before the lift's
+    // own nativeMotion): the velocity in px a second, the fling's signed
+    // distance in px and its duration in ms.
+    static native void nativeFling(int velocityX, int distanceX, int durationMs);
     static native void nativeKey(KeyEvent event);
     static native void nativeActivityResumed(boolean resumed);
     static native void nativeDestroy();

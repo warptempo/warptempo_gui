@@ -742,6 +742,30 @@ private:
     // at the arm's end.
     std::function<void()> pen_lift_hook_;
 
+    // THE FLING'S OFFER, PASSED THROUGH (architect 2026-11-29; the rule and
+    // the numbers at canvas_scroll.h's head and its GuiFlingOffer): the
+    // bridge's fling item (android_bridge_glue.cpp, drained on the loop
+    // thread in the ordered queue, immediately ahead of the lift's own
+    // event) is handed here and goes on to the GUI's hook as it stands — the
+    // lifting pointer's velocity in device px a second, the fling's signed
+    // distance in device px and its duration in ms. The platform keeps
+    // nothing of it and decides nothing: whether a pan ended at that lift is
+    // the GUI's to know (GuiInputHandler::note_fling_offer, end_touch_nav).
+    // Installed per project like every other handler; null-safe, so an offer
+    // with no hook is dropped. ONE BLOCK, its two doors public beside their
+    // member, so the hook's whole surface reads in one place.
+public:
+    void set_fling_offer_hook(std::function<void(int, int, int)> cb) {
+        fling_offer_hook_ = std::move(cb);
+    }
+    void deliver_fling_offer(int velocity_px_s, int distance_px,
+                             int duration_ms) {
+        if (fling_offer_hook_)
+            fling_offer_hook_(velocity_px_s, distance_px, duration_ms);
+    }
+private:
+    std::function<void(int, int, int)> fling_offer_hook_;
+
     // THE FIRST on_resize_ FIRE IS OWED RATHER THAN MADE. init() adopts a
     // window that already exists (android_main waits for it), which is BEFORE
     // main.cpp has wired a single hook — so the geometry is taken at once and

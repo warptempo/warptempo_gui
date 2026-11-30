@@ -354,6 +354,25 @@ struct GuiCanvasDrawList {
     // THE GPU PAGE (above): while `page.stands` the clip is the box's
     // interior and the page draws there in the records' stead.
     GuiCanvasPage page;
+    // THE FRAME'S STRETCH (architect 2026-11-29: the waveform stretches at
+    // the song's ends like a stock Android list; the physics
+    // scroll_physics.h's, the state and its feed canvas_scroll.h's, the
+    // mapping stretch_mapping.h's): `rect` the rows that scroll with the
+    // song — the ruler, the marker lane and the canvas, the panel's whole
+    // width, in surface px (canvas_scroll_rect) — and `vector` the stretch
+    // vector, positive pinning the rect's left edge, negative its right, 0
+    // on every frame with no stretch. WRITTEN BY THE PRE-PAINT HOOK
+    // (main.cpp) for the frame about to paint; READ BY THE GL CANVAS, which
+    // on a frame whose vector is not empty draws the frame whole as ever
+    // and then shows it through the mapping over `rect`
+    // (GuiGlCanvas::present_frame's THE STRETCH PASS). A FRAME WHOSE STRETCH
+    // DIFFERS FROM THE LAST OWES THE RECT'S DAMAGE like any other
+    // GPU-visible change; its writer's owner declares it
+    // (GuiInputHandler::tick_canvas_scroll).
+    struct Stretch {
+        GuiRect rect{};
+        float   vector = 0.0f;
+    } stretch;
 };
 GuiCanvasDrawList& gui_canvas_frame();
 

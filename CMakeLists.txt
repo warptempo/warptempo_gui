@@ -135,6 +135,13 @@ set(WARPTEMPO_GUI_SOURCES
     # programs, the textures, the upload walk and the frame's draw — over
     # EGL / GLES 3.0, the two libraries on the Android branch's link line.
     src/gui/gl_canvas.cpp
+    # THE WAVEFORM'S FLING AND ITS STRETCH AT THE SONG'S ENDS (architect
+    # 2026-11-29): Android's scroll physics ported (scroll_physics.h: the
+    # fling's spline, the edge effect's spring) and the canvas's feed of them
+    # (canvas_scroll.h); the stretch's picture is the GL canvas's pass
+    # (stretch_mapping.h, a header).
+    src/gui/scroll_physics.cpp
+    src/gui/canvas_scroll.cpp
     src/gui/warpmarkers.cpp
     src/gui/text_editor.cpp
     src/gui/phaseresetmarkers.cpp
