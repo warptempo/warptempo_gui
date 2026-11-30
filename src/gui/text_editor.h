@@ -6,7 +6,6 @@
 #include "value_format.h"
 
 #include <algorithm>
-#include <chrono>
 #include <cstdint>
 #include <string>
 #include <utility>
@@ -16,43 +15,37 @@
 // by the top-flag editor. State is a POD-ish struct so callers can
 // keep it inline on AppState. Validation, commit semantics, and visual
 // rendering are the caller's concerns; this module only handles the
-// keyboard-driven mutation of `pending` + cursor state and exposes hooks
-// for blink and the refused commit's blink restart (refuse).
+// mutation of `pending` + cursor state. THE FIELD IS THE MATERIAL CHROME'S
+// (architect 2026-11-29: EditorSurface.java, the system keyboard): it owns
+// the typing, the caret and the selection, and each command that reads the
+// text brings it whole through the one incoming filter (replace_selection;
+// GuiInputHandler::on_ui_command's editor doors), the keys of this module's
+// keymap below arriving from those doors alone (Return, Escape and the
+// extra keys).
 //
 // Reuse: the several editor surfaces supply different
-// validators and writers but reuse this state shape and keystroke routing.
+// validators and writers but reuse this state shape and key routing.
 //
-// THE TEXT IS UTF-8 (architect 2026-08-02). `pending` holds any well-formed UTF-8 the typed path or the filter
-// admits, and the free-text settings fields round-trip it; the STRUCTURAL
+// THE TEXT IS UTF-8 (architect 2026-08-02). `pending` holds any well-formed UTF-8 the filter admits, and the free-text settings fields round-trip it; the STRUCTURAL
 // grammars this editor feeds (labels, numeric spellings, settings keys) stay
 // ASCII, but that is their validators' business at commit and not this
 // module's. Three properties make it work:
 //
-//   - INDICES STAY BYTE INDICES. `pending`, the shaped run's per-byte pen
-//     offsets (text_shape::byte_offsets_px) and the click-to-byte search all
-//     address by byte, so there is exactly one coordinate and nothing to
-//     convert between.
-//   - EVERY STEP MOVES A WHOLE CODEPOINT. BackSpace, LEFT and RIGHT and the
-//     pointer's caret placement all land on codepoint boundaries, so
-//     `cursor_pos` and `selection_anchor` are boundaries by construction and
-//     no operation can split a character.
-//   - THE VOCABULARY IS THE ON-SCREEN KEYBOARD'S (architect 2026-10-30, its
-//     one producer): its characters, Backspace, Enter, Esc, Tab (the
-//     completion's, upstream of this module), Copy and Paste
-//     (Ctrl+C / Ctrl+V, the two keys' own ctrl), and LEFT and RIGHT
-//     (2026-11-08) — the caret, and with the latched
-//     Shift the selection. (The keyboard's pass key, UP and DOWN are the
-//     marker lane editor's own whole-text acts, architect 2026-11-20 / 21,
-//     through this module's incoming filter but not its keymap —
-//     GuiFlagEditor's step_editor_text and toggle_inherit_editor_text.)
-//     THE BARREL HAS NO ROAD ON ANY
-//     KEY, THE KEYBOARD'S INCLUDED (architect 2026-11-08): no word erase,
-//     no Ctrl+A and no Ctrl+X. It has no Home / End and
-//     no Delete. THE SELECTION COMES FROM THE KEYS ALONE (architect
-//     2026-11-08): the field's tap seats the caret and its drag
-//     moves it, collapsing (begin_touch_caret_drag's declaration,
-//     input_handler.h); a refused Enter leaves the selection as it stands
-//     (refuse).
+//   - INDICES STAY BYTE INDICES. `pending` and the selection address by
+//     byte (the chrome's commands convert its field's indices,
+//     ui_snapshot.cpp's EDITOR section and the editor doors), so there is
+//     exactly one coordinate on this side.
+//   - EVERY STEP MOVES A WHOLE CODEPOINT. Every caret and selection seat
+//     lands on a codepoint boundary, so `cursor_pos` and `selection_anchor`
+//     are boundaries by construction and no operation can split a
+//     character.
+//   - THE EXTRA KEYS (the step keys, Toggle Inherit, the completion; the
+//     marker lane editor's own whole-text acts, architect 2026-11-20 / 21)
+//     go through this module's incoming filter but not its keymap —
+//     GuiFlagEditor's step_editor_text and toggle_inherit_editor_text. A
+//     REFUSED COMMIT LEAVES THE FIELD AS IT STANDS (architect 2026-11-27:
+//     "Follow GTK."): the text, the caret and the selection untouched, the
+//     refusing owner's card its whole visible statement.
 //   - GRAPHEME CLUSTERS ARE OUT OF SCOPE, deliberately and in the same class as
 //     the no-bidi and no-font-fallback exclusions: a combining mark is its own
 //     codepoint, so it carets and deletes separately from the base character it
@@ -228,13 +221,6 @@ constexpr int kMaxPendingCharsBpmField[3] = {
 // editor's prefill of it, a growth past the cap through the one incoming
 // filter, is refused silently (the recall's rule, GuiSettingsEditor::open)
 // and the entry opens empty.
-//
-// THE LINE EDITORS' ENTRY IS ONE LINE AND SCROLLS SIDEWAYS, GTK'S WAY
-// (architect 2026-11-19: "The pen does have a good way to scroll,
-// and those are the left and right arrows of the keyboard. That's exactly
-// why they're there."), so a value as long as this cap travels through the
-// value sub-page's entry on `view_offset_px` below (paint_handler.cpp's THE
-// VALUE SUB-PAGE).
 constexpr int kMaxPendingCharsSettings = 1024;
 // THE TRIM PRESET'S NAME (architect 2026-10-28 night). A POLICY CEILING like
 // the settings value's — a name is free text with no widest spelling — sized
@@ -263,11 +249,11 @@ constexpr int kMaxPendingCharsTrimPresetName = 128;
 // the same open, the same modal contract and the same commit route, differing
 // only in what the bytes mean, exactly as the side bit differs in which bound
 // they name. THERE ARE FIVE KINDS AND THREE OF THEM ARE
-// THE LINE EDITORS OF THE VALUE SUB-PAGE, "the dialog editors" in the names
+// THE LINE EDITORS, "the dialog editors" in the names
 // (SettingsAssignment, TrimPresetName, BpmField), ALL THREE
 // ON THE SETTINGS EDITOR'S BUFFER (AppState::settings_editor; architect
 // 2026-10-29); the two top-strip kinds (FlagPayload,
-// IterBound) share the flag editor's State and paint in the marker lane.
+// IterBound) share the flag editor's State, the marker lane's.
 // BpmField (architect 2026-10-29) is THE BPM FORM'S LINE EDITOR, a row's tap
 // on the form (GuiInputHandler::bpm_form_commit): opened prefilled with the
 // row's value (architect 2026-11-19), `target` the field
@@ -279,8 +265,8 @@ constexpr int kMaxPendingCharsTrimPresetName = 128;
 // empty list runs too) and Rename (trim_presets_rename, architect
 // 2026-11-25), one open (open_trim_preset_name_editor): it rides the settings
 // editor's State (AppState::settings_editor, the line editor's one
-// buffer), the settings editor's shape — the value sub-page's entry, the
-// on-screen keyboard's Enter and Esc — opened empty under Save As and
+// buffer), the settings editor's shape — the chrome's line editor, its
+// Enter and Esc — opened empty under Save As and
 // holding the preset's name under Rename, its commit the
 // name's (trim_preset_name_refusal, trim_presets_file.h). IterBound
 // (2026-09-05) is every bound cell's own editor, the cell a mini flag. The
@@ -386,79 +372,13 @@ struct State {
 
     // -1 means no selection. When >= 0, the selected range is
     // [min(selection_anchor, cursor_pos), max(...)). Set by a shifted LEFT /
-    // RIGHT (the anchor where the caret stood, the free end cursor_pos);
-    // cleared by a pointer caret placement or drag, an unshifted LEFT /
-    // RIGHT, any printable insertion, any backspace, a whole-text rewrite
-    // (the flag editor's extra keys, which seat the caret at the text's end),
-    // and by enter/deactivate. A refused Enter leaves it as it stands
-    // (refuse). While a selection stands the caret is not drawn
-    // (cursor_visible_now).
+    // RIGHT (the anchor where the caret stood, the free end cursor_pos), and
+    // by the chrome's field as an extra key brings it (the editor doors);
+    // cleared by an unshifted LEFT / RIGHT, any printable insertion, any
+    // backspace, a whole-text rewrite (the flag editor's extra keys, which
+    // seat the caret at the text's end), and by enter/deactivate. A refused
+    // commit leaves it as it stands.
     int selection_anchor = -1;
-
-    // HORIZONTAL VIEW OFFSET, in pixels: how far the visible text window has
-    // scrolled right through `pending`. Byte 0 paints at (text origin -
-    // view_offset_px), so a positive value hides text off the field's left
-    // edge.
-    //
-    // ITS PAINTER WRITES IT AND READS IT, ONE PER EDITOR STATE: the marker
-    // lane's (render_flag_editor_box) for the flag editor, and the value
-    // sub-page's (paint_handler.cpp's paint_value_page; architect
-    // 2026-11-19) for the line editor,
-    // whose one-line entry scrolls sideways, GtkEntry's adjust_scroll: the
-    // offset clamped to the run's own travel past the entry's inner width,
-    // then moved only when the caret would leave that width, by just enough.
-    // THE MARKER-LANE FIELD'S TRAVEL IS SUB-PIXEL (2026-09-06): its box
-    // is its own two pads and its own
-    // run — no lane cap, no on-window clamp — so the whole run is always
-    // inside it and the travel it asks for is SUB-PIXEL, the box having
-    // rounded the shaped width down to a whole column and left the caret's
-    // reserved column on the clip's right edge. A field cut off at a window
-    // edge is not this field's business: the box stands where its box stands
-    // and the VIEWPORT PAN is what brings it into view (render.h's
-    // render_flag_editor_box carries the ruling).
-    //
-    // THE MINIMAL-TRAVEL RULE, which both painters apply and may not
-    // reinvent: each frame, scroll only as far as the caret demands and in
-    // whichever direction it left the window, and keep the view inside the
-    // run's own travel (so the view never shows blank space past the end of
-    // the text). A caret walking right pushes the view right one glyph at a
-    // time and walking back left pulls it back the same way — it never
-    // jumps, and it never moves at all while the caret sits inside the
-    // window. The marker lane reserves the caret's own column inside its
-    // viewport; the dialog entry lets the caret stand on its inner right edge,
-    // its one U in the pad, as GtkEntry draws it.
-    //
-    // THE CLICK-TO-BYTE PATH NEEDS NO TERM FOR IT: each painter folds the
-    // offset into the ORIGIN it publishes (FlagEditorBox::text_origin_x,
-    // AppState::DialogEditorText::origin_x, "the window x byte 0 paints at"),
-    // so editor_stop_at's nearest-boundary search and every caret seat it
-    // serves land correctly on a scrolled field with no knowledge that it
-    // scrolled.
-    //
-    // It lives on State rather than beside either geometry because it is
-    // SESSION state: it must survive from frame to frame — recomputing it from
-    // nothing each paint would jitter a caret resting mid-string — and must
-    // die with the edit. enter/deactivate already own exactly that lifetime
-    // and are its only reset sites; a change of which editor a dialog hosts is
-    // structurally a change of State, so nothing else needs keeping in step.
-    double view_offset_px = 0.0;
-
-    // THE CARET'S LAST ACTIVITY: the monotonic stamp of the last key
-    // delivered to the editor (GuiInputHandler::on_key's seat, whatever the
-    // key did), edit, caret move or other blink restart (restart_blink), of
-    // the editor's open (select_whole_text, the focus-in's stamp), or the
-    // start a pointer's caret seat sets (pointer_seated_caret), from which
-    // the caret's whole GTK timeline runs (cursor_visible_now and the
-    // constants beside its declaration).
-    std::chrono::steady_clock::time_point blink_epoch =
-        std::chrono::steady_clock::now();
-    // WHICH OF GTK'S TWO STARTS THAT ACTIVITY WAS: true for an editor's open,
-    // GtkEntry's focus-in (the first lit phase kCaretLitMs), and for the
-    // start a pointer's seat sets; false for a key's restart (the pend,
-    // kCaretPendMs). Written beside blink_epoch by its three writers alone:
-    // select_whole_text and pointer_seated_caret set it, restart_blink
-    // clears it.
-    bool blink_from_focus_in = false;
 };
 
 inline bool is_active(const State& s) { return s.target >= 0; }
@@ -479,24 +399,9 @@ inline int selection_end(const State& s) {
 // Reset `s` so `is_active` returns false.
 void deactivate(State& s);
 
-// A REFUSED ENTER (architect 2026-11-27: "Follow GTK."): THE FIELD STANDS AS
-// IT WAS — the text, the caret and the selection untouched — and the blink
-// restarts lit (restart_blink; the Enter's own key entry restarted it
-// already, GuiInputHandler::on_key), so the caret shows at once, as after
-// any keystroke. GTK's way: no widget selects on a refusal; GtkEntry's
-// `activate` hands Enter to the application, and the caret and the selection
-// stay where they are. THE REFUSING OWNER'S CARD IS THE REFUSAL'S WHOLE
-// VISIBLE STATEMENT: no frame or face changes colour (architect 2026-10-03:
-// "a red outline and the card is redundant"), so the session carries no
-// refusal state. Every commit refusal of every editor calls this; the cap's
-// refusal (replace_selection) leaves the buffer and the selection as they
-// stand the same way, and its caller's card says why.
-void refuse(State& s);
-
 // Begin editing `target` with the given seed pending.
 // Cursor lands at end of pending, nothing selected; every editor's open then
-// selects its prefill whole and stamps the focus-in's blink
-// (select_whole_text). `kind` selects the vocabulary the
+// selects its prefill whole (select_whole_text). `kind` selects the vocabulary the
 // keystroke handler will accept while this editor is active; `iter_upper`
 // names the bound an IterBound session edits and `iter_hops` its grammar (the
 // phase-reset column's whole hops rather than the warp column's cents), and
@@ -519,91 +424,26 @@ void enter(State& s, int target,
 // (GuiSettingsEditor::open), a trim preset's Rename and Save As
 // (open_trim_preset_name_editor; Save As's field is empty) and the BPM
 // form's field (bpm_form_commit).
-// AND IT STAMPS THE OPEN'S BLINK AS GtkEntry's FOCUS-IN (architect
-// 2026-11-27, "Follow GTK."): gtk_entry_focus_in (gtk-3-24 gtkentry.c) calls
-// gtk_entry_reset_blink_time and gtk_entry_check_cursor_blink, whose first
-// timer is an ordinary lit phase (CURSOR_ON_MULTIPLIER, kCaretLitMs, 800
-// ms), where a key's gtk_entry_pend_cursor_blink stands the pend
-// (kCaretPendMs, 1200 ms). The stamp lands here, the opens' last step,
-// because the prefill before it (replace_selection) restarts the blink as a
-// key's; blink_epoch restarts now and blink_from_focus_in is set, the
-// timeline at cursor_visible_now. It shows only where the open selects
-// nothing (an empty text): a selected open draws no caret until a key
-// collapses the band (the key's restart, the pend's) or a pointer seat does
-// (the focus-in's start again, pointer_seated_caret's case (1)).
 void select_whole_text(State& s);
 
-// Apply a key event to the editor. Returns true if the key was consumed
-// — the caller should NOT route a consumed key to other handlers.
-//
-// Special return-value semantics for commit / discard:
-//   - consumed_commit: editor wants the caller to validate-and-commit.
-//   - consumed_cancel: editor wants the caller to discard (Esc).
-//
-// Pure printable characters and Backspace are handled internally and
-// reported as plain `consumed`.
-//
-// Keys are platform-neutral GuiKey values; mods is the GuiInputState
-// populated by the platform boundary (see gui_input.h).
+// Apply a key event to the editor: bare Return asks the caller to
+// validate-and-commit, bare Escape to discard; every other key is
+// NotConsumed (classify_key below, the one owner of the membership).
+// Keys are platform-neutral GuiKey values (gui_input.h).
 enum class KeyAction {
     NotConsumed,
-    Consumed,
     CommitRequested,
     CancelRequested,
-    CopyRequested,
-    PasteRequested,
-    // A TYPED CHARACTER THE FIELD HAD NO ROOM FOR (architect 2026-08-30, the
-    // strictness ruling): consumed exactly as Consumed is — the buffer and the
-    // selection are untouched — but told apart from it so
-    // the DISPATCH LAYER can say why. This module has no GuiNotifications and
-    // wants none (it is the pure editor over one buffer), so the refusal is
-    // REPORTED here and CARDED at route_modal_editor_key, the one place every
-    // editor's keys pass through.
-    OverCapacity,
 };
 
-// The editor's key-classification owner: the single truth of which
-// keys the editor consumes, and how. It is side-effect-free (no State), because
-// handle_key's MEMBERSHIP — which branch a key enters — depends only on key+mods;
-// State decides EFFECTS within a branch (e.g. Ctrl+C returns CopyRequested vs
-// plain Consumed by has_selection), never whether a key is owned. Three
-// consumers share it: handle_key gates membership on it (NotEditorKey returns
-// NotConsumed before any branch), modal_editor_key_blocked admits exactly the
-// non-NotEditorKey set plus its gate-level carve-outs, and repeat_eligible's
-// in-editor arm repeats exactly MotionEditKey | PrintableKey. Because all three
-// read this one function, the strict-modifier rule is stated ONCE: no consumer
-// re-enumerates a key.
+// The editor's key-classification owner: the single truth of which keys the
+// editor consumes. Side-effect-free (no State). Two consumers share it:
+// handle_key gates membership on it, and modal_editor_key_blocked admits
+// exactly the non-NotEditorKey set plus its gate-level carve-outs.
 enum class KeyClass {
     NotEditorKey,   // not the editor's — the keyboard-modal gate drops it
     SessionKey,     // BARE Escape, Return — end the session, never repeat
-    ChordKey,       // CTRL-EXACT C/V (Copy, Paste) — one-shot
-    // (The pass key is no class of this module's: NotEditorKey, the flag
-    // editor's Toggle Inherit on its text, architect 2026-11-20 / 21.)
-    // BackSpace, BARE, and LEFT / RIGHT, bare or SHIFT-ONLY (architect
-    // 2026-11-08) — repeat. Any other modifier is
-    // NotEditorKey.
-    MotionEditKey,
-    // No ctrl/alt and a character-bearing codepoint: >= 0x20, not DEL, not a
-    // surrogate, within Unicode. Not ASCII-limited — the platform resolves a
-    // full codepoint and the editor UTF-8 encodes it. Repeats.
-    PrintableKey,
 };
-
-// Classify key+mods against the editor's owned keymap, reproducing handle_key's
-// exact predicates and precedence: the session keys before the Ctrl chords, the
-// chords (specific C/V) before BackSpace and the caret keys, those before
-// printable. A
-// key that could satisfy two predicates classifies as the one handle_key acts
-// on (Ctrl+C is a chord, not printable — printable already excludes ctrl). NO
-// ARM ADMITS ALT: session and BackSpace are bare-exact, the
-// chords ctrl-exact, LEFT / RIGHT bare or shift-only, printable already
-// excludes ctrl and alt. So a press wearing a modifier its
-// arm does not bind (Ctrl+Escape, Ctrl+Shift+V, Ctrl+BackSpace — no producer
-// spells one, the barrel having no road on the keyboard, 2026-11-08) is simply
-// NotEditorKey: unbound and
-// not-ours need not be told apart, because every keyboard-modal editor drops
-// both at the gate and nothing downstream can act on either. An input routing
-// decision, judging no data.
 KeyClass classify_key(GuiKey key, GuiInputState mods);
 
 KeyAction handle_key(State& s, GuiKey key, GuiInputState mods);
@@ -639,192 +479,9 @@ KeyAction handle_key(State& s, GuiKey key, GuiInputState mods);
 //
 // IT ANSWERS FALSE ON EXACTLY THAT REFUSAL (architect 2026-08-30, the
 // strictness ruling; true on every applied path, the empty-insert shrink
-// included) so the caller can say WHY nothing was inserted — the paste's card is
-// raised by the input handler, which knows a press happened, this module having
-// no notifications of its own. The keyboard's over-capacity refusal is the
-// SAME verdict wearing another return: handle_key turns this false into
-// KeyAction::OverCapacity, which is what its own dispatch layer cards.
-std::string selected_text(const State& s);
-bool        replace_selection(State& s, const std::string& raw);
-
-// THE PRODUCT'S ONE UTF-8 ENCODER: one codepoint to its shortest-form bytes.
-// Precondition: an insertable codepoint (U+0020 and up, not DEL, not a
-// surrogate, not past U+10FFFF), which both callers meet — handle_key's
-// printable branch, gated on the same predicate its classifier admits by,
-// and the on-screen keyboard's cap painter (paint_handler.cpp), whose layout
-// table holds printable codepoints only, so a cap is spelled with exactly the
-// bytes its key's press inserts.
-std::string encode_utf8(uint32_t cp);
-
-// THE CARET BLINKS AS GTKENTRY'S (architect 2026-11-27: "follow GTK"), on
-// gtk-3-24's own numbers: the two settings' defaults (gtksettings.c) and the
-// four multipliers of gtkentry.c's blink machinery.
-//   gtk-cursor-blink-time, 1200 ms: one cycle.
-inline constexpr int kCaretBlinkTimeMs      = 1200;
-//   gtk-cursor-blink-timeout, 10 s: how long the caret blinks with no input.
-inline constexpr int kCaretBlinkTimeoutS    = 10;
-//   CURSOR_ON_MULTIPLIER 2, CURSOR_OFF_MULTIPLIER 1, CURSOR_PEND_MULTIPLIER 3,
-//   CURSOR_DIVIDER 3: lit 2/3 of the cycle, dark 1/3, and after an activity
-//   the caret stands solid 3/3 of it before the first dark phase.
-inline constexpr int kCaretOnMultiplier     = 2;
-inline constexpr int kCaretOffMultiplier    = 1;
-inline constexpr int kCaretPendMultiplier   = 3;
-inline constexpr int kCaretDivider          = 3;
-inline constexpr int kCaretLitMs  =
-    kCaretBlinkTimeMs * kCaretOnMultiplier / kCaretDivider;     // 800
-inline constexpr int kCaretDarkMs =
-    kCaretBlinkTimeMs * kCaretOffMultiplier / kCaretDivider;    // 400
-inline constexpr int kCaretPendMs =
-    kCaretBlinkTimeMs * kCaretPendMultiplier / kCaretDivider;   // 1200
-// One dark phase and the lit phase after it: the step between two hides.
-inline constexpr int kCaretCycleMs = kCaretDarkMs + kCaretLitMs;  // 1200
-// THE STOP, as gtkentry.c's blink_cb counts it: `blink_time` is zeroed by
-// every activity and grows by kCaretBlinkTimeMs at each re-show after a dark
-// phase; the test `blink_time > 1000 * timeout` runs when the timer next
-// fires, at a hide, and passing it shows the caret and sets no timer. The
-// hide at kCaretPendMs + j * kCaretCycleMs therefore meets blink_time
-// j * kCaretBlinkTimeMs, and goes dark exactly while that is not past the
-// timeout: THE DARK PHASES ARE j = 0 .. kCaretDarkPhases - 1, the first j
-// past it being timeout / blink time + 1 (integer division; the test is
-// strict). The last of them ends in the re-show that stands for good.
-inline constexpr int kCaretDarkPhases =
-    kCaretBlinkTimeoutS * 1000 / kCaretBlinkTimeMs + 1;            // 9
-inline constexpr int kCaretSteadyFromMs =
-    kCaretPendMs + (kCaretDarkPhases - 1) * kCaretCycleMs +
-    kCaretDarkMs;                                                  // 11 200
-// THE FOCUS-IN'S TIMELINE (an editor's open, select_whole_text) is the
-// key's with its first lit phase kCaretLitMs in place of kCaretPendMs: the
-// same count (blink_time zeroed at the focus-in and grown at each re-show),
-// so the same nine dark phases, each kCaretPendMs - kCaretLitMs earlier.
-inline constexpr int kCaretFocusInSteadyFromMs =
-    kCaretLitMs + (kCaretDarkPhases - 1) * kCaretCycleMs +
-    kCaretDarkMs;                                                  // 10 800
-static_assert(kCaretDarkPhases == 9 && kCaretSteadyFromMs == 11200 &&
-                  kCaretFocusInSteadyFromMs == 10800,
-              "gtk-3-24's defaults give nine dark phases, the caret lit for "
-              "good from 11 200 ms after a key and 10 800 ms after a "
-              "focus-in");
-
-// Whether the caret is drawn this frame: false for an inactive editor, and
-// FALSE WHILE A SELECTION STANDS (architect 2026-11-27, "agree"): the band
-// alone shows, and the caret is back the moment the selection collapses —
-// GTK's way, gtk_entry_draw (gtkentry.c) drawing the cursor only when
-// `selection_bound == current_pos`; an empty selection (the anchor on the
-// caret) is no selection (has_selection), so the caret shows. ONE PREDICATE
-// for both painters and the tick's compares (main.cpp), so no caret is
-// painted and no flip damaged for a hidden caret. Else read off the time
-// since State::blink_epoch, the last activity, its first lit phase FIRST
-// the pend kCaretPendMs after a key, edit or caret move by key, kCaretLitMs
-// after a focus-in start (State::blink_from_focus_in: an open, or a
-// pointer's seat, pointer_seated_caret) —
-//   lit  [0, FIRST)                                    solid
-//   dark [FIRST + j * kCaretCycleMs,
-//         ... + kCaretDarkMs)              j = 0 .. kCaretDarkPhases - 1
-//   lit  from FIRST + (kCaretDarkPhases - 1) * kCaretCycleMs + kCaretDarkMs
-//        on, for good (kCaretSteadyFromMs, kCaretFocusInSteadyFromMs)
-// (after a key 1200 ms solid, nine 400 ms dark phases with 800 ms lit
-// between, lit from 11 200 ms; after an open the same from 800 ms, lit from
-// 10 800 ms). Every key delivered to the editor restarts it, whatever the
-// key did (THE ONE SEAT, GuiInputHandler::on_key, where GTK's source is
-// stated), and so do every edit and caret move a key makes (touch_blink /
-// restart_blink), so the caret stands lit straight after a keystroke; the
-// open stamps its own start last (select_whole_text), and a pointer's seat
-// leaves the blink as GtkEntry does (pointer_seated_caret). THE LAST FLIP IS THE
-// RE-SHOW AT THE STEADY MARK: past it the answer never changes, so the
-// tick's flip compares (main.cpp) damage nothing for a resting editor,
-// GTK's stopped blink.
-bool cursor_visible_now(const State& s);
-
-// THE CARET MOVED OR THE TEXT CHANGED BY A KEY'S ACT — restart the blink
-// (the caret becomes visible NOW and the timeline runs from here): every
-// caret motion and every edit inside this module calls it. A key's own
-// restart is the key entry's (GuiInputHandler::on_key, every key whatever
-// its outcome), so on the arms a key reaches this repeats it, harmlessly;
-// the one road no key takes is enter (whose open then stamps the focus-in
-// over it, select_whole_text). A POINTER'S CARET SEAT DOES NOT CALL IT
-// (pointer_seated_caret, GtkEntry's own rule). Its start is the pend's
-// (restart_blink).
-void touch_blink(State& s);
-
-// A POINTER SEATED THE CARET (architect 2026-11-27, "Follow GTK."): the
-// blink is left as GtkEntry leaves it, never restarted as a key's. The
-// pointer's caret seat in either editor (set_editor_caret_from_x,
-// input_pointer.cpp — the press, the pointer road's sub-slop motions, the
-// finger's caret drag) calls this after seating, with `had_selection`
-// (a selection stood before the seat), `position_changed` (the caret moved
-// or a selection collapsed — GTK's selection_bound / current_pos compare;
-// a degenerate anchor collapsing is no change) and `press` (the seat is a
-// press, not a drag's move).
-// GTK (gtk-3-24 gtkentry.c): a press (gtk_entry_multipress_gesture_pressed)
-// calls gtk_entry_reset_blink_time — the 10 s count restarts — and NOT
-// gtk_entry_pend_cursor_blink (the keys'); the positions then move through
-// gtk_entry_set_positions, which recomputes ONLY IF a position changed, and
-// the recompute's gtk_entry_check_cursor_blink with no selection either
-// starts a stopped blink (the caret shown, its first timer the ordinary lit
-// phase, the focus-in's) or leaves a running one alone; a drag's move
-// (gtk_entry_drag_gesture_update) moves the positions the same way and
-// resets no count. ON OUR STATELESS TIMELINE (t = now - blink_epoch, the
-// blink RUNNING — GTK's timer pending — exactly when no selection stood and
-// t is before its steady mark plus kCaretLitMs: the last re-show's timer
-// still runs that lit phase, and a press inside it resets the count before
-// it fires, so the blink goes on; a standing selection removes the timer):
-//  (1) not running and a position changed: the focus-in's start at now
-//      (blink_epoch now, blink_from_focus_in set): shown, kCaretLitMs.
-//  (2) not running and no position changed (a tap on the caret's own place
-//      over a stopped blink): nothing.
-//  (3) running, a press: THE PHASE CONTINUES AND THE COUNT RESTARTS — the
-//      caret as lit or as dark at this instant as it was, nine dark phases
-//      ahead again. Inside the first lit phase the count is fresh: nothing.
-//      Else, u the time into the current cycle (which opens on its dark
-//      phase) and C = now - u that cycle's start: dark now (u <
-//      kCaretDarkMs), the current dark phase is the first of the nine, the
-//      focus-in's start at C - kCaretLitMs; lit now, the dark phase after
-//      this lit one is the first of the nine, the focus-in's start at
-//      C + kCaretDarkMs. A tap can land in a dark phase and leave the caret
-//      unseen for up to kCaretDarkMs: the ruling's chosen consequence.
-//  (3') running, a drag's move: nothing (the timer and the count run on).
-// A drag's move over a stopped blink takes case (1) with a fresh count,
-// GTK's own answer wherever the gesture's press left the count fresh; it
-// differs only where one held gesture outlasts the whole blink it found
-// running (over 10 s) and then moves, where GTK's spent count keeps the
-// caret steady and this blinks again.
-// A selection standing after the seat (GTK: the timer removed, no caret
-// drawn) has no producer here — every pointer seat collapses the selection
-// (set_editor_caret_from_x); a later collapse is case (1).
-// It changes the epoch alone: a flip it makes visible is the tick's
-// compare-and-damage's (main.cpp), and the seat's own field damage covers a
-// moved caret.
-void pointer_seated_caret(State& s, bool had_selection, bool position_changed,
-                          bool press);
-
-// RESTART THE BLINK ALONE, the caret unmoved: THE KEY ENTRY'S ONE SEAT
-// (GuiInputHandler::on_key — every key delivered to a standing editor,
-// whatever its outcome), and the callers that move nothing: an insert the
-// capacity refused and a refused Enter (refuse) — both behind a key whose
-// seat already restarted it, kept so each primitive holds its own contract.
-// Each restarts the timeline so the caret shows at once and stands solid
-// through the pend rather than possibly landing in a dark phase of the
-// timeline it kept running through: the epoch now and the start the pend's
-// (blink_from_focus_in cleared — a key's start, never the open's).
-void restart_blink(State& s);
-
-// THE ONE CLICK-X -> BYTE MAPPING: `boundaries` is the per-byte pen offset vector the
-// shaping chokepoint produces (text_shape::byte_offsets_px — one entry per byte
-// boundary, index 0 at 0.0 and the last at the run's full width), and
-// `text_origin_x` is the window x that boundary 0 paints at (already carrying
-// any view offset). There is no advance to divide by with a proportional face,
-// so the mapping is a SEARCH, and the rule is NEAREST BOUNDARY: the caret lands
-// on whichever byte edge is closest to the click, ties going to the LOWER index.
-// Clicking the left half of a glyph puts the caret before it and the right half
-// after it, which is what every text field does. The returned index is within
-// [0, boundaries.size() - 1] by construction; an empty vector returns 0.
-//
-// IT NEVER RETURNS A MID-CODEPOINT INDEX, structurally rather than by a guard:
-// byte_offsets_px gives every byte of a cluster its cluster's START offset, so
-// a multi-byte character's interior boundaries tie with its first one — and the
-// tie rule keeps the LOWER index, which is the boundary. The same argument
-// covers a ligature's interior bytes.
-int byte_index_from_shaped_x(double click_x, double text_origin_x,
-                             const std::vector<double>& boundaries);
+// included) so the caller can say WHY nothing was inserted — the card is
+// raised by its caller (the editor commands' door, input_ui_commands.cpp, and
+// the extra keys' rewrite), this module having no notifications of its own.
+bool replace_selection(State& s, const std::string& raw);
 
 } // namespace text_editor

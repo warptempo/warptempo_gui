@@ -28,27 +28,14 @@ struct GuiInputHandler;
 // selected whole, the caret at its end (text_editor::select_whole_text,
 // architect 2026-11-27). It is the flag editor's primitive (text_editor::State,
 // kind-dispatched keyboard vocabulary, the field standing as it was and a
-// card on a refusal) painted AS THE VALUE SUB-PAGE (architect 2026-11-20:
-// "a subpage where if the user clicks on a value a single line text input is
-// shown ... on that page, the only controls are the osk's esc and enter";
-// paint_handler.cpp's THE VALUE SUB-PAGE, the owner): the box's view one
-// flat page, on it the value in Arc's focused entry across the view,
-// NOTHING ELSE — no title, no label (architect 2026-11-22), no frame, no
-// button, no list behind — the top icon row greyed whole, SETUP
-// lit and inert (redesign_button_enabled's first arm,
-// roster_face_page_owner, app_state.h), the on-screen
-// keyboard over the view's foot, the bottom icon row and the status bar
-// (onscreen_keyboard.h's placement block), ITS ENTER AND ITS ESC THE PAGE'S
-// ONLY CONTROLS, the entry's text alone live beside them (a tap or a drag
-// seats the caret).
-// THE ENTRY IS ONE LINE AND A VALUE
-// LONGER THAN IT SCROLLS SIDEWAYS, GTK'S WAY (architect 2026-11-19, never a
-// wrapped line: "The pen does have a good way to
-// scroll, and those are the left and right arrows of the keyboard. That's
-// exactly why they're there."): the text cut at the entry's inner edges and
-// scrolled just enough to keep the caret in view, the keyboard's LEFT /
-// RIGHT and their hold-repeat the scroll's road, a tap seating the caret
-// through the offset (text_editor::State::view_offset_px).
+// card on a refusal), SHOWN BY THE CHROME as its own line editor (architect
+// 2026-11-20: "a subpage where if the user clicks on a value a single line
+// text input is shown"; 2026-11-29, the port to real Material 3 components:
+// the EDITOR section, ui_snapshot.cpp's write_editor, and EditorSurface.java):
+// the value alone, no title, no label (architect 2026-11-22), the top icon
+// row greyed whole, SETUP lit and inert (redesign_button_enabled's first
+// arm, roster_face_page_owner, app_state.h), ITS ENTER AND ITS ESC THE
+// EDITOR'S ONLY ROADS OUT.
 //
 // THE ENTRY HOLDS THE VALUE ALONE (architect 2026-11-19, asked
 // whether the key could no longer be retyped, the line's retyping being the
@@ -69,13 +56,12 @@ struct GuiInputHandler;
 // "otherwise it's assumed I am editing one key only" — the editor a sub-page
 // of the page, as the value lists are;
 // GuiInputHandler::handle_settings_editor_key, the one return hook); a
-// refused commit leaves the editor standing as it was (text_editor::refuse)
-// and reopens nothing.
+// refused commit leaves the editor standing as it was and reopens nothing.
 //
 // TAB COMPLETES, IN TWO STAGES, on the open's key, under the ONE
 // AUTOCOMPLETE MODEL (route_modal_editor_key, input_key_dispatch.cpp: a Tab
 // that advanced the buffer and one that did not are both consumed — a
-// second Tab, or a Tab that completes nothing, is silent, the sub-page
+// second Tab, or a Tab that completes nothing, is silent, the editor
 // having no button to walk to; Tab shows no list — THE LISTS
 // are the settings page's keys and THE VALUE LISTS, a listed key's values in
 // the folder overlay (kSettingsValueListKeys below), opened by the page's

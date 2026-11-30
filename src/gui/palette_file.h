@@ -21,11 +21,11 @@
 // THE PALETTE'S RULE (architect 2026-10-07 ~10:00): A COLOR THE PROGRAM
 // DRAWS IN THE WELL, OR ON A THING THAT ENTERS THE WELL, IS THE PROGRAM'S; a
 // chrome widget keeps the chrome's colors even where it stands on such a
-// thing ("chrome means anything the accent color can highlight": the flag
-// editor's field and selection band, the chrome's selected pair). GuiPalette
+// thing ("chrome means anything the accent color can highlight": the
+// chrome's selection fill). GuiPalette
 // (render.h) holds both halves in one struct — THE CHROME'S ROLES first (the
-// ground, the selected pair, the field's text and the card's
-// text; then the flat look's, materials.h's head), THE PROGRAM'S
+// ground and the selection's fill; then the flat look's, materials.h's
+// head), THE PROGRAM'S
 // after them (the canvas, its grid and center lines, the markers' chips,
 // hovers and stem, the playhead's head and stem, the hover line, the
 // scanner), and the panel's `face` — so every painter reads palette() and
@@ -34,8 +34,7 @@
 // A ROLE STANDS IFF A PAINTER READS IT (the plate's two inks are no
 // GuiColor at all — the plate takes the row's words, waveform_plate_inks,
 // render.h). TWO ROLES MAY SHARE A TONE: a role is what it paints, not its
-// value (`field_text` and `text` both read the font color; the zero
-// line `center` is the waveform's ink; `cue_fill` the accent `cue`'s
+// value (the zero line `center` is the waveform's ink; `cue_fill` the accent `cue`'s
 // number). THE LIT KEY'S FACE IS `cue`, THE ACCENT (architect 2026-11-11):
 // the one program role a chrome painter reads, and the one no well painter
 // reads, the chip reading `cue_fill` (2026-11-13);
@@ -65,9 +64,6 @@ inline constexpr GuiPaletteFill kGuiPaletteFill[] = {
     // THE CHROME.
     {&GuiPalette::ground,          &GuiThemeTones::ground},
     {&GuiPalette::selected_fill,   &GuiThemeTones::selection_fill},
-    {&GuiPalette::selected_text,   &GuiThemeTones::selection_text},
-    {&GuiPalette::field_text,      &GuiThemeTones::text},
-    {&GuiPalette::card_text,       &GuiThemeTones::card_ink},
     {&GuiPalette::body_face,       &GuiThemeTones::body_face},
     {&GuiPalette::text,            &GuiThemeTones::text},
     {&GuiPalette::title_text,      &GuiThemeTones::title_text},
@@ -80,7 +76,6 @@ inline constexpr GuiPaletteFill kGuiPaletteFill[] = {
     {&GuiPalette::key_dim_border,  &GuiThemeTones::key_dim_border},
     {&GuiPalette::key_face,        &GuiThemeTones::key_face},
     {&GuiPalette::key_hover_face,  &GuiThemeTones::key_hover_face},
-    {&GuiPalette::list_hover_face, &GuiThemeTones::list_hover_face},
     {&GuiPalette::lit_dim_fill,    &GuiThemeTones::lit_dim_fill},
     {&GuiPalette::ruler_face,      &GuiThemeTones::ruler_face},
     {&GuiPalette::ruler_tick,      &GuiThemeTones::ruler_tick},
@@ -93,11 +88,9 @@ inline constexpr GuiPaletteFill kGuiPaletteFill[] = {
     {&GuiPalette::score_pane_face, &GuiThemeTones::score_pane_face},
     {&GuiPalette::scale_trough,    &GuiThemeTones::scale_trough},
     {&GuiPalette::scale_slider_border, &GuiThemeTones::scale_slider_border},
-    // The three carried fills: the color alone here (hex drops the top
-    // byte); their opacity is read off the row's word (tone_alpha).
+    // The carried fill: the color alone here (hex drops the top byte); its
+    // opacity is read off the row's word (tone_alpha).
     {&GuiPalette::tooltip_fill,    &GuiThemeTones::tooltip_fill},
-    {&GuiPalette::card_fill,       &GuiThemeTones::card_fill},
-    {&GuiPalette::card_standing_fill, &GuiThemeTones::card_standing_fill},
     {&GuiPalette::limiter_lamp,    &GuiThemeTones::limiter_lamp},
     {&GuiPalette::clip_lamp,       &GuiThemeTones::clip_lamp},
     // THE PROGRAM.

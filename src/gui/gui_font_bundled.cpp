@@ -38,8 +38,8 @@
 // forced autohint's; the face's instructions are never run on this road),
 // and every x equals the unhinted outline's exactly. The face's blue zones
 // snap the "H" and the "x" to whole rows — the hinter's rounding of the ink,
-// which the per-em seats do not read (the unhinted "H" per em,
-// gui_font_cap_px, places every label); the one reader of the hinted ink is
+// which the per-em seats do not read (every label stands on the line box,
+// gui_font_line_box_u); the one reader of the hinted ink is
 // the ink band (gui_font_ink_band), which counts the rows the paint covers.
 // The advances stay unhinted (text_shape's come off hb-ft, which loads its own glyphs
 // unhinted), so every scale measures one set of widths. The vertical
@@ -91,15 +91,13 @@ struct OutlineFace {
 };
 
 // EACH FILE'S OWN METRICS (gui_font.h's head, 2026-10-23), per em, read
-// once at the install: the "H" ink height the cap band is measured on,
-// and the face's ascender, descender and line height (FreeType's, the file's
+// once at the install: the face's ascender, descender and line height (FreeType's, the file's
 // hhea) — the vertical metrics every seat reads — and THE STRIKE'S TWO
 // (gui_font_strike_band, 2026-10-26): the "l" ink WIDTH, its one stem, and
 // the OS/2 table's yStrikeoutPosition, the table read through
 // FT_Get_Sfnt_Table (this file's one road onto a TrueType table, opened
 // for the strike).
 struct FileMetrics {
-    double cap_em     = 0.0;
     double ascent_em  = 0.0;
     double descent_em = 0.0;
     double line_em    = 0.0;
@@ -159,20 +157,10 @@ void build_outline(OutlineFace& out, const GuiFontBytes& bytes,
     }
 }
 
-// THE OUTLINE'S INK HEIGHT OF ONE GLYPH, per em: the unscaled, unhinted
+// THE OUTLINE'S INK WIDTH OF ONE GLYPH, per em: the unscaled, unhinted
 // outline's bounding box (FT_LOAD_NO_SCALE, which implies FT_LOAD_NO_HINTING
 // and FT_LOAD_NO_BITMAP), so the answer is the design's and no hinter's or
-// strike's. 0 when the face lacks the glyph.
-double outline_ink_em(const OutlineFace& f, char32_t cp) {
-    if (f.ft == nullptr) return 0.0;
-    const FT_UInt gid = FT_Get_Char_Index(f.ft, cp);
-    if (gid == 0 || FT_Load_Glyph(f.ft, gid, FT_LOAD_NO_SCALE) != 0) return 0.0;
-    return static_cast<double>(f.ft->glyph->metrics.height) /
-           static_cast<double>(f.ft->units_per_EM);
-}
-
-// THE OUTLINE'S INK WIDTH OF ONE GLYPH, per em: the same unscaled, unhinted
-// bounding box across (xMax − xMin) — the stroke, read off the "l"
+// strike's, across (xMax − xMin) — the stroke, read off the "l"
 // (gui_font_strike_band). 0 when the face lacks the glyph.
 double outline_ink_width_em(const OutlineFace& f, char32_t cp) {
     if (f.ft == nullptr) return 0.0;
@@ -183,7 +171,7 @@ double outline_ink_width_em(const OutlineFace& f, char32_t cp) {
 }
 
 // THE OUTLINE'S INK CENTRE OF ONE GLYPH, in font units up from the baseline,
-// off the same unscaled, unhinted bounding box as outline_ink_em; `gid` 0
+// off the same unscaled, unhinted bounding box as outline_ink_width_em; `gid` 0
 // when the face lacks the glyph.
 struct InkCentre {
     FT_UInt gid    = 0;
@@ -246,16 +234,15 @@ bool gui_font_install_bundled(const GuiFontBytes (&files)[kGuiFontFileCount]) {
     g_options = cairo_font_options_create();
     cairo_font_options_set_hint_style(g_options, CAIRO_HINT_STYLE_SLIGHT);
     bool ok = true;
-    // EVERY FILE BUILDS (gui_font.h's head), and each file's "H" ink, its
-    // own vertical metrics (FreeType's ascender, descender and height, the
+    // EVERY FILE BUILDS (gui_font.h's head), and each file's own vertical
+    // metrics (FreeType's ascender, descender and height, the
     // file's hhea, per em), its strike's stem and position (the "l" across,
     // the OS/2 yStrikeoutPosition) and its sign axis are read off it; every
-    // file must carry the "H", the "l", an OS/2 table and the seven glyphs
+    // file must carry the "l", an OS/2 table and the seven glyphs
     // its axis is measured on.
     for (std::size_t i = 0; i < kGuiFontFileCount; ++i) {
         build_outline(g_outline[i], files[i], kGuiFontFiles[i]);
         FileMetrics& m = g_metrics[i];
-        m.cap_em   = outline_ink_em(g_outline[i], U'H');
         m.l_stem_em = outline_ink_width_em(g_outline[i], U'l');
         if (const FT_Face ft = g_outline[i].ft) {
             const double upem = static_cast<double>(ft->units_per_EM);
@@ -267,7 +254,7 @@ bool gui_font_install_bundled(const GuiFontBytes (&files)[kGuiFontFileCount]) {
                 m.strike_em =
                     static_cast<double>(os2->yStrikeoutPosition) / upem;
         }
-        if (m.cap_em <= 0.0 || m.ascent_em <= 0.0 ||
+        if (m.ascent_em <= 0.0 ||
             m.l_stem_em <= 0.0 || m.strike_em <= 0.0)
             ok = false;
         g_sign_axis_ok[i] = measure_sign_axis(g_outline[i], g_sign_axis[i]);
@@ -311,10 +298,6 @@ GuiLineBoxU gui_font_line_box_u(const GuiFont& f) {
     };
     const double em_u = gui_font_table_px(f.face);
     return GuiLineBoxU{up(m.ascent_em * em_u), up(m.descent_em * em_u)};
-}
-
-double gui_font_cap_px(const GuiFont& f) {
-    return g_metrics[file_of(f.face)].cap_em * gui_font_em_px(f);
 }
 
 GuiStrikeBand gui_font_strike_band(const GuiFont& f) {

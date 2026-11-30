@@ -43,10 +43,7 @@
 // area, its grid and its center lines, its two channels' wells with the
 // stereo divider between them — and the well's foot; then THE BOTTOM ICON
 // ROW, 7 U, the case, 7 U; then THE STATUS BAR, its line and 22 U, on the
-// window's foot, the on-screen keyboard standing over the last ones while
-// it stands, the app never relaid for it (architect 2026-11-20,
-// onscreen_keyboard.h's placement block). The keys'
-// outermost faces stand 6 U inside the panel
+// window's foot. The keys' outermost faces stand 6 U inside the panel
 // (render.h's kEdgeInsetU and THE EDGE RULE at well_columns).
 //
 // THE CUE AND THE PLAYHEAD'S HEAD ARE DRAWN IN SKIN LENGTHS (render.h's cue
@@ -63,9 +60,9 @@
 // simple scale? tablet is only real surface"; render.h's cue_triangle_rows
 // and kCueTriangleRowsU, the one owner — 8 px at 200 %, 4 at 100 %). THE
 // LABEL'S LENGTHS ARE SKIN LENGTHS TOO, scaled with the text they place
-// (the text round, architect 2026-11-03): the fill's pad, the segment gap
-// and the flag editor's border (render.h's cue_fill_pad_px,
-// cue_segment_gap_px, render_flag_editor_box), and THE LABEL'S LEAD from
+// (the text round, architect 2026-11-03): the fill's pad and the segment
+// gap (render.h's cue_fill_pad_px, cue_segment_gap_px), and THE LABEL'S
+// LEAD from
 // the column, THE CHIP'S REACH RIGHT AND A GAP OF 5 U FROM ITS CORNER
 // (render.h's cue_label_lead_px and kCueLabelGapU, architect 2026-10-26
 // ~12:40: the label follows the rows; 2026-11-19: "the text should

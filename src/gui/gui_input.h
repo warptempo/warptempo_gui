@@ -8,8 +8,8 @@
 // native events at its boundary into these so the rest of the GUI never sees
 // platform-specific types. Numeric values are the universal keysym numbering
 // of the X Window System (the table xkbcommon carries too), the chord
-// grammar's one key space; the on-screen keyboard synthesizes them directly
-// (GuiPlatform::synthesize_key).
+// grammar's one key space; the roster's chords and the chrome's editor
+// commands (input_ui_commands.cpp) spell them directly.
 using GuiKey = uint32_t;
 
 namespace GuiKeys {
@@ -76,12 +76,12 @@ namespace GuiKeys {
     // 21: "a true toggle inherit"; handle_top_flag_editor_key,
     // GuiFlagEditor::toggle_inherit_editor_text, which rewrites the text and
     // commits nothing); nothing in the main dispatch binds it, so outside
-    // that editor it would be an unbound key — and the keyboard greys it
-    // everywhere else (onscreen_keyboard::key_live).
+    // that editor it would be an unbound key — and the chrome greys it
+    // everywhere else (pass_key_live, flag_editor.h).
     constexpr GuiKey Pass       = 0xff63;
     // THE RELEASE LAMP'S INTERNAL CHORD (architect 2026-11-26; the key
-    // RedesignButton::IconRelease): no physical key and no on-screen
-    // keyboard key, so no X11 name; it rides XK_Pause's code, a keysym
+    // RedesignButton::IconRelease): no physical key and no editor key, so
+    // no X11 name; it rides XK_Pause's code, a keysym
     // nothing else here names. Its ONE PRODUCER is the roster's lift
     // (kToolbarChords), bare; its one meaning the release toggle
     // (is_release_lamp_key below).
@@ -171,60 +171,27 @@ struct GuiInputState {
     bool     shift               = false;
     bool     alt                 = false;
     bool     primary_button_held = false;
-    // The Unicode codepoint this key event resolves to under the live
-    // keyboard state (shift / layout / compose applied), as computed by
-    // the backend — the painted key's own character (synthesize_key); 0 when the key
-    // produces no character (function keys, bare modifiers). It is a FULL
-    // CODEPOINT, not a byte — a compose or dead-key sequence arrives here
-    // whole (U+2026, U+2014, an accented letter) and the text editors UTF-8
-    // encode it on insertion, so nothing truncates at this boundary. ONE
-    // SURFACE READS IT: the text editors, at
-    // their two readers in text_editor.cpp — the key classifier (whose
-    // printable verdict repeat_eligible's editor-typing repeat gate asks) and
-    // handle_key's printable insertion. Every other consumer reads the
-    // GuiKey and ignores this.
-    uint32_t codepoint           = 0;
     // True iff this key event is a SYNTHESIZED REPEAT — one the process
     // generated itself from a HELD input rather than a fresh physical press.
-    // TWO PRODUCERS, one per surface: GuiInputCore::maybe_fire_repeat for a
-    // held KEY (the portable input core's own, input_core.cpp), and
-    // GuiInputHandler::tick_chrome_press_repeat for a held BUTTON (the chord
-    // table's `repeats` rows, 2026-08-16 — the pointer twin, which exists so
-    // the keyboard-less touch panel has a step run of its own). The two carry the same
-    // meaning to the same senior consumer and differ only in what is being
-    // held. ONLY THE BUTTON PRODUCER CLEARS THE BIT ON ITS BURST'S OPENER —
-    // its first fire goes out with the bit FALSE and takes undo's PHYSICAL
-    // arm, because a button's press dispatches nothing (its act is at the
-    // lift, 2026-08-13) and the first fire stands in for it (the flip
-    // and its argument are at tick_chrome_press_repeat, input_pointer.cpp). A
-    // held KEY needs no flip: its physical press acts and IS its burst's
-    // opener, so every platform repeat carries the bit as stamped.
-    // For the KEY it is a platform-boundary fact in the same
-    // spirit as `codepoint`. Its senior consumer is undo coalescing, where it
-    // selects
-    // the ARM (the hybrid is stated at the head of undo.h): a repeat merges into
-    // the burst by IDENTITY with no clock consulted, so a held key coalesces by
-    // construction at any repeat delay. A PHYSICAL press takes the
+    // TWO PRODUCERS, one per surface of a held key (the chord table's
+    // `repeats` rows, 2026-08-16): GuiInputHandler::tick_chrome_press_repeat
+    // for a held PAINTED key, and GuiInputHandler::ui_key_tap's `repeat` for
+    // a held MATERIAL key (the chrome's own hold, architect 2026-11-29). The
+    // two carry the same meaning to the same senior consumer. EACH BURST'S
+    // OPENER GOES OUT WITH THE BIT FALSE and takes undo's PHYSICAL arm,
+    // because a key's press dispatches nothing (its act is at the lift,
+    // 2026-08-13) and the first fire stands in for it (the painted flip and
+    // its argument at tick_chrome_press_repeat, input_pointer.cpp; the
+    // chrome's first fire a plain tap, ui_key_tap). Its senior consumer is
+    // undo coalescing, where it selects the ARM (the hybrid is stated at the
+    // head of undo.h): a repeat merges into the burst by IDENTITY with no
+    // clock consulted, so a held key coalesces by construction at any repeat
+    // delay. A PHYSICAL press takes the
     // other arm — rapid manual taps of the same kind merge too (2026-08-01),
     // on a fixed 600 ms window (kTapCoalesceMs, undo.h, the product's fixed
     // beat) plus a subject test, and presses beyond it stay
-    // separately undoable. The platform's
-    // own consumed-edge sites read it so a burst never disarms itself.
+    // separately undoable.
     bool     synthesized_repeat  = false;
-};
-
-// THE MODIFIERS A KEY CARRIES ITSELF (architect 2026-10-29, the ctrl of the
-// on-screen keyboard's Copy and Paste; the shift, 2026-11-08: LEFT and RIGHT
-// carry the latched Shift, the selection's extend),
-// the one producer the keyboard's press router
-// (GuiInputHandler::claim_onscreen_keyboard_press). A property of the KEY
-// EVENT, never of the tracked state: GuiPlatform::synthesize_key hands it to
-// GuiInputCore::key_event, which ORs each bit into the press's
-// GuiInputState and into every synthesized repeat armed off it (its
-// contract), and a release carries none.
-struct GuiCarriedMods {
-    bool ctrl  = false;
-    bool shift = false;
 };
 
 // -- THE ARROW STEP (architect 2026-08-31; ONE RUNG, 2026-11-08) -------------
@@ -380,16 +347,16 @@ inline constexpr size_t kClipboardMaxBytes = 1024u * 1024u;
 // chord ends a standing act).
 //
 // THE LIST IS THE DISPATCH'S INTERNAL KEY (architect 2026-10-30: the roster
-// and the on-screen keyboard are the two producers of every key; the ruling
-// at platform_android.cpp's key arm). The roster spells only chords its rows
-// and their admissions reach, every one of them on this list; the on-screen
-// keyboard stands only under an editor, whose own route takes its keys above
-// every
-// reader — so the unbound-key silence covers what a roster row never spells
-// and the keyboard's characters with no editor, which cannot occur. ESCAPE,
-// RETURN AND TAB STAY ON IT for the keyboard's sake: its Esc, Enter and Tab
-// arrive under an editor (and Return is the Open Text Editor key's chord),
-// and they must be what they are, bound keys, wherever a reader asks.
+// and the editors' keys are the two producers of every key; the ruling at
+// platform_android.cpp's key arm). The roster spells only chords its rows
+// and their admissions reach, every one of them on this list; the editors'
+// keys (the chrome's EditorKey, EditorCommit and EditorCancel commands,
+// input_ui_commands.cpp) arrive only under an editor, whose own route takes
+// them above every reader — so the unbound-key silence covers what a roster
+// row never spells. ESCAPE, RETURN AND TAB STAY ON IT for the editors' sake:
+// their Esc, Enter and Tab arrive under an editor (and Return is the Open
+// Text Editor key's chord), and they must be what they are, bound keys,
+// wherever a reader asks.
 //
 // WHAT COUNTS AS BOUND IS WHAT THE MAIN DISPATCH CLAIMS IN THE STANDING MODE —
 // every chord on_key's own road would claim in the state the press arrived in,
@@ -636,15 +603,14 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // Play from the playhead, and the A/B audition.
         case GuiKeys::Space: return bare || sh;
         // BARE ONLY, AND THE EDITORS' ALONE (architect 2026-10-30): the
-        // on-screen keyboard's Esc, its one producer, arrives only under an
-        // editor, whose route cancels the edit with it, so no dispatch arm
-        // outside the editors answers Esc — and it stays a bound key, the
-        // keyboard's own key being what it is wherever a reader asks (the
-        // head's paragraph). NO MODIFIED ESCAPE BINDS ANYWHERE.
+        // editor's cancel, its one producer, arrives only under an editor,
+        // whose route cancels the edit with it, so no dispatch arm outside
+        // the editors answers Esc — and it stays a bound key, being what it
+        // is wherever a reader asks (the head's paragraph). NO MODIFIED ESCAPE BINDS ANYWHERE.
         case GuiKeys::Escape: return bare;
         // BARE RETURN opens the addressed cell's editor on the focused marker
-        // (the Open Text Editor key's), and is the editors' commit under the
-        // on-screen keyboard's Enter. SHIFT+RETURN IS THE LABEL PASTE
+        // (the Open Text Editor key's), and is the editors' commit (the
+        // editor's Enter). SHIFT+RETURN IS THE LABEL PASTE
         // (architect 2026-11-10, that key's hold: the clipboard's text onto
         // every selected marker's line, is_label_paste_key). EVERY OTHER
         // MODIFIED RETURN BINDS NOTHING (the phase-reset propagate is the
@@ -691,7 +657,7 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
 // that read no mode term are pinned OUTSIDE the view (the ordinary state), and
 // the three anchors that follow them pin the term itself, both ways.
 // AN ANCHOR PINS ONLY WHAT A PRODUCER CAN SPELL (architect 2026-10-30, the
-// roster and the on-screen keyboard the two producers of every key): an
+// roster and the editors' keys the two producers of every key): an
 // absence no producer can type guards nothing, so none is pinned.
 static_assert(chord_is_bound(GuiKeys::Digit1, GuiInputState{}, false) &&
                   chord_is_bound(GuiKeys::Digit4, GuiInputState{}, false),
@@ -701,8 +667,8 @@ static_assert(chord_is_bound(GuiKeys::Digit5, GuiInputState{}, false) &&
               "bare 5 is Tab A and bare 6 Tab B, in both modes (architect "
               "2026-11-24)");
 static_assert(chord_is_bound(GuiKeys::Escape, GuiInputState{}, false),
-              "bare Esc is bound: the on-screen keyboard's Esc, the editors' "
-              "cancel, is a bound key wherever a reader asks");
+              "bare Esc is bound: the editors' cancel is a bound key "
+              "wherever a reader asks");
 static_assert(!chord_is_bound(GuiKeys::Escape,
                               GuiInputState{true, false, false}, false) &&
                   !chord_is_bound(GuiKeys::Escape,
@@ -1189,9 +1155,8 @@ inline bool is_waveform_magnification_key(GuiKey key, GuiInputState mods) {
 // (GuiInputHandler::handle_trim_maximize): SHIFT+T exactly — shift, no ctrl,
 // no alt (architect 2026-11-08: the PRESETS key's hold, its own
 // letter under the hold's shift). It
-// arrives as the `t` key plus the shift bit: the backend produces keys only
-// through synthesize_key, which carries the GuiKey and the modifier bits
-// apart. One-shot. THREE READERS: on_key's dispatch arm (input_handler.cpp),
+// arrives as the `t` key plus the shift bit: the roster's chord carries the
+// GuiKey and the modifier bits apart. One-shot. THREE READERS: on_key's dispatch arm (input_handler.cpp),
 // the trim presets list's router (route_picker_key, input_key_dispatch.cpp —
 // the hold under the standing list, the list staying) and the read-only
 // allowlist (read_only_key_blocked, which ADMITS it — trim is not marker
@@ -1351,7 +1316,7 @@ inline bool is_phase_reset_state_paste_key(GuiKey key, GuiInputState mods) {
 // Editor key's hold — the system clipboard's text onto every selected
 // marker's line, no editor opened): shift-exact, no ctrl, no alt. One
 // producer, that key's long press (redesign_button_shift_admits, app_state.h;
-// the on-screen keyboard's Enter carries no shift). One-shot. ONE READER:
+// the editor's Enter carries no shift). One-shot. ONE READER:
 // the dispatch arm below bare Return's (on_key, input_handler.cpp). No
 // allowlist names it — the read-only lock and the `h` view refuse it as they
 // refuse the editor's open, and the iteration lock, whose one Return
@@ -1452,35 +1417,12 @@ struct GuiTouchNavFrame {
     bool   ctrl = false;
 };
 
-// THE EDITOR-FIELD QUERY'S ANSWER (2026-09-05) — what the platform asks the
-// GUI once at a first finger's down, beside the pan-zone query (the
-// contract at GuiInputCore::set_touch_nav_hooks). It names the
-// one surface whose plain drag diverges from the pointer road: inside an OPEN
-// EDITOR'S FIELD a finger that drags moves the caret through the caret-drag
-// hook trio and never becomes a pointer drag (begin_touch_caret_drag's
-// declaration, input_handler.h).
-//   * Outside     — not in the active editor's field (or no editor is open):
-//                   the ordinary window, whatever surface it is.
-//   * Field       — in the field: the window's slop crossing resolves to the
-//                   CARET DRAG, and the window, like every touch window
-//                   (2026-11-07), has NO DEADLINE
-//                   (the field spends no hold, so a motionless finger stays
-//                   Pending however long it rests and its lift is the
-//                   ordinary tap burst — press and release, the press
-//                   seating the caret). The pointer's press is reached there
-//                   by a tap alone.
-// The GUI answers it from the field rect its press claim reads, so the
-// platform keeps no memory of taps and no second spelling of the field
-// exists.
-enum class GuiTouchEditorField { Outside, Field };
-
 // THE TOOL THAT TOUCHED (2026-09-25, the S Pen) — the backend's answer at a
 // contact's down, handed through GuiInputCore::touch_down (the door's
 // contract there). THE PEN IS A FINGER WITH TWO AMENDMENTS (architect
 // 2026-09-25; the pen rules are at on_motion_event,
 // platform_android.cpp): it enters the touch machine exactly as
-// a finger does — the phone-model pan, the caret drag and
-// the tap-at-lift all its own — and differs in two places only: its side
+// a finger does — the phone-model pan and the tap-at-lift all its own — and differs in two places only: its side
 // button is the Ctrl bit (the modifier door, not this enum), and IT IS NEVER
 // A PINCH MEMBER — the one thing this tag decides inside the core. Finger is
 // the default; the platform reads the tool type (STYLUS and ERASER are Pen).

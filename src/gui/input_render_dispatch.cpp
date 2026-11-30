@@ -1,7 +1,6 @@
 #include "input_handler.h"
 
 #include "directory_walk.h"     // the one non-throwing listing walk
-#include "modal_box.h"          // the progress page's step rect (its damage)
 #include "phaseresetmarkers.h"
 #include "render_cache.h"          // fingerprint_sidecar_path
 #include "render_output_naming.h"  // the deliverable's path composition
@@ -714,60 +713,29 @@ void GuiInputHandler::open_batch_progress(int total) {
     bp.session = text_editor::next_session_id();
     bp.index   = 1;
     bp.total   = total;
-    // A modal OPEN damages the whole window: the page takes the view from
-    // the lanes and the canvas, its Cancel the bottom icon row, the top icon
-    // row greys (its keys' fades, AppState::FaceFades) and the status bar
-    // goes blank (status_bar_text), and the modal has no rect before its
-    // first paint.
+    // A modal OPEN damages the whole window: the top icon row greys (its
+    // keys' fades, AppState::FaceFades) and the status bar goes blank
+    // (status_bar_text) under the Material page (ModalSurface.java).
     viewport.invalidate_all();
 }
 
 void GuiInputHandler::set_batch_progress_index(int index) {
     AppState::BatchProgress& bp = app.batch_progress;
     if (!bp.active || bp.index == index) return;
+    // A STEP DAMAGES NOTHING: the bar and the count are the Material page's,
+    // republished through the MODAL section (ui_snapshot.cpp's write_modal).
     bp.index = index;
-    // A STEP'S DAMAGE IS WHAT IT CHANGES — THE BAR'S ROWS THROUGH THE COUNT'S
-    // LINE, NOT THE PAGE (architect 2026-11-20; modal_box.h's
-    // ModalPageLines::step: the bar's rows through the count's line box
-    // across the view, rows 203..252 on the tablet): the done part of the
-    // bar and the count's digits are the two things a step moves, the
-    // sentence, the page round them and the Cancel under them untouched. The
-    // rect is the layout's own, a fact of the window that asks no paint (the
-    // page's open damaged the whole window, so a step before its first paint
-    // adds nothing wrong). NONE UNDER A QUESTION standing over the progress
-    // page: its page shows neither the bar nor the count, and its leave
-    // damages the whole window, so the progress page comes back current.
-    if (app.prompt.active) return;
-    viewport.invalidate_rect(modal_page_lines(app).step);
 }
 
 void GuiInputHandler::close_batch_progress() {
     if (!app.batch_progress.active) return;
     app.batch_progress = AppState::BatchProgress{};
-    // The page leaves the view whole: the lanes, the waveform, the bottom
-    // icon row and the status bar's line come back and the top icon row
-    // fades back — a whole-window damage, as a prompt's answer takes.
+    // The page leaves: the status bar's line comes back and the top icon
+    // row fades back — a whole-window damage, as a prompt's answer takes.
     viewport.invalidate_all();
 }
 
 void GuiInputHandler::swap_batch_progress_for_player() {
-    // THE PROGRESS PAGE'S HELD PRESS DROPS FIRST, CLEANLY (architect
-    // 2026-10-14): a pointer press armed on its Cancel is released here as a
-    // no-op, so the lift that follows finds no arm under the player
-    // (on_button_release's player branch takes -1 and dispatches nothing). A
-    // press held anywhere else on the page armed nothing to drop: the veil
-    // consumed it.
-    // ONLY THE PROGRESS PAGE'S OWN ARM (architect 2026-11-20): the
-    // arm is a slot of the painted stash (AppState::modal_dialog_pressed), so
-    // the stash's owner says whose button it names. UNDER A QUESTION STANDING
-    // OVER THE PROGRESS PAGE the stash is the question's and the arm one of
-    // its answers: the question stands on over the player this swap opens,
-    // its session and its stash unchanged, so the held answer keeps its arm
-    // and its lift dispatches as on any other frame.
-    if (app.modal_dialog.owner == AppState::ModalDialogOwner::Progress) {
-        app.modal_dialog_pressed      = -1;
-        app.modal_dialog_press_ms     = 0;
-    }
     hide_shift_tooltip();
     close_batch_progress();
     // THE RENDER PLAYER ON THE NEW FOLDER: open() enters the newest batch

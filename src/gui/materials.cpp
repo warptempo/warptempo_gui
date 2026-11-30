@@ -77,39 +77,3 @@ void paint_linked_group(cairo_t* cr, int x, int y,
     pass.end();
 }
 
-void paint_word_button(cairo_t* cr, const GuiRect& box, const FaceMix& face) {
-    if (box.w <= 0 || box.h <= 0) return;
-    const double b  = static_cast<double>(key_border_px());
-    const double R  = static_cast<double>(key_corner_px());
-    const double r  = static_cast<double>(key_inner_corner_px());
-    const double x0 = static_cast<double>(box.x);
-    const double y0 = static_cast<double>(box.y);
-    const double x1 = x0 + static_cast<double>(box.w);
-    const double y1 = y0 + static_cast<double>(box.h);
-    CoverageStampPass pass;
-    pass.begin(cr);
-    pass.rounded_rect(x0 + b, y0 + b, x1 - b, y1 - b, r, r,
-                      mix_looks(face, key_face_tone));
-    pass.rounded_ring(x0, y0, x1, y1, R, b, mix_looks(face, key_ring_tone));
-    pass.end();
-}
-
-void paint_entry(cairo_t* cr, const GuiRect& box) {
-    if (box.w <= 0 || box.h <= 0) return;
-    const GuiPalette& p = palette();
-    const double b  = static_cast<double>(key_border_px());
-    const double R  = static_cast<double>(key_corner_px());
-    const double r  = static_cast<double>(key_inner_corner_px());
-    const double x0 = static_cast<double>(box.x);
-    const double y0 = static_cast<double>(box.y);
-    const double x1 = x0 + static_cast<double>(box.w);
-    const double y1 = y0 + static_cast<double>(box.h);
-    CoverageStampPass pass;
-    pass.begin(cr);
-    pass.rounded_rect(x0 + b, y0 + b, x1 - b, y1 - b, r, r, p.cue);
-    const double r2 = std::max(0.0, r - b);
-    pass.rounded_rect(x0 + 2 * b, y0 + 2 * b, x1 - 2 * b, y1 - 2 * b, r2, r2,
-                      p.ruler_face);
-    pass.rounded_ring(x0, y0, x1, y1, R, b, p.well_border);
-    pass.end();
-}

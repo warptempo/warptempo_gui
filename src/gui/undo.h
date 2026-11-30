@@ -26,15 +26,13 @@ struct GuiInputHandler;
 //   (1) REPEAT IDENTITY, for a HELD BUTTON: the burst's OPENER
 //       pushes the pre-burst snapshot, and every SYNTHESIZED REPEAT behind it
 //       (GuiInputState::synthesized_repeat, whose producer here is
-//       GuiInputHandler::tick_chrome_press_repeat for the repeating BUTTONS;
-//       the membership is the chord table's `repeats` column — the platform's
-//       key repeat, GuiInputCore::maybe_fire_repeat, sets the same bit for a
-//       held on-screen key, which reaches no undo-pushing act) SKIPS its
-//       own push. A held BUTTON's burst opens with the
-//       burst's FIRST FIRE, dispatched with the bit cleared by the tick's own
-//       flip, because a button's press acts at the lift and pushes nothing
-//       (the flip and its argument are at tick_chrome_press_repeat,
-//       input_pointer.cpp).
+//       GuiInputHandler::tick_chrome_press_repeat for a held painted key and
+//       GuiInputHandler::ui_key_tap's `repeat` for a held Material one; the
+//       membership is the chord table's `repeats` column) SKIPS its own push.
+//       A held key's burst opens with the burst's FIRST FIRE, dispatched with
+//       the bit cleared, because a key's press acts at the lift and pushes
+//       nothing (the painted flip and its argument are at
+//       tick_chrome_press_repeat, input_pointer.cpp).
 //       NO CLOCK IS CONSULTED on this arm, and that independence is the
 //       point of keeping it: a hold coalesces at any key-repeat delay, so
 //       nothing here can drift out of sync with the platform's repeat
@@ -64,15 +62,10 @@ struct GuiInputHandler;
 //
 // "Same target / same tab / same history" follow for FREE on arm (1): a
 // synthesized repeat can
-// only arrive while the hold is still armed, and each surface's hold dies on
-// the edges that let another command in — the platform key hold on two
-// (every intervening pointer press and key press,
-// layer (1), stated at maybe_fire_repeat), and the BUTTON hold on the one
-// platform key delivery (main.cpp's set_on_key hook; the inventory, and why
-// the pointer edges need no mirror there, are at
-// AppState::ChromePress) — so
-// no command can run
-// between a burst's opener and the repeats behind it. ARM (2) HAS NO SUCH
+// only arrive while the hold is still armed, and no other command lands
+// while a held key's contact is down (the inventory, and why the pointer
+// edges need no mirror there, are at AppState::ChromePress) — so no command
+// can run between a burst's opener and the repeats behind it. ARM (2) HAS NO SUCH
 // STRUCTURE — a pointer click, a Tab, a view switch can all run between two taps
 // without pushing anything — so the tap arm carries an explicit SUBJECT TEST in
 // their place (the stamped selection and A/B tab must still stand); the

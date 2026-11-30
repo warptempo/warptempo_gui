@@ -104,16 +104,12 @@ struct GuiRectF {
 //     the texture's draw is unblended but inside a floater's hull), so an
 //     edge at a fraction there would leave a partly covered pixel nothing
 //     composites: whatever chrome other than the floaters stands over the
-//     hole is whole pixels on its OUTER edges — the modal family's box,
-//     and any other chrome that reaches over it (the on-screen keyboard's
-//     surface, whose whole top line the hole is cut at,
-//     onscreen_keyboard::waveform_paint_area). THE FLOATING
-//     SURFACES' BOXES (the tooltip's and the notification cards') COMPOSITE
-//     TRULY (2026-11-19: their carried fills at
-//     .95, their rounded corners, the tooltip's shadow — the GPU's blend
-//     inside their hulls), and stay whole px as LAYOUT: their sizes the ceiling of their
-//     text under whole-U pads, their seats a face's and the panel's whole
-//     edges. What is painted IN such a box — its text, its inner marks — is
+//     hole is whole pixels on its OUTER edges — the score viewer's box
+//     (waveform_paint_area). THE FLOATING SURFACE'S BOX (the tooltip's)
+//     COMPOSITES TRULY (2026-11-19: its carried fill at .95, its rounded
+//     corners, its shadow — the GPU's blend inside its hull), and stays
+//     whole px as LAYOUT: its size the ceiling of its text under whole-U
+//     pads, its seat a face's and the panel's whole edges. What is painted IN such a box — its text, its inner marks — is
 //     exact.
 // ONE RULED DEPARTURE FROM THE RULE ITSELF (architect 2026-11-29, on the
 // waveform stretching at the song's ends as a stock Android list does: "I
@@ -202,8 +198,8 @@ struct TrimRange {
 // (materials.h, 2026-11-01: the ground, the key's faces (rest, disabled
 // and its border, a lit key's inert face, its lit face the palette's
 // `cue`), the scale's trough and rim, the text tones, the well's tones —
-// the trim bar, the ruler, its ticks, the marker lane — the panes and the
-// selection pair) — or
+// the trim bar, the ruler, its ticks, the marker lane — the score's pane
+// and the selection's fill) — or
 // THE GLYPHS (architect 2026-11-01; every drawing Papirus's but the marker
 // pair's and Value Drag's, ours, icons.h's head): each file is recolored to
 // `currentColor` and painted in THE TONE the
@@ -213,27 +209,20 @@ struct TrimRange {
 // materials.h's key_ink; icons.h's THE BOUND DRAWING) — the one place an
 // antialiased picture is copied whole.
 // TEXT OVER A FILL IS THE FILL'S OWN PAIR — a text tone beside every ground
-// tone: the text tone over the ground, the field, an unlit key's two faces
-// and the selection's grey; `text_on_lit` over a lit key's accent face, lit
-// or lit under press, a glyph and the on-screen keyboard's lit cap alike,
-// and `text_on_lit_dim` over a lit-but-inert key's (architect 2026-11-11).
+// tone: the text tone over the ground and an unlit key's two faces;
+// `text_on_lit` over a lit key's accent face, lit or lit under press, and
+// `text_on_lit_dim` over a lit-but-inert key's (architect 2026-11-11).
 // STILL OPAQUE. A BUTTON'S HOVER FACE IS ARC'S (architect 2026-11-18 /
-// 2026-11-20): `key_hover_face` over a resting key, word button, on-screen
-// keyboard key and the scrub's
+// 2026-11-20): `key_hover_face` over a resting key and the scrub's
 // knob under the hovering pen, mixed in and out over Arc's 200 ms, and
 // every other change of a button's state faded as Arc's sheet says (50 ms
 // into a pressed or lit look, 200 ms into any other; architect 2026-11-20 —
 // materials.h's THE HOVER; AppState::FaceFades, the one owner); THE
 // TRIM BAR'S PART under the pen — the pill's body or an end's cap — wears
 // `trim_span_hover_face` at once, with no fade, and both caps show
-// (trim_bar_tones; AppState::TrimBarHover; architect 2026-11-20); the
-// lists' lit rows are a selection, not a button face, and do not hover —
-// A LIST'S RESTING ROW a tap would act on wears `list_hover_face` under
-// the pen, Arc's `row.activatable:hover` (3 % white over the view), in at
-// once and out over Arc's 150 ms row transition (architect 2026-11-21;
-// paint_handler.cpp's THE LIST VIEW).
-// THE KEYS' RINGS AND ENTRIES ARE ROUNDED (3 U outer corners, 2026-11-19:
-// Arc's button and entry, A BUTTON IS ARC'S BUTTON below), their edges at
+// (trim_bar_tones; AppState::TrimBarHover; architect 2026-11-20).
+// THE KEYS' RINGS ARE ROUNDED (3 U outer corners, 2026-11-19: Arc's
+// button, A BUTTON IS ARC'S BUTTON below), their edges at
 // exact coverage, as every mark placed by time is (THE COVERAGE STAMP,
 // cool_edit_paint.h), and THE WAVEFORM PLATE'S EDGE is antialiased and
 // blended on the GPU (2026-10-30, render_waveform_columns' head).
@@ -259,27 +248,10 @@ struct TrimRange {
 // THE MAPPING (architect 2026-10-03), field -> what it paints:
 //   ground        the title bar alone (paint_title_bar; everything under it
 //                 is the panel's `face`, below);
-//   selected pair the folder
-//                 overlay's and the picker's highlighted row (its name; the
-//                 glyph keeps its own inks, icons.h), the selection
-//                 band and selected substring of every text field, the flag
-//                 editor's included — never a selected cue's resting label,
-//                 which paints as at rest (architect 2026-11-04: the
-//                 selection shows on the chip; THE MARKER LANE, below)
-//                 — ONE PAIR, FOCUSED OR NOT (architect 2026-10-03: a
-//                 selection keeps its pair in a window that has lost the
-//                 focus);
-//   field_text    a value editor's line on its sub-page, the caret its
-//                 text (architect 2026-10-03); THE LIST — the folder
-//                 overlay's resting names on the pane (architect
-//                 2026-10-06, paint_folder_overlay) — a question's line and
-//                 the progress page's sentence and count on the same view
-//                 in the lists' rows' tone (paint_modal_page; architect
-//                 2026-11-20), and THE FLAG EDITOR'S
-//                 text and caret (architect 2026-10-09; EDITING, below);
-//   card_text     a standing notification card's words and glyph (THE
-//                 FLOATING SURFACES, below; the cards' fills the flat
-//                 look's carried fills, 2026-11-19);
+//   selected_fill the trim bar's held part (trim_bar_tones) — never a
+//                 selected cue's resting label, which paints as at rest
+//                 (architect 2026-11-04: the selection shows on the chip;
+//                 THE MARKER LANE, below);
 //   THE PALETTE   the program's THIRTEEN (palette_file.h, 2026-10-07;
 //                 Arc-Dark's compiled numbers, architect 2026-11-21):
 //                 the waveform's canvas (THE WAVEFORM, below; the plate's
@@ -311,23 +283,18 @@ struct TrimRange {
 //                 (architect 2026-10-09). THE PANEL'S `face` (both icon
 //                 rows, the status bar and the erase) is the row's body
 //                 tone `body_face` (2026-11-19), no palette field of its own.
-// THE FLOATING SURFACES — ARC'S TOOLTIP AND NOTIFYD'S CARDS (architect
-// 2026-11-19: "if we can do the transparency, we might as well"), each its
-// own look on the one rounded box (paint_floating_box,
-// paint_handler.cpp: no border, no ring), ITS FILL A CARRIED FILL PAINTED
-// AT ITS OPACITY OVER WHAT LIES UNDER IT (gui_theme.h's THE THREE CARRIED
-// FILLS;
+// THE FLOATING SURFACE — ARC'S TOOLTIP (architect 2026-11-19: "if we can
+// do the transparency, we might as well"), one rounded box
+// (paint_floating_box, paint_handler.cpp: no border, no ring), ITS FILL A
+// CARRIED FILL PAINTED AT ITS OPACITY OVER WHAT LIES UNDER IT (gui_theme.h's
+// THE CARRIED FILL;
 // set_palette_source_alpha over the chrome, the GPU's blend inside the
 // floaters' hulls over the canvas — canvas_sink.h's THE TRANSPARENCY
 // INVARIANT): THE TOOLTIP
 // `tooltip_fill` (Arc's $osd_bg_color, arc_dark 4B5162 at .95), radius 2 U,
 // its words `sidebar_text`, ARC'S SHADOW outside it (the tooltip block's
-// THE TOOLTIP IS ARC'S and ARC'S TOOLTIP SHADOW); A NORMAL CARD notifyd's
-// grey `card_fill` (353945 at .95) under `sidebar_text`, A STANDING CARD
-// Arc's destructive red `card_standing_fill` (F04A50 at .95) under
-// `card_text` (= `card_ink`, Arc's white on its destructive red), radius
-// 2 U, no shadow (notifications.h's THE LOOK). THIS PARAGRAPH IS THE RULE'S
-// ONE STATEMENT.
+// THE TOOLTIP IS ARC'S and ARC'S TOOLTIP SHADOW). THIS PARAGRAPH IS THE
+// RULE'S ONE STATEMENT.
 // THE CANVAS RUNS THE PANEL'S WHOLE WIDTH (architect 2026-11-19, edge to
 // edge; render.h's THE WELL'S EDGES): its two channels' wells are
 // parted by one line of `well_border` (waveform_divider), its edges the
@@ -340,16 +307,15 @@ struct TrimRange {
 // KEY DIMS FACE AND DRAWING TOGETHER, the dimmed accent `lit_dim_fill`
 // under `text_on_lit_dim` (architect 2026-11-11; materials.h's THE KEY;
 // under an overlay too); a CUE'S inert label is the dim print `text_dim`
-// (render.cpp's cue_label_ink; the marker-lane paragraph); the settings
-// page's inert rows (`scale` and `bpm`, paint_folder_overlay) wear the dim
-// print (`text_dim`). Nothing else dims.
+// (render.cpp's cue_label_ink; the marker-lane paragraph). Nothing else
+// dims.
 
 // -- THE CHOKEPOINTS ----------------------------------------------------------
 //
 // EVERY COLOUR THIS PRODUCT HANDS CAIRO GOES THROUGH ONE OF THESE THREE,
 // and no site calls cairo_set_source_rgb(a) itself (none outside
 // render.cpp's bodies): set_palette_source for the chrome — its
-// translucent twin set_palette_source_alpha for the carried fills and the
+// translucent twin set_palette_source_alpha for the carried fill and the
 // tooltip's shadow (2026-11-19) — every word, glyph cell and mark, and
 // every surface, the flat ground and the keys among them (the flat look,
 // materials.h) — and
@@ -364,16 +330,16 @@ void set_palette_source(cairo_t* cr, GuiColor c);
 void set_waveform_source(cairo_t* cr, GuiColor c);
 // THE CHROME'S SOURCE AT AN OPACITY (2026-11-19): the
 // authored color, as set_palette_source hands it, handed to cairo with
-// `alpha` (0..1) — THE CARRIED FILLS (the tooltip's and the cards' boxes at
-// their row's opacity, tone_alpha) and the tooltip's shadow's black. The
+// `alpha` (0..1) — THE CARRIED FILL (the tooltip's box at its row's
+// opacity, tone_alpha) and the tooltip's shadow's black. The
 // palette's one translucent road: a box painted through it composites over
 // what lies under it, the chrome on the CPU and the canvas on the GPU
 // (canvas_sink.h's THE TRANSPARENCY INVARIANT, the GPU's blend inside the
 // floaters' hulls).
 void set_palette_source_alpha(cairo_t* cr, GuiColor c, double alpha);
 
-// A CARRIED FILL'S OPACITY (gui_theme.h's THE THREE CARRIED FILLS): the top
-// byte of its row word over 255 — F2 (.949) on the three. Read off
+// A CARRIED FILL'S OPACITY (gui_theme.h's THE CARRIED FILL): the top
+// byte of its row word over 255 — F2 (.949) on the tooltip's. Read off
 // kArcDarkTones' word, the palette's GuiColor holding the color alone.
 inline constexpr double tone_alpha(uint32_t word) {
     return static_cast<double>((word >> 24) & 0xFFu) / 255.0;
@@ -387,49 +353,43 @@ inline constexpr double tone_alpha(uint32_t word) {
 // 2026-11-21) by the fill table, in this struct's order
 // (kGuiPaletteFill, palette_file.h, whose static_asserts prove it covers the
 // struct exactly); the mapping above says what each paints. Every field is
-// a solid byte triple; THE THREE CARRIED FILLS' opacity is no field — it
+// a solid byte triple; THE CARRIED FILL'S opacity is no field — it
 // rides the row's word (tone_alpha above), so the table still covers the
 // struct in GuiColors alone.
 struct GuiPalette {
     // THE CHROME'S GROUND AND ITS TEXT AND SELECTION PAIRS.
     GuiColor ground;          // the title bar's tone (paint_title_bar)
-    GuiColor selected_fill;   // the selection's fill (a lit list row, a held trim end, an editor's selected text)
-    GuiColor selected_text;   // the selection's text
-    GuiColor field_text;      // an entry's and a list row's text
-    GuiColor card_text;       // a standing card's words and glyph; a normal card's are sidebar_text
+    GuiColor selected_fill;   // the selection's fill (a held trim end)
     // THE FLAT LOOK'S THIRTY (materials.h's head owns each rule; their
     // numbers the compiled row's, gui_theme.h).
     GuiColor body_face;      // THE BODY TONE, the ground under the title bar (`face` below is this tone)
     GuiColor text;            // every word, digit and drawing the chrome prints
     GuiColor title_text;      // the title bar's text
     GuiColor timestamp_text;  // the bottom icon row's timestamp (Arc's `.h4`)
-    GuiColor sidebar_text;    // the marker labels' ink, the tooltip's and the cards'
-    GuiColor text_dim;        // the inert rows, the tooltip's hint line, a disabled marker's label
+    GuiColor sidebar_text;    // the marker labels' ink, the tooltip's
+    GuiColor text_dim;        // the tooltip's hint line, a disabled marker's label
     GuiColor inactive_cue_label_hover; // a disabled marker's label ink under the hovering pen
     GuiColor key_dim_ink;     // a disabled key's glyph
-    GuiColor key_dim_face;    // a disabled key's face (the key face at 55 % over the body tone; paint_linked_group, paint_word_button)
+    GuiColor key_dim_face;    // a disabled key's face (the key face at 55 % over the body tone; paint_linked_group)
     GuiColor key_dim_border;  // a disabled key's border on its stretch of the ring (well_border at 55 % over the body tone)
     GuiColor key_face;        // a key's face at rest; the two lamps at rest; the scrub's knob (paint_scale)
-    GuiColor key_hover_face;  // that face under the hovering pen, the far end of the hover's mix (materials.h's THE HOVER: the keys, the word buttons, the on-screen keyboard's keys, the scrub's knob)
-    GuiColor list_hover_face; // a list row under the hovering pen, the far end of its mix: Arc's row hover, 3 % white over the view (paint_list_view; architect 2026-11-21)
+    GuiColor key_hover_face;  // that face under the hovering pen, the far end of the hover's mix (materials.h's THE HOVER: the keys, the scrub's knob)
     GuiColor lit_dim_fill;    // a checked-but-disabled key's face, Arc's lit-and-inert
-    GuiColor ruler_face;      // the ruler; Arc's entry's fill (paint_entry, materials.h) and the flag editor's (render_flag_editor_box)
+    GuiColor ruler_face;      // the ruler
     GuiColor ruler_tick;      // the ruler's ticks
     GuiColor ruler_text;      // the ruler's digits (the text at 55 % over the ruler, Arc's `.dim-label`)
     GuiColor lane_face;       // the marker lane
     GuiColor trim_bar_face;   // the trim bar's trough (render_trim_flags)
     GuiColor trim_span_face;  // the trim bar's pill at rest, the span
     GuiColor trim_span_hover_face; // the trim bar's part under the hovering pen, the pill's body or an end's cap (trim_bar_tones)
-    GuiColor well_border;     // THE WELL'S LINES, the stereo divider and the status bar's line (paint_well_frame_rows, render_waveform_divider, paint_status_bar); the keys', word buttons' and entries' rings
+    GuiColor well_border;     // THE WELL'S LINES, the stereo divider and the status bar's line (paint_well_frame_rows, render_waveform_divider, paint_status_bar); the keys' rings
     GuiColor score_pane_face; // the score viewer's pane, the page's mat
-    GuiColor scale_trough;    // the progress page's bar's trough and the scrub's (paint_scale)
+    GuiColor scale_trough;    // the scrub's trough (paint_scale)
     GuiColor scale_slider_border; // the scrub's knob's rim at rest (paint_scale)
-    // THE THREE CARRIED FILLS (gui_theme.h's THE THREE CARRIED FILLS): each
-    // the tone's color here, ITS OPACITY the row's
-    // word's top byte (tone_alpha above), painted at it over what lies under.
+    // THE CARRIED FILL (gui_theme.h's THE CARRIED FILL): the tone's color
+    // here, ITS OPACITY the row's word's top byte (tone_alpha above), painted
+    // at it over what lies under.
     GuiColor tooltip_fill;    // the tooltip's box (paint_shift_tooltip)
-    GuiColor card_fill;       // a normal (timed) card's box (paint_notifications)
-    GuiColor card_standing_fill; // a standing (critical) card's box
     GuiColor limiter_lamp;    // the title bar's limiter lamp, lit (its own tone)
     GuiColor clip_lamp;       // the title bar's clip lamp, lit (THE TWO LAMPS, the title bar block)
     // THE PROGRAM'S OWN ELEMENTS — THE PALETTE (palette_file.h's rule). The
@@ -450,9 +410,8 @@ struct GuiPalette {
     GuiColor scanner;
     // THE PROGRAM'S PANEL (architect 2026-10-09, Cool Edit's canvas
     // grammar): the ground of everything under the title bar — both icon
-    // rows, the status bar, the erase, the modal family's controls row's
-    // and the keyboard's ground (the modal family's view wears `ruler_face`,
-    // paint_modal_box) — THE BODY TONE `body_face` (architect 2026-11-18:
+    // rows, the status bar, the erase, the score viewer's controls row —
+    // THE BODY TONE `body_face` (architect 2026-11-18:
     // the title tone "would only apply to the top line, the title bar"; the
     // title bar alone paints `ground`, paint_title_bar).
     GuiColor face;
@@ -463,21 +422,6 @@ struct GuiPalette {
 // gui_main's startup, before the window exists. Before that install it is
 // construction state (black), never painted.
 const GuiPalette& palette();
-
-// THE SURFACES WHOSE TEXT ROLE MAY DEPEND ON THE CHROME (2026-10-09): each
-// surface's recorded text color under the live chrome — "text over a fill
-// is the theme's recorded pair" — read by the words painted there, the one
-// owner of the choice a later vocabulary with tones of its own would fork
-// (no glyph reads it: the project's drawings wear their own inks, and the
-// keys' glyphs the tone their caller passes, icons.h's head):
-//   ListRow          the list's text pair, resting and lit — the field's
-//   ListRowLit       text and the selection's; the folder overlay's and
-//                    the project picker's row names (paint_folder_overlay)
-enum class GuiSurface {
-    ListRow,
-    ListRowLit,
-};
-GuiColor surface_text(GuiSurface surface);
 
 // Install every color off THE COMPILED ROW (kArcDarkTones, gui_theme.h;
 // Arc-Dark's, architect 2026-11-21): every member of the palette,
@@ -792,10 +736,9 @@ uint64_t palette_generation();
 //             box the resting one. THE PRESS TARGET STAYS
 //             THE WHOLE LANE (architect 2026-10-09 ~21:00, "the text box
 //             should take up the whole marker lane … right now it's too
-//             small to click"): the box is geometry, not paint. THE EDITOR
-//             is where the selected pair's fill appears: it opens with the
-//             whole text selected in the selection pair inside its field
-//             (EDITING, below). A history item is one cue and stands one
+//             small to click"): the box is geometry, not paint (an open
+//             editor is the chrome's: EDITING, below). A history item is
+//             one cue and stands one
 //             stem the same way (render_history_diff_flags);
 //   STRUCK    the red-flag class (warp_red_flag_set_cached and its
 //             phase-reset twin — the coincident run, a warp label ref
@@ -838,42 +781,12 @@ uint64_t palette_generation();
 // SELECTION — every live reset's, a coincident one's too, its struck label
 // the mark (2026-10-26); a disabled reset paints no ring.
 //
-// EDITING: THE FIELD IS GTK'S IN-PLACE CELL EDITOR ON THE LANE'S WHOLE ROWS
-// (architect 2026-11-18 / 19: Arc's `treeview entry:focus`; the drawing
-// render_flag_editor_box's), THE
-// PAYLOAD EDITOR AND THE ITERATION-BOUND EDITOR ALIKE: A SQUARE-CORNERED
-// BOX, its fill the entry's tone (`ruler_face`, what paint_entry lays;
-// arc_dark 404552), its BORDER ONE U OF THE ACCENT (`cue`) on all four
-// sides (cue_editor_border_px), no radius; the text Regular 12 U in the
-// field text (`field_text`, the text tone), THE CARET ONE U in it, THE
-// SELECTED SUBSTRING the selection pair (`selected_fill` under
-// `selected_text`: on arc_dark the accent under the lit print), the caret
-// not drawn while a selection stands (text_editor::cursor_visible_now) — the
-// caret and the selection band on THE TEXT'S LINE BOX ROWS
-// (cue_line_box_top_px, cue_line_box_h_px), which in the 16 U lane inside
-// the one-U border are the box's whole inner 14 U (the value editors'
-// rule, one look for both editors). THE GEOMETRY IS THE SEGMENT'S: the box
-// over the edited segment's box on THE WHOLE LANE'S ROWS (the border on the
-// lane's first and last rows and just outside the fill's pads, one U
-// either side of the run, cue_fill_pad_px), the text at the segment's own
-// seat ON THE LANE'S ONE BASELINE — the resting label's (cue_baseline_px)
-// — so the text does not move when the editor opens. The field grows and
-// shrinks with what is typed, the segments to its right riding its edge in
-// their resting look. A COINCIDENT MARKER'S FIELD IS THE SAME FIELD, its
-// text and caret the field's own, NEVER STRUCK (the text there is being
-// edited), its riding segments struck as at rest. WHY A FIELD: it is the
-// legibility guarantee ("when you're looking very closely at a label it has
-// to be legible"), and the selection pair is the highlight "precisely to
-// avoid this problem". THE BOX PAINTS OVER THE LANE, the triangle and any
-// neighbouring label ("it may overlap with the flag and other elements,
-// that's fine"). Outside the editor a selected label is its resting text,
-// no fill and no box (SELECTED, above); the open editor shows its whole
-// text selected in the selected pair inside the field.
-//
-// A REFUSED ENTER RECOLORS NOTHING (architect 2026-10-03: "a red outline and
-// the card is redundant"): THE FIELD STANDS AS IT WAS, its text, caret and
-// selection untouched (text_editor::refuse, architect 2026-11-27, GTK's
-// way), and the refusing owner's CARD says why. No glyph marks it.
+// EDITING: THE EDITORS ARE THE MATERIAL CHROME'S (architect 2026-11-29,
+// the port to real Material 3 components; the EDITOR section,
+// ui_snapshot.cpp's write_editor): the lane paints nothing of an open
+// editor, the edited marker standing in its resting look under it. A
+// refused Enter leaves the editor's text as it stands and the refusing
+// owner's card says why.
 //
 // THE HISTORY VIEW'S DIFF FLAGS are cues of their own three kinds, ONE CUE AN
 // ITEM (architect 2026-11-11; HistoryDiffFlag,
@@ -1030,14 +943,8 @@ double gui_scale_factor();
 // — and ARC'S GAP BETWEEN TOOLBAR GROUPS, 6 U, 12 device px (the groups 6 U
 // apart). The box's one readers are icon_case_w_px and icon_case_h_px (the
 // case paragraph below) and the line-box baselines of the text on key-tall
-// boxes — the entries (entry_baseline: the clock's, the fields') and the
-// word buttons' words, in paint_handler.cpp; the gap's is
-// program_run_gap_px (the run gap paragraph below). THE ON-SCREEN
-// KEYBOARD'S KEY IS THIS BOX ROTATED, 28 U wide by 36 U tall, its band's
-// two pads the run gap (architect 2026-11-26: "the regular icon size
-// rotated 90 degrees ... And the run gap should be the padding above and
-// below the ... keys"), read through the same two accessors and
-// program_run_gap_px (onscreen_keyboard.h's geometry). The key's drawing is
+// boxes — the time fields (entry_baseline, paint_handler.cpp); the gap's is
+// program_run_gap_px (the run gap paragraph below). The key's drawing is
 // a fixed 16 U box whatever the box (paint_key_glyph).
 inline constexpr int kKeyWidthU  = 36;
 inline constexpr int kKeyHeightU = 28;
@@ -1367,12 +1274,9 @@ inline int title_bar_h_px() {
 // skin draws:
 // THE WELL'S LINES (the line under the top icon row, the lines under the
 // trough, the ruler and the marker lane, the stereo divider and the well's
-// foot; THE WELL'S EDGES below), the status bar's line, the modal box's
-// two line rows and the on-screen keyboard's top line and its grid's lines
-// (modal_box.h, onscreen_keyboard.h), the
-// focused entry's accent line, the flag editor's border, the scrub's knob's
-// rim, the line editors' and the flag editor's carets (paint_handler.cpp's
-// paint_value_page, render.cpp's flag editor and paint_scale) — AND
+// foot; THE WELL'S EDGES below), the status bar's line, the score viewer's
+// box's two line rows (modal_box.h), the scrub's knob's rim (render.cpp's
+// paint_scale) — AND
 // EVERY LINE ON THE CANVAS, waveform_line_px below being this one (the
 // grid, the center lines, the stems, the cursor, the scanner, the anchor,
 // the lead-in ring, the ruler's ticks; the lit
@@ -1390,26 +1294,21 @@ inline int title_bar_h_px() {
 // below, its paint waveform_line_span and canvas_hline_span.
 inline int hairline_px() { return scaled_px(1.0, 1); }
 
-// WHAT STANDS OVER THE PROGRAM (architect 2026-10-14 / 2026-11-19): every
-// overlay — the render
-// player, the picker's contents, the score viewer — is the modal family's
-// box and controls row (modal_box.h), the box (the view between two lines)
-// from the trim lane's first row to the well's foot and the controls row on
-// the bottom icon row's rows; a question and the progress modal are full
-// pages in that box, their answers on its controls row (architect
-// 2026-11-20; paint_handler.cpp's THE QUESTION PAGE AND THE PROGRESS
-// PAGE), and a line editor is a sub-page of its own in the box's view
-// (paint_handler.cpp's THE VALUE SUB-PAGE); the on-screen keyboard stands
-// on the window's last rows across the lanes, over the status bar, the
-// bottom icon row and the view's foot, nothing relaid (onscreen_keyboard.h's
-// placement block; architect 2026-11-20).
+// WHAT STANDS OVER THE PROGRAM (architect 2026-10-14 / 2026-11-19 /
+// 2026-11-29): THE SCORE VIEWER is the painted box and controls row
+// (modal_box.h), the box (the view between two lines) from the trim lane's
+// first row to the well's foot and the controls row on the bottom icon
+// row's rows; every other surface over the main page — the render player,
+// the picker's contents, a question, the progress page, an editor — is the
+// Material chrome's (the port to real Material 3 components, architect
+// 2026-11-29), and the canvas paints the main page under it.
 
 // THE TOP ICON ROW AND ITS CASE — the top strip's lane 0, under the title
 // bar (program_spec.h's head, where every length below is authored and its
 // source named). The roster's view/mode/action buttons stand in it — the
 // kIconRowButtons, kIconRowHistoryOpener, kIconRowViewPairs, kIconRowTabPair and history
 // stand-in tables are the count's one authority (paint_handler.cpp); THE
-// CASE IS ALSO THE BOTTOM ICON ROW'S AND THE RENDER PLAYER'S: every reader
+// CASE IS ALSO THE BOTTOM ICON ROW'S AND THE SCORE VIEWER'S: every reader
 // takes the accessors below, so the three rows cannot drift apart.
 //
 // THE KEY IS ARC'S ICON BUTTON, ITS BOX BORDER INCLUDED (architect
@@ -1435,8 +1334,7 @@ inline int hairline_px() { return scaled_px(1.0, 1); }
 // tablet at 200 % (the title bar 0 .. 55, the pad 56 .. 69, the faces 70 ..
 // 125, the pad 126 .. 139), on the body tone, no line between the title
 // bar and the row (a tone change only), the trim lane's first row the line
-// under it. (The on-screen keyboard's band pads its grid by the run gap
-// instead, onscreen_keyboard.h's pad_top_px / pad_foot_px.) Its runs are
+// under it. Its runs are
 // paint_icon_row's
 // walk (icon_row_seats: each run one linked group, the run gap of ground
 // between two groups, program_run_gap_px). The hit target is the painted
@@ -1444,11 +1342,7 @@ inline int hairline_px() { return scaled_px(1.0, 1); }
 // them and in the pads, is inert for input.
 //
 // THESE NUMBERS LIVE HERE rather than beside the row's walk because the
-// case is not one row's: paint_handler.cpp's three rows read it. THE CARD
-// AND THE FOLDER OVERLAY'S LIST ROWS ARE NOT THE CASE: a card's glyph
-// stands in its own 16 U box at its own pad (notifications.h's notifyd
-// lengths, 2026-11-19), and a list row's at the painter's own constants
-// (paint_handler.cpp's THE LIST VIEW).
+// case is not one row's: paint_handler.cpp's three rows read it.
 // THE FACE'S WIDTH, kKeyWidthU, and ITS HEIGHT, kKeyHeightU (their seat
 // above; the case paragraph): scaled_px, floored at three device px so a key never shrinks
 // to a sliver at a tiny scale. icon_case_w_px is THE ONE READER of the
@@ -1463,10 +1357,9 @@ inline int icon_case_h_px() {
 // THE ONE U BETWEEN TWO FACES (architect 2026-11-04): kKeyGapU,
 // ONE U through scaled_px — 2 device px on the tablet at 200 %, 1 at 100 %
 // — FLOORED AT ONE DEVICE PX so two faces stand apart at every scale: the
-// on-screen keyboard's (onscreen_keyboard.h's key_gap_px, its grid's shared
-// one-U lines) and the title bar's two lamps' (logo_legend_layout). The top
-// icon row's, the bottom icon row's and the controls rows' keys share a
-// seam instead, linked groups (materials.h's key_link_pitch_px).
+// title bar's two lamps' (logo_legend_layout). The top icon row's, the
+// bottom icon row's and the score viewer's keys share a seam instead,
+// linked groups (materials.h's key_link_pitch_px).
 inline constexpr double kKeyGapU = 1.0;
 inline int key_gap_px() {
     return scaled_px(kKeyGapU, 1);
@@ -1478,10 +1371,7 @@ inline int key_gap_px() {
 // injecitng an asymmetry where there doesnt have to be one"; Arc's toolbar
 // as Thunar and Mousepad draw it stands 8 U on one side and 7 U on the
 // other, a 1-px quirk given up for the symmetric 7 / 7). Through scaled_px,
-// floored at one device px: 14 device px on the tablet at 200 %. THE
-// ON-SCREEN KEYBOARD, standing over the bottom icon row and the status bar
-// on the window's last rows, pads its grid by the run gap, not by this
-// (onscreen_keyboard.h's pad_top_px / pad_foot_px, architect 2026-11-26).
+// floored at one device px: 14 device px on the tablet at 200 %.
 // His reason for room
 // under the bottom row: "my hand isn't naturally at the very edge of the
 // screen" — the status bar stands under it (status_bar_lane_h_px).
@@ -1489,10 +1379,10 @@ inline constexpr double kToolbarPadU = 7.0;
 inline int toolbar_pad_px() {
     return scaled_px(kToolbarPadU, 1);
 }
-// THE CASE'S TOP, AS AN OFFSET FROM THE BOTTOM ICON ROW'S TOP and the modal
-// controls row's: the pad (7 U), the one expression every reader of those
-// strips' case seat takes (the bottom row's and the controls row's seats,
-// hit rects, tooltips).
+// THE CASE'S TOP, AS AN OFFSET FROM THE BOTTOM ICON ROW'S TOP and the score
+// viewer's controls row's: the pad (7 U), the one expression every reader
+// of those strips' case seat takes (the bottom row's and the controls row's
+// seats, hit rects, tooltips).
 inline int icon_case_top_offset_px() {
     return toolbar_pad_px();
 }
@@ -1520,57 +1410,49 @@ inline int icon_row_h_px() {
 // on the tablet at 200 % — between two runs' FACES (the key is its face):
 // the top icon row's runs and
 // the one run gap the left runs' clip stands short of the history opener,
-// the bottom icon row's runs packed right, and the controls rows' groups,
-// the render player's and the score viewer's group spaces included
-// (paint_handler.cpp's icon_row_seats, row8_lengths, player_row_layout and
-// the score rows) — and the on-screen keyboard's two pads, above and below
-// its grid (onscreen_keyboard.h's pad_top_px / pad_foot_px; architect
-// 2026-11-26).
+// the bottom icon row's runs packed right, and the score viewer's groups
+// (paint_handler.cpp's icon_row_seats, row8_lengths and the score rows).
 // program_run_gap_px is THE ONE READER of kRunGapU: one
 // gap for every gap.
 // A TOO-LARGE GAP is the top icon row's overflow rule's, as a too-wide key
 // is (THE FIT at paint_icon_row's width math, paint_handler.cpp) — a
 // left-run member whose box would end past the limit published empty, no
 // key cut, the third run's keys from its tail, the right run whole; the bottom
-// icon row's block grows leftward over the timestamp, and the player's and
-// the score viewer's rows take the gap from the scrub's trough, which
-// their floor of two knobs drops whole when too little is left.
+// icon row's block grows leftward over the timestamp, and the score
+// viewer's rows take the gap from the scrub's trough, which its floor of
+// two knobs drops whole when too little is left.
 inline int program_run_gap_px() {
     return scaled_px(kRunGapU);
 }
 
 // A BUTTON IS ARC'S BUTTON, ITS OUTER CORNERS ROUNDED (architect 2026-11-18
-// / 2026-11-19): every key of both icon rows and of the controls rows
+// / 2026-11-19): every key of both icon rows and of the score viewer's row
 // a box in a one-U `well_border` ring whose outer corners are 3 U
 // (materials.h's kKeyCornerU, the faces' inside it 2 U), a group of keys one
-// LINKED GROUP — one ring, the keys sharing one seam column each — and every
-// word button and entry its own ring (materials.h's paint_linked_group,
-// paint_word_button, paint_entry; their exact-coverage road the coverage
+// LINKED GROUP — one ring, the keys sharing one seam column each
+// (materials.h's paint_linked_group; its exact-coverage road the coverage
 // stamp's rounded shapes, cool_edit_paint.h). The scrub is Arc's scale (the
-// block below) and the on-screen keyboard Arc's buttons in one grid
-// (onscreen_keyboard.h).
+// block below).
 
 // -- THE PLAY-SCRUB IS ARC'S PLAIN SCALE (architect 2026-11-18 / 19: his
 //    "I'm hoping we're gonna have a proper arc thumb, right? ... it touches
 //    ... When I'm dragging it, it's dark with no outline") -----------------
 //
-// The render player's controls row and the score viewer's (its media face
-// and its page road's face alike) carry ONE SCRUB, GTK's `scale` under Arc,
-// one widget:
+// The score viewer's controls row (its media face and its page road's face
+// alike) carries ONE SCRUB, GTK's `scale` under Arc, one widget:
 //   THE TROUGH — kScaleTroughU, 5 U thick (10 device px on the tablet at
 //     200 %), a full pill (radius half its thickness), `scale_trough` (2D303B,
-//     its line of kArcDarkTones; the progress page's bar's too),
+//     its line of kArcDarkTones),
 //     CENTERED EXACTLY ON THE KEYS' ROWS (the tablet, the key 28 U tall: keys
 //     1324..1379, the trough rows 1347..1356), across the item's columns.
 //     THE PLAYED PART — Arc's `scale highlight` — from the trough's left end
-//     to the knob's center, THE ACCENT (`cue`, the progress bar's done
-//     part's tone), the same pill cut at the knob's center: the scrub shows
+//     to the knob's center, THE ACCENT (`cue`), the same pill cut at the knob's center: the scrub shows
 //     how much has played.
 //   THE KNOB — kScaleKnobU, a 17 U DISC (34 device px), centered on the
 //     trough's center row (the tablet: rows 1335..1368), its fill
 //     `key_face` in a ONE-U RIM of `scale_slider_border` (Arc's
-//     slider border 262933, its line of kArcDarkTones); HELD — the owner's ScrubDrag
-//     armed (RenderPlayer::ScrubDrag::armed, the score viewer's the same),
+//     slider border 262933, its line of kArcDarkTones); HELD — the score
+//     viewer's ScrubDrag armed (ScoreViewer::ScrubDrag::armed),
 //     HOWEVER THE PRESS TOOK IT, on the knob or on the trough beside it
 //     (architect 2026-11-27: "Follow GTK"; gtkrange.c, gtk-3-24: with
 //     gtk-primary-button-warps-slider a trough press warps the slider under
@@ -1590,15 +1472,14 @@ inline int program_run_gap_px() {
 //     at the published center. No glyph; its one lit state is the held
 //     look (FaceLook::Lit, the accent disc). AT ITS POSITION'S EXACT PLACE (the
 //     no-grid rule, hull above): its center the real x of its frame or page
-//     (the owners' mappings, render_player_scrub_x_of, score_scrub_x_of /
-//     _of_frame), painted at exact coverage through the coverage stamp's
+//     (the score viewer's mappings, score_scrub_x_of / _of_frame), painted at exact coverage through the coverage stamp's
 //     rounded shapes (paint_scale).
 //   THE KNOB STAYS INSIDE THE TROUGH, GTK'S WAY: its center travels from
 //     the trough's left end plus half the knob (8.5 U) to its right end less
 //     half the knob — frame 0 / the first page at the first, the last frame
 //     / page at the second (scale_travel_x0 / scale_travel_span below; the
-//     mappings, app_state.h and score_viewer.h, and their inverses in the
-//     press and drag roads read them), a place outside the travel clamping
+//     mappings, score_viewer.h, and their inverses in the press and drag
+//     roads read them), a place outside the travel clamping
 //     to its end. THE PUBLISHED ITEM (AppState::ModalDialogGeometry::scrub,
 //     scale_item_rect) is the trough's columns by the knob's rows, nothing
 //     overhanging: the press router's outer gate, the tick's per-position
@@ -1610,8 +1491,8 @@ inline int program_run_gap_px() {
 //     the disc lands on the trough or the pane beside it, so it is the
 //     trough's); anywhere else on the item — the trough's columns by the
 //     knob's rows, the rows above and below the trough included — the knob
-//     JUMPS to the press and the same press carries it (claim_player_scrub_
-//     press, the score viewer's its own claim).
+//     JUMPS to the press and the same press carries it
+//     (claim_score_scrub_press).
 //   THE DAMAGE: the grab and the lift damage the item; A MOVING KNOB OWES
 //     ITS OLD AND NEW DISCS AND THE TROUGH BETWEEN (the played part changes
 //     there), scale_knob_move_rect, the drag's motion — THE OLD DISC THE
@@ -1625,11 +1506,10 @@ inline int program_run_gap_px() {
 //     (the tick reads the cursor before the paint reads it again, so a span
 //     from the tick's place could miss the painted one).
 // THE KNOB ALWAYS STANDS (architect 2026-10-25, "agreed"): whenever the
-// item has a width, at frame 0 while no item is loaded — the clock's own
-// zeros — so the player opens with its knob at the travel's start rather
-// than a bare trough that grew a knob at the first Play. A press on it or
-// on the trough with no item is consumed and seeks nothing
-// (claim_player_scrub_press's frames <= 0 arm).
+// item has a width, at the travel's start while nothing is loaded — the
+// clock's own zeros — rather than a bare trough that grew a knob at the
+// first Play. A press on it or on the trough with nothing to seek is
+// consumed and seeks nothing (claim_score_scrub_press).
 
 // THE WELL'S LANES — the TRIM lane, the RULER lane, the MARKER lane and THE
 // LINE UNDER IT, stacked in that order directly under the top icon row
@@ -1691,10 +1571,8 @@ inline int program_run_gap_px() {
 // LANE: the line under the top icon row, the trough and the line under it
 // (the line Arc's scrollbar draws in $borders_color on its content side):
 // 14 U, 28 device rows, rows 140 .. 167 on the tablet, the
-// trough 142 .. 165. The modal family's box keeps its seat on the lane's
-// first row (modal_box.h); the cards stand at the window's top right over
-// whatever is there, notifyd's seat (notification_stack_bound,
-// 2026-11-19).
+// trough 142 .. 165. The score viewer's box keeps its seat on the lane's
+// first row (modal_box.h).
 inline constexpr double kTrimTroughU = 12.0;
 inline constexpr double kTrimPillU   = 6.0;
 inline int trim_trough_h_px() {
@@ -1834,9 +1712,8 @@ inline int cue_chip_h_px() {
 // round, architect 2026-11-03; whole U, the unit, 2026-11-04): THE
 // FILL'S PAD either side of a segment's text, kCueFillPadU = 1, one U (a
 // pad inside a box; 2 device px on the tablet at 200 %, 1 at 100 %)
-// — the resting segment's box, the press target, the flag editor's field
-// round its run (the caret's column borrowed from its right pad, the caret
-// one U too) — and THE SEGMENT GAP between two of a marker's segments' boxes
+// — the resting segment's box and the press target round its run — and
+// THE SEGMENT GAP between two of a marker's segments' boxes
 // (the bound cells, the history's two halves), kCueSegmentGapU = 6 U (12
 // device px at 200 %, 6 at 100 %), each floored at one device px; the cull
 // bounds sum them (marker_flag_max_width_px, the history lane's). THE PAIR
@@ -1879,8 +1756,7 @@ inline int cue_segment_text_gap_px() {
 // FILL'S LEAD IS THE LEAD LESS THE FILL'S PAD (cue_fill_lead_px): the text
 // stands one pad inside its fill (cue_segment_boxes, render.cpp). Readers:
 // the segment boxes (cue_segment_boxes), the cull bounds
-// (marker_flag_max_width_px below, the history lane's), the flag editor's
-// field (render_flag_editor_box, at the edited segment's seat).
+// (marker_flag_max_width_px below, the history lane's).
 inline constexpr double kCueLabelGapU = 5.0;
 inline int cue_label_lead_px() {
     return cue_triangle_rows() + scaled_px(kCueLabelGapU);
@@ -1896,66 +1772,31 @@ inline int cue_fill_lead_px() {
 // LABEL'S BASELINE by the line-box rule (line_box_baseline): the Label
 // face's 14 U line box (Regular 12 U, 11 + 3) centered in 16, its top
 // floor(2 / 2) = 1 U down, the baseline the ascent under it, +12 U (24
-// device rows) under the lane's top (cue_baseline_px). ITS WHOLE
-// ROWS ARE THE FLAG EDITOR'S BOX, GTK's in-place cell editor (the EDITING
-// paragraph above): its ONE-U BORDER (kCueEditorBorderU) on the lane's
-// first and last rows, and inside it THE LINE BOX'S ROWS (the caret's and
-// the selection's, cue_line_box_top_px / cue_line_box_h_px below) — in the
-// 16 U lane the 14 U line box stands 1 U down, so the border and the line
-// box tile the lane: on the tablet at 200 % the border rows 0..1 and
-// 30..31 under the lane's top, the line box rows 2..29 (28 rows), the
-// baseline 24. The chip's rows are the lane's bottom rows
+// device rows) under the lane's top (cue_baseline_px). The chip's rows are the lane's bottom rows
 // (cue_above_chip_h_px the remainder above its hull: 32 − 8 = 24 on the
 // tablet).
 inline constexpr double kMarkerLaneU = 16.0;
-inline constexpr double kCueEditorBorderU = 1.0;
-inline int cue_editor_border_px() {
-    return scaled_px(kCueEditorBorderU, 1);
-}
 inline int marker_lane_h_px() {
     return scaled_px(kMarkerLaneU, 1);
 }
 inline int cue_above_chip_h_px() {
     return marker_lane_h_px() - cue_chip_h_px();
 }
-// THE LABEL BOX'S ROWS — the selected fill, the resting face box, the
-// published press target and the flag editor's field — under the marker
+// THE LABEL BOX'S ROWS — the resting face box and the published press
+// target — under the marker
 // lane's top: THE WHOLE LANE (architect 2026-10-09 ~21:00, "the text box
 // should take up the whole marker lane … right now it's too small to
 // click"), the lane's own composite.
 inline int cue_fill_h_px() {
     return marker_lane_h_px();
 }
-// THE CAP-BAND SEAT (paint_handler.cpp, where its rule stands): the
-// baseline that centers `font`'s cap band in the box [box_y, box_y + box_h)
-// exactly, a real y (no half rounded). Its one caller is the on-screen
-// keyboard's caps; every other text stands on line_box_baseline above or a
-// stated baseline.
-double redesign_baseline(const GuiFont& font, double box_y, double box_h);
-// THE CUE LABEL'S BASELINE AND THE EDITOR'S LINE BOX under the marker
-// lane's top (the lane's rule above): THE BASELINE the line-box rule's,
-// +12 U (24 device rows on the tablet at 200 %); THE LINE BOX — the flag
-// editor's caret and selection rows (render_flag_editor_box reads
-// cue_line_box_top_px and cue_line_box_h_px, never a second derivation;
-// the value editors' rule, one look for both editors) — the Label face's
-// ascent above the baseline and its descent below, whole U (the face's
-// line box, gui_font_line_box_u): rows 2 .. 29 under the lane's top on the
-// tablet, 1 .. 14 at 100 %.
-// Every label segment — the resting label, the bound cells, the history's
-// two halves — and the flag editor's text ride the baseline (the editor's
-// text sits at the label's seat).
+// THE CUE LABEL'S BASELINE under the marker lane's top (the lane's rule
+// above): the line-box rule's, +12 U (24 device rows on the tablet at
+// 200 %). Every label segment — the resting label, the bound cells, the
+// history's two halves — rides it.
 inline double cue_baseline_px() {
     return line_box_baseline(gui_font(GuiFace::Label), 0.0,
                              static_cast<int>(kMarkerLaneU));
-}
-inline double cue_line_box_top_px() {
-    return cue_baseline_px() -
-           static_cast<double>(
-               scaled_px(gui_font_line_box_u(gui_font(GuiFace::Label)).ascent));
-}
-inline double cue_line_box_h_px() {
-    return static_cast<double>(
-        scaled_px(gui_font_line_box_u(gui_font(GuiFace::Label)).line()));
 }
 // THE CHIP'S TWO EXTENTS (architect 2026-11-14), H the chip's
 // height's whole hull (cue_chip_h_px) — the marker's chip
@@ -2050,13 +1891,8 @@ inline int edge_inset_px() {
 // TITLE BAR'S FIRST
 // AND LAST INK 8 U (kTitleNoteInsetU / kTitleRightInsetU, paint_title_bar),
 // THE BOTTOM ICON ROW'S LEFT RUN'S PEN 14 U (kBottomLeftPenU); THE TOOLTIP'S BOX
-// AND THE MODAL PANE ARE HELD INSIDE THEM (the tooltip's clamp — its
-// shadow may hang past them — and modal_box_rect on these columns); THE
-// CARDS' STACK STANDS kNotificationSeatU (16 U) INSIDE THE WINDOW'S LAST
-// COLUMN AND UNDER ITS FIRST ROW, notifyd's seat (notification_stack_bound,
-// 2026-11-19). The
-// on-screen keyboard is exempt, a small block seated on the window's
-// center by his ruling (onscreen_keyboard.h's block_x_px).
+// AND THE SCORE VIEWER'S PANE ARE HELD INSIDE THEM (the tooltip's clamp —
+// its shadow may hang past them — and modal_box_rect on these columns).
 struct WellColumns {
     int x   = 0;   // the panel's first column (the waveform area's x)
     int end = 0;   // one past the panel's last column (the area's x + w)
@@ -2081,17 +1917,11 @@ WellColumns well_columns(const AppState& a);
 // symmetric, architect 2026-11-20) — strip_h_px, 42 U, 84 device rows on
 // the tablet at 200 % (14 + 56 + 14) — on the body tone, no line, no bar
 // and no border. The layout is paint_bottom_row_buttons_and_clock's walk.
-// Every overlay — the render player, the project picker's contents, the
-// score viewer — stands its controls on these rows, THE MODAL FAMILY'S
-// CONTROLS ROW (modal_box.h); UNDER A QUESTION'S PAGE OR THE PROGRESS PAGE
-// THE ROWS HOLD THE PAGE'S ANSWERS, Arc's word buttons flush right, and
-// nothing else — no timestamp, no key, none of an overlay's
-// controls (architect 2026-11-20; paint_handler.cpp's
-// modal_owns_bottom_row); UNDER EVERY EDITOR THE ON-SCREEN KEYBOARD STANDS
-// OVER THE ROWS and the row yields (onscreen_keyboard.h's placement block,
-// architect 2026-11-20); under each of them the top icon row greyed whole
-// above it (roster_greyed_whole, redesign_button_enabled's first arm,
-// app_state.h).
+// The score viewer stands its controls on these rows, ITS CONTROLS ROW
+// (modal_box.h; paint_handler.cpp's modal_owns_bottom_row); under an
+// editor, a question or the progress page — the Material chrome's
+// (architect 2026-11-29) — the top icon row stands greyed whole
+// (roster_greyed_whole, redesign_button_enabled's first arm, app_state.h).
 inline int bottom_row_h_px() {
     return strip_h_px();
 }
@@ -2104,7 +1934,7 @@ inline int bottom_row_h_px() {
 // line Thunar draws over its bar) AND THE BAR, kStatusBarPadU (4 U) + the
 // body face's line box (14 U, 11 + 3) + kStatusBarPadU: 1 + 22 = 23 U, 46
 // device rows on the tablet at 200 % (the line 1394 .. 1395 and the bar
-// 1396 .. 1439, under the on-screen keyboard while it stands), each part
+// 1396 .. 1439), each part
 // through scaled_px,
 // rounded at the element. THE BAR IS
 // THE BODY TONE `body_face`, its text Regular 12 U (GuiFace::Body) in `text`,
@@ -2117,14 +1947,10 @@ inline int bottom_row_h_px() {
 // column — THE BASELINE by the line-box rule, +15 U of the 22
 // (line_box_baseline). Its content and
 // its damage: paint_status_bar and status_bar_text (paint_handler.cpp).
-// INERT CHROME: no hit, no tooltip, no gesture. It stands under every
-// overlay and modal (the controls row above it reading bottom_row_area;
-// architect 2026-11-19: overlays keep the bottom icon row and the
-// status bar, "which sets the precedent that overlays keep them"), on the
-// window's foot, COVERED BY THE ON-SCREEN KEYBOARD under every editor, its
-// painter yielding there (architect 2026-11-20: "The status bar
-// should just be obscured by the OSK"; onscreen_keyboard.h's placement
-// block).
+// INERT CHROME: no hit, no tooltip, no gesture. It stands under the score
+// viewer (the controls row above it reading bottom_row_area; architect
+// 2026-11-19: overlays keep the bottom icon row and the status bar, "which
+// sets the precedent that overlays keep them"), on the window's foot.
 inline constexpr double kStatusBarPadU = 4.0;
 inline constexpr double kStatusBarPenU = 14.0;
 // THE BOTTOM ICON ROW'S LEFT RUN'S PEN (architect 2026-11-19: "And then
@@ -2770,23 +2596,17 @@ inline GuiRect tooltip_column_rect(const GuiRect& box, int seam) {
 // paint (an absent segment is always the label's tail) — a cell-less label
 // publishes both boundaries AT its right edge — so
 // hit_test_flag_cell's walk (Upper first, then Lower, else Payload)
-// can never answer a cell that has no pixels. EVERY PRODUCER SETS BOTH (the flag pass, the editor's riding run and the `h`
-// view's diff flags). ONE READER, hit_test_flag_cell (app_state.cpp),
+// can never answer a cell that has no pixels. EVERY PRODUCER SETS BOTH (the
+// flag pass and the `h` view's diff flags). ONE READER, hit_test_flag_cell (app_state.cpp),
 // whose MarkerCell answer the marker press reads for the addressed cell, the
 // value drag's subject and the double-tap seed.
 //
-// TWO PRODUCERS (2026-09-05; the `h` view's diff lane stands in for the flag
-// pass while it stands), and the second is why this shape is a struct
-// rather than a lane-pass local: the flag pass emits one of these per painted
-// flag into AppState::flag_hit_rects, and the marker-lane EDITOR'S painter
-// emits ONE MORE for the RIDING BOXES it paints beside its field — whichever of
-// the marker's boxes stand to the right of the one being edited, under any of
-// the three kinds (FlagEditorBox::riding_cells below). Both go through the same
-// walk
-// (topmost_flag_rect, app_state.cpp) and the same boundary idiom, which is
-// what makes a press on a riding cell resolve to the same marker and the same
-// MarkerCell a press on the resting one resolves to. A cold or absent run
-// reads marker_index -1 with a zero rect, which contains no point.
+// ONE PRODUCER AT A TIME (the `h` view's diff lane stands in for the flag
+// pass while it stands): the pass emits one of these per painted flag into
+// AppState::flag_hit_rects, and every press goes through one walk
+// (topmost_flag_rect, app_state.cpp) and one boundary idiom. A cold or
+// absent run reads marker_index -1 with a zero rect, which contains no
+// point.
 //
 // A CUE IS TWO RECTS (architect 2026-10-09: "the flag's
 // press target becomes the union of the triangle and the label's box as
@@ -4200,7 +4020,7 @@ void render_playhead(GuiCanvasSink& sink,
 //     where no marker is hit; never over a marker (it hovers on its own
 //     terms, AppState::FaceFades' THE MARKER'S FACE — the walk's one hit,
 //     GuiInputHandler::plain_lane_press_at, answers both), the trim bar,
-//     a key, a card or chrome the press router refuses. WITH THE BARREL
+//     a key or chrome the press router refuses. WITH THE BARREL
 //     HELD, over the waveform alone, where a tip-down would anchor the zoom
 //     (pointer_barrel_held_'s one exception, input_handler.h), WITH NO
 //     TRIANGLE (the anchor's stem it previews has no head); once the zoom
@@ -4210,8 +4030,8 @@ void render_playhead(GuiCanvasSink& sink,
 //     should wait to prevent every lift turning into a hover blip"), the
 //     main page taking a press there, no seat — is the walk's
 //     (GuiInputHandler::walk_hover_line), its answer AppState::HoverLine; a
-//     finger never hovers, and nothing shows under an overlay, a question,
-//     an editor or the on-screen keyboard. During play it shows as at rest,
+//     finger never hovers, and nothing shows under an overlay, a question
+//     or an editor. During play it shows as at rest,
 //     the scanner over it. The `h` view's lanes answer as the live ones
 //     (plain_lane_press_at serves both), so the line and its triangle show
 //     there too — and its waveform has no halves (every tap there places
@@ -4321,7 +4141,7 @@ void render_playhead(GuiCanvasSink& sink,
 //     at most; the Anchor place with the x itself) and costs a frame at the
 //     beat (the cost accepted: architect 2026-11-21, "Cost is
 //     accepted"). Every edge that removes it (the leave, a contact, the latch's
-//     arm, a veil, a card, a load, a drag gone live, the zoom's seat, the
+//     arm, a veil, a load, a drag gone live, the zoom's seat, the
 //     pen onto a marker, the trim bar or a key) damages its last painted
 //     cells and its triangle's the same way. THE OLD CELLS ARE AS PAINTED
 //     (AppState::HoverLine's `painted_x`, written by the painter at every
@@ -4753,45 +4573,6 @@ struct MarkerStem {
     double  x;
 };
 
-// WHICH ONE SEGMENT OF WHICH ONE MARKER'S LABEL THE FLAG PASS DOES NOT PAINT,
-// because an open marker-lane editor is standing in for it. THE ONE GRAPHIC
-// MODEL, stated once here and applied to all three editors (architect
-// 2026-09-05, on the tablet: "it just feels odd to have one nonvariant field
-// in the middle ... the two editors on the opposite ends behaving one way and
-// the bounds one in the middle behaving in a different way makes the whole
-// thing seem hacked together"): THE EDITED SEGMENT IS SUPPRESSED IN THIS
-// PASS, THE FIELD IS THE WIDTH OF ITS OWN CONTENT, AND EVERY SEGMENT TO ITS
-// RIGHT RIDES THE FIELD'S RIGHT EDGE, painted there in its resting look — and
-// published there — by render_flag_editor_box.
-//
-// `cell` NAMES THE EDITED SEGMENT in the label's own left-to-right run —
-// Payload, then Lower, Upper — and this pass's rule is ONE COMPARISON: it
-// paints the segments LEFT of that cell exactly as it does at rest, and
-// NOTHING from that cell rightward. A payload editor therefore takes the
-// marker's whole label, a lower-bound editor leaves the payload standing
-// and takes the lower cell and the upper cell, and an upper-bound editor
-// leaves the payload and the lower cell and takes the upper cell alone.
-//
-// ONE BOX AT MOST, which is why this is an index and a cell rather than a set:
-// the three editors are ONE text_editor::State, so no two can stand together.
-// `marker_index` -1, the resting value, suppresses nothing on any column.
-// WHICH COLUMN the index belongs to is the live view's, and each painter drops
-// a suppression naming a box its own column does not have.
-struct SuppressedBox {
-    int        marker_index = -1;
-    MarkerCell cell         = MarkerCell::Payload;
-};
-
-// The suppression the STANDING marker-lane editor asks for, or the resting
-// value — THE ONE DERIVATION, read by this pass's callers, by the flag cache's
-// fingerprint (the suppression is a content fact of that surface) and by the
-// editor's own painter, which takes `cell` as the box its field stands in for.
-// So the pass that skips, the cache that keys and the painter that draws
-// cannot disagree about which box is being edited. Kind FlagPayload answers
-// Payload, IterBound answers the session's own side (iter_bound_editor_side, app_state.h); every other kind, and no editor
-// at all, answer the resting value.
-SuppressedBox suppressed_flag_box(const AppState& app);
-
 // Draws the marker lane's CUES in `top_strip_area` for the visible markers
 // (architect 2026-10-09, Cool Edit's cues; the look, the states and the
 // overlap rule at the palette block's marker-lane paragraph, every length
@@ -4831,21 +4612,6 @@ SuppressedBox suppressed_flag_box(const AppState& app);
 // without shaping, so the pixels' own pass is the single owner of both.
 // Either pointer may be null.
 //
-// `suppressed` NAMES THE ONE SEGMENT THIS PASS DOES NOT PAINT (SuppressedBox
-// above): the marker whose marker-lane editor is open, and WHICH of its
-// segments that editor stands in for. The pass paints the segments left of
-// that one at rest and nothing from it rightward, the ones to its right
-// riding the field's edge under the editor's own painter; THE CHIP AND
-// THE STEM paint and publish for the whole session. The published label box
-// covers exactly what the pass painted, every boundary belonging to a
-// yielded segment collapsing onto its right edge.
-//
-// BOTH COLUMNS TAKE IT, but the PAYLOAD cell is
-// unreachable on the phase-reset one: that editor is a warp-column surface by its own
-// open gate (the bound editor is both columns'), and that painter enforces
-// the asymmetry at its own call rather than trusting its caller (recorded
-// there).
-//
 // `warp_frame_map`: the displayed-axis translation the painters share (the live
 // map in target view). `waveform_width` is the EFFECTIVE waveform width
 // (waveform_area.w), the column-mapping denominator, so a cue lands on the
@@ -4866,174 +4632,7 @@ void render_flags(cairo_t* cr,
                   std::vector<MarkerStem>* out_stems = nullptr,
                   const std::vector<WarpFrameMapSegment>* warp_frame_map = nullptr,
                   const DragOverlay* drag_overlay = nullptr,
-                  SuppressedBox suppressed = SuppressedBox{},
                   const CueLaneHover& hover = CueLaneHover{});
-
-// THE OPEN MARKER-LANE EDITOR'S RESOLVED GEOMETRY, published by
-// render_flag_editor_box and consumed by the pointer path. Every field is
-// DERIVED FROM A SHAPED RUN, which is exactly why it is published rather than
-// recomputed: a second shaping pass in the hit path could disagree with the
-// pixels. TWO EDITOR KINDS PUBLISH THROUGH IT — the payload editor (the
-// flag unrolled) and the ITERATION BOUND editor (one bound cell as the field)
-// — and the pointer path reads it identically for both, which is why the consumers test the
-// published rect and never the kind.
-//
-//   `box`           the painted field in window coordinates — the edited
-//                   segment's box over the lane's whole
-//                   height (cue_fill_h_px, 2026-10-09 ~21:00), its
-//                   outline included: for the
-//                   payload editor the marker's payload label holding the
-//                   FULL untruncated pending, for the bound editor the bound
-//                   cell's segment in the same role, anchored where that
-//                   segment's box rests. ONE WIDTH RULE FOR ALL (architect
-//                   2026-09-05): the field is its two quanta of pad plus its
-//                   shaped pending run and nothing more, so NO FIELD BUYS A
-//                   CARET COLUMN — every one borrows it from its own right
-//                   pad (the borrow, render_flag_editor_box). Each field
-//                   therefore OPENS AT the width of the segment box it stands
-//                   in for — the payload's one deliberate step being the
-//                   untruncated run where the resting label was capped — and
-//                   then GROWS AND SHRINKS with what is typed, the label's
-//                   segments to its right riding that edge. NEVER CLAMPED
-//                   ON-WINDOW (architect 2026-09-06): the logical field (its
-//                   seat, its width, `text_origin_x`, `byte_x`) is unclipped
-//                   and may reach past either edge, while `box`, the
-//                   published claim, is the painted field CLIPPED TO THE
-//                   WAVEFORM'S COLUMNS [x0, x0 + w) as its pixels are
-//                   (architect 2026-09-26, clip_to_waveform_columns), a field
-//                   wholly past the edge an empty box.
-//   `text_origin_x` the window x that pending BYTE 0 paints at. It already
-//                   carries the view offset, so it is negative-of-nothing and
-//                   directly usable: byte k sits at text_origin_x + byte_x[k].
-//   `byte_x`        the shaping chokepoint's per-byte-boundary pen offsets
-//                   (text_shape::byte_offsets_px) — pending.size() + 1 entries.
-//                   The caret, both selection edges and click-to-byte all index
-//                   it, so what is drawn and what is grabbed are one vector.
-//
-//   `riding_cells`  THE LABEL'S SEGMENTS TO THE RIGHT OF THE EDITED ONE, in
-//                   resting order with their resting look on their face box,
-//                   painted from the field's right edge so the label reads as
-//                   it reads at rest with only the edited segment's width live
-//                   (architect 2026-09-05, THE ONE GRAPHIC MODEL —
-//                   SuppressedBox above states it once). What rides follows
-//                   from which segment the field stands in for: the payload
-//                   field carries the two bound cells, the LOWER-bound field
-//                   the upper cell, and the UPPER-bound field nothing.
-//                   Published as a FlagHitRect: the run's whole painted
-//                   extent (no triangle), keyed to the edited marker and
-//                   carrying the same boundaries a resting label publishes —
-//                   each collapsing onto the next where its segment is not in
-//                   the run — so the pointer resolves WHICH CELL out of it
-//                   exactly as it does at rest. marker_index -1 with a zero
-//                   rect wherever nothing rides.
-//
-//                   THE RIDING CELLS ARE THE MARKER'S OWN CELLS FOR THE
-//                   POINTER TOO (architect 2026-09-05, completing the
-//                   one-graphic-principle ruling for the press: the three
-//                   editors are transparent to each other for the pointer as
-//                   they already are graphically; no press reaches
-//                   them while the editor stands (2026-10-25), its veil
-//                   swallowing it, so the rule answers the walk's other
-//                   readers alone). The one flag walk
-//                   (topmost_flag_rect, app_state.cpp) asks this rect FIRST,
-//                   because the editor paints last and so covers whatever the
-//                   lane pass drew under it. The two publications cannot
-//                   overlap in any case: the pass's label box ends where the
-//                   edited segment begins and this run begins past the field's
-//                   right edge, so under a BOUND editor the same marker
-//                   publishes both — its triangle and its payload (and, under
-//                   the upper field, its lower cell) in the lane stash, its
-//                   riding run here — and a point falls in exactly one. A
-//                   PRESS ON A RIDING CELL IS VEILED (2026-10-25: every
-//                   editor a modal): it is a press outside the field, which
-//                   on_button_press's veil consumes silently, and the editor
-//                   stands — Esc and Enter its way out. It is
-//                   a SECOND rect, deliberately not folded into
-//                   `box`: the caret / text-drag claim seats a caret for any
-//                   press inside `box`, so a folded run would map presses
-//                   on cell ink to payload bytes and promise
-//                   editing where none is. What the run promises instead is
-//                   the marker-lane cue, which it gets for free from the same
-//                   walk. On close the boxes settle back into the cached pass
-//                   and this publication goes with them, on the frame the
-//                   close's own damage repaints.
-//
-// `valid` is false whenever neither marker-lane editor is open, and
-// the painter writes that state on every frame it runs, so a stale box can
-// never outlive its session.
-//
-// THE BOX IS THE CLAIM, pads included: a press anywhere inside it places the
-// caret, which is why the text VIEWPORT (the clip band inside the pads) is not
-// published — clicking a field's padding should put the caret at the nearest
-// end, and the nearest-boundary search gives exactly that with no extra term.
-// The box sits in the marker lane, off the touch pan zone (the lanes are
-// no navigation surface, 2026-09-25), and the platform's editor-field query
-// reads this same rect
-// (touch_point_in_editor_field), so a finger landing in the field reaches
-// the caret drag — a tap its press — rather than the phone-model pan.
-// THE BOX IS REAL (architect 2026-11-15, the no-grid arc): the painted
-// field's own real edges — it stands at its mark's exact x — cut to the
-// waveform's columns, over the lane's whole rows, asked half-open with the
-// pointer's real place.
-struct FlagEditorBox {
-    bool                valid         = false;
-    GuiRectF            box{0.0, 0.0, 0.0, 0.0};
-    FlagHitRect         riding_cells{};
-    double              text_origin_x = 0.0;
-    std::vector<double> byte_x;
-};
-
-// THE FLAG EDITOR'S UNROLL (2026-08-01): the edited
-// segment of the cue's label EXPANDS to hold its full untruncated payload,
-// and the editor's text is drawn in it — kdenlive's flag-becomes-the-text-
-// box, on Cool Edit's cue.
-//
-// THE FIELD IS GTK'S IN-PLACE CELL EDITOR ON THE LANE'S WHOLE ROWS
-// (architect 2026-10-09; the look 2026-11-18 / 19; the ruling and its
-// reason at the cue block's EDITING paragraph):
-// the entry's fill `ruler_face` inside a one-U border of the accent
-// (cue_editor_border_px), square-cornered, its text and caret `field_text`
-// on the label's own baseline and seat, the caret and the selection band
-// THE TEXT'S LINE BOX ROWS (cue_line_box_top_px, cue_line_box_h_px), so
-// opening an editor changes the label's SIZE and nothing about where its
-// text stands — the selected substring in the chrome's SELECTED PAIR, the
-// ordinary highlight. The box paints over the lane, the triangle and any neighbouring
-// label it reaches. Since no field buys a caret column, the
-// size only changes where the resting label was capped, the field opening at
-// the committed run's own width and growing only with what is typed past it;
-// the cells riding its right edge keep their resting look. THE CHIP AND
-// THE STEM stay the cached pass's. A REFUSED COMMIT recolours nothing: the
-// field stands as it was (text_editor::refuse) and the refusing owner's card
-// says why, the modal editors' rule on this surface.
-//
-// THE TEXT IS THE LABEL FACE, matching the labels it replaces.
-//
-// AT THE WAVEFORM'S EDGE THE FIELD IS CUT OFF AND NOTHING MOVES — the clip is
-// the waveform's columns [0, w), the resting cue's own (architect
-// 2026-09-26; the published box and riding rect are clipped with the
-// pixels) — (architect 2026-09-06: "leave its position truthful, don't
-// clamp it, don't do anything"): under the one graphic model a field slid
-// onto the window would walk left over the boxes the pass is still painting
-// at rest and out of its own box's slot. The field therefore holds its WHOLE
-// run at every width — the text does not scroll inside it — and a field
-// reaching past an edge is READ BY Esc, A PAN AND A REOPEN (architect
-// 2026-10-25): the editor is a modal, so nothing pans while it stands, and
-// its open pans nothing either.
-// State::view_offset_px survives on this surface for the sub-pixel case alone
-// (a run's width rounded down to a whole column, which would otherwise clip
-// the caret's reserved column at end-of-text); the glyph-by-glyph travel its
-// minimal-travel rule describes is the value sub-page's entry's, whose box is
-// fixed (paint_handler.cpp's THE VALUE SUB-PAGE; architect 2026-11-19).
-// LEFT / RIGHT navigate exactly like any one-line field.
-//
-// Takes AppState by NON-CONST reference, alone among the renderers here, and
-// for two honest reasons: it advances the editor's view offset (session state
-// that must persist across frames) and it publishes app.flag_editor_box. Both
-// are the painter owning what only the painter can compute. (The modal
-// editors' painter — paint_modal_dialog, paint_handler.cpp — advances its
-// own editor's offset and publishes its origin the same way; it is a
-// GuiPaintHandler method and already holds an AppState&.)
-void render_flag_editor_box(cairo_t* cr, AppState& app, const GuiAudio& audio);
 
 // The phase-reset column's cues: the identical cue, the identical class ladder
 // and the identical publication contract render_flags documents above. Their
@@ -5067,14 +4666,6 @@ void render_phase_reset_flags(cairo_t* cr,
                             std::vector<MarkerStem>* out_stems = nullptr,
                             const std::vector<WarpFrameMapSegment>* warp_frame_map = nullptr,
                             const DragOverlay* drag_overlay = nullptr,
-                            // The standing editor's suppression (contract
-                            // at SuppressedBox and render_flags above). ITS
-                            // PAYLOAD CELL NEVER REACHES THIS COLUMN and this
-                            // painter is what makes that true — it drops a
-                            // suppression naming the payload box, that editor
-                            // being a warp-column surface by its own open
-                            // gates, while the bound editor is both columns'.
-                            SuppressedBox suppressed = SuppressedBox{},
                             const CueLaneHover& hover = CueLaneHover{});
 
 // ONE PREPARED DIFF FLAG — ONE ITEM — for the `h` history mode's lane, in the

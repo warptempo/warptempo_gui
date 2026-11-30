@@ -406,10 +406,6 @@ final class UiModels {
         final boolean inheritLive;
         /** The completion acts (EDITOR_KEY_TAB). */
         final boolean tabLive;
-        /** The editor stands on the marker lane and its box is known. */
-        final boolean placed;
-        /** That box in the canvas view's own px (CanvasView's coordinates). */
-        final double x, y, w, h;
 
         Editor(ByteBuffer b) {
             active = flag(b);
@@ -418,8 +414,7 @@ final class UiModels {
                 which = WHICH_FLAG;
                 text = "";
                 anchor = caret = revision = 0;
-                stepLive = inheritLive = tabLive = placed = false;
-                x = y = w = h = 0.0;
+                stepLive = inheritLive = tabLive = false;
                 return;
             }
             session = b.getLong();
@@ -432,15 +427,6 @@ final class UiModels {
             stepLive    = flag(b);
             inheritLive = flag(b);
             tabLive     = flag(b);
-            placed      = flag(b);
-            if (placed) {
-                x = b.getDouble();
-                y = b.getDouble();
-                w = b.getDouble();
-                h = b.getDouble();
-            } else {
-                x = y = w = h = 0.0;
-            }
         }
 
         /** A byte offset into the text's UTF-8 as a Java index into it. */
@@ -509,7 +495,7 @@ final class UiModels {
         /** Frames per second on a time scrub, 0 on a page scrub. */
         final int rate;
         /**
-         * A time scrub's time label, "01:05 / 03:12" (the painted clock's
+         * A time scrub's time label, "01:05 / 03:12" (time_label_text's
          * words); empty on a page scrub.
          */
         final String label;

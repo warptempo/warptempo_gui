@@ -116,10 +116,9 @@ inline constexpr int64_t kPlayerPreviousThresholdMs = 3000;
 // THE MODEL (2026-08-28, 2026-08-29): the listing is navigated THE
 // REGULAR WAY and A CLICK ACTIVATES — a click or tap on a folder row ENTERS
 // it, on a wav row PLAYS IT FROM ITS START. GOING UP IS NOT A ROW
-// (2026-09-01): it is the modal row's Up button. The click's act rides
-// the motionless LIFT (the press still arms, the same press being the band's
-// possible scroll drag) and the highlight moves onto the row first; the
-// row's Highlight Next / Highlight Previous buttons (architect 2026-10-10)
+// (2026-09-01): it is the player's Up button. A row's tap (the RowTap
+// command) moves the highlight onto the row first and then acts; the
+// Highlight Next / Highlight Previous buttons (architect 2026-10-10)
 // walk the band without opening anything, move_highlight(+1 / -1). THE PLAY BUTTON READS THE HIGHLIGHT FIRST AND THE
 // TRANSPORT SECOND (architect 2026-08-31 — the table is at
 // play_button_act). THE
@@ -137,14 +136,13 @@ inline constexpr int64_t kPlayerPreviousThresholdMs = 3000;
 // THE HIGHLIGHT FOLLOWS THE TRANSPORT'S ITEM (architect 2026-08-28): at
 // every item change THE TRANSPORT MAKES ON ITS OWN — Home's previous-track
 // window / the folder's ends / auto-advance — the band moves onto
-// the new item's row and scrolls it into view WHEN THAT ROW IS IN THE LIVE
-// LISTING, and stays where it is when the user has navigated elsewhere. Its
-// one owner is play_wav, which is the one place the item changes, so the rule
-// covers the user's own plays for free (the row is already the highlight
-// there; Play on the controls row brings it into view if it was dragged out)
-// and needs no membership list — BUT THE ROW'S TAP, whose lift has already
-// seated the band on the tapped row and whose play seats nothing and scrolls
-// nothing (THE PRESS NEVER SCROLLS, architect 2026-11-21; play_wav's
+// the new item's row (the chrome scrolling it into view) WHEN THAT ROW IS IN
+// THE LIVE LISTING, and stays where it is when the user has navigated
+// elsewhere. Its one owner is play_wav, which is the one place the item
+// changes, so the rule covers the user's own plays for free (the row is
+// already the highlight there) and needs no membership list — BUT THE ROW'S
+// TAP, which has already seated the band on the tapped row and whose play
+// seats nothing (A TAP NEVER SCROLLS, architect 2026-11-21; play_wav's
 // `tapped`). A USER'S OWN HIGHLIGHT MOVES ARE
 // UNTOUCHED — nothing here fights the band back onto the item, which is why
 // THE SEAT IS GATED ON THE CHANGE and not run at every call: the REPEAT ONE
@@ -227,7 +225,8 @@ inline constexpr int64_t kPlayerPreviousThresholdMs = 3000;
 // every close, the Up act's unload and the rebind ahead of the next
 // item takes GuiPlaybackLifecycle::stop_playback_if_playing, which carries the
 // player's fork inside it (the fence, then the transport moved to PAUSED and
-// the modal row damaged instead of the scanner teardown), so the keyboard stop
+// the head unit's state republished instead of the scanner teardown), so the
+// keyboard stop
 // rule and the fence-before-rebind ordering hold by construction.
 //
 // ENTER AND LEAVE. open() is the ONE opener — bare `l` and ONE top icon row
@@ -350,12 +349,12 @@ struct GuiRenderPlayer {
     // THE OPEN ACT on row `index` of the live listing: a folder row enters
     // it, a wav row plays from its start — the two kinds a listing carries
     // (2026-09-01). Its
-    // producers are the row tap's motionless lift,
-    // through the overlay's one row-act fork (folder_overlay_open_row), and
+    // producers are the row's tap (the RowTap command, through the
+    // overlay's one row-act fork, folder_overlay_open_row), and
     // the Play button's two row arms (play_button_act, below; the car's
     // toggle reaching them past its LIVE arm). `tapped` says which: true
-    // from the row's tap alone, whose play leaves the list's scroll where the
-    // tap found it (play_wav's band seat).
+    // from the row's tap alone, whose play seats no band (play_wav's band
+    // seat).
     void open_row(int index, bool tapped);
     // One folder up — THE MODAL ROW'S UP BUTTON (2026-09-01), and THE CAR'S
     // OWN PREVIOUS AT REST: car_previous() composes this body where its
@@ -394,9 +393,7 @@ struct GuiRenderPlayer {
     // clauses), and the walk goes on to the next folder. The ROOT listing is
     // entered and rebuilt from disk after, whatever failed, NO ROW LIT
     // (architect 2026-11-27: "None" — after a delete, no selection;
-    // rebuild_rows' seat names no folder), the folder list's scroll kept
-    // where it stood (clamped) for a delete made there, the list at its top
-    // for one made from inside a folder. A success is silent: the rows
+    // rebuild_rows' seat names no folder). A success is silent: the rows
     // leaving the listing are its answer — and when the rebuilt root lists
     // no folder at all, the player closes itself through close(), its own
     // close act (architect 2026-10-01; the rule is at the body).
@@ -425,13 +422,9 @@ struct GuiRenderPlayer {
     // selection, as a file manager leaves it), the list's scroll kept where
     // it stood, clamped onto the shorter listing.
     void delete_render(const AppState::RenderEntry& entry);
-    // The widget's two mechanics with the player's damage on top
-    // (folder_overlay.h owns the clamps and the scroll-into-view; the
-    // overlay's other five contents drive the same mechanics through their own
-    // damage): move the highlight by
-    // `delta` rows, and seat it on `index` — the click's first half, the open
-    // being its second, the list not scrolled (folder_overlay::
-    // seat_tapped_row: the press never scrolls, architect 2026-11-21).
+    // The widget's two mechanics (folder_overlay.h owns the clamps; the
+    // chrome scrolls): move the highlight by `delta` rows, and seat it on
+    // `index` — a row tap's first half, the open being its second.
     void move_highlight(int delta);
     void set_highlight(int index);
     // The highlighted row's render entry — non-null exactly when the highlight
@@ -503,8 +496,7 @@ struct GuiRenderPlayer {
     // stands in — the state a render's delete leaves (delete_render: no row
     // lit after a delete, the surviving item paused by the question) — seat
     // the band on the item's row, the playing render's row being a seat that
-    // reflects something (folder_overlay.h's head), with the keep-visible
-    // scroll and the band's and the row's damage. Otherwise nothing. ONE
+    // reflects something (folder_overlay.h's head). Otherwise nothing. ONE
     // CALLER, play_button_act's transport tail (the Play button and the car's
     // toggle past its LIVE arm), ahead of the toggle that resumes the item;
     // the imposed interrupts call transport_toggle_act direct and light
@@ -683,19 +675,12 @@ struct GuiRenderPlayer {
     // The item position the clock and the scrub read: the engine's cursor
     // while live, the resume point otherwise. 0 with no item.
     int64_t position() const;
-    // A frame's exact x on the published scrub track (a real place: the
-    // thumb's center, render_player_scrub_x_of), and the inverse — the one
-    // mapping the painter's thumb and the press router's seek share, over the
-    // stashed track rect.
-    double  scrub_x_of(int64_t frame) const;
-    int64_t scrub_frame_at(double x) const;
 
     // THE TICK (main.cpp's on_tick, forked at its head onto this while the
     // mode stands): a live transport with NO DEVICE TO PLAY ON pauses (the
     // no-device arm below, asked first — gone away or never there, one
     // answer); one the audio thread has ended takes the natural-end branch; a
-    // still-live one damages the scrub track at every position change and the
-    // clock cell when its label's text changes.
+    // still-live one damages nothing (its position is the SCRUB section's).
     void tick();
 
     // -- The car ------------------------------------------------------------
@@ -914,17 +899,16 @@ private:
     // publishes). It publishes nothing itself: the fork inside the stop body
     // pushes a state still carrying the item, which every caller supersedes.
     void unload_item(UnloadTail tail);
-    // Rebuild the listing for the live folder: rows, scroll 0, hover and
-    // press cleared, and the highlight through THE SEAT RULE'S THREE ARMS —
+    // Rebuild the listing for the live folder: the rows, a fresh listing id
+    // (the RowTap session), and the highlight through THE SEAT RULE'S THREE
+    // ARMS —
     // the transport's item's row if it is here, else `seat_folder`'s row if
     // the caller named one and it is here, else NONE (a row is lit only
     // where it reflects something, folder_overlay.h's head, architect
-    // 2026-11-27) — a seated row
-    // centered in the band (folder_overlay::scroll_row_centered, 2026-10-26),
-    // none leaving the listing at its top.
-    // Damages the band. ONE CALLER RESEATS AFTER IT: one render's delete
-    // (delete_render), which lights no row over a bound item's and keeps the
-    // list's scroll (architect 2026-11-27: no row lit after a delete).
+    // 2026-11-27); the chrome scrolls a new listing (PlayerSurface.java).
+    // ONE CALLER RESEATS AFTER IT: one render's delete (delete_render), which
+    // lights no row over a bound item's (architect 2026-11-27: no row lit
+    // after a delete).
     // `seat_folder` IS REQUIRED AND IS EMPTY EVERYWHERE BUT UP: entering a
     // folder is memory-less by ruling, so a caller must state that it names
     // none rather than inherit a default (the rule and the architect's words
@@ -938,8 +922,8 @@ private:
     // Decode `path` under the vocabulary above; on success bind it as the
     // item and play it from its start. `folder_wavs` / `index` name the
     // item's folder list and its place in it. `tapped` is true on the row
-    // tap's own play alone (open_row's), which seats no band and scrolls
-    // nothing; every other play brings the item's row into view. Returns
+    // tap's own play alone (open_row's), which seats no band; every other
+    // play seats the band on the item's row. Returns
     // whether it bound the item — true also where the device refused the
     // launch and the item rests paused at its start under that card
     // (rest_if_launch_refused); a decode refusal has raised its card and
@@ -986,14 +970,6 @@ private:
     std::vector<AppState::FolderOverlayRow> listing_wavs() const;
     // Whether any playable wav exists — the opener's refusal.
     bool has_playable_render() const;
-    // Damage helpers: the band, the modal row.
-    //
-    // ONE BAND DAMAGE (2026-08-28): the panel's height is fixed at
-    // the slot's ceiling whatever the listing is (folder_overlay.h), so the
-    // band a rebuild must erase IS the band every other damage covers — a
-    // shorter listing leaves no departed rows standing above it.
-    void damage_band();
-    void damage_row();
     // THE CAR'S ORIGIN — THE ROW ITS TWO STEPS START FROM at rest
     // (car_previous / car_next; architect 2026-11-27: "I think the implicit
     // rule, if not the explicit rule, should be that the car still has the
@@ -1010,8 +986,7 @@ private:
     // is lit.
     int  car_origin_row() const;
     // THE CAR'S STEP'S LANDING: `row` lit as the walk lights its landing —
-    // folder_overlay::set_highlight (the keep-visible scroll), the band's and
-    // the row's damage, the resume-abandon rule
+    // folder_overlay::set_highlight, the resume-abandon rule
     // (abandon_paused_resume_if_band_left_item) and the title's republish off
     // a non-live transport — move_highlight's own tail on a landing the car's
     // origin names. Nothing where the highlight already stands there.

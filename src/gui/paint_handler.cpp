@@ -5,15 +5,15 @@
 #include "cool_edit_paint.h"
 
 #include "gui_font.h"
-#include "folder_overlay.h"
 #include "icons.h"
 #include "materials.h"
-#include "onscreen_keyboard.h"
+#include "modal_box.h"
+#include "overlay_buttons.h"   // the score viewer's row: the live plan
 #include "render.h"
 #include "score_viewer.h"
 #include "text_editor.h"
 #include "text_shape.h"
-#include "text_raster.h"   // XSpan, the cards' text room
+#include "text_raster.h"
 #include "time_format.h"
 #include "warp_frame_map_view.h"
 #include "warp_frame_map.h"
@@ -66,7 +66,7 @@
 //
 // STATE, NOT EVENTS: what is true right now, replaced as it changes, with NO
 // timeouts and no clear on a key press, so nothing it shows is ever stale.
-// EVENTS are the NOTIFICATION CARDS (paint_notifications, notifications.h).
+// EVENTS are the NOTIFICATION CARDS (the chrome's, notifications.h).
 //
 // ONE CELL, TWO STRINGS THAT RANK: the history walk line wins while the view
 // stands, and the render's progress line is what it carries otherwise. No
@@ -85,14 +85,9 @@ void GuiPaintHandler::paint_flag_annotations(cairo_t* cr,
     // Flag annotations in the top strip. The marker/phase-reset flag BOXES live
     // on flag_cache.surface (rebuilt from on_tick via maybe_rebuild_flag_cache);
     // this pass is a pure blit. (The trim bar is the live paint_trim pass's,
-    // outside this cache.) The boxes CARRY THEIR TEXT, so the only thing
-    // painted after this blit in the marker lane is the open editor's overlay
-    // (render_flag_editor_box) — which is why the EDITED BOX, and every box of
-    // that marker standing to its right, are NOT in this surface at all: they
-    // are skipped at cache-build time (2026-08-02, one rule for all three
-    // editor kinds) rather than painted here and covered,
-    // because the overlay is narrower than the committed box whenever the
-    // edited text is shorter and the boxes past it ride its edge. Like the other
+    // outside this cache.) The boxes CARRY THEIR TEXT; an open editor is the
+    // chrome's (render.h's EDITING), so the lane stands as at rest under it.
+    // Like the other
     // caches, the surface may be null on the very first paint after a load
     // (before the first rebuild fires); the blit is skipped and the background
     // shows through for that one frame.
@@ -182,11 +177,9 @@ namespace {
 //   * NO CARD, LABEL OR TOOLTIP NAMES A KEY (architect 2026-10-30; the
 //     tooltip's rule at redesign_button_tooltip's head, app_state.h): a
 //     tooltip names the act and, on its second line, the glass gesture that
-//     reaches a twin ("Hold to …"). The one key text
-//     is the on-screen keyboard's own caps (onscreen_keyboard.h's cap_word).
-//     The word buttons' words are plain words, no letter underlined and
-//     never a bracket (architect 2026-10-30: an access key has no
-//     producer).
+//     reaches a twin ("Hold to …"). A button's word is a plain word, no
+//     letter underlined and never a bracket (architect 2026-10-30: an
+//     access key has no producer).
 //   * ACRONYMS KEEP THEIR CAPS wherever they fall, in either case ("BPM
 //     iterations work in source view", "GUI Scale", "URL").
 //   * DATA IS VERBATIM: user-authored marker labels, titles and filenames,
@@ -285,57 +278,10 @@ void paint_roster_group(cairo_t* cr, AppState& app, const GuiAudio& audio,
                         key_ink_tone(faces[i]));
 }
 
-// THE RENDER PLAYER'S GLYPHS (architect 2026-11-01; the acts' drawings as
-// ruled 2026-11-02, icons.h's roster), by the act
-// each key runs (its
-// name the tooltip's, render_player_button_hint): the transport triple
-// PREV MediaSkipBackward, PLAY
-// MediaPlaybackStart, NEXT MediaSkipForward (the bottom icon row's START /
-// END's two, the transport rule: "two arrows with a bar" on every
-// to-the-end step);
-// REPEAT MediaRepeatSingle (the row's one lamp); DOWN / UP GoDown / GoUp;
-// FOLDER GoParentFolder, the folder with an up arrow cut out of it (our
-// own, architect 2026-11-23); LOAD DialogOkApply (the top icon row's LOAD
-// key's, the same act); DELETE EditDelete. (The player has no Close key,
-// architect 2026-11-11. The word buttons carry no drawing: architect
-// 2026-11-18, "the word alone".) THE PLAY
-// KEY'S GLYPH NAMES ITS NEXT PRESS (architect 2026-10-25; the roster's rule
-// at redesign_button_icon's stateful overload) BY ITS FACE
-// (render_player_play_face, the owner the tooltip reads too): PAUSE
-// MediaPlaybackPause, OPEN over a folder row DocumentOpen — its repaint the
-// row's one damage owner, the play face's writers damaging the row whole.
-// REPEAT is a toggle, one drawing in both states. No glyph for None.
-std::optional<icons::Icon> render_player_button_icon(
-        AppState::PlayerButtonAct act, PlayerPlayFace face) {
-    using Act = AppState::PlayerButtonAct;
-    using icons::Icon;
-    switch (act) {
-        case Act::Home:          return Icon::MediaSkipBackward;
-        case Act::PlayPause:
-            switch (face) {
-                case PlayerPlayFace::Pause:      return Icon::MediaPlaybackPause;
-                case PlayerPlayFace::OpenFolder: return Icon::DocumentOpen;
-                case PlayerPlayFace::Play:       break;
-            }
-            return Icon::MediaPlaybackStart;
-        case Act::NextTrack:     return Icon::MediaSkipForward;
-        case Act::RepeatOne:     return Icon::MediaRepeatSingle;
-        case Act::HighlightDown: return Icon::GoDown;
-        case Act::HighlightUp:   return Icon::GoUp;
-        case Act::Up:            return Icon::GoParentFolder;
-        case Act::LoadInPlace:   return Icon::DialogOkApply;
-        case Act::Delete:        return Icon::EditDelete;
-        case Act::None:          break;
-    }
-    return std::nullopt;
-}
-
 // A KEY'S DRAWING ON ITS BOX (architect 2026-11-02; icons.h's THE BOX)
 // — THE ONE PLACE the drawing's seat, size and tone are decided, every
-// key's (the top icon row's, the bottom icon row's, the controls rows'
-// glyph keys, and the on-screen keyboard's glyph keys —
-// onscreen_keyboard::cap_icon, architect: "one ink size with the program
-// keys"); THE TOOLTIP names the act in words.
+// key's (the top icon row's, the bottom icon row's and the score viewer's
+// row's); THE TOOLTIP names the act in words.
 // THE SET'S DRAWING CANVAS IN A kKeyDrawingBoxU BOX, 16 U (architect
 // 2026-11-19: Papirus's 16-px drawings at their native size are the
 // design), 32 device px on the tablet, zoom 2 — ONE SIZE FOR EVERY KEY —
@@ -344,7 +290,7 @@ std::optional<icons::Icon> render_player_button_icon(
 // each axis, a real place, the no-grid rule), the drawing's canvas on the
 // box at its exact zoom and place (icons::draw_glyph; architect 2026-11-26)
 // in `tone`, the caller's — key_ink of the
-// key's state (materials.h), the on-screen keyboard's lit or rest print. The
+// key's state (materials.h). The
 // drawing is clipped to the key's whole pixels (its hull): a key smaller
 // than the box keeps its drawing centered and lets nothing overhang onto the
 // ground.
@@ -860,7 +806,7 @@ constexpr IconRowDef kIconRowRightRun[] = {
     kIconRowViewPairs[1][0], kIconRowViewPairs[1][1],
     kIconRowTabPair[0], kIconRowTabPair[1]};
 
-// -- THE FLOATING SURFACES: the hover tooltip and the notification cards --
+// -- THE FLOATING SURFACE: the hover tooltip --
 //
 // The tooltip is Arc's (2026-11-19): its type, its box
 // and its shadow are its painter's (paint_shift_tooltip, on the floating
@@ -883,43 +829,16 @@ constexpr IconRowDef kIconRowRightRun[] = {
 // (The TEXT and its membership live at redesign_button_tooltip, app_state.h —
 // beside the roster, because the pointer side reads the same table.)
 
-// THE BASELINE FOR A LABEL VERTICALLY CENTERED IN A BOX: the baseline that
-// centers the face's own CAP BAND in the box EXACTLY (architect 2026-11-15,
-// the no-grid arc: no half is rounded, the baseline a real y and the text
-// painted at it — text_raster.h). What the eye centers on a key is the
-// capital band, so the solver centers exactly that and lets the descender
-// band fall where the face puts it:
-//
-//     baseline = box_y + (box_h + cap_height) / 2
-//
-// so the air above the cap band and under the baseline is the same real
-// length. ITS ONE CALLER IS THE ON-SCREEN KEYBOARD'S CAPS
-// (paint_onscreen_keyboard), a cap centered on its key's face.
-//
-// THE CAP BAND IS THE FACE'S OWN (gui_font.h, gui_font_cap_px): the em
-// times the file's own "H" ink per em (Liberation Sans 1409 / 2048 units),
-// an unrounded double — 16.51 device rows at the tablet's 200 % for the
-// Keys face's 12 U (a 24-device-px em). On the tablet (a 72-row key, the
-// program key rotated, onscreen_keyboard.h's geometry) a cap's baseline
-// stands (72 + 16.51) / 2 = 44.26 rows under the key's top.
-//
-// EVERY OTHER TEXT TAKES ANOTHER SEAT. THE LINE-BOX RULE (render.h's
-// line_box_baseline, GTK's seat; 2026-11-19): the face's line box
-// centered in a box of whole U, the baseline its ascent under the box's
-// top — the bottom icon row's left run, the render player's and the score
-// viewer's time labels and page cell, the lists' rows, the
-// pages' lines, the word buttons' words and the value sub-page's entry, the
-// status bar, the cards, the tooltip, the ruler's digits (render.h's ruler_baseline_px) and the
-// cues' labels (cue_baseline_px, the flag editor's caret and selection band
-// the label face's line box under it, cue_line_box_top_px). THE TITLE BAR'S
+// THE TEXT'S SEAT. THE LINE-BOX RULE (render.h's line_box_baseline, GTK's
+// seat; 2026-11-19): the face's line box centered in a box of whole U, the
+// baseline its ascent under the box's top — the bottom icon row's left run,
+// the score viewer's time label and page cell, the status bar, the tooltip,
+// the ruler's digits (render.h's ruler_baseline_px) and the cues' labels
+// (cue_baseline_px). THE TITLE BAR'S
 // TEXT stands on a stated baseline (kTitleBaselineU; paint_title_bar). (This
 // solver is declared in render.h for its readers there.)
 } // namespace
 
-double redesign_baseline(const GuiFont& font, double box_y,
-                         double box_h) {
-    return box_y + (box_h + gui_font_cap_px(font)) * 0.5;
-}
 double line_box_baseline(const GuiFont& font, double box_y, int box_w) {
     // The rule at the declaration (render.h): the line box's top floor((box
     // − line) / 2) U down, the baseline the ascent under it, one whole-U
@@ -1106,18 +1025,18 @@ static std::string history_walk_line(AppState& app) {
 // up space"): the remote's standing state is Save's face in the history view
 // and THE GITHUB CARD (notifications.h), a failing status's standing red
 // card.
-// UNDER AN OVERLAY OR A MODAL (modal_box_stands — the folder overlay's
-// contents, a value sub-page, the score viewer, a question's page — or an
-// open text editor, the flag editor's among them) the bar keeps field 1 and
-// DROPS FIELD 2 (his "agree").
+// UNDER AN OVERLAY OR A MODAL (the score viewer's box, modal_box_stands;
+// the folder overlay's contents; a question; or an open text editor, the
+// flag editor's among them) the bar keeps field 1 and DROPS FIELD 2 (his
+// "agree").
 // WHILE A BATCH'S PROGRESS STANDS THE BAR IS BLANK (architect 2026-11-20,
 // to "blank the status bar while the progress page stands": "agree"): the
 // string is empty for as long as AppState::batch_progress is
 // active — the progress page says what the batch's process line would
 // ("Rendering 3 of 11 ..."), so the bar under it does not say it twice —
 // WHATEVER STANDS OVER THE PROGRESS PAGE, a question raised over it
-// included (its page shows the question; the batch's line stays off the bar
-// until the batch's terminal closes the progress). The lane's line and fill
+// included (the batch's line stays off the bar until the batch's terminal
+// closes the progress). The lane's line and fill
 // paint as always (paint_status_bar). Every field goes, the history view's walk
 // line with the rest, should the view stand under the batch.
 // The tick holds this string against the one last painted
@@ -1136,6 +1055,8 @@ std::string status_bar_text(AppState& app) {
     const bool history = app.history_mode.active;
     field(history ? history_walk_line(app) : app.queue_progress_text);
     const bool covered = modal_box_stands(app) ||
+                         folder_overlay_stands(app) ||
+                         modal_page_stands(app) ||
                          app.text_editor_session() != 0;
     if (!history && !covered && !app.selected_markers.empty()) {
         const std::size_t n = app.selected_markers.size();
@@ -1826,10 +1747,10 @@ void GuiPaintHandler::paint_icon_row(cairo_t* cr) {
 // THE ROW AUTHORS NO METRIC OF ITS OWN (program_spec.h owns every one): the
 // cases and glyphs are the top icon row's, the pads Arc's toolbar's, the run
 // gap the program's (2026-10-22), and the row's ends its seats, 6 U inside
-// the panel like the top icon row's (bottom_row_seats). The render player's
-// modal row in this lane takes the same case at the same seat
+// the panel like the top icon row's (bottom_row_seats). The score viewer's
+// row in this lane takes the same case at the same seat
 // (modal_controls_seats) and stands its items the run gap apart on the
-// row's ground (player_row_layout; paint_modal_dialog's player branch).
+// row's ground (paint_modal_dialog).
 
 // The painter's half of the row's roster: five groups, all in the right
 // block and painted left to right in the order the body lays them (the
@@ -2037,8 +1958,8 @@ bool roster_key_seated(RedesignButton b, bool history) {
 //   ROUNDED UP TO A WHOLE U (time_label_w_px below: "00:00 / 00:00" 70.06 U
 //   at Regular 12 U, so 71 U, 142 device px on the tablet), THE TEXT'S PEN
 //   THE SLOT'S LEFT EDGE, and the row's neighbors one run gap apart (the
-//   controls rows' layouts; the scrub what the fixed terms leave,
-//   player_row_layout). Its specimen kTimeLabelShape, its metrics
+//   score rows' layouts; the scrub what the fixed terms leave). Its
+//   specimen kTimeLabelShape, its metrics
 //   time_label_metrics.
 //
 // The digits are TABULAR — Liberation Sans's every digit 0.556 em, Regular
@@ -2217,7 +2138,7 @@ static void paint_time_text(cairo_t* cr, const GuiRect& slot,
 // controls row's, the same rows (modal_controls_row_rect, which never
 // lifts; modal_controls_seats below reads this). Every
 // BUTTON on either row is Arc's button (materials.h's THE KEY): a group of
-// glyph keys one linked group, a word button its own text button.
+// glyph keys one linked group.
 struct BottomRowSeats {
     int left_x      = 0;   // the row's first column
     int right_x     = 0;   // one past the row's right-aligned cluster
@@ -2574,13 +2495,9 @@ void GuiPaintHandler::paint_bottom_row_buttons_and_clock(cairo_t* cr) {
         // narrow window lays the block over this ground (the z rule,
         // 2026-10-14). THE TIMESTAMP CARRIES NO DIRTY MARK (architect
         // 2026-10-05): SAVE'S DOT IS THE MARK (save_badge_shown,
-        // app_state.h). THE ROW YIELDS WHOLE TO AN OVERLAY'S ROW AND TO A
-        // PAGE'S ANSWERS, so the run is hidden while the render player, the
-        // picker or the score viewer stands or a question's page or the
-        // progress page does (modal_owns_bottom_row), and hidden under the
-        // on-screen keyboard, which every editor raises over the row
-        // (architect 2026-11-20, paint_bottom_strip's yield); the status bar
-        // under the row stands but under the keyboard (paint_status_bar).
+        // app_state.h). THE ROW YIELDS WHOLE TO THE SCORE VIEWER'S ROW, so
+        // the run is hidden while the viewer stands (modal_owns_bottom_row);
+        // the status bar under the row stands.
         // WITH NO PIECE THERE IS NO TIMESTAMP (architect
         // 2026-10-27, the open's hold's one frame, platform.h's head;
         // clock_time_text's empty text).
@@ -2638,19 +2555,13 @@ void GuiPaintHandler::paint_bottom_row_buttons_and_clock(cairo_t* cr) {
 // U (GuiFace::Body) in `text`, its PEN kStatusBarPenU from the panel's left
 // edge, ON THE LINE-BOX BASELINE (+15 U of the 22), clipped to the bar (a
 // line too long for the panel is cut at its right edge). Painted on every
-// frame its lane is exposed on, under every overlay and modal — BUT NOT
-// WHILE THE ON-SCREEN KEYBOARD STANDS, which covers the lane whole: the
-// painter yields, nothing painted and no record written (architect
-// 2026-11-20: "The status bar should just be obscured by the OSK";
-// onscreen_keyboard.h's placement block), its comparator silent with it,
-// and the keyboard's hide damages its whole surface, the lane among it, so
-// the bar comes back current. ITS AS-PAINTED RECORD
+// frame its lane is exposed on, under every overlay and modal. ITS
+// AS-PAINTED RECORD
 // (AppState::status_bar_painted)
 // is written when the clip covers the whole lane, so a partial repaint under
 // a changed string leaves the record old and the tick's comparator damages
 // the lane again (refresh_status_bar, main.cpp).
 void GuiPaintHandler::paint_status_bar(cairo_t* cr) {
-    if (onscreen_keyboard::stands(app)) return;
     const GuiRect lane = status_bar_area(app);
     if (lane.w <= 0 || lane.h <= 0) return;
     const GuiPalette& p = palette();
@@ -2694,7 +2605,7 @@ namespace {
 
 // A ROUNDED BOX'S PATH, a new sub-path: [x0, x1] x [y0, y1], every corner a
 // quarter circle of radius `r` (0 a square corner) — the floating surfaces'
-// one shape (the tooltip and its shadow's mask, the cards).
+// one shape (the tooltip and its shadow's mask).
 void floating_box_path(cairo_t* cr, double x0, double y0, double x1,
                        double y1, double r) {
     const double half_pi = std::numbers::pi / 2.0;
@@ -3162,361 +3073,6 @@ void GuiPaintHandler::paint_shift_tooltip(cairo_t* cr) {
             y + static_cast<double>(pad + line1_h + scaled_px(box2.ascent)));
     }
 
-    cairo_restore(cr);
-}
-
-namespace {
-
-// (THE CARD'S LINE SPACING is the line box's, 14 U, whole:
-// notification_line_px, notifications.h; 2026-11-19.)
-
-// THE WRAP, and the ONE place a card's text is broken into lines (architect
-// 2026-08-30). GREEDY WORD WRAP AT ASCII SPACES ON MEASURED ADVANCES: each
-// candidate line is shaped as ONE run through the shaping chokepoint and
-// its own width_px is what decides, so THE RUN THAT IS MEASURED IS THE RUN
-// THAT IS PAINTED — the painter paints exactly the runs this returns and
-// re-shapes nothing. A line closes before the first word that overflows the
-// room.
-//
-// THREE CASES BESIDES THE ORDINARY ONE:
-//   - the whole sentence FITS the room (or the room is gone in a contrived
-//     window): one line, and it is the run the caller already shaped to size
-//     the card — no second shaping pass for the common case;
-//   - A SINGLE WORD WIDER THAN THE ROOM stands alone on its line and clips at
-//     the run's right edge under the caller's cairo clip — there is nowhere
-//     to break it, and no hyphenation exists in the product;
-//   - THE LAST PERMITTED LINE (kNotificationMaxLines) TAKES THE WHOLE
-//     REMAINDER as one run and clips the same way, so no word is ever
-//     silently dropped — only cut where the eye can see the cut.
-//
-// The break's space is CONSUMED, and so is any run of leading spaces on a
-// line; every other byte is carried verbatim out of the sentence, which is
-// why the lines are substrings and never a rejoin (a rejoin would author
-// text the sentence never had). EVERY RUN THROUGH THE LABEL RUNS' MEMO
-// (text_shape::memoized_run; 2026-11-19 — the same pixels, the
-// memo's hit the very run a fresh shape returns): the layout runs under
-// every on_redraw call while a card stands (paint_notifications: its
-// publication is the layout's), so a standing card's sentence and its wrap
-// candidates are shaped once and found again at every later run.
-std::vector<text_shape::SharedRun> notification_text_lines(
-        const GuiFont& font, const std::string& text,
-        const text_shape::SharedRun& whole, double room_px) {
-    std::vector<text_shape::SharedRun> lines;
-    if (room_px <= 0.0 || whole->width_px <= room_px) {
-        lines.push_back(whole);
-        return lines;
-    }
-    const std::string_view all(text);
-    const size_t n = all.size();
-    size_t pos = 0;
-    while (pos < n) {
-        while (pos < n && all[pos] == ' ') ++pos;
-        if (pos >= n) break;
-        if (lines.size() + 1 >= static_cast<size_t>(kNotificationMaxLines)) {
-            lines.push_back(text_shape::memoized_run(font, all.substr(pos)));
-            return lines;
-        }
-        size_t end = n;
-        text_shape::SharedRun line;
-        for (size_t probe = pos;;) {
-            const size_t sp = all.find(' ', probe);
-            const size_t cand_end = (sp == std::string_view::npos) ? n : sp;
-            text_shape::SharedRun cand = text_shape::memoized_run(
-                font, all.substr(pos, cand_end - pos));
-            if (cand->width_px > room_px) break;
-            line = std::move(cand);
-            end  = cand_end;
-            if (cand_end >= n) break;
-            probe = cand_end + 1;
-        }
-        if (!line) {
-            const size_t sp = all.find(' ', pos);
-            end  = (sp == std::string_view::npos) ? n : sp;
-            line = text_shape::memoized_run(font, all.substr(pos, end - pos));
-        }
-        lines.push_back(std::move(line));
-        pos = end;
-    }
-    // A sentence of nothing but spaces breaks nowhere; it is its own run.
-    if (lines.empty()) lines.push_back(whole);
-    return lines;
-}
-
-} // namespace
-
-// -- GuiPaintHandler::paint_notifications ---------------------------------
-//
-// THE NOTIFICATION CARDS (architect design 2026-08-29; the model, the
-// classes, the hit rule, the inventory and THE LOOK at notifications.h). THE
-// WHOLE STACK — AppState::Notifications::cards, newest first, every one of
-// them on screen (2026-08-30) — painted top-right at notifyd's seat, 16 U
-// inside the window's right edge and 16 U under its first row (architect
-// 2026-11-19: "in xfce the card appears at the
-// top right of the screen without regard for what it obstructs"; the rule
-// and the margins at notification_stack_bound) — over the title bar and the
-// top icon row and growing DOWN over whatever lies there (the lanes, the
-// waveform), the cards notification_gap_px apart (6 U, 12 device px on the
-// tablet).
-//
-// THE LOOK (architect 2026-11-19: "good to build"): NOTIFYD'S BUBBLE — a
-// rounded box (kNotificationRadiusU)
-// in its class's carried fill AT ITS OPACITY over what lies under it
-// (paint_floating_box: a normal card `card_fill`, a standing one
-// `card_standing_fill`), no border, no shadow; notifyd's ONE PADDING, 14 U
-// (kNotificationPadU); THE CLASS GLYPH, icons.h's
-// DialogInformation or DialogError, its whole drawing in a 16 U box at the
-// left and top padding (icons.h's THE BOX) — then the padding again, then
-// THE SENTENCE, Regular 12 U, one line centered on the glyph's box (its
-// baseline +26 U), wrapped lines from the top padding (+25 U); the words and
-// the glyph one tone, a normal card's `sidebar_text`, a standing card's
-// `card_text`. The card wears no hover face and no pressed face.
-// The card's width is its content's, no floor (architect 2026-11-19:
-// "agree"), under notification_card_max_w_px — the authored ceiling
-// (2026-08-31), scaled like every other length, with the panel itself as a
-// safety under it.
-//
-// THE TEXT GROWS DOWNWARD (architect 2026-08-30). The WHOLE sentence's
-// shaped width sets the width, inside the clamp, so a sentence that fits its
-// room is one line; a longer one wraps through notification_text_lines
-// above to at most kNotificationMaxLines, the last of which clips at the run's right edge (no
-// ellipsis — the folder overlay rows' precedent). THE CARD GROWS, NOTHING
-// REFLOWS: the glyph keeps its seat on the top padding, the lines stand from
-// the top padding (one line, shorter than the glyph's box, centered on it),
-// each further line one line box (14 U) lower, and the card is the taller of
-// the glyph's box and its lines between the two paddings
-// (notification_card_h_px). The stack's `y` then advances by each card's OWN
-// height and the gap.
-//
-// IT PUBLISHES WHAT IT LAYS OUT, WHICH IS WHAT STANDS: each card's rect,
-// and their union, into AppState::Notifications on every run — the card
-// drawn by this run where the run's clip meets it, and standing from the
-// run that last drew it everywhere else, every change of the stack
-// damaging the cards it changed (below). The owner-tag doctrine is at
-// ModalDialogGeometry: published geometry may only SELECT; the press claim
-// and the hover walk read this and then ask the live stack.
-// THE CARDS ARE CLIPPED TO THE ROOM and PUBLISHED CLIPPED TO IT: a stack tall
-// enough to reach the bottom row is the contrived case nothing caters for,
-// and clipping is what keeps it from painting over that row or claiming a
-// press under it. It runs on every frame, cards or none, for the floating
-// surfaces' reason: a skipped run would strand a stale publication. Its
-// damage is not its own — every stack change damages, through the viewport
-// owner, the cards whose rect the change moves, added or took away
-// (Viewport::invalidate_notification_stack: the publication here against
-// THE MEASURE FORM's layout, notification_stack_laid_out below) — and the
-// hover paints nothing to damage.
-void GuiPaintHandler::notification_stack_laid_out(
-    std::vector<AppState::NotificationPainted>& out) {
-    // The contract is at the declaration: the painter's own layout pass, on
-    // a one-pixel target it never draws to.
-    cairo_surface_t* target =
-        cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1, 1);
-    cairo_t* cr = cairo_create(target);
-    out.clear();
-    notifications_measured_ = &out;
-    paint_notifications(cr);
-    notifications_measured_ = nullptr;
-    cairo_destroy(cr);
-    cairo_surface_destroy(target);
-}
-
-void GuiPaintHandler::paint_notifications(cairo_t* cr) {
-    AppState::Notifications& st = app.notifications;
-    // THE MEASURE FORM (notification_stack_laid_out) publishes nothing: the
-    // publication stays what the last real run laid out.
-    const bool measuring = notifications_measured_ != nullptr;
-    if (!measuring) {
-        st.painted.clear();
-        st.painted_rect = GuiRect{0, 0, 0, 0};
-    }
-    if (st.cards.empty()) return;
-
-    // THE ROOM the stack grows into, and the clip for every card below. A
-    // window with none of it paints no card at all (notifications.h).
-    const GuiRect room = notification_stack_bound(app);
-    if (room.w <= 0 || room.h <= 0) return;
-
-    cairo_save(cr);
-    const GuiFont font = gui_font(GuiFace::Body);
-
-    const int line_px  = notification_line_px();
-    const int max_w    = notification_card_max_w_px(app);
-    const int gap      = notification_gap_px();
-    // THE LAYOUT (notifyd's bubble, notifications.h's lengths; architect
-    // 2026-11-19, THE ONE PADDING the same day): the padding, the glyph's
-    // 16 U box, the padding again, the text's
-    // pen; the wrap's room ends the padding short of the box's right edge;
-    // the glyph's box on the top padding, the text's top
-    // notification_text_top_px (one line centered on the glyph's rows).
-    // Every part a whole U through scaled_px, rounded at the element: on the
-    // tablet the pen 28 + 32 + 28 = 88 device px in, the right pad 28, the
-    // glyph's box rows 28 .. 59 of a one-line card's 88, its line box rows
-    // 30 .. 57 and its baseline 30 + 22 = 52 rows down.
-    const int pad       = scaled_px(kNotificationPadU, 1);
-    const int glyph_box = scaled_px(kNotificationGlyphBoxU, 1);
-    const GuiLineBoxU line_box = gui_font_line_box_u(font);
-    const int ascent    = scaled_px(line_box.ascent);
-    const int glyph_top = pad;
-    const double radius = static_cast<double>(scaled_px(kNotificationRadiusU, 0));
-    const int    lead_w   = pad + glyph_box + pad;
-    const double chrome_w = static_cast<double>(lead_w + pad);
-    const int right_x  = room.x + room.w;
-    // WHAT IS PUBLISHED IS WHAT IS VISIBLE: the room clips the paint, so it
-    // clips the publication too, or the hit would claim a press on pixels
-    // the bottom row owns. An empty answer is hit by nothing (rect_contains).
-    auto in_room = [&room](GuiRect r) {
-        const int x0 = std::max(r.x, room.x);
-        const int y0 = std::max(r.y, room.y);
-        const int x1 = std::min(r.x + r.w, room.x + room.w);
-        const int y1 = std::min(r.y + r.h, room.y + room.h);
-        return GuiRect{x0, y0, std::max(0, x1 - x0), std::max(0, y1 - y0)};
-    };
-
-    // THE LAYOUT PASS: every card's geometry and lines, then the card pass
-    // below paints them.
-    struct LaidCard {
-        const AppState::Notification*        n = nullptr;
-        GuiRect                              card{0, 0, 0, 0};
-        double                               text_x    = 0.0;
-        double                               text_room = 0.0;
-        std::vector<text_shape::SharedRun>   lines;
-    };
-    std::vector<LaidCard> laid;
-    laid.reserve(st.cards.size());
-    int y = room.y;
-    // THE WALK IS THE WHOLE STACK (2026-08-30): what
-    // ends it is the ROOM, not a count. The bump keeps the stack inside the
-    // room's capacity in one-line cards, and the two overflows that count
-    // cannot see — wrapped cards, and criticals the bump will not touch —
-    // paint on down and are cut here.
-    for (size_t i = 0; i < st.cards.size(); ++i) {
-        // Wholly under the room's foot: so is every card after it.
-        if (y >= room.y + room.h) break;
-        const AppState::Notification& n = st.cards[i];
-        // THE WIDTH IS THE WHOLE SENTENCE'S, clamped, and the ROOM the wrap
-        // breaks against is what that
-        // width leaves between the text's pen and the right pad.
-        //
-        // IT CEILS (architect 2026-08-31): a box that must CONTAIN a run is
-        // not a point on a grid, so banker's rounding is the wrong class for
-        // it — the cells-not-points rule reserves nearbyint for positions,
-        // and a width rounded DOWN would leave the sentence overflowing its
-        // own card by up to half a pixel, and the wrap below would break its
-        // last word onto a second line. Ceiling makes
-        // text_room ≥ the shaped width by construction, so the wrap's own
-        // fits-whole test is exact.
-        const text_shape::SharedRun whole =
-            text_shape::memoized_run(font, n.text);
-        // THE BOX IS WHOLE PIXELS (a floating surface's, render.h's hull):
-        // the ceiling of its real content width, so the text's room is the
-        // shaped width or more.
-        const int wanted =
-            static_cast<int>(std::ceil(chrome_w + whole->width_px));
-        // No floor (architect 2026-11-19, notifications.h): the
-        // content's width, under the ceiling, which is also the room this
-        // paints into, so no card is wider than its clip.
-        const int w = std::min(wanted, max_w);
-        const int card_x       = right_x - w;
-        const double text_x    = static_cast<double>(card_x + lead_w);
-        // The room from the pen to the right pad; a card not clamped under
-        // its content holds the whole sentence by the ceiling above (the
-        // max keeps the last bit of the two sums from breaking a line).
-        const double text_room =
-            w >= wanted
-                ? std::max(static_cast<double>(w) - chrome_w, whole->width_px)
-                : static_cast<double>(w) - chrome_w;
-        std::vector<text_shape::SharedRun> lines =
-            notification_text_lines(font, n.text, whole, text_room);
-        // THE CARD'S HEIGHT, its content the taller of the glyph's box and
-        // its lines (notification_card_h_px): a wrapped card grows downward
-        // by one line box a line past the glyph's.
-        const GuiRect card{
-            card_x, y, w,
-            notification_card_h_px(static_cast<int>(lines.size()))};
-        laid.push_back(LaidCard{&n, card, text_x, text_room, std::move(lines)});
-        y += card.h + gap;
-    }
-
-    // THE MEASURE FORM ENDS HERE: every laid card's rect as the card pass
-    // below would publish it (clipped to the room), nothing painted.
-    if (measuring) {
-        for (const LaidCard& c : laid)
-            notifications_measured_->push_back(
-                AppState::NotificationPainted{c.n->id, in_room(c.card)});
-        cairo_restore(cr);
-        return;
-    }
-
-    // THE CARD PASS, clipped to the room.
-    cairo_rectangle(cr, room.x, room.y, room.w, room.h);
-    cairo_clip(cr);
-    for (const LaidCard& c : laid) {
-        const AppState::Notification& n = *c.n;
-        const GuiRect& card = c.card;
-        const double text_x    = c.text_x;
-        const double text_room = c.text_room;
-        const std::vector<text_shape::SharedRun>& lines = c.lines;
-        // THE PUBLICATION IS THE LAYOUT'S, written for every laid card on
-        // every run whatever the clip (the hit, the stack's damage owner and
-        // the floaters' hulls read it).
-        const GuiRect shown = in_room(card);
-        st.painted.push_back(AppState::NotificationPainted{n.id, shown});
-        st.painted_rect = st.painted.size() == 1
-                              ? shown : union_rect(st.painted_rect, shown);
-        // A CARD THE RUN'S CLIP MISSES IS NOT PAINTED (2026-11-19;
-        // clip_meets): every pixel of it — the box, the glyph in its box on
-        // the padding, the lines in the text's room, all inside `card` —
-        // would be clipped out, so skipping the calls writes the same bytes
-        // (a standing card under a FOLLOW frame's lanes-only rects).
-        if (!clip_meets(cr, card)) continue;
-        // THE CLASS'S LOOK (notifications.h's THE LOOK): a standing card
-        // Arc's destructive red under the print on a lit face, a normal card
-        // notifyd's grey under the sidebar text; the fill at its carried
-        // opacity, the glyph and the words one tone.
-        const bool standing = n.cls == AppState::NotificationClass::Critical;
-        const GuiPalette& p = palette();
-        const GuiColor ink  = standing ? p.card_text : p.sidebar_text;
-        const uint32_t fill_word = standing
-                                       ? kArcDarkTones.card_standing_fill
-                                       : kArcDarkTones.card_fill;
-        paint_floating_box(cr, card, radius,
-                           standing ? p.card_standing_fill : p.card_fill,
-                           tone_alpha(fill_word));
-        {
-            // THE CLASS GLYPH, the drawing's whole canvas in the 16 U box at
-            // the left pad, the box's top glyph_top down (icons.h's THE
-            // BOX: the box's exact zoom and place).
-            const icons::Icon glyph = standing
-                                          ? icons::Icon::DialogError
-                                          : icons::Icon::DialogInformation;
-            icons::draw_glyph(cr, glyph, static_cast<double>(card.x + pad),
-                              static_cast<double>(card.y + glyph_top),
-                              static_cast<double>(glyph_box),
-                              argb32_opaque_word(ink));
-        }
-
-        if (text_room > 0.0) {
-            // THE TEXT IS CUT TO ITS ROOM ON ITS OWN MASK
-            // (text_shape::show_shaped_run_within: the pen and the room's
-            // end are real x, and a line too long for the room is cut there
-            // at exact coverage with no cairo clip).
-            const text_raster::XSpan room_span{text_x, text_x + text_room};
-            set_palette_source(cr, ink);
-            // THE FIRST BASELINE its line box's ascent under the text's top
-            // (+26 U on a one-line card, centered on the glyph's box; +25 U
-            // on a wrapped one; the line-box rule), each further line one
-            // line box lower (the pitch the card grows by).
-            const double base = static_cast<double>(
-                card.y +
-                notification_text_top_px(static_cast<int>(lines.size())) +
-                ascent);
-            for (size_t li = 0; li < lines.size(); ++li) {
-                text_shape::show_shaped_run_within(
-                    cr, *lines[li], text_x,
-                    base + static_cast<double>(li) * line_px,
-                    &room_span, 1);
-            }
-        }
-    }
     cairo_restore(cr);
 }
 
@@ -5064,10 +4620,8 @@ void GuiPaintHandler::paint_trim(cairo_t* cr, const GuiRect& area,
 // THE STEM RISES TO THE CHIP'S APEX (architect 2026-11-04, "3 yes"): its
 // rect runs FROM THE MARKER LANE'S LAST ROW — the chip's apex
 // row — THROUGH THE ONE-U LINE under the lane (the lane's foot line, one of
-// the well's lines) TO THE CANVAS'S LAST ROW (200 %: rows 233 .. 1307,
-// drawn to 1041 under the on-screen keyboard, the canvas's
-// clip cut at its top line, onscreen_keyboard::waveform_paint_area; on the
-// line's real span of columns: at a whole place the column left of the
+// the well's lines) TO THE CANVAS'S LAST ROW (200 %: rows 233 .. 1307; on
+// the line's real span of columns: at a whole place the column left of the
 // marker's and the marker's own), so no gap stands between the apex and
 // the stem (his "small gap": the rows under the lane, 234 .. 235, which a
 // canvas-only stem would leave). TWO PAINTERS, ONE DECISION:
@@ -5156,7 +4710,7 @@ void GuiPaintHandler::paint_marker_stems(GuiCanvasSink& sink,
 // over the chip's apex, which is on its center (the triangle's tip, the
 // chip's fill the stem covers there) and over the frame's line,
 // and under every later
-// surface (the flag editor's box, the keyboard slot, the modal box).
+// surface (the score viewer's box).
 // THROUGH THE COVERAGE STAMP (architect 2026-11-14;
 // CoverageStampPass, cool_edit_paint.h): each stem one rect with real
 // column edges — the very span its canvas half hands the sink — on these
@@ -5299,8 +4853,7 @@ inline constexpr int kSweepHighlightPct = 3;
 // THE PERCENT IS ARC'S OWN ROW-HOVER WHITE, 3 (architect 2026-11-22:
 // "just use their numbers, just like we do for hover"): Arc-Dark's
 // `row.activatable:hover { background-color: rgba(255, 255, 255, 0.03); }`,
-// the lists' hover face's own number (gui_theme.h's `list_hover_face`,
-// 404552 -> 464B57). THE BLEND IS THE TINT'S (gl_canvas.cpp's head):
+// 404552 -> 464B57 over the lists' view). THE BLEND IS THE TINT'S (gl_canvas.cpp's head):
 // G · (1 − a) + 255 · a per channel in float, a = float(3) / 100 on a
 // whole cell, rounded once to the byte. ON THE ROW'S BYTES, the bytes the
 // window receives, the swept tones are:
@@ -5519,73 +5072,28 @@ void GuiPaintHandler::paint_scanner(GuiCanvasSink& sink, const GuiRect& area) {
 
 // -- THE BOTTOM ROW'S MODAL STATE ----------------------------------------
 //
-// THE BOTTOM ICON ROW IS THE PAGE'S THAT STANDS IN THE VIEW (modal_box.h, the
-// one owner of the family's shape; architect 2026-11-19; the two pages
-// 2026-11-20; the rule at modal_owns_bottom_row below): an
-// overlay's controls row stands on the row's rows under the family's box
-// while an overlay stands, A QUESTION'S ANSWERS AND THE PROGRESS PAGE'S
-// CANCEL stand there while one of those pages does (THE QUESTION PAGE AND
-// THE PROGRESS PAGE, at paint_modal_dialog's plan), and under a line
-// editor's sub-page the row is the on-screen keyboard's (THE VALUE SUB-PAGE
-// below). NOTHING ABOUT THE
-// RENDERER MOVED for it — one window, one surface, one frame, one painter —
-// so this is emphatically not the scrapped second-toplevel model
-// (closed_questions.md carries that do-not-re-propose). WHILE AN OVERLAY OR
-// A PAGE STANDS, OR THE ON-SCREEN KEYBOARD STANDS OVER THE ROW (every
-// editor; architect 2026-11-20, onscreen_keyboard.h's placement block),
-// THE ROW YIELDS WHOLE: all TWENTY buttons — the COPY /
-// PASTE duo's two, the skips' two, the VERB GROUP'S EIGHT, the
-// step-and-walk group's four and the nudge-and-play group's four — and the
-// left run (the timestamp alone, architect 2026-11-24) stand down, nothing
-// negotiates for space, and the overlay's controls or the page's answers
-// take the row they left (paint_modal_dialog; the box is
-// paint_modal_box's, laid by paint_folder_overlay under the render player
-// and the picker and by paint_modal_dialog for the three pages and the
-// score viewer's page).
+// THE BOTTOM ICON ROW IS THE SCORE VIEWER'S WHILE IT STANDS (modal_box.h, the
+// one owner of the box's shape; architect 2026-11-19: "actually windows like
+// score and player need the bottom row, and so thy might as well keep the
+// status bar, which sets the precedent that overlays keep them"): its keys,
+// scrub and page cell or clock stand on the row's rows under the box, and
+// THE ROW YIELDS WHOLE: all TWENTY buttons — the COPY / PASTE duo's two, the
+// skips' two, the VERB GROUP'S EIGHT, the step-and-walk group's four and the
+// nudge-and-play group's four — and the left run (the timestamp alone,
+// architect 2026-11-24) stand down, nothing negotiates for space, and the
+// viewer's controls take the row they left (paint_modal_dialog; the box is
+// paint_modal_box's, laid by paint_modal_dialog). EVERY OTHER SURFACE OVER
+// THE MAIN PAGE — a question, the progress page, the render player, the
+// picker's contents, an editor — is the Material chrome's, in its own
+// window or view, and the row stands under it as the main page paints it
+// (architect 2026-11-29, the port to real Material 3 components). The top
+// icon row lights the viewer's opener (roster_face_page_owner,
+// app_state.h).
 //
 // The helper below is that fork, shared by the row's painter and the
 // clock's fingerprint (which want the boolean) — one answer, so the row
-// cannot yield to an overlay's row the modal painter would then decline to
-// paint.
-
-// "THE ROW BELONGS TO THE MODAL FAMILY" — THE BOTTOM ICON ROW IS THE PAGE'S
-// THAT STANDS IN THE VIEW (architect 2026-11-19: "actually windows like
-// score and player need the bottom row, and so thy might as well keep the
-// status bar, which sets the precedent that overlays keep them"; his "i
-// take your recommends for all": one rule for both icon rows; the two pages
-// architect 2026-11-20). The row is the family's EXACTLY WHEN:
-//   * A QUESTION'S PAGE OR THE PROGRESS PAGE STANDS (modal_page_stands,
-//     app_state.h), over the main page, the `h` view or an overlay alike:
-//     the row is the page's ANSWERS — Arc's word buttons flush right, the
-//     question's in its table's order, the progress page's one Cancel — and
-//     nothing else, no timestamp, no roster key and none of an
-//     overlay's own controls (paint_modal_dialog's plan);
-//   * AN OVERLAY STANDS — the RENDER PLAYER (its transport row), the PICKER
-//     in its five contents (the project picker's and the value list's
-//     Cancel, the settings page's Close, the trim presets list's cluster,
-//     the BPM form's Cancel and RENDER) or THE SCORE VIEWER (its keys, scrub
-//     and page cell or clock): that overlay's controls row, live.
-// Then paint_modal_dialog paints that row on the row's rows — and the top
-// icon row lights the same page's opener (roster_face_page_owner,
-// app_state.h), greyed whole under a page, the opener lit and inert
-// (roster_greyed_whole, redesign_button_enabled's first arm; architect
-// 2026-11-20). AND UNDER EVERY EDITOR THE ROW IS NOBODY'S: the on-screen
-// keyboard stands over it (architect 2026-11-20: "the bottom row remains
-// inactive. So simply showing it isn't helpful"; "on that page, the only
-// controls are the osk's esc and enter"; onscreen_keyboard.h's placement
-// block), so the row yields under
-// the flag editor and under a line editor's sub-page alike
-// (paint_bottom_strip: the lane's ground laid and nothing on it, no key,
-// timestamp or word — the keyboard covering it, a strip of that ground
-// showing where a keyboard tuned short leaves the lane's top rows clear) —
-// this fork answers who owns the row where it shows, the keyboard's
-// standing beside it at each reader.
+// cannot yield to a row the modal painter would then decline to paint.
 static bool modal_owns_bottom_row(AppState& app) {
-    if (modal_page_stands(app)) return true;
-    if (app.render_player.active) return true;
-    if (app.picker.active) return true;
-    // THE SCORE VIEWER (the sixth, 2026-10-26): its PREV / NEXT, scrub, page
-    // cell and range keys take the lane whole, as the player's row does.
     return app.score_viewer.active;
 }
 
@@ -5604,14 +5112,11 @@ void GuiPaintHandler::paint_bottom_strip(cairo_t* cr) {
     // from here onto the grounded lane (the cluster's tables and the clock's
     // metrics live beside that body).
     // THE ROW HAS A MODAL STATE (2026-08-13), in which those tenants
-    // stand down and the modal family's controls row takes the row — while
-    // an overlay, a question's page or the progress page stands (2026-10-14;
-    // architect 2026-11-19 and 2026-11-20; the ruling and the fork are
-    // at modal_owns_bottom_row, just above; the modal's own layout is
-    // paint_modal_dialog's) — and nothing on the lane negotiates for
-    // space, which is what makes that yield clean. UNDER EVERY EDITOR THE ROW
-    // YIELDS TO THE
-    // ON-SCREEN KEYBOARD standing over it (below).
+    // stand down and the score viewer's controls row takes the row while
+    // the viewer stands (the ruling and the fork are at
+    // modal_owns_bottom_row, just above; the row's own layout is
+    // paint_modal_dialog's) — and nothing on the lane negotiates for space,
+    // which is what makes that yield clean.
     //
     // WHAT IS NOT HERE, and why it is not missing: an S/T · W/P view readout
     // and a "(read-only)" token. The icon row's view pairs show the view as
@@ -5631,19 +5136,14 @@ void GuiPaintHandler::paint_bottom_strip(cairo_t* cr) {
 
     // THE LANE'S GROUND, ON EVERY FRAME WHATEVER STANDS OVER IT: THE BODY
     // TONE (the palette's `face`, the row's `body_face`; 2026-11-19), the
-    // lane the window's width over the status bar — laid
-    // under the on-screen keyboard too, which covers it in the same pass
-    // (paint_keyboard_slot paints after this, opaque, the lane wholly under
-    // its surface: onscreen_keyboard.h's edge_damage_rect) — laid whole on
-    // every frame, so the lane's pixels never depend on what stood over it
-    // last. The row's tenants
-    // are the program's (the bottom icon row's keys, and the modal family's
-    // controls row — every
-    // overlay's, modal_box.h, 2026-10-14), so this lane never changes for
-    // them. The ground erases whatever render_background laid down, so the
-    // strip does not depend on that erase happening to hold the same value.
-    // The overlays paint their controls on this ground and lay none of
-    // their own (paint_modal_dialog).
+    // lane the window's width over the status bar — laid whole on every
+    // frame, so the lane's pixels never depend on what stood over it last.
+    // The row's tenants are the program's (the bottom icon row's keys, and
+    // the score viewer's controls row, modal_box.h, 2026-10-14), so this
+    // lane never changes for them. The ground erases whatever
+    // render_background laid down, so the strip does not depend on that
+    // erase happening to hold the same value. The viewer paints its controls
+    // on this ground and lays none of its own (paint_modal_dialog).
     {
         cairo_save(cr);
         cairo_set_antialias(cr, CAIRO_ANTIALIAS_NONE);
@@ -5651,49 +5151,38 @@ void GuiPaintHandler::paint_bottom_strip(cairo_t* cr) {
         cairo_restore(cr);
     }
 
-    // THE ROW YIELDS TO THE MODAL FAMILY'S ROW (2026-08-13; the fork and the
+    // THE ROW YIELDS TO THE SCORE VIEWER'S ROW (2026-08-13; the fork and the
     // ruling are at modal_owns_bottom_row just above). The ground above is
-    // the ROW'S whatever it carries — an overlay's CONTROLS ROW and a
-    // page's ANSWERS paint on the row's own ground, laying none of their own
-    // (the box stands above the row, over the canvas column, modal_box.h) —
-    // and every other tenant stands down here: paint_modal_dialog owns the
-    // row from this frame until the overlay's closer or the page's leave.
+    // the ROW'S whatever it carries — the viewer's CONTROLS ROW paints on
+    // the row's own ground, laying none of its own (the box stands above
+    // the row, over the canvas column, modal_box.h) — and every other tenant
+    // stands down here: paint_modal_dialog owns the row from this frame
+    // until the viewer's closer.
     //
     // THE ROW'S BUTTONS PUBLISH ZERO RECTS rather than stranding the last
     // frame's (the roster's own model — a zero/invalid stash contains no
     // point), so nothing can hit an unpainted button and no consumer of those
     // rects can read a phantom bound. Their THREE FACE BITS ARE
     // still published: those are read by main.cpp's staleness comparator
-    // alone, and a stash frozen for the overlay's whole life would drift the
-    // moment the open changed one — an overlay's open STOPS PLAYBACK, which
+    // alone, and a stash frozen for the viewer's whole life would drift the
+    // moment the open changed one — the viewer's open STOPS PLAYBACK, which
     // flips the transport button's GLYPH — leaving the comparator to
     // invalidate this row on every tick with nothing to repaint but the
-    // overlay's row.
+    // viewer's row.
     //
     // THE CLOCK'S CELL ZEROES WITH THEM, which is what makes the row's one
     // rect owner degrade HONESTLY: a zero cell answers the WHOLE LANE at
-    // clock_invalidate_rect (main.cpp), which covers the overlay's controls
+    // clock_invalidate_rect (main.cpp), which covers the viewer's controls
     // row standing on it (the box takes the modal family's area,
     // invalidate_modal_dialog_area).
     // NOTHING READS THESE ZEROES as a bound: nothing on this row is measured
     // from a button stash.
-    // AND THE ROW YIELDS WHILE THE ON-SCREEN KEYBOARD STANDS (2026-10-10, ON
-    // SCREEN IS AS PAINTED; architect 2026-11-20: "the bottom row remains
-    // inactive. So simply showing it isn't helpful"): the keyboard
-    // stands over this row and the status bar (onscreen_keyboard.h's
-    // placement block) — an editor's answers are the keyboard's Enter and
-    // Esc, the flag editor's case too, the one editor that raises the
-    // keyboard with no sub-page — so the row holds nothing: the ground above
-    // is laid and covered by the keyboard in the same pass, and a key nothing
-    // shows must not hover, wear a tooltip or answer a press (the zero
-    // rects), nor its clock tick damage anything (the zero cell; the clock's
-    // owner answers an empty rect under the keyboard, clock_invalidate_rect).
-    if (modal_owns_bottom_row(app) || onscreen_keyboard::stands(app)) {
+    if (modal_owns_bottom_row(app)) {
         // The right block's groups stand down together: the SKIPS, the
         // MARKER VERBS, the STEP-AND-WALK GROUP, the NUDGE-AND-PLAY GROUP
         // with Play, and the `h` view's Older / Newer in the nudge pair's
         // seats. Each is a tenant of this lane like every other member, and
-        // the overlay's row or the keyboard takes the lane whole: the block's
+        // the viewer's row takes the lane whole: the block's
         // one table of groups (kRow8Groups) and the stand-ins, every button
         // on the row.
         for (const std::span<const TransportRowDef> group : kRow8Groups) {
@@ -5729,542 +5218,60 @@ void GuiPaintHandler::paint_bottom_strip(cairo_t* cr) {
 
 // -- GuiPaintHandler::paint_modal_dialog ---------------------------------
 //
-// THE MODAL SURFACE. It hosts THE OVERLAYS' CONTROLS ROWS — the render
-// player's, the picker's contents' (the project picker, the settings page,
-// the value list, the trim presets, the BPM form) and the score viewer's —
-// and THE THREE PAGES: A QUESTION'S (every prompt), THE PROGRESS PAGE and
-// THE VALUE SUB-PAGE (the settings editor's buffer in its three kinds:
-// settings value, trim preset name, BPM form field). The top-strip FLAG
-// editor is deliberately NOT one — it is positional, editing the marker
-// where it stands (render_flag_editor_box), a modal by its veil alone
-// (keyboard_modal_editor_active).
+// THE SCORE VIEWER'S ROW AND BOX, the one modal surface painted here (every
+// other is the Material chrome's: questions, the progress page, the render
+// player, the picker's contents and the editors, architect 2026-11-29). The
+// box (paint_modal_box) holds the score's page — the GPU's, through the
+// frame's hole (score_viewer.h's head, THE GPU PAGE) — and the controls row,
+// the bottom icon row's own rows, holds the viewer's keys, its scrub and its
+// page cell or clock (modal_owns_bottom_row, above, the row's fork).
 //
-// ONE RENDERER, ONE WINDOW, ONE FRAME. Nothing here creates a
-// surface, a window or a second buffer: every page is pixels this body
-// paints into the one frame, so
-// this is NOT the scrapped second-toplevel model (recorded
-// do-not-re-propose in closed_questions.md). The
-// bottom row yields whole while an overlay or a page stands —
-// modal_owns_bottom_row, above, is the shared fork.
+// ONE RENDERER, ONE WINDOW, ONE FRAME. Nothing here creates a surface, a
+// window or a second buffer: the row is pixels this body paints into the
+// one frame, so this is NOT the scrapped second-toplevel model (recorded
+// do-not-re-propose in closed_questions.md).
 //
-// THE OVERLAYS STAND IN THE MODAL FAMILY'S BOX AND ON ITS CONTROLS ROW
-// (architect 2026-10-14, modal_box.h, the one owner of the shape): their
-// controls on the bottom icon row's rows, the outermost boxes 6 U inside
-// the panel (modal_controls_seats). THE TWO PAGES STAND THE SAME WAY, the
-// view their page and the row their answers (THE QUESTION PAGE AND THE
-// PROGRESS PAGE, the owner block at this body's plan; architect
-// 2026-11-20):
-//   A PROMPT — its question one line of plain Regular 12 U on the view, its
-//   answers Arc's word buttons on the controls row, each its PLAIN WORD
-//   (the act's own verb, or the leave word, kModalCancelLabel's rule;
-//   the words at the answer tables' head, app_state.h), the affirmative
-//   last and Cancel beside it (PromptState's fact (i)), no letter underlined
-//   (architect 2026-10-30: the buttons are the prompt's one road), and NO
-//   BUTTON FOCUSED (architect 2026-11-02: a prompt has no focus, the rule
-//   at PromptState).
-//   THE PROGRESS PAGE (AppState::BatchProgress) — its sentence, the bar
-//   over the entries done, the count, and Cancel alone on the controls row,
-//   unfocused as a prompt's buttons are.
-// A LINE EDITOR IS A SUB-PAGE OF ITS OWN (architect 2026-11-20; THE VALUE
-// SUB-PAGE above, paint_value_page): the view one flat page with Arc's
-// focused entry alone on it, ONE LINE that SCROLLS
-// SIDEWAYS, GTK's way (architect 2026-11-19: "The pen does have a
-// good way to scroll, and those are the left and right arrows of the
-// keyboard. That's exactly why they're there."), NO BUTTON — the on-screen
-// keyboard, over the view's foot and the bottom icon row (the box and the
-// page cut at its top line), is the page's one control, its Enter the
-// commit and its Esc the cancel. The line is the existing text_editor
-// machinery — selection, caret, click-to-caret, byte-identical editing —
-// through the scroll offset (text_editor::State::view_offset_px), and a
-// refused Enter leaves the field as it stands, nothing recolored, its
-// owner's card saying why (text_editor::refuse; render.h's palette block,
-// A REFUSED ENTER RECOLORS NOTHING).
+// THE BUTTONS ARE THE LIVE PLAN (overlay_buttons.h, the one plan the
+// OVERLAY section and the OverlayAct door read too), seated on the row and
+// published with their boxes: Arc's linked buttons (architect 2026-11-18 /
+// 2026-11-19; materials.h's THE KEY), each run of keys one linked group
+// (paint_linked_group), its drawing on each (paint_key_glyph; the viewer's
+// score_viewer_button_icon, its PLAY / PAUSE by the face). Each in Arc's
+// states — at rest, LIT under a standing press,
+// disabled where its act would refuse — AT REST UNDER THE HOVERING PEN ARC'S
+// HOVER FACE, every change of its state fading as Arc's sheet says
+// (architect 2026-11-20; AppState::FaceFades, each button painted as it
+// stands on screen). EVERY BUTTON CARRIES A TOOLTIP through the roster's own
+// machinery (architect 2026-08-13; render.h's THE TIMING; the wait written by
+// this row's own walk, update_modal_dialog_hover).
 //
-// EVERY BUTTON CARRIES A TOOLTIP (architect 2026-08-13: "we just do a tooltip
-// just like the regular icon tooltips"), through the roster's own machinery
-// end to end — the same GTK timing (render.h's THE TIMING), the same box, the same painter, the same
-// AppState::redesign_tooltip state, whose owner names either surface. The
-// TEXT is a word button's word alone, a glyph button's the player's own,
-// published in the stash beside the rect; the WAIT is written by this surface's own hover walk
-// (update_modal_dialog_hover), and as everywhere no wait starts under a held
-// press (the model is at AppState::RedesignTooltip).
-//
-// THE BUTTONS ARE ARC'S (architect 2026-11-18 / 2026-11-19; materials.h's
-// THE KEY): a controls row's GLYPH KEYS Arc's linked buttons — a cluster one
-// linked
-// group, a lone key a group of one (paint_linked_group), its drawing on
-// each (paint_key_glyph) — and its WORD BUTTONS Arc's text buttons, the
-// word alone, no glyph (his ruling 2026-11-18; paint_word_button), laid out
-// by modal_word_buttons, player_row_layout and the other rows' layouts; each
-// in Arc's states — at rest, LIT in the accent for the row's one checked
-// button (Repeat One) and under a standing press, disabled where its owner
-// publishes the bit — a question's answers and the progress page's Cancel
-// word buttons of the same row walk. The word buttons' tooltip is the word.
-// NO BUTTON HAS A FOCUS (no key reaches a surface with buttons: the
-// on-screen keyboard stands only under an editor, and an editor has none).
-// AT REST UNDER THE HOVERING PEN EACH WEARS ARC'S
-// HOVER FACE (architect 2026-11-20), AND EVERY CHANGE OF ITS STATE FADES AS
-// ARC'S SHEET SAYS (architect 2026-11-20; the rule AppState::FaceFades's,
-// each button painted as it stands on screen).
-//
-// AND THEY ACT AT THE RELEASE (the same ruling — "everything else acts on
-// lift"), which is what makes the click face real: a press ARMS the button
-// and paints it, the lift on that same button runs the act, and sliding off
-// or lifting elsewhere cancels with nothing dispatched. The arm is
-// AppState::modal_dialog_pressed — deliberately not the roster's own arm
-// (AppState::ChromePress), which carries the same act-at-release lifetime
-// but a different index space (the reasoning is
-// at the field's declaration).
+// AND THEY ACT AT THE RELEASE (architect 2026-08-13: "everything else acts
+// on lift"): a press ARMS the button and paints it, the lift on that same
+// button runs the act, and sliding off or lifting elsewhere cancels with
+// nothing dispatched (AppState::modal_dialog_pressed).
 //
 // METRICS. The seats are the controls row's (modal_controls_seats: 6 U
-// inside the panel, no tail): every glyph key the program's key at the
-// case's seat, a group's keys sharing one seam column each (materials.h's
-// key_link_pitch_px; the player's player_row_layout and the score viewer's),
-// the word buttons one width, 4 U apart (modal_word_buttons).
-// The three pages' lines are THE PAGE MARGIN's (modal_box.h's
-// modal_page_lines).
+// inside the panel, no tail): every key the program's key at the case's
+// seat, a group's keys sharing one seam column each (materials.h's
+// key_link_pitch_px; score_row_layout and score_media_row_layout below).
 //
 // THE PUBLICATION is the floating surfaces' own convention: this runs
-// UNCONDITIONALLY from on_redraw (after the keyboard slot),
-// rewrites AppState::modal_dialog and AppState::dialog_editor_text every run
-// (zero/invalid with no dialog up), so the pointer path always reads what is
-// actually on screen and a closed dialog strands nothing. `box` is the
-// modal's surface — the modal family's whole area (modal_area_rect: the box
-// and the controls row) under the score viewer and the three pages; the
-// controls row under the render player and the picker — DAMAGE'S FALLBACK,
-// read where no narrower rect is known (a press face with no stash index).
-// Damage: the openers and a question's raise, replacement and leave
-// invalidate the whole window (no surface exists before the first paint;
-// the page takes the view from whatever stood there and gives it back); a
-// press edge on a button its face (invalidate_modal_press_face, architect
-// 2026-11-16, the beats); a standing line editor's edits and caret blink
-// the entry's box (Viewport::invalidate_dialog_editor_box: the entry is a
-// fact of the view, never moving or growing with the text); a progress step
-// the bar's rows through the count's line (set_batch_progress_index;
-// modal_box.h's ModalPageLines::step); every other closer rides
-// invalidate_modal_dialog_area, which takes the bottom icon row's lane and,
-// while a page stands or was last painted, the modal family's whole area —
-// the rect a closer owes (viewport.cpp).
-
-namespace {
-
-// THE PLAYER ROW'S SPACING IS THE RUN GAP, A GTK BOX AT 6 U (architect
-// 2026-11-03; the box's spacing 2026-11-18 / 19): between every two
-// neighbors (the left
-// cluster → the scale's trough, the trough → the position, the position →
-// the length, the length → the transport) stands render.h's
-// program_run_gap_px, the icon rows' run gap (kRunGapU, 6 U); the score
-// viewer's two
-// rows, laid
-// in the player's shape, read it alike (score_row_layout,
-// score_media_row_layout). A wider gap is taken from the scrub's trough,
-// which the rows' floor of two knobs drops whole when too little is left.
-// The row keeps no 8-U space of its own (closed_questions.md).
-
-// (THE WORD ROWS NO PROMPT TABLE HOLDS are the picker's and the progress
-// page's one button. A BUTTON'S WORD SAYS WHAT LEAVING DOES: the rule, the
-// two leave words kModalCancelLabel and kModalCloseLabel and which overlays
-// carry a leave button (every one without a scrub, architect 2026-11-11)
-// are app_state.h's (the lit opener's tooltip under its
-// overlay reads the words there too, overlay_leave_word). A line editor has
-// no button: its answers are the on-screen keyboard's Enter and Esc.)
-
-// THE WORD BUTTONS' LAYOUT — ONE FOR THE PAINTER AND THE PRESS: ARC'S TEXT
-// BUTTONS (architect 2026-11-18: the word alone, no glyph; 2026-11-19; the
-// kit's word_width / word_row, GtkButtonBox's
-// homogeneous width, measured on his 9 pt desktop: Help 1340..1424, Close
-// 1747..1831) — on `seats` (the controls row's, modal_controls_seats) the
-// words `words`, in painted order, each a box on the case's rows (the key's
-// height, 28 U at the default) of ONE WIDTH FOR THE ROW, max(kWordButtonMinU
-// (85 U), the widest word's advance in the Body face (Regular 12 U) rounded
-// up to a whole px + kWordButtonPadsU (34 U)) — 170 device px on the tablet
-// for every word the rows hold — kWordButtonGapU (4 U) apart, THE
-// CLUSTER FLUSH RIGHT, its last box's right edge the row's right seat
-// (6 U inside the panel); wider than the row it starts at
-// the row's first column (THE BUTTONS STAY WHOLE). The word is the button's
-// tooltip and its one print (word_button_ink).
-constexpr double kWordButtonMinU  = 85.0;
-constexpr double kWordButtonPadsU = 34.0;
-constexpr double kWordButtonGapU  = 4.0;
-struct ModalWordButtons {
-    std::vector<GuiRect> rect;
-};
-// THE HOMOGENEOUS WIDTH of a row of word buttons (the kit's word_width):
-// max(85 U, the widest word's advance in the Body face rounded up + 34 U).
-int word_button_w_px(std::span<const std::string_view> words) {
-    const GuiFont font = gui_font(GuiFace::Body);
-    double widest = 0.0;
-    for (const std::string_view w : words)
-        widest = std::max(widest, text_shape::memoized_run(font, w)->width_px);
-    return std::max(scaled_px(kWordButtonMinU),
-                    static_cast<int>(std::ceil(widest)) +
-                        scaled_px(kWordButtonPadsU));
-}
-ModalWordButtons modal_word_buttons(const BottomRowSeats& seats,
-                                    std::span<const std::string_view> words) {
-    ModalWordButtons out;
-    if (words.empty()) return out;
-    const int w = word_button_w_px(words);
-    const int gap = scaled_px(kWordButtonGapU);
-    const int n = static_cast<int>(words.size());
-    const int total = n * w + (n - 1) * gap;
-    int x = std::max(seats.cases_left, seats.cases_right - total);
-    for (int i = 0; i < n; ++i) {
-        out.rect.push_back(GuiRect{x, seats.case_y, w, seats.case_h});
-        x += w + gap;
-    }
-    return out;
-}
-
-// THE PROGRESS BAR (GTK's; the progress page's, its seat
-// modal_box.h's ModalPageLines::bar): the trough `scale_trough` (2D303B,
-// its line of kArcDarkTones) on [x0, x1) x [y, y + h), fully rounded
-// (radius h / 2: 3 U), the done part `cue`, the accent, from x0 over `frac`
-// of the length (at least the trough's height, so its two round ends stand
-// whole), rounded the same; at exact coverage on the stamp.
-void paint_progress_bar(cairo_t* cr, double x0, double x1, double y, double h,
-                        double frac) {
-    if (!(x1 > x0) || !(h > 0.0)) return;
-    const double rad = h * 0.5;
-    CoverageStampPass pass;
-    pass.begin(cr);
-    pass.rounded_rect(x0, y, x1, y + h, rad, rad, palette().scale_trough);
-    if (frac > 0.0) {
-        const double end =
-            x0 + std::max(std::min(frac, 1.0) * (x1 - x0), h);
-        pass.rounded_rect(x0, y, std::min(end, x1), y + h, rad, rad,
-                          palette().cue);
-    }
-    pass.end();
-}
-
-// THE TWO PAGES' LINES, PAINTED (THE QUESTION PAGE AND THE PROGRESS PAGE, at
-// paint_modal_dialog's plan; every seat modal_box.h's modal_page_lines) on
-// the view the caller has just laid (paint_modal_box, the lists' tone):
-//   A QUESTION (`question`): AppState::prompt's text, ONE SHAPED RUN in the
-//     Body face (Regular 12 U) in the lists' rows' tone
-//     (surface_text(GuiSurface::ListRow)), at the page's pen and baseline,
-//     CUT at the page margin inside the view's right edge on its own mask
-//     (text_shape::show_shaped_run_within, the lists' names' road) — it
-//     never wraps;
-//   THE PROGRESS PAGE: AppState::BatchProgress's sentence the same way; THE
-//     BAR over the entries done (paint_progress_bar, done_fraction); THE
-//     COUNT in GuiFace::Caption (Regular 10 U) in the same tone at the same
-//     pen and cut.
-// Each text and the bar under its own exposure (a progress step's damage is
-// the bar's rows through the count's line, so the sentence is not reshaped
-// for it). Publishes nothing: the answers are the controls row's
-// (paint_modal_dialog's plan walk).
-void paint_modal_page(cairo_t* cr, const AppState& app, bool question) {
-    const ModalPageLines l = modal_page_lines(app);
-    if (l.view.w <= 0 || l.view.h <= 0) return;
-    const double pen = static_cast<double>(l.pen_x);
-    const text_raster::XSpan span{pen, static_cast<double>(l.text_end_x)};
-    if (!(span.x1 > span.x0)) return;
-    cairo_save(cr);
-    cairo_rectangle(cr, l.view.x, l.view.y, l.view.w, l.view.h);
-    cairo_clip(cr);
-    const AppState::BatchProgress& bp = app.batch_progress;
-    if (clip_meets(cr, l.sentence_line)) {
-        const text_shape::ShapedRun run = text_shape::shape_text_run(
-            gui_font(GuiFace::Body), question ? app.prompt.text : bp.sentence());
-        set_palette_source(cr, surface_text(GuiSurface::ListRow));
-        text_shape::show_shaped_run_within(cr, run, pen, l.sentence_baseline,
-                                           &span, 1);
-    }
-    if (!question) {
-        if (clip_meets(cr, l.bar))
-            paint_progress_bar(cr, static_cast<double>(l.bar.x),
-                               static_cast<double>(l.bar.x + l.bar.w),
-                               static_cast<double>(l.bar.y),
-                               static_cast<double>(l.bar.h),
-                               bp.done_fraction());
-        if (clip_meets(cr, l.count_line)) {
-            const text_shape::ShapedRun run = text_shape::shape_text_run(
-                gui_font(GuiFace::Caption), bp.count());
-            set_palette_source(cr, surface_text(GuiSurface::ListRow));
-            text_shape::show_shaped_run_within(cr, run, pen, l.count_baseline,
-                                               &span, 1);
-        }
-    }
-    cairo_restore(cr);
-}
-
-// -- THE VALUE SUB-PAGE (architect 2026-11-20) -------------------------------
+// UNCONDITIONALLY from on_redraw, rewrites AppState::modal_dialog every run
+// (zero/invalid with the viewer down), so the pointer path always reads what
+// is actually on screen and a closed viewer strands nothing. `box` is the
+// modal family's whole area (modal_area_rect: the box and the controls
+// row), DAMAGE'S FALLBACK, read where no narrower rect is known. Damage: the
+// opener and the closer invalidate the whole window; a press edge on a
+// button its face (invalidate_modal_press_face, architect 2026-11-16, the
+// beats); every other change rides invalidate_modal_dialog_area
+// (viewport.cpp).
 //
-// A VALUE'S EDITOR IS A SUB-PAGE — THE RULE'S ONE OWNER (his words: "the
-// settings page and presets page would then have a subpage where if the user
-// clicks on a value a single line text input is shown, like in a setting
-// editor where oyu can type in eg the path to a folder. it shuodl be
-// arc/gtk's text input fiel, with arc's metrics. on that page, the only
-// controls are the osk's esc and enter. same with all pages that require
-// osk - the only controls are the osk's. so we may need tocreate separete
-// subpages to accomodate that. the osk should essentially stop all other
-// activity and become the only active element when it's onscreen."; "we
-// shuold remove the popups - it seems those come from gnome and xfce just
-// inherited them"; on the mocks: "settings prefer toplaigned"; to "the pen
-// still seats the caret in an editor's text": "keep - i meant only live
-// element aside from the text edit box"; on the page margin: "1 agree";
-// 2026-11-22: "Yes, remove the title in text input pages, like for example
-// the key width" — "the user is expected to have expert knowledge").
-// WHILE ONE OF THE THREE LINE EDITORS STANDS (the settings editor's buffer:
-// a settings value, the trim preset's name, a BPM field —
-// AppState::dialog_editor_session) THE VIEW (the box's interior,
-// modal_box_interior_rect: on the tablet rows 142..1307, the panel's whole
-// width) IS ONE FLAT PAGE in the lists' tone (`ruler_face`, the box
-// paint_modal_dialog lays) AND ON IT, TOP-ALIGNED, NOTHING BUT (its seat
-// modal_box.h's modal_page_lines, THE PAGE MARGIN) — NO LABEL, NO TITLE:
-//   ONE SINGLE-LINE ARC ENTRY, FOCUSED (materials.h's paint_entry: the
-//     canvas's tone in a one-U `well_border` ring, the inner one-U line of
-//     the accent — Arc's entry:focus, the entry holding the focus for as
-//     long as the page stands), from 12 U inside the view's left edge to
-//     12 U inside its right, kEntryHeightU (28 U) tall, ITS TOP 12 U UNDER
-//     THE VIEW'S TOP (kPageMarginPenU, the box at the page margin on both
-//     sides of its corner, measured to its border as its left edge is);
-//     its text the buffer — the value alone
-//     (settings_editor.h's head), the BPM field's value, the preset's name —
-//     Regular 12 U at pen kEntryPenU (9 U) inside its left edge on the
-//     line-box baseline (+18 U of its 28), the caret one U in the field's
-//     text tone over the line box's rows, its blink the tick's, NOT DRAWN
-//     WHILE A SELECTION STANDS (text_editor::cursor_visible_now), the
-//     selection the selection pair — the whole text at the open
-//     (text_editor::select_whole_text), the first frame the band alone.
-// ON THE TABLET (200 %; the view's top row 142): the entry x 24..2279,
-// rows 166..221 (1128 x 28 U), its text's pen x 42, its inner width
-// 42..2261.
-// THE ENTRY IS ONE LINE AND SCROLLS SIDEWAYS, GTK'S WAY (architect
-// 2026-11-19: "The pen does have a good way to scroll, and those
-// are the left and right arrows of the keyboard. That's exactly why they're
-// there."): the text cut at the entry's INNER EDGES (its border and 8 U
-// pads, kEntryPenU in from each side) and drawn through THE SCROLL OFFSET,
-// the session's text_editor::State::view_offset_px — GtkEntry's
-// adjust_scroll: the offset clamped to the run's own travel (none for a
-// text shorter than the inner width, which stands at the left pen, offset
-// 0), then moved only when the caret's x would leave the inner width, by
-// just enough, so the caret is always in view (at the right edge it stands
-// on the inner edge, its one U in the pad, as GTK draws it). The on-screen
-// keyboard's LEFT / RIGHT and their hold-repeat walk the caret and so
-// scroll the text; a tap seats the caret through the offset (the published
-// origin, below). THE ENTRY NEVER MOVES OR GROWS WITH THE TEXT: its box is
-// a fact of the view (modal_page_lines' `entry`).
-// NO TITLE BAR, NO FRAME, NO SHADOW, NO OK, NO CANCEL, NO LIST BEHIND. THE
-// ON-SCREEN KEYBOARD on the window's last rows (onscreen_keyboard.h's
-// placement block) IS THE PAGE'S ONLY CONTROL: ENTER COMMITS AND ESC
-// CANCELS, each through the editor's own key route
-// (GuiInputHandler::handle_settings_editor_key: the commit's refusal
-// leaves the field as it stands and cards why, the page standing — A REFUSED
-// ENTER RECOLORS NOTHING, architect 2026-10-03; a commit or a cancel brings the
-// list the page was opened from back, seated as the route seats it), and
-// TAB KEEPS ITS COMPLETIONS, silent where it completes nothing
-// (route_modal_editor_key). THE ENTRY'S TEXT ALONE IS LIVE BESIDE IT: the
-// pen's tap and drag seat the caret on the published geometry below; a
-// press anywhere else on the page presses nothing (the editor's veil,
-// keyboard_modal_editor_active). THE TOP ICON ROW greys whole, the opener
-// of the list the page was opened from — SETUP, PRESETS or BPM — lit and
-// inert (roster_greyed_whole, roster_face_page_owner; app_state.h), fading
-// as standing keys do (AppState::FaceFades); the entry is no face and
-// fades nothing. THE BOTTOM ICON ROW AND THE STATUS BAR are under
-// the keyboard (paint_bottom_strip's and paint_status_bar's yield).
-// NO LINE EDITOR OPENS WHILE A QUESTION OR THE PROGRESS PAGE STANDS, AND
-// NEITHER RISES OVER ONE: each of the three openers is a list's row or
-// button (GuiInputHandler::settings_page_commit, trim_presets_save_as and
-// trim_presets_rename, bpm_form_commit), dead under a page — the page stands in place of the
-// list's view and row and its gates consume every press and key — and the
-// reverse is modal_page_stands' proof (app_state.h). So this page ranks
-// last in paint_modal_dialog's fork and is never hidden by a higher rank
-// while its keyboard stands.
-//
-// THE PAINT AND THE PUBLICATION for the line editor `ed`, on the view the
-// caller has just laid: the entry under the frame's own clip (an edit's and
-// the blink's damage is the entry's box alone), and into app.modal_dialog the
-// owner (Editor), NO BUTTON, and `field` — THE ENTRY'S BOX, border
-// included: the caret's press region (active_editor_text,
-// input_pointer.cpp) and the damage of an edit, a scroll step and the blink
-// (Viewport::invalidate_dialog_editor_box) — and into
-// app.dialog_editor_text the click-to-caret geometry of the run as painted.
-// The caller stamps the session and `box`.
-void paint_value_page(cairo_t* cr, AppState& app, text_editor::State* ed) {
-    AppState::ModalDialogGeometry& dlg = app.modal_dialog;
-    dlg.owner = AppState::ModalDialogOwner::Editor;
-    const ModalPageLines l = modal_page_lines(app);
-    if (l.view.w <= 0 || l.view.h <= 0 || l.entry.w <= 0) return;
-    const GuiPalette& p    = palette();
-    const GuiFont     body = gui_font(GuiFace::Body);
-    const GuiLineBoxU lb   = gui_font_line_box_u(body);
-    cairo_save(cr);
-    cairo_rectangle(cr, l.view.x, l.view.y, l.view.w, l.view.h);
-    cairo_clip(cr);
-    // THE ENTRY, focused.
-    const GuiRect entry    = l.entry;
-    const int     pen_dx   = scaled_px(kEntryPenU);
-    const int     caret_px = hairline_px();
-    paint_entry(cr, entry);
-    // THE SCROLL OFFSET (the head; GtkEntry's adjust_scroll): the inner
-    // width, the run's travel past it, the session's last offset clamped to
-    // that travel, then the caret brought inside [0, inner] by just enough.
-    // Written back to the session, read by the next paint, reset by enter /
-    // deactivate.
-    const text_shape::ShapedRun run =
-        text_shape::shape_text_run(body, ed->pending);
-    const std::vector<double> bx_off =
-        text_shape::byte_offsets_px(run, ed->pending.size());
-    const int    cursor_pos = std::clamp(
-        ed->cursor_pos, 0, static_cast<int>(ed->pending.size()));
-    const double inner_x0 = static_cast<double>(entry.x + pen_dx);
-    const double inner_w  =
-        static_cast<double>(std::max(0, entry.w - 2 * pen_dx));
-    const double travel   = std::max(0.0, run.width_px - inner_w);
-    double off = std::clamp(ed->view_offset_px, 0.0, travel);
-    const double caret_dx =
-        bx_off[static_cast<std::size_t>(cursor_pos)] - off;
-    if (caret_dx < 0.0)          off += caret_dx;
-    else if (caret_dx > inner_w) off += caret_dx - inner_w;
-    ed->view_offset_px = off;
-    // PUBLISH the click-to-caret geometry (DialogEditorText's contract):
-    // the window x byte 0 paints at, THROUGH THE OFFSET, and the run's
-    // pen, so a tap and a caret drag land on the text painted here.
-    const double tx = inner_x0 - off;
-    AppState::DialogEditorText& out = app.dialog_editor_text;
-    out.valid    = true;
-    out.origin_x = tx;
-    out.byte_x   = bx_off;
-    const double baseline =
-        line_box_baseline(body, static_cast<double>(entry.y),
-                          static_cast<int>(kEntryHeightU));
-    // The line box's rows: the selection's band and the caret's.
-    const double band_y = baseline - static_cast<double>(scaled_px(lb.ascent));
-    const double band_h = static_cast<double>(scaled_px(lb.line()));
-    const auto byte_x = [&](int byte) {
-        return tx + bx_off[static_cast<std::size_t>(byte)];
-    };
-    // The text and the selection, CUT AT THE INNER EDGES.
-    const int b = key_border_px();
-    cairo_save(cr);
-    cairo_rectangle(cr, entry.x + pen_dx, entry.y + b,
-                    std::max(0, entry.w - 2 * pen_dx), entry.h - 2 * b);
-    cairo_clip(cr);
-    const int n = static_cast<int>(ed->pending.size());
-    if (text_editor::has_selection(*ed)) {
-        const int a = text_editor::selection_start(*ed);
-        const int e = text_editor::selection_end(*ed);
-        const double hx0 = byte_x(a);
-        const double hx1 = byte_x(e);
-        paint_ink_rect(cr,
-                       GuiRectF{hx0, band_y,
-                                hx1 > hx0 ? hx1 - hx0 : 1.0, band_h},
-                       p.selected_fill);
-        set_palette_source(cr, p.field_text);
-        text_shape::show_shaped_run_bytes(cr, run, tx, baseline, 0,
-                                          static_cast<std::size_t>(a));
-        text_shape::show_shaped_run_bytes(cr, run, tx, baseline,
-                                          static_cast<std::size_t>(e),
-                                          static_cast<std::size_t>(n));
-        set_palette_source(cr, p.selected_text);
-        text_shape::show_shaped_run_bytes(cr, run, tx, baseline,
-                                          static_cast<std::size_t>(a),
-                                          static_cast<std::size_t>(e));
-    } else {
-        set_palette_source(cr, p.field_text);
-        text_shape::show_shaped_run_bytes(cr, run, tx, baseline, 0,
-                                          static_cast<std::size_t>(n));
-    }
-    cairo_restore(cr);
-    // THE CARET, one U wide from its byte's exact x over the line box's
-    // rows, in the field's text, cut at the entry's padding box (one border
-    // in) — at the inner right edge it stands in the pad, GtkEntry's seat;
-    // shown on the blink's lit phases (the entry always holds the focus) and
-    // only while no selection stands, the band then alone
-    // (text_editor::cursor_visible_now owns both gates).
-    if (text_editor::cursor_visible_now(*ed)) {
-        cairo_save(cr);
-        cairo_rectangle(cr, entry.x + b, entry.y + b, entry.w - 2 * b,
-                        entry.h - 2 * b);
-        cairo_clip(cr);
-        paint_ink_rect(cr,
-                       GuiRectF{byte_x(cursor_pos), band_y,
-                                static_cast<double>(caret_px), band_h},
-                       p.field_text);
-        cairo_restore(cr);
-    }
-    cairo_restore(cr);
-    dlg.field = entry;
-}
-
-} // namespace
-
-// THE RENDER PLAYER'S ROW LAYOUT (2026-10-21): each of the nine cases' left
-// column in the plan's order, the clock's one label and the scrub's span,
-// on the controls row's seats (modal_controls_seats). The row's arrangement
-// and its rulings are at the painter's player branch. THE TRANSPORT STANDS
-// FLUSH RIGHT AND EVERYTHING ELSE AT THE LEFT (architect 2026-11-10), the
-// scrub and then the clock between the two clusters.
-struct PlayerRowLayout {
-    std::array<int, 9> x{};
-    int scrub_x0 = 0, scrub_w = 0, clock_x0 = 0, clock_end = 0;
-};
-static PlayerRowLayout player_row_layout(const BottomRowSeats& seats) {
-    PlayerRowLayout l;
-    // THE CASES TOUCH (architect 2026-10-22, "the buttons should be
-    // touching"): a run's keys are ONE LINKED GROUP, sharing one seam column
-    // each (2026-11-19; materials.h's key_link_pitch_px), as the
-    // top and bottom icon rows' keys; THE GROUP SPACE between its items is
-    // the run gap (program_run_gap_px, kRunGapU, 6 U;
-    // architect 2026-11-03; the head above the word rows). The press
-    // reads the rects the button walk publishes from this layout
-    // (modal_dialog_button_hit), the painted faces, so the ground between
-    // two answers nothing; the scrub's span, its thumb's seat and its hit
-    // rect are this layout's too.
-    const int group    = program_run_gap_px();
-    const int pitch    = key_link_pitch_px();
-
-    // THE CLOCK'S LABEL IS MEASURED BEFORE ANYTHING IS PLACED, its width
-    // being one of the fixed terms the scrub's own is what is left over. It
-    // is ONE TIME LABEL, "<position> / <length>" (architect 2026-11-25),
-    // plain text in its slot (the face and the fixed-width rule at THE TIME
-    // FIELDS' block), the slot's width the widest-digit specimen's advance
-    // rounded up to a whole U (time_label_w_px: 71 U, 142 device px on the
-    // tablet), so neither the label nor anything right of it moves as the
-    // position runs or an item of another length loads. THE ROW IS A GTK
-    // BOX AT 6 U SPACING (architect 2026-11-18 / 19; his "it touches"):
-    // every pair of neighbors — the left group's ring, the scale's trough,
-    // the label, the transport's ring — one run gap apart (kRunGapU, 6 U).
-    const int clock_w = time_label_w_px();
-
-    // -- The walk (architect 2026-11-10: the transport to the right,
-    //    everything else to the left, the scrub and the clock where they
-    //    stand between the two): THE LEFT CLUSTER, the six keys that are not
-    //    the transport — the lamp, the highlight pair, Up a Folder, Load in
-    //    Place and Delete (both in both lists, architect 2026-11-25; no
-    //    Close, architect 2026-11-11: the lit PLAYER key is the way out, the
-    //    scrub taking the seat's pitch) — one run from the row's
-    //    first face; THE TRANSPORT'S THREE right-flushed where THE CONTROLS
-    //    ROW'S FACES END, the last face's right edge the row's right seat
-    //    (modal_controls_seats' cases_right); the scrub and the
-    //    clock's label between them, the scrub taking what is left. --
-    const int cx0 = seats.cases_left;
-    for (int i = 0; i < 6; ++i)
-        l.x[i] = cx0 + i * pitch;          // Repeat one .. Delete
-    l.scrub_x0 = cx0 + linked_group_w_px(6) + group;
-
-    const int transport_x0 =
-        std::max(cx0, seats.cases_right - linked_group_w_px(3));
-    // What the row owes AFTER the scrub, ahead of the transport: the group
-    // space, the clock's label, the group space.
-    const int after_scrub = group + clock_w + group;
-    // THE FLOOR IS TWO KNOBS (2026-10-25) — a trough
-    // shorter than two of the knobs that ride it is not a scale. `scrub_w`
-    // is THE TROUGH'S width; the knob's center travels half a knob inside
-    // each of its ends (render.h's scrub block).
-    l.scrub_w = transport_x0 - after_scrub - l.scrub_x0;
-    if (l.scrub_w < 2 * scale_knob_px()) l.scrub_w = 0;
-
-    l.clock_x0  = l.scrub_x0 + (l.scrub_w > 0 ? l.scrub_w + group : 0);
-    l.clock_end = l.clock_x0 + clock_w;
-    l.x[6] = transport_x0;                 // Home (skip back)
-    l.x[7] = transport_x0 + pitch;         // Play / Pause
-    l.x[8] = transport_x0 + 2 * pitch;     // End (skip forward)
-    return l;
-}
+// THE ROW'S SPACING IS THE RUN GAP, A GTK BOX AT 6 U (architect 2026-11-03;
+// the box's spacing 2026-11-18 / 19): between every two neighbors stands
+// render.h's program_run_gap_px, the icon rows' run gap (kRunGapU, 6 U). A
+// wider gap is taken from the scrub's trough, which the rows' floor of two
+// knobs drops whole when too little is left. The row keeps no 8-U space of
+// its own (closed_questions.md).
 
 // THE SCORE VIEWER'S PAGE ROAD ROW LAYOUT (architect 2026-10-26,
 // score_viewer.h's head, the face with no soundtrack): THE PLAYER'S SEATS
@@ -6324,11 +5331,10 @@ static ScoreRowLayout score_row_layout(const BottomRowSeats& seats,
 // architect 2026-11-10): RESET, START and END one linked group from
 // the row's first column (no CLOSE, 2026-11-11, the page road's
 // reason), the scrub after the group space, THE
-// CLOCK — the render player's time label, measured and spaced as its is
-// (player_row_layout) — and BACK,
-// PLAY / PAUSE and FWD one linked group flush right (the skips architect
-// 2026-10-27, the render player's three transport seats), the scrub taking
-// what is left, floored at two knobs as the player's is.
+// CLOCK — the time label, measured and spaced as THE TIME FIELDS rule — and
+// BACK, PLAY / PAUSE and FWD one linked group flush right (the skips
+// architect 2026-10-27), the scrub taking what is left, floored at two
+// knobs.
 struct ScoreMediaRowLayout {
     std::array<int, 6> x{};
     int scrub_x0 = 0, scrub_w = 0, clock_x0 = 0, clock_end = 0;
@@ -6353,65 +5359,8 @@ static ScoreMediaRowLayout score_media_row_layout(const BottomRowSeats& seats) {
     return l;
 }
 
-// THE TRIM PRESETS LIST'S ROW LAYOUT (architect 2026-10-28, THE
-// PLAYER'S SHAPE: "up/down are in the bottom right for
-// the player, so they should be there for the trim presets also"): ONE
-// CLUSTER FLUSH RIGHT — THE HIGHLIGHT PAIR, the player's DOWN and UP keys,
-// ONE LINKED GROUP (materials.h's linked_group_w_px), a run gap
-// (program_run_gap_px), then the six WORD BUTTONS SAVE, SAVE AS, RENAME,
-// DELETE, RENDER and CLOSE (architect 2026-11-25; modal_word_buttons: Arc's text buttons, one width, 4 U apart) — the
-// last box's right edge the row's (every word row's alignment rule; the
-// kit's presets row, 2026-11-19), nothing at the row's left. A
-// DELIBERATE ASYMMETRY WITH THE PLAYER (architect 2026-11-10: the
-// player's transport stands at its row's right, its pair and the rest at the
-// left;
-// that ruling named the player and the score viewer alone): this list keeps
-// its pair and its words in the one cluster flush right. THE BPM FORM'S ROW
-// (architect 2026-10-29) is the same cluster with no pair: CANCEL and
-// RENDER, two word buttons. `n_glyph` the pair's count (2, or 0), `words`
-// the words; the answer each button's left column and width, in the plan's
-// order (the pair first). On a row too narrow, the words start at the row's
-// first column and the pair before them is cut off the row's left (the
-// buttons stay whole; no window the product runs in reaches it).
-struct KeyClusterLayout {
-    std::vector<int> x, w;
-};
-static KeyClusterLayout key_cluster_row_layout(
-        const BottomRowSeats& seats, int n_glyph,
-        std::span<const std::string_view> words) {
-    KeyClusterLayout l;
-    const ModalWordButtons laid = modal_word_buttons(seats, words);
-    const int words_x0 =
-        laid.rect.empty() ? seats.cases_right + program_run_gap_px()
-                          : laid.rect.front().x;
-    const int pair_x0 =
-        words_x0 - program_run_gap_px() - linked_group_w_px(n_glyph);
-    for (int i = 0; i < n_glyph; ++i) {
-        l.x.push_back(pair_x0 + i * key_link_pitch_px());
-        l.w.push_back(icon_case_w_px());
-    }
-    for (const GuiRect& r : laid.rect) {
-        l.x.push_back(r.x);
-        l.w.push_back(r.w);
-    }
-    return l;
-}
-
-// THE TRIM PRESETS LIST'S HIGHLIGHT PAIR IS THE PLAYER'S (2026-10-28):
-// each key's twin in the player's vocabulary, whose glyph
-// (render_player_button_icon) and word (render_player_button_hint) it wears, so the pair reads the same on
-// both rows.
-static AppState::PlayerButtonAct trim_presets_pair_twin(
-        AppState::TrimPresetsButtonAct act) {
-    return act == AppState::TrimPresetsButtonAct::HighlightDown
-               ? AppState::PlayerButtonAct::HighlightDown
-               : AppState::PlayerButtonAct::HighlightUp;
-}
-
-
-// THE MODAL FAMILY'S BOX'S PAINTER (defined with the folder overlay's
-// painter below, its other caller; `hole` the GL canvas's page hole and
-// `pane` the interior's tone, the definition's head).
+// THE MODAL FAMILY'S BOX'S PAINTER (defined below; `hole` the GL canvas's
+// page hole and `pane` the interior's tone, the definition's head).
 static void paint_modal_box(cairo_t* cr, const AppState& app,
                             const GuiRect& hole, GuiColor pane);
 
@@ -6436,30 +5385,25 @@ void reset_modal_dialog_face_state(AppState& app) {
 } // namespace
 
 void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
-    // The publication reset, every run — a dialog that is not painted leaves
-    // nothing behind for the pointer path to grab. THE OUTGOING SESSION is read
-    // first: it is the last frame's statement of which surface these face
-    // indices name, and the face-state reset below is what keeps them from
-    // outliving it.
+    // The publication reset, every run — a row that is not painted leaves
+    // nothing behind for the pointer path to grab. THE OUTGOING SESSION is
+    // read first: it is the last frame's statement of which surface these
+    // face indices name, and the face-state reset below is what keeps them
+    // from outliving it.
     AppState::ModalDialogGeometry& dlg = app.modal_dialog;
     const uint64_t prev_session = dlg.session;
     // THE OUTGOING ENABLED BITS, AS PAINTED — read before the reset clears the
-    // stash, for the player's and the score viewer's rows' as-painted
-    // publication at the button walk below (the rule is there).
+    // stash, for the row's as-painted publication at the button walk below
+    // (the rule is there).
     struct PrevFace {
-        AppState::PlayerButtonAct      player_act;
-        AppState::ScoreButtonAct       score_act;
-        AppState::TrimPresetsButtonAct trim_act;
-        AppState::BpmFormButtonAct     bpm_act;
-        bool                           enabled;
-        bool                           lit;
+        AppState::ScoreButtonAct score_act;
+        bool                     enabled;
+        bool                     lit;
     };
     std::vector<PrevFace> prev_enabled;
     prev_enabled.reserve(dlg.buttons.size());
     for (const AppState::ModalDialogButton& pb : dlg.buttons)
-        prev_enabled.push_back(PrevFace{pb.player_act, pb.score_act,
-                                        pb.trim_act, pb.bpm_act, pb.enabled,
-                                        pb.lit});
+        prev_enabled.push_back(PrevFace{pb.score_act, pb.enabled, pb.lit});
     // THE OUTGOING THUMB CENTER AND TRACK, AS PAINTED, for the same reason:
     // a frame whose clip misses the track carries them (the scrub, below).
     const double  prev_thumb_x = dlg.scrub_thumb_x;
@@ -6468,137 +5412,35 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
     dlg.owner   = AppState::ModalDialogOwner::None;
     dlg.session = 0;
     dlg.box     = GuiRect{0, 0, 0, 0};
-    dlg.field   = GuiRect{0, 0, 0, 0};
     dlg.scrub   = GuiRect{0, 0, 0, 0};
     dlg.clock   = GuiRect{0, 0, 0, 0};
     dlg.scrub_thumb_x = -1.0;
     dlg.buttons.clear();
-    app.dialog_editor_text = AppState::DialogEditorText{};
 
-    // WHICH DIALOG: the prompt outranks every editor (the close road takes
-    // every editor down before the unsaved-work question rises,
-    // GuiPrompt::request_close, so the two do not stand together).
-    const bool prompt_up = app.prompt.active;
-    // THE PROGRESS MODAL, the fifth owner (2026-10-14, AppState::
-    // BatchProgress): directly under the prompt and above the three lower
-    // ranks, none of which stands beside it (ModalDialogOwner's block).
-    const bool progress_up = !prompt_up && app.batch_progress.active;
-    // THE RENDER PLAYER, the third owner (2026-08-28): under the prompt like
-    // the editors, and never live beside one (its opener refuses under any
-    // editor, its key router consumes every opener).
-    const bool player_up = !prompt_up && !progress_up &&
-                           app.render_player.active;
-    // THE PICKER, the fourth owner (2026-08-28): the same rank as the player,
-    // the two never live together (each opener refuses under the other) and
-    // neither live beside an editor. THIS IS ONE OF THE TWO PLACES THE
-    // RANKING IS SPELLED (AppState::modal_dialog_live_session with
-    // modal_dialog_live_owner beside it is the other) and they must agree or
-    // the owner-tag doctrine breaks.
-    const bool picker_up = !prompt_up && !progress_up && !player_up &&
-                           app.picker.active;
-    // THE SCORE VIEWER, the sixth owner (2026-10-26): the lower ranks' rank,
-    // never live beside the player, the picker or an editor (no road opens
-    // it under any of them — their routers and veils consume bare `m` and
-    // grey its key — and its router consumes their openers).
-    const bool score_up = !prompt_up && !progress_up && !player_up &&
-                          !picker_up && app.score_viewer.active &&
-                          app.score.has_value();
-    // THE LINE EDITOR, the last rank — THE VALUE SUB-PAGE's (the settings
-    // editor's buffer in its three kinds, AppState::dialog_editor_session's
-    // set): none under a higher rank, none of which stands beside one (THE
-    // VALUE SUB-PAGE's head). A MUTABLE STATE for the painter's sake: the
-    // scroll offset it writes back is the session's.
-    text_editor::State* ed =
-        (prompt_up || progress_up || player_up || picker_up || score_up ||
-         !text_editor::is_active(app.settings_editor))
-            ? nullptr : &app.settings_editor;
-    if (!prompt_up && !progress_up && !player_up && !picker_up &&
-        !score_up && ed == nullptr) {
-        // No dialog: the press arm resets WITH the stash, so a fresh dialog
-        // cannot inherit the previous one's armed button.
+    // THE SCORE VIEWER STANDS WITH A SCORE LOADED (score_viewer_page_stands'
+    // own condition): its row and its box are painted, a question over it
+    // included (the Material dialog stands over the viewer as it stands; the
+    // row's presses are veiled under it, on_button_press).
+    const bool score_up = app.score_viewer.active && app.score.has_value();
+    if (!score_up) {
+        // No row: the press arm resets WITH the stash, so a fresh row cannot
+        // inherit the previous one's armed button.
         reset_modal_dialog_face_state(app);
         return;
     }
 
-    // THE FACE STATE'S OTHER RESET EDGE, which keeps a dialog STANDING and so
+    // THE FACE STATE'S OTHER RESET EDGE, which keeps the row STANDING and so
     // never reaches the arm above (the whole rule is at
     // AppState::modal_dialog_pressed): A CHANGE OF SESSION. The index names
     // a button of a surface that is gone, and an arm carried across would be
-    // aimed at whatever now sits at that slot. ONE test covers every such
-    // edge because one raise takes one id: a prompt over an overlay, the
-    // overlay back after it, a prompt REPLACING a prompt at the save-failed
-    // rung (which no owner test can see), a list after its line editor.
-    // Read before the branches below write anything.
-    const uint64_t live_session = app.modal_dialog_live_session();
+    // aimed at whatever now sits at that slot. Read before the branches
+    // below write anything.
+    const uint64_t live_session = app.score_viewer.session;
     const bool face_state_reset = prev_session != live_session;
     if (face_state_reset) {
         reset_modal_dialog_face_state(app);
     }
 
-    // THE MODAL'S SURFACE (architect 2026-10-14, modal_box.h; 2026-11-19;
-    // 2026-11-20): THE OVERLAYS' controls
-    // stand on THE CONTROLS ROW — the bottom icon row's rows under the box,
-    // on the row's own ground, which paint_bottom_strip lays on every frame
-    // class — and their lists are the folder overlay's painter's. A QUESTION
-    // AND THE PROGRESS PAGE (`page_up`) ARE FULL PAGES: the box and its view
-    // painted here, their lines on it, their answers this row's plan (THE
-    // QUESTION PAGE AND THE PROGRESS PAGE, at the plan below). A LINE EDITOR
-    // (`ed`) IS A SUB-PAGE (paint_value_page, THE VALUE SUB-PAGE above): the
-    // box and its view painted here, its label and entry on it, NO ROW — the
-    // on-screen keyboard its one control. THE BOX this body paints
-    // (paint_modal_box): THE THREE PAGES' — the view in the lists' tone
-    // whatever stood there, under a sub-page the on-screen keyboard over its
-    // foot (modal_box.h's head; the cut below) — and THE SCORE
-    // VIEWER'S (2026-10-26), its page the interior.
-    //
-    // THE CONTROLS ROW IS THE PAGE'S THAT STANDS IN THE VIEW (architect
-    // 2026-11-19: "windows like score and player need the bottom
-    // row, and so thy might as well keep the status bar, which sets the
-    // precedent that overlays keep them"; his "i take your recommends for
-    // all"; the rule's one owner modal_owns_bottom_row): THIS BODY PAINTS IT
-    // WHILE A PAGE OR AN OVERLAY STANDS — a question's answers or the
-    // progress page's Cancel (`page_up`: NO OVERLAY'S ROW IS PAINTED UNDER A
-    // PAGE, the row flags below false, the overlay open underneath and its
-    // row back when the page leaves) or the standing overlay's own row
-    // (`row_player`, `row_list`, `row_score`) — the top icon row lighting
-    // the same page's opener (roster_face_page_owner, app_state.h; under a
-    // page greyed whole, the opener lit and inert, redesign_button_enabled's
-    // first arm). UNDER A LINE EDITOR'S SUB-PAGE NO ROW IS PAINTED AND NO
-    // BUTTON PUBLISHED: the on-screen keyboard stands over the row
-    // (paint_bottom_strip's yield), the stash holds the entry alone.
-    // THE CONTRACT AN OVERLAY UNDER A QUESTION RESTS ON: none of it is
-    // painted, so no comparator is owed. The tick's four per-row face
-    // comparators (main.cpp: the player's, the score viewer's, the trim
-    // presets list's, the BPM form's) run only while modal_dialog.owner is
-    // that overlay's; under a question the owner is Prompt and the row is
-    // the question's answers, whose bits never move (every answer is live
-    // while its question stands). The overlay's own row is repainted whole
-    // when the page leaves (the leave damages the whole window).
-    const bool    page_up  = prompt_up || progress_up;
-    const bool    row_player   = player_up;
-    const bool    row_list     = picker_up;
-    const bool    row_score    = score_up;
-    // THE ON-SCREEN KEYBOARD, standing over every line editor's sub-page on
-    // the window's last rows (onscreen_keyboard.h's placement block,
-    // architect 2026-11-20): everything this body lays is cut at
-    // its top line (the clip below), the keyboard painted before this body
-    // (on_redraw's order) and so never covered by it.
-    const GuiRect kb_surf = onscreen_keyboard::stands(app)
-                                ? onscreen_keyboard::surface_rect(app)
-                                : GuiRect{0, 0, 0, 0};
-    const bool    kb_covers = kb_surf.w > 0 && kb_surf.h > 0;
-    // THE LIST'S PAGE THE ROW READS: the standing folder overlay.
-    const AppState::FolderOverlay& row_page = app.folder_overlay;
-    // THE TRIM PRESETS LIST (2026-10-28): a list whose controls row
-    // is the player's shape, not the picker's one word.
-    const bool    row_trim = row_list &&
-                             row_page.owner ==
-                                 AppState::FolderOverlay::Owner::TrimPresets;
-    // THE BPM FORM (2026-10-29): a list whose controls row is two word keys
-    // in the trim list's cluster, CANCEL and RENDER.
-    const bool    row_bpm  = row_list &&
-                             row_page.owner ==
-                                 AppState::FolderOverlay::Owner::BpmForm;
     const GuiRect lane    = bottom_row_area(app);
     const GuiRect content = modal_controls_row_rect(app);
     if (lane.w <= 0 || lane.h <= 0 || content.h <= 0) {
@@ -6610,578 +5452,57 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
     }
 
     cairo_save(cr);
-    // CUT AT THE KEYBOARD'S TOP LINE (the block at kb_covers above): the box
-    // and its two lines. The cheaper truthful answer of the two — the
-    // keyboard is painted before this body (on_redraw's order), so covering
-    // would mean painting it twice. The sub-page's entry stands at
-    // the view's head, clear of the surface at every tuning of the keys
-    // (modal_box.h's head), so the cut takes nothing of them.
-    if (kb_covers) {
-        cairo_rectangle(cr, 0, 0, app.width, kb_surf.y);
-        cairo_clip(cr);
-    }
 
-    // THE BOX, laid first. THE SCORE VIEWER'S INTERIOR IS THE FRAME'S HOLE
-    // (architect 2026-10-27, the GPU page: the clip on_redraw's canvas block
-    // chose at the frame's first rect, GuiCanvasPage::stands — the score
-    // branch's own condition, score_viewer_page_stands), which the box
-    // clears.
+    // THE BOX, laid first. ITS INTERIOR IS THE FRAME'S HOLE (architect
+    // 2026-10-27, the GPU page: the clip on_redraw's canvas block chose at
+    // the frame's first rect, GuiCanvasPage::stands — this branch's own
+    // condition, score_viewer_page_stands), which the box clears; the
+    // view's tone the score viewer's `score_pane_face` (modal_box.h's
+    // head).
     GuiRect page_hole{0, 0, 0, 0};
     {
         const GuiCanvasDrawList& frame = gui_canvas_frame();
         assert(frame.page.stands == score_up);
         if (frame.page.stands) page_hole = frame.clip;
     }
-    // THE VALUE SUB-PAGE is the line editor's as this body ranks it (`ed`:
-    // none under a higher rank).
-    const bool value_up  = ed != nullptr;
-    const bool score_box = score_viewer_stands(app);
-    // THE VIEW'S TONE `ruler_face`, the score viewer's `score_pane_face`
-    // its one exception (modal_box.h's head) — NOT UNDER A PAGE: a
-    // question over the viewer shows no mat, its page the lists' tone as
-    // over every other page (the viewer's page hole goes with its rank:
-    // `score_up` is false under a prompt, so `page_hole` is empty there).
-    // UNDER A PAGE THE BOX COVERS WHATEVER STOOD IN THE VIEW: the main
-    // page's or the `h` view's lanes, which painted under it (on_redraw's
-    // order: the lanes are not spared under the box), the canvas not painted
-    // at all (onscreen_keyboard::waveform_paint_area, empty while the box
-    // stands), an overlay's list not painted either (paint_folder_overlay
-    // yields to the page).
-    if (page_up || value_up || score_box)
-        paint_modal_box(cr, app, page_hole,
-                        score_box && !page_up ? palette().score_pane_face
-                                              : palette().ruler_face);
-    // THE PAGE'S LINES on the view just laid: the question, or the progress
-    // page's sentence, bar and count (paint_modal_page).
-    if (page_up) paint_modal_page(cr, app, prompt_up);
-    // THE VALUE SUB-PAGE on the view just laid: the entry alone, and
-    // NOTHING ELSE OF THIS BODY — no controls row is planned, painted
-    // or published under it (THE VALUE SUB-PAGE's head). THE STASH: the
-    // owner and the entry's box are the page's own (paint_value_page); the
-    // session is stamped here with them, and `box` is the modal family's
-    // whole area, DAMAGE'S FALLBACK alone (the page is the view, and its
-    // close gives the row back too).
-    if (value_up) {
-        paint_value_page(cr, app, ed);
-        dlg.box     = modal_area_rect(app);
-        dlg.session = live_session;
-        dlg.valid   = true;
-        cairo_restore(cr);
-        return;
-    }
+    paint_modal_box(cr, app, page_hole, palette().score_pane_face);
 
     const BottomRowSeats seats = modal_controls_seats(app);
-    // EVERY OWNER'S BUTTON IS THE KEY'S HEIGHT (2026-10-23; the word buttons
-    // the keys', modal_word_buttons), so one height for all.
+    // EVERY KEY IS THE KEY'S HEIGHT (2026-10-23), so one height for all.
     const int btn_h = seats.case_h;
-
-    // -- The buttons' words and widths, shaped up front (the layout needs the
-    //    row's total before anything can be placed). --
-    // A BUTTON IS A WORD OR A KEY (2026-08-28, the render player's row):
-    // `glyph` set means the button is one of the player's keys, a key with
-    // its act's glyph (render_player_button_icon) and its tooltip
-    // (render_player_button_hint) — the transport
-    // triple, the REPEAT ONE lamp, the HIGHLIGHT PAIR (architect 2026-10-10,
-    // Highlight Next and Highlight Previous, the highlight's walk as two keys
-    // on glass), UP A FOLDER, LOAD IN PLACE and DELETE (both in both
-    // lists) —
-    // while a word button is Arc's text button, its word alone on it and
-    // its tooltip the word (2026-11-19). The word kind is the
-    // other owners' alone: a
-    // prompt's answers, the progress page's Cancel and the picker's one
-    // word (Cancel or Close by content, kModalCancelLabel's rule) — or, under
-    // the trim presets list, its six words SAVE, SAVE AS, RENAME, DELETE,
-    // RENDER and CLOSE after its two keys, the player's highlight pair, or
-    // under the
-    // BPM form its two, CANCEL and RENDER. `lit` is
-    // the roster's SELECTED face — the row's one lamp, Repeat one, and no other button has a state to say. `player_act` is the
-    // player's dispatch vocabulary; the other two stay zero/false on its
-    // buttons.
-    struct DialogButtonPlan {
-        std::string word;   // a word button's word: its glyph's key and its tooltip
-        char        response_key = 0;
-        AppState::PlayerButtonAct player_act = AppState::PlayerButtonAct::None;
-        // The score viewer's dispatch vocabulary (2026-10-26); its keys are
-        // `glyph` keys too, their glyphs score_viewer_button_icon's.
-        AppState::ScoreButtonAct  score_act  = AppState::ScoreButtonAct::None;
-        // The trim presets list's (2026-10-28): its highlight pair are
-        // `glyph` keys wearing the player's glyphs, its other members word
-        // buttons.
-        AppState::TrimPresetsButtonAct trim_act =
-            AppState::TrimPresetsButtonAct::None;
-        // The BPM form's (2026-10-29): two word buttons.
-        AppState::BpmFormButtonAct bpm_act = AppState::BpmFormButtonAct::None;
-        bool        glyph        = false;
-        bool        lit          = false;
-        // The player's Play key's face (render_player_play_face), its
-        // glyph's fork (2026-10-25); Play on every other button.
-        PlayerPlayFace play_face = PlayerPlayFace::Play;
-        // The disabled face (architect 2026-08-30, the player's row) — the
-        // live predicate's answer at plan time, published on the record
-        // below. FOUR OWNERS WRITE IT: the
-        // player's nine through render_player_button_enabled, the score
-        // viewer's keys through score_viewer_button_enabled, the trim
-        // presets list's through trim_presets_button_enabled and the
-        // BPM form's two through bpm_form_button_enabled; true on every
-        // other owner's buttons.
-        bool        enabled      = true;
-        std::string tooltip;     // the player's own; empty = the composer's
-        std::string tooltip2;    // the modifier line; empty = the one-line form
-        int         w            = 0;
-        // WHERE IT PAINTS. The single cluster every other owner
-        // lays out is written into this field by the walk below; THE PLAYER'S
-        // ROW IS NOT ONE CLUSTER (the lamp, the highlight pair, the Up a
-        // Folder button, Load in Place and Delete at the left, then the scrub
-        // and the clock, then the transport FLUSH RIGHT; architect
-        // 2026-11-10), so its own branch writes all nine
-        // and the walk simply paints where it is told.
-        int         x            = 0;
-    };
-    std::vector<DialogButtonPlan> plan;
-    // -- THE QUESTION PAGE AND THE PROGRESS PAGE (architect 2026-11-20 —
-    //    THE RULE'S ONE OWNER; his words: "we shuold remove the popups
-    //    - it seems those come from gnome and xfce just inherited them (the
-    //    oversized text is the clue). instead, the old prompt eg 'do you
-    //    want to revert and drop changes?' should come back."; "yes,
-    //    progress window can go back."; "i just want to make sure the dead
-    //    buttons are somehow communicated." and, to "Arc's own disabled look
-    //    is the dead keys' sign": "agree"; on the mocks, the question page
-    //    TOP-ALIGNED ("question idem" after "settings prefer toplaigned"),
-    //    "progress good"; to "blank the status bar while the progress page
-    //    stands": "agree"; on the page margin: "1 agree").
-    //    A QUESTION IS A FULL PAGE, AND THE PROGRESS PAGE IS THE SAME SHAPE.
-    //    While one stands (modal_page_stands, app_state.h; the prompt ranks
-    //    over the batch's progress, so a question raised mid-batch shows its
-    //    page and the progress page is back when it leaves — or the render
-    //    player, if the batch finished under it):
-    //      THE VIEW (the box's interior, modal_box_interior_rect: on the
-    //        tablet rows 142..1307, the panel's whole width) IS ONE FLAT
-    //        PAGE in the lists' tone (`ruler_face`) WHATEVER STOOD THERE —
-    //        the main page's trim bar, ruler, marker lane and canvas, the
-    //        `h` view, an overlay's list, the score viewer's page on its mat
-    //        (the box painted above, the head's block). ON IT THE LINES
-    //        ALONE (paint_modal_page; modal_box.h's modal_page_lines, THE
-    //        PAGE MARGIN): a question's one line of plain Regular 12 U in
-    //        the lists' rows' tone, its pen 12 U from the view's left, its
-    //        cap top 13 U under the view's top, cut 12 U inside the view's
-    //        right edge, never wrapped; the progress page's "Rendering..."
-    //        at that seat, its bar from 12 U inside the view's left to 12 U
-    //        inside its right, 6 U tall, 6 U under the sentence's line box,
-    //        and its count "3 of 11" (Regular 10 U) at the same pen, its
-    //        line box 6 U under the bar.
-    //      THE ANSWERS ARE ARC'S WORD BUTTONS WHERE THE BOTTOM ICON ROW'S
-    //        KEYS STAND — THIS PLAN, the overlays' own row walk and no
-    //        second painter: a question's answers in its table's order,
-    //        the affirmative last and Cancel beside it (AppState::
-    //        PromptState's fact (i); PromptState::answers, each carrying its
-    //        dispatch char as `response_key`), the progress page's one
-    //        Cancel; laid by the word rows' one rule (modal_word_buttons on
-    //        modal_controls_seats: max(85 U, the widest word + 34 U) each,
-    //        4 U apart, flush right 6 U inside the panel — on the tablet
-    //        Cancel x 1944..2113 and Load x 2122..2291 on rows 1324..1379), on
-    //        the row's ground in the body tone with NO timestamp,
-    //        NO roster key and none of an overlay's own controls
-    //        (modal_owns_bottom_row). EVERY ANSWER IS LIVE while its page
-    //        stands (`enabled` true), painted and published by the walk
-    //        below as every word button is: AT ONCE at its first paint (a
-    //        new session's faces have no record), its hover and its press
-    //        fading as Arc's sheet says on FaceFades::Surface::Dialog; the
-    //        press arms on the published, current stash, the act at the
-    //        lift (dispatch_modal_dialog_button). NO KEY REACHES EITHER PAGE
-    //        and none has a focus.
-    //      THE TOP ICON ROW GREYS WHOLE, a lit key lit and inert — TIPS
-    //        and a standing overlay's lit opener included
-    //        (roster_greyed_whole, app_state.h) — fading as standing keys
-    //        do (AppState::FaceFades).
-    //      THE STATUS BAR under a question keeps its process line and drops
-    //        its selection count; under the batch's progress it is BLANK
-    //        (status_bar_text).
-    //    OVER AN OVERLAY (the render player, the picker's contents, the
-    //    trim presets, the score viewer) the page stands IN PLACE OF the
-    //    overlay's view and of its controls row; the overlay stays open
-    //    underneath, untouched, and is back as it stood when the page leaves
-    //    (AN OVERLAY STAYS STANDING UNDER ITS OWN QUESTION,
-    //    redesign_button_enabled's head).
-    //    NEITHER PAGE EVER STANDS WITH THE ON-SCREEN KEYBOARD
-    //    (modal_page_stands' head holds the proof), so nothing here is cut
-    //    for it. NOTHING FLOATS: the box stands, the canvas is not painted
-    //    under it, and the page is opaque chrome (canvas_sink.h's floaters
-    //    are the cards and the tooltip).
-    //    THE PAINTED GATE (AppState::PromptState): this branch is its ONE
-    //    WRITER OF TRUE — the question's page and its answers go into the
-    //    buffer paint_one_frame commits at the end of this same iteration,
-    //    so from here on the prompt is a surface the user has seen and its
-    //    buttons may answer. Every raise damages the whole window, so the
-    //    frame that reaches here carries the page's pixels. A PROMPT
-    //    REPLACING A PROMPT (the save-failed rung) is a new raise: `painted`
-    //    false again and a new session, so the answers of the question it
-    //    replaced — published on these very seats — answer nothing until
-    //    this branch has painted the new one and the stash below names its
-    //    session (modal_dialog_stash_current). --
-    if (prompt_up) {
-        app.prompt.painted = true;
-        for (const PromptAnswer& a : app.prompt.answers) {
-            DialogButtonPlan b;
-            b.word         = a.word;
-            b.response_key = a.key;
-            plan.push_back(std::move(b));
-        }
-    } else if (progress_up) {
-        // ONE Cancel (its one act a user owns is stopping the batch,
-        // architect 2026-10-14; dispatch_modal_dialog_button's progress arm).
-        DialogButtonPlan b;
-        b.word = kModalCancelLabel;
-        plan.push_back(std::move(b));
-    } else if (row_player) {
-        // THE PLAYER'S ROW, in painted order (THE TRANSPORT TO THE RIGHT AND
-        // EVERYTHING ELSE TO THE LEFT, architect 2026-11-10, each cluster
-        // keeping its own order): the REPEAT ONE
-        // lamp, the HIGHLIGHT PAIR (Highlight Next, Highlight Previous: the
-        // highlight's one-row walk on a button, architect 2026-10-10),
-        // the UP A FOLDER button, Load in Place and Delete (both in both
-        // lists, architect 2026-11-25) from the row's
-        // first face — then the scrub and the clock (both laid out in the
-        // player's own branch below, no separator either side of them,
-        // architect 2026-10-02), then, FLUSH RIGHT, THE TRANSPORT (THE MAIN
-        // WINDOW'S OWN TRIPLE, 2026-09-01): the two SKIPS around Play/Pause.
-        // NO CLOSE (architect 2026-11-11: "places like score
-        // and the player can lose their close button since the button used
-        // to enter that mode is also now the close button, and the tooltip
-        // will say as much"): the lit PLAYER key is the way out
-        // (PlayerButtonAct's head). No
-        // key reaches the player (architect 2026-10-30), so the row has no
-        // ring and no Tab walks it.
-        // THE PAUSE FACE IS TRUTHFUL (architect 2026-08-31): the button
-        // prints PAUSE only where its press would PAUSE — the transport live
-        // AND the highlight on the transport's own item (or nowhere), which
-        // is exactly render_player_highlight_act_row answering −1. Under a
-        // highlight standing on a folder row or on another wav the press
-        // would GO THERE, so the face is PLAY's and the tooltip's word
-        // follows it. THE FACE AND THE WORD ARE ONE OWNER (2026-09-01),
-        // render_player_play_face (the act's own two forks read without
-        // acting); the hint takes
-        // the whole answer, so a folder row says "Open folder" and a live
-        // transport "Pause". THE HINTS' OTHER STATE BITS ARE RESOLVED HERE
-        // TOO (RenderPlayerHintState, app_state.h — each a predicate the act
-        // or the face reads; the previous-track window needs the position,
-        // which this painter already reads for the clock). Every bit
-        // reaches a repaint through the row's one damage owner: the three
-        // highlight movers and the transport writers damage the row already,
-        // for the Load in Place and Delete faces and the play key's glyph.
-        RenderPlayerHintState hint;
-        hint.play_face     = render_player_play_face(app);
-        hint.home_previous = render_player_home_takes_previous(app, playback,
-                                                                audio);
-        // The right skip's press is the NEXT TRACK, whose one refusal greys
-        // the button, and its word names that act in every state: it needs no
-        // bit here.
-        // THE SHIFT LINES COMPARE DESTINATIONS, not the twins' walls alone
-        // (2026-09-01): the line names the FILE the shifted
-        // press plays, so it must drop wherever the plain press already
-        // plays that file. Home's two destinations are home()'s own — the
-        // PREVIOUS entry inside the previous-track window
-        // (render_player_home_takes_previous, the fork's one owner, resolved
-        // just above) and otherwise a seek that leaves the item where it is —
-        // against the twin's `folder.front()`, index 0; both land at frame 0 of
-        // the file they name, so the index decides. On the folder's second
-        // item inside that window the two are one file and the line goes,
-        // which the wall alone (item_index > 0) could not see. THE WALL IS
-        // A TERM TOO, asked from the twin's own owner, which
-        // the face reads too — it is what answers on item_index == 0, where
-        // the twin is dead outright.
-        const int home_plain_index =
-            hint.home_previous ? app.render_player.item_index - 1
-                               : app.render_player.item_index;
-        hint.home_shift_differs =
-            render_player_first_in_item_folder_actionable(app) &&
-            home_plain_index != 0;
-        // THE RIGHT SKIP COMPARES DESTINATIONS TOO (2026-09-04): its plain
-        // act is the NEXT TRACK, so on the
-        // folder's SECOND-TO-LAST item both presses play the folder's last
-        // wav and the line goes, exactly as Home's does on the second item.
-        // Both destinations are indices into the ITEM's folder — the plain
-        // act's is the item's own plus one, the twin's is that folder's last
-        // — and the wall, still asked from the twin's own owner, is what
-        // answers on the last item, where the twin is dead outright.
-        const int end_plain_index = app.render_player.item_index + 1;
-        const int end_twin_index =
-            static_cast<int>(app.render_player.item_folder.size()) - 1;
-        hint.end_shift_differs =
-            render_player_last_in_item_folder_actionable(app) &&
-            end_plain_index != end_twin_index;
-        // THE PLAYER'S KEYS (`glyph` the key fork: a key with its act's
-        // drawing, 2026-11-02; a word button carries its word alone).
-        auto glyph_button = [&](AppState::PlayerButtonAct act,
-                                bool lit = false) {
-            DialogButtonPlan b;
-            b.player_act = act;
-            b.glyph      = true;
-            b.lit        = lit;
-            b.play_face  = hint.play_face;
-            b.enabled    = render_player_button_enabled(app, playback, act);
-            b.tooltip    = render_player_button_hint(act, hint);
-            b.tooltip2   = render_player_button_shift_hint(act, hint);
-            plan.push_back(std::move(b));
-        };
-        // The player's row is keys alone, no word button; the other owners'
-        // word buttons are built in their own branches.
-        // THE LEFT CLUSTER (architect 2026-11-10), in its own order: the
-        // lamp first.
-        glyph_button(AppState::PlayerButtonAct::RepeatOne,
-                     app.render_player.repeat_one);
-        // THE HIGHLIGHT PAIR (architect 2026-10-10): the render player on
-        // glass has no arrow keys, so the highlight's walk is a
-        // pair of buttons — DOWN THEN UP, the order of the bottom icon row's
-        // own pair
-        // (TransportDown, TransportUp) — that move the highlight one row and
-        // nothing else (GuiRenderPlayer::move_highlight), so a file is picked
-        // silently and then loaded in place or played.
-        glyph_button(AppState::PlayerButtonAct::HighlightDown);
-        glyph_button(AppState::PlayerButtonAct::HighlightUp);
-        // UP A FOLDER, THE `..` ROW'S ACT ON A BUTTON (architect 2026-09-01):
-        // the listings carry no `..` row, so the way out of a batch folder is
-        // here — behind the pair,
-        // ahead of the cluster's last key. It greys at the root through the
-        // act's own wall.
-        glyph_button(AppState::PlayerButtonAct::Up);
-        // THE CLUSTER'S LAST TWO KEYS, IN BOTH LISTS (architect 2026-11-25:
-        // "delete and load in place could both exist in render list and
-        // folder list"), the destructive act last: LOAD IN PLACE (the icon
-        // row's history group runs the same act one surface over), greyed in
-        // the folder list, a folder naming no recipe; then DELETE, its word
-        // and its shift line naming its list's subjects — in a folder's
-        // render list the highlighted render, held the folder, the line
-        // standing only where the folder lists more than one render (its one
-        // render's delete takes the folder with it); in the folder list the
-        // highlighted folder, held every folder, the line standing only where
-        // "all" is more than the highlighted one (architect 2026-09-29) — and
-        // WITH NO ROW LIT wherever the hold acts at all, the plain press then
-        // only carding (render_player_delete_actionable's declaration,
-        // architect 2026-11-27).
-        const bool in_folder =
-            app.render_player.folder == AppState::RenderPlayer::Folder::Batch;
-        hint.delete_names_render  = in_folder;
-        hint.delete_shift_differs =
-            !render_player_delete_actionable(app)
-                ? render_player_delete_all_actionable(app)
-                : in_folder ? render_player_batch_render_count(app) > 1
-                            : render_player_root_folder_count(app) > 1;
-        glyph_button(AppState::PlayerButtonAct::LoadInPlace);
-        glyph_button(AppState::PlayerButtonAct::Delete);
-        // THE TRANSPORT, FLUSH RIGHT (architect 2026-11-10), the row's last
-        // three seats: Home, Play / Pause, End.
-        glyph_button(AppState::PlayerButtonAct::Home);
-        // PLAY/PAUSE: its glyph follows the play face (above); this is a
-        // player's transport, where a pause is a resumable rest. The roster's
-        // transport button is untouched — bare Space over the project's audio
-        // is one toggle with no pause state.
-        glyph_button(AppState::PlayerButtonAct::PlayPause);
-        glyph_button(AppState::PlayerButtonAct::NextTrack);
-    } else if (row_score) {
-        // THE SCORE VIEWER'S ROW (architect 2026-10-26), in painted order, ON
-        // ITS TWO FACES (score_viewer.h's head, 2026-10-26), THE
-        // TRANSPORT TO THE RIGHT AND EVERYTHING ELSE TO THE LEFT as the
-        // render player's row (architect 2026-11-10): RESET, START and END
-        // from the row's first face — then (the scrub and the page
-        // cell or the clock between, laid out in the branch below), flush
-        // right, the page
-        // road's PREV and NEXT, or the media player's BACK, PLAY / PAUSE and
-        // FWD — a deck's order, the render player's transport triple (Home,
-        // PlayPause, NextTrack above), the skips architect 2026-10-27, each
-        // with its modifier line (score_viewer_button_shift_hint); PLAY's
-        // glyph and its word the render player's Play key's by the face
-        // (score_viewer_play_face) — each a key with its glyph, its face
-        // the act's own truthful answer. NO CLOSE
-        // (architect 2026-11-11, the player's ruling, its
-        // branch above): the lit SCORE key is the way out.
-        using Act = AppState::ScoreButtonAct;
-        const PlayerPlayFace face = score_viewer_play_face(app);
-        const auto key = [&](Act act) {
-            DialogButtonPlan b;
-            b.score_act = act;
-            b.glyph     = true;
-            b.play_face = face;
-            b.enabled   = score_viewer_button_enabled(app, playback, act);
-            b.tooltip   = score_viewer_button_hint(act, face);
-            b.tooltip2  = score_viewer_button_shift_hint(app, playback, act);
-            plan.push_back(std::move(b));
-        };
-        for (const Act act : {Act::Reset, Act::SetStart, Act::SetEnd})
-            key(act);
-        if (score_viewer_has_soundtrack(app)) {
-            key(Act::SkipBack);
-            key(Act::PlayPause);
-            key(Act::SkipForward);
-        } else {
-            key(Act::PrevPage);
-            key(Act::NextPage);
-        }
-    } else if (row_trim) {
-        // THE TRIM PRESETS LIST'S ROW (architect 2026-10-28, THE
-        // PLAYER'S SHAPE), in painted order, one cluster flush right
-        // (key_cluster_row_layout): THE HIGHLIGHT PAIR — the player's DOWN
-        // and UP, its glyphs and words, the highlight's walk without applying
-        // — then SIX WORD BUTTONS, SAVE, SAVE AS, RENAME, DELETE, RENDER and
-        // CLOSE (RENDER and RENAME architect 2026-11-25, RENDER just before
-        // Close by his word that evening, "just before close"; the
-        // Close word kModalCloseLabel's rule, app_state.h: the list has no
-        // scrub, so it keeps its leave button, architect 2026-11-11),
-        // CLOSE LAST. No Apply: the
-        // row's tap is the act. Each face is the act's own truthful answer
-        // (trim_presets_button_enabled). RENDER'S TOOLTIP is its word, as
-        // every word button's, AND ITS HOLD LINE, "Hold to render all"
-        // (trim_presets_button_shift_hint), wherever the hold would act
-        // (trim_presets_render_all_actionable: a preset listed, a source
-        // loaded, the Grid Iterations lamp dark): there the hold's Render
-        // All does what the plain press does not (architect 2026-11-25).
-        using Act = AppState::TrimPresetsButtonAct;
-        for (const Act act : {Act::HighlightDown, Act::HighlightUp}) {
-            DialogButtonPlan b;
-            b.trim_act = act;
-            b.glyph    = true;
-            b.enabled  = trim_presets_button_enabled(app, act);
-            b.tooltip  = render_player_button_hint(trim_presets_pair_twin(act),
-                                                   RenderPlayerHintState{});
-            plan.push_back(std::move(b));
-        }
-        const auto word = [&](Act act, std::string_view w) {
-            DialogButtonPlan b;
-            b.trim_act = act;
-            b.word     = std::string(w);
-            b.enabled  = trim_presets_button_enabled(app, act);
-            plan.push_back(std::move(b));
-        };
-        word(Act::Save, "Save");
-        word(Act::SaveAs, "Save As");
-        word(Act::Rename, "Rename");
-        word(Act::Delete, "Delete");
-        word(Act::Render, "Render");
-        plan.back().tooltip2 = trim_presets_button_shift_hint(
-            Act::Render,
-            /*hold_acts=*/trim_presets_render_all_actionable(app));
-        word(Act::Close, kModalCloseLabel);
-    } else if (row_bpm) {
-        // THE BPM FORM'S ROW (architect 2026-10-29), in painted order, the
-        // trim list's cluster flush right (key_cluster_row_layout): CANCEL
-        // (kModalCancelLabel's rule, the form asking for a choice), then
-        // RENDER, which greys until the three fields are set and low <= high
-        // — RENDER, the affirmative, at the right end and Cancel on its left,
-        // as a question's answers stand (AppState::PromptState's fact (i);
-        // architect 2026-11-27, on the BPM form Cancel · Render: "agree").
-        // No OK: a row's tap is the edit, RENDER the answer. Each face is the
-        // act's own truthful answer (bpm_form_button_enabled).
-        using Act = AppState::BpmFormButtonAct;
-        const auto word = [&](Act act, std::string_view w) {
-            DialogButtonPlan b;
-            b.bpm_act = act;
-            b.word    = std::string(w);
-            b.enabled = bpm_form_button_enabled(app, act);
-            plan.push_back(std::move(b));
-        };
-        word(Act::Cancel, kModalCancelLabel);
-        word(Act::Render, "Render");
-    } else {
-        // THE PICKER'S ROW IS ONE BUTTON (architect 2026-08-29): a click on a
-        // row opens it, so there is nothing for an OK to add. ITS WORD IS WHAT LEAVING DOES (the rule at
-        // kModalCancelLabel, app_state.h, architect 2026-10-28): CANCEL
-        // under the project picker and the value list, CLOSE under the
-        // settings page (an overlay with no scrub keeps its leave button,
-        // architect 2026-11-11: "Settings doesn't hurt to have
-        // a close button and certainly looks better, I think, than having an
-        // empty row") — the act the same body by content
-        // (dispatch_modal_dialog_button's picker arm), the word alone moving.
-        // (A question's answers and the progress page's Cancel are the
-        // plan's first two branches; a line editor's sub-page has no button
-        // and never reaches this plan.)
-        DialogButtonPlan last;
-        last.word = std::string(
-            row_list && row_page.owner ==
-                            AppState::FolderOverlay::Owner::SettingsPage
-                ? kModalCloseLabel
-                : kModalCancelLabel);
-        plan.push_back(std::move(last));
-    }
-    // EVERY BUTTON'S BOX: a glyph button the PROGRAM'S CASE at the bottom icon
-    // row's width
-    // (the player's nine and the score viewer's keys, placed by
-    // its own branch below); every other owner's row — a question's answers
-    // and the progress page's Cancel among them — ONE CLUSTER OF WORD
-    // BUTTONS, laid out whole — widths, the flush-right start and each x —
-    // by modal_word_buttons, the one layout the painter and the press read.
-    if (row_player || row_score) {
-        for (DialogButtonPlan& b : plan) b.w = seats.case_w;
-    } else if (row_trim || row_bpm) {
-        // THE TRIM PRESETS LIST'S ROW AND THE BPM FORM'S, laid out whole
-        // here (no item in either for a branch below to place): the pair a
-        // linked group, a run gap, the words Arc's text buttons, one cluster
-        // flush right (key_cluster_row_layout).
-        int n_glyph = 0;
-        std::vector<std::string_view> words;
-        for (const DialogButtonPlan& b : plan) {
-            if (b.glyph) ++n_glyph;
-            else words.push_back(b.word);
-        }
-        const KeyClusterLayout laid =
-            key_cluster_row_layout(seats, n_glyph, words);
-        for (std::size_t i = 0; i < plan.size(); ++i) {
-            plan[i].x = laid.x[i];
-            plan[i].w = laid.w[i];
-        }
-    } else {
-        std::vector<std::string_view> words;
-        for (const DialogButtonPlan& b : plan) words.push_back(b.word);
-        const ModalWordButtons laid = modal_word_buttons(seats, words);
-        for (std::size_t i = 0; i < plan.size(); ++i) {
-            plan[i].x = laid.rect[i].x;
-            plan[i].w = laid.rect[i].w;
-        }
-    }
-
-    // -- THE CONTROLS ROW'S LAYOUT (architect 2026-10-14, modal_box.h) --
-    //
-    // THE ALIGNMENT RULE: the WORD BUTTONS SIT FLUSH RIGHT on every
-    // row — a question's answers, the progress page's Cancel, the picker's
-    // one word (Cancel or Close by content,
-    // kModalCancelLabel's rule) and the trim presets list's six (its
-    // highlight pair, the player's, directly before them in the one cluster)
-    // and the BPM form's two — the last one's right edge 6 U inside the
-    // panel (modal_controls_seats), the button gap between them; the
-    // render player's row and the score viewer's read from the left, their
-    // other keys first and their transport flush right (architect
-    // 2026-11-10; their branches below).
-    //
-    // THE BUTTONS STAY WHOLE: in the pathological case where they are wider
-    // than the row, the cluster starts at the row's left seat and runs past
-    // the right one (modal_word_buttons).
-    //
-    const int cx1 = seats.right_x;                      // one past the row's right seat
-    // EVERY BUTTON IS CENTRED ON THE CASE ROWS (architect 2026-10-14, the
-    // family's controls row): every button the program's key on the rows
-    // the player's cases take, so the rows coincide
-    // (modal_word_buttons).
+    const int cx1   = seats.right_x;   // one past the row's right seat
+    // EVERY KEY IS CENTRED ON THE CASE ROWS (architect 2026-10-14, the
+    // family's controls row).
     const int btn_y = seats.case_y;
 
+    // THE PLAN: the live plan's buttons (overlay_buttons.h), each at the
+    // program's case width, its x written by the face's layout below. NO
+    // CLOSE (architect 2026-11-11: "places like score and the player can lose
+    // their close button since the button used to enter that mode is also
+    // now the close button, and the tooltip will say as much"): the lit
+    // SCORE key is the way out.
+    std::vector<AppState::ModalDialogButton> plan =
+        overlay_buttons(app, audio, playback);
+    std::vector<int> plan_x(plan.size(), 0);
+    const PlayerPlayFace play_face = score_viewer_play_face(app);
+
     // THE SCRUB'S ITEM — Arc's scale, painted and published (dlg.scrub,
-    // dlg.scrub_thumb_x) — ONE BODY FOR ITS TWO OWNERS, the render player's
-    // play-scrub and the score viewer's (2026-10-26): the trough at `scrub_x0`
-    // and `scrub_w` columns, the
-    // item those columns by the knob's rows centered on the controls row's
-    // keys (render.h's scale_item_rect), the knob's center at the real x
-    // `thumb_x_of()` answers once the item is published (architect
+    // dlg.scrub_thumb_x) — the trough at `scrub_x0` and `scrub_w` columns,
+    // the item those columns by the knob's rows centered on the controls
+    // row's keys (render.h's scale_item_rect), the knob's center at the real
+    // x `thumb_x_of()` answers once the item is published (architect
     // 2026-11-15, the no-grid arc: the knob at its position's exact place,
-    // render.h's scrub block). `thumb_pressed`: the owner's drag holds the
-    // knob (its ScrubDrag armed, the press on the knob or on the trough
-    // beside it; architect 2026-11-27, render.h's scrub block), its look Lit
-    // from the grab to the lift — the whole disc fading toward the accent
-    // from the grab, and at the lift back from the value it had reached
-    // (paint_scale; GuiInputHandler::press_face / hold_face). AT
-    // REST UNDER THE HOVERING PEN its fill Arc's hover face; EVERY CHANGE OF
-    // ITS LOOK FADES 200 ms, the held accent included (gtk3 CSS lines
-    // 1144 .. 1150; architect 2026-11-20), the knob painted
-    // as it stands on screen (AppState::FaceFades::face_as_painted, asked of
-    // this row's own owner and session; render.h's scrub block). (A scrub's
-    // row is never painted under a page: the player's and
-    // the score viewer's rows stand only as the live surface.)
+    // render.h's scrub block). `thumb_pressed`: the drag holds the knob (its
+    // ScrubDrag armed, the press on the knob or on the trough beside it;
+    // architect 2026-11-27, render.h's scrub block), its look Lit from the
+    // grab to the lift — the whole disc fading toward the accent from the
+    // grab, and at the lift back from the value it had reached (paint_scale;
+    // GuiInputHandler::press_face / hold_face). AT REST UNDER THE HOVERING
+    // PEN its fill Arc's hover face; EVERY CHANGE OF ITS LOOK FADES 200 ms,
+    // the held accent included (gtk3 CSS lines 1144 .. 1150; architect
+    // 2026-11-20), the knob painted as it stands on screen
+    // (AppState::FaceFades::face_as_painted, asked of this row's own owner
+    // and session; render.h's scrub block).
     const auto paint_scrub_item = [&](int scrub_x0, int scrub_w,
                                       bool thumb_pressed,
                                       const auto& thumb_x_of) {
@@ -7189,9 +5510,8 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
                 scale_item_rect(scrub_x0, scrub_w, GuiRect{0, btn_y, 0, btn_h});
             dlg.scrub = item;
             // THE KNOB'S CENTER — THE KNOB ALWAYS STANDS (2026-10-25,
-            // render.h's scrub block) — is the owner's, asked once the item
-            // is published (its mapping reads dlg.scrub): the player's at
-            // its branch, the score viewer's at its own.
+            // render.h's scrub block) — asked once the item is published
+            // (its mapping reads dlg.scrub).
             const double hx = thumb_x_of();
             const AppState::FaceFades::Face knob{
                 AppState::FaceFades::Surface::Knob, 0, dlg.owner,
@@ -7235,317 +5555,136 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
                     : hx;
     };
 
-    if (prompt_up) {
-        // A QUESTION'S ANSWERS (the plan's block): nothing else stands on
-        // the row.
-        dlg.owner = AppState::ModalDialogOwner::Prompt;
-    } else if (progress_up) {
-        // THE PROGRESS PAGE'S CANCEL, alone on the row.
-        dlg.owner = AppState::ModalDialogOwner::Progress;
-    } else if (row_player) {
-        // -- THE RENDER PLAYER'S ROW (THE TRANSPORT KEYS TO THE RIGHT,
-        //    EVERYTHING ELSE TO THE LEFT, architect 2026-11-10, the scrub
-        //    and the clock between them in their order): REPEAT ONE ·
-        //    DOWN · UP · UP A FOLDER · LOAD IN PLACE · DELETE · SCRUB ·
-        //    CLOCK · TRANSPORT, the transport flush right. NO SEPARATORS (architect
-        //    2026-10-02; Sound Recorder and mplay32 have none): the groups
-        //    stand the run gap of bare face apart (program_run_gap_px,
-        //    kRunGapU, 6 U) — the left cluster → the trough, the trough →
-        //    the clock, the clock → the transport, a GTK box at 6 U spacing
-        //    (architect 2026-11-18 / 19). THE CLOCK IS ONE TIME LABEL,
-        //    "<position> / <length>" in whole seconds, floored (architect
-        //    2026-11-25: "remove the milliseconds from the player and the
-        //    score ... and add the slash").
-        //
-        //    THE SCRUB IS THE ONE FLEXIBLE ITEM and everything else is fixed,
-        //    so the row's primacy rule reads plainly here: THE BUTTONS STAY
-        //    WHOLE AND THE SCRUB GIVES, and past its floor it PUBLISHES ZERO
-        //    — the honest answer the tick and the press router already read
-        //    (a zero rect contains no point and damages nothing) rather than a
-        //    track too small to seat a handle.
-        //
-        //    THE PLAN IS NINE ITEMS — the left cluster's six (the lamp, THE
-        //    HIGHLIGHT PAIR behind it, Up a Folder, Load in Place and Delete,
-        //    architect 2026-11-25; no Close, 2026-11-11) and the transport's
-        //    three —
-        //    every one of them a box of the same width and the whole row is fixed
-        //    except the scrub. THE BOXES ARE THE BOTTOM ICON ROW'S CASES
-        //    (architect 2026-10-05, bottom_row_seats):
-        //    each cluster one linked group of Arc's buttons (the walk below)
-        //    on the program's key at the bottom icon row's seat, the
-        //    act's drawing centered on its box, the row on the panel's face (the
-        //    player is the program's tenant of the row, paint_bottom_strip).
-        //    The scrub is Arc's scale (render.h's scrub block); the time
-        //    label is plain text in its slot (THE TIME FIELDS' block).
-        //
-        //    THE ROW IS THE MODAL FAMILY'S CONTROLS ROW (architect
-        //    2026-10-14, modal_box.h): the buttons stand at the bottom icon
-        //    row's case seat on its rows, the left cluster's first face and
-        //    the right-flushed transport's last 6 U inside the panel
-        //    (modal_controls_seats), the run gaps between the groups, and
-        //    the scrub fills whatever lies between.
-        //
-        //    THIS BRANCH LAYS OUT AND PAINTS EVERYTHING BUT THE BUTTONS: it
-        //    writes each button's own x (the walk below paints where it is
-        //    told) and draws the slider and the clock between them. The items
-        //    are disjoint, so painting them ahead of the buttons is only an
-        //    ordering of convenience. --
-        dlg.owner  = AppState::ModalDialogOwner::Player;
+    dlg.owner = AppState::ModalDialogOwner::Score;
+    const bool media = score_viewer_has_soundtrack(app);
 
-        // THE ROW'S LAYOUT is player_row_layout's (the runs of keys, the
-        // group space, the clock's label measured first, the fixed left
-        // cluster, the right-flushed transport and the scrub taking what is
-        // between them —
-        // the rules stated there). THE LABEL'S FACE IS THE PROGRAM FACE (THE
-        // TIME FIELDS' block), the face its slot was measured in.
-        const PlayerRowLayout pl = player_row_layout(seats);
-        assert(plan.size() == pl.x.size());
-        for (std::size_t i = 0; i < pl.x.size(); ++i) plan[i].x = pl.x[i];
-        const int scrub_x0  = pl.scrub_x0;
-        const int scrub_w   = pl.scrub_w;
-        const int clock_x0  = pl.clock_x0;
-        const int clock_end = pl.clock_end;
+    // THE PAGE (score_viewer.h's head, architect 2026-10-27, "1 a", THE
+    // GPU PAGE): NOTHING OF IT IS PAINTED HERE. The interior is the
+    // frame's hole, cleared by paint_modal_box above, and the GPU draws
+    // the field and the page there at every swap from the gray store's
+    // bytes (GuiCanvasPage, canvas_sink.h; the request published at the
+    // frame's first rect, score_viewer_publish_gpu_page) — and
+    // painted_page is the GL canvas's report of the page it put on
+    // screen, which the tick reads (GuiScoreViewer::take_gpu_page_report).
 
-        // -- THE PLAY-SCRUB, ARC'S SCALE (architect 2026-10-02; Arc's scale
-        //    2026-11-18 / 19; the look and
-        //    its owners at render.h's scrub block). The ITEM is published
-        //    (dlg.scrub): the trough's columns by the knob's rows, so a
-        //    press anywhere on the scale is on it and the per-position
-        //    damage covers the knob's whole travel and the played part; the
-        //    MAPPING (render_player_scrub_x_of) runs the knob's center, the
-        //    frame's exact place, from half a knob inside the trough's left
-        //    end to half a knob inside its right. --
-        const AppState::RenderPlayer& rp = app.render_player;
-        const int64_t pos = render_player_position(app, playback);
-        if (scrub_w > 0) {
-            paint_scrub_item(scrub_x0, scrub_w,
-                             app.render_player.scrub.armed,
+    if (media) {
+        // -- THE MEDIA PLAYER'S ROW (2026-10-26; the transport flush
+        //    right, 2026-11-10): the three keys at the left, the scrub over
+        //    the range's frames, the clock, and BACK, PLAY / PAUSE and FWD
+        //    (2026-10-27) flush right. --
+        const ScoreMediaRowLayout ml = score_media_row_layout(seats);
+        assert(plan.size() == ml.x.size());
+        for (std::size_t i = 0; i < ml.x.size(); ++i) plan_x[i] = ml.x[i];
+        const int64_t pos = score_viewer_position(app, playback);
+        const ScoreFrameRange fr = score_viewer_frame_range(app);
+        if (ml.scrub_w > 0) {
+            paint_scrub_item(ml.scrub_x0, ml.scrub_w,
+                             app.score_viewer.scrub.armed,
                              [&]() -> double {
-                // The drag's carried center while the thumb is being dragged
-                // (the sound paused under the hold and the seek committing at
-                // the release), the item position's own exact place
-                // otherwise — the travel's start, frame 0, while no item is
-                // loaded (render_player_scrub_x_of's frames <= 0 arm, the
-                // clock's zeros).
-                return rp.scrub.armed ? rp.scrub.marker_x
-                                      : render_player_scrub_x_of(app, pos);
+                // The drag's carried center while the thumb is dragged,
+                // the cursor's own exact place otherwise.
+                return app.score_viewer.scrub.armed
+                           ? app.score_viewer.scrub.marker_x
+                           : score_scrub_x_of_frame(app, pos);
+            });
+        }
+        // THE CLOCK, ONE TIME LABEL, "<position> / <length>" in whole
+        // seconds, floored (architect 2026-11-25; time_label_text,
+        // app_state.h), plain text on the case's rows in the text tone
+        // (paint_time_text): the elapsed time within the range, then the
+        // range's length, at the soundtrack's own rate; WHILE THE SCRUB IS
+        // HELD the elapsed time is the time the drop would land at
+        // (architect 2026-11-10; score_scrub_drop_frame, the lift's own
+        // derivation over the carried center), the cursor's where the lift
+        // would seek nothing. ITS SLOT IS PUBLISHED (dlg.clock), one px of
+        // slack each side, for the tick's damage when the label's text
+        // moves (GuiScoreViewer::tick).
+        const int sr = app.score_audio.rate();
+        const int clock_right = std::min(ml.clock_end, cx1);
+        if (clock_right > ml.clock_x0) {
+            cairo_save(cr);
+            cairo_rectangle(cr, ml.clock_x0, content.y,
+                            clock_right - ml.clock_x0, content.h);
+            cairo_clip(cr);
+            const AppState::ScoreViewer::ScrubDrag& sd =
+                app.score_viewer.scrub;
+            const int64_t at =
+                sd.armed ? score_scrub_drop_frame(app, sd, sd.marker_x)
+                               .value_or(pos)
+                         : pos;
+            paint_time_text(cr, time_label_rect(ml.clock_x0, seats.case_y),
+                            time_label_text(at - fr.begin, fr.length(), sr));
+            cairo_restore(cr);
+            dlg.clock = GuiRect{ml.clock_x0 - 1, content.y,
+                                clock_right - ml.clock_x0 + 2, content.h};
+        }
+    } else {
+        const ScoreRowLayout sl = score_row_layout(seats, app.score->count());
+        assert(plan.size() == sl.x.size());
+        for (std::size_t i = 0; i < sl.x.size(); ++i) plan_x[i] = sl.x[i];
+
+        // THE PAGE SCRUB over the viewing range's pages: the drag's carried
+        // center while the thumb is dragged (architect 2026-10-27, "the
+        // thumb follows the pen continuously, the page under it changes in
+        // steps"), the shown page's exact place otherwise
+        // (score_scrub_x_of) — the step.
+        if (sl.scrub_w > 0) {
+            paint_scrub_item(sl.scrub_x0, sl.scrub_w,
+                             app.score_viewer.scrub.armed,
+                             [&]() -> double {
+                return app.score_viewer.scrub.armed
+                           ? app.score_viewer.scrub.marker_x
+                           : score_scrub_x_of(app, app.score_viewer.page);
             });
         }
 
-        // -- THE CLOCK, after the scrub: ONE TIME LABEL, "<position> /
-        //    <length>" in whole seconds, floored (architect 2026-11-25;
-        //    time_label_text, app_state.h), plain text (2026-11-19) on the
-        //    case's rows, its run's pen its slot's left edge, in the text
-        //    tone (paint_time_text). ITS SLOT IS PUBLISHED (dlg.clock), one
-        //    px of slack each side, for the tick's damage when the label's
-        //    text moves (GuiRenderPlayer::tick), beside the scrub's, and the
-        //    label CLIPS at the lane's right pad on a narrow window. WHILE
-        //    THE SCRUB IS HELD THE POSITION SHOWS THE TIME THE DROP WOULD
-        //    LAND AT (architect 2026-11-10): the lift's own derivation over the
-        //    thumb's carried center (render_player_scrub_drop_frame,
-        //    app_state.h), the item's position where the lift would seek
-        //    nothing; the held scrub's edges damage dlg.clock
-        //    (input_pointer.cpp's play-scrub block). --
-        const int sr = audio.sample_rate();
-        const int clock_right = std::min(clock_end, cx1);
-        if (clock_right > clock_x0) {
+        // THE PAGE CELL where the media row's clock stands: plain text
+        // (2026-11-19, as the time fields are), reading "<ordinal> /
+        // <count>" — the shown page's ordinal WITHIN THE RANGE and the
+        // range's count (the architect's "a page number of its own") — A
+        // LABEL, RIGHT-ALIGNED, its run's right end on the slot's right edge
+        // (its slot its own specimen's advance rounded up to a whole U,
+        // score_row_layout), in the program face, the text tone.
+        const int cell_right = std::min(sl.cell_x0 + sl.cell_w, cx1);
+        if (cell_right > sl.cell_x0) {
+            const ScoreViewerRange r = score_viewer_range(app);
+            const std::string text =
+                std::to_string(app.score_viewer.page - r.first + 1) + " / " +
+                std::to_string(r.count());
+            const GuiFont cfont = gui_font(GuiFace::Program);
+            const GuiRect field{sl.cell_x0, seats.case_y, sl.cell_w,
+                                icon_case_h_px()};
             cairo_save(cr);
-            cairo_rectangle(cr, clock_x0, content.y, clock_right - clock_x0,
-                            content.h);
+            cairo_rectangle(cr, sl.cell_x0, content.y,
+                            cell_right - sl.cell_x0, content.h);
             cairo_clip(cr);
-            const int64_t at =
-                rp.scrub.armed
-                    ? render_player_scrub_drop_frame(app, rp.scrub,
-                                                     rp.scrub.marker_x)
-                          .value_or(pos)
-                    : pos;
-            // PLAIN TEXT (THE TIME FIELDS' block): the run at its slot's
-            // pen, in the text tone (paint_time_text).
-            paint_time_text(cr, time_label_rect(clock_x0, seats.case_y),
-                            time_label_text(at, rp.frames, sr));
+            const text_shape::ShapedRun run =
+                text_shape::shape_text_run(cfont, text);
+            set_palette_source(cr, palette().text);
+            text_shape::show_shaped_run(
+                cr, run,
+                static_cast<double>(sl.cell_x0 + sl.cell_w) - run.width_px,
+                entry_baseline(cfont, field));
             cairo_restore(cr);
-            dlg.clock = GuiRect{clock_x0 - 1, content.y,
-                                clock_right - clock_x0 + 2, content.h};
         }
-    } else if (row_score) {
-        dlg.owner = AppState::ModalDialogOwner::Score;
-        const bool media = score_viewer_has_soundtrack(app);
-
-        // THE PAGE (score_viewer.h's head, architect 2026-10-27, "1 a", THE
-        // GPU PAGE): NOTHING OF IT IS PAINTED HERE. The interior is the
-        // frame's hole, cleared by paint_modal_box above, and the GPU draws
-        // the field and the page there at every swap from the gray store's
-        // bytes (GuiCanvasPage, canvas_sink.h; the request published at the
-        // frame's first rect, score_viewer_publish_gpu_page) — and
-        // painted_page is the GL canvas's report of the page it put on
-        // screen, which the tick reads (GuiScoreViewer::take_gpu_page_report).
-
-        if (media) {
-            // -- THE MEDIA PLAYER'S ROW (2026-10-26; the transport
-            //    flush right, 2026-11-10): the three keys at the left,
-            //    the scrub over the range's
-            //    frames, the clock — the render
-            //    player's items, painted by its own helpers and rules — and
-            //    BACK, PLAY / PAUSE and FWD (2026-10-27) flush right. --
-            const ScoreMediaRowLayout ml = score_media_row_layout(seats);
-            assert(plan.size() == ml.x.size());
-            for (std::size_t i = 0; i < ml.x.size(); ++i) plan[i].x = ml.x[i];
-            const int64_t pos = score_viewer_position(app, playback);
-            const ScoreFrameRange fr = score_viewer_frame_range(app);
-            if (ml.scrub_w > 0) {
-                paint_scrub_item(ml.scrub_x0, ml.scrub_w,
-                                 app.score_viewer.scrub.armed,
-                                 [&]() -> double {
-                    // The drag's carried center while the thumb is dragged,
-                    // the cursor's own exact place otherwise.
-                    return app.score_viewer.scrub.armed
-                               ? app.score_viewer.scrub.marker_x
-                               : score_scrub_x_of_frame(app, pos);
-                });
-            }
-            // THE CLOCK, the render player's time label verbatim: the
-            // elapsed time within the range, then the range's length, at
-            // the soundtrack's own rate; WHILE THE SCRUB IS HELD the elapsed
-            // time is the time the drop would land at (architect
-            // 2026-11-10; score_scrub_drop_frame, the lift's own derivation
-            // over the carried center), the cursor's where the lift would
-            // seek nothing.
-            const int sr = app.score_audio.rate();
-            const int clock_right = std::min(ml.clock_end, cx1);
-            if (clock_right > ml.clock_x0) {
-                cairo_save(cr);
-                cairo_rectangle(cr, ml.clock_x0, content.y,
-                                clock_right - ml.clock_x0, content.h);
-                cairo_clip(cr);
-                const AppState::ScoreViewer::ScrubDrag& sd =
-                    app.score_viewer.scrub;
-                const int64_t at =
-                    sd.armed ? score_scrub_drop_frame(app, sd, sd.marker_x)
-                                   .value_or(pos)
-                             : pos;
-                // The player's label verbatim (paint_time_text; its text
-                // GuiScoreViewer::tick's comparator composes the same way).
-                paint_time_text(cr, time_label_rect(ml.clock_x0, seats.case_y),
-                                time_label_text(at - fr.begin, fr.length(),
-                                                sr));
-                cairo_restore(cr);
-                dlg.clock = GuiRect{ml.clock_x0 - 1, content.y,
-                                    clock_right - ml.clock_x0 + 2, content.h};
-            }
-        } else {
-            const ScoreRowLayout sl =
-                score_row_layout(seats, app.score->count());
-            assert(plan.size() == sl.x.size());
-            for (std::size_t i = 0; i < sl.x.size(); ++i) plan[i].x = sl.x[i];
-
-            // THE PAGE SCRUB, the player's item over the viewing range's pages:
-            // the drag's carried center while the thumb is dragged (architect
-            // 2026-10-27, "the thumb follows the pen continuously, the page
-            // under it changes in steps"), the shown page's exact place
-            // otherwise (score_scrub_x_of) — the step.
-            if (sl.scrub_w > 0) {
-                paint_scrub_item(sl.scrub_x0, sl.scrub_w,
-                                 app.score_viewer.scrub.armed,
-                                 [&]() -> double {
-                    return app.score_viewer.scrub.armed
-                               ? app.score_viewer.scrub.marker_x
-                               : score_scrub_x_of(app, app.score_viewer.page);
-                });
-            }
-
-            // THE PAGE CELL where the player's clock stands: plain text
-            // (2026-11-19, as the time fields are), reading "<ordinal> /
-            // <count>" — the shown page's ordinal
-            // WITHIN THE RANGE and the range's count (the architect's "a page
-            // number of its own") — A LABEL, RIGHT-ALIGNED, its run's right
-            // end on the slot's right edge (its text is no timestamp and its
-            // slot its own specimen's advance rounded up to a whole U,
-            // score_row_layout), in the program face, the text tone.
-            const int cell_right = std::min(sl.cell_x0 + sl.cell_w, cx1);
-            if (cell_right > sl.cell_x0) {
-                const ScoreViewerRange r = score_viewer_range(app);
-                const std::string text =
-                    std::to_string(app.score_viewer.page - r.first + 1) + " / " +
-                    std::to_string(r.count());
-                const GuiFont cfont = gui_font(GuiFace::Program);
-                const GuiRect field{sl.cell_x0, seats.case_y, sl.cell_w,
-                                    icon_case_h_px()};
-                cairo_save(cr);
-                cairo_rectangle(cr, sl.cell_x0, content.y,
-                                cell_right - sl.cell_x0, content.h);
-                cairo_clip(cr);
-                const text_shape::ShapedRun run =
-                    text_shape::shape_text_run(cfont, text);
-                set_palette_source(cr, palette().text);
-                text_shape::show_shaped_run(
-                    cr, run,
-                    static_cast<double>(sl.cell_x0 + sl.cell_w) -
-                        run.width_px,
-                    entry_baseline(cfont, field));
-                cairo_restore(cr);
-            }
-        }
-    } else if (row_list) {
-        // -- THE PICKER'S ROW (architect 2026-08-28; ONE BUTTON,
-        //    2026-08-29): **Cancel**, or **Close** under the settings page
-        //    (kModalCancelLabel's rule, 2026-10-28), and NOTHING ELSE —
-        //    no label, no field, no OK. The list
-        //    above is the whole question, a click on a row is the answer.
-        //
-        //    A LIST'S BUTTONS SIT FLUSH RIGHT (architect 2026-08-29, "if I'm
-        //    using the picker my hand stays on the right"; "I am
-        //    right-handed", 2026-08-28, on seeing the picker on the tablet),
-        //    the rule every word row keeps (2026-10-14; the layout
-        //    block above). With nothing to its left the row is that one
-        //    button, ON THE MODAL FAMILY'S CONTROLS ROW (architect,
-        //    modal_box.h): ALONE, FLUSH RIGHT, ITS FACE ENDING 6 U INSIDE THE
-        //    PANEL (modal_controls_seats).
-        //    THE TRIM PRESETS LIST'S ROW (2026-10-28) is the player's
-        //    shape instead — the highlight pair and four words, one cluster
-        //    flush right — laid out with the widths above
-        //    (key_cluster_row_layout), and THE BPM FORM'S (2026-10-29) the
-        //    same cluster of two, CANCEL and RENDER; nothing else stands on
-        //    either for this branch to paint. --
-        dlg.owner  = AppState::ModalDialogOwner::Picker;
     }
 
-    // -- The button row. EVERY BUTTON PAINTS AT ITS OWN x (2026-08-28): the
-    //    word cluster's x's and widths are
-    //    modal_word_buttons' (key_cluster_row_layout's for the trim presets
-    //    list and the BPM form), and the PLAYER's and the SCORE VIEWER's
-    //    branches above have written all of their own — one walk, several
-    //    arrangements, and no second painter. --
-    //
-    // EACH BUTTON'S STATE, ARC'S (2026-11-19; materials.h's
-    // key_state): LIT for the row's one checked button (Repeat One, `lit`)
-    // and for a LIVE PRESS on any — armed with the pointer inside it — for
-    // as long as the
-    // press stands (Arc's `:active` and `:checked` one look); DISABLED on the
-    // four rows that publish a stateful bit (AppState::ModalDialogButton::
-    // enabled, the one statement of its owners: the PLAYER's buttons,
-    // render_player_button_enabled; the SCORE VIEWER's keys,
-    // score_viewer_button_enabled; the TRIM PRESETS LIST's pair and words,
-    // trim_presets_button_enabled; the BPM FORM's two words,
-    // bpm_form_button_enabled — every other owner's buttons, a question's
-    // answers and the progress page's Cancel among them, are always live
-    // while their surface stands); the press gated on the bit rather than
-    // trusted — a button can go dead UNDER a hold. NO FOCUS LOOK AND NO
-    // FOCUS (architect 2026-10-23: "when I open up the settings and I press
-    // cancel, it gets that square drawn around it. Let's get rid of that";
-    // no key reaches a row of buttons): the lit look under a standing press
-    // is the only sign. AT
-    // REST UNDER THE HOVERING PEN ARC'S HOVER FACE (architect 2026-11-20;
-    // materials.h's THE HOVER): a resting button that is the hovered face
-    // of this row's own owner and session is Hover (face_look). EACH
-    // BUTTON AND EACH LINKED KEY'S LEFT SEAM IS PAINTED AS IT STANDS ON
-    // SCREEN (architect 2026-11-20: "i'd like to see arc-truthful version
-    // instead"; AppState::FaceFades, the one owner of the hover's walk and
-    // gate and of every fade and its damage; the pointer walk here,
-    // update_modal_dialog_hover, drives the tooltip and the press's inside
-    // bit): face_as_painted and seam_as_painted off this run's looks — a key
-    // this run is the first to paint in a new look (`plan[i].enabled` is the
-    // live predicate, a press edge, a lit bit) begins its fade there and
-    // paints the picture on screen, its seams in the same call.
+    // -- The button row. EACH KEY'S STATE, ARC'S (2026-11-19; materials.h's
+    //    key_state): LIT for a LIVE PRESS — armed with the pointer inside
+    //    it — for as long as the press stands; DISABLED where the plan's
+    //    bit says its act would refuse (score_viewer_button_enabled); the
+    //    press gated on the bit rather than trusted — a key can go dead
+    //    UNDER a hold. NO FOCUS LOOK AND NO FOCUS (architect 2026-10-23).
+    //    AT REST UNDER THE HOVERING PEN ARC'S HOVER FACE (architect
+    //    2026-11-20; materials.h's THE HOVER): a resting key that is the
+    //    hovered face of this row's own owner and session is Hover. EACH
+    //    KEY AND ITS LEFT SEAM IS PAINTED AS IT STANDS ON SCREEN (architect
+    //    2026-11-20; AppState::FaceFades, the one owner of the hover's walk
+    //    and gate and of every fade and its damage): face_as_painted and
+    //    seam_as_painted off this run's looks. A RUN OF KEYS STANDING ONE
+    //    LINK PITCH APART — the three at the left, the pair or the triple at
+    //    the right — IS ONE LINKED GROUP (paint_linked_group, each member's
+    //    seam beside its box for the hit, linked_key_seam_px). --
     std::vector<FaceLook> looks(plan.size(), FaceLook::Rest);
     std::vector<FaceMix>  faces(plan.size(), FaceMix::of(FaceLook::Rest));
     std::vector<double>   seam_mixes(plan.size(), 0.0);
@@ -7562,75 +5701,20 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
         looks[i] = face_look(key_state(plan[i].lit, pressed, enabled),
                              app.face_fades.hovered == face_at(i));
     }
-    // THE GLYPH KEYS ARE ARC'S LINKED BUTTONS AND THE WORD BUTTONS ARC'S
-    // TEXT BUTTONS (2026-11-19; materials.h): a run of glyph keys
-    // standing one link pitch apart — the player's left cluster and its
-    // transport, the score viewer's three and its pair or triple, the trim
-    // presets list's highlight pair — is ONE LINKED GROUP (paint_linked_group,
-    // each member's seam beside its box for the hit, linked_key_seam_px), so
-    // a lone glyph key is a group of one; each word button is its own
-    // bordered box (paint_word_button), its WORD ALONE centered on it — no
-    // glyph (his ruling 2026-11-18) — in the Body face (Regular 12 U) on the
-    // line-box baseline (+18 U), its state's ink (word_button_ink). The
-    // drawings by the act vocabulary's own owner: the player's keys
-    // render_player_button_icon (the Play key's naming its next press by
-    // its face, 2026-10-25 — its repaint the row's one damage owner, the
-    // play face's writers damaging the row whole), the score viewer's
-    // score_viewer_button_icon (its PLAY / PAUSE the player's Play key's by
-    // the face), the trim presets list's pair the player's twins'.
     std::vector<int> seams(plan.size(), 0);
     const auto glyph_of = [&](size_t i) -> std::optional<icons::Icon> {
-        return plan[i].score_act == AppState::ScoreButtonAct::PlayPause
-                   ? render_player_button_icon(
-                         AppState::PlayerButtonAct::PlayPause,
-                         plan[i].play_face)
-               : plan[i].score_act != AppState::ScoreButtonAct::None
-                   ? score_viewer_button_icon(plan[i].score_act)
-               : plan[i].trim_act != AppState::TrimPresetsButtonAct::None
-                   ? render_player_button_icon(
-                         trim_presets_pair_twin(plan[i].trim_act),
-                         PlayerPlayFace::Play)
-                   : render_player_button_icon(plan[i].player_act,
-                                               plan[i].play_face);
+        return score_viewer_button_icon(plan[i].score_act, play_face);
     };
     for (size_t i = 0; i < plan.size();) {
-        if (!plan[i].glyph) {
-            const GuiRect box{plan[i].x, btn_y, plan[i].w, btn_h};
-            const bool exposed = clip_meets(cr, box);
-            faces[i] = app.face_fades.face_as_painted(face_at(i), box,
-                                                      looks[i], exposed);
-            if (exposed) {
-                paint_word_button(cr, box, faces[i]);
-                const GuiFont wfont = gui_font(GuiFace::Body);
-                const text_shape::SharedRun run =
-                    text_shape::memoized_run(wfont, plan[i].word);
-                cairo_save(cr);
-                cairo_rectangle(cr, box.x, box.y, box.w, box.h);
-                cairo_clip(cr);
-                set_stamp_tone_source(cr, word_button_ink_tone(faces[i]));
-                text_shape::show_shaped_run(
-                    cr, *run,
-                    static_cast<double>(box.x) +
-                        (static_cast<double>(box.w) - run->width_px) * 0.5,
-                    line_box_baseline(wfont, static_cast<double>(box.y),
-                                      kKeyHeightU));
-                cairo_restore(cr);
-            }
-            ++i;
-            continue;
-        }
         size_t j = i + 1;
-        while (j < plan.size() && plan[j].glyph &&
-               plan[j].x == plan[j - 1].x + key_link_pitch_px())
+        while (j < plan.size() &&
+               plan_x[j] == plan_x[j - 1] + key_link_pitch_px())
             ++j;
         const int n = static_cast<int>(j - i);
         for (size_t k = i; k < j; ++k) {
             seams[k] = linked_key_seam_px(static_cast<int>(k - i));
-            // EACH KEY AND ITS LEFT SEAM AS PAINTED (AppState::FaceFades:
-            // face_as_painted / seam_as_painted off this run's looks, the
-            // fade of a look that moved begun in the same call).
             const GuiRect kbox =
-                linked_key_box(plan[i].x, btn_y, static_cast<int>(k - i));
+                linked_key_box(plan_x[i], btn_y, static_cast<int>(k - i));
             const bool exposed = clip_meets(cr, kbox);
             faces[k] = app.face_fades.face_as_painted(face_at(k), kbox,
                                                       looks[k], exposed);
@@ -7638,10 +5722,10 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
                 seam_mixes[k] = app.face_fades.seam_as_painted(
                     face_at(k), kbox, looks[k - 1], looks[k], exposed);
         }
-        const GuiRect group{plan[i].x, btn_y, linked_group_w_px(n), btn_h};
+        const GuiRect group{plan_x[i], btn_y, linked_group_w_px(n), btn_h};
         if (clip_meets(cr, group)) {
             paint_linked_group(
-                cr, plan[i].x, btn_y,
+                cr, plan_x[i], btn_y,
                 std::span<const FaceMix>(faces.data() + i,
                                          static_cast<size_t>(n)),
                 std::span<const double>(seam_mixes.data() + i,
@@ -7649,7 +5733,7 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
             for (size_t k = i; k < j; ++k)
                 if (const std::optional<icons::Icon> icon = glyph_of(k))
                     paint_key_glyph(
-                        cr, linked_key_box(plan[i].x, btn_y,
+                        cr, linked_key_box(plan_x[i], btn_y,
                                            static_cast<int>(k - i)),
                         *icon, key_ink_tone(faces[k]));
         }
@@ -7660,389 +5744,43 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
         // THE PUBLISHED BOX: the key's box, border included ("the border is
         // clickable"), the hit box less its seam, the press damage and the
         // tooltip's seat.
-        const GuiRect key{plan[i].x, btn_y, plan[i].w, btn_h};
-        AppState::ModalDialogButton out;
-        out.rect         = key;
-        out.seam         = seams[i];
-        out.response_key = plan[i].response_key;
-        out.player_act   = plan[i].player_act;
-        out.score_act    = plan[i].score_act;
-        out.trim_act     = plan[i].trim_act;
-        out.bpm_act      = plan[i].bpm_act;
-        out.enabled      = plan[i].enabled;
-        // The lit bit, as painted like the enabled bit below (the hover's
-        // gate reads it: a lit key is unchanged under the hovering pen).
-        out.lit          = plan[i].lit;
-        // THE PLAYER'S ENABLED BIT IS PUBLISHED AS PAINTED (architect
-        // 2026-09-24, strictly as-painted): the claim reads this bit and the
-        // per-tick comparator (main.cpp) holds it against the live predicate,
-        // so it must be what these pixels show — publish_button_face's rule on
+        AppState::ModalDialogButton out = plan[i];
+        out.rect = GuiRect{plan_x[i], btn_y, seats.case_w, btn_h};
+        out.seam = seams[i];
+        // THE ENABLED BIT IS PUBLISHED AS PAINTED (architect 2026-09-24,
+        // strictly as-painted): the claim reads this bit and the per-tick
+        // comparator (main.cpp) holds it against the live predicate, so it
+        // must be what these pixels show — publish_button_face's rule on
         // this surface. This body runs whole under any damage touching the
-        // lane (the player's clock and scrub damage at scanner cadence), so a
-        // button whose drawable rect the clip does not cover KEEPS the bit it
-        // was last painted with (same session, same slot, same act), and
-        // with no such paint to keep it is false — nothing painted, nothing
-        // clickable — which the comparator sees as drift and repaints within
-        // a tick. THE SCORE VIEWER'S ROW TAKES THE SAME GATE (2026-10-27):
-        // its skips' faces move with the cursor, and its clock and scrub
-        // damage at the tick's cadence while the soundtrack plays — a BACK
-        // greyed at the range's first frame must not be published live by a
-        // frame that repainted the clock alone. Every other owner's buttons
-        // publish a constant true and need no gate. THE TRIM PRESETS LIST'S
-        // ROW TAKES THE SAME GATE (2026-10-28): its faces move with the
-        // highlight and the trim, whose acts damage the row, but a frame
-        // whose clip missed a key must still not publish a bit it did not
-        // paint. THE BPM FORM'S ROW TAKES IT TOO (2026-10-29), its RENDER
-        // face moving with the fields. THE COVERAGE IS THE KEY'S BOX.
-        if ((row_player || row_score || row_trim || row_bpm) &&
-            !clip_covers_drawable(cr, app, key)) {
+        // lane (the clock and scrub damage at the tick's cadence while the
+        // soundtrack plays), so a key whose drawable rect the clip does not
+        // cover KEEPS the bit it was last painted with (same session, same
+        // slot, same act) — a BACK greyed at the range's first frame must
+        // not be published live by a frame that repainted the clock alone —
+        // and with no such paint to keep it is false: nothing painted,
+        // nothing clickable, which the comparator sees as drift and repaints
+        // within a tick. THE COVERAGE IS THE KEY'S BOX.
+        if (!clip_covers_drawable(cr, app, out.rect)) {
             const bool carry = !face_state_reset &&
                                i < prev_enabled.size() &&
-                               prev_enabled[i].player_act == out.player_act &&
-                               prev_enabled[i].score_act == out.score_act &&
-                               prev_enabled[i].trim_act == out.trim_act &&
-                               prev_enabled[i].bpm_act == out.bpm_act;
+                               prev_enabled[i].score_act == out.score_act;
             out.enabled = carry && prev_enabled[i].enabled;
             if (carry) out.lit = prev_enabled[i].lit;
         }
-        // THE HINT: a word button's is THE ACT'S NAME ALONE, its word
-        // (architect 2026-10-10; no key behind it, the buttons being the
-        // dialogs' one road, architect 2026-10-30); a glyph button's is the
-        // player's own. Published with the rect because the WORD is
-        // the half the pointer path cannot re-derive.
-        out.tooltip = plan[i].tooltip.empty() ? plan[i].word
-                                              : plan[i].tooltip;
-        // THE MODIFIER LINE (2026-08-28), published beside it and empty on
-        // every button with no shifted twin — the roster hint's `line2` over
-        // this surface, its producers the player's plan, the score
-        // viewer's (its skips, 2026-10-27) and the trim presets list's (its
-        // Render, architect 2026-11-25) above.
-        out.tooltip2 = plan[i].tooltip2;
-        dlg.buttons.push_back(out);
+        dlg.buttons.push_back(std::move(out));
     }
 
-    // THE MODAL'S SURFACE: the score viewer's, a question's and the progress
-    // page's the modal family's whole area (modal_area_rect — the box and
-    // the controls row under it: the page is the view and its answers the
-    // row), the player's and the picker's the controls row
-    // (modal_controls_row_rect, the strip: pad + case + pad; the list above
-    // it is the folder overlay's own rect) — because that is the rectangle
-    // the modal owns and the rectangle its damage must erase (a line
-    // editor's sub-page stamped its own above). DAMAGE'S FALLBACK
-    // alone (AppState::ModalDialogGeometry's head): input reads the buttons.
-    // THE SESSION IS STAMPED HERE, one write for both branches at the moment
-    // the geometry becomes readable: it is the id of the surface these rects
-    // belong to, and every input site that reads them compares it against the
-    // live one (modal_dialog_stash_current, input_pointer.cpp).
-    dlg.box     = row_score || page_up ? modal_area_rect(app) : content;
+    // THE MODAL'S SURFACE: the modal family's whole area (modal_area_rect —
+    // the box and the controls row under it), DAMAGE'S FALLBACK alone
+    // (AppState::ModalDialogGeometry's head): input reads the buttons. THE
+    // SESSION IS STAMPED HERE, at the moment the geometry becomes readable:
+    // it is the id of the surface these rects belong to, and every input
+    // site that reads them compares it against the live one
+    // (modal_dialog_stash_current, input_pointer.cpp).
+    dlg.box     = modal_area_rect(app);
     dlg.session = live_session;
     dlg.valid   = true;
     cairo_restore(cr);
-}
-
-// -- GuiPaintHandler::paint_onscreen_keyboard ----------------------------
-//
-// THE GLASS'S KEY SURFACE (2026-08-27). Contract, gate and paint order are at
-// the declaration; the layout table, the geometry walk and the two lamps are at
-// onscreen_keyboard.h, which this body reads and never restates.
-//
-// THE KEYS ARE ONE GRID OF ARC'S BUTTON TONES WITH SHARED LINES (architect
-// 2026-11-19; the kit's keyboard the reference): the surface's TOP LINE
-// `well_border` (Thunar's pane line
-// parting the keyboard from what stands above) over THE BAND on the body
-// tone `body_face`; in it THE GRID — every key row's outer rect
-// (onscreen_keyboard::for_each_grid_row: its keys and the one-U line round
-// them, neighbors sharing the line between them) in `well_border` (Arc's
-// $borders_color, 2B2E39), THE GRID'S CONVEX OUTER CORNERS rounded
-// kKeyCornerU (3 U) — the block's four, and a wider row's corner past a
-// narrower neighbor's end (rows 1 to 4 a unit wider than row 0 by UP and
-// DOWN, 2026-11-20 / 21: UP's top right) — the concave ones square; each
-// key's FACE `key_face` (444A58) on the walk's
-// rect, the gap between faces the line, a face on a convex corner rounded
-// one U less (key_inner_corner_px). EVERY EDGE AT EXACT COVERAGE through one
-// coverage stamp pass (cool_edit_paint.h), the caps and the drawings after
-// it. THE CAPS: REGULAR in THE KEYS FACE (GuiFace::Keys, the table's 12 U
-// on the key the program key rotated, architect 2026-11-26; Regular,
-// architect 2026-11-19), in `text` (D3DAE3), the cap band centered on
-// the
-// face (redesign_baseline); THE GLYPH KEYS (onscreen_keyboard::cap_icon,
-// 2026-11-08) the program keys' drawing at its 16 U canvas centered
-// (paint_key_glyph). ARC'S STATES, ONE LOOK FOR TWO (`:active` and
-// `:checked` one in Arc): A LATCHED KEY — Shift while it is latched (sticky,
-// 2026-11-08) and the page key while the symbols page stands, the two
-// lamps — AND A KEY UNDER PRESS (held BY SLOT, so the page key's own page
-// change keeps the face under the finger, same_slot) wear THE ACCENT `cue`
-// under the lit print `text_on_lit` (FFFFFF). A GREYED KEY — UP, DOWN, the
-// pass key or Tab where it means nothing (onscreen_keyboard::key_live; the
-// editor's extra keys, architect 2026-11-20 / 21: "Number four. Yes") —
-// wears Arc's disabled face `key_dim_face` under `key_dim_ink`, the
-// grid's lines round it unchanged (they are the grid's, shared with its
-// neighbors), and is never lit, pressed or hovered (its press arms nothing).
-// UNDER THE HOVERING PEN A RESTING KEY'S FACE IS ARC'S HOVER FACE (architect
-// 2026-11-20, on the keyboard's keys: "Four, yes."; materials.h's
-// THE HOVER), the face alone — the grid wears its lines always — the cap
-// unchanged; a lit key is unchanged. EVERY CHANGE AMONG THE FOUR LOOKS
-// FADES AS ARC'S SHEET SAYS, the face and the cap's ink on one clock — a
-// press or a latch 50 ms into the accent, a lift, an unlatch, a hover or a
-// greying 200 ms (architect 2026-11-20; AppState::FaceFades, the
-// one owner; each key painted as it stands, face_as_painted); a cap's
-// letter, shifted or not, changes at once, and the keyboard appearing or
-// turning its page paints its keys at once — a greyed key greyed from its
-// first frame (the keys' records go with the keyboard, settle_face_fades;
-// a grey moves only with the editor session, key_live). NO TOOLTIP: a hint
-// has nowhere to hang here.
-//
-// A CAP IS A GLYPH, A WORD OR A CHARACTER (architect 2026-11-08): the function
-// keys that act on the text wear their glyph (onscreen_keyboard::cap_icon
-// names which); Shift, Esc, Space and the page key say their words, the
-// character keys their characters (UTF-8 encoded through
-// text_editor::encode_utf8, the editors' own encoder), on the one sans face
-// through the one shaping chokepoint.
-//
-// STATE-AXIS: every key's state is decided ONCE, from the two lamps and the
-// one held index this body reads at its head — compared as a SLOT, not an
-// index (onscreen_keyboard::same_slot, architect 2026-10-29) — and
-// the cap comes from the layout table's own derivations (cap_icon,
-// cap_word, shifted_char). There is no second list of what a key looks
-// like anywhere.
-void GuiPaintHandler::paint_onscreen_keyboard(cairo_t* cr,
-                                              const GuiRect& exposed) {
-    // (The keyboard's as-painted bit, AppState::keyboard_painted_standing, is
-    // written by paint_keyboard_slot, the dispatch that calls this — the
-    // keyboard shares its band with the folder overlay, and each tenant has
-    // its own bit there, the overlay's overlay_painted_standing.)
-    const bool    standing = onscreen_keyboard::stands(app);
-    const GuiRect surf     = onscreen_keyboard::surface_rect(app);
-    if (!standing) return;
-    if (surf.w <= 0 || surf.h <= 0) return;
-    // A PARTIAL exposure still paints, and correctly — the clip bounds it. Only
-    // the BIT above waits for a full one.
-    if (!rects_intersect(exposed, surf)) return;
-
-    // The keyboard's state, READ ONCE here so every key below is painted
-    // against one answer. THIS BODY ONLY READS IT: the reset that follows a
-    // change of the live editor session has its own owner
-    // (onscreen_keyboard::reconcile_session), deliberately not called from
-    // here — a painter may declare no damage.
-    const AppState::OnscreenKeyboard& kb = app.onscreen_keyboard;
-    const onscreen_keyboard::Page page          = kb.page;
-    const bool                    shift_latched = kb.shift_latched;
-    const int                     held          = kb.pressed_key;
-    const GuiPalette& p = palette();
-
-    cairo_save(cr);
-    // THE TOP LINE AND THE BAND'S GROUND, whole pixels across the window.
-    const GuiRect band = onscreen_keyboard::band_rect(app);
-    paint_cell_rect(cr, surf, p.body_face);
-    paint_cell_rect(cr, GuiRect{surf.x, surf.y, surf.w, surf.h - band.h},
-                    p.well_border);
-
-    // THE GRID'S ROWS, their convex corners (the head).
-    struct GridRow { double x0, x1, y0, y1; };
-    std::array<GridRow, onscreen_keyboard::kRowCount> rows{};
-    onscreen_keyboard::for_each_grid_row(
-        app, page, [&](int r, double x0, double x1, double y0, double y1) {
-            rows[static_cast<std::size_t>(r)] = GridRow{x0, x1, y0, y1};
-        });
-    constexpr int kRows = onscreen_keyboard::kRowCount;
-    struct Corners { bool tl, tr, bl, br; };
-    std::array<Corners, kRows> convex{};
-    for (int r = 0; r < kRows; ++r) {
-        const GridRow& g = rows[static_cast<std::size_t>(r)];
-        const bool first = r == 0, last = r == kRows - 1;
-        convex[static_cast<std::size_t>(r)] = Corners{
-            first,
-            first || g.x1 > rows[static_cast<std::size_t>(r - 1)].x1,
-            last,
-            last || g.x1 > rows[static_cast<std::size_t>(r + 1)].x1};
-    }
-    // A RECT WITH ITS OWN FOUR CORNERS on the stamp, whose rounded rect
-    // rounds a side's two corners alike: two halves overlapping by the
-    // radius, each rounding its own pair, each covering the other's corner
-    // zone whole — one tone, so the union is the shape.
-    const auto corner_rect = [](CoverageStampPass& pass, double x0, double y0,
-                                double x1, double y1, double rad,
-                                const Corners& c, StampTone tone) {
-        if (!c.tl && !c.tr && !c.bl && !c.br) {
-            pass.rect(x0, y0, x1, y1, tone);
-            return;
-        }
-        const double mid = (y0 + y1) * 0.5;
-        pass.rounded_rect(x0, y0, x1, std::min(y1, mid + rad),
-                          c.tl ? rad : 0.0, c.tr ? rad : 0.0, tone);
-        pass.rounded_rect(x0, std::max(y0, mid - rad), x1, y1,
-                          c.bl ? rad : 0.0, c.br ? rad : 0.0, tone);
-    };
-    const double R = static_cast<double>(key_corner_px());
-    const double r_in = static_cast<double>(key_inner_corner_px());
-
-    // Each key's state, read once.
-    const auto key_lit = [&](uint32_t index, const onscreen_keyboard::KeyDef& k) {
-        using Role = onscreen_keyboard::Role;
-        const bool pressed =
-            onscreen_keyboard::same_slot(static_cast<int>(index), held);
-        const bool latched =
-            (k.role == Role::Shift      && shift_latched) ||
-            (k.role == Role::SymbolMode &&
-             page == onscreen_keyboard::Page::Symbols);
-        return pressed || latched;
-    };
-    // EACH KEY AS PAINTED (architect 2026-11-20: "i'd like to see
-    // arc-truthful version instead"; AppState::FaceFades, the one owner):
-    // its look — Lit pressed or latched, Hover the hovered face, else Rest —
-    // and its FaceMix off face_as_painted on the key's hull, the fade of a
-    // look that moved (a press, a latch, a lift) begun there; a key this
-    // exposure misses changes nothing. Held per slot for the caps' walk, so
-    // the face and its print read one mix.
-    constexpr std::size_t kSlots = static_cast<std::size_t>(
-        onscreen_keyboard::kRowCount * onscreen_keyboard::kMaxRowKeys);
-    std::array<FaceMix, kSlots> key_mix{};
-    const auto slot_of = [](uint32_t index) {
-        return static_cast<std::size_t>(index -
-                                        onscreen_keyboard::kStableCodeBase) %
-               kSlots;
-    };
-
-    {
-        CoverageStampPass pass;
-        pass.begin(cr);
-        for (int r = 0; r < kRows; ++r) {
-            const GridRow& g = rows[static_cast<std::size_t>(r)];
-            corner_rect(pass, g.x0, g.y0, g.x1, g.y1, R,
-                        convex[static_cast<std::size_t>(r)], p.well_border);
-        }
-        // THE FACES, each on the walk's rect; a face on a convex corner of
-        // its row rounded one U less (the first key's left corners, the
-        // last key's right ones).
-        onscreen_keyboard::for_each_key(
-            app, page,
-            [&](uint32_t index, const onscreen_keyboard::KeyDef& k,
-                const GuiRectF& rr) {
-                // PER-KEY EXPOSURE: a narrow damage crossing the band pays
-                // for the keys it crosses alone (the key's hull).
-                if (!rects_intersect(exposed, hull(rr))) return;
-                // The key's row and column, its index's place in the table
-                // (onscreen_keyboard::key_index).
-                const int slot = static_cast<int>(
-                    index - onscreen_keyboard::kStableCodeBase);
-                const int row = (slot / onscreen_keyboard::kMaxRowKeys) %
-                                onscreen_keyboard::kRowCount;
-                const int col = slot % onscreen_keyboard::kMaxRowKeys;
-                const int count = onscreen_keyboard::row_of(page, row).count;
-                const Corners& rc = convex[static_cast<std::size_t>(row)];
-                const Corners kc{rc.tl && col == 0, rc.tr && col == count - 1,
-                                 rc.bl && col == 0, rc.br && col == count - 1};
-                // The key's face as painted (above).
-                const AppState::FaceFades::Face fface{
-                    AppState::FaceFades::Surface::Keyboard,
-                    static_cast<int>(index)};
-                const FaceLook look =
-                    !onscreen_keyboard::key_live(app, k.role)
-                                                          ? FaceLook::Disabled
-                    : key_lit(index, k)                   ? FaceLook::Lit
-                    : app.face_fades.hovered == fface     ? FaceLook::Hover
-                                                          : FaceLook::Rest;
-                FaceMix& m = key_mix[slot_of(index)];
-                m = app.face_fades.face_as_painted(fface, hull(rr), look,
-                                                   true);
-                corner_rect(pass, rr.x, rr.y, rr.x + rr.w, rr.y + rr.h, r_in,
-                            kc, mix_looks(m, key_face_tone));
-            });
-        pass.end();
-    }
-
-    // THE CAPS AND THE DRAWINGS, after the stamp.
-    const GuiFont font = gui_font(GuiFace::Keys);
-    const GuiThemeTones& t = kArcDarkTones;
-    onscreen_keyboard::for_each_key(
-        app, page,
-        [&](uint32_t index, const onscreen_keyboard::KeyDef& k,
-            const GuiRectF& r) {
-            if (!rects_intersect(exposed, hull(r))) return;
-            // The print as painted: the key's mix of its looks' inks (the
-            // keyboard's three, the text, the print on a lit face and the
-            // greyed key's dim ink).
-            const StampTone ink =
-                mix_looks(key_mix[slot_of(index)], [&](FaceLook l) {
-                    return hex(l == FaceLook::Lit        ? t.text_on_lit
-                               : l == FaceLook::Disabled ? t.key_dim_ink
-                                                         : t.text);
-                });
-            if (const std::optional<icons::Icon> icon =
-                    onscreen_keyboard::cap_icon(k)) {
-                paint_key_glyph(cr, r, *icon, ink);
-                return;
-            }
-            std::string one;
-            const char* cap = onscreen_keyboard::cap_word(k, page);
-            if (cap == nullptr) {
-                one = text_editor::encode_utf8(
-                    onscreen_keyboard::shifted_char(k.ch, shift_latched));
-                cap = one.c_str();
-            }
-            const text_shape::ShapedRun run =
-                text_shape::shape_text_run(font, cap);
-            set_stamp_tone_source(cr, ink);
-            text_shape::show_shaped_run(cr, run,
-                                        r.x + (r.w - run.width_px) * 0.5,
-                                        redesign_baseline(font, r.y, r.h));
-        });
-
-    cairo_restore(cr);
-}
-
-// -- GuiPaintHandler::paint_keyboard_slot ----------------------------------
-
-void GuiPaintHandler::paint_keyboard_slot(cairo_t* cr, const GuiRect& exposed) {
-    // THE AS-PAINTED BITS, AND THEY DESCRIBE PIXELS — the roster publisher's
-    // own rule (publish_button_face, above), taken for its own reason. The
-    // slot comparator (onscreen_keyboard::reconcile_slot_standing) pays each
-    // tenant's show and hide off the drift between its live answer and its
-    // bit, and on_redraw runs ONCE PER DAMAGE
-    // RECT under a clip to exactly that rect, so a bit stamped from a frame
-    // whose rect never touched the band would be a claim about pixels this pass
-    // did not write. Both edges break on that:
-    //   * the SHOW — an editor or the player opens, its own route damages the
-    //     marker lane or the bottom icon row and nothing else, and a bit
-    //     stamped
-    //     true there would let the comparator see agreement while the band
-    //     still shows waveform;
-    //   * the HIDE — the tenant closes, some unrelated narrow damage paints
-    //     first, and a bit stamped false there would leave the tenant's
-    //     pixels standing with nothing left to erase them.
-    // So it refreshes only on a rect that FULLY COVERS the band, which is the
-    // frame the comparator's own damage produces; every other frame leaves it
-    // alone and the drift survives to be repaired. (The player's open and
-    // close damage the whole window, so their first frame always covers.)
-    // THE BAND IS EACH TENANT'S OWN, ONE BIT A TENANT (2026-08-28; the
-    // keyboard's own bit architect 2026-11-20 — AppState::
-    // keyboard_painted_standing): THE KEYBOARD'S is its surface, a fact of
-    // the window's foot alone, the same rect on the show and the hide — held
-    // whole by its edges' own damage (onscreen_keyboard::edge_damage_rect,
-    // paid at reconcile_slot_standing); THE
-    // OVERLAY'S is the MODAL FAMILY'S PANEL while it stands — the trim lane's
-    // top row through the controls row's top (modal_box.h, 2026-10-14),
-    // whatever its listing's length (its fixed height) — and, with it gone,
-    // the slot's damage rect (slot_damage_rect, the modal family's area), its
-    // hide's own damage, which is what has to erase it. So each bit
-    // describes the pixels THIS frame may have written for its tenant.
-    const bool keyboard = onscreen_keyboard::stands(app);
-    const bool overlay  = folder_overlay::stands(app);
-    const auto covers = [&](const GuiRect& band) {
-        return band.w > 0 && band.h > 0 && exposed.x <= band.x &&
-               exposed.y <= band.y &&
-               exposed.x + exposed.w >= band.x + band.w &&
-               exposed.y + exposed.h >= band.y + band.h;
-    };
-    if (covers(onscreen_keyboard::surface_rect(app)))
-        app.keyboard_painted_standing = keyboard;
-    if (covers(overlay ? folder_overlay::surface_rect(app)
-                       : onscreen_keyboard::slot_damage_rect(app)))
-        app.overlay_painted_standing = overlay;
-    // AT MOST ONE TENANT, structurally (the record is at
-    // onscreen_keyboard::stands); the order below is free.
-    if (overlay)       paint_folder_overlay(cr, exposed);
-    else if (keyboard) paint_onscreen_keyboard(cr, exposed);
 }
 
 namespace {
@@ -8070,17 +5808,13 @@ void for_each_part_outside(const GuiRect& r, const GuiRect& hole, F&& f) {
 // -- THE MODAL FAMILY'S BOX (architect 2026-10-14) -------------------------
 //
 // The shape and every rect are modal_box.h's: THE BOX'S TWO OUTER ROWS —
-// the line under the top icon row and the line over the bottom icon row
-// (under the on-screen keyboard while it stands, paint_modal_dialog's cut,
-// architect 2026-11-20) — in the
-// well's line tone `well_border` (Arc's $borders_color, Thunar's pane
-// border), and the interior ONE FLAT FILL in `pane`:
-// THE VIEW's tone (`ruler_face`, Arc's $base_color) for the lists and the
-// three pages, the score viewer's `score_pane_face` its one
-// exception (the caller's answer, modal_box.h's head), no frame, no ring, no
-// shadow. The controls row under the box stands on the bottom icon row's
-// own rows, whose ground paint_bottom_strip lays (the row standing down
-// to the overlay's row, modal_owns_bottom_row). Publishes nothing.
+// the line under the top icon row and the line over the bottom icon row —
+// in the well's line tone `well_border` (Arc's $borders_color, Thunar's pane
+// border), and the interior ONE FLAT FILL in `pane`, the score viewer's
+// `score_pane_face` (the caller's answer, modal_box.h's head), no frame, no
+// ring, no shadow. The controls row under the box stands on the bottom icon
+// row's own rows, whose ground paint_bottom_strip lays (the row standing
+// down to the viewer's row, modal_owns_bottom_row). Publishes nothing.
 // THE GPU PAGE'S HOLE (architect 2026-10-27, "1 a"; canvas_sink.h's
 // TRANSPARENCY INVARIANT): `hole`, the box's interior while the score
 // viewer's page stands under the GL canvas (the frame's clip; empty
@@ -8114,296 +5848,6 @@ static void paint_modal_box(cairo_t* cr, const AppState& app,
     paint_cell_rect(cr, panel, p.well_border);
     paint_cell_rect(cr, interior, pane);
     if (holed) cairo_restore(cr);
-    cairo_restore(cr);
-}
-
-// -- THE LIST VIEW (paint_list_view) and GuiPaintHandler::paint_folder_overlay --
-//
-// THE LIST PANEL (the modal family's box, 2026-10-14),
-// ONE PAINTER FOR EVERY CONTENT —
-// the render player's folders and wavs, the Open project picker's project
-// folders, the settings page's `key=value` lines (2026-10-28; no title
-// row, 2026-11-22), the value list's values (2026-10-28; a value as the
-// config spells it), the trim presets and the BPM form. Contract and gate
-// are at the declaration; the geometry, the scroll
-// clamp and the one row walk are at folder_overlay.h, which this body reads
-// and never restates; the row table and every state bit are
-// AppState::folder_overlay.
-//
-// THE VIEW IS THUNAR'S DETAILS LIST UNDER ARC (architect 2026-11-19: "use
-// tunar"; at 12 U text, the kit's list_row / list_view the reference): THE
-// VIEW the
-// canvas's tone (`ruler_face`, Arc's $base_color 404552) between the box's
-// two lines (paint_modal_box), edge to edge, NO SCROLLBAR, no row
-// separator; the rows on folder_overlay.h's height, and the faces:
-//   a RESTING row         -> NO FILL: the view shows through, the name in
-//                            the text tone `text`
-//   the HIGHLIGHT         -> THE SELECTION PAIR across the view's whole
-//                            width: the bar `selected_fill` (arc_dark the
-//                            accent 5294E2) under the
-//                            lit print `selected_text` (FFFFFF)
-//   PRESSED               -> THE SAME LOOK: Thunar is single-click, a
-//                            pressed row a selected one
-//   HOVERED               -> a resting row a tap would act on, under the
-//                            hovering pen (architect 2026-11-21: "I'd
-//                            like to add hover"; its tone the same
-//                            day: "I prefer to go more truthful. It just
-//                            needs to be very subtle."): a flat fill
-//                            across the view's whole width, the lit bar's
-//                            span, in `list_hover_face` — ARC'S OWN
-//                            `row.activatable:hover`, 3 % WHITE OVER THE
-//                            VIEW, the stylesheet's own number computed
-//                            exactly (its line of kArcDarkTones,
-//                            gui_theme.h: 464B57 on 404552) —
-//                            the name, the drawing and their inks
-//                            unchanged; IN AT ONCE AND OUT OVER ARC'S
-//                            150 ms ROW TRANSITION, the fill the view's
-//                            tone and the hover tone mixed by the row's
-//                            stored mix (AppState::FaceFades' THE LIST
-//                            ROW'S HOVER: the gate, the fade, the damage —
-//                            the two rows' own boxes); the lit row (the
-//                            highlight, a pressed row) unchanged by it, and
-//                            no fill at rest, so the resting picture is
-//                            the one without the hover, byte for byte
-//   an INERT row          -> never lit, never hovered: a Disabled row's
-//                            name in `text_dim` (7E838F)
-// NO FOCUS FRAME (architect 2026-10-23): the lit row is the only sign of
-// the highlight.
-// THE ROW'S DRAWING AND NAME — THE LIST'S OWN SEATS (architect 2026-11-22:
-// "we add icons for the trim presets. We add the little bookmark.
-// For BPM, we add the little note. And for the settings, we add the gear.
-// But this also goes for presets, for settings sub pages, like true colors.
-// Text inputs don't get an icon."; the row and its drawing Thunar's at 9 pt,
-// measured on his shot; the lists take their seats here, not modal_box.h's
-// kPageMarginPenU): EVERY ROW OF EVERY LIST WEARS A DRAWING, its 16 U box
-// kListDrawingMarginU = 6 U FROM THE VIEW'S LEFT EDGE, measured on the box,
-// never on the drawing's ink (the canvas on the box at its exact zoom and
-// place, the ink at its own offset in it: icons.h's THE BOX), and the name
-// 6 U after the box (kListDrawingGapU,
-// architect 2026-11-22: "increase the distance b/w icon and text in
-// lists, eg player", "6 w"): the name's pen 6 + 16 + 6 = 28 U, 56 device px
-// on the tablet. THE DRAWING IS THE ROW'S (list_row_drawing, below, the one
-// seat): a folder or project row Folder, a wav row AudioHeadphones, THE
-// HEADPHONES (architect 2026-11-22: PLAYER's drawing, the
-// render player's opener, icons.h's head); every other row its
-// LISTING'S OPENER KEY'S drawing (is_folder_overlay_opener's pairs, read off
-// redesign_button_icon so the row can never drift from its key) — the
-// settings page and its value list SETUP's gear, the trim presets
-// PRESETS' bookmark, the BPM form BPM's note. THE VALUE SUB-PAGE IS A TEXT
-// INPUT AND WEARS NONE (paint_value_page). The drawing is the set's whole
-// 16 U canvas (kListDrawingBoxU) at the margin across and CENTERED IN THE
-// LIST ROW down, (row − canvas) / 2 = +4 U in the 24 U row (kListDrawingYU,
-// derived from folder_overlay::kListRowU, never a second authored number;
-// architect 2026-11-21), in the TEXT TONE on every acting row's face (the
-// drawing unchanged under the highlight, as Thunar's) and, ON AN INERT ROW
-// (the settings page's `scale` and `bpm`), in that row's own dim print,
-// `text_dim`, the tone its name paints in — the drawing follows its row's
-// print (architect 2026-11-22). The name's pen and its mask's ends
-// are this column's only readers — the press and the hover take the whole
-// row, folder_overlay::row_at; the name Regular 12 U (GuiFace::Body) on its
-// row's line-box baseline, +16 U of the 24 (folder_overlay::kListRowFace /
-// row_baseline_px, the seat the head pad reads too). THE RIGHT CUT IS THE
-// BOX'S MARGIN'S TWIN: a name is cut kListDrawingMarginU = 6 U inside the
-// view's right edge on its own mask (architect 2026-11-22: "it
-// should be 6W, since on the left, the icon will be in the 6W. So on the
-// right, the text should be clipped at 6W."); the questions, the progress
-// page and the value sub-page keep the page margin's 12 U. THE LIT ROW'S BAR
-// KEEPS THE VIEW'S WHOLE WIDTH. Every length a whole U through scaled_px (a
-// composite the sum of its rounded parts); every seat at the row's real
-// place under the real scroll offset (the no-grid arc, 2026-11-15); the
-// first row's capitals 13 U under the view's top at scroll 0 by the list's
-// head pad (folder_overlay::head_pad_px).
-// TWO MARKS, ONE ROW EACH AND POSSIBLY THE SAME ROW: the HIGHLIGHT (the
-// row Load in place and the highlight pair act on — on NO ROW where none
-// reflects anything, nothing lit then: folder_overlay.h's head, architect
-// 2026-11-27) and the TRANSPORT'S ITEM, which its row does not mark
-// (architect 2026-10-23).
-static constexpr double kListDrawingMarginU = 6.0;
-static constexpr double kListDrawingBoxU    = 16.0;
-static constexpr double kListDrawingYU =
-    (folder_overlay::kListRowU - kListDrawingBoxU) / 2.0;
-static_assert(kListDrawingYU == static_cast<double>(static_cast<int>(kListDrawingYU)),
-              "the list row's drawing centered in its row, a whole U down");
-static constexpr double kListDrawingGapU = 6.0;
-
-// A LIST ROW'S DRAWING, THE ONE SEAT (the block above): a Folder row the
-// folder, a Wav row the headphones, and a Plain or Disabled row its listing's
-// opener key's resting drawing (is_folder_overlay_opener's pairs; none of
-// the three keys swaps its drawing, redesign_button_icon's stateful
-// overload). THE PRODUCERS (AppState::FolderOverlayRow's THE PRODUCERS):
-// Plain and Disabled rows stand under the settings page, the value lists,
-// the trim presets and the BPM form alone; the render player and the
-// project picker list Folder and Wav rows alone, and no list stands under
-// Owner::None.
-static icons::Icon list_row_drawing(AppState::FolderOverlay::Owner owner,
-                                    AppState::FolderOverlayRow::Kind kind) {
-    using Kind  = AppState::FolderOverlayRow::Kind;
-    using Owner = AppState::FolderOverlay::Owner;
-    switch (kind) {
-        case Kind::Folder: return icons::Icon::Folder;
-        case Kind::Wav:    return icons::Icon::AudioHeadphones;
-        case Kind::Plain:
-        case Kind::Disabled:
-            break;
-    }
-    switch (owner) {
-        case Owner::SettingsPage:
-        case Owner::ValueList:
-            return redesign_button_icon(RedesignButton::IconSettings);
-        case Owner::TrimPresets:
-            return redesign_button_icon(RedesignButton::IconTrimPresets);
-        case Owner::BpmForm:
-            return redesign_button_icon(RedesignButton::IconBpm);
-        case Owner::None:
-        case Owner::Player:
-        case Owner::ProjectPicker:
-            break;
-    }
-    std::unreachable();
-}
-
-// ONE LIST VIEW: the rows of `ov` in the band `band` under the scroll
-// offset `scroll`, clipped to the band (whole pixels: a row the band cuts is
-// cut on whole rows, its real edges blending over the view's opaque fill
-// the caller laid), per row under the exposure; a row under a press
-// lights. STATE-AXIS: the face is decided
-// ONCE per row from the highlight and the press arm, the drawing from the
-// row's kind and the listing's owner (list_row_drawing), its ink from the
-// row's print.
-static void paint_list_view(cairo_t* cr, const GuiRect& exposed,
-                            const AppState::FolderOverlay& ov,
-                            const GuiRect& band, double scroll,
-                            AppState::FaceFades& fades) {
-    if (band.w <= 0 || band.h <= 0) return;
-    if (!rects_intersect(exposed, band)) return;
-    cairo_save(cr);
-    cairo_rectangle(cr, band.x, band.y, band.w, band.h);
-    cairo_clip(cr);
-    const GuiPalette&    pal = palette();
-    const GuiThemeTones& t   = kArcDarkTones;
-    // THE NAMES' COLUMN AND THE RIGHT CUT, ONE FOR EVERY LIST (the block
-    // above): every row wears a drawing, the cut the box's margin's twin.
-    const int drawing_margin = scaled_px(kListDrawingMarginU);
-    const int drawing_box    = scaled_px(kListDrawingBoxU, 1);
-    const int drawing_gap    = scaled_px(kListDrawingGapU);
-    const int right_cut      = drawing_margin;
-    const int name_dx        = drawing_margin + drawing_box + drawing_gap;
-    folder_overlay::for_each_row(
-        ov, band, scroll,
-        [&](int index, const AppState::FolderOverlayRow& row,
-            const GuiRectF& r) {
-            // PER-ROW EXPOSURE: a row costs a fill, a drawing and a shaped
-            // run, so a narrow damage pays only for the rows it crosses —
-            // asked of the row's whole pixels, its hull (a cull names pixels).
-            const GuiRect r_hull = hull(r);
-            if (!rects_intersect(exposed, r_hull)) return;
-            if (!rects_intersect(band, r_hull)) return;
-            const bool inert   = folder_overlay::row_kind_is_inert(row.kind);
-            const AppState::FolderOverlayPress& press = ov.press;
-            const bool pressed = press.armed && press.inside &&
-                                 !press.scrolling && press.row == index;
-            const bool lit = !inert && (index == ov.highlight_row || pressed);
-            if (lit) paint_cell_rect(cr, r, pal.selected_fill);
-            // THE ROW'S HOVER AS PAINTED (the block above): an acting row is
-            // a face of two looks; a lit one is no fading face (its record
-            // dropped, so it comes back to rest at once), an unlit one asks
-            // its look — Hover where it is the hovered face — and paints its
-            // stored mix, the hover tone's weight over the view's tone. A ROW
-            // AT REST THAT HOLDS NO RECORD is asked nothing and recorded
-            // nothing (AppState::FaceFades' THE LIST ROW'S HOVER: only a row
-            // the pen is on or one still fading holds a record): it paints no
-            // fill, its look at rest.
-            if (!inert) {
-                const AppState::FaceFades::Face face{
-                    AppState::FaceFades::Surface::ListRow, index,
-                    AppState::ModalDialogOwner::None, ov.listing};
-                if (lit) {
-                    fades.drop(face);
-                } else if (fades.hovered == face ||
-                           fades.find(face) != nullptr) {
-                    const FaceMix m = fades.face_as_painted(
-                        face, r_hull,
-                        fades.hovered == face ? FaceLook::Hover
-                                              : FaceLook::Rest,
-                        true);
-                    const double w = m[FaceLook::Hover];
-                    if (w > 0.0) {
-                        const cairo_antialias_t was = cairo_get_antialias(cr);
-                        cairo_set_antialias(cr, CAIRO_ANTIALIAS_DEFAULT);
-                        cairo_rectangle(cr, r.x, r.y, r.w, r.h);
-                        set_stamp_tone_source(
-                            cr, StampTone(pal.ruler_face, pal.list_hover_face,
-                                          w));
-                        cairo_fill(cr);
-                        cairo_set_antialias(cr, was);
-                    }
-                }
-            }
-            // THE ROW'S TEXT SEAT: the rows' face, its baseline the row's
-            // real top plus the rows' depth (folder_overlay.h's one
-            // definition, the head pad's too), and the right cut, the box's
-            // 6 U margin inside the view's right edge (the block above).
-            const GuiFont font = gui_font(folder_overlay::kListRowFace);
-            const double baseline = r.y + folder_overlay::row_baseline_px();
-            const double text_end =
-                r.x + r.w - static_cast<double>(right_cut);
-            // THE ROW'S DRAWING (list_row_drawing), in the row's print: the
-            // text tone on an acting row, the dim print on an inert one.
-            {
-                const icons::Icon glyph = list_row_drawing(ov.owner, row.kind);
-                icons::draw_glyph(
-                    cr, glyph, r.x + static_cast<double>(drawing_margin),
-                    r.y + static_cast<double>(scaled_px(kListDrawingYU)),
-                    static_cast<double>(drawing_box),
-                    inert ? t.text_dim : t.text);
-            }
-            // THE NAME, cut the box's margin inside the view's right edge on
-            // its own mask (text_shape::show_shaped_run_within: no clip per
-            // row).
-            const text_shape::ShapedRun run =
-                text_shape::shape_text_run(font, row.name);
-            const double pen = r.x + static_cast<double>(name_dx);
-            const text_raster::XSpan name_span{pen, text_end};
-            set_palette_source(cr, inert ? pal.text_dim
-                                         : surface_text(lit ? GuiSurface::ListRowLit
-                                                            : GuiSurface::ListRow));
-            if (name_span.x1 > name_span.x0)
-                text_shape::show_shaped_run_within(cr, run, pen, baseline,
-                                                   &name_span, 1);
-        });
-    cairo_restore(cr);
-}
-
-void GuiPaintHandler::paint_folder_overlay(cairo_t* cr, const GuiRect& exposed) {
-    if (!folder_overlay::stands(app)) return;
-    // UNDER A QUESTION'S PAGE OR THE PROGRESS PAGE THE LIST IS NOT PAINTED
-    // (architect 2026-11-20; paint_modal_dialog's THE QUESTION PAGE AND THE
-    // PROGRESS PAGE; modal_page_stands the one predicate): the page
-    // stands in place of the overlay's view — the box and the page's lines
-    // are paint_modal_dialog's, laid after this slot — and the
-    // overlay stays open underneath, its rows, highlight and scroll
-    // untouched, repainted when the page leaves (the leave damages the whole
-    // window). Its rows answer no press meanwhile: the prompt's gate ranks
-    // above the overlay's claim (claim_folder_overlay_press, on_button_press),
-    // and no overlay stands under
-    // the progress page (every batch is dispatched with its overlay closed,
-    // AppState::ModalDialogOwner's block). The slot's standing bit is
-    // the dispatch's, unmoved (paint_keyboard_slot: the overlay stands).
-    if (modal_page_stands(app)) return;
-    const GuiRect surf = folder_overlay::surface_rect(app);
-    if (surf.w <= 0 || surf.h <= 0) return;
-    if (!rects_intersect(exposed, surf)) return;
-    cairo_save(cr);
-    // THE MODAL FAMILY'S BOX (modal_box.h, architect 2026-10-14): its two
-    // lines and THE VIEW (paint_modal_box), then the rows under the view's
-    // clip (paint_list_view) — THE ROW WALK'S CLIP IS THE CONTENT RECT AND
-    // row_at'S CONTAINMENT IS THE SAME RECT (folder_overlay.h's
-    // content_rect, the box's interior), so paint and hit agree about every
-    // pixel at any scroll offset.
-    paint_modal_box(cr, app, GuiRect{0, 0, 0, 0}, palette().ruler_face);
-    paint_list_view(cr, exposed, app.folder_overlay,
-                    folder_overlay::content_rect(app),
-                    app.folder_overlay.scroll_px, app.face_fades);
     cairo_restore(cr);
 }
 
@@ -8454,20 +5898,13 @@ void paint_canvas_column_frame(cairo_t* cr, const AppState& app,
 // the clock cell — THEIR WHOLE REPAINT. Re-derived from on_redraw's paint
 // sequence (2026-11-19): past the lane
 // painters, the ground and the canvas column (each inside its own rows), the
-// passes that paint OUTSIDE their lane are the floating surfaces — the
-// notification cards (from the window's top right over the title bar and the
-// top icon row, notifyd's seat, notification_stack_bound),
-// the tooltip (under a top-row key's face, above every other owner's,
-// tooltip_box_rect). (The on-screen
-// keyboard stands over the app's last rows, nothing relaid (architect
-// 2026-11-20), the
-// clock's row yielding under it, and the folder overlay and the modal family's box at
-// the trim lane's top row, directly under the top icon row (modal_box.h,
-// 2026-10-14) — a question's page and the progress page in it, their
-// answers on the clock's row as an overlay's row is
-// (GuiClockFingerprint::yields), a line editor's value sub-page in it too;
-// the flag surface's blit over the top strip
-// is transparent above the marker lane.)
+// passes that paint OUTSIDE their lane are the floating surface — the
+// tooltip (under a top-row key's face, above every other owner's,
+// tooltip_box_rect). (The score viewer's box stands at the trim lane's top
+// row, directly under the top icon row (modal_box.h, 2026-10-14), its
+// controls on the clock's row (GuiClockFingerprint::yields); the flag
+// surface's blit over the top strip is transparent above the marker
+// lane.)
 // THE TERM (per family and per owner, architect
 // 2026-11-19: "ok to implement the fix you suggested for the power draw by
 // card"; a struck card stands for minutes over exactly these rows, and the
@@ -8486,23 +5923,6 @@ void paint_canvas_column_frame(cairo_t* cr, const AppState& app,
 // (clock_invalidate_rect). A family leaves the term where no viewport step —
 // a pan, a zoom, FOLLOW's scroll, every route that owes the rows — can
 // change its pixels over those rows or its publications:
-//   * THE CARDS LEAVE IT. A card's pixels are a function of the stack (its
-//     words, class and order), the window, the scale, the palette and the
-//     face (the fingerprint's globals, each a whole repaint), and of the
-//     pixels under it. No viewport step writes the stack, and every write
-//     of it damages the cards it changed itself (notify, dismiss,
-//     dismiss_all, the clock and sync_struck_card, through
-//     Viewport::invalidate_notification_stack; the re-word its own rect
-//     too). Under a card in the upper rows lie the rows' own pixels: where
-//     the check finds the fingerprint unmoved they and the card over them
-//     are what a repaint would put there, and where it finds it moved it
-//     declares the rows and the card repaints over them (paint_notifications
-//     runs under every rect, on_redraw); a card's part over the viewport's
-//     lanes repaints under the lanes' own damage the same way. Its
-//     publication (AppState::Notifications::painted) is the layout's,
-//     written whole on every run whatever the clip — it rides no covering
-//     clip. The clock cell: the room ends a pad above the bottom icon row,
-//     so no card stands over it.
 //   * THE TOOLTIP, while visible, holds a check exactly where its box can
 //     stand in that check's spared rows. ITS RECORD (AppState::
 //     RedesignTooltip::rect) holds every pixel the box has standing — the
@@ -8552,10 +5972,8 @@ void paint_canvas_column_frame(cairo_t* cr, const AppState& app,
 //         that check; its shadow's
 //         bottom rows (1322..1339) lie over the bottom icon row, so it holds
 //         the clock cell's check where its record meets the cell.
-//       - A DIALOG OWNER (a
-//         question's answers, the progress page's Cancel, the render
-//         player's, the score viewer's and the folder overlay's controls on
-//         the bottom row): its seat is the modal stash's button, which no
+//       - A DIALOG OWNER (the score viewer's controls on the bottom row):
+//         its seat is the modal stash's button, which no
 //         viewport step moves (paint_modal_dialog republishes it from the
 //         dialog's own state), so its record says where it can stand.
 //     A ROSTER OR DIALOG BOX MOVES only with its face — a relayout, a row's
@@ -8593,16 +6011,12 @@ GuiRect hull_union(const GuiRect& a, const GuiRect& b) {
 // WIDENED AFTER EACH on_redraw RUN, once its floating surfaces have painted
 // (on_redraw's tail), by what each family published that run — every pixel
 // it may have standing in the backbuffer:
-//   * THE CARDS: the stack as this run laid it out, clipped to the room
-//     (AppState::Notifications::painted_rect, written whole on every run
-//     whatever the clip, paint_notifications);
 //   * THE TOOLTIP: its record (AppState::RedesignTooltip::rect: the painted
 //     extent, the shadow's reach included; united with the old box where a
 //     clip missed it, and kept after a hide until a clip covering it has
 //     repainted it — paint_shift_tooltip's head).
-// (A question, the progress page and a line editor's value sub-page are no
-// floaters: each stands on the modal family's box, under which the canvas
-// is not painted — canvas_sink.h's THE FLOATERS' HULLS.)
+// (The cards and every page are the Material chrome's, no floater of the
+// canvas — canvas_sink.h's THE FLOATERS' HULLS.)
 // A publication lags a frame for a reader that runs BEFORE the paint that
 // writes it (architect 2026-10-14: on the frame a floater appears such a
 // reader sees nothing, and the floater's pixels over the canvas would be cut
@@ -8616,8 +6030,6 @@ GuiRect hull_union(const GuiRect& a, const GuiRect& b) {
 // repaints; a pixel an earlier run of this frame painted is in the hull that
 // run's widening wrote, which every later run's clear reads.
 void GuiPaintHandler::widen_floater_hulls(GuiFloaterHulls& h) {
-    GuiRect& cards = h[static_cast<std::size_t>(GuiFloaterFamily::Cards)];
-    cards = hull_union(cards, app.notifications.painted_rect);
     GuiRect& tip = h[static_cast<std::size_t>(GuiFloaterFamily::Tooltip)];
     tip = hull_union(tip, app.redesign_tooltip.rect);
 }
@@ -8692,18 +6104,15 @@ GuiUpperRowsFingerprint GuiPaintHandler::upper_rows_fingerprint() {
 // the row's body tone under the timestamp (the palette and the geometry,
 // the globals), the cell as published (AppState::clock_cell_rect) and the
 // run (clock_time_text: the scanner or the cursor, the sample rate) in its
-// tone `timestamp_text`; and whether the row yields, when the cell is not the clock's at
-// all (modal_owns_bottom_row: an overlay's row, or a question's or the
-// progress page's answers; or the on-screen
-// keyboard standing over the row, architect 2026-11-20,
-// onscreen_keyboard.h's placement block).
+// tone `timestamp_text`; and whether the row yields, when the cell is not the
+// clock's at all (modal_owns_bottom_row: the score viewer's row).
 GuiClockFingerprint GuiPaintHandler::clock_fingerprint() {
     GuiClockFingerprint fp;
     fp.globals = GuiChromeGlobalsFingerprint{
         app.width, app.height, gui_scale_percent(), palette_generation()};
     fp.cell      = app.clock_cell_rect;
     fp.time_text = clock_time_text(app, audio);
-    fp.yields    = modal_owns_bottom_row(app) || onscreen_keyboard::stands(app);
+    fp.yields    = modal_owns_bottom_row(app);
     return fp;
 }
 
@@ -8977,7 +6386,7 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     // THE CANVAS IS THE GPU'S (2026-10-13; canvas_sink.h's head owns the
     // rule; the one road, 2026-10-30): the canvas's paint area — the
     // waveform area less the keyboard's slice, or nothing under the modal
-    // family's box (onscreen_keyboard::waveform_paint_area), `canvas_paint`
+    // family's box (waveform_paint_area), `canvas_paint`
     // — is left to the GPU: the chrome ground and the column's face skip it,
     // one CLEAR empties it, no canvas pass paints on the CPU, and the
     // frame's draw list is built instead — ONCE PER FRAME,
@@ -8997,7 +6406,7 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     // paint_modal_box clears it — after the lanes that paint under the box —
     // so the known-clear record below stays the canvas's alone.
     const GuiRect exposed_rect{x, y, w, h};
-    const GuiRect canvas_paint = onscreen_keyboard::waveform_paint_area(app);
+    const GuiRect canvas_paint = waveform_paint_area(app);
     const bool canvas_paint_whole = canvas_paint.w > 0 && canvas_paint.h > 0;
     const bool plate_branch = audio.total_frames() > 0 && !app.loading;
     {
@@ -9090,21 +6499,13 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     //     floaters painted after it, inside their hulls), or the frame was
     //     narrowed (it began known so, and cleared every hull of the frame
     //     before; the pixels a departed floater leaves outside its new hull
-    //     are damaged by its own leave — the cards' Viewport::
-    //     invalidate_notification_stack, the tooltip's hide and words
+    //     are damaged by its own leave — the tooltip's hide and words
     //     damage — and so cleared). Nothing
-    //     else in a frame writes inside the area: THE PAINTERS OVER THE
-    //     WELL, re-derived from the passes below (2026-10-14; 2026-11-20),
-    //     are the cards (paint_notifications) and the
-    //     tooltip (paint_shift_tooltip) — the two floater families, each
-    //     inside its hull; the keyboard (paint_keyboard_slot) paints over the
-    //     area's foot, which waveform_paint_area cuts off the area;
-    //     the modal family's box — the folder overlay's
-    //     (paint_keyboard_slot), a question's page, the progress page, a
-    //     line editor's value sub-page and the score
-    //     viewer's (paint_modal_dialog), with the keyboard over a value
-    //     sub-page's foot — empties the area (nothing is cleared or skipped
-    //     under it); the column's face and its two
+    //     else in a frame writes inside the area: THE PAINTER OVER THE
+    //     WELL, re-derived from the passes below (2026-10-14; 2026-11-29),
+    //     is the tooltip (paint_shift_tooltip) — the one floater family,
+    //     inside its hull; the score viewer's box (paint_modal_dialog)
+    //     empties the area (nothing is cleared or skipped under it); the column's face and its two
     //     wells' rings above skip the area (its hole, a clip);
     //     every other pass keeps to its own lane (the icon rows;
     //     paint_trim, the ruler and the flag blit in the top strip; the flag
@@ -9222,8 +6623,8 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
             paint_bottom_strip(cr);
         }
         // THE STATUS BAR (2026-11-19): audio-independent chrome on
-        // the window's foot, painted wherever its lane is exposed but under
-        // the on-screen keyboard (paint_status_bar).
+        // the window's foot, painted wherever its lane is exposed
+        // (paint_status_bar).
         if (rects_intersect(exposed, status_bar_area(app))) {
             paint_status_bar(cr);
         }
@@ -9239,15 +6640,14 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         const GuiRect top_strip  = top_strip_area(app);
         const GuiRect exposed{x, y, w, h};
 
-        // WHERE THE WAVEFORM'S PIXELS MAY LAND — `area` minus the modal
-        // family's box or the on-screen keyboard's opaque surface, through
-        // that rule's one owner (onscreen_keyboard::waveform_paint_area).
+        // WHERE THE WAVEFORM'S PIXELS MAY LAND — `area` minus the score
+        // viewer's box, through that rule's one owner (waveform_paint_area).
         // `area` itself is unchanged and stays what every pass below MAPS
         // with; this rect is what they are GATED on, and the clip below is
         // what keeps a pass that straddles a surface's edge from rasterizing
         // the part nobody sees. Equal to `area` while nothing stands over the
         // waveform.
-        const GuiRect wave_paint = onscreen_keyboard::waveform_paint_area(app);
+        const GuiRect wave_paint = waveform_paint_area(app);
         const bool    band_cuts  = wave_paint.h < area.h;
         if (band_cuts) {
             // TWO RECTANGLES, ONE CLIP: this branch paints in the TOP STRIP and
@@ -9344,48 +6744,18 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      2026-11-12; while a TRIM or ADD SEL sweep's pointer is down
         //      only), the canvas list's LAST record: a blend toward white
         //      over everything steps 2 through 11 put in the waveform area.
-        //  12. the KEYBOARD SLOT (paint_keyboard_slot, outside this branch —
-        //      the on-screen keyboard or the folder overlay, one tenant at a
-        //      time), whose opaque ground
-        //      covers the waveform area's lower part, the well's foot, the
-        //      bottom icon row and the status bar (the keyboard, on the
-        //      window's last rows, nothing relaid, architect 2026-11-20 — so
-        //      of step 3 the bottom row's and the status bar's tenants yield
-        //      under it) or
-        //      EVERYTHING FROM THE TRIM LANE'S TOP ROW TO THE BOTTOM ICON ROW'S
-        //      TOP (the overlay, the modal family's box, modal_box.h
-        //      — so of steps 3 through 11 only the top icon row, greyed but
-        //      for what it leaves live, and
-        //      the bottom icon row under the controls stay in view) and so
-        //      follows
-        //      every pass above.
-        //      Which is why the WAVEFORM passes do
-        //      not paint there at all: the list's clip is the waveform's
-        //      PAINTED rect (onscreen_keyboard::waveform_paint_area, read
-        //      just above this block), which the overlay's band reduces to a
-        //      ZERO-HEIGHT rect
-        //      — it starts above the waveform's own top. THE LANES ARE NOT
-        //      SPARED THAT WAY and deliberately so: the rows above the canvas
-        //      paint their exposure and the panel then covers them,
-        //      because their painters own the roster's HIT RECTS and a row
-        //      that skipped a frame would strand them (the reasoning is at
-        //      step 3). The overdraw is a mode's cost, paid only while the
-        //      panel stands.
-        //  13. the MODAL DIALOG (paint_modal_dialog: a question's page, the
-        //      progress page, a
-        //      line editor's value sub-page and the score viewer's
-        //      box over everything from the line under the top icon row
-        //      down, which the waveform's painted rect leaves out, the score
-        //      viewer's interior CLEARED there, the GPU's page hole,
-        //      2026-10-27; the controls row — the standing overlay's, live,
-        //      or a page's answers (architect 2026-11-19 / 2026-11-20),
-        //      none under a value sub-page), then
-        //      the flag editor's box, then THE
-        //      NOTIFICATION CARDS (paint_notifications, 2026-08-29 — the
-        //      top-right stack, above every lane, the keyboard slot and the
-        //      modal's box) — the floating surfaces, after
-        //      every pass above and outside this branch — and LAST the
-        //      TOOLTIP, which reads the modal's stash.
+        //  12. the MODAL DIALOG (paint_modal_dialog: the score viewer's box
+        //      over everything from the line under the top icon row down,
+        //      its interior CLEARED there, the GPU's page hole, 2026-10-27;
+        //      its controls row on the bottom icon row's rows) — the
+        //      waveform passes do not paint there at all: the list's clip is
+        //      the waveform's PAINTED rect (waveform_paint_area), which the
+        //      box reduces to a ZERO-HEIGHT rect. THE LANES ARE NOT SPARED
+        //      THAT WAY and deliberately so: the rows above the canvas paint
+        //      their exposure and the box then covers them, because their
+        //      painters own the roster's HIT RECTS and a row that skipped a
+        //      frame would strand them (the reasoning is at step 3) — then
+        //      LAST the TOOLTIP, which reads the modal's stash.
         // (The bottom icon row paints at step 3, on every frame class, and
         // overlaps none of these passes.)
         // Two structural rulings live in this sequence:
@@ -9453,93 +6823,29 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         // as the plate branch's, so the frame at the load's end changes only
         // the content. No flag blit and no stem head: no cue stands. Gated
         // on the strip's exposure as the plate branch's ruler is (the lanes
-        // stand in the strip alone); UNDER AN OVERLAY, A QUESTION OR THE
-        // PROGRESS PAGE they are covered as the plate branch's are, by
-        // paint order — the keyboard slot and the modal dialog below paint
-        // over them (step 12 and 13 of the paint order above).
+        // stand in the strip alone); UNDER THE SCORE VIEWER they are covered
+        // as the plate branch's are, by paint order — the modal dialog below
+        // paints over them (step 12 of the paint order above).
         paint_trim(cr, waveform_area(app), top_strip, /*content=*/false);
         paint_ruler_row(cr, /*content=*/false);
     }
 
-    // THE KEYBOARD SLOT (the on-screen keyboard or the folder overlay — one
-    // band, one tenant at a time), between the
-    // waveform passes above and the two floating surfaces below (the cards
-    // and the tooltip) — which is exactly where it sits in the picture. The overlay OVERLAYS the waveform
-    // with its own opaque ground — the MODAL FAMILY'S PANEL
-    // (the trim lane's top row down to the controls row, modal_box.h) — and
-    // the keyboard OVERLAYS the canvas's foot, the well's foot, the bottom
-    // icon row and the status bar on the window's last rows (architect
-    // 2026-11-20), so the slot must follow every pass that paints there
-    // (the top button rows, the plate, the
-    // trim, the ruler, the flags, the stems, the scanner, the anchor) and
-    // precede the modal and the flag editor's box, which float over it by
-    // design — the modal's box under a value sub-page cut
-    // at the keyboard's top line (paint_modal_dialog), the flag editor's box
-    // in the marker lane, the cards' room ending above it
-    // (notification_stack_bound). It is OUTSIDE the loading /
-    // total>0 branch above for the flag editor's own reason: an editor can
-    // stand with no audio loaded, and the keyboard must stand with it.
-    //
-    // NOT exposure-gated: the dispatch's own gate is the tenants' standing
-    // predicates, and it must run on EVERY frame class to write the
-    // as-painted bit the slot comparator reads (the contract is at the
-    // declaration). With the slot down that is one platform query and two
-    // bit reads; with it up the outer Cairo clip makes a narrow damage cheap.
-    paint_keyboard_slot(cr, GuiRect{x, y, w, h});
-
-    // THE MODAL DIALOG PAINTS NEXT (2026-10-14): a
-    // question's page, the progress page, a line editor's value sub-page
-    // and the score viewer's box over the
-    // canvas column, and the controls row — an overlay's, or a page's
-    // answers — after the keyboard slot, above which a
-    // value sub-page's visible part stands, and BELOW THE FLOATING SURFACES, so a refusal's
-    // notification card hangs over the box it answers (the cards' press
-    // claim already ranked above the modal, notification_card_at). It cannot
-    // coexist with the flag editor (ended by any dialog's open). UNCONDITIONAL for the floating surfaces'
-    // own reason: it publishes the geometry the pointer path reads
-    // (AppState::modal_dialog), and a run that skipped would strand a stale
-    // box.
+    // THE MODAL DIALOG PAINTS NEXT (2026-10-14): the score viewer's box over
+    // the canvas column and its controls row, BELOW THE TOOLTIP.
+    // UNCONDITIONAL for the floating surfaces' own reason: it publishes the
+    // geometry the pointer path reads (AppState::modal_dialog), and a run
+    // that skipped would strand a stale box.
     paint_modal_dialog(cr);
 
-    // THE FLOATING SURFACES PAINT TOPMOST — after EVERY pass above, including
-    // the waveform, because they hang outside their strips (the cards from
-    // the window's top right down over the title bar, the top icon row and
-    // what lies under them; the tooltip under a top-row key's face and above
-    // every other owner's) and overlap whatever is
-    // under them. They are NOT exposure-gated the way the rows are: each
-    // writes the rect that stands (or a zero rect) on every run, and a run that
-    // skipped would strand a stale rect for the hit tests and the damage to
-    // read. Hidden, each costs one boolean. THE NOTIFICATION CARDS (2026-08-29)
-    // publish the rect their layout gives on every run, which is what stands
-    // (drawn by a run whose clip meets the card, standing from the run that
-    // last drew it otherwise; paint_notifications' head), and paint BELOW
-    // the tooltip and ABOVE the modal (2026-10-14, the modal's block above):
-    // a hint the pointer just raised belongs on top of a message, and a
-    // message on top of the box it answers.
-    //
-    // THE OPEN FLAG EDITOR'S BOX PAINTS HERE, ahead of those two and after every
-    // pass above — including the flag blit it must cover — and UNCONDITIONALLY,
-    // for the floating surfaces' own reason: it publishes the geometry the
-    // pointer path grabs, and a run that skipped would strand a stale box. Off
-    // the damage the outer Cairo clip makes it free, and with no editor open it
-    // is two boolean tests. It sits OUTSIDE the loading / total>0 branch above
-    // for the same reason — that branch is where the publication would go
-    // missing.
-    render_flag_editor_box(cr, app, audio);
-    // THE NOTIFICATION CARDS (2026-08-29) paint after the flag editor's box:
-    // above every lane, the waveform, the keyboard slot's tenants and the
-    // modal family's box (2026-10-14), below the tooltip, the
-    // pointer-transient floater. Unconditional for the floating surfaces'
-    // reason: it publishes the geometry the pointer path reads.
-    paint_notifications(cr);
-
-    // THE TOOLTIP IS LAST OF ALL, the MODAL's buttons carrying hints of their
-    // own: this body READS the modal stash
-    // paint_modal_dialog publishes — the hovered dialog button's composed
-    // hint and its rect — so
-    // running after it is what makes the hint hang off the box THIS frame
-    // draws rather than the previous one's. It also puts the one surface that
-    // floats OUT of its lane on top of everything, which is what a tooltip is.
+    // THE TOOLTIP IS LAST OF ALL, the score viewer's row carrying hints of
+    // its own: this body READS the modal stash paint_modal_dialog publishes —
+    // the hovered row key's composed hint and its rect — so running after it
+    // is what makes the hint hang off the box THIS frame draws rather than
+    // the previous one's. It also puts the one surface that floats OUT of its
+    // lane on top of everything, which is what a tooltip is. It is NOT
+    // exposure-gated the way the rows are: it writes the rect that stands (or
+    // a zero rect) on every run, and a run that skipped would strand a stale
+    // rect for the damage to read. Hidden, it costs one boolean.
     paint_shift_tooltip(cr);
 
     // THE FLOATERS' HULLS WIDENED BY WHAT THIS RUN'S FLOATERS PUBLISHED

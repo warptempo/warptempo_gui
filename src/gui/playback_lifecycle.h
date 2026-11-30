@@ -165,7 +165,7 @@ struct GuiPlaybackLifecycle {
     // `user_play_launched_ms` is THE USER'S PLAY'S START: written by the two
     // user entries into the launch body on a launch that ran —
     // launch_playback_from (bare Space's play edge, whoever produced the
-    // chord — the PLAY key's lift, the on-screen keyboard — and the scrub)
+    // chord — the PLAY key's lift or tap — and the scrub)
     // and car_toggle_playback's play arm (the car's play) — set to -1 by the A/B
     // audition's launch (the act's plays never arm), and CONSUMED (-1) by
     // the one stop body's project arm, which is the one seat every stop of a
@@ -358,9 +358,7 @@ struct GuiPlaybackLifecycle {
     //     iteration bound editor — STOPS TOO (architect 2026-11-20:
     //     "play should stop on editor open. i don't use that workflow and
     //     never have"): EVERY EDITOR'S OPEN STOPS, so nothing of the
-    //     project's plays while the on-screen keyboard stands — PLAY and the
-    //     clock lie under it, and the keyboard is the one live element
-    //     (onscreen_keyboard.h's placement block). The stop is this one,
+    //     project's plays while an editor stands. The stop is this one,
     //     whole: the scanner down, the transport's state, the car's console
     //     (whose admits() takes no command under an editor) and the fast-Stop
     //     keep-alive's arming as for any modal open. Its two sites

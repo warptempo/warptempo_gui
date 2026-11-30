@@ -450,13 +450,13 @@ inline bool score_viewer_button_enabled(const AppState& a,
 // ZoneOut, Papirus's bookmark-remove, the same ribbon with a minus cut out
 // (architect 2026-11-24, "G, the bookmarks": his re-picks, Papirus's
 // drawings untouched, in the importer's table).
-// PLAY / PAUSE's is the render player's Play key's, by its
-// face (render_player_button_icon, paint_handler.cpp, which the painter
-// asks); this table's PlayPause the resting MediaPlaybackStart. The skips
+// PLAY / PAUSE's NAMES ITS NEXT PRESS by its face (score_viewer_play_face,
+// the owner the tooltip reads too): MediaPlaybackPause where the press
+// would pause, else MediaPlaybackStart. The skips
 // keep one drawing for both forms (architect 2026-10-27), as the roster's
 // START / END do. No glyph for None.
 inline std::optional<icons::Icon> score_viewer_button_icon(
-        AppState::ScoreButtonAct act) {
+        AppState::ScoreButtonAct act, PlayerPlayFace face) {
     using Act = AppState::ScoreButtonAct;
     using icons::Icon;
     switch (act) {
@@ -464,7 +464,9 @@ inline std::optional<icons::Icon> score_viewer_button_icon(
         case Act::NextPage:    return Icon::GoNextViewPage;
         case Act::SkipBack:    return Icon::MediaSeekBackward;
         case Act::SkipForward: return Icon::MediaSeekForward;
-        case Act::PlayPause:   return Icon::MediaPlaybackStart;
+        case Act::PlayPause:
+            return face == PlayerPlayFace::Pause ? Icon::MediaPlaybackPause
+                                                 : Icon::MediaPlaybackStart;
         case Act::Reset:       return Icon::EditReset;
         case Act::SetStart:    return Icon::ZoneIn;
         case Act::SetEnd:      return Icon::ZoneOut;
@@ -535,7 +537,7 @@ inline const char* score_viewer_button_shift_hint(
 
 // THE PAGE SCRUB'S MAPPING (the page road) over the painter's PUBLISHED
 // item (AppState::ModalDialogGeometry::scrub), the player's travel exactly,
-// the knob inside the trough (render_player_scrub_travel_x0 /
+// the knob inside the trough (scrub_travel_x0 /
 // _usable_span, render.h's scrub block): the range's first page at
 // the travel's start, its last at its end, page i at EXACTLY
 // (i − first) / (count − 1) of the travel — the resting thumb's center, a
@@ -547,8 +549,8 @@ inline const char* score_viewer_button_shift_hint(
 // claim).
 inline double score_scrub_x_of(const AppState& a, int page) {
     const GuiRect item = a.modal_dialog.scrub;
-    const double x0 = render_player_scrub_travel_x0(item);
-    const int span  = render_player_scrub_usable_span(item);
+    const double x0 = scrub_travel_x0(item);
+    const int span  = scrub_usable_span(item);
     const ScoreViewerRange r = score_viewer_range(a);
     if (span <= 0 || r.count() <= 1) return x0;
     const double t = static_cast<double>(page - r.first) /
@@ -557,8 +559,8 @@ inline double score_scrub_x_of(const AppState& a, int page) {
 }
 inline int score_scrub_page_at(const AppState& a, double x) {
     const GuiRect item = a.modal_dialog.scrub;
-    const double x0 = render_player_scrub_travel_x0(item);
-    const int span  = render_player_scrub_usable_span(item);
+    const double x0 = scrub_travel_x0(item);
+    const int span  = scrub_usable_span(item);
     const ScoreViewerRange r = score_viewer_range(a);
     if (span <= 0 || r.count() <= 1) return r.first;
     const double cx = std::clamp(x, x0, x0 + static_cast<double>(span));
@@ -567,16 +569,16 @@ inline int score_scrub_page_at(const AppState& a, double x) {
                          std::nearbyint(t * static_cast<double>(r.count() - 1)));
 }
 
-// THE SOUNDTRACK SCRUB'S MAPPING (the media player's face), the render
-// player's (render_player_scrub_x_of / _frame_at) over the range's frames:
+// THE SOUNDTRACK SCRUB'S MAPPING (the media player's face), over the range's
+// frames:
 // the range's first frame at the travel's start, its end at the travel's
 // end, the thumb's center at its frame's exact place (a real x; the inverse
 // rounds to a frame alone); a zero item or an empty range the travel's
 // start and the first frame.
 inline double score_scrub_x_of_frame(const AppState& a, int64_t frame) {
     const GuiRect item = a.modal_dialog.scrub;
-    const double x0 = render_player_scrub_travel_x0(item);
-    const int span  = render_player_scrub_usable_span(item);
+    const double x0 = scrub_travel_x0(item);
+    const int span  = scrub_usable_span(item);
     const ScoreFrameRange fr = score_viewer_frame_range(a);
     if (span <= 0 || fr.length() <= 0) return x0;
     const int64_t f = std::clamp(frame, fr.begin, fr.end);
@@ -586,8 +588,8 @@ inline double score_scrub_x_of_frame(const AppState& a, int64_t frame) {
 }
 inline int64_t score_scrub_frame_at(const AppState& a, double x) {
     const GuiRect item = a.modal_dialog.scrub;
-    const double x0 = render_player_scrub_travel_x0(item);
-    const int span  = render_player_scrub_usable_span(item);
+    const double x0 = scrub_travel_x0(item);
+    const int span  = scrub_usable_span(item);
     const ScoreFrameRange fr = score_viewer_frame_range(a);
     if (span <= 0 || fr.length() <= 0) return fr.begin;
     const double cx = std::clamp(x, x0, x0 + static_cast<double>(span));
@@ -628,16 +630,13 @@ inline int score_scrub_page_under(const AppState& a, double cx) {
     return score_scrub_page_at(a, cx);
 }
 
-// THE PAGE STANDS: the viewer stands with a score loaded and is THE LIVE
-// MODAL SURFACE — no prompt over it (RESET's question's page takes the view
-// in the page's place, no mat shown, modal_box.h), read
-// through the one ranking (AppState::modal_dialog_live_session) — which is
-// paint_modal_dialog's score branch's condition exactly: the box's interior
-// is then the frame's hole and the GPU draws the page (GuiCanvasPage::stands,
-// canvas_sink.h).
+// THE PAGE STANDS: the viewer stands with a score loaded — under a question
+// too (RESET's Material dialog stands over the viewer as it stands,
+// architect 2026-11-29) — which is paint_modal_dialog's score branch's
+// condition exactly: the box's interior is then the frame's hole and the GPU
+// draws the page (GuiCanvasPage::stands, canvas_sink.h).
 inline bool score_viewer_page_stands(const AppState& a) {
-    return a.score_viewer.active && a.score.has_value() &&
-           a.modal_dialog_live_session() == a.score_viewer.session;
+    return a.score_viewer.active && a.score.has_value();
 }
 
 // THE GPU PAGE'S REQUEST (2026-10-27; GuiCanvasPage's

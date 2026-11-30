@@ -1,8 +1,7 @@
 #include "viewport.h"
 
 #include "audio.h"
-#include "notifications.h"   // notification_stack_bound (the stack's damage rect)
-#include "onscreen_keyboard.h"   // modal_box.h through it (the modal's damage)
+#include "modal_box.h"   // the modal's damage
 #include "playback.h"
 #include "render.h"
 #include "text_editor.h"
@@ -129,12 +128,7 @@ bool playhead_end_jump_actionable(const AppState& app, const GuiAudio& audio,
 // per-frame advance, its launch and its stop (invalidate_scanner_line and
 // invalidate_standing_scanner below). The rect and the lanes it holds are at the
 // declaration (viewport.h); the rows above it are owed a check
-// (damage_window_top_rows). THE AREA WHOLE, the on-screen keyboard standing
-// or not: no play runs under an editor (every editor's open stops it,
-// architect 2026-11-20; stop_playback_for_modal_open), so no
-// per-frame damage — a FOLLOW scroll, a loop wrap — reaches here while the
-// keyboard covers the area's foot, and a rare one that did would repaint
-// the keyboard's own rows over it, no pixel wrong.
+// (damage_window_top_rows). THE AREA WHOLE.
 void Viewport::invalidate_waveform_area() {
     const GuiRect a = waveform_area(app);
     damage_window_top_rows(app, gui, a.y + a.h);
@@ -162,55 +156,33 @@ void damage_window_top_rows(AppState& app, GuiPlatform& gui, int y1) {
 // THE PROCESS LINE'S DAMAGE — the status bar's lane whole (2026-11-19).
 // The caller inventory and why the writers declare it beside
 // the tick's comparator are at the declaration, viewport.h. The lane is the
-// lane table's, on the window's foot. NONE WHILE THE ON-SCREEN KEYBOARD
-// STANDS: it covers the bar, whose painter yields under it, and its hide
-// damages its whole surface, the bar among it (onscreen_keyboard.h's
-// placement block; architect 2026-11-20).
+// lane table's, on the window's foot.
 void Viewport::invalidate_status_bar_area() {
-    if (onscreen_keyboard::stands(app)) return;
     const GuiRect t = status_bar_area(app);
     if (t.w > 0 && t.h > 0) gui.invalidate_region(t.x, t.y, t.w, t.h);
 }
 
-// THE MODAL'S DAMAGE — every rect the modal can paint and every rect its
-// close must give back, the bottom icon row's lane among them (the modal
-// stands in the row, and the row's own tenants come back on a close). No
-// cell arithmetic: the rects below are the modal family's own
-// geometry, the lane alone covering only what keeps to the row, which a
-// page's box does not (below) — the stash's owner the one published bit
-// read, and only to say whether a box stood last frame.
-// A STANDING LINE EDITOR'S EDITS do not come through here either: they
-// take the entry's box alone (invalidate_dialog_editor_box, below).
-// The OPENERS do not come through here — nothing is
-// painted before a surface's first paint, so they invalidate the whole
-// window — nor do a question's raise, replacement and leave or the progress
-// page's open and close, each a whole-window damage at its own site. Caller
-// inventory at the declaration.
-// A QUESTION, THE PROGRESS PAGE AND A LINE EDITOR'S VALUE SUB-PAGE ARE FULL
-// PAGES IN THE MODAL FAMILY'S BOX (architect 2026-11-20;
-// paint_handler.cpp's THE QUESTION PAGE AND THE PROGRESS PAGE and THE VALUE
-// SUB-PAGE) — so while one of them stands, OR WHILE THE LAST PAINT DREW ONE
-// (the stash's owner, which a closer reads before any paint: its surface is
-// gone from the state but not yet from the screen), the damage is the lane
-// UNITED WITH THE MODAL FAMILY'S WHOLE AREA (modal_area_rect — the line
-// under the top icon row to the bottom icon row's foot: the page whole), so
-// a close erases the page and brings the lanes, the canvas and the bottom
-// icon row back. A line editor's close takes the keyboard with it, whose
-// hide damages its own surface — the box's foot, the bottom icon row and
-// the status bar it covered (onscreen_keyboard::reconcile_slot_standing).
-// Under the render player and
-// the picker the controls row is the lane's own rows, and their
-// list's damage is the folder overlay's.
+// THE MODAL'S DAMAGE — every rect the score viewer's box and row can paint
+// and every rect their close must give back, the bottom icon row's lane
+// among them (the viewer stands in the row, and the row's own tenants come
+// back on a close). No cell arithmetic: the rects below are the modal
+// family's own geometry. While the viewer stands, OR WHILE THE LAST PAINT
+// DREW IT (the stash's owner, which a closer reads before any paint: its
+// surface is gone from the state but not yet from the screen), the damage
+// is the lane UNITED WITH THE MODAL FAMILY'S WHOLE AREA (modal_area_rect —
+// the line under the top icon row to the bottom icon row's foot), so a
+// close erases the box and brings the lanes, the canvas and the bottom
+// icon row back. Every other surface over the main page is the Material
+// chrome's, under which the canvas paints the main page as it stands, so
+// its close owes the lane alone (a face the close moved is the tick's face
+// comparator's). The OPENER does not come through here — nothing is painted
+// before a surface's first paint, so it invalidates the whole window.
+// Caller inventory at the declaration.
 void Viewport::invalidate_modal_dialog_area() {
     const GuiRect t = bottom_row_area(app);
     gui.invalidate_region(t.x, t.y, t.w, t.h);
-    const AppState::ModalDialogOwner painted = app.modal_dialog.owner;
-    if (modal_page_stands(app) || app.dialog_editor_session() != 0 ||
-        score_viewer_stands(app) ||
-        painted == AppState::ModalDialogOwner::Prompt ||
-        painted == AppState::ModalDialogOwner::Editor ||
-        painted == AppState::ModalDialogOwner::Progress ||
-        painted == AppState::ModalDialogOwner::Score)
+    if (score_viewer_stands(app) ||
+        app.modal_dialog.owner == AppState::ModalDialogOwner::Score)
         invalidate_rect(modal_area_rect(app));
     // THE STANDING DIALOG TOOLTIP (the rule is at the declaration): its
     // published rect and the band every seat of it lies in
@@ -221,57 +193,6 @@ void Viewport::invalidate_modal_dialog_area() {
         invalidate_rect(tip.rect);
         invalidate_rect(tooltip_damage_band(app));
     }
-}
-
-// A STANDING LINE EDITOR'S EDIT — THE VALUE SUB-PAGE'S ENTRY'S BOX
-// (modal_box.h's modal_page_lines, `entry`): the one-line entry holds
-// everything an edit, a scroll step or the caret's blink changes, and it is
-// A FACT OF THE VIEW ALONE — the same rect whatever the text and whichever
-// of the three line editors stands, before its first paint and after — so
-// this asks the geometry and reads no stash (the rect the painter publishes
-// as ModalDialogGeometry::field is this one). The rule and the caller
-// inventory at the declaration, viewport.h.
-void Viewport::invalidate_dialog_editor_box() {
-    invalidate_rect(modal_page_lines(app).entry);
-}
-
-// THE NOTIFICATION STACK'S DAMAGE — the one bound of the cards that
-// changed: every card as painted that the painter's next layout does not
-// hold at the same rect, and every card of that layout not painted so; a
-// stack that lays out as it stands painted damages nothing. The stack's
-// room, whole, only where the layout hook is unwired. The callers and the
-// reasoning are at the declaration, viewport.h.
-void Viewport::invalidate_notification_stack() {
-    if (!notification_stack_laid_out_) {
-        const GuiRect r = notification_stack_bound(app);
-        gui.invalidate_region(r.x, r.y, r.w, r.h);
-        return;
-    }
-    // The cards as painted against the cards as they will be laid out (the
-    // rule at the declaration): the bound of every card not in both.
-    const std::vector<AppState::NotificationPainted>& was =
-        app.notifications.painted;
-    std::vector<AppState::NotificationPainted> now;
-    notification_stack_laid_out_(now);
-    const auto stands_in = [](const std::vector<AppState::NotificationPainted>&
-                                  list,
-                              const AppState::NotificationPainted& card) {
-        for (const AppState::NotificationPainted& other : list)
-            if (other.id == card.id && other.rect == card.rect) return true;
-        return false;
-    };
-    bool    any = false;
-    GuiRect bound{0, 0, 0, 0};
-    const auto add = [&](const GuiRect& r) {
-        if (r.w <= 0 || r.h <= 0) return;
-        bound = any ? union_rect(bound, r) : r;
-        any   = true;
-    };
-    for (const AppState::NotificationPainted& card : was)
-        if (!stands_in(now, card)) add(card.rect);
-    for (const AppState::NotificationPainted& card : now)
-        if (!stands_in(was, card)) add(card.rect);
-    if (any) gui.invalidate_region(bound.x, bound.y, bound.w, bound.h);
 }
 
 void Viewport::invalidate_clock_area() {
@@ -307,11 +228,8 @@ void Viewport::invalidate_playhead_columns(int old_px, int new_px) {
 // the callers at the declaration, viewport.h; the rect's at
 // scanner_invalidate_rect, main.cpp). Both stand on the area's rows, so
 // they touch exactly when their column intervals overlap or abut. Every
-// scanner caller rides a standing scanner, and none stands while the
-// on-screen keyboard does (every editor's open stops play, architect
-// 2026-11-20), so the rows are the area's whole; the hover line's
-// (invalidate_hover_line) may erase its last cells as an editor's keyboard
-// rises, and the rows' whole reaches under the keyboard there, harmlessly.
+// scanner caller rides a standing scanner, so the rows are the area's
+// whole.
 void Viewport::invalidate_scanner_line(double old_x, double new_x) {
     const GuiRect area  = waveform_area(app);
     const GuiRect r_old = scanner_invalidate_rect(area, old_x);

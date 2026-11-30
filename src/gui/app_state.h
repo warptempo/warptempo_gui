@@ -990,27 +990,6 @@ struct RegionDragState {
     int           swept_focus  = -1;
 };
 
-// The editor field's press-and-drag: the pointer road's CARET DRAG
-// inside the active text editor. A press on the active editor's field seats
-// the caret and arms this record; every motion after it seats the caret again
-// under the pointer, the selection collapsed at every seat (architect
-// 2026-11-08: a drag in a field moves the caret, NOTHING
-// SELECTS — the selection is the keyboard's Shift + LEFT / RIGHT alone). Only
-// one editor is active at a time, so the active editor (and thus its text
-// geometry) is discoverable from the per-editor is_active checks; a single
-// armed record is enough. Set on a press that lands on the active editor's
-// field; cleared on release, on a lost button mid-drag, and on file load (the
-// motion / release handlers also self-heal if the backing editor closes out
-// from under an in-flight drag). Neither the pen nor a finger arms it by a
-// drag: on glass a drag inside the field is the touch translation's
-// caret-drag hook stream (GuiInputCore::set_touch_nav_hooks) and delivers no
-// press, so the only press that reaches this record is a tap's burst, its
-// sub-slop motions the record's only motion. It also stands as a key gate
-// for the burst's life (on_key's editor text-drag gate).
-struct EditorTextDragState {
-    bool active = false;
-};
-
 // WHICH BOX OF A MARKER'S RUN A PRESS LANDED ON is a MarkerCell
 // (warpmarkers.h — the one enum for the press, the addressed cell and the
 // editors, 2026-09-05).
@@ -1598,9 +1577,7 @@ struct TouchNavZoomState {
 // one surface can only be consumed by a press on the SAME surface (a marker
 // tap then an empty-lane tap within the window can never consume). None =
 // no candidate. Nothing else in the product reads two taps as one gesture:
-// an editor's text field has no double tap (a tap and a drag are its whole
-// vocabulary, architect 2026-11-08), nor has a list row (a tap
-// activates, 2026-08-29).
+// nothing else of the canvas does.
 enum class DoubleClickSurface {
     None, TrimBar, Marker, EmptyLane
 };
@@ -1705,12 +1682,12 @@ enum class DoubleClickSurface {
 //                 drag gate seeds nothing.
 // Cleared on file load, the moment an act fires, and — the KEYBOARD half
 // of the lifetime — at the TOP of every on_key command: any keyboard command
-// between two taps (a roster key, an on-screen keyboard key) breaks EVERY
+// between two taps (a roster key, a chrome command's key) breaks EVERY
 // candidate at that chokepoint, so a seed formed in one context can never
 // consume in another. The pointer half is the on_button_press top-of-frame
-// clear (every press, a card's, a veil's swallow and a question's answer
-// included, breaks a candidate), the moved-drag clears (an applied
-// navigation frame, a moved sweep, a caret drag), and the force-end
+// clear (every press, a veil's swallow included, breaks a candidate), the
+// moved-drag clears (an applied navigation frame, a moved sweep), and the
+// force-end
 // finalizer's clear (a force-end is not a clean tap sequence). The file
 // load's clear is a MUTATOR'S rather than a chokepoint's, for the whole
 // candidate. Session-only.
@@ -2577,7 +2554,7 @@ enum class RedesignButton {
     // focused marker (the Return arm, input_handler.cpp), the payload's
     // canonical-line editor by default and a bound cell's editor where one is
     // addressed. WHY IT EXISTS (his reason, 2026-10-09): THE GLASS HAS NO
-    // ENTER KEY off the on-screen keyboard, which stands only while an editor
+    // ENTER KEY off an editor's keyboard, which stands only while an editor
     // does, so with no editor open the tablet's other road to an editor on a
     // marker is the double tap on its flag (architect 2026-11-21;
     // DoubleClickSurface::Marker), which opens the same editors on the cell
@@ -2957,9 +2934,8 @@ inline constexpr bool redesign_button_opens_icon_run(RedesignButton b) {
 // So I think 600 is on the high end of what desktops normally do"). Two
 // motionless plain taps on one surface (DoubleClickSurface: a marker's flag
 // box, the empty marker lane, the trim bar) inside this time and this
-// distance are a double tap. THREE SURFACES AND NOTHING ELSE: an editor's
-// text field has none (a tap and a drag are its whole vocabulary, architect
-// 2026-11-08), nor has any list row, key or lane besides.
+// distance are a double tap. THREE SURFACES AND NOTHING ELSE: no key or
+// lane besides has one.
 // THE DELIBERATE, UNRUSHED GESTURE IS WHAT THE FAMILY'S RULES PROTECT:
 // each tap is a whole motionless tap, its first doing at once exactly what
 // a tap does (nothing waits for a second); the seed is the motionless
@@ -3031,16 +3007,13 @@ inline int double_click_slack_px() {
 // redesign_button_shift_admits alone, never a count) before its lift
 // dispatches the SHIFTED twin instead of the plain act. It is what gives glass
 // the shift acts: the tablet has no keyboard, so a finger could reach only
-// half of each shifted pair. THREE READ SITES, each a
+// half of each shifted pair. TWO READ SITES, each a
 // LIFT measuring the hold against
 // its own arm's press stamp: the roster's
 // chord build (finish_chrome_press_release, input_pointer.cpp, against
-// AppState::ChromePress::press_ms), the RENDER PLAYER'S MODAL ROW
+// AppState::ChromePress::press_ms) and THE SCORE VIEWER'S PAINTED ROW
 // (modal_dialog_press_shifted, the same file, against
-// AppState::modal_dialog_press_ms) and THE NOTIFICATION CARD'S LIFT
-// (finish_notification_release, the same file, against the
-// same ChromePress stamp on its Card arm), where the shifted act is
-// dismissing EVERY card. Same hold, same term, same reason: the pointer
+// AppState::modal_dialog_press_ms). Same hold, same term, same reason: the pointer
 // carries no shift (architect 2026-10-30). It is the product's one hold (no
 // hold on the trim bar means anything, architect 2026-11-21;
 // TrimBarPressSeed).
@@ -3080,9 +3053,8 @@ inline constexpr int64_t chrome_shift_hold_ms() { return kHoldDelayMs; }
 // thing on it. THE GRAB SURFACES — a flag and the trim bar — read TWICE this
 // (grab_moved_threshold_px() below, the gate they read —
 // twice drag_moved_threshold_px() — where their membership and its reason
-// live). THE LIST IS RE-DERIVED FROM THE GATES THEMSELVES, and it is THREE
-// states, each latching its own crossing in on_motion (the editor's caret
-// drag is the touch translation's own stream, gated by the slop alone):
+// live). THE LIST IS RE-DERIVED FROM THE GATES THEMSELVES, and it is TWO
+// states, each latching its own crossing in on_motion:
 //   * ScrollDragState — THE PENDING CLICK, whose crossing ends the click and
 //     begins nothing but the placement lanes' head drag (architect
 //     2026-10-30: on glass the pan and the one-finger zoom are the touch
@@ -3090,10 +3062,7 @@ inline constexpr int64_t chrome_shift_hold_ms() { return kHoldDelayMs; }
 //     Region, with no pointer press delivered);
 //   * RegionDragState — THE SWEEP, the TRIM arm lamp's touch drag, through
 //     apply_region_drag_motion's own gate (a direct trim write; the trim
-//     bar's own drags read the grab gate);
-//   * AppState::FolderOverlayPress — the folder overlay's band press, whose
-//     crossing (`>=`, update_folder_overlay_press_motion, for the twin-gate
-//     reason stated there) becomes the band's scroll drag.
+//     bar's own drags read the grab gate).
 // No derived reader stands outside that list: the sweep writes the trim per
 // motion event, so this threshold is only what it says it is — the line
 // between a click and a drag. A jitter drag that crosses it commits the
@@ -3304,45 +3273,30 @@ enum class DialogTrigger {
     TRIM_PRESET_SAVE_CONFIRM,
 };
 
-// In-window modal prompt state. When `active` is true, THE QUESTION STANDS
-// AS A FULL PAGE (architect 2026-11-20: "we shuold remove the
-// popups ... instead, the old prompt eg 'do you want to revert and drop
-// changes?' should come back"; paint_handler.cpp's THE QUESTION PAGE AND
-// THE PROGRESS PAGE, the owner): the view — the modal family's box's
-// interior, modal_box.h — one flat page in the lists' tone whatever stood
-// there, the question alone on it on THE PAGE MARGIN, one WORD BUTTON per
-// answer flush right where the bottom icon row's keys stand (that row's own
-// tenants and an overlay's controls standing down whole), and every key of
-// the top icon row greyed while it stands (roster_greyed_whole).
-// THE BUTTONS ARE THE PROMPT'S ONE ROAD (architect 2026-10-30: the hardware
-// keyboard is closed, and the on-screen keyboard stands only under an
-// editor, which every prompt's raise either finds absent or takes down
-// first — GuiPrompt::request_close), so NO KEY ARRIVES while a prompt
-// stands and its key gate in on_key consumes whatever could. The answers
-// are a PromptAnswer table (below): each answer's dispatch char (`key`,
-// what activate_response forks on) and its button's PLAIN WORD (`label` —
-// "Save", "Discard", "Cancel", "Retry", "Reload", "Pull", "Load", "Reset",
-// "Paste", "Delete": the act's own verb, the answer tables' head), no letter
-// underlined and never bracketed; the tooltip is the act's name alone.
-// A PROMPT IS ANSWERED BY ITS BUTTONS ALONE (architect 2026-10-30): no Enter,
-// Space or Esc reaches it, so no answer is a key's, and A PROMPT HAS NO FOCUS
-// (architect 2026-11-02: "focus is for kbd no? we use pen or fingers only
-// now" — no button of the modal family has one: the on-screen keyboard
-// stands only under an editor, and an editor's page has no button). Two
-// facts shape it:
-//   (i)  THE AFFIRMATIVE STANDS LAST, CANCEL BESIDE IT ON ITS LEFT —
-//        GtkDialog's order (gtk-alternative-button-order FALSE; the GNOME
-//        HIG, Mousepad's unsaved-changes dialog). The affirmative takes the
-//        right end of the flush-right row, the same seat on every prompt
-//        (architect 2026-11-27: "Put the affirmative action on the right and
-//        the cancel on the left. Reasoning is bottom right is my resting
-//        position, and at dialog boxes I generally want to confirm. That's by
-//        far the more common case."); Cancel, the non-destructive answer,
-//        the seat left of it on every prompt; a third answer, the
-//        alternative, the far left (on three answers [Discard] [Cancel]
-//        [Save]: "agree"). Every answer
-//        table below puts the affirmative last and Cancel's '\x1b' second to
-//        last (kPromptAnswerTablesValid asserts it): the unsaved-work prompt
+// Modal prompt state. When `active` is true, THE QUESTION STANDS AS THE
+// MATERIAL CHROME'S DIALOG (architect 2026-11-29, the port to real Material
+// 3 components; ModalSurface.java, fed by the MODAL section,
+// ui_snapshot.cpp's write_modal) over whatever stands, every key of the top
+// icon row greyed while it stands (roster_greyed_whole).
+// THE ANSWERS ARE THE DIALOG'S BUTTONS, each sending the Answer command with
+// the question's session (GuiInputHandler::on_ui_command), and NO KEY
+// ARRIVES while a prompt stands: its key gate in on_key consumes whatever
+// could. The answers are a PromptAnswer table (below): each answer's
+// dispatch char (`key`, what activate_response forks on) and its button's
+// PLAIN WORD (`word` — "Save", "Discard", "Cancel", "Retry", "Reload",
+// "Pull", "Load", "Reset", "Paste", "Delete": the act's own verb, the answer
+// tables' head). One fact shapes the table:
+//   (i)  THE AFFIRMATIVE STANDS LAST, CANCEL BESIDE IT — GtkDialog's order
+//        (gtk-alternative-button-order FALSE; the GNOME HIG, Mousepad's
+//        unsaved-changes dialog; architect 2026-11-27: "Put the affirmative
+//        action on the right and the cancel on the left. Reasoning is bottom
+//        right is my resting position, and at dialog boxes I generally want
+//        to confirm. That's by far the more common case."); a third answer,
+//        the alternative, first (on three answers [Discard] [Cancel]
+//        [Save]: "agree"), the Material dialog seating the three as its
+//        positive, negative and neutral buttons. Every answer table below
+//        puts the affirmative last and Cancel's '\x1b' second to last
+//        (kPromptAnswerTablesValid asserts it): the unsaved-work prompt
 //        (Discard / Cancel / SAVE), its save-failed restatement (Discard /
 //        Cancel / RETRY), THE PHASE RESET PASTE'S CONFIRMATION (Cancel /
 //        PASTE), THE LOAD CONFIRMATION (Cancel / LOAD — one prompt body, two
@@ -3350,58 +3304,15 @@ enum class DialogTrigger {
 //        viewed walk member), the revert confirmation (Cancel / RELOAD), the
 //        pull's (Cancel / PULL), the score viewer's reset (Cancel / RESET) and
 //        the deletes and the trim preset's save (Cancel / DELETE or SAVE).
-//        On the tablet the affirmative stands at x 2122..2291, Cancel at
-//        1944..2113 and the alternative at 1766..1935 (the word rows' one
-//        layout, modal_word_buttons, paint_handler.cpp).
-//   (ii) THE PAINTED GATE below answers no press until the prompt has been on
-//        screen.
-//
-// A PROMPT ANSWERS ONLY AFTER IT HAS PAINTED (2026-08-13). One loop pass's
-// drain is
-// delivered whole (pump, platform_android.cpp) before the loop paints, so a
-// prompt can be RAISED and RECEIVE INPUT while the surface still shows the
-// prior world — a press on the previous paint's rects answering a question
-// never seen. `painted` closes that
-// span BY THE PAINTER'S OWN HAND: it is false at every raise (`present`
-// below is the one route, so no raiser can forget it) and the ONE writer of
-// true is paint_modal_dialog's question branch (its plan: THE QUESTION PAGE
-// AND THE PROGRESS PAGE's THE PAINTED GATE) — the same surface, the same
-// run-loop iteration, the same buffer the frame then commits. No
-// synchronization machinery, no generation counter, no probe: that locality
-// IS the mechanism, and it is precisely what a SECOND window surface cannot
-// have (closed_questions.md).
-// WHAT THE GATE COSTS: while `painted` is false the pointer's
-// response claim answers nothing (on_button_press; the veil still
-// swallows the press, it just answers nothing). The claim needs the gate
-// because the button RECTS the pointer reads are the previous paint's
-// publication: every other surface's buttons (an overlay's row, the progress
-// page's Cancel) publish a zero response key and the
-// live-set test refuses them already, but a PROMPT REPLACING A PROMPT — the
-// save-failed rung, the one such route — leaves rects whose Discard/Cancel
-// keys are still live in the new set, on the very seats the new row's
-// answers take (the word buttons stand on the bottom icon row's fixed
-// seats, so Discard / Cancel / Retry lands where Discard / Cancel / Save
-// stood, Discard and Cancel each on its own seat again), so the stale-rect
-// press would answer a question never seen, destructively. The
-// dialog's TOOLTIP WAIT is deliberately not gated: a stale hit names a button
-// for the wait until THE NEXT DELIVERED MOTION, which is what re-runs
-// update_modal_dialog_hover (the modal branches of on_motion are its only
-// callers — it does not ride the per-tick roster walk), and the wait's owner
-// carries the stash that armed it (AppState::RedesignTooltip).
-// THE DIALOG EDITORS ARE DELIBERATELY NOT GATED: a queued key types into the
-// buffer, which is non-destructive and self-evident the moment the entry
-// paints, and the commit is a separate deliberate Enter. The
-// destructive shape is the prompt's ONE-PRESS ANSWERS, which is exactly what
-// this bit guards. A frame deferral (both buffers in flight) simply keeps the
-// bit false longer — presses answer nothing, which is the correct answer.
+// A PROMPT REPLACING A PROMPT (the save-failed rung) is a new raise with a
+// new session, so an answer sent from the question it replaced is dropped
+// at the door.
 
 // ONE ANSWER OF A PROMPT: `key` the char activate_response forks on (a
 // lowercase letter, or '\x1b' for Cancel, the one answer every prompt
-// shares), and `word`
-// the button's plain word, in Title Case — the word on its button (Arc's
-// text button, paint_modal_dialog) and its tooltip. The char is the answer's dispatch identity alone,
-// reached by its button's press, never typed (architect 2026-10-30: no key
-// reaches a prompt).
+// shares), and `word` the button's plain word, in Title Case. The char is
+// the answer's dispatch identity alone, carried by the Answer command,
+// never typed (architect 2026-10-30: no key reaches a prompt).
 struct PromptAnswer {
     char        key;
     const char* word;
@@ -3467,14 +3378,11 @@ static_assert(kPromptAnswerTablesValid,
 
 struct PromptState {
     bool                     active = false;
-    bool                     painted = false;   // see the block above
     // THIS QUESTION'S SESSION ID, from the one modal session counter
     // (text_editor::next_session_id — homed there because the editors are
     // the most numerous modal class; the whole contract is at its declaration).
-    // A prompt REPLACING a prompt is a new raise and takes a new id, so the
-    // stash comparison alone tells a stale publication from a live one and
-    // needs no term about `painted` (which answers a different question: has
-    // the user SEEN this surface).
+    // A prompt REPLACING a prompt is a new raise and takes a new id, so an
+    // answer names the question the user saw (the Answer door).
     uint64_t                 session = 0;
     std::string              text;
     // The answers, in button order: one of the static tables above.
@@ -3484,17 +3392,13 @@ struct PromptState {
     // THE ONE ROUTE THAT PUTS A QUESTION ON THIS STATE: every raise of every
     // DialogTrigger above calls it (grep `prompt.present` for the sites), and
     // so does the save-failed rung's in-place restatement, which is a raise
-    // as far as this bit is concerned (a new question the user has not seen). Structural
-    // rather than disciplinary: `painted` cannot be left true by a site that
-    // forgot to clear it, because there is nowhere else to write the question.
-    // The callers own their own damage (invalidate_all — the modal's rect
-    // does not exist before the first paint, which the painted gate's own
-    // reasoning depends on) and the modal playback stop.
+    // (a new question the user has not seen, its own session). The callers
+    // own their own damage (invalidate_all: the top icon row greys) and the
+    // modal playback stop.
     void present(std::string t,
                  std::span<const PromptAnswer> a,
                  DialogTrigger trig) {
         active          = true;
-        painted         = false;
         session         = text_editor::next_session_id();
         text            = std::move(t);
         answers         = a;
@@ -4083,9 +3987,9 @@ struct GuiUpperRowsFingerprint {
 };
 // The bottom icon row's clock cell (paint_bottom_row_buttons_and_clock):
 // the cell as
-// published, the timestamp it shows, and whether the row yields (to a
-// page's answers or an overlay's controls row, paint_handler.cpp's
-// modal_owns_bottom_row), the cell's ground and ink being the globals'.
+// published, the timestamp it shows, and whether the row yields (to the
+// score viewer's controls row, paint_handler.cpp's modal_owns_bottom_row),
+// the cell's ground and ink being the globals'.
 struct GuiClockFingerprint {
     GuiChromeGlobalsFingerprint globals;
     GuiRect     cell{0, 0, 0, 0};
@@ -5445,10 +5349,6 @@ struct AppState {
     // and end it (GuiInputHandler's, canvas_scroll.cpp).
     GuiCanvasScroll canvas_scroll;
 
-    // Pointer drag-to-select inside the active text editor. Cleared on
-    // button release, on a lost button mid-drag, and on file load.
-    EditorTextDragState editor_text_drag;
-
 
     // THE REDESIGNED ROWS' BUTTONS — hit geometry PUBLISHED BY THE PAINTER, the
     // displayed-basis doctrine applied to proportional surfaces. Each button's
@@ -5657,198 +5557,70 @@ struct AppState {
     // nothing painted yet — nothing to grab.
     GuiRectF                 playhead_head_hit{0.0, 0.0, 0.0, 0.0};
 
-    // THE OPEN FLAG EDITOR'S BOX, published by the same painter-owns-derived-
-    // geometry rule the two stashes above follow, and for the same reason: the
-    // unrolled box's width is its SHAPED text's width and its per-byte caret
-    // stops are that run's own accumulated pen, neither of which any consumer
-    // can re-derive without repeating a HarfBuzz pass. Written every frame by
-    // render_flag_editor_box (which zeroes it when no marker-lane editor is
-    // open), read by the pointer path for the in-box test, the click-to-caret
-    // mapping and the drag-select. See FlagEditorBox (render.h) for the field
-    // contract, including why `byte_x` is what click-to-byte searches.
-    // ITS `riding_cells` IS A SECOND FLAG STASH, and the one publication here
-    // that is not about the field at all: the edited marker's own boxes
-    // standing to the RIGHT of that field, which the flag pass drops along
-    // with the edited box and this painter re-paints at the field's right
-    // edge. hit_test_flag's walk reads it beside the vector above, so those
-    // boxes answer the walk as the resting ones do (FlagEditorBox::riding_cells,
-    // render.h; a press on one is veiled, 2026-10-25, every editor a
-    // modal).
-    FlagEditorBox flag_editor_box;
-
-    // THE OPEN LINE EDITOR'S TEXT GEOMETRY — the painter-publishes-shaped-
-    // geometry contract for the line editor of the settings editor's buffer
-    // in its three kinds, which paint THEIR TEXT IN ARC'S ENTRY
-    // on the value sub-page (paint_handler.cpp's THE VALUE SUB-PAGE). The
-    // press region is the published field rect, modal_dialog.field, the
-    // entry's box.
-    //
-    // THE ENTRY IS ONE LINE AND SCROLLS SIDEWAYS, GTK'S WAY (architect
-    // 2026-11-19; the rule at paint_value_page's head):
-    // `origin_x` is the window x byte 0 paints at, THROUGH THE SCROLL OFFSET
-    // (text_editor::State::view_offset_px), so byte i paints at origin_x +
-    // byte_x[i]; `byte_x` holds pending.size()+1 pen offsets of the ONE shaped
-    // run, relative to its byte 0. A press seats the caret on the nearest of
-    // those stops to its real x (text_editor::byte_index_from_shaped_x, the
-    // one click-to-byte rule) — a hidden byte included, which the next paint
-    // scrolls into view — so the click, the pointer's caret drag and the finger's
-    // caret drag walk the text the painter drew.
-    // Written by paint_modal_dialog: zeroed at the top of every run, filled
-    // by the sub-page it actually paints. That makes it a statement about
-    // what is ON SCREEN — an editor not yet painted publishes nothing and
-    // takes no clicks, which is the correct answer.
-    struct DialogEditorText {
-        bool                valid    = false;
-        double              origin_x = 0.0;
-        std::vector<double> byte_x;
-    };
-    DialogEditorText dialog_editor_text;
-
-    // THE MODAL SURFACE'S PAINTED GEOMETRY. A QUESTION AND THE PROGRESS PAGE
-    // ARE FULL PAGES — the view the page, their answers word buttons on the
-    // family's controls row (architect 2026-11-20; paint_handler.cpp's
-    // THE QUESTION PAGE AND THE PROGRESS PAGE); a line editor is A SUB-PAGE
-    // — the view the page, one entry alone on it, no label, no button, the
-    // on-screen keyboard its one control (the same ruling;
-    // paint_handler.cpp's THE VALUE SUB-PAGE); the
-    // render player, the picker and the score viewer stand on the family's
-    // controls row (modal_box.h): while a page or an overlay stands the
-    // bottom icon row's tenants stand down whole. This is the
-    // painter's stash of what was drawn, the roster model:
-    // paint_modal_dialog rewrites it every run (zero/invalid when no dialog
-    // stands), and the pointer path reads it instead of re-deriving layout.
-    // `box` is the modal's whole SURFACE — the controls row under the render
-    // player and the picker; the modal family's whole area (modal_area_rect,
-    // modal_box.h: the box and the controls row under it) under the score
-    // viewer and the three pages — DAMAGE'S FALLBACK, read where no
-    // narrower rect is known (a press face with no stash index); `field` is
-    // the value sub-page's entry, its box border included (zero under every
-    // other owner) — the click-to-caret / text-drag claim region and a
-    // standing editor's edit damage
-    // (Viewport::invalidate_dialog_editor_box); `buttons` are the answer
-    // buttons in painted order, NONE UNDER A LINE EDITOR (its answers are
-    // the on-screen keyboard's Enter and Esc).
-    //
-    // A BUTTON CARRIES ITS DISPATCH, not a label: for a PROMPT,
-    // `response_key` is the PromptAnswer dispatch char the click activates
-    // (validated against the LIVE answers at dispatch); an overlay's row
-    // its act (the four vocabularies below).
-    // `tooltip` is the button's word, the act's name and nothing else
-    // (architect 2026-10-10), stashed because the WORD is the half the pointer
-    // path cannot see: the prompt's labels are its tables'. Every dialog
-    // button has one, so membership needs no test beyond the index.
+    // THE MODAL SURFACE'S PAINTED GEOMETRY — THE SCORE VIEWER'S ROW, the one
+    // modal surface painted on the canvas (paint_handler.cpp's
+    // paint_modal_dialog; modal_box.h): while it stands the bottom icon row's
+    // tenants stand down whole. This is the painter's stash of what was
+    // drawn, the roster model: paint_modal_dialog rewrites it every run
+    // (zero/invalid when the viewer is down), and the pointer path reads it
+    // instead of re-deriving layout. `box` is the modal family's whole area
+    // (modal_area_rect, modal_box.h: the box and the controls row under it),
+    // DAMAGE'S FALLBACK, read where no narrower rect is known (a press face
+    // with no stash index); `buttons` are the row's keys in painted order,
+    // each a button of the live plan (overlay_buttons.h) with its box.
     //
     // PUBLISHED GEOMETRY MAY ONLY SELECT; LIVE STATE DECIDES (the doctrine,
     // recorded here once, 2026-08-13): the icon roster obeys it —
     // button-is-its-chord plus the live gates the chord meets — and so do
     // these buttons, no rect carrying a command. Hit geometry is the PAINTED
-    // stash (the displayed basis: screen and hit agree always, its cold-start
-    // no-hit price exactly the shape the painted gate takes at PromptState),
-    // and the identity pair below —
-    // `owner` and `session` — is that model's RE-VALIDATE-AT-DISPATCH half:
-    // the painter stamps the stash with WHOSE geometry it is, and every site
-    // that acts on it refuses a stash that does not name the surface currently
-    // owning input. THERE IS NO INPUT LAG IN THIS, because nothing defers —
-    // the mismatch span is one dispatch batch, reachable only by a queued
+    // stash (the displayed basis: screen and hit agree always), and the
+    // identity pair below — `owner` and `session` — is that model's
+    // RE-VALIDATE-AT-DISPATCH half: the painter stamps the stash with WHOSE
+    // geometry it is, and every site that acts on it refuses a stash that
+    // does not name the surface currently owning input (a question over the
+    // viewer owns it). THERE IS NO INPUT LAG IN THIS, because nothing defers
+    // — the mismatch span is one dispatch batch, reachable only by a queued
     // burst, which is exactly what must be refused. ONE PUBLISHED BIT DOES
-    // DECIDE, the player row's enabled face (architect 2026-09-24, strictly
+    // DECIDE, a key's enabled face (architect 2026-09-24, strictly
     // as-painted — input agrees with what is on screen; the rule is at
     // ModalDialogButton::enabled), the per-tick comparator keeping it true.
     //
-    // THE PAINTER IS THE ONE WRITER of both identity fields (`owner` Prompt on
-    // the prompt branch, Editor on the value sub-page's, None in the
-    // no-dialog reset arm beside the rest of the stash; `session` the id of
-    // whichever surface it drew), and THE COMPARISON HAS ONE OWNER —
-    // GuiInputHandler::modal_dialog_stash_current, read by the press
-    // claims, the hover's gate and the shared act
-    // (dispatch_modal_dialog_button), each refusing a stash that does not name
-    // the surface owning input as a consumed no-op. THE FIELD CLAIM NEEDS NO
-    // TERM and deliberately has none: every other owner publishes a zero
-    // field and leaves DialogEditorText.valid false, so the claim's own two
-    // tests already answer the cross-class case — and the one case they do
-    // not, a stale EDITOR field rect in the batch before the editor that
-    // replaced it paints, DECIDES NOTHING: it places a caret in the live
-    // buffer, one visible byte position out at worst, with no act behind it
-    // (and the entry's box is the same rect for every line editor, a fact of
-    // the view). The identity gate is for the claims that ACT.
+    // THE PAINTER IS THE ONE WRITER of both identity fields (`owner` Score on
+    // the viewer's row, None in the reset arm beside the rest of the stash;
+    // `session` the viewer's), and THE COMPARISON HAS ONE OWNER —
+    // GuiInputHandler::modal_dialog_stash_current, read by the press claim,
+    // the hover's gate and the shared act (dispatch_modal_dialog_button),
+    // each refusing a stash that does not name the surface owning input as a
+    // consumed no-op. THE TAG IS THE CLASS AND THE SESSION IS THE IDENTITY
+    // (2026-08-14): one raise, one id, so the stash a dead session published
+    // can never be read as the live one's, and the painter's face-state
+    // reset — keyed on the session — makes a reopen a change like any other.
     //
-    // THE TAG IS THE CLASS AND THE SESSION IS THE IDENTITY (2026-08-14: the
-    // tag alone cannot tell one EDITOR session from the next). What is and is
-    // not reachable, stated
-    // exactly: TWO DIALOG EDITORS ARE NEVER LIVE TOGETHER — every opener
-    // refuses while another editor owns the keyboard — but a CLOSE AND AN OPEN
-    // FIT IN ONE DISPATCH BATCH (Esc closes one editor, the next key opens
-    // another, no paint in between), and across that edge the whole
-    // published geometry still carries an `Editor` tag that matches the NEW
-    // session's class. THE
-    // SESSION ID IS WHAT MAKES THE DIFFERENCE SAFE: one raise, one id, so the
-    // stash a dead session published can never be read as the live one's, and
-    // the painter's face-state reset — keyed on the session — makes
-    // editor-to-editor a change like any other.
-    // IT IS ONE INTEGER in one stash on one surface, compared where the
-    // stash is already read.
-    // THE THIRD OWNER IS THE RENDER PLAYER (2026-08-28): its transport row —
-    // the Repeat one lamp, the highlight pair (Highlight Next / Previous,
-    // architect 2026-10-10), the Up a Folder button, Load in place and Delete
-    // (architect 2026-11-25) at the
-    // row's left, the play-scrub, the clock and, flush right, the two
-    // skips around Play-Pause (Home / Play-Pause / End, the main page's own
-    // triple, 2026-09-01) — the transport to the right and everything
-    // else to the left (architect 2026-11-10); nine buttons and no Close
-    // (architect 2026-11-11: the lit PLAYER key is the way out) — is
-    // the bottom icon row's modal while the player stands, with its own session id
-    // from the one modal counter (AppState::RenderPlayer::session). A prompt
-    // still outranks it (the load confirmation's page takes the view and
-    // the controls row in place of the player's list and row, the player
-    // standing under it); the player and an
-    // editor are never live together (its opener refuses under any editor and
-    // its key router consumes every editor opener).
-    // THE FOURTH OWNER IS THE PICKER (architect 2026-08-28): the
-    // FIELD-LESS modal over the folder overlay's list — the Open project
-    // picker — whose row is **Cancel** and nothing else (2026-08-29: a
-    // click on a row opens it). Ranked WITH the player, and like the player
-    // it STANDS UNDER ITS OWN QUESTIONS (architect 2026-10-25: one
-    // rule for the overlays) — the reopen's unsaved-tab question and
-    // Revert's discard question, both raised from the picker, take the view
-    // and the controls row in place of its list and row, and their Cancel
-    // returns to it. The close road's exit still takes it down at
-    // its head. The picker
-    // and the player are NEVER LIVE TOGETHER (each opener refuses under the
-    // other, and neither is an editor), as neither is live beside an editor
-    // (both openers refuse under one, both routers consume every editor
-    // opener) — so the order among the three lower ranks is free.
-    // THE FIFTH OWNER IS THE PROGRESS MODAL (2026-10-14)
-    // (AppState::BatchProgress): THE PROGRESS PAGE — a batch's sentence, bar
-    // and count on the view with Cancel alone on the controls row (architect
-    // 2026-11-20). Ranked directly UNDER THE
-    // PROMPT (the close road can raise the unsaved-work question over a
-    // running batch) and above the other three, none of which stands beside it: the
-    // player's and the picker's openers are unreachable under its router and
-    // its veil, and no dialog editor stands at a batch's dispatch (the BPM
-    // editor's Enter closes the editor before its sweep dispatches).
-    // THE SIXTH OWNER IS THE SCORE VIEWER (2026-10-26; score_viewer.h):
-    // the page in the box, its controls on the row. Ranked with the player
-    // and the picker under the prompt (RESET's question stands over it) and
-    // the progress modal; none of the three lower ranks stands beside it —
-    // no road opens it under any of them, and its router consumes their
-    // openers.
+    // THE LIVE LADDER (modal_dialog_live_session / modal_dialog_live_owner
+    // below) names every surface that can own input, the Material ones
+    // among them — a question, the progress page, the render player, the
+    // picker's contents, an editor — so a stash the viewer painted never
+    // answers under one of them. THE PLAYER'S AND THE PICKER'S ACT
+    // VOCABULARIES (PlayerButtonAct, TrimPresetsButtonAct, BpmFormButtonAct)
+    // name the buttons of their Material surfaces, carried by the live plan
+    // (overlay_buttons.h) and run by the overlays' one act body
+    // (GuiInputHandler::run_overlay_button).
     enum class ModalDialogOwner {
         None, Prompt, Editor, Player, Picker, Progress, Score
     };
     // THE PLAYER'S NINE BUTTONS (six keys in the left cluster, the
-    // transport's three), a dispatch vocabulary of its own beside a
-    // prompt's response key (the overlays' rows have four, one a row): what a
-    // player button DOES at its lift (dispatch_modal_dialog_button reads it
-    // under the Player owner and every other vocabulary is zero / None
-    // there). REPEAT ONE joined (architect 2026-08-28) — the row's one
-    // LAMP, the only member here whose face carries a state. The order below
-    // is NOT the row's: the painted row (the plan builder's player branch,
-    // paint_handler.cpp) is the six left-cluster keys Repeat One, Highlight
-    // Next, Highlight Previous, Up a Folder, Load in Place and Delete, then
-    // the scrub and the time label, then the transport's three, Home,
-    // Play / Pause and Next Track, flush right.
+    // transport's three), a dispatch vocabulary of its own (the overlays
+    // have four, one an overlay): what a player button DOES
+    // (run_overlay_button reads it under the player and every other
+    // vocabulary is None there). REPEAT ONE joined (architect 2026-08-28) —
+    // the row's one LAMP, the only member here whose face carries a state.
+    // The order below is NOT the row's: the plan's (overlay_buttons.h) is
+    // the six left-cluster keys Repeat One, Highlight Next, Highlight
+    // Previous, Up a Folder, Load in Place and Delete, then the transport's
+    // three, Home, Play / Pause and Next Track, the Material page laying the
+    // scrub and its time between (PlayerSurface.java).
     //
-    // NO STOP (architect 2026-09-01): the modal row is THE MAIN PAGE'S OWN
+    // NO STOP (architect 2026-09-01): the row is THE MAIN PAGE'S OWN
     // TRANSPORT TRIPLE — Home · Play/Pause · End, the same three keys as the
     // roster's — and a stop would be superfluous: Home already puts the
     // playing file back at its beginning, and the highlight-driven Space
@@ -5922,7 +5694,7 @@ struct AppState {
         HighlightUp, Up, LoadInPlace, Delete
     };
     // (THE PICKER'S ROW IS ITS LEAVE WORD ALONE, 2026-08-29, a click on
-    // a row being the open: dispatch_modal_dialog_button's picker arm reads
+    // a row being the open: run_overlay_button's picker arm reads
     // no bit and forks on the LIVE owner.)
     // THE SCORE VIEWER'S BUTTONS (architect 2026-10-26), its dispatch
     // vocabulary beside the player's, on its two faces: RESET, START and END
@@ -5933,7 +5705,7 @@ struct AppState {
     // 2026-10-27: 3 s back / forward, their Shift-press or long press 10 s —
     // GuiScoreViewer::skip, the row's shift-admitting pair,
     // score_button_shift_admits) (score_viewer.h owns each act;
-    // dispatch_modal_dialog_button reads it under the Score owner). NO
+    // run_overlay_button reads it under the score viewer). NO
     // CLOSE (architect 2026-11-11, the player's ruling above):
     // the lit SCORE key is the way out, its lift bare `m`
     // (route_score_viewer_key), its tooltip Close there.
@@ -5948,11 +5720,9 @@ struct AppState {
     // (his glass: "up/down are in the bottom right for the
     // player, so they should be there for the trim presets also"; the
     // player's own pair stands at its row's left, 2026-11-10, a
-    // deliberate asymmetry recorded at key_cluster_row_layout,
-    // paint_handler.cpp): THE
+    // deliberate asymmetry): THE
     // HIGHLIGHT PAIR — the player's two keys, DOWN then UP, their glyphs and
-    // words the player's (render_player_button_icon,
-    // render_player_button_hint) and their act the highlight walk alone, no apply
+    // words the player's (render_player_button_hint) and their act the highlight walk alone, no apply
     // — then SIX WORD BUTTONS, SAVE, SAVE AS, RENAME, DELETE, RENDER and
     // CLOSE. RENDER, THE WORD JUST BEFORE CLOSE (architect 2026-11-25: "Add
     // 'render' button to presets page with long press as render all"; its
@@ -5984,7 +5754,7 @@ struct AppState {
     };
     // THE BPM FORM'S BUTTONS (architect 2026-10-29), its dispatch
     // vocabulary, in the row's order, ONE ABUTTING CLUSTER FLUSH RIGHT as
-    // the trim presets list's (key_cluster_row_layout, paint_handler.cpp):
+    // the trim presets list's:
     // CANCEL, which closes the form and the mode with it (close_bpm_form) —
     // the Cancel word kModalCancelLabel's rule, the form asking for a
     // choice — and then RENDER, a word button, which renders the sweep and
@@ -5998,45 +5768,35 @@ struct AppState {
         // The PAINTED BOX, border included (architect 2026-11-19: "the
         // border is clickable") — the hit box (point_on_key, materials.h; the
         // ground round it not pressable, architect 2026-11-02), the
-        // press damage and the tooltip's seat.
+        // press damage and the tooltip's seat. Zero on a button of the live
+        // plan (overlay_buttons.h), which the painted row seats.
         GuiRect     rect{0, 0, 0, 0};
         // THE SEAM: the columns at the box's left edge that belong to the
         // key on its left in a linked group (linked_key_seam_px,
-        // materials.h) — 0 on a group's first key and on a word button.
+        // materials.h) — 0 on a group's first key.
         int         seam = 0;
         // The hit test's one question (point_on_key's linked form).
         bool hit(int x, int y) const { return point_on_key(rect, seam, x, y); }
-        char        response_key = 0;   // prompt dialogs; 0 elsewhere
         PlayerButtonAct player_act = PlayerButtonAct::None;  // the player's
         ScoreButtonAct  score_act  = ScoreButtonAct::None;   // the score viewer's
         TrimPresetsButtonAct trim_act = TrimPresetsButtonAct::None;  // the trim list's
         BpmFormButtonAct     bpm_act  = BpmFormButtonAct::None;      // the BPM form's
-        // THE PLAYER ROW'S DISABLED FACE (architect 2026-08-30: the
-        // transport keys are their own class), published per frame exactly
-        // as the rects are, from render_player_button_enabled (whose
-        // declaration holds the arms and the reader inventory). THE CLAIM
-        // READS THIS BIT (architect 2026-09-24, strictly as-painted): the
-        // press claim's consume and the painter's disabled rung read it, and
-        // the dispatch
-        // re-asks no live predicate — a face painted live dispatches and its
-        // act answers for itself. The per-tick comparator (main.cpp) holds
-        // it against the live predicate and repaints the row on drift. THE
-        // SCORE VIEWER'S ROW publishes it the same way, from
-        // score_viewer_button_enabled, under the same comparator, and so
-        // does THE TRIM PRESETS LIST'S (2026-10-28 night), from
-        // trim_presets_button_enabled, and THE BPM FORM'S (2026-10-29), from
-        // bpm_form_button_enabled — the picker's two contents with a
-        // stateful row. Every other owner's builder leaves it true — a prompt's, the
-        // progress page's and the other picker contents' buttons are always
-        // live while their surface stands.
+        // THE FACE: may the act run now — the live plan's from the act's own
+        // truthful predicate (render_player_button_enabled,
+        // score_viewer_button_enabled, trim_presets_button_enabled,
+        // bpm_form_button_enabled; true on the picker's leave word), and on
+        // the painted row the face AS PAINTED (architect 2026-09-24,
+        // strictly as-painted): the press claim's consume and the painter's
+        // disabled rung read it, and the dispatch re-asks no live predicate
+        // — a face painted live dispatches and its act answers for itself.
+        // The per-tick comparator (main.cpp) holds the painted bit against
+        // the live predicate and repaints the row on drift.
         bool        enabled      = true;
-        // THE LIT BIT AS PAINTED (2026-11-20): the row's one
-        // checked key, the render player's Repeat One, published as its
-        // face was painted (the enabled bit's carry under a clip that
-        // missed the key; false on every other button). Its readers are
-        // the painter (the key's look) and the hover's gate: a lit key is
-        // unchanged under the hovering pen (AppState::FaceFades;
-        // GuiInputHandler::hover_face_live).
+        // THE LIT BIT (2026-11-20): the row's one checked key, the render
+        // player's Repeat One; false on every other button. On the painted
+        // row its readers are the painter (the key's look) and the hover's
+        // gate: a lit key is unchanged under the hovering pen
+        // (AppState::FaceFades; GuiInputHandler::hover_face_live).
         bool        lit          = false;
         std::string tooltip;            // the word alone; never empty
         // THE MODIFIER LINE, empty on every button that admits no modified
@@ -6056,34 +5816,31 @@ struct AppState {
         // The drawn surface's session id, 0 when nothing is published.
         uint64_t                       session = 0;
         GuiRect                        box{0, 0, 0, 0};
-        GuiRect                        field{0, 0, 0, 0};
-        // THE PLAYER'S TWO PUBLISHED CELLS (2026-08-28), zero under every
-        // other owner: the PLAY-SCRUB — THE WHOLE SCALE ITEM, THE TROUGH'S
-        // COLUMNS BY THE KNOB'S ROWS (render.h's scrub block and
-        // scale_item_rect: the knob stays inside the trough, nothing
-        // overhangs), so a press anywhere on it is on the scale and the
-        // per-position damage covers the knob's whole travel and the played
-        // part; the mappings read its columns (render_player_scrub_travel_x0
-        // / _usable_span, below); the press router arms the knob drag
-        // against it — published geometry may only SELECT, the seek's frame
-        // is decided against the live item length — and the
-        // CLOCK cell — its one time label's slot, "<position> / <length>"
-        // (architect 2026-11-25), one px of slack each side — the tick's
-        // damage while the player's transport is live, whenever the label's
-        // text moves (GuiRenderPlayer::tick, GuiScoreViewer::tick), beside
-        // the scrub's per-position damage. Both follow the owner-tag
+        // THE ROW'S TWO PUBLISHED CELLS (2026-08-28): the SCRUB — THE WHOLE
+        // SCALE ITEM, THE TROUGH'S COLUMNS BY THE KNOB'S ROWS (render.h's
+        // scrub block and scale_item_rect: the knob stays inside the trough,
+        // nothing overhangs), so a press anywhere on it is on the scale and
+        // the per-position damage covers the knob's whole travel and the
+        // played part; the mappings read its columns
+        // (scrub_travel_x0 / _usable_span, below); the press
+        // router arms the knob drag against it — published geometry may
+        // only SELECT, the seek's frame is decided against the live range —
+        // and the CLOCK cell — its one time label's slot, "<position> /
+        // <length>" (architect 2026-11-25), one px of slack each side,
+        // zero on the page road — the tick's damage while the soundtrack
+        // sounds, whenever the label's text moves (GuiScoreViewer::tick),
+        // beside the scrub's per-position damage. Both follow the owner-tag
         // doctrine above: read only through a stash that names the live
-        // player session.
+        // session.
         GuiRect                        scrub{0, 0, 0, 0};
         GuiRect                        clock{0, 0, 0, 0};
         // THE SCRUB KNOB'S CENTER AS PAINTED (architect 2026-10-02, ON
         // SCREEN IS AS PAINTED), its EXACT place (a real x: the knob is
         // painted at exact coverage, render.h's scale_knob_box), -1 when no
-        // knob stands — no item (another owner, or a row too narrow to
-        // hold one): the knob stands whenever the item does (2026-10-25),
-        // at frame 0 with no item. The center whose
+        // knob stands — no item (a row too narrow to hold one): the knob
+        // stands whenever the item does (2026-10-25). The center whose
         // pixels are on screen, which the press router resolves the knob
-        // against (claim_player_scrub_press) rather than the live position a
+        // against (claim_score_scrub_press) rather than the live position a
         // tick ahead. A frame whose clip does not cover what the knob's move
         // owes (scale_knob_move_rect) carries the last painted center
         // (paint_modal_dialog's paint_scrub_item); a held knob's move
@@ -6095,17 +5852,17 @@ struct AppState {
     ModalDialogGeometry modal_dialog;
 
     // THE ONE ACTIVE LINE EDITOR'S SESSION ID, or 0 when none stands — and
-    // THE AUTHORITATIVE MEMBERSHIP of the editors that stand as THE VALUE
-    // SUB-PAGE (paint_handler.cpp; "the dialog editors" in the names here,
-    // the modal surface's family name): ONE BUFFER
+    // THE AUTHORITATIVE MEMBERSHIP of the line editors, the Material
+    // chrome's dialog editors (EditorSurface.java; "the dialog editors" in
+    // the names here): ONE BUFFER
     // (architect 2026-10-29), the settings editor's, which
     // carries the settings line, the trim preset's name (Kind::TrimPresetName,
     // 2026-10-28 night) and the BPM form's line (Kind::BpmField). The
     // field-less PICKER is a modal owner and not an editor (AppState::Picker).
-    // The top-strip flag editor is deliberately not one in
-    // either of its kinds — FlagPayload or IterBound, both of which paint in
-    // the top strip.
-    // "A line editor of the value sub-page stands" is this id being
+    // The marker lane's editor is deliberately not one in
+    // either of its kinds — FlagPayload or IterBound, both the Material
+    // editor's row over the canvas.
+    // "A line editor stands" is this id being
     // non-zero, read as dialog_editor_session() != 0 at each site that asks
     // it; this is where the set is NAMED, so no reader restates it.
     uint64_t dialog_editor_session() const {
@@ -6113,24 +5870,19 @@ struct AppState {
             return settings_editor.session;
         return 0;
     }
-    // THE SESSION THAT OWNS INPUT RIGHT NOW, 0 when no modal stands. The
-    // prompt outranks every editor, which is the painter's own precedence
-    // (the close road takes every editor down before the unsaved-work
-    // question rises, GuiPrompt::request_close, so the two do not stand
-    // together; the rank is spelled anyway), so this and paint_modal_dialog
-    // cannot disagree about whose geometry the stash holds.
-    // THE RENDER PLAYER AND THE PICKER ARE THE LOWER RANKS (2026-08-28):
-    // under the prompt, beside the editors — no two of the three can stand
-    // together, so the order among them is free, and the two mode bits are
-    // asked first only because each is cheaper than the is_active tests. THIS
-    // AND modal_dialog_live_owner BELOW ARE ONE OF THE TWO PLACES THE RANKING
-    // IS SPELLED (paint_modal_dialog's `*_up` fork is the other) and they must
-    // agree, or the owner-tag doctrine above breaks.
-    // THE PROGRESS MODAL (2026-10-14) ranks directly under the prompt, above
-    // the three lower ranks (ModalDialogOwner's fifth-owner block). THE
-    // SCORE VIEWER (2026-10-26) joins the lower ranks, never standing beside
-    // the player, the picker or an editor (ModalDialogOwner's sixth-owner
-    // block).
+    // THE SESSION THAT OWNS INPUT RIGHT NOW, 0 when no modal stands — THE
+    // LIVE LADDER, rung for rung with modal_dialog_live_owner below (the two
+    // spell the ranking together and must agree, or the owner-tag doctrine
+    // above breaks). THE PROMPT outranks every other (the close road takes
+    // every editor down before the unsaved-work question rises,
+    // GuiPrompt::request_close; a question stands over the player, the
+    // picker and the score viewer, each waiting under it), THE PROGRESS
+    // PAGE directly under it (2026-10-14: the close road can raise the
+    // unsaved-work question over a running batch), then THE THREE OVERLAYS
+    // — the render player, the picker in its five contents and the score
+    // viewer (2026-10-26), no two of which stand together (each opener
+    // refuses under the others) — then a line editor, which stands beside
+    // none of them.
     uint64_t modal_dialog_live_session() const {
         if (prompt.active) return prompt.session;
         if (batch_progress.active) return batch_progress.session;
@@ -6156,13 +5908,9 @@ struct AppState {
 
     // THE LIVE TEXT EDITOR'S SESSION ID across ALL FIVE editor kinds, 0 when
     // none stands — the accessor above widened by the two top-strip kinds it
-    // names as deliberate non-members. It exists for
-    // the ON-SCREEN KEYBOARD (onscreen_keyboard.h), whose two lamps must die
-    // with the edit they were armed in: keying them to this id turns "reset
-    // when the editor closes" into a comparison rather than a list of close
-    // sites to keep — every `text_editor::enter` mints a fresh session, so a
-    // close, a reopen and a RETARGET of the live flag editor all read as a
-    // different number here.
+    // names as deliberate non-members: every `text_editor::enter` mints a
+    // fresh session, so a close, a reopen and a RETARGET of the live flag
+    // editor all read as a different number here.
     // At most one editor stands at a time (every opener refuses or ends what
     // was standing), so the fall-through order is free exactly as it is above.
     uint64_t text_editor_session() const {
@@ -6173,83 +5921,9 @@ struct AppState {
         return 0;
     }
 
-    // -- THE ON-SCREEN KEYBOARD'S WHOLE STATE (2026-08-27) -----------------
-    //
-    // The painted keyboard (onscreen_keyboard.h) stands while any of the five
-    // editor kinds does (stands()), on a backend that asks for one, and it
-    // holds NOTHING
-    // that is not here. THE TWO LAMPS ARE THE FEATURE'S ONLY REAL STATE — the
-    // SHIFT LATCH (sticky, 2026-11-08: a press lights it, a second puts
-    // it out; the press router's Shift arm, input_pointer.cpp) and the PAGE
-    // (flags and symbols, the two pages of
-    // onscreen_keyboard.h's table, architect 2026-10-29) — and both are
-    // SESSION-SCOPED: `lamp_session`
-    // is the text_editor_session() they were set in, and the ONE OWNER
-    // onscreen_keyboard::reconcile_session clears the pair the moment the live
-    // session has moved — at its own call sites, which its declaration names,
-    // damaging the keyboard whole as it goes, so the pixels can never describe one
-    // key while a press dispatches another. Every reader (the
-    // painter, the press router) then simply READS this struct. The reset owns
-    // no editor-side call sites and cannot be forgotten by a route added
-    // later.
-    //
-    // `pressed_key` is the layout index the finger is holding, -1 for none —
-    // the release's own subject, since a key acts at the PRESS and its lift
-    // owes only the matching key-up; the painter reads it for the held key's
-    // press face, by SLOT (onscreen_keyboard::same_slot; the press arc,
-    // 2026-11-05), from the press to the lift. IT SURVIVES A SESSION
-    // CHANGE, unlike the lamps beside it: a press whose own act closed the
-    // editor under it (Enter, Esc) still owes the core that key-up, and the
-    // release path — with the touch hard-end beside it — is its one clearer.
-    //
-    // (The as-painted STANDING bit lives outside this struct,
-    // `keyboard_painted_standing` below, beside the folder overlay's: the
-    // slot's two tenants, each its own bit.)
-    // `pressed_keysym` is the key-up the held key OWES, or 0 for a held key
-    // that synthesizes nothing (the page key, Shift). It is
-    // stored rather than re-derived from `pressed_key` because the press's own
-    // act may have moved the page under the index — the page key is exactly
-    // that — and a release must never resolve through a table that has
-    // changed since the finger landed.
-    //
-    // THE PAGE IS DECLARED HERE rather than in onscreen_keyboard.h because
-    // that header includes this one; it aliases the enum as
-    // onscreen_keyboard::Page and owns everything the pages mean.
-    struct OnscreenKeyboard {
-        enum class Page : uint8_t { Flags, Symbols };
-        uint64_t lamp_session     = 0;
-        bool     shift_latched    = false;
-        Page     page             = Page::Flags;
-        int      pressed_key      = -1;
-        GuiKey   pressed_keysym   = 0;
-    };
-    OnscreenKeyboard onscreen_keyboard;
-
-    // THE KEYBOARD SLOT'S AS-PAINTED BITS, ONE A TENANT (architect
-    // 2026-11-20: the keyboard's edges are its own surface's, over the
-    // window's last rows, so the two tenants' damage rects differ, and an
-    // editor swapped for the overlay it returns to in one pass moves both): does
-    // THE ON-SCREEN KEYBOARD stand as of the last frame that painted its
-    // whole surface, and does THE FOLDER OVERLAY stand as of the last frame
-    // that painted its whole band? The slot comparator (onscreen_keyboard::
-    // reconcile_slot_standing, at pre-paint and tick) reads each against its
-    // tenant's live standing predicate, the roster faces' own mechanism: a
-    // surface appears and disappears with facts that damage no pixel of its
-    // own band, so the drift between a bit and the live answer is what pays
-    // for that tenant's show/hide repaint, its own rect
-    // (onscreen_keyboard::edge_damage_rect for the keyboard, slot_damage_rect
-    // for the overlay). ONE WRITER, the slot's
-    // paint dispatch (GuiPaintHandler::paint_keyboard_slot), which stamps
-    // each only on a rect that fully covers THAT TENANT'S BAND — the
-    // keyboard's surface (a fact of the window's foot alone, standing or
-    // not), the overlay's panel while it stands and the modal area, its
-    // hide's own damage, while it does not — so neither painter can claim
-    // pixels the frame did not write.
-    bool keyboard_painted_standing = false;
-    bool overlay_painted_standing  = false;
-
-    // THE ARMED DIALOG BUTTON — the CLICK FACE and, unlike the roster's, THE
-    // ACT'S OWN RECORD: these buttons act AT THE RELEASE (architect 2026-08-13,
+    // THE ARMED DIALOG BUTTON — the score viewer's row's (the one painted
+    // dialog surface, architect 2026-11-29) — the CLICK FACE and, unlike the
+    // roster's, THE ACT'S OWN RECORD: these buttons act AT THE RELEASE (architect 2026-08-13,
     // "everything else acts on lift"), so this index is what a release
     // resolves against, not merely what is painted dark. A press on a dialog
     // button writes it; the release with the pointer STILL ON that same button
@@ -6259,8 +5933,7 @@ struct AppState {
     // dialog button is not a roster member, so the two index spaces would have
     // to be sentinel-encoded into one field, and the two STATES overlap in
     // time. Neither surface can arm under the other — the veil swallows every
-    // press outside the modal's own buttons (a line editor's sub-page has
-    // none: its entry's text alone), with no exception
+    // press outside the modal's own buttons, with no exception
     // (on_button_press, input_pointer.cpp), so no roster
     // press lands while a dialog stands — but a dialog raised MID-HOLD
     // stands over a roster arm taken before it, which is why the
@@ -6296,8 +5969,8 @@ struct AppState {
     // be able to light again, and a dead arm could not.
     //
     // Its edges: the press claims write it through arm_modal_dialog_press
-    // (on_button_press's prompt and progress gates and the player's, the
-    // picker's and the score viewer's veils, input_pointer.cpp); the release
+    // (on_button_press's prompt and progress gates and the score viewer's
+    // veil, input_pointer.cpp); the release
     // claims read and clear it, the hover walk keeps it and rewrites
     // `press_inside` instead (update_modal_dialog_hover),
     // clear_modal_dialog_press drops it
@@ -6327,9 +6000,8 @@ struct AppState {
     int64_t modal_dialog_press_ms = 0;
 
     // NO BUTTON OF THE FAMILY HAS A KEYBOARD FOCUS OR A KEYBOARD PRESS ARM:
-    // the on-screen keyboard, the one key producer, stands only under an
-    // editor, and a line editor's sub-page has no button (architect
-    // 2026-11-20) — so the pointer's arm above is the family's one.
+    // no key reaches the score viewer's row, so the pointer's arm above is
+    // the family's one.
 
     // THE CLOCK'S RESERVED CELL, published by paint_bottom_strip (the
     // timestamp at the bottom icon row's left, plain text at kBottomLeftPenU that
@@ -6484,14 +6156,8 @@ struct AppState {
     // states its own class and points here. EVERY CLICKABLE CHROME SURFACE
     // ACTS AT THE LIFT with slide-away cancel, and a press-time refusal (a
     // painted-dead face) arms nothing and paints nothing. WHAT STAYS AT THE
-    // PRESS, by ruling: (1) EVERY DISMISSAL — the flag editor's outside-press
-    // close, the veil's consumption — only ACTS are at the lift, WITH ONE
-    // STATED EXCEPTION (architect 2026-10-01: "whole card dismisses, X
-    // gone"): THE NOTIFICATION CARD, whose dismissal is at the lift. A card
-    // is an EVENT the user closes: its dismissal is the press's own act, not
-    // the side effect of a press aimed elsewhere, and an act lives at the
-    // lift — which is also the only place a long press can be known (the
-    // Card kind below); (2) THE KEYBOARD — a chord dispatches at
+    // PRESS, by ruling: (1) EVERY DISMISSAL — the veil's consumption — only
+    // ACTS are at the lift; (2) THE KEYBOARD — a chord dispatches at
     // its key's press (button-is-its-chord names WHAT a button runs, not
     // WHEN), no key acting at its release (closed_questions.md); (3) the
     // CONTENT surfaces — waveform, ruler, marker lane, trim bar — keep their
@@ -6500,24 +6166,9 @@ struct AppState {
     // translation: a finger or the pen on a chrome button is the pointer on
     // contact, pressing at the down point and releasing at the lift.
     //
-    // `kind` names the TARGET CLASS, and TWO classes arm:
-    //   Roster — a chord-table button; `index` is the roster index.
-    //   Card   — a NOTIFICATION CARD (architect 2026-10-01; the rule is the
-    //            hit section of notifications.h); `card_id` is the card's id
-    //            and `index` stays -1. Armed by claim_notification_press at
-    //            the cards' own rank, above every veil, and taken and
-    //            dispatched by the release at the SAME rank, above every
-    //            veil's
-    //            (finish_notification_release): the lift inside the same
-    //            card dismisses it, or the whole stack when the hold says so
-    //            (`press_ms` below). IT CARRIES NO MODIFIER: ctrl binds
-    //            nothing on a card, so a Ctrl+click is its plain click. It
-    //            carries no face, no burst and no gate; while it stands the
-    //            card's clock
-    //            is paused (GuiNotifications::press_hold_edge — the hover's
-    //            one bank, a second reason).
-    // The enum stays a Kind rather than collapsing into a bool because `None`
-    // IS the unarmed state, which is what every reader tests.
+    // `kind` names the TARGET CLASS: Roster — a chord-table button, `index`
+    // the roster index — or None, the unarmed state, which is what every
+    // reader tests.
     //
     // THE ARM CARRIES NO MODIFIER (architect 2026-11-08: the S
     // Pen's barrel, the pointer's one press-time bit, is no chrome modifier —
@@ -6545,15 +6196,12 @@ struct AppState {
     // a shift-admitting button, the lift dispatches the SHIFTED twin — the
     // pointer's one route to the other half of each shifted pair.
     // It is stamped by EVERY arm (a press has a time whatever it landed on) and
-    // read at the lift of each kind — the roster's chord build, and the
-    // card's lift, where a hold reads as the shift that
-    // dismisses every card. The
+    // read at the lift, the roster's chord build. The
     // elapsed span is measured at the RELEASE, so nothing polls and nothing
     // ticks FOR THE HOLD, and nothing on screen marks the crossing: a held
     // press raises no tooltip (architect 2026-09-29 — the rule is at
     // AppState::RedesignTooltip).
-    // The rule is stated at the read sites (finish_chrome_press_release,
-    // finish_notification_release).
+    // The rule is stated at the read site (finish_chrome_press_release).
     //
     // `inside` is THE FEINT'S BIT, the modal arm's `press_inside` on the
     // roster's surface (2026-11-05, the press look, materials.h's head): true
@@ -6565,17 +6213,14 @@ struct AppState {
     // arm itself survives the whole hold. THE RELEASE DOES NOT READ IT — it
     // re-hits the armed target's published rect at its own coordinates (the
     // derive doctrine), so a lift slid off the key runs nothing without the
-    // bit's help; the bit serves the paint alone, and so A CARD ARM NEVER
-    // REWRITES IT: a card paints no pressed face, and its lift re-hits the
-    // card at its own coordinates like every other kind's. EVERY EDGE OF
+    // bit's help; the bit serves the paint alone. EVERY EDGE OF
     // THE BIT DAMAGES THE ARMED KEY'S ICON ROW (the arm, the lift, the
     // leave clear, the walk's crossing) — the row the lit flip's
     // comparator damages (main.cpp), the top or the bottom one by
     // redesign_button_in_transport_row.
     //
     // Its edges: the band claims' arm route writes it (arm_redesign_press,
-    // input_pointer.cpp) and the card claim its own kind
-    // (claim_notification_press), the release takes
+    // input_pointer.cpp), the release takes
     // it whole at the top of on_button_release (take_chrome_press — armed or
     // not, so an early return cannot strand it), and
     // clear_redesign_button_press drops it on the pointer-leave edge
@@ -6613,10 +6258,10 @@ struct AppState {
     //
     // THIS IS THE AUTHORITATIVE INVENTORY OF THE BURST'S ENDS (every site
     // carries its own member plus a pointer here):
-    //   ARMING is judged under the PRESS-TIME context by the KEYBOARD'S OWN
-    //   predicate SHARED, not mirrored — repeat_eligible, exactly what the
-    //   platform's arming probe asks for a held key — so the button's hold
-    //   arms in precisely the contexts a held key would (arm_redesign_press).
+    //   ARMING is judged under the PRESS-TIME context by the dispatch's own
+    //   predicate SHARED, not mirrored — repeat_eligible, exactly what a held
+    //   Material key's fires ask (ui_key_tap) — so the two holds arm in
+    //   precisely the same contexts (arm_redesign_press).
     //   THE ARM'S OWN ENDS END THE BURST, all of them by construction: the
     //   release (take_chrome_press) and the pointer-leave clear
     //   (clear_redesign_button_press, main.cpp's hook).
@@ -6628,14 +6273,13 @@ struct AppState {
     //   consume's mirror); and repeat_eligible
     //   going false DISARMS — a context that revoked the burst's eligibility
     //   ends it rather than parking it.
-    //   NO KEY CAN ARRIVE UNDER THE HOLD (architect 2026-10-30): the platform's
-    //   one key producer is the on-screen
-    //   keyboard, whose key is a touch of its own, and the touch window has
-    //   one owner (GuiInputCore::touch_down) — so nothing runs a command
-    //   between a burst's opener and its repeats, the premise
+    //   NO KEY CAN ARRIVE UNDER THE HOLD (architect 2026-10-30): the
+    //   dispatch's other key producer is the chrome's key tap, refused while
+    //   a contact is down (ui_key_tap's door, touch_contact_active), and the
+    //   touch window has one owner (GuiInputCore::touch_down) — so nothing
+    //   runs a command between a burst's opener and its repeats, the premise
     //   Undo::coalesce_gesture's KIND-ALONE merge of a synthesized repeat
-    //   rests on, and no key edge disarms the burst (main.cpp's set_on_key
-    //   hook carries the statement). A prompt raised asynchronously disarms
+    //   rests on, and no key edge disarms the burst. A prompt raised asynchronously disarms
     //   it through the tick's per-fire repeat_eligible re-ask. The barrel's
     //   ctrl edge reaches no key hook, so a ctrl tapped mid-hold ends nothing.
     //   NOTHING IS MIRRORED FOR THE POINTER-BUTTON EDGE: the one button
@@ -6643,14 +6287,13 @@ struct AppState {
     //   subject.
     // The firing body is tick_chrome_press_repeat (input_pointer.cpp).
     struct ChromePress {
-        enum class Kind { None, Roster, Card };
+        enum class Kind { None, Roster };
         Kind     kind          = Kind::None;
         int      index         = -1;
         bool     inside        = true;
         int64_t  press_ms      = 0;
         int64_t  repeat_due_ms = 0;
         bool     repeat_fired  = false;
-        uint64_t card_id       = 0;   // the Card kind's card; 0 otherwise
         // N2, THE STOP THAT PLAYS (architect 2026-11-17: "add the two lines -
         // i assume these will run only when the button face shows stop and
         // the button actually does a play?"): a LIVE, LOG-ONLY diagnostic,
@@ -6673,7 +6316,7 @@ struct AppState {
     // contrast theme, which should support hovers"; "lets go arc truthful re:
     // hoevers"; 2026-11-20: "If they're from Canonical, from Arc, I'll just
     // accept them. That rule has worked very well. ... So I'm not going to
-    // mess with the fade"; the on-screen keyboard's keys: "Four, yes.").
+    // mess with the fade").
     // THIS STRUCT IS THE STATE; its bodies are GuiInputHandler's
     // (input_pointer.cpp) and the painters' one call, as_painted: THE WALK
     // (walk_hover_face: which face the pen is on, under the gate), THE HOVER'S
@@ -6691,26 +6334,17 @@ struct AppState {
     // walked inside this walk and under this gate's main-page form.
     //
     // THE FACES: every Arc button the product paints — the roster's keys
-    // (both icon rows), the dialog stash's buttons (every controls row's
-    // keys and word buttons, a question's answers and the progress page's
-    // Cancel among them; a line editor's sub-page has none), the
-    // on-screen keyboard's keys — and the scrub's knob, AND A LIST'S ACTING
-    // ROWS (the folder overlay's, architect 2026-11-21: "I'd like
-    // to add hover"; Arc's `row.activatable:hover`; THE LIST ROW'S HOVER
-    // below), AND THE LANES' ONE FACE, A MARKER'S CUE (architect 2026-11-21;
-    // THE MARKER'S FACE below),
-    // each named by its
+    // (both icon rows), the dialog stash's buttons (the score viewer's row's
+    // keys) — and the scrub's knob, AND THE LANES' ONE FACE, A MARKER'S CUE
+    // (architect 2026-11-21; THE MARKER'S FACE below), each named by its
     // surface and its index there (a dialog button's and the knob's with the
-    // stash's owner and session, a list row's with its listing, a marker's
-    // by its cue's key, so a face
-    // never outlives the surface it was read from; a keyboard key's index
-    // names its page); AND THE SEAMS of a
+    // stash's owner and session, a marker's by its cue's key, so a face
+    // never outlives the surface it was read from); AND THE SEAMS of a
     // linked group, each named by the face on its right with `seam` set
     // (Arc's naming: the line is the right key's inset box-shadow, gtk3 CSS
     // line 292, and that face's box holds the seam's columns).
     // THE LOOKS (materials.h's FaceLook): rest, hover, lit (checked, pressed
-    // — Arc's `:active` and `:checked` one look — a latched keyboard key, the
-    // knob held), disabled, lit and inert; a seam's line two of them, Rest
+    // — Arc's `:active` and `:checked` one look — the knob held), disabled, lit and inert; a seam's line two of them, Rest
     // (none) and Hover (the line). A face's picture AS PAINTED is a FaceMix,
     // the weight of each look in it; its fill, ring, print and drawing are
     // each that mix of their look tones (materials.h's mix_looks).
@@ -6734,13 +6368,11 @@ struct AppState {
     // reached and goes back from there: EVERY PRESS'S END HOLDS THE FADE at
     // the value reached at that instant (GuiInputHandler::hold_face — the
     // roster's lift and cancels, its feint, a dialog button's lift, feint
-    // and cancel, the keyboard key's release, the knob's
-    // release), and the painter's retarget of the lift's damage runs from
+    // and cancel, the knob's release), and the painter's retarget of the lift's damage runs from
     // there; a key its own act lit goes on toward lit. `all` is every tone of the face — the
     // fill, the ring, THE PRINT AND THE DRAWING'S INK (`color`; a symbolic
     // drawing is drawn in it) — on the one clock; a discrete property (a
-    // stateful key's drawing, a keyboard cap's letter) takes its end value at
-    // once. (Where GTK would keep one property's own running transition while
+    // stateful key's drawing) takes its end value at once. (Where GTK would keep one property's own running transition while
     // another restarts — an ink returning to the text tone while a hover
     // restarts the fill — the face's one mix restarts both from where they
     // stand: the difference is a few levels of ink for a moment, the cost of
@@ -6780,7 +6412,7 @@ struct AppState {
     //     gesture begun elsewhere and dragged over a key lights nothing),
     //     THE BARREL NOT HELD (every surface that hovers consumes a press
     //     carrying the barrel as a no-op — the band's modifier gate, the
-    //     keyboard's claim, both scrubs, every dialog arm — so under a held
+    //     score scrub, every dialog arm — so under a held
     //     barrel no press there would act and no face hovers: architect
     //     2026-11-20; the bit, and when it lags
     //     the button, at GuiInputHandler::pointer_barrel_held_), and the pen
@@ -6789,15 +6421,13 @@ struct AppState {
     //   * THE FACE'S (hover_face_live, one arm per surface, on the stashes
     //     as painted): a key the press claim would arm — painted enabled,
     //     NOT LIT (Arc: checked + hover is the checked face, so a lit key is
-    //     unchanged) — not dead under a veil (under a modal only that
-    //     dialog's own buttons and the keyboard; under an overlay the keys it
-    //     leaves live, which are the ones painted enabled, and the overlay's
-    //     own) — found by the press's own hit (a roster key's box less its
-    //     seam, RedesignButtonFace::contains — the bottom left's timestamp, a
-    //     time label, presses nothing and so hovers nothing, architect
-    //     2026-11-20; a dialog
-    //     button's box less its seam, the keyboard's key_at, the knob's disc
-    //     as painted), under no card.
+    //     unchanged) — not dead under a veil (under a modal nothing; under an
+    //     overlay the keys it leaves live, which are the ones painted
+    //     enabled, and the score viewer's own row) — found by the press's own
+    //     hit (a roster key's box less its seam, RedesignButtonFace::contains
+    //     — the bottom left's timestamp, a time label, presses nothing and so
+    //     hovers nothing, architect 2026-11-20; a dialog button's box less
+    //     its seam, the knob's disc as painted).
     // EVERY LEAVE FADES OUT, as Arc's does when the pointer leaves the
     // widget: the pen rising out of range (its HOVER_EXIT), the activity's pause (the
     // pointer-leave hook, main.cpp, through the walk). THE HOVER_EXIT THE
@@ -6831,18 +6461,17 @@ struct AppState {
     // at the fade's own pace, as the key's own face does.)
     // WHAT DOES NOT FADE — GTK starts no transition for a new widget: A FACE
     // PAINTED FOR THE FIRST TIME OR RE-LAID paints its look at once (no record,
-    // or its box not the record's: a dialog, an overlay's row, the keyboard
-    // appearing or changing its page, a relayout); THE WHOLE LIST IS DROPPED
+    // or its box not the record's: the score viewer's row, a relayout); THE
+    // WHOLE LIST IS DROPPED
     // on a relayout (GuiInputHandler::relayout_window: drop_all), so
     // every face paints its look at once;
-    // A SURFACE THAT LEAVES drops its faces (settle_face_fades: the keyboard
-    // gone or on another page, a dialog stash's owner or session no longer
-    // the live one, a roster key whose published box is empty — off the
-    // screen — with the seam it names), the next paint of whatever replaces
-    // it, or of the key when it comes back, at once — THE BOTTOM ICON ROW'S
-    // KEYS UNDER A QUESTION OR THE PROGRESS PAGE among them: the row yields
-    // to the page's answers, its keys publish empty boxes and are not
-    // painted, so they come back at once when the page leaves. THE TOP
+    // A SURFACE THAT LEAVES drops its faces (settle_face_fades: a dialog
+    // stash's owner or session no longer the live one, a roster key whose
+    // published box is empty — off the screen — with the seam it names), the
+    // next paint of whatever replaces it, or of the key when it comes back,
+    // at once — THE BOTTOM ICON ROW'S KEYS UNDER THE SCORE VIEWER among them:
+    // the row yields to the viewer's row, its keys publish empty boxes and
+    // are not painted, so they come back at once when the viewer leaves. THE TOP
     // ICON ROW IS THE SAME STANDING ROW UNDER EVERY MODAL (architect
     // 2026-11-20): it stands before, under and after an editor, a
     // question and the progress page, each of which greys its whole roster
@@ -6852,7 +6481,7 @@ struct AppState {
     // when the modal leaves (rest 200, lit 50), each from the picture on
     // screen; no page paints a roster key's look at once for being under a
     // veil. Not faces at all: the title bar's lamps,
-    // the trim bar, the cards, the tooltips, the time labels, the title bar,
+    // the trim bar, the tooltips, the time labels, the title bar,
     // a marker's stem and the canvas's lines (the hover line is its own,
     // AppState::HoverLine).
     // THE MARKER'S FACE, THE LANES' ONE (architect 2026-11-21: "The
@@ -6880,7 +6509,7 @@ struct AppState {
     //   label's box, the rightmost on top) — under the main page's
     //   form of the pointer's gate (hover_admitted_on_main_page: the pen in
     //   range, no contact, the barrel not held, the latch not holding,
-    //   no veil, no overlay, no card there, audio and no load, no live
+    //   no veil, no overlay, audio and no load, no live
     //   drag). Every flag a tap there acts on: enabled and
     //   disabled, selected or not, struck or not, a live column's marker and
     //   every `h` view item alike (its press is the item's focus click).
@@ -6899,7 +6528,7 @@ struct AppState {
     //   only a stack's later member, standing on the very frame of a deleted
     //   lower member, takes that member's rank — the same chip, on the same
     //   place.
-    //   A ROW AT REST HOLDS NO RECORD, as a list row's: the hover's setter
+    //   A MARKER AT REST HOLDS NO RECORD: the hover's setter
     //   seats a marker's record at the look it shows (seat_at) and turns
     //   it, the settle drops one that has landed at rest and is not the
     //   hovered face, and A FACE WITH NO RECORD SHOWS ITS LOOK AT ONCE (Hover
@@ -6949,48 +6578,10 @@ struct AppState {
     //   last; nothing at rest, where both roads return before walking the
     //   laid-out cues (no Marker record, no hovered marker, no cue painted
     //   lit: GuiPaintHandler::lane_cues_rest).
-    // THE LIST ROW'S HOVER (architect 2026-11-21; the look at
-    // paint_handler.cpp's THE LIST VIEW, the tone `list_hover_face`
-    // (gui_theme.h), Arc's own 3 % white over the view, the same day:
-    // "I prefer to go more truthful. It just needs to be very subtle."): a
-    // list row is a face of TWO LOOKS, Rest and Hover,
-    // on Arc's `row` transition — INTO HOVER AT ONCE, OUT OF IT 150 ms on
-    // the one curve (duration_ms, kRowFadeMs). A ROW HOVERS IFF A TAP ON IT
-    // WOULD ACT (hover_face_live's ListRow arm: the press's own hit, row_at
-    // — never the head pad or the empty view under a short list — on an
-    // acting row, not a Disabled row) AND ITS LIST IS THE
-    // LIVE SURFACE (the overlay standing, no question's page or progress
-    // page in its place, no editor, its listing the one the face names);
-    // THE LIT ROW — the highlight, a row under press — IS NO FADING FACE:
-    // it wears the selection pair at once, its record dropped by its
-    // painter, so it comes back to rest at once too (the list's press and
-    // highlight have no transition of their own here). A ROW AT REST HOLDS
-    // NO RECORD (the lighter road a list's many rows take, so a standing
-    // list costs the clock and the settle nothing however long it is): its
-    // painter asks no look of a row that is neither the hovered face nor
-    // recorded and paints it at rest; the hover's setter seats the row the
-    // pen reaches at rest on its box as painted (seat_at_rest) and turns it
-    // toward the hover, the clock's step its damage; the settle drops a row's
-    // record once it has landed at rest and is not the hovered face. So the
-    // rows' records are the hovered row's and those still fading out, a few
-    // at most. WHAT DOES NOT FADE
-    // FOR A ROW: a row first shown (no record); A ROW AFTER A SCROLL — its
-    // box moved, so the settle drops its record and its next paint is its
-    // look at once — THE HOVERED ROW INCLUDED: where a scroll no pointer made
-    // (the render player's item change, the car's step) moves it from under
-    // a resting pen, the settle clears the hover with its record, so the row
-    // paints at rest at its new place and the next walk lights the row the
-    // pen is on (a row the pen is still on keeps the hover); A ROW OF ANOTHER LISTING — every rebuild of the rows is
-    // a new listing (FolderOverlay::listing), and the settle drops every row
-    // record whose listing is not the standing one, or once the list stands
-    // no more or is hidden; every row after a relayout (drop_all). A hover edge's damage is the two rows' own boxes
-    // (face_extent), never the list: the row reached one frame (the step
-    // that lands it), the row left ceil(150 / 22.2) + 1 = 8 frames at most.
     // THE FRAMES — NOTHING IS DAMAGED AT REST: while a face fades, every step
     // of the clock that moves its stored mix damages THAT FACE'S OWN PAINTED
     // EXTENT (face_extent: a roster key's painted box, a dialog button's box,
-    // a keyboard key's face, the knob's disc, a list row's box cut to the
-    // view — a linked key's box holds both
+    // the knob's disc — a linked key's box holds both
     // its seam columns, materials.h's paint_linked_group; a marker's step
     // is its comparator's, THE MARKER'S FACE above), and a seam's step
     // its own columns (seam_extent, inside each neighbor's extent), which
@@ -7006,28 +6597,22 @@ struct AppState {
     // the pen's arrival, TIPS lit or dark, no wait; the two share the key's
     // box as their target and nothing else (AppState::RedesignTooltip).
     // THE BOUND: `records` is reserved kCapacity at construction and never
-    // grows past it — every roster key, the largest keyboard page's keys,
-    // every dialog button and the knob, a seam each beside a linked key, and
-    // the few list rows and markers that hover or fade (a resting one holds
-    // none), are a
+    // grows past it — every roster key, every dialog button and the knob, a
+    // seam each beside a linked key, and the few markers that hover or fade
+    // (a resting one holds none), are a
     // few hundred at most — so the clock and the painters allocate
     // nothing per tick or frame; a face past the bound paints its look at
     // once.
     struct FaceFades {
-        enum class Surface : uint8_t { None, Roster, Dialog, Keyboard, Knob,
-                                       ListRow, Marker };
+        enum class Surface : uint8_t { None, Roster, Dialog, Knob, Marker };
         // ONE FACE: its surface and its index there — Roster the roster
         // index (RedesignButton), Dialog the index into modal_dialog.buttons
-        // with the stash's owner and session, Keyboard the key's index
-        // (onscreen_keyboard::key_index, which names its page), Knob index 0
-        // with the stash's owner and session, ListRow the folder overlay's
-        // row index with ITS LISTING in `dialog_session`
-        // (FolderOverlay::listing: a rebuilt list is another listing, so its
-        // rows are new faces), Marker its cue's key (CueKey, render.h: the
+        // with the stash's owner and session, Knob index 0 with the stash's
+        // owner and session, Marker its cue's key (CueKey, render.h: the
         // rank on its frame in `index`, the lane's listing in
         // `dialog_session`, the authored frame in `frame`) — or, with
-        // `seam`, THE SEAM ON THAT FACE'S LEFT (no list row and no marker
-        // has one). Compared whole.
+        // `seam`, THE SEAM ON THAT FACE'S LEFT (no marker has one). Compared
+        // whole.
         struct Face {
             Surface          surface        = Surface::None;
             int              index          = -1;
@@ -7061,21 +6646,12 @@ struct AppState {
         // its y at the parameter where its x is the elapsed fraction (x is
         // monotone, so the parameter is found by bisection, to under one part
         // in 10^12).
-        // A LIST ROW IS ARC'S `row` (gtk3 CSS lines 1254 .. 1258:
-        // `row:not(:hover) { transition: all 150ms cubic-bezier(0.25, 0.46,
-        // 0.45, 0.94) }`, the hovered row carrying none): INTO HOVER AT ONCE
-        // (0 ms, the clock's next step), OUT OF IT kRowFadeMs on the same
-        // curve. A row only ever records Rest and Hover (a lit row is no
-        // fading face, paint_list_view). A MARKER'S FACE records Rest and
-        // Hover alone too, on the keys' 200 ms both ways (the head's THE
-        // MARKER'S FACE).
+        // A MARKER'S FACE records Rest and Hover alone, on the keys' 200 ms
+        // both ways (the head's THE MARKER'S FACE).
         static constexpr int64_t kCheckedFadeMs = 50;
         static constexpr int64_t kFadeMs        = 200;
-        static constexpr int64_t kRowFadeMs     = 150;
         static int64_t duration_ms(Surface s, FaceLook destination) {
             if (s == Surface::Knob) return kFadeMs;
-            if (s == Surface::ListRow)
-                return destination == FaceLook::Hover ? 0 : kRowFadeMs;
             return face_look_checked(destination) ? kCheckedFadeMs : kFadeMs;
         }
         static double ease(double t) {
@@ -7247,26 +6823,13 @@ struct AppState {
         // EVERY RECORD DROPPED (the head's WHAT DOES NOT FADE): the next
         // paint of every face its look at once.
         void drop_all() { records.clear(); }
-        // ONE FACE'S RECORD DROPPED: a list row painted lit (the highlight,
-        // a row under press) is no fading face — its next unlit paint its
-        // look at once (paint_list_view).
-        void drop(const Face& face) {
-            std::erase_if(records,
-                          [&](const Record& r) { return r.face == face; });
-        }
-        // A RESTING LIST ROW'S RECORD SEATED FOR THE INPUT'S RETARGET (the
-        // head's THE LIST ROW'S HOVER: a row at rest holds no record, so the
-        // hover's setter seats one at rest on the row's box as painted before
-        // turning it toward the hover, and the clock's step then damages
-        // it). A face already recorded keeps its record; past the bound none
-        // is seated (the face paints its look at once).
-        void seat_at_rest(const Face& face, const GuiRect& box) {
-            seat_at(face, box, FaceLook::Rest);
-        }
-        // THE SAME SEAT AT THE LOOK THE FACE SHOWS WITH NO RECORD (the
-        // head's THE MARKER'S FACE: a marker with no record shows its
-        // look at once, Hover where it is the hovered face), so the setter's
-        // turn starts from the picture on screen either way.
+        // A RESTING MARKER'S RECORD SEATED FOR THE INPUT'S RETARGET, AT THE
+        // LOOK THE FACE SHOWS WITH NO RECORD (the head's THE MARKER'S FACE:
+        // a marker with no record shows its look at once, Hover where it is
+        // the hovered face), so the setter's turn starts from the picture on
+        // screen either way, and the clock's step then damages it. A face
+        // already recorded keeps its record; past the bound none is seated
+        // (the face paints its look at once).
         void seat_at(const Face& face, const GuiRect& box, FaceLook look) {
             if (find(face) != nullptr || records.size() >= kCapacity) return;
             records.push_back(Record{.face   = face,
@@ -8655,31 +8218,23 @@ struct AppState {
     // ruling is at the TrimState store.
     TrimState trim;
 
-    // The command prompt, A QUESTION ON A FULL PAGE (paint_modal_dialog's
-    // THE QUESTION PAGE: the question on the view, its answers word buttons
-    // where the bottom icon row's tenants stand down). Active only while a
+    // The command prompt, A QUESTION (the chrome's own dialog, the MODAL
+    // section, ui_snapshot.cpp; architect 2026-11-29). Active only while a
     // question is asked (PromptState::present's raises).
     PromptState prompt;
 
     // Shared text-editor state for TWO editors distinguished by Kind: the
-    // top-strip flag editor (Kind::FlagPayload — active when editing a warp
-    // marker's payload, its text run and caret painted live ON THE FLAG ITSELF:
-    // render_flag_editor_box unrolls the
-    // marker's own box, which the flag pass therefore skips) and the
-    // ITERATION BOUND editor (Kind::IterBound, 2026-09-05), which
-    // paints over its bound cell in the top strip and carries no stem flash
-    // either. The editor owns the keyboard while active.
+    // marker lane's flag editor (Kind::FlagPayload — active when editing a
+    // warp marker's payload) and the ITERATION BOUND editor (Kind::IterBound,
+    // 2026-09-05), each the Material editor's row over the canvas
+    // (EditorSurface.java). The editor owns the keyboard while active.
     text_editor::State top_flag_editor;
-    // Last-painted cursor visibility, so the tick can detect a flip and
-    // invalidate the top strip without redundant repaints.
-    bool top_flag_editor_blink_last = false;
 
-    // THE LINE EDITOR — the value sub-page's entry (paint_handler.cpp's
-    // paint_value_page), opened from a row of the settings page, the trim
-    // presets list's Save As or Rename or a row of the BPM form; separate from
-    // top_flag_editor so the two paint regions stay independent (the
-    // in-practice mutual exclusion comes from the flag editor swallowing all
-    // keys while active).
+    // THE LINE EDITOR, opened from a row of the settings page, the trim
+    // presets list's Save As or Rename or a row of the BPM form — the
+    // Material editor's dialog (EditorSurface.java); separate from
+    // top_flag_editor (the in-practice mutual exclusion comes from the flag
+    // editor swallowing all keys while active).
     // THE LINE EDITOR'S ONE BUFFER, THREE KINDS:
     // Kind::SettingsAssignment, the settings editor's value for the row's
     // key, the value alone (architect 2026-11-19; the key the
@@ -8690,12 +8245,11 @@ struct AppState {
     // and Kind::BpmField, one field of the BPM form, its value alone
     // (architect 2026-10-29; the value alone 2026-11-19;
     // GuiInputHandler::bpm_form_commit, `target` the field) — the settings
-    // editor's shape and every road it rides (the paint, the blink, the
-    // caret's click, the on-screen keyboard, the modal gate), the kind
-    // forking the keys' route alone (handle_settings_editor_key). No two
-    // stand together: each opens on a closed picker and the buffer is one.
+    // editor's shape and every road it rides (the EDITOR section, the modal
+    // gate), the kind forking the keys' route alone
+    // (handle_settings_editor_key). No two stand together: each opens on a
+    // closed picker and the buffer is one.
     text_editor::State settings_editor;
-    bool settings_editor_blink_last = false;
 
     // -- THE PICKER'S WHOLE STATE (architect 2026-08-28) -------------------
     //
@@ -8855,47 +8409,22 @@ struct AppState {
     // notifications.h (GuiNotifications), whose head is the ruling whole.
     // This is only what the product remembers.
     //
-    //   `cards`   newest FIRST, AND EVERY ONE OF THEM ON SCREEN (2026-08-30:
-    //             no queue): a card is visible from its push
-    //             until it expires, is dismissed, or is BUMPED by a later
-    //             push that put the stack past the room's capacity — the
-    //             oldest NORMAL card being what a bump takes, never a
-    //             critical one and never the card just pushed. A card is one
-    //             class, its sentence (up to kNotificationMaxLines lines) and
+    //   `cards`   newest FIRST, AND EVERY ONE OF THEM PUBLISHED (2026-08-30:
+    //             no queue; the NOTICES section, ui_snapshot.cpp): a card
+    //             stands from its push until it expires, is dismissed, or is
+    //             BUMPED by a later push that put the stack past its
+    //             capacity (kNotificationCapacity) — the oldest NORMAL card
+    //             being what a bump takes, never a critical one and never
+    //             the card just pushed. A card is one class, its sentence and
     //             a clock:
     //               NORMAL   leaves on its own kNotificationMs from its PUSH
     //                        (there is no later surfacing to wait for), or at
-    //                        the lift of a press on it, or at a bump, or at
-    //                        the whole stack's dismissal (a long press on
-    //                        any card);
+    //                        its dismissal, or at a bump;
     //               CRITICAL is never TIMED out and never BUMPED — no clock,
     //                        ever, and no victimhood at a push — but a
-    //                        deliberate act dismisses it: the lift of a press
-    //                        on it, or the whole stack's dismissal (the
-    //                        held lift, which reads no class; architect
-    //                        2026-10-01). Its producers are enumerated at
-    //                        notifications.h.
-    //             `paused` with `remaining_ms` is THE BANK: while a normal
-    //             card has a reason to stand still its clock stops, the
-    //             remaining time banked when the first reason begins and
-    //             re-armed when the last one ends. TWO REASONS (2026-10-01):
-    //             the pointer RESTING on it (`hovered_id`) and a
-    //             press HOLDING it (AppState::chrome_press's Card arm) — one
-    //             bank, never a second mechanism (GuiNotifications::rebank).
-    //   `hovered_id` the card under the pointer — the bank's first reason,
-    //             and nothing paints it: the card wears no hover face.
-    //   `painted` / `painted_rect` THE LAST PAINT'S PUBLICATION: each
-    //             card's rect as the layout gives it, which is what
-    //             stands (drawn by the run whose clip meets it, standing
-    //             from the run that last drew it otherwise;
-    //             paint_notifications' head), CLIPPED TO THE
-    //             ROOM, and their union. The
-    //             press router and the hover walk read THESE,
-    //             never a re-derivation (published geometry may only SELECT;
-    //             live state decides — the doctrine at ModalDialogGeometry):
-    //             a card that left between paint and press is not in `cards`
-    //             any more, so a press on its stale rect finds no card and
-    //             lands nothing.
+    //                        deliberate act dismisses it, a tap on its line
+    //                        (architect 2026-10-01). Its producers are
+    //                        enumerated at notifications.h.
     //
     // ONE WRITER OF A CARD: GuiNotifications::notify. Nothing else pushes.
     //
@@ -8909,20 +8438,11 @@ struct AppState {
         uint64_t          id           = 0;
         NotificationClass cls          = NotificationClass::Normal;
         std::string       text;
-        int64_t           expiry_ms    = 0;      // Normal, visible, running
-        bool              paused       = false;  // the bank holds (hover or hold)
-        int64_t           remaining_ms = 0;      // the bank's contents
-    };
-    struct NotificationPainted {
-        uint64_t id = 0;
-        GuiRect  rect{0, 0, 0, 0};
+        int64_t           expiry_ms    = 0;      // Normal: the clock's end
     };
     struct Notifications {
         std::vector<Notification>        cards;   // newest first
         uint64_t                         next_id = 1;
-        uint64_t                         hovered_id = 0;
-        std::vector<NotificationPainted> painted;
-        GuiRect                          painted_rect{0, 0, 0, 0};
         // THE HELD-REPEAT CARVE-OUT'S ONE BIT (architect 2026-09-01, the
         // duplicates ruling): true only while on_key is dispatching a
         // SYNTHESIZED REPEAT — a fire the process generated from a held key or
@@ -8987,12 +8507,11 @@ struct AppState {
     // THE PROGRESS MODAL (architect 2026-10-10 evening) — THE MODAL FAMILY'S
     // FIFTH MEMBER (modal_box.h, ModalDialogOwner::Progress). EVERY BATCH — the grid
     // iterations and the BPM sweep — opens it AT THE RENDER PRESS: THE
-    // PROGRESS PAGE (architect 2026-11-20; paint_handler.cpp's THE QUESTION
-    // PAGE AND THE PROGRESS PAGE) — the view one flat page, on it the
-    // sentence, the bar over the entries done and the count under it, and
-    // CANCEL ALONE, a word button where the bottom icon row's keys stand,
-    // the modal's one road; every key of the top icon row greyed and the
-    // status bar blank while it stands. The lines are `sentence()` and
+    // PROGRESS PAGE (architect 2026-11-20; the chrome's own dialog, the MODAL
+    // section, ui_snapshot.cpp, architect 2026-11-29) — the sentence, the bar
+    // over the entries done and the count under it, and CANCEL ALONE, the
+    // modal's one road (the ProgressCancel command); every key of the top
+    // icon row greyed and the status bar blank while it stands. The lines are `sentence()` and
     // `count()` below, the count rewritten as each entry starts.
     //   `active`   it stands — from the press (GuiInputHandler::
     //              open_batch_progress: at the batch's first dispatch, or at
@@ -9340,12 +8859,6 @@ struct AppState {
     //   `rows`        the listing, rebuilt WHOLE at every folder entry and
     //                 never kept fresh (a render completing meanwhile shows on
     //                 the next entry of its folder);
-    //   `scroll_px`   THE PRODUCT'S FIRST SCROLL OFFSET — a pixel offset into
-    //                 the content, clamped to [0, max(0, content_h - band_h)]
-    //                 through folder_overlay::clamp_scroll, reset to 0 on
-    //                 every listing rebuild; the band's own drag carries it
-    //                 on glass, and the player's highlight pair scrolls it to
-    //                 keep the highlighted row visible;
     //   `highlight_row` THE HIGHLIGHT — the BAND (kdenlive's selection band)
     //                 AND the list's keyboard focus, ONE field. A CLICK MOVES
     //                 IT AND THEN OPENS THE ROW (architect 2026-08-29: a click
@@ -9379,37 +8892,13 @@ struct AppState {
     //                 editor's return, on that field's row) — each on none
     //                 where what it reflects is not listed.
     //                 IT NEVER STANDS ON AN INERT ROW (folder_overlay.h's
-    //                 set_highlight and its walk);
-    //   `press`       THE ROW PRESS ARM (the chrome shape: arm at the press,
-    //                 act at the lift): the row, the y and the scroll offset
-    //                 at the press for the scroll drag, the feint's `inside`
-    //                 bit (the row under the press wears the lists' press
-    //                 pair while it is true — materials.h's THE SELECTION
-    //                 PAIR, the press arc 2026-11-05; written true at the
-    //                 press, rewritten by the motion while the arm is not a
-    //                 scroll drag, false once it is), and `scrolling` —
-    //                 once the pointer has moved past
-    //                 the drag gate vertically the arm IS a scroll drag (the
-    //                 band's own drag, the glass scroll) and its act is gone.
-    //                 A motionless lift HIGHLIGHTS the row and then OPENS it
-    //                 (architect 2026-08-29, the one act at the one edge — the
-    //                 press still arms because the same press may become the
-    //                 scroll drag, so the row's identity is not certain until
-    //                 the lift).
-    //                 Ends at the release (finish_folder_overlay_release) and
-    //                 at its three hard ends — the pointer-leave hook, the
-    //                 button-lost edge and the force-end finalizer, all three
-    //                 through clear_folder_overlay_press, the arm dropped with
-    //                 no act. No hold and no modifier
-    //                 rides it: a shift or ctrl press on a row is a consumed
-    //                 no-op, and nothing on a row reads kHoldBeatMs.
+    //                 set_highlight and its walk).
     // A ROW'S KIND decides its glyph, its ink and whether it acts: Folder
     // wears the folder glyph, Wav the wav glyph (the headphones, the player's
     // opener's; architect 2026-11-22), PLAIN ITS
     // LISTING'S OPENER KEY'S DRAWING (architect 2026-11-22: the
     // settings page's and the value lists' rows SETUP's gear, the trim
-    // presets' PRESETS' bookmark, the BPM form's BPM's note;
-    // paint_handler.cpp's THE LIST VIEW, list_row_drawing; architect
+    // presets' PRESETS' bookmark, the BPM form's BPM's note; architect
     // 2026-10-28: a settings page row is
     // the line the editor opens with, `gui_scale=200`, and a value list's
     // rows the value as the config spells it, `-9`, `4`), and DISABLED the
@@ -9441,23 +8930,14 @@ struct AppState {
         std::optional<RenderEntry> entry;   // wav rows: load-capable iff set
         std::string                value;   // value list rows: the commit
     };
-    struct FolderOverlayPress {
-        bool    armed           = false;
-        int     row             = -1;
-        double  press_x         = 0.0;   // the press's REAL place, window px
-        double  press_y         = 0.0;
-        double  scroll_at_press = 0.0;
-        bool    inside          = true;
-        bool    scrolling       = false;
-    };
     struct FolderOverlay {
         // THE SIX CONTENTS. The tag IS the standing predicate
         // (folder_overlay_stands, below), and it is the one thing the open act
         // forks on — and, between the five picker contents, the router's
         // opener arms, the controls row and the opener key's lit face
         // (is_folder_overlay_opener).
-        // Everything else about the panel — the band, the scroll, the walk —
-        // is the widget's and knows nothing about which content fills it.
+        // Everything else about the panel — the highlight and its walk — is
+        // the list's and knows nothing about which content fills it.
         enum class Owner { None, Player, ProjectPicker, SettingsPage,
                            ValueList, TrimPresets, BpmForm };
         Owner              owner         = Owner::None;
@@ -9478,37 +8958,31 @@ struct AppState {
         // -1 with no question standing.
         int                trim_pending  = -1;
         std::vector<FolderOverlayRow> rows;
-        // THE LIST'S SCROLL OFFSET, REAL (architect 2026-11-15, the no-grid
-        // arc; folder_overlay.h's clamp_scroll): device px, in [0, the
-        // content's overhang], moved by the finger's real travel.
-        double             scroll_px     = 0.0;
         int                highlight_row = -1;
-        FolderOverlayPress press;
-        // THE LISTING'S IDENTITY (architect 2026-11-21: the list
-        // rows' hover, AppState::FaceFades' THE LIST ROW'S HOVER): minted
-        // from the one session counter at every construction — every
+        // THE LISTING'S IDENTITY (architect 2026-11-29: the RowTap
+        // command's session, the OVERLAY section's `listing`): minted from
+        // the one session counter at every construction — every
         // `= FolderOverlay{}` rebuild and close — and again by the two
         // builders that refill `rows` in place (the trim presets' re-list,
-        // build_trim_presets_rows; the render player's, rebuild_rows), so
-        // a row of one listing is never a face of the next.
+        // build_trim_presets_rows; the render player's, rebuild_rows), so a
+        // tap on a row of one listing never lands on the next.
         uint64_t           listing       = text_editor::next_session_id();
     };
     FolderOverlay folder_overlay;
 
-    // THE VALUE SUB-PAGE'S ONE WORD OF STATE (architect 2026-11-20;
-    // paint_handler.cpp's THE VALUE SUB-PAGE; the page carries no label,
-    // architect 2026-11-22). THE THREE OPENERS OF A
+    // THE LINE EDITOR'S ONE WORD OF STATE (architect 2026-11-20; the editor
+    // carries no label, architect 2026-11-22). THE THREE OPENERS OF A
     // LINE EDITOR — the settings page's row
     // (GuiInputHandler::settings_page_commit), the trim presets list's Save
     // As and Rename (open_trim_preset_name_editor, their one open) and the
     // BPM form's row (bpm_form_commit) —
-    // each close the list (the overlay and the keyboard
-    // never both stand) and write here, first (seat_value_page), what the
+    // each close the list (an overlay and an editor never both stand) and
+    // write here, first (seat_value_page), what the
     // editor's buffer does not hold:
     //   `opener`  THE LIST THE PAGE WAS OPENED FROM, its owner tag: the
     //             roster's lit bit reads it (roster_face_page_owner), so
     //             that list's opener key stays lit — and inert, the whole
-    //             roster greyed while the keyboard stands
+    //             roster greyed while the editor stands
     //             (redesign_button_enabled's first arm).
     // Read only while a line editor stands; the next opener overwrites
     // it. PAINT ALONE: the list the editor's Enter or Esc returns to is
@@ -9609,44 +9083,18 @@ struct AppState {
     //              IT IS THE POSITION, which is what lets the Home skip's
     //              FACE decide the previous-track window with no position
     //              term of its own (render_player_button_enabled);
-    //   `painted_cursor` the item position the last tick compared, the
-    //              change-detection anchor of the scrub's damage (every
-    //              change) and the clock's (a change of its label's text;
-    //              GuiRenderPlayer::tick);
-    //   `scrub`    the play-scrub THUMB DRAG's arm: armed by EVERY press on
-    //              the scale's item (architect 2026-10-02) — on the knob's
-    //              disc the knob is taken
-    //              where it stands, its grab offset kept (`grab_dx`), and
-    //              anywhere else on the item it jumps to the press, the
-    //              knob held either way (its held look, render.h's scrub
-    //              block; architect 2026-11-27) — its
-    //              painted x following the pointer — clamped onto the
-    //              thumb's own travel, never the item's ends — with nothing
-    //              seeked, the seek committing at the release (the product's
-    //              deferred-click shape; a motionless tap on the thumb,
-    //              `on_thumb` and not `moved`, seeks nothing), THE CLOCK'S
-    //              POSITION FIELD SHOWING THE TIME THE DROP WOULD LAND AT
-    //              while it stands (architect 2026-11-10; the lift's own
-    //              derivation, render_player_scrub_drop_frame, each motion
-    //              and each end damaging the clock's rect); and
-    //              `was_live`, the press having paused a LIVE item, which the
-    //              release resumes at the dropped point (architect 2026-10-26
-    //              ~23:15, THE SOUND PAUSES WHILE THE SCRUB IS HELD, the
-    //              score scrub's rule; through the live seek's clamp and
-    //              never the PLAY key's end rule, 2026-10-27 —
-    //              GuiRenderPlayer::resume_at — so a drop at the end reaches
-    //              the natural end); each of
-    //              the three hard
-    //              ends — the pointer-leave hook, the button-lost edge and
-    //              the force-end finalizer, through clear_player_scrub_drag —
-    //              drops it, seeks nowhere and resumes nothing, the item left
-    //              PAUSED. THE SCRUB RESTS WHILE THE
+    //   THE SCRUB is the Material page's slider (PlayerSurface.java), its
+    //              gesture the Scrub door's (GuiInputHandler::on_ui_command):
+    //              THE SOUND PAUSES WHILE THE KNOB IS HELD, the drop seeking
+    //              and a transport the gesture paused playing on from the
+    //              dropped point (architect 2026-10-26 ~23:15, the score
+    //              scrub's rule; GuiRenderPlayer::resume_at, never the PLAY
+    //              key's end rule, 2026-10-27). THE SCRUB RESTS WHILE THE
     //              TRANSPORT IS IDLE (architect 2026-08-29, Audacious's own
     //              slider, dead while stopped), which is no item bound (the
-    //              invariant at `transport`): a press on the track or on the
-    //              handle then is a consumed no-op at the press's no-item
-    //              gate — no seek and no arm — and the painter still draws
-    //              the handle at the resting point;
+    //              invariant at `transport`): the SCRUB section's `live` bit
+    //              is false then and a Begin is refused at the door
+    //              (player_scrub_takes_press);
     //   `repeat_one` ONE OF NOTHING LOOPS' TWO SANCTIONED EXCEPTIONS (architect
     //              2026-08-28; the other is the car's loop of the trim
     //              on the project transport, 2026-09-17): a two-state toggle — off, or repeat the
@@ -9694,21 +9142,6 @@ struct AppState {
         // must not read as two different defaults.
         bool                       repeat_one     = true;
         int64_t                    resume_frame   = 0;
-        int64_t                    painted_cursor = -1;
-        struct ScrubDrag {
-            bool armed    = false;  // the drag stands: the knob held, its
-                                    // look the held one however the press
-                                    // took it (render.h's scrub block)
-            double marker_x = 0.0;  // the thumb's carried center, a real place
-            bool on_thumb = false;  // armed on the knob's disc, not the
-                                    // trough: the grab offset and the
-                                    // motionless tap's no-seek, not the look
-            double grab_dx = 0.0;   // the press's real x − the thumb's painted
-                                    // center; 0 off the thumb
-            bool moved    = false;  // the carried center has moved
-            bool was_live = false;  // the press paused a LIVE item
-        };
-        ScrubDrag                  scrub;
         std::optional<RenderEntry> pending_load;
         // THE SUBJECT THE STANDING RENDER_PLAYER_DELETE_CONFIRM PROMPT ASKS
         // ABOUT, ONE OF THE TWO PARKED (architect 2026-09-29; the render
@@ -9883,34 +9316,11 @@ struct AppState {
 
 // DOES THE FOLDER OVERLAY STAND? THE ONE PREDICATE, and the reason the panel
 // cannot be half-standing: the overlay exists exactly while it has an OWNER.
-// Every site that asks reads this one answer, and THIS IS THE INVENTORY —
-// FIFTEEN READERS, re-grepped 2026-11-21; no
-// other file states a count of its own. `::` marks a read through
-// folder_overlay::stands (the panel's own name for it, forwarding to this),
-// the rest read this directly:
-//   modal_box_stands — the modal family's box standing, the waveform's
-//     paint gate's term (waveform_paint_area, onscreen_keyboard.h; modal_box.h)
-//   paint_keyboard_slot — the slot's paint dispatch (::, paint_handler.cpp)
-//   paint_folder_overlay — the panel's painter (::, paint_handler.cpp)
-//   claim_folder_overlay_press — the row press claim (::, input_pointer.cpp)
-//   clear_folder_overlay_press — the press clear's damage (::, input_pointer.cpp)
-//   touch_point_in_pan_zone — the touch pan zone's carve-out (::, input_pointer.cpp)
-//   reconcile_slot_standing — the slot's comparator, the overlay's show
-//     and hide (::, onscreen_keyboard.h)
-//   hover_face_live, hover_face_under_pointer, face_extent and
-//     settle_face_fades — the list rows' hover (::, input_pointer.cpp;
-//     AppState::FaceFades' THE LIST ROW'S HOVER)
-//   apply_touch_nav_update — the two-finger navigation body's refusal: the
-//     overlay takes no pan and no pinch under any content (input_pointer.cpp)
-//   recompute_redesign_button_hover — the roster walk's tail: a DIALOG
-//     tooltip owner survives while a dialog surface is live and the stash
-//     that armed it stands (input_pointer.cpp)
-//   GuiCarTransport::admits — the car transport refuses (car_transport.cpp)
-//   redesign_button_enabled — the roster's greying arm (below)
-// (It lives here rather than beside the geometry because onscreen_keyboard.h
-// needs it and IT is the header that includes folder_overlay.h — the
-// dependency runs keyboard -> panel — so the panel's own header cannot be
-// the owner without inverting it.)
+// Its readers: the car transport's refusal (GuiCarTransport::admits,
+// car_transport.cpp), the two navigation veils (apply_touch_nav_update,
+// input_pointer.cpp; canvas_scroll_veiled, canvas_scroll.cpp), the
+// roster's greying arm (redesign_button_enabled, below) and, through
+// folder_overlay::stands, the RowTap door (input_ui_commands.cpp).
 inline bool folder_overlay_stands(const AppState& a) {
     return a.folder_overlay.owner != AppState::FolderOverlay::Owner::None;
 }
@@ -9929,7 +9339,7 @@ inline bool folder_overlay_stands(const AppState& a) {
 // lamp the one other roster key an overlay leaves live
 // (overlay_admits_button, below); false with nothing standing.
 // ON A GIVEN OWNER TAG (2026-11-19): the same answer for `owner`,
-// the standing overlay's or the list a value sub-page was opened from
+// the standing overlay's or the list a line editor was opened from
 // (roster_face_page_owner, below — the openers' lit bit alone reads that
 // form);
 // the AppState form, the live overlay's tag, is every input road's.
@@ -9957,18 +9367,17 @@ inline bool is_folder_overlay_opener(const AppState& a, RedesignButton b) {
 }
 
 // THE OVERLAY PAGE WHOSE OPENER THE ROSTER LIGHTS — THE STANDING FOLDER
-// OVERLAY'S, or, while a line editor's sub-page stands
+// OVERLAY'S, or, while a line editor stands
 // (AppState::dialog_editor_session — the overlay then down, closed at the
 // editor's open), THE LIST THE SUB-PAGE WAS OPENED FROM (AppState::
 // value_page's `opener`, written by the editor's three openers just before
 // their close_picker, read only while the editor stands): the settings page
 // under a settings value, the trim presets list under a preset's name, the BPM form
-// under its field (architect 2026-11-19; the sub-page 2026-11-20).
+// under its field (architect 2026-11-19).
 // ONE READER, the roster's face: redesign_button_selected's
-// openers, so the list's opener stays lit under its sub-page — and, the
-// on-screen keyboard standing over every editor, the whole roster greyed
-// (redesign_button_enabled's first arm, architect 2026-11-20),
-// that opener wears the lit-and-inert look (SETUP under a settings value,
+// openers, so the list's opener stays lit under its editor — and, the
+// whole roster greyed under every editor (redesign_button_enabled's first
+// arm, architect 2026-11-20), that opener wears the lit-and-inert look (SETUP under a settings value,
 // PRESETS under a preset's name, BPM under the BPM field). PAINT ALONE: every key
 // stays dead under the editor's veil (no press, hover, tooltip or chord
 // reaches one, keyboard_modal_editor_active), and the input predicates —
@@ -9984,33 +9393,28 @@ inline AppState::FolderOverlay::Owner roster_face_page_owner(
 // ONE PREDICATE, the mode bit; an OVERLAY of the interface class beside the
 // folder overlay's contents (its opener key lit and its closer, standing under
 // its own question — RESET's), not one of that panel's contents: it paints in
-// the modal family's box itself (paint_modal_dialog) and owns no band row.
+// the score viewer's box itself (paint_modal_dialog, modal_box.h).
 inline bool score_viewer_stands(const AppState& a) {
     return a.score_viewer.active;
 }
 
-// DOES A QUESTION'S PAGE OR THE PROGRESS PAGE STAND? (architect 2026-11-20;
-// paint_handler.cpp's THE QUESTION PAGE AND THE PROGRESS PAGE) —
-// THE ONE PREDICATE: a prompt up or a batch's progress standing, each a
-// full page over whatever stands — the main page, the `h` view or an
-// overlay, which stays open under it. Its readers are the page's
-// consequences, each at its owner: the modal family's box stands, so the
-// waveform is not painted (modal_box_stands, modal_box.h); the bottom icon
-// row yields to the page's answers (paint_handler.cpp's
-// modal_owns_bottom_row); the folder overlay's list is not painted
-// (paint_folder_overlay), so no list row hovers (GuiInputHandler::
-// hover_face_live, hover_face_under_pointer, settle_face_fades); the modal
-// area is damaged whole (Viewport::invalidate_modal_dialog_area); and the
-// whole roster greys (roster_greyed_whole, below). THE PAGE NEVER STANDS
-// WITH THE ON-SCREEN KEYBOARD — no road raises one while an editor owns the
-// keyboard: the close road takes every editor
-// down before its question rises (GuiPrompt::request_close); every other
-// raise is a roster key's lift, a chord or an overlay's own button, each
-// consumed by the editor's veil (keyboard_modal_editor_active:
-// on_button_press's veil, modal_editor_key_blocked), and no overlay stands
-// beside an editor (each closes at the editor's open); a batch is
-// dispatched by RENDER's chord or the BPM form's RENDER, dead the same way;
-// the save-failed rung replaces a question standing already.
+// DOES A QUESTION OR THE PROGRESS PAGE STAND? (architect 2026-11-20;
+// 2026-11-29, the port to real Material 3 components: each is the
+// chrome's own dialog, the MODAL section, ui_snapshot.cpp) — THE ONE
+// PREDICATE: a prompt up or a batch's progress standing, each over whatever
+// stands — the main page, the `h` view or an overlay, which stays open
+// under it. Its readers: the MODAL section's writer, the doors that drop an
+// overlay's or a row's command while it stands (input_ui_commands.cpp), and
+// the roster's greying (roster_greyed_whole, below). A QUESTION NEVER
+// STANDS WITH AN EDITOR — no road raises one while an editor stands: the
+// close road takes every editor down before its question rises
+// (GuiPrompt::request_close); every other raise is a roster key's lift, a
+// chord or an overlay's own button, each consumed by the editor's veil
+// (keyboard_modal_editor_active: on_button_press's veil,
+// modal_editor_key_blocked), and no overlay stands beside an editor (each
+// closes at the editor's open); a batch is dispatched by RENDER's chord or
+// the BPM form's RENDER, dead the same way; the save-failed rung replaces a
+// question standing already.
 inline bool modal_page_stands(const AppState& a) {
     return a.prompt.active || a.batch_progress.active;
 }
@@ -10042,8 +9446,8 @@ inline bool is_overlay_opener(const AppState& a, RedesignButton b) {
 // the answer, its Cancel the mode's end) ask for a choice and Cancel
 // declines it, and the PROGRESS PAGE's Cancel cancels the render (A LINE
 // EDITOR, where a typed line is pending, CARRIES NO WORD AT ALL: its
-// sub-page has no button, its commit and its cancel the on-screen
-// keyboard's Enter and Esc — architect 2026-11-20). CLOSE leaves a surface that asked
+// commit and its cancel are the system keyboard's Enter and the chrome's
+// own leave — architect 2026-11-20 / 2026-11-29). CLOSE leaves a surface that asked
 // nothing — the SETTINGS PAGE, whose rows pend nothing, the RENDER PLAYER,
 // THE TRIM PRESETS LIST (its buttons' acts return to it; a row's tap, the
 // apply, closes it, architect 2026-11-19) and THE SCORE VIEWER.
@@ -10060,11 +9464,9 @@ inline bool is_overlay_opener(const AppState& a, RedesignButton b) {
 // overlay's lit opener says its word too, as THAT KEY'S TOOLTIP under its
 // overlay (overlay_leave_word below), whether or not the row also carries
 // the button. ONE OWNER FOR BOTH WORDS AND THIS RULE, here, where the
-// tooltip's arm (app_state.h) and the word buttons' builder
-// (paint_modal_dialog, paint_handler.cpp) both read them. The words are plain, no letter
-// underlined (architect 2026-10-30: the buttons are the pages' one road,
-// no keyboard standing under them), and the word buttons' layout reads
-// their count alone (modal_word_buttons), so a word changes no geometry.
+// tooltip's arm (app_state.h) and the overlays' buttons (overlay_buttons,
+// overlay_buttons.h) both read them. The words are plain, no letter
+// underlined (architect 2026-10-30).
 inline constexpr const char* kModalCancelLabel = "Cancel";
 inline constexpr const char* kModalCloseLabel  = "Close";
 
@@ -10087,8 +9489,8 @@ inline constexpr const char* kModalCloseLabel  = "Close";
 //   the SCORE VIEWER (SCORE)              Close
 // A line editor (a settings value, a preset's name, the BPM field) is a modal
 // that closed its overlay: this answers nullptr there, the live tag being
-// None, though the opener stands lit and inert on the tag of the list its
-// sub-page was opened from
+// None, though the opener stands lit and inert on the tag of the list the
+// editor was opened from
 // (roster_face_page_owner), and no tooltip shows under the editor's veil to
 // carry a word (tooltip_dwell_suppressed). nullptr with nothing standing; the
 // score viewer answers first, is_overlay_opener's order.
@@ -10161,13 +9563,13 @@ inline bool no_audio_to_dispatch_on(const AppState& a, int64_t total_frames) {
 // transport's resume from its resume point wearing PLAY — and OPEN over a
 // folder row.
 // Defined in render_player.cpp beside the act it mirrors; the plan builder
-// (paint_modal_dialog) asks it once per frame and hands the answer to the
-// hint below, the glyph being `Pause` and nothing else.
+// (overlay_buttons, overlay_buttons.h) asks it and hands the answer to the
+// hint below.
 enum class PlayerPlayFace { Play, Pause, OpenFolder };
 PlayerPlayFace render_player_play_face(const AppState& a);
 
 // THE STATE THE PLAYER'S HINTS FORK ON, resolved by the plan builder
-// (paint_modal_dialog, paint_handler.cpp) once per frame from the predicates
+// (overlay_buttons, overlay_buttons.cpp) at each build from the predicates
 // the ACTS and the FACES already read, every state a hint names:
 //   play_face       render_player_play_face above (Play/Pause's word);
 //   home_previous   render_player_home_takes_previous — the left skip's own
@@ -10590,13 +9992,9 @@ int render_player_highlight_act_row(const AppState& a);
 //   live for its hold, its tap carding (architect 2026-11-27; the rule at
 //   the declarations).
 //   REPEAT ONE never greys (the lamp always toggles).
-// TWO READER CLASSES: the plan builder (paint_modal_dialog, publishing the
-// bit per frame beside the rects) and main.cpp's per-tick comparator, which
-// holds the published bit against this live predicate and damages the
-// controls row on drift. THE CLAIM READS THE PUBLISHED BIT (architect
-// 2026-09-24, strictly as-painted): the press claim reads
-// ModalDialogButton::enabled, and the dispatch
-// (dispatch_modal_dialog_button) re-asks nothing — a face painted live
+// ONE READER, the plan builder (overlay_buttons, overlay_buttons.h), whose
+// plan the OVERLAY section publishes and the OverlayAct door matches; the
+// dispatch (run_overlay_button) re-asks nothing — a face shown live
 // dispatches and its act answers for itself, carding where its key cards and
 // silent where its silence is ruled. THE KEYS DO NOT READ IT: every act's own refusal cards (or keeps its ruled
 // silence), and NEITHER DOES THE CAR — on_media_command runs this cluster's
@@ -10659,15 +10057,10 @@ bool render_player_button_enabled(const AppState& a,
 // Defined beside the list's acts (input_key_dispatch.cpp); Render's, Save's,
 // Rename's and Delete's bodies ask it too, for their roads that are not the
 // painted face (the Delete key's card).
-// ITS READERS are the player's: the plan builder
-// (paint_modal_dialog, publishing the bit as painted) and main.cpp's
-// per-tick comparator, the press and the dispatch reading the
-// published bit. Its edges are the highlight's and the trim's, both moved by
-// the list's own acts, which damage the row (picker_set_highlight and
-// picker_move_highlight under the list, the Reset Trim arm under it
-// (route_picker_key), the re-lists' whole-window damage); a row's tap
-// (trim_presets_apply) closes the list, the row with it (architect
-// 2026-11-19).
+// ITS READER is the plan builder (overlay_buttons, overlay_buttons.h), the
+// OVERLAY section republishing the bit as it moves. Its edges are the
+// highlight's and the trim's, both moved by the list's own acts; a row's tap
+// (trim_presets_apply) closes the list (architect 2026-11-19).
 bool trim_presets_button_enabled(const AppState& a,
                                  AppState::TrimPresetsButtonAct act);
 // WOULD RENDER ALL ACT — RENDER'S HOLD'S ONE QUESTION (architect
@@ -10690,11 +10083,9 @@ bool trim_presets_render_all_actionable(const AppState& a);
 // bracket gate is NOT a term (GuiFlagEditor::bpm_sweep_bracket_admits): it
 // runs at the press and refuses with its card, a refusal not being a no-op.
 // Defined beside the form's acts (input_key_dispatch.cpp); RENDER's body asks
-// it too (the body states the rule). ITS READERS are
-// the trim row's: the plan builder (paint_modal_dialog, publishing the bit
-// as painted) and main.cpp's per-tick comparator, the press and the
-// dispatch reading the published bit. Its edges are the field commits, each
-// returning to a freshly built form (whole-window damage).
+// it too (the body states the rule). ITS READER is the plan builder
+// (overlay_buttons, overlay_buttons.h). Its edges are the field commits,
+// each returning to a freshly built form.
 bool bpm_form_button_enabled(const AppState& a,
                              AppState::BpmFormButtonAct act);
 
@@ -10814,7 +10205,7 @@ bool render_player_inside_previous_window(const AppState& a,
 // previous entry exists (the twin's wall above, plus a bound item with
 // frames) AND the window above. TWO READERS as re-grepped 2026-11-25:
 // GuiRenderPlayer::home() (the fork's owner) and the plan builder's hint state
-// (paint_modal_dialog). It is also what
+// (overlay_buttons). It is also what
 // makes the Home hint's shift line a DESTINATION compare rather than
 // the twin's wall alone: inside the window the plain press plays the previous
 // entry, which on the folder's second item IS the file the shifted press names.
@@ -10919,93 +10310,34 @@ inline std::string time_label_text(int64_t position, int64_t length,
            whole_seconds_mmss(length, rate);
 }
 
-// THE SCRUB'S ONE MAPPING, over the painter's PUBLISHED ITEM
+// THE PAINTED SCRUB'S TRAVEL, over the painter's PUBLISHED ITEM
 // (AppState::ModalDialogGeometry::scrub, the trough's columns by the knob's
-// rows): a frame's place on the travel and a place's frame back. The
-// painter's knob and the press router's seek share it, so the place a
-// carried knob stands at and the place the knob paints at answer the same
-// frame.
-// THE KNOB'S CENTER STANDS AT ITS FRAME'S EXACT PLACE (architect
-// 2026-11-15, the no-grid arc; render.h's hull holds the rule): x0 + t ·
-// span, t the frame's fraction of the item, a real x — nothing rounded onto
-// a column, so the knob moves by the fraction of a pixel its time moved it
-// (render.h's scale_knob_box and paint_scale). The inverse rounds to a
-// FRAME alone (a frame is whole).
-//
-// THE KNOB STAYS INSIDE THE TROUGH, GTK'S WAY (architect 2026-11-18 / 19;
-// render.h's scrub block): the travel
-// starts half a knob (8.5 U) inside the trough's left end and THE USABLE
-// SPAN IS THE TROUGH'S WIDTH LESS THE KNOB'S (scale_travel_x0 /
-// scale_travel_span, render.h), frame 0 at the first and the last frame at
-// the second. No item seats the center at the travel's start and answers
-// frame 0, the same cold answer a zero item gives.
-inline double render_player_scrub_travel_x0(const GuiRect& item) {
+// rows) — the score viewer's scrub (score_viewer.h's score_scrub_x_of and
+// its kin map a page or a frame onto it and back). THE KNOB STAYS INSIDE
+// THE TROUGH, GTK'S WAY (architect 2026-11-18 / 19; render.h's scrub
+// block): the travel starts half a knob (8.5 U) inside the trough's left
+// end and THE USABLE SPAN IS THE TROUGH'S WIDTH LESS THE KNOB'S
+// (scale_travel_x0 / scale_travel_span, render.h). THE KNOB'S CENTER STANDS
+// AT ITS PLACE'S EXACT x (architect 2026-11-15, the no-grid arc; render.h's
+// hull holds the rule).
+inline double scrub_travel_x0(const GuiRect& item) {
     return scale_travel_x0(item);
 }
-inline int render_player_scrub_usable_span(const GuiRect& item) {
+inline int scrub_usable_span(const GuiRect& item) {
     return scale_travel_span(item);
 }
-inline double render_player_scrub_x_of(const AppState& a, int64_t frame) {
-    const GuiRect item = a.modal_dialog.scrub;
-    const int64_t frames = a.render_player.frames;
-    const double x0 = render_player_scrub_travel_x0(item);
-    const int span  = render_player_scrub_usable_span(item);
-    if (span <= 0 || frames <= 0) return x0;
-    const int64_t f = frame < 0 ? 0 : (frame > frames ? frames : frame);
-    const double t = static_cast<double>(f) / static_cast<double>(frames);
-    return x0 + t * static_cast<double>(span);
-}
-// THE KNOB'S GRAB TEST — the painted knob's disc, and its
-// ONE reader is the press router, which asks it whether a press TAKES the
-// knob where it stands or makes it JUMP to the press (the rest of the
-// item, architect 2026-10-02) — and the knob's hover asks it too (the
-// press's own hit, at the published center: AppState::FaceFades).
-// `handle_x` is the knob's painted center — the position's own exact
-// place, or the drag's carried center while a drag stands.
-// THE TEST IS THE PAINTED DISC (on screen is as painted; render.h's
-// scale_knob_hit), asked with THE POINTER'S REAL PLACE (architect
-// 2026-11-15, the no-grid arc: "yes, I'd like to move to fractional
-// hitboxes."). A press outside it but on the item makes the knob JUMP there
-// (claim_player_scrub_press); the item stays the press router's OUTER gate
-// and this test runs inside it.
-inline bool render_player_scrub_handle_hit(const GuiRect& item,
-                                           double handle_x, double x,
-                                           double y) {
+// THE KNOB'S GRAB TEST — the painted knob's disc: the press router asks it
+// whether a press TAKES the knob where it stands or makes it JUMP to the
+// press (the rest of the item, architect 2026-10-02), and the knob's hover
+// asks it too (the press's own hit, at the published center:
+// AppState::FaceFades). `handle_x` is the knob's painted center. THE TEST IS
+// THE PAINTED DISC (on screen is as painted; render.h's scale_knob_hit),
+// asked with THE POINTER'S REAL PLACE (architect 2026-11-15, the no-grid
+// arc: "yes, I'd like to move to fractional hitboxes."); the item stays the
+// press router's OUTER gate and this test runs inside it.
+inline bool scrub_handle_hit(const GuiRect& item, double handle_x, double x,
+                             double y) {
     return scale_knob_hit(item, handle_x, x, y);
-}
-// The frame of a knob whose center stands at the real place `x`, clamped
-// onto the travel.
-inline int64_t render_player_scrub_frame_at(const AppState& a, double x) {
-    const GuiRect item = a.modal_dialog.scrub;
-    const int64_t frames = a.render_player.frames;
-    const double x0 = render_player_scrub_travel_x0(item);
-    const int span  = render_player_scrub_usable_span(item);
-    if (span <= 0 || frames <= 0) return 0;
-    const double cx = std::clamp(x, x0, x0 + static_cast<double>(span));
-    const double t = (cx - x0) / static_cast<double>(span);
-    const int64_t f =
-        static_cast<int64_t>(std::nearbyint(t * static_cast<double>(frames)));
-    return f < 0 ? 0 : (f > frames ? frames : f);
-}
-// WHERE THE HELD SCRUB'S DROP LANDS — THE ONE DERIVATION (architect
-// 2026-11-10, the timestamp follows the thumb): the frame a lift with the
-// thumb's center at the real place `thumb_x` hands the seek (the mapping
-// above), and
-// NOTHING where the lift seeks nothing — a motionless tap on the thumb
-// (`on_thumb` and not `moved`), which re-seeking would round to its
-// place's frame. TWO READERS, so the time shown is the time landed at: THE
-// LIFT (finish_player_scrub_release, the lift's real x less the grab offset —
-// the place the motion last painted the thumb at) and THE CLOCK'S PAINTER,
-// whose position field shows this frame's time while the drag stands (the
-// carried center, ScrubDrag::marker_x; paint_modal_dialog's player branch)
-// and the item's position where this answers nothing. The seek's own end
-// clamps (a live target stops short of the item's last frame so the natural
-// end takes over, GuiRenderPlayer::seek_to / resume_at) stay the seek's.
-inline std::optional<int64_t> render_player_scrub_drop_frame(
-        const AppState& a, const AppState::RenderPlayer::ScrubDrag& drag,
-        double thumb_x) {
-    if (drag.on_thumb && !drag.moved) return std::nullopt;
-    return render_player_scrub_frame_at(a, thumb_x);
 }
 
 // Geometry helpers — definitions live at file scope in main.cpp. Declared
@@ -11051,22 +10383,16 @@ GuiRect trim_bar_press_area(const AppState& a);
 GuiRect ruler_press_area(const AppState& a);
 GuiRect marker_lane_press_area(const AppState& a);
 // THE BOTTOM ICON ROW: bottom lane 1 over the status bar, Arc's pad, the
-// case and the pad again, whatever stands over it (the modal family's box
-// and controls row, modal_box.h; the on-screen keyboard over it while it
-// stands, onscreen_keyboard.h's placement block). Each flexible gap is strip
+// case and the pad again, whatever stands over it (the score viewer's box
+// and controls row, modal_box.h). Each flexible gap is strip
 // geometry, not a lane. THE STATUS BAR stands under it on the window's foot,
 // bottom lane 0, and the state text is the bar's (status_bar_area below;
 // notifications.h's head).
 GuiRect bottom_row_area(const AppState& a);
 // THE STATUS BAR'S LANE (main.cpp; render.h's status bar block): the line
 // and the bar under the bottom icon row, the window's whole width, on the
-// window's foot (window_foot_y below).
+// window's foot.
 GuiRect status_bar_area(const AppState& a);
-// THE WINDOW'S FOOT (the rule at its definition, main.cpp): the clamped
-// window height, the one height the lane table is laid on and the row the
-// on-screen keyboard stands on (onscreen_keyboard::foot_y), the keyboard
-// moving no lane (architect 2026-11-20).
-int window_foot_y(const AppState& a);
 
 // THE HOVER TOOLTIP'S SEAT AND THE BAND IT LIES IN (architect 2026-11-07,
 // his "1 yes 2 yes 3 a 4 agree", and on his glass: the centering "looked
@@ -11125,8 +10451,8 @@ int window_foot_y(const AppState& a);
 // GROWN BY ARC'S SHADOW'S REACH above and below (tooltip_shadow_reach,
 // render.h; 2026-11-19), so the box and its shadow, at
 // any width and either line count, clamped or not, lie inside it. A BAND, NOT THE
-// EXACT BOX, because the box's size is not known before its paint: a page
-// owner's words are composed by paint_modal_dialog in the frame that paints
+// EXACT BOX, because the box's size is not known before its paint: a dialog
+// owner's words are published by paint_modal_dialog in the frame that paints
 // the box, and a roster owner's need the shaping pass and the audio the
 // painter alone holds. Empty when the owner has no painted face.
 GuiRectF tooltip_box_rect(const AppState& a, const GuiRectF& face, double w,
@@ -11243,12 +10569,9 @@ inline bool any_pointer_gesture_active(const AppState& app) {
            app.trim_drag.active ||
            app.scroll_drag.active ||
            app.region_drag.active ||
-           app.editor_text_drag.active ||
            app.pending_marker_press.active ||
            app.pending_click.active() ||
            app.pending_trim_drag.active ||
-           app.folder_overlay.press.armed ||
-           app.render_player.scrub.armed ||
            app.score_viewer.scrub.armed;
 }
 
@@ -11793,9 +11116,7 @@ inline constexpr const char* kCoincidentCollapseStepCard =
 // EVERY SITE THAT ASKS WHETHER A COLUMN'S CELLS EXIST ASKS THIS, with its own
 // column: the two flag passes and the cull that widens with them
 // (waveform_cache.cpp, one call over the active column, which is the one the
-// pass paints), the editor-box painter's two anchors (committed_flag_box_w and
-// committed_cell_seam_off through render_flag_editor_box, render.cpp), the
-// bound editor's "no cell, no editor" belt
+// pass paints), the bound editor's "no cell, no editor" belt
 // (GuiFlagEditor::enter_iter_bound_edit), the bound step's leading refusal
 // (iter_bound_step_actionable below) and the sweep's plan and dispatch, which
 // walk the lit column's store alone. A site that asks whether THE MODE is on —
@@ -12787,8 +12108,9 @@ bool tempo_flatten_actionable(const AppState& app, TempoFlattenKind kind);
 
 // WHICH BOUND AN OPEN IterBound SESSION EDITS, read off the session's own
 // side bit (text_editor::State::iter_upper) — the one place the bool is
-// given its cell name, so the painter (render_flag_editor_box), the commit
-// (commit_iter_bound_edit) and the reopen test cannot read it two ways.
+// given its cell name, so the EDITOR section's writer (ui_snapshot.cpp), the
+// commit (commit_iter_bound_edit) and the reopen test cannot read it two
+// ways.
 // Meaningful on Kind::IterBound alone.
 inline MarkerCell iter_bound_editor_side(const text_editor::State& ed) {
     return ed.iter_upper ? MarkerCell::Upper : MarkerCell::Lower;
@@ -13438,13 +12760,10 @@ std::pair<long long, long long> compute_trim_samples(
 //   Viewport::invalidate_clock_area, whose declaration carries the caller
 //   inventory (viewport.h).
 //
-//   IT WIDENS TO THE WHOLE LANE WHILE AN OVERLAY'S ROW OR A PAGE'S ANSWERS
-//   HOLD IT, by construction rather than by a test of its own: the row
-//   yields whole (an overlay, a question's page or the progress page
-//   standing), so its painter publishes no clock cell, and a zero cell is
-//   already this owner's honest widening; under the on-screen keyboard —
-//   every editor — it answers an empty rect (the rule at the definition,
-//   main.cpp).
+//   IT WIDENS TO THE WHOLE LANE WHILE THE SCORE VIEWER'S ROW HOLDS IT, by
+//   construction rather than by a test of its own: the row yields whole, so
+//   its painter publishes no clock cell, and a zero cell is already this
+//   owner's honest widening.
 //
 // THE ROW'S OTHER TENANTS NEED NO RECT FUNCTION. The transport buttons on
 // the left and the arrow cluster flush at the right are the button tenants:
@@ -15674,7 +14993,7 @@ inline bool playback_launch_playable(const AppState& a,
 //     of it, which is strictly worse than a list that says what it means and
 //     names its owner.
 // THE MODAL GATE IS THE BODY'S FIRST ARM (architect 2026-11-20):
-// under every editor and under a question's page and the progress page THE
+// under every editor, a question and the progress page THE
 // WHOLE ROSTER GREYS — roster_greyed_whole the one predicate, the rule and
 // his words at the arm. The veil already swallows every PRESS there at the
 // pointer path, and no roster hint starts under it (the pointer walk's veil
@@ -15928,10 +15247,9 @@ bool phase_reset_paste_actionable(const AppState& app, const GuiAudio& audio);
 // IS THE WHOLE ROSTER GREYED — THE PAGES ON WHICH EVERY ROSTER KEY IS DEAD
 // AND LOOKS IT (architect 2026-11-20; the rule and its words at its
 // one reader, redesign_button_enabled's first arm), UNDER EVERY MODAL:
-//   * WHILE THE ON-SCREEN KEYBOARD STANDS, one of the editors owning it —
-//     the term onscreen_keyboard::stands asks, AppState::text_editor_session,
-//     spelled here because that header includes this one;
-//   * WHILE A QUESTION'S PAGE OR THE PROGRESS PAGE STANDS (modal_page_stands;
+//   * WHILE AN EDITOR STANDS (AppState::text_editor_session), the Material
+//     editor over the canvas (EditorSurface.java);
+//   * WHILE A QUESTION OR THE PROGRESS PAGE STANDS (modal_page_stands;
 //     his "i just want to make sure the dead buttons are somehow
 //     communicated", and to "Arc's own disabled look is the dead keys'
 //     sign": "agree") — TIPS and a standing overlay's lit opener
@@ -15959,13 +15277,12 @@ inline bool redesign_button_enabled(const AppState& a,
     // MODAL are MODAL: they take focus and control by definition, so what
     // they cover — the toolbar — is dead behind their veil, AND UNDER EVERY
     // ONE OF THEM THE WHOLE ROSTER GREYS (the first arm below, architect
-    // 2026-11-20: the dead keys look dead): a question's page and
-    // the progress page (modal_page_stands), and EVERY EDITOR — the three
-    // line editors of the value sub-page and the lane editors, the flag
-    // editor and the iteration bound editor (architect 2026-10-25: "acts
-    // that need a keyboard — shouldn't they just be modals?") — which owns the
-    // on-screen
-    // keyboard. An act that takes the keyboard is a modal, and a modal
+    // 2026-11-20: the dead keys look dead): a question and the progress
+    // page (modal_page_stands), and EVERY EDITOR — the three
+    // line editors and the lane editors, the flag editor and the iteration
+    // bound editor (architect 2026-10-25: "acts that need a keyboard —
+    // shouldn't they just be modals?"), each the Material chrome's text
+    // field (architect 2026-11-29). An act that takes the keyboard is a modal, and a modal
     // admits its own vocabulary alone (keyboard_modal_editor_active, the one
     // predicate, input_handler.h). This is the one record of the rule.
     //
@@ -15998,9 +15315,8 @@ inline bool redesign_button_enabled(const AppState& a,
     // 2026-10-25, the player's precedent made one rule): the player's load
     // in place and folder delete, the picker's reopen and revert, the trim
     // presets list's save and delete, the score viewer's reset — the
-    // question's page takes the view and the controls row IN PLACE OF the
-    // overlay's list (or page) and its own controls (architect
-    // 2026-11-20), owns the pointer ahead of its router and its veil, and the
+    // question stands over the overlay (the chrome's dialog, architect
+    // 2026-11-29), owns the pointer ahead of its router and its veil, and the
     // overlay stays open under it, untouched; ITS OPENER KEY STAYS LIT AND
     // GREYS WITH THE REST OF THE ROSTER, lit and inert (the first arm
     // below), its press swallowed by the prompt's veil; Cancel returns to
@@ -16015,22 +15331,20 @@ inline bool redesign_button_enabled(const AppState& a,
     // when it's onscreen"; "i agree that simpler is better. i just want to
     // make sure the dead buttons are somehow communicated"; on the greyed
     // top icon row read as Arc's own disabled look, taken as enough:
-    // "agree"). While an editor owns the on-screen keyboard, or a question's
-    // page or the progress page stands (roster_greyed_whole: the flag editor
+    // "agree"). While an editor, a question or the progress page stands (roster_greyed_whole: the flag editor
     // in either kind, the iteration bound editor among them, the three
     // line editors; modal_page_stands) this answers FALSE FOR EVERY ROSTER
     // KEY, NO EXCEPTION — the tooltip lamp, the opener
-    // of the list a value sub-page was opened from and a standing overlay's
+    // of the list a line editor was opened from and a standing overlay's
     // opener under its own
     // question included — so every key of the top icon row wears Arc's
     // greyed look, a lit one its lit-and-inert look (its lit bit
     // redesign_button_selected's, which asks nothing of the modals: TARGET /
-    // PHASE on the main page, its list's opener under a value sub-page,
+    // PHASE on the main page, its list's opener under a line editor,
     // roster_face_page_owner, the overlay's opener under its question);
     // nothing else is added, no
     // tone and no look of its own (materials.h's THE KEY). The bottom icon
-    // row's keys read the same answer and show none of it: the row yields to
-    // the keyboard or to the page's answers (paint_bottom_strip). Ranked
+    // row's keys read the same answer. Ranked
     // AHEAD OF EVERY OTHER ARM. PAINT ALONE: the modal's own veil already
     // keeps every key dead — an editor's (keyboard_modal_editor_active,
     // input_handler.h), the prompt's and the progress modal's gates
@@ -17325,10 +16639,9 @@ inline bool redesign_button_enabled(const AppState& a,
 // dead checked key everywhere. The opener and the tooltip lamp, the keys an
 // overlay leaves live, wear their live looks. A MODAL lights no key behind
 // it and puts none out: the bits are the page's it rose over — under a
-// value sub-page the list it was opened from, whose opener stays lit (the
+// line editor the list it was opened from, whose opener stays lit (the
 // openers' arm below, roster_face_page_owner; architect 2026-11-19) — and under every
-// editor, the on-screen keyboard standing, and under a question's page or
-// the progress page, the whole roster greyed
+// editor, a question or the progress page, the whole roster greyed
 // (redesign_button_enabled's first arm, architect 2026-11-20), each lit
 // key wears the lit-and-inert look by the same one rule — a standing
 // overlay's opener under its own question among them. Three readers: the painter
@@ -17519,10 +16832,10 @@ inline bool redesign_button_selected(const AppState& a, int64_t total_frames,
         // so the tag says whose key is lit (is_folder_overlay_opener) — THE
         // TAG OF THE PAGE WHOSE OPENER THE ROSTER LIGHTS
         // (roster_face_page_owner; architect 2026-11-19): the
-        // standing overlay's, or under a value sub-page the list it was
+        // standing overlay's, or under a line editor the list it was
         // opened from, so SETTINGS stays lit under a settings value, PRESETS
         // under a preset's name and BPM under the BPM field — lit and inert there, the
-        // whole roster greyed while the keyboard stands
+        // whole roster greyed while the editor stands
         // (redesign_button_enabled's first arm, architect 2026-11-20).
         case RedesignButton::IconListen:
         case RedesignButton::OpenProject:
@@ -17849,9 +17162,7 @@ inline bool redesign_button_pressed_face(const AppState& a, RedesignButton b) {
 // admission set, the hold (the walk pair's spelled as the ctrl by its ruled
 // translation at the lift); no key admits a ctrl or a ctrl+shift
 // press, and a press carrying the barrel's ctrl onto a key is the consumed
-// no-op (chrome_band_modifiers_refused, input_pointer.cpp) — on the
-// on-screen keyboard's keys too (claim_onscreen_keyboard_press;
-// text_editor::classify_key). The barrel's
+// no-op (chrome_band_modifiers_refused, input_pointer.cpp). The barrel's
 // WAVEFORM road is untouched — "the zoom is worth it ... the most convenient
 // way to have that, because a long press can't substitute" — and its rules
 // stay at their own owners (the touch nav's ctrl zoom, GuiTouchNavFrame::ctrl;
@@ -18454,11 +17765,9 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
 // Pull / Check faces and the history view's OLDER / NEWER wearing our own
 // drawings (icons.h's head) —
 // rows of the importer's table: EDIT, HISTORY, SOURCE, TARGET, SESSION and
-// LOCK one glyph each, no state swap; PLAYER the headphones, shared with the
-// render player's wav rows (architect 2026-11-22); BPM shares the title
-// bar's single note with the BPM form's rows (icons.h's head) and LOAD the
-// render player's LOAD checkmark (the same act; the word buttons carry no
-// drawing), all deliberate) — the enumerator's drawing (icons.h's head)
+// LOCK one glyph each, no state swap; PLAYER the headphones (architect
+// 2026-11-22); BPM shares the title bar's single note (icons.h's head), all
+// deliberate) — the enumerator's drawing (icons.h's head)
 // centered on each roster key's box (paint_handler.cpp's paint_key_glyph),
 // the act's name the tooltip's (redesign_button_tooltip, above). THIS TABLE
 // IS EACH KEY'S RESTING GLYPH; THE PAINTERS READ THE
@@ -19174,19 +18483,10 @@ SettingsSnapshot capture_current_settings(const AppState& app);
 // colour swap, so there is no second pass. Works in both 'W' and 'P'
 // authoring views — the stash holds the ACTIVE column's boxes only, because
 // that is the column the painter drew.
-// AND IT ALSO READS THE OPEN EDITOR'S RIDING BOXES (2026-09-05;
-// AppState::flag_editor_box.riding_cells): while any marker-lane editor
-// stands the flag pass drops the edited box and everything right of it, and
-// the editor's own painter re-paints those boxes at the field's right edge and
-// publishes them as a flag rect of its own. The walk asks it FIRST — the editor
-// paints last — so those boxes answer this and hit_test_flag_cell exactly as
-// the resting ones do (the ruling is at FlagEditorBox::riding_cells, render.h;
-// a PRESS on one never reaches this walk, the editor's modal veil consuming
-// it).
 int hit_test_flag(const AppState& app, const GuiAudio& audio,
                   double mouse_x, double mouse_y);
-// THE SAME WALK'S RECT: the topmost published rect under the real point (the
-// riding cells' first), or null — hit_test_flag's answer is its
+// THE SAME WALK'S RECT: the topmost published rect under the real point, or
+// null — hit_test_flag's answer is its
 // marker_index. The hover's walk reads it for the cue's key (FlagHitRect's
 // `key`; GuiInputHandler::plain_lane_press_at), so the press, the hover line
 // and the marker's hover answer one walk.
@@ -19470,8 +18770,7 @@ inline bool displayed_basis_frozen(const AppState& app) {
 // fallback of displayed_or_live_target_map.
 //
 // This is the free-function owner homed beside displayed_or_live_target_map so
-// its consumers share ONE basis. On the PAINT side: render_flag_editor_box (the
-// unrolled editor box's column) and the LIVE
+// its consumers share ONE basis. On the PAINT side: the LIVE
 // TRIM paint pass (GuiPaintHandler::paint_trim). On the GESTURE side (architect
 // 2026-09-24, strictly as painted — a gesture runs on ONE painted basis, map
 // and viewport alike, so a viewport-dispatched worker job in flight at the

@@ -44,9 +44,7 @@
 // labels and the lane's editors, the history lane's labels with them),
 // HINT 12 (the tooltip's hint line), BOLD 12 (THE TITLE BAR: the title and
 // its right group, render.h's title bar block), SMALL 10 (the ruler's
-// digits), KEYS 12 (the on-screen keyboard's caps, architect 2026-11-26:
-// "the font is already 12W"),
-// CAPTION 10 (the progress page's count, above) and TIMESTAMP 18 (the
+// digits) and TIMESTAMP 18 (the
 // bottom icon row's timestamp alone, the one text in the app at that size:
 // "the timestamp is large and clearly a one-off in the whole app - it is
 // its own thing", architect 2026-11-25; 36 device px on the tablet). ITS
@@ -63,8 +61,7 @@
 // coinciding in number stay rows of their own: the roster is the
 // distinction.
 // TWO WEIGHTS (architect 2026-11-19: "yes, regular is good"): THE
-// REGULAR FOR BODY TEXT — Body, Program, Label, Hint, Caption, and the
-// on-screen keyboard's caps (Keys, 2026-11-19) — and THE
+// REGULAR FOR BODY TEXT — Body, Program, Label, Hint — and THE
 // BOLD FOR THE TITLE BAR (Bold), THE RULER'S DIGITS (Small) AND THE
 // TIMESTAMP (Timestamp: Arc's `.h4, .category-label { color: #a5abb5;
 // font-weight: 600; }`, the 600 drawn by the face's one Bold; architect
@@ -91,10 +88,8 @@
 // file's hhea, read once per file at the install, in em) times the exact
 // em — unrounded for a placement, and a whole device px only in their
 // layout forms (gui_font_ascent_px, gui_font_descent_px, gui_font_line_px;
-// THE TWO FORMS at their declarations below). A text stands on the
-// line-box rule's baseline (line_box_baseline) but the on-screen
-// keyboard's caps, whose cap band redesign_baseline centers on the key,
-// the cap the em times the file's own "H" ink per em (gui_font_cap_px).
+// THE TWO FORMS at their declarations below). Every text stands on the
+// line-box rule's baseline (line_box_baseline) or a stated one.
 // Horizontally the face keeps
 // its own true advances, TRACKING 0 (the heights-only rule's "no manual
 // kerning — let the spacing be set by the font", architect 2026-10-09), the
@@ -114,8 +109,7 @@
 // the cap height and the x-height a whole number of px apart in the
 // outline's own frame, every x is the unhinted outline's and every advance
 // unhinted; the hinted glyph is then placed at its exact baseline, which may
-// be fractional (text_raster.cpp translates the outline by the y phase; the
-// on-screen keyboard's caps center the unrounded cap band on the key).
+// be fractional (text_raster.cpp translates the outline by the y phase).
 // SO AN EXACT EM COSTS NO SHARPNESS ACROSS (2026-11-26): no
 // column was ever fitted for a whole em to keep, and the rows are fitted
 // at whatever em the outline is scaled to.
@@ -135,23 +129,21 @@
 #include <string_view>
 
 // THE USES (the head's table): the body (`Body`), the title bar (`Bold`), the
-// ruler's digits (`Small`), the overlays' time labels and the
-// tooltip's name line (`Program`), the on-screen keyboard's caps (`Keys`),
-// the tooltip's hint line (`Hint`), the cues' labels with the lane's
-// editors (`Label`), the progress page's count (`Caption`) and the bottom
-// icon row's timestamp (`Timestamp`).
+// ruler's digits (`Small`), the score viewer's time label and the
+// tooltip's name line (`Program`), the tooltip's hint line (`Hint`), the
+// cues' labels (`Label`) and the bottom icon row's timestamp
+// (`Timestamp`).
 enum class GuiFace {
-    Body, Bold, Small, Program, Keys, Hint, Label, Caption, Timestamp
+    Body, Bold, Small, Program, Hint, Label, Timestamp
 };
-inline constexpr std::size_t kGuiFaceCount = 9;
+inline constexpr std::size_t kGuiFaceCount = 7;
 
 // THE TWO FILES, THE INSTALL'S ONE ORDER (architect 2026-10-12, Liberation
 // Sans alone): THIS LIST IS THE ONE PLACE THE NAMES ARE SPELLED - the APK's
 // asset step (apk/build_apk.sh) reads the quoted names out of this
 // initializer, so a file added here is packed with no second list; the
 // backend hands the bytes in in this order, and a use names its file by its
-// index here — the Regular read by the body text and the keyboard's caps,
-// the Bold by the title bar, the ruler's digits and the timestamp (the
+// index here — the Regular read by the body text, the Bold by the title bar, the ruler's digits and the timestamp (the
 // head). Both
 // are TrueType
 // (FT_New_Memory_Face).
@@ -165,25 +157,20 @@ inline constexpr const char* kGuiFontFiles[kGuiFontFileCount] = {
 // drawn from and its em in U, its source's exact number, never rounded
 // (one U = one unscaled px: one px at gui_scale 100, 2 device px on the
 // tablet at 200 %; gui_font_em_px; architect 2026-11-26): 12 U everywhere
-// but the ruler's and the progress page's count's 10 and the timestamp's
-// 18, the Regular
-// for body text and the keyboard's caps, the Bold for the title bar, the
-// ruler and the timestamp (architect 2026-11-18 / 2026-11-19 /
+// but the ruler's 10 and the timestamp's 18, the Regular for body text, the
+// Bold for the title bar, the ruler and the timestamp (architect 2026-11-18 / 2026-11-19 /
 // 2026-11-25 / 2026-11-26).
 struct GuiFaceSize {
     std::size_t file = 0;
     double      em_u = 0.0;
 };
 inline constexpr GuiFaceSize kGuiFaceSizes[kGuiFaceCount] = {
-    {0, 12.0},   // Body: the lists, the cards, the pages, the status bar
+    {0, 12.0},   // Body: the status bar, the score viewer's page cell
     {1, 12.0},   // Bold: the title bar (the title and its right group)
     {1, 10.0},   // Small: the ruler's digits
-    {0, 12.0},   // Program: the overlays' time labels, the tooltip's name
-    {0, 12.0},   // Keys: the on-screen keyboard's caps
+    {0, 12.0},   // Program: the score viewer's time label, the tooltip's name
     {0, 12.0},   // Hint: the tooltip's hint line
-    {0, 12.0},   // Label: the cues' labels and the lane's editors
-    {0, 10.0},   // Caption: the progress page's count (GTK's "small",
-                 // 12 / 1.2)
+    {0, 12.0},   // Label: the cues' labels
     {1, 18.0},   // Timestamp: the bottom icon row's timestamp alone (Arc's
                  // `.h4` weight at its `.h2` size, 18 px; the head,
                  // architect 2026-11-26)
@@ -208,7 +195,7 @@ struct GuiFontBytes {
 //
 // THE RETURN IS THE INSTALL OBSERVED, not assumed: true when each of the
 // two files selects as an FT-BACKED cairo face, which is what text_shape
-// requires, and carries the "H" the cap band is measured on, the "x" the
+// requires, and carries the "x" the
 // marker lane's band centers, the "l" and
 // the OS/2 strikeout position the strike is measured on
 // (gui_font_strike_band), and the hyphen, the "0" and the five marks the
@@ -219,8 +206,7 @@ bool gui_font_install_bundled(const GuiFontBytes (&files)[kGuiFontFileCount]);
 
 // A FACE AT A SCALE: what every text consumer holds, the successor of a
 // cairo scaled font. `percent` is gui_scale; THE SIZE IS THE FACE'S, every
-// use's em the table's (gui_font_table_px; architect 2026-11-26: the
-// on-screen keyboard's caps the Keys face's 12 U, no live size), so the
+// use's em the table's (gui_font_table_px; architect 2026-11-26), so the
 // value carries none and every cache keyed on a GuiFont keys on the face
 // and the percent (the scaled font, gui_font_bundled.cpp's
 // gui_outline_scaled_font, keyed on the em; text_shape's run memo, keyed on
@@ -279,10 +265,6 @@ struct GuiLineBoxU {
     int line() const { return ascent + descent; }
 };
 GuiLineBoxU gui_font_line_box_u(const GuiFont& f);
-// THE CAP BAND in device px at the font's scale, unrounded — what
-// redesign_baseline centers on an on-screen keyboard key (paint_handler.cpp):
-// the em times the use's file's own "H" ink per em.
-double gui_font_cap_px(const GuiFont& f);
 
 // THE INK BAND OF A GLYPH SET (architect 2026-11-03, the text round: "the
 // digits' ink centered on the ruler"; "logo should be centered in logo

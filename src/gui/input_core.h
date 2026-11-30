@@ -6,7 +6,7 @@
 #include <optional>
 
 // GuiInputCore: the product's PLATFORM-NEUTRAL INPUT POLICY, in one object.
-// It owns the touch translation state machine, the key-repeat synthesis, the
+// It owns the touch translation state machine, the key-repeat cadence, the
 // ctrl bit, the logical pointer (position, focus and the touch translation's
 // left hold), and the one fractional->pixel conversion the whole product converts through (containing_pixel below,
 // beside the place every delivery carries, GuiPointerPlace).
@@ -18,7 +18,9 @@
 // what the pen and the finger do and lose the car form factor). So this layer
 // carries no mouse door, no wheel, no pointer capture and no cursor: its
 // producers are the finger's and the pen's contacts, the pen's hover as the
-// pointer, the pen's side button as Ctrl, and the painted keyboard's keys.
+// pointer and the pen's side button as Ctrl. The chrome's keys reach the
+// dispatch's chords above this layer (the KeyTap command,
+// GuiInputHandler::ui_key_tap), never through it.
 //
 // WHAT "DETERMINISM PER DISPLAY WIDTH" PROMISES (2026-11-06): the same
 // state and the same DELIVERED events give the same coordinate arithmetic and the same authored result on this panel — the
@@ -33,24 +35,19 @@
 // a physical replay would need the same samples and tick decisions too.
 //
 // WHAT IT CONSUMES: primitive input events in PLAIN UNITS from exactly ONE
-// backend — window-pixel doubles, bools, ids, an already-translated GuiKey
-// with a stable per-key identity beside it. No protocol type, no fixed-point
+// backend — window-pixel doubles, bools, ids. No protocol type, no fixed-point
 // value and no keymap object reaches this layer; a backend decodes on its own
 // side of the call and hands over values. It reads no window system.
 //
-// WHAT IT EMITS: the consumer hooks the GUI installs — the key, button and
-// motion callbacks, the pointer-leave hook and the eleven touch
-// hooks (the seven navigation ones — the sweep-armed query among them —
-// the editor-field query and the caret-drag trio)
-// — plus the two probes it asks the GUI (text-editor-active,
-// repeat-eligible) and the ONE probe it asks the backend (the codepoint
-// refill, at set_codepoint_probe).
+// WHAT IT EMITS: the consumer hooks the GUI installs — the button and
+// motion callbacks, the pointer-leave hook and the seven touch
+// hooks (the sweep-armed query among them).
 //
 // GuiPlatform HOLDS ONE OF THESE AND FORWARDS TO IT. The GUI's consumers
 // (every file that includes platform.h) hold GuiPlatform, and every setter
 // and query on that class forwards to the body living here. COMMENTS HERE
 // SPEAK THE CORE'S EVENT NAMES (touch_frame, touch_cancel, pointer_leave,
-// set_ctrl, set_repeat_info); a provenance sentence (labwc's repeat delay)
+// set_ctrl, set_repeat_rate); a provenance sentence (labwc's repeat rate)
 // keeps its words.
 
 // THE POINTER LEAVE'S THREE FIRES — one hook, no reason handed (2026-11-07:
@@ -113,13 +110,11 @@
 // pixels — damage, culls, and A BOX WHOSE EDGES ARE WHOLE PIXELS: such a box
 // answers the same for a real point and for its containing pixel
 // (x >= n iff floor(x) >= n, and x < n iff floor(x) < n, for a whole n), so
-// every whole-edged hit test — the keys, the rows' walls, the cards, the
-// lanes — keeps reading the ints and loses nothing. A box on a mark's real
-// edges (a cue's chip and label, the ruler's head, the trim's grab zones, a
-// scrub's thumb, the on-screen keyboard's faces, a list's scrolled row)
-// and every conversion of a pointer place into content (a frame, a level,
-// a fraction of a scrub, a scroll offset) read the real place, never this
-// pixel.
+// every whole-edged hit test — the keys, the lanes — keeps reading the ints
+// and loses nothing. A box on a mark's real edges (a cue's chip and label,
+// the ruler's head, the trim's grab zones, a scrub's thumb) and every
+// conversion of a pointer place into content (a frame, a level, a fraction
+// of a scrub) read the real place, never this pixel.
 //
 // NEAREST-POINT ROUNDING STAYS THE RULE FOR POINTS ON A GRID and is untouched
 // by this: authored frames, lattice columns and sample indices are POINTS,
@@ -143,7 +138,7 @@ inline int containing_pixel(double v) {
 // that came off the glass, so the two can never name different pixels, and no
 // reader may pair an int from one event with a real from another. ONE FORM AT
 // EVERY SEAM: the button and motion callbacks, the touch hooks' point
-// queries, the region and caret trios, and GuiInputHandler's entry points all
+// queries, the region trio, and GuiInputHandler's entry points all
 // take this type. Who reads which half is containing_pixel's head: whole-edged
 // boxes, damage and culls the ints; fractional boxes and every conversion
 // into content the reals. A place the GUI SYNTHESIZES (a clamped column, a
@@ -167,60 +162,18 @@ struct GuiPointerPlace {
 // learns the scale.
 inline constexpr double kDefaultTouchSlopPx = 9.0;
 
-// THE MONOTONIC CLOCK EVERY DEADLINE IN THIS LAYER IS MEASURED AGAINST, in
-// microseconds. One owner for the whole GUI: the key-repeat deadline and the
-// backend's own bounded clipboard read both read it, so no second reading of
-// the same clock can drift from this one.
-uint64_t gui_monotonic_us();
-
 class GuiInputCore {
 public:
-    using KeyCallback          = std::function<void(GuiKey key, GuiInputState mods)>;
     // The pointer deliveries carry THE PLACE, the real position beside its
     // containing pixel (GuiPointerPlace, above).
     using ButtonCallback       = std::function<void(const GuiPointerPlace& at, GuiInputState mods)>;
     using MotionCallback       = std::function<void(const GuiPointerPlace& at, GuiInputState mods)>;
     using CloseCallback        = std::function<void()>;
-    // Predicate installed by main.cpp: true when a text editor is consuming
-    // printable keys. Consulted at PRESS time and at every repeat fire: the
-    // arm records it and a fire whose answer no longer matches disarms
-    // (layer (2) of the repeat contract, at maybe_fire_repeat).
-    using TextEditorProbe      = std::function<bool()>;
-    // Predicate installed by main.cpp: true when the pressed key+mods should
-    // arm key repeat. Consulted at PRESS time (after the codepoint is filled)
-    // so a press that opens an editor — evaluated before the open — does not
-    // arm, while typing inside an already-open editor does.
-    using RepeatEligibleProbe  = std::function<bool(GuiKey, GuiInputState)>;
 
     // -- The backend's side of the seam ------------------------------------
     // Every method in this block is called by ONE backend with plain values;
     // none of them names a protocol type. The backend decodes units, protocol
     // enums and keymap state on its own side and calls in.
-
-    // ONE KEY EVENT, already translated. `key` is the GuiKey the backend
-    // hands in — a value of gui_input.h's keysym numbering, ASCII
-    // case-folded — or 0 when this
-    // GUI has no use for the key at all, which is the same thing as "there is
-    // nothing to deliver". `stable_code` is the backend's PER-KEY IDENTITY, the
-    // value the repeat cancel compares against
-    // (the painted keyboard's own per-key code, synthesize_key): deliberately
-    // NOT the keysym, since a layout
-    // change mid-hold would break the match. `codepoint` is the UTF-32 value
-    // the key resolves to under the live keyboard state, filled at the press
-    // and re-filled per synthesized repeat through the codepoint probe.
-    // `carried` ARE THE MODIFIERS THE KEY CARRIES ITSELF (GuiCarriedMods,
-    // gui_input.h; the on-screen keyboard the one producer: Copy's and
-    // Paste's ctrl, architect 2026-10-29, and LEFT's and RIGHT's latched
-    // shift, 2026-11-08): each bit set ORs into the GuiInputState this press
-    // is delivered with — and into every synthesized repeat armed off it, so
-    // a held chord repeats as the chord, the way a physical Ctrl+key or
-    // Shift+key hold does — whatever the tracked modifiers say; a release
-    // ignores it, as a release carries no modifier state at all. It is a
-    // property of the KEY EVENT, never of the tracked state: set_ctrl is not
-    // touched, so no ctrl edge is announced and nothing else reads a
-    // modifier that outlives the press.
-    void key_event(GuiKey key, uint32_t stable_code, bool pressed,
-                   uint32_t codepoint, GuiCarriedMods carried);
 
     // THE CTRL EDGE — the one tracked modifier, the only bit GuiInputState's
     // ctrl carries from this layer's tracked state (shift and alt are never
@@ -229,9 +182,7 @@ public:
     // event alone, and nothing binds alt on glass). ITS ONE PRODUCER IS THE S
     // PEN'S SIDE BUTTON (architect 2026-09-25: the pen's button IS the Ctrl
     // bit — the glass's only Ctrl modifier, bare `k`'s sticky ctrl being a
-    // lamp the flag press reads and not this bit, and the painted Copy and
-    // Paste keys' ctrl riding their own key events, key_event's `carried`,
-    // not this bit either): the backend calls this with ctrl = the button
+    // lamp the flag press reads and not this bit): the backend calls this with ctrl = the button
     // held — for what the pen owns alone, its hover or a gesture
     // touch_owner_tool() reports as the pen's (an ignored pen passes
     // released) — BEFORE it delivers the touch or hover event that reported
@@ -245,9 +196,8 @@ public:
     void set_ctrl(bool ctrl);
 
     // THE KEY-REPEAT CADENCE, as the platform gives it (the backend's
-    // hard-coded pair, platform_android.cpp's init): `rate` in Hz, positive,
-    // and `delay` in milliseconds.
-    void set_repeat_info(int32_t rate, int32_t delay);
+    // hard-coded rate, platform_android.cpp's init): `rate` in Hz, positive.
+    void set_repeat_rate(int32_t rate);
 
     void pointer_enter(double x, double y);
     // THE CONTACT'S INSTRUMENT STAYS AS THE POINTER (architect 2026-10-07,
@@ -262,7 +212,7 @@ public:
     // MOTION at this position instead of the leave
     // (deliver_touch_translation_end) — so the pointer stays on what the
     // pen tapped through the lift; an end that delivers nothing (a nav gesture, the
-    // region, the caret) leaves the pointer resting here for the backend's
+    // region) leaves the pointer resting here for the backend's
     // next hover report, a motion.
     void pointer_focus_at(double x, double y);
     // The pointer leaving — on the tablet the pen's hover ending
@@ -284,7 +234,7 @@ public:
     // touch_owner_tool() below, the backend's question of who owns the
     // gesture its pen button would steer. Every other
     // answer of the machine — the zone, the window, the armed sweep, the
-    // caret drag, the single-finger pan and its ctrl fork — is the finger's.
+    // single-finger pan and its ctrl fork — is the finger's.
     void touch_down(int32_t id, double x, double y,
                     GuiTouchTool tool = GuiTouchTool::Finger);
     void touch_up(int32_t id);
@@ -296,43 +246,23 @@ public:
     // backend: the contract must not be droppable by replacing a backend body.
     void touch_capability_lost();
 
-    // THE ONE SOFTWARE DEADLINE, SAMPLED: the key repeat's. The backend
-    // calls this once per periodic tick, immediately after its own tick hook.
-    // The deadline is never SCHEDULED — it is compared against a free-running
-    // periodic wakeup — so its granularity is one tick period. (The touch
-    // window has no deadline: it is decided by geometry alone,
-    // input_core.cpp's constants block.)
-    void tick();
-
-    // THE ONE DOWNWARD PROBE. A synthesized key repeat must not reuse the
-    // press's codepoint — the live keyboard state may have moved under the held
-    // key — so each fire asks the backend to resolve the held key's stable code
-    // afresh. Answering 0 (no keymap, no character) is legal and is what a
-    // key that produces no character already means.
-    void set_codepoint_probe(std::function<uint32_t(uint32_t stable_code)> probe);
 
     // -- The consumer's side of the seam -----------------------------------
 
-    // A KEY'S PRESS, the one key edge the application is handed: a release
-    // is the core's own (it ends the held key's repeat) and delivers
-    // nothing, no key acting at its lift.
-    void set_on_key(KeyCallback cb);
     void set_on_button_press(ButtonCallback cb);
     void set_on_button_release(ButtonCallback cb);
     void set_on_motion(MotionCallback cb);
-    void set_text_editor_active_probe(TextEditorProbe cb);
-    void set_repeat_eligible_probe(RepeatEligibleProbe cb);
 
-    // THE PLATFORM'S ADVERTISED KEY-REPEAT INTERVAL, in milliseconds (the
-    // field's contract is at repeat_period_us_). A platform truth handed out
-    // as a query: the GUI holds this class by reference and reads it
-    // directly, no hook.
+    // THE PLATFORM'S KEY-REPEAT INTERVAL, in milliseconds (the field's
+    // contract is at repeat_period_us_). A platform truth handed out as a
+    // query: the GUI holds this class by reference and reads it directly, no
+    // hook.
     //
-    // ITS ONE APPLICATION CONSUMER is the CHROME BUTTON HOLD-REPEAT
-    // (tick_chrome_press_repeat, input_pointer.cpp), which paces a held
-    // repeating BUTTON at the rate its held KEY runs at rather than at a
-    // constant of its own — so the two holds cannot drift apart if the
-    // platform's repeat cadence changes. It is READ PER FIRE and never cached.
+    // ITS READERS are the CHROME BUTTON HOLD-REPEAT (tick_chrome_press_repeat,
+    // input_pointer.cpp), which paces a held repeating BUTTON at the
+    // platform's rate rather than at a constant of its own, READ PER FIRE and
+    // never cached, and the snapshot's header (ui_snapshot.cpp), which hands
+    // the same rate to the chrome's own holds.
     //
     // The advertised value is a RATE in Hz, so the period is exact only for
     // divisors of 1000; the microsecond field is rounded to the nearest
@@ -362,15 +292,13 @@ public:
 
     // THE TOUCH NAVIGATION HOOKS, ELEVEN: update, end, the pan-zone query,
     // the SWEEP-ARMED query (the sweep lamps'), the REGION trio
-    // begin/update/end, the EDITOR-FIELD query and the CARET-DRAG trio (the
-    // third ruled divergence); the shapes ruled out are closed_questions.md's
+    // begin/update/end; the shapes ruled out are closed_questions.md's
     // touch section. ONE finger on
     // the glass IS the pointer — translated whole inside this class, so the
     // GUI sees ordinary pointer deliveries and cannot tell which contact
     // produced them (the translation
-    // contract lives at the touch state block below) — with THREE ruled
-    // exceptions, two born of the pan zone (the pan_zone query below) and
-    // one of the open editor's field (the editor_field query below): a
+    // contract lives at the touch state block below) — with TWO ruled
+    // exceptions, both born of the pan zone (the pan_zone query below): a
     // one-finger DRAG whose DOWN POINT lies on the zone is
     // SINGLE-FINGER NAVIGATION — the finger drags the pan, the phone model —
     // delivered through
@@ -381,25 +309,17 @@ public:
     // same drag with no ctrl is THE ARMED SWEEP: the crossing drives the
     // GUI's region former through the region trio from the down point
     // (architect 2026-11-07: "if I turn it on, it's deliberate and for a
-    // sweep") — and a one-finger DRAG whose down point lies in an
-    // OPEN EDITOR'S FIELD is THE CARET DRAG: the caret follows the finger
-    // through the caret trio and nothing selects (architect 2026-09-05, the
-    // phone's text vocabulary; the pointer road's drag in the field moves
-    // the caret the same way, 2026-11-08 —
-    // set_editor_caret_from_x clears the anchor on both roads — so the two
-    // agree and this layer owns only the touch gesture's own recognition).
-    // TWO fingers
+    // sweep"). TWO fingers
     // are the ZOOM gesture: this layer measures both the
     // centroid delta and the distance ratio and delivers both, and the GUI
     // discards the centroid delta on a two-finger frame — two fingers zoom
     // and never pan (2026-08-14; the model at apply_touch_nav_update's
     // declaration, input_handler.h), which
     // is a GESTURE POLICY and therefore the GUI's, not this layer's. None of
-    // the four delivers pointer events.
+    // the three delivers pointer events.
     // All are handed to the GUI through these hooks (main.cpp wires them
     // to the input handler's touch-nav body, which drives the strip-drag
-    // family's viewport chokepoint, to the region former's own bodies and
-    // to the editor's caret-seat bodies).
+    // family's viewport chokepoint, and to the region former's own bodies).
     //
     //   * update(frame): fired at most once per touch_frame while a
     //     navigation gesture is live and past its latch. The payload is a
@@ -446,8 +366,7 @@ public:
     //     DECIDES WHETHER A WINDOW OPENS AT ALL (2026-09-25): ON the zone a
     //     window opens with no deadline, its slop crossing the pan (or the
     //     armed sweep), its lift the tap, a second finger inside it the
-    //     pinch; OFF it (and outside an open editor's
-    //     field) the down resolves to the POINTER ON CONTACT — no wait, no
+    //     pinch; OFF it the down resolves to the POINTER ON CONTACT — no wait, no
     //     pinch — the touch state block below. SURFACE GEOMETRY ONLY — the
     //     GUI answers the navigation surface (the pan-primary vocabulary's
     //     one plain-drag surface, the waveform alone) less the surfaces
@@ -462,7 +381,7 @@ public:
     //     wherever its point later travels — chrome, a card, the keys —
     //     until its end; nothing here or in the GUI re-asks the place.
     //     Null — or answering false — means no pan surface: the pointer on
-    //     contact everywhere outside an editor's field.
+    //     contact everywhere.
     //   * sweep_armed(): THE SWEEP-ARMED QUERY (architect 2026-11-07) — is
     //     a GUI sweep lamp lit for this drag (the TRIM arm lamp or the ADD SEL
     //     lamp, 2026-11-10 — a radio
@@ -496,59 +415,12 @@ public:
     //     the gesture began — the GUI-side drag holds the drag-modal gate
     //     open and its release path is owed — the refused-begin stream
     //     covered by the same !active guard.
-    //   * editor_field(at): THE EDITOR-FIELD QUERY (2026-09-05) — does this
-    //     point lie in the ACTIVE EDITOR'S FIELD (GuiTouchEditorField,
-    //     gui_input.h — Field or Outside alone, the answer's contract; no
-    //     editor-text double-click candidate is asked, the field's
-    //     vocabulary below, touch_point_in_editor_field)? Asked ONCE, at
-    //     the FIRST finger's down, beside the pan-zone query, captured
-    //     beside the down point and cleared with them. It reads the field
-    //     rect the GUI's own press claim reads — the marker lane's unrolled
-    //     flag box or the value sub-page's entry, in the modal family's
-    //     box's view, whichever editor is open — so the platform
-    //     keeps no memory of taps and no second spelling of the field. It
-    //     forks TWO things. (1) The window's SLOP CROSSING resolves to the
-    //     CARET DRAG (below) — the field is off the pan zone, which is the
-    //     waveform alone on the GUI's answer (the marker lane's box lies
-    //     outside it, and the box empties it while a line editor stands),
-    //     so no pan and no sweep can be meant there. (2) A Field answer
-    //     OPENS A WINDOW where the pointer would otherwise land on contact, a
-    //     window with no deadline (input_core.cpp's constants block): the
-    //     architect's field vocabulary is a tap and a drag (2026-11-08: no
-    //     double tap in the field) and carries NO hold meaning,
-    //     so nothing there may be decided by a duration — a motionless
-    //     contact stays Pending however long it rests and its LIFT is the
-    //     ordinary tap burst, the press seating the caret, while a contact
-    //     that rests and then drags still moves the caret through the
-    //     crossing.
-    //     Null — or answering Outside — means no field: off the pan zone,
-    //     the pointer on contact.
-    //   * caret_begin(at): the window resolved to the caret drag at the
-    //     SLOP CROSSING (its one road — no window expires)
-    //     and this is the DOWN point: the
-    //     GUI seats the caret under it through its one pointer seat body,
-    //     drops any selection, clears the double-click seed (a caret drag is
-    //     motion, and motion between two taps breaks a candidate), and
-    //     damages the editor's surface. NOTHING pointer-shaped starts — no
-    //     press, no hold bit, no release, no translation end (the region
-    //     trio's model). A begin with no editor open is a no-op, the body's
-    //     own guard, so the stream is dead rather than a fallback.
-    //   * caret_update(at): at most once per touch_frame while the caret
-    //     drag is live — the finger's current position, absolute; the GUI
-    //     seats the caret under it, nothing selects.
-    //   * caret_end(): the drag ended — finger up, touch_cancel or
-    //     touch-capability loss. THE DRAIN RULE: the caret stays where it
-    //     was last seated, nothing selects, nothing commits, nothing seeds a
-    //     double-click, and the editor stays open with Enter its one commit
-    //     route; the GUI leaves the caret's blink as it runs (GtkEntry's
-    //     release touches none). Fired UNCONDITIONALLY once the drag
-    //     began (the region end's rule).
     //
     // The hooks carry ONE modifier bit, the nav frame's ctrl (the one-finger
     // zoom's fork, read on single-finger frames only); the GUI bodies read
     // nothing else modal from them, and their refusal answers are their own
     // (the update body's per-frame state refusal; the region begin's gate
-    // list; the caret bodies' own no-editor guard). Null-safe.
+    // list). Null-safe.
     void set_touch_nav_hooks(
         std::function<void(const GuiTouchNavFrame&)> update,
         std::function<void()> end,
@@ -556,18 +428,12 @@ public:
         std::function<bool()> sweep_armed,
         std::function<void(const GuiPointerPlace& at)> region_begin,
         std::function<void(const GuiPointerPlace& at)> region_update,
-        std::function<void()> region_end,
-        std::function<GuiTouchEditorField(const GuiPointerPlace& at)> editor_field,
-        std::function<void(const GuiPointerPlace& at)> caret_begin,
-        std::function<void(const GuiPointerPlace& at)> caret_update,
-        std::function<void()> caret_end);
+        std::function<void()> region_end);
 
     // THE TOUCH SLOP'S ONE DOOR — the travel, in DEVICE pixels, that this layer
     // measures every finger against. TWO USES, both Chebyshev and both `>=`:
-    // the window's resolve by motion (the resolution forks on the down
-    // point's answers — single-finger nav or the armed sweep on the pan
-    // surface, the caret drag in an open editor's field, the only two places
-    // a window opens), and the navigation
+    // the window's resolve by motion (single-finger nav or the armed sweep
+    // on the pan surface, the one place a window opens), and the navigation
     // gestures' LATCH (centroid travel or finger-distance change past it
     // starts navigating, so a two-finger tap navigates nothing and a
     // single-finger nav is born past it by construction). A second finger
@@ -627,7 +493,7 @@ public:
 
     // THE TOOL OF THE CONTACT THAT OWNS THE LIVE GESTURE — the first
     // contact's (touch_down's door) while a gesture has an owner (Pending,
-    // Pointer, Nav, Region, Caret); nullopt when none does: Idle, and Drain,
+    // Pointer, Nav, Region); nullopt when none does: Idle, and Drain,
     // where the owner has lifted and only ignored contacts remain. Portable
     // (a fact of the machine, no platform word in it); the ONE consumer is
     // the Android backend's pen-button sampling (on_motion_event,
@@ -660,39 +526,9 @@ private:
     // GuiInputState this layer builds.
     bool mod_ctrl_  = false;
 
-    // Key repeat (last-key-wins, timerfd-tick-piggyback).
-    // repeat_key_ is the GuiKey currently repeating (0 = none).
-    // repeat_keycode_ is that key's stable per-key code, used so the key release event can match-and-cancel and so each
-    // synthesized repeat recomputes its codepoint live through the codepoint
-    // probe.
-    // repeat_due_us_ is the next-fire monotonic time in microseconds; when
-    // the playback tick fires and current_monotonic_us >= repeat_due_us_,
-    // the on_key_ callback fires and repeat_due_us_ is advanced by the
-    // repeat interval.
-    // repeat_delay_us_ is the platform-advertised initial delay before
-    // the first repeat (from set_repeat_info), in microseconds.
-    // repeat_period_us_ is the platform-advertised inter-repeat interval
-    // (1_000_000 / rate), in microseconds.
-    // repeat_editor_ctx_ is the arm-time editor-active flag (from
-    // text_editor_active_probe_); each fire re-checks that the live flag still
-    // matches it. This boolean is sufficient because the editor target/session
-    // can only change via a key or pointer-button event, and both kill the hold
-    // outright — a key press re-arms or disarms via press-time eligibility, and
-    // the touch translation's press clears repeat_key_ at its delivery — so no
-    // armed hold can straddle a target change.
-    // repeat_carried_ is the armed press's own carried modifiers (key_event's
-    // contract), ORed into each fire's modifiers before the eligibility
-    // re-check, so a held carried chord repeats as itself.
-    GuiKey         repeat_key_       = 0;
-    uint32_t       repeat_keycode_   = 0;
-    bool           repeat_editor_ctx_ = false;
-    GuiCarriedMods repeat_carried_{};
-    uint64_t      repeat_due_us_    = 0;
-    uint64_t      repeat_delay_us_  = 600'000;   // sensible defaults if the
-    uint64_t      repeat_period_us_ = 33'000;    // platform is mute (600ms/30Hz)
-    // THE BACKEND'S CODEPOINT REFILL (contract at set_codepoint_probe): asked
-    // once per synthesized repeat, with the held key's stable code.
-    std::function<uint32_t(uint32_t)> codepoint_probe_;
+    // The key-repeat interval (1_000_000 / rate, from set_repeat_rate), in
+    // microseconds; a sensible default if the platform is mute (30 Hz).
+    uint64_t repeat_period_us_ = 33'000;
 
     // THE HOVERING PEN'S FOCUS AND LAST-KNOWN POSITION. The backend hands over
     // the pen's surface-local hover position as a fractional DOUBLE;
@@ -726,12 +562,10 @@ private:
     // THE PHASES:
     //   * Idle    — no touch points.
     //   * Pending — the WINDOW: the first contact is down and NOTHING has
-    //     been delivered. IT OPENS IN TWO PLACES ONLY (2026-09-25, architect:
+    //     been delivered. IT OPENS IN ONE PLACE ONLY (2026-09-25, architect:
     //     "zoom is not useful outside waveform", and the second finger's only
-    //     use is the pinch): ON THE PAN ZONE and IN AN OPEN EDITOR'S FIELD,
-    //     and in both it runs to NO DEADLINE (architect 2026-11-07 on the
-    //     zone; 2026-09-05 in the field, whose
-    //     vocabulary has no hold meaning), so a resting contact simply stays
+    //     use is the pinch): ON THE PAN ZONE, and it runs to NO DEADLINE
+    //     (architect 2026-11-07), so a resting contact simply stays
     //     Pending. Anywhere else the down
     //     resolves to Pointer ON CONTACT (the edge inventory's off-zone down),
     //     so a press on a flag, a button or the trim bar lands at the down
@@ -747,13 +581,9 @@ private:
     //     under the ctrl bit the one-finger zoom; no press was ever delivered
     //     — nothing to unwind), or with a sweep lamp lit (TRIM or ADD SEL)
     //     and no ctrl to THE ARMED SWEEP (-> Region below; the sweep_armed
-    //     query), and to the
-    //     CARET DRAG in the field (2026-09-05,
-    //     the editor_field query; -> Caret below), where the TAP is the
-    //     field's one road to the pointer. A second FINGER landing inside the ZONE'S
-    //     window resolves to two-finger Nav — the jump-free pinch, the
-    //     window's whole point there; in the field's window, or where either
-    //     contact is a PEN, it is ignored.
+    //     query). A second FINGER landing inside the window resolves to
+    //     two-finger Nav — the jump-free pinch, the window's whole point;
+    //     where either contact is a PEN, it is ignored.
     //   * Pointer — the translation is live: the owning contact's motion is
     //     pointer motion (coalesced to the touch_frame boundary), its lift is
     //     the release AND THE TRANSLATION END ON THAT SAME EDGE — an ordinary
@@ -800,45 +630,28 @@ private:
     //     translation end — the single-finger Nav model, not the Pointer
     //     one. A second finger landing here is IGNORED whole (a committed
     //     gesture — the moved-drag rule's family).
-    //   * Caret   — THE CARET DRAG (2026-09-05, the third ruled divergence):
-    //     the window's slop crossing with the down point in an
-    //     OPEN EDITOR'S FIELD, and the owning finger now drives the editor's
-    //     caret through the caret trio — begin fired at entry with the DOWN
-    //     point (the GUI seats the caret there and drops any selection),
-    //     motion staged to the frame boundary and delivered as
-    //     caret_update(at) (a seat under the finger, nothing selecting),
-    //     the lift delivering the staged final frame then caret_end (the
-    //     caret stays where last seated; nothing selects, commits or seeds).
-    //     NOTHING pointer-shaped ever starts: no press, no hold bit, no
-    //     release, no translation end — the Region model. A second finger
-    //     landing here is IGNORED whole (a committed gesture — the armed
-    //     sweep's own rule; the field has no pinch at all, its window
-    //     ignoring a second finger too).
     //   * Drain   — waiting for every remaining (ignored) finger to lift;
-    //     nothing is delivered. Entered from Pointer, Nav, Region and Caret
-    //     ends that leave ignored fingers on the glass.
+    //     nothing is delivered. Entered from Pointer, Nav and Region ends
+    //     that leave ignored fingers on the glass.
     //
     // THE EDGE INVENTORY — every route that ends or transforms touch state,
     // authoritative here (the one-authoritative-site rule; each fire site
     // states only its own clause):
     //   * touch UP, owner, Pending  — a TAP, HOWEVER LONG THE CONTACT RESTED
-    //     (no window has a deadline: in the editor field a slow tap is still
-    //     a tap, seating the caret; on the zone a resting contact is never a
-    //     hold, 2026-11-07): resolve
+    //     (the window has no deadline: a resting contact is never a hold,
+    //     2026-11-07): resolve
     //     (enter-motion + press at
     //     the down point, any queued motion), then the release, then the
     //     translation end on the release's own edge; -> the Pointer arm's own
     //     end, Drain if an ignored contact is still down or Idle if not (a
     //     Pending window can hold one — a finger beside a
-    //     pen's zone window, a pen beside a finger's, a second finger in the
-    //     field's window; that contact's own up is the id-mismatch break
-    //     above, not this clause). This window opens ONLY on the pan zone
-    //     and in the field (2026-09-25; the placement lanes below never
-    //     reach it), so ON THE PAN ZONE the burst's motionless press-release
+    //     pen's zone window, a pen beside a finger's; that contact's own up
+    //     is the id-mismatch break above, not this clause). This window
+    //     opens ONLY on the pan zone (2026-09-25; the placement lanes below
+    //     never reach it), so the burst's motionless press-release
     //     runs the GUI's DEFERRED CLICK ACT at its release — the placement at
     //     the tap point (the lower half's scrub), the TRIM lamp lit or not.
-    //   * first DOWN OFF THE PAN ZONE AND OUTSIDE AN OPEN EDITOR'S FIELD
-    //     (2026-09-25, every tool alike) — Idle -> Pointer AT ONCE, the
+    //   * first DOWN OFF THE PAN ZONE (2026-09-25, every tool alike) — Idle -> Pointer AT ONCE, the
     //     window opened and resolved in the same call: the entry motion and the press at
     //     the down point, nothing queued, and every motion from here is
     //     Pointer motion. The press's identity is certain at the down there —
@@ -853,29 +666,21 @@ private:
     //     empty stretch that release also seeds the EmptyLane double-click
     //     candidate, so TWO TAPS there reach the marker CREATE (the second
     //     tap's press consumes the candidate).
-    //   * (NO EXPIRY EDGE: no window carries a deadline — the zone's
-    //     (2026-11-07) nor the field's (2026-09-05). A resting contact stays
-    //     Pending at any age
-    //     and leaves only by the slop crossing, its lift or, on the zone, a
-    //     second down.)
-    //   * motion beyond the touch slop inside the window — FORK on the down
-    //     point's captured answers (the phone model, and the editor field,
-    //     2026-09-05): pan surface -> SINGLE-FINGER Nav (the nav seed
+    //   * (NO EXPIRY EDGE: the window carries no deadline, 2026-11-07. A
+    //     resting contact stays Pending at any age and leaves only by the
+    //     slop crossing, its lift or a second down.)
+    //   * motion beyond the touch slop inside the window — FORK (the phone
+    //     model): -> SINGLE-FINGER Nav (the nav seed
     //     measures its latch from the DOWN point, so the first delivered
     //     frame folds the whole accumulated delta exactly as the two-finger
     //     latch folds, and the frame's ctrl bit picks the pan or the zoom),
     //     or, the sweep_armed query answering true with no ctrl standing,
     //     -> Region, THE ARMED SWEEP (2026-11-07: the begin at the down point,
-    //     the crossing position staged as the first frame);
-    //     the editor's field -> Caret (the begin at the down point, the
-    //     crossing position staged as the first frame, so the caret is seated
-    //     where the finger landed and then under it in one burst).
-    //   * second DOWN inside the ZONE'S window — Pending -> two-finger Nav,
+    //     the crossing position staged as the first frame).
+    //   * second DOWN inside the window — Pending -> two-finger Nav,
     //     nothing delivered, whatever the owner's dwell, UNLESS either contact
     //     is a PEN (2026-09-25: the pen is never a pinch member), when the
     //     second is ignored — recorded (the point count), not routed.
-    //   * second DOWN inside the FIELD'S window — ignored the same way: a
-    //     pinch is admitted only from the zone's window.
     //   * second DOWN during Pointer — IGNORED whole, recorded (the point
     //     count), not routed, whether the translation has moved or not (the
     //     Pointer clause above: the translation lies off the zone).
@@ -894,9 +699,6 @@ private:
     //     window's: a second down BEFORE the crossing zooms, the lamp lit
     //     at its start and through it (a zoom puts out no lamp, architect
     //     2026-11-25; the GUI's GuiInputHandler::darken_sweep_lamps).
-    //   * second DOWN during Caret — IGNORED whole, the Region clause's own
-    //     terms: the finger becomes nothing, not a pinch pivot inside the
-    //     field.
     //   * touch UP, owner, Pointer  — staged motion flushed, the release at
     //     the last position, THE TRANSLATION END ON THAT SAME EDGE (one
     //     owner, deliver_touch_translation_end), which FORKS ON POINTER
@@ -949,12 +751,6 @@ private:
     //     and landing the playhead on that swept focus). No release and no
     //     translation end: nothing pointer-shaped ever started; -> Drain /
     //     Idle.
-    //   * touch UP, owner, Caret — the Region clause's shape: the staged
-    //     dirty frame DELIVERS first (the finger's own final leg — the caret
-    //     lands where the finger lifted), then caret_end, which always fires
-    //     (the drain rule at the contract: the caret stays, nothing selects,
-    //     commits or seeds, the editor stays open). No release and no
-    //     translation end; -> Drain / Idle.
     //   * touch UP, ignored finger  — bookkeeping only.
     //   * third DOWN during two-finger Nav / any DOWN during Drain — ignored:
     //     recorded (the point count), not routed — the mid-gesture rule
@@ -979,10 +775,6 @@ private:
     //     region_end (the end itself ALWAYS fires: the GUI-side region drag
     //     holds the drag-modal gate open and its release path is owed; only
     //     the final MOTION is dropped, and dropped motion wedges nothing);
-    //     a live CARET drag takes that same shape — staged frame DROPPED
-    //     (no seat), then caret_end (no selection, no seed; the caret stays
-    //     where the last delivered frame seated it and the editor stays
-    //     open — a back-swipe mid-drag leaves the edit standing);
     //     an unresolved
     //     Pending window is dropped silently (nothing was delivered, so
     //     there is nothing to end); all touch state forgotten either way.
@@ -1018,7 +810,7 @@ private:
     // IS IN BY CONSTRUCTION rather than by need (nothing converts during a
     // drain): the rule is "any contact down", which needs no phase list to
     // stay true as phases are added.
-    enum class TouchPhase { Idle, Pending, Pointer, Nav, Region, Caret, Drain };
+    enum class TouchPhase { Idle, Pending, Pointer, Nav, Region, Drain };
     TouchPhase touch_phase_       = TouchPhase::Idle;
     // ALL live touch points, the ignored ones included — the Drain exit test.
     int        touch_point_count_ = 0;
@@ -1042,23 +834,13 @@ private:
     bool       touch_window_moved_       = false;
     // Pending: the down point's PAN-ZONE answer, captured ONCE at the first
     // contact's down (the pan_zone query at set_touch_nav_hooks). It decides
-    // whether a window opens at all (off the zone and outside a field the
-    // down is the pointer on contact), forks the slop crossing to the pan or
+    // whether a window opens at all (off the zone the down is the pointer on
+    // contact), forks the slop crossing to the pan or
     // the armed sweep, and admits the pinch at the second-down arm.
     bool       touch_down_in_pan_zone_   = false;
-    // The down point's EDITOR-FIELD answer (2026-09-05), captured ONCE beside
-    // the pan-zone bit above at the first finger's down (the editor_field query
-    // at set_touch_nav_hooks) and cleared with them in forget_touch_state.
-    // Field opens a window (deadline-free like every window, so the tap
-    // survives any dwell) and forks its crossing to the caret drag. Outside
-    // leaves the answer to the pan-zone bit.
-    GuiTouchEditorField touch_down_in_editor_field_ = GuiTouchEditorField::Outside;
     // Region: a finger position staged for the touch_frame boundary
     // (the Nav dirty-frame cadence; delivered as region_update(at)).
     bool       touch_region_frame_dirty_ = false;
-    // Caret: the same staging for the caret trio (delivered as
-    // caret_update(at)).
-    bool       touch_caret_frame_dirty_  = false;
     // The FIRST contact's tool (touch_down's door), captured beside its id
     // and read at the second-down arms (a pen on either side of a pair
     // opens no two-finger navigation) and by touch_owner_tool().
@@ -1097,12 +879,9 @@ private:
     bool       touch_nav_frame_dirty_ = false;
 
     // -- Callbacks --
-    KeyCallback          on_key_;
     ButtonCallback       on_button_press_;
     ButtonCallback       on_button_release_;
     MotionCallback       on_motion_;
-    TextEditorProbe      text_editor_active_probe_;
-    RepeatEligibleProbe  repeat_eligible_probe_;
     // The one owner of the pointer-leave drop: fired at pointer_leave and at a
     // touch translation end's NO-FOCUS arm (the focus fork at
     // deliver_touch_translation_end — a focused pointer gets a restore motion,
@@ -1126,17 +905,8 @@ private:
     std::function<void(const GuiPointerPlace&)>    touch_region_begin_hook_;
     std::function<void(const GuiPointerPlace&)>    touch_region_update_hook_;
     std::function<void()>                         touch_region_end_hook_;
-    // The editor-field query (asked once, at the first finger's down, beside
-    // the pan-zone query; the contract at set_touch_nav_hooks) and the
-    // caret trio the Caret phase drives. Null-safe at each fire site.
-    std::function<GuiTouchEditorField(const GuiPointerPlace&)> touch_editor_field_hook_;
-    std::function<void(const GuiPointerPlace&)>    touch_caret_begin_hook_;
-    std::function<void(const GuiPointerPlace&)>    touch_caret_update_hook_;
-    std::function<void()>                         touch_caret_end_hook_;
 
     // -- Internal helpers --
-    void deliver_key(GuiKey key, GuiInputState mods);
-    void maybe_fire_repeat();
 
     // DELIVER A MOTION THAT CARRIES A REAL POINTER POSITION — the one funnel
     // for every such delivery, each built with current_mods(). Its callers
@@ -1154,8 +924,8 @@ private:
     // there, then any queued motion (inside the slop by the window's own
     // test, the same real travel the GUI's gates measure). Shared
     // by both pointer resolutions — the OFF-ZONE DOWN (on contact,
-    // 2026-09-25: off the pan zone and outside an open editor's field) and
-    // the tap at its lift, from the pan zone or the field (whose caller then
+    // 2026-09-25: off the pan zone) and the tap at its lift, from the pan
+    // zone (whose caller then
     // delivers the release + the translation end itself, through
     // deliver_touch_translation_end).
     void resolve_touch_window_to_pointer();
@@ -1173,13 +943,6 @@ private:
     // position as the gesture's first frame. Nothing pointer-shaped starts —
     // no press, no hold bit — the single-nav model.
     void resolve_touch_window_to_region();
-    // Resolve the Pending window to the CARET DRAG (2026-09-05 — the slop
-    // crossing with the down point in an open editor's field):
-    // fire the caret begin at the DOWN point and stage any window travel —
-    // the crossing position, or sub-slop drift — as the drag's first frame.
-    // Nothing pointer-shaped starts — no press, no hold bit — the region
-    // model.
-    void resolve_touch_window_to_caret();
     // Deliver the staged Pointer-phase motion (touch_frame coalescing) —
     // called at the frame boundary and UNCONDITIONALLY at every end of the
     // touch hold (the flush-vs-clear invariant is at the definition).
@@ -1250,16 +1013,11 @@ private:
     // UNCONDITIONALLY, the GUI-side drag holding the drag-modal gate open
     // (the trim-move precedent; rationale at the definition).
     void end_touch_region_gesture(bool deliver_final_frame);
-    // End a live Caret drag — the Region end restated for the caret trio:
-    // the finger's lift delivers the staged frame first (the caret lands
-    // where the finger lifted), the hard ends drop it (no seat), and
-    // caret_end fires UNCONDITIONALLY either way.
-    void end_touch_caret_gesture(bool deliver_final_frame);
     // THE HARD-END CONTRACT, shared verbatim by touch_cancel and
     // touch-capability loss (the edge inventory names it): commit-and-END a
     // live Pointer translation (the release, then the focus-forked translation
-    // end through deliver_touch_translation_end), end a live Nav, Region or
-    // Caret gesture (staged frame dropped), drop a Pending window silently,
+    // end through deliver_touch_translation_end), end a live Nav or Region
+    // gesture (staged frame dropped), drop a Pending window silently,
     // forget all touch state.
     void hard_end_touch_stream();
     // Reset every touch field to its rest value (the one forget, so a new

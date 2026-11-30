@@ -16,8 +16,6 @@
                                    // deliverable folder)
 #include "renders_dir.h"     // project_batch_root (the sync act's batch root)
 #include "history_diff.h"
-#include "onscreen_keyboard.h"  // key_live's two editor facts (the flag
-                                // editor's extra keys at the gate)
 #include "phase_reset_clipboard.h"  // warp_marker_label_name / warp_marker_propagates
 #include "phase_reset_propagate.h"  // format_domain_timestamp (the family's one register)
 #include "paint_handler.h"
@@ -283,10 +281,10 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
     // 2026-11-24, the walk keys' holds): two tab switches, two marker steps
     // and two `c`s, all navigation, one answer for both directions.
     const bool is_march = is_march_key(key, mods);
-    // (Esc needs no admission: it never reaches this gate, the on-screen
-    // keyboard's Esc arriving only under an editor, whose route takes it
-    // above — architect 2026-10-30, the roster and the on-screen keyboard the
-    // two producers of every key.)
+    // (Esc needs no admission: it never reaches this gate, the editor's
+    // cancel arriving only under an editor, whose route takes it above —
+    // architect 2026-10-30, the roster and the editors' keys the two
+    // producers of every key.)
     // THE SAVE (architect 2026-08-07). It writes the state the tab already
     // holds — it authors nothing — and the close prompt's Save answer saves
     // from a locked tab through the very same owner (the header's consistency
@@ -2453,14 +2451,12 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 //                             authors nothing, is admitted by that gate
 //                             instead).
 // (Esc is not on it: it never reaches this gate — architect 2026-10-30, the
-// roster and the on-screen keyboard the two producers of every key, the
-// keyboard's Esc arriving only under an editor.)
+// roster and the editors' keys the two producers of every key, the editor's
+// cancel arriving only under an editor.)
 //
 // WHILE THAT EDITOR IS OPEN THIS GATE IS NOT REACHED AT ALL: the keyboard-modal
 // editor gate sits ABOVE the mode in on_key, so the editor owns every key its
-// modality owns — `h`, `,` and `.` included, which TYPE into the buffer instead
-// of stepping the walk underneath it (they are printable, so the editor consumes
-// them and returns above this line), exactly as they do under any other editor.
+// modality owns, exactly as it does under any other editor.
 //
 // WHAT THE MODE CLAIMS ONE LINE ABOVE THIS GATE, and so never reaches it:
 // handle_history_mode_key's own vocabulary — bare `h` (the toggle), bare `u`
@@ -2510,7 +2506,7 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 // so nothing walks a live marker in here.
 //
 // THIS LIST IS THE FACES' ALONE (architect 2026-10-30: the roster and the
-// on-screen keyboard are the two producers of every key, so the press that
+// editors' keys are the two producers of every key, so the press that
 // reaches the view is a roster lift, and on_key keeps no gate on this list):
 // a button whose chord this predicate blocks wears its row's DISABLED face
 // while the mode stands and its press is consumed at the arm, so the roster
@@ -3099,7 +3095,7 @@ void GuiInputHandler::run_history_commit(const GuiHistoryDiff& session,
 // included: a card is an EVENT, not a slot holding the repository's last
 // answer, and the user closes it once he has read it, whatever the next act
 // answered (the architect: persistent, dismissed only deliberately — by a
-// press on the card, 2026-10-01). GuiNotifications owns
+// tap on the card, 2026-10-01). GuiNotifications owns
 // the card; this and the pull's late failure (execute_history_pull) are the
 // critical class's two producers.
 //
@@ -3938,9 +3934,8 @@ namespace {
 // A LINE EDITOR'S COMPLETION KEY — the ONE predicate its two sites read (the
 // keyboard-modal gate's admission and the completion arm,
 // route_modal_editor_key), so the spelling cannot drift apart. BARE TAB
-// EXACTLY (architect 2026-10-30: the on-screen keyboard's Tab key, its one
-// producer, carries no shift — the latched Shift rides LEFT and RIGHT alone,
-// 2026-11-08; Ctrl+Tab and Ctrl+Shift+Tab are the marches, the tab family's,
+// EXACTLY (architect 2026-10-30: the editor's Tab key, its one producer,
+// carries no shift; Ctrl+Tab and Ctrl+Shift+Tab are the marches, the tab family's,
 // never an editor's).
 bool modal_editor_tab(GuiKey key, GuiInputState mods) {
     return key == GuiKeys::Tab && !mods.ctrl && !mods.shift && !mods.alt;
@@ -3970,46 +3965,23 @@ bool GuiInputHandler::repeat_eligible(GuiKey key, GuiInputState mods) const {
         app.render_player.active || app.picker.active ||
         app.score_viewer.active)
         return false;
-    // (A LINE EDITOR'S TAB DOES NOT REPEAT: a completion that advanced
+    // UNDER AN EDITOR ONLY UP / DOWN REPEAT, wherever they are live
+    // (step_keys_live, the keys' one predicate: the flag editor's tempo step
+    // and the bound editor's bound step on the text,
+    // handle_top_flag_editor_key; architect 2026-11-20 / 21) — the main
+    // page's UP / DOWN keys' own hold, bare alone. Every other key there is
+    // one-shot: the session keys, the Tab family (a completion that advanced
     // leaves a buffer AT its completion, so a second fire could advance
-    // nothing; the Tab family classifies NotEditorKey below.)
+    // nothing) and the pass key, the flag editor's Toggle Inherit on its
+    // text, as the main page's Toggle Inherit is.
     if (any_text_editor_active()) {
-        // Only the editor's motion/edit keys — Backspace and
-        // (2026-11-08) LEFT / RIGHT bare or carrying the
-        // latched Shift, the shift riding every fire — and its
-        // printable-insert keys auto-repeat while held (and UP / DOWN, the
-        // arm below); its session (bare Escape/Return) and chord (ctrl-exact
-        // C/V, Copy and Paste) keys are one-shot, and NotEditorKey is not the editor's to
-        // repeat — the keyboard-modal gate drops it before anything could act on
-        // it anyway. An ALT-carrying motion press is in that last bucket and so
-        // does not repeat, which falls out of the classifier rather than being
-        // spelled here. This consumes the one editor-key owner.
-        //
-        // THE TAB FAMILY IS ONE-SHOT HERE: it classifies NotEditorKey
-        // (handle_key never consumes a Tab — the completions are
-        // route_modal_editor_key's, above handle_key in that route, not the
-        // editor's own keymap), under a line editor and the flag editor
-        // alike. SO IS THE PASS KEY, the flag editor's Toggle Inherit on its
-        // text (architect 2026-11-20 / 21), as the main page's
-        // Toggle Inherit is.
-        //
-        // AND UP / DOWN REPEAT under the marker lane's editor wherever they
-        // are live (onscreen_keyboard::step_keys_live, the keys' one
-        // predicate: the flag editor's tempo step and the bound editor's
-        // bound step on the text, handle_top_flag_editor_key; architect
-        // 2026-11-20 / 21) — the main page's UP / DOWN keys' own
-        // hold (the arms below), bare alone.
-        if ((key == GuiKeys::Up || key == GuiKeys::Down) && !mods.ctrl &&
-            !mods.alt && !mods.shift)
-            return onscreen_keyboard::step_keys_live(app);
-        const auto kc = text_editor::classify_key(key, mods);
-        return kc == text_editor::KeyClass::MotionEditKey ||
-               kc == text_editor::KeyClass::PrintableKey;
+        return (key == GuiKeys::Up || key == GuiKeys::Down) && !mods.ctrl &&
+               !mods.alt && !mods.shift && step_keys_live(app);
     }
     // Global dispatch: only the continuous step gestures repeat, and THE ONE
     // READER OUT HERE IS THE ROSTER'S HOLD-REPEAT (tick_chrome_press_repeat,
-    // input_pointer.cpp; architect 2026-10-30): the on-screen keyboard stands
-    // only under an editor, so a global key arrives only from a button's lift
+    // input_pointer.cpp; architect 2026-10-30): an editor's keys arrive only
+    // under an editor, so a global key arrives only from a key's lift or tap
     // or its burst, and a burst runs only on a `repeats` row of
     // kToolbarChords — the four ARROWS (Left/Right being the playhead step in
     // the waveform lane and the position nudge in the marker lane, Up/Down the
@@ -4068,30 +4040,23 @@ bool GuiInputHandler::repeat_eligible(GuiKey key, GuiInputState mods) const {
 // Ctrl+Alt render chords all drop here. "The editor
 // itself" CONSUMES the one editor-key owner:
 // text_editor::classify_key — the gate admits exactly the non-NotEditorKey
-// set, which is the on-screen keyboard's vocabulary (architect 2026-10-30,
-// the keyboard the one key producer under an editor): BARE Escape / Enter,
-// CTRL-EXACT C/V (the keyboard's Copy and Paste, carrying their own ctrl),
-// bare BackSpace, LEFT / RIGHT bare or carrying the
-// latched Shift (2026-11-08 — so a main-page Left / Right binding never
-// fires under an editor: the editor's own arm takes the key, and every
-// other spelling drops here), and printable insertion (Space lands in the
-// buffer as a typed character, not as playback). NO admitted key carries
-// alt, on any arm.
+// set (architect 2026-10-30): BARE Escape / Enter (the editor's cancel and
+// commit; the chrome's field owns the typing, 2026-11-29). NO admitted key
+// carries a modifier.
 // The strict-modifier rule therefore holds by ONE route: a press wearing a
 // modifier its arm does not bind (Ctrl+Enter, Ctrl+Shift+V, Ctrl+BackSpace —
-// none has a producer, the barrel having no road on the keyboard,
-// claim_onscreen_keyboard_press) is NotEditorKey like any
+// none has a producer) is NotEditorKey like any
 // other unbound chord and drops right here, so it cannot cancel, commit,
 // paste or erase. The gate-level
 // carve-outs below are NOT editor consumption — they are gate policy layered
 // on top: bare Tab under an editor whose kind has a completer, the SETTINGS
-// line editor and the FLAG editor (onscreen_keyboard::tab_key_live, the
-// keyboard's own grey, architect 2026-11-21; the completion itself is
+// line editor and the FLAG editor (tab_key_live, the
+// chrome's own grey, architect 2026-11-21; the completion itself is
 // route_modal_editor_key's), the key one predicate, modal_editor_tab above,
 // read here and by that route alike; and THE FLAG
 // EDITOR'S EXTRA KEYS, bare Up / Down and the bare pass key, wherever the
-// on-screen keyboard paints them live (onscreen_keyboard::key_live's two
-// facts; architect 2026-11-20 / 21), their acts the marker lane
+// chrome shows them live (step_keys_live / pass_key_live, flag_editor.h;
+// architect 2026-11-20 / 21), their acts the marker lane
 // editor's own (handle_top_flag_editor_key). Admitted keys
 // flow into the editor routing unchanged; no chord outside the editor's
 // keys and those carve-outs reaches the editors' routes at all.
@@ -4109,8 +4074,8 @@ bool GuiInputHandler::modal_editor_key_blocked(GuiKey key,
     const bool is_editor_key =
         (text_editor::classify_key(key, mods) !=
          text_editor::KeyClass::NotEditorKey);
-    // THE COMPLETION'S TAB, admitted exactly where the on-screen keyboard
-    // paints its Tab live (onscreen_keyboard::tab_key_live, architect
+    // THE COMPLETION'S TAB, admitted exactly where the chrome shows its Tab
+    // live (tab_key_live, architect
     // 2026-11-21): under an editor whose kind has a completer — the
     // SETTINGS line editor (its value recall, the path; 2026-08-13) and THE
     // FLAG EDITOR (a label reference, GuiFlagEditor::
@@ -4120,7 +4085,7 @@ bool GuiInputHandler::modal_editor_key_blocked(GuiKey key,
     // its Tab drops here. An admitted Tab that completes nothing is silent
     // (route_modal_editor_key, architect 2026-11-20).
     const bool is_completion_tab =
-        modal_editor_tab(key, mods) && onscreen_keyboard::tab_key_live(app);
+        modal_editor_tab(key, mods) && tab_key_live(app);
     // THE FLAG EDITOR'S EXTRA KEYS (the head's carve-outs): bare, and live
     // exactly where the keyboard paints them live — so a greyed key's act
     // has no road even in principle.
@@ -4128,8 +4093,8 @@ bool GuiInputHandler::modal_editor_key_blocked(GuiKey key,
     const bool is_lane_editor_extra_key =
         bare &&
         (((key == GuiKeys::Up || key == GuiKeys::Down) &&
-          onscreen_keyboard::step_keys_live(app)) ||
-         (key == GuiKeys::Pass && onscreen_keyboard::pass_key_live(app)));
+          step_keys_live(app)) ||
+         (key == GuiKeys::Pass && pass_key_live(app)));
     return !(is_editor_key || is_completion_tab || is_lane_editor_extra_key);
 }
 
@@ -5729,21 +5694,19 @@ bool GuiInputHandler::load_history_local_entry_in_place(std::size_t member) {
 // here is swallowed and this route answers true for every key. The
 // platform's close (Back) still tears the editor down uncommitted on the close
 // road's own step (close_modal_editors_no_commit). Every editor's veil
-// swallows every roster press, so the on-screen keyboard is
-// the one producer of the keys this route sees.
+// swallows every roster press, so the editor's own commands
+// (input_ui_commands.cpp) are the one producer of the keys this route sees.
 // `autocomplete` is the bare-Tab hook, PASSED BY THE SETTINGS EDITOR AND THE
 // FLAG EDITOR (the trim preset's name, the BPM field and the iteration bound
 // editor have no vocabulary to complete and pass an empty hook, which no Tab
-// reaches: the on-screen keyboard, the one producer under an editor, greys
-// its Tab there, and the gate admits a Tab only where
-// onscreen_keyboard::tab_key_live paints it live, modal_editor_key_blocked —
+// reaches: the chrome greys its Tab there, and the gate admits a Tab only
+// where tab_key_live answers live, modal_editor_key_blocked —
 // so the hook is called with no emptiness test).
 //
 // THE ONE AUTOCOMPLETE MODEL — the authoritative statement: BARE TAB OFFERS
 // THE COMPLETION, AND A TAB THAT COMPLETES NOTHING IS SILENT (architect
-// 2026-11-20: a line editor's sub-page has no button — "on that
-// page, the only controls are the osk's esc and enter" — so a Tab has
-// nowhere to walk). The completion reports whether it ADVANCED THE BUFFER; either way
+// 2026-11-20: a line editor has no button but its Enter and Esc — so a
+// Tab has nowhere to walk). The completion reports whether it ADVANCED THE BUFFER; either way
 // the key is consumed here and never reaches the editor's keymap. THERE IS
 // NO PRESS COUNTER, NO TIMER AND NO "last key was Tab" BIT anywhere in this
 // model: after a successful completion the next Tab cannot advance (the
@@ -5756,26 +5719,21 @@ bool GuiInputHandler::load_history_local_entry_in_place(std::size_t member) {
 //     defined labels (GuiFlagEditor::complete_label_reference; architect
 //     2026-11-20 / 21).
 //   * Tab under an editor with NO hook (the iteration bound editor, the
-//     trim preset's name, the BPM field) is greyed on the keyboard and
-//     drops at the gate before this route sees it (onscreen_keyboard::
-//     tab_key_live, architect 2026-11-21).
+//     trim preset's name, the BPM field) is greyed on the chrome and
+//     drops at the gate before this route sees it (tab_key_live,
+//     flag_editor.h, architect 2026-11-21).
 // The key is one predicate, modal_editor_tab, read by this arm and by
-// modal_editor_key_blocked's admission alike: bare Tab, the on-screen
-// keyboard's Tab key (architect 2026-10-30).
+// modal_editor_key_blocked's admission alike: bare Tab, the editor's Tab
+// key (architect 2026-10-30).
 //
 // EVERY OTHER KEY IS THE EDITOR'S OWN (text_editor::handle_key): Enter the
-// commit, Esc the cancel, the rest the buffer's.
-// `repaint` is the caller's text-change damage and is REQUIRED, called on
-// every text change: the line editors pass invalidate_dialog_editor_box (the entry's box, all
-// an edit can change — the rule at its declaration, viewport.h), the
-// top-strip flag editor invalidate_top_strip. Commit and cancel own their own
-// invalidations.
+// commit, Esc the cancel, the rest the buffer's. Commit and cancel own their
+// own invalidations.
 bool GuiInputHandler::route_modal_editor_key(
         text_editor::State& ed, GuiKey key, GuiInputState mods,
         const std::function<bool()>& autocomplete,
         const std::function<void()>& commit,
-        const std::function<void()>& cancel,
-        const std::function<void()>& repaint) {
+        const std::function<void()>& cancel) {
     // THE TAB (the one autocomplete model above): it reaches only an editor
     // with a completer (the gate, tab_key_live), and the key is consumed
     // whether or not it advanced the buffer — a Tab that completes nothing is
@@ -5791,27 +5749,6 @@ bool GuiInputHandler::route_modal_editor_key(
     }
     if (action == text_editor::KeyAction::CancelRequested) {
         cancel();
-        return true;
-    }
-    if (apply_editor_clipboard(action, ed)) {
-        // Same repaint as the Consumed branch — text may have changed
-        // (paste); copy repaints harmlessly.
-        repaint();
-        return true;
-    }
-    if (action == text_editor::KeyAction::Consumed) {
-        repaint();
-        return true;
-    }
-    // THE FIELD HAD NO ROOM FOR THE CHARACTER (architect 2026-08-30): consumed
-    // and repainted exactly as Consumed is — the editor has already left the
-    // buffer alone — plus the card that says why nothing went in. This is
-    // the ONE place every editor's keys pass through, which is why the sentence
-    // sits here and not once per editor.
-    if (action == text_editor::KeyAction::OverCapacity) {
-        repaint();
-        notifications.notify(AppState::NotificationClass::Normal,
-                             kFieldFullCard);
         return true;
     }
     // (The platform's close over a standing editor tears it down
@@ -5960,11 +5897,9 @@ void GuiInputHandler::build_project_picker_rows() {
             break;
         }
     }
-    // Seated, then centered: the open's landing (scroll_row_centered,
-    // architect 2026-10-26).
-    folder_overlay::clamp_scroll(app);
+    // Seated: the open's landing (the chrome centers it, folder_overlay.h's
+    // head; architect 2026-10-26).
     folder_overlay::set_highlight(app, current);
-    folder_overlay::scroll_row_centered(app, ov.highlight_row);
 }
 
 // THE OPEN ACT on row `index`. A publishing checkpoint refuses first, then
@@ -6048,10 +5983,10 @@ void GuiInputHandler::open_project_commit(int index) {
     // 2026-10-25, the render player's precedent made one rule for the
     // overlays: an overlay stays standing under its own question, Cancel
     // returning to it, the affirmative ending it — the classes' record at
-    // redesign_button_enabled's head): the question's page takes the view in
-    // place of the list (architect 2026-11-20) and owns the keyboard and the
-    // pointer ahead of the picker's router and veil, and its Cancel finds
-    // the picker as it stood, its highlight and its scroll untouched. THE
+    // redesign_button_enabled's head): the question stands over the list
+    // and owns the keys and the pointer ahead of the picker's router and
+    // veil, and its Cancel finds the picker as it stood, its highlight
+    // untouched. THE
     // PICKER ENDS WITH ITS SESSION
     // WHEN THE REOPEN IS CERTAIN: a clean tab's immediate completion or the
     // question's Save / Discard asks the platform to stop run(), and the
@@ -6125,7 +6060,8 @@ void GuiInputHandler::open_settings_page(std::string_view seat_key) {
 // key (`;` and the Settings key), NONE, the listing at its top (a row is lit only
 // where it reflects something, folder_overlay.h's head, architect
 // 2026-11-27); either through the one set_highlight, a lit row landing
-// centered as far as the listing's ends allow (scroll_row_centered).
+// centered as far as the listing's ends allow (the chrome's,
+// folder_overlay.h's head).
 void GuiInputHandler::build_settings_page_rows(std::string_view seat_key) {
     AppState::FolderOverlay& ov = app.folder_overlay;
     ov       = AppState::FolderOverlay{};
@@ -6146,9 +6082,7 @@ void GuiInputHandler::build_settings_page_rows(std::string_view seat_key) {
     const std::span<const char* const> keys(kSettingsEditorKeys);
     list(keys.subspan(kSettingsEditorPieceKeyCount));
     list(kSettingsPagePieceKeys);
-    folder_overlay::clamp_scroll(app);
     folder_overlay::set_highlight(app, seat);
-    folder_overlay::scroll_row_centered(app, ov.highlight_row);
 }
 
 // THE RETURN FROM A VALUE LIST (architect 2026-10-28: "the cancel
@@ -6181,14 +6115,14 @@ void GuiInputHandler::return_to_settings_page(std::string seat_key) {
 // in place, under this same picker session (build_value_list_rows), a
 // sub-page whose commit and Cancel return to this page
 // (return_to_settings_page). On every other row THE PAGE
-// CLOSES (close_picker — the overlay and the on-screen keyboard never both
-// stand, and the editor is a modal whose sub-page takes the page's place)
+// CLOSES (close_picker — an overlay and an editor never both stand, and the
+// editor is a modal that takes the page's place)
 // AND THE SETTINGS EDITOR
 // OPENS ON THE ROW'S KEY, ITS ENTRY THE VALUE THE KEY HOLDS, the caret at its
 // end (GuiSettingsEditor::open; architect 2026-11-19: "One,
-// agree." — the value alone; no label, architect 2026-11-22), THE VALUE
-// SUB-PAGE (architect 2026-11-20; paint_handler.cpp): the on-screen
-// keyboard's Enter and Esc reopen this page on the row's key
+// agree." — the value alone; no label, architect 2026-11-22), THE LINE
+// EDITOR (architect 2026-11-20; the chrome's, 2026-11-29): its Enter and
+// Esc reopen this page on the row's key
 // (handle_settings_editor_key, architect 2026-10-28).
 void GuiInputHandler::settings_page_commit(int index) {
     if (!app.picker.active) return;
@@ -6221,14 +6155,13 @@ void GuiInputHandler::settings_page_commit(int index) {
 // that page (return_to_settings_page).
 
 // THE LIST: the key's values (GuiSettingsEditor::value_choices, the
-// domains' one owner), one Plain row per value (wearing SETUP's gear,
-// paint_list_view's list_row_drawing), no title row,
+// domains' one owner), one Plain row per value, no title row,
 // the value both what the row shows and what the tap commits; the overlay
 // records THE KEY (`value_key`), which the commit routes the value to. The
 // band opens on THE LIVE VALUE — the row whose value is the key's current
 // one (GuiSettingsEditor::setting_value, the writer's spelling, which every
-// row value shares), seated by the one set_highlight and centered in the
-// band (scroll_row_centered, architect 2026-10-26). Every listed key's live
+// row value shares), seated by the one set_highlight and centered by the
+// chrome (folder_overlay.h's head, architect 2026-10-26). Every listed key's live
 // value is in its list by the load wall's own grammar, so its row is lit (a
 // row is lit only where it reflects something, folder_overlay.h's head,
 // architect 2026-11-27).
@@ -6248,9 +6181,7 @@ void GuiInputHandler::build_value_list_rows(const std::string& key) {
         row.value = std::move(value);
         ov.rows.push_back(std::move(row));
     }
-    folder_overlay::clamp_scroll(app);
     folder_overlay::set_highlight(app, live);
-    folder_overlay::scroll_row_centered(app, ov.highlight_row);
 }
 
 // THE OPEN ACT on row `index` — the row's tap (the overlay's own
@@ -6335,12 +6266,10 @@ void GuiInputHandler::open_trim_presets(
         }
     }
     build_trim_presets_rows(seat);
-    folder_overlay::scroll_row_centered(app, ov.highlight_row);
     viewport.invalidate_all();
 }
 
-// THE ROWS: one Plain row per preset (wearing PRESETS' bookmark,
-// paint_list_view's list_row_drawing), in the list's order — THE
+// THE ROWS: one Plain row per preset, in the list's order — THE
 // MUSIC'S ORDER (trim_preset_before, trim_presets_file.h; architect
 // 2026-10-28), the overlay's presets kept sorted by the read and the
 // write road (persist_trim_presets) — the text THE PRESET'S NAME ALONE
@@ -6361,14 +6290,13 @@ void GuiInputHandler::build_trim_presets_rows(int highlight) {
         row.name = p.name;
         ov.rows.push_back(std::move(row));
     }
-    folder_overlay::clamp_scroll(app);
     folder_overlay::set_highlight(app, highlight);
 }
 
 // THE OPEN ACT on row `index` — the row's tap (the overlay's own
 // press-and-lift, whose first half already highlighted it), the one road to
-// it (no Enter reaches a folder-overlay row: no on-screen keyboard stands
-// under the list): THE ROW'S PAIR BECOMES THE ACTIVE TAB'S LIVE TRIM, THE
+// it (no Enter reaches a folder-overlay row: no editor stands under the
+// list): THE ROW'S PAIR BECOMES THE ACTIVE TAB'S LIVE TRIM, THE
 // PRESET IS FRAMED, AND THE LIST CLOSES (architect 2026-11-19: "On
 // selecting a trim preset, the overlay should close."; the walk, DOWN / UP,
 // moves the highlight without applying). Both bounds are written and
@@ -6669,7 +6597,6 @@ void GuiInputHandler::commit_trim_preset_name() {
     // name is judged AGAINST THE OTHER PRESETS (the preset's own current name
     // is no clash), and the preset keeps its pair.
     if (trim_name_rename_ && name == trim_name_seat_) {
-        viewport.invalidate_modal_dialog_area();
         text_editor::deactivate(app.settings_editor);
         return;
     }
@@ -6686,8 +6613,6 @@ void GuiInputHandler::commit_trim_preset_name() {
     auto why = trim_preset_name_refusal(name, others);
     if (!why) why = trim_preset_file_name_refusal(name);
     if (why) {
-        text_editor::refuse(app.settings_editor);
-        viewport.invalidate_dialog_editor_box();
         const std::string refusal = "Preset name rejected: " + *why;
         std::fprintf(stderr, "warptempo_gui: %s\n", refusal.c_str());
         notifications.notify(AppState::NotificationClass::Normal, refusal);
@@ -6709,7 +6634,6 @@ void GuiInputHandler::commit_trim_preset_name() {
     // stands, the change absent and the seat the one the name editor was
     // opened over (open_trim_preset_name_editor).
     if (persist_trim_presets(trim_name_presets_)) trim_name_seat_ = name;
-    viewport.invalidate_modal_dialog_area();
     text_editor::deactivate(app.settings_editor);
 }
 
@@ -6789,9 +6713,8 @@ void GuiInputHandler::confirm_trim_preset_delete() {
     // AFTER A DELETE NO ROW IS LIT (architect 2026-11-27: "None" — "Like a
     // file manager, for example, if I delete a file, it won't automatically
     // select the first file on the list. It'll just have no selection.";
-    // folder_overlay.h's head). The re-list keeps the list's scroll, clamped
-    // onto the shorter listing (build_trim_presets_rows), never a jump to
-    // the top for a delete in the middle.
+    // folder_overlay.h's head). The chrome keeps the list's scroll where
+    // the rows allow (folder_overlay.h's head).
     build_trim_presets_rows(-1);
     viewport.invalidate_all();
 }
@@ -6813,7 +6736,8 @@ void GuiInputHandler::confirm_trim_preset_save() {
     // THE HIGHLIGHT FOLLOWS THE PRESET, NOT THE INDEX (architect
     // 2026-10-28): the new pair may move it in the list's order (the write road's
     // sort), so the saved preset is found BY NAME at its new row, the
-    // re-list's seat scrolling it into view (folder_overlay::set_highlight).
+    // re-list's seat (folder_overlay::set_highlight), the chrome scrolling
+    // it into view.
     int seat = index;
     for (std::size_t i = 0; i < ov.trim_presets.size(); ++i) {
         if (ov.trim_presets[i].name == saved) {
@@ -6918,7 +6842,8 @@ void GuiInputHandler::open_bpm_form(std::optional<GuiBpmField> seat) {
 // bpm_form_commit), so row f is field f. THE SEAT is `seat`'s row, none
 // for std::nullopt (the listing at its top),
 // through the one set_highlight, a lit row landed centered as far as the
-// listing's ends allow (scroll_row_centered), the settings page's landing.
+// listing's ends allow (the chrome's, folder_overlay.h's head), the settings
+// page's landing.
 void GuiInputHandler::build_bpm_form_rows(std::optional<GuiBpmField> seat) {
     AppState::FolderOverlay& ov = app.folder_overlay;
     ov       = AppState::FolderOverlay{};
@@ -6932,9 +6857,7 @@ void GuiInputHandler::build_bpm_form_rows(std::optional<GuiBpmField> seat) {
                    bpm_field_text(owner, static_cast<GuiBpmField>(f));
         ov.rows.push_back(std::move(row));
     }
-    folder_overlay::clamp_scroll(app);
     folder_overlay::set_highlight(app, seat ? static_cast<int>(*seat) : -1);
-    folder_overlay::scroll_row_centered(app, ov.highlight_row);
 }
 
 // THE OPEN ACT on row `index` — the row's tap (the overlay's own
@@ -7135,35 +7058,22 @@ void GuiInputHandler::history_load_in_place() {
 
 // -- The picker's shared machinery --------------------------------------------
 
-// The widget's two highlight mechanics (folder_overlay.h owns the clamps and
-// the scroll-into-view) with the picker's damage on top — the band as it
-// stands, which is the whole of what a moved highlight touches, and under the
-// TRIM PRESETS LIST the controls row too, whose faces read the highlight
-// (trim_presets_button_enabled: the pair's walls, Save and Delete).
-// THE SEAT IS THE ROW TAP'S (its one caller, folder_overlay_highlight_row):
-// THE PRESS NEVER SCROLLS (architect 2026-11-21;
-// folder_overlay::seat_tapped_row), the walk alone keeping its row in view.
+// The list's two highlight mechanics (folder_overlay.h's set_highlight and
+// move_highlight). They damage nothing: the list and its buttons are the
+// Material chrome's, republished through the OVERLAY section
+// (ui_snapshot.cpp). THE SEAT IS THE ROW TAP'S (its one caller,
+// folder_overlay_highlight_row), the walk the highlight pair's.
 void GuiInputHandler::picker_set_highlight(int index) {
     if (!app.picker.active) return;
-    if (folder_overlay::seat_tapped_row(app, index)) {
-        viewport.invalidate_rect(folder_overlay::surface_rect(app));
-        if (app.folder_overlay.owner ==
-            AppState::FolderOverlay::Owner::TrimPresets)
-            viewport.invalidate_modal_dialog_area();
-    }
+    (void)folder_overlay::set_highlight(app, index);
 }
 
 void GuiInputHandler::picker_move_highlight(int delta) {
     if (!app.picker.active) return;
-    if (folder_overlay::move_highlight(app, delta)) {
-        viewport.invalidate_rect(folder_overlay::surface_rect(app));
-        if (app.folder_overlay.owner ==
-            AppState::FolderOverlay::Owner::TrimPresets)
-            viewport.invalidate_modal_dialog_area();
-    }
+    (void)folder_overlay::move_highlight(app, delta);
 }
 
-// THE VALUE SUB-PAGE'S ONE WORD (AppState::value_page, the contract
+// THE LINE EDITOR'S ONE WORD (AppState::value_page, the contract
 // there): the standing list's owner tag — written by the three openers of a
 // line editor just before their close_picker.
 void GuiInputHandler::seat_value_page() {
@@ -7195,14 +7105,14 @@ void GuiInputHandler::route_picker_key(GuiKey key, GuiInputState mods) {
 
     // THE OPENER ARMS AND THE TOOLTIP LAMP'S ARE THE WHOLE VOCABULARY
     // (architect 2026-10-30: the
-    // roster and the on-screen keyboard are the two producers of every key;
-    // no keyboard stands under a picker, every content's editor opening only
+    // roster and the editors' keys are the two producers of every key;
+    // no editor stands under a picker, every content's editor opening only
     // after its close, and the roster's two lifts the picker's veil admits
     // are the content's own opener's and the tooltip lamp's,
     // overlay_admits_button at
     // finish_chrome_press_release). Every other act the picker has is its
-    // row's tap or a controls-row button, reached through the pointer
-    // (claim_folder_overlay_press, dispatch_modal_dialog_button), never here.
+    // row's tap or a button, reached through the chrome's RowTap and
+    // OverlayAct commands (input_ui_commands.cpp), never here.
     // The five picker contents share this router and the overlay's tag says
     // whose opener a chord is, so each content's opener chords act under it
     // alone. The settings page and the value list it swaps in share ONE
@@ -7264,15 +7174,10 @@ void GuiInputHandler::route_picker_key(GuiKey key, GuiInputState mods) {
     // ordinary dispatch's arm calls (handle_trim_maximize), THE LIST STAYING
     // STANDING, its rows and highlight untouched. The list stays truthful:
     // its rows are names alone, and the one face that reads the live trim,
-    // the controls row's Save (trim_presets_button_enabled: the highlighted
-    // pair against the tab's trim), is damaged here (the controls row's
-    // area).
-    // The reset lands under the standing box, the trim bar and the waveform
-    // covered while the list stands (folder_overlay.h's head), and shows at
-    // the list's close, whose damage is the whole window.
+    // the list's Save (trim_presets_button_enabled: the highlighted pair
+    // against the tab's trim), follows in the OVERLAY section's next publish.
     if (trim_presets && is_trim_reset_key(key, mods)) {
         handle_trim_maximize();
-        viewport.invalidate_modal_dialog_area();
         return;
     }
 
@@ -7981,7 +7886,7 @@ void GuiInputHandler::open_render_player() {
 
 // THE PLAYER'S TWO CHORDS ARE ITS OPENER'S AND THE TOOLTIP LAMP'S (architect
 // 2026-10-30: the roster
-// and the on-screen keyboard are the two producers of every key; no keyboard
+// and the editors' keys are the two producers of every key; no editor
 // stands under the player, its opener refusing under every editor, and the
 // two roster lifts its veil admits are Play Renders', bare `l`, and the
 // tooltip lamp's, bare backslash,
@@ -7990,9 +7895,9 @@ void GuiInputHandler::open_render_player() {
 // TOGGLES THE TOOLTIP LAMP (architect 2026-11-10: "tips should remain open
 // in all situations" — the lamp's one setter, the player standing, so its
 // row's hints light and go out where they stand). Every other act the
-// player has is a row's tap or a controls-row button, reached through the
-// pointer (claim_folder_overlay_press, dispatch_modal_dialog_button), or the
-// car's (on_media_command), never here.
+// player has is a row's tap or a button, reached through the chrome's RowTap
+// and OverlayAct commands (input_ui_commands.cpp), or the car's
+// (on_media_command), never here.
 void GuiInputHandler::route_render_player_key(GuiKey key, GuiInputState mods) {
     if (is_tooltip_lamp_key(key, mods)) {
         set_show_tooltips(!app.show_tooltips);
@@ -8830,9 +8735,7 @@ void GuiInputHandler::run_waveform_lane_playhead_step(
 void GuiInputHandler::handle_plain_bare_keys(GuiKey key) {
     switch (key) {
     // (NO ESCAPE ARM: bare Esc is the editors' alone (2026-10-30), the
-    // on-screen keyboard its one producer — on_key's Esc statement. The
-    // notification stack's whole-stack clear is the card's own long press,
-    // notifications.h.)
+    // editor's cancel its one producer — on_key's Esc statement.)
     case GuiKeys::Left:
         // THE WAVEFORM-LANE STEP — one step back in the active column's unit
         // (horizontal_arrow_step, gui_input.h: a painted column, or a hop on
@@ -8985,12 +8888,12 @@ void GuiInputHandler::handle_plain_bare_keys(GuiKey key) {
 // NO HATCH (2026-10-25), every other chord consumed at the gate.
 //
 // THE EDITOR'S EXTRA KEYS ARE ANSWERED HERE, AHEAD OF THE ROUTE (architect
-// 2026-11-20 / 21; onscreen_keyboard.h's THE EDITOR'S EXTRA KEYS):
+// 2026-11-20 / 21; flag_editor.h's step_keys_live and its siblings):
 // bare UP / DOWN step the text — the tempo step on the flag editor's, the
 // bound step on the bound editor's (GuiFlagEditor::step_editor_text) — and
 // the bare pass key toggles the flag editor's text between owner and pass
 // (toggle_inherit_editor_text); each rewrites the text and commits nothing.
-// The gate admits each only where the keyboard paints it live, so no other
+// The gate admits each only where the chrome shows it live, so no other
 // kind sees one. TAB is the route's own completion hook: the flag editor
 // passes its label reference's completion (complete_label_reference), the
 // bound editor no hook (its Tab drops at the gate).
@@ -9008,25 +8911,19 @@ bool GuiInputHandler::handle_top_flag_editor_key(GuiKey key,
     }
     if (app.top_flag_editor.kind == text_editor::Kind::IterBound) {
         // The ITERATION BOUND editor: the payload editor's route — the same
-        // modal route, the same top-strip repaint, its whole surface (a
-        // refusal's restarted caret included) being the field in the strip.
+        // modal route.
         return route_modal_editor_key(
             app.top_flag_editor, key, mods,
             /*autocomplete=*/nullptr,
             [this] { flag_editor.commit_iter_bound_edit(); },
-            [this] { flag_editor.exit_top_flag_edit_no_commit(); },
-            [this] { viewport.invalidate_top_strip(); });
+            [this] { flag_editor.exit_top_flag_edit_no_commit(); });
     }
-    // FlagPayload: the same modal route, the same top-strip repaint. A
-    // refusal recolours nothing and only restarts the caret's blink
-    // (render_flag_editor_box, architect 2026-10-03; text_editor::refuse),
-    // so the strip is the whole damage of its every keystroke.
+    // FlagPayload: the same modal route.
     return route_modal_editor_key(
         app.top_flag_editor, key, mods,
         [this] { return flag_editor.complete_label_reference(); },
         [this] { flag_editor.commit_top_flag_edit(); },
-        [this] { flag_editor.exit_top_flag_edit_no_commit(); },
-        [this] { viewport.invalidate_top_strip(); });
+        [this] { flag_editor.exit_top_flag_edit_no_commit(); });
 }
 
 // Settings-prompt editor key routing, through the shared modal route.
@@ -9044,8 +8941,8 @@ bool GuiInputHandler::handle_top_flag_editor_key(GuiKey key,
 // "otherwise it's assumed I am editing one key only" — the
 // line editor a sub-page of the page, as the value lists are), and THIS IS
 // ITS ONE HOOK: every road that closes the editor without leaving the
-// program passes through this route — the on-screen keyboard's Enter and
-// Esc, the sub-page's only controls (architect 2026-11-20) — so an
+// program passes through this route — the editor's Enter and Esc, its only
+// controls (architect 2026-11-20) — so an
 // editor standing before the key and gone after it is Enter applied, Enter
 // unchanged or Esc, and the page reopens through its own open road
 // (open_settings_page: its guards, a fresh session, its modal stop a no-op
@@ -9059,7 +8956,7 @@ bool GuiInputHandler::handle_top_flag_editor_key(GuiKey key,
 // THE TRIM PRESET'S NAME EDITOR RIDES THIS ROUTE AND THIS HOOK (architect
 // 2026-10-28): the line editor's buffer carries its kind
 // (Kind::TrimPresetName, AppState::settings_editor), so the same roads reach
-// here — the on-screen keyboard's Enter and Esc —
+// here — the editor's Enter and Esc —
 // and the KIND, read before the route (a close resets it), forks the route
 // and the return: no completion (Tab greyed, tab_key_live), the name's
 // commit (commit_trim_preset_name), and on the close THE TRIM PRESETS LIST
@@ -9087,22 +8984,19 @@ bool GuiInputHandler::handle_settings_editor_key(GuiKey key,
                     app.settings_editor, key, mods,
                     /*autocomplete=*/nullptr,
                     [this] { commit_trim_preset_name(); },
-                    [this] { settings_editor.exit_no_commit(); },
-                    [this] { viewport.invalidate_dialog_editor_box(); });
+                    [this] { settings_editor.exit_no_commit(); });
             case text_editor::Kind::BpmField:
                 return route_modal_editor_key(
                     app.settings_editor, key, mods,
                     /*autocomplete=*/nullptr,
                     [this] { flag_editor.commit_bpm_field(); },
-                    [this] { settings_editor.exit_no_commit(); },
-                    [this] { viewport.invalidate_dialog_editor_box(); });
+                    [this] { settings_editor.exit_no_commit(); });
             default:
                 return route_modal_editor_key(
                     app.settings_editor, key, mods,
                     [this] { return settings_editor.autocomplete_value(); },
                     [this] { settings_editor.commit(); },
-                    [this] { settings_editor.exit_no_commit(); },
-                    [this] { viewport.invalidate_dialog_editor_box(); });
+                    [this] { settings_editor.exit_no_commit(); });
         }
     }();
     if (was_active && !text_editor::is_active(app.settings_editor)) {

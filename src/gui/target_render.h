@@ -53,7 +53,7 @@ std::vector<uint8_t> compute_live_render_fingerprint(const AppState& app,
 // DETECT: a trigger arriving within this of the previous one makes a RUN. It
 // covers the MACHINE-CADENCE producers with headroom and nothing else — roughly
 // TWICE the 40 ms hold-repeat interval (25 a second, platform_android.cpp's
-// set_repeat_info) and far above a drag's
+// set_repeat_rate) and far above a drag's
 // per-pointer-frame cadence (~8-16 ms) —
 // while deliberately EXCLUDING leisurely manual tapping, which is a series of
 // distinct actions and keeps the one-off lifecycle.

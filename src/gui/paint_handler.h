@@ -74,13 +74,6 @@ std::string status_bar_text(AppState& app);
 // lower-layer include graph. The strips' ends and the modal controls row's
 // are the well's first and last columns (render.h's well_columns).
 
-// A LINE EDITOR WEARS NO LABEL: its value sub-page is the one focused entry
-// and nothing else, no title and no value's name (architect 2026-11-22:
-// "the user is expected to have expert knowledge"; paint_handler.cpp's THE
-// VALUE SUB-PAGE, paint_value_page). The project picker has no text field
-// and wears no label either: it is the field-less picker over the folder
-// overlay (architect 2026-08-28).
-
 // THE `h` HISTORY LANE'S ONE LABEL SPELLING — THE LINE'S OWN TEXT AS THE
 // LIVE LANE SHOWS IT, NO SIGN (architect 2026-10-26: "we could also
 // remove the brackets plus minus, because that becomes redundant at that
@@ -486,21 +479,6 @@ struct FlagCache {
     // segment's (architect 2026-11-04, render.h's THE STATES), so the
     // axis paints nothing here; the focus it belongs to is keyed by
     // fp_selection_hash.)
-    // THE STANDING MARKER-LANE EDITOR'S SUPPRESSION — WHICH MARKER and WHICH
-    // OF ITS BOXES the cached pass does not paint (SuppressedBox, render.h,
-    // where the one model is stated). Both halves are content facts of this
-    // surface: opening, closing or retargeting an editor changes which boxes
-    // the pass must contain, and so does moving between a marker's own cells,
-    // since a lower-bound field and an upper-bound field on the SAME marker
-    // suppress different boxes. Without them the cache would keep the
-    // suppressed frame after the editor closed — and keep the drawn box while
-    // it opened.
-    //
-    // ONE FACT IN TWO FIELDS: a bare index could not say WHICH cell
-    // (2026-09-05, the bound editors). The value is the one
-    // derivation's (suppressed_flag_box), read here and by the painter alike.
-    int       fp_suppressed_box_index     = -1;
-    int       fp_suppressed_box_cell      = 0;
     // THE HISTORY MODE'S NINE INPUTS (the `h` view — AppState::HistoryMode).
     // While it stands this surface carries the shown commit's DELTA instead of
     // any live marker, so what it must contain is decided by: whether the mode
@@ -838,20 +816,6 @@ struct GuiPaintHandler {
     // input_pointer.cpp), through Viewport::tooltip_box_for_show_ (wired in
     // main.cpp).
     GuiRect tooltip_box_for_show();
-    // THE CARDS AS A CHANGED STACK WILL BE LAID OUT (architect 2026-11-16,
-    // the beats: a stack change damages the cards it changes, not the
-    // stack's whole room): `out` takes one entry a card paint_notifications
-    // would lay out and publish for the stack as it stands — its id and its
-    // rect clipped to the room, in the stack's order — ASKED OF THE PAINTER
-    // ITSELF, the tooltip's way (tooltip_box_for_show): a card's width is
-    // its shaped sentence's and its height its wrapped lines', which only
-    // that body's layout pass derives, so this runs it in its MEASURE form
-    // on a target that holds no pixel — the layout pass and nothing after
-    // it, no card painted, the publication untouched. ONE CALLER, the
-    // stack's damage owner (Viewport::invalidate_notification_stack),
-    // through Viewport::notification_stack_laid_out_ (wired in main.cpp).
-    void notification_stack_laid_out(
-        std::vector<AppState::NotificationPainted>& out);
 
     // Resolve the history mode's CURRENT commit into app.history_mode.flags, the
     // painted-order list the lane's diff pass consumes. Called from
@@ -1290,7 +1254,7 @@ private:
     // (AppState::redesign_tooltip.rect) only so the hide edge can damage it,
     // and empties it when no box stands and the run's clip has repainted
     // where the last one stood (the rule at the body's head, 2026-11-16).
-    // IT SERVES TWO SURFACES — the roster and the modal's word buttons, one
+    // IT SERVES TWO SURFACES — the roster and the score viewer's row, one
     // tooltip state whose owner names which (the
     // encoding is at AppState::RedesignTooltip) — which is why it paints
     // AFTER paint_modal_dialog: it reads the stash that call publishes, and a
@@ -1303,29 +1267,8 @@ private:
     // nothing painted, no record touched.
     bool    tooltip_measuring_ = false;
     GuiRect tooltip_measured_{0, 0, 0, 0};
-    // THE CARDS' MEASURE FORM (notification_stack_laid_out): where the
-    // measure's list goes while paint_notifications runs for it, null in
-    // every real run.
-    std::vector<AppState::NotificationPainted>* notifications_measured_ =
-        nullptr;
-    // (The tooltip is Arc's and the cards notifyd's, each its own look, both
-    // on paint_floating_box's rounded box at its carried opacity,
-    // paint_handler.cpp.)
-    // THE NOTIFICATION CARDS (2026-08-29): the visible stack in notifyd's
-    // corner, top right (notifications.h), painted after the flag editor's
-    // box — above every lane and the
-    // keyboard slot, below the pointer-transient tooltip and above the modal (the order is on_redraw's step 13). It
-    // PUBLISHES each card's rect (AppState::Notifications::painted)
-    // for the press claim and the hover walk, and runs on
-    // every frame for the floating surfaces' own reason: a skipped run would
-    // strand a stale publication. Model and ruling at notifications.h.
-    void paint_notifications(cairo_t* cr);
-    // (The open flag editor has no pass member here. It is render_flag_editor_box
-    // in render.cpp — the last of the marker lane's paint pass, the field
-    // standing in the flag itself and sharing the flag painter's class
-    // ladder, pads, baseline and shaping. on_redraw calls the
-    // free function directly, in the floating-surfaces slot and for their
-    // reason: it publishes geometry the pointer path reads.)
+    // (The tooltip is Arc's, on paint_floating_box's rounded box at its
+    // carried opacity, paint_handler.cpp.)
     // THE CANVAS PASSES PAINT THROUGH THE CANVAS SINK (2026-10-13,
     // canvas_sink.h): the plate, the ring, the stems and their runs, the
     // cursor, the scanner, the anchor and the sweep highlight below — into
@@ -1433,78 +1376,12 @@ private:
     // definition.
     void paint_sweep_highlight(GuiCanvasSink& sink, const GuiRect& area);
     void paint_bottom_strip(cairo_t* cr);
-    // THE MODAL (2026-08-13): the overlays' controls on the modal family's
-    // controls row (modal_box.h, 2026-10-14); A QUESTION'S PAGE AND
-    // THE PROGRESS PAGE, the box's view the page and their answers word
-    // buttons on that row; and a line editor's VALUE SUB-PAGE, the box's
-    // view the page, its label and one entry on it and no button (architect
-    // 2026-11-20); the
-    // bottom icon row's own painter yields the lane to it while an overlay
-    // or a question's or the progress page stands
-    // (modal_owns_bottom_row); everything it lays cut at the on-screen
-    // keyboard's top line while that stands. Painted from on_redraw
-    // right after the keyboard slot,
-    // unconditionally: it publishes AppState::modal_dialog and
-    // AppState::dialog_editor_text, the geometry the pointer path's veil,
-    // button claims and click-to-caret read. The full design record is at the
+    // THE MODAL (2026-08-13): THE SCORE VIEWER'S BOX AND CONTROLS ROW
+    // (modal_box.h, 2026-10-14), the one modal surface painted here; the
+    // bottom icon row's own painter yields the lane to it while the viewer
+    // stands (modal_owns_bottom_row). Painted from on_redraw unconditionally:
+    // it publishes AppState::modal_dialog, the geometry the pointer path's
+    // veil and button claims read. The full design record is at the
     // definition.
     void paint_modal_dialog(cairo_t* cr);
-
-    // THE ON-SCREEN KEYBOARD (2026-08-27), the glass's key surface — the
-    // window's last rows, its block of keys seated in them, standing over
-    // the canvas's foot, the bottom icon row
-    // and the status bar, nothing relaid (onscreen_keyboard.h's placement
-    // block, its inventory of what yields under it; architect 2026-11-20). It
-    // paints AFTER every waveform pass and BEFORE the modal and the floating
-    // surfaces: the flag editor in the marker lane and a line editor's
-    // label and entry at the box's view's head stand above its top line,
-    // the box cut there.
-    //
-    // GATED WHOLE ON onscreen_keyboard::stands (onscreen_keyboard.h — the
-    // layout table, the geometry and the two lamps all live there): this body
-    // returns at its head while the keyboard does not stand.
-    //
-    // AND THEN ON ITS OWN EXPOSURE, exactly as the icon rows' passes are and
-    // for their reason: this pass shapes up to thirteen cap runs per row, which
-    // the outer Cairo clip would NOT elide, and a
-    // narrow per-frame damage must not pay for them — the caret blink damages
-    // the editor's box every half second above it (no play runs under an
-    // editor, every editor's open stopping it, architect 2026-11-20).
-    //
-    // It publishes no geometry: the press router derives its rects from the
-    // same walker this does, so there is no stash for a skipped run to strand.
-    // (The slot's as-painted bit is the dispatch's below.)
-    void paint_onscreen_keyboard(cairo_t* cr, const GuiRect& exposed);
-
-    // THE KEYBOARD SLOT (2026-08-28): the ONE band that
-    // the on-screen keyboard and the FOLDER OVERLAY (folder_overlay.h) share
-    // — the overlay replaces the keyboard there, so at most one tenant
-    // stands. This dispatch is the slot's one paint entry and THE ONE WRITER
-    // of AppState::keyboard_painted_standing and overlay_painted_standing
-    // (the slot comparator's as-painted bits, one a tenant,
-    // onscreen_keyboard::reconcile_slot_standing): it refreshes each only on
-    // a rect that FULLY COVERS that tenant's band — the roster publisher's
-    // own rule, for two edges (a show whose route damaged only the marker
-    // lane or the bottom icon row, a hide painted first by an unrelated
-    // narrow damage) — then paints whichever tenant stands.
-    // NOT exposure-gated, for the bit's sake: it runs on EVERY frame class
-    // (one platform query and two bit reads with the slot down).
-    void paint_keyboard_slot(cairo_t* cr, const GuiRect& exposed);
-
-    // THE FOLDER OVERLAY (2026-08-28, the render player): the keyboard-slot
-    // list panel, Thunar's list under Arc in the modal family's view
-    // (architect 2026-11-19; folder_overlay.h's THE FACES) — folder
-    // and wav rows with their drawings, the plain rows with their opener
-    // key's (paint_handler.cpp's list_row_drawing), the
-    // page's disabled rows in the dim print (`text_dim`), the
-    // highlighted row and the row under a press one flat fill in the
-    // selection pair, all under the band's
-    // clip and the live scroll offset. Gated whole on folder_overlay::stands
-    // — and NOT PAINTED UNDER A QUESTION'S PAGE OR THE PROGRESS PAGE, either
-    // standing in the list's place (modal_page_stands; architect
-    // 2026-11-20) —
-    // and then on its own exposure per row, as the keyboard is. It publishes
-    // no geometry: the press router walks the same row table through the same
-    // walker (folder_overlay::for_each_row / row_at).
-    void paint_folder_overlay(cairo_t* cr, const GuiRect& exposed);
 };

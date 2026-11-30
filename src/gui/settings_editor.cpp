@@ -170,14 +170,12 @@ FolderNameAdvance folder_name_advance(const std::filesystem::path& dir,
 // as the recall's does; its over-capacity refusal is silent for the recall's
 // reason (the text is the product's own, not the user's), and answers false
 // because the buffer stood still.
-bool append_at_line_end(AppState& app, Viewport& viewport,
-                               const std::string& append) {
+bool append_at_line_end(AppState& app, const std::string& append) {
     const std::string before = app.settings_editor.pending;
     app.settings_editor.cursor_pos       =
         static_cast<int>(app.settings_editor.pending.size());
     app.settings_editor.selection_anchor = -1;
     (void)text_editor::replace_selection(app.settings_editor, append);
-    viewport.invalidate_dialog_editor_box();
     return app.settings_editor.pending != before;
 }
 
@@ -301,7 +299,6 @@ std::vector<std::string> GuiSettingsEditor::value_choices(
 
 void GuiSettingsEditor::exit_no_commit() {
     if (!text_editor::is_active(app.settings_editor)) return;
-    viewport.invalidate_modal_dialog_area();
     text_editor::deactivate(app.settings_editor);
 }
 
@@ -322,8 +319,6 @@ bool GuiSettingsEditor::commit_gui_setting(const std::string& key,
     // is built once and read by the stderr line and by the card, the refused
     // field saying nothing of why (it stands as it was, nothing more).
     auto reject = [&](const std::string& reason) {
-        text_editor::refuse(app.settings_editor);
-        viewport.invalidate_dialog_editor_box();
         const std::string refusal = "Settings edit rejected: " + reason;
         std::fprintf(stderr, "warptempo_gui: %s\n", refusal.c_str());
         notifications.notify(AppState::NotificationClass::Normal, refusal);
@@ -332,14 +327,12 @@ bool GuiSettingsEditor::commit_gui_setting(const std::string& key,
         std::fprintf(stderr,
             "warptempo_gui: Setting applied: %s=%s\n",
             key.c_str(), value.c_str());
-        viewport.invalidate_modal_dialog_area();
         text_editor::deactivate(app.settings_editor);
     };
     auto unchanged = [&]() {
         std::fprintf(stderr,
             "warptempo_gui: Setting unchanged: %s=%s\n",
             key.c_str(), value.c_str());
-        viewport.invalidate_modal_dialog_area();
         text_editor::deactivate(app.settings_editor);
     };
 
@@ -487,8 +480,6 @@ void GuiSettingsEditor::commit() {
     // key refuses, the open's account.)
     if (authoring_locked(app)) {
         const char* card = authoring_lock_card(app);
-        text_editor::refuse(app.settings_editor);
-        viewport.invalidate_dialog_editor_box();
         std::fprintf(stderr, "warptempo_gui: %s\n", card);
         notifications.notify(AppState::NotificationClass::Normal, card);
         return;
@@ -497,8 +488,6 @@ void GuiSettingsEditor::commit() {
     EngineSettings candidate = app.engine_settings;
     std::string reason;
     if (!validate_engine_setting(key, value, candidate, reason)) {
-        text_editor::refuse(app.settings_editor);
-        viewport.invalidate_dialog_editor_box();
         const std::string refusal =
             "Settings edit rejected: key '" + key + "' has invalid value '" +
             value + "': " + reason;
@@ -517,8 +506,6 @@ void GuiSettingsEditor::commit() {
     // the source. Refused here so the colliding value never reaches
     // app.engine_settings.
     if (render_output_source_collision(candidate, app.source_audio_path)) {
-        text_editor::refuse(app.settings_editor);
-        viewport.invalidate_dialog_editor_box();
         // The path names its BASENAME on the card, SINGLE-QUOTED as every
         // name is (notifications.h's card rules), and the stderr line names the
         // same.
@@ -548,7 +535,6 @@ void GuiSettingsEditor::commit() {
         std::fprintf(stderr,
             "warptempo_gui: Setting unchanged: %s=%s\n",
             key.c_str(), cur_serialized->c_str());
-        viewport.invalidate_modal_dialog_area();
         text_editor::deactivate(app.settings_editor);
         return;
     }
@@ -575,7 +561,6 @@ void GuiSettingsEditor::commit() {
         "warptempo_gui: Setting applied: %s=%s\n",
         key.c_str(), value.c_str());
 
-    viewport.invalidate_modal_dialog_area();
     text_editor::deactivate(app.settings_editor);
     // (The region is the trim, whose source-domain bounds the re-warp below
     // leaves untouched — the trim bar goes on showing it in the new
@@ -692,12 +677,9 @@ bool GuiSettingsEditor::commit_device_setting(const std::string& key,
     case DeviceSettingOutcome::NotDeviceKey:
         return false;
     case DeviceSettingOutcome::Refused:
-        text_editor::refuse(app.settings_editor);
-        viewport.invalidate_dialog_editor_box();
         return true;
     case DeviceSettingOutcome::Unchanged:
     case DeviceSettingOutcome::Applied:
-        viewport.invalidate_modal_dialog_area();
         text_editor::deactivate(app.settings_editor);
         return true;
     }
@@ -828,7 +810,7 @@ bool GuiSettingsEditor::complete_path_value(const std::string& value) {
 
     // The append lands at the LINE'S END (append_at_line_end, the
     // completers' shared tail).
-    return append_at_line_end(app, viewport, append);
+    return append_at_line_end(app, append);
 }
 
 // Returns whether the buffer CHANGED — the one autocomplete model's question
@@ -881,7 +863,6 @@ bool GuiSettingsEditor::autocomplete_value() {
     (void)text_editor::replace_selection(app.settings_editor,
                                          setting_value(page_key_));
 
-    viewport.invalidate_dialog_editor_box();
     // The literal answer, compared against the buffer this call started from:
     // recalling an EMPTY value (a blank free-text key such as an empty `url`
     // or `projects_repo`) onto an empty entry writes nothing and is honestly

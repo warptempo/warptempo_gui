@@ -83,7 +83,7 @@ constexpr const char* kCanvasVertexShader =
 //       texels stand only inside a hull (the transparency invariant), where
 //       mode 1 draws them over the list's pixel this draw left untouched;
 //   1 — THE BLENDED DRAW INSIDE A HULL (2026-11-19: the tooltip's
-//       .95 fill and its shadow, the cards' .95 fills): the texel goes out
+//       .95 fill and its shadow): the texel goes out
 //       as cairo holds it, PREMULTIPLIED (t.bgr, t.a), under the blend
 //       present_frame enables for this draw — the fixed state's premultiplied
 //       source-over

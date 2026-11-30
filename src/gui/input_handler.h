@@ -816,16 +816,15 @@ struct GuiInputHandler {
 
     // KEYBOARD COMMANDS ACT AT THE PRESS. This is the one ranked key
     // dispatch, and ITS PRODUCERS ARE TWO (architect 2026-10-30; the closed
-    // ruling at platform_android.cpp's key arm): THE ON-SCREEN KEYBOARD,
-    // whose presses and held repeats the platform delivers (main.cpp's
-    // set_on_key hook, synthesize_key) and which stands only under an editor,
-    // and THE ROSTER, whose chords the pointer synthesizes through this same
-    // body so every gate applies to them identically — the chrome lift and
-    // the hold-repeat tick (input_pointer.cpp), a chord reachable iff a
-    // roster row spells its key and its admissions grant the modifier (the
-    // long press Shift alone; the S Pen's barrel is no modifier on any key
-    // (2026-11-08), the on-screen keyboard's included — a keyboard key's
-    // one ctrl is Copy's and Paste's own). Its boundaries each
+    // ruling at platform_android.cpp's key arm): THE ROSTER, whose chords
+    // the pointer synthesizes through this same body so every gate applies
+    // to them identically — the painted lift and the hold-repeat tick
+    // (input_pointer.cpp), and the Material key's tap (ui_key_tap) — a
+    // chord reachable iff a roster row spells its key and its admissions
+    // grant the modifier (the long press Shift alone; the S Pen's barrel is
+    // no modifier on any key, 2026-11-08); and THE CHROME'S EDITOR AND
+    // ANSWER COMMANDS (input_ui_commands.cpp), whose Enter, Esc and extra
+    // keys reach the same body. Its boundaries each
     // live at their own homes: the editors' modality
     // (route_modal_editor_key), strict modifier validation (stated in full
     // below) and the held
@@ -1138,14 +1137,9 @@ struct GuiInputHandler {
     // — no asymmetry of the kind the architect named ("finger down works in
     // the upper half by waiting for the finger up, but on the lower half it
     // immediately dispatches the scanner").
-    // THE BODY IS THE
-    // CARVE-OUT'S ONE INVENTORY: the notification cards, the on-screen
-    // keyboard's surface (standing over the window's last rows, the canvas's
-    // foot among them, architect 2026-11-20), the folder overlay's band and
-    // the score viewer's panel.
-    // (The OPEN MARKER-LANE EDITOR'S BOX paints in the marker lane, so it is
-    // off the zone by the owner and the platform's editor-field query
-    // (below) routes a drag there to the caret drag.) SURFACE GEOMETRY ONLY: every
+    // THE BODY IS THE CARVE-OUT'S ONE INVENTORY: the score viewer's panel
+    // (every other surface over the canvas is the chrome's own view, which
+    // takes its own touches). SURFACE GEOMETRY ONLY: every
     // refusal (modal, prompt, loading/empty audio, live
     // pointer gesture) deliberately stays downstream — at
     // apply_touch_nav_update's per-frame state refusal, so a refused pan
@@ -1155,9 +1149,8 @@ struct GuiInputHandler {
     // ONE SURFACE ANSWER (architect 2026-10-16): a pan or pinch the zone
     // admitted navigates wherever its point travels until the lift, and
     // one it refused never navigates; the answer also decides whether the
-    // platform opens a WINDOW at all (on the zone, with no deadline; off it, and
-    // outside an editor's field, the down is the pointer on contact,
-    // 2026-09-25) — the platform state block owns those edges. Wired at main.cpp's set_touch_nav_hooks call.
+    // platform opens a WINDOW at all (on the zone, with no deadline; off it
+    // the down is the pointer on contact, 2026-09-25) — the platform state block owns those edges. Wired at main.cpp's set_touch_nav_hooks call.
     bool touch_point_in_pan_zone(const GuiPointerPlace& at) const;
 
     // THE SWEEP-ARMED QUERY (architect 2026-11-07): the platform
@@ -1356,56 +1349,6 @@ struct GuiInputHandler {
     void update_touch_region(const GuiPointerPlace& at);
     void end_touch_region();
 
-    // THE EDITOR-FIELD QUERY (2026-09-05) — the pan-zone query's third
-    // sibling, asked at the same down: does this point lie in the ACTIVE
-    // EDITOR'S FIELD (GuiTouchEditorField, gui_input.h, is the answer's
-    // contract)? It reads the ONE field rect the press claim reads
-    // (ActiveEditorText::field — the marker lane's published box, or the
-    // dialog editor's entry, modal_dialog.field), so the platform learns
-    // nothing about text and keeps no
-    // memory of taps. Wired at main.cpp's set_touch_nav_hooks call.
-    // Non-const because the active editor's resolution is (it yields the
-    // editor's own state pointer).
-    GuiTouchEditorField touch_point_in_editor_field(const GuiPointerPlace& at);
-
-    // THE TOUCH CARET DRAG (architect 2026-09-05, on the tablet: "make the
-    // tiny text box not feel broken" — a finger dragged inside the open
-    // editor moves the caret, the phone's own text vocabulary; the THIRD
-    // ruled touch divergence, taking the region trio's shape). THE FIELD'S
-    // VOCABULARY IS A TAP AND A DRAG, AND NOTHING ELSE (architect
-    // 2026-11-08): a TAP seats the caret, collapsing a selection, a plain DRAG
-    // moves it, collapsing too, a HOLD MEANS NOTHING (a rest then a drag
-    // moves the caret, a rest then a lift is still a tap — no touch window
-    // has a deadline), the pen and the finger alike — no selection handles,
-    // no magnifier, no toolbar, no sweep. THE SELECTION COMES FROM THE KEYS
-    // ALONE: the on-screen keyboard's latched Shift with LEFT / RIGHT
-    // (text_editor::handle_key's caret arm). These three are the GUI's
-    // answer to the
-    // platform's caret trio. They arm no drag record, keep no state of their
-    // own and nothing joins any_pointer_gesture_active: each acts on the
-    // editor active now, which IS the editor the stream began on (architect
-    // 2026-10-30: no road commits or opens an editor while the finger is
-    // down — the touch window has one owner and the on-screen keyboard needs
-    // a touch of its own), and with no editor active each is a no-op.
-    //
-    // begin_touch_caret_drag(x, y): the down point — clear any double-click
-    // seed (a caret drag is motion, and motion breaks a candidate, the
-    // rule the nav frames apply), drop any selection, seat
-    // the caret under x through THE ONE POINTER SEAT (set_editor_caret_from_x,
-    // a press: the blink left as GtkEntry's, its count restarted) and damage
-    // the editor's surface.
-    // update_touch_caret_drag(x, y): the same seat per delivered frame,
-    // nothing selecting — the I-beam follows the finger.
-    // end_touch_caret_drag(): THE DRAIN RULE — the caret stays where it was
-    // last seated, nothing selects, nothing commits, the
-    // editor stays open and Enter remains its one commit route; the blink is
-    // left as it runs (GtkEntry's release touches none), and the body damages
-    // the field. Fired on the finger's lift and on the hard
-    // ends alike (the platform's end split delivers or drops the staged
-    // final frame ahead of it, its record).
-    void begin_touch_caret_drag(const GuiPointerPlace& at);
-    void update_touch_caret_drag(const GuiPointerPlace& at);
-    void end_touch_caret_drag();
 
 
     // THE ROSTER'S POINTER WALK, one entry serving the WHOLE roster — the top
@@ -1647,8 +1590,8 @@ struct GuiInputHandler {
     // Nothing else moves: the act, the hold-repeat and the long press run on
     // the arm as ever, and the lift's look is the painter's to find. Called
     // by every arm that takes a face: arm_redesign_press,
-    // arm_modal_dialog_press, the on-screen keyboard's press, the
-    // two scrubs' claims (every press on the scale holds the knob).
+    // arm_modal_dialog_press and the score viewer's scrub claim (every press
+    // on the scale holds the knob).
     void press_face(const AppState::FaceFades::Face& face);
     // THE PRESS'S END (AppState::FaceFades' GTK'S RULE; architect
     // 2026-11-20, "arc-truthful"): the face's running fade held at
@@ -1657,8 +1600,7 @@ struct GuiInputHandler {
     // and a key its own act lit goes on toward lit from there. Called beside
     // the end's own damage, only where the face was showing the press: the
     // roster arm's end inside its key (take_chrome_press) and its feint out
-    // (on_motion's walk), a dialog button's feint out, lift, clear and
-    // keyboard release and cancel, the on-screen keyboard key's release, the
+    // (on_motion's walk), a dialog button's feint out, lift and clear, the
     // knob's release and clear.
     void hold_face(const AppState::FaceFades::Face& face);
     // THE SEAMS' BODIES (AppState::FaceFades' THE SEAMS; a seam is named by
@@ -1816,8 +1758,7 @@ struct GuiInputHandler {
     // press stands on a `repeats` button — the bottom icon row's four cardinal
     // arrows and Undo / Redo, the column in
     // kToolbarChords being the membership — this synthesizes that button's
-    // chord on the keyboard's own
-    // cadence, the first fire a hold beat after the press and the rest at the
+    // chord on the platform's key-repeat cadence, the first fire a hold beat after the press and the rest at the
     // platform's advertised repeat rate. One kind compare and one integer
     // compare when idle; every firing condition lives in the body, and the
     // burst's state and authoritative edge inventory are at
@@ -1888,8 +1829,8 @@ struct GuiInputHandler {
     void invalidate_roster_press_face(int index);
     // THE SAME FOR ONE DIALOG BUTTON of the published stash (architect
     // 2026-11-16, the beats): its face as painted, in place of the modal's
-    // whole box — every edge of the pointer's and the keyboard's press bits
-    // (the body's comment, input_pointer.cpp).
+    // whole box — every edge of the pointer's press bits (the body's
+    // comment, input_pointer.cpp).
     void invalidate_modal_press_face(int index);
 
     // THE MODAL DIALOG'S ARMED BUTTON, dropped on that same edge (2026-08-13):
@@ -1899,19 +1840,12 @@ struct GuiInputHandler {
     // are private, beside the modal's other pointer readers; the contract is at
     // the definition and the full edge list at AppState::modal_dialog_pressed.
     void clear_modal_dialog_press();
-    // THE RENDER PLAYER'S TWO ARMS' HARD ENDS (2026-08-28): the folder
-    // overlay's row press and the play-scrub's marker drag, dropped
-    // uncommitted on the pointer-leave edge (main.cpp's hook), the
-    // button-lost edge (clear_release_time_press_arms) and the FORCE-END
-    // FINALIZER (finalize_active_drags, which owes them because both arms are
-    // members of any_pointer_gesture_active and its callers promise a
-    // gesture-free state) — the contracts are with their press routers, in
-    // the player's block below; a live item the scrub's press paused stays
-    // PAUSED (a lost lift is not a commit).
-    void clear_folder_overlay_press();
-    void clear_player_scrub_drag();
-    // THE SCORE VIEWER'S SCRUB ARM (2026-10-26) drops on the same three
-    // edges OWING NOTHING on both faces (a lost lift is not a commit): the
+    // THE SCORE VIEWER'S SCRUB ARM (2026-10-26) drops uncommitted on the
+    // pointer-leave edge (main.cpp's hook), the button-lost edge
+    // (clear_release_time_press_arms) and the FORCE-END FINALIZER
+    // (finalize_active_drags, which owes it because the arm is a member of
+    // any_pointer_gesture_active and its callers promise a gesture-free
+    // state), OWING NOTHING on both faces (a lost lift is not a commit): the
     // page the press found is shown again and nothing is written (2026-10-27:
     // the page under the thumb is shown live, display only, its commit the
     // lift's); under the soundtrack the seek and the play-on are the lift's,
@@ -1964,23 +1898,6 @@ struct GuiInputHandler {
     // Reset.
     void close_score_viewer();
     void confirm_score_reset();
-    // THE NOTIFICATION CARDS' POINTER HALVES (2026-08-29; the rule is at
-    // notifications.h). The CLAIM ranks above every veil in on_button_press:
-    // a press on a published card is consumed whole, and the card is ONE
-    // BUTTON (2026-10-01) — the press anywhere on it ARMS the card
-    // (AppState::ChromePress's Card kind, carrying the press's stamp) and
-    // stops its clock. The LIFT is
-    // finish_notification_release, called at the head of on_button_release
-    // with the arm taken: inside the same card it dismisses that card, or
-    // every card when a hold past
-    // chrome_shift_hold_ms() says so; anywhere else it dismisses nothing.
-    // The HOVER is re-derived on every motion and cleared on the
-    // pointer-left edge, exactly as the folder overlay's is.
-    bool claim_notification_press(int x, int y);
-    void finish_notification_release(const AppState::ChromePress& arm,
-                                     int x, int y);
-    void update_notification_hover(int x, int y);
-    void clear_notification_hover();
     // THE WINDOW'S CLOSE ROAD — the platform's close request (Android's
     // Back) through main.cpp's set_on_close. It ends any live pointer gesture,
     // drops the tooltip, and runs the close owner
@@ -2043,7 +1960,7 @@ struct GuiInputHandler {
     // picker cluster below, private beside its openers); public for that one
     // caller, exactly as the editors' body above is.
     void close_picker();
-    // THE VALUE SUB-PAGE'S ONE WORD (AppState::value_page): the standing
+    // THE LINE EDITOR'S ONE WORD (AppState::value_page): the standing
     // list's owner tag, written by the three openers of a line editor before
     // their close.
     void seat_value_page();
@@ -2334,23 +2251,18 @@ struct GuiInputHandler {
     // True when ANY text editor is consuming printable keys — the settings
     // editor or the top-strip flag editor in ANY of
     // its kinds (unlike AppState::dialog_editor_session, which names the
-    // value sub-page's line editor — the settings editor's buffer in its
-    // three kinds — and omits
-    // the FlagPayload and IterBound kinds, both of which paint in the marker
-    // lane). The platform's
-    // key-repeat editor probe: the arm records it and a fire disarms when it
-    // no longer matches. Public because main.cpp's
-    // probe lambda calls it. keyboard_modal_editor_active delegates to this —
-    // see there for why the two concepts are necessarily the same set.
+    // line editor — the settings editor's buffer in its three kinds — and
+    // omits the FlagPayload and IterBound kinds, the marker lane's).
+    // keyboard_modal_editor_active delegates to this — see there for why the
+    // two concepts are necessarily the same set.
     bool any_text_editor_active() const;
 
-    // Press-time key-repeat eligibility, the platform's repeat_eligible_probe_.
-    // Repeat serves held-step gestures and editor typing; edge-triggered
-    // commands (one-shot actions, toggles, editor openers) never repeat. Judged
-    // under the PRESS-TIME context (the platform evaluates it before dispatch),
-    // so a press that opens an editor is judged pre-open and does not arm, while
-    // typing inside an already-open editor does. Public because main.cpp's
-    // probe lambda calls it. NOTHING REPEATS UNDER A PROMPT, THE PROGRESS
+    // Key-repeat eligibility, asked by both holds (the painted hold at its arm
+    // and per fire, tick_chrome_press_repeat; a Material key's later fires,
+    // ui_key_tap). Repeat serves held-step gestures and editor typing;
+    // edge-triggered commands (one-shot actions, toggles, editor openers)
+    // never repeat. Judged under the PRESS-TIME context, so a press that opens
+    // an editor is judged pre-open and does not arm. NOTHING REPEATS UNDER A PROMPT, THE PROGRESS
     // PAGE OR AN OVERLAY, and under an editor only its motion and typing
     // keys and the marker lane editor's live UP / DOWN (the main page's
     // UP / DOWN hold; architect 2026-11-20 / 21) — a Tab and the
@@ -2498,28 +2410,23 @@ private:
     //   whichever road it takes. Idempotent: the parked batch's later start
     //   finds it standing and keeps its session. The modal
     //   stop (stop_playback_for_modal_open), the roster hint's end, a fresh
-    //   session, entry 1 of `total`, and a whole-window damage — a modal has
-    //   no rect before its first paint, the prompts' own open.
+    //   session, entry 1 of `total`, and a whole-window damage (the top icon
+    //   row greys, the status bar blanks), the prompts' own open.
     // set_batch_progress_index: the entry now starting (1-based), from
-    //   dispatch_next_batch_entry at each dispatch, with what the step
-    //   changes damaged — the progress page's bar's rows through its count's
-    //   line (modal_box.h's ModalPageLines::step), not the page.
+    //   dispatch_next_batch_entry at each dispatch; it damages nothing (the
+    //   page is the Material chrome's, ModalSurface.java).
     // close_batch_progress: the CANCELLED and SHORT terminals' close, and the
     //   parked batch's cancel — the state reset and a whole-window damage,
-    //   as a prompt's answer takes, which brings the lanes, the canvas and
-    //   the bottom icon row back from under the page.
-    // swap_batch_progress_for_player: the COMPLETE terminal's swap — THE
-    //   PROGRESS PAGE'S HELD PRESS DROPS FIRST (the pointer arm on its
-    //   Cancel, released as a no-op, so no lift lands on the player; the arm
-    //   of a question standing over the page, one of its answers, is kept —
-    //   the definition's rule), then the modal closes and the
-    //   render player opens on the newest batch folder, which is this batch's
-    //   (GuiRenderPlayer::open's own seat: the highest leading index, the
-    //   number the sweep minted its folder with).
-    // cancel_batch_progress: CANCEL'S ACT — the button's lift (the modal's
-    //   one road, architect 2026-10-30): the render cancel road (cancel_archival_session, which also disarms a parked
-    //   batch), and, when the batch was still PARKED and so will reach no
-    //   terminal of its own, the close here.
+    //   as a prompt's answer takes.
+    // swap_batch_progress_for_player: the COMPLETE terminal's swap — the
+    //   modal closes and the render player opens on the newest batch folder,
+    //   which is this batch's (GuiRenderPlayer::open's own seat: the highest
+    //   leading index, the number the sweep minted its folder with).
+    // cancel_batch_progress: CANCEL'S ACT — the page's Cancel (the
+    //   ProgressCancel door, input_ui_commands.cpp): the render cancel road
+    //   (cancel_archival_session, which also disarms a parked batch), and,
+    //   when the batch was still PARKED and so will reach no terminal of its
+    //   own, the close here.
     void open_batch_progress(int total);
     void set_batch_progress_index(int index);
     void close_batch_progress();
@@ -2662,32 +2569,7 @@ private:
     // closed and the mode is exactly the form's session.
     bool render_bpm_sweep();
 
-    // End an in-flight editor-text drag (motion-with-lost-button and
-    // button release both route here). Collapses a never-moved anchor back
-    // to a plain caret (no selection), repaints the active editor's strip,
-    // and clears app.editor_text_drag. No-op on the strip repaint if no
-    // editor is active (the editor closed out from under the drag); the
-    // flag is cleared regardless.
-    void finalize_editor_text_drag();
 
-    // Clipboard: handle a Copy/Paste editor action against editor `s` and
-    // report whether it handled one. THE PLATFORM HOLDS THE ONLY COPY of the
-    // payload (GuiPlatform::clipboard_set_text / clipboard_get_text): copy
-    // hands the selected text over and it stays in the program's own
-    // process (architect 2026-10-29, Android 13+'s "Copied" chip;
-    // platform_android.h). Nothing is kept here;
-    // paste takes what the platform answers — the newer of the program's
-    // copy and the system clip — and inserts it, doing NOTHING at all when
-    // there is nothing to paste. Returns false for any other action so the
-    // caller can fall through to its remaining branches.
-    //
-    // This, Ctrl+Shift+J's value copy (copy_focused_marker_value,
-    // input_key_dispatch.cpp) and Shift+Return's label paste (on_key's arm,
-    // 2026-11-10: the read handed to GuiFlagEditor::
-    // paste_payload_onto_selection) are the whole of the GUI's clipboard
-    // reach; no other site copies or pastes.
-    bool apply_editor_clipboard(text_editor::KeyAction action,
-                                text_editor::State& s);
 
     // Tab / Shift+Tab dispatch:
     // cycle marker focus, then stop
@@ -2894,20 +2776,15 @@ private:
     // AUTOCOMPLETE MODEL, architect 2026-08-13 / 2026-11-20, stated in full at
     // the definition). The BPM field, the trim preset's name and the
     // iteration bound editor have nothing to complete and pass an empty hook;
-    // under them bare Tab never arrives at all, the keyboard's Tab greyed and
-    // the on_key gate dropping it (onscreen_keyboard::tab_key_live, architect
+    // under them bare Tab never arrives at all, the chrome's Tab greyed and
+    // the on_key gate dropping it (tab_key_live, architect
     // 2026-11-21), so the route calls the hook with no null check. The other
-    // hooks are called unmodified: commit and
-    // cancel are the per-editor bodies, and `repaint` is the
-    // editor's own damage for a text change — the line editors
-    // pass `invalidate_dialog_editor_box` (the value sub-page's entry's box,
-    // viewport.h owning the rule; the whole modal area stays
-    // the opens', closes' and geometry changes' damage), the flag editor the
-    // top strip. `repaint` is
-    // invoked UNCONDITIONALLY on every consumed key, so an empty std::function
-    // there would throw; the route carries no null check for any hook
-    // deliberately (a hook missing where its key arrives is a program bug,
-    // not a runtime condition to guard).
+    // hooks are called unmodified: commit and cancel are the per-editor
+    // bodies; the route carries no null check for any hook deliberately (a
+    // hook missing where its key arrives is a program bug, not a runtime
+    // condition to guard). NO TEXT CHANGE IS DAMAGED: the field is the
+    // Material chrome's, republished through the EDITOR section
+    // (ui_snapshot.cpp).
     // NO CLOSE HOOK: the window manager's close is the quit road under an
     // editor, and the CLOSE ROAD tears the editor down (GuiPrompt::request_close,
     // through close_modal_editors_no_commit) — one statement of what closes
@@ -2916,8 +2793,7 @@ private:
                                 GuiInputState mods,
                                 const std::function<bool()>& autocomplete,
                                 const std::function<void()>& commit,
-                                const std::function<void()>& cancel,
-                                const std::function<void()>& repaint);
+                                const std::function<void()>& cancel);
 
     // Routes a key to the active top-flag editor. Returns true for every key
     // (on_key then returns): NO HATCH, nothing reaching
@@ -3162,8 +3038,8 @@ private:
     //       the framing at once. A member of the trim-write membership at
     //       input_trim.cpp's head.
     //     trim_presets_save_as: SAVE AS, and SAVE's press on an empty list
-    //       — the list closes (close_picker: the
-    //       overlay and the on-screen keyboard never both stand) and THE NAME
+    //       — the list closes (close_picker: an overlay and an editor never
+    //       both stand) and THE NAME
     //       EDITOR opens EMPTY on the dialog line editor's buffer
     //       (text_editor::Kind::TrimPresetName, the settings editor's
     //       shape), the list as it stood and its highlighted name kept for
@@ -3268,8 +3144,8 @@ private:
     //       (bpm_field_text, warpmarkers.h), the highlight seated on `seat`,
     //       none for std::nullopt.
     //     bpm_form_commit: THE OPEN ACT on row `index` — the row's tap, its
-    //       one road: the form closes (close_picker, the mode STANDING — the
-    //       overlay and the on-screen keyboard never both stand) and THE
+    //       one road: the form closes (close_picker, the mode STANDING — an
+    //       overlay and an editor never both stand) and THE
     //       LINE EDITOR opens PREFILLED with the row's VALUE alone, no label
     //       (architect 2026-11-19, 2026-11-20 and 2026-11-22), selected
     //       whole, the caret at its end, on the line editor's buffer
@@ -3461,10 +3337,9 @@ private:
     // THE INVENTORY — EVERY FACE THE PRODUCT LIGHTS BY HOVER (AND THE TWO
     // HOVER LOOKS THAT ARE NO FACE, THE TRIM BAR'S AND THE WAVEFORM'S HOVER
     // LINE), ITS ONE
-    // STATEMENT (against AppState::FaceFades' six surfaces, Arc's hover;
-    // every other site points here). Each but the
-    // list row and the marker's face (their own terms, below) wears Arc's
-    // hover face, faded in and out over
+    // STATEMENT (against AppState::FaceFades' surfaces, Arc's hover;
+    // every other site points here). Each but the marker's face (its own
+    // terms, below) wears Arc's hover face, faded in and out over
     // Arc's 200 ms, while the pen hovers it AT REST — enabled, not lit, not
     // pressed, not dead under a veil, the barrel not held (the look
     // materials.h's THE HOVER; the state, the gate, the fade and the damage
@@ -3474,28 +3349,8 @@ private:
     //     timestamp is plain text, presses nothing and lights nothing,
     //     architect 2026-11-20), each
     //     group's seams with them (AppState::FaceFades' THE SEAMS);
-    //   * THE DIALOG STASH'S BUTTONS — every controls row's keys and word
-    //     buttons (the render player's, the score viewer's, the trim presets
-    //     list's, the BPM form's, the picker's one word, a question's
-    //     answers, the progress page's Cancel);
-    //   * THE ON-SCREEN KEYBOARD'S KEYS;
-    //   * THE SCRUB'S KNOB, the render player's and the score viewer's;
-    //   * THE LIST ROW'S HOVER (architect 2026-11-21: "I'd like to
-    //     add hover"; Arc's own `row.activatable:hover`, 3 % white, the same
-    //     day: "I prefer to go more truthful. It just needs to be very
-    //     subtle."): A
-    //     LIST'S RESTING ROW A TAP WOULD ACT ON — every list of the folder
-    //     overlay (the render player's, the project picker's, the settings
-    //     page's, a value list's, the trim presets', the BPM form's), never
-    //     a Disabled row, the head pad or the empty view
-    //     under a short list, never the lit row (the highlight, a row under
-    //     press), only while its list is the live surface (no question's
-    //     page, progress page or editor in its place) — wears
-    //     `list_hover_face` across the view's width, IN AT ONCE AND OUT
-    //     OVER ARC'S 150 ms ROW TRANSITION (not the buttons' 200 ms:
-    //     AppState::FaceFades' THE LIST ROW'S HOVER; the look at
-    //     paint_handler.cpp's THE LIST VIEW). A drag scroll (a contact down)
-    //     shows none, and after its lift this latch holds as for a key.
+    //   * THE DIALOG STASH'S BUTTONS — the score viewer's row's keys;
+    //   * THE SCRUB'S KNOB, the score viewer's;
     //   * THE MARKER'S FACE, THE LANES' ONE (architect 2026-11-21:
     //     "The markers could get a hover action"; AppState::FaceFades' THE
     //     MARKER'S FACE, the gate, the key, the fade and the damage):
@@ -3648,8 +3503,7 @@ private:
     //     HELD. A hover face says a press there would act, and a press
     //     carrying the barrel is a consumed no-op on every surface that
     //     hovers (the icon rows' modifier gate chrome_band_modifiers_refused,
-    //     the on-screen keyboard's claim, both scrubs' claims, every dialog
-    //     arm: "a barrel press on a key is a consumed no-op", architect
+    //     the score viewer's scrub claim, every dialog arm: "a barrel press on a key is a consumed no-op", architect
     //     2026-11-08; architect 2026-11-20: "good").
     //   * THE TRIM BAR'S (trim_bar_takes_grab): with the barrel held a
     //     press on the bar is the bound-set click, not the grab, so the bar
@@ -3702,9 +3556,7 @@ private:
     // KEY'S 36 U BOX, so after a tap the tapped key shows no hover until
     // the pen has moved half a key across — by then it is on the neighbor
     // or off the key, or still on it only by a move as deliberate — and a
-    // step to the next key always rearms; the on-screen keyboard's keys'
-    // pitch (the program key rotated, onscreen_keyboard.h's placement block
-    // owns its numbers) is above it too, so a step to the next key rearms there.
+    // step to the next key always rearms.
     // Authored in U as every chrome length, though the drift is physical:
     // the tablet is the one pen device; 18 U keeps the tablet's 36 device px
     // (the drift numbers above are device px). The blink is the roster's
@@ -4242,9 +4094,7 @@ private:
     // face's look at once (FaceFades' drop_all), the full-window invalidate
     // and the resize-path geometry-and-cache rebuild
     // (GuiPaintHandler::on_resize). Run after the new scale is pushed to the
-    // renderer, which every step reads. (The
-    // on-screen keyboard's coming and going moves no lane, so it does not
-    // call it: onscreen_keyboard.h's placement block.)
+    // renderer, which every step reads.
     void relayout_window();
 
     // The read-only bit's one setter (2026-09-04: one setter, so no two
@@ -4401,41 +4251,38 @@ private:
     // responding, and even the waveform stops the pan and drag, that would
     // be okay. When I have the editor open, I want to be sure I'm editing
     // exactly what I'm looking at and nothing else"). True while ANY editor
-    // stands — the value sub-page's line editor (a settings value, the trim
-    // preset's name, the BPM form's line), the flag editor and the
-    // iteration bound editor (AppState::text_editor_session, the one
-    // membership; any_text_editor_active is the same expression under its
-    // platform name). Such a modal ADMITS ITS OWN VOCABULARY ALONE: its
-    // typed characters, Backspace, Esc and Enter, a line editor's and the
-    // flag editor's Tab, the flag editor's live extra keys (UP, DOWN, the
-    // pass key; architect 2026-11-20 / 21)
-    // — and its FIELD'S TEXT for the pointer; every other key, press
-    // and touch gesture is consumed, silently, and the on-screen keyboard
-    // it raises greys the whole roster behind it, a lit key lit and inert —
-    // the main page's, or under a value sub-page the opener of the list it
-    // was opened from
+    // stands — the line editor (a settings value, the trim preset's name, the
+    // BPM form's line), the flag editor and the iteration bound editor
+    // (AppState::text_editor_session, the one membership;
+    // any_text_editor_active is the same expression under its other name),
+    // each the chrome's own text field (architect 2026-11-29). Such a modal
+    // ADMITS ITS OWN VOCABULARY ALONE: Esc and Enter, a line editor's and
+    // the flag editor's Tab, the flag editor's live extra keys (UP, DOWN, the
+    // pass key; architect 2026-11-20 / 21) — every other key, press and
+    // touch gesture on the canvas is consumed, silently, and the editor
+    // greys the whole roster behind it, a lit key lit and inert — the main
+    // page's, or under a line editor the opener of the list it was opened
+    // from
     // (redesign_button_enabled's record of the classes and its first arm,
     // architect 2026-11-20; roster_face_page_owner). PAINT ALONE:
-    // this predicate's veil is what keeps every key dead. The way out is Esc (cancel) and Enter
-    // (commit) alone — the on-screen keyboard's own two keys (its Esc lower
-    // right), the sub-page carrying no button. A PRESS
-    // OUTSIDE THE FIELD CLOSES NOTHING, for the lane editors (the flag
-    // editor, the iteration bound editor) as for the line editors: every
-    // editor is a pure modal, no press in the lanes the keyboard leaves
-    // visible closing one as Esc does (architect 2026-10-29: "I think we can
+    // this predicate's veil is what keeps every key dead. The way out is Esc
+    // (cancel) and Enter (commit) alone (the EditorCancel and EditorCommit
+    // commands). A PRESS ON THE CANVAS CLOSES NOTHING, for the lane editors
+    // (the flag editor, the iteration bound editor) as for the line editors:
+    // every editor is a pure modal, no press closing one as Esc does (architect 2026-10-29: "I think we can
     // reverse that, because the escape key should be at a very convenient
     // position on the keyboard"). (The press's owner is on_button_press's
     // veil, input_pointer.cpp.)
     // THE READERS — EVERY "a modal editor
-    // stands" question asks this; a question about the value sub-page's line
-    // editor alone reads AppState::dialog_editor_session() != 0, saying why
+    // stands" question asks this; a question about the line editor alone
+    // reads AppState::dialog_editor_session() != 0, saying why
     // at its site:
     //   KEYS — on_key's editor gate (input_handler.cpp, with
     //     modal_editor_key_blocked: silent),
     //     history_load_in_place's guard, and the car's two roads onto the
     //     key gates (run_undo_redo_without_key, car_play_refused_by_key_gates,
     //     silent belts behind GuiCarTransport::admits, which is a reader too);
-    //   POINTER — on_button_press's veil (the press outside the field),
+    //   POINTER — on_button_press's veil (every press on the canvas),
     //     the chrome lift's re-ask (finish_chrome_press_release, the editor
     //     opened mid-hold), on_motion's editors' branch, the roster hover walk's
     //     veil (recompute_redesign_button_hover), tooltip_dwell_suppressed,
@@ -4460,14 +4307,12 @@ private:
     // key+mods should be dropped while a keyboard-modal editor stands. It
     // admits only the keys the active editor consumes (text_editor::Kind, the
     // five kinds), a line editor's and the flag editor's Tab, and the flag
-    // editor's extra keys where the on-screen keyboard paints them live (bare
-    // Up / Down, the bare pass key; onscreen_keyboard::key_live, architect
-    // 2026-11-20 / 21) — NO HATCH, Ctrl+S
+    // editor's extra keys where the chrome shows them live (bare Up / Down,
+    // the bare pass key; step_keys_live / pass_key_live, flag_editor.h,
+    // architect 2026-11-20 / 21) — NO HATCH, Ctrl+S
     // consumed like every other chord. ONE CONSEQUENCE, ACCEPTED:
     // Ctrl+Z is not admitted, so typing inside an editor has NO UNDO — the
-    // gap these editors have always had, which is also why a refused
-    // paste must not erase the selection (apply_editor_clipboard,
-    // input_handler.cpp).
+    // gap these editors have always had.
     bool modal_editor_key_blocked(GuiKey key, GuiInputState mods);
 
     // -- THE RENDER PLAYER'S INPUT HALF (2026-08-28) ------------------------
@@ -4525,69 +4370,18 @@ private:
     // (GuiRenderPlayer::open), not here.
     void open_render_player();
 
-    // THE OVERLAY'S POINTER HALF (bodies in input_pointer.cpp), ONE ROUTER
-    // FOR EVERY CONTENT: the row press claim (arm at the press — a modified
-    // press is consumed), the
-    // release (A MOTIONLESS LIFT HIGHLIGHTS THE ROW AND OPENS IT — a click
-    // activates, architect 2026-08-29; a scroll drag ends), the motion
-    // (past the drag gate — the sweeps' and pans' Chebyshev crossing, on
-    // EITHER axis — the arm is the band's scroll drag), and the hard end (the
-    // pointer-leave hook, the button-lost edge and the force-end finalizer —
-    // the arm dropped, nothing committed). The claim is RANKED under the
-    // prompt gate and ABOVE the TWO mode veils (the player's and the picker's), each of which
-    // admits exactly the band and its own modal row;
-    // it owns its own button gate so the rank costs the veils nothing.
-    bool claim_folder_overlay_press(const GuiPointerPlace& at,
-                                    GuiInputState mods);
-    bool finish_folder_overlay_release(const GuiPointerPlace& at);
-    void update_folder_overlay_press_motion(const GuiPointerPlace& at);
-    // THE TWO HALVES OF THE ROW CLICK, FORKED ON THE OWNER and nowhere else:
-    // the highlight (the band moves, under every owner — the picker has
-    // no field beside it) and the open act (the player enters a folder or plays
-    // a wav; the project picker reopens the row's project).
+    // THE TWO HALVES OF A ROW'S TAP (the RowTap door, input_ui_commands.cpp),
+    // FORKED ON THE OWNER and nowhere else: the highlight (under every owner
+    // — the picker has no field beside it) and the open act (the player
+    // enters a folder or plays a wav; the project picker reopens the row's
+    // project).
     void folder_overlay_highlight_row(int index);
     void folder_overlay_open_row(int index);
-    // (clear_folder_overlay_press is public, beside clear_modal_dialog_press:
-    // main.cpp's pointer-leave hook and the force-end finalizer are its other
-    // callers.)
 
-    // THE PLAY-SCRUB'S POINTER HALF (bodies in input_pointer.cpp), over the
-    // painter's published scale item (AppState::ModalDialogGeometry::scrub,
-    // Arc's scale, render.h's scrub block):
-    // EVERY PRESS ON THE ITEM ARMS THE THUMB DRAG (architect 2026-10-02; GTK's
-    // warping slider, `gtk-primary-button-warps-slider` TRUE in gtksettings.c:
-    // a press on the trough warps the slider under the pointer and the same
-    // press drags it on, gtkrange.c) — on the knob's disc (the one test,
-    // render_player_scrub_handle_hit) the knob is taken where it stands, and
-    // anywhere else on the item it JUMPS to the press and the same press
-    // drags it on, the knob held either way (its held look, render.h's
-    // scrub block; architect 2026-11-27) — its painted x follows the
-    // pointer with nothing seeked,
-    // and the RELEASE commits the seek to the thumb's carried center, a REAL
-    // place (architect 2026-11-15, the no-grid arc: `x` below is the
-    // pointer's real x, and the disc is asked with its real place) (the
-    // product's
-    // deferred-click shape; a motionless tap on the thumb seeks nothing).
-    // THE SOUND PAUSES WHILE THE SCRUB IS HELD (architect
-    // 2026-10-26, the score scrub's rule, the two scrubs one): a LIVE
-    // item is paused at the press and resumed at the lift from the seeked
-    // point. THE CLOCK'S POSITION FIELD SHOWS THE TIME THE DROP WOULD LAND AT
-    // while the drag stands (architect 2026-11-10; the lift's own
-    // derivation, render_player_scrub_drop_frame, every edge of the drag
-    // damaging the clock's rect). The hard end — the pointer-leave hook, the
-    // button-lost edge and
-    // the force-end finalizer — drops the arm and commits nothing, a live
-    // item the press paused staying PAUSED, the field back on the item's
-    // position.
-    bool claim_player_scrub_press(const GuiPointerPlace& at,
-                                  GuiInputState mods);
-    bool finish_player_scrub_release(double x);
-    void update_player_scrub_motion(double x);
-    // The drag's carried center, a real place, clamped onto the thumb's
-    // TRAVEL, the two writers' one expression (the body says why).
-    double clamp_player_scrub_marker_x(double x) const;
-    // (clear_player_scrub_drag is public, beside clear_modal_dialog_press,
-    // for the same hook and the same finalizer.)
+    // THE PAINTED SCRUB'S CARRIED CENTER (the score viewer's scrub), a real
+    // place, clamped onto the thumb's TRAVEL, the two writers' one expression
+    // (the body says why).
+    double clamp_scrub_marker_x(double x) const;
 
     // THE VALUE PAIR (architect 2026-08-29): Ctrl+Shift+J COPIES the focused
     // marker's resolved value to the system clipboard (2026-10-14), Ctrl+J
@@ -4673,48 +4467,10 @@ private:
     // the veil contract lives at on_button_press's dialog gates):
     // the button hit test over the stash and the pointer walk the motion
     // branches call (the armed button's inside bit and the dialog's tooltip
-    // wait; the buttons' hover face is walk_hover_face's). A line editor's
-    // sub-page publishes no button: its commit and cancel are the on-screen
-    // keyboard's Enter and Esc, through the per-editor key routes.
+    // wait; the buttons' hover face is walk_hover_face's) — the score
+    // viewer's painted row, the one row the stash holds.
     int  modal_dialog_button_hit(int x, int y) const;
     void update_modal_dialog_hover(int x, int y);
-
-    // -- THE ON-SCREEN KEYBOARD'S POINTER HALF (2026-08-27) ----------------
-    //
-    // The surface itself — the layout table, the geometry and the two lamps —
-    // is onscreen_keyboard.h's; these are its two edges, and they sit ABOVE
-    // EVERY OTHER GATE in on_button_press / on_button_release for one reason:
-    // while the surface stands, its own rect belongs to no other surface, so
-    // there is nothing below to arbitrate with. In particular it must outrank
-    // the dialog editors' VEIL, which would otherwise swallow the press that
-    // types into the very editor raising the veil.
-    //
-    // THE PRESS CLAIMS THE WHOLE RECT and answers true for every press inside
-    // it, key or not: a press on the grid's lines is a key's
-    // (onscreen_keyboard::key_at), and the top line, the two pads and the
-    // ground beside the seated block all CONSUME: a finger that
-    // misses a key must not fall through to the waveform's pan or the bottom
-    // icon row underneath (onscreen_keyboard.h's placement block). A key's
-    // act runs AT THE PRESS through GuiPlatform::synthesize_key, so the whole
-    // ordinary key path — the keyboard-modal gate, route_modal_editor_key, the
-    // editor's own vocabulary, the undo coalescing, the core's repeat arming —
-    // runs unchanged from there. Ahead of the hit test it runs the SESSION-
-    // CHANGE OWNER (onscreen_keyboard::reconcile_session, whose declaration
-    // names its other caller), so a press can never be routed against lamps the
-    // previous edit armed. `mods` is the press's own: A PRESS CARRYING THE
-    // BARREL'S CTRL IS CONSUMED AHEAD OF THE HIT TEST as a gap's press is —
-    // no key, no lamp, no held index (architect 2026-11-08: the barrel has
-    // no road on any key, the keyboard's included).
-    //
-    // THE RELEASE OWES THE KEY-UP AND NOTHING ELSE. It is guarded on the held
-    // index alone, which only this surface's own press ever sets, so it can sit
-    // above every gate without claiming a release that is not its. It fires
-    // even when the press's own act closed the editor under it (Enter, Esc):
-    // the key-down was delivered, so its pair is owed whatever became of the
-    // surface — and the core's repeat cancel is that pair's other job.
-    bool claim_onscreen_keyboard_press(const GuiPointerPlace& at,
-                                       GuiInputState mods);
-    bool finish_onscreen_keyboard_release();
 
     // THE DIALOG BUTTONS ACT AT THE RELEASE (architect 2026-08-13,
     // "everything else acts on lift"), which is what these three own — the
@@ -4736,12 +4492,13 @@ private:
     //                               (main.cpp's hook, beside the roster's own
     //                               clear; PUBLIC for that one caller, like
     //                               the roster's own clear beside it).
-    //   dispatch_modal_dialog_button — THE ACT, shared by every pointer
-    //                               release arm: it
-    //                               owns the gate pair (the painted bit and
-    //                               the stash's identity) and the live-
-    //                               response-set validation, so the
-    //                               lifts cannot drift. True iff it
+    //   dispatch_modal_dialog_button — the painted row's act: the stash's
+    //                               identity asked, then run_overlay_button.
+    //                               True iff it dispatched.
+    //   run_overlay_button        — THE OVERLAYS' ONE ACT BODY, shared by the
+    //                               painted row's lift and the OverlayAct
+    //                               door (input_ui_commands.cpp): the face's
+    //                               bit, then the act. True iff it
     //                               dispatched.
     bool arm_modal_dialog_press(int x, int y);
     int  take_modal_dialog_release(int x, int y);
@@ -4751,6 +4508,8 @@ private:
     // (app_state.h); every other act ignores it, so a held Play is a plain
     // Play exactly as a held roster button with no twin is its plain act.
     bool dispatch_modal_dialog_button(int index, bool shifted = false);
+    bool run_overlay_button(const AppState::ModalDialogButton& b,
+                            bool shifted);
 
     // IS THE PUBLISHED STASH THE LIVE SURFACE'S — the ONE comparison behind
     // "published geometry may only SELECT; live state DECIDES" (the doctrine,

@@ -19,12 +19,10 @@ struct GuiTargetRender;
 // BPM form's field commit and its RENDER gate (architect 2026-10-29), and the
 // BPM-mode enter/exit transitions. Damage is reached through viewport.
 //
-// AN OPEN IS GTK'S IN-PLACE CELL EDITOR (a field, architect 2026-10-09;
-// Arc's look 2026-11-18 / 19): the marker-lane editors paint a square box in the entry's fill with
-// a one-U border of the accent over the edited segment, the selected
-// substring in the chrome's selected pair — the picture is
-// render_flag_editor_box's (render.h's EDITING paragraph owns the look and
-// the ruling's reason).
+// AN OPEN IS THE CHROME'S TEXT FIELD (a field, architect 2026-10-09; the
+// Material chrome's, 2026-11-29): the EDITOR section (ui_snapshot.cpp)
+// hands it the text and its live keys, and the lane stands as at rest under
+// it (render.h's EDITING paragraph).
 struct GuiFlagEditor {
     AppState&             app;
     GuiAudio&             audio;
@@ -35,8 +33,8 @@ struct GuiFlagEditor {
     // THE REFUSAL'S REASON (architect 2026-08-30, the strictness ruling;
     // 2026-10-03, no red frame): every commit refusal in this cluster
     // composes ONE sentence and feeds it to the stderr line AND to a normal
-    // card, because the refused field itself stands as it was
-    // (text_editor::refuse) and says nothing of why — the card is the
+    // card, because the refused field itself stands as it was and says
+    // nothing of why — the card is the
     // refusal's one statement. The reference sits here rather than
     // in the dispatcher because the reason is composed where the fact lives —
     // the settings editor's own arrangement, and the mirror image of the
@@ -109,8 +107,8 @@ struct GuiFlagEditor {
     // string being in place already ... we could just card if it's not a
     // well-formed string. This will make it less jarring, the fact that the
     // flag is sitting there with the old value and we're editing the new
-    // value"; Tab, his "a" then Tab gives "a.0"; the keys' seat and their
-    // grey at onscreen_keyboard.h's THE EDITOR'S EXTRA KEYS). THREE ACTS ON
+    // value"; Tab, his "a" then Tab gives "a.0"; the keys' grey at
+    // step_keys_live / pass_key_live / tab_key_live below). THREE ACTS ON
     // THE MARKER LANE EDITOR'S TEXT, one function each, the same shape:
     // each reads the editor's WHOLE TEXT, judges it by THE COMMIT'S OWN PARSE
     // (parse_payload_line for the flag, the bound commit's reader for a
@@ -133,9 +131,10 @@ struct GuiFlagEditor {
     // "The bound is not well formed: <the bound's grammar>", no stderr line,
     // as the keys' other refusal cards) and changes nothing. The damage is
     // the marker lane's (the
-    // editor's box). THE GATES ARE THE CALLER'S: the keyboard paints and the
+    // editor's box). THE GATES ARE THE CALLER'S: the chrome shows and the
     // keyboard-modal gate admits each key only where it means something
-    // (onscreen_keyboard::key_live; handle_top_flag_editor_key the router).
+    // (step_keys_live and its two siblings below; handle_top_flag_editor_key
+    // the router).
     //
     // UP / DOWN, `delta` +1 / −1: THE MAIN PAGE'S STEP ON ONE MARKER, on the
     // text. On the FLAG editor the tempo step's singleton arm
@@ -311,3 +310,55 @@ struct GuiFlagEditor {
                          text_editor::Kind kind,
                          std::string initial_pending);
 };
+
+// THE EDITOR'S EXTRA KEYS' LIVE BITS — THE ONE PREDICATE OF THEIR GREY
+// (architect 2026-11-20, "Number four. Yes": the step keys and Toggle
+// Inherit "greyed where they mean nothing"; the completion with them,
+// architect 2026-11-21, every button truthful). Its readers: the EDITOR
+// section's three bits (ui_snapshot.cpp's write_editor, the Material
+// editor's row greying its keys) and the keyboard-modal gate's admission of
+// the bare Up / Down / pass key and Tab (modal_editor_key_blocked,
+// input_key_dispatch.cpp), so no road but a live key's reaches the editor's
+// act. THE STEP KEYS AND TOGGLE INHERIT ask about THE MARKER LANE'S editor,
+// and no line editor standing (the line editor's buffer outranks it in
+// text_editor_session, and the two never stand together); THE COMPLETION
+// asks about whichever editor stands.
+//   * THE STEP KEYS (up and down): the flag editor (FlagPayload — the tempo
+//     step on its text) and the iteration bound editor of either column
+//     (IterBound — the bound step on its text, as the main page's Up / Down
+//     step an addressed bound cell, input_handler.cpp's Up / Down arm);
+//   * TOGGLE INHERIT: the flag editor alone — a bound has no tempo source to
+//     toggle;
+//   * THE COMPLETION: exactly where the standing editor's KIND has a
+//     completer — the flag editor (its label reference,
+//     GuiFlagEditor::complete_label_reference) and the SETTINGS line editor
+//     (SettingsAssignment: its value recall and the path's,
+//     GuiSettingsEditor::autocomplete_value); greyed under the iteration
+//     bound editor, the trim preset's name and the BPM form's line, which
+//     have none (handle_top_flag_editor_key and handle_settings_editor_key
+//     pass those an empty hook). WHETHER A MATCH EXISTS IS NOT READ: under
+//     those two a completion that completes nothing stays live and silent
+//     (architect 2026-11-20, route_modal_editor_key's one autocomplete
+//     model).
+// The answer is constant through one editor session (its kind is the
+// session's).
+inline bool lane_editor_stands(const AppState& a, text_editor::Kind kind) {
+    return a.dialog_editor_session() == 0 &&
+           text_editor::is_active(a.top_flag_editor) &&
+           a.top_flag_editor.kind == kind;
+}
+inline bool step_keys_live(const AppState& a) {
+    return lane_editor_stands(a, text_editor::Kind::FlagPayload) ||
+           lane_editor_stands(a, text_editor::Kind::IterBound);
+}
+inline bool pass_key_live(const AppState& a) {
+    return lane_editor_stands(a, text_editor::Kind::FlagPayload);
+}
+// The settings line editor's kind is the one handle_settings_editor_key's
+// switch hands the completer (its third arm: TrimPresetName and BpmField
+// pass none); the line editor stands while dialog_editor_session is live.
+inline bool tab_key_live(const AppState& a) {
+    return (a.dialog_editor_session() != 0 &&
+            a.settings_editor.kind == text_editor::Kind::SettingsAssignment) ||
+           lane_editor_stands(a, text_editor::Kind::FlagPayload);
+}

@@ -27,8 +27,7 @@
 // REGIONS AND THE KEYS wears THE BODY TONE `body_face` — 383C4A, Arc's
 // $bg_color: both icon
 // rows and their pads, the gaps between keys, the status bar, the erase
-// (render_background), the on-screen keyboard's band and the modal family's
-// controls row (the pages wear the lists' view tone, `ruler_face`). The
+// (render_background) and the score viewer's controls row. The
 // well's lines — under the top icon row, the
 // trough, the ruler and the marker lane, the stereo divider, the well's
 // foot and the status bar's line — are `well_border`, each one U
@@ -39,9 +38,8 @@
 // (palette_file.h's fill table), the chrome's `ground` role the title tone.
 //
 // THE KEY IS ARC'S BUTTON (architect 2026-11-18 / 2026-11-19; Arc's gtk3
-// CSS `button`, `.linked`; paint_linked_group,
-// paint_word_button and paint_entry below): every key of the top icon
-// row, the bottom icon row and the controls rows — A BOX 36 x 28 U
+// CSS `button`, `.linked`; paint_linked_group below): every key of the top
+// icon row, the bottom icon row and the score viewer's row — A BOX 36 x 28 U
 // (render.h's kKeyWidthU x kKeyHeightU, its case block; 72 x 56 device px
 // on the tablet at 200 %), BORDER INCLUDED ("the border is
 // clickable"), in A ONE-U `well_border` RING (arc_dark 2B2E39) WITH 3 U
@@ -72,7 +70,7 @@
 // seams (paint_linked_group's paint order).
 // EVERY CHECKED KEY WEARS THE ONE ACCENT: the state lamps (MAGNIFY, Read
 // Only, Tooltips, the walk lamp, Cumulative, the iteration lamp, Value
-// Drag), the render player's Repeat One, THE DOORS, the seven overlay
+// Drag), THE DOORS, the seven overlay
 // openers (THE DOORS, app_state.h — lit by redesign_button_selected's
 // overlay arms; a door may carry a twin on its hold, the membership being
 // redesign_button_shift_admits', and the class parts no look), AND THE FOUR
@@ -95,8 +93,7 @@
 // and the long press — and the lift's act run on the stashed bits,
 // the fade being paint alone; THE OTHER FEEDBACK STAYS:
 // the act itself, a stateful key's drawing showing the act its next press
-// runs. A LIST ROW UNDER A PRESS wears the selection pair, the highlight's
-// own look (THE SELECTION PAIR, below), a list row being no key. UNDER AN OVERLAY A DEAD LIT KEY STAYS
+// runs. UNDER AN OVERLAY A DEAD LIT KEY STAYS
 // LIT, DIMMED (architect 2026-11-11: "for consistency, they
 // should keep that look of darkened. But lit."): every roster key the
 // standing overlay leaves dead is disabled with its lit bit kept
@@ -104,13 +101,12 @@
 // app_state.h, whose head owns the rule), so a lit one wears the lit and
 // inert look and an unlit one the disabled look — ONE RULE for a dead key
 // wherever it is dead; the overlay's opener and the tooltip lamp, live
-// there, keep their live states. UNDER EVERY MODAL — WHILE THE ON-SCREEN
-// KEYBOARD STANDS (every editor) AND WHILE A QUESTION'S PAGE OR THE PROGRESS
-// PAGE STANDS — EVERY ROSTER KEY IS DEAD AND LOOKS IT, the same rule: each
-// wears the disabled look, a lit one the lit and inert look — the main
-// page's lit view pair under the flag editor or a question, its list's
-// opener under a value sub-page (roster_face_page_owner), a standing
-// overlay's opener under its own question —
+// there, keep their live states. UNDER EVERY MODAL — WHILE AN EDITOR, A
+// QUESTION OR THE PROGRESS PAGE STANDS — EVERY ROSTER KEY IS DEAD AND LOOKS
+// IT, the same rule: each wears the disabled look, a lit one the lit and
+// inert look — the main page's lit view pair under the flag editor or a
+// question, its list's opener under a line editor (roster_face_page_owner),
+// a standing overlay's opener under its own question —
 // Arc's own disabled look the dead keys' one sign (redesign_button_enabled's
 // first arm, app_state.h, the owner; architect 2026-11-20). NOTHING
 // IS PRINTED UNDER A KEY (architect 2026-11-18); the tooltip names the act.
@@ -122,11 +118,9 @@
 // going to mess with the fade"): UNDER THE HOVERING PEN A RESTING KEY'S
 // FACE IS `key_hover_face`
 // (Arc's button:hover background, arc_dark 505666 on the 444A58 face, gtk3
-// CSS line 136; its line of kArcDarkTones), THE BORDER, THE DRAWING AND THE WORD
-// UNCHANGED — on a key of both icon rows and of the controls rows, a word
-// button (a question's answers among them), an
-// on-screen keyboard key, the scrub's
-// knob's fill inside its unchanged rim (Arc's scale slider:hover). IN A
+// CSS line 136; its line of kArcDarkTones), THE BORDER AND THE DRAWING
+// UNCHANGED — on a key of both icon rows and of the score viewer's row, the
+// scrub's knob's fill inside its unchanged rim (Arc's scale slider:hover). IN A
 // LINKED GROUP THE SEAM COLUMN ON EACH SIDE OF THE HOVERING KEY WEARS THE
 // BORDER TONE `well_border` between the border's rows (measured on his
 // desktop, a linked pair and a message dialog's answers: the seam shows the
@@ -141,8 +135,7 @@
 // lit key's left seam the accent, every other the face of the key on its
 // left: paint_linked_group's (2) and (3), the seam being the left key's);
 // a DISABLED neighbor's seam does take the line (line 292's sibling half
-// asks nothing of `:disabled`); the on-screen keyboard's grid wears its
-// lines always, so only the face moves there.
+// asks nothing of `:disabled`).
 // ONLY A RESTING KEY HOVERS: a lit key is unchanged (Arc's checked + hover
 // is the checked face), a disabled key and a key dead under a veil wear
 // nothing, a pressed key goes toward the accent. THE FACE FADES, ARC'S
@@ -162,13 +155,6 @@
 // ONE OWNER, AppState::FaceFades (app_state.h), whose head holds the gate —
 // a face hovers only where a press there would act — and the frames' rule;
 // every painter below takes the mixes as numbers.
-// A LIST'S RESTING ROW HOVERS TOO — ARC'S `row.activatable:hover` (architect
-// 2026-11-21: "I'd like to add hover"; its tone the same day: "I
-// prefer to go more truthful. It just needs to be very subtle."):
-// `list_hover_face`, 3 % white over the list's view (its line of
-// kArcDarkTones, gui_theme.h), across the lit bar's width, in at once
-// and out over Arc's 150 ms `row` transition (paint_handler.cpp's THE LIST
-// VIEW; AppState::FaceFades' THE LIST ROW'S HOVER).
 // THE MARKER LANE HOVERS TOO — A MARKER'S CUE (architect 2026-11-21: "The
 // markers could get a hover action"): a cue a tap would act on
 // lights its chip and its label's ink, a disabled marker in its own pair, a
@@ -179,25 +165,16 @@
 // stably trigger"); over it the waveform's hover line stands with its own
 // triangle (render.h's render_hover_line). A marker's stem, the canvas's
 // lines and the time labels light nothing.
-// THE WORD BUTTONS are Arc's text buttons (architect 2026-11-18: "the word
-// alone, no glyph"; paint_word_button): each its own ring, the same states,
-// the word `text`, `text_on_lit` lit, `text_dim` disabled. The value
-// sub-page's field is Arc's entry (paint_entry), its focus line (Arc's
-// entry:focus) and no hover; THE
-// MARKER LANE'S EDITORS are GTK's in-place cell editor, the entry's fill in
-// a one-U accent border (render.h's EDITING paragraph); THE TIME FIELDS are
-// plain text pressing nothing (architect 2026-11-19 / 2026-11-20;
-// paint_handler.cpp's THE TIME FIELDS). THE ON-SCREEN KEYBOARD'S KEYS are
-// one grid of Arc's button tones
-// with shared lines (paint_handler.cpp's
-// paint_onscreen_keyboard); THE SCRUB IS ARC'S SCALE — its trough
+// THE TIME FIELDS are plain text pressing nothing (architect 2026-11-19 /
+// 2026-11-20; paint_handler.cpp's THE TIME FIELDS); THE SCRUB IS ARC'S
+// SCALE — its trough
 // `scale_trough`, its played part the accent, its knob `key_face` in a
 // one-U `scale_slider_border` rim, held the whole disc the accent
 // (render.h's scrub block, paint_scale; architect 2026-11-18 / 19: "I'm
 // hoping we're gonna have a proper arc thumb"). EVERY KEY SURFACE IS
 // ARC'S (architect 2026-11-18 / 19).
 //
-// THE EDGE RULE IS THE KEYS': both icon rows' and the controls rows'
+// THE EDGE RULE IS THE KEYS': both icon rows' and the score viewer's row's
 // outermost BOXES stand kEdgeInsetU (6 U) inside the panel's first and last
 // columns (render.h's THE EDGE RULE at well_columns; architect 2026-11-19;
 // the seats' walks, paint_handler.cpp), two groups a run gap apart
@@ -205,34 +182,27 @@
 // PRESSABLE (architect 2026-11-02: "ground is not a button"): THE
 // PAINTED BOX IS THE HIT BOX (point_on_key below), a seam belonging to the
 // key on its left, so a press, a lift and the tooltip answer on the box
-// alone and the ground round it — the run gaps, the pads — answers nothing;
-// the on-screen keyboard's band ground round its grid alike, its grid's
-// lines its keys' (onscreen_keyboard::key_at). THE HOVER'S HIT IS THE
-// PRESS'S (AppState::FaceFades).
+// alone and the ground round it — the run gaps, the pads — answers nothing.
+// THE HOVER'S HIT IS THE PRESS'S (AppState::FaceFades).
 //
 // THE TEXT TONES (architect 2026-11-02, 2026-11-19; every number at its
 // line of kArcDarkTones, gui_theme.h): `text`, Arc's
 // font color D3DAE3, on every word, digit and drawing the chrome prints —
-// the overlays' time labels, the status bar, the lists and their drawings,
-// the pages' words, the keyboard's caps, the keys' glyphs —
-// and `text_dim`, 7E838F, for the settings page's disabled rows, the
-// tooltip's hint line and an inert marker label. ON THE ARC PAGE (architect
+// the score viewer's time label and page cell, the status bar, the keys'
+// glyphs — and `text_dim`, 7E838F, for the tooltip's hint line and an inert
+// marker label. ON THE ARC PAGE (architect
 // 2026-11-19) the title bar wears `title_text`, the marker labels
 // `sidebar_text` and the ruler's digits `ruler_text`; THE BOTTOM ICON ROW'S
 // TIMESTAMP wears `timestamp_text`, Arc's `.h4` A5ABB5, in its own Bold
 // 18 U (architect 2026-11-25 / 2026-11-26; paint_handler.cpp's THE TIME
 // FIELDS). ON A LIT KEY'S FACE
-// the print — its glyph, the on-screen keyboard's lit cap — is
-// `text_on_lit`, Arc's white (architect 2026-11-17), in place
-// of `text`; on a lit
-// disabled key's dimmed face `text_on_lit_dim`, 9AA1AF. A STANDING CARD'S
-// words and glyph wear their own ink, `card_ink`, Arc's white on its
-// destructive red (THE CARDS, below; a normal card's `sidebar_text`). A
+// the print — its glyph — is `text_on_lit`, Arc's white (architect
+// 2026-11-17), in place of `text`; on a lit disabled key's dimmed face
+// `text_on_lit_dim`, 9AA1AF. A
 // DISABLED KEY'S glyph takes its own tone, `key_dim_ink`, 7F8591, measured
 // on his Arc-Dark desktop (architect 2026-11-19; 2026-11-02: "the disabled
 // icons are too similar to enabled ones"), so a dead key
-// reads dead at a glance; the lists' and the tooltip's dim print keep
-// `text_dim`. NO PRINT WEARS A SHADOW (2026-11-01, "no shadow anywhere"):
+// reads dead at a glance; the tooltip's dim print keeps `text_dim`. NO PRINT WEARS A SHADOW (2026-11-01, "no shadow anywhere"):
 // every word, digit, tick and triangle is ink alone.
 //
 // THE WELL (architect 2026-11-01, "THE MAIN PAGE IS SETTLED"; THE TROUGH
@@ -253,9 +223,6 @@
 // LANE `lane_face`; the line; THE CANVAS (the
 // palette's `waveform_canvas`), its stereo divider the lines' tone. Every
 // number at its line of kArcDarkTones (gui_theme.h).
-// ARC'S ENTRY (the value sub-page's field; paint_entry below): the
-// ruler's — the canvas's — tone in a one-U `well_border` ring; the marker
-// lane's cell editor the same fill in the accent's square border.
 //
 // THE TRIM BAR'S TWO TONES (render_trim_flags): `trim_bar_face`, the trough,
 // is Arc's scrollbar trough (architect 2026-11-17);
@@ -272,39 +239,18 @@
 // the caps, Kdenlive's and ours, have no tone of Arc's). No fade: they
 // change at once.
 //
-// THE SELECTION PAIR (architect 2026-11-01, 2026-11-06): a flat bar in
-// `selection_fill` under its own partner `selection_text` — Arc's one
-// selection, the accent 5294E2 under
-// FFFFFF — the flag editor's and the page editors' selected substring and
-// the lists' highlighted row, across the view's whole width (the chrome's
-// `selected_fill` / `selected_text`). A LIST ROW UNDER A
-// PRESS WEARS THE SAME PAIR (2026-11-19: Thunar is
-// single-click, a pressed row a selected one): the row a press stands on — the feint's inside bit,
-// FolderOverlayPress's — in every list of the folder overlay; an inert row
-// (a Disabled row) shows no press — its press arms the scroll drag alone;
-// a press that has become the scroll drag presses no row
-// (paint_handler.cpp's paint_list_view).
+// THE SELECTION PAIR (architect 2026-11-01, 2026-11-06): Arc's one
+// selection, the accent 5294E2 under FFFFFF (the chrome's `selected_fill`
+// / `selected_text`): the trim bar's held part.
 //
-// THE VIEW (2026-11-19; Thunar's list view): the modal
-// family's box interior, the canvas's tone `ruler_face` (Arc's $base_color
-// 404552), flat, between the box's two lines, with no frame, ring, shadow
-// or row separator (modal_box.h's head; the score viewer's darker pane,
-// `score_pane_face`, the one exception, is recorded there).
-//
-// THE FLOATING SURFACES ARE ARC'S AND NOTIFYD'S (architect 2026-11-19, "good
-// to build"): THE TOOLTIP Arc's — its
-// box the carried fill `tooltip_fill` (arc_dark 4B5162 at .95), rounded,
-// no border, Arc's shadow under it, its words `sidebar_text` (render.h's THE
-// TOOLTIP IS ARC'S); THE CARDS notifyd's bubble — a normal card
-// `card_fill` (353945 at .95) under `sidebar_text`, a standing card Arc's
-// destructive red `card_standing_fill` (F04A50 at .95) under
-// `card_ink`, the print on a lit face (notifications.h's THE LOOK). THE
-// LIMITER LAMP wears `limiter_lamp`, its own tone (Arc's warning orange,
+// THE FLOATING SURFACE IS ARC'S (architect 2026-11-19, "good to build"):
+// THE TOOLTIP — its box the carried fill `tooltip_fill` (arc_dark 4B5162
+// at .95), rounded, no border, Arc's shadow under it, its words
+// `sidebar_text` (render.h's THE TOOLTIP IS ARC'S). THE LIMITER LAMP wears `limiter_lamp`, its own tone (Arc's warning orange,
 // its line of kArcDarkTones, gui_theme.h).
 
-// -- ARC'S BUTTON: THE KEY'S STATES, ITS LINKED GROUP, THE WORD BUTTON AND
-//    THE ENTRY (architect 2026-11-18 / 2026-11-19; Arc's gtk3 CSS the
-//    reference) -----
+// -- ARC'S BUTTON: THE KEY'S STATES AND ITS LINKED GROUP (architect
+//    2026-11-18 / 2026-11-19; Arc's gtk3 CSS the reference) -----
 
 // A KEY'S FOUR STATES, ARC'S (gtk3 CSS `button`: `:active` and `:checked` are
 // one look; architect 2026-11-19: "Arc's own answer", "we can let go of the
@@ -320,7 +266,7 @@
 // refuses a painted-dead face), so the press bit is read for a live key
 // alone. key_state is the one place the three bits are folded; every Arc
 // button's painter asks it (the top and the bottom icon row's walks, the
-// controls rows, paint_handler.cpp).
+// score viewer's row, paint_handler.cpp).
 enum class KeyState { Rest, Lit, Disabled, LitInert };
 inline constexpr KeyState key_state(bool checked, bool pressed, bool enabled) {
     if (!enabled) return checked ? KeyState::LitInert : KeyState::Disabled;
@@ -404,10 +350,9 @@ struct StampTone {
 // owner of every face's fade): Arc's button states as our painters resolve
 // them — REST, HOVER (a resting face under the hovering pen, Arc's
 // button:hover), LIT (checked, or pressed: Arc's `:active` and `:checked`
-// one look; a latched keyboard key; the knob held), DISABLED, LIT AND INERT.
+// one look; the knob held), DISABLED, LIT AND INERT.
 // face_look folds a key's state and its hover; the scrub's knob takes Rest,
-// Hover and Lit alone, the on-screen keyboard's keys those three and
-// Disabled (a greyed extra key, onscreen_keyboard::key_live). A SEAM'S LINE
+// Hover and Lit alone. A SEAM'S LINE
 // takes two of them: Rest (no line) and Hover (Arc's inset line).
 enum class FaceLook : uint8_t { Rest, Hover, Lit, Disabled, LitInert };
 inline constexpr int kFaceLooks = 5;
@@ -460,7 +405,7 @@ inline StampTone mix_looks(const FaceMix& m, ToneOf&& tone_of) {
 // hovered, the accent `cue` lit, `key_dim_face` disabled, `lit_dim_fill`
 // lit and inert; THE RING — `key_dim_border` disabled, `well_border` in
 // every other look; THE DRAWING'S INK (key_ink below, the sRGB word) — the
-// hover's the rest's; THE WORD BUTTON'S WORD (word_button_ink).
+// hover's the rest's.
 inline GuiColor key_face_tone(FaceLook l) {
     const GuiPalette& p = palette();
     switch (l) {
@@ -490,15 +435,7 @@ inline uint32_t key_ink(KeyState s) {
     }
     return t.text;
 }
-// THE INK OF A WORD BUTTON'S WORD: the drawing's but disabled, where the
-// word wears `text_dim`, the
-// dim text of every inert word (a word button is never checked, so its lit
-// and inert print is never asked).
-inline uint32_t word_button_ink(KeyState s) {
-    return s == KeyState::Disabled ? kArcDarkTones.text_dim
-                                   : key_ink(s);
-}
-// THE SAME TWO INKS BY LOOK (the hover's the rest's), and AS PAINTED: the
+// THE INK BY LOOK (the hover's the rest's), and AS PAINTED: the
 // face's mix of them as one StampTone (the ink road takes it,
 // paint_key_glyph's tone overload and set_stamp_tone_source).
 inline uint32_t key_ink(FaceLook l) {
@@ -511,15 +448,8 @@ inline uint32_t key_ink(FaceLook l) {
     }
     return key_ink(KeyState::Rest);
 }
-inline uint32_t word_button_ink(FaceLook l) {
-    return l == FaceLook::Disabled ? kArcDarkTones.text_dim
-                                   : key_ink(l);
-}
 inline StampTone key_ink_tone(const FaceMix& m) {
     return mix_looks(m, [](FaceLook l) { return hex(key_ink(l)); });
-}
-inline StampTone word_button_ink_tone(const FaceMix& m) {
-    return mix_looks(m, [](FaceLook l) { return hex(word_button_ink(l)); });
 }
 
 // THE KEY'S LENGTHS (the head's THE KEY; render.h's case block owns the
@@ -542,8 +472,8 @@ inline int key_inner_corner_px() {
 // right of the one before it — 70 device px on the tablet (72 − 2), 35 at
 // 100 % — and A GROUP OF n IS key + (n − 1)(key − 1 U) WIDE, each part
 // rounded on its own (0 for none): every group walk's (the top icon row's
-// icon_row_seats, the bottom icon row's row8_block_walk, the controls rows'
-// layouts, paint_handler.cpp). The ground between two GROUPS is the run gap
+// icon_row_seats, the bottom icon row's row8_block_walk, the score viewer's
+// row, paint_handler.cpp). The ground between two GROUPS is the run gap
 // (render.h's program_run_gap_px).
 inline int key_link_pitch_px() {
     return icon_case_w_px() - key_border_px();
@@ -624,56 +554,16 @@ void paint_linked_group(cairo_t* cr, int x, int y,
                         std::span<const FaceMix> faces,
                         std::span<const double> seam = {});
 
-// ONE WORD BUTTON on `box` (Arc's text button; architect 2026-11-18: "the
-// word alone, no glyph", Delete a plain button; in GTK's box order): THE
-// FACE on the
-// padding box (`box` one border in, its corners key_inner_corner_px), THEN THE
-// RING over it — the outer rounded box (key_corner_px) less the padding box
-// — each at exact coverage, so an outer corner mixes the ground and the ring
-// alone and an inner corner pixel all three: at rest `key_face` in
-// `well_border`; lit (pressed) the accent `cue` in `well_border`; disabled
-// `key_dim_face` in `key_dim_border`; hovered `key_hover_face` in
-// `well_border` — EACH AS PAINTED, `face` the button's FaceMix
-// (AppState::FaceFades::as_painted; mix_looks of key_face_tone and
-// key_ring_tone), plain at rest in one look. The word is the caller's
-// (word_button_ink_tone). One stamp pass, nothing drawn inside it.
-void paint_word_button(cairo_t* cr, const GuiRect& box, const FaceMix& face);
-
-// ARC'S ENTRY, FOCUSED, on `box` (architect 2026-11-19; Arc's gtk3 CSS
-// `entry` and `entry:focus`) — the value sub-page's field, which holds the
-// focus for as long as it stands (the time fields plain text, architect
-// 2026-11-19), ONE PAINTER: GTK's box order as the word button's — THE
-// FOCUS LINE, an inner one-U line of the accent `cue` on all four sides
-// inside the ring: the padding box (`box` one border in, corners
-// key_inner_corner_px) in the accent, THE FILL one U further in over it
-// (its corners one U less) in `ruler_face`, the canvas's tone (Arc's
-// $base_color, 404552 on arc_dark), THEN THE RING over it (the outer
-// rounded box, corners key_corner_px, less the padding box) in
-// `well_border`. No hover (the sub-page's entry is no face). Every edge at
-// exact coverage over the ground the caller laid; one stamp pass, nothing
-// drawn inside it; the text is the caller's.
-// ITS OWN LENGTHS, ARC'S (gtk3 CSS `entry`: min-height 28 px, padding 8 px
-// inside a 1 px border; every Arc px one U): kEntryHeightU (28 U) ITS
-// HEIGHT (modal_box.h's modal_page_lines) — and kEntryPenU (9 U) ITS TEXT'S
-// PEN inside its left edge, the border and the pad, the same 9 U kept clear
-// inside its right edge (a text is cut at the two inner edges); the
-// baseline by the line-box rule in the entry's height (+18 U of the 28).
-inline constexpr double kEntryHeightU   = 28.0;
-inline constexpr double kEntryPenU      = 9.0;
-void paint_entry(cairo_t* cr, const GuiRect& box);
-
 // A POINT PRESSES A KEY EXACTLY WHERE THE KEY IS PAINTED (the head's THE
 // KEY; architect 2026-11-02: "ground is not a button"): `key` the
 // PAINTED BOX — border included ("the border is clickable") —
 // the walk's own rect for every key of the top icon row, the bottom icon
-// row and the controls rows. THE ONE PREDICATE every key hit test of those
-// surfaces asks: the roster's face (AppState::RedesignButtonFace::contains —
-// the press, the lift, the chrome's modifier gate
-// (chrome_band_modifiers_refused), the tooltip's owner) and the
-// modal family's buttons (GuiInputHandler::modal_dialog_button_hit — the
-// press and the lift). The on-screen keyboard's grid keeps the same rule on
-// its own shared lines (onscreen_keyboard::key_at: a line the key's left of
-// it or above it). Each painter PUBLISHES the box it paints, so a reader
+// row and the score viewer's row. THE ONE PREDICATE every key hit test of
+// those surfaces asks: the roster's face (AppState::RedesignButtonFace::contains
+// — the press, the lift, the chrome's modifier gate
+// (chrome_band_modifiers_refused), the tooltip's owner) and the score
+// viewer's keys (GuiInputHandler::modal_dialog_button_hit — the press and
+// the lift). Each painter PUBLISHES the box it paints, so a reader
 // re-shapes nothing. A gesture already begun keeps its rules: a press that
 // slides off its key reads "outside".
 inline bool point_on_key(const GuiRect& key, int x, int y) {

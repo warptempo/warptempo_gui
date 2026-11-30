@@ -22,8 +22,7 @@ namespace {
 // The file's key set, in on-disk order — the writer's order, and THE
 // REQUIRED SET, every one of them: SIX keys (architect 2026-11-22 /
 // 2026-11-26: a tuning number he has settled is a constexpr of the program,
-// not a key — the on-screen keyboard's key box and cap among them,
-// device_config.h's head). THE ORDER IS THE
+// not a key, device_config.h's head). THE ORDER IS THE
 // ARCHITECT'S OWN (2026-08-30): gui_scale, projects_repo, projects_path,
 // last_project. The scanner takes it as a SET: it checks that each key
 // ARRIVED, never that it arrived here, so this order is the writer's alone and

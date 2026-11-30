@@ -28,11 +28,9 @@
 // (CoverageStampPass::chip, below).
 
 // (THE KEY — every key of the top icon row, the bottom icon row and the
-// controls rows, the word buttons and the entries — is Arc's button
-// (2026-11-19, materials.h's paint_linked_group, paint_word_button
-// and paint_entry), on this file's coverage stamp; the on-screen keyboard's
-// keys Arc's buttons in one grid and the scrub Arc's scale (render.cpp's
-// paint_scale) on the same stamp.)
+// score viewer's row — is Arc's button (2026-11-19, materials.h's
+// paint_linked_group), on this file's coverage stamp; the scrub Arc's scale
+// (render.cpp's paint_scale) on the same stamp.)
 
 // (Every time field is plain text, no box: paint_handler.cpp's THE TIME
 // FIELDS.)
@@ -130,7 +128,7 @@ void paint_ce_cue_chip(cairo_t* cr, double x, double yb, StampTone fill);
 // (render_trim_flags; architect 2026-11-17; IN THREE BANDS
 // with its caps, architect 2026-11-20) and Arc's keys'
 // borders, faces and accents (materials.h's paint_linked_group,
-// 2026-11-19); THE ROUNDED RING, a word button's and an entry's border;
+// 2026-11-19); THE ROUNDED RING, the scrub knob's rim (paint_scale);
 // THE ROUNDED RECT CUT, the scrub's played part (render.cpp); the
 // down-pointing 45° triangle; and THE CHIP, one of them (THE CUE'S CHIP
 // above: the lane's cues, paint_cues, and the ruler's head).

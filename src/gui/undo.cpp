@@ -265,29 +265,22 @@ bool Undo::coalesce_gesture(GestureKind kind, bool synthesized_repeat) {
             // clock, because the burst's structure already supplies the
             // adjacency a clock would enforce numerically. Three parts:
             // (a) and (b) buy the window, (c) tests the subject.
-            // (a) Layer (1) of the platform's key-repeat contract (stated at
-            // GuiInputCore::maybe_fire_repeat) disarms the
-            // hold at every intervening pointer-button press and key press,
-            // so a synthesized repeat STRUCTURALLY
-            // CANNOT arrive after another INPUT-BORNE command ran — and the
-            // held-BUTTON producer beside it (tick_chrome_press_repeat, whose
-            // repeat-eligible members are the four cardinal arrows and
-            // Undo / Redo, whose
+            // (a) No command can run between a held key's fires: the
+            // painted hold (tick_chrome_press_repeat, whose repeat-eligible
+            // members are the four cardinal arrows and Undo / Redo, whose
             // restores push nothing through this body and clear the stamp
             // (restore_history_entry) — the membership is kToolbarChords' own
-            // `repeats` column, never a second list) buys the same property
-            // from its own edge, the physical
-            // key delivery (main.cpp's set_on_key hook), the only edge that
-            // can let a command in while a finger holds a button (the
+            // `repeats` column, never a second list) owns the one touch
+            // window, and a chrome key's tap is refused while a contact is
+            // down (ui_key_tap's door), so a synthesized repeat STRUCTURALLY
+            // CANNOT arrive after another INPUT-BORNE command ran (the
             // inventory is at AppState::ChromePress). (b) The burst's OPENER
-            // is guaranteed to have taken the PHYSICAL arm first. For a held
-            // KEY that opener is its own physical press — the press acts and
-            // pushes on its own merits before any repeat arrives, the plain
-            // adjacency of a press and its repeats. For a held BUTTON it is
-            // the burst's FIRST FIRE, which its producer dispatches with
-            // synthesized_repeat CLEARED because a button's press acts at the
-            // lift and pushes nothing (the flip is the tick's own, stated at
-            // its head). Either way the opener runs the arrival-invalidate
+            // is guaranteed to have taken the PHYSICAL arm first: it is the
+            // burst's FIRST FIRE, which each producer dispatches with
+            // synthesized_repeat CLEARED because a key's press acts at the
+            // lift and pushes nothing (the painted flip is the tick's own,
+            // stated at its head; the chrome's first fire a plain tap).
+            // The opener runs the arrival-invalidate
             // and the tap arm's own rules, and only the repeats BEHIND it
             // reach this arm — without that, a hold begun over a surviving
             // foreign stamp would merge its first fire into
@@ -540,9 +533,9 @@ void Undo::note_saved() {
     // snapshot — the state the file holds — and the reference steps to −1
     // under push()'s own arithmetic, Save lighting again. A synthesized
     // repeat cannot follow a save inside its own burst at all (the save is a
-    // key press, and a key press disarms both hold producers — layer (1) at
-    // maybe_fire_repeat and the set_on_key hook the button hold dies on), and
-    // one that somehow did would find the stamp None and push likewise. A save
+    // key's tap of its own, and no tap lands while a held key's contact is
+    // down: AppState::ChromePress's inventory), and one that somehow did
+    // would find the stamp None and push likewise. A save
     // is a deliberate act between taps, so the entry it opens is the honest
     // history anyway. Neither stack is touched: Ctrl+Z still reverts the last
     // op, and the ONE undo entry a merged run had stays one.

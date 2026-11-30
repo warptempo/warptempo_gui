@@ -20,7 +20,7 @@
 
 #include "folder_overlay.h"
 #include "notifications.h"
-#include "onscreen_keyboard.h"
+#include "overlay_buttons.h"
 #include "score_viewer.h"
 #include "text_editor.h"
 #include "ui_command.h"
@@ -71,12 +71,9 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
 
     // A QUESTION'S ANSWER: the live question's session, and a key of its
     // live answers (PromptState::answers), then the prompt's one answer
-    // road (GuiPrompt::activate_response, what the painted word button's
-    // lift runs through dispatch_modal_dialog_button). THE PAINTED GATE
-    // (PromptState::painted) IS NOT ASKED: it guards a press on the painted
-    // row's rects, which can be an earlier question's; this answer names
-    // its question by session, so it cannot answer one the user has not
-    // seen.
+    // road (GuiPrompt::activate_response). The answer names its question by
+    // session, so it cannot answer one the user has not seen (a question
+    // replacing a question, the save-failed rung, takes a new session).
     case Kind::Answer: {
         if (!app.prompt.active || app.prompt.session != cmd.session) return;
         for (const PromptAnswer& live : app.prompt.answers) {
@@ -89,25 +86,27 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
         return;
     }
 
-    // AN OVERLAY BUTTON'S ACT: the painted row's stash must be this
-    // overlay's (its session the command's; a question's or the progress
-    // page's stash carries its own session, so a command sent before the
-    // page rose finds no match), the button the one that carries the act
-    // code (ui_overlay_button_act), and then THE MODAL ROW'S ONE ACT BODY
-    // (dispatch_modal_dialog_button), which asks the stash against the live
-    // surface, reads the button's bit as painted and hands the hold to the
-    // acts that admit one.
+    // AN OVERLAY BUTTON'S ACT: the standing overlay's session (the OVERLAY
+    // section's: the render player's, the picker's or the score viewer's),
+    // no question or progress page over it (the overlay waits under the
+    // page, its acts with it), the button of the LIVE PLAN that carries the
+    // act code (overlay_buttons.h, ui_overlay_button_act), and then THE
+    // OVERLAYS' ONE ACT BODY (run_overlay_button), which reads the live face
+    // and hands the hold to the acts that admit one.
     case Kind::OverlayAct: {
-        const AppState::ModalDialogGeometry& dlg = app.modal_dialog;
-        if (!dlg.valid || dlg.session == 0 || dlg.session != cmd.session)
-            return;
+        const uint64_t live =
+            app.render_player.active ? app.render_player.session
+            : app.picker.active      ? app.picker.session
+            : app.score_viewer.active ? app.score_viewer.session
+                                      : 0;
+        if (live == 0 || live != cmd.session) return;
+        if (modal_page_stands(app)) return;
         if (cmd.a == 0) return;
-        for (size_t i = 0; i < dlg.buttons.size(); ++i) {
-            if (static_cast<int64_t>(
-                    ui_overlay_button_act(app, dlg.buttons[i])) != cmd.a)
+        for (const AppState::ModalDialogButton& b :
+             overlay_buttons(app, audio, playback)) {
+            if (static_cast<int64_t>(ui_overlay_button_act(app, b)) != cmd.a)
                 continue;
-            (void)dispatch_modal_dialog_button(
-                static_cast<int>(i), (cmd.flags & GuiUiCommand::kHeld) != 0);
+            (void)run_overlay_button(b, (cmd.flags & GuiUiCommand::kHeld) != 0);
             return;
         }
         return;
@@ -115,10 +114,8 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
 
     // A LIST ROW'S TAP: the listing must be the one the row was shown in
     // (FolderOverlay::listing) and no question or progress page may stand
-    // over it (the painted press's own order: the prompt gate is above the
-    // overlay's claim); then the painted row's motionless lift, both halves
-    // (finish_folder_overlay_release: an inert row is no choice, the
-    // highlight seats on the row, the row opens).
+    // over it; then the row's tap, both halves (an inert row is no choice,
+    // the highlight seats on the row, the row opens).
     case Kind::RowTap: {
         if (!folder_overlay::stands(app) ||
             app.folder_overlay.listing != cmd.session)
@@ -143,8 +140,8 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
         return;
 
     // THE PROGRESS PAGE'S CANCEL: the live page's session, no question over
-    // it (a question owns the row while it stands), then the batch's cancel
-    // road (cancel_batch_progress, the painted Cancel's act).
+    // it (a question owns the page while it stands), then the batch's cancel
+    // road (cancel_batch_progress).
     case Kind::ProgressCancel:
         if (!app.batch_progress.active ||
             app.batch_progress.session != cmd.session)
@@ -158,13 +155,13 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
     // the editor's through THE ONE INCOMING FILTER (text_editor::
     // replace_selection, the whole text selected first, as the extra keys'
     // rewrite does), a text past the editor's cap refused whole with the
-    // field's own card (kFieldFullCard) and nothing run. Then THE EDITOR'S OWN KEY goes
-    // through on_key, the road the painted keyboard's keys take: Return for
-    // the commit, Escape for the cancel, Up / Down / the pass key / Tab for
-    // the extra keys, each under the keyboard-modal gate and the extra
-    // keys' live predicate (onscreen_keyboard::key_live). A REFUSED COMMIT
-    // LEAVES THE EDITOR STANDING, its card raised (text_editor::refuse),
-    // and the EDITOR section says the text it holds.
+    // field's own card (kFieldFullCard) and nothing run. Then THE EDITOR'S
+    // OWN KEY goes through on_key: Return for the commit, Escape for the
+    // cancel, Up / Down / the pass key / Tab for the extra keys, each under
+    // the keyboard-modal gate and the extra keys' live predicate
+    // (step_keys_live, pass_key_live, tab_key_live; flag_editor.h). A REFUSED
+    // COMMIT LEAVES THE EDITOR STANDING, its owner's card raised, and the
+    // EDITOR section says the text it holds.
     case Kind::EditorCommit:
     case Kind::EditorCancel:
     case Kind::EditorKey: {
@@ -190,10 +187,6 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
                                      kFieldFullCard);
                 return;
             }
-            // The painted editor shows the text too: its damage is the whole
-            // window's, one frame (the lane's box and the value sub-page's
-            // entry both lie in it).
-            viewport.invalidate_all();
         }
         if (cmd.kind == Kind::EditorCommit) {
             on_key(GuiKeys::Return, GuiInputState{});
@@ -209,7 +202,6 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
                                              : ed->cursor_pos) != anchor) {
             ed->cursor_pos       = caret;
             ed->selection_anchor = anchor != caret ? anchor : -1;
-            viewport.invalidate_all();
         }
         GuiKey key = 0;
         switch (cmd.flags) {
@@ -223,9 +215,9 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
         return;
     }
 
-    // A SCRUB'S GESTURE, THE PAINTED SCRUBS' ONE RULE on a position instead
-    // of a pixel (input_pointer.cpp's play-scrub and score-scrub blocks own
-    // the rule and its rulings): THE SOUND PAUSES WHILE THE KNOB IS HELD, a
+    // A SCRUB'S GESTURE, THE SCRUBS' ONE RULE on a position instead of a
+    // pixel (input_pointer.cpp's score-scrub block owns the rule and its
+    // rulings): THE SOUND PAUSES WHILE THE KNOB IS HELD, a
     // sounding transport paused at Begin; a Move seeks nothing (the score
     // viewer shows the page under the knob, display only); THE DROP COMMITS,
     // End seeking to the dropped position and a transport the gesture paused
@@ -234,8 +226,8 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
     // it: the paused transport plays on from its pause); a Cancel commits
     // nothing and leaves a paused transport paused. `a` is the SCRUB
     // section's position, clamped into its length. A gesture stands between
-    // its Begin and its End or Cancel (ui_scrub_), and yields to a painted
-    // scrub's own held knob.
+    // its Begin and its End or Cancel (ui_scrub_), and yields to the score
+    // viewer's painted scrub's own held knob.
     case Kind::Scrub: {
         const uint32_t phase = cmd.flags;
         const bool player = app.render_player.active &&
@@ -249,8 +241,7 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
         }
         if (modal_page_stands(app)) return;
         if (phase == GuiUiCommand::kScrubBegin) {
-            if (player ? (!player_scrub_takes_press() ||
-                          app.render_player.scrub.armed)
+            if (player ? !player_scrub_takes_press()
                        : (!score_scrub_takes_press() ||
                           app.score_viewer.scrub.armed))
                 return;

@@ -5,7 +5,6 @@
 #include "gui_display_context.h"
 #include "paint_handler.h"
 #include "icons.h"                  // drop_rasters on a scale change
-#include "onscreen_keyboard.h"
 #include "render.h"
 #include "device_config.h"
 #include "settings_io.h"
@@ -161,25 +160,23 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     }};
     // (THE HELD ARROW BUTTONS' REPEAT BURST is NOT disarmed here: the burst's
     // own fires dispatch THROUGH on_key, and no other key can arrive while
-    // its button is held — the touch window has one owner (main.cpp's
-    // set_on_key hook carries the statement; the burst's edge inventory is at
-    // AppState::ChromePress). The platform's OWN key repeat keeps its layer-1
-    // disarms inside maybe_fire_repeat, untouched.)
+    // its button is held — the touch window has one owner, and the chrome's
+    // commands arrive between touches (the burst's edge inventory is at
+    // AppState::ChromePress).)
     const bool ctrl  = mods.ctrl;
     const bool shift = mods.shift;
     const bool alt   = mods.alt;
 
-    // THE MODAL PROMPT (a full page, its answers word buttons where the
-    // bottom icon row's keys stand, architect 2026-11-20; modal_page_stands,
-    // app_state.h) OWNS INPUT WHILE ACTIVE, AND ITS BUTTONS ARE ITS ONE ROAD
-    // (architect 2026-10-30: the roster and the on-screen keyboard are the two
-    // producers of every key, and neither reaches a standing prompt — the
-    // keyboard stands only under an editor, which every prompt's raise finds
-    // absent or takes down first, GuiPrompt::request_close, and the roster's
-    // lift and hold-repeat are refused under it: on_button_release's prompt
-    // gate and repeat_eligible's blanket). The pointer's press claim
-    // (input_pointer.cpp) reaches activate_response through the shared
-    // dispatch. This gate consumes whatever key could still arrive, so marker
+    // THE MODAL PROMPT (the chrome's own dialog, architect 2026-11-29;
+    // modal_page_stands, app_state.h) OWNS INPUT WHILE ACTIVE, AND ITS
+    // ANSWERS ARE ITS ONE ROAD (architect 2026-10-30: the roster and the
+    // editors' keys are the two producers of every key, and neither reaches a
+    // standing prompt — an editor's keys arrive only under an editor, which
+    // every prompt's raise finds absent or takes down first,
+    // GuiPrompt::request_close, and the roster's lift, tap and hold-repeat
+    // are refused under it: on_button_release's prompt gate, ui_key_tap's and
+    // repeat_eligible's blanket). The Answer command (input_ui_commands.cpp)
+    // reaches activate_response. This gate consumes whatever key could still arrive, so marker
     // edits / playback / viewport keys cannot sneak in while the prompt is up.
     // THE PLATFORM'S CLOSE (BACK) over a standing prompt is ignored:
     // request_close refuses re-entry while the question stands.
@@ -237,18 +234,6 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // pressed during the blocking load is read when run() resumes after it.
     if (no_audio_to_dispatch_on(app, audio.total_frames())) return;
 
-    // Editor text-selection drag modal gate. This sits ABOVE the
-    // text-editor handlers because the flag / settings editor is active
-    // during its own selection drag, and those handlers would otherwise
-    // tear the edit down and dispatch a command on any command key. THE
-    // CARET DRAG OWNS THE ONE TOUCH (architect 2026-10-30), so no on-screen
-    // keyboard key and no roster lift can arrive during it: the gate has no
-    // hatch and consumes whatever could, silently — a text drag exists only
-    // under an editor, which is a modal, and a bound chord under any modal
-    // says nothing. The drag ends at its own lift (finalize_editor_text_drag),
-    // and the editor's Esc runs only after it.
-    if (app.editor_text_drag.active) return;
-
     // KEYBOARD-MODAL EDITOR GATE. While ANY editor is open — the
     // single-State one (the settings line, the trim preset's name and the
     // BPM form's line) and the top-strip flag editor
@@ -280,33 +265,6 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         return;
     }
 
-    // EVERY KEY DELIVERED TO A STANDING EDITOR RESTARTS THE CARET'S BLINK,
-    // WHATEVER ITS OUTCOME (architect 2026-11-27, "follow GTK") — THE ONE
-    // SEAT, here at the editors' key entry, ahead of both editor blocks and so
-    // of every arm below them: the extra keys answered ahead of the route
-    // (handle_top_flag_editor_key) and route_modal_editor_key's Tab,
-    // clipboard and keymap arms. GTK's way: gtk_entry_key_press (gtk-3-24
-    // gtkentry.c) calls gtk_entry_reset_blink_time and then
-    // gtk_entry_pend_cursor_blink on key entry, before the key's outcome is
-    // known — so a key that changes nothing (a Tab that completes nothing, a
-    // paste of an empty clipboard, UP / DOWN or the pass key on a text not
-    // well formed, LEFT at the text's start) lights the caret (where no
-    // selection hides it, text_editor::cursor_visible_now) and stands it
-    // solid through the pend all the same. Every key the platform and the
-    // on-screen keyboard produce reaches the editors through this body
-    // (on_key); a chord the gate above drops is no editor key and restarts
-    // nothing. A key that closes the editor needs nothing, and the restart
-    // is harmless there (deactivate ends the session). THE DAMAGE IS THE
-    // TICK'S: the restart changes the epoch alone, and a caret it turns from
-    // dark to lit is a flip the tick's compare (main.cpp) sees against its
-    // last painted visibility within one tick and damages the field for; a
-    // caret already lit (the pend, a lit phase, the stopped tail) flips
-    // nothing and owes nothing.
-    if (text_editor::is_active(app.top_flag_editor))
-        text_editor::restart_blink(app.top_flag_editor);
-    else if (text_editor::is_active(app.settings_editor))
-        text_editor::restart_blink(app.settings_editor);
-
     // The top-flag editor owns the keyboard while active. Only its own editor
     // keys pass the gate above, so
     // this block cannot see a command, and it consumes every key it is handed
@@ -330,15 +288,16 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // ordinary dispatch below — is_copy_value_key, gui_input.h.)
 
     // THE DRAG-MODAL STATEMENT. NO KEY ARRIVES DURING A POINTER GESTURE, and
-    // so this dispatch keeps no drag gate (architect 2026-10-30: the roster and the on-screen keyboard
-    // are the two producers of every key). THE PROOF IS THE TOUCH WINDOW'S
-    // ONE OWNER (GuiInputCore::touch_down, input_core.cpp): a gesture is the
-    // first contact's, and a second contact landing while it stands — Pointer,
-    // Region, Caret, a pen-side Nav — is ignored whole, never routed. A key's
-    // producers are both touches of their own: an on-screen key is a press on
-    // the on-screen keyboard, and a roster chord is a button's lift (or its
-    // hold-repeat, armed only by a press on that button). Neither can be
-    // delivered while another contact owns a gesture, so every gesture below
+    // so this dispatch keeps no drag gate (architect 2026-10-30: the roster
+    // and the editors' keys are the two producers of every key). THE PROOF IS
+    // THE TOUCH WINDOW'S ONE OWNER (GuiInputCore::touch_down, input_core.cpp):
+    // a gesture is the first contact's, and a second contact landing while it
+    // stands — Pointer, Region, a pen-side Nav — is ignored whole, never
+    // routed. A painted roster chord is a button's lift (or its hold-repeat,
+    // armed only by a press on that button); a chrome key's tap is refused
+    // while a contact is down (ui_key_tap's door), and an editor's keys
+    // arrive only under an editor, whose veil swallows every press. None can
+    // be delivered while another contact owns a gesture, so every gesture below
     // runs from its press to its release with no key in between. The car's
     // two roads are not keys and can land mid-gesture; they ask the gesture
     // question themselves (keyboard_owned_by_pointer_gesture,
@@ -780,18 +739,16 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     }
 
     // THE WHOLE ESC STORY (architect 2026-10-30): BARE ESC IS THE EDITORS'
-    // ALONE. Its one producer is the on-screen keyboard's Esc key, and the
-    // keyboard stands only while an editor owns a text session
-    // (onscreen_keyboard::stands), so every Esc arrives under an editor and
-    // its one place is THE EDITORS' OWN ROUTE (route_modal_editor_key), which
-    // closes / cancels the edit (never during a caret drag, which owns the one
-    // touch — the gate above). No roster button spells Esc, so no Esc reaches this line, and
+    // ALONE. Its one producer is the chrome's editor cancel (the EditorCancel
+    // command, input_ui_commands.cpp), sent only while an editor owns a text
+    // session, so every Esc arrives under an editor and its one place is THE
+    // EDITORS' OWN ROUTE (route_modal_editor_key), which closes / cancels the
+    // edit. No roster button spells Esc, so no Esc reaches this line, and
     // every surface that answered it outside the editors answers its own
-    // buttons instead: the prompts and the progress modal their word buttons,
+    // buttons instead: the prompts and the progress modal their answers,
     // the overlays their opener keys and, where the overlay has no scrub,
     // their Close or Cancel (the rule at kModalCancelLabel, app_state.h), a running
-    // render the RENDER key's Cancel face, the notification stack its cards'
-    // own long press.
+    // render the RENDER key's Cancel face, a card its own dismissal.
 
     // (QUIT has one road, BACK — the platform's close request, GuiPrompt::
     // request_close through on_window_close; no key spells it.)
@@ -1095,8 +1052,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // on EDIT replaces the whole label on every selected marker with the
     // system clipboard's text, without opening the editor, through the
     // editor's own validation") — the Open Text Editor key's hold, its one
-    // producer (redesign_button_shift_admits; the on-screen keyboard's Enter
-    // carries no shift and arrives only under an editor, whose gate takes
+    // producer (redesign_button_shift_admits; the editor's Enter carries no
+    // shift and arrives only under an editor, whose gate takes
     // every modified Return above). Shift-exact (is_label_paste_key). IT IS
     // ADMITTED WHERE THE PLAIN OPEN IS, ON THE PAYLOAD AXIS: both locks
     // dropped it at the lock's gate above — the read-only list names no
@@ -1111,9 +1068,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // declaration holds the contract: every selected marker's line replaced
     // by the clipboard's text through the editor's filter, cap and commit
     // judgment, all or nothing, one undo entry, the selection, the focus and
-    // the playhead standing. THE CLIPBOARD IS READ HERE, the editors'
-    // paste's own read (apply_editor_clipboard): an empty answer — no clip,
-    // no text on it, a failed read — pastes nothing, silently. A member of
+    // the playhead standing. THE CLIPBOARD IS READ HERE: an empty answer —
+    // no clip, no text on it, a failed read — pastes nothing, silently. A member of
     // the warp status/value family, admitted in W+target as the editor's
     // commit is (the tail's contract at warpmarkers_ops.cpp's head). One
     // act per press: the key does not repeat.
@@ -2783,57 +2739,6 @@ void GuiInputHandler::run_span_framing_command() {
             trim_framing_span(app, audio)) {
         frame_span_into_view(app, audio, viewport, span->lo, span->hi,
                              span->margin);
-    }
-}
-
-bool GuiInputHandler::apply_editor_clipboard(
-        text_editor::KeyAction action, text_editor::State& s) {
-    switch (action) {
-        // THE COPY HANDS THE SELECTION OVER: the copy stays in the program's
-        // own process and no road refuses it (architect 2026-10-29, the rule
-        // at platform_android.h's clipboard_set_text), so the bytes are
-        // pastable in the program until something newer is copied. IT DOES
-        // NOT CARD: an editor is its own world (notifications.h), and the
-        // paste that follows shows the truth the moment it is asked for.
-        // (The cut, the barrel's Ctrl+X, went 2026-11-08 with the barrel's
-        // road on the keyboard.)
-        case text_editor::KeyAction::CopyRequested:
-            gui.clipboard_set_text(text_editor::selected_text(s));
-            return true;
-        case text_editor::KeyAction::PasteRequested: {
-            // The bytes come from the SYSTEM clipboard, so a URL copied in a
-            // browser pastes straight into a settings field; the paste takes
-            // the newer of the program's own copy and the system clip
-            // (architect 2026-10-29, platform_android.h).
-            //
-            // AN EMPTY ANSWER IS A CONSUMED NO-OP: no clip, no text on the
-            // clip, or a failed read all mean there is nothing to paste, and
-            // pasting nothing must not delete the selection instead.
-            //
-            // NO FILTER HERE. replace_selection is the product's one incoming
-            // text filter (printable ASCII plus well-formed UTF-8, controls and
-            // malformed bytes dropped a byte at a time), and an external
-            // clipboard is precisely the boundary it was written for.
-            //
-            // AND A PASTE TOO LONG FOR THE FIELD SAYS SO (architect
-            // 2026-08-30): the filter refuses the operation whole, leaving the
-            // field as it stood, and the card says why. The
-            // sentence (kPasteTooLongCard, notifications.h) is raised here
-            // for the editors' paste — the label paste, the EDIT key's hold,
-            // raises the same one at its own site
-            // (GuiFlagEditor::paste_payload_onto_selection) — and the
-            // keyboard's own over-capacity refusal reports through
-            // KeyAction::OverCapacity and cards at route_modal_editor_key.
-            std::string text = gui.clipboard_get_text();
-            if (text.empty()) return true;
-            if (!text_editor::replace_selection(s, text)) {
-                notifications.notify(AppState::NotificationClass::Normal,
-                                     kPasteTooLongCard);
-            }
-            return true;
-        }
-        default:
-            return false;
     }
 }
 

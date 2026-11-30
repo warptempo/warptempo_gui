@@ -10,8 +10,8 @@
 // written by tools/icons/import_papirus.py, the roster the importer's table
 // as the architect picked it (2026-11-17; re-picks 2026-11-22 and
 // 2026-11-23; additions and re-picks 2026-11-24; RELEASE's BluetoothPaired
-// added 2026-11-26, Papirus's panel/bluetooth-paired) — FOURTEEN enumerators OUR
-// OWN, from twelve sources in tools/icons/own/ (the README's THE OWN
+// added 2026-11-26, Papirus's panel/bluetooth-paired) — THIRTEEN enumerators OUR
+// OWN, from eleven sources in tools/icons/own/ (the README's THE OWN
 // DRAWINGS): BboxPrev / BboxNext the
 // arrow to a line from Papirus's go-first, one source, Next's mirrored by the
 // importer's transform; TransformMoveVertical the double arrow from the same
@@ -20,7 +20,6 @@
 // without its stem (one source, Next's mirrored; the score viewer's page
 // keys and, architect 2026-11-27, the history view's Older / Newer),
 // TimelineUseZoneOn go-first's dot and the marker pair's wall,
-// GoParentFolder folder-symbolic's folder with an up arrow cut out,
 // VcsCommit / VcsPull go-up's / go-down's arrow on a line, NetworkConnect
 // the two arrows side by side; and, architect 2026-11-24 ("L1"), the tab
 // pair's TabA / TabB, Liberation Sans Bold's own outlines of the two
@@ -43,11 +42,7 @@
 // (the battery its ink's height, the title bar's cap band, render.h's title
 // bar block):
 //   THE KEYS (architect 2026-11-01: one visual size): every key carries
-//   one — the
-//   on-screen keyboard's glyph keys too, at the same one size
-//   (onscreen_keyboard::cap_icon: Tab FormatIndentMore, Enter KeyEnter, the
-//   rest shared drawings) —
-//   its 16 U canvas in a 16 U box centered on the key's (paint_key_glyph,
+//   one — its 16 U canvas in a 16 U box centered on the key's (paint_key_glyph,
 //   paint_handler.cpp; 2026-11-19), `text` (D3DAE3) at rest,
 //   `key_dim_ink` (7F8591) on a disabled key, `text_on_lit`
 //   (FFFFFF) on a lit or pressed one's accent face, and
@@ -56,19 +51,10 @@
 //   architect 2026-11-11, 2026-11-17, 2026-11-19).
 //   THE SEATS OFF THE KEYS (2026-11-02): the title bar's note
 //   (MusicNote16th) and its battery's glyph in the Bold run
-//   (Battery000Charging / Battery000) (paint_title_bar), the list rows'
-//   folder and headphones (Folder / AudioHeadphones; the wav rows wear
-//   PLAYER's drawing, architect 2026-11-22) and, on every other list's
-//   rows, the opener key's drawing — SETUP's gear (SettingsConfigure) on the
-//   settings page and its value lists, PRESETS' bookmark (Bookmarks) on the
-//   trim presets, BPM's note on the BPM form (architect 2026-11-22;
-//   paint_list_view's list_row_drawing), the
-//   cards' class glyphs (DialogInformation / DialogError,
-//   paint_notifications). THE NOTE IS SHARED THREE WAYS (architect
-//   2026-11-22): the title bar, the BPM key and the BPM
-//   form's rows (the launcher's art too, below); THE HEADPHONES TWO
-//   (architect 2026-11-22): the PLAYER key and the render player's
-//   wav rows; SOURCE's disc, ViewMediaTrack, is the key's alone.
+//   (Battery000Charging / Battery000) (paint_title_bar). THE NOTE IS
+//   SHARED (architect 2026-11-22): the title bar and the BPM key (the
+//   launcher's art too, below); SOURCE's disc, ViewMediaTrack, is the
+//   key's alone.
 // THE ROSTER IS AS RULED (2026-11-17; 2026-11-22; 2026-11-23; 2026-11-24;
 // 2026-11-26; 2026-11-27);
 // a re-pick is
@@ -79,14 +65,10 @@
 // (architect 2026-11-27), GoPreviousViewPage / GoNextViewPage, wear our
 // own head without a stem, not GoPrevious's / GoNext's arrows; BboxPrev and
 // BboxNext share one source file, and so do the two page keys, two drawings
-// each by the transform. EVERY DRAWING IS PAPIRUS'S BUT THE FOURTEEN OF OUR
+// each by the transform. EVERY DRAWING IS PAPIRUS'S BUT THE THIRTEEN OF OUR
 // OWN above, the sigma ours outright, the two letters the text face's
 // outlines and the rest made from Papirus's (architect 2026-11-22;
 // 2026-11-23; 2026-11-24; the importer's own sources, tools/icons/own/).
-// THE TWO
-// CARDS, DialogError and DialogInformation, are imported, their discs
-// cutting the mark out so one color shows it (assets/icons/README.md's
-// provenance).
 // THE LAUNCHER ICON is the title bar's note, MusicNote16th.svg, which
 // apk/build_apk.sh renders at every build from this folder (architect
 // 2026-11-21: one drawing, one file).
@@ -131,8 +113,7 @@ namespace icons {
 // `<Name>.svg` for each): ONE LIST, spelled once, from which the enumerators
 // and their file names are both made (Icon and kIconNames below), so the two
 // cannot part. Which seat wears which is its owner's: the keys' act vocabularies
-// (redesign_button_icon, app_state.h; render_player_button_icon,
-// score_viewer_button_icon, paint_handler.cpp /
+// (redesign_button_icon, app_state.h; score_viewer_button_icon,
 // score_viewer.h) and the off-key seats' painters (the head).
 #define WARPTEMPO_ICONS(X)                                        \
     X(DocumentOpen) X(DocumentSave) X(VcsPull)                           \
@@ -149,16 +130,14 @@ namespace icons {
     X(ViewMediaVisualization) X(Speedometer) X(ChronometerStart)         \
     X(MediaPlaybackStart) X(MediaPlaybackStop) X(MediaPlaybackPause)     \
     X(MediaSkipBackward) X(MediaSkipForward) X(MediaSeekBackward)        \
-    X(MediaSeekForward) X(MediaRepeatSingle) X(ListAdd) X(ListRemove)    \
-    X(EditDelete) X(ViewHidden) X(InsertLink) X(Link)                    \
+    X(MediaSeekForward) X(ListAdd) X(ListRemove)                         \
+    X(ViewHidden) X(InsertLink) X(Link)                                  \
     X(GoJumpDeclaration) X(DocumentEdit) X(EditSelect)                   \
     X(TransformMoveVertical) X(GoDown) X(GoUp) X(BboxPrev) X(BboxNext)   \
     X(TabA) X(TabB) X(ZoomOriginal) X(GoPrevious) X(GoNext)              \
-    X(GoParentFolder) X(GoPreviousViewPage) X(GoNextViewPage)            \
-    X(EditReset) X(ZoneIn) X(ZoneOut) X(EditClear)                       \
-    X(Folder) X(DialogInformation)                                       \
-    X(DialogError) X(Battery000) X(Battery000Charging)                   \
-    X(FormatIndentMore) X(KeyEnter)
+    X(GoPreviousViewPage) X(GoNextViewPage)                              \
+    X(EditReset) X(ZoneIn) X(ZoneOut)                                    \
+    X(Battery000) X(Battery000Charging)
 
 // The drawings, one per file of the folder (each file named by its
 // enumerator — kIconNames below).
@@ -222,10 +201,8 @@ void drop_rasters();
 // no whole-px fit of the ink, no rounding of the zoom or of the seat.
 // THE SEATS' BOXES, each its owner's: the keys' 16 U box (kKeyDrawingBoxU,
 // paint_key_glyph, 32 device px on the tablet, zoom 2: Papirus's 16-px
-// drawings at their native size; 2026-11-19), the list rows' 16 U box
-// (kListDrawingBoxU, paint_handler.cpp's THE LIST VIEW; 2026-11-19), the
-// cards' 16 U box (kNotificationGlyphBoxU, notifications.h; 2026-11-19),
-// the title bar's note's 12 U box (render.h's title bar block), the note
+// drawings at their native size; 2026-11-19), the title bar's note's 12 U
+// box (render.h's title bar block), the note
 // seated by its ink (glyph_ink_in_box). A SEAT SIZED BY ITS INK names the
 // ink's length and takes the box that gives it (glyph_box_for_ink_height):
 // the title bar's battery, its ink's height the cap band's (render.h's THE

@@ -1762,10 +1762,8 @@ struct CueSegment {
 // (cue_label_ink; resolve_flag_face's THE HOVER'S FOUR PAIRS), plain at
 // rest — NO SHADOW (architect
 // 2026-11-02, the well's part of the flat look, "no shadow anywhere").
-// Every label look on the lane's face goes through here —
-// resting, struck, inert, and the flag editor's riding cells; the
-// editor's FIELD text does not, and never strikes (the text there is being
-// edited).
+// Every label look on the lane's face goes through here — resting, struck,
+// inert.
 // THE STRIKE IS PART OF THE TEXT (architect 2026-10-26: "just the
 // strike through on the text"): where `struck`, the run's strike bar
 // (struck_run_bar, render.h — the one geometry, the `h` view's cue tooltip
@@ -1781,8 +1779,8 @@ struct CueSegment {
 // zoom; and THE BAR IS THE RUN'S OWN at that pen (struck_run_bar, an exact
 // rect) through a coverage stamp (CoverageStampPass, cool_edit_paint.h).
 // WHERE THE LABEL IS CUT — `visible`, the intervals of window x no later
-// label's box covers (paint_cues), null for a label nothing covers (the
-// editor's riding cells) — THE TEXT IS CUT ON ITS OWN MASK at exact
+// label's box covers (paint_cues), null for a label nothing covers — THE
+// TEXT IS CUT ON ITS OWN MASK at exact
 // coverage (text_shape::show_shaped_run_within: no cairo clip is set, so the
 // stamp passes of this rebuild keep the direct road) and THE BAR IS THE
 // BAR'S INTERSECTION WITH EACH INTERVAL, a rect with real edges; where
@@ -2174,24 +2172,6 @@ static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
     }
 }
 
-// THE LABEL'S SEGMENTS IN PAINTED ORDER, RANKED: the payload, then the lower
-// bound cell, the upper bound cell. That is the one
-// left-to-right order this pass lays them in, the editor's riding run re-paints
-// in, and FlagHitRect's two boundaries collapse along — and ranking it is
-// what lets ONE COMPARISON express the suppression for both editor kinds
-// (SuppressedBox, render.h): a segment belongs to this pass iff it stands
-// LEFT of the edited one. Past the last rank sits kFlagBoxRankNone, the
-// answer for every marker no editor stands on.
-static int flag_box_rank(MarkerCell c) {
-    switch (c) {
-        case MarkerCell::Payload: return 0;
-        case MarkerCell::Lower:   return 1;
-        case MarkerCell::Upper:   return 2;
-    }
-    return 0;
-}
-static constexpr int kFlagBoxRankNone = 3;
-
 // A CUE'S RANK AMONG ITS LIST'S ITEMS ON ITS OWN FRAME (CueKey's ordinal):
 // the items before it, in list order, that stand on the same authored
 // frame — 0 for every item but a stack's later members. EVERY LIST IT IS
@@ -2244,13 +2224,6 @@ void render_flag_boxes_impl(
     std::vector<MarkerStem>* out_stems,
     const std::vector<WarpFrameMapSegment>* warp_frame_map,
     const DragOverlay* drag_overlay,
-    // THE ONE BOX THIS PASS DOES NOT PAINT (SuppressedBox, render.h): the
-    // marker whose marker-lane editor stands, and WHICH of its boxes that
-    // editor is standing in for. The rule is ONE
-    // COMPARISON against flag_box_rank, so the editor kinds are cases of one
-    // model rather than separate arms. At most one box is ever
-    // suppressed, the marker-lane editors being one text_editor::State.
-    SuppressedBox suppressed,
     // Reaches the LEFT CULL only — it widens the width bound by the two bound
     // cells. Which flags paint cells is the cells lambda's business, so this
     // body never asks whether a given marker is eligible.
@@ -2298,17 +2271,6 @@ void render_flag_boxes_impl(
                              markers[static_cast<std::size_t>(i)].time_frame,
                              cue_rank_on_frame(markers, i)};
             c.hover = hover.weight_of ? hover.weight_of(c.key) : 0.0;
-            // WHICH OF THIS MARKER'S SEGMENTS THIS PASS PAINTS: everything
-            // LEFT of the edited segment stands at rest, and nothing from it
-            // rightward — those ride the field's right edge under
-            // render_flag_editor_box (the one model, SuppressedBox). A
-            // marker no editor stands on paints its whole label.
-            const int suppressed_rank =
-                i == suppressed.marker_index ? flag_box_rank(suppressed.cell)
-                                             : kFlagBoxRankNone;
-            const auto pass_paints = [&](MarkerCell cell) {
-                return flag_box_rank(cell) < suppressed_rank;
-            };
             const IterCellText cells = cells_of(i);
             const bool dis = disabled_of(i);
             const bool red = red_set.count(i) > 0;
@@ -2327,11 +2289,7 @@ void render_flag_boxes_impl(
             // marker's to author); a disabled marker's every segment does.
             const CueRun payload = text_shape::memoized_run(font, label_of(i));
             const IterCellLayout cl = measure_iter_cells(font, cells);
-            const bool present[3] = {pass_paints(MarkerCell::Payload),
-                                     cells.present &&
-                                         pass_paints(MarkerCell::Lower),
-                                     cells.present &&
-                                         pass_paints(MarkerCell::Upper)};
+            const bool present[3] = {true, cells.present, cells.present};
             const double widths[3] = {payload->width_px, cl.lower_w,
                                       cl.upper_w};
             const CueSegmentBoxes boxes = cue_segment_boxes(widths, present);
@@ -2361,32 +2319,6 @@ void render_flag_boxes_impl(
 
 } // namespace
 
-// THE ONE DERIVATION of the standing suppression (the contract is at the
-// declaration in render.h). It is deliberately not three call sites asking the
-// editor state three ways: the flag pass that SKIPS a box, the flag cache that
-// KEYS the frame on it and the editor painter that DRAWS in its place all read
-// this one body, so none of them can believe a different box is being edited.
-SuppressedBox suppressed_flag_box(const AppState& app) {
-    const text_editor::State& ed = app.top_flag_editor;
-    if (!text_editor::is_active(ed)) return SuppressedBox{};
-    SuppressedBox s;
-    switch (ed.kind) {
-        case text_editor::Kind::FlagPayload:
-            s.cell = MarkerCell::Payload; break;
-        case text_editor::Kind::IterBound:
-            // The session's own side bit, given its cell name at the one place
-            // that names it (iter_bound_editor_side, app_state.h).
-            s.cell = iter_bound_editor_side(ed); break;
-        default:
-            // Every other kind edits somewhere else entirely (the line
-            // editors ride the settings editor's buffer and paint on the value
-            // sub-page), so the marker lane suppresses nothing for them.
-            return SuppressedBox{};
-    }
-    s.marker_index = ed.target;
-    return s;
-}
-
 void render_flags(cairo_t* cr,
                   GuiRect top_strip_area,
                   FlagLaneRects lanes,
@@ -2403,7 +2335,6 @@ void render_flags(cairo_t* cr,
                   std::vector<MarkerStem>* out_stems,
                   const std::vector<WarpFrameMapSegment>* warp_frame_map,
                   const DragOverlay* drag_overlay,
-                  SuppressedBox suppressed,
                   const CueLaneHover& hover) {
     render_flag_boxes_impl(
         cr, top_strip_area, lanes, waveform_width, markers,
@@ -2422,7 +2353,7 @@ void render_flags(cairo_t* cr,
         // (warp_iter_cells above), and none outside the mode.
         [&](int i) { return warp_iter_cells(markers, i, iteration_on); },
         out_hit_rects, out_stems, warp_frame_map, drag_overlay,
-        suppressed, iteration_on, hover);
+        iteration_on, hover);
 }
 
 void render_phase_reset_flags(cairo_t* cr,
@@ -2440,7 +2371,6 @@ void render_phase_reset_flags(cairo_t* cr,
                             std::vector<MarkerStem>* out_stems,
                             const std::vector<WarpFrameMapSegment>* warp_frame_map,
                             const DragOverlay* drag_overlay,
-                            SuppressedBox suppressed,
                             const CueLaneHover& hover) {
     // NO RESET IS STRUCK (architect 2026-11-17: "phase resets should get no
     // strike b/c they effectively collapse to 1 in the engine already"): the
@@ -2466,18 +2396,6 @@ void render_phase_reset_flags(cairo_t* cr,
         // which is what tells the two columns' cells apart at a glance.
         [&](int i) { return phase_iter_cells(phase_resets, i, iteration_on); },
         out_hit_rects, out_stems, warp_frame_map, drag_overlay,
-        // THE BOUND CELLS ARE THE ONLY BOXES THIS COLUMN SUPPRESSES, and the
-        // asymmetry is real rather than an oversight (the warp/phase-reset
-        // symmetry rule, warpmarkers.h): the BOUND editor is both columns'
-        // (2026-09-09), while the PAYLOAD editor is a
-        // WARP-column surface by its own open gates — a phase reset authors
-        // no payload line, its flag carrying a display-only token — so no
-        // phase-reset flag can ever be the edited one for that kind. THE FORK
-        // IS HERE rather than at the caller because
-        // this painter owns its column's asymmetry: a suppression naming the
-        // payload is dropped, so a warp target index can never be applied to
-        // this store.
-        suppressed.cell == MarkerCell::Payload ? SuppressedBox{} : suppressed,
         iteration_on, hover);
 }
 
@@ -2992,15 +2910,6 @@ namespace {
 
 const GuiPalette& palette() { return g_palette; }
 
-GuiColor surface_text(GuiSurface surface) {
-    // The table and its readers are at the declaration (render.h).
-    const GuiPalette& pal = palette();
-    switch (surface) {
-    case GuiSurface::ListRow:         return pal.field_text;
-    case GuiSurface::ListRowLit:      return pal.selected_text;
-    }
-    std::unreachable();
-}
 uint64_t palette_generation() { return g_palette_generation; }
 WaveformPlateInks waveform_plate_inks() {
     // The row's two tones (the struct's declaration, render.h).
@@ -3015,630 +2924,4 @@ void install_palette() {
     for (const GuiPaletteFill& f : kGuiPaletteFill)
         g_palette.*(f.member) = hex(kArcDarkTones.*(f.tone));
     ++g_palette_generation;
-}
-
-// -- The flag editor's unrolled box ---------------------------------------
-
-// WHERE ONE SEGMENT'S BOX STANDS on the committed label, as a real offset
-// from the marker's exact place — the bound editor's anchor, and the whole of what
-// that anchor needs. Off the same eligibility, the same tokens and the same
-// font the flag pass lays the segments out with (warp_iter_cells or
-// phase_iter_cells, `phase` deciding which — the bound editor is both
-// columns', 2026-09-09) and the one layout (cue_segment_boxes), so the
-// field opens on exactly the box the resting segment stands in.
-//
-// IT ANSWERS WHERE, NOT HOW WIDE (architect 2026-09-05: the bound field takes
-// the payload field's one width rule, its box being its own pads and its own
-// run). Where no cells paint at all the answer is the payload's box, unreachable
-// because the open asked (enter_iter_bound_edit) and a keyboard-modal editor
-// freezes the mode bit.
-static double committed_cell_seam_off(const AppState& app,
-                                      const GuiFont& font, bool phase,
-                                      int idx, MarkerCell side,
-                                      bool iteration_on) {
-    const std::vector<GuiWarpMarker>&       mv  = app.warpmarkers.markers();
-    const std::vector<GuiPhaseResetMarker>& pmv =
-        app.phaseresetmarkers.markers();
-    // THE PAINTED COMPOSER ON EACH COLUMN, never the uncut one: this shapes
-    // exactly what the flag pass shaped, or the field would open at a column
-    // no segment stands on (the declaration of flag_display_text says why
-    // this is the one place a wrong composer hides).
-    const std::string label = phase ? std::string(kPhaseResetLaneToken)
-                                    : flag_display_text(mv, idx);
-    const text_shape::ShapedRun run = text_shape::shape_text_run(font, label);
-    const IterCellLayout cl = measure_iter_cells(
-        font, phase ? phase_iter_cells(pmv, idx, iteration_on)
-                    : warp_iter_cells(mv, idx, iteration_on));
-    const bool present[3] = {true, cl.present, cl.present};
-    const double widths[3] = {run.width_px, cl.lower_w, cl.upper_w};
-    const CueSegmentBoxes boxes = cue_segment_boxes(widths, present);
-    const int s = !cl.present ? 0 : flag_box_rank(side);
-    return boxes.x0[s];
-}
-
-// The contract (the face, the unclamped position, the non-const AppState) is
-// at the declaration in render.h. What follows is the mechanics.
-void render_flag_editor_box(cairo_t* cr, AppState& app, const GuiAudio& audio) {
-    // The publication is unconditional: every run that finds no open editor
-    // writes the invalid state, so a closed session can never leave the pointer
-    // path a stale box to grab.
-    FlagEditorBox& out = app.flag_editor_box;
-    out = FlagEditorBox{};
-
-    text_editor::State& ed = app.top_flag_editor;
-    if (!text_editor::is_active(ed)) return;
-    // TWO KINDS PAINT IN THE MARKER LANE AND THEY ARE ONE MODEL. FlagPayload
-    // unrolls the flag ITSELF to hold the payload; IterBound opens ONE BOUND
-    // CELL as the field. In every case the edited box yields in the cached pass, the field is the
-    // width of its own content, the boxes LEFT of it stand exactly where they
-    // rest and the boxes RIGHT of it ride the field's edge (SuppressedBox,
-    // render.h — the whole ruling).
-    const bool bound_kind   = (ed.kind == text_editor::Kind::IterBound);
-    const bool payload_kind = (ed.kind == text_editor::Kind::FlagPayload);
-    if (!payload_kind && !bound_kind) return;
-
-    // The PAYLOAD editor is a WARP-COLUMN surface by its own open gates, in
-    // EITHER audio view (2026-08-24; the home-view binding's fifth ruled
-    // exception, active_column_authoring_allowed, app_state.h) — which costs
-    // this painter nothing, the column below being resolved on the DISPLAYED
-    // basis and the live map like every other lane item. The BOUND editor is
-    // both columns' (2026-09-09; the phase-reset
-    // column carries an iteration bracket of its own), so its store is the
-    // ACTIVE column's — the column the open route resolved the index against.
-    // A target index the store has since shrunk past is the only failure
-    // shape, and it simply paints nothing.
-    const bool phase = bound_kind && app.active_markers_view == 'P';
-    const std::vector<GuiWarpMarker>&       mv  = app.warpmarkers.markers();
-    const std::vector<GuiPhaseResetMarker>& pmv = app.phaseresetmarkers.markers();
-    const int idx = ed.target;
-    const int store_n = phase ? static_cast<int>(pmv.size())
-                              : static_cast<int>(mv.size());
-    if (idx < 0 || idx >= store_n) return;
-    const int64_t marker_frame =
-        phase ? pmv[static_cast<size_t>(idx)].time_frame
-              : mv[static_cast<size_t>(idx)].time_frame;
-
-    // THE MARKER LANE, the flag pass's own: the field is the label's selected
-    // fill (cue_fill_h_px, the whole lane, 2026-10-09), standing
-    // exactly where the resting segment's box does.
-    const GuiRect lane = top_marker_row_area(app);
-    if (lane.w <= 0 || lane.h <= 0) return;
-    const int u      = cue_editor_border_px();    // the field's border
-    const int fill_h = cue_fill_h_px();
-
-    cairo_save(cr);
-    // The label face, the cues' own (gui_font.h).
-    const GuiFont font = gui_font(GuiFace::Label);
-
-    // THE FULL, UNTRUNCATED pending — the unroll's whole point. The scale cap
-    // is a PAINTED-FLAG rule; an editor shows what it is editing.
-    const text_shape::ShapedRun run =
-        text_shape::shape_text_run(font, ed.pending);
-    std::vector<double> byte_x =
-        text_shape::byte_offsets_px(run, ed.pending.size());
-
-    // The segment box's fill pad either side of the run (cue_segment_boxes).
-    const int pad_l = cue_fill_pad_px();
-    const int pad_r = pad_l;
-    // THE CARET'S COLUMN, AND WHERE EVERY FIELD FINDS IT. The caret at
-    // end-of-text stands one column past the last glyph, so a field must own a
-    // column its run does not — and IT BORROWS THAT COLUMN FROM ITS OWN RIGHT
-    // PAD rather than buying one, on both kinds alike (architect
-    // 2026-09-05: "all flag editors should work under the same principle
-    // graphically ... graphically to the user it should be transparent
-    // switching between the comments, the bounds and the main payload; the
-    // main difference should be the colour of the comments and the syntax").
-    // So the box below is exactly two pads plus its run, which is exactly what
-    // the resting box it stands in for is: at the open — where the run is the
-    // committed text on the same font — the payload field IS the flag and
-    // the bound field IS its cell, and nothing riding past the field steps sideways when it opens. What moves
-    // afterwards is what is TYPED, ON EVERY KIND ALIKE (architect 2026-09-05,
-    // no pin of the bound field to its cell — "the two editors on the
-    // opposite ends behaving one way and the bounds one in the middle behaving
-    // in a different way makes the whole thing seem hacked together"): the box
-    // grows and shrinks with the pending run, an emptied field is two pads —
-    // the smallest field there is, on every kind — and the marker's boxes to
-    // the right of this one ride the edge. No fixed-width grammar could
-    // pin a bound field in any case: this face is PROPORTIONAL, so `-3.75`
-    // and `+1.00` are not the same width.
-    // The pad is the fill's (render.h's cue_fill_pad_px, one U, 2 device px
-    // on the tablet) and THE CARET ONE U (render.h's line rule, hairline_px, 2026-11-04;
-    // held to the pad, so at the defaults the whole pad), so the borrow takes
-    // the caret's columns out of the right pad: a caret at end-of-text stands
-    // in the pad, inside the box — visible ink, not a lost one, so the travel
-    // arithmetic below needs no floor of its own. The TEXT VIEWPORT is what
-    // widens by the borrowed column; the box never does.
-    const int caret_px = std::min(hairline_px(), pad_r);
-
-    // THE RUN'S OWN WIDTH, UNROUNDED (architect 2026-11-15, the no-grid rule:
-    // the box is its text's exact width and its two pads, a real length).
-    const double run_w = run.width_px;
-    // THE BOX IS ITS TWO PADS AND ITS RUN, AND NO WIDTH RULE BOUNDS IT — not
-    // the lane, not the window (architect 2026-09-06, with the position rule
-    // below): with the field standing wherever its own box stands, a field
-    // wider than the waveform simply runs off its last column and is cut off
-    // there (the clip below), the truthful answer. The text viewport, the
-    // view offset and the riding run all derive from `box_w` rather than
-    // from the lane.
-    const double box_w =
-        static_cast<double>(pad_l) + run_w + static_cast<double>(pad_r);
-
-    const std::vector<WarpFrameMapSegment>& map =
-        displayed_or_live_target_map(app, audio);
-    const ItemViewportBasis basis = item_viewport_basis(app, audio);
-    // THE EDITOR STANDS ON THE MARKER'S EXACT PLACE (architect 2026-11-15,
-    // the no-grid rule), the very place the cue pass lays the resting label
-    // on (painted_x_of_source_frame_on_basis, the column's exact sibling on
-    // the same item basis): its box, its field text, its caret and the
-    // cells riding its right edge stand where the label's segments stand, to
-    // the fraction, so AT THE OPEN NOTHING UNDER THE FIELD MOVES, and the
-    // segments left of the edited one, the flag pass's, stand on the same
-    // place.
-    const double mark_x = painted_x_of_source_frame_on_basis(
-        app, audio, static_cast<double>(marker_frame),
-        map, basis.vp_start, basis.spp, basis.lattice_origin);
-    const GuiRect area = waveform_area(app);
-    // THE WAVEFORM'S COLUMNS ARE THIS BOX'S CLIP (architect 2026-09-26, the
-    // flag pass's own rule — clip_to_waveform_columns): the width is the one
-    // the column above was mapped against (the item basis, which is the
-    // cached flag pass's plate width), so the open editor is cut off at
-    // exactly the column its resting label is.
-    // It holds for everything this painter draws — the field, its text, the
-    // caret and the riding segments — until the closing restore.
-    const int clip_w = basis.area_w > 0 ? basis.area_w : area.w;
-    // (The cue's chip and its stem stay the flag pass's and
-    // paint_marker_stems', unchanged by the open. A refusal recolors
-    // neither, architect 2026-10-03.)
-    clip_to_waveform_columns(cr, area.x, clip_w, lane.y, lane.h);
-
-    // ITERATION MODE ADDS THE TWO BOUND CELLS TO THE COMMITTED FLAG, so the
-    // anchors below must ask under the same verdict the flag pass paints
-    // under: THE COLUMN'S, not the mode's bare bit (iteration_column_lit,
-    // app_state.h — architect 2026-09-10, the lamp is lit for the column it
-    // was pressed in and the cells live there alone; the live column is
-    // stable for the whole life of the lamp, the W/P switch being one of the
-    // acts the iteration lock refuses). `phase` above is this editor's
-    // column, the payload editor being the warp column's by its own open
-    // gates, so the two anchors measure exactly the boxes the cached pass
-    // painted.
-    const bool iteration_on = iteration_column_lit(app, phase ? 'P' : 'W');
-    // EVERY FIELD OPENS WHERE ITS SEGMENT SITS (committed_cell_seam_off, off
-    // the one layout cue_segment_boxes): the payload field on the label's
-    // first box, the fill lead past the marker's column; a BOUND field on its
-    // own cell's box, the marker's segments to its LEFT standing where they
-    // are. In every case the segments to the RIGHT of the field yield to it
-    // and RIDE ITS EDGE below, which at the open is exactly where they rest:
-    // the field buys no column of its own (the borrow above), so
-    // `bx + box_w` is the committed box's own right edge until something is
-    // typed.
-    //
-    // THE FIELD'S CELL — which of the marker's boxes this field stands in for —
-    // is read off the ONE derivation the flag pass's suppression is read off
-    // (suppressed_flag_box), so the box that yields and the box that opens have
-    // exactly one answer between them in the product. It is the payload's own
-    // Payload for the flag editor and the session's side for a bound editor.
-    const MarkerCell field_cell = suppressed_flag_box(app).cell;
-    const double anchor_off = committed_cell_seam_off(
-        app, font, phase, idx, field_cell, iteration_on);
-
-    // NO FIELD IS CLAMPED, ON ANY KIND, AT EITHER EDGE (architect 2026-09-06:
-    // "let's get rid of that, that's a
-    // good catch … leave its position truthful, don't clamp it, don't do
-    // anything"). A slide to keep the box whole on-window would break the
-    // ONE GRAPHIC MODEL: at a lane edge it would walk the field left OVER the
-    // lower cell or the flag box that the cached pass still paints at
-    // rest, so the boxes to its left would not stand where they rest and the
-    // field would not stand in its own box's slot — the two things the model
-    // promises. So the field opens where its box IS and stays there.
-    //
-    // THE WAVEFORM'S COLUMNS ARE THE CLIP (architect 2026-09-26, set where
-    // `area` is read above): a box past
-    // the left edge falls off at column 0 and a box past the last column is
-    // cut off at it, exactly as the cached flag pass clips its resting boxes,
-    // so nothing of the field paints past the waveform's columns. A field cut off at an edge is READ BY
-    // Esc, A PAN AND A REOPEN (architect 2026-10-25): the marker-lane editors
-    // are modals, so nothing pans while one stands, and the
-    // open does not pan to it either — the field travels with its marker,
-    // the same answer the row gives for a label half off the edge at rest.
-    const double bx = static_cast<double>(area.x) + mark_x + anchor_off;
-
-    // The text VIEWPORT inside the box: the span the run stands in, and the
-    // width the view offset is measured against. The caret column belongs to it
-    // (a caret at the end must be inside it to be seen), and THIS IS
-    // WHERE THE BORROW IS SPENT, on every kind: the viewport reaches one column
-    // INTO the right pad — the column the box above deliberately does not buy —
-    // so a caret at end-of-text is inside the viewport with the run standing
-    // exactly where the committed text stands. The caret one U (held to the
-    // pad), the borrow takes those columns of the pad and the viewport ends
-    // the rest of the pad short of the box's right edge.
-    const double view_x0 = bx + static_cast<double>(pad_l);
-    const int view_pad_r = std::max(pad_r - caret_px, 0);
-    const double view_x1 = bx + box_w - static_cast<double>(view_pad_r);
-    const double view_w  = view_x1 - view_x0;
-
-    // THE MINIMAL-TRAVEL VIEW OFFSET (the field's contract is at
-    // State::view_offset_px). Scroll only as far as the caret demands, in
-    // whichever direction it left the VIEWPORT, then clamp to the run's own
-    // travel — so a caret walking right pushes the view right one glyph at a
-    // time and walking back left pulls it back the same way, never jumping.
-    // The caret's own column is reserved at the right edge, so the comparison
-    // is against (view_w - caret) rather than view_w: a caret at end-of-text
-    // stops with its column inside the viewport instead of half past it.
-    //
-    // WHAT IT HAS TO DO HERE IS NOTHING: the box holds this field's WHOLE
-    // run by construction — two pads and the run's own width, unrounded, no
-    // cap — so the viewport is exactly the run and the caret's column, the
-    // travel's bound is zero and the origin stands at the viewport's start
-    // at every caret position (the arithmetic below answers 0 but for the
-    // sum's last bit). It stays as the field's one statement of where its
-    // text begins, the contract State::view_offset_px carries.
-    //
-    // IT KEEPS THE CARET INSIDE THE FIELD, NEVER INSIDE THE WINDOW. With the
-    // field standing at its own box wherever that box is, a field at a lane
-    // edge is cut off and its caret can be cut off with it; the answer to that
-    // is the VIEWPORT PAN (the ruling at `bx` above), not a scroll of the text
-    // inside a box that is already showing all of it.
-    const int cursor_pos =
-        std::clamp(ed.cursor_pos, 0, static_cast<int>(ed.pending.size()));
-    const double caret_off = byte_x[static_cast<size_t>(cursor_pos)];
-    const double travel_w  = view_w - static_cast<double>(caret_px);
-    double vo = ed.view_offset_px;
-    if (caret_off - vo < 0.0)        vo = caret_off;
-    if (caret_off - vo > travel_w)   vo = caret_off - travel_w;
-    const double max_vo = run.width_px + static_cast<double>(caret_px) - view_w;
-    if (vo > max_vo) vo = max_vo;
-    if (vo < 0.0)    vo = 0.0;
-    ed.view_offset_px = vo;
-
-    const double text_origin_x = view_x0 - vo;
-    const double baseline = static_cast<double>(lane.y) + cue_baseline_px();
-
-    // THE MARKER'S OWN STATE for the segments riding the field's right edge,
-    // which keep their resting look: the inactive label on a disabled
-    // marker and a tie follower's cells (2026-09-19), else the text tone — struck on a coincident
-    // marker (below).
-    const bool dis = phase ? pmv[static_cast<size_t>(idx)].disabled
-                           : effective_disabled(mv, idx);
-    // THE MARKER'S STRIKE (resolve_flag_face's table, 2026-10-26), off the
-    // same memoized red-flag set the flag pass reads for the warp column (the
-    // flag cache's rebuild, waveform_cache.cpp), so the riding segments and
-    // the resting label agree on it — disabled or not, as there; the FIELD
-    // itself never strikes (show_cue_label's head). A phase reset is never
-    // struck (architect 2026-11-17, anything goes on that column).
-    const bool struck =
-        !phase && warp_red_flag_set_cached(
-                      app, audio.sample_rate(),
-                      static_cast<long>(audio.total_frames()))
-                          .red.count(idx) > 0;
-    // THE FIELD IS GTK'S IN-PLACE CELL EDITOR (architect 2026-11-18 / 19;
-    // render.h's EDITING paragraph): the
-    // entry's fill `ruler_face` (arc_dark 404552) inside a one-U border of
-    // the accent `cue`, square-cornered, the text and the caret the
-    // chrome's `field_text` (the text tone) — on every state of the marker,
-    // disabled included (the chip carries the state). WHY: the field is the
-    // legibility guarantee ("when you're looking very closely at a label it
-    // has to be legible"), and THE SELECTED SUBSTRING takes the chrome's
-    // SELECTED PAIR, `selected_text` on `selected_fill` (on arc_dark the
-    // accent under the lit print, the value sub-page entry's pair), the
-    // ordinary highlight — the pair that exists "precisely to avoid this problem".
-    // A COINCIDENT MARKER'S FIELD IS THE SAME FIELD, its text and caret the
-    // field's own, unstruck; `struck` marks its riding segments alone.
-    const GuiPalette& pal = palette();
-    const GuiColor field_fill    = pal.ruler_face;
-    const GuiColor field_border  = pal.cue;
-    const GuiColor field_ink     = pal.field_text;
-    const GuiColor sel_fill   = pal.selected_fill;
-    const GuiColor sel_text   = pal.selected_text;
-    const int  field_rank = flag_box_rank(field_cell);
-    const IterCellText ride_text =
-        field_rank >= flag_box_rank(MarkerCell::Upper) ? IterCellText{}
-        : phase ? phase_iter_cells(pmv, idx, iteration_on)
-                : warp_iter_cells(mv, idx, iteration_on);
-    const bool ride_cells = ride_text.present;
-
-    // 1. THE FIELD IS A BOX OVER THE WHOLE LANE (cue_fill_h_px, the selected
-    //    label's box; architect 2026-10-09; the lane's rows ARE the
-    //    box's, 2026-11-01, render.h's marker_lane_h_px): the
-    //    segment's box — its run and the fill's pad either side, the text
-    //    standing exactly where the resting label's does — with THE
-    //    EDITOR'S BORDER (render.h's cue_editor_border_px, one U, 2 device
-    //    px on the tablet) in the accent round it, outside the pads on the
-    //    left and right and on the lane's first and last rows, the entry's
-    //    fill inside, square-cornered. IT PAINTS OVER THE LANE — the
-    //    triangle's right edge and any neighbouring label it reaches
-    //    (architect 2026-10-09: "it may overlap with the flag and other
-    //    elements, that's fine"). A refused Enter recolors nothing
-    //    (text_editor::refuse leaves the field as it stands; the owner's
-    //    card says why). Since the editor opens on any store index
-    //    (enter_top_flag_edit), disabled included, a disabled marker's field
-    //    is this same box, never the inactive grey.
-    // ON ITS REAL EDGES (architect 2026-11-15, the no-grid rule): the box's
-    // left and right edges are the marker's exact place plus real offsets,
-    // its rows the lane's whole rows, both fills at exact coverage (the
-    // exact fill, render.h) over the lane — the lane's face and the cues the
-    // flag blit laid, opaque under every pixel the box can reach (its rows
-    // are the lane's alone: the frame's line under the lane and the canvas
-    // under that are never touched), inside the one clip rectangle set
-    // above.
-    const GuiRectF field_box{bx - static_cast<double>(u),
-                             static_cast<double>(lane.y),
-                             box_w + static_cast<double>(2 * u),
-                             static_cast<double>(fill_h)};
-    paint_cell_rect(cr, field_box, field_border);
-    paint_cell_rect(cr,
-                    GuiRectF{field_box.x + u, field_box.y + u,
-                             field_box.w - 2 * u, field_box.h - 2 * u},
-                    field_fill);
-
-    // THE CARET AND THE SELECTION BAND ARE THE TEXT'S LINE BOX ROWS
-    // (architect 2026-11-18 / 19: the value sub-page entry's rule, one look
-    // for both editors; render.h's EDITING paragraph): read off the one derivation (cue_line_box_top_px,
-    // cue_line_box_h_px, render.h), never re-derived here — on the tablet
-    // rows 2 .. 29 under the lane's 32, the box's whole inner 14 U inside
-    // the 2-row border.
-    const double band_y = static_cast<double>(lane.y) + cue_line_box_top_px();
-    const double band_h = cue_line_box_h_px();
-
-    // NO CLIP STANDS ROUND THE TEXT (architect 2026-11-15, the no-grid rule):
-    // the viewport is exactly the run and the caret's column (the box is the
-    // run's own width and its pads), so the run, its selection and its caret
-    // lie inside the pads by construction and the waveform's columns' clip
-    // above — one whole rectangle — is the only clip the exact fills below
-    // stand under.
-
-    // 2. The selection highlight, then 3. the text — THE CHROME'S SELECTED
-    //    PAIR on the band over the field pair (`field_ink` on `field_fill`,
-    //    set at the state block above).
-    //
-    //    THE BAND'S TWO EDGES STAND ON THEIR BYTES' EXACT x — the run's own
-    //    pen at each boundary (byte_x), unrounded, filled at exact coverage
-    //    — so the highlight cannot drift off the glyphs it marks however
-    //    proportional they are. A selection whose glyphs carry no advance
-    //    still marks one px.
-    //
-    //    THE TEXT'S COLOR CHANGES AT THOSE SAME BOUNDARIES, GLYPH BY GLYPH
-    //    (the value sub-page entry's rule, paint_modal_dialog): a
-    //    selection's edge is a byte boundary, between two glyphs, so the run
-    //    is painted as
-    //    three byte ranges — before the band in the field text, the band's
-    //    in the selected text, after it in the field text — each range
-    //    whole glyphs AT THE PLACES THE WHOLE RUN GIVES THEM
-    //    (text_shape::show_shaped_run_bytes: never a run shaped from the
-    //    substring alone, which could kern its first glyph differently),
-    //    with no clip at the band — nothing fractional and nothing
-    //    multi-rect under the exact fills. A glyph that overhangs the
-    //    boundary beside it keeps its own ink there.
-    const bool has_sel = text_editor::has_selection(ed);
-    const size_t s0 = static_cast<size_t>(text_editor::selection_start(ed));
-    const size_t s1 = static_cast<size_t>(text_editor::selection_end(ed));
-    if (has_sel) {
-        const double sx0 = text_origin_x + byte_x[s0];
-        const double sx1 = text_origin_x + byte_x[s1];
-        paint_ink_rect(cr,
-                       GuiRectF{sx0, band_y, sx1 > sx0 ? sx1 - sx0 : 1.0,
-                                band_h},
-                       sel_fill);
-    }
-    set_palette_source(cr, field_ink);
-    if (!has_sel) {
-        text_shape::show_shaped_run(cr, run, text_origin_x, baseline);
-    } else {
-        text_shape::show_shaped_run_bytes(cr, run, text_origin_x, baseline, 0,
-                                          s0);
-        text_shape::show_shaped_run_bytes(cr, run, text_origin_x, baseline,
-                                          s1, ed.pending.size());
-        set_palette_source(cr, sel_text);
-        text_shape::show_shaped_run_bytes(cr, run, text_origin_x, baseline,
-                                          s0, s1);
-    }
-
-    // 4. The caret: a blink-gated one-U line FROM THE CURSOR'S OWN BYTE
-    //    BOUNDARY'S EXACT x on the band's exact rows, at exact coverage, in
-    //    the box's TEXT color, `field_ink` (architect 2026-10-03). It is
-    //    drawn only while no selection stands (text_editor::cursor_visible_now
-    //    owns the gate, architect 2026-11-27): beside a band the band alone
-    //    shows.
-    if (text_editor::cursor_visible_now(ed))
-        paint_ink_rect(cr,
-                       GuiRectF{text_origin_x + caret_off, band_y,
-                                static_cast<double>(caret_px), band_h},
-                       field_ink);
-
-    // THE MARKER'S SEGMENTS TO THE RIGHT OF THE FIELD RIDE ITS EDGE — in the
-    // flag pass's own left-to-right order, each wearing its resting look. WHAT
-    // RIDES FOLLOWS FROM WHICH BOX THE FIELD STANDS IN FOR (the one graphic
-    // model, SuppressedBox in render.h): the payload field carries the two
-    // bound cells, the LOWER-bound field carries the upper cell, and the
-    // UPPER-bound field carries nothing, the upper cell being the marker's
-    // rightmost box.
-    //
-    // THEY MUST NOT SIMPLY VANISH for the length of an edit: the cells are the
-    // marker's range, which he is often typing AGAINST (architect 2026-09-05,
-    // "the cells should stand"). So the cached pass drops
-    // them and they paint HERE instead, from the field's right edge, sliding
-    // with it as it grows and shrinks so THE ROW READS AS IT READS AT REST. At
-    // the open the run does not move at all — the field buys no caret column,
-    // so its right edge is the committed box's own — and it moves afterwards
-    // only by what is typed.
-    //
-    // Each segment wears its resting look — its box in the lane's flat face
-    // through the well's columns, the ground past them, the text
-    // in the sidebar text or the inert label, struck on a coincident marker —
-    // and none takes
-    // the selected look while the field stands, each open having seated the
-    // selection axis on the cell it edits.
-    //
-    // IT IS PUBLISHED AS A SECOND RECT, NEVER FOLDED INTO `box`, and that rect
-    // is a FLAG HIT RECT — the same shape and the same two boundaries the
-    // flag pass publishes for a resting run, because THE RIDING CELLS ARE THE
-    // MARKER'S OWN CELLS FOR THE POINTER TOO (architect 2026-09-05), so the
-    // run answers "which marker, which cell" exactly as the resting boxes
-    // answer it — one walk, one idiom, no second derivation (the contract is
-    // at FlagEditorBox::riding_cells). A PRESS on one is veiled
-    // (2026-10-25) — a press outside the field, which the editor's modal veil
-    // consumes, the editor standing (on_button_press). Folding it
-    // into `box` would be the wrong union all the same: the caret / text-drag
-    // claim seats a caret for ANY press inside `box`, so a run folded in would map presses
-    // on painted cell ink to payload bytes and promise text
-    // editing where none is.
-    // WHAT RIDES, BY RANK: every box standing right of the field's own. The
-    // UPPER-bound field's rank is the last, so nothing rides under it. THE
-    // STORE BELOW IS THE FIELD'S OWN COLUMN (2026-09-09: the bound editor
-    // serves both columns): the payload editor is warp-only by its
-    // open gates, and `phase` already answered that question for the box
-    // above.
-    if (ride_cells) {
-        // The marker lane's last column, one past it: the waveform area's
-        // (the lane's face stands on the area's columns, the panel's whole
-        // width, render.h's well_columns; this painter's clip holds the
-        // same columns).
-        const int well_end = area.x + area.w;
-        // The cells, off the ONE composer and the ONE measurer the flag pass
-        // reads (`ride_text`, composed above), so the re-paint cannot show a
-        // different token or a different width from the cell it stands in
-        // for. Nothing is shaped where no cell rides (the UPPER field, or a
-        // marker with no cells), this branch not running — and where the
-        // LOWER field stands it lays out one token that will not paint, the
-        // pair being one measurement, which is the same one-run cost the flag
-        // pass pays on that marker.
-        const IterCellText& cells = ride_text;
-        const IterCellLayout cl = measure_iter_cells(font, cells);
-        // A TIE FOLLOWER'S RIDING CELLS GREY exactly as its resting ones do
-        // (2026-09-19): they are the same boxes at a different x, off the same
-        // composer, so the face composes the same term — and it comes from the
-        // composer's own answer rather than a second walk of the tie.
-        const bool cell_dis = dis || cells.follower;
-        const bool ride_lower =
-            cl.present && field_rank < flag_box_rank(MarkerCell::Lower);
-        const bool ride_upper =
-            cl.present && field_rank < flag_box_rank(MarkerCell::Upper);
-
-        // THE RUN'S TWO BOUNDARIES, accumulated left to right from the
-        // field's own right edge — the layout's segment gap, then each
-        // riding box (cue_segment_boxes' own walk), and the same collapse
-        // rule: a box that is not in the run leaves its boundary standing
-        // where the next one begins, so no point can answer a box with no
-        // ink. The gap after the field belongs to the first riding box.
-        const double gap    = static_cast<double>(cue_segment_gap_px());
-        const double run_x0 = bx + box_w;
-        // THE RUN IS NOT CLIPPED (architect 2026-10-10): the riding
-        // cells paint where the paint order puts them. The editor paints
-        // after the lane pass, so the run stands over a neighbour's label and
-        // triangle as the field itself does (render.h's EDITING paragraph,
-        // "it may overlap with the flag and other elements, that's fine").
-        double cursor_x = run_x0;
-        const double lower_seam = cursor_x;
-        // The field's border columns stand in the first gap's first columns
-        // (field_box reaches one border past the pads), so the riding face
-        // starts after it: the run stays where the resting label's is and the
-        // border is never painted over.
-        const double face_x0 = run_x0 + static_cast<double>(u);
-        const auto ride = [&](const text_shape::ShapedRun& seg_run,
-                              double seg_w) {
-            const double x0 = cursor_x + gap;
-            const double w  = static_cast<double>(pad_l) + seg_w +
-                              static_cast<double>(pad_r);
-            // The face box over the gap and the segment, as the resting
-            // label's one box covers its gaps — the lane's flat `lane_face`
-            // (paint_cues' box) through the lane's columns, the ground past
-            // them, which the painter's clip (the waveform's columns, above)
-            // cuts, so nothing lands past the lane's columns. ON REAL EDGES (the no-grid rule,
-            // 2026-11-15): the box's two edges are the field's right edge
-            // plus real offsets, filled at exact coverage over the lane's
-            // cues — an opaque box laid at its real edges hides a
-            // neighbour's label exactly from there on.
-            const double fx = std::max(cursor_x, face_x0);
-            const double fx1 = x0 + w;
-            const double lane1 = std::clamp(static_cast<double>(well_end), fx,
-                                            std::max(fx, fx1));
-            if (lane1 > fx)
-                paint_cell_rect(cr,
-                                GuiRectF{fx, static_cast<double>(lane.y),
-                                         lane1 - fx,
-                                         static_cast<double>(fill_h)},
-                                pal.lane_face);
-            if (fx1 > lane1)
-                paint_cell_rect(cr,
-                                GuiRectF{lane1, static_cast<double>(lane.y),
-                                         fx1 - lane1,
-                                         static_cast<double>(fill_h)},
-                                pal.face);
-            const double tx = x0 + static_cast<double>(pad_l);
-            // The resting label's ink: the inert label `text_dim`, else the
-            // sidebar text `sidebar_text` (resolve_flag_face's table),
-            // struck on a coincident marker — at its exact pen, uncut (the
-            // riding run stands over whatever the lane holds).
-            show_cue_label(cr, seg_run, tx, baseline,
-                           cell_dis ? pal.text_dim : pal.sidebar_text, struck,
-                           nullptr, 0);
-            cursor_x = x0 + w;
-        };
-        // Both handles stand: either ride needs cl.present.
-        if (ride_lower) ride(*cl.lower_run, cl.lower_w);
-        const double upper_seam = cursor_x;
-        if (ride_upper) ride(*cl.upper_run, cl.upper_w);
-
-        // THE RUN IS PUBLISHED AS A FLAG HIT RECT, keyed to the marker being
-        // edited: its rect is the WHOLE re-painted run's extent, the gaps
-        // included — the same paint-equals-claim rule the label boxes take —
-        // and its two boundaries are the ones accumulated above, so
-        // hit_test_flag_cell's walk answers Upper or Lower over exactly the
-        // boxes that show one, and nothing at all for a box that stayed
-        // behind in the lane pass. No point in the rect can answer Payload:
-        // the run begins ON the lower boundary, and the payload's own box is
-        // the FIELD, published as `box` and claimed by the caret. Nothing is
-        // published where nothing rode — the cold marker_index -1 and the
-        // zero rect, which contains no point. It carries no triangle: the
-        // triangle stays the flag pass's. It begins after the field's border
-        // column, as its face does: that column is the field's, claimed by
-        // `box`. It ends where the pixels end.
-        const double ride_w = cursor_x - face_x0;
-        if (cursor_x > run_x0 && ride_w > 0.0) {
-            FlagHitRect& r = out.riding_cells;
-            r.marker_index          = idx;
-            r.x                     = face_x0;
-            r.y                     = static_cast<double>(lane.y);
-            r.w                     = ride_w;
-            r.h                     = static_cast<double>(fill_h);
-            r.iter_lower_boundary_x = lower_seam;
-            r.iter_upper_boundary_x = upper_seam;
-            // Clipped as the pixels are; a run wholly past the last column
-            // publishes the cold rect, which contains no point.
-            if (!clip_hit_rect_to_waveform_columns(r, area.x, clip_w))
-                r = FlagHitRect{};
-            // EVERY CASE IS ONE EXPRESSION, the accumulator having already
-            // done the collapsing: under a bound field the boundaries of the
-            // boxes that stayed behind sit at the run's own left edge, so no
-            // point answers them.
-        }
-    }
-
-    cairo_restore(cr);   // the font state
-
-    out.valid         = true;
-    // THE PUBLISHED BOX IS THE PAINTED FIELD — the same rule the labels' hit
-    // rects take: a press on a pad is a press on this editor, and it maps to
-    // the nearest byte boundary (the box-is-the-claim clause at
-    // FlagEditorBox), so the I-beam covers every column the field painted,
-    // its border included.
-    //
-    // AND IT IS CLIPPED TO THE WAVEFORM'S COLUMNS as its pixels are (the clip
-    // above): a field cut off at the last column claims its visible part, and
-    // a field wholly past the edge publishes an empty box, which contains no
-    // point.
-    // THE PUBLISHED BOX IS THE FIELD'S REAL EDGES (architect 2026-11-15, the
-    // no-grid rule) cut to the columns, over the lane's whole rows — the
-    // pointer's real place is what asks it. (The editor's damage is the top
-    // strip's, whole: Viewport::invalidate_top_strip.)
-    {
-        const double x_lo =
-            std::max(field_box.x, static_cast<double>(area.x));
-        const double x_hi = std::min(field_box.x + field_box.w,
-                                     static_cast<double>(area.x + clip_w));
-        out.box = GuiRectF{x_lo, static_cast<double>(lane.y),
-                           std::max(x_hi - x_lo, 0.0),
-                           static_cast<double>(fill_h)};
-    }
-    out.text_origin_x = text_origin_x;
-    out.byte_x        = std::move(byte_x);
 }

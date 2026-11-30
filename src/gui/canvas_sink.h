@@ -10,7 +10,7 @@
 // THE CANVAS SINK (2026-10-13, the GPU canvas's second milestone; the design
 // record is docs/engineering/gpu_canvas_2026_10.md). Every pixel the program
 // puts inside the canvas's interior — waveform_area, the canvas's paint area
-// onscreen_keyboard::waveform_paint_area within it — goes through ONE sink,
+// waveform_paint_area within it — goes through ONE sink,
 // and every canvas painter is written once against it: render_canvas (the
 // ground and the grid), the plate (paint_waveform_plate),
 // render_center_lines, render_waveform_divider (the stereo divider's row —
@@ -93,8 +93,8 @@
 // is an integral rectangle whose antialiasing blends against its own ground
 // alone, design record §2) — OR, WHERE A FLOATING SURFACE STANDS, ANY
 // PREMULTIPLIED ALPHA (2026-11-19: Arc's tooltip, its
-// .95 fill, rounded corners and GTK's shadow, and notifyd's .95 cards — "if
-// we can do the transparency, we might as well"): cairo lays the floater
+// .95 fill, rounded corners and GTK's shadow — "if we can do the
+// transparency, we might as well"): cairo lays the floater
 // over the cleared zeros, so its texels are its own premultiplied color, and
 // INSIDE THE
 // FLOATERS' HULLS (GuiCanvasDrawList::floaters below; 2026-11-19)
@@ -114,9 +114,9 @@
 // paints under the box (the lanes paint their exposure under it and the box
 // covers them, on_redraw's paint-order block step 12). The invariant is the
 // same inside it: alpha 0, an opaque overlay's 255, or a floater's
-// premultiplied alpha inside its hull (a card or the tooltip over the
-// viewer; a question over the viewer takes the box whole, its page opaque,
-// and the page hole is gone under it). The two tenants never stand
+// premultiplied alpha inside its hull (the tooltip over the viewer; a
+// question over the viewer is the chrome's own dialog, the page standing
+// under it). The two tenants never stand
 // together, so the scissor, the rect every upload leaves out but where a
 // hull meets it, and the hulls' blend are one rule for both.
 //
@@ -216,7 +216,7 @@ struct GuiCanvasPrimitive {
 // outside the clip (the keyboard alone, the flag editor's, below the paint
 // area; the modal family's box — the folder overlay, a question's page, the
 // progress page, a line editor's value sub-page — emptying it;
-// onscreen_keyboard::waveform_paint_area), and a clip that moved makes the
+// waveform_paint_area), and a clip that moved makes the
 // platform's next walk whole. THE PROCESS'S ONE OBJECT
 // (gui_canvas_frame below), because the platform reads it at present and
 // outlives every project set (platform.h's loop contract). `generation`
@@ -308,28 +308,26 @@ inline GuiRect gui_page_place(const GuiRect& box, int w, int h) {
 
 // THE FLOATERS' HULLS (architect 2026-11-19: "ok to implement the
 // fix you suggested for the power draw by card"; the cost of a standing
-// floater confined to where it stands): ONE RECT A FAMILY — the cards'
-// stack and the tooltip, THE TWO FAMILIES (a question, the progress page
-// and a line editor's value sub-page are none: each stands on the modal
-// family's box, under which the canvas is not painted, modal_box.h's
-// modal_box_stands, so nothing of a modal floats over the canvas;
-// architect 2026-11-20) — in surface px, empty where the family paints
+// floater confined to where it stands): ONE RECT A FAMILY — the tooltip,
+// THE ONE FAMILY (the cards and every page are the Material chrome's,
+// architect 2026-11-29, and the score viewer stands on the modal family's
+// box, under which the canvas is not painted, modal_box.h's
+// modal_box_stands) — in surface px, empty where the family paints
 // nothing, every pixel the family may have standing in the backbuffer
 // inside it (a hull, generous, never a mask). WRITTEN BY THE PAINT
 // HANDLER: emptied at the frame's first rect
 // (on_redraw's canvas block) and widened after each on_redraw run by what
 // the floaters published that run (GuiPaintHandler::widen_floater_hulls,
-// the rule). THE FAMILIES ARE KEPT APART, so a tooltip at the foot and a
-// card at the top cost two small rects, never the page between them. TWO
-// READERS, each after the paint that wrote them: the GL canvas — inside the
+// the rule). A FAMILY IS ITS OWN RECT, so the floaters cost each its own
+// rect, never the page between them. TWO READERS, each after the paint that wrote them: the GL canvas — inside the
 // clip a damage rect's part goes up only where it meets a hull of this walk
 // or of the last, and the texture is blended only inside this walk's hulls
 // (GuiGlCanvas::present_frame) — and the paint handler's own canvas clear —
 // a later rect of the frame clears where it meets these hulls, and the next
 // frame folds them into the known-clear record (canvas_clear_hulls,
 // on_redraw's CLEAR).
-enum class GuiFloaterFamily : int { Cards = 0, Tooltip = 1 };
-inline constexpr int kGuiFloaterFamilies = 2;
+enum class GuiFloaterFamily : int { Tooltip = 0 };
+inline constexpr int kGuiFloaterFamilies = 1;
 using GuiFloaterHulls = std::array<GuiRect, kGuiFloaterFamilies>;
 
 struct GuiCanvasDrawList {

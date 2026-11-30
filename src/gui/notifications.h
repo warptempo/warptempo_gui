@@ -6,37 +6,16 @@
 // something happened that answers an act, or that the user was not watching
 // — and ONE STATE WORN AS A CARD, the struck warp markers' (the critical
 // class below, 2026-11-19).
-// A small card stacked at the window's top right, notifyd's seat, over
-// whatever stands there (the card seat, notification_stack_bound), newest on
-// top, EVERY CARD IN THE STACK VISIBLE, UP TO kNotificationMaxLines lines of
-// the one sans.
-//
-// THE LOOK IS XFCE4-NOTIFYD'S BUBBLE UNDER ARC (architect 2026-11-19:
-// "Agree" to "normal cards the grey notifyd bubble, standing cards Arc's
-// red", and "good to build" on the approved picture): A ROUNDED BOX
-// (kNotificationRadiusU), NO BORDER, NO SHADOW (notifyd draws none,
-// measured), ITS FILL A CARRIED FILL AT ITS
-// OPACITY OVER WHAT LIES UNDER IT (gui_theme.h's THE THREE CARRIED FILLS; the
-// canvas's pixels composited by the GPU, canvas_sink.h's THE TRANSPARENCY
-// INVARIANT) — A NORMAL (timed) CARD notifyd's grey `card_fill` (arc_dark
-// 353945 at .95) with its words and glyph in `sidebar_text` (BAC3CF), A
-// STANDING (critical) CARD Arc's destructive red `card_standing_fill`
-// (F04A50 at .95) with its words
-// and glyph in `card_text`, the print on a lit face (FFFFFF). INSIDE IT
-// notifyd's one padding (kNotificationPadU, 14 U on all four sides), THE CLASS GLYPH in a
-// kNotificationGlyphBoxU drawing box at the left —
-// icons.h's: DialogInformation on a normal card, DialogError on a standing
-// one, each the mark cut out of its shape (the i and the ! cut out of a
-// disc), the mark showing the card's face through one color — then the same padding again, then THE CLAUSE,
-// Regular 12 U, one line box (14 U) a line, a single line centered on the
-// glyph's box (its baseline +26 U), wrapped lines from the top pad (the
-// first baseline +25 U). THE WHOLE CARD IS ONE BUTTON (architect 2026-10-01,
-// "whole card dismisses, X gone"): a click or tap anywhere on the card
-// dismisses it at the lift (the hit section below). A sentence too long for
-// one line WRAPS DOWNWARD (architect 2026-08-30): the card grows taller and
-// nothing reflows. Two classes and nothing else — no remaining-time bar, no
-// actions, no title/body split, no sound (the architect is "not a big fan of
-// notifications": minimal, and the inventory below is closed).
+// THE CARDS ARE THE MATERIAL CHROME'S (architect 2026-11-29, the port to
+// real Material 3 components; "Whatever is stock, whatever is normal"): this
+// side keeps the stack — newest first, every card with its id, class and
+// words — and publishes it whole (the NOTICES section, ui_snapshot.cpp's
+// write_notices); the chrome shows a NORMAL card as the stock snackbar, the
+// newest one standing, and every STANDING card as a line of one Material
+// card in the error tones over the canvas's top right (NoticeSurface.java).
+// NOTHING OF A CARD IS PAINTED HERE AND NO PRESS IN THE CANVAS REACHES ONE:
+// a card is dismissed by its own Material view, which sends CardDismiss
+// (GuiInputHandler::on_ui_command), the one road to dismiss().
 //
 // THE SPLIT, STATE AND EVENTS (2026-08-29), which decides the surface: STATE
 // is what is true right now, replaced as it changes, never timed out and
@@ -72,10 +51,8 @@
 // offending text, and alone carries full paths) and the card (which never
 // carries the `warptempo_gui: ` prefix).
 //
-// NORMAL — leaves on its own kNotificationMs after its push (gui_input.h; the
-// pointer resting on it, or a press holding it, pauses the clock), at the
-// lift of a press on it, at a BUMP, or at the whole stack's dismissal (a
-// long press on any card).
+// NORMAL — leaves on its own kNotificationMs after its push (gui_input.h),
+// at its dismissal, or at a BUMP.
 // THE INVENTORY, by family and owner (each
 // family's sentences are literals at their raisers; re-grep `notify(` before
 // restating a count):
@@ -105,8 +82,7 @@
 //     refusal with the true reason. A card naming the act refused says what
 //     happened, never what to press instead — it is not a gesture hint. (A
 //     card, a label or a tooltip never names a key (architect 2026-10-30,
-//     redesign_button_tooltip's head, app_state.h); the one key text in the
-//     product is the on-screen keyboard's own caps.)
+//     redesign_button_tooltip's head, app_state.h).)
 //   * THE VERBS' OWN REFUSALS, naming a subject or a view, never a chord: the
 //     home-view binding ("Markers are placed in source view", "Markers are
 //     moved in source view", Shift+S's "Already in phase reset view",
@@ -138,8 +114,8 @@
 //     refuse_march, architect 2026-11-24: on the main page a march runs only
 //     where both tabs have a stop that way, and names the tab that has none;
 //     the `h` view runs no march and its holds raise nothing);
-//     kNoRenderRunningCard (the painted
-//     Cancel with no render running); the render player's (GuiRenderPlayer::
+//     kNoRenderRunningCard (the RENDER key's
+//     Cancel face with no render running); the render player's (GuiRenderPlayer::
 //     status and its load act's `refuse`, render_player.cpp /
 //     input_key_dispatch.cpp: "Nothing to play: no renders under tmp/",
 //     "Render player is unavailable while rendering", "A folder carries no
@@ -192,9 +168,9 @@
 //     field's door, GuiInputHandler::on_ui_command — the settings recall's
 //     own replace_selection call staying silent, that text being the
 //     product's). The card drops the offending text, which stands on screen
-//     in the refused field as it was (text_editor::refuse, architect
-//     2026-11-27; the field changes no colour, architect 2026-10-03, so the
-//     card is the refusal's one statement).
+//     in the refused field as it was (architect 2026-11-27; the field
+//     changes no colour, architect 2026-10-03, so the card is the refusal's
+//     one statement).
 //   * THE PROPAGATE REPORTS: the phase-reset pastes' "Stopped at …",
 //     kNothingMatched (propagate_blocks.h, two readers) and the two
 //     "nothing changed" sentences (architect 2026-11-18, "E. Agree."):
@@ -241,9 +217,8 @@
 //
 // CRITICAL (STANDING) — never TIMED OUT and never BUMPED (architect
 // 2026-08-30: "critical cards keep standing"): no clock, and a later success
-// clears nothing. Down only by a DELIBERATE dismissal: a click or tap on it,
-// or the whole stack's dismissal (a long press on any card) — THE TWO
-// EXCEPTIONS the struck card and the GitHub card below, which also clear by
+// clears nothing. Down only by a DELIBERATE dismissal, a tap on its line —
+// THE TWO EXCEPTIONS the struck card and the GitHub card below, which also clear by
 // themselves. THE PRODUCERS, and nothing else (re-greped 2026-11-27): the three
 // checkpoint failures ("Checkpoint failed: nothing was committed", "Checkpoint
 // failed: files written but not committed", "Checkpoint committed but not
@@ -422,9 +397,8 @@
 //     identified by its silence"); the `h` view's seven shapes are bound only
 //     while the view stands (2026-09-01), the render player's and the picker's
 //     keys only inside their routers. THE UNBOUND POINTER PRESS goes with it: a
-//     modified press the waveform, the top strip or the folder overlay's
-//     band (pad, gaps and rows) binds nothing for says nothing, and the
-//     render player's modified press on the scrub track likewise.
+//     modified press the waveform or the top strip binds nothing for says
+//     nothing.
 //   * THE T+W POINTER AUTHORING PAIR — the FLAG DRAG and the EMPTY LANE'S
 //     DOUBLE-TAP DROP (the warp column's alone), because a gesture that
 //     never begins is its own answer; the double-tap drop's LOCK arm and the
@@ -485,25 +459,20 @@
 // A card raised off any other road — a worker's verdict, a pointer gesture —
 // reads the bit false and stacks, which is the deliberate-press answer.
 //
-// WHY THE REPEAT MOVES ITS CARD rather than re-arming it where it stands: "in
-// the stack" is not "on screen". An overflowing stack is clipped at the room's
-// foot, so a live card can be wholly invisible, and the answer to the act the
-// user is this moment performing must be visible. The top is also what a
-// repeat means — the last time it happened.
+// WHY THE REPEAT MOVES ITS CARD rather than re-arming it where it stands: the
+// top is what the chrome shows (the newest timed card is the snackbar), and
+// the answer to the act the user is this moment performing must be visible.
+// The top is also what a repeat means — the last time it happened.
 //
-// THE STACK IS UNCAPPED AND THE QUEUE IS RETIRED (architect 2026-08-30,
-// "cards bump each other off the screen — newest on top, the oldest leaving;
-// critical cards keep standing"). EVERY CARD IS VISIBLE FROM THE MOMENT IT IS
-// PUSHED until it expires or is BUMPED — nothing waits unseen, so a normal
-// card's clock always starts at its push and never at some later surfacing,
-// and `notification_visible` is simply "the id is in the stack". What limits
-// the stack is the ROOM, counted in one-line cards (notification_capacity):
-// a push past that count removes THE OLDEST NORMAL CARD, walking from the
-// back and SKIPPING every critical one, which is what "critical cards keep
-// standing" means. A stack of criticals alone therefore keeps growing, and a
-// burst of MULTILINE cards can exceed the room in pixels while sitting inside
-// it in count; both overflow past the room's foot and the painter's clip is
-// the answer, not a second rule.
+// THE STACK HOLDS kNotificationCapacity CARDS AND NOTHING QUEUES (architect
+// 2026-08-30, "cards bump each other off the screen — newest on top, the
+// oldest leaving; critical cards keep standing"). EVERY CARD IS PUBLISHED
+// FROM THE MOMENT IT IS PUSHED until it expires, is dismissed or is BUMPED —
+// nothing waits unseen, so a normal card's clock always starts at its push,
+// and `notification_visible` is simply "the id is in the stack". A push
+// past the capacity removes THE OLDEST NORMAL CARD, walking from the back
+// and SKIPPING every critical one, which is what "critical cards keep
+// standing" means; a stack of criticals alone therefore keeps growing.
 //
 // THE CLOCK RIDES THE RUN LOOP'S OWN DEADLINE TICK, polled: fire_if_due is
 // called at the HEAD of main.cpp's on_tick, above every early return that
@@ -517,70 +486,18 @@
 // head). It reads monotonic_ms() — the one clock every software
 // deadline in the product is stamped on — and nothing here schedules anything.
 //
-// THE HIT (architect 2026-10-01, "whole card dismisses, X gone"): THE CARD
-// IS ONE BUTTON,
-// the chrome's own model. A press anywhere on it ARMS it
-// (AppState::ChromePress's Card kind) and dismisses nothing; THE LIFT inside
-// the same card dismisses it; a lift outside the card it pressed dismisses
-// nothing (the chrome's slide-away cancel). A LONG PRESS
-// DISMISSES EVERY CARD, criticals included — THE CHROME SHIFT LONG PRESS,
-// one term at the lift: a hold past chrome_shift_hold_ms(), with no visual
-// announcement (finish_notification_release, input_pointer.cpp). THE
-// REASON: the pen was ticking the stack down card by card. It is THE ONE
-// WHOLE-STACK DISMISSAL (architect 2026-10-30). The card wears no
-// hover face and no pressed face. ONE RULE FOR FINGER AND PEN:
-// the router cannot fork on tap versus click (no origin bit rides a press;
-// GuiInputState carries modifiers alone).
-//
-// THE DISMISSAL IS THE LIFT'S — the ONE STATED EXCEPTION to "every dismissal
-// stays at the press" (AppState::ChromePress's head): a card is an EVENT the
-// user closes, never the side effect of a press aimed elsewhere — its
-// dismissal is the press's own act, and an act lives at the lift, the only
-// place a long press can be known. A HELD CARD'S CLOCK IS SUSPENDED (architect
-// 2026-10-01: "holding turns off the timer, releasing re-enables"): from the
-// press to the lift the pressed card's remaining life sits in the HOVER'S ONE
-// BANK, the held press being a second reason the same card stands still and
-// never a second mechanism (GuiNotifications::press_hold_edge); a slide-away
-// lift re-arms it, and a card already due at the press is not banked (the
-// hover's rule: a pause does not resurrect). A held card can still be BUMPED by
-// a push; the lift re-asks the live stack and then lands nothing.
-//
-// THE WHOLE-STACK DISMISSAL READS NO CLASS — a critical card is dismissed
-// like any other — so what takes a critical card down is always a
-// deliberate act, never the CLOCK (a critical card has none). That asymmetry
-// is deliberate and is the record a reversal would start from: if the
-// criticals should survive the whole-stack dismissal, dismiss_all is the one
-// line to change.
-//
-// THE PRESS IS CONSUMED WHOLE, whatever the button: it
-// arms nothing else, moves nothing, lands no playhead and reaches nothing
-// underneath (a non-left press is consumed and arms no card). The claim
-// ranks ABOVE EVERY VEIL (the prompt's, the progress modal's, the player's,
-// the picker's, the editors'), and THE RELEASE IS TAKEN AT THE SAME RANK,
-// above every veil's — because a card is not a reach into the veiled surface:
-// it is the message about the act the veil stands over, and it must be
-// dismissable under any of them.
-//
-// THE GEOMETRY A CARD IS HIT BY IS THE GEOMETRY IT WAS PAINTED WITH: the
-// painter publishes each visible card's rect into
-// AppState::Notifications::painted, and the router and the
-// hover walk read that publication and then ask the live stack whether the
-// id still stands (published geometry may only SELECT; live state decides).
-// The owners below are pure functions of the window and the scale — the
-// stack's ROOM and the ONE-LINE card height — and neither knows a sentence:
-// a card's real height needs its line count, the line count needs a shaped
-// run, and shaping needs the paint's own font, so the painter is the only
-// place that can answer it — and the damage owner asks the painter (its
-// layout pass in a measure form, GuiPaintHandler::
-// notification_stack_laid_out; architect 2026-11-16, the beats), the room
-// staying the painter's clip.
+// THE DISMISSAL IS THE CARD'S OWN VIEW'S (architect 2026-11-29): the stock
+// snackbar keeps no gesture of its own here and leaves at its card's
+// expiry, and a standing card's line sends CardDismiss at its tap; the door
+// names the card by the NOTICES epoch and its id, and dismiss() asks the
+// live stack whether it still stands (a card bumped or expired since the
+// chrome showed it is no longer dismissable).
 //
 // NO DOUBLE SPACE, ANYWHERE THE PRODUCT WRITES TEXT: prompt text and its
 // options join with single spaces, and no card, prompt or stderr line carries
 // two spaces in a row.
 
 #include "app_state.h"
-#include "viewport.h"
 
 #include <algorithm>
 #include <cmath>
@@ -633,9 +550,8 @@ inline constexpr const char* kTabReadOnlyCard = "This tab is read-only";
 // THE PASTE'S OVER-CAPACITY SENTENCE (architect 2026-08-30, the head's
 // refused-field list): the one incoming filter refused a paste that would
 // grow the field past its byte cap (text_editor::replace_selection's false).
-// TWO READERS, one sentence: the editors' paste
-// (GuiInputHandler::apply_editor_clipboard) and the label paste, the EDIT
-// key's hold (GuiFlagEditor::paste_payload_onto_selection).
+// ONE READER: the label paste, the EDIT key's hold
+// (GuiFlagEditor::paste_payload_onto_selection).
 inline constexpr const char* kPasteTooLongCard =
     "The pasted text is too long for this field";
 
@@ -859,243 +775,30 @@ inline std::string lowercase_initial(std::string_view s) {
     return out;
 }
 
-// THE CARD'S WIDTH IS ITS CONTENT'S, UNDER THE CEILING BELOW AND NO FLOOR
-// (architect 2026-11-19: "agree" — each card its text's width, notifyd's
-// way): the box is the chrome plus the
-// whole sentence's shaped width, ceiled to the whole px that contains it
-// (paint_notifications), clamped only by notification_card_max_w_px. Two
-// sentences of different widths are two widths of card ("There is nothing to
-// undo" and "…to redo" a few px apart included).
-//
-// THE CARD'S CEILING, AUTHORED AND SCALED (architect 2026-08-31): a
-// CANONICAL width — the same card at every window and, through `scaled_px`,
-// the same card in millimetres at every gui_scale; a fraction of the window
-// would be DEVICE PIXELS and starve the tablet, three words to a line. IT
-// MAY COVER BUTTONS ON THE TABLET and that is accepted in his own words —
-// "it's okay if it covers up some buttons": a card is a sentence to read and
-// it leaves on its own. A length, so it scales; the life beside it
-// (kNotificationMs) is a duration and does not. 698 U (architect
-// 2026-11-05: 697.5 RULED TO 698, a painted length being a whole U), 1396
-// device px on the tablet.
-inline constexpr double kNotificationMaxWidthPx = 698.0;
-
-// THE GAP BETWEEN TWO CARDS IN THE STACK: kNotificationGapU, 6 U
-// (notifyd's stack, measured; architect 2026-11-19), 12 device px
-// on the tablet, scaled_px floored at one so the cards never touch; read by
-// the painter (paint_notifications) and the room's count
-// (notification_capacity) and by nothing else.
-inline constexpr double kNotificationGapU = 6.0;
-int notification_gap_px();
-
-// HOW MANY LINES A SENTENCE MAY TAKE (architect 2026-08-30, "a few"): a card
-// whose sentence does not fit its room GROWS DOWNWARD to this many lines and
-// no further — the last permitted line takes the WHOLE remainder as one run
-// and clips at the right edge, so no word is ever silently dropped, only cut
-// where the eye can see the cut. A COUNT, not a length: it does not scale.
-inline constexpr int kNotificationMaxLines = 3;
-
-// -- Geometry the painter, the damage owner and the hit share ---------------
-
-// NOTIFYD'S BUBBLE'S LENGTHS (architect 2026-11-19; THE PADDING notifyd's
-// ONE NUMBER, the same day: "the padding
-// around the font seems inconsistent - just ask remote to make sure it's
-// arc's canonical padding" — xfce4-notifyd's `#define DEFAULT_PADDING 14.0`,
-// xfce-notify-window.c, the content box's border on all four sides AND the
-// icon's margin_end, the summary and body packed with no margin), each a
-// whole U through scaled_px, rounded at the element:
-//   THE PADDING — kNotificationPadU, 14 U, USED FOUR WAYS AND ONLY HERE, so
-//     no site can disagree: the box's edge to the content above, below, at
-//     the left of the glyph's box and at the right of the text's room — AND
-//     the glyph's box to the text's pen (notifyd's icon margin_end);
-//   THE GLYPH'S DRAWING BOX — 16 U square, OURS (notifyd's icon is 48 px;
-//     ours is the 16 U drawing the lists and keys wear, the class drawing's
-//     whole canvas scaled into it, icons.h's THE BOX), its top on the top
-//     pad (+14 U) on every card;
-//   THE CONTENT'S HEIGHT — THE TALLER OF THE GLYPH'S BOX AND THE TEXT, as
-//     GTK's row box sizes it: one line (14 U) is shorter than the glyph, so
-//     a one-line card is 14 + 16 + 14 = 44 U (88 device rows on the tablet)
-//     and its line box stands CENTERED ON THE GLYPH'S ROWS (+15 U, the
-//     baseline +26 U); two or three lines (28 / 42 U) are taller, so the
-//     card is 14 + the lines + 14 U, the text from +14 U (the first baseline
-//     +25 U) and the glyph's box kept at +14 U (the text grows downward
-//     beside it, nothing reflows);
-//   THE RADIUS — 2 U at each corner (Arc's);
-//   THE SEAT — notifyd's `#define SPACE 16`, off the screen's top and right
-//     (his panel is at the bottom; measured on his desktop): the stack's
-//     first card's top 16 U under the window's first row and every card's
-//     right edge 16 U inside the window's last column
-//     (notification_stack_bound).
-inline constexpr double kNotificationPadU       = 14.0;
-inline constexpr double kNotificationGlyphBoxU  = 16.0;
-inline constexpr double kNotificationRadiusU    = 2.0;
-inline constexpr double kNotificationSeatU      = 16.0;
-
-// THE CARD'S LINE PITCH, device px: the body face's LINE BOX (the line-box
-// rule, gui_font_line_box_u — 11 + 3 = 14 U at Regular 12 U), whole: a
-// line box stacked on a line box, Pango's lines in notifyd's one label, 28
-// device px on the tablet.
-int notification_line_px();
-
-// A card of `lines` lines' height (the padding's block above): the padding,
-// the taller of the glyph's box and the lines' line boxes, the padding —
-// each part its own rounded U. On the tablet one line 28 + 32 + 28 = 88
-// device rows (44 U), two 28 + 56 + 28 = 112 (56 U), three 140 (70 U). THE
-// ONE-LINE CARD (the default) is what the room's count reads
-// (notification_capacity); a card's line count needs a shaped run, which
-// only the painter has, so its real height is the painter's to ask.
-int notification_card_h_px(int lines = 1);
-
-// THE TEXT'S TOP in a card of `lines` lines, device px under the card's top:
-// the padding, plus — where the lines are shorter than the glyph's box (one
-// line) — half the difference in whole U, GTK's centering of the label on
-// the row box: +15 U for one line (30 device rows on the tablet), +14 U for
-// more. The first baseline is this plus the line box's ascent (11 U).
-int notification_text_top_px(int lines);
-
-// The card's largest possible width at this window and scale: the scaled
-// ceiling above, and — where the window cannot even hold that — the window
-// itself less the stack's two side seats (kNotificationSeatU each side). THE
-// WINDOW TERM IS A SAFETY AND NOT A DESIGN (architect 2026-08-31): the
-// ceiling is what the design says a card is wide, and the clamp only keeps a card inside
-// a window too narrow for it (the tablet's portrait panel, a contrived
-// window). The painter clamps a card's content width under this, and THE
-// ROOM BELOW IS THIS SAME NUMBER, so every painted card lies inside the rect
-// that clips and publishes it (no floor; never below zero).
-int notification_card_max_w_px(const AppState& a);
-
-// THE STACK'S ROOM: the rect the stack may occupy — the maximum card width,
-// its right edge kNotificationSeatU (16 U) inside the window's last column,
-// from THE CARD SEAT — kNotificationSeatU under the window's first row,
-// OVER THE TITLE BAR AND THE TOP ICON ROW, WHATEVER STANDS THERE (architect
-// 2026-11-19: "in xfce the card appears at the top right of the
-// screen without regard for what it obstructs - it can always be dismissed
-// with a tap. consider having ours do that, simply using the xfce
-// notification margin"; notifyd's SPACE 16 off the screen's top and right,
-// the block above) — DOWN TO THE PANEL'S PAD OF AIR (folder_overlay::pad_px,
-// one U) ABOVE THE BOTTOM ROW'S LANE, or above THE ON-SCREEN KEYBOARD'S TOP
-// LINE while it stands, whichever is higher (architect 2026-11-20: the
-// keyboard stands over the bottom icon row, onscreen_keyboard.h's
-// placement block; the cards paint after it, so the room's foot is what
-// keeps a card off its keys). On the tablet: rows 32 .. 1307 (the bottom
-// icon row's first row 1310 less the 2-row pad; 32 .. 1039 under the
-// keyboard, its top line on 1042), the right edge on x 2271. NOTHING ELSE MOVES FOR IT: the title
-// bar and the top icon row paint whole under a card, its .95 fill over
-// them; a press on a card is the card's (claim_notification_press ranks
-// above every claim and veil), so a key or any chrome under it answers
-// nothing while it stands there, and no key
-// under it starts a tooltip (recompute_redesign_button_hover's under_card).
-// WORKED ON THE TABLET (2304 x 1440 at 200 %, the key 28 U tall; the advances
-// MEASURED off fonts/LiberationSans-Regular.ttf at 24 px the product's way —
-// unhinted hmtx advances and the GPOS `kern` pairs under the digits' rule,
-// each to 1/64 px, which
-// gives "2 warp markers coincide" its recorded 260.1 — the boxes
-// DERIVED from them by the painter's arithmetic): THE STRUCK CARD of one
-// run, "2 warp markers coincide at 00:12.345" — its sentence's advance 400.2
-// device px under 116 px of chrome (28 + 32 + 28 + 28) — is ceil(516.2) =
-// 517 wide, x 1755 .. 2271 and rows 32 .. 119 (88): its glyph's box x
-// 1783 .. 1814, rows 60 .. 91; its pen x 1843, its line box rows 62 .. 89,
-// the baseline on row 84; over the title bar's rows 32 .. 55 and the top
-// icon row's 56 .. 119 (the keys' faces 70 .. 125 covered to row 119). Every
-// digit has one advance (13.34 px; the colon, the point and the comma 6.67)
-// and no digit kerns against a digit (text_shape.h's THE DIGITS' RULE), so
-// a place spells 106.75 px whatever it reads: the card's width moves only
-// with the number of places named and the digits of the two counts, never
-// with a place's own value. THE LONGEST FORM, three
-// places and the rest, "10 warp markers coincide at 00:12.345, 01:23.456,
-// 02:05.000 and 2 more", advances 781.8 px: 898 wide (449 U), x 1374 ..
-// 2271, against the ceiling's 1396 (698 U) — a sentence's room of 1280 px,
-// which no count a piece can hold reaches (each further digit of a count
-// 13.34 px), so THE STRUCK CARD NEVER WRAPS; its wrap, its seat (16 U off
-// the window's top and right) and its padding the cards' own, untouched.
-// (Two places, "4 … at 00:12.345 and 01:23.456", 560.3 px: 677 wide;
-// three, "6 … and 02:05.000", 680.4 px: 797 wide.) A SECOND ONE-LINE CARD
-// under it stands 12 rows lower, rows 132 .. 219 (glyph 160 .. 191,
-// baseline 184), over the icon row's foot pad, the trim lane (140 .. 167),
-// the ruler lane (168 .. 201) and the marker lane's first rows (202 .. 219);
-// a third, rows 232 .. 319, is the first to reach the canvas (from row 236).
-// THE SEAT READS THE WINDOW'S EDGES, NO LANE (architect 2026-11-19:
-// notifyd seats a card off the screen's corner "without regard for what
-// it obstructs"): the top and the right are notifyd's SPACE in from the
-// window's first row and last column, so no lane's height or relayout moves
-// the stack; the foot alone reads a lane, the bottom icon row's.
-//
-// IT IS THE ROOM, NOT A TIGHT BOUND (2026-08-30, with the wrap): no pure
-// function of the window can know a card's line count — that needs a shaped
-// run. So the answer is the whole space the stack has to grow into,
-// and the painter CLIPS to it: a stack that outgrows the room paints on down
-// and is cut at the room's foot, so no card ever paints over the bottom row,
-// and the painter publishes its rects CLIPPED TO THE ROOM TOO, so nothing
-// under that foot is ever claimed by a card. (A stack that tall is the
-// contrived case this design declines to cater for.)
-//
-// A change to the stack damages the cards it changed, not this rect
-// (architect 2026-11-16, the beats; Viewport::invalidate_notification_stack:
-// the cards as painted against the cards as the painter will lay them out —
-// the room is that owner's answer only where it cannot ask the painter).
-// The painted cards lie inside the room by construction. A window with no
-// room between the card seat and the bottom row answers a zero height and
-// paints nothing — in the contrived class.
-GuiRect notification_stack_bound(const AppState& a);
-
-// HOW MANY CARDS THE ROOM HOLDS, and so what a push bumps past (architect
-// 2026-08-30, the uncapped stack): the number of ONE-LINE cards that fit the
-// room above, `floor((room + gap) / (card + gap))`, at least one.
-//
-// IT IS A COUNT OF ONE-LINE CARDS AND NOT A PIXEL BUDGET, deliberately: no
-// pure function of the window can know a card's line count — that needs a
-// shaped run, and the model layer this serves has no font to shape with (the
-// same reason the damage owner asks the painter for the cards' rects). So
-// the cap counts the cards the room WOULD hold at one line each; a stack of
-// wrapped cards can pass the room's foot while inside this count, and the
-// painter's clip is what answers that, exactly as it answers a stack of
-// criticals that will not be bumped.
-//
-// A pure function of the window and the scale, like the room. On the tablet
-// (the whole 2304 x 1440 panel; the one-line card 88 device rows, the gap
-// 12, the room rows 32 .. 1307, 1276 rows) it is 12 (1288 over 100): every
-// window this product runs in holds more cards than the architect will ever
-// stack.
-int notification_capacity(const AppState& a);
+// HOW MANY CARDS THE STACK HOLDS, and so what a push bumps past (architect
+// 2026-08-30, the bump): 12, the one-line cards the tablet's room held
+// beside the canvas (the tablet's 2304 x 1440 panel at 200 %, cards of 88
+// device rows 12 apart in 1276 rows), a count no stack the architect builds
+// reaches. A COUNT, not a length: it does not scale.
+inline constexpr int kNotificationCapacity = 12;
 
 // Whether `id` names a card that is IN THE LIVE STACK — which is the same as
-// "on screen", no card waiting unseen (2026-08-30): a push makes a card
-// visible at once and only an expiry, a dismissal or a bump removes it. THE ONE LIVE
-// TEST every act on a published hit asks, and the one dismiss() asks of its
-// argument — the publication is a paint old, and a card can expire or be
-// bumped between that paint and the press, or between the press and its lift.
+// "published", no card waiting unseen (2026-08-30): a push publishes a card
+// at once and only an expiry, a dismissal or a bump removes it. The one live
+// test dismiss() asks of its argument — the chrome showed a snapshot, and a
+// card can expire or be bumped between that snapshot and its dismissal.
 bool notification_visible(const AppState& a, uint64_t id);
-
-// The card under (x, y), or 0. PUBLISHED GEOMETRY MAY ONLY SELECT, LIVE STATE
-// DECIDES (the owner-tag doctrine, recorded at ModalDialogGeometry): the walk
-// picks an id out of the painter's rects and then answers 0 unless
-// notification_visible still holds for it, so a card that expired or was
-// bumped between the paint and the event is hit by nothing,
-// and a press on the stale rect falls through to whatever the NEXT paint will
-// put there, which is what the user is about to see. No pointer-owning
-// surface paints above the cards.
-//
-// THE READERS ARE THE CARD'S OPACITY, re-greped at this declaration: the
-// press claim (claim_notification_press) and its lift
-// (finish_notification_release, which asks it for the SAME card at the
-// release's own coordinates), the play-key test at the press head
-// (on_button_press's audition rule), the card hover walk
-// (GuiNotifications::update_hover), the touch pan zone (touch_point_in_pan_zone) and the roster's
-// pointer walk (recompute_redesign_button_hover), which answers "nothing
-// under the pointer" so no button beneath a card starts a tooltip.
-uint64_t notification_card_at(const AppState& a, int x, int y);
 
 // -- The operations ---------------------------------------------------------
 
 struct GuiNotifications {
     AppState& app;
-    Viewport& viewport;
 
-    GuiNotifications(AppState& app_, Viewport& viewport_)
-        : app(app_), viewport(viewport_) {}
+    explicit GuiNotifications(AppState& app_) : app(app_) {}
 
-    // THE ONE PUSH. A card goes on TOP and is visible at once, its clock
+    // THE ONE PUSH. A card goes on TOP and is published at once, its clock
     // started here; then THE BUMP brings the stack back inside
-    // notification_capacity by removing the oldest NORMAL card, never a
+    // kNotificationCapacity by removing the oldest NORMAL card, never a
     // critical one and never the card just pushed (the full argument is at the
     // site). A DUPLICATE STACKS (2026-09-01) unless this dispatch is a HELD
     // INPUT'S SYNTHESIZED REPEAT, in which case the matching card is removed
@@ -1103,34 +806,13 @@ struct GuiNotifications {
     // ruling and its one bit are at the site and at the head of this file.
     void notify(AppState::NotificationClass cls, std::string text);
 
-    // THE CARD'S LIFT (architect 2026-10-01), and the
-    // pointer's alone: remove the named card whatever its class and state,
-    // and drop the hover if it was this card's. The card is the one the press
-    // armed, re-hit at the lift's coordinates, and the live test below is
-    // asked of that argument.
+    // THE CARD'S DISMISSAL (architect 2026-10-01), the CardDismiss door's
+    // (GuiInputHandler::on_ui_command): remove the named card whatever its
+    // class, where the live test below still finds it.
     void dismiss(uint64_t id);
 
-    // THE WHOLE STACK'S DISMISSAL (architect 2026-10-30): the LONG PRESS's
-    // lift on any card (finish_notification_release, its one caller) — the
-    // whole stack, CRITICALS INCLUDED, and the hover with it. An empty stack is
-    // a silent nothing — no damage, no card. The reasoning and the reversal
-    // record are at the hit section above.
-    void dismiss_all();
-
-    // THE HELD PRESS'S EDGE (architect 2026-10-01, "holding turns off the
-    // timer, releasing re-enables"): AppState::chrome_press's Card arm on
-    // card `id` has just been raised (claim_notification_press) or dropped
-    // (take_chrome_press — the lift, and the button-lost and pointer-leave
-    // clears through it), so re-answer that card's bank. The arm IS the
-    // record of the hold — nothing here keeps a second one — and the bank is
-    // the hover's own: the hold is a second reason the card stands still,
-    // never a second mechanism (rebank). A card already gone answers nothing.
-    void press_hold_edge(uint64_t id);
-
     // THE CLOCK, on the run loop's deadline tick: retire every normal card
-    // whose life has elapsed and is not paused, and re-derive the hover from
-    // the remembered pointer (a card that slid up under a motionless pointer
-    // pauses from this tick on).
+    // whose life has elapsed.
     void fire_if_due();
 
     // THE STRUCK CARD'S ONE DERIVATION (the head's THE STRUCK CARD; architect
@@ -1161,35 +843,13 @@ struct GuiNotifications {
     // raised, tapped away, or the stack dismissed) one id compare.
     void sync_github_card();
 
-    // The hover walk, from the motion handler and the tick: which card the
-    // pointer rests on. Entering a visible normal card banks its remaining
-    // life; leaving re-arms it unless a press still holds it. A card whose
-    // deadline has ALREADY passed is not banked — hover pauses a clock, it
-    // does not resurrect one — so it retires on the next fire_if_due as an
-    // unhovered one would. It paints nothing and damages nothing: the card
-    // wears no hover face.
-    void update_hover(int x, int y);
-    // The pointer-left hook's half: no card is hovered, every bank the hover
-    // held re-armed (a card a press still holds keeps its bank).
-    void clear_hover();
-
 private:
-    void set_hover(uint64_t id);
-    // THE ONE BANK'S ONE WRITER: re-answer card `id`'s pause from its two
-    // reasons — the pointer resting on it (`hovered_id`) and a press holding
-    // it (AppState::chrome_press's Card arm). Banks a running normal card's
-    // remaining life when the first reason begins, re-arms it from now when
-    // the last one ends, and banks nothing for a card already due.
-    void rebank(uint64_t id, int64_t now);
     AppState::Notification* find(uint64_t id);
     // THE STATE CARDS' TWO SHARED STEPS (the struck card and the GitHub
     // card, the two critical cards a state takes down): RETIRE card `id`
-    // from the stack, its hover with it, damaging the stack; RE-WORD a
-    // standing card in place where `words` differ — the same card, its seat
-    // kept, ITS OWN PAINTED RECT DAMAGED (new words on an unmoved rect are a
-    // change the stack's rect compare cannot see) and the stack's owner
-    // damaging what a new width moved (each card its content's width,
-    // architect 2026-11-19).
+    // from the stack; RE-WORD a standing card in place where `words` differ
+    // — the same card, its id kept, so the chrome re-words its line in
+    // place.
     void retire_state_card(uint64_t id);
     void reword_state_card(AppState::Notification& card, std::string words);
 };

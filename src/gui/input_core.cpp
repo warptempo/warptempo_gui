@@ -1,19 +1,10 @@
 #include "input_core.h"
 
-#include <time.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <utility>
-
-uint64_t gui_monotonic_us() {
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return static_cast<uint64_t>(ts.tv_sec) * 1'000'000ull +
-           static_cast<uint64_t>(ts.tv_nsec) / 1000ull;
-}
 
 namespace {
 
@@ -22,21 +13,13 @@ namespace {
 // The window — Pending, the first contact down and
 // nothing delivered — OPENS IN TWO PLACES ONLY (architect 2026-09-25: "zoom
 // is not useful outside waveform", and a second finger's only use is the
-// pinch): on the PAN ZONE and in an OPEN EDITOR'S FIELD. Anywhere else a down
-// is the pointer ON CONTACT (touch_down's Idle arm). In both places it is
-// decided by GEOMETRY ALONE, never by a duration: a contact leaves it only by
-// the SLOP CROSSING (on the zone the single-finger pan — or, with the TRIM
-// lamp lit and no ctrl, the armed trim sweep; in the field the caret drag),
-// by its LIFT (the tap, however long the contact rested), or, on the zone,
-// by a SECOND DOWN (the pinch). So no tick samples the window and a slow
-// start is simply a pan that has not crossed yet.
-//
-// THE FIELD'S VOCABULARY (architect 2026-11-08): a TAP seats
-// the caret, a DRAG moves it, and NOTHING ELSE — no double tap (the field
-// is none of DoubleClickSurface's), no hold meaning, no handles and no toolbar,
-// the selection the on-screen keyboard's alone (begin_touch_caret_drag's
-// declaration, input_handler.h). A resting contact there stays Pending and
-// its lift is the ordinary tap burst.
+// pinch): on the PAN ZONE. Anywhere else a down is the pointer ON CONTACT
+// (touch_down's Idle arm). It is decided by GEOMETRY ALONE, never by a
+// duration: a contact leaves it only by the SLOP CROSSING (the single-finger
+// pan — or, with the TRIM lamp lit and no ctrl, the armed trim sweep), by
+// its LIFT (the tap, however long the contact rested), or by a SECOND DOWN
+// (the pinch). So no tick samples the window and a slow start is simply a
+// pan that has not crossed yet.
 //
 // NOR CAN THE WINDOW COLLIDE WITH THE OTHER SURFACES' DOUBLE TAPS: a tap's
 // whole burst delivers at the LIFT, so a double-click candidate is only ever
@@ -51,74 +34,8 @@ namespace {
 } // namespace
 
 // ---------------------------------------------------------------------------
-// The one software deadline
+// The ctrl bit
 // ---------------------------------------------------------------------------
-
-void GuiInputCore::tick() {
-    // The key repeat's deadline alone: the touch window has none (the
-    // constants block above).
-    maybe_fire_repeat();
-}
-
-// ---------------------------------------------------------------------------
-// Keyboard
-// ---------------------------------------------------------------------------
-
-void GuiInputCore::key_event(GuiKey key, uint32_t stable_code, bool pressed,
-                             uint32_t codepoint, GuiCarriedMods carried) {
-    if (!pressed) {
-        // Cancel repeat if the released key was the one repeating.
-        if (stable_code == repeat_keycode_) {
-            repeat_key_ = 0;
-        }
-        // A RELEASE DELIVERS NOTHING to the application: no key acts at its
-        // lift (set_on_key's note, input_core.h).
-        return;
-    }
-
-    // Pressed. A key with no GuiKey identity is nothing to deliver.
-    if (key == 0) return;
-
-    GuiInputState mods = current_mods();
-    mods.codepoint = codepoint;
-    // THE KEY'S OWN MODIFIERS (the contract at the declaration): ORed in
-    // before the eligibility probe and the delivery read them, so both judge
-    // the chord the key IS.
-    if (carried.ctrl)  mods.ctrl  = true;
-    if (carried.shift) mods.shift = true;
-    // Arm key repeat (last-key-wins). Eligibility is decided at press time by
-    // the application probe under the pre-dispatch context (evaluated before
-    // deliver_key runs, so a press that opens an editor is judged pre-open):
-    // only held-step gestures and editor typing repeat; every edge-triggered
-    // command is one-shot, and an ineligible press disarms any armed repeat.
-    // The repeat contract is two layers: (1) the stored intent dies on exactly
-    // two input edges — a different key press (which re-arms or disarms here
-    // via press-time eligibility) and a pointer-button PRESS (the touch
-    // translation's resolution press) — each clearing repeat_key_ at its
-    // platform input chokepoint; pointer motion and button release
-    // deliberately do not disarm;
-    // (2) each fire additionally re-checks the level conditions (eligibility
-    // under the live modifiers, and the editor-active flag still matching its
-    // arm-time value). The arm-time editor flag is captured here for layer (2).
-    // LAYER (1) IS LOAD-BEARING FOR UNDO CORRECTNESS as well as hand-feel — it is
-    // what makes "no synthesized repeat can follow an intervening command" true,
-    // which is the property undo coalescing rides. The full statement is at
-    // maybe_fire_repeat, beside the bit it sets.
-    const bool repeat_ok =
-        repeat_eligible_probe_ && repeat_eligible_probe_(key, mods);
-    const bool editor_ctx =
-        text_editor_active_probe_ && text_editor_active_probe_();
-    deliver_key(key, mods);
-    if (repeat_ok) {
-        repeat_key_        = key;
-        repeat_keycode_    = stable_code;
-        repeat_editor_ctx_ = editor_ctx;
-        repeat_carried_    = carried;
-        repeat_due_us_     = gui_monotonic_us() + repeat_delay_us_;
-    } else {
-        repeat_key_ = 0;
-    }
-}
 
 void GuiInputCore::set_ctrl(bool ctrl) {
     // THE ONE-FINGER NAV'S FORK READS THIS BIT (the nav frame's ctrl bit,
@@ -152,12 +69,9 @@ void GuiInputCore::set_ctrl(bool ctrl) {
     if (single_nav_edge && touch_nav_latched_)
         deliver_touch_nav_frame(/*deliver_even_if_no_op=*/true);
 
-    // No on_key synthesis on a ctrl change — the next key event carries the
-    // updated state.
 }
 
-void GuiInputCore::set_repeat_info(int32_t rate, int32_t delay) {
-    repeat_delay_us_  = static_cast<uint64_t>(delay) * 1000ull;
+void GuiInputCore::set_repeat_rate(int32_t rate) {
     repeat_period_us_ = 1'000'000ull / static_cast<uint64_t>(rate);
 }
 
@@ -169,79 +83,6 @@ GuiInputState GuiInputCore::current_mods() const {
     // event.
     s.primary_button_held = touch_left_held_;
     return s;
-}
-
-void GuiInputCore::deliver_key(GuiKey key, GuiInputState mods) {
-    // THE SHARED DELIVERY PATH: both the press (key_event) and the
-    // SYNTHESIZED REPEAT (maybe_fire_repeat) come through here. Key releases
-    // do not: key_event's release branch feeds the repeat cancel and
-    // delivers nothing (no key acts at its lift).
-    if (on_key_) on_key_(key, mods);
-}
-
-void GuiInputCore::maybe_fire_repeat() {
-    if (repeat_key_ == 0) return;
-    const uint64_t now = gui_monotonic_us();
-    if (now < repeat_due_us_) return;
-
-    // Deliver one synthesized repeat. Then advance repeat_due_us_ by
-    // repeat_period_us_. If we missed multiple periods (e.g. the main
-    // thread was slow), deliver only one and resync — bursting wouldn't
-    // serve the user.
-    GuiInputState mods = current_mods();
-    // THE CODEPOINT IS RE-RESOLVED PER FIRE, never reused from the press: the
-    // live keyboard state may have moved under the held key. The backend
-    // answers for its own keymap (contract at set_codepoint_probe).
-    if (codepoint_probe_) mods.codepoint = codepoint_probe_(repeat_keycode_);
-    // The armed press's own modifiers ride every fire (key_event's contract).
-    if (repeat_carried_.ctrl)  mods.ctrl  = true;
-    if (repeat_carried_.shift) mods.shift = true;
-    // Layer (2) of the repeat contract — layer (1), the event-edge disarms, has
-    // already killed the hold at any intervening pointer-button press and
-    // re-armed/disarmed it at any key press. Re-
-    // check the level conditions before delivering: the press-time eligibility
-    // must still hold under the live modifiers and the editor-active flag must
-    // still match its arm-time value. A mismatch or lost eligibility disarms
-    // with no fire.
-    const bool editor_ctx =
-        text_editor_active_probe_ && text_editor_active_probe_();
-    if (editor_ctx != repeat_editor_ctx_ ||
-        !(repeat_eligible_probe_ && repeat_eligible_probe_(repeat_key_, mods))) {
-        repeat_key_ = 0;
-        return;
-    }
-    // THE REPEAT BIT — stamped after the eligibility re-probe so the probes stay
-    // a function of key+modifiers alone. It lets the application tell a held
-    // key's continuation presses from fresh physical ones, and UNDO COALESCING
-    // IS BUILT ON IT (Undo::coalesce_gesture): a burst carrying this bit merges
-    // with NO clock test at all, which is the arm that must work at any
-    // platform repeat delay. (A physical press takes the other arm of the
-    // hybrid — the fixed 600 ms tap window, kTapCoalesceMs — and this bit
-    // is exactly what separates the two.)
-    // THE BIT HAS TWO PRODUCERS, one per held surface: THIS SITE for a held KEY,
-    // and GuiInputHandler::tick_chrome_press_repeat (input_pointer.cpp) for a
-    // held BUTTON — the chord table's `repeats` rows (the four cardinal arrow
-    // buttons, 2026-08-16, and Undo / Redo). The button producer never
-    // passes through this class (it calls on_key application-side) and buys
-    // the adjacency property below from its own edge, so nothing here has to
-    // account for it; this site is the KEY surface's whole producer.
-    // ONLY THE BUTTON PRODUCER CLEARS THE BIT ON ITS HOLD'S FIRST FIRE — its
-    // burst's undo OPENER, standing in for the press act a chrome button does
-    // not perform (its act is at the LIFT, 2026-08-13; the flip and its
-    // argument are at that producer's own head). A held KEY needs no flip: its
-    // physical press acts and IS the burst's opener, so every fire from this
-    // site carries the bit as stamped.
-    // THAT MAKES LAYER (1) OF THE REPEAT CONTRACT LOAD-BEARING FOR UNDO
-    // CORRECTNESS, not just for hand-feel: because the event-edge disarms kill the
-    // hold at any intervening pointer-button press or key press, no synthesized
-    // repeat can ever arrive AFTER another command ran —
-    // which is the whole reason the REPEAT arm needs no adjacency test of its own
-    // (the TAP arm, having no such structure, carries an explicit subject test
-    // instead). Weakening a disarm would let a repeat merge a gesture into a
-    // foreign command's undo entry.
-    mods.synthesized_repeat = true;
-    deliver_key(repeat_key_, mods);
-    repeat_due_us_ = now + repeat_period_us_;
 }
 
 // ---------------------------------------------------------------------------
@@ -294,9 +135,8 @@ void GuiInputCore::deliver_motion(const GuiPointerPlace& at) {
 // The phase machine, the translation contract and the AUTHORITATIVE edge
 // inventory live at the touch state block in input_core.h; each body
 // below states only its own clause. The GUI sees ordinary pointer deliveries
-// (one finger), the touch-nav hooks (the pan and the pinch), the region
-// hooks (the armed trim sweep) or the caret hooks (the editor field's drag)
-// and nothing else.
+// (one finger), the touch-nav hooks (the pan and the pinch) or the region
+// hooks (the armed trim sweep) and nothing else.
 // ---------------------------------------------------------------------------
 
 void GuiInputCore::resolve_touch_window_to_pointer() {
@@ -304,12 +144,10 @@ void GuiInputCore::resolve_touch_window_to_pointer() {
     // entry motion at the ORIGINAL down point (the pointer enter's own shape —
     // the first "the pointer is here" notification), the left press there, and
     // any queued motion. Shared by both pointer resolutions: the OFF-ZONE
-    // DOWN (on contact, 2026-09-25 — off the pan zone and outside an
-    // editor's field no window opens) and the TAP, which reaches here at its
-    // lift from the two surfaces that do open a window — the zone and the
-    // field (a field's vocabulary is a tap and a drag) — while their other
-    // resolution goes elsewhere (the crossing to single-finger nav, the
-    // armed sweep or the caret drag). The
+    // DOWN (on contact, 2026-09-25 — off the pan zone no window opens) and
+    // the TAP, which reaches here at its lift from the zone's window, while
+    // its other resolution goes elsewhere (the crossing to single-finger nav
+    // or the armed sweep). The
     // tap's caller delivers the release and the focus-forked translation end
     // itself (deliver_touch_translation_end), immediately after.
     touch_phase_ = TouchPhase::Pointer;
@@ -324,9 +162,6 @@ void GuiInputCore::resolve_touch_window_to_pointer() {
     const GuiPointerPlace down =
         GuiPointerPlace::at(touch_down_x_, touch_down_y_);
     deliver_motion(down);
-    // A pointer-button press is a context event that kills an armed key repeat
-    // (layer 1 of the repeat contract).
-    repeat_key_ = 0;
     if (on_button_press_)
         on_button_press_(down, current_mods());
     // The queued motion: the tap's sub-slop drift (the two on-contact
@@ -387,38 +222,13 @@ void GuiInputCore::resolve_touch_window_to_region() {
     // there (TRIM's deselect and drag arm, NO playhead seat, the trim's
     // writers never move it; ADD SEL's snapshot and arm, no
     // deselect), so the span anchors where the contact landed — and the crossing
-    // position is the gesture's own first leg, staged for the frame boundary
-    // (the caret resolver's shape).
+    // position is the gesture's own first leg, staged for the frame
+    // boundary.
     touch_phase_ = TouchPhase::Region;
     if (touch_region_begin_hook_)
         touch_region_begin_hook_(
             GuiPointerPlace::at(touch_down_x_, touch_down_y_));
     touch_region_frame_dirty_ =
-        touch_window_moved_ &&
-        (touch_last_x_ != touch_down_x_ || touch_last_y_ != touch_down_y_);
-    touch_window_moved_ = false;
-}
-
-void GuiInputCore::resolve_touch_window_to_caret() {
-    // Pending -> Caret (2026-09-05; contract at the declaration and at the
-    // editor_field query): the finger CROSSED THE SLOP with its down point
-    // in an open editor's field, so it now DRIVES THE EDITOR'S CARET through
-    // the caret trio and NOTHING pointer-shaped starts — no entry motion, no
-    // press, the touch hold never raised (the region model, not the Pointer
-    // one). THE CROSSING IS THE ONLY ROAD HERE: the window carries no
-    // deadline, so a motionless finger never arrives at this resolution
-    // however long it rests — it stays Pending and its lift is a tap (the
-    // constants block). The begin fires at the DOWN
-    // point — the GUI seats the caret where the finger landed — and the
-    // window's travel is the drag's own first leg, the crossing position
-    // staged for the frame boundary exactly as the region resolver stages
-    // its drift, so the caret is seated at the landing and then under the
-    // finger in one burst.
-    touch_phase_ = TouchPhase::Caret;
-    if (touch_caret_begin_hook_)
-        touch_caret_begin_hook_(
-            GuiPointerPlace::at(touch_down_x_, touch_down_y_));
-    touch_caret_frame_dirty_ =
         touch_window_moved_ &&
         (touch_last_x_ != touch_down_x_ || touch_last_y_ != touch_down_y_);
     touch_window_moved_ = false;
@@ -482,8 +292,7 @@ bool GuiInputCore::end_touch_left_hold(bool clean_release) {
     //     AND THE ARMS THE CHROME / MODAL / LIST SURFACES HOLD ARE
     //     DROPPED BY THAT SAME MOTION, on EITHER arm of the focus fork below:
     //     the GUI ends its release-time claims — the chrome press, the
-    //     modal's armed button, the on-screen keyboard's held key, a list
-    //     row's press, the scrubs' drags — at exactly
+    //     modal's armed button, the score viewer's scrub drag — at exactly
     //     this edge, an unheld motion while one stands
     //     (clear_release_time_press_arms, at on_motion's top). Those claims
     //     are NOT button-lost consumers of their own, and with the pointer
@@ -557,9 +366,8 @@ void GuiInputCore::touch_down(int32_t id, double x, double y,
             // The FIRST contact: remember {id, tool, position} and ask the
             // surface questions once. Whether a WINDOW opens at all is their
             // answer (the constants above own the rationale): on the pan zone
-            // and in an open editor's field it does and NOTHING is delivered
-            // yet; anywhere else the down resolves to the pointer here, on
-            // contact.
+            // it does and NOTHING is delivered yet; anywhere else the down
+            // resolves to the pointer here, on contact.
             touch_phase_     = TouchPhase::Pending;
             touch_owner_id_  = id;
             touch_owner_tool_ = tool;
@@ -574,20 +382,9 @@ void GuiInputCore::touch_down(int32_t id, double x, double y,
             touch_down_in_pan_zone_ =
                 touch_pan_zone_hook_ &&
                 touch_pan_zone_hook_(GuiPointerPlace::at(x, y));
-            // THE EDITOR-FIELD ANSWER rides beside it (2026-09-05), the
-            // same shape once more: asked once here, captured, cleared with
-            // it. It forks the window's SLOP CROSSING toward the caret
-            // drag (at the motion site) — the field is off the pan zone, the
-            // waveform alone on the GUI's answer, so the two bits cannot
-            // both be true. (Neither window carries a deadline: the
-            // constants block.)
-            touch_down_in_editor_field_ =
-                touch_editor_field_hook_
-                    ? touch_editor_field_hook_(GuiPointerPlace::at(x, y))
-                    : GuiTouchEditorField::Outside;
             // THE ON-CONTACT RESOLUTION — the third clause (content acts the
             // moment its identity is certain): EVERY DOWN OFF THE PAN ZONE
-            // AND OUTSIDE AN OPEN EDITOR'S FIELD (architect 2026-09-25, for
+            // (architect 2026-09-25, for
             // the pen and the finger alike: "zoom is not useful outside
             // waveform", and the second finger's only use is the pinch).
             // Nothing a window could decide is meant there — no pan, no
@@ -601,20 +398,16 @@ void GuiInputCore::touch_down(int32_t id, double x, double y,
             // timed from the press's own clock. A second contact landing from
             // here is ignored (the Pointer arm below). Nothing is queued (the
             // contact has not moved).
-            if (!touch_down_in_pan_zone_ &&
-                touch_down_in_editor_field_ == GuiTouchEditorField::Outside)
-                resolve_touch_window_to_pointer();
+            if (!touch_down_in_pan_zone_) resolve_touch_window_to_pointer();
             break;
         case TouchPhase::Pending: {
             if (id == touch_owner_id_) break;  // protocol nonsense; ignore
-            // A SECOND contact inside the window. ON THE ZONE it is the
-            // two-finger navigation gesture, and no press was ever delivered
-            // — nothing to unwind, which is the window's whole purpose there
-            // (the jump-free pinch). ANYWHERE ELSE — the editor field, the
-            // one other place a window opens — it is IGNORED, recorded (the
-            // count above) and not routed: a pinch is admitted only from the
-            // zone's window (architect 2026-09-25, "zoom is not useful
-            // outside waveform"). AND THE PEN IS NEVER A PINCH MEMBER (the
+            // A SECOND contact inside the window, the zone's (the one place a
+            // window opens): it is the two-finger navigation gesture, and no
+            // press was ever delivered — nothing to unwind, which is the
+            // window's whole purpose there (the jump-free pinch; architect
+            // 2026-09-25, "zoom is not useful outside waveform"). AND THE PEN
+            // IS NEVER A PINCH MEMBER (the
             // same ruling's third amendment), in either order: a finger
             // landing beside a pen's window, or a pen beside a finger's, is
             // ignored the same way, so a hand resting on the glass while the
@@ -708,12 +501,6 @@ void GuiInputCore::touch_down(int32_t id, double x, double y,
             // A second finger during the armed sweep is IGNORED whole —
             // recorded (the count above), not routed: a committed gesture,
             // the moved-drag rule's family (the edge inventory's clause).
-            break;
-        case TouchPhase::Caret:
-            // A second finger during the caret drag is IGNORED whole on the
-            // region clause's own terms: the finger becomes nothing, not a
-            // pinch pivot inside the field (the field's pinch is a pair
-            // landing inside the WINDOW, the Pending arm above).
             break;
         case TouchPhase::Drain:  // fingers landing mid-drain are ignored
             break;
@@ -887,17 +674,6 @@ void GuiInputCore::touch_up(int32_t id) {
             touch_phase_ = touch_point_count_ > 0 ? TouchPhase::Drain
                                                   : TouchPhase::Idle;
             break;
-        case TouchPhase::Caret:
-            if (id != touch_owner_id_) break;  // an ignored finger lifting
-            // The owner's lift ends the caret drag on the region arm's
-            // terms: the staged dirty frame delivers first (the finger's own
-            // final leg — the caret lands where the finger lifted), then
-            // caret_end (the drain rule at the contract). No release and no
-            // translation end: nothing pointer-shaped ever started.
-            end_touch_caret_gesture(/*deliver_final_frame=*/true);
-            touch_phase_ = touch_point_count_ > 0 ? TouchPhase::Drain
-                                                  : TouchPhase::Idle;
-            break;
         case TouchPhase::Drain:
             break;
     }
@@ -914,9 +690,9 @@ void GuiInputCore::touch_motion(int32_t id, double x, double y) {
             touch_window_moved_ = true;
             // Motion beyond the slop resolves the window — its one road short
             // of the lift and the second down, the window having no deadline
-            // (the constants block) — and FORKS on the down point's captured
-            // answers, the only two a window opens on (touch_down's Idle
-            // arm): on the pan surface the drag IS the single-finger nav (the
+            // (the constants block) — and FORKS: on the pan surface (the one
+            // place a window opens, touch_down's Idle arm) the drag IS the
+            // single-finger nav (the
             // phone model — the pan, or under the ctrl bit the one-finger
             // zoom; no press ever delivered) UNLESS A SWEEP LAMP IS LIT AND
             // NO CTRL STANDS, when it is THE ARMED SWEEP (architect
@@ -926,16 +702,10 @@ void GuiInputCore::touch_motion(int32_t id, double x, double y) {
             // or not). ONE FORK FOR BOTH SWEEPS: the query answers for the
             // TRIM lamp or the ADD SEL lamp (architect 2026-11-10), and
             // which former the Region phase drives is the GUI's
-            // begin's choice, not this machine's; IN AN OPEN EDITOR'S FIELD
-            // it is the CARET DRAG
-            // (2026-09-05): the field is off the pan zone, and its quick drag
-            // moves the caret rather than reaching the pointer's press (the
-            // editor_field query's contract).
+            // begin's choice, not this machine's.
             if (std::max(std::abs(x - touch_down_x_),
                          std::abs(y - touch_down_y_)) >= touch_slop_px_) {
-                if (!touch_down_in_pan_zone_)
-                    resolve_touch_window_to_caret();
-                else if (!mod_ctrl_ && touch_sweep_armed_hook_ &&
+                if (!mod_ctrl_ && touch_sweep_armed_hook_ &&
                          touch_sweep_armed_hook_())
                     resolve_touch_window_to_region();
                 else
@@ -974,13 +744,6 @@ void GuiInputCore::touch_motion(int32_t id, double x, double y) {
             // The Nav dirty-frame cadence: one region_update per touch_frame.
             touch_region_frame_dirty_ = true;
             break;
-        case TouchPhase::Caret:
-            if (id != touch_owner_id_) break;   // ignored fingers stay ignored
-            touch_last_x_ = x;
-            touch_last_y_ = y;
-            // The same cadence: one caret_update per touch_frame.
-            touch_caret_frame_dirty_ = true;
-            break;
         case TouchPhase::Idle:
         case TouchPhase::Drain:
             break;
@@ -988,9 +751,9 @@ void GuiInputCore::touch_motion(int32_t id, double x, double y) {
 }
 
 void GuiInputCore::touch_frame() {
-    // The per-frame drain: one motion delivery
-    // (Pointer), one nav update (Nav), one region update (Region) or one
-    // caret update (Caret) per logical touch frame, whatever the sensor rate.
+    // The per-frame drain: one motion delivery (Pointer), one nav update
+    // (Nav) or one region update (Region) per logical touch frame, whatever
+    // the sensor rate.
     if (touch_phase_ == TouchPhase::Pointer) {
         flush_touch_frame_motion();
     } else if (touch_phase_ == TouchPhase::Nav && touch_nav_frame_dirty_) {
@@ -1001,12 +764,6 @@ void GuiInputCore::touch_frame() {
         touch_region_frame_dirty_ = false;
         if (touch_region_update_hook_)
             touch_region_update_hook_(
-                GuiPointerPlace::at(touch_last_x_, touch_last_y_));
-    } else if (touch_phase_ == TouchPhase::Caret &&
-               touch_caret_frame_dirty_) {
-        touch_caret_frame_dirty_ = false;
-        if (touch_caret_update_hook_)
-            touch_caret_update_hook_(
                 GuiPointerPlace::at(touch_last_x_, touch_last_y_));
     }
 }
@@ -1147,24 +904,6 @@ void GuiInputCore::end_touch_region_gesture(bool deliver_final_frame) {
     if (touch_region_end_hook_) touch_region_end_hook_();
 }
 
-void GuiInputCore::end_touch_caret_gesture(bool deliver_final_frame) {
-    // The Region end restated for the caret trio (the contract at the
-    // declaration): the finger's own lift delivers the staged frame first —
-    // the caret lands where the finger lifted — while the hard ends drop it
-    // (a touch the system takes away seats nothing more). caret_end then
-    // fires UNCONDITIONALLY: the GUI's drain rule owes nothing to the text
-    // but the blink restart, and a body that fires every time is one fewer
-    // gate to keep in step with a begin that always fired.
-    if (deliver_final_frame && touch_caret_frame_dirty_) {
-        touch_caret_frame_dirty_ = false;
-        if (touch_caret_update_hook_)
-            touch_caret_update_hook_(
-                GuiPointerPlace::at(touch_last_x_, touch_last_y_));
-    }
-    touch_caret_frame_dirty_ = false;
-    if (touch_caret_end_hook_) touch_caret_end_hook_();
-}
-
 void GuiInputCore::touch_cancel() {
     // The window system claims the touches (its own gesture recognition, a
     // grab; AMOTION_EVENT_ACTION_CANCEL).
@@ -1235,14 +974,6 @@ void GuiInputCore::hard_end_touch_stream() {
             // nothing pointer-shaped ever started.
             end_touch_region_gesture(/*deliver_final_frame=*/false);
             break;
-        case TouchPhase::Caret:
-            // The Region arm's shape for the caret trio — staged frame
-            // DROPPED (no seat), then caret_end: no selection, no
-            // double-click seed, the caret where the last delivered frame
-            // put it and the editor still open, so a back-swipe mid-drag
-            // leaves the edit standing (the drain rule at the contract).
-            end_touch_caret_gesture(/*deliver_final_frame=*/false);
-            break;
         case TouchPhase::Pending:
             // Nothing was delivered, so there is nothing to end.
             break;
@@ -1266,10 +997,8 @@ void GuiInputCore::forget_touch_state() {
     // still reach here with it clear.
     touch_frame_motion_pending_ = false;
     touch_down_in_pan_zone_     = false;
-    touch_down_in_editor_field_ = GuiTouchEditorField::Outside;
     touch_owner_tool_           = GuiTouchTool::Finger;
     touch_region_frame_dirty_   = false;
-    touch_caret_frame_dirty_    = false;
     touch_nav_single_ = false;
     touch_nav_id2_ = 0;
     touch_nav_x1_ = touch_nav_y1_ = 0.0;
@@ -1284,12 +1013,9 @@ void GuiInputCore::forget_touch_state() {
 // Setters (callbacks)
 // ---------------------------------------------------------------------------
 
-void GuiInputCore::set_on_key(KeyCallback cb)                    { on_key_ = std::move(cb); }
 void GuiInputCore::set_on_button_press(ButtonCallback cb)        { on_button_press_ = std::move(cb); }
 void GuiInputCore::set_on_button_release(ButtonCallback cb)      { on_button_release_ = std::move(cb); }
 void GuiInputCore::set_on_motion(MotionCallback cb)              { on_motion_ = std::move(cb); }
-void GuiInputCore::set_text_editor_active_probe(TextEditorProbe cb) { text_editor_active_probe_ = std::move(cb); }
-void GuiInputCore::set_repeat_eligible_probe(RepeatEligibleProbe cb) { repeat_eligible_probe_ = std::move(cb); }
 void GuiInputCore::set_pointer_left_hook(std::function<void()> cb) { pointer_left_hook_ = std::move(cb); }
 void GuiInputCore::set_touch_nav_hooks(
     std::function<void(const GuiTouchNavFrame&)> update,
@@ -1298,11 +1024,7 @@ void GuiInputCore::set_touch_nav_hooks(
     std::function<bool()> sweep_armed,
     std::function<void(const GuiPointerPlace& at)> region_begin,
     std::function<void(const GuiPointerPlace& at)> region_update,
-    std::function<void()> region_end,
-    std::function<GuiTouchEditorField(const GuiPointerPlace& at)> editor_field,
-    std::function<void(const GuiPointerPlace& at)> caret_begin,
-    std::function<void(const GuiPointerPlace& at)> caret_update,
-    std::function<void()> caret_end) {
+    std::function<void()> region_end) {
     touch_nav_update_hook_    = std::move(update);
     touch_nav_end_hook_       = std::move(end);
     touch_pan_zone_hook_      = std::move(pan_zone);
@@ -1310,12 +1032,4 @@ void GuiInputCore::set_touch_nav_hooks(
     touch_region_begin_hook_  = std::move(region_begin);
     touch_region_update_hook_ = std::move(region_update);
     touch_region_end_hook_    = std::move(region_end);
-    touch_editor_field_hook_  = std::move(editor_field);
-    touch_caret_begin_hook_   = std::move(caret_begin);
-    touch_caret_update_hook_  = std::move(caret_update);
-    touch_caret_end_hook_     = std::move(caret_end);
-}
-void GuiInputCore::set_codepoint_probe(
-    std::function<uint32_t(uint32_t stable_code)> probe) {
-    codepoint_probe_ = std::move(probe);
 }

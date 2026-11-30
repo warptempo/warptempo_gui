@@ -50,7 +50,7 @@ import java.util.Set;
  * <li>THE FOOT ROW, the model's buttons in the model's order as keys
  *   (layout/player_surface_key.xml), THE TRANSPORT (Go to Start, Play, Next
  *   Track) FLUSH RIGHT AND EVERYTHING ELSE AT THE LEFT, the scrub and its
- *   time between (the painted row's order, architect 2026-11-10). Every
+ *   time between (the row's order, architect 2026-11-10). Every
  *   button the model publishes is shown; each is greyed and lit as the model
  *   says, named by its word with its hold's line under it, and acts by
  *   OverlayAct, held on the system's long click where the model gives a hold
@@ -63,9 +63,9 @@ import java.util.Set;
  *   model's own words (Scrub.label, `mm:ss / mm:ss`).
  * </ul>
  *
- * <p>THE LIST'S SCROLL keeps the painted list's three rules (render_player.cpp,
- * GuiRenderPlayer::rebuild_rows and its callers; folder_overlay.h's
- * set_highlight): A TAP ON A ROW NEVER SCROLLS (architect 2026-11-21); a
+ * <p>THE LIST'S SCROLL keeps the list's three rules (folder_overlay.h's head;
+ * the listings GuiRenderPlayer::rebuild_rows and its callers): A TAP ON A ROW
+ * NEVER SCROLLS (architect 2026-11-21); a
  * highlight moved by anything else (the walk pair, Play, the transport, the
  * auto-advance, the car) is brought into view by the least move; A NEW
  * LISTING of the other kind (a folder entered, Up to the folders) rests at

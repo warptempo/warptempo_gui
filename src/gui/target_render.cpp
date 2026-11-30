@@ -315,8 +315,8 @@ void GuiTargetRender::stamp_updating() {
     // killing and redispatching the render — the blink the hold exists for),
     // walked against the live windows (kUpdatingRunDetectMs /
     // kUpdatingRunQuietMs, both 75) and the hold-repeat's shape (600 ms delay,
-    // then one repeat every 40 ms — labwc's numbers, platform_android.cpp's
-    // set_repeat_info):
+    // then one repeat every 40 ms — the fixed beat kHoldBeatMs and labwc's
+    // rate, platform_android.cpp's set_repeat_rate):
     //   t=0     the physical press. No previous trigger: no run. The dispatch
     //           misses the reuse rungs and stamps here — label shows.
     //   t=40    that render completes; complete_successful_buffer clears the

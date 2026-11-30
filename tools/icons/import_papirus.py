@@ -10,15 +10,14 @@ either papirus-icon-theme's, a path under the checkout's `Papirus/16x16/`
 architect's pick lives there, the 16-px `actions/`, `devices/` and `panel/`
 trees), or, on a path that starts with OWN, OURS: a hand-made drawing in
 this repository's tools/icons/own/, its derivation named in its own XML
-comment (twelve such files: the marker pair's arrow to a line, from
+comment (eleven such files: the marker pair's arrow to a line, from
 Papirus's go-first, architect 2026-11-22, send MM; Value Drag's double
 arrow, go-first's arrow upright with a head each way, architect
 2026-11-23, send NN; and, architect 2026-11-23, send OO, his picks off the
 mocks: Cumulative's sigma, drawn outright with no Papirus source; the
 score's page keys' head, go-previous's without its stem (the history
 view's Older / Newer its second reader, architect 2026-11-27); Restrict's
-dot and wall, go-first's dot and the marker pair's line; the picker's Up,
-folder-symbolic's folder with an up arrow cut out of it; Commit and Pull,
+dot and wall, go-first's dot and the marker pair's line; Commit and Pull,
 go-up's and go-down's arrows on a line; and Check, the two arrows side by
 side; and, architect 2026-11-24, send QQ, his pick "L1", the tab pair's A
 and B, Liberation Sans Bold's own outlines of the two capitals; and,
@@ -48,10 +47,7 @@ OO).
 
 A written file (the transform's group included) that would leave a literal
 color, a class, a style block, or a shape painting resvg's default black (no
-fill on it or an ancestor) fails the run, naming it. THE CARDS ARE IMPORTED
-AS PAPIRUS DRAWS THEM: Papirus's dialog-error / dialog-information already
-cut their mark out of the disc (the mark's subpaths wound against the
-disc's), so one color shows it and no hand transcription is needed.
+fill on it or an ancestor) fails the run, naming it.
 
 IT WRITES ONLY THE ROWS' FILES and removes nothing: the folder's other files
 -- the licence text and README.md -- are never opened, so a rerun leaves
@@ -221,11 +217,8 @@ ROSTER = [
     ('MediaSkipForward', SYM + 'actions/media-skip-forward-symbolic.svg', ''),
     ('MediaSeekBackward', SYM + 'actions/media-seek-backward-symbolic.svg', ''),
     ('MediaSeekForward', SYM + 'actions/media-seek-forward-symbolic.svg', ''),
-    ('MediaRepeatSingle', SYM + 'actions/playlist-repeat-song-symbolic.svg',
-     'no media-repeat-single; playlist-repeat-song'),
     ('ListAdd', SYM + 'actions/list-add-symbolic.svg', ''),
     ('ListRemove', SYM + 'actions/list-remove-symbolic.svg', ''),
-    ('EditDelete', SYM + 'actions/edit-delete-symbolic.svg', ''),
     ('ViewHidden', SYM + 'actions/view-conceal-symbolic.svg',
      'no view-hidden; view-conceal'),
     ('InsertLink', SYM + 'actions/insert-link-symbolic.svg', ''),
@@ -256,9 +249,6 @@ ROSTER = [
     ('ZoomOriginal', SYM + 'actions/zoom-original-symbolic.svg', ''),
     ('GoPrevious', SYM + 'actions/go-previous-symbolic.svg', ''),
     ('GoNext', SYM + 'actions/go-next-symbolic.svg', ''),
-    ('GoParentFolder', OWN + 'GoParentFolder.svg',
-     'ours, folder-symbolic\'s folder with an up arrow cut out of its '
-     'body, his pick over go-parent-folder (re-picked 2026-11-23, send OO)'),
     ('GoPreviousViewPage', OWN + 'GoPreviousViewPage.svg',
      'no go-previous-view-page; ours, go-previous\'s head without its '
      'stem, as drawn, pointing left (re-picked 2026-11-23, send OO)'),
@@ -274,15 +264,8 @@ ROSTER = [
     ('ZoneOut', 'actions/bookmark-remove.svg',
      'no zone-out; bookmark-remove, a bookmark ribbon with a minus cut out '
      'of it, his pick (re-picked 2026-11-24, "G")'),
-    ('EditClear', SYM + 'actions/edit-clear-symbolic.svg', ''),
-    ('Folder', SYM + 'places/folder-symbolic.svg', ''),
-    ('DialogInformation', SYM + 'status/dialog-information-symbolic.svg', ''),
-    ('DialogError', SYM + 'status/dialog-error-symbolic.svg', ''),
     ('Battery000', SYM + 'status/battery-000-symbolic.svg', ''),
     ('Battery000Charging', SYM + 'status/battery-000-charging-symbolic.svg', ''),
-    ('FormatIndentMore', SYM + 'actions/format-indent-more-symbolic.svg', ''),
-    ('KeyEnter', SYM + 'actions/keyboard-enter-symbolic.svg',
-     'no key-enter; keyboard-enter'),
 ]
 
 PAINT_PROPS = ('fill', 'stroke', 'stop-color', 'color', 'flood-color',

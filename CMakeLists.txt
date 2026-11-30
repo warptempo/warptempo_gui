@@ -250,6 +250,9 @@ set(WARPTEMPO_GUI_SOURCES
     # (ui_command.h; GuiInputHandler::on_ui_command).
     src/gui/ui_snapshot.cpp
     src/gui/input_ui_commands.cpp
+    # THE STANDING OVERLAY'S BUTTONS, LIVE (overlay_buttons.h): the one plan
+    # the OVERLAY section, the OverlayAct door and the score viewer's row read.
+    src/gui/overlay_buttons.cpp
 )
 
 # ============================================================

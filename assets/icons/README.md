@@ -9,13 +9,12 @@ Files of other names here (this README, the licence text) are never looked up.
 
 ## Papirus, recolored
 
-EVERY ENUMERATOR'S DRAWING HERE IS PAPIRUS'S BUT FOURTEEN, OURS, FROM TWELVE SOURCES OF OUR OWN (THE OWN DRAWINGS,
+EVERY ENUMERATOR'S DRAWING HERE IS PAPIRUS'S BUT THIRTEEN, OURS, FROM ELEVEN SOURCES OF OUR OWN (THE OWN DRAWINGS,
 below): papirus-icon-theme (https://github.com/PapirusDevelopmentTeam/papirus-icon-theme, release 20260801; the
 drawings first imported at commit 33d971eb are byte-identical in it), its 16-px symbolic set (`Papirus/16x16/symbolic/`,
 whose names are mostly links into the 16-px `actions/`, `apps/` and `panel/` trees) and drawings of the 16-px
 `actions/`, `devices/` and `panel/` trees where his pick lives there. THE ROSTER is the parked picks of session 123
-(his sheets of session 140) WITH ROWS RE-PICKED BY HIM: 2026-11-17 ("the first alternative for each one"), the
-picker's Up (`GoParentFolder`), re-picked once more 2026-11-23 (send OO, below); 2026-11-22 (send II, off the alternates sheet; eight of them re-picked again the same day, send MM, and some again
+(his sheets of session 140) WITH ROWS RE-PICKED BY HIM: 2026-11-22 (send II, off the alternates sheet; eight of them re-picked again the same day, send MM, and some again
 2026-11-23, sends NN and OO, each marked so), NINETEEN ROWS — Previous / Next Marker (`BboxPrev` / `BboxNext`) OUR
 OWN arrow to a line (send MM, THE OWN DRAWINGS below), Next's mirrored to point right; Score (`ViewMediaLyrics`)
 `folder-music`, two beamed notes; Source (`ViewMediaTrack`) `media-optical`, a disc; Value Drag
@@ -31,8 +30,7 @@ below); Save (`DocumentSave`) `media-floppy`; Cumulative (`BlackSum`)
 OUR OWN serifed sigma (re-picked once more 2026-11-23, send OO, its serifs send PP); Flatten (`Merge`) `tool-brush`,
 a brush (send MM); and
 2026-11-23 (send OO, his picks off the mocks; with Restrict, Start / End and Cumulative above, ten rows, every one
-then OUR OWN, Start / End since re-picked again), SIX MORE ROWS — the picker's Up (`GoParentFolder`) `folder-symbolic`'s folder with
-an up arrow cut out of it; the score's Previous / Next Page (`GoPreviousViewPage` / `GoNextViewPage`)
+then OUR OWN, Start / End since re-picked again), FIVE MORE ROWS — the score's Previous / Next Page (`GoPreviousViewPage` / `GoNextViewPage`)
 `go-previous`'s head without its stem, Next's mirrored to point right (the history view's Older / Newer wear the same
 two, architect 2026-11-27); and SAVE's three history-view faces, Commit
 (`VcsCommit`) `go-up`'s arrow standing on a line, Pull (`VcsPull`) `go-down`'s arrow landing on it, and Check
@@ -46,33 +44,24 @@ Papirus's `panel/bluetooth-paired`, the Bluetooth sign between two dots, untouch
 many rows are the nearest drawing by another name (the Note column).
 
 WHICH SEAT WEARS WHICH DRAWING is the act vocabularies' owners' (`redesign_button_icon` in `src/gui/app_state.h`,
-`render_player_button_icon` in `src/gui/paint_handler.cpp`, `score_viewer_button_icon` in `src/gui/score_viewer.h`),
-and the on-screen keyboard's glyph keys (`onscreen_keyboard::cap_icon` in `src/gui/onscreen_keyboard.h`: Tab
-FormatIndentMore and Enter KeyEnter, its two drawings of its own; Bksp EditClear, Copy / Paste EditCopy / EditPaste,
-LEFT / RIGHT GoPrevious / GoNext, UP / DOWN GoUp / GoDown and the pass key InsertLink shared with the program keys).
-OFF THE KEYS (`src/gui/icons.h`'s head): the title bar's note is MusicNote16th and its battery Battery000Charging
-while on power, Battery000 otherwise; the list rows wear Folder on a folder or project row, AudioHeadphones, the
-headphones, on a wav row, and on every other list's rows the opener key's drawing; a normal card wears
-DialogInformation and a standing one DialogError. THE NOTE IS SHARED THREE WAYS (architect 2026-11-22, sends II and
-KK): the title bar, the BPM key and the BPM form's rows, and the launcher icon is rendered from it (below); THE
-HEADPHONES TWO (architect 2026-11-22, send MM): the PLAYER key and the render player's wav rows; SOURCE's disc,
-ViewMediaTrack, is the key's alone.
+`score_viewer_button_icon` in `src/gui/score_viewer.h`). OFF THE KEYS (`src/gui/icons.h`'s head): the title bar's
+note is MusicNote16th and its battery Battery000Charging while on power, Battery000 otherwise. THE NOTE IS SHARED
+(architect 2026-11-22, sends II and KK): the title bar and the BPM key, and the launcher icon is rendered from it
+(below); SOURCE's disc, ViewMediaTrack, is the key's alone.
 
 THE IMPORTER, `tools/icons/import_papirus.py` (standalone, stdlib only, no link path from any product target), holds the
 one table, enumerator to source file under `Papirus/16x16/` (or, for an own drawing, under `tools/icons/own/`), and
 writes each `<Enumerator>.svg` here by THE RECOLOR RULE (below); the checkout is its one argument and is read as data, nothing in it run
 (`python3 -I tools/icons/import_papirus.py <papirus-icon-theme checkout>`), and it prints the provenance table below.
 It writes only its rows' files and removes nothing, so a rerun leaves the licence text and this README as they are.
-THE TWO CARDS ARE IMPORTED AS PAPIRUS DRAWS THEM: Papirus's `dialog-information` and `dialog-error` already cut their
-mark (an i, an !) out of a filled disc, the mark's subpaths wound against the disc's, so one color shows it.
 EVERY FILE IS A DISTINCT DRAWING, by its written shapes and transforms rather than by name (the importer flags a
 share; there is none — the score viewer's page keys and the history view's Older / Newer wear our own head without a
 stem, not GoPrevious's / GoNext's arrows). ONE SOURCE MAY MAKE TWO DRAWINGS BY THE TRANSFORM, twice: `BboxPrev` and `BboxNext` are both the marker
 pair's own drawing, and `GoPreviousViewPage` and `GoNextViewPage` both the score's own page head, Previous's as
 drawn and Next's mirrored (the importer notes the shared source).
 
-THE OWN DRAWINGS, the twelve sources that are no Papirus file, in `tools/icons/own/`, all in a 16 x 16 box (the
-numbers below in its units), nine made from Papirus drawings at Papirus's weight whose path data they keep verbatim
+THE OWN DRAWINGS, the eleven sources that are no Papirus file, in `tools/icons/own/`, all in a 16 x 16 box (the
+numbers below in its units), eight made from Papirus drawings at Papirus's weight whose path data they keep verbatim
 wherever a part is Papirus's, one, the sigma, drawn outright at Papirus's weight, and two, the tab pair's letters, made
 from the text face's own outlines (architect 2026-11-24, send QQ). THE OWN DRAWINGS' STRAIGHT ARROWS WEAR PAPIRUS'S HEAD AND
 STEM (`go-previous` / `go-up` / `go-down` / `go-first`) rather than a solid triangle head, the shape he keeps for the
@@ -100,10 +89,6 @@ keys' straight arrows (architect 2026-11-23, send OO); Papirus's own drawings ke
   with nothing between and no arrow — go-first's dot (r 2) at cx 6, cy 8, the marker pair's wall, 2 wide, rows 2 to
   14, at x 10 to 12, the clear gap 2, the ink x 4 to 12, centered. Follow keeps Papirus's `go-first-rtl`, an arrow
   right to a dot.
-- THE PICKER'S UP (send OO, "U1"), `GoParentFolder.svg`: `symbolic/places/folder-symbolic.svg`'s folder, its path
-  verbatim, with a head-and-stem up arrow cut out of its body by the even-odd rule, as Papirus cuts its own folder
-  emblems (`folder-new`'s plus): the arrow 8 x 8 (x 4 to 12, y 4.5 to 12.5), the stroke 2, the head in Value Drag's
-  grammar (45-degree arms, square ends).
 - COMMIT AND PULL (send OO, "V1"), `VcsCommit.svg` and `VcsPull.svg`: `actions/go-up.svg`'s / `actions/go-down.svg`'s
   arrow, its path verbatim, touching a line 2 thick and 12 wide (x 2 to 14) under it with nothing between (the marker
   pair's "gap 0") — Commit's stem stands on the line, Pull's tip lands on it — the whole shifted up 1, the ink rows 1
@@ -153,7 +138,7 @@ ONE ROAD, THE BOX (`src/gui/icons.h`'s THE BOX, the lengths' one owner). Every d
 seat asks, its canvas's origin on the seat's exact place, nothing between its geometry and the paint but that zoom and
 that place: no whole-pixel fit of its ink (architect 2026-11-26). A seat names a box, scaled with the window as every
 chrome length, and the drawing is its whole canvas scaled into it (`icons::draw_glyph`; each seat's placement at its
-painter). The keys', the list rows' and the cards' drawing stands in a 16 U box (Papirus's 16-px drawings at their
+painter). The keys' drawing stands in a 16 U box (Papirus's 16-px drawings at their
 native size), the title bar's note in a 12 U box, its ink's left edge and its ink's middle seated
 (`icons::glyph_ink_in_box`), and the battery sized by its ink, its ink's height the title bar's cap band
 (`icons::glyph_box_for_ink_height`; architect 2026-11-17, session 140: "otherwise it looks like it's falling out of the
@@ -215,10 +200,8 @@ changed, two of them wrapped in their transform.
 | `MediaSkipForward` | `symbolic/actions/media-skip-forward-symbolic.svg (-> actions/media-skip-forward.svg)` | `00e2795412db9854cb7bf22dc6090a7ce6415f0127e9468c8c9f2b8817bad810` |  |
 | `MediaSeekBackward` | `symbolic/actions/media-seek-backward-symbolic.svg (-> actions/media-seek-backward.svg)` | `4e76dcc4918484537a1a265df6f9334aba96987bd09dc038293c9a5fc4bb6feb` |  |
 | `MediaSeekForward` | `symbolic/actions/media-seek-forward-symbolic.svg (-> actions/media-seek-forward.svg)` | `09c6a9b30beea328c46cbf88137083f6c150cf1f79d0b93e3866da033cad9cc0` |  |
-| `MediaRepeatSingle` | `symbolic/actions/playlist-repeat-song-symbolic.svg (-> actions/media-repeat-track-amarok.svg)` | `4c93a72a6dcb3119f43ec492aaa8a9a25c6ed3f8dfad4159bf194169a8c582dc` | no media-repeat-single; playlist-repeat-song |
 | `ListAdd` | `symbolic/actions/list-add-symbolic.svg (-> actions/list-add.svg)` | `0c2c62d576e0b273f03da2e454fd8bda49b66c8d720e250ae146c1209aa83053` |  |
 | `ListRemove` | `symbolic/actions/list-remove-symbolic.svg (-> actions/list-remove.svg)` | `28c01e0ac1e894ca5774f9063572b240dfb33442a1892cea21252215f8c783bf` |  |
-| `EditDelete` | `symbolic/actions/edit-delete-symbolic.svg (-> actions/entry-delete.svg)` | `2174e0aabbf5159b0fa96db59f1ae3b5505580c0ae67fe1b78c6a9f3e5778c46` |  |
 | `ViewHidden` | `symbolic/actions/view-conceal-symbolic.svg (-> actions/image-red-eye.svg)` | `c44447be031fa13f7129b867e634963d9ea1a301dfd94ef524db787f1775a983` | no view-hidden; view-conceal |
 | `InsertLink` | `symbolic/actions/insert-link-symbolic.svg (-> actions/insert-link.svg)` | `ba3c3dede042c7016d49bf035f74756b9765bbf496d914b49d3bd2a0e97607f3` |  |
 | `Link` | `symbolic/actions/link-symbolic.svg (-> actions/link.svg)` | `7eb8711a67339f322193592509bf621b3aaefee61ab232e0be17f0ee1267f10a` |  |
@@ -235,20 +218,13 @@ changed, two of them wrapped in their transform.
 | `ZoomOriginal` | `symbolic/actions/zoom-original-symbolic.svg (-> actions/zoom-original.svg)` | `4ccc559527aecd140fd0e8b5de9881ce6bfff978b4cd28be366f0b5d509a489f` |  |
 | `GoPrevious` | `symbolic/actions/go-previous-symbolic.svg (-> actions/go-previous.svg)` | `5bc42db4e2cbf4bdc12a91f3430cf01447ba558645cffd499b318861df771d92` |  |
 | `GoNext` | `symbolic/actions/go-next-symbolic.svg (-> actions/go-next.svg)` | `9a99f8bd24357cf56535e3c50d97874056c5928f12bca038025316309597ba07` |  |
-| `GoParentFolder` | `tools/icons/own/GoParentFolder.svg` | `4ce683ce9e12073ec478a87fa7c0c36d65d983a3ced004fc3ac4011f0528f02f` | ours, folder-symbolic's folder with an up arrow cut out of its body, his pick over go-parent-folder (re-picked 2026-11-23, send OO) |
 | `GoPreviousViewPage` | `tools/icons/own/GoPreviousViewPage.svg` | `931808a66e53ebb8cc6cb5bd0c3f8837090c17fa5bca938dbf83fa2bfd52ac0c` | no go-previous-view-page; ours, go-previous's head without its stem, as drawn, pointing left (re-picked 2026-11-23, send OO) |
 | `GoNextViewPage` | `tools/icons/own/GoPreviousViewPage.svg` | `931808a66e53ebb8cc6cb5bd0c3f8837090c17fa5bca938dbf83fa2bfd52ac0c` | no go-next-view-page; ours, go-previous's head without its stem, mirrored left-right to point right (re-picked 2026-11-23, send OO); one source with GoPreviousViewPage, another drawing by the transform |
 | `EditReset` | `symbolic/actions/object-rotate-left-symbolic.svg (-> actions/object-rotate-left.svg)` | `d99b6f9e536672447d619a3d789b7b459a0bb2f0accd9e4c5c0a4570775a005b` | no edit-reset; the counter-clockwise arrow |
 | `ZoneIn` | `actions/bookmark-new.svg` | `429836f934162dde2a393530e4059488b7bff1ee362a1c0536c0072a9d33d6c2` | no zone-in; bookmark-new, a bookmark ribbon with a plus cut out of it, his pick (re-picked 2026-11-24, "G") |
 | `ZoneOut` | `actions/bookmark-remove.svg` | `eb0f48f2370eb6f36062e0e5e3ef6e959c81e5ae51cb553ff8ec29573ed49e53` | no zone-out; bookmark-remove, a bookmark ribbon with a minus cut out of it, his pick (re-picked 2026-11-24, "G") |
-| `EditClear` | `symbolic/actions/edit-clear-symbolic.svg (-> actions/edit-clear.svg)` | `c51332adb04993f9984a1e2c49aa6fd1ba8657f3e298c340a90b97a9b5256e69` |  |
-| `Folder` | `symbolic/places/folder-symbolic.svg` | `7820cddb76eb60b759d9c82dd35036898363588e7b3de8f0f8643d9e7de4dff3` |  |
-| `DialogInformation` | `symbolic/status/dialog-information-symbolic.svg (-> panel/state-information.svg)` | `2b8d444c6d5b27562d3b9042bd6c0e0e404eb941fa18dd58d7a18a885f35c9a1` |  |
-| `DialogError` | `symbolic/status/dialog-error-symbolic.svg (-> panel/state-error.svg)` | `32754a7cb6bcaeaf760fde0cb2c3d3ab4c1d9d820aab7358b04035fd33e34536` |  |
 | `Battery000` | `symbolic/status/battery-000-symbolic.svg (-> panel/battery-000.svg)` | `856e8d9e62ba1ead7470621e5d70eda39d69650fd34625442e31ed73bc129062` |  |
 | `Battery000Charging` | `symbolic/status/battery-000-charging-symbolic.svg (-> panel/battery-000-charging.svg)` | `06310e609bbe0e293598f2dc9987d2a22565004e0202e9a16328fdf722f10f39` |  |
-| `FormatIndentMore` | `symbolic/actions/format-indent-more-symbolic.svg (-> actions/format-indent-more.svg)` | `950a2222431581fe70478e7bd640c5c15cfd163d9f32867a5b221a0f6938e49c` |  |
-| `KeyEnter` | `symbolic/actions/keyboard-enter-symbolic.svg` | `3f3d6745742a454428ece370bc49f4de81f311fcf28e4d07793c1f8bee6d595a` | no key-enter; keyboard-enter |
 
 ## The launcher icon, Papirus's note
 

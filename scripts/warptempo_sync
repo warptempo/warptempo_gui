@@ -188,7 +188,8 @@ shopt -s nocaseglob
 #      lamp_hold_ms, tooltip_delay_ms, sweep_highlight and
 #      waveform_fade_px, retired 2026-11-22 into the program's constants,
 #      the on-screen keyboard's three tuning keys osk_key_w, osk_key_h
-#      and osk_font_px, retired 2026-11-26 into the program's constants,
+#      and osk_font_px, retired 2026-11-26 (the keyboard itself gone
+#      with the port to the system's keyboard, 2026-11-29),
 #      calibration, the display calibration's eleven numbers, and
 #      true_colors, the sRGB -> Display-P3 conversion's switch, retired
 #      together 2026-11-29, the program converting nothing, and the
@@ -317,10 +318,9 @@ ADDED_KEYS_SHOWN="${ADDED_KEYS_SHOWN% }"
 # timeouts), src/gui/render.h; sweep_highlight (3 %, Arc's row-hover
 # white), src/gui/paint_handler.cpp; and waveform_fade_px (1 device px, the
 # whole doubling), src/gui/render.h; and the on-screen keyboard's three
-# tuning keys of 2026-10-29, retired 2026-11-26, each now a constant in the
-# program: osk_key_w and osk_key_h, the keyboard's key box (the program key
-# rotated, 28 x 36 U, src/gui/render.h's kKeyHeightU x kKeyWidthU), and
-# osk_font_px, its caps' size (the Keys face's 12 U, src/gui/gui_font.h);
+# tuning keys of 2026-10-29, osk_key_w, osk_key_h and osk_font_px, retired
+# 2026-11-26 (the keyboard itself gone with the port to the system's
+# keyboard, 2026-11-29);
 # and calibration, the display calibration's key of 2026-11-28 (eleven
 # numbers), and true_colors, the sRGB -> Display-P3 conversion's switch of
 # 2026-10-21, retired together 2026-11-29: the window is an ordinary sRGB

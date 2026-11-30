@@ -958,27 +958,13 @@ bool GuiPlatform::init(int width, int height, const char* /*title*/) {
     width_  = width;
     height_ = height;
 
-    // THE KEY-REPEAT CADENCE IS HARD-CODED HERE (architect ruling 2026-08-23).
+    // THE KEY-REPEAT RATE IS HARD-CODED HERE (architect ruling 2026-08-23).
     // Android advertises no repeat rate to a native activity — no system
-    // setting a native app can read — so the numbers are labwc's defaults,
-    // taken BY CONVENTION: the delay is kHoldBeatMs (600, gui_input.h, the
-    // product's fixed beat — never the hold delay, architect 2026-09-29: a
-    // repeat delay measures the cadence of a stream of repeats, not a hand
-    // resting until a hold means something) and the rate is 25 Hz, a 40 ms
-    // period — labwc's <repeatRate>, beside the <repeatDelay> kHoldBeatMs
-    // matches. They pace the chrome buttons' hold-repeat and the on-screen
-    // keyboard's through key_repeat_period_ms().
-    input_.set_repeat_info(25, kHoldBeatMs);
-
-    // THE CORE'S CODEPOINT REFILL, the one probe pointing DOWNWARD across the
-    // seam (contract at GuiInputCore::set_codepoint_probe). It answers from
-    // the table synthesize_key fills, since a synthesized key
-    // carries its own character and nothing under it can move. An unknown code
-    // answers 0, which is what a key that produces no character already means.
-    input_.set_codepoint_probe([this](uint32_t stable_code) -> uint32_t {
-        const auto it = key_codepoints_.find(stable_code);
-        return it == key_codepoints_.end() ? 0u : it->second;
-    });
+    // setting a native app can read — so the number is labwc's default,
+    // taken BY CONVENTION: 25 Hz, a 40 ms period, labwc's <repeatRate> (its
+    // <repeatDelay> the product's fixed beat, kHoldBeatMs, gui_input.h). It
+    // paces the chrome buttons' hold-repeat through key_repeat_period_ms().
+    input_.set_repeat_rate(25);
 
     timerfd_ = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC);
     if (timerfd_ < 0) {
@@ -2026,9 +2012,8 @@ void GuiPlatform::drain_looper(int timeout_ms) {
  * The arbitration it encodes is the product's and not the platform's:
  *
  *   1. the window-system sources, drained to empty (drain_looper);
- *   2. the TICK: on_tick_ then input_.tick(), in that order — the core's own
- *      one deadline (the key repeat; the touch window has none) is inside
- *      tick();
+ *   2. the TICK: on_tick_ (the core has no deadline of its own: the touch
+ *      window is decided by geometry alone);
  *   3. the four worker completions, in registration order;
  *   4. the MEDIA COMMANDS, drained under the mutex and dispatched outside it,
  *      after the workers, so a car button acts before the pass's paint
@@ -2050,17 +2035,13 @@ void GuiPlatform::pump() {
 
     // THE POLL BLOCKS until the first of the loop's wake sources: the
     // window-system sources, the four workers, the car's eventfd, and the
-    // loop's TWO CADENCES — the 5-ms timerfd tick (key
-    // repeat) and the vsync callback, posted only while
+    // loop's TWO CADENCES — the 5-ms timerfd tick and the vsync callback, posted only while
     // damage waits (the tail).
     drain_looper(-1);
 
     if (timer_fired_) {
         timer_fired_ = false;
         if (on_tick_) on_tick_();
-        // The core's one software deadline, the key repeat, sampled
-        // (GuiInputCore::tick).
-        input_.tick();
     }
 
     for (int i = 0; i < kWorkerCount; ++i) {
@@ -2381,10 +2362,9 @@ int32_t GuiPlatform::on_input_event(AInputEvent* event) {
         // would duplicate the pen and the finger and lose the car form factor.
         // A KeyEvent that is not
         // BACK is handed back to the system rather than swallowed by a GUI
-        // with no use for it. The road INTO the core's key path exists and is
-        // public — synthesize_key — for the on-screen keyboard this backend
-        // owns, its one producer (the car's commands are direct acts,
-        // GuiRenderPlayer::on_media_command).
+        // with no use for it. (The chrome's keys reach the dispatch's chords
+        // through the KeyTap command, GuiInputHandler::ui_key_tap, and the
+        // car's commands are direct acts, GuiRenderPlayer::on_media_command.)
         //
         // (THE SYSTEM DESTROY IS NOT THIS ROAD and cannot be: APP_CMD_DESTROY
         // / destroyRequested is the system stating the activity is already
@@ -2413,7 +2393,7 @@ int32_t GuiPlatform::on_input_event(AInputEvent* event) {
     // (architect 2026-09-25; GuiTouchTool, gui_input.h). The architect uses the
     // Tab S10 FE's pen daily, and Samsung reports it as a touchscreen source
     // with the stylus bits beside (TOUCHSCREEN|STYLUS), so its contacts ride
-    // the finger road — the phone-model pan, the armed sweep, the caret drag,
+    // the finger road — the phone-model pan, the armed sweep,
     // the tap-at-lift and every fingertip-tuned number, which he ruled it
     // keeps. What this backend adds for it is read per event in
     // on_motion_event: the TOOL TYPE (STYLUS or ERASER is the pen, handed to
@@ -2972,24 +2952,6 @@ void GuiPlatform::release_pen_zoom_anchor() {
     if (pen_zoom_anchor_release_hook_) pen_zoom_anchor_release_hook_();
 }
 
-void GuiPlatform::synthesize_key(GuiKey key, uint32_t stable_code, bool pressed,
-                                 uint32_t codepoint, GuiCarriedMods carried) {
-    // Remember the character against the stable code BEFORE delivering, so the
-    // core's codepoint probe can answer for a repeat synthesized off this
-    // press. A release carries no character and must not erase the press's:
-    // the repeat that reads it is already gone by then, but a stale entry
-    // costs nothing and an erased one would be a hole with no producer.
-    //
-    // THIS IS ALSO WHY A HELD SHIFTED LETTER REPEATS IN UPPER CASE, which is
-    // the ruling and not a leak: the PRESS'S CODEPOINT IS THE KEY EVENT'S
-    // IDENTITY, so a `Q` typed off the painted keyboard's latched Shift
-    // repeats `Q` for the whole hold exactly as a physical Shift+Q hold does
-    // (the latch's rule is at the press router, input_pointer.cpp), and
-    // nothing here re-derives a repeat's character against the live lamp.
-    if (pressed) key_codepoints_[stable_code] = codepoint;
-    input_.key_event(key, stable_code, pressed, codepoint, carried);
-}
-
 // THE HOST'S BATTERY (the declaration's contract): the atomic word the JNI
 // entry (beside nativeMediaCommand's) last stored, unpacked.
 GuiBattery GuiPlatform::battery_status() {
@@ -3245,12 +3207,9 @@ void GuiPlatform::set_history_prefetch_completion_fd(int fd, std::function<void(
 }
 
 // -- The input doors: every one of them is the core's, forwarded --
-void GuiPlatform::set_on_key(KeyCallback cb)                    { input_.set_on_key(std::move(cb)); }
 void GuiPlatform::set_on_button_press(ButtonCallback cb)        { input_.set_on_button_press(std::move(cb)); }
 void GuiPlatform::set_on_button_release(ButtonCallback cb)      { input_.set_on_button_release(std::move(cb)); }
 void GuiPlatform::set_on_motion(MotionCallback cb)              { input_.set_on_motion(std::move(cb)); }
-void GuiPlatform::set_text_editor_active_probe(TextEditorProbe cb)  { input_.set_text_editor_active_probe(std::move(cb)); }
-void GuiPlatform::set_repeat_eligible_probe(RepeatEligibleProbe cb) { input_.set_repeat_eligible_probe(std::move(cb)); }
 int64_t GuiPlatform::key_repeat_period_ms() const { return input_.key_repeat_period_ms(); }
 void GuiPlatform::set_pointer_left_hook(std::function<void()> cb) { input_.set_pointer_left_hook(std::move(cb)); }
 void GuiPlatform::set_touch_nav_hooks(
@@ -3260,17 +3219,11 @@ void GuiPlatform::set_touch_nav_hooks(
     std::function<bool()> sweep_armed,
     std::function<void(const GuiPointerPlace& at)> region_begin,
     std::function<void(const GuiPointerPlace& at)> region_update,
-    std::function<void()> region_end,
-    std::function<GuiTouchEditorField(const GuiPointerPlace& at)> editor_field,
-    std::function<void(const GuiPointerPlace& at)> caret_begin,
-    std::function<void(const GuiPointerPlace& at)> caret_update,
-    std::function<void()> caret_end) {
+    std::function<void()> region_end) {
     input_.set_touch_nav_hooks(std::move(update), std::move(end),
                                std::move(pan_zone), std::move(sweep_armed),
                                std::move(region_begin), std::move(region_update),
-                               std::move(region_end), std::move(editor_field),
-                               std::move(caret_begin), std::move(caret_update),
-                               std::move(caret_end));
+                               std::move(region_end));
 }
 bool GuiPlatform::touch_contact_active() const { return input_.touch_contact_active(); }
 void GuiPlatform::set_touch_slop_px(double px)              { input_.set_touch_slop_px(px); }

@@ -451,7 +451,6 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // first-open path and keeps a launch from reading a leftover pair out of the
     // base-state struct.
     app.trim = full_trim_window(audio.total_frames());
-    app.editor_text_drag = EditorTextDragState{};
     // Fresh file = fresh history. Both stacks cleared; the loaded state
     // is the saved baseline (signed_distance = 0, valid).
     app.history.reset();

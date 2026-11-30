@@ -8,7 +8,7 @@
 #include "history_prefetch.h"
 #include "icons.h"
 #include "input_handler.h"      // roster_key_repeats, the chord table's column
-#include "onscreen_keyboard.h"  // key_live, the editor's extra keys' grey
+#include "overlay_buttons.h"    // the OVERLAY section's buttons
 #include "paint_handler.h"      // clock_time_text, roster_key_seated
 #include "phaseresetmarkers.h"
 #include "platform.h"
@@ -360,7 +360,7 @@ StandingOverlay standing_overlay(const AppState& app) {
 // trim presets list's (TrimPresetsButtonAct), 4 the BPM form's
 // (BpmFormButtonAct), 5 the one leave word of the project picker, the
 // settings page and the value list (Cancel or Close, kModalCancelLabel's
-// rule; a button of the picker's stash that carries no act). THE ACT CODE
+// rule; the picker's one button, which carries no act). THE ACT CODE
 // (ui_overlay_button_act) is the family in the second byte and the
 // enumerator's value in the first.
 struct OverlayButtonId {
@@ -431,25 +431,9 @@ OverlayButtonId overlay_button_id(const AppState& app,
         }
         return {code(4, static_cast<int>(b.bpm_act)), name};
     }
-    if (b.response_key == 0 &&
-        app.modal_dialog.owner == AppState::ModalDialogOwner::Picker)
-        return {code(5, 0), "Leave"};
+    if (app.picker.active) return {code(5, 0), "Leave"};
     return {};
 }
-
-// THE OVERLAY'S BUTTONS AS LAST PAINTED, kept while a question or the
-// progress page stands in the overlay's place: the painted row then holds
-// the page's answers (AppState::ModalDialogGeometry has one stash), the
-// overlay stands underneath untouched (AN OVERLAY STAYS STANDING UNDER ITS
-// OWN QUESTION), and the section keeps saying the buttons it will be back
-// with. Keyed by the overlay's session and owner; another overlay's copy is
-// never shown.
-struct OverlayButtonsCopy {
-    uint64_t               session = 0;
-    uint8_t                owner   = kOverlayNone;
-    std::vector<std::byte> bytes;
-};
-OverlayButtonsCopy g_overlay_buttons;
 
 // SECTION 3, OVERLAY. THE LAYOUT:
 //   u8  owner        0 none, 1 the render player, 2 the project picker,
@@ -462,8 +446,8 @@ OverlayButtonsCopy g_overlay_buttons;
 //                    RowTap's session; a new id whenever the rows are another
 //                    listing's; 0 under the score viewer, which lists
 //                    nothing
-//   u8  covered      1 while a question or the progress page stands in the
-//                    overlay's place (the MODAL section says which)
+//   u8  covered      1 while a question or the progress page stands over
+//                    the overlay (the MODAL section says which)
 //   i32 highlight    the lit row, -1 for none (A ROW IS LIT ONLY WHERE IT
 //                    REFLECTS SOMETHING, folder_overlay.h's head)
 //   u32 row_count
@@ -477,7 +461,7 @@ OverlayButtonsCopy g_overlay_buttons;
 //                    settings page row: its key's value as the page's line
 //                    spells it; empty elsewhere
 //   u32 button_count
-//   then per button, in the painted row's order:
+//   then per button, in the plan's order (overlay_buttons.h):
 //     u32 act        the act's code (ui_overlay_button_act): OverlayAct's `a`
 //     str name       the act's name, unique in its overlay
 //                    (overlay_button_id): what a surface binds a view to
@@ -489,12 +473,13 @@ OverlayButtonsCopy g_overlay_buttons;
 //                    its long click with the command's held bit
 //     u8  enabled    1 when its press acts
 //     u8  lit        1 when it is lit (the player's Repeat One)
-// THE BUTTONS' SOURCE IS THE PAINTED ROW'S STASH (AppState::modal_dialog,
-// paint_modal_dialog's plan): the faces the painted row last showed, which
-// its own presses read, so both doors agree; under a page that covers the
-// overlay they are the copy kept above. With no overlay standing the section
-// is the owner byte 0 and zeros.
-void write_overlay(std::vector<std::byte>& out, const AppState& app) {
+// THE BUTTONS' SOURCE IS THE LIVE PLAN (overlay_buttons, overlay_buttons.h):
+// the buttons as the model says them now, the very plan the OverlayAct door
+// matches a command against, so both read one source; under a question or
+// the progress page they are the overlay's own, waiting under it. With no
+// overlay standing the section is the owner byte 0 and zeros.
+void write_overlay(std::vector<std::byte>& out, const AppState& app,
+                   const GuiAudio& audio, const GuiPlayback& playback) {
     const StandingOverlay ov = standing_overlay(app);
     put_u8(out, ov.owner);
     put_u64(out, ov.session);
@@ -535,32 +520,17 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app) {
     } else {
         put_u32(out, 0);
     }
-    // The stash is the overlay's own row where the painter stamped this
-    // overlay's session on it (a question's or the progress page's stash
-    // carries its own).
-    const AppState::ModalDialogGeometry& dlg = app.modal_dialog;
-    if (dlg.valid && dlg.session == ov.session) {
-        std::vector<std::byte>& buttons = g_overlay_buttons.bytes;
-        buttons.clear();
-        put_u32(buttons, static_cast<uint32_t>(dlg.buttons.size()));
-        for (const AppState::ModalDialogButton& b : dlg.buttons) {
-            const OverlayButtonId id = overlay_button_id(app, b);
-            put_u32(buttons, id.act);
-            put_cstr(buttons, id.name);
-            put_str(buttons, b.tooltip);
-            put_str(buttons, b.tooltip2);
-            put_bool(buttons, b.enabled);
-            put_bool(buttons, b.lit);
-        }
-        g_overlay_buttons.session = ov.session;
-        g_overlay_buttons.owner   = ov.owner;
-    }
-    if (g_overlay_buttons.session == ov.session &&
-        g_overlay_buttons.owner == ov.owner) {
-        out.insert(out.end(), g_overlay_buttons.bytes.begin(),
-                   g_overlay_buttons.bytes.end());
-    } else {
-        put_u32(out, 0);
+    const std::vector<AppState::ModalDialogButton> buttons =
+        overlay_buttons(app, audio, playback);
+    put_u32(out, static_cast<uint32_t>(buttons.size()));
+    for (const AppState::ModalDialogButton& b : buttons) {
+        const OverlayButtonId id = overlay_button_id(app, b);
+        put_u32(out, id.act);
+        put_cstr(out, id.name);
+        put_str(out, b.tooltip);
+        put_str(out, b.tooltip2);
+        put_bool(out, b.enabled);
+        put_bool(out, b.lit);
     }
 }
 
@@ -583,8 +553,7 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app) {
 //     str sentence   BatchProgress::sentence
 //     str count      BatchProgress::count, "3 of 11"
 //     f64 done       BatchProgress::done_fraction, 0 to 1
-//     str cancel     its one button's word, kModalCancelLabel (the painted
-//                    page's own, paint_modal_dialog's progress arm)
+//     str cancel     its one button's word, kModalCancelLabel
 void write_modal(std::vector<std::byte>& out, const AppState& app) {
     if (app.prompt.active) {
         put_u8(out, 1);
@@ -612,11 +581,11 @@ void write_modal(std::vector<std::byte>& out, const AppState& app) {
 }
 
 // THE EDITOR'S TEXT REVISION: a count that moves whenever the standing
-// editor's text or selection moves on this side (a key of the painted
-// keyboard, an extra key's rewrite, a commit's text taken in), and with every
-// new session. The chrome's own field owns the typing between two commands,
-// so it takes the section's text only when this count has moved, never on a
-// change of the section's other bytes (the box's place under a pan).
+// editor's text or selection moves on this side (an extra key's rewrite, a
+// commit's text taken in), and with every new session. The chrome's own
+// field owns the typing between two commands, so it takes the section's text
+// only when this count has moved, never on a change of the section's other
+// bytes (an extra key's live bit).
 struct EditorSeen {
     uint64_t    session  = 0;
     std::string text;
@@ -643,12 +612,9 @@ EditorSeen g_editor_seen;
 //   u8  step_live    1 where the step keys act (EditorKey up and down)
 //   u8  inherit_live 1 where Toggle Inherit acts
 //   u8  tab_live     1 where the completion acts
-//                    (the three: onscreen_keyboard::key_live, the editor's
-//                    extra keys' one predicate)
-//   u8  placed       1 where the editor stands on the marker lane and its
-//                    box has been painted (a flag's or a bound's); then:
-//   f64 x, y, w, h   that box in the canvas surface's device px, real edges
-//                    (FlagEditorBox::box, as painted): the marker's place
+//                    (the three: step_keys_live, pass_key_live and
+//                    tab_key_live, flag_editor.h, the extra keys' one
+//                    predicate)
 void write_editor(std::vector<std::byte>& out, const AppState& app) {
     const text_editor::State* ed = nullptr;
     if (app.dialog_editor_session() != 0)
@@ -688,20 +654,9 @@ void write_editor(std::vector<std::byte>& out, const AppState& app) {
     put_u32(out, static_cast<uint32_t>(anchor));
     put_u32(out, static_cast<uint32_t>(caret));
     put_u32(out, seen.revision);
-    using Role = onscreen_keyboard::Role;
-    put_bool(out, onscreen_keyboard::key_live(app, Role::Up));
-    put_bool(out, onscreen_keyboard::key_live(app, Role::Pass));
-    put_bool(out, onscreen_keyboard::key_live(app, Role::Tab));
-    const bool placed =
-        ed == &app.top_flag_editor && app.flag_editor_box.valid;
-    put_bool(out, placed);
-    if (placed) {
-        const GuiRectF& box = app.flag_editor_box.box;
-        put_f64(out, box.x);
-        put_f64(out, box.y);
-        put_f64(out, box.w);
-        put_f64(out, box.h);
-    }
+    put_bool(out, step_keys_live(app));
+    put_bool(out, pass_key_live(app));
+    put_bool(out, tab_key_live(app));
 }
 
 // SECTION 6, NOTICES. THE LAYOUT:
@@ -887,7 +842,7 @@ void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
     publish_if_changed(gui, kUiSectionBar, bytes);
 
     bytes.clear();
-    write_overlay(bytes, app);
+    write_overlay(bytes, app, audio, playback);
     publish_if_changed(gui, kUiSectionOverlay, bytes);
 
     bytes.clear();

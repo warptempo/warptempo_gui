@@ -15,7 +15,6 @@
 #include <optional>
 #include <span>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 struct GuiCanvasDrawList;   // canvas_sink.h — the GL canvas's frame
@@ -39,7 +38,7 @@ struct GuiCanvasDrawList;   // canvas_sink.h — the GL canvas's frame
 // THE PUBLIC API IS THE SEAM the GUI's consumers compile against through
 // platform.h (its ten includers: main.cpp, viewport.cpp, icons.cpp,
 // paint_handler.h, prompt.h, file_loader.h, input_handler.h,
-// onscreen_keyboard.h, render_player.h, car_transport.h). A member with
+// render_player.h, car_transport.h). A member with
 // nothing behind it on glass — the window title — is an honest no-op whose
 // declaration says why. EACH CONTRACT IS STATED ONCE: the input doors at
 // their owner, GuiInputCore (input_core.h); the loop, the hold, the damage
@@ -68,12 +67,9 @@ public:
     // The input callbacks and probes are the core's types, re-exported so a
     // consumer that holds this class needs no second include (contracts at
     // GuiInputCore, input_core.h).
-    using KeyCallback          = GuiInputCore::KeyCallback;
     using ButtonCallback       = GuiInputCore::ButtonCallback;
     using MotionCallback       = GuiInputCore::MotionCallback;
     using CloseCallback        = std::function<void()>;
-    using TextEditorProbe      = GuiInputCore::TextEditorProbe;
-    using RepeatEligibleProbe  = GuiInputCore::RepeatEligibleProbe;
     using TickCallback         = std::function<void()>;
     using PrePaintCallback     = std::function<void()>;
 
@@ -269,7 +265,6 @@ public:
 
     void set_on_redraw(RedrawCallback cb);
     void set_on_resize(ResizeCallback cb);
-    void set_on_key(KeyCallback cb);
     void set_on_button_press(ButtonCallback cb);
     void set_on_button_release(ButtonCallback cb);
     void set_on_motion(MotionCallback cb);
@@ -289,13 +284,11 @@ public:
     // targets SDK 34, so the framework dispatches the legacy KEYCODE_BACK to
     // the activity — measured on the tablet (docs/engineering/android_notes.md).
     void set_on_close(CloseCallback cb);
-    void set_text_editor_active_probe(TextEditorProbe cb);
-    void set_repeat_eligible_probe(RepeatEligibleProbe cb);
 
     // THE KEY-REPEAT INTERVAL in milliseconds. Contract at
     // GuiInputCore::key_repeat_period_ms, input_core.h. Android advertises no
     // repeat cadence of its own, so init() seeds the core with the hard-coded
-    // pair (the ruling and the numbers are at that call, platform_android.cpp)
+    // rate (the ruling and the number are at that call, platform_android.cpp)
     // and this answers off it.
     int64_t key_repeat_period_ms() const;
 
@@ -328,11 +321,7 @@ public:
         std::function<bool()> sweep_armed,
         std::function<void(const GuiPointerPlace& at)> region_begin,
         std::function<void(const GuiPointerPlace& at)> region_update,
-        std::function<void()> region_end,
-        std::function<GuiTouchEditorField(const GuiPointerPlace& at)> editor_field,
-        std::function<void(const GuiPointerPlace& at)> caret_begin,
-        std::function<void(const GuiPointerPlace& at)> caret_update,
-        std::function<void()> caret_end);
+        std::function<void()> region_end);
 
     // TRUE WHILE ANY CONTACT IS ON THE GLASS, a finger or the pen's tip.
     // Contract at GuiInputCore::touch_contact_active, input_core.h.
@@ -430,40 +419,6 @@ public:
     // the count of nothing the callback needs).
     void set_history_prefetch_completion_fd(int fd,
                                             std::function<void()> on_event);
-
-    // -- THE ON-SCREEN KEYBOARD'S SEAM MEMBER -------------------------------
-    //
-    // THE PAINTED KEYBOARD IS THE ONE KEY PRODUCER (architect 2026-10-30; the
-    // ruling at on_input_event's key arm, platform_android.cpp), so the GUI
-    // paints it wherever an editor owns the keyboard, with no platform term
-    // (onscreen_keyboard::stands).
-    //
-    // A KEY EVENT FROM SOMETHING THAT IS NOT A PHYSICAL KEYBOARD. This
-    // backend translates no physical key: AInputEvent key events are handed
-    // back to the system so BACK still leaves the app. THIS IS THE ROAD THE
-    // OWNED ON-SCREEN KEYBOARD
-    // TAKES INTO THE CORE'S KEY PATH — a painted surface emitting keysyms
-    // directly (onscreen_keyboard.h; its press router is the one caller).
-    //
-    // `key` is a GuiKey (an X11 keysym, ASCII case-folded, standalone
-    // modifiers and F1..F35 already dropped — the backend's contract, at
-    // GuiInputCore::key_event). `stable_code` is the caller's own per-key
-    // identity, which the repeat cancel compares against; it must be stable
-    // for a given key and must not be the
-    // keysym. `codepoint` is the UTF-32 value the key produces, or 0 for a key
-    // that produces no character — it is REMEMBERED against stable_code so the
-    // core's codepoint probe can re-answer for a synthesized repeat, which is
-    // the whole reason this is a method rather than a bare forward.
-    // `carried` are the modifiers the key carries itself (GuiCarriedMods,
-    // gui_input.h) — the painted Copy and Paste keys' ctrl (2026-10-29), LEFT
-    // and RIGHT's latched shift (2026-11-08) — handed to the core's key_event
-    // as is (its contract there): the S Pen's barrel stays the glass's
-    // tracked Ctrl.
-    //
-    // ITS ONE CALLER (2026-08-27) is the keyboard's press router, which
-    // calls it through the seam like any other member.
-    void synthesize_key(GuiKey key, uint32_t stable_code, bool pressed,
-                        uint32_t codepoint, GuiCarriedMods carried);
 
     // -- THE CAR'S TWO SEAM MEMBERS (architect design 2026-08-28 §3;
     // gui_media.h is the vocabulary) --------------------------------------
@@ -891,13 +846,6 @@ private:
     std::string clipboard_text_;
     int64_t     clipboard_stamp_ms_ = 0;
 
-    // -- The synthesized keyboard's codepoint table --
-    // stable_code -> codepoint, written by synthesize_key and read by the
-    // core's codepoint probe when it re-fills a synthesized repeat. It is a
-    // MAP rather than a single slot because the probe may be asked about a key
-    // whose press is not the newest one; it never shrinks, and its size
-    // is bounded by the painted keyboard's own key count.
-    std::unordered_map<uint32_t, uint32_t> key_codepoints_;
 
     // -- THE PORTABLE INPUT POLICY (input_core.h) --
     // Every input event this class decodes is handed to this object in plain

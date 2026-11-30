@@ -24,8 +24,8 @@ import java.util.function.Consumer;
  * THE PROJECT PICKER AND THE SETTINGS PAGE'S MATERIAL PART (architect
  * 2026-11-29, the port to real Material 3 components; "SETTINGS: whatever is
  * stock. We don't need anything fancy"): the OVERLAY section's owners 2, 3
- * and 4 (UiModels.Overlay), each in a stock Material dialog, while the
- * painted page still stands inside the canvas under it.
+ * and 4 (UiModels.Overlay), each in a stock Material dialog over the
+ * canvas.
  *
  * <p>THE PROJECT PICKER (OWNER_PROJECT_PICKER) and THE VALUE LIST
  * (OWNER_VALUE_LIST, the settings page's sub-page for a key with a short
@@ -61,14 +61,13 @@ import java.util.function.Consumer;
  * comes back when either ends, a new listing under the same or a new
  * session, is shown in the same dialog, scrolled to its lit row, the key
  * just edited. THE PAGE SHOWS NO LIT ROW: a stock settings list marks no row
- * (the painted page's lit row, folder_overlay.h's head, has no Material
- * counterpart here).
+ * (the model's lit row, folder_overlay.h's head, has no Material counterpart
+ * here).
  *
  * <p>THE MODEL CLOSES EVERY DIALOG, whoever closed the page (the leave
  * button, the lit opener key, a reopen). A dialog is built only once the
- * model carries its Leave button (the button rides the painted row, a frame
- * after the page's open) and is rebuilt when its listing or session changes;
- * the button's tap and the system's dismissal (Back, a tap outside a
+ * model carries its Leave button (the live plan, overlay_buttons.h) and is
+ * rebuilt when its listing or session changes; the button's tap and the system's dismissal (Back, a tap outside a
  * floating dialog) send the Leave act (UiHub's listener rules), so the leave
  * button never closes a dialog by itself. Every command carries the session
  * or listing of the model its view was built from.

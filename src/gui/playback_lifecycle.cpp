@@ -50,8 +50,8 @@ void GuiPlaybackLifecycle::stop_playback_if_playing() {
     // player's transport is a session over ITS OWN buffer with no scanner and
     // no waveform picture, so its "a session stood" state is
     // `render_player.transport` in its LIVE value (the scanner flag's mirror)
-    // and its teardown is that state moved to PAUSED plus the modal row
-    // damaged — the play/pause glyph, the clock and the scrub all read it.
+    // and its teardown is that state moved to PAUSED — the play/pause key,
+    // the clock and the scrub all read it (the OVERLAY and SCRUB sections).
     // PAUSED IS WHAT THIS BODY MEANS, AND THIS FORK IS ITS ONE WRITER: a
     // sounding transport that stops is parked where it stopped, at frame 0 as
     // anywhere else — the natural end's rest at the item's end included
@@ -75,7 +75,6 @@ void GuiPlaybackLifecycle::stop_playback_if_playing() {
         // lifecycle block at the head of playback_aaudio.cpp): a player stop is
         // the fence and the transport write alone.
         app.render_player.transport = RenderPlayerTransport::Paused;
-        viewport.invalidate_modal_dialog_area();
         // THE HEAD UNIT'S PUSH AT EVERY PLAYER STOP LIVES HERE AND NOWHERE
         // ELSE (2026-08-28): this fork is the one place every player stop passes
         // — the pause, the natural end, the dead device, the close, the Up

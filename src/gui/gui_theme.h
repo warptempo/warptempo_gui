@@ -14,8 +14,8 @@
 // inks, waveform_plate_inks; the carried fills' opacity, tone_alpha) read
 // the row directly.
 
-// Every sRGB word the GUI paints (0xRRGGBB; THE THREE CARRIED FILLS
-// 0xAARRGGBB, below). What reads each member and where its number comes from
+// Every sRGB word the GUI paints (0xRRGGBB; THE CARRIED FILL 0xAARRGGBB,
+// below). What reads each member and where its number comes from
 // is told at its line of kArcDarkTones.
 struct GuiThemeTones {
     uint32_t ground;
@@ -33,7 +33,6 @@ struct GuiThemeTones {
     uint32_t text_on_lit_dim;
     uint32_t key_face;
     uint32_t key_hover_face;
-    uint32_t list_hover_face;
     uint32_t lit_dim_fill;
     uint32_t ruler_face;
     uint32_t ruler_tick;
@@ -44,11 +43,10 @@ struct GuiThemeTones {
     uint32_t trim_span_hover_face;
     uint32_t well_border;
     uint32_t selection_fill;
-    uint32_t selection_text;
     uint32_t score_pane_face;
     uint32_t scale_trough;
     uint32_t scale_slider_border;
-    // THE THREE CARRIED FILLS (architect 2026-11-19): each word
+    // THE CARRIED FILL, the tooltip's box (architect 2026-11-19): its word
     // 0xAARRGGBB, THE TOP BYTE ITS OPACITY, painted at it over whatever lies
     // under the box — the chrome, the lanes, the canvas — so no surface is
     // known to composite it over ahead of time: the opacity rides to the
@@ -56,9 +54,6 @@ struct GuiThemeTones {
     // GPU's blend inside the floaters' hulls, canvas_sink.h's THE
     // TRANSPARENCY INVARIANT). Every other member's top byte is 0.
     uint32_t tooltip_fill;
-    uint32_t card_fill;
-    uint32_t card_standing_fill;
-    uint32_t card_ink;
     uint32_t limiter_lamp;
     uint32_t clip_lamp;
     uint32_t waveform_canvas;
@@ -119,12 +114,11 @@ inline constexpr GuiThemeTones kArcDarkTones = {
     // THE BODY TONE: Arc's $bg_color (`@define-color bg_color #383C4A`).
     // The ground of everything under the title bar — the palette's
     // `body_face` and the panel's `face`: both icon rows, the status bar, the
-    // erase, the modal pane's and the on-screen keyboard's ground
-    // (architect 2026-11-19).
+    // erase, the score viewer's controls row's ground (architect 2026-11-19).
     .body_face = 0x383C4A,
     // THE FONT COLOR: Arc's $fg_color (`@define-color fg_color #D3DAE3`).
     // Every word, digit and drawing the chrome prints — the palette's
-    // `text` and `field_text`; a key's drawing at rest (key_ink,
+    // `text`; a key's drawing at rest (key_ink,
     // materials.h) — and the launcher icon's ink
     // (apk/build_apk.sh).
     .text = 0xD3DAE3,
@@ -149,7 +143,7 @@ inline constexpr GuiThemeTones kArcDarkTones = {
     // 227, 0.45); }` read flat — the font color D3DAE3 at 45 % over the body
     // tone 383C4A -> 7E838F. The inert rows, the
     // tooltip's hint line, a disabled marker's label at rest and its strike
-    // bar, a disabled word button's word (word_button_ink, materials.h).
+    // bar.
     .text_dim = 0x7E838F,
     // A DISABLED MARKER'S LABEL UNDER THE HOVERING PEN (its rest `text_dim`):
     // Arc's dim button under its row's hover, `.gedit-document-panel
@@ -158,15 +152,14 @@ inline constexpr GuiThemeTones kArcDarkTones = {
     // dark").
     .inactive_cue_label_hover = 0x9DA3AD,
     // THE PRINT ON A LIT FACE: Arc's $selected_fg_color, white on its
-    // checked blue. A lit key's glyph and the on-screen keyboard's lit cap
-    // (key_ink, materials.h).
+    // checked blue. A lit key's glyph (key_ink, materials.h).
     .text_on_lit = 0xFFFFFF,
     // A DISABLED KEY'S GLYPH: an
     // insensitive button's drawing MEASURED ON HIS ARC-DARK DESKTOP (shot
     // B3b, 2026-11-18; architect 2026-11-19), opaque over the key
     // face (key_ink, materials.h; the palette's `key_dim_ink`).
     .key_dim_ink = 0x7F8591,
-    // A DISABLED KEY'S AND WORD BUTTON'S FACE: Arc's `button:disabled {
+    // A DISABLED KEY'S FACE: Arc's `button:disabled {
     // background-color: rgba(68, 74, 88, 0.55); }` — the key face 444A58 at
     // 55 % over the body tone 383C4A -> 3F4452 (one level off on two
     // channels from the 3E4451 measured on his desktop; the formula taken).
@@ -190,23 +183,14 @@ inline constexpr GuiThemeTones kArcDarkTones = {
     // headerbar button, 40 % lighten($header_bg, 22%) over $header_bg, is
     // 424958.
     .key_face = 0x444A58,
-    // THAT FACE UNDER THE HOVERING PEN, the hover's far end — a key's, a word
-    // button's, an on-screen keyboard key's, the scrub's knob's: Arc's
+    // THAT FACE UNDER THE HOVERING PEN, the hover's far end — a key's, the
+    // scrub's knob's: Arc's
     // `button:hover { background-color: #505666; }`, MEASURED ON HIS DESKTOP
     // too (the word button B2b and the linked pair C2d, 2026-11-20)
     // (architect 2026-11-18: "lets go arc truthful re: hoevers"; materials.h's
     // THE HOVER); for the scrub's knob `scale slider:hover {
     // background-color: #505666; }`, the same number.
     .key_hover_face = 0x505666,
-    // A LIST ROW UNDER THE HOVERING PEN: Arc's `row.activatable:hover {
-    // background-color: rgba(255, 255, 255, 0.03); }` over the list's view
-    // 404552 — c + 0.03 · (255 − c) per channel, rounded -> 464B57, the
-    // stylesheet's own number computed exactly (architect 2026-11-21: "I
-    // prefer to go more truthful. It just needs to be very subtle."; the
-    // desktop's 8-bit compositing, the alpha as 7 / 255, may read one level
-    // under on two channels, 454A57, reasoned, not measured — the formula
-    // taken; paint_handler.cpp's THE LIST VIEW).
-    .list_hover_face = 0x464B57,
     // A CHECKED-BUT-DISABLED KEY'S FACE (a lamp on a locked tab or under grid
     // iterations, a lit key under an overlay): Arc's `button:disabled:checked { background-color:
     // rgba(82, 148, 226, 0.75); opacity: 0.6; }` — the accent 5294E2 at
@@ -214,8 +198,7 @@ inline constexpr GuiThemeTones kArcDarkTones = {
     // -> 44648E (architect 2026-11-19: "let's do arcs numbers";
     // paint_linked_group, materials.h).
     .lit_dim_fill = 0x44648E,
-    // THE RULER, Arc's entry's fill (paint_entry) and the flag
-    // editor's, the lists' and pages' view: Arc's $base_color, the canvas's
+    // THE RULER: Arc's $base_color, the canvas's
     // own number — THE RULER WEARS THE CANVAS'S TONE (architect 2026-11-17:
     // "otherwise it looks too bright").
     .ruler_face = 0x404552,
@@ -246,25 +229,19 @@ inline constexpr GuiThemeTones kArcDarkTones = {
     // (2026-11-20; trim_bar_tones; GuiInputHandler::walk_trim_bar_hover).
     .trim_span_hover_face = 0x676B78,
     // THE WELL'S LINES — the one-U lines across the panel, the stereo
-    // divider, the status bar's line — and the keys', word buttons' and
-    // entries' rings: Arc's $borders_color (`@define-color borders
+    // divider, the status bar's line — and the keys' rings: Arc's $borders_color (`@define-color borders
     // #2b2e39`), darken($bg_color, 6%), Thunar's pane border (architect
     // 2026-11-17: "lets use the thunar border").
     .well_border = 0x2B2E39,
-    // THE SELECTION'S BAR, the palette's `selected_fill`: the lists' lit row
-    // and the editors' selected substring. Arc's $selected_bg_color, its one
+    // THE SELECTION'S BAR, the palette's `selected_fill`: the trim bar's
+    // held part (trim_bar_tones). Arc's $selected_bg_color, its one
     // selection.
     .selection_fill = 0x5294E2,
-    // THE SELECTION'S TEXT, the palette's `selected_text`, the bar's own
-    // partner: Arc's $selected_fg_color.
-    .selection_text = 0xFFFFFF,
     // THE SCORE VIEWER'S PANE, the page's mat: the waveform's ink, Arc's
     // $header_border, the one tone reused (modal_box.h's score pane).
     .score_pane_face = 0x262A33,
-    // THE PROGRESS PAGE'S BAR'S TROUGH AND THE SCRUB'S: Arc's
-    // $_trough_bg_color, `progressbar trough { background-color: #2d303b; }`
-    // and `scale trough { background-color: #2d303b; }` (architect
-    // 2026-11-19: GTK's progress bar).
+    // THE SCRUB'S TROUGH: Arc's $_trough_bg_color, `scale trough {
+    // background-color: #2d303b; }` (architect 2026-11-19).
     .scale_trough = 0x2D303B,
     // THE SCRUB'S KNOB'S ONE-U RIM AT REST: Arc's `scale slider { border:
     // 1px solid #262933; }`, MEASURED ON HIS DESKTOP too (the scale shot
@@ -275,18 +252,6 @@ inline constexpr GuiThemeTones kArcDarkTones = {
     // .95 · 255 = 242.25, the byte F2 (architect 2026-11-19: "if we
     // can do the transparency, we might as well").
     .tooltip_fill = 0xF24B5162,
-    // A NORMAL (TIMED) CARD'S BOX (paint_notifications): xfce4-notifyd's
-    // bubble under Arc, $dark_sidebar_bg 353945 at .95, the byte F2.
-    .card_fill = 0xF2353945,
-    // A STANDING (CRITICAL) CARD'S BOX: Arc's $destructive_color,
-    // `button.destructive-action { background-color: #F04A50; }`, at .95,
-    // the byte F2.
-    .card_standing_fill = 0xF2F04A50,
-    // A STANDING CARD'S WORDS AND CLASS GLYPH, the palette's `card_text`:
-    // Arc's white on its destructive red, `button.destructive-action {
-    // color: white; }`, its $selected_fg_color (a normal card's print is
-    // `sidebar_text`).
-    .card_ink = 0xFFFFFF,
     // THE TITLE BAR'S LIMITER LAMP, LIT: Arc's $warning_color
     // (`@define-color warning_color #F27835`) (architect 2026-11-05: "orange
     // for limiter and red for clipper").

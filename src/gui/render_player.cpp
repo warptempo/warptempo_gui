@@ -26,15 +26,7 @@ using Transport = AppState::RenderPlayer::Transport;
 constexpr const char* kRenderPlayerNoDeviceCard =
     "No audio device to play the wav";
 
-// -- Damage and status --------------------------------------------------------
-
-void GuiRenderPlayer::damage_band() {
-    viewport.invalidate_rect(folder_overlay::surface_rect(app));
-}
-
-void GuiRenderPlayer::damage_row() {
-    viewport.invalidate_modal_dialog_area();
-}
+// -- Status --------------------------------------------------------------------
 
 void GuiRenderPlayer::status(const std::string& line) {
     notifications.notify(AppState::NotificationClass::Normal, line);
@@ -155,8 +147,6 @@ void GuiRenderPlayer::rebuild_rows(const std::filesystem::path& seat_folder) {
     // listing's first render (render_player_band_row; at the root, nothing
     // to play) and the walk
     // takes the first row (folder_overlay::move_highlight_target).
-    ov.scroll_px     = 0.0;
-    ov.press         = AppState::FolderOverlayPress{};
     ov.highlight_row = -1;
     bool seated = false;
     if (!rp.item.empty()) {
@@ -178,21 +168,11 @@ void GuiRenderPlayer::rebuild_rows(const std::filesystem::path& seat_folder) {
             }
         }
     }
-    // THE SEATED ROW LANDS CENTERED (folder_overlay::scroll_row_centered,
-    // architect 2026-10-26) on EVERY rebuild — the open's root listing, a
-    // folder entered and the Up act's root entry — since each is a fresh
-    // listing opening, and with none lit the listing rests at its top; the
-    // walks inside it keep the least move.
-    folder_overlay::clamp_scroll(app);
-    if (ov.highlight_row >= 0)
-        folder_overlay::scroll_row_centered(app, ov.highlight_row);
-    // THE BAND IS ONE RECT (2026-08-28): its height is the slot's ceiling
-    // whatever this listing's length, so the rebuild's damage is the same band
-    // every other damage takes. THE ROW REPAINTS WITH IT: the
-    // rebuild reseats the highlight, which the Load in place and Delete
-    // buttons' faces read (render_player_button_enabled).
-    damage_band();
-    damage_row();
+    // THE SEATED ROW LANDS CENTERED on EVERY rebuild — the open's root
+    // listing, a folder entered and the Up act's root entry — since each is
+    // a fresh listing opening, and with none lit the listing rests at its
+    // top (the chrome's scroll rules, folder_overlay.h's head; architect
+    // 2026-10-26).
     // THE HEAD UNIT WITH IT: a rebuild reseats the band, and with nothing
     // sounding the band IS the published title (the rule at
     // publish_media_state), so every entry is a display edge — the open's
@@ -370,16 +350,11 @@ void GuiRenderPlayer::delete_batch_folders(
     // no selection."; folder_overlay.h's head): the rebuild names no folder
     // to seat on (the folder the band stood on is gone, and so is the one a
     // delete from inside a folder leaves), so its seat rule lights none.
-    // THE SCROLL: a delete in the folder list keeps that list where it stood,
-    // clamped onto the shorter listing; a delete from inside a folder lands
-    // in another listing, which rests at its top as every entry does.
-    const bool same_listing = rp.folder == Folder::Root;
-    const double scroll_before = app.folder_overlay.scroll_px;
+    // THE SCROLL (the chrome's, folder_overlay.h's head): a delete in the
+    // folder list keeps that list where it stood; a delete from inside a
+    // folder lands in another listing, which rests at its top as every entry
+    // does.
     enter(Folder::Root, {}, {});
-    if (same_listing) {
-        app.folder_overlay.scroll_px = scroll_before;
-        folder_overlay::clamp_scroll(app);
-    }
     // THE LAST FOLDER GONE CLOSES THE PLAYER (architect 2026-10-01): a root
     // listing with no folder left has nothing to play or open, so the player
     // takes itself down through its own close act — the PLAYER key's road,
@@ -400,10 +375,6 @@ void GuiRenderPlayer::delete_render(const AppState::RenderEntry& entry) {
         delete_batch_folders({entry.batch_folder});
         return;
     }
-    // The list's scroll, read before the rebuild (which rests every listing
-    // it builds at its top): the delete keeps the list where it stood (the
-    // question's veil kept the listing as it stood since the press).
-    const double scroll_before = app.folder_overlay.scroll_px;
     // THE BOUND ITEM. This render: unloaded through up()'s own road (the Up
     // tail; the player stands on with nothing loaded), so no transport,
     // scrub, Repeat One replay or car act reads the file about to go. Another
@@ -455,15 +426,11 @@ void GuiRenderPlayer::delete_render(const AppState::RenderEntry& entry) {
     // this seat after it is the delete's: none, the item staying bound and
     // paused, the Play button and the car's toggle resuming it and lighting
     // its row then (render_player_band_row, play_button_act). THE SCROLL
-    // STAYS WHERE IT STOOD, clamped onto the shorter listing, never a jump
-    // to the top for a delete in the middle. The band and the row are
-    // already damaged by the rebuild (the band is one fixed rect), and the
+    // STAYS WHERE IT STOOD (the chrome's, folder_overlay.h's head), and the
     // head unit is told the title anew off a non-live transport (the
     // question paused it).
     enter(Folder::Batch, entry.batch_folder, {});
     (void)folder_overlay::set_highlight(app, -1);
-    app.folder_overlay.scroll_px = scroll_before;
-    folder_overlay::clamp_scroll(app);
     if (rp.transport != Transport::Live) publish_media_state();
 }
 
@@ -523,8 +490,6 @@ void GuiRenderPlayer::open_row(int index, bool tapped) {
 // the widget direct and publishes at its tail with the item it just bound.
 void GuiRenderPlayer::move_highlight(int delta) {
     if (folder_overlay::move_highlight(app, delta)) {
-        damage_band();
-        damage_row();
         abandon_paused_resume_if_band_left_item();
         if (app.render_player.transport != Transport::Live)
             publish_media_state();
@@ -532,9 +497,7 @@ void GuiRenderPlayer::move_highlight(int delta) {
 }
 
 void GuiRenderPlayer::set_highlight(int index) {
-    if (folder_overlay::seat_tapped_row(app, index)) {
-        damage_band();
-        damage_row();
+    if (folder_overlay::set_highlight(app, index)) {
         abandon_paused_resume_if_band_left_item();
         if (app.render_player.transport != Transport::Live)
             publish_media_state();
@@ -554,7 +517,6 @@ void GuiRenderPlayer::abandon_paused_resume_if_band_left_item() {
         ov.rows[static_cast<size_t>(ov.highlight_row)].path == rp.item)
         return;
     rp.resume_frame = 0;
-    damage_row();
 }
 
 const AppState::RenderEntry* render_player_highlighted_entry(const AppState& a) {
@@ -776,14 +738,6 @@ int64_t GuiRenderPlayer::position() const {
     return render_player_position(app, playback);
 }
 
-double GuiRenderPlayer::scrub_x_of(int64_t frame) const {
-    return render_player_scrub_x_of(app, frame);
-}
-
-int64_t GuiRenderPlayer::scrub_frame_at(double x) const {
-    return render_player_scrub_frame_at(app, x);
-}
-
 bool GuiRenderPlayer::play_wav(const std::filesystem::path& path,
                                const std::vector<Row>& folder_wavs,
                                int index, bool tapped) {
@@ -904,7 +858,6 @@ bool GuiRenderPlayer::play_wav(const std::filesystem::path& path,
     rp.item_folder    = folder_wavs;
     rp.item_index     = index;
     rp.resume_frame   = 0;
-    rp.painted_cursor = -1;
     // THE SECOND LAUNCH BODY (the contract at the head of render_player.h):
     // the item's domain is [0, frames), the scanner never runs, and the
     // project's playhead does not move.
@@ -930,17 +883,13 @@ bool GuiRenderPlayer::play_wav(const std::filesystem::path& path,
     // row. The listing is walked rather than asked for a row index because
     // item_index names the ITEM FOLDER's wav list, which is not this listing
     // when the two differ.
-    // THE ROW'S TAP IS THE ONE PLAY THAT SCROLLS NOTHING (`tapped`, passed
-    // down from the row's lift through open_row; THE PRESS NEVER SCROLLS,
-    // architect 2026-11-21 — the ruling bans a scroll at a row's tap
-    // and nowhere else): that lift has already seated the highlight on the
-    // tapped row with the scroll untouched (folder_overlay::seat_tapped_row,
-    // the row under the pen, partly cut or whole as the user left it), and a
-    // keep-visible scroll here would move the list under the pen after the
-    // tap. EVERY OTHER PLAY KEEPS THE KEEP-VISIBLE SEAT (set_highlight): Play
-    // on the controls row (the highlighted row perhaps dragged out of view),
-    // the transport's Next / Previous, the folder's ends, the auto-advance
-    // and the car's console bring the playing item's row into view.
+    // THE ROW'S TAP SEATS NOTHING HERE (`tapped`, passed down from the
+    // RowTap door through open_row): the tap has already seated the
+    // highlight on the tapped row, and the chrome's list scrolls nothing
+    // for a tap (architect 2026-11-21; folder_overlay.h's head). EVERY OTHER
+    // PLAY SEATS THE PLAYING ITEM'S ROW: Play on the controls row, the
+    // transport's Next / Previous, the folder's ends, the auto-advance and
+    // the car's console, the chrome bringing the row into view.
     if (item_changed && !tapped) {
         for (size_t i = 0; i < app.folder_overlay.rows.size(); ++i) {
             const Row& r = app.folder_overlay.rows[i];
@@ -950,8 +899,6 @@ bool GuiRenderPlayer::play_wav(const std::filesystem::path& path,
             }
         }
     }
-    damage_band();
-    damage_row();
     // The head unit: a new item, playing — or resting at its start after a
     // refused launch (the inventory at the declaration).
     publish_media_state();
@@ -1008,10 +955,7 @@ void GuiRenderPlayer::seat_band_on_listed_item() {
     if (row < 0) return;
     const Row& r = app.folder_overlay.rows[static_cast<size_t>(row)];
     if (r.kind != Row::Kind::Wav || r.path != rp.item) return;
-    if (folder_overlay::set_highlight(app, row)) {
-        damage_band();
-        damage_row();
-    }
+    (void)folder_overlay::set_highlight(app, row);
 }
 
 void GuiRenderPlayer::transport_toggle_act() {
@@ -1046,8 +990,6 @@ void GuiRenderPlayer::transport_toggle_act() {
 void GuiRenderPlayer::toggle_repeat_one() {
     AppState::RenderPlayer& rp = app.render_player;
     rp.repeat_one = !rp.repeat_one;
-    // The lamp lives on the modal row; nothing else on the screen says this.
-    damage_row();
 }
 
 void GuiRenderPlayer::toggle_pause() {
@@ -1138,11 +1080,9 @@ void GuiRenderPlayer::resume_at(int64_t frame) {
 
 void GuiRenderPlayer::play_live_from(int64_t from) {
     AppState::RenderPlayer& rp = app.render_player;
-    rp.painted_cursor = -1;
     playback.play(from, rp.frames);
     rp.transport = Transport::Live;
     if (rest_if_launch_refused(from)) return;
-    damage_row();
     // The head unit: playing again (the inventory at the declaration).
     publish_media_state();
 }
@@ -1256,13 +1196,11 @@ void GuiRenderPlayer::seek_to(int64_t frame) {
         // takes over (resume_at, the scrub's lift, clamps the same way).
         const int64_t live_target = std::min<int64_t>(target, rp.frames - 2);
         if (live_target < 0) return;
-        rp.painted_cursor = -1;
         // THE LIMITER LAMP'S SPAN IS VOIDED (architect 2026-11-06): the
         // play stands across the jump, so the tick would test the
         // skipped frames as heard; -1 makes its next tick seed afresh.
         app.limiter_lamp_prev_frame = -1;
         playback.play(live_target, rp.frames);
-        damage_row();
         // The head unit's clock, re-anchored on the seek (the inventory at
         // the declaration).
         publish_media_state();
@@ -1274,7 +1212,6 @@ void GuiRenderPlayer::seek_to(int64_t frame) {
     // point, where the next Play resumes it.
     if (rp.resume_frame != target) {
         rp.resume_frame = target;
-        damage_row();
         publish_media_state();
     }
 }
@@ -1411,8 +1348,6 @@ int GuiRenderPlayer::car_origin_row() const {
 // seat and tail, move_highlight's, on a row named by the car's origin.
 void GuiRenderPlayer::car_step_to(int row) {
     if (folder_overlay::set_highlight(app, row)) {
-        damage_band();
-        damage_row();
         abandon_paused_resume_if_band_left_item();
         if (app.render_player.transport != Transport::Live)
             publish_media_state();
@@ -1532,15 +1467,11 @@ void GuiRenderPlayer::on_natural_end() {
         rp.item_index < static_cast<int>(rp.item_folder.size())) {
         const std::vector<Row> folder = rp.item_folder;
         const int i = rp.item_index;
-        const bool replayed =
-            play_wav(folder[static_cast<size_t>(i)].path, folder, i,
-                     /*tapped=*/false);
-        if (!replayed) {
-            // The lamp's arm is terminal: nothing follows this return, and the
-            // transport is left paused at the end of an item that will not
-            // decode.
-            damage_row();
-        }
+        // A refused replay's arm is terminal: nothing follows this return,
+        // and the transport is left paused at the end of an item that will
+        // not decode.
+        (void)play_wav(folder[static_cast<size_t>(i)].path, folder, i,
+                       /*tapped=*/false);
         return;
     }
     // AUTO-ADVANCE WITHIN THE ITEM'S FOLDER ONLY (2026-08-28), never across
@@ -1559,7 +1490,6 @@ void GuiRenderPlayer::on_natural_end() {
     //
     // The player has finished and the head unit is looking at a session that
     // says so.
-    damage_row();
 }
 
 void GuiRenderPlayer::tick() {
@@ -1625,32 +1555,9 @@ void GuiRenderPlayer::tick() {
         on_natural_end();
         return;
     }
-    const int64_t cur = playback.cursor();
-    if (cur == rp.painted_cursor) return;
-    // THE CLOCK'S LABEL MOVES ONCE A SECOND (whole seconds, floored;
-    // architect 2026-11-25, paint_handler.cpp's THE TIME FIELDS): its slot is
-    // damaged only when the label at the new cursor differs from the label
-    // at the last one compared — the painter's own text (time_label_text
-    // over render_player_position's clamp, the item's length and rate) — and
-    // at every reset of the anchor (-1); the scrub at every cursor change.
-    const int64_t rate = audio.sample_rate();
-    const auto label_at = [&](int64_t c) {
-        return time_label_text(std::clamp<int64_t>(c, 0, rp.frames),
-                               rp.frames, rate);
-    };
-    const bool label_moved =
-        rp.painted_cursor < 0 || label_at(cur) != label_at(rp.painted_cursor);
-    rp.painted_cursor = cur;
-    // The clock cell and the scrub track, the two cells the painter published
-    // for exactly this damage; before the row's first paint both are zero and
-    // the whole row is the honest widening.
-    const GuiRect clock = app.modal_dialog.clock;
-    const GuiRect scrub = app.modal_dialog.scrub;
-    if (label_moved && clock.w > 0 && clock.h > 0)
-        viewport.invalidate_rect(clock);
-    if (scrub.w > 0 && scrub.h > 0) viewport.invalidate_rect(scrub);
-    if ((clock.w <= 0 || clock.h <= 0) && (scrub.w <= 0 || scrub.h <= 0))
-        damage_row();
+    // A STILL-LIVE ITEM DAMAGES NOTHING: its position is the SCRUB
+    // section's (ui_snapshot.cpp's write_scrub), republished at the tick's
+    // cadence while it moves.
 }
 
 // -- Enter and leave -------------------------------------------------------------
@@ -1731,8 +1638,6 @@ bool GuiRenderPlayer::open() {
     // unload, and bare `r` and the row's lamp flip it from lit.
     rp.repeat_one     = true;
     rp.resume_frame   = 0;
-    rp.painted_cursor = -1;
-    rp.scrub          = AppState::RenderPlayer::ScrubDrag{};
     rp.pending_load.reset();
     rp.pending_delete.clear();
     rp.pending_delete_render.reset();
@@ -1783,7 +1688,6 @@ void GuiRenderPlayer::unload_item(UnloadTail tail) {
     // writers, open()'s reset the other, and like it clears the item below
     // (IDLE <=> no item bound, the invariant at the field, app_state.h).
     rp.transport      = Transport::Idle;
-    rp.scrub          = AppState::RenderPlayer::ScrubDrag{};
     rp.pending_load.reset();
     // (The parked delete is NOT dropped here: the Up tail runs inside the
     // delete's own answer, after the prompt has consumed it. The close drops
@@ -1846,7 +1750,6 @@ void GuiRenderPlayer::unload_item(UnloadTail tail) {
     rp.item_folder.clear();
     rp.item_index     = -1;
     rp.resume_frame   = 0;
-    rp.painted_cursor = -1;
 }
 
 void GuiRenderPlayer::close() {

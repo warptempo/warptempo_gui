@@ -376,13 +376,6 @@ struct Viewport {
     // which cannot size a box whose words only the painter shapes. Wired in
     // main.cpp; unwired, the show falls back to its full-width band.
     std::function<GuiRect()> tooltip_box_for_show_;
-    // THE CARDS AS THE PAINTER WILL LAY THE STACK OUT (architect
-    // 2026-11-16): GuiPaintHandler::notification_stack_laid_out, for the
-    // stack's damage owner below (invalidate_notification_stack), which
-    // cannot size a card whose sentence only the painter shapes and wraps.
-    // Wired in main.cpp; unwired, that owner damages the stack's room.
-    std::function<void(std::vector<AppState::NotificationPainted>&)>
-        notification_stack_laid_out_;
 
     // Viewport mutators.
     // THE MOVEMENT OWNER — the cursor's live chokepoint, and one of the TWO
@@ -627,87 +620,27 @@ struct Viewport {
     // edges, which invalidate the whole window. Routes that damage the whole
     // window (the loads, the resize path) cover this lane as a superset.
     void invalidate_status_bar_area();
-    // THE MODAL'S SURFACE — THE BOTTOM ICON ROW'S LANE (the row yields to
-    // a modal whole), WITH THE
-    // MODAL FAMILY'S WHOLE AREA while a question's page, the progress page
-    // or a line editor's value sub-page stands or was last painted
-    // (modal_box.h — the box over the canvas column and its
-    // controls row; the definition says why). ITS CALLERS
-    // are the LINE EDITORS' closers plus the
-    // RENDER PLAYER's three, the player being the row's third owner (A
-    // STANDING EDITOR'S EDITS — typing, the completions, the caret blink, a
-    // refusal, the pointer's text drag — take the entry's box alone,
-    // invalidate_dialog_editor_box below):
+    // THE MODAL'S SURFACE — THE BOTTOM ICON ROW'S LANE, WITH THE MODAL
+    // FAMILY'S WHOLE AREA while the score viewer stands or was last painted
+    // (modal_box.h — the box over the canvas column and its controls row;
+    // the definition says why). ITS CALLERS are THE PER-TICK COMPARATORS
+    // (main.cpp): the score viewer row's enabled-face drift, and a standing
+    // row tooltip whose words the row's paint has recomposed past the ones
+    // the box last drew (below). The PROMPTS are deliberately absent: every
+    // raise and every answer damages the whole window (prompt.cpp).
     //
-    //   * THE CLOSERS — every commit / abandon that deactivates a line
-    //     editor (settings_editor's applied / unchanged / exit_no_commit,
-    //     and flag_editor's BPM field commit and exit_bpm_mode), and the settings
-    //     editor's prefill, part of its open.
-    //   * THE RENDER PLAYER'S ROW, which paints into the same
-    //     lane and damages it through the same owner — TWO sites:
-    //     GuiRenderPlayer::damage_row for every transport, highlight and
-    //     clock/scrub change (render_player.cpp), and the one stop body's
-    //     player fork for the play/pause face (playback_lifecycle.cpp).
-    //   * THE PER-TICK COMPARATORS (main.cpp): the player row's enabled-face
-    //     drift, and a standing page tooltip whose words the row's paint has
-    //     recomposed past the ones the box last drew (below).
-    //
-    // The PROMPTS are deliberately absent: every raise and every answer
-    // damages the whole window (prompt.cpp), which is what a surface with no
-    // published rect before its first paint owes; their CLOSERS that come
-    // through here take the family's area by the stash's painted owner. The
-    // rect is the lane whole and the family's area, so a CLOSER that
-    // runs between paints still erases what the last frame drew and the
-    // row's own tenants come back with it.
-    //
-    // A STANDING PAGE TOOLTIP RIDES THIS DAMAGE:
-    // a modal button's hint is composed by the row's own paint
-    // (paint_modal_dialog publishes it on the stash) and its box hangs OFF
-    // the modal's controls row, past this rect — ABOVE ITS BUTTON, the seat
-    // off the top icon row (architect 2026-11-07; tooltip_box_rect),
-    // over whatever the row stands under — so a
-    // row repaint alone would recompose
-    // the words (the Play/Pause face's "Pause" becoming "Play" at a folder's
-    // end or at a pause) and leave the old box's pixels standing.
+    // A STANDING ROW TOOLTIP RIDES THIS DAMAGE: a row key's hint is composed
+    // by the row's own paint (paint_modal_dialog publishes it on the stash)
+    // and its box hangs OFF the controls row, past this rect — ABOVE ITS
+    // BUTTON (architect 2026-11-07; tooltip_box_rect) — so a row repaint
+    // alone would recompose the words (the Play / Pause face's "Pause"
+    // becoming "Play" at a pause) and leave the old box's pixels standing.
     // While a tooltip stands on a Dialog owner this owner also damages the
     // box's published rect (erasing the old words, which may measure wider)
     // and the band every seat of the recomputed box lies in
     // (tooltip_damage_band), so the frame that repaints the row repaints the
-    // hint from the same composition. Every caller above inherits it, the
-    // player's three included; the per-tick comparator in main.cpp calls here
-    // for the hint changes no row damage carries (the previous-track window's
-    // edge under a playing item, which only the clock's cell damages).
+    // hint from the same composition.
     void invalidate_modal_dialog_area();
-    // A STANDING LINE EDITOR'S EDIT (2026-10-14): THE VALUE SUB-PAGE'S
-    // ENTRY'S BOX (modal_box.h's modal_page_lines, `entry`; architect
-    // 2026-11-19: the entry one line that scrolls sideways; architect
-    // 2026-11-20: the entry a fact of the view, never moving or growing
-    // with the text, so the rect is the geometry's own and needs no
-    // painted stash); never the family's whole area. WHY: under a box the
-    // GL canvas's clip is empty and every
-    // damage rect uploads whole (GuiGlCanvas::present_frame), so the
-    // family's area on every keystroke was ~11.8 MB on the tablet, sustained
-    // under key repeat; the entry is 2256 x 56 px there. WHAT AN EDIT CAN
-    // CHANGE, re-derived from the painter:
-    // the text, its scroll offset, the selection and the caret, all inside
-    // the entry (paint_value_page: the text cut at the
-    // entry's inner edges, the caret at its padding box). Nothing outside it
-    // moves with an edit: a refusal's or a full
-    // field's card damages its own
-    // stack (GuiNotifications::notify); the on-screen keyboard's keys and
-    // lamps damage their own band.
-    // THE OPEN, THE CLOSE, the keyboard's show and hide and every geometry
-    // change keep their whole damage. ITS CALLERS: TYPING, the on-screen keyboard's LEFT / RIGHT
-    // (the scroll's road) and the completions — route_modal_editor_key's
-    // `repaint` argument from the line editor key handler's three kinds
-    // (input_key_dispatch) and the settings editor's completers
-    // (settings_editor); THE CARET BLINK — main.cpp's per-tick
-    // transitions; THE REFUSAL — every refused commit in settings_editor,
-    // the trim preset name's (input_key_dispatch) and the BPM field
-    // commit's (flag_editor), the caret's blink restarted; THE POINTER'S TEXT
-    // DRAG — input_pointer's `g.dialog` sites (the glass's caret drag,
-    // click-to-caret, the drag's motion and its release).
-    void invalidate_dialog_editor_box();
     // The bottom icon row's CLOCK CELL, and the authoritative inventory of
     // who wants it (the rects and the reason the cell has its own owner are
     // at clock_invalidate_rect, app_state.h). MEMBERSHIP IS "THIS ROUTE CHANGES
@@ -747,8 +680,7 @@ struct Viewport {
     //     PAINT-CLOCK KEEPERS, which change nothing the clock shows and are
     //     members because the cell is on screen whenever the bottom icon row
     //     is: the playing heartbeat's OFFSCREEN FALLBACK (when the scanner's
-    //     line yields no damage; never under the on-screen keyboard, every
-    //     editor's open stopping play, clock_invalidate_rect's record), the
+    //     line yields no damage), the
     //     A/B audition's REST (every tick while a rest
     //     stands, so the display's idle timer never fires inside the act)
     //     and the display keep-alive's brief window after a
@@ -845,9 +777,7 @@ struct Viewport {
     // one-U line's span over the canvas's rows, NOTHING ABOVE THE CANVAS)
     // through invalidate_scanner_line — united where they touch; a side
     // that is none declares nothing (the line not painted, or gone). The
-    // rows are the area's whole: where the on-screen keyboard stands over
-    // the view's foot (an editor's open, which takes the line away) the
-    // rect reaches under it, damage the keyboard's frame repaints anyway.
+    // rows are the area's whole.
     // ONE CALLER, GuiInputHandler::set_hover_line, which calls it only where
     // the line's place changed. The line's cells alone: its triangle in the
     // ruler is invalidate_hover_triangle's (below).
@@ -913,32 +843,6 @@ struct Viewport {
     // bottom_row_area here where the top icon row calls
     // invalidate_top_strip. A zero/negative rect is a no-op.
     void invalidate_rect(const GuiRect& r);
-    // THE NOTIFICATION STACK'S DAMAGE — THE CARDS A CHANGE
-    // CHANGED (architect 2026-11-16: the card's own rect, appear
-    // / dismiss / expire, not the stack's whole room): called AFTER the
-    // stack is changed, it holds the cards as last painted
-    // (AppState::Notifications::painted — every stack change damages what
-    // it changes, so the publication is what the screen shows) against the
-    // cards as the painter will now lay them out
-    // (notification_stack_laid_out_), and damages ONE RECT, the bound of
-    // every card whose id and rect are not in both: a card that left, a
-    // card that arrived, and every card the change moved — the rest of the
-    // stack below a card that left or under one that arrived. One rect
-    // because the changed cards are one run of the stack, each held whole
-    // in the one clip rectangle; a card whose rect stands is outside it (a
-    // card's class never changes under its id, and its words change under it
-    // on one road alone, the struck card's re-wording, which damages the
-    // card's own painted rect itself before calling here). A change that
-    // moves nothing visible damages nothing. THE ROOM
-    // (notification_stack_bound, notifications.h) stays the answer where
-    // the layout hook is unwired, and the painter's clip.
-    // ITS CALLERS are GuiNotifications' stack changes and nothing else:
-    // notify (a push), dismiss (a card's lift), dismiss_all (a held lift),
-    // fire_if_due (an expiry) and sync_struck_card (the struck card's drop
-    // or re-wording). A card's hover paints nothing and damages nothing, and
-    // the painter publishes the rects it drew rather than damaging anything.
-    void invalidate_notification_stack();
-
     // NO MARKER HOVER STATE IS THE VIEWPORT'S: a marker's value is written on
     // its flag, and the one marker tooltip (architect 2026-11-09, 2026-11-17)
     // — with TIPS lit an eligible cue's resolved value, or a cut label's

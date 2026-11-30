@@ -91,11 +91,10 @@ import java.util.Map;
  * <li>Every other model that names neither owner nor the page's editor
  *   takes the page down.
  * </ul>
- * A page is first shown with its model's buttons: the buttons are the
- * painted row's own copy (ui_snapshot.cpp's write_overlay), absent for the
- * frame before that row is first painted for a new session; a page that
- * stands keeps its button views through such a frame, their acts looked up
- * in the model shown, so an act sent then finds nothing to send.
+ * A page is first shown with its model's buttons: the buttons are the live
+ * plan (overlay_buttons.h, written by ui_snapshot.cpp's write_overlay); a
+ * page that stands keeps its button views, their acts looked up in the
+ * model shown, so an act whose button has left finds nothing to send.
  *
  * <p>THE TWO SECTIONS ARRIVE IN ONE BURST, the OVERLAY before the EDITOR (the
  * hub's section order), so each listener only posts ONE RECONCILE to the UI

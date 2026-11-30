@@ -1400,18 +1400,6 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // and the rebuild's tail damages the stems and the ring's sides that
     // moved with it — a focus that moved neither damages nothing.)
     const bool      iter_on    = iteration_column_lit(app, mv);
-    // THE STANDING EDITOR'S SUPPRESSION — which marker, and which of its boxes
-    // the pass below does not paint — off THE ONE DERIVATION
-    // (suppressed_flag_box, render.cpp), which the editor's own painter reads
-    // too, so the pass that skips and the pass that draws can never disagree
-    // about which box is being edited. It is a fingerprint input like any other
-    // content fact, and BOTH HALVES are: a lower-bound field and an upper-bound
-    // field on the SAME marker suppress different boxes, so the cell is as much
-    // of the fact as the index. The COLUMN is already a fingerprint field
-    // (fp_active_markers_view), which is what makes one index enough for a
-    // suppression both columns can take.
-    const SuppressedBox suppressed = suppressed_flag_box(app);
-    const int suppressed_cell = static_cast<int>(suppressed.cell);
 
     // THE HISTORY MODE'S NINE INPUTS (contract at the FlagCache fields). The
     // GENERATION is the one that is not about the shown commit but about WHICH
@@ -1492,8 +1480,8 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // THE FRAME, every other field: the surface itself, the basis it is laid
     // out on (the displayed span, the plate's width, the lattice origin, the
     // target bit, the map), the surface's size and origin, the scale,
-    // the palette, the column, the iteration verdict, the editor's suppression and the
-    // history mode's nine. A miss in the content alone repaints cues on a
+    // the palette, the column, the iteration verdict and the history mode's
+    // nine. A miss in the content alone repaints cues on a
     // surface whose every other cue stands where it stood.
     const bool frame_matches =
         flag_cache.surface &&
@@ -1510,8 +1498,6 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
         flag_cache.fp_warp_frame_map_hash            == warp_frame_map_hash &&
         flag_cache.fp_active_markers_view     == mv &&
         flag_cache.fp_iteration_mode          == iter_on &&
-        flag_cache.fp_suppressed_box_index    == suppressed.marker_index &&
-        flag_cache.fp_suppressed_box_cell     == suppressed_cell &&
         flag_cache.fp_history_active          == history_active &&
         flag_cache.fp_history_index           == history_index &&
         flag_cache.fp_history_focus           == history_focus &&
@@ -1669,16 +1655,12 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
             &app.staged_marker_stems,
             tmap_arg,
             drag_overlay,
-            suppressed,
             lane_hover);
     } else {
         // The WARP column — mv == 'W', the one letter left after the two arms
         // above.
         const std::set<int>& warp_red = warp_red_flag_set_cached(
             app, sr, static_cast<long>(audio.total_frames())).red;
-        // (The suppression reaches this call as its last argument: whichever
-        // box the standing editor is opened on — and every box to the RIGHT of
-        // it — is that editor's to paint, not this pass's.)
         render_flags(ccr, local_top_strip, flag_lanes, wave_w,
                      app.warpmarkers.markers(),
                      vp_start, vp_end, lattice_origin, sr,
@@ -1689,7 +1671,6 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
                      &app.staged_marker_stems,
                      tmap_arg,
                      drag_overlay,
-                     suppressed,
                      lane_hover);
     }
 
@@ -1719,8 +1700,6 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     flag_cache.fp_selection_hash          = sel_hash;
     flag_cache.fp_active_markers_view     = mv;
     flag_cache.fp_iteration_mode          = iter_on;
-    flag_cache.fp_suppressed_box_index    = suppressed.marker_index;
-    flag_cache.fp_suppressed_box_cell     = suppressed_cell;
     flag_cache.fp_history_active          = history_active;
     flag_cache.fp_history_index           = history_index;
     flag_cache.fp_history_focus           = history_focus;
@@ -1826,9 +1805,6 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     //   * a record that does not stand (FlagCache::layout_stands), or a ring
     //     some frame drew that no rebuild compared (`ring_drawn_undeclared`);
     //   * the `h` view (its items are another list under the same indexes);
-    //   * a standing marker-lane editor (the suppression): its box and the
-    //     segments riding it paint live off the store beside these cues
-    //     (render_flag_editor_box);
     //   * a cue's standing tooltip: it seats on its cue's face in the live
     //     stash (marker_cue_face), so it moves with the cue under this rect
     //     — which a standing tooltip widens to the window's top
@@ -1864,7 +1840,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     rects.clear();
     bool narrow = frame_matches && flag_cache.layout_stands &&
                   !flag_cache.ring_drawn_undeclared && !history_active &&
-                  suppressed.marker_index < 0 && !cue_tooltip_stands;
+                  !cue_tooltip_stands;
     if (narrow) {
         cue_pass_changed_rects(flag_lanes, wave_w, rects);
         // The two sorted lists of distinct places, walked together: a place

@@ -88,12 +88,11 @@ void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
 bool ui_snapshot_key_published_live(int index);
 
 // AN OVERLAY BUTTON'S ACT CODE, the OVERLAY section's per-button `act` and
-// the OverlayAct command's `a`: the painted row's button (AppState::
-// ModalDialogButton) named by its act, never by its place in the row, so a
+// the OverlayAct command's `a`: a button of the standing overlay's live plan
+// (overlay_buttons.h) named by its act, never by its place in the row, so a
 // command names the same act whatever the row holds when it lands
 // (GuiInputHandler::on_ui_command's OverlayAct door finds the button that
-// carries the code). 0 for a button that is no overlay's (a question's
-// answer, the progress page's Cancel). The codes' table is at the
-// definition.
+// carries the code). 0 for a button that carries no overlay's act. The
+// codes' table is at the definition.
 uint32_t ui_overlay_button_act(const AppState& app,
                                const AppState::ModalDialogButton& button);

@@ -55,7 +55,8 @@ import com.google.android.material.textfield.TextInputLayout;
  * SECTION'S REVISION MOVES (Editor.revision: a new editor, opening with its
  * text selected whole; an extra key's rewrite), and keeps its own typing
  * otherwise. A COMMIT THE NATIVE SIDE REFUSES LEAVES THE FIELD AS IT STANDS
- * (the refusal's card says why; text_editor::refuse is the rule's owner): the
+ * (the refusal's card says why; the editor doors in input_ui_commands.cpp
+ * own the rule): the
  * section stays active, and the revision that moves because the native side
  * took the committed text in is passed over where that text is the field's,
  * so the caret and the selection stay the field's own. The field closes when

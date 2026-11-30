@@ -964,8 +964,8 @@ public class MainActivity extends AppCompatActivity {
     // AN EMPTY ARRAY IS THE EMPTY ANSWER, never null and never an exception:
     // no clip, an empty clip, a first item carrying no text, or a system that
     // withholds the clip all mean "there is nothing to paste", which is the
-    // consumed no-op the GUI already handles (the paste's arm,
-    // apply_editor_clipboard in src/gui/input_handler.cpp, states the rule).
+    // consumed no-op the GUI already handles (the label paste's arm, on_key
+    // in src/gui/input_handler.cpp, states the rule).
     // On Android 10 and later
     // getPrimaryClip answers null unless the
     // app has window focus; this one is a foreground kiosk, so the withheld

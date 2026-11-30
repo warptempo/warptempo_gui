@@ -1,0 +1,192 @@
+#include "overlay_buttons.h"
+
+#include "audio.h"
+#include "playback.h"
+#include "score_viewer.h"
+
+#include <string>
+#include <string_view>
+
+namespace {
+
+using Button = AppState::ModalDialogButton;
+
+// THE RENDER PLAYER'S NINE (PlayerButtonAct's head, app_state.h): each a
+// key with its act, its word and hold line off the hint composers
+// (render_player_button_hint / _shift_hint) and its face off
+// render_player_button_enabled.
+// THE HINTS' STATE BITS (RenderPlayerHintState, app_state.h), each a
+// predicate the act or the face reads:
+//   THE PLAY FACE is render_player_play_face (the act's own two forks read
+//     without acting): "Pause" only where the press would pause, "Open
+//     Folder" on a highlighted folder row (architect 2026-08-31 / 09-01);
+//   THE SHIFT LINES COMPARE DESTINATIONS, not the twins' walls alone
+//     (2026-09-01 / 09-04): the line names the file the held press plays, so
+//     it drops wherever the plain press already plays that file — Home's
+//     plain destination the previous entry inside the previous-track window
+//     (render_player_home_takes_previous) and otherwise the item itself,
+//     against the folder's first; Next Track's the item's next, against the
+//     folder's last; each wall asked of the twin's own owner;
+//   DELETE'S LINE names its list's subjects (in a folder's render list the
+//     highlighted render, held the folder, the line standing where the
+//     folder lists more than one render; in the folder list the highlighted
+//     folder, held every folder, where "all" is more than the highlighted
+//     one; architect 2026-09-29), and WITH NO ROW LIT wherever the hold acts
+//     at all (render_player_delete_actionable's declaration, architect
+//     2026-11-27).
+void player_buttons(std::vector<Button>& out, const AppState& app,
+                    const GuiAudio& audio, const GuiPlayback& playback) {
+    using Act = AppState::PlayerButtonAct;
+    const AppState::RenderPlayer& rp = app.render_player;
+    RenderPlayerHintState hint;
+    hint.play_face     = render_player_play_face(app);
+    hint.home_previous = render_player_home_takes_previous(app, playback, audio);
+    const int home_plain_index =
+        hint.home_previous ? rp.item_index - 1 : rp.item_index;
+    hint.home_shift_differs =
+        render_player_first_in_item_folder_actionable(app) &&
+        home_plain_index != 0;
+    const int end_plain_index = rp.item_index + 1;
+    const int end_twin_index  = static_cast<int>(rp.item_folder.size()) - 1;
+    hint.end_shift_differs =
+        render_player_last_in_item_folder_actionable(app) &&
+        end_plain_index != end_twin_index;
+    const bool in_folder = rp.folder == AppState::RenderPlayer::Folder::Batch;
+    hint.delete_names_render  = in_folder;
+    hint.delete_shift_differs =
+        !render_player_delete_actionable(app)
+            ? render_player_delete_all_actionable(app)
+            : in_folder ? render_player_batch_render_count(app) > 1
+                        : render_player_root_folder_count(app) > 1;
+    const auto key = [&](Act act, bool lit = false) {
+        Button b;
+        b.player_act = act;
+        b.lit        = lit;
+        b.enabled    = render_player_button_enabled(app, playback, act);
+        b.tooltip    = render_player_button_hint(act, hint);
+        b.tooltip2   = render_player_button_shift_hint(act, hint);
+        out.push_back(std::move(b));
+    };
+    key(Act::RepeatOne, rp.repeat_one);
+    key(Act::HighlightDown);
+    key(Act::HighlightUp);
+    key(Act::Up);
+    key(Act::LoadInPlace);
+    key(Act::Delete);
+    key(Act::Home);
+    key(Act::PlayPause);
+    key(Act::NextTrack);
+}
+
+// THE SCORE VIEWER'S KEYS (ScoreButtonAct's head), on its two faces: the
+// soundtrack's transport or the page road's pair; PLAY's word the render
+// player's Play key's by the face (score_viewer_play_face).
+void score_buttons(std::vector<Button>& out, const AppState& app,
+                   const GuiPlayback& playback) {
+    using Act = AppState::ScoreButtonAct;
+    const PlayerPlayFace face = score_viewer_play_face(app);
+    const auto key = [&](Act act) {
+        Button b;
+        b.score_act = act;
+        b.enabled   = score_viewer_button_enabled(app, playback, act);
+        b.tooltip   = score_viewer_button_hint(act, face);
+        b.tooltip2  = score_viewer_button_shift_hint(app, playback, act);
+        out.push_back(std::move(b));
+    };
+    for (const Act act : {Act::Reset, Act::SetStart, Act::SetEnd}) key(act);
+    if (score_viewer_has_soundtrack(app)) {
+        key(Act::SkipBack);
+        key(Act::PlayPause);
+        key(Act::SkipForward);
+    } else {
+        key(Act::PrevPage);
+        key(Act::NextPage);
+    }
+}
+
+// THE TRIM PRESETS LIST'S EIGHT (TrimPresetsButtonAct's head): the
+// highlight pair wearing the player's pair's words, then the six words;
+// RENDER'S HOLD LINE "Hold to render all" wherever the hold would act
+// (trim_presets_render_all_actionable; architect 2026-11-25).
+void trim_presets_buttons(std::vector<Button>& out, const AppState& app) {
+    using Act = AppState::TrimPresetsButtonAct;
+    for (const Act act : {Act::HighlightDown, Act::HighlightUp}) {
+        Button b;
+        b.trim_act = act;
+        b.enabled  = trim_presets_button_enabled(app, act);
+        b.tooltip  = render_player_button_hint(
+            act == Act::HighlightDown ? AppState::PlayerButtonAct::HighlightDown
+                                      : AppState::PlayerButtonAct::HighlightUp,
+            RenderPlayerHintState{});
+        out.push_back(std::move(b));
+    }
+    const auto word = [&](Act act, std::string_view w) {
+        Button b;
+        b.trim_act = act;
+        b.tooltip  = std::string(w);
+        b.enabled  = trim_presets_button_enabled(app, act);
+        out.push_back(std::move(b));
+    };
+    word(Act::Save, "Save");
+    word(Act::SaveAs, "Save As");
+    word(Act::Rename, "Rename");
+    word(Act::Delete, "Delete");
+    word(Act::Render, "Render");
+    out.back().tooltip2 = trim_presets_button_shift_hint(
+        Act::Render,
+        /*hold_acts=*/trim_presets_render_all_actionable(app));
+    word(Act::Close, kModalCloseLabel);
+}
+
+// THE BPM FORM'S TWO (BpmFormButtonAct's head): Cancel, then Render, the
+// affirmative last (architect 2026-11-27).
+void bpm_form_buttons(std::vector<Button>& out, const AppState& app) {
+    using Act = AppState::BpmFormButtonAct;
+    const auto word = [&](Act act, std::string_view w) {
+        Button b;
+        b.bpm_act = act;
+        b.tooltip = std::string(w);
+        b.enabled = bpm_form_button_enabled(app, act);
+        out.push_back(std::move(b));
+    };
+    word(Act::Cancel, kModalCancelLabel);
+    word(Act::Render, "Render");
+}
+
+} // namespace
+
+std::vector<Button> overlay_buttons(const AppState& app, const GuiAudio& audio,
+                                    const GuiPlayback& playback) {
+    using Owner = AppState::FolderOverlay::Owner;
+    std::vector<Button> out;
+    if (app.render_player.active) {
+        player_buttons(out, app, audio, playback);
+    } else if (app.picker.active) {
+        switch (app.folder_overlay.owner) {
+            case Owner::TrimPresets:
+                trim_presets_buttons(out, app);
+                break;
+            case Owner::BpmForm:
+                bpm_form_buttons(out, app);
+                break;
+            case Owner::ProjectPicker:
+            case Owner::SettingsPage:
+            case Owner::ValueList: {
+                // THE LEAVE WORD, no act of its own: what leaving does
+                // (kModalCancelLabel's rule, app_state.h).
+                Button b;
+                b.tooltip = app.folder_overlay.owner == Owner::SettingsPage
+                                ? kModalCloseLabel
+                                : kModalCancelLabel;
+                out.push_back(std::move(b));
+                break;
+            }
+            case Owner::None:
+            case Owner::Player:
+                break;
+        }
+    } else if (app.score_viewer.active && app.score) {
+        score_buttons(out, app, playback);
+    }
+    return out;
+}

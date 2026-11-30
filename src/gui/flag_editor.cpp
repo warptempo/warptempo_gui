@@ -126,9 +126,9 @@ const char* iter_bound_partner_refusal(MarkerCell side, int64_t value,
 
 void GuiFlagEditor::exit_top_flag_edit_no_commit() {
     if (!text_editor::is_active(app.top_flag_editor)) return;
-    // The strip repaint below is the whole damage of a close: the field and
-    // the stem crossing its frame are the strip's (render_flag_editor_box),
-    // and the stem's run below takes the flag cache's own damage.
+    // The strip repaint below is the whole damage of a close: the edited
+    // marker's label and stem are the strip's, and the stem's run below
+    // takes the flag cache's own damage.
     text_editor::deactivate(app.top_flag_editor);
     viewport.invalidate_top_strip();
 }
@@ -371,7 +371,6 @@ void GuiFlagEditor::commit_iter_bound_edit() {
     const GuiWarpMarker& live = mv_const[static_cast<size_t>(idx)];
 
     auto refuse = [&](const std::string& why) {
-        text_editor::refuse(app.top_flag_editor);
         viewport.invalidate_top_strip();
         // ONE COMPOSER, TWO READERS: the stderr line keeps the offending
         // token after the sentence; the card does not, that text standing
@@ -480,13 +479,12 @@ void GuiFlagEditor::commit_phase_iter_bound_edit(int idx, MarkerCell side,
     }
     const GuiPhaseResetMarker& live = pv_const[static_cast<size_t>(idx)];
 
-    // The warp arm's refuse composer verbatim: text_editor::refuse (the field
-    // standing as it was), a top-strip repaint, one stderr line keeping the
+    // The warp arm's refuse composer verbatim: the field standing as it
+    // was, a top-strip repaint, one stderr line keeping the
     // offending token, one normal card carrying the sentence alone (that text
     // standing in the field the refusal leaves), and the session left open
     // for correction.
     auto refuse = [&](const std::string& why) {
-        text_editor::refuse(app.top_flag_editor);
         viewport.invalidate_top_strip();
         const std::string refusal = range_bound_rejected(why);
         std::fprintf(stderr, "warptempo_gui: %s: %s\n",
@@ -915,8 +913,8 @@ void GuiFlagEditor::payload_commit_tail(int reland_idx) {
 // commit's one owner (propose_payload_commit, above), pushing one undo entry
 // covering all touched markers.
 //
-// On failure: leaves the field as it stands (text_editor::refuse), cards the
-// reason, leaves the editor active.
+// On failure: leaves the field as it stands, cards the reason, leaves the
+// editor active.
 void GuiFlagEditor::commit_top_flag_edit() {
     if (!text_editor::is_active(app.top_flag_editor)) return;
     const int idx = app.top_flag_editor.target;
@@ -931,7 +929,6 @@ void GuiFlagEditor::commit_top_flag_edit() {
     std::expected<PayloadCommit, std::string> commit =
         propose_payload_commit(mv_const, idx, app.top_flag_editor.pending);
     if (!commit) {
-        text_editor::refuse(app.top_flag_editor);
         viewport.invalidate_top_strip();
         card_payload_refusal(commit.error());
         return;
@@ -998,8 +995,7 @@ void GuiFlagEditor::commit_top_flag_edit() {
 // warpmarkers_ops.cpp's head).
 void GuiFlagEditor::paste_payload_onto_selection(
         const std::string& clipboard_text) {
-    // AN EMPTY CLIPBOARD PASTES NOTHING, silently — the editor's own paste
-    // (GuiInputHandler::apply_editor_clipboard).
+    // AN EMPTY CLIPBOARD PASTES NOTHING, silently.
     if (clipboard_text.empty()) return;
     const std::vector<GuiWarpMarker>& mv_const = app.warpmarkers.markers();
     std::vector<GuiWarpMarker> proposed = mv_const;
@@ -1052,9 +1048,10 @@ void GuiFlagEditor::paste_payload_onto_selection(
 // -- THE EDITOR'S EXTRA KEYS (architect 2026-11-20 / 21) -------------------
 //
 // The three acts' contract, his words and the rules each follows are at the
-// declarations (flag_editor.h); the keys' seat and grey at
-// onscreen_keyboard.h's THE EDITOR'S EXTRA KEYS; the router
-// handle_top_flag_editor_key (input_key_dispatch.cpp).
+// declarations (flag_editor.h); the keys' grey at step_keys_live /
+// pass_key_live / tab_key_live (flag_editor.h), which the EDITOR section
+// hands the chrome; the router handle_top_flag_editor_key
+// (input_key_dispatch.cpp).
 
 // THE NOT-WELL-FORMED CARD: one sentence on the card, in words that say the
 // text was judged, not committed. NO STDERR LINE, as the keys' other refusal
@@ -1443,8 +1440,6 @@ void GuiFlagEditor::commit_bpm_field() {
     const std::string  key   = kBpmFieldKeys[field];
     const std::string& value = app.settings_editor.pending;
     auto reject = [&](const std::string& reason) {
-        text_editor::refuse(app.settings_editor);
-        viewport.invalidate_dialog_editor_box();
         const std::string refusal = "BPM edit rejected: " + reason;
         std::fprintf(stderr, "warptempo_gui: %s: %s=%s\n",
             refusal.c_str(), key.c_str(), value.c_str());
@@ -1477,9 +1472,8 @@ void GuiFlagEditor::commit_bpm_field() {
             break;
         }
     }
-    // The editor's close is the box's damage; the form the close hook
-    // reopens damages the whole window (open_bpm_form).
-    viewport.invalidate_modal_dialog_area();
+    // The form the close hook reopens damages the whole window
+    // (open_bpm_form).
     text_editor::deactivate(app.settings_editor);
 }
 
@@ -1627,13 +1621,11 @@ void GuiFlagEditor::enter_bpm_mode() {
 
 // The single bpm-mode-off chokepoint: every route that turns bpm mode off
 // funnels here. Wipes the session-only bpm state (mode exit IS the clear, so
-// no marker carries bpm state once the mode is down) and repaints both the
-// top strip and the MODAL's own lane — the controls row, where the BPM
-// form's keys and its field editor stand.
+// no marker carries bpm state once the mode is down) and repaints the top
+// strip.
 void GuiFlagEditor::exit_bpm_mode() {
     if (!app.bpm_mode_enabled) return;
     app.bpm_mode_enabled = false;
     wipe_bpm_state();
     viewport.invalidate_top_strip();
-    viewport.invalidate_modal_dialog_area();
 }

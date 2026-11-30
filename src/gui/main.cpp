@@ -31,7 +31,6 @@
 #include "gui_main.h"
 #include "input_handler.h"
 #include "notifications.h"
-#include "onscreen_keyboard.h"
 #include "paint_handler.h"
 #include "playback.h"
 #include "playback_lifecycle.h"
@@ -167,13 +166,9 @@ namespace {
 // walk, the nudge and play with Play / Stop last, each a plain run of cases
 // — and THE WELL'S FOOT (well_foot_h_px(), a hairline) directly under the
 // waveform; the flexible gap 2 above them. NO TENANT MOVES A LANE: the
-// modal family's box and controls row (modal_box.h) stand over the lanes
-// above the status bar, and every lane here keeps its rows under them. THE
-// ON-SCREEN KEYBOARD MOVES NO LANE EITHER: it stands over the window's last
-// rows — the status bar, the bottom icon row and the view's foot — and the
-// table is laid on the window's height whether it stands or not
-// (onscreen_keyboard.h's placement block, the rule's owner; architect
-// 2026-11-20). ACROSS, EVERY LANE SPANS THE WHOLE WINDOW (architect
+// score viewer's box and controls row (modal_box.h) stand over the lanes
+// above the status bar, and every lane here keeps its rows under them.
+// ACROSS, EVERY LANE SPANS THE WHOLE WINDOW (architect
 // 2026-10-21: strip_row_rect).
 //
 // THE VERTICAL RULE — THE WAVEFORM IS THE LANES' LEFTOVER, NOTHING ELSE
@@ -236,9 +231,7 @@ namespace {
 //   132 below (THE WELL'S FOOT 1308–1309, THE BOTTOM ICON ROW 1310–1393, its
 //   faces 1324–1379, THE STATUS BAR'S LINE 1394–1395 and THE BAR 1396–1439);
 //   leftover 1072: the waveform 1072 rows on 236–1307, both gaps 0; the
-//   waveform the panel's whole width, columns 0–2303. The on-screen
-//   keyboard changes none of these rows (it stands over the last ones;
-//   onscreen_keyboard.h's placement block holds its worked rows).
+//   waveform the panel's whole width, columns 0–2303.
 //
 // THE TWO GAPS HIT NOTHING AND BOTH ARE BLANK WINDOW GROUND:
 // render_background's chrome erase paints them and no lane painter covers
@@ -291,18 +284,6 @@ namespace {
 static void clamp_dims(int& w, int& h) {
     if (w < kMinWindowWidthPx)  w = kMinWindowWidthPx;
     if (h < kMinWindowHeightPx) h = kMinWindowHeightPx;
-}
-
-// THE WINDOW'S FOOT: the clamped window height, one past the panel's last
-// row — the one height the lane table is laid on (every lane function below
-// clamps the window's own dims) and the row the on-screen keyboard stands on
-// (onscreen_keyboard::foot_y). The keyboard never shortens it: it stands
-// over the window's last rows and nothing is relaid for it
-// (onscreen_keyboard.h's placement block; architect 2026-11-20).
-int window_foot_y(const AppState& a) {
-    int w = a.width, h = a.height;
-    clamp_dims(w, h);
-    return h;
 }
 
 namespace {
@@ -367,10 +348,8 @@ int top_lane_height(int lane) {
 // flush right; the layout is
 // paint_bottom_row_buttons_and_clock's), lane 2 THE WELL'S FOOT (one of the
 // well's lines). THE ORDER IS FIXED: no tenant of the row moves a lane — the
-// modal family's box and controls row stand over these rows (modal_box.h),
-// the box above the status bar, and the on-screen keyboard over all three
-// while it stands (onscreen_keyboard.h's placement block; architect
-// 2026-11-20). GAP 2
+// score viewer's box and controls row stand over these rows (modal_box.h),
+// the box above the status bar. GAP 2
 // sits ABOVE the three, in bottom_strip_h's total
 // rather than in a lane's inset, so lane 0 is flush with the window edge
 // like the top strip's own lane 0 (and gap 2 being 0, lane 2's top is the
@@ -409,7 +388,7 @@ int strip_total_h(bool top_strip) {
 // its lanes at its own period's metrics and the well takes what they leave,
 // no lane squeezed to hold a number. On the tablet's 2304 x 1440 at
 // gui_scale 200, the key 28 U tall, the lanes leave 1440 − 236 − 132 = 1072
-// device rows, the on-screen keyboard standing or not.
+// device rows.
 // No color moves a lane. May
 // be NEGATIVE on an absurd window (a lane stack taller than the window itself —
 // the silent-wrong guard at waveform_area owns that case). Takes the CLAMPED
@@ -706,9 +685,8 @@ GuiRect well_foot_area(const AppState& a) {
 // the run gap of bare ground between two (render.h's program_run_gap_px,
 // kRunGapU). It is BOTTOM LANE 1, over the status bar (lane 0)
 // and under the well's foot (lane 2, well_foot_area above), the window's whole
-// width, whatever stands over it (the modal family's controls row on its
-// rows and the on-screen keyboard over it while it stands are never lanes:
-// modal_box.h, onscreen_keyboard.h's placement block).
+// width, whatever stands over it (the score viewer's controls row on its
+// rows is never a lane: modal_box.h).
 // Gap 2 stands above lane 1 inside bottom_strip_h and is zero: the
 // waveform is the whole leftover.
 // THE ROW CARRIES NO DIRTY MARK: Save's dot is the mark (architect
@@ -723,11 +701,8 @@ GuiRect bottom_row_area(const AppState& a) {
 // THE STATUS BAR'S LANE (architect 2026-11-19; render.h's status
 // bar block): BOTTOM LANE 0, on the window's foot under the bottom icon
 // row, the window's whole width — its first hairline the line over the bar,
-// the rest the bar. Every overlay and modal stands above it (the controls
-// row reads bottom_row_area), so the bar stays painted under them; the
-// on-screen keyboard alone covers it, and its painter yields while the
-// keyboard stands (onscreen_keyboard.h's placement block; architect
-// 2026-11-20).
+// the rest the bar. The score viewer stands above it (its controls row
+// reads bottom_row_area), so the bar stays painted under it.
 GuiRect status_bar_area(const AppState& a) {
     return strip_row_rect(a, /*top_strip=*/false, kBottomStatusLane);
 }
@@ -1444,7 +1419,7 @@ GuiRect playhead_invalidate_rect(const AppState& a, const GuiRect& area,
 // render_playhead's cull, on the whole column, drops only a line whose span
 // is empty (its reach is wider than the line: the chip's, more than half a
 // U and half a px). The list's clip (the waveform's painted rect,
-// onscreen_keyboard::waveform_paint_area) only cuts the line shorter. THE SPAN'S EMPTINESS IS THE RECT'S: a
+// waveform_paint_area) only cuts the line shorter. THE SPAN'S EMPTINESS IS THE RECT'S: a
 // line with no part inside the strip — the scanner off screen — is an
 // empty rect (w 0), and so is an area with no rows.
 // TWO CONSUMERS: Viewport::
@@ -1500,46 +1475,11 @@ GuiRect scanner_invalidate_rect(const GuiRect& area, double x) {
 // BEFORE THE ROW'S FIRST PAINT the stash is zero and the answer is the WHOLE
 // lane — the honest widening, and unreachable in practice: the first frame
 // damages the window entire. THE MODAL STATE READS THE SAME ZERO (2026-08-13):
-// the row's painter zeroes the cell while it yields to the modal family's
-// row — an overlay standing, a question's page or the progress page (their
-// answers on the row, architect 2026-11-20; paint_handler.cpp's
-// modal_owns_bottom_row) — so a
-// clock-moving route there widens to the lane instead of damaging a cell
-// that is not being painted (nothing plays under a question or the progress
-// page: each raise stops playback).
-//
-// WHILE THE ON-SCREEN KEYBOARD STANDS THE RECT IS EMPTY: the keyboard covers
-// the row whole and the row yields under it (onscreen_keyboard.h's placement
-// block, the one inventory of what yields; architect 2026-11-20: the row
-// is inactive while the keyboard stands, so showing it is not
-// helpful), so no clock-moving frame has a pixel to repaint there. A zero
-// rect is no damage (GuiPlatform::invalidate_region drops it), so a road
-// that counts on this damage to produce a frame presents nothing through it
-// while the keyboard stands. Each such road, under the keyboard (architect
-// 2026-11-20):
-//   * THE TICK'S OFFSCREEN FALLBACK never runs there: it rides a project
-//     play, and every editor's open stops play
-//     (stop_playback_for_modal_open), so no scanner stands under the
-//     keyboard;
-//   * THE FAST-STOP KEEP-ALIVE may stand there — the editor's own open is a
-//     stop, so EDIT pressed within a second of Play arms it, as does a fast
-//     Stop or a play's natural end within its first second followed by the
-//     open — and presents nothing: it keeps the panel awake for a scanner's
-//     next play, and no play starts under the keyboard (the bottom icon
-//     row's Play lies under it, its keys go to the editor, and the car's
-//     console admits nothing under an editor, GuiCarTransport::admits);
-//   * THE A/B AUDITION'S RESTS never stand there: every editor opens from a
-//     press or a key, and either ends the act first
-//     (GuiInputHandler::end_audition_for_press; Play's own box, its one
-//     exception, lies under the keyboard).
-// The keyboard's hide damages the row with its surface
-// (onscreen_keyboard::edge_damage_rect, paid at reconcile_slot_standing),
-// so the clock comes back current.
+// the row's painter zeroes the cell while it yields to the score viewer's
+// row (paint_handler.cpp's modal_owns_bottom_row), so a clock-moving route
+// there widens to the lane instead of damaging a cell that is not being
+// painted.
 GuiRect clock_invalidate_rect(const AppState& a) {
-    if (onscreen_keyboard::stands(a)) {
-        const GuiRect lane = bottom_row_area(a);
-        return GuiRect{lane.x, lane.y, 0, 0};
-    }
     const GuiRect cell = a.clock_cell_rect;
     if (cell.w <= 0 || cell.h <= 0) return bottom_row_area(a);
     return cell;
@@ -1601,13 +1541,8 @@ void refresh_logo_legend(AppState& app, GuiPlatform& gui) {
 // against the one last painted (AppState::status_bar_painted), and the
 // bar's own lane is damaged — nothing else — while they differ or nothing
 // has been recorded (canvas_sink.h's contract: every visible change owes
-// declared damage). No timeout, no hold. NOTHING WHILE THE ON-SCREEN
-// KEYBOARD STANDS: it covers the bar, whose painter yields under it
-// (paint_status_bar; onscreen_keyboard.h's placement block, architect
-// 2026-11-20), and its hide damages its whole surface, the bar
-// among it, so the line comes back current.
+// declared damage). No timeout, no hold.
 void refresh_status_bar(AppState& app, GuiPlatform& gui) {
-    if (onscreen_keyboard::stands(app)) return;
     if (app.status_bar_painted_valid &&
         status_bar_text(app) == app.status_bar_painted)
         return;
@@ -1833,12 +1768,11 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // active_views — reached by their callsites as direct method calls.
 
     Viewport viewport(app, audio, gui, playback);
-    // THE NOTIFICATION CARDS (2026-08-29): right after the damage owner it
-    // holds and before every producer that holds it — the target preview,
-    // the render player, the propagate and the input handler. Its clock is
-    // the on_tick fork below; its stack dies with this AppState (the chip's
-    // own per-project scope, by construction).
-    GuiNotifications notifications(app, viewport);
+    // THE NOTIFICATION CARDS (2026-08-29): before every producer that holds
+    // it — the target preview, the render player, the propagate and the
+    // input handler. Its clock is the on_tick fork below; its stack dies with
+    // this AppState (the chip's own per-project scope, by construction).
+    GuiNotifications notifications(app);
     GuiPlaybackLifecycle playback_lifecycle(app, audio, playback, viewport,
                                             notifications);
     Selection selection(app, audio, viewport);
@@ -2071,13 +2005,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // out.
     viewport.tooltip_box_for_show_ =
         [&]() { return paint_handler.tooltip_box_for_show(); };
-    // The cards' damage owner's seam, the same kind (architect 2026-11-16,
-    // the beats; the contract at its Viewport declaration): the stack as
-    // the painter lays it out.
-    viewport.notification_stack_laid_out_ =
-        [&](std::vector<AppState::NotificationPainted>& out) {
-            paint_handler.notification_stack_laid_out(out);
-        };
     viewport.plate_playhead_column_ = [&]() {
         const GuiPaintHandler::PlateViewportBasis pb =
             paint_handler.plate_viewport_basis();
@@ -2121,15 +2048,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // region former — begin at the down point, one update per frame, an end
     // that always fires (contracts
     // at GuiPlatform::set_touch_nav_hooks; the GUI bodies at
-    // begin_touch_region's declaration). THE EDITOR-FIELD QUERY AND THE
-    // CARET TRIO are the third divergence's (2026-09-05): the platform asks
-    // whether the down lies in the open editor's field, and a DRAG from that
-    // field drives
-    // the editor's caret through the trio, the region trio's exact shape,
-    // while a rest there decides nothing (the field's window carries no
-    // expiry, so its lift is a tap; the GUI bodies at
-    // begin_touch_caret_drag's declaration).
-    // A one-finger gesture off the zone and the field needs no wiring: it
+    // begin_touch_region's declaration).
+    // A one-finger gesture off the zone needs no wiring: it
     // is translated into the ordinary pointer deliveries above, at contact, and nothing
     // on this side can tell which device produced them. Contracts at
     // GuiPlatform::set_touch_nav_hooks (the platform half) and at
@@ -2148,8 +2068,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // and the drop spans the whole open. Dropped: the key press and
     // its repeat (the repeat-eligibility probe answers false, so a dropped
     // press arms none and a held key's fire disarms it), the
-    // button press, a touch navigation frame, the armed sweep's
-    // and the caret drag's begins, and the car's buttons. A DROP, NOT A
+    // button press, a touch navigation frame, the armed sweep's begin, and
+    // the car's buttons. A DROP, NOT A
     // QUEUE: input arriving during the load (read when the loop resumes)
     // and the plate's few milliseconds after it is gone, the simplest shape
     // that never acts unseen. Everything else passes, each finding no claim
@@ -2185,18 +2105,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         [&](const GuiPointerPlace& at) {
             input_handler.update_touch_region(at);
         },
-        [&]() { input_handler.end_touch_region(); },
-        [&](const GuiPointerPlace& at) {
-            return input_handler.touch_point_in_editor_field(at);
-        },
-        [&](const GuiPointerPlace& at) {
-            if (open_unseen()) return;
-            input_handler.begin_touch_caret_drag(at);
-        },
-        [&](const GuiPointerPlace& at) {
-            input_handler.update_touch_caret_drag(at);
-        },
-        [&]() { input_handler.end_touch_caret_drag(); });
+        [&]() { input_handler.end_touch_region(); });
     // THE PEN'S RETAINED ZOOM ANCHOR'S RELEASE (architect 2026-09-27): the
     // platform fires it where a retained anchor dies — its inventory is at
     // GuiPlatform::set_pen_zoom_anchor_release_hook (platform_android.h). Its
@@ -2220,7 +2129,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             GuiFlingOffer{velocity_px_s, distance_px, duration_ms});
     });
 
-    auto invalidate_dialog_editor_box = [&]() { viewport.invalidate_dialog_editor_box(); };
     auto invalidate_clock_area       = [&]() { viewport.invalidate_clock_area(); };
     auto invalidate_scanner_line     = [&](double a, double b) { viewport.invalidate_scanner_line(a, b); };
     auto follow_scanner              = [&]() { viewport.follow_scanner(); };
@@ -2287,20 +2195,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // The batch render runner (start_render_batch and the ActiveBatch
     // lifecycle) is a set of private helper methods on GuiInputHandler
     // (input_handler.h), driven by the iteration and BPM sweeps.
-
-    gui.set_on_key([&](GuiKey key, GuiInputState mods) {
-        // THE PLATFORM'S KEY DELIVERIES ARE THE ON-SCREEN KEYBOARD'S
-        // (architect 2026-10-30: the hardware keyboard is closed), and none can
-        // arrive under a held roster button — a keyboard key is a touch of its
-        // own and the touch window has one owner (GuiInputCore::touch_down) —
-        // so this hook owes the button's repeat burst no disarm: the burst's
-        // two live producers, the keyboard's held key and the button's hold,
-        // are touches that never stand together (the burst's edge inventory
-        // is at AppState::ChromePress). The open's hold drops it (the block
-        // above set_touch_nav_hooks).
-        if (open_unseen()) return;
-        input_handler.on_key(key, mods);
-    });
 
     // THE MATERIAL CHROME'S COMMANDS (architect 2026-11-29; ui_command.h
     // owns the vocabulary, GuiInputHandler::on_ui_command the doors): each
@@ -2416,38 +2310,13 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         input_handler.on_button_release(at, mods);
     });
 
-    // The "editor open" truth the platform's key repeat records at its arm
-    // and re-asks at every fire (layer (2) of the repeat contract,
-    // GuiInputCore::maybe_fire_repeat).
-    gui.set_text_editor_active_probe([&]() {
-        return input_handler.any_text_editor_active();
-    });
-
-    // Press-time key-repeat eligibility: the platform consults this before
-    // arming repeat so one-shot commands and editor openers never repeat while
-    // held-step gestures and editor typing do. FALSE UNDER THE OPEN'S HOLD
-    // (2026-10-28; the block above set_touch_nav_hooks): the
-    // key hook drops the press, and a context that rejects a press must not
-    // empower its hold (repeat_eligible's head). GuiInputCore::key_event asks
-    // this BEFORE delivering the press and arms on its answer, and
-    // maybe_fire_repeat asks it again PER FIRE and disarms on false — so a
-    // press dropped by the hold arms nothing, and a repeat armed before the
-    // hold began dies at its first fire under it; no fire acts after the
-    // release on a press the open dropped.
-    gui.set_repeat_eligible_probe([&](GuiKey key, GuiInputState mods) {
-        if (open_unseen()) return false;
-        return input_handler.repeat_eligible(key, mods);
-    });
-
     // Pointer-leave drop. THIS BODY IS THE AUTHORITATIVE
     // EFFECT LIST for the hook — tooltip hide, the armed chrome press, the
-    // modal dialog's armed button, a list's row press, the render player's
-    // and the score viewer's scrub drags, the notification cards' hover, the
-    // trim bar's leave stamp and THE HOVER FACE'S LEAVE
-    // (AppState::FaceFades: the face the pen hovered FADES OUT from this
-    // edge, as Arc's does when the pointer leaves the widget — a key's, a
-    // word button's, an on-screen keyboard key's, the scrub's knob's, a list
-    // row's (architect 2026-11-21) — and the pen latch clears; architect
+    // modal dialog's armed button, the score viewer's scrub drag, the trim
+    // bar's leave stamp and THE HOVER FACE'S LEAVE (AppState::FaceFades: the
+    // face the pen hovered FADES OUT from this edge, as Arc's does when the
+    // pointer leaves the widget — a key's, the scrub's knob's — and the pen
+    // latch clears; architect
     // 2026-11-18 / 2026-11-20). The platform-side
     // sites name their OWN concern and point here rather than each keeping a list that can drift (the setter contract
     // and the member comment in input_core.h).
@@ -2509,24 +2378,15 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // not happened yet, and the pointer is on no button now (the contract
         // is at clear_modal_dialog_press).
         input_handler.clear_modal_dialog_press();
-        // THE RENDER PLAYER'S TWO ARMS go on the same edge (2026-08-28) — the
-        // overlay's row press and the scrub's marker drag, both acts that
-        // have not happened yet and both dropped uncommitted here exactly as
-        // at the button-lost edge (clear_release_time_press_arms).
-        input_handler.clear_folder_overlay_press();
-        input_handler.clear_player_scrub_drag();
+        // THE SCORE VIEWER'S SCRUB goes on the same edge — an act that has
+        // not happened yet, dropped uncommitted here exactly as at the
+        // button-lost edge (clear_release_time_press_arms).
         input_handler.clear_score_scrub_drag();
-        // AND THE NOTIFICATION CARDS' HOVER (2026-08-29), this hook's hover
-        // half: a pointer that has left rests on no card, so every card the
-        // hover paused has its clock re-armed here (a card a press still holds
-        // keeps its bank until the press's own clear, above).
-        input_handler.clear_notification_hover();
         // AND THE HOVER FACE (AppState::FaceFades): a pointer that has left
         // — or a finger that has lifted, or a pen whose hover has ended — is
         // on no face, so the walk answers none (its gate reads the in-window
         // bit dropped above) and THE HOVERED FACE FADES OUT over Arc's
-        // 200 ms (a list row's 150 ms, Arc's row transition;
-        // AppState::FaceFades) from the value it had reached, every fire
+        // 200 ms (AppState::FaceFades) from the value it had reached, every fire
         // alike. THE HOVER_EXIT BEFORE A TIP DOWN is one of them
         // (input_core.h's THE POINTER LEAVE'S THREE FIRES): its fade-out
         // runs a millisecond, under one painted level, before the DOWN's
@@ -2614,15 +2474,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // on the timerfd expiry itself.
         //
         // This is the run loop's own deadline tick, the same expiry the
-        // platform's one software deadline rides — the key repeat
-        // (maybe_fire_repeat, input_core.cpp: GuiInputCore::tick; the touch
-        // window has none) — and the chrome button
-        // hold-repeat and the A/B audition's rests below; the cards are the
-        // tick's FOURTH software deadline and, like the other three, schedule
-        // nothing (kNotificationMs, gui_input.h; the model at notifications.h).
-        // One size test when no card stands; it also re-answers the hover from
-        // the remembered pointer, so a card that slid up under a resting
-        // pointer pauses.
+        // chrome button hold-repeat and the A/B audition's rests below ride;
+        // the cards are the tick's THIRD software deadline and, like the
+        // other two, schedule nothing (kNotificationMs, gui_input.h; the
+        // model at notifications.h). One size test when no card stands.
         notifications.fire_if_due();
 
         // THE STRUCK CARD, ON EVERY TICK ONCE A PIECE IS LOADED (architect
@@ -2692,12 +2547,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // a modal, an overlay (the open's hold answers no: it withholds every
         // paint). THE RECT IS THE CLOCK'S OWN OWNER'S (clock_invalidate_rect):
         // the published cell, or the whole lane while the row has yielded to
-        // an overlay's row, a question's page or the progress page (the cell
-        // then reads zero); either way a rect on
-        // screen, so
-        // the present follows from the damage alone, whatever the forks below
-        // paint there — but none while the on-screen keyboard stands over the
-        // row (that owner's empty rect: nothing to keep awake for under it).
+        // the score viewer's row (the cell then reads zero); either way a
+        // rect on screen, so the present follows from the damage alone,
+        // whatever the forks below paint there.
         if (playback_lifecycle.display_keep_alive_wanted(monotonic_ms()) &&
             gui.display_keep_alive_due())
             invalidate_clock_area();
@@ -2972,8 +2824,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // two frames; the reason is at that compare.)
         // IT IS ALSO WHAT MAKES THE PAINTED CLAIM TRUTHFUL (architect
         // 2026-09-24, strictly as-painted): every chrome claim — the roster's
-        // press, lift, hold-repeat, the
-        // render player's modal row — reads the painted bit rather than the
+        // press, lift, hold-repeat, the score viewer's row — reads the
+        // painted bit rather than the
         // live predicate, so these walks are what carry reality to the face
         // the input acts on.
         // ONE MECHANISM, BOTH HALVES: the selected half shares this
@@ -3109,26 +2961,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             StripDrift top;
             StripDrift row8;
             const uint64_t frame_now = paint_handler.frames_begun + 1;
-            // A KEY UNDER THE ON-SCREEN KEYBOARD DRIFTS NOTHING (architect
-            // 2026-11-20; onscreen_keyboard.h's placement block):
-            // while it stands it covers the bottom icon row whole, whose keys
-            // publish empty rects and paint nothing (paint_bottom_strip's
-            // yield), so a drift there — the whole row going dead at an
-            // editor's open, PLAY's glyph turning back at the play that open
-            // stopped (every editor's open stops play, architect
-            // 2026-11-20), a render's landing greying or lighting a key — is
-            // no pixel of the screen's, and the strip fallback would repaint
-            // the keyboard's rows for a key nobody sees. Skipped, its record cleared; the
-            // keyboard's hide damages its whole surface
-            // (onscreen_keyboard::reconcile_slot_standing), the row among it,
-            // so the row comes back republished.
-            const bool row8_covered = onscreen_keyboard::stands(app);
             for (int i = 0; i < kRedesignButtonCount; ++i) {
                 const RedesignButton id = static_cast<RedesignButton>(i);
-                if (row8_covered && redesign_button_in_transport_row(id)) {
-                    face_narrow_frame[static_cast<size_t>(i)] = 0;
-                    continue;
-                }
                 const AppState::RedesignButtonFace& f = app.redesign_buttons[i];
                 const bool drifted =
                     f.enabled  != redesign_button_enabled(
@@ -3311,35 +3145,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // load's edges reach the chrome.
         ui_snapshot_publish(gui, app, audio, playback, history_prefetch);
 
-        // THE RENDER PLAYER'S MODAL ROW, the same comparator for the second
-        // stash (architect 2026-09-24, strictly as-painted): a button's face
-        // (render_player_button_enabled) moves with state that damages no part
-        // of the row — the device coming up or going absent, a render run
-        // starting or finishing under the Load face, a lock flipping — so the
-        // as-painted bits (AppState::ModalDialogButton::enabled, published by
-        // paint_modal_dialog under a covering clip) are held against the live
-        // predicate here, and any drift pays one damage of the bottom row.
-        // Only while the stash is the player's own (the owner and session the
-        // painter stamped), since a prompt standing over the player owns the
-        // row and its buttons carry no enabled split. Above the loading
-        // return, like the roster's.
-        if (app.render_player.active && app.modal_dialog.valid &&
-            app.modal_dialog.owner == AppState::ModalDialogOwner::Player &&
-            app.modal_dialog.session == app.render_player.session) {
-            for (const AppState::ModalDialogButton& b :
-                 app.modal_dialog.buttons) {
-                if (b.enabled != render_player_button_enabled(
-                                     app, playback, b.player_act)) {
-                    // Through the row's damage owner, so a standing hint over
-                    // the row is repainted from the same composition
-                    // (viewport.h's rule at invalidate_modal_dialog_area).
-                    viewport.invalidate_modal_dialog_area();
-                    break;
-                }
-            }
-        }
-
-        // THE SCORE VIEWER'S ROW, the same comparator (2026-10-26):
+        // THE SCORE VIEWER'S ROW, the roster's comparator for the second
+        // stash (2026-10-26; strictly as-painted, architect 2026-09-24):
         // its PLAY key's face (score_viewer_button_enabled) moves with the
         // soundtrack's load landing, the device and a render run ending, and
         // its skips' faces (2026-10-27) with the playing cursor, whose frames
@@ -3358,53 +3165,12 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             }
         }
 
-        // THE TRIM PRESETS LIST'S ROW, the same comparator (2026-10-28):
-        // its faces (trim_presets_button_enabled) read the highlight
-        // and the active tab's trim, both moved by the list's own acts, which
-        // damage the row — so this holds the as-painted bits against the
-        // live predicate for the edges a clipped frame carried, as the
-        // player's and the score viewer's rows are held.
-        if (app.picker.active && app.modal_dialog.valid &&
-            app.folder_overlay.owner ==
-                AppState::FolderOverlay::Owner::TrimPresets &&
-            app.modal_dialog.owner == AppState::ModalDialogOwner::Picker &&
-            app.modal_dialog.session == app.picker.session) {
-            for (const AppState::ModalDialogButton& b :
-                 app.modal_dialog.buttons) {
-                if (b.enabled != trim_presets_button_enabled(app, b.trim_act)) {
-                    viewport.invalidate_modal_dialog_area();
-                    break;
-                }
-            }
-        }
-
-        // THE BPM FORM'S ROW, the same comparator (2026-10-29): RENDER's
-        // face (bpm_form_button_enabled) reads the owner's three fields,
-        // moved only by the line editor's commits, each returning to a
-        // freshly built form — so this holds the as-painted bits against the
-        // live predicate as the trim list's row is held.
-        if (app.picker.active && app.modal_dialog.valid &&
-            app.folder_overlay.owner ==
-                AppState::FolderOverlay::Owner::BpmForm &&
-            app.modal_dialog.owner == AppState::ModalDialogOwner::Picker &&
-            app.modal_dialog.session == app.picker.session) {
-            for (const AppState::ModalDialogButton& b :
-                 app.modal_dialog.buttons) {
-                if (b.enabled != bpm_form_button_enabled(app, b.bpm_act)) {
-                    viewport.invalidate_modal_dialog_area();
-                    break;
-                }
-            }
-        }
-
         // A STANDING DIALOG HINT IS A FACE TOO (2026-09-29; the
         // roster's words test above, one surface over): a modal
         // button's words are recomposed onto the stash by every paint of the
         // row (paint_modal_dialog), and some of those paints reach the row
-        // alone — the player's clock and scrub cells at scanner cadence carry
-        // Home's previous-track window across its edge ("Previous File" to
-        // "Go to Start", and the shift line with it) with no row damage at
-        // all. The box's words are published AS PAINTED (AppState::
+        // alone — the score viewer's clock and scrub cells at scanner
+        // cadence — with no row damage at all. The box's words are published AS PAINTED (AppState::
         // RedesignTooltip), so a stash that has moved past them is a box
         // standing stale, and the row's damage owner repaints the row, the
         // old box and the rows the new one hangs into. Only while the owner
@@ -3429,17 +3195,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
                  b.tooltip2 != app.redesign_tooltip.painted_line2))
                 viewport.invalidate_modal_dialog_area();
         }
-
-        // THE KEYBOARD SLOT'S SHOW AND HIDE: the comparator's one owner,
-        // onscreen_keyboard::reconcile_slot_standing, where the rule, the
-        // damage and its two callers are — this tick, for a standing change
-        // that declares no damage of its own, and the pre-paint hook below,
-        // which pays every other change ahead of the frame that first paints
-        // it (2026-10-13). The live editor SESSION can change without the
-        // standing moving (a flag-editor retarget, a close and a reopen in
-        // one drained batch); that is the lamps' owner, reconcile_session,
-        // the pre-paint's and the press router's alone.
-        onscreen_keyboard::reconcile_slot_standing(app, viewport);
 
         // THE ROSTER WALK IS NOT MOTION-ONLY. It resolves the tooltip's owner
         // (recompute_redesign_button_hover) from the
@@ -3478,36 +3233,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // roster walk above: the held button IS a live pointer act, and the
         // rows' presses arm no gesture that predicate names.
         input_handler.tick_chrome_press_repeat();
-
-        // Blink the editor cursor independently of playback. Compare the
-        // current visibility against the last painted state and invalidate
-        // the top strip when it flips. Cheap: top_strip is small. THE FLIPS
-        // NEED NO DEADLINE OF THEIR OWN: this tick is the free-running 5 ms
-        // timerfd (arm_playback_timer), so each flip of GtkEntry's timeline
-        // (text_editor::cursor_visible_now) is seen within one tick, and
-        // past its last flip the answer stands and nothing is damaged.
-        if (text_editor::is_active(app.top_flag_editor)) {
-            const bool now_visible =
-                text_editor::cursor_visible_now(app.top_flag_editor);
-            if (now_visible != app.top_flag_editor_blink_last) {
-                app.top_flag_editor_blink_last = now_visible;
-                invalidate_top_strip();
-            }
-        }
-        // Same shape for the line editor of the value sub-page, whose entry
-        // holds the focus for as long as it stands: the caret's visibility
-        // (text_editor::cursor_visible_now — the blink's timeline, and false
-        // while a selection stands) compared against the last painted, and
-        // a flip damages the entry's box alone, where the caret paints
-        // (Viewport::invalidate_dialog_editor_box, the edits' one owner).
-        if (text_editor::is_active(app.settings_editor)) {
-            const bool now_visible =
-                text_editor::cursor_visible_now(app.settings_editor);
-            if (now_visible != app.settings_editor_blink_last) {
-                app.settings_editor_blink_last = now_visible;
-                invalidate_dialog_editor_box();
-            }
-        }
 
         if (app.loading || audio.total_frames() <= 0) return;
 
@@ -3555,11 +3280,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // well (the arm is at GuiAbAudition::fire_if_due; it takes the one
         // stop body, and the natural-end branch below is then unreachable this
         // tick because that body lowers the scanner flag).
-        // This is the run loop's own deadline tick, the same timerfd expiry the
-        // platform's key-repeat deadline rides (maybe_fire_repeat,
-        // input_core.cpp; the touch window has none)
-        // and the same one the chrome button hold-repeat above and the
-        // notification cards' clock at this body's head ride; the act
+        // This is the run loop's own deadline tick, the same timerfd expiry
+        // the chrome button hold-repeat above and the notification cards'
+        // clock at this body's head ride; the act
         // adds no timer of its own. One enum compare when no rest stands. It
         // sits ahead of ma_playing so a play launched here takes this tick's
         // scanner heartbeat rather than waiting for the next.
@@ -3591,9 +3314,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // times coarser until 90 Hz returns (the architect saw the scanner
         // skip ahead and then play smoothly). THE CLOCK CELL is the
         // OFFSCREEN FALLBACK's rect below — the smallest rect that produces a
-        // paint, on screen whenever an act can rest (no rest stands under the
-        // on-screen keyboard, the one surface the row yields to: the clock's
-        // owner, clock_invalidate_rect) — and its repaint during
+        // paint, on screen whenever an act can rest (the clock's owner,
+        // clock_invalidate_rect) — and its repaint during
         // a rest changes no pixel (the timestamp shows the resting cursor's
         // time). EVERY REST TAKES IT, the pair rests with the switch rest:
         // one rule rather than a threshold against one device's timer. It sits
@@ -3699,10 +3421,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // rect — the clock tracks the SCANNER's time while playing, so
             // it is frozen alongside the line for exactly the same stretch —
             // and on screen whenever a project play runs, so a paint is
-            // produced: every surface that covers the bottom icon row, the
-            // on-screen keyboard included, stopped play at its open (every
-            // editor's open stops it, architect 2026-11-20;
-            // stop_playback_for_modal_open). Follow is untouched: no
+            // produced: every surface that covers the bottom icon row
+            // stopped play at its open (every editor's open stops it too,
+            // architect 2026-11-20; stop_playback_for_modal_open). Follow is untouched: no
             // viewport work is added here, and a following viewport keeps
             // the line onscreen so the fallback simply never fires.
             if (scanner_invalidate_rect(waveform_area(app), x).w <= 0)
@@ -3831,30 +3552,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // THE PRE-PAINT HOOK'S ADVANCE — everything the hook writes before a frame
     // paints; the hook below runs it, then the owed check.
     const auto pre_paint_advance = [&]() {
-        // THE ON-SCREEN KEYBOARD'S SESSION OWNER RUNS AHEAD OF EVERY FRAME,
-        // and this hook is the one place a write may still happen with a paint
-        // already committed to: it runs before the damage list is read and is
-        // allowed to add to it (paint_one_frame says so), while
-        // the painter itself may not — which is why the painter stays a pure
-        // reader of the two lamps. A pointer release can open an editor and be
-        // followed straight by the backend's paint with no tick between them,
-        // so without this call the first frame of a NEW edit could show the
-        // previous one's Shift arm or symbol page. It is a no-op with the
-        // surface down and on any frame whose session did
-        // not change, and it sits ABOVE the playback guards below because it
-        // has nothing to do with playback.
-        onscreen_keyboard::reconcile_session(app, viewport);
-        // THE SLOT'S SHOW AND HIDE, ahead of the frame for the same reason
-        // (2026-10-13): an editor opened or closed by this pass's press or
-        // key is painted in this pass, before any tick, and the surface it
-        // raises or leaves must be in this frame's damage (the owner's
-        // record, reconcile_slot_standing).
-        onscreen_keyboard::reconcile_slot_standing(app, viewport);
-        // AND NO FRAME FADES A FACE OF A SURFACE THAT LEFT, for the same
-        // reason (architect 2026-11-20; AppState::FaceFades' WHAT
-        // DOES NOT FADE): a key or a release of this pass can raise a
-        // question, open an overlay or close the keyboard, and that frame
-        // paints before any tick, so the faces of a surface that left are
+        // NO FRAME FADES A FACE OF A SURFACE THAT LEFT (architect 2026-11-20;
+        // AppState::FaceFades' WHAT DOES NOT FADE): a key, a command or a
+        // release of this pass can raise a question, open an overlay or the
+        // score viewer, and that frame paints before any tick, so the faces of a surface that left are
         // dropped here (whatever replaced them paints its looks at once) and
         // the hovered slot goes where no press would act on its face
         // (GuiInputHandler::settle_face_fades; a face's new look is its

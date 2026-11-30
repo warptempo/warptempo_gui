@@ -262,11 +262,7 @@ bool point_in_trim_bridge_span(const AppState& app, double mouse_x,
 
 // The topmost published flag rect under the point, or nullptr — the ONE walk
 // both public answers below take, so "which marker" and "which box of its run"
-// cannot disagree. It reads TWO publications, the lane pass's stash and the
-// open marker-lane editor's riding boxes, and that too is why it is one body: a
-// riding box must resolve to the marker and the cell a resting one resolves
-// to, and the only way to be sure of that is to answer both out of the same
-// walk with the same boundary idiom.
+// cannot disagree: it reads the lane pass's stash alone.
 //
 // A CUE IS TWO RECTS (FlagHitRect, render.h, 2026-10-09): its label's box and
 // its triangle — the chip's hit box (cue_chip_hit_left_px) —
@@ -286,35 +282,6 @@ static const FlagHitRect* topmost_flag_rect(const AppState& app,
                                             double mouse_x, double mouse_y,
                                             bool* on_triangle = nullptr) {
     if (on_triangle) *on_triangle = false;
-    // THE OPEN EDITOR'S RIDING BOXES ARE ASKED FIRST — whichever of the
-    // marker's boxes stand to the RIGHT of the field, re-painted at its right
-    // edge by the editor's painter and published there as a flag rect of their
-    // own (FlagEditorBox::riding_cells, render.h; architect 2026-09-05, THE
-    // RIDING CELLS ARE THE MARKER'S OWN CELLS FOR THE POINTER TOO). They are
-    // asked ahead of the lane's stash because the editor paints LAST, so its
-    // run covers whatever the lane pass drew under it — the same
-    // last-painted-wins rule the backward walk below applies inside the stash.
-    // In practice there is nothing to arbitrate: the two publications cannot
-    // overlap. Under the PAYLOAD field the lane pass suppresses that marker
-    // whole and it has no resting rect at all; under a BOUND field it publishes
-    // one covering what the pass DID draw — the flag box, plus the lower cell
-    // beneath an upper field — which ends exactly where the field begins, the
-    // riding run starting past the field's far side.
-    //
-    // IT IS THE LAST PAINTED FRAME'S TRUTH, like the stash below and for the
-    // same reason: a reader resolves against the run the user is looking at.
-    // (No PRESS reaches this walk while the editor stands, 2026-10-25 —
-    // every editor a modal, its veil consuming a press outside the field.)
-    // The publication is rewritten (and zeroed) by
-    // the next paint, which the editor's close damage schedules. It cannot
-    // outlive its column into the `h` view either — the editor is
-    // keyboard-modal and swallows bare `h`, so the mode cannot be entered with
-    // one open, and the mode's own paint zeroes this.
-    const FlagHitRect& rc = app.flag_editor_box.riding_cells;
-    if (rc.marker_index >= 0 &&
-        flag_hit_rect_contains(rc, mouse_x, mouse_y)) {
-        return &rc;
-    }
     const double px = mouse_x;
     const double py = mouse_y;
     for (auto it = app.flag_hit_rects.rbegin();
