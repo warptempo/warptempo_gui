@@ -32,7 +32,6 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
-#include <initializer_list>
 #include <cassert>
 #include <cerrno>
 #include <clocale>
@@ -44,7 +43,6 @@
 #include <expected>
 #include <filesystem>
 #include <fstream>
-#include <map>
 #include <mutex>
 #include <string>
 #include <string_view>
@@ -167,8 +165,8 @@ void route_stdio_to_logcat() {
 // GuiPlatform as an ordinary local, through the portable gui_main body, so
 // there is no argument through which android_main could hand it the glue's
 // `android_app*`. android_main parks it here BEFORE calling gui_main and
-// init() adopts it; the two statics gui_main asks before any GuiPlatform
-// exists (device_config_defaults, read_asset_dir) read it too, and nothing
+// init() adopts it; the one static gui_main asks before any GuiPlatform
+// exists (device_config_defaults) reads it too, and nothing
 // writes it but android_main. The lifetime is trivially safe — android_main's
 // own frame outlives gui_main's — and it is never cleared: nothing reads it
 // once gui_main has returned, and android_main runs once per process (its
@@ -777,8 +775,8 @@ GuiPlatform::~GuiPlatform() {
 // init()
 // ---------------------------------------------------------------------------
 
-// THE ONE ASSET READ WHOLE (2026-11-09; the icons' directory walk below
-// and the defaults file's single read share it): `path` opened through the
+// THE ONE ASSET READ WHOLE (2026-11-09; the defaults file's single read
+// below is its one caller): `path` opened through the
 // activity's AAssetManager and read to its length. THE ERROR ARM'S
 // PRODUCERS: an asset that will not open or not read whole (IO on the
 // installed APK, or a build that packed no such file).
@@ -818,7 +816,8 @@ read_asset_whole(AAssetManager* mgr, const std::string& path) {
 // last snapshotted, and none is spelled in code. THE ERROR ARM'S PRODUCERS:
 // an asset that will not open or read whole, and a file the reader refuses,
 // both build defects, the file being the program's own (no manager is
-// breach-only, read_asset_dir's below); gui_main answers each exactly as it
+// breach-only: the bridge hands the activity and its manager in at
+// nativeCreate, before android_main runs); gui_main answers each exactly as it
 // answers a bad config — one line and no window.
 // A STATIC THAT READS THE BACKEND'S GLOBAL: this accessor is asked before any
 // GuiPlatform exists (gui_main resolves the config ahead of init()), and the
@@ -840,57 +839,6 @@ std::expected<DeviceConfig, std::string> GuiPlatform::device_config_defaults() {
                                kAsset + "': " + cfg.error());
     }
     return *cfg;
-}
-
-// THE ICON BUNDLE IS THE APK'S ASSET DIRECTORY (contract at the
-// declaration, bundled_icon_files): build_apk.sh copies the repository's
-// assets/icons/*.svg into assets/icons/, and one reader
-// lists an asset directory (AAssetManager_openDir lists FILES only) and
-// reads every name ending one of `suffixes` whole. The manager is the
-// activity's, off the file-scope pointer android_main parks before gui_main asks (the road
-// device_config_defaults takes). THE ERROR ARM'S PRODUCERS: an asset listed
-// but not opened or not read whole (IO on the installed APK), a directory
-// that will not list, and no activity or manager (breach-only: the bridge
-// hands both in at nativeCreate, before android_main runs).
-static std::expected<std::map<std::string, std::string>, std::string>
-read_asset_dir(const std::string& dir_name,
-               std::initializer_list<std::string_view> suffixes) {
-    AAssetManager* mgr = (g_android_app && g_android_app->activity)
-                             ? g_android_app->activity->assetManager
-                             : nullptr;
-    if (!mgr) return std::unexpected(std::string("no AAssetManager"));
-    AAssetDir* dir = AAssetManager_openDir(mgr, dir_name.c_str());
-    if (!dir) {
-        return std::unexpected("could not list the APK's " + dir_name +
-                               "/ assets");
-    }
-    std::map<std::string, std::string> out;
-    std::string failure;
-    while (const char* entry = AAssetDir_getNextFileName(dir)) {
-        const std::string name = entry;
-        if (std::ranges::none_of(suffixes, [&](std::string_view sfx) {
-                return name.ends_with(sfx);
-            }))
-            continue;
-        auto bytes = read_asset_whole(mgr, dir_name + "/" + name);
-        if (!bytes) {
-            failure = std::move(bytes.error());
-            break;
-        }
-        out.emplace(name, std::move(*bytes));
-    }
-    AAssetDir_close(dir);
-    if (!failure.empty()) return std::unexpected(std::move(failure));
-    return out;
-}
-
-// AAssetManager_openDir answers an EMPTY listing, not a failure, for a
-// directory the APK lacks, so icons missing from the package reach the load
-// as missing files, the first named — the same hard fail (contract at the
-// declaration).
-std::expected<std::map<std::string, std::string>, std::string>
-GuiPlatform::bundled_icon_files() {
-    return read_asset_dir("icons", {".svg"});
 }
 
 bool GuiPlatform::init(int width, int height, const char* /*title*/) {

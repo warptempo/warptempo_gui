@@ -2328,9 +2328,10 @@ enum class RedesignButton {
     // UNDER THE GRID ITERATIONS LAMP IN EVERY STATE, where 1..4 are dead —
     // the two tabs share both marker stores, so a bracket is common to both
     // and a switch strands nothing (is_tab_selector_key, gui_input.h). Each
-    // wears its letter, Liberation Sans Bold's own outline on the icon road
-    // (Icon::TabA / Icon::TabB, architect 2026-11-24, "L1"); no text size is
-    // added. The active tab is said here alone (the bottom left is the
+    // wears its letter (architect 2026-11-24, "L1"), the Material key's own
+    // label in the layout (MainPageSurface's LETTERED): the names the roster
+    // gives the pair, Icon::TabA / Icon::TabB, are published and never looked
+    // up. The active tab is said here alone (the bottom left is the
     // timestamp alone).
     ViewTabA, ViewTabB,
     // THE BOTTOM ICON ROW (architect 2026-08-11, the touch arc's first
@@ -16042,22 +16043,17 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
     return {nullptr, nullptr};
 }
 
-// THE KEY'S GLYPH (THE ROSTER AS RULED, architect 2026-11-02, and
-// Papirus's, 2026-11-17, re-picked by him 2026-11-22, 2026-11-23 and
-// 2026-11-27 — the marker pair, DRAG, RESTRICT, CUMULATIVE, SAVE's Commit /
-// Pull / Check faces and the history view's OLDER / NEWER wearing our own
-// drawings (icons.h's head) —
-// rows of the importer's table: EDIT, HISTORY, SOURCE, TARGET, SESSION and
-// LOCK one glyph each, no state swap; PLAYER the headphones (architect
-// 2026-11-22); BPM shares the title bar's single note (icons.h's head), all
-// deliberate) — the enumerator's drawing (icons.h's head)
-// centered on each roster key's box (paint_handler.cpp's paint_key_glyph),
-// the act's name the tooltip's (redesign_button_tooltip, above). THIS TABLE
-// IS EACH KEY'S RESTING GLYPH; THE PAINTERS READ THE
-// STATEFUL OVERLOAD BELOW. A re-pick is a row here (and, for a drawing not
-// yet imported, a row of the importer's table, tools/icons/
-// import_papirus.py, and a rerun); a re-pick of the drawing alone is a row
-// of the importer's table.
+// THE KEY'S DRAWING, BY NAME (THE ROSTER AS RULED, architect 2026-11-02;
+// EDIT, HISTORY, SOURCE, TARGET, SESSION and LOCK one drawing each, no state
+// swap; PLAYER the headphones, architect 2026-11-22) — the enumerator
+// (icons.h's head) the KEYS section publishes for each roster key, which the
+// Material chrome maps to its own drawable (MainPageSurface's ICONS;
+// tools/icons/material_symbols.txt the mapping's record), the act's name
+// the tooltip's (redesign_button_tooltip, above). THIS TABLE IS EACH KEY'S
+// RESTING DRAWING; THE KEYS SECTION READS THE STATEFUL OVERLOAD BELOW
+// (ui_snapshot.cpp). A re-pick is a row here (and, for a name the chrome
+// has no drawable for, a row of its table); a re-pick of the drawable
+// alone is a row of the chrome's table.
 // (The rows' comments name a key by its short name, OPEN, SAVE ….)
 inline constexpr icons::Icon redesign_button_icon(RedesignButton b) {
     using icons::Icon;
@@ -16085,7 +16081,7 @@ inline constexpr icons::Icon redesign_button_icon(RedesignButton b) {
         case RedesignButton::IconScore:                 return Icon::ViewMediaLyrics;
         case RedesignButton::IconSettings:              return Icon::SettingsConfigure;
         // RELEASE wears the Bluetooth sign between two dots (architect
-        // 2026-11-26, his pick, Papirus's panel/bluetooth-paired).
+        // 2026-11-26, his pick).
         case RedesignButton::IconRelease:               return Icon::BluetoothPaired;
         case RedesignButton::IconHistory:               return Icon::ShallowHistory;
         case RedesignButton::SessionHistory:            return Icon::DeepHistory;
@@ -16107,7 +16103,8 @@ inline constexpr icons::Icon redesign_button_icon(RedesignButton b) {
         case RedesignButton::ViewWarp:                  return Icon::Speedometer;
         case RedesignButton::ViewPhase:                 return Icon::ChronometerStart;
         // THE TAB PAIR wears its letters (architect 2026-11-24, "L1"):
-        // Liberation Sans Bold's own A and B on the icon road (icons.h's head).
+        // the keys' faces are the layout's A and B (MainPageSurface's
+        // LETTERED), so these two names are published and never looked up.
         case RedesignButton::ViewTabA:                  return Icon::TabA;
         case RedesignButton::ViewTabB:                  return Icon::TabB;
         case RedesignButton::TransportPlayStop:         return Icon::MediaPlaybackStart;
@@ -16122,8 +16119,7 @@ inline constexpr icons::Icon redesign_button_icon(RedesignButton b) {
         case RedesignButton::IconAddToSelection:        return Icon::EditSelect;
         case RedesignButton::IconCopyPhaseResets:       return Icon::EditCopy;
         // PASTE wears edit-paste (architect 2026-11-08),
-        // COPY's edit-copy beside it: a distinct drawing by realpath and path
-        // data (assets/icons/README.md's provenance).
+        // COPY's edit-copy beside it, a distinct drawing.
         case RedesignButton::IconPastePhaseResets:      return Icon::EditPaste;
         case RedesignButton::IconValueDrag:             return Icon::TransformMoveVertical;
         case RedesignButton::TransportWalkPrevious:     return Icon::BboxPrev;

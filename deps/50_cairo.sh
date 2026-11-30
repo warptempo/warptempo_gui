@@ -18,9 +18,8 @@
 # termux both hard-code png+zlib enabled -- so it is the first thing to revert
 # (to -Dpng=enabled plus a staged libpng, ~200 KB) if anything here bites.
 #
-# Nothing in the product asks CAIRO to decode a PNG: the icons are resvg's
-# (svg_icon.cpp), and the pictures the product does decode -- the score
-# viewer's grayscale JPEG pages (score_page_worker.h) -- are decoded by the
+# Nothing in the product asks CAIRO to decode a PNG: the pictures the
+# product does decode -- the score viewer's grayscale JPEG pages (score_page_worker.h) -- are decoded by the
 # platform's AImageDecoder, so the Android backend asks cairo for nothing
 # but the image surface and cairo-ft.
 #

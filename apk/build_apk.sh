@@ -15,8 +15,8 @@
 #
 # Pipeline:
 #   0. debug keystore (keytool)         5. apk/package_java.sh: the Material
-#   1. assets (the icons, the              closure and the app's res/, Java and
-#      device defaults)                    manifest compiled, linked and dexed
+#   1. assets (the device defaults)        closure and the app's res/, Java and
+#                                          manifest compiled, linked and dexed
 #   2. cmake configure                  6. zip the .so (-0) in
 #   3. cmake build (the .so)            7. zipalign -P 16
 #   4. the launcher icon rendered       8. apksigner sign  9. verify
@@ -80,7 +80,7 @@ else
 fi
 
 # resvg rasterises the launcher icon's drawing and ImageMagick 7's magick
-# frames it at every build (step 5); both checked here, before any work, so a
+# frames it at every build (step 4); both checked here, before any work, so a
 # host without one stops at once.
 command -v resvg >/dev/null \
     || wt_die "resvg not found: the launcher icon is rendered at every build -- install resvg (Arch: resvg)"
@@ -91,23 +91,6 @@ rm -rf "$PKGDIR"
 mkdir -p "$ASSETS" "$STAGING/lib/$WT_ABI"
 
 # --- 1. assets ------------------------------------------------------------
-# THE BUNDLED ICONS, ONE SET (icons.h's head; Papirus alone, architect
-# 2026-11-21, send GG): every `.svg` of the repository's assets/icons/
-# (tools/icons/import_papirus.py's drawings) copied into the package's
-# assets/icons/, which aapt2 link's -A packs (deflated) as the APK's `icons/`
-# asset directory. The folder holds regular files alone (cp -L stays: a link
-# would be copied as the file it names). The app reads the set in place at
-# launch, never copying it out (icons.h's load_set;
-# GuiPlatform::bundled_icon_files, platform_android.cpp). An empty folder is
-# a build defect and stops the script here.
-ICON_DIR="$APPDIR/../assets/icons"
-shopt -s nullglob
-ICON_FILES=("$ICON_DIR"/*.svg)
-shopt -u nullglob
-[ "${#ICON_FILES[@]}" -gt 0 ] || wt_die "no .svg files under $ICON_DIR"
-mkdir -p "$ASSETS/icons"
-cp -fL "${ICON_FILES[@]}" "$ASSETS/icons/"
-wt_say "assets: icons, ${#ICON_FILES[@]} files"
 # THE DEVICE CONFIG'S FIRST-RUN VALUES: the repository's tracked
 # assets/device_config_defaults (the tablet's own config as last snapshotted
 # by tools/snapshot_device_defaults.sh; src/gui/device_config.h's THE
@@ -139,9 +122,8 @@ wt_say "linked: $(stat -c%s "$STAGING/lib/$WT_ABI/$LIBNAME") bytes (stripped)"
 # tracked, and its two PNG layers per density, RENDERED HERE AT EVERY BUILD
 # from the drawing into a staged copy of res/ under the package tree, which
 # step 5 compiles. THE DRAWING is assets/icons/MusicNote16th.svg,
-# PAPIRUS'S NOTE, the one the app paints in its title bar, on the BPM key and
-# on the BPM form's rows (architect 2026-11-21, send HH: one drawing, one file, read in place, no
-# copy; assets/icons/README.md its provenance), a `currentColor` drawing
+# PAPIRUS'S NOTE (architect 2026-11-21, send HH: one drawing, one file, read in place, no
+# copy; THIRD_PARTY.md its provenance), a `currentColor` drawing
 # painted LAUNCHER_INK, the font color (the row's `.text`), through resvg's user
 # stylesheet (below). THE FRAMING
 # (Android's adaptive mask demands a full-bleed square): the FOREGROUND the
@@ -150,8 +132,8 @@ wt_say "linked: $(stat -c%s "$STAGING/lib/$WT_ABI/$LIBNAME") bytes (stripped)"
 # little, leaving it just slightly larger than the old breeze version" --
 # Papirus's note inks 23 x 40.25 dp at 46 dp, about the retired Breeze
 # note's width and ~6 % taller, well inside the 66 dp safe circle;
-# ic_launcher.xml's head the arithmetic) -- an SVG rendered by RESVG, the
-# product's own renderer (svg_icon.cpp), at the art's height, its width the
+# ic_launcher.xml's head the arithmetic) -- an SVG rendered by RESVG
+# at the art's height, its width the
 # drawing's box's (the note's 16 x 16 width and height, no viewBox, which
 # resvg scales whole to the height: a 46 dp square), never rasterised small and
 # upscaled (magick's own delegate renders the SVG at its user size and
@@ -163,12 +145,9 @@ wt_say "linked: $(stat -c%s "$STAGING/lib/$WT_ABI/$LIBNAME") bytes (stripped)"
 # one color over the whole
 # square, which the launcher's mask cuts to its shape. Per density f, the 46 dp art A = 46f px on the 108 dp canvas C = 108f
 # px (ic_launcher.xml's head holds the table and the safe-zone arithmetic).
-# Byte-stable: -strip drops the date chunks. Cairo paints the
-# chrome and the glyphs onto the backbuffer (Papirus's SVGs rasterised
-# by resvg, svg_icon.cpp, each copied by cairo); the canvas interior and the
-# score page are the GPU's (canvas_sink.h).
-APP_ICON="$ICON_DIR/MusicNote16th.svg"
-[ -f "$APP_ICON" ] || wt_die "missing $ICON_DIR/MusicNote16th.svg (the launcher icon's drawing, Papirus's note)"
+# Byte-stable: -strip drops the date chunks.
+APP_ICON="$APPDIR/../assets/icons/MusicNote16th.svg"
+[ -f "$APP_ICON" ] || wt_die "missing $APP_ICON (the launcher icon's drawing, Papirus's note)"
 # THE ICON'S TWO COLORS ARE READ, NEVER SPELLED HERE: the compiled row of
 # the look's tones, kArcDarkTones in src/gui/gui_theme.h (architect
 # 2026-11-21, send GG: the tones compiled, each line its Arc source), is
@@ -188,8 +167,8 @@ launcher_tone() {                     # $1 = the row's member -> "#RRGGBB"
 LAUNCHER_GROUND=$(launcher_tone ground)
 LAUNCHER_INK=$(launcher_tone text)
 wt_say "launcher icon: ground $LAUNCHER_GROUND, ink $LAUNCHER_INK (kArcDarkTones, $(basename "$GUI_THEME_H"))"
-# THE INK IS GIVEN AS resvg's USER STYLESHEET, the app's own road
-# (svg_icon::parse): the drawing paints in `currentColor` and the one-rule
+# THE INK IS GIVEN AS resvg's USER STYLESHEET: the drawing paints in
+# `currentColor` and the one-rule
 # sheet sets the root's `color`. The sheet is a build product under the
 # package tree, never a file in the repository.
 LAUNCHER_CSS="$PKGDIR/launcher_ink.css"
