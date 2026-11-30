@@ -1,65 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE APP'S THEME, DARK (the system's dark mode): values/themes.xml's twin,
-     the same roles item for item, from the same source (Brave's Nala tokens,
-     github.com/brave/leo src/tokens/universal.variables.json, leo
-     cc21b07fd9c66a59b7c14965868e5cd2c6c5dcc0), its `color.dark.schemes`
-     (architect 2026-11-29: "I do prefer the Brave browser color scheme").
-     Unset as in the light theme: surface-tint (#BCC6F3, the primary), shadow and
-     scrim (#000000), no Material Components attribute carrying them. The
-     parent's DayNight resolves to the dark Material 3 Expressive theme under
-     this qualifier. Dynamic color is never applied. -->
+     the same items item for item; that file's head says where every tone
+     comes from (the tablet's own system palette through Material dynamic
+     color, architect 2026-11-29: "follow"). Under this qualifier the parent's
+     DayNight resolves to the dark Material 3 Expressive theme, whose dynamic
+     overlay is ThemeOverlay.Material3Expressive.DynamicColors.Dark: on the
+     tablet every role is the device's @android:color/system_*_dark. THIS THEME
+     SETS NO COLOR ROLE. -->
 <resources>
     <style name="Theme.Warptempo" parent="Theme.Material3Expressive.DayNight.NoActionBar">
-        <item name="colorPrimary">#BCC6F3</item>
-        <item name="colorOnPrimary">#212848</item>
-        <item name="colorPrimaryContainer">#303A68</item>
-        <item name="colorOnPrimaryContainer">#DFE4F6</item>
-        <item name="colorPrimaryInverse">#434FCF</item>
-        <item name="colorPrimaryFixed">#DFE4F6</item>
-        <item name="colorPrimaryFixedDim">#BCC6F3</item>
-        <item name="colorOnPrimaryFixed">#15192D</item>
-        <item name="colorOnPrimaryFixedVariant">#303A68</item>
-
-        <item name="colorSecondary">#BBC1FF</item>
-        <item name="colorOnSecondary">#2D2E42</item>
-        <item name="colorSecondaryContainer">#373967</item>
-        <item name="colorOnSecondaryContainer">#D7DBFF</item>
-        <item name="colorSecondaryFixed">#D7DBFF</item>
-        <item name="colorSecondaryFixedDim">#BBC1FF</item>
-        <item name="colorOnSecondaryFixed">#18182C</item>
-        <item name="colorOnSecondaryFixedVariant">#373967</item>
-
-        <item name="colorTertiary">#F2B1DB</item>
-        <item name="colorOnTertiary">#402036</item>
-        <item name="colorTertiaryContainer">#5D2E4E</item>
-        <item name="colorOnTertiaryContainer">#F8D2EA</item>
-        <item name="colorTertiaryFixed">#F8D2EA</item>
-        <item name="colorTertiaryFixedDim">#F2B1DB</item>
-        <item name="colorOnTertiaryFixed">#281421</item>
-        <item name="colorOnTertiaryFixedVariant">#5D2E4E</item>
-
-        <item name="colorError">#FCB4AA</item>
-        <item name="colorOnError">#471E1D</item>
-        <item name="colorErrorContainer">#682C29</item>
-        <item name="colorOnErrorContainer">#FBDDD8</item>
-
-        <item name="android:colorBackground">#141415</item>
-        <item name="colorOnBackground">#E4E4E5</item>
-        <item name="colorSurface">#141415</item>
-        <item name="colorOnSurface">#E4E4E5</item>
-        <item name="colorSurfaceVariant">#464649</item>
-        <item name="colorOnSurfaceVariant">#C9C9CA</item>
-        <item name="colorSurfaceDim">#141414</item>
-        <item name="colorSurfaceBright">#39393B</item>
-        <item name="colorSurfaceContainerLowest">#0F0F0F</item>
-        <item name="colorSurfaceContainerLow">#1C1C1D</item>
-        <item name="colorSurfaceContainer">#1F1F23</item>
-        <item name="colorSurfaceContainerHigh">#29292D</item>
-        <item name="colorSurfaceContainerHighest">#343438</item>
-        <item name="colorSurfaceInverse">#E4E4E5</item>
-        <item name="colorOnSurfaceInverse">#303032</item>
-
-        <item name="colorOutline">#909093</item>
-        <item name="colorOutlineVariant">#464649</item>
+        <!-- THE CHROME'S GROUND AND THE SYSTEM'S BARS: colorSurfaceContainerHigh
+             (values/themes.xml's twin items say why and what is still a
+             guess). -->
+        <item name="android:windowBackground">?attr/colorSurfaceContainerHigh</item>
+        <item name="android:statusBarColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="android:navigationBarColor">?attr/colorSurfaceContainerHigh</item>
+        <!-- Light icons on the dark bars (dark mode). -->
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
     </style>
 </resources>

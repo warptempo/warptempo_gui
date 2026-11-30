@@ -1,74 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE APP'S THEME, LIGHT (the system's light mode; values-night/themes.xml is
-     the dark twin, the same roles item for item): Material 3 Expressive, no
-     action bar (the layout carries its own MaterialToolbar), THE COLOR ROLES SET
-     BY HAND TO BRAVE'S SCHEME (architect 2026-11-29: "I do prefer the Brave
-     browser color scheme"). THE SOURCE: Brave's design tokens, Nala,
-     github.com/brave/leo src/tokens/universal.variables.json (last changed in
-     leo at cc21b07fd9c66a59b7c14965868e5cd2c6c5dcc0, 2026-09-07; read
-     2026-11-29), `color.light.schemes`, which publishes all 49 Material 3 roles:
-     one item a role below, each value the token's own. THREE ROLES HAVE NO
-     THEME ATTRIBUTE in Material Components 1.14.0 and are not set:
-     surface-tint (#434FCF, which is the primary, the parent's own derivation of
-     the tint), shadow and scrim (#000000). `background` is the window's
-     android:colorBackground.
+     the dark twin, the same items item for item): Material 3 Expressive, no
+     action bar (the layout carries its own MaterialToolbar).
 
-     DYNAMIC COLOR IS NEVER APPLIED (nothing calls DynamicColors): the
-     wallpaper never colors the app. The parent's other attributes (shapes,
-     type, the legacy M2 color names colorPrimaryVariant / colorSecondaryVariant
-     and AppCompat's colorAccent) stay stock. -->
+     THE COLORS ARE THE TABLET'S OWN SYSTEM PALETTE (architect 2026-11-29,
+     "follow": the app takes Material dynamic color, as Brave does by default;
+     MainActivity.onCreate applies it and owns the ruling). THIS THEME SETS NO
+     COLOR ROLE. Where each visible tone comes from:
+     - DynamicColors applies the theme's dynamicColorThemeOverlay,
+       ThemeOverlay.Material3Expressive.DynamicColors.Light (dark:
+       ThemeOverlay.Material3Expressive.DynamicColors.Dark), whose parent
+       ThemeOverlay.Material3.DynamicColors.Light (Material Components 1.14.0,
+       values-v31) replaces every color role, android:colorBackground and the
+       text colors by the library's m3_sys_color_dynamic_light_* resources; at
+       API 34 and up (the tablet) those are the device's own
+       @android:color/system_*_light (values-v34: colorSurfaceContainerHigh
+       is system_surface_container_high_light, colorOnSurface
+       system_on_surface_light, and so on).
+     - So on screen: the window, the system's bars, the top bar's ground and
+       the key row's ground are colorSurfaceContainerHigh (the items below; the
+       MaterialToolbar paints a transparent background of its own, the row
+       none, so both show the window); the bar's title colorOnSurface (its
+       TitleLarge text appearance's textColorPrimary, the overlay's
+       on-surface list); a key's icon colorOnSurfaceVariant, colorPrimary when
+       Follow is lit, and its hover fill and press ripple those same roles at
+       Material's state-layer opacities (color/key_container.xml, the stock
+       ripple); Chromium's oval on Zoom Out colorOnSurface at 8 % / 12 %.
+     - Where dynamic color is not available (below API 31, which only the
+       manifest's floor of 30 admits; never on the tablet) the parent's own
+       stock baseline roles stand.
+     The parent's other attributes (shapes, type, the legacy M2 color names)
+     stay stock. -->
 <resources>
     <style name="Theme.Warptempo" parent="Theme.Material3Expressive.DayNight.NoActionBar">
-        <item name="colorPrimary">#434FCF</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="colorPrimaryContainer">#DFE4F6</item>
-        <item name="colorOnPrimaryContainer">#15192D</item>
-        <item name="colorPrimaryInverse">#BCC6F3</item>
-        <item name="colorPrimaryFixed">#DFE4F6</item>
-        <item name="colorPrimaryFixedDim">#BCC6F3</item>
-        <item name="colorOnPrimaryFixed">#15192D</item>
-        <item name="colorOnPrimaryFixedVariant">#303A68</item>
-
-        <item name="colorSecondary">#414379</item>
-        <item name="colorOnSecondary">#FFFFFF</item>
-        <item name="colorSecondaryContainer">#D7DBFF</item>
-        <item name="colorOnSecondaryContainer">#18182C</item>
-        <item name="colorSecondaryFixed">#D7DBFF</item>
-        <item name="colorSecondaryFixedDim">#BBC1FF</item>
-        <item name="colorOnSecondaryFixed">#18182C</item>
-        <item name="colorOnSecondaryFixedVariant">#373967</item>
-
-        <item name="colorTertiary">#6C355B</item>
-        <item name="colorOnTertiary">#FCFBFC</item>
-        <item name="colorTertiaryContainer">#F8D2EA</item>
-        <item name="colorOnTertiaryContainer">#281421</item>
-        <item name="colorTertiaryFixed">#F8D2EA</item>
-        <item name="colorTertiaryFixedDim">#F2B1DB</item>
-        <item name="colorOnTertiaryFixed">#281421</item>
-        <item name="colorOnTertiaryFixedVariant">#5D2E4E</item>
-
-        <item name="colorError">#9E0009</item>
-        <item name="colorOnError">#FFFFFF</item>
-        <item name="colorErrorContainer">#FBDDD8</item>
-        <item name="colorOnErrorContainer">#2C1312</item>
-
-        <item name="android:colorBackground">#FAFAFB</item>
-        <item name="colorOnBackground">#1C1C1D</item>
-        <item name="colorSurface">#FAFAFB</item>
-        <item name="colorOnSurface">#1C1C1D</item>
-        <item name="colorSurfaceVariant">#E4E4E5</item>
-        <item name="colorOnSurfaceVariant">#464649</item>
-        <item name="colorSurfaceDim">#E4E4E5</item>
-        <item name="colorSurfaceBright">#FAFAFB</item>
-        <item name="colorSurfaceContainerLowest">#FFFFFF</item>
-        <item name="colorSurfaceContainerLow">#FAFAFB</item>
-        <item name="colorSurfaceContainer">#F2F2F3</item>
-        <item name="colorSurfaceContainerHigh">#E8E8EB</item>
-        <item name="colorSurfaceContainerHighest">#E4E4E5</item>
-        <item name="colorSurfaceInverse">#303032</item>
-        <item name="colorOnSurfaceInverse">#F2F2F3</item>
-
-        <item name="colorOutline">#78787C</item>
-        <item name="colorOutlineVariant">#C9C9CA</item>
+        <!-- THE CHROME'S GROUND AND THE SYSTEM'S BARS: colorSurfaceContainerHigh
+             (architect's lean, 2026-11-29: the chrome wears the tone of Brave's
+             tab strip, 24262E measured on the tablet in dark, and the canvas
+             will wear colorSurface, the darker tone of Brave's toolbar).
+             WHICH CONTAINER ROLE IS THE TAB STRIP'S TONE on this tablet, High or
+             Highest, is not known off glass: High is the first guess and
+             MainActivity's palette probe settles it. These are read from the
+             theme when the window's decor is made (setContentView), after
+             DynamicColors has overlaid the activity's theme, so the ?attr
+             resolves to the system's role. The window background replaces the
+             parent's ?android:attr/colorBackground; the bars replace the
+             framework's default (the status bar takes colorPrimaryDark, which
+             the parent sets to colorPrimary; the navigation bar black). -->
+        <item name="android:windowBackground">?attr/colorSurfaceContainerHigh</item>
+        <item name="android:statusBarColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="android:navigationBarColor">?attr/colorSurfaceContainerHigh</item>
+        <!-- Dark icons on the light bars (light mode). -->
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <!-- No scrim of the system's over the bars: their color is the chrome's
+             own and its icons follow the two items above. -->
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
     </style>
 </resources>

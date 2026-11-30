@@ -15,6 +15,7 @@ import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.BatteryManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -31,6 +32,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.DynamicColors;
 import com.google.android.material.snackbar.Snackbar;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -55,8 +57,10 @@ import java.nio.charset.StandardCharsets;
  *
  * <p>THE SYSTEM'S BARS ARE SHOWN (architect 2026-11-29): the window is laid
  * inside the status bar and the taskbar (targetSdk 34; deps/toolchain/00_env.sh
- * owns the number and says why it stays), the theme's surface showing behind
- * them. Nothing here hides, sizes or colours a bar.
+ * owns the number and says why it stays), the bars wearing the chrome's ground
+ * by the theme's own items (res/values/themes.xml). Nothing here hides, sizes
+ * or colors a bar; onCreate applies dynamic color, which the theme's bar items
+ * then read.
  *
  * <p>TWO TOP-LEVEL CLASSES: this one and CanvasView, the surface's view, whose
  * head says what it forwards (the chrome is views, so the Java side is no
@@ -316,7 +320,22 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // THE APP FOLLOWS THE TABLET'S SYSTEM PALETTE (architect 2026-11-29:
+        // "Number 1, follow"; "yes, Brave does look better"): Material dynamic
+        // color, what Brave applies by default. This supersedes his earlier
+        // ruling that Material You was "an optional for later". The call
+        // overlays the activity's theme with the theme's
+        // dynamicColorThemeOverlay (res/values/themes.xml's head says what that
+        // replaces and where each tone then comes from); it is a no-op below
+        // API 31 (DynamicColors.isDynamicColorAvailable; from API 33 it is
+        // always available, so always on the tablet). BEFORE super.onCreate, as
+        // Chromium's ChromeBaseAppCompatActivity does: the overlay must be on the
+        // theme before setContentView makes the window's decor, which is when
+        // the theme's window background and bar colors are read, so their
+        // ?attr roles resolve to the system's.
+        DynamicColors.applyToActivityIfAvailable(this);
         super.onCreate(savedInstanceState);
+        logSystemPalette();
         // THE SCREEN STAYS ON while this window is shown: a window flag, the
         // activity's to set (the native side has no window of its own to flag;
         // the contract's head).
@@ -423,6 +442,93 @@ public class MainActivity extends AppCompatActivity {
                 .setOnAudioFocusChangeListener(
                         new FocusListener(), new Handler(Looper.getMainLooper()))
                 .build();
+    }
+
+    // THE PALETTE PROBE (2026-11-29; one logcat line a name, no picture
+    // change): the device's system palette, both the dark and the light set,
+    // each line `palette: <name> #RRGGBB` (the alpha appended where it is not
+    // opaque), under the app's tag. What it is for: the chrome's ground wears
+    // colorSurfaceContainerHigh as the first guess for the tone of Brave's tab
+    // strip (24262E measured on the tablet in dark, 2026-11-29; the canvas will
+    // wear colorSurface, Brave's toolbar tone 17171A), and these values tell
+    // which container role that tone really is on this tablet (High or
+    // Highest), and give the numbers should the architect want them. IT LEAVES
+    // ONCE THAT IS SETTLED. The names are the android-35 jar's API 34
+    // android.R.color.system_* roles; below API 34 none exists and nothing is
+    // logged.
+    private static final String[] PALETTE_NAMES = {
+        "system_surface", "system_surface_dim", "system_surface_bright",
+        "system_surface_container_lowest", "system_surface_container_low",
+        "system_surface_container", "system_surface_container_high",
+        "system_surface_container_highest", "system_on_surface",
+        "system_on_surface_variant", "system_outline", "system_outline_variant",
+        "system_primary", "system_on_primary", "system_primary_container",
+        "system_on_primary_container", "system_secondary",
+        "system_secondary_container", "system_on_secondary_container",
+        "system_tertiary", "system_tertiary_container", "system_error",
+    };
+    private static final int[] PALETTE_DARK = {
+        android.R.color.system_surface_dark,
+        android.R.color.system_surface_dim_dark,
+        android.R.color.system_surface_bright_dark,
+        android.R.color.system_surface_container_lowest_dark,
+        android.R.color.system_surface_container_low_dark,
+        android.R.color.system_surface_container_dark,
+        android.R.color.system_surface_container_high_dark,
+        android.R.color.system_surface_container_highest_dark,
+        android.R.color.system_on_surface_dark,
+        android.R.color.system_on_surface_variant_dark,
+        android.R.color.system_outline_dark,
+        android.R.color.system_outline_variant_dark,
+        android.R.color.system_primary_dark,
+        android.R.color.system_on_primary_dark,
+        android.R.color.system_primary_container_dark,
+        android.R.color.system_on_primary_container_dark,
+        android.R.color.system_secondary_dark,
+        android.R.color.system_secondary_container_dark,
+        android.R.color.system_on_secondary_container_dark,
+        android.R.color.system_tertiary_dark,
+        android.R.color.system_tertiary_container_dark,
+        android.R.color.system_error_dark,
+    };
+    private static final int[] PALETTE_LIGHT = {
+        android.R.color.system_surface_light,
+        android.R.color.system_surface_dim_light,
+        android.R.color.system_surface_bright_light,
+        android.R.color.system_surface_container_lowest_light,
+        android.R.color.system_surface_container_low_light,
+        android.R.color.system_surface_container_light,
+        android.R.color.system_surface_container_high_light,
+        android.R.color.system_surface_container_highest_light,
+        android.R.color.system_on_surface_light,
+        android.R.color.system_on_surface_variant_light,
+        android.R.color.system_outline_light,
+        android.R.color.system_outline_variant_light,
+        android.R.color.system_primary_light,
+        android.R.color.system_on_primary_light,
+        android.R.color.system_primary_container_light,
+        android.R.color.system_on_primary_container_light,
+        android.R.color.system_secondary_light,
+        android.R.color.system_secondary_container_light,
+        android.R.color.system_on_secondary_container_light,
+        android.R.color.system_tertiary_light,
+        android.R.color.system_tertiary_container_light,
+        android.R.color.system_error_light,
+    };
+
+    private void logSystemPalette() {
+        if (Build.VERSION.SDK_INT < 34) return;
+        for (int pass = 0; pass < 2; ++pass) {
+            final String suffix = pass == 0 ? "_dark" : "_light";
+            final int[] ids = pass == 0 ? PALETTE_DARK : PALETTE_LIGHT;
+            for (int i = 0; i < ids.length; ++i) {
+                final int argb = getColor(ids[i]);
+                final int alpha = argb >>> 24;
+                Log.i(TAG, String.format("palette: %s%s #%06X%s",
+                        PALETTE_NAMES[i], suffix, argb & 0xFFFFFF,
+                        alpha == 0xFF ? "" : String.format(" alpha %02X", alpha)));
+            }
+        }
     }
 
     // THE WINDOW'S FOCUS, handed down as the native side's activation
