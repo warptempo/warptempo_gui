@@ -1,8 +1,10 @@
 package com.warptempo.gui;
 
+import android.app.Dialog;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import androidx.appcompat.app.AppCompatActivity;
@@ -71,8 +73,13 @@ import java.util.List;
  *   the native side does not read; the app's activation is the activity's
  *   pause and resume).
  * <li>hub.root(): the window's content root (res/layout/main.xml's root), the
- *   anchor of a snackbar and the parent a surface may find its own fixed
- *   views under by id.
+ *   parent a surface may find its own fixed views under by id.
+ * <li>hub.inFront(dialog), right after every show() of a dialog of the
+ *   surface's own (a question, an editor, a page, a sheet): THE FRONT
+ *   WINDOW's registry, which NoticeSurface raises a timed card in (the
+ *   registry's comment below). hub.anchorNotices(view) seats the timed cards
+ *   above a view that floats over the canvas (the marker's editor row), and
+ *   hub.anchorNotices(null) when it goes.
  * <li>hub.canvasOverlayHost(): the FrameLayout that holds the canvas, for a
  *   view that FLOATS OVER THE CANVAS (a standing card at its top right, a
  *   row pinned to its foot). A surface adds its own child there with its own
@@ -144,6 +151,62 @@ final class UiHub {
 
     FrameLayout canvasOverlayHost() {
         return canvasOverlayHost;
+    }
+
+    // THE FRONT WINDOW (architect 2026-11-30: a notice is raised in the
+    // window the user is looking at; stock makes a snackbar on a view of the
+    // window in front): every dialog a surface showed, newest last (a later
+    // window stands over an earlier one, and a dialog shown again comes to
+    // the top), and the view the cards stand above in the activity's own
+    // window while one floats over the canvas. A DIALOG LEAVES THE FRONT BY
+    // ITS DISMISSAL ITSELF, whoever made it (the model, Back, a tap
+    // outside): Dialog.isShowing turns false at once, and the walk below
+    // passes over it and drops it. UI thread only.
+    private final List<Dialog> fronts = new ArrayList<>();
+    private View noticeAnchor;
+
+    /** `dialog`, just shown, is the window in front while it shows. */
+    void inFront(Dialog dialog) {
+        fronts.remove(dialog);
+        fronts.add(dialog);
+    }
+
+    /**
+     * The view the timed cards stand above in the activity's window, a view
+     * floating over the canvas; null when it goes (the bottom row then).
+     */
+    void anchorNotices(View anchor) {
+        noticeAnchor = anchor;
+    }
+
+    // The newest dialog still showing, null with none.
+    private Dialog frontDialog() {
+        for (int i = fronts.size() - 1; i >= 0; --i) {
+            final Dialog d = fronts.get(i);
+            if (d.isShowing() && d.getWindow() != null) return d;
+            fronts.remove(i);
+        }
+        return null;
+    }
+
+    /**
+     * THE VIEW A SNACKBAR IS MADE ON: the content frame of the window in
+     * front (Snackbar.make seats it in that frame), the activity's root
+     * where no dialog shows.
+     */
+    View noticeParent() {
+        final Dialog d = frontDialog();
+        return d == null ? root : d.getWindow().findViewById(android.R.id.content);
+    }
+
+    /**
+     * THE VIEW A SNACKBAR STANDS ABOVE (setAnchorView): in the activity's
+     * window the floating view anchorNotices named, else the main page's
+     * bottom row; in a dialog's window none, the window's foot.
+     */
+    View noticeAnchor() {
+        if (frontDialog() != null) return null;
+        return noticeAnchor != null ? noticeAnchor : root.findViewById(R.id.bottom_row);
     }
 
     /**

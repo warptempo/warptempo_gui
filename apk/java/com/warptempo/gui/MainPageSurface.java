@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * THE MAIN PAGE'S MATERIAL HALF (architect 2026-11-29, the port to real
@@ -99,7 +100,8 @@ final class MainPageSurface implements UiSurface {
     // keys wear, to their Material Symbols (tools/icons/material_symbols.txt
     // names what each serves). A glyph a key wears while it can stand lit is
     // its toggle selector, the filled face while checked. THE TAB PAIR'S
-    // TWO ARE LETTERS (its members' labels), so TabA and TabB have no row.
+    // TWO ARE LETTERS (its members' labels), so TabA and TabB have no row:
+    // their keys are bound with no table (LETTERED, UiKeys.bind's null).
     private static final UiKeys.Icons ICONS = new UiKeys.Icons()
             .put("DocumentOpen", R.drawable.ic_folder_open_toggle)
             .put("DocumentSave", R.drawable.ic_save)
@@ -184,6 +186,9 @@ final class MainPageSurface implements UiSurface {
         "HistoryNewer", "TransportPlayStop",
     };
 
+    // THE KEYS THAT WEAR NO DRAWING, their faces their layout's letters.
+    private static final Set<String> LETTERED = Set.of("ViewTabA", "ViewTabB");
+
     // THE ROWS' GROUPS: a group with no key standing stands with them.
     private static final int[] GROUPS = {
         R.id.group_file, R.id.group_zoom, R.id.group_trim, R.id.group_player,
@@ -218,6 +223,11 @@ final class MainPageSurface implements UiSurface {
     private final Map<String, UiModels.Button> scoreFaces = new HashMap<>();
     private UiModels.Scrub scrub;
     private boolean scoreTracking;
+    // The row's slider and label, held; and whether the score viewer is the
+    // overlay that stands (the SCRUB section is another overlay's otherwise).
+    private Slider scoreSlider;
+    private TextView scoreLabel;
+    private boolean scoreStands;
 
     @Override
     public void attach(UiHub hub) {
@@ -226,11 +236,17 @@ final class MainPageSurface implements UiSurface {
         final TextView name = root.findViewById(R.id.piece_name);
         final TextView timestamp = root.findViewById(R.id.timestamp);
         hub.subscribe(UiModels.Bar.class, bar -> name.setText(bar.title));
-        hub.subscribe(UiModels.Timestamp.class, t -> timestamp.setText(t.text));
+        // The timestamp's words, set only where they differ from what it shows
+        // (the section changes at every tick of a play; showScoreScrub says
+        // why).
+        hub.subscribe(UiModels.Timestamp.class, t -> {
+            if (!t.text.contentEquals(timestamp.getText())) timestamp.setText(t.text);
+        });
 
         for (int i = 0; i < KEY_VIEWS.length; ++i) {
             keyNames.put(KEY_VIEWS[i], KEY_NAMES[i]);
-            UiKeys.bind(hub, root.findViewById(KEY_VIEWS[i]), KEY_NAMES[i], ICONS);
+            UiKeys.bind(hub, root.findViewById(KEY_VIEWS[i]), KEY_NAMES[i],
+                        LETTERED.contains(KEY_NAMES[i]) ? null : ICONS);
         }
         buildFamilies(root);
         for (int id : PAIRS) {
@@ -506,23 +522,30 @@ final class MainPageSurface implements UiSurface {
     // ---- THE SCORE VIEWER'S ROW -------------------------------------------
 
     private void attachScoreRow(ViewGroup root) {
-        final Slider slider = root.findViewById(R.id.score_slider);
-        slider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
+        scoreSlider = root.findViewById(R.id.score_slider);
+        scoreLabel = root.findViewById(R.id.score_label);
+        scoreSlider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
+            // ONE BEGIN A TOUCH (PlayerSurface's scrub says why): a start while
+            // the slider is held is the library's second call and sends
+            // nothing.
             @Override
             public void onStartTrackingTouch(Slider s) {
-                if (scrub == null) return;
+                if (scoreTracking || scrub == null) return;
                 scoreTracking = true;
                 UiCommands.scrubBegin(scrub.session);
             }
 
+            // The End, then the knob back on the model's place, as the
+            // player's is.
             @Override
             public void onStopTrackingTouch(Slider s) {
                 if (!scoreTracking) return;
                 scoreTracking = false;
                 if (scrub != null) UiCommands.scrubEnd(scrub.session, position(s.getValue()));
+                showScoreScrub();
             }
         });
-        slider.addOnChangeListener((s, value, fromUser) -> {
+        scoreSlider.addOnChangeListener((s, value, fromUser) -> {
             if (fromUser && scoreTracking && scrub != null) {
                 UiCommands.scrubMove(scrub.session, position(value));
             }
@@ -536,6 +559,7 @@ final class MainPageSurface implements UiSurface {
         final boolean score = overlay.owner == UiModels.Overlay.OWNER_SCORE;
         setShown(root.findViewById(R.id.bottom_main), !score);
         setShown(root.findViewById(R.id.bottom_score), score);
+        scoreStands = score;
         if (!score) return;
         final List<String> names = new ArrayList<>();
         for (UiModels.Button b : overlay.buttons) names.add(b.name);
@@ -550,6 +574,9 @@ final class MainPageSurface implements UiSurface {
             key.setTooltipText(b.hold.isEmpty() ? b.word : b.word + "\n" + b.hold);
             key.setLongClickable(!b.hold.isEmpty());
         }
+        // The newest SCRUB model onto the row: it may have come while the
+        // row did not stand (the hub hands the OVERLAY over before it).
+        showScoreScrub();
     }
 
     private void buildScoreKeys(ViewGroup root, long session, List<String> names) {
@@ -603,33 +630,49 @@ final class MainPageSurface implements UiSurface {
         }
     }
 
+    // THE SCRUB SECTION IS THE ROW'S ONLY WHILE THE SCORE VIEWER STANDS (the
+    // render player's scrub is the same section): the model is kept, and
+    // shown only then.
     private void onScrub(UiModels.Scrub model) {
         scrub = model.kind == UiModels.Scrub.KIND_NONE ? null : model;
-        final ViewGroup root = hub.root();
-        final Slider slider = root.findViewById(R.id.score_slider);
-        final TextView label = root.findViewById(R.id.score_label);
+        if (scoreStands) showScoreScrub();
+    }
+
+    // THE MODEL ONTO THE ROW, DOING NO WORK THAT SHOWS NOTHING: the section
+    // changes at every tick of a play, so the label's text is set only where
+    // its words differ from what it shows (a set text asks the window for a
+    // layout, the label's width wrapping its words) and each of the slider's
+    // setters runs only for a value that changed.
+    private void showScoreScrub() {
         if (scrub == null) {
-            slider.setEnabled(false);
-            label.setText("");
+            if (scoreSlider.isEnabled()) scoreSlider.setEnabled(false);
+            showScoreLabel("");
             return;
         }
-        label.setText(scrub.kind == UiModels.Scrub.KIND_TIME ? scrub.label : scrub.pages);
-        slider.setEnabled(scrub.live && scrub.length > 0);
+        showScoreLabel(scrub.kind == UiModels.Scrub.KIND_TIME ? scrub.label : scrub.pages);
+        final boolean live = scrub.live && scrub.length > 0;
+        if (scoreSlider.isEnabled() != live) scoreSlider.setEnabled(live);
         if (scoreTracking) return;
         if (scrub.kind == UiModels.Scrub.KIND_PAGES) {
             final float last = Math.max(1, scrub.length);
-            slider.setValueFrom(0f);
-            slider.setValueTo(last);
-            slider.setStepSize(1f);
-            slider.setValue(Math.min(last, Math.max(0, scrub.position)));
+            seatSlider(0f, last, 1f, Math.min(last, Math.max(0, scrub.position)));
         } else {
-            slider.setStepSize(0f);
-            slider.setValueFrom(0f);
-            slider.setValueTo(1f);
-            slider.setValue(scrub.length > 0
+            seatSlider(0f, 1f, 0f, scrub.length > 0
                     ? Math.min(1f, Math.max(0f, (float) scrub.position / scrub.length))
                     : 0f);
         }
+    }
+
+    private void showScoreLabel(String words) {
+        if (!words.contentEquals(scoreLabel.getText())) scoreLabel.setText(words);
+    }
+
+    // The slider's range, step and value, each set only where it changed.
+    private void seatSlider(float from, float to, float step, float value) {
+        if (scoreSlider.getValueFrom() != from) scoreSlider.setValueFrom(from);
+        if (scoreSlider.getValueTo() != to) scoreSlider.setValueTo(to);
+        if (scoreSlider.getStepSize() != step) scoreSlider.setStepSize(step);
+        if (scoreSlider.getValue() != value) scoreSlider.setValue(value);
     }
 
     // A slider value as the scrub's position, in the model's units.

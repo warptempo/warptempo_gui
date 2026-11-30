@@ -19,9 +19,21 @@ import java.util.Map;
  * sync and words), BUT A TIMED CARD'S TIME IS THE SNACKBAR'S OWN.
  *
  * <p>A TIMED CARD IS THE STOCK SNACKBAR, ONE AT A TIME: a timed card new to
- * the section shows as a Snackbar (Material Components 1.14.0) made on the
- * window's root (UiHub.root; Snackbar.make seats it in the content frame),
- * anchored above the main page's bottom row (setAnchorView), AT THE STOCK
+ * the section shows as a Snackbar (Material Components 1.14.0) MADE IN THE
+ * WINDOW IN FRONT (architect 2026-11-30: a notice is raised in the window the
+ * user is looking at; UiHub.noticeParent, the registry's owner): a dialog's,
+ * a page's or the sheet's content frame where one stands, at that window's
+ * foot, so a refused commit's reason or a list's "No render is selected"
+ * shows over the window that raised it; else the activity's content frame,
+ * anchored above the marker's editor row where it stands (over the system
+ * keyboard) and above the main page's bottom row otherwise
+ * (UiHub.noticeAnchor; setAnchorView). Snackbar.make seats it in the content
+ * frame it is handed. A NOTICE IS RAISED AFTER THE PASS THAT BROUGHT IT
+ * (one apply posted behind the hub's pass, which reads the newest section):
+ * the list surfaces settle their own windows by a reconcile posted from the
+ * same pass, and a window that pass takes down is never the one a card is
+ * raised in. A snackbar whose window goes while it shows goes with it, and
+ * its card is left to the native side's clock. AT THE STOCK
  * DURATION, Snackbar.LENGTH_LONG (architect 2026-11-30: stock wherever
  * Google's design has an answer; the library's SnackbarManager times it,
  * lengthened where the system's accessibility timeout asks). WHEN THE
@@ -43,7 +55,8 @@ import java.util.Map;
  * deliberate second press leaves the first card standing and shows anew.
  * THE SNACKBAR TAKES NO GESTURE: its swipe exists only inside a
  * CoordinatorLayout (BaseTransientBottomBar sets up its SwipeDismissBehavior
- * only there), and the content frame is none.
+ * only there), and a window's content frame is none (the bottom sheet's
+ * CoordinatorLayout stands inside its window's content frame, not above it).
  *
  * <p>THE STANDING CARD: every standing notice (UiModels.Card.standing: the
  * struck card, the GitHub card, the checkpoint's and the pull's failures),
@@ -77,6 +90,11 @@ final class NoticeSurface implements UiSurface {
     private final List<Long> lineIds = new ArrayList<>();
     private final Map<Long, TextView> lineViews = new HashMap<>();
 
+    // The newest model, applied by the one apply posted behind the pass (the
+    // class comment).
+    private UiModels.Notices pending;
+    private boolean applyPosted;
+
     @Override
     public void attach(UiHub hub) {
         this.hub = hub;
@@ -84,6 +102,16 @@ final class NoticeSurface implements UiSurface {
     }
 
     private void onNotices(UiModels.Notices notices) {
+        pending = notices;
+        if (applyPosted) return;
+        applyPosted = true;
+        hub.root().post(() -> {
+            applyPosted = false;
+            apply(pending);
+        });
+    }
+
+    private void apply(UiModels.Notices notices) {
         if (notices.epoch != epoch) {
             epoch = notices.epoch;
             newestSeen = 0;
@@ -109,8 +137,8 @@ final class NoticeSurface implements UiSurface {
                 snackbarId = fresh.id;
                 return;
             }
-            snackbar = Snackbar.make(hub.root(), fresh.text, Snackbar.LENGTH_LONG);
-            snackbar.setAnchorView(R.id.bottom_row);
+            snackbar = Snackbar.make(hub.noticeParent(), fresh.text, Snackbar.LENGTH_LONG);
+            snackbar.setAnchorView(hub.noticeAnchor());
             snackbar.addCallback(new Snackbar.Callback() {
                 @Override
                 public void onDismissed(Snackbar gone, int event) {
@@ -134,13 +162,17 @@ final class NoticeSurface implements UiSurface {
 
     // THE SNACKBAR'S OWN TIMEOUT DISMISSES THE CARD IT SHOWS NOW (its id
     // follows a held input's repeat, the class comment), in the epoch it
-    // stands in. A snackbar already replaced or dropped by the section left
-    // by another event, or is no longer the one this surface shows: it
+    // stands in. A snackbar already replaced or dropped by the section is no
+    // longer the one this surface shows: it sends nothing. The one this
+    // surface shows, gone by anything but its timeout (its window taken down
+    // under it: the library's detach, a manual dismissal), is forgotten and
     // sends nothing.
     private void timedOut(Snackbar gone, int event) {
-        if (event != Snackbar.Callback.DISMISS_EVENT_TIMEOUT || gone != snackbar) return;
+        if (gone != snackbar) return;
         snackbar = null;
-        UiCommands.cardDismiss(epoch, snackbarId);
+        if (event == Snackbar.Callback.DISMISS_EVENT_TIMEOUT) {
+            UiCommands.cardDismiss(epoch, snackbarId);
+        }
     }
 
     private void showStanding(List<UiModels.Card> cards) {

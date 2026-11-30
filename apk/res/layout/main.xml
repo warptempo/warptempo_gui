@@ -46,7 +46,8 @@
      at a time: the main page's (bottom_main) and, while the score viewer is
      the overlay, the score viewer's keys, slider and label (bottom_score,
      filled by MainPageSurface from the model). It is the snackbar's anchor
-     (NoticeSurface).
+     while the activity's window is in front and no row floats over the
+     canvas (UiHub.noticeAnchor).
 
      MOTION-EVENT SPLITTING IS OFF ON THE ROOT AND ON THE HOST
      (splitMotionEvents): every further pointer of a gesture goes to the view

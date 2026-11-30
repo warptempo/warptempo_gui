@@ -157,6 +157,7 @@ final class EditorSurface implements UiSurface {
         }
         field.requestFocus();
         dialog.show();
+        hub.inFront(dialog);
         // The two buttons send their command and leave the dialog standing
         // for the model to close (AlertDialog's own listener would dismiss
         // it at once; the listener set after show replaces that one).
@@ -194,6 +195,9 @@ final class EditorSurface implements UiSurface {
             return insets;
         });
         ViewCompat.requestApplyInsets(row);
+        // The timed cards stand above the row while it stands
+        // (UiHub.noticeAnchor).
+        hub.anchorNotices(row);
 
         // BACK WHILE THE ROW STANDS IS ITS CANCEL: a callback added now is
         // the dispatcher's newest, so it runs before the activity's own
@@ -242,6 +246,7 @@ final class EditorSurface implements UiSurface {
                         .hide(WindowInsetsCompat.Type.ime());
             }
             ViewCompat.setOnApplyWindowInsetsListener(row, null);
+            hub.anchorNotices(null);
             hub.canvasOverlayHost().removeView(row);
             row = null;
             down = up = inherit = tab = null;

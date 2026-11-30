@@ -42,7 +42,11 @@ final class HoverFill {
      * MaterialButton style varies only with enabled, checkable and checked
      * (m3_button_background_color_selector), which the states below cover.
      * Called once, after inflation; the colors are those of the button's own
-     * themed context, which a mode change rebuilds with the activity.
+     * themed context as it stands then. A system light / dark switch does not
+     * rebuild the activity (the manifest's configChanges holds uiMode, and
+     * nothing here answers onConfigurationChanged), so the list keeps the
+     * mode it was built in, as every view already inflated keeps its own
+     * colors.
      */
     static void container(MaterialButton button) {
         final ColorStateList base = button.getBackgroundTintList();

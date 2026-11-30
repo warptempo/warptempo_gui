@@ -137,8 +137,10 @@ final class ModalSurface implements UiSurface {
         count.setText(modal.count);
     }
 
+    // Shown, it is the window in front (UiHub.inFront).
     private void show(MaterialAlertDialogBuilder builder, UiModels.Modal modal) {
         dialog = builder.show();
+        hub.inFront(dialog);
         shownKind = modal.kind;
         shownSession = modal.session;
     }

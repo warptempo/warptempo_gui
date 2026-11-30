@@ -15,7 +15,10 @@ import java.util.Map;
  *   UiKeys.bind(hub, button, "TransportPlayStop", icons);
  * </pre>
  * `icons` is the surface's own table from the native drawings' names to its
- * Material drawables (UiKeys.Icons, built once by the surface).
+ * Material drawables (UiKeys.Icons, built once by the surface), or NULL FOR A
+ * KEY THAT WEARS NO DRAWING BY DESIGN (the tab pair's two, whose faces are
+ * their layout's letters): such a key's face is its layout's alone, and the
+ * drawing the model names it is never looked up.
  *
  * <p>THE FACE, from the KEYS section (UiModels.Key), at every change:
  * <ul>
@@ -25,7 +28,8 @@ import java.util.Map;
  * <li>LIT is the button's checked state where the button is checkable, set
  *   from the model alone (the layout turns toggleCheckedStateOnClick off).
  * <li>THE DRAWING follows Key.icon through the surface's table; a name the
- *   table lacks is one logcat line and the key keeps its drawing.
+ *   table lacks is one logcat line and the key keeps its drawing. A key
+ *   bound with no table has none to follow.
  * <li>THE TOOLTIP is the system's (a hovering pen, a long press), its words
  *   the native tooltip's: the key's name as it stands now and, on a second
  *   line, what its hold does.
@@ -77,7 +81,10 @@ final class UiKeys {
         }
     }
 
-    /** Bind `button` to the roster key named `name` (the class comment). */
+    /**
+     * Bind `button` to the roster key named `name` (the class comment);
+     * `icons` null for a key that wears no drawing.
+     */
     static void bind(UiHub hub, MaterialButton button, String name, Icons icons) {
         new Binding(hub, button, name, icons);
     }
@@ -122,7 +129,7 @@ final class UiKeys {
             key = face;
             button.setEnabled(face.live());
             if (button.isCheckable()) button.setChecked(face.lit);
-            setIcon(face.icon);
+            if (icons != null) setIcon(face.icon);
             button.setTooltipText(face.tooltipHold.isEmpty()
                     ? face.tooltip
                     : face.tooltip + "\n" + face.tooltipHold);

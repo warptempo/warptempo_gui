@@ -87,7 +87,10 @@ import java.util.Map;
  * <li>THE SYSTEM'S DISMISSAL (Back, a tap outside, the sheet dragged down)
  *   is the page's own leave act, the trim presets' Close and the BPM form's
  *   Cancel, sent once; a page the system took down is not shown again for
- *   that session.
+ *   that session WHERE ITS LEAVE WAS SENT. Where it could not be (the model
+ *   shown then carried no buttons, below), nothing marks it left, and the
+ *   next model that carries its buttons shows the page again while the
+ *   native list stands.
  * <li>Every other model that names neither owner nor the page's editor
  *   takes the page down.
  * </ul>
@@ -189,11 +192,15 @@ final class PresetsBpmSurface implements UiSurface {
 
         abstract void close();
 
-        /** The act of the button named `name` in the model shown. */
-        final void act(String name, boolean held) {
+        /**
+         * The act of the button named `name` in the model shown; whether it
+         * was sent (the model shown may carry no buttons, the class comment).
+         */
+        final boolean act(String name, boolean held) {
             final UiModels.Button b = shown.button(name);
-            if (b == null) return;
+            if (b == null) return false;
             UiCommands.overlayAct(shown.session, b.act, held);
+            return true;
         }
 
         final void row(int row) {
@@ -250,11 +257,11 @@ final class PresetsBpmSurface implements UiSurface {
             dialog.getBehavior().setSkipCollapsed(true);
             dialog.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
             dialog.setOnCancelListener(d -> {
-                sheetLeft = shown.session;
-                act(SHEET_LEAVE, false);
+                if (act(SHEET_LEAVE, false)) sheetLeft = shown.session;
             });
             bind(model);
             dialog.show();
+            hub.inFront(dialog);
         }
 
         @Override
@@ -340,11 +347,11 @@ final class PresetsBpmSurface implements UiSurface {
                 }
             }
             builder.setOnCancelListener(d -> {
-                formLeft = shown.session;
-                act(FORM_LEAVE, false);
+                if (act(FORM_LEAVE, false)) formLeft = shown.session;
             });
             dialog = builder.create();
             dialog.show();
+            hub.inFront(dialog);
             // The buttons exist once the dialog is shown: each sends its act
             // and leaves the dialog standing.
             for (int k = 0; k < slots.length; ++k) {

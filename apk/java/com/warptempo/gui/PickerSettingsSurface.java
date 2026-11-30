@@ -189,7 +189,10 @@ final class PickerSettingsSurface implements UiSurface {
             button.setText(leave.word);
             button.setEnabled(leave.enabled);
         }
-        if (!choice.isShowing()) choice.show();
+        if (!choice.isShowing()) {
+            choice.show();
+            hub.inFront(choice);
+        }
     }
 
     private void buildChoice(UiModels.Overlay model, UiModels.Button leave) {
@@ -214,6 +217,7 @@ final class PickerSettingsSurface implements UiSurface {
         choiceSession = session;
         choiceListing = listing;
         choice.show();
+        hub.inFront(choice);
         // The rows' hover (HoverFill.rows; res/values/hover.xml's road 4).
         HoverFill.rows(choice.getListView());
         // The button sends the act and leaves the closing to the model
@@ -245,7 +249,10 @@ final class PickerSettingsSurface implements UiSurface {
             pageAdapter.show(model.rows, model.listing);
             if (model.highlight >= 0) pageList.scrollToPosition(model.highlight);
         }
-        if (!page.isShowing()) page.show();
+        if (!page.isShowing()) {
+            page.show();
+            hub.inFront(page);
+        }
     }
 
     private void buildPage() {

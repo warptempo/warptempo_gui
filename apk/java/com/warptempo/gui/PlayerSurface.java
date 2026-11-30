@@ -191,9 +191,13 @@ final class PlayerSurface implements UiSurface {
         time = dialog.findViewById(R.id.player_time);
         slider = dialog.findViewById(R.id.player_scrub);
         slider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
+            // ONE BEGIN A TOUCH: Material's BaseSlider calls this at the down
+            // and again at an up that follows the down with no move (1.14.0's
+            // onTouchEvent), so a start while the drag stands is that second
+            // call and sends nothing.
             @Override
             public void onStartTrackingTouch(@NonNull Slider s) {
-                if (scrub == null) return;
+                if (dragging || scrub == null) return;
                 dragging = true;
                 dragSession = scrub.session;
                 UiCommands.scrubBegin(dragSession);
@@ -213,6 +217,7 @@ final class PlayerSurface implements UiSurface {
 
         nameLeave();
         dialog.show();
+        hub.inFront(dialog);
     }
 
     private void close() {
@@ -466,11 +471,18 @@ final class PlayerSurface implements UiSurface {
     // The scrub
     // ---------------------------------------------------------------------
 
+    // THE MODEL ONTO THE SCRUB, DOING NO WORK THAT SHOWS NOTHING: the section
+    // changes at every tick of a play, so a label's text is set only where
+    // its words differ from what it shows (a set text asks the window for a
+    // layout, the label's width wrapping its words) and each of the slider's
+    // setters runs only for a value that changed.
     private void showScrub() {
         if (slider == null) return;
         final boolean shown = scrub != null && scrub.kind == UiModels.Scrub.KIND_TIME;
-        slider.setEnabled(shown && scrub.live);
-        time.setText(shown ? scrub.label : "");
+        final boolean live = shown && scrub.live;
+        if (slider.isEnabled() != live) slider.setEnabled(live);
+        final String label = shown ? scrub.label : "";
+        if (!label.contentEquals(time.getText())) time.setText(label);
         if (dragging) return;
         // The range is the item's frames; with no item a range of one, the
         // knob at its start (the slider asks for valueTo above valueFrom).
