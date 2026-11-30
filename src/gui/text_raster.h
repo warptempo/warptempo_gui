@@ -128,18 +128,4 @@ void show_glyphs_within(cairo_t* cr, cairo_scaled_font_t* font,
                         const cairo_glyph_t* glyphs, int count,
                         const XSpan* visible, int nvisible);
 
-// THE OUTLINE'S OWN BOX OF `count` PLACED GLYPHS, unrounded: the union of
-// each glyph's hinted outline's control box (26.6, the box the rasterizer
-// rounds outward for its bitmap, so the ink lies inside it) at the glyph's
-// place — x0 / x1 the first and last ink's real edges, y0 / y1 the top and
-// bottom's (y down). `empty` when no glyph has an outline (a run of
-// spaces). The measure of ink a seat aligns to exactly; cairo's own glyph
-// extents answer whole-px bearings under its hint metrics.
-struct InkBox {
-    double x0 = 0.0, y0 = 0.0, x1 = 0.0, y1 = 0.0;
-    bool   empty = true;
-};
-InkBox ink_box(cairo_scaled_font_t* font, const cairo_glyph_t* glyphs,
-               int count);
-
 } // namespace text_raster

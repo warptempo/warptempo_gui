@@ -228,8 +228,7 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
     // it: the paused transport plays on from its pause); a Cancel commits
     // nothing and leaves a paused transport paused. `a` is the SCRUB
     // section's position, clamped into its length. A gesture stands between
-    // its Begin and its End or Cancel (ui_scrub_), and yields to the score
-    // viewer's painted scrub's own held knob. ONE BEGIN TAKES THE KNOB: a
+    // its Begin and its End or Cancel (ui_scrub_). ONE BEGIN TAKES THE KNOB: a
     // Begin of the session whose gesture already stands changes nothing
     // (the chrome sends one a touch, and the door does not let a second one
     // reset the pause it records). WHILE A DRAG HOLDS THE KNOB THE SECTION
@@ -252,8 +251,7 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
         if (phase == GuiUiCommand::kScrubBegin) {
             if (ui_scrub_.active && ui_scrub_.session == cmd.session) return;
             if (player ? !player_scrub_takes_press()
-                       : (!score_scrub_takes_press() ||
-                          app.score_viewer.scrub.armed))
+                       : !score_scrub_takes_press())
                 return;
             ui_scrub_ = UiScrub{};
             ui_scrub_.active  = true;

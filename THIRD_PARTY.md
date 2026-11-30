@@ -8,14 +8,6 @@ The licence texts live in each pinned source; this file is the list. NO FONT IS 
 text is drawn from the tablet's own system font files, asked of the system at start (`src/gui/gui_font.h`), as the
 chrome's text is.
 
-## The theme
-
-The theme is NUMBERS. The app's tones are one compiled row, `kArcDarkTones` in `src/gui/gui_theme.h`, whose numbers
-are read by hand from arc-theme (https://github.com/jnsh/arc-theme, commit 94ac8c7d; GPL-3.0) — its GTK 3 sass
-(`common/gtk-3.0/sass/_colors.scss`, `_common.scss`), its compiled GTK 3 stylesheet's selectors and its xfwm4 assets
-(`common/xfwm4/dark/assets.svg`), the Arc-Dark variant — each line's comment naming its source and, for a computed
-tone, its arithmetic. No file of arc-theme is in this repository or the APK.
-
 ## The tablet's APK
 
 | Library | Version | Licence |

@@ -147,12 +147,10 @@ bool GuiScoreViewer::open() {
     sv.active         = true;
     sv.session        = text_editor::next_session_id();
     sv.painted_page   = -1;
-    sv.scrub          = AppState::ScoreViewer::ScrubDrag{};
     sv.transport      = Transport::Idle;
     sv.position_owed  = false;
     sv.forward        = false;
     sv.asked.clear();
-    sv.seen_audio     = app.score_audio.state();
     // THE OPEN LANDS, IT DOES NOT CHANGE A PAGE: the remembered position is
     // read (a position inside a page names that page already) and, under the
     // soundtrack, clamped into the range — the cursor the media player rests
@@ -182,7 +180,6 @@ void GuiScoreViewer::close() {
     const bool held = sv.transport != Transport::Idle;
     if (held) playback_lifecycle.stop_playback_if_playing();
     sv.transport     = Transport::Idle;
-    sv.scrub         = AppState::ScoreViewer::ScrubDrag{};
     sv.position_owed = false;
     // THE CURSOR'S FRAME AT THE CLOSE (the head's THE REMEMBERED POSITION);
     // the page road wrote at its last committed page change (a scrub held
@@ -483,14 +480,6 @@ void GuiScoreViewer::tick() {
     drain_decoder();
     if (!sv.active || !app.score) return;
     take_gpu_page_report();
-
-    // THE SOUNDTRACK'S ARRIVAL OR FAILURE repaints the face it decides: the
-    // PLAY key lights, or a load that failed takes the page road's face.
-    const GuiScoreAudio::State audio_state = app.score_audio.state();
-    if (audio_state != sv.seen_audio) {
-        sv.seen_audio = audio_state;
-        damage_interior();
-    }
 
     if (sv.transport == Transport::Live) {
         // THE PLAYING BIT IS SAMPLED FIRST, THE DEVICE READ AFTER IT

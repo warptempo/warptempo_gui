@@ -2,7 +2,6 @@
 
 #include "coverage_stamp.h"   // the coverage stamp's arithmetic
 #include "materials.h"   // the flat look's rules (palette() through render.h)
-#include "text_shape.h"
 
 #include <algorithm>
 #include <cmath>
@@ -280,33 +279,6 @@ void CoverageStampPass::rounded_rect(double x0, double y0, double x1,
                 stamp_pixel(row + xx, word,
                             coverage_of_rounded_rect(xx, yy, dx0, dy0, dx1,
                                                      dy1, rl, rr));
-        }
-        grow_dirty(GuiRect{cx0, cy0, cx1 - cx0, cy1 - cy0});
-    }
-}
-
-// THE GENERIC STAMP (the declaration's): each row of the box inside each
-// clip box, the skipped run untouched, every other pixel its coverage.
-template <class Cov, class Skip>
-void CoverageStampPass::stamp_each(int bx0, int by0, int bx1, int by1,
-                                   uint32_t word, Cov&& cov, Skip&& skip) {
-    for (const GuiRect& r : target_.clip) {
-        const int cx0 = std::max(bx0, r.x);
-        const int cx1 = std::min(bx1, r.x + r.w);
-        const int cy0 = std::max(by0, r.y);
-        const int cy1 = std::min(by1, r.y + r.h);
-        if (cx1 <= cx0 || cy1 <= cy0) continue;
-        for (int yy = cy0; yy < cy1; ++yy) {
-            uint32_t* const row = reinterpret_cast<uint32_t*>(
-                target_.data + static_cast<std::size_t>(yy) * target_.stride);
-            int s0 = cx1, s1 = cx1;
-            skip(yy, s0, s1);
-            s0 = std::clamp(s0, cx0, cx1);
-            s1 = std::clamp(s1, s0, cx1);
-            for (int xx = cx0; xx < s0; ++xx)
-                stamp_pixel(row + xx, word, cov(xx, yy));
-            for (int xx = s1; xx < cx1; ++xx)
-                stamp_pixel(row + xx, word, cov(xx, yy));
         }
         grow_dirty(GuiRect{cx0, cy0, cx1 - cx0, cy1 - cy0});
     }

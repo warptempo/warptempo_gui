@@ -1961,39 +1961,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             return;
         }
 
-        // End-of-run check for the "Updating..." label's hold: a stretch of
-        // quiet with no output-affecting trigger in it means the user stopped,
-        // so the run ends and the held label clears once the work is idle
-        // (target_render.h's two run constants carry the rule).
-        //
-        // THE TICK, and not any event site. It has to be a
-        // clock somebody reads unbidden: a run ends by nothing happening, and
-        // the last trigger of a run is indistinguishable from the middle of one
-        // when it arrives, so no event exists to hang this on. The tick is the
-        // right unbidden reader — the timerfd is a free-running 5 ms (200 Hz)
-        // interval (arm_playback_timer; detect_refresh_rate_ms, under the
-        // pinned 90 Hz panel's half-period), armed whether or not
-        // anything is playing and independent of input and of frame callbacks,
-        // so the quiet is noticed within a tick of the window expiring even on a
-        // completely idle screen. It is also where the product's other
-        // millisecond display timeouts already live (the button hover dwell
-        // below). Placement inside the tick is free — it reads only its own run state
-        // and the status slot — but it sits above the paint invalidations so its
-        // clear lands in the same frame they do.
-        target_render.tick_updating_hold();
-
-        // Its sibling for the ARCHIVAL status message: promote the message
-        // parked at dispatch once the worker reports that synthesis actually
-        // began, so a render served by one of do_render's reuse rungs shows
-        // nothing (architect 2026-08-08). The tick for the same reason as the
-        // hold, from the other direction: the hold watches for an event that
-        // never comes (quiet), this one watches for an event on the WORKER
-        // thread that wakes nothing on ours — the completion eventfd fires only
-        // when the render is over. Both are polls of settled state, both cost a
-        // compare, and keeping them adjacent keeps the two status owners' tick
-        // work in one place.
-        input_handler.tick_promote_render_status();
-
         // Dirty-detect for the waveform cache. Compares the
         // current desired fingerprint against pending_fp_* and either
         // dispatches to the worker, sets the supersede slot, or no-ops.

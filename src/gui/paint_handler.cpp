@@ -5,15 +5,11 @@
 #include "cool_edit_paint.h"
 
 #include "gui_font.h"
-#include "icons.h"
-#include "materials.h"
 #include "modal_box.h"
-#include "overlay_buttons.h"   // the score viewer's row: the live plan
 #include "render.h"
 #include "score_viewer.h"
 #include "text_editor.h"
 #include "text_shape.h"
-#include "text_raster.h"
 #include "time_format.h"
 #include "warp_frame_map_view.h"
 #include "warp_frame_map.h"

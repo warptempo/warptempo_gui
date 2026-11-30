@@ -51,7 +51,6 @@ import java.util.List;
  *   page's own cancel the same way.
  * <li>hub.latest(UiModels.Keys.class) reads the newest model of a section
  *   without subscribing (null before its first publish).
- * <li>hub.unsubscribe(listener) ends a subscription.
  * </ul>
  *
  * <p>THE WAY BACK is UiCommands, one static typed method per command, called
@@ -249,11 +248,6 @@ final class UiHub {
         if (newest != null) listener.onModel(model.cast(newest));
     }
 
-    /** End every subscription of `listener`. */
-    void unsubscribe(Listener<?> listener) {
-        for (List<Listener<Object>> list : listeners) list.remove(listener);
-    }
-
     /** The newest model of a section, null before its first publish. */
     <M> M latest(Class<M> model) {
         return model.cast(model(UiModels.sectionOf(model)));
@@ -302,8 +296,7 @@ final class UiHub {
 
     // THE APPLY, ON THE UI THREAD: every section's newest block taken at
     // once, then decoded and delivered in section order. A listener may
-    // subscribe or unsubscribe while it is called (the list is copied for
-    // the walk).
+    // subscribe while it is called (the list is copied for the walk).
     private void applyPending() {
         final byte[][] taken = new byte[UiModels.SECTION_COUNT][];
         synchronized (publishLock) {

@@ -17,7 +17,6 @@ bool target_preview_ready(const GuiTargetRender& target_render) {
 #include "warp_frame_map_build.h"
 #include "warp_frame_map_view.h"
 #include "warp_frame_map.h"
-#include <chrono>
 #include <cstdio>
 #include <optional>
 #include <utility>
@@ -66,7 +65,7 @@ std::vector<uint8_t> compute_live_render_fingerprint(const AppState& app,
     // edit that moves none of it — his case: tab B editing a later passage
     // while tab A's window stands earlier — leaves the key where it was and
     // the switch back reuses tab A's render instead of re-synthesizing
-    // identical audio behind an "Updating..." flash. The plan is obtained by
+    // identical audio. The plan is obtained by
     // CALLING plan_trim, never by re-implementing any of its arithmetic: a
     // hand-rolled margin, cut or schedule that disagreed with it would key on
     // something the engine does not read and produce a WRONG-BYTES cache hit,
@@ -140,28 +139,6 @@ std::vector<uint8_t> compute_live_render_fingerprint(const AppState& app,
 }
 
 void GuiTargetRender::trigger() {
-    // RUN DETECTION, at the very top so EVERY call counts toward the cadence —
-    // ahead of the source-view and no-audio returns and ahead of the dispatch,
-    // whose outcome (a synchronous reuse hit or a real render) says nothing
-    // about how fast the user is going. Two triggers closer together than the
-    // DETECT window ARE a run; one isolated trigger is not, and can never be,
-    // since a run only begins at a second event. The label is then HELD for the
-    // run's life by the completion clears' deferral, and the run ends on the
-    // tick a QUIET window after this stamp (tick_updating_hold). Full rationale
-    // at the two constants.
-    {
-        const std::chrono::steady_clock::time_point now =
-            std::chrono::steady_clock::now();
-        // Ask "never triggered" explicitly rather than trusting steady_clock's
-        // zero to sit more than a window away from now.
-        if (last_trigger_time_ != std::chrono::steady_clock::time_point{} &&
-            now - last_trigger_time_ <
-                std::chrono::milliseconds{kUpdatingRunDetectMs}) {
-            run_active_ = true;
-        }
-        last_trigger_time_ = now;
-    }
-
     // Output-affecting mutation hook: the buffer is now stale relative
     // to engine input. Set the bit unconditionally — even in source
     // view — so a later S→T ensure_ready() sees the staleness and
@@ -267,17 +244,6 @@ void GuiTargetRender::trigger() {
     // next entry, so setting it here is enough.
     app.queue_cancel_requested = true;
 
-    // NO STATUS STAMP HERE (architect 2026-08-08). At this point nobody knows
-    // yet whether the update will go asynchronous at all: with an idle worker
-    // dispatch_render_now often resolves SYNCHRONOUSLY on a reuse rung (the
-    // render cache or the archival artifact) and returns with the buffer already
-    // rebound. Stamping unconditionally made the label flash on every such
-    // reuse — undo/redo A→B→A, the S→T entry with a current fingerprint, an
-    // out-of-window phase-reset edit hitting the trim-aware key — for the
-    // handful of microseconds until the same call cleared it, and cost the
-    // bottom strip two repaints for work that never left the GUI thread. The
-    // label is now stamped only where the update really becomes a wait: the
-    // busy branch just below, and dispatch_render_now's synthesis miss.
     pending_ = true;
     // THE ONE STAMP OF THE DISPATCHED GENERATION: from this line a dispatch
     // stands for the generation the mutation above made — parked in pending_
@@ -289,107 +255,11 @@ void GuiTargetRender::trigger() {
         // Worker is mid-render on some other output. Cancel; the existing
         // on_done path will call maybe_dispatch_pending() once the worker
         // exits.
-        //
-        // An honest wait: a previous render is being cancelled before ours can
-        // start, so surface the target-render status. "Rendering..." (archival)
-        // and "Updating..." (target render) share the slot — and this stamp is
-        // safe against the archival message it may be replacing precisely
-        // because the cancel below makes that session dead: the archival label
-        // is parked until synthesis is observed, and the promotion refuses on a
-        // cancelled session (tick_promote_render_status, which owns the rule).
-        stamp_updating();
         async_renderer.request_cancel();
         return;
     }
     // Worker is idle. Dispatch immediately.
     dispatch_render_now();
-}
-
-void GuiTargetRender::stamp_updating() {
-    // No gate and no clock: a stamp is always honest — it means work just went
-    // asynchronous. The calm comes from the HOLD (the completion clears deferring
-    // while a run stands), never from refusing to say anything.
-    //
-    // THE REPEAT-RUN TIMELINE (the HELD cent step in W+target, each repeat
-    // killing and redispatching the render — the blink the hold exists for),
-    // walked against the live windows (kUpdatingRunDetectMs /
-    // kUpdatingRunQuietMs, both 75) and the hold-repeat's shape (600 ms delay,
-    // then one repeat every 40 ms — the fixed beat kHoldBeatMs and labwc's
-    // rate, platform_android.cpp's set_repeat_rate):
-    //   t=0     the physical press. No previous trigger: no run. The dispatch
-    //           misses the reuse rungs and stamps here — label shows.
-    //   t=40    that render completes; complete_successful_buffer clears the
-    //           label immediately, exactly as it always did (no run stands, so
-    //           nothing holds it). A single tap ends here, with no linger.
-    //   t=600   repeat 1, the platform's repeat DELAY later. 600 is nowhere
-    //           near the DETECT window, so this is still not a run: it takes the
-    //           one-off lifecycle in full — stamp, then its own completion
-    //           clear. THE ACCEPTED BLINKS ARE ALL BEFORE THIS POINT; nothing
-    //           can see a run before its second event, and a held key does not
-    //           produce one until the repeats proper start.
-    //   t=640   repeat 2, one 40 ms repeat interval after repeat 1 (40 < 75):
-    //           run_active_. The dispatch stamps again — label shows.
-    //   t=640+  every later repeat arrives another 40 ms on, comfortably inside
-    //           the window, and each one kills and redispatches; every
-    //           completion and cancellation along the way HOLDS the label. It
-    //           stands steady for the rest of the hold, however long the key is
-    //           held.
-    //   t=X     the key is released, so t=X is the last repeat. Its render lands
-    //           under the hold, label still up.
-    //   t=X+75  the tick finds a QUIET window with no trigger in it: run over,
-    //           and with the work idle it clears + invalidates once
-    //           (tick_updating_hold). Had that last render still been running at
-    //           X+75, the run would simply have ended there and its own
-    //           completion clear — unheld again — would have fired on time.
-    // A single slow render also behaves as it always did: one stamp at the
-    // start, one clear at the end, and re-entries in between find the label
-    // already up and return.
-    if (app.queue_progress_text == "Updating...") {
-        return;
-    }
-    app.queue_progress_text = "Updating...";
-}
-
-// (A MISSING "Updating..." / "Rendering..." NOTICE IS NOT A DEFECT in this
-// label's writers, its damage or its painter (traced end to end 2026-08-13):
-// its three real causes are recorded once at
-// GuiInputHandler::tick_promote_render_status, this label's archival twin;
-// the label stands in the status bar under the bottom icon row (2026-11-19).
-// The half that belongs HERE: this stamp fires only where the update really
-// becomes a wait — the synthesis miss below and trigger()'s busy branch — so
-// an update served by either synchronous reuse rung is silent by the
-// 2026-08-08 ruling, and a single fast one can be stamped and cleared between
-// two compositor frames, the run hold covering repeat runs alone.)
-
-void GuiTargetRender::tick_updating_hold() {
-    // THE ONE END THAT WATCHES THE INPUT (the two context-ending clears also
-    // drop the run, but they end the CONTEXT, not the gesture). Nothing event-
-    // driven could do this job: the last trigger of a run looks exactly like the
-    // middle of one when it arrives, so "the user let go" is only observable as
-    // a stretch of quiet, which needs a clock somebody reads without being
-    // asked. Cheap: one bool test per tick while nothing is running.
-    if (!run_active_) {
-        return;
-    }
-    if (std::chrono::steady_clock::now() - last_trigger_time_ <
-        std::chrono::milliseconds{kUpdatingRunQuietMs}) {
-        return;
-    }
-    // The counter resets. From here the completion clears are unheld again, so a
-    // still-running render's own completion does the ordinary job and this
-    // method deliberately does NOT pre-empt it: clearing a label over work that
-    // is still in flight would lie in the one direction that matters.
-    run_active_ = false;
-    if (is_updating()) {
-        return;
-    }
-    // Quiet AND idle: the run's last render already landed under the hold, so
-    // its completion clear was the one that got deferred and this is that clear,
-    // arriving late. Guarded on the text being OURS — an archival "Rendering..."
-    // in the shared slot belongs to a live session and is not ours to erase.
-    if (app.queue_progress_text == "Updating...") {
-        app.queue_progress_text.clear();
-    }
 }
 
 void GuiTargetRender::maybe_dispatch_pending() {
@@ -416,14 +286,6 @@ void GuiTargetRender::dispatch_render_now() {
     if (app.active_audio_view != 'T' ||
         audio.total_frames() <= 0 || app.source_audio_path.empty()) {
         pending_ = false;
-        // A CONTEXT-ENDING clear: the target view is gone (or the audio is), so
-        // whatever run was in progress is over with it. Reset the run state and
-        // clear unheld — a hold only makes sense while the surface it calms is
-        // still on screen.
-        run_active_ = false;
-        if (app.queue_progress_text == "Updating...") {
-            app.queue_progress_text.clear();
-        }
         return;
     }
     pending_ = false;
@@ -611,26 +473,10 @@ void GuiTargetRender::dispatch_render_now() {
     // reads it back and refuses to bless a buffer whose generation the store
     // has already left behind.
     // Nothing between this line and the dispatch call below can advance either
-    // counter — the request build, the anchor stamp and the label stamp are all
+    // counter — the request build and the anchor stamp are both
     // straight-line GUI-thread work with no trigger() among them — so this IS
     // the hand-off instant.
     in_flight_generation_ = generation;
-
-    // THE MISS IS WHERE THE UPDATE BECOMES A WAIT — both reuse rungs above
-    // returned synchronously without touching the label — so this is one of the
-    // two sites that stamp it (trigger()'s busy branch is the other), through
-    // the one stamp helper.
-    //
-    // It stamps rather than re-stamps in general, because trigger() often has
-    // not stamped at all: it never does on the idle path, so the label can be
-    // down here whatever the busy branch did. (No other owner takes a
-    // preview's label down: finalize_render_run's ownership guard, 2026-09-04,
-    // leaves a label it never promoted alone.) Mid-run the label
-    // is usually already showing, held
-    // there by the completion clears' deferral, and the helper's own
-    // already-showing return makes this a no-op. Target-render status uses
-    // queue_progress_text.
-    stamp_updating();
 
     // Clear the target buffer; do_render appends synthesised samples
     // into it via std::vector::insert. The buffer's domain anchor is stamped
@@ -777,27 +623,6 @@ void GuiTargetRender::on_render_done(RenderOutcome outcome) {
         app.target_buffer_frames = 0;
     }
 
-    if (outcome != RenderOutcome::Success && !run_active_ &&
-        app.queue_progress_text == "Updating...") {
-        // Clear status. Match finalize_render_run by damaging the status
-        // bar's lane (invalidate_status_bar_area) before clearing
-        // queue_progress_text.
-        //
-        // The guard is on the text being ours, the test every clear on this
-        // side takes. A cancelled preview is often drained after an archival
-        // command killed it, parked and promoted its own "Rendering..." into
-        // the slot, and erasing that would take down a line this render never
-        // wrote. Only the preview writes "Updating...", so no case here depends
-        // on clearing another owner's string.
-        //
-        // HELD DURING A RUN: mid-run this branch is the CANCELLED outcome of the
-        // render the next trigger just killed, and its successor is already
-        // pending — clearing here would blink the label off between two renders
-        // of one continuous gesture. The run's own end clears it
-        // (tick_updating_hold, once the quiet window passes with the work idle).
-        app.queue_progress_text.clear();
-    }
-
     // A new trigger() may have fired during render. Pump the pending
     // dispatch now that the worker is idle.
     maybe_dispatch_pending();
@@ -835,16 +660,11 @@ void GuiTargetRender::complete_successful_buffer(
             "warptempo_gui: Target render superseded; discarding\n");
         app.target_buffer.clear();
         app.target_buffer_frames = 0;
-        // THE "Updating..." LABEL DELIBERATELY STAYS UP, unlike every other
-        // road out of a completion: the update is not over. pending_ stands by
-        // construction here (the mutation that superseded this render was a
-        // target-view trigger(), which parks it on the busy branch), so either
-        // the caller's tail dispatches the successor — which re-stamps the
-        // label where it goes asynchronous and clears it through this same
-        // tail when it resolves on a reuse rung — or the idle beat goes to a
-        // parked archival command and the preview waits behind it, which the
-        // standing label reports truthfully. Clearing here would blink it off
-        // mid-update for exactly one worker round trip.
+        // The update is not over: pending_ stands by construction here (the
+        // mutation that superseded this render was a target-view trigger(),
+        // which parks it on the busy branch), so either the caller's tail
+        // dispatches the successor or the idle beat goes to a parked archival
+        // command and the preview waits behind it.
         return;
     }
     // Cache the buffer's frame count and rebind playback. The buffer is
@@ -899,27 +719,6 @@ void GuiTargetRender::complete_successful_buffer(
         // later S->T may follow source-view edits whose trigger() set the bit
         // while the render was already in flight.
         is_dirty_ = false;
-    }
-
-    // Clear status. Match finalize_render_run by damaging the status bar's
-    // lane (invalidate_status_bar_area) before clearing queue_progress_text.
-    // The guard is on the text being ours, the same test the four
-    // sibling clears take (tick_updating_hold, dispatch_render_now's early
-    // refusal, on_render_done's failure arm and cancel_in_flight_update): an
-    // empty slot and a sibling's string — an archival "Rendering..." — are both
-    // left alone, because a preview that never wrote the cell has nothing of
-    // its own there to erase. The reuse rungs are exactly that case: they
-    // reach this tail with the label never stamped, a synchronous cache or
-    // artifact hit resolving without going asynchronous, so nothing was shown.
-    //
-    // HELD DURING A RUN: a completion inside a torrent of triggers is the middle
-    // of one continuous gesture, and the next trigger is already on its way, so
-    // clearing here is exactly the per-event blink the hold exists to stop. The
-    // run's end clears instead (tick_updating_hold, once the quiet window passes
-    // with the work idle). Outside a run this is the ordinary immediate clear it
-    // has always been.
-    if (!run_active_ && app.queue_progress_text == "Updating...") {
-        app.queue_progress_text.clear();
     }
 }
 
@@ -1127,10 +926,9 @@ void GuiTargetRender::ensure_ready() {
     // redispatch the SAME recipe after the cancelled completion: the load-in-
     // place-then-close double dispatch, the S→T tail's and
     // maybe_reestablish_target_buffer's alike. WHAT STILL HAPPENS ON THIS ROAD:
-    // the "Updating..." label is already up (the standing dispatch stamped it
-    // where it went asynchronous), queue_cancel_requested was set by the
-    // trigger that raised the dispatch, and the audition clear trigger() would
-    // run is owed by nothing here — the S→T flip and the player's unload both
+    // queue_cancel_requested was set by the trigger that raised the
+    // dispatch, and the audition clear trigger() would run is owed by
+    // nothing here — the S→T flip and the player's unload both
     // took the one stop body ahead of this call, and the reestablish caller
     // never reaches here with a dispatch standing (it gates on
     // !is_updating()). THE PLAYER'S UNLOAD IS MEMORY-SAFE WHILE WAITING, on
@@ -1211,12 +1009,6 @@ void GuiTargetRender::cancel_in_flight_update() {
     // the completion's own bookkeeping (the empty buffer, the source-view
     // rebind gate) already handles the navigated-away case.
     dispatched_generation_ = 0;
-    // A CONTEXT-ENDING clear (the T→S exit): the target view the label belongs
-    // to is going away, so any run goes with it and this clear is unheld.
-    run_active_ = false;
-    if (app.queue_progress_text == "Updating...") {
-        app.queue_progress_text.clear();
-    }
 }
 
 void GuiTargetRender::rebind_to_source() {

@@ -2,7 +2,6 @@
 
 #include "audio.h"
 #include "gui_display_context.h"
-#include "paint_handler.h"
 #include "render.h"
 #include "text_editor.h"
 #include "warp_frame_map_build.h"  // resolved_marker_payload (value_source_marker, marker_tooltip_value)

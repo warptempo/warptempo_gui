@@ -47,8 +47,7 @@ inline bool rect_contains(const GuiRect& r, int x, int y) {
 
 // A RECT ON REAL EDGES, in device px: the box of a thing whose place or size
 // is a continuous quantity — a level's fill, a scrub's thumb — painted at
-// exact coverage (the exact fills, paint_cell_rect / paint_ink_rect on a
-// GuiRectF, below). A GuiRect widens to it exactly (every int is a double),
+// exact coverage. A GuiRect widens to it exactly (every int is a double),
 // so a whole box may be handed wherever an exact one is asked for.
 struct GuiRectF {
     double x = 0.0;
@@ -1218,17 +1217,6 @@ inline int cue_fill_pad_px() {
 inline int cue_segment_gap_px() {
     return scaled_px(kCueSegmentGapU, 1);
 }
-// FROM ONE SEGMENT'S TEXT END TO THE NEXT SEGMENT'S TEXT START: the first's
-// right pad, the segment gap, the second's left pad — the run-to-run step
-// the segment boxes lay (cue_segment_boxes, render.cpp: a box is the text's
-// own advance, unrounded, plus a pad either side). Its one other reader is the `h`
-// view's cue tooltip, which lays a changed item's struck run and plain run
-// on one line by the same step (architect 2026-11-11: "both in
-// one line with the old one struck and the old one listed first";
-// paint_shift_tooltip, paint_handler.cpp).
-inline int cue_segment_text_gap_px() {
-    return 2 * cue_fill_pad_px() + cue_segment_gap_px();
-}
 // THE LABEL'S LEAD from the marker's column to its text IS THE CHIP'S
 // REACH RIGHT AND THE GAP (architect 2026-10-26 ~12:40, on the glass at nine
 // rows: "It seems the lead-in was not scaled — increasing rows seems to not
@@ -1779,7 +1767,7 @@ inline double trim_grab_inside_px() {
 // Either may be empty (a cue with no label segment, a field
 // standing in for the label, the
 // riding cells' run, which carries no triangle). The containment owner is
-// flag_hit_rect_contains below; the two boundaries are the label's
+// topmost_flag_rect (app_state.cpp); the two boundaries are the label's
 // segments' box edges.
 //
 // THE `h` VIEW'S RECTS are one per item (architect 2026-11-11: one item,
@@ -1836,29 +1824,7 @@ struct FlagHitRect {
     double tri_y        = 0.0;
     double tri_w        = 0.0;
     double tri_h        = 0.0;
-    // THE LABEL'S TEXT ORIGIN (architect 2026-11-09: "the first
-    // char on the left of the tooltip should align horizontally with the
-    // first char of the marker"): the EXACT pen x of the cue pass's FIRST
-    // painted segment's run (paint_cues, render.cpp: the segment's box start
-    // plus the fill pad — the cue's exact place plus the label's lead),
-    // unclipped: the very pen the label's ink is laid at, so the tooltip's
-    // text stands on the label's (architect 2026-11-15, the no-grid arc).
-    // `has_text_x` false where no
-    // segment paints or the label's box lies off the waveform's columns, and
-    // on the riding cells' run. ONE READER, the cue tooltip's seat
-    // (marker_tooltip_box_rect, app_state.h); no hit reads it.
-    bool   has_text_x   = false;
-    double text_x       = 0.0;
 };
-// THE ONE CONTAINMENT TEST of a published cue (the label's box or its
-// triangle), half-open on both axes like rect_contains, (x, y) THE
-// POINTER'S REAL PLACE (architect 2026-11-15, the no-grid arc): a real
-// point against the box's real edges, no pixel between them.
-inline bool flag_hit_rect_contains(const FlagHitRect& r, double x, double y) {
-    return (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) ||
-           (x >= r.tri_x && x < r.tri_x + r.tri_w && y >= r.tri_y &&
-            y < r.tri_y + r.tri_h);
-}
 
 // All rendering helpers take a Cairo context and pixel-space rectangles; they
 // have no event-loop dependencies.
@@ -1896,36 +1862,6 @@ void render_waveform_divider(GuiCanvasSink& sink, const GuiRect& area);
 // One cell rect in `c` — a surface: the ground, a lane, a field, a frame's
 // line (set_palette_source; every surface is flat, materials.h).
 void paint_cell_rect(cairo_t* cr, const GuiRect& r, GuiColor c);
-// One cell rect of INK in `c` (set_palette_source): a key's face, a glyph's
-// or a word's own cells. The same fill as paint_cell_rect, its path built
-// after the source.
-void paint_ink_rect(cairo_t* cr, const GuiRect& r, GuiColor c);
-// THE EXACT CHROME FILL (architect 2026-11-15, the no-grid arc; the rule at
-// hull, above): the same two fills on a GuiRectF — one solid rect on its
-// REAL edges, every pixel at the coverage the rect has of it, on the
-// chrome's context. The coverage is cairo's own gray antialiasing (the
-// fill's rectangular scan converter: the rect's edges on cairo's 24.8 fixed
-// point, 1/256 px, and the coverage and the blend in cairo's 8-bit
-// arithmetic — measured on the host, a pixel within 2 levels of the
-// analytic coverage's blend), which the painter sets for its fill and puts
-// back, so a caller's CAIRO_ANTIALIAS_NONE never rounds it. A RECT WITH
-// WHOLE EDGES
-// WRITES THE INT ROAD'S BYTES: cairo turns a rectilinear path into boxes
-// first and fills pixel-aligned boxes directly, the same boxes under either
-// antialias mode (cairo 1.18.4, _cairo_spans_compositor_fill →
-// clip_and_composite_boxes → composite_aligned_boxes), so a whole box may
-// take either road. EVERY PARTLY COVERED PIXEL IS A BLEND OVER WHAT STANDS
-// UNDER IT: the caller paints the surface under the rect first, inside the
-// same clip, and damages the rect's hull. THE RECT LIES INSIDE ONE CLIP
-// RECTANGLE — the frame's damage rect (the platform's paint loop clips each
-// on its own), whatever rect a painter intersects with it, or one rect of
-// on_redraw's strip-and-waveform pair: a rect that STRADDLES two rectangles
-// of a clip region would put cairo on its polygon road, whose rows are 15
-// sub-rows (an edge pixel about ten levels off the coverage, 12 measured
-// on the host), so an exact fill is never painted across the rectangles of
-// a multi-rect clip.
-void paint_cell_rect(cairo_t* cr, const GuiRectF& r, GuiColor c);
-void paint_ink_rect(cairo_t* cr, const GuiRectF& r, GuiColor c);
 // THE STRIKE'S BAR OVER ONE STRUCK RUN — THE ONE GEOMETRY (architect
 // 2026-10-26 ~15:10: "just the strike through on the text"): stock
 // Android's strike-through band at the run's own em (gui_font_strike_band,

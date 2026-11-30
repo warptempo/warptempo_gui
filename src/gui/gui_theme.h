@@ -231,14 +231,3 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
             static_cast<int>(std::nearbyint(s.pressed_opacity * 100.0)),
     };
 }
-
-// THE LAUNCHER ICON'S TWO COLORS, apk/build_apk.sh's alone (its
-// launcher_tone reads each line below with one sed); no painter reads them.
-struct GuiLauncherTones {
-    uint32_t ground;
-    uint32_t text;
-};
-inline constexpr GuiLauncherTones kLauncherTones = {
-    .ground = 0x2F343F,
-    .text = 0xD3DAE3,
-};

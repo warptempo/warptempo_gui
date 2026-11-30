@@ -323,35 +323,6 @@ void paint_cell_rect(cairo_t* cr, const GuiRect& r, GuiColor c) {
     cairo_fill(cr);
 }
 
-void paint_ink_rect(cairo_t* cr, const GuiRect& r, GuiColor c) {
-    if (r.w <= 0 || r.h <= 0) return;
-    set_palette_source(cr, c);
-    cairo_rectangle(cr, r.x, r.y, r.w, r.h);
-    cairo_fill(cr);
-}
-
-// THE EXACT CHROME FILL (the contract is at the declarations, render.h):
-// cairo's gray coverage for this one fill, the context's own mode put back.
-void paint_cell_rect(cairo_t* cr, const GuiRectF& r, GuiColor c) {
-    if (!(r.w > 0.0) || !(r.h > 0.0)) return;
-    const cairo_antialias_t was = cairo_get_antialias(cr);
-    cairo_set_antialias(cr, CAIRO_ANTIALIAS_DEFAULT);
-    cairo_rectangle(cr, r.x, r.y, r.w, r.h);
-    set_palette_source(cr, c);
-    cairo_fill(cr);
-    cairo_set_antialias(cr, was);
-}
-
-void paint_ink_rect(cairo_t* cr, const GuiRectF& r, GuiColor c) {
-    if (!(r.w > 0.0) || !(r.h > 0.0)) return;
-    const cairo_antialias_t was = cairo_get_antialias(cr);
-    cairo_set_antialias(cr, CAIRO_ANTIALIAS_DEFAULT);
-    set_palette_source(cr, c);
-    cairo_rectangle(cr, r.x, r.y, r.w, r.h);
-    cairo_fill(cr);
-    cairo_set_antialias(cr, was);
-}
-
 // THE COLUMN BOUNDS (2026-10-13; the contract is at the declaration, render.h):
 // the plate's render, its product the quarter-row tips the GL canvas's plate
 // rasterizes (waveform_cache.cpp's render_waveform_to_plate_columns;
@@ -1813,9 +1784,7 @@ static CuePassScratch g_cue_pass_scratch;
 // caller set the clip). Cues arrive in store order and are ordered here by
 // place (stable).
 // A label segment's TEXT ORIGIN, its EXACT pen x: its box start plus the
-// fill pad. One expression for the label pass and the publication
-// (FlagHitRect::text_x), so the cue tooltip's text stands on the label's
-// own pen.
+// fill pad.
 static double cue_segment_text_x(const CueSegment& s, int pad) {
     return s.x0 + static_cast<double>(pad);
 }
@@ -1930,7 +1899,6 @@ static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
                      [](const CueDraw& a, const CueDraw& b) {
                          return a.x < b.x;
                      });
-    const int pad      = cue_fill_pad_px();   // the label's fill pad
     // The chip's HIT extent left of its mark (render.h's
     // cue_chip_hit_left_px): the published chip box's and the label's
     // occluding box's left edge, off the cue's exact place.
@@ -2041,17 +2009,6 @@ static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
             r.iter_upper_boundary_x = cells && c.seg[2].present
                                           ? c.seg[2].x0
                                           : right;
-            // The label's text origin: the first painted segment's exact
-            // pen x, the very pen the label pass above hands show_cue_label
-            // (FlagHitRect::text_x, the cue tooltip's seat).
-            if (label_on) {
-                for (const CueSegment& s : c.seg) {
-                    if (!s.present) continue;
-                    r.has_text_x = true;
-                    r.text_x     = cue_segment_text_x(s, pad);
-                    break;
-                }
-            }
             // The chip's box: its HIT extent round its exact place
             // (cue_chip_hit_left_px, cue_chip_hit_right_px) over its rows.
             FlagHitRect tri;

@@ -25,20 +25,19 @@ namespace icons {
     X(TimelineUseZoneOn) X(EditCut) X(Bookmarks) X(MusicNote16th)       \
     X(Mathmode)                                                          \
     X(Merge) X(AudioHeadphones) X(Lock) X(SettingsConfigure)             \
-    X(HelpWhatsthis) X(BluetoothPaired) X(ViewMediaLyrics)               \
+    X(BluetoothPaired) X(ViewMediaLyrics)                                \
     X(ShallowHistory)                                                    \
     X(DeepHistory) X(BlackSum) X(DocumentRevert)                         \
     X(DialogOkApply) X(ViewMediaTrack)                                   \
     X(ViewMediaVisualization) X(Speedometer) X(ChronometerStart)         \
-    X(MediaPlaybackStart) X(MediaPlaybackStop) X(MediaPlaybackPause)     \
-    X(MediaSkipBackward) X(MediaSkipForward) X(MediaSeekBackward)        \
-    X(MediaSeekForward) X(ListAdd) X(ListRemove)                         \
+    X(MediaPlaybackStart) X(MediaPlaybackStop)                           \
+    X(MediaSkipBackward) X(MediaSkipForward)                             \
+    X(ListAdd) X(ListRemove)                                             \
     X(ViewHidden) X(InsertLink) X(Link)                                  \
     X(GoJumpDeclaration) X(DocumentEdit) X(EditSelect)                   \
     X(TransformMoveVertical) X(GoDown) X(GoUp) X(BboxPrev) X(BboxNext)   \
     X(TabA) X(TabB) X(ZoomOriginal) X(GoPrevious) X(GoNext)              \
-    X(GoPreviousViewPage) X(GoNextViewPage)                              \
-    X(EditReset) X(ZoneIn) X(ZoneOut)
+    X(GoPreviousViewPage) X(GoNextViewPage)
 
 // The drawings, one per name.
 enum class Icon {

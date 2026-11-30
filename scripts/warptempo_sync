@@ -306,7 +306,7 @@ ADDED_KEYS_SHOWN="${ADDED_KEYS_SHOWN% }"
 # column width, a tuning key retired 2026-11-01 night; and tooltip_gap, the
 # ground between a tooltip and the button it stands above, a tuning key of
 # 2026-11-07's session 90, settled in session 91 at 1 U and a constant in the
-# program since (src/gui/render.h's kTooltipGapU); and audio_level, the
+# program until the painted tooltip left (2026-11-30); and audio_level, the
 # project voice's level, retired 2026-11-11 with the AUDIO case: the voice
 # plays at 0 dB; and waveform_switch_px, the waveform's switch width, a tuning
 # key of 2026-11-14 retired the same day: the width is 2 device px in the

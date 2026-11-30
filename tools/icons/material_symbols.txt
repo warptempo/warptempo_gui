@@ -35,7 +35,6 @@ zoom_in                     outlined  Zoom In (the Zoom menu's key wears it)
 zoom_out                    outlined  Zoom Out
 fit_screen                  outlined  Zoom to Fit
 zoom_in_map                 outlined  Zoom to Fit, recall face
-fit_width                   outlined  Zoom menu item: Frame the Trim
 expand                      lit       Magnify (nearest)
 trending_flat               outlined  Play Mode menu item: Normal (nearest)
 my_location                 lit       Play Mode menu item: Follow (nearest)
@@ -48,7 +47,6 @@ merge                       outlined  Iterations menu item: Flatten
 compress                    outlined  Iterations menu item: Flatten into One
 headphones                  lit       Play Renders (door)
 lock                        lit       Read-Only, lit face
-lock_open                   outlined  Read-Only, face at rest
 menu_book                   lit       Score (door; nearest)
 settings                    lit       Settings (door)
 bluetooth_connected         lit       Release Sound Device
@@ -74,14 +72,11 @@ content_paste               outlined  Paste Phase Resets
 content_paste_go            outlined  Clipboard menu item: Paste Their State
 skip_previous               outlined  Go to Start
 skip_next                   outlined  Go to End
-first_page                  outlined  Go to Start, hold: the piece's start
-last_page                   outlined  Go to End, hold: the piece's end
 add                         outlined  Drop Marker
 delete                      outlined  Delete Markers
 visibility_off              outlined  Toggle Disabled
 link                        outlined  Toggle Inherit
 add_link                    outlined  Toggle Inherit, grid iterations face: Tie
-link_off                    outlined  Toggle Inherit, grid iterations face: Untie
 jump_to_element             outlined  Jump to Defining Marker (nearest)
 edit                        outlined  Open Text Editor
 library_add_check           lit       Add to Selection (nearest)
@@ -90,25 +85,20 @@ keyboard_arrow_down         outlined  Down
 keyboard_arrow_up           outlined  Up
 keyboard_tab_rtl            outlined  Previous Marker
 keyboard_tab                outlined  Next Marker
-keyboard_double_arrow_left  outlined  Previous Marker, hold: the march backward
-keyboard_double_arrow_right outlined  Next Marker, hold: the march forward
 center_focus_strong         outlined  Center
 arrow_back                  outlined  Left
 arrow_forward               outlined  Right
 play_arrow                  outlined  Play
 stop                        outlined  Play, face while playing: Stop
-compare_arrows              outlined  Play, hold: the A/B audition
 
 ## The menus
 more_vert                   outlined  Overflow and More menus
 
 ## Render player
 repeat_one                  lit       Repeat One
-repeat_one_on               outlined  Repeat One, the table's named lit face
 drive_folder_upload         outlined  Up a Folder
 check                       outlined  Load in Place
 delete                      outlined  Delete
-delete_sweep                outlined  Delete, hold: Delete All
 skip_previous               outlined  Go to Start
 play_arrow                  outlined  Play
 pause                       outlined  Play, face while playing: Pause
@@ -129,8 +119,6 @@ navigate_next               outlined  Next Page
 keyboard_arrow_down         outlined  Highlight Next
 keyboard_arrow_up           outlined  Highlight Previous
 save                        outlined  Save
-save_as                     outlined  Save As
-drive_file_rename_outline   outlined  Rename
 delete                      outlined  Delete
 fiber_manual_record         outlined  Render
 
@@ -150,10 +138,6 @@ folder                     outlined  Project picker and player folder rows
 audio_file                  outlined  Player render rows
 bookmark                    outlined  Trim preset rows
 music_note                  outlined  BPM form rows
-
-## Cards
-info                        outlined  Notice
-error                       outlined  Error
 
 ## The launcher icon
 music_note                  launcher  The launcher icon's foreground and monochrome layers

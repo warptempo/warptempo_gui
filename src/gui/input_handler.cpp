@@ -1,7 +1,6 @@
 #include "input_handler.h"
 
 #include "engine/engine_geometry.h"  // kN
-#include "folder_overlay.h"
 #include "gui_display_context.h"
 #include "paint_handler.h"
 #include "render.h"

@@ -6976,41 +6976,6 @@ struct AppState {
     };
     BatchProgress batch_progress;
 
-    // Non-interactive status text — THE STATUS BAR'S FIRST FIELD outside the
-    // `h` view (status_bar_text; architect 2026-11-19) — giving the user
-    // visual feedback while no other UI is updating. Driven by the shared batch
-    // runner (the iteration/BPM sweeps), startup loading, Ctrl+Alt+R, and
-    // target-preview updates — not a manual queue. Empty means "no status".
-    // THE TWO RENDER-SIDE WRITERS ARE NOT THE SAME KIND OF WRITER. A SWEEP's
-    // "Rendering N of M <label>..." is STATE: the batch writes it into this
-    // string at each cell's dispatch and takes it down only at its terminal, so
-    // the line stands across the whole run, reuse-served cells included. A
-    // SINGLE archival render's "Rendering..." is a report about the WORKER —
-    // synthesis is happening — so it is parked at the dispatch and lands here
-    // only once the worker signals that boundary, and a rung-served one never
-    // appears at all (the machinery and both rulings are at
-    // input_render_dispatch.cpp's park/promote pair and at
-    // dispatch_next_batch_entry).
-    // IT COEXISTS WITH prompt.active AS STATE and NEEDS NO MODAL TEST OF ITS
-    // OWN: an archival render runs on, so dirtying the project and pressing
-    // Back raises the close prompt over a live run (the prompt cancels
-    // nothing), and the run's own completion can rewrite or clear this string
-    // while the prompt stands — THE STATUS BAR YIELDS WHOLE TO THE MODAL, so
-    // the cell is simply not painted while one stands and the live string is
-    // back the moment it closes (architect-accepted at the fold; it is also
-    // why the render player's load refusal, which stands over that yield,
-    // says its sentence on a card). NO PRECEDENCE TIER IS INVOLVED between
-    // the two. The `h` WALK LINE is the cell's other string, and THAT pair does
-    // rank: the
-    // walk line wins while the view stands (the recorded coexistence — nothing
-    // starts a render in the view, but one dispatched before the visit runs on
-    // through it), and this string is back on screen the moment the view
-    // closes.
-    //
-    // The writers of this string are the render side alone, each clearing
-    // what it wrote.
-    std::string queue_progress_text;
-
     // One-slot pending archival render command. An archival dispatch
     // (Ctrl+Alt+R / the iteration or bpm sweep / the trim presets list's
     // Render and Render All) that finds the
@@ -7630,32 +7595,6 @@ struct AppState {
     //              (GuiScoreViewer::take_gpu_page_report, 2026-10-27).
     //              The tick owes a page turn's position write until the turn
     //              is on screen (`position_owed`);
-    //   `scrub`    the scrub's drag arm, on both faces the render player's
-    //              (the thumb's carried center, on or off the thumb, moved):
-    //              the drag CARRIES the thumb and the lift commits, a
-    //              motionless tap on the thumb committing nothing. ON BOTH
-    //              FACES (architect 2026-10-27 ~19:45, "the picture follows
-    //              the thumb, the sound waits for the lift") the page under
-    //              the carried center is SHOWN as the thumb crosses it,
-    //              display only, and `press_page`, the page the press found
-    //              (after its pause), is what a hard end shows again, nothing
-    //              written. ON THE PAGE ROAD (architect 2026-10-27, "the
-    //              thumb follows the pen continuously, the page under it
-    //              changes in steps; the lift commits the page under the
-    //              thumb") the lift writes the shown page's position where it
-    //              differs from `press_page`. UNDER THE MEDIA PLAYER'S FACE
-    //              nothing is seeked under the drag, THE SEEK IS AT THE LIFT
-    //              to the carried center's frame, whose page the drag showed
-    //              (architect 2026-10-26, "no scrubbing"), THE CLOCK'S
-    //              ELAPSED FIELD SHOWING THAT FRAME'S TIME while the drag
-    //              stands (architect 2026-11-10; the lift's own derivation,
-    //              score_scrub_drop_frame, score_viewer.h), and `was_live`
-    //              records the press having paused a LIVE soundtrack
-    //              (architect 2026-10-26 ~23:00): the lift plays on from the
-    //              drop through the live seek's clamp (GuiScoreViewer::
-    //              play_from, 2026-10-27), so a drop at the end reaches the
-    //              natural end; the three hard ends drop it owing nothing,
-    //              the transport left PAUSED (clear_score_scrub_drag);
     //   `transport` THE SOUNDTRACK'S TRANSPORT (the media player's face
     //              alone): IDLE the engine not bound to the soundtrack (the
     //              page road, the soundtrack still loading, or a render run
@@ -7688,27 +7627,12 @@ struct AppState {
     //              test);
     //   `decoder`  the page decoder (score_page_worker.h), the one thread
     //              that decodes and scales a page;
-    //   `seen_audio` the soundtrack's state the tick last saw, so its arrival
-    //              or its failure repaints the face it decides.
     struct ScoreViewer {
-        struct ScrubDrag {
-            bool armed      = false;  // the drag stands: the knob held
-                                      // (RenderPlayer::ScrubDrag's rule)
-            bool on_thumb   = false;  // taken on the thumb: the grab offset
-                                      // and the tap's no-seek, not the look
-            bool moved      = false;  // a motion moved it
-            double grab_dx  = 0.0;    // the press's real x − the thumb's painted
-                                      // center; 0 off the thumb
-            double marker_x = 0.0;    // the carried center, a real place
-            bool was_live   = false;  // the soundtrack's face: paused LIVE
-            int  press_page = 0;      // the page the press found
-        };
         enum class Transport { Idle, Paused, Live };
         bool                         active  = false;
         uint64_t                     session = 0;
         int                          page    = 0;
         int                          painted_page = -1;
-        ScrubDrag                    scrub;
         Transport                    transport      = Transport::Idle;
         bool                         position_owed  = false;
         bool                         forward        = true;
@@ -7718,7 +7642,6 @@ struct AppState {
         std::optional<std::chrono::steady_clock::time_point> gray_asked_at;
         std::vector<GuiScorePageWork> asked;
         GuiScorePageWorker           decoder;
-        GuiScoreAudio::State         seen_audio = GuiScoreAudio::State::Absent;
     };
     ScoreViewer score_viewer;
 };
@@ -8796,8 +8719,8 @@ inline int64_t snap_authored_frame(double frame) {
 // TWO ARMS (2026-08-28): the folder overlay's ROW PRESS — chrome's
 // arm-then-act shape, which becomes the list's scroll drag once the vertical
 // gate is crossed and whose motionless lift highlights the row and opens it —
-// and the PLAY-SCRUB MARKER DRAG, whose seek commits at the release, or the
-// SCORE VIEWER'S PAGE SCRUB. The overlays raise nothing under themselves;
+// and the PLAY-SCRUB MARKER DRAG, whose seek commits at the release. The
+// overlays raise nothing under themselves;
 // what their membership buys is the rest of the rule — the movers paused
 // for the gesture's life. (The scrub has no entry of its
 // own — it is a one-shot ACT, not a gesture — but its press arms the
@@ -8850,8 +8773,7 @@ inline bool any_pointer_gesture_active(const AppState& app) {
            app.region_drag.active ||
            app.pending_marker_press.active ||
            app.pending_click.active() ||
-           app.pending_trim_drag.active ||
-           app.score_viewer.scrub.armed;
+           app.pending_trim_drag.active;
 }
 
 // THE HOME-VIEW BINDING, NARROWED TO THE WARP COLUMN (architect 2026-08-30):

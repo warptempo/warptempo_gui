@@ -8,7 +8,6 @@
 #include "target_render.h"
 #include "text_editor.h"
 #include "undo.h"
-#include "materials.h"
 #include "score_pages.h"     // the score_path commit's read
 #include "score_viewer.h"      // score_folder_changed
 #include "score_viewer_file.h" // the score's five keys: grammar, recall, write-through

@@ -192,62 +192,6 @@ std::size_t raster_of(RasterTable& t, LazyFace& face, const FontKey& font,
     return i;
 }
 
-// -- THE BOX TABLE -----------------------------------------------------------
-//
-// One glyph's hinted outline's control box at the origin, in 26.6 (y up, as
-// FreeType answers it); `inked` false for a glyph with no outline. Phase
-// free: the outline is translated after the fit, so the box at a place is
-// this box moved by the place. Bounded and cleared whole like the rasters.
-struct Box {
-    FontKey  font;
-    uint32_t glyph = 0;
-    bool     used  = false;
-    bool     inked = false;
-    FT_BBox  box{0, 0, 0, 0};
-};
-constexpr std::size_t kMaxBoxes = 2048;
-constexpr std::size_t kBoxSlots = 2 * kMaxBoxes;
-struct BoxTable {
-    std::vector<Box> slots;
-    std::size_t      count = 0;
-};
-BoxTable& box_table() {
-    static BoxTable table;
-    return table;
-}
-
-const Box& box_of(BoxTable& t, LazyFace& face, const FontKey& font,
-                  uint32_t glyph) {
-    if (t.slots.empty()) t.slots.resize(kBoxSlots);
-    if (t.count >= kMaxBoxes) {
-        std::fill(t.slots.begin(), t.slots.end(), Box{});
-        t.count = 0;
-    }
-    std::size_t i = static_cast<std::size_t>(
-                        mix(reinterpret_cast<uintptr_t>(font.face) ^
-                            (static_cast<uint64_t>(font.em26) << 40) ^
-                            glyph)) &
-                    (kBoxSlots - 1);
-    for (;; i = (i + 1) & (kBoxSlots - 1)) {
-        Box& b = t.slots[i];
-        if (!b.used) break;
-        if (b.glyph == glyph && b.font == font) return b;
-    }
-    Box& b  = t.slots[i];
-    b.font  = font;
-    b.glyph = glyph;
-    b.used  = true;
-    ++t.count;
-    const FT_Face ft = face.get();
-    if (ft != nullptr && FT_Load_Glyph(ft, glyph, kLoadFlags) == 0 &&
-        ft->glyph->format == FT_GLYPH_FORMAT_OUTLINE &&
-        ft->glyph->outline.n_points > 0) {
-        FT_Outline_Get_CBox(&ft->glyph->outline, &b.box);
-        b.inked = b.box.xMax > b.box.xMin && b.box.yMax > b.box.yMin;
-    }
-    return b;
-}
-
 // A place's whole px and its fraction in 64ths, the nearest 64th (a
 // fraction that rounds to a whole px is the next px at phase 0).
 struct Place {
@@ -416,34 +360,6 @@ void show_glyphs_within(cairo_t* cr, cairo_scaled_font_t* font,
     for (int at = 0; at < count; at += kRunGlyphs)
         show_run(cr, font, key, m.x0, m.y0, glyphs + at,
                  std::min(kRunGlyphs, count - at), visible, nvisible);
-}
-
-InkBox ink_box(cairo_scaled_font_t* font, const cairo_glyph_t* glyphs,
-               int count) {
-    InkBox out;
-    if (count <= 0) return out;
-    const FontKey key = font_key(font);
-    BoxTable& t = box_table();
-    LazyFace face(font);
-    for (int i = 0; i < count; ++i) {
-        const Box& b =
-            box_of(t, face, key, static_cast<uint32_t>(glyphs[i].index));
-        if (!b.inked) continue;
-        const double gx0 = glyphs[i].x + static_cast<double>(b.box.xMin) / k64;
-        const double gx1 = glyphs[i].x + static_cast<double>(b.box.xMax) / k64;
-        // FreeType's y is up, the place's down.
-        const double gy0 = glyphs[i].y - static_cast<double>(b.box.yMax) / k64;
-        const double gy1 = glyphs[i].y - static_cast<double>(b.box.yMin) / k64;
-        if (out.empty) {
-            out = InkBox{gx0, gy0, gx1, gy1, false};
-        } else {
-            out.x0 = std::min(out.x0, gx0);
-            out.y0 = std::min(out.y0, gy0);
-            out.x1 = std::max(out.x1, gx1);
-            out.y1 = std::max(out.y1, gy1);
-        }
-    }
-    return out;
 }
 
 } // namespace text_raster

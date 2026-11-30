@@ -192,13 +192,6 @@ public:
 
 private:
     void grow_dirty(const GuiRect& box);
-    // THE GENERIC STAMP the ring and the cut take: every pixel of the device
-    // box [bx0, bx1) x [by0, by1) inside the clip boxes at the coverage
-    // `cov(px, py)` answers, in device px; `skip(py, a, b)` may name a run
-    // of columns [a, b) on that row whose coverage is 0.
-    template <class Cov, class Skip>
-    void stamp_each(int bx0, int by0, int bx1, int by1, uint32_t word,
-                    Cov&& cov, Skip&& skip);
     // The color's word (cue_fill_pixel), from the pass's kept colors.
     uint32_t word_of(GuiColor color);
     // A tone's word (StampTone's rule): its color's, or its colors' words'

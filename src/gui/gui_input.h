@@ -38,23 +38,15 @@ namespace GuiKeys {
     // Punctuation (X11 keysym values).
     constexpr GuiKey Space        = 0x0020;
     constexpr GuiKey Apostrophe   = 0x0027;
-    constexpr GuiKey Asterisk     = 0x002a;
-    constexpr GuiKey Plus         = 0x002b;
     constexpr GuiKey Comma        = 0x002c;
     constexpr GuiKey Minus        = 0x002d;
     constexpr GuiKey Period       = 0x002e;
-    constexpr GuiKey Slash        = 0x002f;
-    constexpr GuiKey Colon        = 0x003a;
     constexpr GuiKey Semicolon    = 0x003b;
     constexpr GuiKey Equal        = 0x003d;
-    constexpr GuiKey At           = 0x0040;
     constexpr GuiKey BracketLeft  = 0x005b;
-    constexpr GuiKey Backslash    = 0x005c;
-    constexpr GuiKey BracketRight = 0x005d;
     constexpr GuiKey Grave        = 0x0060;
 
     // Navigation, editing, control.
-    constexpr GuiKey BackSpace  = 0xff08;
     constexpr GuiKey Tab        = 0xff09;
     constexpr GuiKey Return     = 0xff0d;
     constexpr GuiKey Escape     = 0xff1b;
@@ -63,11 +55,7 @@ namespace GuiKeys {
     constexpr GuiKey Up         = 0xff52;
     constexpr GuiKey Right      = 0xff53;
     constexpr GuiKey Down       = 0xff54;
-    constexpr GuiKey PageUp     = 0xff55;   // XK_Prior
-    constexpr GuiKey PageDown   = 0xff56;   // XK_Next
     constexpr GuiKey End        = 0xff57;
-    constexpr GuiKey IsoLeftTab = 0xfe20;
-    constexpr GuiKey KpEnter    = 0xff8d;
     constexpr GuiKey Delete     = 0xffff;
     // THE ON-SCREEN KEYBOARD'S PASS KEY (architect 2026-11-08): no physical
     // key, so no X11 name; it rides XK_Insert's code, the
