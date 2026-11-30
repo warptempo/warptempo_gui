@@ -121,7 +121,9 @@ the taskbar dialog in e7a77ddb, when every modal took the modal family's
 box over the canvas column, the keyboard inside the frame; the box is the
 same kind of opaque rectangle, and the property stands.)
 
-The display transform (sRGB → Display-P3 while True Colors is on) runs AT
+RETIRED 2026-11-29 (send FFF): nothing converts, the window being an
+ordinary sRGB layer; what follows is the record of the day. The display
+transform (sRGB → Display-P3 while True Colors is on) runs AT
 THE SOURCE, per color word, at each painter's entry; `present()` copies
 bytes and swaps R and B. The plate stores converted words.
 
@@ -143,7 +145,8 @@ today, and the GPU only places those pixels. Pixel identity is PROVED by
    the tablet 2026-10-13: eleven screencap states byte-identical between
    the CPU and GL variants; the driver ANGLE on Vulkan over the Xclipse
    540, OpenGL ES 3.2; the Display-P3 passthrough accepted and the layer's
-   dataspace DISPLAY_P3 in the compositor's dump under both.) The fragment
+   dataspace DISPLAY_P3 in the compositor's dump under both, as of that day;
+   retired 2026-11-29, send FFF: the window is an ordinary sRGB layer.) The fragment
    shader fetches
    texels by integer coordinate (`texelFetch`, the row flipped against GL's
    bottom-up framebuffer) and swizzles cairo's BGRA bytes to RGBA, writing
@@ -209,7 +212,9 @@ today, and the GPU only places those pixels. Pixel identity is PROVED by
    are kept as a column array instead of being written as rows, and uploaded
    as a small texture (~36 KB a step). The delta-rows write pass and the
    plate surface are the CPU build's alone.
-8. **True Colors.** The EGL surface is created with
+8. **True Colors.** *(RETIRED 2026-11-29, send FFF: the surface is created
+   with no colorspace attribute and nothing converts; what follows is the
+   record of the design.)* The EGL surface is created with
    `EGL_GL_COLORSPACE_DISPLAY_P3_PASSTHROUGH_EXT`, the EGL twin of today's
    `ANativeWindow_setBuffersDataSpace(DISPLAY_P3)`: the compositor takes the
    bytes as P3 coordinates without converting them, and
@@ -258,7 +263,8 @@ today, and the GPU only places those pixels. Pixel identity is PROVED by
     current; the platform keeps the display, the config, the context, the
     window's surface, the make current, the swap interval, the swap and its
     failure rule. Android: EGL on the ANativeWindow with the Display-P3
-    passthrough and its tripwire; `libEGL.so` and `libGLESv3.so` on the
+    passthrough and its tripwire (retired 2026-11-29, send FFF: the surface
+    carries no colorspace attribute); `libEGL.so` and `libGLESv3.so` on the
     APK's DT_NEEDED allowlist. THE LAPTOP (the Wayland backend, 2026-10-14,
     for parity — the two code bases sit as equals): EGL on the Wayland
     display (`eglGetPlatformDisplay`, a `wl_egl_window` over the one
@@ -296,14 +302,11 @@ today, and the GPU only places those pixels. Pixel identity is PROVED by
     alpha 0 after the lanes that paint under the box; and the GPU draws the
     whole interior at every swap with one program — the field ground's word
     and, over it, the page from an R8 texture of the gray store's bytes,
-    `texelFetch`ed at integer coordinates and written, each byte g, as THE
-    GRAY TABLE's word g at the cpu painter's centered rect
-    (`gui_page_place`): the window's word for the neutral g g g, 256 words
-    in a 256 x 1 texture on unit 3, uploaded only when its generation moves
-    (2026-11-28, the display calibration). The table is the identity under
-    true colors off and at the neutral calibration (the proof over all 256
-    neutrals, score_page_worker.h's head); under any other calibration it
-    carries the calibration. THE TEXTURES MIRROR THE GRAY
+    `texelFetch`ed at integer coordinates and written (g, g, g, 1) at the
+    cpu painter's centered rect (`gui_page_place`). No color table: nothing
+    converts (2026-11-29, send FFF; the display calibration's gray table of
+    2026-11-28 left with the calibration), so the gray byte is the window's
+    byte. THE TEXTURES MIRROR THE GRAY
     STORE (the GUI's request names its pages by a process-unique serial in
     the feed's order; `GuiGlCanvas` deletes what the request no longer
     names and, while the page stands, uploads at most one page a present,

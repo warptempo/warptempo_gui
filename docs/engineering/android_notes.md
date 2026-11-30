@@ -1076,9 +1076,10 @@ moves the resample into the framework.
 ### 11.4 The stop fence waits only on our own code (2026-11-26)
 
 `playback.h` says `stop()` returns only once no audio callback is inside the
-bound buffer. THE PROOF IS THE CALLBACK'S OWN MARK, the noise voice's protocol
-(`GuiNoise::change_folder`'s step 4), stated once at `GuiPlayback::stop()` in
-`playback_aaudio.cpp`: the data callback stores `Impl::in_callback` true as its
+bound buffer. THE PROOF IS THE CALLBACK'S OWN MARK, stated once at
+`GuiPlayback::stop()` in `playback_aaudio.cpp` (the noise voice's protocol,
+which this mark first copied, left with the noise voice 2026-11-29, send FFF):
+the data callback stores `Impl::in_callback` true as its
 first act and clears it at every exit, and its gate's one load of the session
 word follows that store; `stop()` lowers the playing bit and then waits while
 the mark reads true. All four operations are `seq_cst`, so either the callback
@@ -1155,19 +1156,22 @@ the runbook's steps are INSTALL.md's "Bluetooth in the car"). The car's head uni
 offers AAC and SBC, he wants SBC there, and the tablet always connects on AAC.
 With this app open and RELEASE dark the
 link always streams: the stream the keep-alive holds running, carrying silence between plays
-(or the noise bed, while it is audible). The switch (Developer options, HD audio
+(2026-11-29, send FFF: the noise bed that also rode it while audible is gone, and the
+stream carries silence alone). The switch (Developer options, HD audio
 off) is made with that stream closed, so nothing of the app is on the link
 while the codec changes (what the switch is and what the car does with it:
 the paragraph after this one). Closing the app does that (his test in the
 car, 2026-11-26: "it worked") at the cost of a saved state and the session's
 undo history ("closing the app feels like sort of a hack"), so the app has a
-lamp for it, RELEASE (Release Sound Device, the top icon row, before NOISE;
+lamp for it, RELEASE (Release Sound Device, the top icon row, before NOISE until
+2026-11-29, send FFF, which removed NOISE: now the lamp after TIPS;
 `GuiPlayback::release_device`): ONE PRESS STOPS WHATEVER PLAYS, CLOSES THE
 DEVICE STREAM AND LIGHTS THE LAMP — the dead-stream state entered on purpose —
 AND THE LAMP GOES OUT, THE STREAM REOPENED AND THE KEEP-ALIVE WITH IT, AT THE
 FIRST OF the app's return from another screen (the window's focus regained
-after a loss seen while lit), a play or NOISE's wake (every road that reopens
-a dead stream), or a second press. No timer; a sticky lamp, the fifth word of
+after a loss seen while lit), a play (every road that reopens a dead stream;
+NOISE's wake was one until 2026-11-29, send FFF, and nothing replaces it), or a
+second press. No timer; a sticky lamp, the fifth word of
 `lit_lamps`. It is no standing mode: the stream started per play stays ruled
 out (above). Nothing else on the
 tablet does it: the per-device optional-codecs flag behind the HD audio switch
@@ -1618,6 +1622,10 @@ legend, `nativeBatteryState`). Not yet driven on the device at this writing.
 
 ### 12.8 The window is a Display-P3 layer (architect 2026-10-02)
 
+RETIRED 2026-11-29 (send FFF): the window is an ordinary sRGB layer and
+nothing converts; the manifest's `colorMode` and the dataspace tag are gone
+(platform_android.cpp's head). What follows is the record of the measurement.
+
 The `<activity>` carries `android:colorMode="wideColorGamut"` and
 `adopt_window` tags the buffers `ADATASPACE_DISPLAY_P3` beside their format, so
 the display hardware treats the app's layer as it treats a gallery viewer's
@@ -1992,6 +2000,9 @@ Both share the package and the key, so installing one replaces the other.
   `EGL_BAD_MATCH` retried plain, the window sRGB, one line (the data-space
   refusal's twin). Every other setup failure is fatal. The EGL vendor and
   version, the GL renderer and version and the P3 verdict are logged once.
+  RETIRED 2026-11-29 (send FFF): the surface is created with no colorspace
+  attribute, EGL's default, and no P3 verdict is logged (platform_android.cpp's
+  head); what stands above is the record of the day.
 - **Present**: every rect of the damage list uploaded in place from the cairo
   surface (`GL_UNPACK_ROW_LENGTH` = the stride), then the draw and
   `eglSwapBuffers` (interval 1), which blocks where `ANativeWindow_lock`
