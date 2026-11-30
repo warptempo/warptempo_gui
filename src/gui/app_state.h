@@ -631,8 +631,8 @@ struct ValueDragState {
 
 // HOW FAR THE HAND TRAVELS PER STEP — one authored 100%-scale length, ONE
 // number, and a retune is this line (architect 2026-09-10). It is a LENGTH and
-// so it SCALES: the drag reads it through scaled_px, because a hand's 9 U at
-// 200 % (18 device px) is not the same gesture as at 100 % (9). Durations
+// so it SCALES: the drag reads it through scaled_px, because a hand's 4 U at
+// a density of 2 (8 device px) is not the same gesture as at 1 (4). Durations
 // never scale; this is not one. NO PLATFORM VALUE IS ITS TWIN (architect
 // 2026-11-30, stock where Android has a value): ViewConfiguration has no
 // distance per step of a value, so the step stays ours. The same
@@ -640,13 +640,18 @@ struct ValueDragState {
 // step is one step whatever the cell's domain is, which is what makes the
 // gesture read the same on every cell of every flag.
 //
-// 9 U (architect 2026-11-05): 18 device px on the tablet (half of it was "a
-// little fast" on his own first drag, architect 2026-09-10). It does not
-// shape the first step: the travel is counted from the CROSSING of the drag
-// gate (the platform's touch slop, drag_moved_threshold_px; 2026-09-29,
-// ValueDragState::origin_y), so the gate's own travel buys nothing and the
-// first step always lands one full step past it.
-inline constexpr double kValueDragPxPerStep = 9.0;
+// 4 U, 8 device px on the tablet, BY THE DRAG GATE'S PROPORTION (architect
+// 2026-11-30: "if andoird stock is smaller than our previous, these shuold
+// follow so they are not disproportional"): the step was ruled at half the
+// drag gate it stood beside, 9 U beside 18 U, and the gate is now Android's
+// touch slop, 8 dp (ViewConfiguration's constructor reads
+// config_viewConfigurationTouchSlop, 8dp in the platform's config.xml), so
+// the step is 9 x 8 / 18 = 4 U. It does not shape the first step: the
+// travel is counted from the CROSSING of the drag gate (the platform's touch
+// slop, drag_moved_threshold_px; 2026-09-29, ValueDragState::origin_y), so
+// the gate's own travel buys nothing and the first step always lands one
+// full step past it.
+inline constexpr double kValueDragPxPerStep = 4.0;
 
 // Drag-time position overlay. Paint sites consult this when a marker
 // index appears in `indices` to read the proposed new time from

@@ -38,7 +38,8 @@
 //     detector's span slop, twice touch_slop_px).
 // The canvas's other thresholds, and why no platform value is their twin,
 // are stated at their own owners (the zoom's rate, kNavZoomPxPerLevel; the
-// value drag's step, kValueDragPxPerStep; the trim bar's leave hold,
+// value drag's step, kValueDragPxPerStep, its length the touch slop's
+// proportion; the trim bar's leave hold,
 // AppState::TrimBarHover).
 struct GuiPlatformGestures {
     int  touch_slop_px         = 0;

@@ -100,7 +100,8 @@ bool ValueDragOps::begin(int marker, MarkerCell cell, double origin_y) {
 
 void ValueDragOps::apply_motion(double mouse_y) {
     if (!app.value_drag.active) return;
-    // ONE STEP PER kValueDragPxPerStep U, through the product's
+    // ONE STEP PER kValueDragPxPerStep U (4 U, the touch slop's proportion,
+    // the reason at the constant), through the product's
     // one scale conversion — a press-road LENGTH scales, so the gesture asks
     // the hand for the same travel at every density. Floored at 1: a
     // degenerate factor must never make the step zero pixels wide.
