@@ -13,7 +13,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * THE ROWS OF THE TRIM PRESETS SHEET AND OF THE BPM FORM (PresetsBpmSurface,
+ * THE ROWS OF THE TRIM PRESETS PAGE AND OF THE BPM FORM (PresetsBpmSurface,
  * architect 2026-11-29, the port to real Material 3 components): a
  * RecyclerView adapter of Material's expressive list items
  * (layout/presets_bpm_row.xml), the rows and the lit row exactly the OVERLAY

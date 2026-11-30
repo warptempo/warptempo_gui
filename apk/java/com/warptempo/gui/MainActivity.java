@@ -435,7 +435,7 @@ public class MainActivity extends AppCompatActivity {
     // 2026-11-29: "Accept."; the contract's nativeActivityResumed, the rule
     // at GuiPlatform::set_activation_changed_hook): onResume and onPause
     // hand it down, and the window's focus is handed nowhere, so a Material
-    // menu, dialog or sheet, each a window that takes this one's focus,
+    // menu, dialog or page, each a window that takes this one's focus,
     // neither ends a RELEASE nor ends a touch, and a pull of the
     // notification shade, which pauses nothing, is no edge either. Neither
     // call blocks.
@@ -476,8 +476,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // BACK ON THE BARE MAIN PAGE IS THE PLATFORM'S (architect 2026-11-30:
-    // "stock back"). A Back that no window in front takes (a dialog, the
-    // sheet, a menu, the keyboard) and no callback takes (MainPageSurface's
+    // "stock back"). A Back that no window in front takes (a dialog, a
+    // page, a menu, the keyboard) and no callback takes (MainPageSurface's
     // while the score viewer or the history view stands, the marker editor's
     // row's) reaches androidx.activity's ComponentActivity.onBackPressed,
     // whose OnBackPressedDispatcher.onBackPressed, finding no enabled

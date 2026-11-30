@@ -21,10 +21,10 @@ import java.util.List;
  * <p>A TIMED CARD IS THE STOCK SNACKBAR, ONE AT A TIME: a timed card new to
  * the section shows as a Snackbar (Material Components 1.14.0) MADE IN THE
  * WINDOW IN FRONT (architect 2026-11-30: a notice is raised in the window the
- * user is looking at; UiHub.noticeParent, the registry's owner): a dialog's,
- * a page's or the sheet's content frame where one stands, at that window's
- * foot, so a refused commit's reason or a list's "No render is selected"
- * shows over the window that raised it; else the activity's content frame,
+ * user is looking at; UiHub.noticeParent, the registry's owner): a dialog's
+ * or a page's content frame where one stands, at that window's foot, so a
+ * refused commit's reason or a list's "No render is selected" shows over the
+ * window that raised it; else the activity's content frame,
  * anchored above the marker's editor row where it stands (over the system
  * keyboard; a snackbar seated there goes when the row goes, anchorGone) and
  * above the main page's bottom row otherwise
@@ -56,8 +56,7 @@ import java.util.List;
  * second press while the first card stands shows anew.
  * THE SNACKBAR TAKES NO GESTURE: its swipe exists only inside a
  * CoordinatorLayout (BaseTransientBottomBar sets up its SwipeDismissBehavior
- * only there), and a window's content frame is none (the bottom sheet's
- * CoordinatorLayout stands inside its window's content frame, not above it).
+ * only there), and a window's content frame is none.
  *
  * <p>THE CRITICAL CARDS ARE ONE MATERIAL ALERT DIALOG TO BE ACKNOWLEDGED
  * (UiModels.Card.critical: the checkpoint's and the pull's failures, the

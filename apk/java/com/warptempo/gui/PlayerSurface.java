@@ -32,7 +32,9 @@ import java.util.Set;
  * when it says otherwise, whoever closed the player. Every rule of the player
  * (what a row, a key or the scrub does, what is lit, greyed or worded) is
  * src/gui/render_player.{h,cpp}'s and arrives in the models; this class shows
- * them and sends the commands, and decides nothing.
+ * them and sends the commands, and decides nothing. A page, not a dialog,
+ * by the lists' rule (src/gui/folder_overlay.h's head: a list with keys of
+ * its own is a full-screen page).
  *
  * <p>THE PAGE (layout/player_surface.xml; its window values/player_surface.xml):
  * <ul>

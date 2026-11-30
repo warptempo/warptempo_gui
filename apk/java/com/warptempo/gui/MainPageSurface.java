@@ -285,7 +285,7 @@ final class MainPageSurface implements UiSurface {
     // BACK LEAVES THE PAGE IN FRONT; ON THE BARE MAIN PAGE IT IS THE
     // PLATFORM'S (architect 2026-11-30: stock Android as Google writes it;
     // "stock back"). Every surface that is
-    // a window of its own takes Back in that window (the dialogs, the sheet,
+    // a window of its own takes Back in that window (the dialogs, the pages,
     // the menus, the keyboard), and the editor's row adds its own callback;
     // THE TWO STANDING PAGES THAT ARE NO WINDOW, the score viewer (its page
     // the canvas's, its keys this bottom row) and the history view (these

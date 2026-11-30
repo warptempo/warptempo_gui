@@ -2160,7 +2160,7 @@ void GuiPlatform::on_app_cmd(int32_t cmd) {
         // ACTIVATION IS THE ACTIVITY'S RESUMED STATE (architect 2026-11-29;
         // set_activation_changed_hook's head owns the rule): the bridge
         // posts these two from onResume and onPause, and the window's focus
-        // is not read at all, so a Material menu, dialog or sheet taking it
+        // is not read at all, so a Material menu, dialog or page taking it
         // reaches nothing here.
         case APP_CMD_RESUME:
         case APP_CMD_PAUSE: {

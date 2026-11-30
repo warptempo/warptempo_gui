@@ -139,7 +139,7 @@
 //       From onResume (true) and onPause (false): APP_CMD_RESUME /
 //       APP_CMD_PAUSE, THE APP'S ACTIVATION (architect 2026-11-29; the rule
 //       at GuiPlatform::set_activation_changed_hook). The window's focus is
-//       not sent: a Material menu, dialog or sheet takes it and is no
+//       not sent: a Material menu, dialog or page takes it and is no
 //       activation edge. Does not block.
 //   static native void nativeDestroy();
 //       From onDestroy, FIRST (before the media session's release, as

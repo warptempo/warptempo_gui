@@ -2629,7 +2629,9 @@ private:
     //   controls row (his word: "we would be breaking symmetry if we did it
     //   differently"), which is
     //   ONE CLUSTER FLUSH RIGHT, the pair, then Save, Save As, Rename,
-    //   Delete, Render and Close (architect 2026-11-25;
+    //   Delete, Render and Close (architect 2026-11-25; the full-screen page
+    //   shows Close as its back arrow and the rest at its foot, architect
+    //   2026-11-30, PresetsBpmSurface.java;
     //   AppState::TrimPresetsButtonAct; the enabled states
     //   trim_presets_button_enabled; Render's hold, Render All, the row's one
     //   long press, trim_presets_button_shift_admits).

@@ -25,7 +25,10 @@ import java.util.function.Consumer;
  * 2026-11-29, the port to real Material 3 components; "SETTINGS: whatever is
  * stock. We don't need anything fancy"): the OVERLAY section's owners 2, 3
  * and 4 (UiModels.Overlay), each in a stock Material dialog over the
- * canvas.
+ * canvas: the picker and the value list floating dialogs, the settings page
+ * a full-screen one, by the lists' rule (src/gui/folder_overlay.h's head: a
+ * list you only pick from is a dialog, a list with keys of its own a
+ * full-screen page).
  *
  * <p>THE PROJECT PICKER (OWNER_PROJECT_PICKER) and THE VALUE LIST
  * (OWNER_VALUE_LIST, the settings page's sub-page for a key with a short

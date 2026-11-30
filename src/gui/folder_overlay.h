@@ -30,6 +30,19 @@
 // no press in the canvas reaches one. This header owns what is not pixels:
 // the highlight, its seat and its walk, which every content drives.
 //
+// A LIST WITH KEYS OF ITS OWN IS A FULL-SCREEN PAGE; A LIST YOU ONLY PICK
+// FROM IS A DIALOG (architect 2026-11-30: "make preset full page and i agree
+// with the rule you suggest"). THE RULE'S ONE STATEMENT; the surfaces cite
+// it. The pages: THE RENDER PLAYER (its keys and scrub at the foot,
+// PlayerSurface.java), THE SETTINGS PAGE (its rows opening their own
+// editors and lists, PickerSettingsSurface.java) and THE TRIM PRESETS LIST
+// (its keys at the foot, PresetsBpmSurface.java), each a top app bar whose
+// back arrow and the system's Back leave it. The dialogs: THE PROJECT
+// PICKER and A VALUE LIST, stock single-choice dialogs whose row's tap is
+// the pick (PickerSettingsSurface.java). THE BPM FORM is a dialog too: its
+// three fields and its two answers, Cancel and Render, the dialog's own
+// buttons (PresetsBpmSurface.java). No list is a bottom sheet or a menu.
+//
 // THE CHROME'S LIST SCROLLS ON THESE RULES (each surface's own view keeps
 // them): A LISTING OPENS WITH ITS LIT ROW CENTERED, as close to center as
 // the listing's ends allow (architect 2026-10-26: "normally you'd expect a

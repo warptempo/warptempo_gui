@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- THE RENDER PLAYER'S PAGE, ITS WINDOW (PlayerSurface's class comment owns
-     the page; architect 2026-11-29, the port to real Material 3 components).
+<!-- THE WINDOW OF THE RENDER PLAYER'S PAGE AND OF THE TRIM PRESETS' PAGE
+     (PlayerSurface's and PresetsBpmSurface's class comments own the pages;
+     architect 2026-11-29, the port to real Material 3 components).
 
      A FULL-SCREEN DIALOG. Material Components 1.14.0 ships no full-screen
      dialog of its own (docs/components/Dialog.md: "There is no specific
@@ -17,7 +18,17 @@
      - windowBackground colorSurface: Material 3's full-screen dialog
        container color (the token md.comp.full-screen-dialog.container.color,
        md.sys.color.surface);
-     - backgroundDimEnabled false: nothing shows under the page to dim. -->
+     - backgroundDimEnabled false: nothing shows under the page to dim.
+
+     THE TRIM PRESETS' PAGE WEARS THIS OVERLAY TOO (PresetsBpmSurface;
+     architect 2026-11-30: "make preset full page"), the other page whose foot
+     row holds the model's buttons: the overlay brings the window's items
+     alone, so those buttons take nothing of a dialog's theme. The settings
+     page's overlay (values/picker_settings.xml) stands on the library's
+     dialog overlay, whose materialButtonStyle (the flush dialog text button)
+     is the default style of every MaterialButton (its two-argument
+     constructor's defStyleAttr), read for whatever the style a button names
+     leaves unset (the order of Resources.Theme.obtainStyledAttributes). -->
 <resources>
     <style name="ThemeOverlay.Warptempo.PlayerSurface" parent="">
         <item name="android:windowIsFloating">false</item>

@@ -5186,7 +5186,11 @@ struct AppState {
     // the Close word kModalCloseLabel's rule (the list asks nothing, a
     // button's act returns to it, the opener and Close leave it applying
     // nothing; the list has no scrub, so it keeps its leave button,
-    // architect 2026-11-11). No Apply: a row's tap is the act,
+    // architect 2026-11-11). THE LIST IS A FULL-SCREEN PAGE (architect
+    // 2026-11-30; the lists' rule, folder_overlay.h's head): CLOSE IS ITS
+    // TOP BAR'S BACK ARROW, the system's Back sending it too, and the other
+    // seven stand in the row's order at its foot (PresetsBpmSurface.java).
+    // No Apply: a row's tap is the act,
     // and it closes the list (trim_presets_apply; architect 2026-11-19).
     // The acts are the input handler's
     // (trim_presets_render, trim_presets_save, trim_presets_save_as,
@@ -7697,7 +7701,9 @@ inline bool is_overlay_opener(const AppState& a, RedesignButton b) {
 // lit opener the way out (the player's back arrow and the system's Back
 // tapping it, PlayerSurface.java); the SETTINGS PAGE's Leave is its one
 // Close and THE TRIM PRESETS LIST's buttons end on one
-// (TrimPresetsButtonAct::Close); the project picker, the value list and the
+// (TrimPresetsButtonAct::Close), each shown as its page's back arrow, the
+// system's Back sending it too (PickerSettingsSurface.java,
+// PresetsBpmSurface.java); the project picker, the value list and the
 // BPM form keep their Cancel. Every overlay's lit opener says its word too,
 // as THAT KEY'S HOVER NAME under its overlay (overlay_leave_word below),
 // whether or not the page also carries the button. ONE OWNER FOR BOTH WORDS

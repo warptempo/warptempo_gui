@@ -610,7 +610,7 @@ struct GuiPlaybackLifecycle {
     // over a seated lamp leaves it lit. Every pause counts: Settings and
     // every other screen, the task switcher, the screen dozing. WHAT TAKES
     // THE WINDOW'S FOCUS AND PAUSES NOTHING ENDS NO RELEASE: a Material
-    // menu, dialog or sheet of the app's own, and a pull of the
+    // menu, dialog or page of the app's own, and a pull of the
     // notification shade.
     void note_window_activation(bool active);
 

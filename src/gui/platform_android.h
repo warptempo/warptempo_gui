@@ -268,7 +268,7 @@ public:
     // ACTIVITY'S RESUMED STATE (architect 2026-11-29: "Accept."), from the
     // activity's onResume and onPause (APP_CMD_RESUME / APP_CMD_PAUSE; the
     // bridge's nativeActivityResumed), NEVER THE WINDOW'S FOCUS: a Material
-    // menu, dialog or sheet is a window of its own and takes the activity
+    // menu, dialog or page is a window of its own and takes the activity
     // window's focus, and none of them is the app leaving, so none is an
     // edge here; nor is a pull of the notification shade, which pauses
     // nothing. No face takes an inactive look, so the edge is the only

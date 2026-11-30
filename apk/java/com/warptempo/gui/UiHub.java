@@ -72,14 +72,14 @@ import java.util.List;
  *
  * <p>WHERE A SURFACE PUTS ITS VIEWS:
  * <ul>
- * <li>hub.activity(): the activity, for a dialog, a bottom sheet or a menu
+ * <li>hub.activity(): the activity, for a dialog, a page or a menu
  *   (each a window of its own: it takes the activity window's focus, which
  *   the native side does not read; the app's activation is the activity's
  *   pause and resume).
  * <li>hub.root(): the window's content root (res/layout/main.xml's root), the
  *   parent a surface may find its own fixed views under by id.
  * <li>hub.inFront(dialog), right after every show() of a dialog of the
- *   surface's own (a question, an editor, a page, a sheet): THE FRONT
+ *   surface's own (a question, an editor, a page): THE FRONT
  *   WINDOW's registry, which NoticeSurface raises a timed card in (the
  *   registry's comment below). hub.anchorNotices(view) seats the timed cards
  *   above a view that floats over the canvas (the marker's editor row), and
