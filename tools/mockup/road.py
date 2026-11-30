@@ -4,34 +4,40 @@
 
 THE RULE: THE iCCP TAG SAYS WHAT THE BYTES ARE. His viewer, Samsung Gallery, honors a
 PNG's Display-P3 tag: a TAGGED file's bytes are shown as Display-P3 coordinates, an
-UNTAGGED file's as sRGB. The app's window is an ordinary sRGB layer and nothing converts
-(architect 2026-11-29), so its bytes -- and a screencap's -- are the authored sRGB bytes;
-where the device writes its Display-P3 iCCP over them, the tag misstates them. Hence:
-  * capture strips the tag ALWAYS: the file it keeps is untagged, the authored hex;
-  * a raw screencap taken any other way is right only with its tag STRIPPED -- tagged,
-    the Gallery reads its sRGB bytes as P3, oversaturated (the "bright orange" of
-    2026-10-22, the "wrong in every region" of 2026-10-21);
-  * a color inserted into a mock is the plain sRGB byte in an UNTAGGED file; into a
-    TAGGED file it goes through srgb_to_p3. A P3 byte in an untagged file reads pale.
-Whether an untagged file in the Gallery reads on the glass as the app's window does is
-NOT MEASURED (README.md): a capture's bytes are the truth, its look there unproven.
+UNTAGGED file's as sRGB. The app's window is an ordinary sRGB layer (architect
+2026-11-29); the compositor converts it into the panel's Display-P3 output, and the
+screencap holds THAT output under the device's 520-byte Display-P3 tag, so A TABLET
+SCREENCAP'S TAG IS TRUE (measured by the planner 2026-11-29: the title bar's 2F343F reads
+30343E, the body's 383C4A 393C49, the accent 5294E2 6292DC, each srgb_to_p3 of the
+authored word; README.md). Hence:
+  * capture keeps the file as the device wrote it, the bytes and the tag untouched (P3
+    bytes, tagged: right as it is in the Gallery);
+  * the authored hex is one verb away: `road.py srgb <capture> <out>` (the tag believed)
+    gives back the authored sRGB bytes, untagged;
+  * a color inserted into a TAGGED file goes through srgb_to_p3; into an UNTAGGED file (a
+    fresh PIL canvas, or srgb's output) it is the plain sRGB byte. Never P3 bytes untagged
+    (pale) or sRGB bytes tagged (hot).
+Whether the tagged capture and its untagged sRGB conversion read in the Gallery on the
+glass as the live app does is his eye's to say (README.md's NOT MEASURED): both are
+expected to match.
 
     road.py capture <name> [--device D]   screencap the tablet to /sdcard/Download/<name>.png
-                                          (the media scanner told) and ./<name>.png, the tag
-                                          stripped always (the authored sRGB bytes, untagged)
+                                          (the media scanner told) and ./<name>.png, kept as
+                                          the device wrote it (P3 bytes, the device's tag);
+                                          the printed line says which profile came
     road.py srgb <in.png> <out.png> [--bytes srgb|p3]
                                           an untagged sRGB file from any file (a tagged one
                                           converted P3 -> sRGB, clipped to the sRGB gamut)
     road.py p3 <in.png> <out.png> [--bytes srgb|p3]
                                           a tagged P3 file from any file (an untagged one
                                           converted sRGB -> P3, tagged with the device's profile)
-    --bytes names the input's bytes where its tag lies: A RAW TABLET SCREENCAP is the one
-    such file (sRGB bytes under the device's tag) -- `--bytes srgb`. Without it the tag is
-    believed.
+    --bytes names the input's bytes where its tag misstates them, a general override
+    (no known case today: a tablet screencap's tag is true since 2026-11-29). Without it
+    the tag is believed.
     road.py check <png...>                each file's kind (tagged or not) and sample means
 
 As a library: srgb_to_p3(arr) and p3_to_srgb(arr) on uint8 H x W x 3 arrays; TAG the
-520-byte Skia Display-P3 profile the tablet's screencap has written (display_p3.icc beside
+520-byte Skia Display-P3 profile the tablet's screencap writes (display_p3.icc beside
 this file). Verified 2026-10-22: srgb_to_p3 reproduces the tablet's own sRGB -> P3
 conversion of that day on 3,302,322 of 3,317,760 pixels of one screen, the rest
 antialiased edges within one step (README.md's proof).
@@ -154,22 +160,20 @@ def adb(device, *args, binary=False):
 
 def capture(name, device):
     raw = adb(device, 'exec-out', 'screencap', '-p', binary=True)
-    tmp = name + '.raw.png'
-    with open(tmp, 'wb') as f:
-        f.write(raw)
-    a, icc = load(tmp)
-    os.remove(tmp)
-    # THE TAG IS STRIPPED ALWAYS: the app's bytes are the authored sRGB ones, whatever
-    # profile the device wrote over them (the docstring's rule); the line says which.
-    found = 'the device profile' if icc == TAG else ('another profile' if icc else 'no profile')
+    # THE FILE IS KEPT AS THE DEVICE WROTE IT (measured 2026-11-29; the docstring's
+    # rule): the compositor's Display-P3 output under the device's true tag, written
+    # byte for byte, never re-encoded; the line says which profile came.
     local = name + '.png'
-    save(local, a, tagged=False)
+    with open(local, 'wb') as f:
+        f.write(raw)
+    _, icc = load(local)
+    found = 'the device profile' if icc == TAG else ('another profile' if icc else 'no profile')
     remote = '%s/%s.png' % (DOWNLOAD, name)
     adb(device, 'push', local, remote)
     adb(device, 'shell', 'touch', remote)
     adb(device, 'shell', 'am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE',
         '-d', 'file://' + remote)
-    print('%s: screencap with %s, %s -> %s and %s' % (name, found, kind(None), local, remote))
+    print('%s: screencap with %s, %s, kept as written -> %s and %s' % (name, found, kind(icc), local, remote))
 
 
 def main(argv):

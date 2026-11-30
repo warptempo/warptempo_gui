@@ -8,27 +8,31 @@ GALLERY IS RETIRED FOR JUDGING (2026-10-30): it renders through a chroma-subsamp
 grey one-px line bleeding into its neighbor row (the "ghost line"). Both viewers honor a PNG's Display-P3 tag, so the
 rule stands: a TAGGED file's bytes are shown as Display-P3 coordinates, an UNTAGGED file's as sRGB.
 
-THE APP'S WINDOW IS AN ORDINARY sRGB LAYER AND NOTHING CONVERTS (architect 2026-11-29; `src/gui/platform_android.cpp`'s
-head, `src/gui/render.h`'s palette block): every color it paints is its authored sRGB byte, as every Android app hands
-its colors, so a tablet screencap holds the authored sRGB bytes, the hex a value read off it in GIMP or a browser
-round-trips to. The device's screencap has written the 520-byte Skia Display-P3 iCCP over sRGB bytes before (every
-capture of the app with its conversion off did, 2026-10-21 / 22); where it still writes that tag, the tag misstates the
-bytes. So:
+THE APP'S WINDOW IS AN ORDINARY sRGB LAYER (architect 2026-11-29; `src/gui/platform_android.cpp`'s head,
+`src/gui/render.h`'s palette block), and A TABLET SCREENCAP'S TAG IS TRUE (measured by the planner on the tablet
+2026-11-29, after send FFF's install): the compositor converts the app's sRGB layer into the panel's Display-P3 output,
+and the screencap holds THAT output under the device's 520-byte Display-P3 tag. On a raw `adb exec-out screencap -p` of
+the main page the title bar's ground reads 30343E (authored 2F343F), the body 393C49 (authored 383C4A), the accent
+6292DC (authored 5294E2) on 17,841 pixels and 5294E2 on none — each exactly `road.py`'s `srgb_to_p3` of the authored
+word; `road.py srgb` of that file (the tag believed) gives back the authored hex on every pixel of those tones counted
+(2F343F 124,704 px, 383C4A 291,661 px, 5294E2 17,841 px). So:
 
-- `road.py capture` STRIPS THE TAG ALWAYS: the file it keeps is untagged, its bytes the authored hex.
-- A RAW SCREENCAP taken any other way is right only with its tag stripped (`road.py srgb <in> <out> --bytes srgb`).
-  Tagged, the Gallery reads its sRGB bytes as P3: oversaturated, redder — his "bright orange" of 2026-10-22 ~15:55 and
-  his "wrong in every region" of 2026-10-21.
-- A COLOR INSERTED INTO A MOCK is the plain sRGB byte, in an untagged file. A tagged file is the file verbs' business
-  alone: a color into it goes through `road.py`'s `srgb_to_p3` (the standard's math, cited there). A P3 byte in an
-  untagged file reads pale and desaturated (his word on the split sheet's right half); an sRGB byte in a tagged file
-  reads oversaturated.
+- `road.py capture` KEEPS THE FILE AS THE DEVICE WROTE IT, the bytes and the tag untouched: P3 bytes, tagged, right as
+  it is in the Gallery. Its printed line says which profile came (the device's, another, none).
+- THE AUTHORED HEX IS ONE VERB AWAY: `road.py srgb <capture> <out>` (the tag believed) writes the untagged sRGB file,
+  the hex a value read off it in GIMP or a browser round-trips to.
+- A COLOR INSERTED INTO A MOCK follows the file's kind: into a tagged capture through `road.py`'s `srgb_to_p3` (the
+  standard's math, cited there); into an untagged file (a fresh PIL canvas, or `road.py srgb`'s output) the plain sRGB
+  byte. Never P3 bytes untagged — they read pale and desaturated (his word on the split sheet's right half) — or sRGB
+  bytes tagged — they read oversaturated, redder (his "bright orange" of 2026-10-22 ~15:55, his "wrong in every
+  region" of 2026-10-21).
 
-NOT MEASURED: whether an untagged file in the Gallery reads on the glass exactly as the app's ordinary sRGB window
-does. The measurement of 2026-10-02 was that the panel treats a P3-tagged layer and an sRGB one differently, in closed
-code; the Gallery's own layer kind for an untagged file is not on record. The first glass comparison of a capture
-beside the live app decides; until then a capture's BYTES are the truth (they are the authored hex) and its look in
-the Gallery is unproven.
+NOT MEASURED, HIS EYE OWED (2026-11-29): THE BYTES ARE SETTLED (above); what stays open is whether the tagged capture
+(`fff_1_tagged.png`) and its untagged sRGB conversion (`fff_2_srgb.png`), both in the tablet's Download, read in
+Samsung Gallery fullscreen as the live app does. Both are expected to match — the compositor converts an untagged
+file's sRGB layer the same way it converts the app's — and his verdict is pending. The measurement of 2026-10-02 is
+why his eye decides: the panel treats a P3-tagged layer and an sRGB one differently, in closed code, which a
+screencap cannot see.
 
 THE PROOF OF 2026-10-22, the record of the tag's rule: two split sheets of one screen, the left half the app's
 authored sRGB bytes and the right half the same screen converted sRGB -> P3 by the app (its window then a Display-P3
@@ -39,22 +43,25 @@ unconverted one on 3,302,322 of 3,317,760 pixels (the rest antialiased edges wit
 Gallery itself equals the file's bytes for every kind, so A SCREENCAP CANNOT SEE how the panel treats a layer (the
 closed question of 2026-10-02) — the glass alone decides. The "paler than the GUI" verdict of 2026-10-22 ~12:55 that
 reversed the road was on mocks whose every pixel but a FLAT marker lane was the app's own tagged P3 bytes: the flat
-lane against the grainy brass, a design remark, not color management.
+lane against the grainy brass, a design remark, not color management. WHY THAT DAY'S TAG LIED (2026-10-21 / 22) AND
+TODAY'S DOES NOT: the app's window was then a Display-P3 passthrough surface, and with its conversion off it held sRGB
+bytes in a P3 layer that nothing converted, so the screencap copied those bytes under the P3 tag; that surface is gone
+(send FFF 02, 2026-11-29).
 
 ```
-tools/mockup/road.py capture <name> [--device D]   screencap into /sdcard/Download/<name>.png and ./<name>.png, its
-                                                   tag stripped always (the authored sRGB bytes, untagged)
+tools/mockup/road.py capture <name> [--device D]   screencap into /sdcard/Download/<name>.png and ./<name>.png, kept
+                                                   as the device wrote it (P3 bytes under the device's true tag)
 tools/mockup/road.py srgb <in> <out> [--bytes srgb|p3]   an untagged sRGB file from any file (tagged input converted P3 -> sRGB)
 tools/mockup/road.py p3 <in> <out> [--bytes srgb|p3]     a tagged P3 file from any file (untagged input converted sRGB -> P3)
-                                                   `--bytes` names the input's bytes where its tag lies — a RAW tablet
-                                                   screencap, sRGB bytes under the device's tag, is the one such file (`--bytes srgb`)
+                                                   `--bytes` names the input's bytes where its tag misstates them, a
+                                                   general override with no known case today
 tools/mockup/road.py check <png...>                each file's kind and sample means
 tools/mockup/push.sh <png...>                      each file in name order: pushed, touched, announced to the media
                                                    scanner, two seconds apart, so Gallery lists them in their names' order
 tools/mockup/push.sh --delete <name...>            the superseded sheets (base names) off the tablet, the scanner told
 ```
 
-`display_p3.icc` is the 520-byte Skia Display-P3 profile the tablet's screencap has written, kept here so `road.py p3`
+`display_p3.icc` is the 520-byte Skia Display-P3 profile the tablet's screencap writes, kept here so `road.py p3`
 tags a file exactly as the device does. The planner runs these; the coder never does. The mock-up renderer that lived
 here retired on 2026-10-07 with the palette mock tool (both stay in the git history); the sheets since are ad-hoc numpy
 scripts kept in the planner's scratch folder, drawn over his tablet captures under the road above.

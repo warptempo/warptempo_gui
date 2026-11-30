@@ -231,13 +231,16 @@ struct TrimRange {
 // cool_edit_paint.h), and THE WAVEFORM PLATE'S EDGE is antialiased and
 // blended on the GPU (2026-10-30, render_waveform_columns' head).
 //
-// A HEX HERE IS AN sRGB BYTE TRIPLE, AS EVERY SCREENSHOT RECORDS IT
-// (architect 2026-10-08: "if I open that image in the web browser, it
-// would have the identical color on the GUI") — a palette member, the
-// compiled row's word (kArcDarkTones), a named literal. THE TABLET'S WINDOW
-// IS AN ORDINARY sRGB LAYER (GuiPlatform::adopt_window, platform_android.cpp)
-// AND NOTHING CONVERTS (architect 2026-11-29): the authored bytes are the
-// bytes the window receives, as every Android app hands its colors.
+// A HEX HERE IS AN sRGB BYTE TRIPLE, AS A SCREENSHOT READ THROUGH ITS
+// PROFILE RECORDS IT (architect 2026-10-08: "if I open that image in the
+// web browser, it would have the identical color on the GUI") — a palette
+// member, the compiled row's word (kArcDarkTones), a named literal. THE
+// TABLET'S WINDOW IS AN ORDINARY sRGB LAYER (GuiPlatform::adopt_window,
+// platform_android.cpp) AND NOTHING CONVERTS (architect 2026-11-29): the
+// authored bytes are the bytes the window receives, as every Android app
+// hands its colors. The compositor converts the layer into the panel's
+// Display-P3 output, so a tablet screencap holds P3 bytes under a true
+// Display-P3 tag (measured 2026-11-29; tools/mockup/README.md).
 //
 // NO RELIEF (the flat look, architect 2026-11-01; the overlays' part
 // 2026-11-02): no edge in the product is raised, sunken or two-toned. THE
