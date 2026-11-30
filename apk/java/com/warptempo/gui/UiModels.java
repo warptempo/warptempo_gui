@@ -511,6 +511,22 @@ final class UiModels {
             label    = string(b);
             pages    = string(b);
         }
+
+        /**
+         * A POSITION OF THIS SCRUB IN THE WORDS ITS LABEL GIVES ONE (the
+         * slider's floating value label, the place a held knob's drop goes
+         * to): on a time scrub one side of `label`, mm:ss of whole seconds
+         * floored, two minute digits, 59:59 at most, 00:00 with no rate
+         * (whole_seconds_mmss, src/gui/app_state.h, the spelling's owner);
+         * on a page scrub the page's number as `pages` counts it, the index
+         * plus one (write_scrub's page cell).
+         */
+        String positionWords(long at) {
+            if (kind == KIND_PAGES) return Long.toString(at + 1);
+            long s = rate > 0 && at > 0 ? at / rate : 0;
+            if (s > 3599) s = 3599;
+            return String.format(java.util.Locale.ROOT, "%02d:%02d", s / 60, s % 60);
+        }
     }
 
     /**

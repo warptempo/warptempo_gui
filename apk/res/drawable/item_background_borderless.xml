@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE THEME'S selectableItemBackgroundBorderless (values/hover.xml's road
-     5; the head of that file is the rule): the toolbars' back arrows
-     (AppCompat's controlBackground) and the text field's end icon
-     (actionBarItemBackground) take it.
+     5; the head of that file is the rule), for a control that takes it
+     outside a MaterialToolbar (inside one the toolbar's overlay hands the
+     role to the library's own materialToolbar attributes).
 
      THE HOVERED FILL, a 40 dp circle at the view's center
      (color/control_hover_fill.xml): an icon button's state layer, Material's

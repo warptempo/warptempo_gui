@@ -79,7 +79,8 @@ import java.util.List;
  *   WINDOW's registry, which NoticeSurface raises a timed card in (the
  *   registry's comment below). hub.anchorNotices(view) seats the timed cards
  *   above a view that floats over the canvas (the marker's editor row), and
- *   hub.anchorNotices(null) when it goes.
+ *   hub.anchorNotices(null) when it goes (the notices then let go of a timed
+ *   card seated above it: hub.onNoticeAnchorGone, NoticeSurface's).
  * <li>hub.canvasOverlayHost(): the FrameLayout that holds the canvas, for a
  *   view that FLOATS OVER THE CANVAS (a standing card at its top right, a
  *   row pinned to its foot). A surface adds its own child there with its own
@@ -169,23 +170,41 @@ final class UiHub {
     // the top), and the view the cards stand above in the activity's own
     // window while one floats over the canvas. A DIALOG LEAVES THE FRONT BY
     // ITS DISMISSAL ITSELF, whoever made it (the model, Back, a tap
-    // outside): Dialog.isShowing turns false at once, and the walk below
-    // passes over it and drops it. UI thread only.
+    // outside): Dialog.isShowing turns false at once, frontDialog's walk
+    // passes over it, and every entry no longer showing is dropped at the
+    // next inFront and by that walk, so the registry holds no window that
+    // has gone beyond the next show or notice. UI thread only.
     private final List<Dialog> fronts = new ArrayList<>();
     private View noticeAnchor;
 
     /** `dialog`, just shown, is the window in front while it shows. */
     void inFront(Dialog dialog) {
-        fronts.remove(dialog);
+        fronts.removeIf(d -> d == dialog || !d.isShowing());
         fronts.add(dialog);
     }
 
+    // The notices' road for an anchor that goes (NoticeSurface.attach).
+    private Listener<View> noticeAnchorGone;
+
     /**
      * The view the timed cards stand above in the activity's window, a view
-     * floating over the canvas; null when it goes (the bottom row then).
+     * floating over the canvas; null when it goes (the bottom row then). The
+     * view it replaces is handed to the listener onNoticeAnchorGone set.
      */
     void anchorNotices(View anchor) {
+        final View gone = noticeAnchor;
         noticeAnchor = anchor;
+        if (gone != null && gone != anchor && noticeAnchorGone != null) {
+            noticeAnchorGone.onModel(gone);
+        }
+    }
+
+    /**
+     * `listener` is handed every floating view anchorNotices ceases to name,
+     * at once (the one listener: NoticeSurface's).
+     */
+    void onNoticeAnchorGone(Listener<View> listener) {
+        noticeAnchorGone = listener;
     }
 
     // The newest dialog still showing, null with none.

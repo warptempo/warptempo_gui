@@ -56,11 +56,13 @@ import java.util.Set;
  *   OverlayAct, held on the system's long click where the model gives a hold
  *   line (Go to Start's and Next Track's twins, Delete's whole folder or
  *   every folder).
- * <li>THE SCRUB, Material's Slider, continuous, no value label: taken, carried
- *   and dropped as the SCRUB section's Begin / Move / End (a tap on the track
- *   is all three: the knob jumps there, GTK's warping slider); its position
- *   follows the model while no drag holds it; the time beside it is the
- *   model's own words (Scrub.label, `mm:ss / mm:ss`).
+ * <li>THE SCRUB, Material's Slider, continuous: taken, carried and dropped as
+ *   the SCRUB section's Begin / Move / End (a tap on the track is all three:
+ *   the knob jumps there, GTK's warping slider); its position follows the
+ *   model while no drag holds it; the time beside it is the model's own
+ *   words (Scrub.label, `mm:ss / mm:ss`); its stock floating value label,
+ *   shown while the knob is held, the time the drop seeks to in the same
+ *   spelling (Scrub.positionWords).
  * </ul>
  *
  * <p>THE LIST'S SCROLL keeps the list's three rules (folder_overlay.h's head;
@@ -190,6 +192,10 @@ final class PlayerSurface implements UiSurface {
         keysRight = dialog.findViewById(R.id.player_keys_right);
         time = dialog.findViewById(R.id.player_time);
         slider = dialog.findViewById(R.id.player_scrub);
+        // The stock floating value label, worded as the time the drop seeks
+        // to (the End's own rounding of the knob's value).
+        slider.setLabelFormatter(value -> scrub == null
+                ? "" : scrub.positionWords(Math.round(value)));
         slider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
             // ONE BEGIN A TOUCH: Material's BaseSlider calls this at the down
             // and again at an up that follows the down with no move (1.14.0's
@@ -223,6 +229,13 @@ final class PlayerSurface implements UiSurface {
     private void close() {
         if (dialog == null) return;
         dialog.dismiss();
+        // THE ADAPTER OUTLIVES THE LIST: `rows` is the surface's, the list
+        // the page's. RecyclerView registers its data observer on the adapter
+        // at setAdapter and drops it only when the adapter is replaced (its
+        // setAdapterInternal; a detach from the window keeps it), so the
+        // outgoing list lets go of the adapter here, or every closed page's
+        // list stays observed and alive.
+        list.setAdapter(null);
         dialog = null;
         toolbar = null;
         list = null;

@@ -88,10 +88,11 @@ import java.util.Set;
  * Set as End before Material's Slider, the rest after its label), each the
  * overlay act of the session it was built from, held where its hold line
  * stands; THE SLIDER is the SCRUB section's (Scrub commands, a time scrub
- * on its fraction of the length, a page scrub on its page index), its
- * floating value label off (the value it would print is no word of the
- * product's: the scrub's own label stands beside it), and THE LABEL the
- * scrub's clock or its page cell, as the model spells them. The page
+ * on its fraction of the length, a page scrub on its page index), its stock
+ * floating value label, shown while the knob is held, worded as the place
+ * the drop goes to (the time, or the page's number: Scrub.positionWords),
+ * and THE LABEL beside it the scrub's clock or its page cell, as the model
+ * spells them. The page
  * itself stays on the canvas.
  */
 final class MainPageSurface implements UiSurface {
@@ -524,6 +525,10 @@ final class MainPageSurface implements UiSurface {
     private void attachScoreRow(ViewGroup root) {
         scoreSlider = root.findViewById(R.id.score_slider);
         scoreLabel = root.findViewById(R.id.score_label);
+        // The stock floating value label, worded as the place the drop
+        // goes to: the time, or the page's number (Scrub.positionWords).
+        scoreSlider.setLabelFormatter(value -> scrub == null
+                ? "" : scrub.positionWords(position(value)));
         scoreSlider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
             // ONE BEGIN A TOUCH (PlayerSurface's scrub says why): a start while
             // the slider is held is the library's second call and sends

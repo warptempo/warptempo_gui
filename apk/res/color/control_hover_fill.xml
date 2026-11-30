@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE THEME'S PRESSABLE GROUNDS' HOVER FILL (values/hover.xml's road 5:
-     drawable/item_background.xml and item_background_borderless.xml; the
-     head of that file is the rule).
+     drawable/item_background.xml, item_background_borderless.xml,
+     toolbar_item_background.xml and action_bar_item_background.xml; the head
+     of that file is the rule).
 
      HOVERED, colorOnSurfaceVariant at the hover state-layer opacity: the
      color of m3_control_ripple_color_selector, the ripple Material Components

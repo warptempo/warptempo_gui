@@ -63,12 +63,16 @@
         the hovered state by itself (View.isHoverable): HoverFill.rows gives it
         the state, at each site that shows such a list (MainPageSurface's
         families, PickerSettingsSurface's single-choice dialog).
-     5. THE THEME'S PRESSABLE GROUNDS, selectableItemBackground and its
-        borderless twin (drawable/item_background.xml,
-        drawable/item_background_borderless.xml: the stock ripples with the
-        fill under them), which the toolbars' back arrows (controlBackground)
-        and the text field's end icon (actionBarItemBackground) take, and any
-        later control that takes either.
+     5. THE THEME'S PRESSABLE GROUNDS, each the stock ripple of its role with
+        the fill under it: the toolbars' back arrows take
+        materialToolbarActionBarItemBackground
+        (drawable/toolbar_item_background.xml; inside a MaterialToolbar the
+        library's overlay, ThemeOverlay.Material3.Toolbar, points the arrow's
+        controlBackground there), the text field's end icon takes
+        actionBarItemBackground (drawable/action_bar_item_background.xml),
+        and any control outside a toolbar that takes selectableItemBackground
+        or its borderless twin (drawable/item_background.xml,
+        drawable/item_background_borderless.xml) takes ours.
      6. THE STANDING NOTICE'S LINE: its own fill, color/notice_line_fill.xml,
         in the error container's content color (layout/notice_line.xml).
 
@@ -87,10 +91,17 @@
          item with a style or drawable that is the stock one plus the hovered
          fill.
          - selectableItemBackground / selectableItemBackgroundBorderless: the
-           AppCompat attributes the library's controls read (AppCompat's
-           theme points controlBackground and actionBarItemBackground at the
-           borderless one); the stock values, ?android:attr/... of the
-           framework's theme, stay on the framework's own two attributes.
+           AppCompat attributes the library's controls read; the stock
+           values, ?android:attr/... of the framework's theme, stay on the
+           framework's own two attributes.
+         - materialToolbarActionBarItemBackground: the stock
+           m3_action_bar_item_background with the fill under it, the one of
+           the toolbar overlay's three roles a view of ours takes (the back
+           arrow; no toolbar of ours holds a view that takes the selectable
+           two).
+         - actionBarItemBackground: the stock framework ripple AppCompat's
+           Base.V23.Theme.AppCompat hands this attribute to, with the fill
+           under it (the text field's end icon).
          - borderlessButtonStyle: the stock Widget.Material3Expressive.Button.TextButton
            (Base.Theme.Material3Expressive's) with the text button's fill.
          - materialAlertDialogTheme: the stock
@@ -103,6 +114,8 @@
     <style name="Base.Theme.Warptempo" parent="Theme.Material3Expressive.DayNight.NoActionBar">
         <item name="selectableItemBackground">@drawable/item_background</item>
         <item name="selectableItemBackgroundBorderless">@drawable/item_background_borderless</item>
+        <item name="materialToolbarActionBarItemBackground">@drawable/toolbar_item_background</item>
+        <item name="actionBarItemBackground">@drawable/action_bar_item_background</item>
         <item name="borderlessButtonStyle">@style/Widget.Warptempo.TextButton</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.Warptempo.MaterialAlertDialog</item>
         <item name="listMenuViewStyle">@style/Widget.Warptempo.ListMenuView</item>

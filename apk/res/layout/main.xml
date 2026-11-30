@@ -642,8 +642,7 @@
                 android:layout_weight="1"
                 android:layout_marginStart="8dp"
                 android:valueFrom="0"
-                android:valueTo="1"
-                app:labelBehavior="gone" />
+                android:valueTo="1" />
 
             <TextView
                 android:id="@+id/score_label"

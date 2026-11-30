@@ -26,7 +26,8 @@ import java.util.Map;
  * foot, so a refused commit's reason or a list's "No render is selected"
  * shows over the window that raised it; else the activity's content frame,
  * anchored above the marker's editor row where it stands (over the system
- * keyboard) and above the main page's bottom row otherwise
+ * keyboard; a snackbar seated there goes when the row goes, anchorGone) and
+ * above the main page's bottom row otherwise
  * (UiHub.noticeAnchor; setAnchorView). Snackbar.make seats it in the content
  * frame it is handed. A NOTICE IS RAISED AFTER THE PASS THAT BROUGHT IT
  * (one apply posted behind the hub's pass, which reads the newest section):
@@ -99,6 +100,17 @@ final class NoticeSurface implements UiSurface {
     public void attach(UiHub hub) {
         this.hub = hub;
         hub.subscribe(UiModels.Notices.class, this::onNotices);
+        hub.onNoticeAnchorGone(this::anchorGone);
+    }
+
+    // A SNACKBAR SEATED ABOVE A FLOATING VIEW GOES WITH THAT VIEW: the library
+    // computes its height above the anchor once, at its show (BaseTransient
+    // BottomBar's anchor margin; its layout listener is off by default), so
+    // the editor row's leaving would strand it at the row's old height. It is
+    // dismissed the stock way, a manual dismissal, which sends nothing
+    // (timedOut) and leaves its card to the native side's clock.
+    private void anchorGone(View gone) {
+        if (snackbar != null && snackbar.getAnchorView() == gone) snackbar.dismiss();
     }
 
     private void onNotices(UiModels.Notices notices) {
