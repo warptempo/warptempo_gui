@@ -160,7 +160,7 @@ void GuiInputCore::resolve_touch_window_to_pointer() {
         GuiPointerPlace::at(touch_down_x_, touch_down_y_);
     deliver_motion(down);
     if (on_button_press_)
-        on_button_press_(down, current_mods());
+        on_button_press_(down, current_mods(), touch_down_event_ms_);
     // The queued motion: the tap's sub-slop drift (the two on-contact
     // resolutions have none — the contact has not moved yet), the finger's
     // latest position, delivered after the press so it reaches the lift's
@@ -298,7 +298,7 @@ bool GuiInputCore::end_touch_left_hold(bool clean_release) {
         const GuiPointerPlace last =
             GuiPointerPlace::at(touch_last_x_, touch_last_y_);
         if (clean_release)
-            on_button_release_(last, current_mods());
+            on_button_release_(last, current_mods(), touch_up_event_ms_);
         else
             deliver_motion(last);   // the button-lost edge (the fork above)
     }
@@ -348,7 +348,7 @@ void GuiInputCore::deliver_touch_translation_end(bool clean_release) {
 }
 
 void GuiInputCore::touch_down(int32_t id, double x, double y,
-                              GuiTouchTool tool) {
+                              GuiTouchTool tool, int64_t event_ms) {
     ++touch_point_count_;
     switch (touch_phase_) {
         case TouchPhase::Idle:
@@ -360,6 +360,7 @@ void GuiInputCore::touch_down(int32_t id, double x, double y,
             touch_phase_     = TouchPhase::Pending;
             touch_owner_id_  = id;
             touch_owner_tool_ = tool;
+            touch_down_event_ms_ = event_ms;
             touch_down_x_ = touch_last_x_ = x;
             touch_down_y_ = touch_last_y_ = y;
             touch_window_moved_ = false;
@@ -497,8 +498,9 @@ void GuiInputCore::touch_down(int32_t id, double x, double y,
     }
 }
 
-void GuiInputCore::touch_up(int32_t id) {
+void GuiInputCore::touch_up(int32_t id, int64_t event_ms) {
     if (touch_point_count_ > 0) --touch_point_count_;
+    touch_up_event_ms_ = event_ms;
     switch (touch_phase_) {
         case TouchPhase::Idle:
             break;

@@ -179,8 +179,14 @@ inline bool travel_passes_slop(double x0, double y0, double x1, double y1,
 class GuiInputCore {
 public:
     // The pointer deliveries carry THE PLACE, the real position beside its
-    // containing pixel (GuiPointerPlace, above).
-    using ButtonCallback       = std::function<void(const GuiPointerPlace& at, GuiInputState mods)>;
+    // containing pixel (GuiPointerPlace, above). A PRESS AND A RELEASE ALSO
+    // CARRY THEIR EVENT'S OWN TIME, `event_ms` (architect 2026-11-30, stock's
+    // double tap; double_tap_timeout_ms, app_state.h, its one reader): the
+    // platform's MotionEvent.getEventTime() in ms — the press the time of
+    // the contact's DOWN, wherever the window delivers that press (on the
+    // pan zone a tap's press is delivered at its lift), the release the time
+    // of its UP — stamped by the backend at touch_down / touch_up.
+    using ButtonCallback       = std::function<void(const GuiPointerPlace& at, GuiInputState mods, int64_t event_ms)>;
     using MotionCallback       = std::function<void(const GuiPointerPlace& at, GuiInputState mods)>;
     using CloseCallback        = std::function<void()>;
 
@@ -245,9 +251,11 @@ public:
     // gesture its pen button would steer. Every other
     // answer of the machine — the zone, the window, the armed sweep, the
     // single-finger pan and its ctrl fork — is the finger's.
-    void touch_down(int32_t id, double x, double y,
-                    GuiTouchTool tool = GuiTouchTool::Finger);
-    void touch_up(int32_t id);
+    // `event_ms` is the event's own time, MotionEvent.getEventTime() in ms
+    // (the press's and the release's stamp, ButtonCallback above).
+    void touch_down(int32_t id, double x, double y, GuiTouchTool tool,
+                    int64_t event_ms);
+    void touch_up(int32_t id, int64_t event_ms);
     void touch_motion(int32_t id, double x, double y);
     void touch_frame();
     void touch_cancel();
@@ -824,6 +832,10 @@ private:
     double     min_scaling_span_px_ = 0.0;
     double     touch_down_x_      = 0.0;
     double     touch_down_y_      = 0.0;
+    // The owner's DOWN's event time and the latest UP's, ms: the press's and
+    // the release's `event_ms` (ButtonCallback).
+    int64_t    touch_down_event_ms_ = 0;
+    int64_t    touch_up_event_ms_   = 0;
     double     touch_last_x_      = 0.0;
     double     touch_last_y_      = 0.0;
     // Pending only: whether any sub-slop motion arrived inside the window

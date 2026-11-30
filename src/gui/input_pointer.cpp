@@ -24,9 +24,10 @@
 // overlays' one act body (run_overlay_button) and the canvas's hovers.
 namespace {
 
-// monotonic_ms() (the press-driven CLOCK_MONOTONIC ms time base for the
-// double tap and the holds) is the shared reader declared in app_state.h — one owner, no
-// per-TU clock copy.
+// monotonic_ms() (the CLOCK_MONOTONIC ms time base for the hovers' clocks)
+// is the shared reader declared in app_state.h — one owner, no per-TU clock
+// copy. The double tap reads the events' own times instead
+// (double_tap_timeout_ms, app_state.h).
 
 // THE TAP'S HALF OF THE BUTTON ROSTER (the roster itself is RedesignButton,
 // app_state.h): the INTERNAL CHORD each roster key fires when the Material
@@ -2329,11 +2330,12 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
 // the `h` view's trim bar (handle_history_mode_press), so the gesture has one
 // spelling on every surface. It takes the press's SNAPSHOT rather than
 // app.double_click, because the press clears that field at its top: only
-// the snapshot still holds the previous tap.
+// the snapshot still holds the previous tap. The second press's event time
+// is `press_ms` (AppState::pointer_press_ms, which the press stamped first).
 static bool double_tap_at(const DoubleClickCandidate& dc,
                           DoubleClickSurface surface,
-                          const GuiPointerPlace& at) {
-    const int64_t now     = monotonic_ms();
+                          const GuiPointerPlace& at, int64_t press_ms) {
+    const int64_t now     = press_ms;
     const int64_t timeout = double_tap_timeout_ms();
     const double  dx      = at.rx - dc.press_x;
     const double  dy      = at.ry - dc.press_y;
@@ -2590,7 +2592,8 @@ void GuiInputHandler::run_marker_click_act(int hit, const GuiPointerPlace& at,
     const bool double_click =
         dc_at_press.target == hit &&
         marker_cell_double_taps(app, dc_at_press.cell) &&
-        double_tap_at(dc_at_press, DoubleClickSurface::Marker, at);
+        double_tap_at(dc_at_press, DoubleClickSurface::Marker, at,
+                      app.pointer_press_ms);
     if (double_click &&
         // THE LOCK, WITH THE BOUND CELLS CARVED OUT (architect 2026-09-10).
         // Read-only refuses every one of the marker-lane editors. The ITERATION
@@ -2837,7 +2840,7 @@ void GuiInputHandler::on_window_close() {
 
 
 void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
-                                      GuiInputState mods) {
+                                      GuiInputState mods, int64_t event_ms) {
     const int x = at.x;
     const int y = at.y;
     // THE HELD BIT FIRST (AppState::pointer_button_held), so NOTHING HOVERS
@@ -2865,7 +2868,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
     // and veil below.
     const DoubleClickCandidate dc_at_press = app.double_click;
     app.double_click = DoubleClickCandidate{};
-    app.pointer_press_ms = monotonic_ms();
+    app.pointer_press_ms = event_ms;
 
     // THE A/B AUDITION IS HANDS-OFF (architect 2026-10-28; the rule at
     // end_audition_for_press's declaration): a press on the canvas column
@@ -3268,7 +3271,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
                 // hold the staged viewport's promote under the new framing.
                 // It seeds nothing (a consumed press never seeds).
                 if (double_tap_at(dc_at_press, DoubleClickSurface::TrimBar,
-                                  at)) {
+                                  at, app.pointer_press_ms)) {
                     run_span_framing_command();
                     return;
                 }
@@ -3347,7 +3350,8 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
                     // running); the audition scrub on the waveform's lower
                     // half keeps play-from-here.
                     if (double_tap_at(dc_at_press,
-                                      DoubleClickSurface::EmptyLane, at)) {
+                                      DoubleClickSurface::EmptyLane, at,
+                                      app.pointer_press_ms)) {
                         create_marker_at_empty_lane(
                             at.rx - static_cast<double>(area.x));
                         return;
@@ -3955,7 +3959,8 @@ void GuiInputHandler::create_marker_at_empty_lane(double click_rel_x) {
 // resolves at its press's place (the click acts and the double tap's seeds,
 // whose slack GestureDetector measures between the two presses).
 void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
-                                        GuiInputState mods) {
+                                        GuiInputState mods,
+                                        int64_t event_ms) {
     // THE HELD BIT, above every return: the platform's own answer with this
     // release (the release reads up), so the hovers' gate may admit again
     // (AppState::pointer_button_held).
@@ -3989,7 +3994,7 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
         if (seed.active && !app.trim_drag.active) {
             app.double_click = DoubleClickCandidate{
                 .surface  = DoubleClickSurface::TrimBar,
-                .time_ms  = monotonic_ms(),
+                .time_ms  = event_ms,
                 .press_ms = app.pointer_press_ms,
                 .press_x  = seed.press_x, .press_y = seed.press_y,
                 .target   = -1};
@@ -4026,7 +4031,7 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
         if (seed_lane) {
             app.double_click = DoubleClickCandidate{
                 .surface  = DoubleClickSurface::EmptyLane,
-                .time_ms  = monotonic_ms(),
+                .time_ms  = event_ms,
                 .press_ms = app.pointer_press_ms,
                 .press_x  = press_x, .press_y = press_y,
                 .target   = -1};
@@ -4106,7 +4111,7 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
         // width before the second click arrives.
         app.double_click = DoubleClickCandidate{
             .surface  = DoubleClickSurface::Marker,
-            .time_ms  = monotonic_ms(),
+            .time_ms  = event_ms,
             .press_ms = app.pointer_press_ms,
             .press_x  = press.press_x, .press_y = press.press_y,
             .target   = press.marker,
@@ -5030,7 +5035,8 @@ bool GuiInputHandler::handle_history_mode_press(
     {
         const GuiRect trim_bar = trim_bar_press_area(app);
         if (rect_contains(trim_bar, x, y)) {
-            if (double_tap_at(dc_at_press, DoubleClickSurface::TrimBar, at)) {
+            if (double_tap_at(dc_at_press, DoubleClickSurface::TrimBar, at,
+                              app.pointer_press_ms)) {
                 run_span_framing_command();
                 return true;
             }

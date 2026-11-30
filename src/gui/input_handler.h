@@ -919,8 +919,12 @@ struct GuiInputHandler {
     // and every fractional box and every conversion into content is handed
     // the reals as its own parameters — no body reads a real place from a
     // member behind an int argument.
-    void on_button_press(const GuiPointerPlace& at, GuiInputState mods);
-    void on_button_release(const GuiPointerPlace& at, GuiInputState mods);
+    // A press and a release carry their event's own time, ms (`event_ms`,
+    // GuiInputCore::ButtonCallback): the double tap's stamps.
+    void on_button_press(const GuiPointerPlace& at, GuiInputState mods,
+                         int64_t event_ms);
+    void on_button_release(const GuiPointerPlace& at, GuiInputState mods,
+                           int64_t event_ms);
     void on_motion(const GuiPointerPlace& at, GuiInputState mods);
 
     // THE TOUCH NAVIGATION BODY (2026-08-11; the phone model's

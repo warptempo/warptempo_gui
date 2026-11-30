@@ -1676,14 +1676,14 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     });
 
     gui.set_on_button_press([&](const GuiPointerPlace& at,
-                                GuiInputState mods) {
+                                GuiInputState mods, int64_t event_ms) {
         if (open_unseen()) return;   // the open's hold (the block above)
-        input_handler.on_button_press(at, mods);
+        input_handler.on_button_press(at, mods, event_ms);
     });
 
     gui.set_on_button_release([&](const GuiPointerPlace& at,
-                                  GuiInputState mods) {
-        input_handler.on_button_release(at, mods);
+                                  GuiInputState mods, int64_t event_ms) {
+        input_handler.on_button_release(at, mods, event_ms);
     });
 
     // Pointer-leave drop. THIS BODY IS THE AUTHORITATIVE EFFECT LIST for the

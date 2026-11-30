@@ -2344,6 +2344,10 @@ void GuiPlatform::on_motion_event(AInputEvent* event) {
     auto py = [&](size_t i) {
         return static_cast<double>(AMotionEvent_getY(event, i));
     };
+    // THE EVENT'S OWN TIME, ms — what MotionEvent.getEventTime() returns (its
+    // nanoseconds over 1e6, truncated): the stamp a contact's down and up
+    // hand the core, the double tap's (GuiInputCore::ButtonCallback).
+    const int64_t event_ms = AMotionEvent_getEventTime(event) / 1000000;
 
     // THE PEN, read per event (the three amendments' platform half; the
     // ruling is at the source gate above). A pointer whose tool type is
@@ -2627,7 +2631,8 @@ void GuiPlatform::on_motion_event(AInputEvent* event) {
                                         px(i), py(i));
                 }
                 input_.touch_down(AMotionEvent_getPointerId(event, index),
-                                  px(index), py(index), tool_of(index));
+                                  px(index), py(index), tool_of(index),
+                                  event_ms);
             }
             break;
 
@@ -2697,7 +2702,8 @@ void GuiPlatform::on_motion_event(AInputEvent* event) {
                     pen_hovering_ = true;
                 }
                 pen_lift_keeps_anchor_ = keep_seat;
-                input_.touch_up(AMotionEvent_getPointerId(event, index));
+                input_.touch_up(AMotionEvent_getPointerId(event, index),
+                                event_ms);
                 pen_lift_keeps_anchor_ = false;
                 // THE PEN'S LIFT DROPS THE CTRL BIT, after the lift's own
                 // delivery: this event was not sampled (the sampling above),

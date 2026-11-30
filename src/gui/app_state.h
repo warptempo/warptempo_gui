@@ -1703,9 +1703,10 @@ enum class DoubleClickSurface {
 struct DoubleClickCandidate {
     DoubleClickSurface surface = DoubleClickSurface::None;
     // THE TWO STAMPS THE WINDOW READS (double_tap_timeout_ms, the two tests),
-    // CLOCK_MONOTONIC ms: the seeding tap's LIFT (time_ms, stamped by the
-    // seed) and its PRESS (press_ms, AppState::pointer_press_ms as the press
-    // stamped it).
+    // the events' own times, MotionEvent.getEventTime() in ms: the seeding
+    // tap's LIFT (time_ms, its UP's, handed to the release that seeds) and
+    // its PRESS (press_ms, its DOWN's, AppState::pointer_press_ms as the
+    // press stamped it).
     int64_t time_ms   = 0;
     int64_t press_ms  = 0;
     double  press_x   = 0.0;    // seed place, REAL: every surface seeds at a
@@ -2787,14 +2788,21 @@ inline constexpr bool redesign_button_in_transport_row(RedesignButton b) {
 // getScaledDoubleTapSlop(), each measured as android.view.GestureDetector
 // measures them (its onTouchEvent's ACTION_DOWN arm and
 // isConsideredDoubleTap, AOSP):
-//   * THE WINDOW IS TWO TESTS, both stock's: the second press comes BEFORE
-//     THE TIMER THE FIRST PRESS STARTED RUNS OUT (the TAP message, posted at
-//     the first DOWN with the timeout as its delay and asked by the second
-//     DOWN — the binding test: a first tap held long spends its own window),
-//     AND within the timeout of the first tap's LIFT (isConsideredDoubleTap's
-//     delta from the first UP; implied by the first test, the lift following
-//     the press, and kept so the test reads as stock's). The candidate
-//     carries both stamps (DoubleClickCandidate's press_ms and time_ms).
+//   * THE WINDOW IS TWO TESTS, both stock's, ON THE EVENTS' OWN TIMES
+//     (MotionEvent.getEventTime(), ms, handed down with every press and
+//     release: GuiInputCore::ButtonCallback): the second press comes BEFORE
+//     THE TIMER THE FIRST PRESS STARTED RUNS OUT — stock's TAP message,
+//     posted as the first DOWN is handled with the timeout as its delay and
+//     asked as the second DOWN is handled, so its clock is the handler's;
+//     here it reads THE TWO DOWNS' EVENT TIMES (second DOWN − first DOWN <
+//     timeout), because a tap's press on the pan zone is delivered at its
+//     lift, so no handling time here stands for the DOWN's — the binding
+//     test: a first tap held long spends its own window — AND within the
+//     timeout of the first tap's LIFT, isConsideredDoubleTap's own test on
+//     the event times (secondDown.getEventTime() − firstUp.getEventTime() <=
+//     timeout; implied by the first test, the lift following the press, and
+//     kept so the test reads as stock's). The candidate carries both stamps
+//     (DoubleClickCandidate's press_ms and time_ms).
 //     Stock's floor, DOUBLE_TAP_MIN_TIME (40 ms from the first lift), has no
 //     public getter (ViewConfiguration.getDoubleTapMinTime is hidden) and is
 //     not taken.
@@ -4888,11 +4896,12 @@ struct AppState {
     // DoubleClickSurface); cleared on file load, at every press and every
     // bound chord, and by the moved-drag and force-end clears.
     DoubleClickCandidate double_click;
-    // THE STANDING PRESS'S STAMP (CLOCK_MONOTONIC ms), written at the top of
-    // every on_button_press: the press a seed's lift belongs to, its stamp
-    // the candidate's press_ms (the window's first test, the timer stock's
-    // first DOWN starts; double_tap_timeout_ms). One pointer, so no other
-    // press lands between a press and its lift.
+    // THE STANDING PRESS'S STAMP, its DOWN's event time
+    // (MotionEvent.getEventTime(), ms; GuiInputCore::ButtonCallback), written
+    // at the top of every on_button_press: the press a seed's lift belongs
+    // to, its stamp the candidate's press_ms, and the second press's time in
+    // both tests (double_tap_timeout_ms). One pointer, so no other press
+    // lands between a press and its lift.
     int64_t pointer_press_ms = 0;
 
     // The trim bar's press record, its framing double tap's first half (see
@@ -10351,8 +10360,7 @@ void remap_marker_indices_after_reorder(AppState& app,
 
 // CLOCK_MONOTONIC milliseconds (steady_clock is CLOCK_MONOTONIC on this
 // platform). The ONE shared wall-clock reader for the application layer's
-// millisecond time bases — the press-driven double tap (its three surfaces),
-// the pointer's press stamps, the trim bar hover's leave hold and the
+// millisecond time bases — the trim bar hover's leave hold and the
 // marker's hover fades (input_pointer.cpp), the cards' timers
 // (notifications.cpp) and the A/B
 // audition's rests (GuiAbAudition::fire_if_due) — the same CLOCK_MONOTONIC the
