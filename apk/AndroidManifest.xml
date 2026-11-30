@@ -48,10 +48,24 @@
        adaptive icon's
        background layer
        (res/mipmap-anydpi-v26/ic_launcher.xml holds the sizes and the ground's
-       reason), both layers rendered at every build by build_apk.sh. -->
+       reason), both layers rendered at every build by build_apk.sh.
+
+       android:supportsRtl="true": EVERY MATERIAL STYLE WRITES RELATIVE
+       PADDING, and without this flag the app runs in the framework's RTL
+       compatibility mode (View.isRtlCompatibilityMode), where a view's
+       paddingLeft / paddingRight win over its paddingStart / paddingEnd. The
+       library's styles set both and mean the relative pair: Widget.Material3.Button
+       writes paddingLeft / Right 24 dp, its Material 3 Expressive children write
+       paddingStart / End (8 dp on the small icon button, its size overlay's
+       containerPaddingStart / End), so in compatibility mode the keys took 24 dp
+       and drew their icon 24 dp into a 40 dp cell, clipped at its right edge
+       (architect's glass 2026-11-29). With the flag the padding the library
+       means is the one that applies. The tablet's locale is left to right, so
+       nothing is mirrored. -->
   <application
       android:label="Warptempo"
       android:icon="@mipmap/ic_launcher"
+      android:supportsRtl="true"
       android:hasCode="true"
       android:extractNativeLibs="false"
       android:allowBackup="false"

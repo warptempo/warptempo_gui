@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE KEYS' STYLES (architect 2026-11-29, the port to real Material 3
+     components): ONE STYLE FOR THE KEY'S GEOMETRY, Widget.Warptempo.Key, and
+     ONE CHILD A HOVER LOOK, so layout/main.xml says which look a key wears and
+     nothing else of geometry. -->
+<resources>
+
+    <!-- THE KEY: Material 3 Expressive's standard icon button in a 40 dp cell.
+
+         THE PARENT is the style ?attr/materialIconButtonStyle resolves to under
+         Theme.Material3Expressive.* (Base.Theme.Material3Expressive.Dark and
+         .Light both set it; Material Components 1.14.0), so the key is the
+         stock icon button: its container shape, the Expressive press morph
+         from a circle to a rounded square (shapeAppearance
+         m3expressive_button_shape_state_list), its ripple, its icon tint.
+
+         WHAT MAKES THE CELL 40 dp: the size overlay the parent names
+         (SizeOverlay.Material3Expressive.Button.IconButton.Small) gives
+         containerPaddingStart / End / Top / Bottom 8 dp and containerIconSize
+         24 dp, and with the four insets at 0 the padding is the cell's whole
+         margin: 8 + 24 + 8 = 40 each way. The relative paddings apply only
+         because the manifest sets supportsRtl (its comment says why).
+
+         EACH OVERRIDE:
+         - minWidth / minHeight 0: the parent's are 48 dp
+           (m3expressive_btn_min_width / _height), which would grow the cell
+           past the layout's 40 dp.
+         - the four insets 0: the parent's are 4 dp (containerInset*), a
+           touch margin round a 40 dp container inside a 48 dp box; the key's
+           box is the container's own 40 dp.
+         - iconGravity textStart: the library's own centering switch. With the
+           default (start) MaterialButton leaves the icon at the start padding;
+           with textStart and the button's center gravity it offsets the icon
+           by half the width left over (MaterialButton.getIconLeft), so the
+           icon stands centered in any width the padding is symmetric in. -->
+    <style name="Widget.Warptempo.Key" parent="Widget.Material3Expressive.Button.IconButton.Standard">
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="iconGravity">textStart</item>
+    </style>
+
+    <!-- HOVER, LOOK A: MATERIAL'S OWN SHAPE (keys 0 to 4 while he compares the
+         two looks, architect 2026-11-29). The button keeps MaterialButton's own
+         background (the container shape, the press morph, the stock ripple on
+         press); the hover is THE CONTAINER'S FILL, color/key_container.xml
+         as the backgroundTint (its head says why the hover is a fill and not
+         the ripple's own hover layer). -->
+    <style name="Widget.Warptempo.Key.MaterialHover">
+        <item name="backgroundTint">@color/key_container</item>
+    </style>
+
+    <!-- HOVER, LOOK B: CHROMIUM'S OVAL (key 5, Zoom Out, while he compares;
+         proven on his glass 2026-11-29). drawable/key_background_chromium.xml
+         as the background, which makes MaterialButton give up its own
+         background and ripple (MaterialButtonHelper's
+         setBackgroundOverwritten); the null tint keeps the parent's
+         transparent backgroundTint off that drawable (a style's @null resolves
+         to no value, as the attribute's @null on the view did). -->
+    <style name="Widget.Warptempo.Key.ChromiumHover">
+        <item name="android:background">@drawable/key_background_chromium</item>
+        <item name="backgroundTint">@null</item>
+    </style>
+</resources>
