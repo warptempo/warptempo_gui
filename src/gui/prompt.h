@@ -14,7 +14,8 @@
 // raised by GuiInputHandler::render_player_load_in_place in the player and by
 // GuiInputHandler::history_load_in_place in the `h` view, and answered back
 // through the input-handler back-pointer below). Two entry points are exposed:
-// request_close (called by the platform's close — Back — the Open
+// request_close (called by the platform's close — stock Back's finish,
+// platform_android.h's set_on_close — the Open
 // project picker's commit and Revert — the ONE close road, which is why the
 // render player's close, the picker's close on the exit road and the modal
 // editors' abandon all live inside it) and

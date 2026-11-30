@@ -1457,7 +1457,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // updates and ends (self-guarded on their begins: a dropped region
     // begin arms nothing, and the navigation's end clears a seat no frame
     // made), the pointer's leave, the activation edge, and the close
-    // request (Back's exit).
+    // request (its exit).
     const auto open_unseen = [&gui]() { return gui.presentation_held(); };
     gui.set_touch_nav_hooks(
         [&](const GuiTouchNavFrame& frame) {
@@ -1667,7 +1667,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
                            n2_player_road, n2_launches, n2_player_live);
     });
 
-    // THE PLATFORM'S CLOSE REQUEST (the tablet's Back, platform_android.h's
+    // THE PLATFORM'S CLOSE REQUEST (stock Back's finish, platform_android.h's
     // set_on_close) takes the window's close road
     // (GuiInputHandler::on_window_close, which carries each step's reason),
     // the unsaved-work prompt with it.
@@ -2679,7 +2679,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     gui.run();
 
     // WHY run() RETURNED, read before anything below dies: an exit (the
-    // platform's own bit — Back's close, the activity's destroy, a
+    // platform's own bit — the close request, the activity's destroy, a
     // load that failed) ends the process; otherwise the seated name (the Open
     // project picker's choice, or Revert's current project) is the
     // project to reopen (the loop contract, platform.h).

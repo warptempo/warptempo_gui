@@ -1893,12 +1893,13 @@ void GuiPlatform::drain_looper(int timeout_ms) {
             // return. THE CLOSE CALLBACK IS NOT FIRED HERE: the hook is a
             // REQUEST to close, and a destroy is the system stating that the
             // activity is already going — there is nobody left to answer a
-            // prompt, and nothing may block here anyway. BACK ASKS; A DESTROY
-            // CANNOT, and that is the residual loss in one sentence: a dirty
-            // session killed from the task switcher or by the system goes
-            // unasked, while the user's own BACK takes the unsaved-work
-            // road (the arm is at on_input_event). The GUI's own teardown
-            // still runs on the way out of gui_main.
+            // prompt, and nothing may block here anyway. THE CLOSE REQUEST
+            // ASKS; A DESTROY CANNOT, and that is the residual loss in one
+            // sentence: a dirty session killed from the task switcher or by
+            // the system goes unasked, while a Back the platform would answer
+            // with a finish takes the unsaved-work road (the arm is at
+            // on_input_event). The GUI's own teardown still runs on the way
+            // out of gui_main.
             should_exit_ = true;
             break;
         }
@@ -2227,24 +2228,24 @@ int32_t GuiPlatform::on_input_event(AInputEvent* event) {
     const int32_t type = AInputEvent_getType(event);
 
     if (type == AINPUT_EVENT_TYPE_KEY) {
-        // BACK IS THIS PLATFORM'S CLOSE REQUEST (architect 2026-08-29), and it
-        // is the ONE KeyEvent this backend answers. It fires the seam's
-        // CloseCallback, which asks the unsaved-work question: the consumer
-        // routes it through GuiPrompt::request_close, which prompts on a dirty
-        // tab and completes at once on a clean one, and the EXIT that follows
-        // is request_exit's own — should_exit_ plus finish_activity_once,
-        // the one asker android_main's tail shares — so run() returns,
-        // gui_main returns and the activity goes exactly as Quit's does.
-        // THE FRAMEWORK NEVER SEES IT: MainActivity's OnBackPressedCallback,
-        // always enabled and the last one asked, takes every Back nothing in
-        // front took, the key's and the gesture's (architect 2026-11-30: a
-        // window of its own, the editor's row and the score viewer or the
-        // history view each leave first; MainPageSurface's THE SYSTEM'S
-        // BACK), and sends it down as a KEYCODE_BACK release (the JNI
-        // contract's nativeKey, android_bridge_glue.cpp), so the system's own
-        // default, which reaches no GUI road at all, never runs and a dirty
-        // session is never torn down silently. A Back therefore arrives here
-        // only from the bare main page.
+        // A KEYCODE_BACK IS THIS PLATFORM'S CLOSE REQUEST (architect
+        // 2026-08-29), and it is the ONE KeyEvent this backend answers. It
+        // fires the seam's CloseCallback, which asks the unsaved-work
+        // question: the consumer routes it through GuiPrompt::request_close,
+        // which prompts on a dirty tab and completes at once on a clean one,
+        // and the EXIT that follows is request_exit's own — should_exit_ plus
+        // finish_activity_once, the one asker android_main's tail shares — so
+        // run() returns, gui_main returns and the activity goes.
+        // ITS ONE PRODUCER IS STOCK BACK'S FINISH (architect 2026-11-30:
+        // "stock back"; the rule and its proof at MainActivity.
+        // finishAfterTransition): a Back nothing in front takes is the
+        // framework's, which on a launch from the home screen moves the task
+        // to the back (nothing arrives here; the app runs on behind) and on
+        // any other launch asks the activity to finish — and that finish is
+        // replaced by this KEYCODE_BACK release (the JNI contract's nativeKey,
+        // android_bridge_glue.cpp), so a dirty session is never torn down by
+        // the platform's finish. It therefore arrives here only from the bare
+        // main page.
         //
         // THE CALLBACK FIRES ON THE ACTION_UP alone, where the gesture is
         // complete and where the platform's own convention puts it; a DOWN
@@ -2269,8 +2270,8 @@ int32_t GuiPlatform::on_input_event(AInputEvent* event) {
         //
         // (THE SYSTEM DESTROY IS NOT THIS ROAD and cannot be: APP_CMD_DESTROY
         // / destroyRequested is the system stating the activity is already
-        // going, so BACK asks and a destroy cannot — the residual loss is
-        // recorded at that site, drain_looper.)
+        // going, so the close request asks and a destroy cannot — the
+        // residual loss is recorded at that site, drain_looper.)
         if (AKeyEvent_getKeyCode(event) == AKEYCODE_BACK) {
             if (AKeyEvent_getAction(event) == AKEY_EVENT_ACTION_UP &&
                 on_close_) {
@@ -3339,10 +3340,10 @@ void android_main(android_app* app) {
     // waiting on the glue's `destroyed`, which the bridge sets only after
     // this function returns — so an exit at this line would cut MainActivity's
     // own onDestroy (the session's release, focus's abandon) short; the
-    // process ends once that has run. WHAT THE USER SEES: Quit and BACK are
+    // process ends once that has run. WHAT THE USER SEES: the app's close is
     // one route (the close prompt, then
-    // GuiCloseTarget::Exit, then GuiPlatform::request_exit), so each of them
-    // ends the process, and a relaunch is always cold. The project
+    // GuiCloseTarget::Exit, then GuiPlatform::request_exit), so it ends the
+    // process, and a relaunch is always cold. The project
     // picker's reopen is a run stop inside gui_main, not a destroy, and stays
     // in this process.
     pump_glue_until(app, [app] { return app->destroyRequested != 0; });

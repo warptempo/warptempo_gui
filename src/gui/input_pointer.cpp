@@ -76,8 +76,9 @@ struct ToolbarChord {
 // only axes the keys differ on, so they share one act body
 // (run_roster_key) instead of accumulating a special case per key.
 //
-// EVERY ROSTER KEY IS HERE, and quit has one road, BACK (no chord spells
-// it, architect 2026-10-30).
+// EVERY ROSTER KEY IS HERE, and quit has one road, the platform's close
+// request (platform_android.h's set_on_close; no chord spells it, architect
+// 2026-10-30).
 constexpr ToolbarChord kToolbarChords[] = {
     // THE TOP ROW's first keys: Open Project, Save, Undo, Redo, Render.
     //
@@ -2771,9 +2772,10 @@ void GuiInputHandler::folder_overlay_open_row(int index) {
 }
 
 void GuiInputHandler::on_window_close() {
-    // The window close (Android's Back, the one quit road, reaching here
-    // only from the bare main page: what stands in front leaves first,
-    // MainPageSurface's THE SYSTEM'S BACK, architect 2026-11-30) routes
+    // The window close (the platform's close request, the one quit road:
+    // Android's Back on the bare main page where the platform would finish
+    // the activity, architect 2026-11-30; its producer and when it fires at
+    // platform_android.h's set_on_close) routes
     // through the unsaved-work dialog when dirty. END any
     // in-flight pointer
     // gesture before the prompt goes up: while the prompt is up the pointer

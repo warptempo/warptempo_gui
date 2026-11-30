@@ -220,8 +220,8 @@ final class EditorSurface implements UiSurface {
         hub.anchorNotices(row);
 
         // BACK WHILE THE ROW STANDS IS ITS CANCEL: its callback, tied to the
-        // activity's lifecycle and registered after the activity's own and
-        // MainPageSurface's, is asked before both at every start
+        // activity's lifecycle and registered after MainPageSurface's, is
+        // asked before it at every start
         // (MainPageSurface's THE ORDER OF THE BACK CALLBACKS), so a stop and
         // a start while the row stands keep Back the row's. With the
         // keyboard up, the keyboard takes the first Back and goes down, as

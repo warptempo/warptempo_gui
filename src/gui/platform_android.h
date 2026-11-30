@@ -221,8 +221,8 @@ public:
 
     // NO WINDOW CHROME OF ITS OWN (architect 2026-10-24): the tablet's
     // window has no caption, no sizing frame
-    // and no window verb on the seam; Android's own navigation minimizes and
-    // Back is the close road.
+    // and no window verb on the seam; Android's own navigation minimizes, and
+    // the close road is set_on_close's below.
 
     // THE GL CANVAS'S FRAME (2026-10-13; the seam's contract at platform.h's
     // head): present() reads the list it names — its records, or the score
@@ -238,23 +238,26 @@ public:
     void set_on_button_press(ButtonCallback cb);
     void set_on_button_release(ButtonCallback cb);
     void set_on_motion(MotionCallback cb);
-    // THE CLOSE HOOK'S PRODUCER HERE IS BACK (architect 2026-08-29):
-    // MainActivity's OnBackPressedCallback, the last one asked, takes every
-    // Back nothing in front took (architect 2026-11-30: a window of its own,
-    // the editor's row and the score viewer or the history view each leave
-    // first; MainPageSurface's THE SYSTEM'S BACK), so Back reaches the loop
-    // only from the bare main page, the key's and the gesture's alike, and
-    // sends a KEYCODE_BACK release down (the JNI
-    // contract's nativeKey, android_bridge_glue.cpp), which on_input_event's
-    // BACK arm turns into this callback — a REQUEST the program answers
+    // THE CLOSE HOOK'S PRODUCER HERE IS STOCK BACK'S FINISH (architect
+    // 2026-08-29; 2026-11-30, "stock back"): a Back nothing in front takes
+    // (a window of its own, the editor's row and the score viewer or the
+    // history view each leave first; MainPageSurface's THE SYSTEM'S BACK) is
+    // the framework's, which on a launch from the home screen moves the task
+    // to the back, the app running on behind as after Home and this hook
+    // never fired, and on any other launch asks the activity to finish;
+    // MainActivity.finishAfterTransition (the rule and its proof) replaces
+    // that finish with a KEYCODE_BACK release sent down (the JNI contract's
+    // nativeKey, android_bridge_glue.cpp), which on_input_event's BACK arm
+    // turns into this callback — a REQUEST the program answers
     // (GuiInputHandler::on_window_close) with the unsaved-work prompt when
     // the tab is dirty and with an immediate exit when it is clean — the one
     // quit road (no chord spells it, architect 2026-10-30).
     // WHAT IS STILL NOT THIS HOOK is APP_CMD_DESTROY / destroyRequested: that
     // is the system stating the activity is already going, with nobody left to
     // answer a prompt and nothing allowed to block, so the loop returns at
-    // once and the teardown runs on the way out of gui_main. BACK asks; a
-    // destroy cannot (a session killed from the task switcher goes unasked,
+    // once and the teardown runs on the way out of gui_main. The close
+    // request asks; a destroy cannot (a session killed from the task
+    // switcher, or a backgrounded process the system kills, goes unasked,
     // the accepted residual loss).
     void set_on_close(CloseCallback cb);
 

@@ -110,10 +110,11 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // ITS CANCEL BUTTON (the batch's cancel road, cancel_batch_progress — the
     // render cancel's own act); no key reaches it (the prompt's reasons, the
     // roster's tap refused under it at roster_arm_veiled), so this gate consumes whatever could,
-    // and authoring stays locked for the batch's whole run. BACK, the
-    // platform's close, is the quit road, and over a running batch it asks the
-    // unsaved-work question (or proceeds), request_close taking nothing down
-    // that the progress modal owns.
+    // and authoring stays locked for the batch's whole run. The
+    // platform's close (platform_android.h's set_on_close) is the quit
+    // road, and over a running batch it asks the unsaved-work question (or
+    // proceeds), request_close taking nothing down that the progress modal
+    // owns.
     if (app.batch_progress.active) return;
 
     // THE OVERLAYS — THE RENDER PLAYER (2026-08-28), THE SCORE VIEWER
@@ -147,8 +148,9 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // platform press before this body runs (run_project's hook block,
     // main.cpp); a chrome key's tap is dropped at its own hook (the UI
     // command hook's hold term), and the car's roads at theirs. So no key reaches this gate, which
-    // consumes whatever could and raises no card (the type rule). A Back
-    // pressed during the blocking load is read when run() resumes after it.
+    // consumes whatever could and raises no card (the type rule). A close
+    // request made during the blocking load (platform_android.h's
+    // set_on_close) is read when run() resumes after it.
     if (no_audio_to_dispatch_on(app, audio.total_frames())) return;
 
     // KEYBOARD-MODAL EDITOR GATE. While ANY editor is open — the
@@ -666,8 +668,9 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // their Close or Cancel (the rule at kModalCancelLabel, app_state.h), a running
     // render the RENDER key's Cancel face, a card its own dismissal.
 
-    // (QUIT has one road, BACK — the platform's close request, GuiPrompt::
-    // request_close through on_window_close; no key spells it.)
+    // (QUIT has one road, the platform's close request (platform_android.h's
+    // set_on_close), GuiPrompt::request_close through on_window_close; no
+    // key spells it.)
 
     // CTRL+O — THE OPEN PROJECT PROMPT (architect 2026-08-28). This is the
     // one spelling the convention allows it: bare `o` is the

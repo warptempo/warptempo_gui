@@ -10884,7 +10884,7 @@ inline const ViewState& active_view_state(const AppState& a) {
 // TWO NAMED EXCEPTIONS, and nearly everything it admits the iteration lock
 // admits: navigation, playback, the trim gestures and Reset Trim (Shift+T),
 // Ctrl+S, Ctrl+Shift+S, both render chords and Open project (the quit is
-// Back, the platform's close, no chord at all). WHAT
+// the platform's close, platform_android.h's set_on_close, no chord at all). WHAT
 // THE ITERATION LOCK ADDS is the bound cells — Up/Down and Return with a
 // bound axis addressed and bare `i` itself (the off edge must always be
 // reachable). THE CLIPBOARD COPY, bare P, both admit (architect 2026-11-17):

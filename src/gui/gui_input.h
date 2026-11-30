@@ -309,9 +309,10 @@ inline constexpr size_t kClipboardMaxBytes = 1024u * 1024u;
 //
 // WHAT IS DELIBERATELY ABSENT: the digits 7..9;
 // Backspace, and every letter the ladder never tests (A, E, Q, X, Y — Quit
-// is Back's); PageUp / PageDown, the keypad's Enter and the shifted Tab's
-// own keysym (2026-10-30: no producer spells them — the pans are the
-// finger's); every key this switch
+// is the platform's close request's, platform_android.h's set_on_close);
+// PageUp / PageDown, the keypad's Enter and the shifted Tab's own keysym
+// (2026-10-30: no producer spells them — the pans are the finger's); every
+// key this switch
 // names nowhere; and every modifier decoration no arm spells, which is strict
 // modifier validation's whole no-op class.
 constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,

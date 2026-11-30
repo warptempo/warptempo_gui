@@ -24,7 +24,6 @@ import android.view.Surface;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
-import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.color.DynamicColors;
 import java.nio.charset.StandardCharsets;
@@ -39,7 +38,8 @@ import java.nio.charset.StandardCharsets;
  * THE JNI CONTRACT this class is built from: every native declared below,
  * every upcall, and the ordering and blocking rules). Its body is the bridge's
  * lifecycle half (nativeCreate at onCreate, the activation at onResume and
- * onPause, Back, nativeDestroy at onDestroy; the surface's half is
+ * onPause, the close request where stock Back would finish the activity
+ * (finishAfterTransition), nativeDestroy at onDestroy; the surface's half is
  * CanvasView's); THE MATERIAL CHROME'S ONE REGISTRATION SITE (surfaces(): the
  * snapshot's upcall is handed whole to the hub, UiHub, whose class comment is
  * the surfaces' contract, and none of the chrome lives in this class's body);
@@ -362,24 +362,9 @@ public class MainActivity extends AppCompatActivity {
         // machine exists yet.
         nativeCreate(getAssets(), getFilesDir().getAbsolutePath());
 
-        // BACK IS THE NATIVE SIDE'S CLOSE REQUEST (the contract's nativeKey)
-        // WHERE NOTHING IN FRONT TAKES IT (architect 2026-11-30: Back leaves
-        // the page in front before it closes the app; the rule at
-        // MainPageSurface's back callback): this callback is the last one
-        // asked, behind the windows of their own and the surfaces' callbacks,
-        // and always enabled, so every Back that reaches it, the key's and the
-        // gesture's, goes down as a KEYCODE_BACK release, on which
-        // on_input_event's BACK arm asks the unsaved-work question or exits.
-        // The framework's own handling never runs, so a dirty session is never
-        // torn down by the system's default finish.
-        getOnBackPressedDispatcher().addCallback(this,
-                new OnBackPressedCallback(true) {
-                    @Override
-                    public void handleOnBackPressed() {
-                        nativeKey(new KeyEvent(KeyEvent.ACTION_UP,
-                                               KeyEvent.KEYCODE_BACK));
-                    }
-                });
+        // NO BACK CALLBACK OF THE ACTIVITY'S OWN: a Back that nothing in front
+        // takes is the platform's (finishAfterTransition below says what it
+        // does and the one part of it this class replaces).
 
         // UNBUFFERED TOUCH AND STYLUS DISPATCH (2026-10-14). The window's
         // ViewRootImpl otherwise BATCHES motion: it consumes the queued MOVE
@@ -488,6 +473,49 @@ public class MainActivity extends AppCompatActivity {
     // waited for.
     public void finishFromNative() {
         uiHandler.post(this::finish);
+    }
+
+    // BACK ON THE BARE MAIN PAGE IS THE PLATFORM'S (architect 2026-11-30:
+    // "stock back"). A Back that no window in front takes (a dialog, the
+    // sheet, a menu, the keyboard) and no callback takes (MainPageSurface's
+    // while the score viewer or the history view stands, the marker editor's
+    // row's) reaches androidx.activity's ComponentActivity.onBackPressed,
+    // whose OnBackPressedDispatcher.onBackPressed, finding no enabled
+    // callback, runs its fallback, the framework's Activity.onBackPressed
+    // (activity 1.8.0, read from its classes). That is onBackInvoked: it asks
+    // the server (ActivityClient.onBackPressed; ActivityClientController.
+    // onBackPressed, AOSP android-15.0.0_r1), which MOVES THE TASK TO THE
+    // BACK where shouldMoveTaskToBack holds — this activity the task's base,
+    // its intent a main entry point (ActivityRecord.isMainIntent: MAIN and
+    // LAUNCHER alone), launched by the home process (LAUNCH_SOURCE_TYPE_HOME,
+    // the launcher's icon) — so the app goes on running behind the screen
+    // it uncovers, exactly as after Home, and nothing of ours runs. Every
+    // other launch (adb's `am start -n`, whose intent names no action;
+    // another app) takes the server's "default option":
+    // RequestFinishCallback.requestFinish posts THIS METHOD. The launch that
+    // made the activity decides, for the activity's whole life: a later tap
+    // on the icon brings the same task forward (singleTask) and changes
+    // neither its base intent nor its launch source. (No opt-in to
+    // the predictive gesture: enableOnBackInvokedCallback is unset in the
+    // manifest, false at every targetSdk by ParsingPackageUtils, so the
+    // system's Back arrives as a KEYCODE_BACK through Activity.onKeyUp.)
+    //
+    // THE OVERRIDE IS THE ONE DEPARTURE FROM STOCK'S BACK: stock finishes
+    // the activity here; this sends THE NATIVE CLOSE REQUEST in its place,
+    // the contract's nativeKey KEYCODE_BACK release (on_input_event's BACK
+    // arm, GuiInputHandler::on_window_close), which asks over unsaved
+    // markers and then ends the app through finishFromNative's finish(),
+    // which never comes here. WHY: every destroy ends the process
+    // (onDestroy's last act), so stock's finish would end the app with
+    // unsaved markers dropped unasked. super is never called. NOTHING ELSE
+    // CALLS THIS on the activity: in the framework's Activity only
+    // RequestFinishCallback does, and of the libraries' classes only
+    // FragmentActivity.supportFinishAfterTransition (through ActivityCompat),
+    // which nothing calls. THE WAY BACK TO STOCK: delete this override; the
+    // platform's finish then ends the process unasked.
+    @Override
+    public void finishAfterTransition() {
+        nativeKey(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK));
     }
 
     // THE CANVAS'S TEXT SIZES' UPCALL (install_fonts_or_die,
@@ -725,8 +753,9 @@ public class MainActivity extends AppCompatActivity {
         // there (the font install answered false and the launch aborted, his
         // "the window flashes and goes away") would meet it. Ending the
         // process here makes every launch cold, whichever road destroyed the
-        // activity — BACK (through the
-        // native request_exit), a fatal startup refusal, or the system's own
+        // activity — the app's own close (the native request_exit, reached
+        // by Back where the platform would finish the activity:
+        // finishAfterTransition), a fatal startup refusal, or the system's own
         // destroy; the whole rule is at android_main's tail
         // (src/gui/platform_android.cpp). IT IS HERE AND NOT AT THAT TAIL
         // because this is the activity's true end: nativeDestroy() above

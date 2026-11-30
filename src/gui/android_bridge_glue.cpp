@@ -119,10 +119,11 @@
 //       onResume ("Remove animations" on -> false). No queue: one atomic,
 //       read by the stretch on the loop thread.
 //   static native void nativeKey(android.view.KeyEvent event);
-//       Back: an OnBackPressedCallback sends a KeyEvent(ACTION_UP,
-//       KEYCODE_BACK) (a DOWN may precede it; it acts nothing).
-//       AKeyEvent_fromJava, the same queue; on_input_event's BACK arm fires
-//       the close request on the UP. No other key is sent.
+//       THE CLOSE REQUEST: MainActivity.finishAfterTransition, where stock
+//       Back would finish the activity (its comment says when), sends a
+//       KeyEvent(ACTION_UP, KEYCODE_BACK) (a DOWN may precede it; it acts
+//       nothing). AKeyEvent_fromJava, the same queue; on_input_event's BACK
+//       arm fires the close request on the UP. No other key is sent.
 //   (UiCommands) static native void nativeCommand(int kind, long session,
 //                                    long a, long b, int flags, byte[] text);
 //       ONE COMMAND OF THE MATERIAL CHROME (ui_command.h's GuiUiCommand, the

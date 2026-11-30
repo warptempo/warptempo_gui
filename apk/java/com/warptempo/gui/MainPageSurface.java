@@ -282,8 +282,9 @@ final class MainPageSurface implements UiSurface {
 
     // ---- THE SYSTEM'S BACK ------------------------------------------------
 
-    // BACK LEAVES THE PAGE IN FRONT BEFORE IT CLOSES THE APP (architect
-    // 2026-11-30: stock Android as Google writes it). Every surface that is
+    // BACK LEAVES THE PAGE IN FRONT; ON THE BARE MAIN PAGE IT IS THE
+    // PLATFORM'S (architect 2026-11-30: stock Android as Google writes it;
+    // "stock back"). Every surface that is
     // a window of its own takes Back in that window (the dialogs, the sheet,
     // the menus, the keyboard), and the editor's row adds its own callback;
     // THE TWO STANDING PAGES THAT ARE NO WINDOW, the score viewer (its page
@@ -297,8 +298,8 @@ final class MainPageSurface implements UiSurface {
     // THE CALLBACK IS ENABLED EXACTLY WHILE that key is live, so where its tap
     // would be refused (a question, an editor or the progress page in front,
     // the whole roster published disabled) Back passes on, and with neither
-    // page standing it passes to the activity's own callback, the last one
-    // asked, the native close request (MainActivity's Back).
+    // page standing no callback is enabled and Back is the framework's own
+    // (MainActivity.finishAfterTransition says what it does).
     private final OnBackPressedCallback back = new OnBackPressedCallback(false) {
         @Override
         public void handleOnBackPressed() {
@@ -318,16 +319,14 @@ final class MainPageSurface implements UiSurface {
     // callbacks were registered, while one added with no owner keeps its
     // place and so falls behind them after a stop and a start. EVERY
     // CALLBACK ON IT IS THEREFORE TIED TO THE ACTIVITY'S LIFECYCLE, and the
-    // later one registered is the one asked first: the activity's own
-    // (MainActivity's Back, registered in onCreate), this page's, then the
-    // editor's row while it stands (EditorSurface.openRow, registered at its
-    // open and removed at its close). The surfaces attach before onCreate
-    // registers the activity's own, so this one's registration is posted,
-    // to run once onCreate has returned.
+    // later one registered is the one asked first: this page's, registered
+    // at its attach from onCreate, then the editor's row while it stands
+    // (EditorSurface.openRow, registered at its open and removed at its
+    // close). The activity registers none of its own (MainActivity.
+    // finishAfterTransition).
     private void attachBack() {
         final AppCompatActivity activity = hub.activity();
-        hub.root().post(() ->
-                activity.getOnBackPressedDispatcher().addCallback(activity, back));
+        activity.getOnBackPressedDispatcher().addCallback(activity, back);
     }
 
     /** The roster key whose tap leaves the page that stands; null for none. */

@@ -99,10 +99,16 @@
 
          autoRemoveFromRecents="true": A CLOSED PROGRAM LEAVES THE TASKBAR
          (architect 2026-10-11): the task's Recents card goes when the activity
-         FINISHES (Back, or a fatal start's refusal: request_exit,
-         finishFromNative).
+         FINISHES (the app's own close, or a fatal start's refusal:
+         request_exit, finishFromNative). Back on the bare main page is the
+         platform's (architect 2026-11-30, MainActivity.finishAfterTransition):
+         on a launch from the home screen it moves the task to the back and
+         the card stays, as after Home; on any other launch it reaches the
+         app's own close.
          A process the system kills in the background never finishes, so its
-         card stays and tapping it cold-launches, as any app's would: accepted. -->
+         card stays and tapping it cold-launches, as any app's would: accepted.
+         No android:enableOnBackInvokedCallback: the predictive gesture is not
+         opted into, and the system's Back arrives as a key. -->
     <activity
         android:name=".MainActivity"
         android:exported="true"
