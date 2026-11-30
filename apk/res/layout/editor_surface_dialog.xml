@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE FORM EDITORS' FIELD (EditorSurface; architect 2026-11-29: "Just do
+     whatever is normal with Android"): the custom view of the platform's
+     one-field dialog, a settings value, a trim preset's name or a BPM form
+     field. The text field is the theme's stock one (textInputStyle, the
+     outlined box under Material 3), one line, no label (none is carried: the
+     editors stand without a title, his ruling of 2026-11-22), its keyboard's
+     action key Done and never the landscape extract view. Its padding is the
+     dialog's own (?attr/dialogPreferredPadding, the padding the Material 3
+     alert dialog's title panel takes: MaterialAlertDialog.Material3.Title.Panel),
+     on the top too since the dialog carries no title above it; the button bar
+     below brings its own. The end icon (the completion) is set from the model
+     by EditorSurface. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="?attr/dialogPreferredPadding"
+    android:paddingTop="?attr/dialogPreferredPadding"
+    android:paddingEnd="?attr/dialogPreferredPadding">
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/editor_surface_dialog_layout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:hintEnabled="false">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/editor_surface_dialog_field"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionDone|flagNoExtractUi"
+            android:inputType="text|textNoSuggestions"
+            android:maxLines="1"
+            android:selectAllOnFocus="true" />
+    </com.google.android.material.textfield.TextInputLayout>
+</FrameLayout>

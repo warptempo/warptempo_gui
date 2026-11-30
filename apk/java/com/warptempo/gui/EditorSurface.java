@@ -1,0 +1,355 @@
+package com.warptempo.gui;
+
+import android.content.DialogInterface;
+import android.text.Editable;
+import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.widget.FrameLayout;
+import androidx.activity.OnBackPressedCallback;
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
+
+/**
+ * THE EDITORS (architect 2026-11-29, the port to real Material 3 components:
+ * "our on-screen keyboard [goes] (the system's: '5. Accept.')"): EVERY EDITOR
+ * IS A STOCK TEXT FIELD WITH THE SYSTEM KEYBOARD, shown from the EDITOR
+ * section (UiModels.Editor) while it says an editor stands. STOCK DECIDES THE
+ * SHAPE (architect 2026-11-29: "Just do whatever is normal with Android. I
+ * closed OK because of the GTK language."), two shapes for the section's
+ * kinds:
+ * <ul>
+ * <li>THE FORM EDITORS (a settings value, a trim preset's name, a BPM form
+ *   field) are the platform's one-field dialog (MaterialAlertDialogBuilder,
+ *   layout/editor_surface_dialog.xml): the platform's own Cancel and OK, OK
+ *   and the keyboard's Done the commit, Cancel, Back and a tap outside the
+ *   cancel. Where the completion acts (Editor.tabLive: a settings value) it
+ *   is the field's end icon. A dialog is a window of its own and seats itself
+ *   above the keyboard; its window asks for the keyboard at once.
+ * <li>THE MARKER'S EDITOR (a flag's, an iteration bound's), for which stock
+ *   has no shape, is A ROW PINNED ABOVE THE SYSTEM KEYBOARD
+ *   (layout/editor_surface_row.xml), floating over the canvas in the
+ *   overlay host: the field, the keys the system keyboard does not have (the
+ *   step down and up, Toggle Inherit, the completion), each greyed where the
+ *   model says it means nothing, then Cancel; the keyboard's Done commits and
+ *   Back cancels. THE WINDOW IS adjustNothing AND THE CANVAS IS NEVER RELAID:
+ *   the row stands at the host's foot and is lifted by the keyboard's
+ *   overlap of the host (seatRow), a translation, no layout.
+ * </ul>
+ *
+ * <p>THE TEXT IS JAVA'S WHILE IT IS TYPED AND THE NATIVE SIDE'S AT EVERY ACT:
+ * Done and OK send the field's text (UiCommands.editorCommit), Cancel and
+ * Back send the cancel (editorCancel), an extra key sends the text and the
+ * field's selection (editorKey), and the native side rewrites it and commits
+ * nothing. THE FIELD TAKES THE MODEL'S TEXT AND SELECTION ONLY WHEN THE
+ * SECTION'S REVISION MOVES (Editor.revision: a new editor, opening with its
+ * text selected whole; an extra key's rewrite), and keeps its own typing
+ * otherwise. A COMMIT THE NATIVE SIDE REFUSES LEAVES THE FIELD AS IT STANDS
+ * (the refusal's card says why; text_editor::refuse is the rule's owner): the
+ * section stays active, and the revision that moves because the native side
+ * took the committed text in is passed over where that text is the field's,
+ * so the caret and the selection stay the field's own. The field closes when
+ * the section goes inactive or a new editor's session replaces it, never by
+ * this class's own decision: the commands are sent and the next model closes
+ * it (UiHub's listener rules), but for a dialog the system dismisses itself
+ * (Back, a tap outside), whose cancel is then sent.
+ *
+ * <p>The system's own copy and paste serve the fields. Every key and button
+ * here consumes the stylus button's context click (the barrel has no chrome
+ * road).
+ */
+final class EditorSurface implements UiSurface {
+
+    private UiHub hub;
+
+    // THE SHOWN EDITOR: its session (0 with none), its shape, the revision
+    // the field last took, and whether the last command sent was a commit
+    // (the refusal's rule in the class comment). A dialog the system has
+    // dismissed leaves `session` standing with no field, so a model of the
+    // same session still in flight shows nothing until its cancel lands.
+    private long session;
+    private boolean rowShape;
+    private int takenRevision;
+    private boolean commitSent;
+    private TextInputEditText field;
+    private TextInputLayout fieldLayout;
+
+    // The form editors' dialog.
+    private AlertDialog dialog;
+
+    // The marker's editor's row, its keys, and its Back while it stands.
+    private View row;
+    private MaterialButton down;
+    private MaterialButton up;
+    private MaterialButton inherit;
+    private MaterialButton tab;
+    private OnBackPressedCallback back;
+
+    @Override
+    public void attach(UiHub hub) {
+        this.hub = hub;
+        hub.subscribe(UiModels.Editor.class, this::onEditor);
+    }
+
+    private void onEditor(UiModels.Editor model) {
+        if (!model.active) {
+            close();
+            return;
+        }
+        if (model.session != session) {
+            close();
+            open(model);
+        }
+        apply(model);
+    }
+
+    // -- opening and closing ------------------------------------------------
+
+    private void open(UiModels.Editor model) {
+        session = model.session;
+        rowShape = model.which == UiModels.Editor.WHICH_FLAG
+                || model.which == UiModels.Editor.WHICH_BOUND;
+        commitSent = false;
+        if (rowShape) {
+            openRow();
+        } else {
+            openDialog();
+        }
+        takeText(model);
+    }
+
+    private void openDialog() {
+        final MaterialAlertDialogBuilder builder =
+                new MaterialAlertDialogBuilder(hub.activity());
+        final View content = LayoutInflater.from(builder.getContext())
+                .inflate(R.layout.editor_surface_dialog, null);
+        fieldLayout = content.findViewById(R.id.editor_surface_dialog_layout);
+        field = content.findViewById(R.id.editor_surface_dialog_field);
+        bindField();
+        final long shown = session;
+        dialog = builder.setView(content)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, null)
+                // THE SYSTEM'S DISMISSAL (Back, a tap outside) is the
+                // cancel: the dialog has already gone, so the field goes
+                // with it and the session stands until the model closes it.
+                .setOnCancelListener(d -> {
+                    dropField();
+                    dialog = null;
+                    UiCommands.editorCancel(shown);
+                })
+                .create();
+        // THE KEYBOARD AT ONCE: the dialog's window asks for it while its
+        // field holds the focus.
+        final Window window = dialog.getWindow();
+        if (window != null) {
+            window.setSoftInputMode(
+                    WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        }
+        field.requestFocus();
+        dialog.show();
+        // The two buttons send their command and leave the dialog standing
+        // for the model to close (AlertDialog's own listener would dismiss
+        // it at once; the listener set after show replaces that one).
+        bindButton(dialog.getButton(DialogInterface.BUTTON_POSITIVE), v -> commit());
+        bindButton(dialog.getButton(DialogInterface.BUTTON_NEGATIVE),
+                   v -> UiCommands.editorCancel(shown));
+    }
+
+    private void openRow() {
+        final FrameLayout host = hub.canvasOverlayHost();
+        row = LayoutInflater.from(hub.activity())
+                .inflate(R.layout.editor_surface_row, host, false);
+        fieldLayout = row.findViewById(R.id.editor_surface_row_layout);
+        field = row.findViewById(R.id.editor_surface_row_field);
+        down = row.findViewById(R.id.editor_surface_row_down);
+        up = row.findViewById(R.id.editor_surface_row_up);
+        inherit = row.findViewById(R.id.editor_surface_row_inherit);
+        tab = row.findViewById(R.id.editor_surface_row_tab);
+        final MaterialButton cancel = row.findViewById(R.id.editor_surface_row_cancel);
+        bindField();
+        bindKey(down, UiCommands.EDITOR_KEY_DOWN);
+        bindKey(up, UiCommands.EDITOR_KEY_UP);
+        bindKey(inherit, UiCommands.EDITOR_KEY_INHERIT);
+        bindKey(tab, UiCommands.EDITOR_KEY_TAB);
+        final long shown = session;
+        cancel.setOnClickListener(v -> UiCommands.editorCancel(shown));
+        cancel.setOnContextClickListener(v -> true);
+
+        // AT THE HOST'S FOOT, over the canvas, lifted by the keyboard
+        // (seatRow) at every inset the window dispatches.
+        host.addView(row, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        ViewCompat.setOnApplyWindowInsetsListener(row, (v, insets) -> {
+            seatRow();
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(row);
+
+        // BACK WHILE THE ROW STANDS IS ITS CANCEL: a callback added now is
+        // the dispatcher's newest, so it runs before the activity's own
+        // (MainActivity's, which sends Back down as the native close
+        // request). With the keyboard up, the keyboard takes the first Back
+        // and goes down, as everywhere on the platform.
+        back = new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                UiCommands.editorCancel(shown);
+            }
+        };
+        hub.activity().getOnBackPressedDispatcher().addCallback(back);
+
+        // THE KEYBOARD AT ONCE, once the focused field is attached.
+        field.requestFocus();
+        final View focused = field;
+        field.post(() -> WindowCompat.getInsetsController(
+                hub.activity().getWindow(), focused).show(WindowInsetsCompat.Type.ime()));
+    }
+
+    // THE KEYBOARD'S OVERLAP OF THE HOST LIFTS THE ROW: the window's ime
+    // inset (from the window's foot, read off the root's insets, so no
+    // ancestor's consumption changes it) less the room between the host's
+    // foot and the window's. A translation: nothing is laid out.
+    private void seatRow() {
+        if (row == null) return;
+        final FrameLayout host = hub.canvasOverlayHost();
+        final WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(host);
+        final int ime = insets == null ? 0 : insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+        final int[] at = new int[2];
+        host.getLocationInWindow(at);
+        final int below = host.getRootView().getHeight() - (at[1] + host.getHeight());
+        row.setTranslationY(-Math.max(0, ime - below));
+    }
+
+    private void close() {
+        if (dialog != null) {
+            final AlertDialog going = dialog;
+            dialog = null;
+            going.dismiss();
+        }
+        if (row != null) {
+            if (field != null) {
+                WindowCompat.getInsetsController(hub.activity().getWindow(), field)
+                        .hide(WindowInsetsCompat.Type.ime());
+            }
+            ViewCompat.setOnApplyWindowInsetsListener(row, null);
+            hub.canvasOverlayHost().removeView(row);
+            row = null;
+            down = up = inherit = tab = null;
+        }
+        if (back != null) {
+            back.remove();
+            back = null;
+        }
+        dropField();
+        session = 0;
+    }
+
+    private void dropField() {
+        field = null;
+        fieldLayout = null;
+    }
+
+    // -- the field and the keys ---------------------------------------------
+
+    // THE KEYBOARD'S DONE IS THE COMMIT; the keyboard stays up, so a refused
+    // commit leaves the field ready to type on.
+    private void bindField() {
+        field.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId != EditorInfo.IME_ACTION_DONE) return false;
+            commit();
+            return true;
+        });
+    }
+
+    private void bindKey(MaterialButton key, int which) {
+        key.setOnClickListener(v -> sendKey(which));
+        key.setOnContextClickListener(v -> true);
+    }
+
+    private void commit() {
+        if (field == null) return;
+        commitSent = true;
+        UiCommands.editorCommit(session, field.getText() == null ? "" : field.getText());
+    }
+
+    private void sendKey(int which) {
+        if (field == null) return;
+        final Editable text = field.getText();
+        if (text == null) return;
+        commitSent = false;
+        UiCommands.editorKey(session, text, field.getSelectionStart(),
+                             field.getSelectionEnd(), which);
+    }
+
+    // -- the model onto the views -------------------------------------------
+
+    private void apply(UiModels.Editor model) {
+        if (field == null) return;
+        if (model.revision != takenRevision) {
+            final String mine = field.getText() == null ? "" : field.getText().toString();
+            if (!(commitSent && model.text.equals(mine))) takeText(model);
+            takenRevision = model.revision;
+            commitSent = false;
+        }
+        if (rowShape) {
+            down.setEnabled(model.stepLive);
+            up.setEnabled(model.stepLive);
+            inherit.setEnabled(model.inheritLive);
+            tab.setEnabled(model.tabLive);
+        } else {
+            seatCompletion(model.tabLive);
+        }
+    }
+
+    // THE MODEL'S TEXT AND SELECTION INTO THE FIELD, the selection's fixed
+    // end first (Selection takes an anchor past the caret).
+    private void takeText(UiModels.Editor model) {
+        takenRevision = model.revision;
+        final String mine = field.getText() == null ? "" : field.getText().toString();
+        if (!model.text.equals(mine)) field.setText(model.text);
+        final int n = model.text.length();
+        field.setSelection(Math.min(model.anchor, n), Math.min(model.caret, n));
+    }
+
+    // THE COMPLETION ON A FORM EDITOR: the field's end icon where it acts
+    // (Material's custom end icon), none elsewhere. Its hover name is the
+    // system's tooltip on the icon's own view.
+    private void seatCompletion(boolean live) {
+        final boolean shown =
+                fieldLayout.getEndIconMode() == TextInputLayout.END_ICON_CUSTOM;
+        if (live == shown) return;
+        if (!live) {
+            fieldLayout.setEndIconMode(TextInputLayout.END_ICON_NONE);
+            return;
+        }
+        final CharSequence name = hub.activity().getString(R.string.editor_surface_complete);
+        fieldLayout.setEndIconMode(TextInputLayout.END_ICON_CUSTOM);
+        fieldLayout.setEndIconDrawable(R.drawable.ic_keyboard_tab);
+        fieldLayout.setEndIconContentDescription(name);
+        fieldLayout.setEndIconOnClickListener(v -> sendKey(UiCommands.EDITOR_KEY_TAB));
+        final View icon = fieldLayout.findViewById(
+                com.google.android.material.R.id.text_input_end_icon);
+        if (icon != null) {
+            icon.setTooltipText(name);
+            icon.setOnContextClickListener(v -> true);
+        }
+    }
+
+    // A dialog's button: its click and the stylus button's context click.
+    private static void bindButton(View button, View.OnClickListener click) {
+        button.setOnClickListener(click);
+        button.setOnContextClickListener(v -> true);
+    }
+}
