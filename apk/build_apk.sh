@@ -14,16 +14,15 @@
 # having one -- so `rm -rf apk/build-android` is the clean-build gesture.
 #
 # Pipeline:
-#   0. debug keystore (keytool)         5. apk/package_java.sh: the Material
+#   0. debug keystore (keytool)         4. apk/package_java.sh: the Material
 #   1. assets (the device defaults)        closure and the app's res/, Java and
 #                                          manifest compiled, linked and dexed
-#   2. cmake configure                  6. zip the .so (-0) in
-#   3. cmake build (the .so)            7. zipalign -P 16
-#   4. the launcher icon rendered       8. apksigner sign  9. verify
-#      (resvg + magick) into a staged res/
+#   2. cmake configure                  5. zip the .so (-0) in
+#   3. cmake build (the .so)            6. zipalign -P 16
+#                                       7. apksigner sign  8. verify
 #
 # THE HOST RUNS `bash deps/toolchain/bootstrap.sh` FIRST, once and again
-# after a change to deps/toolchain/ (it is idempotent): step 5 reads the
+# after a change to deps/toolchain/ (it is idempotent): step 4 reads the
 # Material closure that deps/toolchain/35_fetch_material.sh fetches and
 # verifies into $WT_MAVEN.
 
@@ -79,14 +78,6 @@ else
         -dname "CN=Android Debug,O=Android,C=US"
 fi
 
-# resvg rasterises the launcher icon's drawing and ImageMagick 7's magick
-# frames it at every build (step 4); both checked here, before any work, so a
-# host without one stops at once.
-command -v resvg >/dev/null \
-    || wt_die "resvg not found: the launcher icon is rendered at every build -- install resvg (Arch: resvg)"
-command -v magick >/dev/null \
-    || wt_die "magick not found: the launcher icon is rendered at every build -- install ImageMagick 7 (Arch: imagemagick)"
-
 rm -rf "$PKGDIR"
 mkdir -p "$ASSETS" "$STAGING/lib/$WT_ABI"
 
@@ -115,102 +106,29 @@ cp -f "$SO" "$STAGING/lib/$WT_ABI/$LIBNAME"
 "$STRIP" --strip-unneeded "$STAGING/lib/$WT_ABI/$LIBNAME"
 wt_say "linked: $(stat -c%s "$STAGING/lib/$WT_ABI/$LIBNAME") bytes (stripped)"
 
-# --- 4. the launcher icon, rendered into a staged res/ --------------------
-# res/ is the app's resources (the theme, the layout, the keys' drawings and
-# colors: step 5 compiles them) AND THE LAUNCHER ICON (the manifest's
-# android:icon): the adaptive-icon XML res/mipmap-anydpi-v26/ic_launcher.xml,
-# tracked, and its two PNG layers per density, RENDERED HERE AT EVERY BUILD
-# from the drawing into a staged copy of res/ under the package tree, which
-# step 5 compiles. THE DRAWING is assets/icons/MusicNote16th.svg,
-# PAPIRUS'S NOTE (architect 2026-11-21, send HH: one drawing, one file, read in place, no
-# copy; THIRD_PARTY.md its provenance), a `currentColor` drawing
-# painted LAUNCHER_INK, the font color (the row's `.text`), through resvg's user
-# stylesheet (below). THE FRAMING
-# (Android's adaptive mask demands a full-bleed square): the FOREGROUND the
-# drawing fitted to the 46 dp art square
-# (architect 2026-11-22, send II: "take the launcher's icon size down a
-# little, leaving it just slightly larger than the old breeze version" --
-# Papirus's note inks 23 x 40.25 dp at 46 dp, about the retired Breeze
-# note's width and ~6 % taller, well inside the 66 dp safe circle;
-# ic_launcher.xml's head the arithmetic) -- an SVG rendered by RESVG
-# at the art's height, its width the
-# drawing's box's (the note's 16 x 16 width and height, no viewBox, which
-# resvg scales whole to the height: a 46 dp square), never rasterised small and
-# upscaled (magick's own delegate renders the SVG at its user size and
-# blurs at -resize) -- centered on the transparent 108 dp canvas; the
-# BACKGROUND that canvas FLAT IN THE WINDOW'S OWN GROUND (architect
-# 2026-11-02: the icon wears the window's own ground; Arc-Dark's title tone
-# 2F343F, Arc's $header_bg, since 2026-11-18, send Y; the one look since
-# 2026-11-21, send GG; LAUNCHER_GROUND below, read from the compiled row),
-# one color over the whole
-# square, which the launcher's mask cuts to its shape. Per density f, the 46 dp art A = 46f px on the 108 dp canvas C = 108f
-# px (ic_launcher.xml's head holds the table and the safe-zone arithmetic).
-# Byte-stable: -strip drops the date chunks.
-APP_ICON="$APPDIR/../assets/icons/MusicNote16th.svg"
-[ -f "$APP_ICON" ] || wt_die "missing $APP_ICON (the launcher icon's drawing, Papirus's note)"
-# THE ICON'S TWO COLORS ARE READ, NEVER SPELLED HERE: the compiled row of
-# the look's tones, kArcDarkTones in src/gui/gui_theme.h (architect
-# 2026-11-21, send GG: the tones compiled, each line its Arc source), is
-# their one owner — the ground its `.ground` line (the title tone, Arc's
-# $header_bg), the note's ink its `.text` line (the font color, Arc's
-# $fg_color), each kept on one line `    .<member> = 0x<RRGGBB>,` by the rule
-# stated there. A line not matching exactly once, or its word not six
-# uppercase hex digits, stops the script here.
-GUI_THEME_H="$APPDIR/../src/gui/gui_theme.h"
-launcher_tone() {                     # $1 = the row's member -> "#RRGGBB"
-    local word
-    word=$(sed -n "s/^    \.$1 = 0x\([0-9A-F]\{6\}\),\$/\1/p" "$GUI_THEME_H")
-    [[ "$word" =~ ^[0-9A-F]{6}$ ]] \
-        || wt_die "no one '    .$1 = 0x<RRGGBB>,' line in $GUI_THEME_H (the launcher icon's colors)"
-    printf '#%s' "$word"
-}
-LAUNCHER_GROUND=$(launcher_tone ground)
-LAUNCHER_INK=$(launcher_tone text)
-wt_say "launcher icon: ground $LAUNCHER_GROUND, ink $LAUNCHER_INK (kArcDarkTones, $(basename "$GUI_THEME_H"))"
-# THE INK IS GIVEN AS resvg's USER STYLESHEET: the drawing paints in
-# `currentColor` and the one-rule
-# sheet sets the root's `color`. The sheet is a build product under the
-# package tree, never a file in the repository.
-LAUNCHER_CSS="$PKGDIR/launcher_ink.css"
-printf 'svg { color: %s; }\n' "$LAUNCHER_INK" > "$LAUNCHER_CSS"
-RES_STAGE="$PKGDIR/res"
-cp -r "$APPDIR/res" "$RES_STAGE"
-for row in mdpi:46:108 hdpi:69:162 xhdpi:92:216 xxhdpi:138:324 xxxhdpi:184:432; do
-    IFS=: read -r density art canvas <<< "$row"
-    dir="$RES_STAGE/mipmap-$density"
-    mkdir -p "$dir"
-    resvg --stylesheet "$LAUNCHER_CSS" -h "$art" "$APP_ICON" -c | magick - \
-        -background none -gravity center -extent "${canvas}x${canvas}" -strip \
-        -define png:compression-level=9 -define png:compression-filter=5 \
-        "PNG32:$dir/ic_launcher_foreground.png"
-    magick -size "${canvas}x${canvas}" "xc:$LAUNCHER_GROUND" -strip \
-        -define png:compression-level=9 -define png:compression-filter=5 \
-        "PNG32:$dir/ic_launcher_background.png"
-    wt_say "launcher icon: mipmap-$density, art ${art} px on ${canvas} px"
-done
-
-# --- 5. the Java and resources half: apk/package_java.sh --------------------
+# --- 4. the Java and resources half: apk/package_java.sh --------------------
 # THE ONE PORTABLE SCRIPT the Mac runs too (its head holds the recipe and the
 # reasons): the Material closure verified and unpacked, every library's res/
-# and the staged app res/ compiled, ONE overlay link with the manifest and the
-# assets (one R class per package), javac over our sources and the R classes,
-# d8 over them and every library jar, and every classes*.dex zipped at the
-# APK's root, into unaligned.apk. Its work directory is fresh: the package
+# and the app's res/ compiled (apk/res itself: every resource is a tracked
+# file, the launcher icon's layers vector drawables, so nothing is staged),
+# ONE overlay link with the manifest and the assets (one R class per package),
+# javac over our sources and the R classes, d8 over them and every library
+# jar, and every classes*.dex zipped at the APK's root, into unaligned.apk. Its work directory is fresh: the package
 # tree was wiped at the top.
-bash "$APPDIR/package_java.sh" "$PKGDIR/java" "$RES_STAGE" "$ASSETS" "$PKGDIR/unaligned.apk"
+bash "$APPDIR/package_java.sh" "$PKGDIR/java" "$APPDIR/res" "$ASSETS" "$PKGDIR/unaligned.apk"
 
-# --- 6. store the .so ------------------------------------------------------
+# --- 5. store the .so ------------------------------------------------------
 # -0 (STORED) is REQUIRED for -P 16 to mean anything, and pairs with the
 # manifest's extractNativeLibs="false": the loader mmaps the .so out of the APK.
-# (The classes*.dex files are step 5's, deflated at the APK's root: nothing
+# (The classes*.dex files are step 4's, deflated at the APK's root: nothing
 # aligns them, nothing mmaps them.)
 ( cd "$STAGING" && zip -u -0 -X -q "$PKGDIR/unaligned.apk" "lib/$WT_ABI/$LIBNAME" )
 
-# --- 7. align (zipalign BEFORE apksigner, never after) --------------------
+# --- 6. align (zipalign BEFORE apksigner, never after) --------------------
 wt_say "zipalign -P 16"
 "$WT_BUILD_TOOLS/zipalign" -f -P 16 4 "$PKGDIR/unaligned.apk" "$PKGDIR/aligned.apk"
 
-# --- 8. sign --------------------------------------------------------------
+# --- 7. sign --------------------------------------------------------------
 # v2 AND v3 explicitly: targetSdk >= 30 makes "v2 or later" mandatory, and at
 # minSdk 30 apksigner would otherwise settle for v3 alone.
 wt_say "apksigner sign"
@@ -222,7 +140,7 @@ wt_say "apksigner sign"
     --out "$APK" \
     "$PKGDIR/aligned.apk"
 
-# --- 9. verify ------------------------------------------------------------
+# --- 8. verify ------------------------------------------------------------
 echo
 wt_say "VERIFY 1/6 -- apksigner verify"
 "$WT_BUILD_TOOLS/apksigner" verify --verbose "$APK" | head -20

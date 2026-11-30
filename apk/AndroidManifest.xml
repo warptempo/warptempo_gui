@@ -41,13 +41,10 @@
   <!-- The OTG stick is M6's, and a device without one must still install. -->
   <uses-feature android:name="android.hardware.usb.host" android:required="false" />
 
-  <!-- android:icon is the launcher and recents icon: Papirus's note,
-       assets/icons/MusicNote16th.svg (its 16 x 16 box 46 dp tall), rendered by resvg in the font color #D3DAE3 over its flat
-       ground #2F343F (Arc-Dark's compiled row, src/gui/gui_theme.h), the
-       adaptive icon's
-       background layer
-       (res/mipmap-anydpi-v26/ic_launcher.xml holds the sizes and the ground's
-       reason), both layers rendered at every build by build_apk.sh.
+  <!-- android:icon is the launcher and recents icon: an adaptive icon of XML
+       drawables, Material Symbols' note on Material 3's baseline primary
+       (res/mipmap-anydpi-v26/ic_launcher.xml holds its geometry, its colors
+       and their reasons).
 
        android:supportsRtl="true": EVERY MATERIAL STYLE WRITES RELATIVE
        PADDING, and without this flag the app runs in the framework's RTL

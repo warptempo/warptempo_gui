@@ -6,9 +6,10 @@ logo").
 A standalone tool, stdlib only, with no link path from any product target.
 Its ONE LIST is material_symbols.txt beside it (its head states the
 grammar): each glyph the chrome wears and whether it wants the faces of a
-key that can stand lit. For every glyph of the list, in the list's order of
-first appearance, it fetches Material Symbols' own Android vector drawable
-from github.com/google/material-design-icons AT THE PINNED COMMIT (COMMIT
+key that can stand lit, and the one glyph the launcher icon wears. For every
+key glyph of the list, in the list's order of first appearance, it fetches
+Material Symbols' own Android vector drawable from
+github.com/google/material-design-icons AT THE PINNED COMMIT (COMMIT
 below; the set's style is Outlined at weight 400, optical size 24, the
 library's default face), and writes into apk/res/drawable/:
 
@@ -21,8 +22,18 @@ library's default face), and writes into apk/res/drawable/:
     2026-11-29: a lit key is "the filled glyph in the accent, no
     container"; Material 3's rule for a selected toggle icon button).
 
-A WRITTEN DRAWING IS THE SOURCE FILE UNCHANGED under an XML declaration and
-one head comment naming its source (HEAD below): the path data, the 960 box,
+For the list's one `launcher` line it writes apk/res/drawable/
+ic_launcher_foreground.xml, THE LAUNCHER ICON'S FOREGROUND AND MONOCHROME
+LAYER (apk/res/mipmap-anydpi-v26/ic_launcher.xml's head holds the adaptive
+icon's rules and its two colors), from the glyph's outlined source drawing:
+the source's <path> elements, their path data unchanged, in a 108 x 108 dp
+vector whose viewport gives the ink LOGO_DP on its longer side and centers
+it (launcher_layer below; the written file's head states the glyph's own
+numbers), filled a plain color, never the source's tint attribute: a
+launcher draws the icon outside the app's theme.
+
+A WRITTEN KEY DRAWING IS THE SOURCE FILE UNCHANGED under an XML declaration
+and one head comment naming its source (HEAD below): the path data, the 960 box,
 the tint attribute and any autoMirrored flag are the set's. A fetched file
 that is not one <vector> element fails the run, naming it; so does a glyph
 the pinned tree does not hold (the fetch's 404).
@@ -35,7 +46,9 @@ same list reproduces every file byte for byte.
     python3 -I tools/icons/import_material_symbols.py
 """
 
+import math
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -46,7 +59,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 LIST = os.path.join(HERE, 'material_symbols.txt')
 OUT = os.path.join(REPO, 'apk', 'res', 'drawable')
-FACES = ('outlined', 'lit')
+FACES = ('outlined', 'lit', 'launcher')
 
 XML_DECL = '<?xml version="1.0" encoding="utf-8"?>\n'
 
@@ -78,9 +91,11 @@ TOGGLE = """<?xml version="1.0" encoding="utf-8"?>
 
 
 def read_list(path):
-    """The list's glyphs in order of first appearance, each with True where
-    any of its lines says `lit`."""
+    """The list's key glyphs in order of first appearance, each with True
+    where any of its lines says `lit`, and the glyph of its one `launcher`
+    line."""
     glyphs = {}
+    launcher = None
     with open(path, encoding='utf-8') as f:
         for number, line in enumerate(f, 1):
             line = line.strip()
@@ -88,15 +103,27 @@ def read_list(path):
                 continue
             fields = line.split(None, 2)
             if len(fields) < 3 or fields[1] not in FACES:
-                sys.exit(f'{path}:{number}: want <glyph> outlined|lit <serves>')
+                sys.exit(f'{path}:{number}: want <glyph> outlined|lit|launcher <serves>')
             glyph, faces = fields[0], fields[1]
             if not all(c.islower() or c.isdigit() or c == '_' for c in glyph):
                 sys.exit(f'{path}:{number}: not a glyph name: {glyph}')
+            if faces == 'launcher':
+                if launcher is not None:
+                    sys.exit(f'{path}:{number}: a second launcher line')
+                launcher = glyph
+                continue
             glyphs[glyph] = glyphs.get(glyph, False) or faces == 'lit'
-    return glyphs
+    if launcher is None:
+        sys.exit(f'{path}: no launcher line')
+    return glyphs, launcher
+
+
+FETCHED = {}
 
 
 def fetch(source):
+    if source in FETCHED:
+        return FETCHED[source]
     url = RAW + COMMIT + '/' + source
     try:
         with urllib.request.urlopen(url, timeout=30) as response:
@@ -105,7 +132,158 @@ def fetch(source):
         sys.exit(f'{source}: {error.code} at the pinned commit')
     if not (body.startswith('<vector ') and body.endswith('</vector>\n')):
         sys.exit(f'{source}: not one <vector> element')
+    FETCHED[source] = body
     return body
+
+# THE LAUNCHER LAYER'S GEOMETRY, Android's "Adaptive icons" page
+# (developer.android.com, develop/ui/views/launch/icon_design_adaptive): every
+# layer 108 x 108 dp, its outer 18 dp a side reserved for the mask and the
+# launcher's motion, so the inner 66 x 66 dp is the part no mask clips; a
+# logo "at least 48x48 dp" that "must not exceed 66x66 dp". THE LOGO IS THE
+# DOCUMENTATION'S MINIMUM, 48 dp on the ink's longer side (the port takes
+# Android's own numbers, architect 2026-11-29: "let's take the default for
+# all"; the page gives a range and no default, and its floor is the value
+# inside it nearest the size he set for the note, about 40 dp of ink,
+# architect 2026-11-22: "take the launcher's icon size down a little"), THE
+# INK CENTERED on the canvas; the run fails where the ink's box would reach
+# past the 66 dp circle.
+LAYER_DP = 108
+LOGO_DP = 48
+SAFE_DP = 66
+SOURCE_BOX = 960
+# THE NOTE'S INK, a library color by name (ic_launcher.xml's head says which
+# token and why).
+LAUNCHER_INK = '@color/m3_sys_color_light_on_primary'
+SOURCE_FILL = 'android:fillColor="@android:color/white"'
+
+LAUNCHER_HEAD = """<!-- THE LAUNCHER ICON'S FOREGROUND AND MONOCHROME LAYER
+     (../mipmap-anydpi-v26/ic_launcher.xml's head holds the adaptive icon's
+     rules and its colors): Material Symbols, Outlined: {glyph}, its path data
+     copied unchanged from github.com/google/material-design-icons at commit
+     {commit},
+     {source} (Apache License 2.0),
+     its fill the plain color {ink} in place of the
+     source's white and the source's tint attribute left out (a launcher
+     draws the icon outside the app's theme).
+     THE GEOMETRY: the glyph's ink spans x {x0} .. {x1}, y {y0} .. {y1} of the
+     source's {box} box ({w} x {h} units, its curves' extremes included);
+     its longer side {longer} units is the logo's {logo} dp, so {k} units a dp:
+     the {layer} dp layer is a {view} x {view} viewport, and the ink's center
+     ({cx}, {cy}) is moved to the viewport's ({half}, {half}) by the group's
+     translation ({tx}, {ty}). The ink is {wdp} x {hdp} dp; its box's
+     farthest corner lies {far} dp from the center, inside the {safe} dp safe zone's
+     {rsafe} dp radius by {spare} dp.
+     Written by tools/icons/import_material_symbols.py from its list's
+     launcher line (material_symbols.txt beside it). -->
+"""
+
+
+def num(value):
+    """A number as the written file spells it: whole where it is whole,
+    else three decimals at most."""
+    rounded = round(value, 3)
+    if rounded == int(rounded):
+        return str(int(rounded))
+    return f'{rounded:.3f}'.rstrip('0')
+
+
+def quadratic_extremes(p0, p1, p2):
+    """The coordinates a quadratic segment reaches between its ends."""
+    denominator = p0 - 2 * p1 + p2
+    if denominator == 0:
+        return []
+    t = (p0 - p1) / denominator
+    if not 0 < t < 1:
+        return []
+    return [(1 - t) ** 2 * p0 + 2 * (1 - t) * t * p1 + t ** 2 * p2]
+
+
+def ink_box(path_data, source):
+    """The box of the ink a path's data draws: absolute M, L, H, V, Q and Z,
+    the set's commands; any other fails the run."""
+    tokens = re.findall(r'[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)', path_data)
+    xs, ys = [], []
+    x = y = 0.0
+    command = None
+    i = 0
+    while i < len(tokens):
+        if tokens[i].isalpha():
+            command = tokens[i]
+            i += 1
+            if command == 'Z':
+                continue
+        arity = {'M': 2, 'L': 2, 'H': 1, 'V': 1, 'Q': 4}.get(command)
+        if arity is None:
+            sys.exit(f'{source}: path command {command} is not one of M L H V Q Z')
+        values = [float(v) for v in tokens[i:i + arity]]
+        i += arity
+        if command in 'ML':
+            x, y = values
+        elif command == 'H':
+            x = values[0]
+        elif command == 'V':
+            y = values[0]
+        else:
+            xs.extend(quadratic_extremes(x, values[0], values[2]))
+            ys.extend(quadratic_extremes(y, values[1], values[3]))
+            x, y = values[2], values[3]
+        xs.append(x)
+        ys.append(y)
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def launcher_layer(glyph, source, body):
+    """ic_launcher_foreground.xml's text from the fetched drawing."""
+    if (f'android:viewportWidth="{SOURCE_BOX}"' not in body
+            or f'android:viewportHeight="{SOURCE_BOX}"' not in body):
+        sys.exit(f'{source}: not a {SOURCE_BOX} box')
+    paths = re.findall(r'<path\b.*?/>', body, re.DOTALL)
+    rest = re.sub(r'<path\b.*?/>', '', body, flags=re.DOTALL)
+    rest = re.sub(r'^<vector\b[^>]*>', '', rest).replace('</vector>', '')
+    if not paths or rest.strip():
+        sys.exit(f'{source}: not <path> elements alone')
+    boxes = []
+    for path in paths:
+        if path.count(SOURCE_FILL) != 1:
+            sys.exit(f'{source}: a path not filled {SOURCE_FILL}')
+        boxes.append(ink_box(re.search(r'android:pathData="([^"]*)"', path).group(1), source))
+    x0 = min(b[0] for b in boxes)
+    y0 = min(b[1] for b in boxes)
+    x1 = max(b[2] for b in boxes)
+    y1 = max(b[3] for b in boxes)
+    longer = max(x1 - x0, y1 - y0)
+    k = longer / LOGO_DP
+    view = LAYER_DP * k
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    tx, ty = view / 2 - cx, view / 2 - cy
+    far = math.hypot(x1 - x0, y1 - y0) / 2 / k
+    if far > SAFE_DP / 2:
+        sys.exit(f'{source}: the ink reaches {far:.2f} dp from the center, past the safe zone')
+    head = LAUNCHER_HEAD.format(
+        glyph=glyph, commit=COMMIT, source=source, ink=LAUNCHER_INK,
+        x0=num(x0), x1=num(x1), y0=num(y0), y1=num(y1), box=SOURCE_BOX,
+        w=num(x1 - x0), h=num(y1 - y0), longer=num(longer), logo=LOGO_DP,
+        k=num(k), layer=LAYER_DP, view=num(view), cx=num(cx), cy=num(cy),
+        half=num(view / 2), tx=num(tx), ty=num(ty),
+        wdp=num((x1 - x0) / k), hdp=num((y1 - y0) / k), far=num(far),
+        safe=SAFE_DP, rsafe=num(SAFE_DP / 2), spare=num(SAFE_DP / 2 - far))
+    lines = [
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android"',
+        f'    android:width="{LAYER_DP}dp"',
+        f'    android:height="{LAYER_DP}dp"',
+        f'    android:viewportWidth="{num(view)}"',
+        f'    android:viewportHeight="{num(view)}">',
+        '  <group',
+        f'      android:translateX="{num(tx)}"',
+        f'      android:translateY="{num(ty)}">',
+    ]
+    for path in paths:
+        path = path.replace(SOURCE_FILL, f'android:fillColor="{LAUNCHER_INK}"')
+        first, *rest = path.split('\n')
+        lines.append('    ' + first)
+        lines.extend('  ' + line for line in rest)
+    lines.extend(['  </group>', '</vector>'])
+    return XML_DECL + head + '\n'.join(lines) + '\n'
 
 
 def write(name, text):
@@ -116,7 +294,7 @@ def write(name, text):
 def main():
     if len(sys.argv) != 1:
         sys.exit(__doc__)
-    glyphs = read_list(LIST)
+    glyphs, launcher = read_list(LIST)
     for glyph, lit in glyphs.items():
         folder = f'symbols/android/{glyph}/materialsymbolsoutlined/'
         faces = [('', '', f'{glyph}_24px.xml')]
@@ -129,7 +307,10 @@ def main():
         if lit:
             write(f'ic_{glyph}_toggle.xml', TOGGLE.format(glyph=glyph))
         print(f'{glyph:28} {"lit" if lit else "outlined"}')
-    print(f'{len(glyphs)} glyphs, {sum(glyphs.values())} lit')
+    source = f'symbols/android/{launcher}/materialsymbolsoutlined/{launcher}_24px.xml'
+    write('ic_launcher_foreground.xml', launcher_layer(launcher, source, fetch(source)))
+    print(f'{launcher:28} launcher')
+    print(f'{len(glyphs)} glyphs, {sum(glyphs.values())} lit, the launcher {launcher}')
 
 
 if __name__ == '__main__':

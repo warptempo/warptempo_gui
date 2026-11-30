@@ -2,7 +2,7 @@
 # THE APK'S JAVA AND RESOURCES HALF (architect 2026-11-29, the port to real
 # Material 3 components): the Material closure's resources and classes, the
 # app's res/, manifest and Java, linked and dexed into one unsigned, unaligned
-# APK. apk/build_apk.sh calls it (step 5) and adds the native library, aligns,
+# APK. apk/build_apk.sh calls it (step 4) and adds the native library, aligns,
 # signs and verifies. It is portable (below), so a host that is not the Linux
 # laptop can run it on its own, up to the same unsigned APK.
 #
@@ -10,8 +10,7 @@
 #
 #   work-dir    a FRESH directory (absent or empty; this script removes
 #               nothing): aar/, compiled/, gen/, classes/, dex/ land in it
-#   res-dir     the app's res/ as staged, the launcher icon's layers already
-#               rendered into it (build_apk.sh's step 4)
+#   res-dir     the app's res/ (build_apk.sh hands apk/res itself)
 #   assets-dir  the APK's assets (aapt2 link's -A), or "" for none
 #   out-apk     written: the manifest, every resource, the assets and every
 #               classes*.dex at the APK's root

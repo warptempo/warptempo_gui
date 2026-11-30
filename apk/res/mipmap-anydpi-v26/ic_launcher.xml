@@ -1,64 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE LAUNCHER ICON (the manifest's android:icon; the launcher and the
-     recents card). Its picture (architect 2026-11-21, send HH): PAPIRUS'S
-     NOTE, assets/icons/MusicNote16th.svg
-     (THIRD_PARTY.md its provenance), a
-     `currentColor` drawing on a 16 x 16 box (width and height, no viewBox),
-     rendered by resvg at the art's height in the
-     font color #D3DAE3 (apk/build_apk.sh's LAUNCHER_INK, given as resvg's
-     user stylesheet) and centered over THE APP'S GROUND, FLAT: #2F343F
-     (architect 2026-11-02: the icon wears the window's own ground;
-     Arc-Dark's since 2026-11-18, send Y, the one look since 2026-11-21,
-     send GG; both READ by apk/build_apk.sh from the compiled row of the
-     look's tones, kArcDarkTones in src/gui/gui_theme.h, its `.ground` and
-     `.text` lines, that row the one owner),
-     one color over the whole
-     canvas, so the mask shows a dark shape carrying the note. An
-     ADAPTIVE icon, the whole of it: minSdk is 30, so
-     no legacy ic_launcher.png set exists beside it.
+     recents card): AN ADAPTIVE ICON OF XML DRAWABLES, nothing rendered at
+     build time (architect 2026-11-29: "we use material icons for
+     everything. Absolutely everything, and including the launcher and
+     logo"). minSdk is 30, so this file is the whole icon: no legacy
+     ic_launcher.png set exists beside it.
 
-     Two layers per density under res/mipmap-<density>/, BOTH RENDERED AT
-     EVERY BUILD by apk/build_apk.sh's launcher step into its staged
-     copy of res/:
-       ic_launcher_background.png  the full 108 dp canvas flat in #2F343F;
-       ic_launcher_foreground.png  the drawing rendered 46 dp tall, its width
-                                   the box's (46 dp: the note's box is
-                                   square; resvg scales the whole 16 x 16
-                                   box to the height), centered on a
-                                   transparent canvas of the density's full
-                                   108 dp.
+     THE GEOMETRY IS ANDROID'S "Adaptive icons" page (developer.android.com,
+     develop/ui/views/launch/icon_design_adaptive): every layer 108 x 108 dp;
+     the outer 18 dp a side reserved for the mask and the launcher's visual
+     effects, so the inner 66 x 66 dp is the safe zone no mask clips; a logo
+     at least 48 x 48 dp and never past 66 x 66 dp. THE FOREGROUND is
+     Material Symbols' music_note, ../drawable/ic_launcher_foreground.xml,
+     its ink 48 dp tall (the documented minimum on its longer side) and
+     centered, well inside the safe zone: that file's head holds its
+     numbers, and tools/icons/import_material_symbols.py, which writes it
+     from its list's launcher line, the rule (LOGO_DP).
 
-     THE ART 46 dp (architect 2026-11-22, send II: "take the launcher's icon
-     size down a little, leaving it just slightly larger than the old breeze
-     version"): the note's 16-unit box at 46 / 16 = 2.875 dp a unit. Its ink
-     spans x 4 .. 12 and y 1 .. 15 units (measured off the path data: the
-     stem x 8 .. 10, the flag to x 12 over y 1 .. 5, the head a circle of
-     radius 3 at (7, 12)), 23 x 40.25 dp — about the width of the Breeze
-     note the launcher wore until 2026-11-21 (23.6 x 37.8 dp of ink at its
-     52 dp art) and some 6 % taller.
+     THE TWO COLORS ARE MATERIAL 3'S BASELINE SCHEME, named by the library's
+     own tokens and never spelled here (the port's stock rule, architect
+     2026-11-29: "let's take the default for all"): THE BACKGROUND the
+     baseline light `primary`, the color resource
+     m3_sys_color_light_primary = m3_ref_palette_primary40 = #6750A4, and
+     THE NOTE the baseline light `onPrimary`, m3_sys_color_light_on_primary
+     = m3_ref_palette_primary100 = #FFFFFF, the content color Material pairs
+     with primary (com.google.android.material:material 1.14.0, its
+     res/values/values.xml: plain colors, no qualified override; the APK's
+     one overlay link, apk/package_java.sh, lets the app's resources name
+     them). A plain color and not the app's theme or the system's dynamic
+     palette: a launcher draws the icon outside the app's theme, where no
+     theme attribute resolves.
 
-     THE 66 dp SAFE ZONE: an adaptive foreground's art should sit inside the
-     mask's guaranteed-visible inner circle, Android's own 66 dp of the 108 dp
-     canvas. The note's farthest ink (the flag's top right corner, (12, 1))
-     lies sqrt(65) = 8.06 units, 23.2 dp, from the box's center (8, 8),
-     inside the 33 dp circle with about 9.8 dp to spare. The same 46 dp at
-     every density (the per-density PNG pixel size scales with the density
-     factor f alone):
-
-       density  f    canvas C=108f  art 46f  offset (C-46f)/2
-       mdpi     1    108            46       31
-       hdpi     1.5  162            69       46.5 (magick's center takes
-                                                 a whole px, 46)
-       xhdpi    2    216            92       62
-       xxhdpi   3    324            138      93
-       xxxhdpi  4    432            184      124
-
-     A BUILD PRODUCT, NEVER COMMITTED: this file is the launcher icon's one
-     tracked file under res/, and build_apk.sh writes the PNGs beside it in
-     the package tree
-     (byte-stable, -strip) from assets/icons/MusicNote16th.svg, Papirus's
-     note, at the build. The safe-zone figure above is the note's. -->
+     THE MONOCHROME LAYER (Android 13's themed icons, the page's same
+     section): the foreground's own drawable, as the page's example has it;
+     where the user turns themed icons on, the system tints that layer from
+     the wallpaper and theme (a tint keeps the shape and replaces the
+     fill). -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@mipmap/ic_launcher_background"/>
-    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+    <background android:drawable="@color/m3_sys_color_light_primary"/>
+    <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+    <monochrome android:drawable="@drawable/ic_launcher_foreground"/>
 </adaptive-icon>

@@ -12,8 +12,11 @@
 # lit key is "the filled glyph in the accent, no container"), then free words
 # naming the key, face, menu item or row it serves. A glyph serving several
 # has a line for each; it is imported once, `lit` where any of its lines says
-# so. A `##` line names the group the lines under it belong to. Blank lines
-# and other `#` lines are comments.
+# so. ONE LINE says `launcher` in place of the faces: its glyph is the
+# launcher icon's, written as apk/res/drawable/ic_launcher_foreground.xml
+# (the importer's launcher_layer) and nothing else. A `##` line names the
+# group the lines under it belong to. Blank lines and other `#` lines are
+# comments.
 #
 # A PICK MARKED `nearest` is the closest glyph the set holds by its name, not
 # its own drawing; the architect re-picks by editing a line and rerunning.
@@ -151,3 +154,6 @@ music_note                  outlined  BPM form rows
 ## Cards
 info                        outlined  Notice
 error                       outlined  Error
+
+## The launcher icon
+music_note                  launcher  The launcher icon's foreground and monochrome layers

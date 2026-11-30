@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE LAUNCHER ICON'S FOREGROUND AND MONOCHROME LAYER
+     (../mipmap-anydpi-v26/ic_launcher.xml's head holds the adaptive icon's
+     rules and its colors): Material Symbols, Outlined: music_note, its path data
+     copied unchanged from github.com/google/material-design-icons at commit
+     10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7,
+     symbols/android/music_note/materialsymbolsoutlined/music_note_24px.xml (Apache License 2.0),
+     its fill the plain color @color/m3_sys_color_light_on_primary in place of the
+     source's white and the source's tint attribute left out (a launcher
+     draws the icon outside the app's theme).
+     THE GEOMETRY: the glyph's ink spans x 240 .. 720, y 120 .. 840 of the
+     source's 960 box (480 x 720 units, its curves' extremes included);
+     its longer side 720 units is the logo's 48 dp, so 15 units a dp:
+     the 108 dp layer is a 1620 x 1620 viewport, and the ink's center
+     (480, 480) is moved to the viewport's (810, 810) by the group's
+     translation (330, 330). The ink is 32 x 48 dp; its box's
+     farthest corner lies 28.844 dp from the center, inside the 66 dp safe zone's
+     33 dp radius by 4.156 dp.
+     Written by tools/icons/import_material_symbols.py from its list's
+     launcher line (material_symbols.txt beside it). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1620"
+    android:viewportHeight="1620">
+  <group
+      android:translateX="330"
+      android:translateY="330">
+    <path
+        android:fillColor="@color/m3_sys_color_light_on_primary"
+        android:pathData="M400,840Q334,840 287,793Q240,746 240,680Q240,614 287,567Q334,520 400,520Q423,520 442.5,525.5Q462,531 480,542L480,120L720,120L720,280L560,280L560,680Q560,746 513,793Q466,840 400,840Z"/>
+  </group>
+</vector>

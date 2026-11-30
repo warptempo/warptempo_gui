@@ -6,12 +6,7 @@ cross-builds the APK's libraries into the gitignored `deps/prebuilt/` (`deps/`, 
 in `deps/common.sh`, provenance in `docs/engineering/android_notes.md` §6); the APK is installed on one tablet only.
 The licence texts live in each pinned source; this file is the list. NO FONT IS PACKED INTO THE APK: the canvas's
 text is drawn from the tablet's own system font files, asked of the system at start (`src/gui/gui_font.h`), as the
-chrome's text is. The launcher icon's drawing is data, not code, and the one Papirus drawing in this repository or
-the APK: `assets/icons/MusicNote16th.svg`, papirus-icon-theme's `Papirus/16x16/symbolic/actions/music-note-single-symbolic.svg`
-(https://github.com/PapirusDevelopmentTeam/papirus-icon-theme, release 20260801; the source's sha256
-`5d3b0f21a7313e430fdeb4995b071caa1cb3d9d234848df511359df983448be5`), recolored to `currentColor`, which
-`apk/build_apk.sh` renders into the launcher's layers at every build; GPL-3.0, copyright the papirus-icon-theme
-authors (its `AUTHORS`), the text in `assets/icons/LICENSE-GPL-3.txt` (the checkout's `LICENSE`, verbatim).
+chrome's text is.
 
 ## The theme
 
@@ -110,6 +105,8 @@ fetched by `deps/toolchain/35_fetch_material.sh` from Google's Maven and Maven C
 
 The chrome's drawings are data copied into `apk/res/`, each file's comment naming its source:
 Material Symbols Outlined vector drawables (https://github.com/google/material-design-icons, commit
-`10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7`, `symbols/android/`; Apache-2.0), the files `apk/res/drawable/ic_*.xml`.
+`10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7`, `symbols/android/`; Apache-2.0), the files `apk/res/drawable/ic_*.xml`,
+the launcher icon's layer `ic_launcher_foreground.xml` among them (its path data the set's, laid on the adaptive
+icon's 108 dp canvas in a plain color).
 The theme carries no color of its own: the chrome wears the device's system palette through the library's
 dynamic color (`MainActivity.onCreate`).

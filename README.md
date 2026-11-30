@@ -44,7 +44,7 @@ GPL v3. See `LICENSE`.
 
 **Icons — Material Symbols.** Every drawing on the chrome's keys is one of Google's [Material Symbols](https://github.com/google/material-design-icons) (Outlined, Apache-2.0), copied as vector drawables into `apk/res/drawable/` by `tools/icons/import_material_symbols.py` from its list, `tools/icons/material_symbols.txt`; the source's commit is in `THIRD_PARTY.md`.
 
-**Launcher icon — the note.** The program's one icon outside the window is `assets/icons/MusicNote16th.svg`, the single note of the [Papirus icons](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme) (papirus-icon-theme 20260801, GPL-3.0; its provenance and the licence text's place in `THIRD_PARTY.md`). It is the Android launcher icon, the note in the font color over its flat ground, both read from the compiled row of Arc-Dark's tones, `kArcDarkTones` in `src/gui/gui_theme.h`, rendered as the adaptive icon's two layers at every APK build (`apk/build_apk.sh`).
+**Launcher icon — the note.** The program's one icon outside the window, the Android launcher icon, is an adaptive icon of vector drawables (`apk/res/mipmap-anydpi-v26/ic_launcher.xml`): Material Symbols' music note, written by the same importer from its list's launcher line, in Material 3's baseline `onPrimary` over its `primary`, the library's own color tokens.
 
 **Concept — Ableton Live.** Warp markers as a way of working come from Ableton Live, which is where the author first encountered them; the label definitions and references this project adds exist because Live has no equivalent. Two smaller interactions were taken as ideas: auditioning by clicking the waveform's lower half, and the zoom-and-pan drag on the ruler. Nothing of Ableton's is included in any form.
 
