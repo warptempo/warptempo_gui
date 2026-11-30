@@ -4,8 +4,6 @@
 #include <atomic>
 #include <cstdint>
 
-struct GuiNoiseVoice;   // noise.h — the second voice the callback sums
-
 // THE PORTABLE HALF OF THE PLAYBACK ENGINE. playback.h is the CONTRACT and
 // nothing here changes it: the device mechanics are the AAudio stream's
 // (playback_aaudio.cpp), everything else is the engine here.
@@ -41,22 +39,14 @@ struct GuiNoiseVoice;   // noise.h — the second voice the callback sums
 // may hand the engine a rate the source is not recorded at, and that has to be
 // rescaled.
 //
-// THE SECOND VOICE AND THE CLIP (architect 2026-10-28, the noise). THE
-// ORDER, per callback: the project voice — the render body's block, AT 0 dB,
-// the files as they are — then the noise summed at its own level, then the
-// clip; the tablet's own volume sets the loudness. THE VOICE IS UNSCALED
-// (architect 2026-11-11: "realistically it's not clipping, and when it does
-// clip, it's very subtle"): no gain is multiplied at the render body's one
-// sample write. Every
-// callback, on BOTH of its arms — the silence arm between
-// plays and the render body's — SUMS the app's one noise voice into the block
-// the engine just wrote (noise_mix_block, noise.h: its own bank, its own rate
-// ratio, its own fades; GuiPlaybackState::noise below, attached before the
-// device opens), and then CLIPS the block: every sample clamped to [-1, 1]
-// (playback_clip_block below), always. The voice reads its own bank and NO
-// SAMPLE OF THE BOUND BUFFER, so the silence arm's "no sample is read" — the
-// premise of stop()'s fence — holds as it stood. A SUSPENDED DEVICE (rate 0)
-// sums nothing: the voice's positions hold as the engine's do.
+// THE VOICE AND THE CLIP. THE ORDER, per callback: the project voice — the
+// render body's block, AT 0 dB, the files as they are — then the clip; the
+// tablet's own volume sets the loudness. THE VOICE IS UNSCALED (architect
+// 2026-11-11: "realistically it's not clipping, and when it does clip, it's
+// very subtle"): no gain is multiplied at the render body's one sample
+// write. Every callback, on BOTH of its arms — the silence arm between plays
+// and the render body's — CLIPS the block the engine just wrote: every
+// sample clamped to [-1, 1] (playback_clip_block below), always.
 
 // Sources are stereo-only (the channels != 2 load refusal), so playback runs
 // exactly two output channels — the two interleaved lanes of one AAudio
@@ -100,22 +90,14 @@ struct GuiPlaybackState {
     // Written by the device at open/close; read from both threads.
     std::atomic<uint32_t> output_rate{0};
 
-    // THE SECOND VOICE (2026-10-28, the head's paragraph): the app's one
-    // noise voice (noise.h), SET BEFORE THE DEVICE OPENS (GuiPlayback::
-    // attach_noise, run_project's first act on its engine) and read by the
-    // callbacks, never changing while a callback can run — so a plain
-    // pointer, no atomic. Null mixes nothing. bind and clear leave it alone:
-    // it is the engine's attachment, not the binding's.
-    GuiNoiseVoice* noise = nullptr;
-
     // THE CLIP LAMP'S COUNTER (architect 2026-11-05; render.h's THE TWO
     // LAMPS): the number of callback blocks the clip clamped at least one
     // sample of (playback_clip_block's answer), bumped by the callback with
     // release after the clip, read by the GUI tick with acquire
     // (GuiPlayback::clipped_blocks) and compared with the count it last saw —
     // the lamp lights iff the count moved. Monotonic for THE ENGINE'S LIFE:
-    // like the noise and the level it is the engine's, not the binding's and
-    // not the stream's — bind, clear and a stream reopen leave it alone — so
+    // it is the engine's, not the binding's and not the stream's — bind, clear
+    // and a stream reopen leave it alone — so
     // the tick's last-seen word (AppState::clip_lamp_seen_blocks, built with
     // the same project) never meets a counter that went backward.
     std::atomic<uint64_t> clipped_blocks{0};
@@ -470,8 +452,8 @@ void playback_write_silence(float* const* channel_buffers, int channel_count,
                             int64_t stride, int64_t first, int64_t frames);
 
 // THE CLIP (the architect's, 2026-10-28): every output sample of the block
-// clamped to [-1, 1] AFTER THE TWO VOICES ARE SUMMED, ALWAYS — no key, no condition. The music alone is unchanged for every
-// in-range sample, and a target over full scale clips here in the app instead
+// clamped to [-1, 1], ALWAYS — no key, no condition. The music is unchanged
+// for every in-range sample, and a target over full scale clips here in the app instead
 // of at the converter: in his words, the same sound. The stride is
 // playback_write_silence's. No allocation, no I/O, no locks — audio thread.
 // ANSWERS WHETHER IT CLAMPED ANY SAMPLE OF THE BLOCK (2026-11-05, the clip

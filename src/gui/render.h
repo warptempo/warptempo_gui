@@ -1020,8 +1020,8 @@ double gui_scale_factor();
 // — and ARC'S GAP BETWEEN TOOLBAR GROUPS, 6 U, 12 device px (the groups 6 U
 // apart). The box's one readers are icon_case_w_px and icon_case_h_px (the
 // case paragraph below) and the line-box baselines of the text on key-tall
-// boxes — the entries (entry_baseline: the clock's, the NOISE case's, the
-// fields') and the word buttons' words, in paint_handler.cpp; the gap's is
+// boxes — the entries (entry_baseline: the clock's, the fields') and the
+// word buttons' words, in paint_handler.cpp; the gap's is
 // program_run_gap_px (the run gap paragraph below). THE ON-SCREEN
 // KEYBOARD'S KEY IS THIS BOX ROTATED, 28 U wide by 36 U tall, its band's
 // two pads the run gap (architect 2026-11-26: "the regular icon size
@@ -1090,9 +1090,9 @@ inline GuiFont gui_font(GuiFace face) {
 // EM IS NO LENGTH: it is its source's exact number, never rounded, and of
 // the text's geometry only the line's box is whole U (gui_font.h's head,
 // architect 2026-11-26). NO EXCEPTION AMONG THE LENGTHS: the gesture
-// thresholds are whole U too (the hover slop kHoverSlopU 5,
-// kRulerMinMinorPitchPx 14 in paint_handler.cpp, kNavZoomPxPerLevel 218
-// in app_state.h, each rounded up from a half U, architect 2026-11-05:
+// thresholds are whole U too (kRulerMinMinorPitchPx 14 in
+// paint_handler.cpp, kNavZoomPxPerLevel 218 in app_state.h, each rounded
+// up from a half U, architect 2026-11-05:
 // "round each up"), each seat naming its one-device-px consequence. 300 %
 // is never proposed again (closed_questions.md).
 //
@@ -1285,7 +1285,7 @@ constexpr int kMinWindowHeightPx = 480;
 //     tick ahead of the early returns), each edge damaging its own square
 //     through the platform's damage road, nothing damaged while a bit
 //     holds. THE CLIP LAMP — any view, anything the device plays (the
-//     sum is the device's): the audio thread's clip (playback_clip_block)
+//     clip is the device's): the audio thread's clip (playback_clip_block)
 //     reports whether it clamped a sample of the block and the callback
 //     counts the clamped blocks (GuiPlaybackState::clipped_blocks); the
 //     event is the count having moved since the tick before. THE
@@ -1304,9 +1304,8 @@ constexpr int kMinWindowHeightPx = 480;
 //     NO STRIKE AND NO TAP (architect 2026-11-24: the clip lamp "should
 //     lose the gray fill and the tap"): the square is lit or at rest and
 //     is no press target in any state, so the title bar is inert whole. A
-//     dead device stream is woken by NOISE's tap or lift instead
-//     (finish_level_press_release, input_pointer.cpp; the level case's
-//     entry, app_state.h), or by any launch press through its gate.
+//     dead device stream shows nothing here: the next play reopens it,
+//     any launch press through its gate.
 //   THE BATTERY, ONE CELL WHATEVER IT HOLDS — the clock never moves (his:
 //     "the glyph always there taking up space so that the clock doesn't
 //     move"): Battery000Charging (any power source
@@ -1522,8 +1521,7 @@ inline int icon_row_h_px() {
 // A TOO-LARGE GAP is the top icon row's overflow rule's, as a too-wide key
 // is (THE FIT at paint_icon_row's width math, paint_handler.cpp) — a
 // left-run member whose box would end past the limit published empty, no
-// key cut, NOISE first, then the third run's keys from its tail, the right
-// run whole; the bottom
+// key cut, the third run's keys from its tail, the right run whole; the bottom
 // icon row's block grows leftward over the timestamp, and the player's and
 // the score viewer's rows take the gap from the scrub's trough, which
 // their floor of two knobs drops whole when too little is left.
@@ -2733,47 +2731,6 @@ inline GuiRect tooltip_column_rect(const GuiRect& box, int seam) {
     if (box.w <= 0 || box.h <= 0) return GuiRect{0, 0, 0, 0};
     const int s = std::clamp(seam, 0, box.w);
     return GuiRect{box.x + s, box.y, box.w - s, box.h};
-}
-
-// THE HOVER SLOP (architect 2026-09-29) — ITS ONE READER IS THE LEVEL
-// CASE'S PRESS (update_level_press_motion,
-// input_pointer.cpp): until a motion carries the level case's press MORE than
-// this from where it landed on EITHER axis, the press is still a tap (the
-// case's toggle at the lift, whatever its duration) and moves no level by
-// motion, so a hovering or pressing pen's jitter
-// cannot nudge it. The number is ANDROID'S OWN for jitter: AOSP View's hover
-// tooltip ignores a HOVER_MOVE within ViewConfiguration.getScaledHoverSlop()
-// of its anchor on both axes (View.TooltipInfo.updateAnchorPos, "filters out
-// the jitter which is typical for such input sources as stylus"), and that
-// slop is `config_viewConfigurationHoverSlop` = 4dp
-// (core/res/values/config.xml), half the platform's 8dp touch slop. It is
-// taken as 5 U through scaled_px, A WHOLE U BY HIS RULING OF 2026-11-05
-// ("round each up": every authored number a whole U). The
-// one-device-px consequence: 10 device px on the tablet at its 200 % under
-// the 320 density it runs at, 5dp — Android's 4dp to within one
-// dp — and the drag gate (kDragMovedThresholdPx 9 U = 18, app_state.h) to
-// within one device px of half, as Android's is half its touch slop. Floor
-// 1, so a small scale never zeroes it.
-inline constexpr int kHoverSlopU = 5;
-inline int hover_slop_px() {
-    return scaled_px(kHoverSlopU, 1);
-}
-
-// THE LEVEL SLIDER'S TRAVEL (architect 2026-11-05, the level case,
-// AppState::ChromePress's Level kind): the pointer motion that carries a
-// case's travel fraction across its whole range 0..1 — kLevelTravelU = 800 U
-// through scaled_px, 1600 device px on the tablet at 200 %, 800 at 100 %;
-// the fraction per device px is 1 / level_travel_px(). A gesture length, a
-// whole U (his "round each up", 2026-11-05); floor 1, so a small scale never zeroes it. The drag is RELATIVE on
-// it — the fraction at the press plus the motion over this length, the
-// square-law taper turning it into dB (level_db_from_travel, app_state.h) —
-// so a fine level needs a long stroke and a coarse one a short one, the pen
-// covering 0 to -60 dB in about three quarters of the well's width. Its
-// one reader is the drag (GuiInputHandler::update_level_press_motion,
-// input_pointer.cpp).
-inline constexpr double kLevelTravelU = 800.0;
-inline int level_travel_px() {
-    return scaled_px(kLevelTravelU, 1);
 }
 
 // (THE FACES' FADES HAVE NO LENGTH HERE: the hover and every state's fade

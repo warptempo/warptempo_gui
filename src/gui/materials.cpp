@@ -94,12 +94,9 @@ void paint_word_button(cairo_t* cr, const GuiRect& box, const FaceMix& face) {
     pass.end();
 }
 
-void paint_entry(cairo_t* cr, const GuiRect& box,
-                 std::optional<double> progress, bool focused,
-                 const FaceMix& face) {
+void paint_entry(cairo_t* cr, const GuiRect& box) {
     if (box.w <= 0 || box.h <= 0) return;
     const GuiPalette& p = palette();
-    const StampTone fill = mix_looks(face, entry_fill_tone);
     const double b  = static_cast<double>(key_border_px());
     const double R  = static_cast<double>(key_corner_px());
     const double r  = static_cast<double>(key_inner_corner_px());
@@ -109,21 +106,10 @@ void paint_entry(cairo_t* cr, const GuiRect& box,
     const double y1 = y0 + static_cast<double>(box.h);
     CoverageStampPass pass;
     pass.begin(cr);
-    if (focused) {
-        pass.rounded_rect(x0 + b, y0 + b, x1 - b, y1 - b, r, r, p.cue);
-        const double r2 = std::max(0.0, r - b);
-        pass.rounded_rect(x0 + 2 * b, y0 + 2 * b, x1 - 2 * b, y1 - 2 * b, r2,
-                          r2, fill);
-    } else {
-        pass.rounded_rect(x0 + b, y0 + b, x1 - b, y1 - b, r, r, fill);
-    }
+    pass.rounded_rect(x0 + b, y0 + b, x1 - b, y1 - b, r, r, p.cue);
+    const double r2 = std::max(0.0, r - b);
+    pass.rounded_rect(x0 + 2 * b, y0 + 2 * b, x1 - 2 * b, y1 - 2 * b, r2, r2,
+                      p.ruler_face);
     pass.rounded_ring(x0, y0, x1, y1, R, b, p.well_border);
-    if (progress && *progress > 0.0) {
-        const double t   = std::min(*progress, 1.0);
-        const double ix0 = x0 + b, ix1 = x1 - b, iy1 = y1 - b;
-        const double line = static_cast<double>(scaled_px(kEntryProgressU, 1));
-        pass.rounded_rect_cut(ix0, y0 + b, ix1, iy1, r, r, ix0, iy1 - line,
-                              ix0 + t * (ix1 - ix0), iy1, p.cue);
-    }
     pass.end();
 }

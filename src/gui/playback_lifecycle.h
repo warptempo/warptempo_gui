@@ -40,25 +40,19 @@ struct GuiRenderPlayer;
 // with them: it returns, and the stop body it takes leaves the act Idle, so no
 // launch of the act's follows it.
 // BESIDE THOSE FOUR: the car's Play
-// (car_toggle_playback's play arm, its prologue), the score viewer's tick
-// (a dead device mid-soundtrack pauses, the render player's rule) and
-// NOISE's wake (GuiInputHandler::wake_device_for_level_case, architect
-// 2026-11-24: the level case's tap or drag lifted on an audible level over
-// a dead stream reopens and plays nothing, and cards on a refused reopen).
-// The bed itself asks no device question — it sounds through whichever
-// stream is running, noise.h's head.
+// (car_toggle_playback's play arm, its prologue) and the score viewer's tick
+// (a dead device mid-soundtrack pauses, the render player's rule).
 // It lives here rather than in notifications.h
 // because the fact is this cluster's: the question is GuiPlayback::
 // ensure_device_available_for_play's — THE REOPEN AT THE PRESS (architect
-// 2026-09-02): each PRESS site (the three launch sites, the car's Play,
-// NOISE's wake) reopens a dead AAudio stream before it asks, and
+// 2026-09-02): each PRESS site (the three launch sites and the car's Play)
+// reopens a dead AAudio stream before it asks, and
 // cards only when that reopen failed. The
 // reads: the THREE TICKS keep device_unavailable — the render player's (a
 // dead stream mid-play must pause), the A/B
 // audition's (a dead stream mid-act must end the act, the fourth site
 // above) and the score viewer's (a dead stream under a playing soundtrack
-// pauses it and cards this sentence), and NOISE's lift reads it live to
-// choose its wake — and the
+// pauses it and cards this sentence) — and the
 // two PLAY-face predicates (space_launch_would_play,
 // ab_audition_preflight_ok) read device_absent, the never-came-up half alone
 // — a face is a read, never a reopen, and it must not grey what the press

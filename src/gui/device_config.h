@@ -2,18 +2,16 @@
 
 #include "failure.h"
 
-#include <charconv>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
-#include <limits>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
 
 // THE DEVICE CONFIG — the preferences that describe the MACHINE rather than the
-// piece (architect 2026-08-27). Eleven keys live here and nowhere else,
+// piece (architect 2026-08-27). Six keys live here and nowhere else,
 // EVERY ONE REQUIRED (architect 2026-10-12, his "yes" 2026-10-14; the
 // strictness paragraph below):
 //
@@ -59,84 +57,6 @@
 //                            value depends most on it). The first-run value
 //                            the defaults file's (1 there, his ruling of
 //                            2026-11-04 night at parse_waveform_grow)
-//   noise=<name>             THE BACKGROUND SOUND'S FOLDER (architect
-//                            2026-10-28; noise.h owns the sound): the name of
-//                            one folder under `noise/` beside this file,
-//                            exactly one non-empty path component
-//                            (is_noise_folder_name below); live at the
-//                            settings editor's commit from the settings
-//                            page's value list's tap, the resident
-//                            recordings freed and the new folder loaded
-//                            where the level is audible
-//                            (GuiNoise::change_folder); the list shows the
-//                            folders there. PERMANENT and
-//                            REQUIRED; the first-run value the defaults
-//                            file's (`rain` there). A name
-//                            with no folder LOADS and greys the NOISE case
-//                            (the absent-folder rule, noise.h) — only the
-//                            shape is the grammar's
-//   noise_level=<dB>         THE BACKGROUND SOUND'S LEVEL AND ITS ONE SWITCH
-//                            (architect 2026-10-28; the switch 2026-11-05,
-//                            "the only off switch is -inf"; noise.h owns
-//                            the sound): a decimal dB in [-60.0, 0.0] or
-//                            `-inf` (THE LEVEL GRAMMAR below), applied to
-//                            the files as they are — one level, never
-//                            ducked; above -inf the bed plays, from the
-//                            launch on, and -inf is off, the recordings
-//                            freed; live at every motion of the top icon
-//                            row's NOISE case (RedesignButton::IconNoiseLevel;
-//                            GuiNoise::set_level_db), its ONE ROAD, no
-//                            Settings row (the main-page rule,
-//                            kSettingsEditorKeys, 2026-11-05 night); the
-//                            bed sounds at this level PLUS the attenuation
-//                            below, the case printing this number alone;
-//                            PERMANENT and REQUIRED, device-level (he
-//                            retunes it by hand per piece); the first-run
-//                            value the defaults file's — the tablet's own
-//                            level as snapshotted, so a fresh install
-//                            sounds the bed at it (THE FIRST-RUN VALUES
-//                            below)
-//   noise_restore_level=<dB> THE LEVEL NOISE'S TAP RESTORES (architect
-//                            2026-11-24: the tap's memory constant across a
-//                            project's open and the program's): the finite
-//                            level the case's last toggling tap turned off,
-//                            THE LEVEL GRAMMAR LESS `-inf` (a restore to off
-//                            is no restore; parse_noise_restore_level_db
-//                            below); written by the NOISE case's tap alone
-//                            — the tap from a finite level stores that
-//                            level here and sets noise_level to -inf, the
-//                            tap from -inf sets noise_level to this, no
-//                            drag reading or writing it
-//                            (GuiInputHandler::finish_level_press_release)
-//                            — the two levels travelling in the tap's one
-//                            write; no Settings row (the main-page rule);
-//                            PERMANENT and REQUIRED; the first-run value the
-//                            defaults file's, `0` (0 dB, the restore with
-//                            nothing remembered, architect 2026-11-10)
-//   noise_attenuation_level=<dB> THE BACKGROUND SOUND'S FIXED ATTENUATION
-//                            (architect 2026-11-05 night: "then
-//                            the slider maintains its current behavior and
-//                            law"): a dB ADDED UNDER the NOISE case's number
-//                            — the bed plays at noise_level +
-//                            noise_attenuation_level, the case's face, law,
-//                            travel, floor and tap untouched — a
-//                            decimal dB in [-60.0, 0.0], THE LEVEL GRAMMAR
-//                            LESS `-inf` (parse_noise_attenuation_db below:
-//                            the bed's one off switch is noise_level's);
-//                            live at the settings editor's Enter, the gain
-//                            recomputed and the switch untouched
-//                            (GuiNoise::set_attenuation_db); a line-editor
-//                            row, no value list; PERMANENT and REQUIRED;
-//                            the first-run value the defaults file's
-//   noise_crossfade_s=<s>    THE NOISE'S CROSSFADE between two segments, in
-//                            whole SECONDS (architect 2026-10-28): an integer
-//                            in [1, 30] in canonical spelling, live at the
-//                            settings editor's commit from the settings
-//                            page's value list's tap (read at the next
-//                            transition); PERMANENT and REQUIRED — the
-//                            crossfade is a recording's relationship to
-//                            itself, so a later sound may want another
-//                            value; the first-run value the defaults file's
 //   lit_lamps=<words>        THE STICKY LAMPS STANDING LIT (architect
 //                            2026-11-24: the lamps "constant when opening a
 //                            project or opening the program", "the modals
@@ -174,9 +94,7 @@
 // THAT IS THE WRITER'S ORDER and it is the architect's own (2026-08-30):
 // the scale and the three of the projects first (gui_scale, projects_repo,
 // projects_path, last_project), then the display key (`waveform_grow`),
-// then the noise's five — folder, level, the level its
-// tap restores, attenuation, crossfade — then the sticky lamps
-// (`lit_lamps`, 2026-11-24), the last. The list above is
+// then the sticky lamps (`lit_lamps`, 2026-11-24), the last. The list above is
 // this file's telling of it and
 // kDeviceConfigKeys (device_config.cpp) is the one the program emits from.
 //
@@ -208,7 +126,7 @@
 // (architect 2026-11-08: "there should be a pipeline in place
 // that snapshots it each time we do an arc … so my settings are durable and
 // git-historied"; the design the planner's on his "I defer to you"): THIS
-// FILE'S OWN GRAMMAR AND KEY ORDER, all eleven lines, last_project and
+// FILE'S OWN GRAMMAR AND KEY ORDER, all six lines, last_project and
 // projects_path included, its values the tablet's own config as
 // snapshotted — tools/snapshot_device_defaults.sh refreshes it from the
 // tablet at every arc's last commit, and a changed file rides that commit.
@@ -233,7 +151,7 @@
 // CANONICAL REWRITE, load_device_config below, 2026-11-24) and every later
 // commit rewrites it — so any violation is a hand edit, which the
 // two-category rule makes ADVERSARIAL: whole-file schema, EXACTLY the
-// eleven keys and each at most once, EVERY KEY REQUIRED (architect
+// six keys and each at most once, EVERY KEY REQUIRED (architect
 // 2026-10-12, deferred, his "yes" 2026-10-14: "if one of these lines is not
 // in place, it means something's wrong with the config or the setup" — the
 // writer emits every line and the defaults file spells every key, so an absent
@@ -267,19 +185,15 @@
 // EVERY EDITABLE KEY HAS AN IN-APP ROAD (architect 2026-09-02): THE
 // SETTINGS PAGE's row (settings_editor.h) — its value list, or the line
 // editor holding the value alone (architect 2026-11-19) — for
-// `gui_scale`, `projects_repo`, `projects_path`,
-// `waveform_grow`, `noise`, `noise_attenuation_level` and
-// `noise_crossfade_s` (kSettingsEditorKeys) — Tab recalling a key's current value and
+// `gui_scale`, `projects_repo`, `projects_path` and
+// `waveform_grow` (kSettingsEditorKeys) — Tab recalling a key's current value and
 // completing the path key's folders, each committed through this file's
-// writer under the key's own grammar below. THREE KEYS ARE EDITED ON THE
+// writer under the key's own grammar below. ONE KEY IS EDITED ON THE
 // MAIN PAGE ALONE (architect 2026-11-05 night: a key shown and edited on
-// the main page gets no Settings row, kSettingsEditorKeys): THE LEVEL,
-// `noise_level`, the top icon row's NOISE case, whose lift writes through
-// the same writer; THE LEVEL ITS TAP RESTORES, `noise_restore_level`, the
-// same case's tap (2026-11-24); and THE STICKY LAMPS, `lit_lamps`, their
-// own five keys (RELEASE the fifth, 2026-11-26), written by the tick's
-// comparator (2026-11-24, main.cpp's
-// refresh_lit_lamps). A HAND EDIT UNDER A RUNNING APP IS
+// the main page gets no Settings row, kSettingsEditorKeys): THE STICKY
+// LAMPS, `lit_lamps`, their own five keys (RELEASE the fifth, 2026-11-26),
+// written through the same writer by the tick's comparator (2026-11-24,
+// main.cpp's refresh_lit_lamps). A HAND EDIT UNDER A RUNNING APP IS
 // CLOBBERED BY THE NEXT IN-APP COMMIT: the live struct is the truth and
 // every commit rewrites the whole file from it, ordinary behaviour for a
 // program-written config; the in-app road is the sanctioned one and the
@@ -334,17 +248,6 @@ struct DeviceConfig {
     // head's list; a permanent key): required; the construction state is
     // 1 px (kWaveformGrowDefaultQuarters below).
     int         waveform_grow_quarters = 4;
-    // THE NOISE'S FOLDER NAME, its level in dB (a double, -inf off, THE
-    // LEVEL GRAMMAR, 2026-11-05), the level its tap restores (a double,
-    // never -inf, 2026-11-24), its fixed attenuation in dB under that
-    // level (a double, never -inf, 2026-11-05 night) and its crossfade in
-    // seconds (2026-10-28, the head's list): required; the construction
-    // state is `rain`, -inf, 0, -9 and 4.
-    std::string noise                   = "rain";
-    double      noise_level             = -std::numeric_limits<double>::infinity();
-    double      noise_restore_level     = 0.0;
-    double      noise_attenuation_level = -9.0;
-    int         noise_crossfade_s       = 4;
     // THE STICKY LAMPS STANDING LIT (2026-11-24, the head's list): required;
     // the construction state is every lamp dark.
     DeviceLitLamps lit_lamps;
@@ -391,7 +294,7 @@ inline constexpr const char* kDefaultProjectsRepo =
 // scale the top icon row — its left runs and its one right run — no longer
 // fits, and a left-run
 // member that would end past the right run (less a run gap) is dropped
-// whole, NOISE first, then the third run's keys from its tail; no key is cut
+// whole, the third run's keys from its tail; no key is cut
 // and the right run stands whole (the overflow rule at kIconRowViewPairs,
 // paint_handler.cpp). Where that is — the window widths
 // and the scales the tablet's 2304-px panel holds the row whole at, the
@@ -484,149 +387,6 @@ inline bool is_projects_repo(const std::string& v) {
     if (v.find('\n') != std::string::npos) return false;
     if (v.find('\r') != std::string::npos) return false;
     return true;
-}
-
-// A CANONICAL SIGNED INTEGER (the lexis of the noise's crossfade): an
-// optional `-`, then digits with no leading zero, and no `-0` — exactly what `%d` prints,
-// so the reader admits back only the writer's spelling. At most nine digits,
-// which every range below sits far inside, so the accumulation cannot
-// overflow. The one lexer the integer grammars read; each owns its own
-// range.
-inline std::optional<int> parse_canonical_config_int(std::string_view v) {
-    bool neg = false;
-    if (!v.empty() && v.front() == '-') {
-        neg = true;
-        v.remove_prefix(1);
-    }
-    if (v.empty() || v.size() > 9) return std::nullopt;
-    if (v.size() > 1 && v.front() == '0') return std::nullopt;
-    if (neg && v == "0") return std::nullopt;
-    int n = 0;
-    for (const char c : v) {
-        if (c < '0' || c > '9') return std::nullopt;
-        n = n * 10 + (c - '0');
-    }
-    return neg ? -n : n;
-}
-
-// THE LEVEL GRAMMAR — `noise_level` AND, LESS `-inf`,
-// `noise_attenuation_level`, ONE OWNER (architect 2026-11-05: "i plan to
-// use stable values for both"; THE EXACT DOUBLE, architect 2026-11-05
-// night — the face shows its own short spelling, the file keeps the value
-// whole): the value is `-inf`,
-// or a DECIMAL dB in [-60.0, 0.0] — an optional `-`, digits with no leading
-// zero but a lone `0`, then optionally `.` and ONE OR MORE digits; no `+`,
-// no exponent, no leading `.`. THE WRITER SPELLS THE SHORTEST DECIMAL THAT
-// ROUND-TRIPS, in fixed notation — "0", "-9", "-15.6",
-// "-0.0108695652173913", "-60" — and `-inf` (format_level_db); THE READER
-// ADMITS ANY FRACTIONAL LENGTH (parse_level_db), so "0.0" and "-9.0" load
-// as they are and the same launch rewrites them canonical (THE CANONICAL
-// REWRITE, load_device_config, 2026-11-24); the value is std::from_chars'
-// on the checked text, the range checked on the value; "-0", "-0.0", "-0.00…" are refused
-// (zero is unsigned), as every other spelling is. THE FACE PRINTS ONE
-// DECIMAL UNDER 10 dB OF MAGNITUDE AND NONE FROM 10 ON (format_level_db_face,
-// architect 2026-11-19: "0.0", "-9.5", "-22", "-60", "-inf"), the top icon
-// row's NOISE case's number alone. THE RANGE IS THE
-// SLIDER'S FLOOR: the case reads -60 at its last step and -inf below it
-// ("-60 then -inf"; the taper at level_db_from_travel, app_state.h). -inf
-// is the infinity (kLevelDbOff), the noise's one off switch (noise.h's
-// head); THE ATTENUATION refuses it
-// (parse_noise_attenuation_db: the bed's switch is noise_level's alone).
-// The readers: the config's reader and writer, the case's lift (the
-// drag persists through the writer) and its painter (the face's
-// formatter); the attenuation's line-editor arm and its recall
-// (apply_device_setting, recall_gui_setting_value). 0 dB is the recordings
-// as they are; the project voice plays at 0 dB, summed unscaled with the bed
-// before the clip (playback_common.h's head), and the tablet's own volume
-// sets the loudness.
-inline constexpr double kLevelDbMin = -60.0;
-inline constexpr double kLevelDbMax = 0.0;
-inline constexpr double kLevelDbOff = -std::numeric_limits<double>::infinity();
-inline constexpr const char* kLevelGrammarReason =
-    "must be -inf or a decimal in [-60.0, 0.0]";
-// THE FILE'S SPELLING (the shortest round-trip decimal, fixed; `-inf`) and
-// THE FACE'S (one decimal under 10 dB of magnitude, none from 10; `-inf`),
-// device_config.cpp.
-std::string format_level_db(double db);
-std::string format_level_db_face(double db);
-inline std::optional<double> parse_level_db(std::string_view v) {
-    if (v == "-inf") return kLevelDbOff;
-    const std::string_view text = v;
-    bool neg = false;
-    if (!v.empty() && v.front() == '-') {
-        neg = true;
-        v.remove_prefix(1);
-    }
-    // The integer part: digits, no leading zero but a lone `0`, at most
-    // three (the range's widest, 60, sits far inside).
-    const size_t dot = v.find('.');
-    const std::string_view whole = v.substr(0, dot);
-    if (whole.empty() || whole.size() > 3) return std::nullopt;
-    if (whole.size() > 1 && whole.front() == '0') return std::nullopt;
-    bool nonzero = false;
-    for (const char c : whole) {
-        if (c < '0' || c > '9') return std::nullopt;
-        if (c != '0') nonzero = true;
-    }
-    // The fractional part, when present: one or more digits.
-    if (dot != std::string_view::npos) {
-        const std::string_view frac = v.substr(dot + 1);
-        if (frac.empty()) return std::nullopt;
-        for (const char c : frac) {
-            if (c < '0' || c > '9') return std::nullopt;
-            if (c != '0') nonzero = true;
-        }
-    }
-    if (neg && !nonzero) return std::nullopt;   // no "-0", "-0.0", "-0.00…"
-    double db = 0.0;
-    const auto res = std::from_chars(text.data(), text.data() + text.size(),
-                                     db, std::chars_format::fixed);
-    if (res.ec != std::errc{} || res.ptr != text.data() + text.size())
-        return std::nullopt;
-    if (db < kLevelDbMin || db > kLevelDbMax) return std::nullopt;
-    return db + 0.0;
-}
-// THE NOISE'S ATTENUATION (architect 2026-11-05 night, the head's list):
-// THE LEVEL GRAMMAR LESS `-inf` — a decimal dB in [-60.0, 0.0], the same
-// spellings, the same writer (format_level_db, which never meets -inf
-// here). Its first-run value the defaults file's (THE FIRST-RUN VALUES
-// above).
-inline constexpr const char* kNoiseAttenuationGrammarReason =
-    "must be a decimal in [-60.0, 0.0]";
-inline std::optional<double> parse_noise_attenuation_db(std::string_view v) {
-    if (v == "-inf") return std::nullopt;
-    return parse_level_db(v);
-}
-// THE LEVEL NOISE'S TAP RESTORES (architect 2026-11-24, the head's list):
-// THE LEVEL GRAMMAR LESS `-inf`, the attenuation's arm exactly — a decimal
-// dB in [-60.0, 0.0], the same spellings, the same writer
-// (format_level_db, which never meets -inf here): the tap remembers a
-// finite level alone, and a restore to off would be no restore. Its
-// first-run value the defaults file's, `0`.
-inline constexpr const char* kNoiseRestoreLevelGrammarReason =
-    "must be a decimal in [-60.0, 0.0]";
-inline std::optional<double> parse_noise_restore_level_db(std::string_view v) {
-    if (v == "-inf") return std::nullopt;
-    return parse_level_db(v);
-}
-
-// THE noise_crossfade_s GRAMMAR (architect 2026-10-28) — an integer in
-// [1, 30] SECONDS in canonical spelling, the one owner the same five read
-// (format_noise_crossfade_s, parse_noise_crossfade_s; the value list's 30
-// rows are this range in whole seconds). Seconds because the crossfade is a
-// recording's relationship to itself, chosen per sound and never finer than
-// a second; the voice converts at its one setter (GuiNoise::set_crossfade_s,
-// noise.h).
-inline constexpr int kNoiseCrossfadeMinS = 1;
-inline constexpr int kNoiseCrossfadeMaxS = 30;
-inline constexpr const char* kNoiseCrossfadeGrammarReason =
-    "must be an integer in [1, 30] in canonical spelling";
-std::string format_noise_crossfade_s(int s);
-inline std::optional<int> parse_noise_crossfade_s(std::string_view v) {
-    const std::optional<int> n = parse_canonical_config_int(v);
-    if (!n || *n < kNoiseCrossfadeMinS || *n > kNoiseCrossfadeMaxS)
-        return std::nullopt;
-    return n;
 }
 
 // THE lit_lamps GRAMMAR (architect 2026-11-24, the head's list) — the one
@@ -771,30 +531,6 @@ inline bool is_last_project_name(const std::string& v) {
     return true;
 }
 
-// THE noise GRAMMAR (architect 2026-10-28) — the ONE owner the reader, the
-// settings editor's commit, the settings page's value list (its rows the
-// folders under `noise/` this admits) and the sync script's mirror (its own
-// respelling, scripts/warptempo_sync's mirror_noise) read: exactly ONE path
-// component and
-// NON-EMPTY — is_last_project_name's clauses (no `/`, not `.` or `..`, no
-// `\n` or `\r` anywhere, no leading or trailing config whitespace) with the
-// empty arm REFUSED: the key names a sound, the defaults file spells one, and a
-// blank line is a state the program never writes. THE COMPOSITION ARGUMENT IS
-// is_last_project_name's: a `/` or a `..` would compose a path outside
-// `noise/` (GuiNoise::probe composes the folder only from a name this admits),
-// and a line separator cannot be serialized. THE ABSENT FOLDER IS NOT THE
-// GRAMMAR'S: a well-shaped name whose folder does not exist LOADS, and the
-// NOISE case greys (noise.h's head). CLOSED (closed_questions.md, this its
-// owner): an empty `noise=` line. THE CHOICE OF SOUND FROM INSIDE THE APP is
-// the settings page's `noise` row (architect 2026-10-28 night): a value list
-// of the folders there, a tap committing the name through the device keys'
-// one body (apply_device_setting).
-inline constexpr const char* kNoiseFolderGrammarReason =
-    "must be one folder name under noise/, not empty and not a path";
-inline bool is_noise_folder_name(const std::string& v) {
-    return !v.empty() && is_last_project_name(v);
-}
-
 // The canonical on-disk spelling of a scale percent: plain digits, exactly the
 // `%d` output the reader's parse_authored_frame arm accepts back. THE ONE
 // SERIALIZER for the value — this file's writer and the settings editor's Tab
@@ -861,16 +597,11 @@ std::expected<DeviceConfig, std::string> parse_device_config_text(
 // THREE CALL SITES CARRY THE KEY COMMITS, and this is their inventory:
 // the scale's chokepoint GuiInputHandler::apply_gui_scale (input_handler.cpp);
 // the settings editor's ONE persist (GuiSettingsEditor::persist_device_config),
-// which serves its ONE device-key body — six keys, `projects_repo=`,
-// `projects_path=`, `waveform_grow=` (its live act
-// GuiInputHandler::apply_waveform_grow), `noise=` (its
-// GuiNoise::change_folder), `noise_attenuation_level=` (its
-// GuiNoise::set_attenuation_db) and `noise_crossfade_s=`
-// (GuiSettingsEditor::apply_device_setting, settings_editor.cpp) — the
-// top icon row's level case's end (GuiInputHandler::settle_level_case:
-// `noise_level=`, its live act GuiNoise::set_level_db, and at the tap
-// `noise_restore_level=` with it in the one write) and the sticky lamps'
-// comparator (main.cpp's refresh_lit_lamps: `lit_lamps=`, the tick's one
+// which serves its ONE device-key body (GuiSettingsEditor::
+// apply_device_setting, settings_editor.cpp) — three keys, `projects_repo=`,
+// `projects_path=` and `waveform_grow=` (its live act
+// GuiInputHandler::apply_waveform_grow) — and the sticky lamps' comparator
+// (main.cpp's refresh_lit_lamps: `lit_lamps=`, the tick's one
 // writer of the lamps' edges, 2026-11-24); and
 // gui_main's `last_project` write on the success path
 // of every open (main.cpp). A same-value commit never reaches any of them —
@@ -903,12 +634,9 @@ std::optional<GuiFailure> write_device_config(const DeviceConfig& cfg);
 // CONSTRUCTION: the bytes written are the writer's for the very values the
 // reader just loaded, and every grammar's writer spells back the value it
 // was read as. Every key's reader admits its canonical spelling alone (a
-// non-canonical value refuses the load, THE STRICTNESS POSTURE above) but
-// the three levels', whose grammar admits any fractional length ("0.0",
-// "-9.50"; THE LEVEL GRAMMAR, parse_level_db): those are respelled in the
-// writer's shortest round-trip decimal, the same double. So the rewrite
-// moves lines (their order, a missing final newline) and respells a long
-// level, and nothing else. A first run's stamp is already the writer's text
+// non-canonical value refuses the load, THE STRICTNESS POSTURE above), so
+// the rewrite moves lines (their order, a missing final newline) and
+// nothing else. A first run's stamp is already the writer's text
 // and rewrites nothing; a file in the writer's form costs one string
 // compare. A FAILED REWRITE IS ADVISORY
 // (the validation doctrine's class 5): one stderr line, no card (there is

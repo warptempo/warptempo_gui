@@ -131,7 +131,7 @@ void paint_ce_cue_chip(cairo_t* cr, double x, double yb, StampTone fill);
 // with its caps, architect 2026-11-20) and Arc's keys'
 // borders, faces and accents (materials.h's paint_linked_group,
 // 2026-11-19); THE ROUNDED RING, a word button's and an entry's border;
-// THE ROUNDED RECT CUT, NOISE's progress line (paint_entry); the
+// THE ROUNDED RECT CUT, the scrub's played part (render.cpp); the
 // down-pointing 45° triangle; and THE CHIP, one of them (THE CUE'S CHIP
 // above: the lane's cues, paint_cues, and the ruler's head).
 

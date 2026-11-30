@@ -11,8 +11,8 @@
 // install_palette fills every GuiPalette member off this row at the launch
 // (palette_file.h's fill table); the few readers that need the sRGB word
 // itself (the glyph road's ink, key_ink in materials.h; the plate's two
-// inks, waveform_plate_inks; the carried fills' opacity, tone_alpha;
-// NOISE's dimmed number, entry_dim_text) read the row directly.
+// inks, waveform_plate_inks; the carried fills' opacity, tone_alpha) read
+// the row directly.
 
 // Every sRGB word the GUI paints (0xRRGGBB; THE THREE CARRIED FILLS
 // 0xAARRGGBB, below). What reads each member and where its number comes from
@@ -28,7 +28,6 @@ struct GuiThemeTones {
     uint32_t inactive_cue_label_hover;
     uint32_t text_on_lit;
     uint32_t key_dim_ink;
-    uint32_t entry_dim_text;
     uint32_t key_dim_face;
     uint32_t key_dim_border;
     uint32_t text_on_lit_dim;
@@ -126,7 +125,7 @@ inline constexpr GuiThemeTones kArcDarkTones = {
     // THE FONT COLOR: Arc's $fg_color (`@define-color fg_color #D3DAE3`).
     // Every word, digit and drawing the chrome prints — the palette's
     // `text` and `field_text`; a key's drawing at rest (key_ink,
-    // materials.h); NOISE's number — and the launcher icon's ink
+    // materials.h) — and the launcher icon's ink
     // (apk/build_apk.sh).
     .text = 0xD3DAE3,
     // THE TITLE BAR'S TEXT AND DRAWINGS: xfwm4's title text on Arc-Dark's
@@ -167,11 +166,6 @@ inline constexpr GuiThemeTones kArcDarkTones = {
     // B3b, 2026-11-18; architect 2026-11-19), opaque over the key
     // face (key_ink, materials.h; the palette's `key_dim_ink`).
     .key_dim_ink = 0x7F8591,
-    // A DISABLED ENTRY'S NUMBER, OURS: the level case's number while NOISE
-    // is greyed (paint_level_case, paint_handler.cpp), after Arc's
-    // insensitive entry — the font color D3DAE3 at 35 % over the entry's
-    // fill 404552 -> 737985.
-    .entry_dim_text = 0x737985,
     // A DISABLED KEY'S AND WORD BUTTON'S FACE: Arc's `button:disabled {
     // background-color: rgba(68, 74, 88, 0.55); }` — the key face 444A58 at
     // 55 % over the body tone 383C4A -> 3F4452 (one level off on two
@@ -201,11 +195,8 @@ inline constexpr GuiThemeTones kArcDarkTones = {
     // `button:hover { background-color: #505666; }`, MEASURED ON HIS DESKTOP
     // too (the word button B2b and the linked pair C2d, 2026-11-20)
     // (architect 2026-11-18: "lets go arc truthful re: hoevers"; materials.h's
-    // THE HOVER); AND NOISE's ENTRY's FILL, over the entry's `ruler_face`
-    // (architect 2026-11-24; paint_entry): Arc's entry has no `:hover`, and
-    // its pressed or dragged controls hover in this one fill — for this use
-    // `scale slider:hover { background-color: #505666; }`, the slider's
-    // knob.
+    // THE HOVER); for the scrub's knob `scale slider:hover {
+    // background-color: #505666; }`, the same number.
     .key_hover_face = 0x505666,
     // A LIST ROW UNDER THE HOVERING PEN: Arc's `row.activatable:hover {
     // background-color: rgba(255, 255, 255, 0.03); }` over the list's view
@@ -223,7 +214,7 @@ inline constexpr GuiThemeTones kArcDarkTones = {
     // -> 44648E (architect 2026-11-19: "let's do arcs numbers";
     // paint_linked_group, materials.h).
     .lit_dim_fill = 0x44648E,
-    // THE RULER, Arc's entry's fill (paint_entry, NOISE) and the flag
+    // THE RULER, Arc's entry's fill (paint_entry) and the flag
     // editor's, the lists' and pages' view: Arc's $base_color, the canvas's
     // own number — THE RULER WEARS THE CANVAS'S TONE (architect 2026-11-17:
     // "otherwise it looks too bright").
@@ -328,9 +319,9 @@ inline constexpr GuiThemeTones kArcDarkTones = {
     .center = 0x262A33,
     // THE ACCENT: Arc's $selected_bg_color. A lit or pressed key's face —
     // every checked key's, Arc's `:checked` and `:active` one look (architect
-    // 2026-11-19) — NOISE's progress line, the on-screen keyboard's lit
-    // keys, the scrub's played part and its held knob, the flag editor's
-    // border (materials.h's THE KEY).
+    // 2026-11-19) — the value sub-page's entry's focus line, the on-screen
+    // keyboard's lit keys, the scrub's played part and its held knob, the
+    // flag editor's border (materials.h's THE KEY).
     .cue = 0x5294E2,
     // EVERY ENABLED MARKER'S CHIP, selected or not, and the history view's
     // added and changed items (resolve_flag_face): the accent's number, its

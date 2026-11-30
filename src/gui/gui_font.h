@@ -38,7 +38,7 @@
 // is the clue").
 // THE USES: BODY 12 (the lists, the cards, a question's and the progress
 // page's sentence, the value sub-page's entry, the word buttons,
-// the NOISE number, the status bar), PROGRAM 12 (the
+// the status bar), PROGRAM 12 (the
 // overlays' time labels — the render player's and the score viewer's
 // "mm:ss / mm:ss" — and the tooltip's name line), LABEL 12 (the cues'
 // labels and the lane's editors, the history lane's labels with them),

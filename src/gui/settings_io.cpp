@@ -374,21 +374,6 @@ std::optional<std::string> recall_gui_setting_value(const AppState& app,
     // (format_waveform_grow, device_config.h), the writer's own spelling.
     if (key == "waveform_grow" && app.device_config != nullptr)
         return format_waveform_grow(app.device_config->waveform_grow_quarters);
-    // THE NOISE (2026-10-28): the folder's name verbatim, as the writer
-    // writes it, the attenuation (2026-11-05 night) through the levels' one
-    // file formatter (format_level_db, device_config.h: the shortest
-    // round-trip decimal — a config loaded as "-9.0" recalls as "-9") and
-    // the crossfade through its own (format_noise_crossfade_s), the writer's
-    // own spelling. (The level, `noise_level`, recalls nothing: no Settings
-    // row, the top icon row's NOISE case its one road (2026-11-05 night),
-    // kSettingsEditorKeys.)
-    if (key == "noise" && app.device_config != nullptr)
-        return app.device_config->noise;
-    if (key == "noise_attenuation_level" && app.device_config != nullptr)
-        return format_level_db(app.device_config->noise_attenuation_level);
-    if (key == "noise_crossfade_s" && app.device_config != nullptr)
-        return format_noise_crossfade_s(
-            app.device_config->noise_crossfade_s);
 
     // Every other key — the piece's engine keys, `score_path`, a key none
     // of these files writes — recalls nothing here: the caller falls back to

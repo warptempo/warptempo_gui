@@ -873,10 +873,8 @@ struct GuiInputHandler {
     // not a fifth owner). No card: it is a user press, not a lost device, and
     // the tab stays where the act had it (the interruption rule,
     // ab_audition.h). So no press can do its own work under a standing act —
-    // the lamps (Follow, Magnification, Tooltips), the level case's
-    // presses, zoom, pan and the
-    // camera keys end it like everything else (the level case reopens no
-    // stream). A press in the sub-tick window between a play's
+    // the lamps (Follow, Magnification, Tooltips), zoom, pan and the
+    // camera keys end it like everything else. A press in the sub-tick window between a play's
     // natural end and the tick that observes it finds the phase standing and
     // ends the act exactly as bare Space does there.
     // THE ENTRIES, whole (main.cpp's hook wiring and input_core.cpp's touch
@@ -1376,29 +1374,28 @@ struct GuiInputHandler {
 
 
     // THE ROSTER'S POINTER WALK, one entry serving the WHOLE roster — the top
-    // icon row's thirty-four and the bottom icon row's twenty-two
+    // icon row's thirty-three and the bottom icon row's twenty-two
     // (the painter's tables in paint_handler.cpp own each membership; the
     // counts are theirs):
-    //   THE TOP ICON ROW, 23 + 4 + 1 + 6 = 34 — the left walk's twenty-three
+    //   THE TOP ICON ROW, 22 + 4 + 1 + 6 = 33 — the left walk's twenty-two
     //   (kIconRowButtons: Open Project and Save; Undo, Redo and Render;
     //   Zoom In, Zoom Out, Zoom to Fit, Waveform Magnification, Follow,
     //   Restrict, the TRIM arm lamp and Presets;
     //   BPM, Iteration and Flatten; Listen, the padlock, the Score key,
-    //   Settings, Enable Tooltips, the release lamp and the level case, NOISE —
-    //   a slider with no chord, pressed by its own arm, arm_level_case_press),
+    //   Settings, Enable Tooltips and the release lamp),
     //   the history view's four stand-ins (Revert and Load in
     //   Place in Undo's slots, Cumulative and the walk lamp in the iteration
     //   group's — kIconRowHistoryStandIns), the history opener
     //   right-anchored (kIconRowHistoryOpener) and the THREE PAIRS' six
     //   flush right behind it in one run (kIconRowViewPairs, Source /
     //   Target and Warp / Phase Reset; kIconRowTabPair, Tab A / Tab B,
-    //   architect 2026-11-24) — 30
+    //   architect 2026-11-24) — 29
     //   standing outside the `h` view (the four stand-ins publishing empty
-    //   rects) and 21 inside it (the stand-ins in, Undo's group and the
+    //   rects) and 20 inside it (the stand-ins in, Undo's group and the
     //   iteration group out, and the view's hide leaving Open Project and
     //   Save's group whole, Zoom In, Zoom Out, Zoom to Fit and Waveform
-    //   Magnification, Play Renders, Enable Tooltips, the release lamp and
-    //   the level case alone of theirs);
+    //   Magnification, Play Renders, Enable Tooltips and the release lamp
+    //   alone of theirs);
     //   THE BOTTOM ICON ROW, 2 + 2 + 8 + 4 + 4 + 2 = 22 — the COPY / PASTE DUO (Copy
     //   Phase Resets and Paste Phase Resets, kPhaseResetPropagateGroup,
     //   2026-11-08), the skips (Go to Start, Go to End,
@@ -1778,53 +1775,6 @@ struct GuiInputHandler {
     void n2_play_key_dispatch(const AppState::ChromePress& arm, int lift_glyph,
                               GuiKey key, GuiInputState chord,
                               bool held_to_shift);
-
-    // THE LEVEL CASE'S ARM (architect 2026-11-05, the slider; the
-    // contract at AppState::ChromePress's Level kind, the ruling at
-    // RedesignButton::IconNoiseLevel). arm_level_case_press is the button
-    // rows' claim's second half, asked where arm_redesign_press found no chord row
-    // under the press: a press on the level case's PAINTED face arms the
-    // Level kind — the painted enabled bit read as the roster's is, a dead
-    // case a consumed nothing — and returns whether the case claimed it.
-    // update_level_press_motion is the drag's one body (on_motion, under a
-    // standing Level arm): the slop crossing, the relative travel, the
-    // exact level applied live (apply_level_case) wherever the pointer is.
-    // finish_level_press_release is the lift's: THE TAP (architect
-    // 2026-11-10) — a motionless press of any duration lifted on the face
-    // toggles the case off and back, a finite level remembered and -inf
-    // set, or from -inf the remembered level set (the device key
-    // `noise_restore_level`, DeviceConfig::noise_restore_level, architect
-    // 2026-11-24; 0 dB as the defaults file ships it) — through
-    // apply_level_case, then settle_level_case, whose one write carries the
-    // level and the restore level together; ON A DEAD DEVICE STREAM (architect 2026-11-24) the
-    // tap on an audible level wakes the stream and toggles nothing, the tap
-    // at -inf restores and wakes (wake_device_for_level_case, below).
-    // wake_device_for_level_case is the wake's one body, the tap's and a
-    // moved press's (take_chrome_press, after the settle, on an audible
-    // level): GuiPlayback::ensure_device_available_for_play — the launch
-    // gates' device question, nothing played — and
-    // kPlaybackDeviceUnavailableCard on a false answer.
-    // apply_level_case writes the level into the live struct, hands it to
-    // the bed's voice (GuiNoise::set_level_db) and DAMAGES THE CASE'S FACE
-    // RECT — the one damage of a level edge: the
-    // per-tick comparator watches no level. settle_level_case is EVERY END's
-    // tail (the lift, and take_chrome_press's clears for the button-lost and
-    // pointer-leave ends, a drag that loses the pointer being a lift): the
-    // noise's -inf release (GuiNoise::release_if_silent) and one config
-    // write where the level moved (GuiSettingsEditor::persist_device_config,
-    // the device keys' one persist). The case is the level's one road:
-    // no Settings row, no typed arm (architect 2026-11-05,
-    // kSettingsEditorKeys).
-    // THE TRAVEL IS REAL (architect 2026-11-15, the no-grid arc): the arm
-    // stores the press's real place and the motion takes the pointer's, so
-    // the level moves with the pen and the hover slop measures real travel.
-    bool arm_level_case_press(const GuiPointerPlace& at);
-    void update_level_press_motion(double x, double y);
-    void finish_level_press_release(const AppState::ChromePress& arm,
-                                    const GuiPointerPlace& at);
-    void apply_level_case(RedesignButton id, double db);
-    void settle_level_case(bool level_changed);
-    void wake_device_for_level_case();
 
     // THE ARM'S THIRD BODY — the HOLD-REPEAT's firing tick (architect
     // 2026-08-16), driven from the run loop beside the hover recompute. While a
@@ -3048,9 +2998,8 @@ private:
     //
     //   THE VALUE LIST (architect 2026-10-25: "maybe a drop
     //   down would make it quicker, because I don't like having to type it
-    //   in every time" — "brief it as a scrolling list", "Yes"; the three
-    //   keys of kSettingsValueListKeys in the same shape: `waveform_grow`,
-    //   `noise` and `noise_crossfade_s`)
+    //   in every time" — "brief it as a scrolling list", "Yes"; the one
+    //   key of kSettingsValueListKeys, `waveform_grow`)
     //   — THE SETTINGS PAGE'S ROW'S
     //   CONTENT for a key of kSettingsValueListKeys, its one road, and A
     //   SUB-PAGE OF THE SETTINGS PAGE (architect 2026-10-28: "the
@@ -3062,7 +3011,8 @@ private:
     //     build_value_list_rows: the key's values
     //       (GuiSettingsEditor::value_choices), one Plain row each (SETUP's gear),
     //       its text what it shows and its `value` what it commits, both
-    //       the key's value as written, `rain`, `4`; the key recorded on the overlay (`value_key`); the band
+    //       the key's value as written, `4`; the key recorded on the overlay
+    //       (`value_key`); the band
     //       opens on the LIVE value's row, centered in the band
     //       (folder_overlay::scroll_row_centered, 2026-10-26).
     //     value_list_commit: THE OPEN ACT on row `index` — the row's tap,
@@ -3445,10 +3395,6 @@ private:
     //     timestamp is plain text, presses nothing and lights nothing,
     //     architect 2026-11-20), each
     //     group's seams with them (AppState::FaceFades' THE SEAMS);
-    //   * NOISE'S ENTRY (architect 2026-11-24), a roster face too — its fill
-    //     alone, `key_hover_face` over the entry's own, the ring, the number
-    //     and the level line unchanged (paint_level_case) — on its press's
-    //     own hit and painted enabled bit (arm_level_case_press), no seam;
     //   * THE DIALOG STASH'S BUTTONS — every controls row's keys and word
     //     buttons (the render player's, the score viewer's, the trim presets
     //     list's, the BPM form's, the picker's one word, a question's
@@ -3540,8 +3486,8 @@ private:
     //   (pointer_barrel_held_): with it held the line shows over the
     //   waveform alone, where the zoom would anchor, with no triangle
     //   (architect 2026-11-21: "no triangle hover while barrel is held").
-    //   NOTHING ELSE LIGHTS BY HOVER: NOISE's level line and number, the
-    //   value sub-page's field, the title bar's two lamps, a marker's stem,
+    //   NOTHING ELSE LIGHTS BY HOVER: the value sub-page's field, the title
+    //   bar's two lamps, a marker's stem,
     //   the time labels, the title bar; a
     //   notification card's hover banks its clock and paints nothing
     //   (GuiNotifications::set_hover).

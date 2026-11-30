@@ -1386,7 +1386,7 @@ inline bool is_tooltip_lamp_key(GuiKey key, GuiInputState mods) {
 // allowlist (history_mode_key_blocked, which admits it — the device is not
 // that view's business) and the dispatch arm (handle_plain_bare_keys,
 // input_key_dispatch.cpp). No overlay's router answers it: under an overlay
-// the key is dead, NOISE's rule (overlay_admits_button).
+// the key is dead (overlay_admits_button).
 inline bool is_release_lamp_key(GuiKey key, GuiInputState mods) {
     return key == GuiKeys::Release && !mods.ctrl && !mods.shift && !mods.alt;
 }

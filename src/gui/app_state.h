@@ -16,7 +16,6 @@
 #include "text_editor.h"
 #include "phase_reset_clipboard.h"
 #include "phaseresetmarkers.h"
-#include "noise.h"           // the background sound (AppState::noise)
 #include "score_audio.h"     // the score's soundtrack (AppState::score_audio)
 #include "score_page_worker.h"  // the page decoder (ScoreViewer::decoder)
 #include "score_pages.h"     // the score folder's table (AppState::score)
@@ -1782,9 +1781,9 @@ struct TrimBarPressSeed {
 
 // THE ROSTER OF REDESIGNED BUTTONS — the single enumeration of every flat
 // button the two icon rows carry: the top icon row's
-// THIRTY-FOUR (counted off kIconRowButtons' twenty-three, the four history
-// stand-ins, the history opener and the three pairs' six; thirty
-// standing outside the `h` view and twenty-one inside it), in painted order
+// THIRTY-THREE (counted off kIconRowButtons' twenty-two, the four history
+// stand-ins, the history opener and the three pairs' six; twenty-nine
+// standing outside the `h` view and twenty inside it), in painted order
 // — OPEN PROJECT leading them (2026-10-07), the
 // HISTORY OPENER, ITS WALK LAMP and ITS FOUR
 // COMPANIONS with LOAD IN PLACE at their tail — the walk lamp, Cumulative,
@@ -1801,7 +1800,7 @@ struct TrimBarPressSeed {
 // (kMarkerVerbGroup, paint_handler.cpp, owns that membership), the COPY /
 // PASTE duo (Copy Phase Resets and Paste Phase Resets), the marker-walk
 // three (Previous Marker, Next Marker and Center) and the
-// four cardinal arrows, in enum order (34 + 2 + 20 = 56 =
+// four cardinal arrows, in enum order (33 + 2 + 20 = 55 =
 // kRedesignButtonCount). THE ROW PAINTS ITS OWN ORDER (architect
 // 2026-10-18, the painter's tables kTransportStepWalkGroup and
 // kTransportNudgePlayGroup own both memberships): after the verbs, Down,
@@ -1817,10 +1816,8 @@ struct TrimBarPressSeed {
 //
 // WHICH FACES EACH ROW TAKES is stated at each face's site rather than
 // modelled here (the disabled verdict's one owner is redesign_button_enabled
-// below). EVERY ROSTER BUTTON CARRIES A CHORD BUT THE
-// LEVEL CASE (55 chord rows + the one case = 56 = kRedesignButtonCount,
-// the count's own statement below; the case is a slider,
-// IconNoiseLevel's entry).
+// below). EVERY ROSTER BUTTON CARRIES A CHORD (55 chord rows = 55 =
+// kRedesignButtonCount, the count's own statement below).
 //
 // The enum ORDER is painted order but for the bottom icon row, whose
 // painted order is the painter's tables' (above), and redesign_button_index
@@ -1840,8 +1837,8 @@ enum class RedesignButton {
     // render-entry group — Play renders, THE READ-ONLY TOGGLE, THE SCORE KEY
     // (between the padlock and Settings, architect 2026-11-10),
     // SETTINGS and ENABLE TOOLTIPS (2026-09-29; in that order, 2026-10-01:
-    // help comes after settings), THE RELEASE LAMP (architect 2026-11-26) and
-    // THE LEVEL CASE closing it — and THE HISTORY GROUP — the
+    // help comes after settings) and THE RELEASE LAMP (architect 2026-11-26)
+    // closing it — and THE HISTORY GROUP — the
     // HISTORY OPENER leading its WALK LAMP, its four companions and the
     // LOAD IN PLACE; the six behind the opener stand only in the `h` view (the walk
     // lamp, Cumulative, Revert and Load in Place in two refused groups'
@@ -2141,7 +2138,7 @@ enum class RedesignButton {
     IconFlatten,
     // THE RENDER-ENTRY GROUP (architect 2026-08-14): Play renders (bare `l`)
     // and THE READ-ONLY TOGGLE, then the Score, Settings, the tooltip lamp
-    // and the level case.
+    // and the release lamp.
     //
     // PLAY RENDERS IS THE ROW'S ONE POINTER HOME FOR THE RENDER PLAYER: the
     // LOAD IN PLACE button is the `h` VIEW'S load, in the history group's
@@ -2177,8 +2174,8 @@ enum class RedesignButton {
     IconReadOnly,
     // THE SCORE (architect 2026-10-26), the top icon row's third run's
     // THIRD, directly after the padlock and ahead of Settings (architect
-    // 2026-11-10: the run reads PLAYER LOCK SCORE SETUP TIPS NOISE;
-    // RELEASE between TIPS and NOISE, architect 2026-11-26):
+    // 2026-11-10; RELEASE after TIPS, architect 2026-11-26: the run reads
+    // PLAYER LOCK SCORE SETUP TIPS RELEASE):
     // BARE `m`, wearing SCORE, opens THE SCORE VIEWER
     // (score_viewer.h) — the movement's sheet music one page at a time in
     // the modal family's box. IT IS AN OVERLAY'S OPENER: lit while the viewer
@@ -2243,9 +2240,9 @@ enum class RedesignButton {
     // modifier and does not repeat.
     IconTooltips,
     // RELEASE SOUND DEVICE, RELEASE (architect 2026-11-26: "The mode would
-    // then be a suppress the Keep Alive rather than a car mode"; "put it
-    // before noise"), directly after the tooltip lamp, the LAST MEMBER OF
-    // THE THIRD RUN'S LINKED GROUP, NOISE's entry a run gap after it. A LAMP
+    // then be a suppress the Keep Alive rather than a car mode"), directly
+    // after the tooltip lamp, the LAST MEMBER OF THE THIRD RUN'S LINKED
+    // GROUP, nothing after it in the run. A LAMP
     // over the device's own fact, GuiPlayback::device_released (the rule,
     // his reason and the three ends at playback_aaudio.cpp's lifecycle
     // block): DARK, the press stops whatever plays through the one stop
@@ -2261,98 +2258,16 @@ enum class RedesignButton {
     // refresh_lit_lamps) and seated at every open
     // (GuiInputHandler::seat_lit_lamps), the open then coming up with no
     // stream (GuiPlayback::init's released arm). Its chord is INTERNAL
-    // (GuiKeys::Release, the roster's lift its one producer). IT SHARES
-    // NOISE'S RULES OF THE ROSTER, NOT NOISE'S LIVENESS: like NOISE it is
-    // live on a locked tab, under the grid-iterations lock and in the `h`
-    // view (the chord on all three allowlists), dead under a standing
-    // overlay (overlay_admits_button) and greyed with the whole roster under
-    // a modal (roster_greyed_whole), a lit one lit and inert there, and
-    // greyed with no audio loaded; the grey each key owns is its own: RELEASE's
-    // one grey is a device that never came up (GuiPlayback::device_absent),
-    // whose press could release nothing and which no end could reopen, while
-    // NOISE's is its folder's availability (GuiNoise::available), so with no
-    // noise folder RELEASE is live and NOISE greyed. Its
-    // tooltip "Release Sound Device". No modifier, no repeat, no hold.
+    // (GuiKeys::Release, the roster's lift its one producer). It is live on
+    // a locked tab, under the grid-iterations lock and in the `h` view (the
+    // chord on all three allowlists), dead under a standing overlay
+    // (overlay_admits_button) and greyed with the whole roster under a modal
+    // (roster_greyed_whole), a lit one lit and inert there, and greyed with
+    // no audio loaded; its own one grey is a device that never came up
+    // (GuiPlayback::device_absent), whose press could release nothing and
+    // which no end could reopen. Its tooltip "Release Sound Device". No
+    // modifier, no repeat, no hold.
     IconRelease,
-    // THE LEVEL CASE, NOISE (architect 2026-11-05), the top icon row's third
-    // run's LAST — its own entry
-    // a run gap after the run's linked group (2026-11-19) — directly
-    // after the release lamp: the
-    // `noise_level` device key's SLIDER (device_config.h's THE LEVEL
-    // GRAMMAR). The project voice has no slider: it plays at 0 dB (architect
-    // 2026-11-11: "realistically it's not clipping, and when it does clip,
-    // it's very subtle"; playback_common.h's
-    // head). IT IS A SLIDER: no glyph, NO CHORD (no kToolbarChords row —
-    // the one roster member without one, the table's static_assert counts
-    // it out), no lit look, no press face (a slider shows its value; its
-    // fill is the feedback — architect 2026-11-05,
-    // "no press face on the cases", paint_level_case, paint_handler.cpp), no
-    // hold-repeat, no hold twin, no barrel. ITS HOVER IS ARC'S ONE HOVER FILL
-    // (architect 2026-11-24: "It's the only one that's button shaped next to
-    // the buttons that do have hovers"): under the hovering pen, where its
-    // press would act, the entry's fill fades to `key_hover_face` over 200 ms
-    // and back, the ring, the number and the line unchanged — Arc's entry has
-    // no `:hover`, and `button:hover` and `scale slider:hover` share that one
-    // fill (AppState::FaceFades, the owner; materials.h's THE HOVER). THE
-    // FACE: ARC'S ENTRY, its own
-    // box a run gap after the row's third group (architect 2026-11-19;
-    // paint_level_case), THE LEVEL ITS ENTRY PROGRESS — a 2 U line of the
-    // accent along its foot inside the border from the left over t of the
-    // inner width, none at
-    // -inf — where t is the level's TRAVEL FRACTION (level_travel_fraction below, the
-    // square-law taper); THE NUMBER in it, one decimal under 10 dB of
-    // magnitude and none from 10 ("0.0", "-9.5", "-22", "-inf",
-    // format_level_db_face; the file keeps the exact value) in the Body
-    // face, the text tone, AT -inf TOO (architect 2026-11-17: the
-    // case is still enabled there), CENTERED in the entry on its line-box
-    // baseline (architect 2026-11-19); disabled, the number at 35 % over the
-    // entry's fill and no line. THE CASE IS THE LEVEL'S
-    // ONE ROAD: no
-    // Settings row (architect 2026-11-05, a key shown and edited on
-    // the main page gets none, kSettingsEditorKeys).
-    // THE DRAG IS RELATIVE on the travel (AppState::ChromePress's Level kind,
-    // the arm; GuiInputHandler::arm_level_case_press, input_pointer.cpp),
-    // applied live at every motion (GuiNoise::set_level_db) and persisted
-    // once at the lift. A TAP TOGGLES THE CASE OFF AND BACK (architect
-    // 2026-11-10, "like the fit recall"; no long press, "awkward on
-    // something that slides"): a press that never left the hover
-    // slop, lifted on the face, WHATEVER ITS DURATION, on a case standing at
-    // a finite level remembers that level and sets -inf; on a case standing
-    // at -inf it sets the remembered level — THE DEVICE KEY
-    // `noise_restore_level` (architect 2026-11-24: the restore "constant when
-    // opening a project or opening the program"; device_config.h's head),
-    // 0 dB as the defaults file ships it, the tap its one writer
-    // (GuiInputHandler::finish_level_press_release). THE LIFT WAKES A DEAD
-    // DEVICE STREAM (architect 2026-11-24: "tap to reconnect noise should
-    // work on noise slider, not the clip indicator"): over a dead stream
-    // the tap on an audible level wakes it and toggles nothing, the next
-    // tap the toggle; the tap at -inf restores and wakes in one; a drag
-    // lifted on an audible level wakes too. NOISE WEARS NOTHING FOR THE
-    // DEAD STREAM ("None of these"): the lift reads it live, the rule and
-    // its order at finish_level_press_release. THE CASE GREYS
-    // with no folder the `noise` key names or a failed load
-    // (GuiNoise::available), and with the roster's blanket greys (no audio to
-    // dispatch on, a standing overlay), which it takes like every key: no
-    // level line and its number in `entry_dim_text` (paint_level_case), the
-    // entry's fill and ring unchanged, no hover, the slider inert.
-    // IT IS DEVICE STATE, NOT THE PIECE, and LIVE
-    // on a locked tab, under grid iterations and in the `h` view (no chord,
-    // so no allowlist walk reaches it: its arms at redesign_button_enabled
-    // and history_mode_refuses_button_chord state it outright); under a
-    // standing overlay it is dead as every roster key but the opener and
-    // the tooltip lamp, and wears the disabled look there — no line, the
-    // number `entry_dim_text` — the press and the hover reading that painted
-    // bit (the inherited rule, redesign_button_enabled's overlay arm). THE
-    // NOISE
-    // LEVEL IS THE BED'S ONE SWITCH (noise.h's head): above -inf the bed
-    // plays, from the launch on; -inf is off, the recordings freed at the
-    // lift — the tap's too, the recalling tap reloading them. THE BED SOUNDS
-    // AT THE CASE'S NUMBER PLUS THE FIXED
-    // `noise_attenuation_level` (2026-11-05, a Settings row; the
-    // case's face, law and tap untouched, noise.h's head). THE SOUND
-    // IS CHOSEN BY THE `noise` KEY ALONE (a folder's name,
-    // Settings' Tab completing it; no picker, closed 2026-10-28).
-    IconNoiseLevel,
     // THE HISTORY GROUP (architect 2026-08-18: "place a separator before the
     // history button, and place cumulative/etc after the history button").
     // The OPENER leads it: bare
@@ -2867,16 +2782,15 @@ enum class RedesignButton {
     TransportDown, TransportUp, TransportLeft, TransportRight
 };
 // THE ROSTER, re-derived by counting the enumerators above:
-// THIRTY-SIX in the top icon row's enum block and TWENTY in the bottom
-// icon row's — 56.
-// PAINTED, the split is 34 + 22: HistoryOlder and HistoryNewer, enumerated
+// THIRTY-FIVE in the top icon row's enum block and TWENTY in the bottom
+// icon row's — 55.
+// PAINTED, the split is 33 + 22: HistoryOlder and HistoryNewer, enumerated
 // in the top icon row's block, paint in the bottom icon row
 // (kTransportHistoryStandIns). THE CHORDS: every button has its row in
-// kToolbarChords except THE LEVEL CASE, which has none (a slider,
-// IconNoiseLevel's entry); the table's own static_assert checks it (its
-// rows plus the level case make the roster, input_pointer.cpp).
+// kToolbarChords; the table's own static_assert checks it
+// (input_pointer.cpp).
 // Adding or deleting a button restates these numbers and nothing else here.
-inline constexpr int kRedesignButtonCount = 56;
+inline constexpr int kRedesignButtonCount = 55;
 inline constexpr int redesign_button_index(RedesignButton b) {
     const int i = static_cast<int>(b);
     // STATE THE INVARIANT THE ENUM ALREADY CARRIES, don't add an arm. A scoped
@@ -2953,52 +2867,6 @@ inline constexpr bool redesign_button_in_transport_row(RedesignButton b) {
 }
 
 
-// THE LEVEL CASE — THE SLIDER AMONG THE ROSTER (architect 2026-11-05;
-// the ruling at IconNoiseLevel's entry): NOISE alone (2026-11-11), a key face
-// carrying a fill and a number instead of a glyph, pressed by its own arm
-// (AppState::ChromePress's Level kind) and not by a chord. ITS READERS: the
-// top icon row's painter (paint_icon_row forks to paint_level_case and skips
-// the glyph), the row's press claim (arm_level_case_press, asked where
-// arm_redesign_press found no chord row) and the hover's walk in the same
-// order (GuiInputHandler::hover_face_under_pointer, architect 2026-11-24),
-// the `h` view's chord walk
-// (history_mode_refuses_button_chord: LIVE, no chord to refuse) and the
-// chord table's static_assert (kToolbarChords covers the roster less this
-// one). The membership is this predicate's alone.
-inline constexpr bool redesign_button_is_level_case(RedesignButton b) {
-    return b == RedesignButton::IconNoiseLevel;
-}
-
-// THE SLIDERS' TAPER — THE SQUARE LAW (architect 2026-11-05, "accept square
-// law"): the fill's TRAVEL FRACTION t in [0, 1] and the level in dB are
-// dB = 40 · log10(t), t = 10^(dB / 40) — 0 dB at t = 1 (the fill full),
-// -9 dB at t = 0.596, -60 dB at t = 0.0316 (2.2 px of the 70-px face
-// at the defaults),
-// and -inf (kLevelDbOff) at t = 0, an empty fill. THE FLOOR ("-60 then
-// -inf"): a travel whose dB falls below kLevelDbMin reads -inf, so the
-// slider shows -60.0 at its last step and -inf below it, and from -inf a
-// rise reads -60.0 first (level_db_from_travel). The level is THE EXACT
-// TAPER, a double (architect 2026-11-05: double precision live and in
-// the file, its short spelling on the face — device_config.h's THE LEVEL GRAMMAR),
-// clamped to [kLevelDbMin, kLevelDbMax], a negative zero normalized to 0.0;
-// the fill is drawn from the exact level's fraction and the file keeps the
-// exact level, so the picture and the file agree. Two readers of each:
-// the painter (paint_level_case, paint_handler.cpp) and the drag
-// (GuiInputHandler::update_level_press_motion, input_pointer.cpp); the
-// travel's length is render.h's kLevelTravelU.
-inline double level_travel_fraction(double db) {
-    if (db == kLevelDbOff) return 0.0;
-    return std::pow(10.0, db / 40.0);
-}
-inline double level_db_from_travel(double t) {
-    if (t <= 0.0) return kLevelDbOff;
-    if (t > 1.0) t = 1.0;
-    double db = 40.0 * std::log10(t);
-    if (db < kLevelDbMin) return kLevelDbOff;
-    if (db > kLevelDbMax) db = kLevelDbMax;
-    return db + 0.0;   // -0.0 to 0.0
-}
-
 // THE TOP ICON ROW'S GROUPS — true for the button that OPENS each group of
 // the roster's order. A GROUP PAINTS NOTHING (2026-10-22): the row's picture
 // is its RUNS, the keys' cells abutting
@@ -3019,7 +2887,7 @@ inline double level_db_from_travel(double t) {
 // the TRIM arm lamp and the Presets key), the
 // iteration group (the BPM opener, grid iterations, Flatten —
 // the group the walk lamp and Cumulative replace)
-// and the render-entry group (Play Renders .. the level case). The right
+// and the render-entry group (Play Renders .. the release lamp). The right
 // run's leaders — the history opener, the view pairs' Source and Warp and
 // the tab pair's A (architect 2026-11-24) — are named for the roster's order
 // alone: the right run is not walked
@@ -3063,7 +2931,7 @@ inline constexpr bool redesign_button_opens_icon_group(RedesignButton b) {
 // Redo / Render groups), Zoom In (Zoom In .. Flatten: the zoom and
 // iteration groups, the step pair at their head)
 // and Play Renders (Play
-// Renders .. Noise, the render-entry group). THE
+// Renders .. Release, the render-entry group). THE
 // GROUPS ABOVE STAY THE UNIT of the `h` view's stand-in swap and hide
 // (icon_row_walk, paint_handler.cpp); a run is the picture's unit alone, so
 // a group swapped or hidden whole leaves its run standing on the members
@@ -4981,18 +4849,6 @@ struct AppState {
     // the callers inventory at write_device_config, device_config.h.
     DeviceConfig* device_config = nullptr;
 
-    // THE BACKGROUND SOUND (architect 2026-10-28, noise.h): the app's ONE
-    // GuiNoise, owned by gui_main and reached by pointer like the device
-    // config above — the bed outlives every project (device state), so it
-    // cannot live in this per-project struct. Seated at each AppState's
-    // construction by run_project and never null while the GUI runs. Its
-    // readers: the NOISE case's enabled arm (redesign_button_enabled), the
-    // case's drag and tap (GuiInputHandler::apply_level_case,
-    // settle_level_case — set_level_db, release_if_silent) and the settings
-    // editor's three noise arms (change_folder, set_level_db +
-    // release_if_silent, set_crossfade_s).
-    GuiNoise* noise = nullptr;
-
     // THE OPEN PROJECT'S NAME — the name of the folder DIRECTLY UNDER the
     // projects path that holds this source, which is what the project model
     // calls the project (`GuiProjectSource::name`, project_model.h). It is that
@@ -5647,7 +5503,7 @@ struct AppState {
         // THE SEAM (2026-11-19, Arc's linked buttons): the columns
         // at the box's left edge that belong to the key on its left
         // (linked_key_seam_px, materials.h) — one border on every member of
-        // a group but its first, 0 there, on NOISE and on an empty rect.
+        // a group but its first, 0 there and on an empty rect.
         int     seam = 0;
         bool    enabled       = true;
         bool    selected      = false;
@@ -6518,7 +6374,7 @@ struct AppState {
     //   clip_lamp_lit          THE CLIP LAMP: the device clamped a sample
     //                          on this tick's span or within the hold
     //                          before it — any view, anything the engine
-    //                          plays, the noise summed in.
+    //                          plays.
     //   clip_lamp_lit_until_ms THE CLIP LAMP'S HOLD STAMP: monotonic_ms() of
     //                          the last tick that saw a clamp plus the
     //                          hold, 0 at build; lit while now < it.
@@ -6635,7 +6491,7 @@ struct AppState {
     // translation: a finger or the pen on a chrome button is the pointer on
     // contact, pressing at the down point and releasing at the lift.
     //
-    // `kind` names the TARGET CLASS, and THREE classes arm:
+    // `kind` names the TARGET CLASS, and TWO classes arm:
     //   Roster — a chord-table button; `index` is the roster index.
     //   Card   — a NOTIFICATION CARD (architect 2026-10-01; the rule is the
     //            hit section of notifications.h); `card_id` is the card's id
@@ -6651,45 +6507,6 @@ struct AppState {
     //            card's clock
     //            is paused (GuiNotifications::press_hold_edge — the hover's
     //            one bank, a second reason).
-    //   Level  — A PRESS ON THE LEVEL CASE (architect 2026-11-05,
-    //            the slider, IconNoiseLevel's entry; the arm
-    //            arm_level_case_press, input_pointer.cpp, asked by the band
-    //            claim where no chord row claimed the press). `index` the
-    //            case's roster index; THE DRAG'S WORDS: `x0` the press's x
-    //            and `y0` its y (device px), `t0` the level's travel fraction
-    //            at the press (level_travel_fraction; -inf is 0), `moved`
-    //            true once a motion has left the hover slop
-    //            (kHoverSlopU, render.h, on either axis) — from then
-    //            on the press is a DRAG: on every motion t = clamp(t0 +
-    //            (x − x0) / level_travel_px(), 0, 1), the level
-    //            level_db_from_travel(t) (y ignored), applied live and the
-    //            face damaged (update_level_press_motion), wherever the
-    //            finger goes until the lift — the scrub thumb's shape, no
-    //            slide-off feint, and the pan / pinch machinery never sees it
-    //            (the band's press claim is above the canvas's). THE LIFT
-    //            (finish_level_press_release): a press that never moved,
-    //            lifted on the case's face, IS THE TAP, whatever its
-    //            duration (architect 2026-11-10; `press_ms` unread by this
-    //            kind) — a
-    //            finite level remembered and the case set to -inf, or from
-    //            -inf the remembered level set (the device key
-    //            noise_restore_level, 2026-11-24), applied and settled as a drag's level
-    //            is; over a dead device stream the tap on an audible level
-    //            wakes the stream instead and toggles nothing, the tap at
-    //            -inf restores and wakes (architect 2026-11-24;
-    //            finish_level_press_release); a moved press's level
-    //            stands where the last motion put it, its end waking a dead
-    //            stream where the level is audible (take_chrome_press). THE END, every road
-    //            (settle_level_case: the lift, take_chrome_press's clears —
-    //            the button-lost and pointer-leave ends, a drag that loses
-    //            the pointer being a lift; the tap's own call after its
-    //            apply): the noise's -inf release
-    //            (GuiNoise::release_if_silent) and ONE config write
-    //            (GuiSettingsEditor::persist_device_config) where the level
-    //            moved. It carries no ctrl (the barrel binds nothing on a
-    //            case: the band's modifier gate refuses a ctrl press there,
-    //            no chord row admitting it), no burst, no inside bit (no
-    //            press face: the fill is the slider's feedback).
     // The enum stays a Kind rather than collapsing into a bool because `None`
     // IS the unarmed state, which is what every reader tests.
     //
@@ -6817,7 +6634,7 @@ struct AppState {
     //   subject.
     // The firing body is tick_chrome_press_repeat (input_pointer.cpp).
     struct ChromePress {
-        enum class Kind { None, Roster, Card, Level };
+        enum class Kind { None, Roster, Card };
         Kind     kind          = Kind::None;
         int      index         = -1;
         bool     inside        = true;
@@ -6825,13 +6642,6 @@ struct AppState {
         int64_t  repeat_due_ms = 0;
         bool     repeat_fired  = false;
         uint64_t card_id       = 0;   // the Card kind's card; 0 otherwise
-        // THE LEVEL KIND'S WORDS (the Level paragraph above); unread by
-        // every other kind.
-        double   x0            = 0.0;   // the press's REAL x, device px
-        double   y0            = 0.0;   // the press's REAL y, device px
-        double   t0            = 0.0;   // the level's travel fraction at the press
-        bool     moved         = false; // a motion left the slop: a drag
-        bool     level_changed = false; // some motion moved the level: the lift writes
         // N2, THE STOP THAT PLAYS (architect 2026-11-17: "add the two lines -
         // i assume these will run only when the button face shows stop and
         // the button actually does a play?"): a LIVE, LOG-ONLY diagnostic,
@@ -6976,8 +6786,7 @@ struct AppState {
     //     own) — found by the press's own hit (a roster key's box less its
     //     seam, RedesignButtonFace::contains — the bottom left's timestamp, a
     //     time label, presses nothing and so hovers nothing, architect
-    //     2026-11-20; NOISE's entry its published box, the level case's
-    //     arm's own hit, architect 2026-11-24; a dialog
+    //     2026-11-20; a dialog
     //     button's box less its seam, the keyboard's key_at, the knob's disc
     //     as painted), under no card.
     // EVERY LEAVE FADES OUT, as Arc's does when the pointer leaves the
@@ -7033,16 +6842,7 @@ struct AppState {
     // says: into greyed 200 ms, a lit key into lit-and-inert 50 ms, and back
     // when the modal leaves (rest 200, lit 50), each from the picture on
     // screen; no page paints a roster key's look at once for being under a
-    // veil. NOISE'S ENTRY IS A ROSTER FACE OF TWO LOOKS, Rest and Hover
-    // (architect 2026-11-24; paint_level_case): its painter resolves Hover
-    // where it is painted enabled and is the hovered face, Rest in every
-    // other state — its disabled fill is the resting one, so a greying
-    // starts no fade of its own and a hovered entry going dead fades out
-    // over 200 ms — and no press turns it toward the accent (its arm is the
-    // Level kind, never press_face or hold_face: a slider has no press
-    // face), so a press's leave fades it out as every face's does. Its fill
-    // alone mixes; its number and its level line are no face. Not faces at
-    // all: the title bar's lamps,
+    // veil. Not faces at all: the title bar's lamps,
     // the trim bar, the cards, the tooltips, the time labels, the title bar,
     // a marker's stem and the canvas's lines (the hover line is its own,
     // AppState::HoverLine).
@@ -7721,8 +7521,8 @@ struct AppState {
     //     box less the seam its linked neighbor owns — its hit box — so a
     //     group's columns tile with no hole and the pen sliding along a
     //     group never leaves one. The same column on every
-    //     tooltip-bearing key surface — the top icon row (the level case
-    //     among it), the bottom icon row (the timestamp beside it no owner's:
+    //     tooltip-bearing key surface — the top icon row, the bottom icon row
+    //     (the timestamp beside it no owner's:
     //     it presses nothing, architect 2026-11-20), the
     //     dialogs' and overlays' controls rows. The presses ask the same box
     //     (point_on_key's linked form).
@@ -8898,8 +8698,7 @@ struct AppState {
     // (2026-11-19), once
     // the page has closed — or, on the row of a key with a value list, that
     // list swapped in under the same session); and the VALUE LIST
-    // (2026-10-28 night for `noise` and `noise_crossfade_s`, 2026-10-31
-    // for `waveform_grow`;
+    // (2026-10-31, `waveform_grow`'s;
     // reached through the page's row for its key alone; the key's values as
     // rows, the open act
     // the value's commit through the typed line's own body, then the return
@@ -9477,9 +9276,8 @@ struct AppState {
     // VALUE LIST, one listed key's values (architect 2026-10-25: "maybe a
     // drop down would make it quicker, because I don't like having to type
     // it in every time" — "brief it as a scrolling list", "Yes"):
-    // the folders under `noise/`, the 30
-    // crossfades or the grow's nine quarters — the page's row for that
-    // key's content; THE TRIM PRESETS LIST (2026-10-28), the piece's named
+    // the grow's nine quarters — the page's row for that key's content; THE
+    // TRIM PRESETS LIST (2026-10-28), the piece's named
     // trim windows (`trim/presets.txt`, trim_presets_file.h), the PRESETS
     // key's; and THE BPM FORM (2026-10-29), the sweep's three values as
     // `key=value` lines, no title row, the BPM key's (architect:
@@ -9609,7 +9407,7 @@ struct AppState {
     // IFF A CONTENT PRODUCES IT.
     // THE PRODUCERS: the render player Folder and Wav rows; the project
     // picker Folder rows alone; the SETTINGS PAGE Plain and Disabled
-    // rows (its sixteen editable key lines and the two
+    // rows (its nine editable key lines and the two
     // the BPM key writes, build_settings_page_rows);
     // the value list Plain rows (build_value_list_rows), each carrying
     // in `value` the key's spelling the tap commits, its `name` the same
@@ -10309,8 +10107,7 @@ inline const char* overlay_leave_word(const AppState& a) {
 // input_pointer.cpp) and GuiInputHandler::tooltip_dwell_suppressed (the
 // tooltip's gate, input_pointer.cpp — the keys that answer there keep
 // their hints, architect 2026-11-11). NOTHING ELSE answers under an overlay:
-// the title bar is inert whole and the NOISE case is veiled like every other
-// key (architect 2026-11-24). (Under a
+// the title bar is inert whole. (Under a
 // line editor, no overlay standing, no key answers: the editor's veil
 // holds every road here, and the face greys the whole roster,
 // redesign_button_enabled's first arm.)
@@ -16105,7 +15902,7 @@ bool phase_reset_paste_actionable(const AppState& app, const GuiAudio& audio);
 //   * WHILE A QUESTION'S PAGE OR THE PROGRESS PAGE STANDS (modal_page_stands;
 //     his "i just want to make sure the dead buttons are somehow
 //     communicated", and to "Arc's own disabled look is the dead keys'
-//     sign": "agree") — TIPS, NOISE and a standing overlay's lit opener
+//     sign": "agree") — TIPS and a standing overlay's lit opener
 //     included, the opener lit and inert.
 // THE ONE PLACE A PAGE JOINS: the face and the tick's comparator follow (they
 // read the enabled bit, never this). PAINT ALONE, both terms: the modal's
@@ -16190,15 +15987,15 @@ inline bool redesign_button_enabled(const AppState& a,
     // page or the progress page stands (roster_greyed_whole: the flag editor
     // in either kind, the iteration bound editor among them, the three
     // line editors; modal_page_stands) this answers FALSE FOR EVERY ROSTER
-    // KEY, NO EXCEPTION — the tooltip lamp, the level case NOISE, the opener
+    // KEY, NO EXCEPTION — the tooltip lamp, the opener
     // of the list a value sub-page was opened from and a standing overlay's
     // opener under its own
     // question included — so every key of the top icon row wears Arc's
     // greyed look, a lit one its lit-and-inert look (its lit bit
     // redesign_button_selected's, which asks nothing of the modals: TARGET /
     // PHASE on the main page, its list's opener under a value sub-page,
-    // roster_face_page_owner, the overlay's opener under its question), and
-    // NOISE its disabled entry (paint_level_case); nothing else is added, no
+    // roster_face_page_owner, the overlay's opener under its question);
+    // nothing else is added, no
     // tone and no look of its own (materials.h's THE KEY). The bottom icon
     // row's keys read the same answer and show none of it: the row yields to
     // the keyboard or to the page's answers (paint_bottom_strip). Ranked
@@ -16535,15 +16332,12 @@ inline bool redesign_button_enabled(const AppState& a,
         // and the overlay arm above leaves it live too (2026-11-10).
         case RedesignButton::IconTooltips:
             return true;
-        // THE RELEASE LAMP SHARES NOISE'S ROSTER RULES, NOT ITS LIVENESS
-        // (architect 2026-11-26; IconRelease's entry): the head gates above
-        // it takes like every key — a modal greys it with the whole roster,
-        // a standing overlay leaves it dead (overlay_admits_button), no audio
-        // greys it — and no lock and no `h` partition greys it (its internal
-        // chord is on all three allowlists), as for NOISE's entry. What each
-        // reads past those gates is its own: this arm the device's
-        // readiness, NOISE's arm below its folder's availability, so with a
-        // ready device and no noise folder this key is live and NOISE greyed.
+        // THE RELEASE LAMP (architect 2026-11-26; IconRelease's entry): the
+        // head gates above it takes like every key — a modal greys it with
+        // the whole roster, a standing overlay leaves it dead
+        // (overlay_admits_button), no audio greys it — and no lock and no
+        // `h` partition greys it (its internal chord is on all three
+        // allowlists). Past those gates it reads the device's readiness.
         // TRUTHFUL BOTH WAYS: dark, its press releases —
         // stopping whatever plays first, and over a stream a drop already
         // killed (or a refused reopen left absent) it still lights the lamp,
@@ -16563,24 +16357,6 @@ inline bool redesign_button_enabled(const AppState& a,
         // arm above keeps it lit as the way out.
         case RedesignButton::IconScore:
             return a.score.has_value();
-        // THE LEVEL CASE (architect 2026-11-05; IconNoiseLevel's entry): LIVE
-        // WITH A FOLDER THE `noise` KEY NAMES UNDER noise/ AND DEAD WITHOUT
-        // ONE (2026-10-28): GuiNoise::available, the
-        // probe's answer — no such folder beside the device config, a folder
-        // with no `.wav`, a `.wav` out of shape, or a load that failed
-        // (GuiNoise::tick darkens the voice and drops the answer); the head
-        // gates above (no audio to dispatch on, a standing overlay) it takes
-        // like every key. DEVICE STATE: no lock greys it (the arm reads
-        // neither the read-only bit nor the grid-iterations lamp, stated here
-        // because the case carries no chord for an allowlist to admit), and
-        // the `h` view's partition above answers LIVE for it
-        // (history_mode_refuses_button_chord's explicit arm, input_pointer.cpp),
-        // so the view neither greys nor hides it; a standing overlay's arm
-        // above greys it with the whole roster but the opener and the
-        // tooltip lamp, the case wearing its disabled look. A dead case
-        // arms nothing (the painted bit, arm_level_case_press).
-        case RedesignButton::IconNoiseLevel:
-            return a.noise != nullptr && a.noise->available();
         // THE HISTORY BUTTON MIRRORS TWO REFUSALS, BOTH OF THE ENTRY: the
         // iteration lock and the publishing flight. The view's own acts push
         // history — the revert, the two loads, the checkpoint's save — and two
@@ -17668,13 +17444,6 @@ inline bool redesign_button_selected(const AppState& a, int64_t total_frames,
         // so the lit face is the stream released, whichever road ended it.
         case RedesignButton::IconRelease:
             return a.device_released;
-        // THE LEVEL CASE IS NEVER LIT (architect 2026-11-05,
-        // IconNoiseLevel's entry): a slider has no checked state — its fill
-        // is its value, painted by paint_level_case off the live level and
-        // damaged explicitly at every change (GuiInputHandler::
-        // apply_level_case), so the comparator watches no level here.
-        case RedesignButton::IconNoiseLevel:
-            return false;
         // THE CUMULATIVE READING'S LAMP (2026-08-08; architect 2026-10-26),
         // the toggle pattern over the visit's reading,
         // HistoryMode::cumulative — per visit like the walk lamp below
@@ -18089,11 +17858,7 @@ inline bool redesign_button_pressed_face(const AppState& a, RedesignButton b) {
 //     carry no ladder on any column (placement is graphical, the tempo
 //     numeric);
 //   * ZOOM IN AND ZOOM OUT (architect 2026-11-08): one level a press;
-//   * COPY (2026-11-08): the duo's other key, PASTE, carries the state paste;
-//   * THE LEVEL CASE (architect 2026-11-10: a hold is "awkward on something
-//     that slides"): the tap toggles the case off and back, and a motionless
-//     press of any duration is the tap (RedesignButton::IconNoiseLevel's
-//     entry), so the case admits nothing and its tooltip carries one line.
+//   * COPY (2026-11-08): the duo's other key, PASTE, carries the state paste.
 // A SHIFT- OR CTRL-MODIFIED CHORD MAY ALSO HAVE ITS OWN DEDICATED BUTTON
 // (architect 2026-09-29: "an artificial constraint; the tablet is the only
 // real development surface now") — Previous Marker carries Shift+Tab and
@@ -18377,14 +18142,6 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // the standing viewer being the same key's close.
         case RedesignButton::IconScore:
             return {"Score", nullptr};
-        // THE LEVEL CASE (architect 2026-11-05, IconNoiseLevel's
-        // entry): the name of the level the slider sets, ALONE (architect
-        // 2026-11-10: the case admits no hold, redesign_button_shift_admits, so
-        // the hint
-        // walk wants no second line, and the tap that toggles the case is
-        // its plain press, which a tooltip's name covers).
-        case RedesignButton::IconNoiseLevel:
-            return {"Noise Level", nullptr};
         // SETTINGS (architect 2026-09-29), one line: the key opens the
         // settings page (2026-10-28). The button admits no modifier (plain
         // press only, architect 2026-10-28).
@@ -18707,13 +18464,6 @@ inline constexpr icons::Icon redesign_button_icon(RedesignButton b) {
         // RELEASE wears the Bluetooth sign between two dots (architect
         // 2026-11-26, his pick, Papirus's panel/bluetooth-paired).
         case RedesignButton::IconRelease:               return Icon::BluetoothPaired;
-        // THE LEVEL CASE PAINTS NO GLYPH (a slider; IconNoiseLevel's
-        // entry): paint_icon_row skips paint_key_glyph for the level case
-        // (redesign_button_is_level_case), and this constant word only
-        // keeps the face's stash (RedesignButtonFace::icon) and the per-tick
-        // comparator's drawing term defined — it never changes and reaches no
-        // pixel.
-        case RedesignButton::IconNoiseLevel:            return Icon::EditClear;
         case RedesignButton::IconHistory:               return Icon::ShallowHistory;
         case RedesignButton::SessionHistory:            return Icon::DeepHistory;
         case RedesignButton::HistoryCumulative:         return Icon::BlackSum;

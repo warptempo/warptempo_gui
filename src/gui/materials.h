@@ -126,12 +126,7 @@
 // UNCHANGED — on a key of both icon rows and of the controls rows, a word
 // button (a question's answers among them), an
 // on-screen keyboard key, the scrub's
-// knob's fill inside its unchanged rim (Arc's scale slider:hover), and
-// NOISE's entry's fill inside its unchanged ring, its number and its level
-// line unchanged (architect 2026-11-24: Arc's entry has no `:hover`, and
-// every control of Arc's that is pressed or dragged hovers in this one fill,
-// `button:hover` and `scale slider:hover` alike; NOISE is drawn as an entry
-// and worked as a slider and a toggle; paint_entry's `face`). IN A
+// knob's fill inside its unchanged rim (Arc's scale slider:hover). IN A
 // LINKED GROUP THE SEAM COLUMN ON EACH SIDE OF THE HOVERING KEY WEARS THE
 // BORDER TONE `well_border` between the border's rows (measured on his
 // desktop, a linked pair and a message dialog's answers: the seam shows the
@@ -186,11 +181,9 @@
 // lines and the time labels light nothing.
 // THE WORD BUTTONS are Arc's text buttons (architect 2026-11-18: "the word
 // alone, no glyph"; paint_word_button): each its own ring, the same states,
-// the word `text`, `text_on_lit` lit, `text_dim` disabled. NOISE and the
-// value sub-page's field are Arc's entry (paint_entry), NOISE's level its
-// progress line and its fill hovering as a key's face does (THE HOVER above,
-// architect 2026-11-24), the sub-page's its focus line (Arc's entry:focus)
-// and no hover; THE
+// the word `text`, `text_on_lit` lit, `text_dim` disabled. The value
+// sub-page's field is Arc's entry (paint_entry), its focus line (Arc's
+// entry:focus) and no hover; THE
 // MARKER LANE'S EDITORS are GTK's in-place cell editor, the entry's fill in
 // a one-U accent border (render.h's EDITING paragraph); THE TIME FIELDS are
 // plain text pressing nothing (architect 2026-11-19 / 2026-11-20;
@@ -260,10 +253,9 @@
 // LANE `lane_face`; the line; THE CANVAS (the
 // palette's `waveform_canvas`), its stereo divider the lines' tone. Every
 // number at its line of kArcDarkTones (gui_theme.h).
-// ARC'S ENTRY (NOISE's case, the value sub-page's field; paint_entry below):
-// the ruler's — the canvas's — tone in a one-U `well_border` ring (NOISE's
-// fill `key_hover_face` under the hovering pen, THE HOVER above); the
-// marker lane's cell editor the same fill in the accent's square border.
+// ARC'S ENTRY (the value sub-page's field; paint_entry below): the
+// ruler's — the canvas's — tone in a one-U `well_border` ring; the marker
+// lane's cell editor the same fill in the accent's square border.
 //
 // THE TRIM BAR'S TWO TONES (render_trim_flags): `trim_bar_face`, the trough,
 // is Arc's scrollbar trough (architect 2026-11-17);
@@ -484,15 +476,6 @@ inline GuiColor key_ring_tone(FaceLook l) {
     const GuiPalette& p = palette();
     return l == FaceLook::Disabled ? p.key_dim_border : p.well_border;
 }
-// THE FILL OF ARC'S ENTRY BY LOOK (paint_entry; the head's THE HOVER):
-// `key_hover_face` hovered (NOISE's entry under the hovering pen, architect
-// 2026-11-24: Arc's one hover fill for a control pressed or dragged), the
-// entry's own `ruler_face` in every other look — its ring, its print and
-// its progress line are the same in every look.
-inline GuiColor entry_fill_tone(FaceLook l) {
-    const GuiPalette& p = palette();
-    return l == FaceLook::Hover ? p.key_hover_face : p.ruler_face;
-}
 
 // THE INK OF A KEY'S DRAWING for its state, the compiled row's sRGB word
 // (the glyph road takes the word, icons::draw_glyph): `text` at rest,
@@ -656,46 +639,28 @@ void paint_linked_group(cairo_t* cr, int x, int y,
 // (word_button_ink_tone). One stamp pass, nothing drawn inside it.
 void paint_word_button(cairo_t* cr, const GuiRect& box, const FaceMix& face);
 
-// ARC'S ENTRY on `box` (architect 2026-11-19; Arc's gtk3 CSS `entry`) —
-// NOISE's case and the value sub-page's field (the
-// time fields plain text, architect 2026-11-19), ONE PAINTER: GTK's box
-// order as the word
-// button's — THE FILL on the padding box (`box` one border in, corners
-// key_inner_corner_px) in `ruler_face`, the canvas's tone (Arc's
-// $base_color, 404552 on arc_dark), THEN THE RING over it (the outer rounded
-// box, corners key_corner_px, less the padding box) in `well_border` — and,
-// with `progress` t in (0, 1], ARC'S ENTRY PROGRESS over the fill: the
-// padding box (its own inner corners) CUT to its last kEntryProgressU (2 U)
-// rows and to its first t of its width, in the accent `cue` — so the line's
-// left end follows the inner corner's arc and its right end stands at its
-// real x. FOCUSED (`focused`, 2026-11-19: the value
-// sub-page's entry, which holds the focus for as long as it stands —
-// Arc's entry:focus) AN INNER ONE-U LINE OF THE
-// ACCENT `cue` on all four sides inside the ring: the padding box in the
-// accent, the fill one U further in over it (its corners one U less). THE
-// FILL AS PAINTED (architect 2026-11-24, NOISE's hover): `face` the entry's
-// FaceMix (AppState::FaceFades::as_painted, the one owner), the fill
-// mix_looks of entry_fill_tone — `key_hover_face` by its Hover weight over
-// `ruler_face` — the ring and the progress line unmixed; the default, Rest
-// alone, is the plain `ruler_face`, byte for byte (the value sub-page's
-// focused entry never hovers and passes none). Every
-// edge at exact coverage over the ground the caller laid; one stamp pass,
-// nothing drawn inside it; the text is the caller's.
+// ARC'S ENTRY, FOCUSED, on `box` (architect 2026-11-19; Arc's gtk3 CSS
+// `entry` and `entry:focus`) — the value sub-page's field, which holds the
+// focus for as long as it stands (the time fields plain text, architect
+// 2026-11-19), ONE PAINTER: GTK's box order as the word button's — THE
+// FOCUS LINE, an inner one-U line of the accent `cue` on all four sides
+// inside the ring: the padding box (`box` one border in, corners
+// key_inner_corner_px) in the accent, THE FILL one U further in over it
+// (its corners one U less) in `ruler_face`, the canvas's tone (Arc's
+// $base_color, 404552 on arc_dark), THEN THE RING over it (the outer
+// rounded box, corners key_corner_px, less the padding box) in
+// `well_border`. No hover (the sub-page's entry is no face). Every edge at
+// exact coverage over the ground the caller laid; one stamp pass, nothing
+// drawn inside it; the text is the caller's.
 // ITS OWN LENGTHS, ARC'S (gtk3 CSS `entry`: min-height 28 px, padding 8 px
-// inside a 1 px border; every Arc px one U): kEntryHeightU (28 U) THE HEIGHT OF AN
-// ENTRY THAT STANDS ON NO KEY ROW — the value sub-page's (modal_box.h's
-// modal_page_lines; NOISE's, on the top icon row, is the key's height, 28 U
-// at the default) — and kEntryPenU (9 U) ITS TEXT'S PEN inside its left
-// edge, the border and the pad, the same 9 U kept clear inside its right
-// edge (a text is cut at the two inner edges); the baseline by the line-box
-// rule in the entry's height (+18 U of the 28).
-inline constexpr double kEntryProgressU = 2.0;
+// inside a 1 px border; every Arc px one U): kEntryHeightU (28 U) ITS
+// HEIGHT (modal_box.h's modal_page_lines) — and kEntryPenU (9 U) ITS TEXT'S
+// PEN inside its left edge, the border and the pad, the same 9 U kept clear
+// inside its right edge (a text is cut at the two inner edges); the
+// baseline by the line-box rule in the entry's height (+18 U of the 28).
 inline constexpr double kEntryHeightU   = 28.0;
 inline constexpr double kEntryPenU      = 9.0;
-void paint_entry(cairo_t* cr, const GuiRect& box,
-                 std::optional<double> progress = std::nullopt,
-                 bool focused = false,
-                 const FaceMix& face = FaceMix::of(FaceLook::Rest));
+void paint_entry(cairo_t* cr, const GuiRect& box);
 
 // A POINT PRESSES A KEY EXACTLY WHERE THE KEY IS PAINTED (the head's THE
 // KEY; architect 2026-11-02: "ground is not a button"): `key` the

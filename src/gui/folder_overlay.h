@@ -3,17 +3,17 @@
 // THE FOLDER OVERLAY — the LIST PANEL (architect design 2026-08-28), laid in
 // the modal family's box (modal_box.h). ONE WIDGET, SIX CONTENTS: the RENDER
 // PLAYER's output folders and their wavs, the OPEN PROJECT PICKER's valid
-// project folders, THE SETTINGS PAGE's fifteen keys as `key=value` lines
+// project folders, THE SETTINGS PAGE's eleven keys as `key=value` lines
 // (architect 2026-10-28: "yes" to the list; no title row, architect
 // 2026-11-22: "the user is expected to have expert knowledge") — the
-// thirteen editable keys of kSettingsEditorKeys and, among the piece's
+// nine editable keys of kSettingsEditorKeys and, among the piece's
 // lines, `scale` and `bpm` as disabled rows (architect 2026-10-29) — and
 // THE VALUE LIST, one listed key's values, the page's row for that key's
 // content (architect 2026-10-25: "maybe a drop down would make it quicker,
 // because I don't like having to type it in every time. We rejected drop
 // downs because it was too much work to make them Windows identical, but
 // now we don't have the responsibility" — "brief it as a scrolling list",
-// "Yes"; this widget as it stands, no new chrome) — for the three keys of
+// "Yes"; this widget as it stands, no new chrome) — for the key of
 // kSettingsValueListKeys (settings_editor.h), a SUB-PAGE of the settings
 // page, whose Cancel and commit return to the page on that key's row
 // and whose opener key closes the whole panel (architect 2026-10-28 night,
@@ -372,14 +372,14 @@ inline int content_height_px(const AppState& a) {
 //
 // A degenerate stack answers a zero-height rect, which the painter and the hit
 // test already read as nothing. An EMPTY LISTING is a painted band with no
-// rows in it — two contents can stand empty: the `noise` key's value
-// list with no folder under `noise/`, and the trim presets list before its
-// first preset is saved or over a file read as malformed (the player refuses with
+// rows in it — one content can stand empty: the trim presets list before
+// its first preset is saved or over a file read as malformed (the player
+// refuses with
 // "Nothing to play: no renders under tmp/", the project picker
 // always lists at least the project that is open, the settings page its
 // key rows (the editable keys plus the inert `scale` and
-// `bpm`), the BPM form its three, and every other value list its key's
-// whole domain).
+// `bpm`), the BPM form its three, and the value list its key's whole
+// domain).
 // THE KEYBOARD NEVER STANDS UNDER IT (the record at onscreen_keyboard::stands),
 // so the surface is the box's panel over the lanes, nothing of the
 // keyboard's to cut from it.

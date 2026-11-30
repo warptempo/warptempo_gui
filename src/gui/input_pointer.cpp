@@ -55,9 +55,8 @@ namespace {
 // RedesignButton, app_state.h): the KEYBOARD CHORD each button on the top
 // icon row and the bottom icon row fires. The
 // painter's label/icon table (paint_handler.cpp) is the other half; both key off
-// the same ids. NO ROSTER ENTRY IS ABSENT but the level case, a slider with
-// no chord; the static_assert below this table makes "the table's length IS
-// the roster less the level case" a build-time fact.
+// the same ids. NO ROSTER ENTRY IS ABSENT; the static_assert below this
+// table makes "the table's length IS the roster" a build-time fact.
 //
 // The `ctrl` column likewise is each button's OWN chord (Save's Ctrl+S,
 // PASTE's Ctrl+P and the rest): the pointer carries no ctrl into a chord
@@ -138,8 +137,8 @@ struct ToolbarChord {
 // body (arm_redesign_press / finish_chrome_press_release) instead of
 // accumulating a special case per row.
 //
-// EVERY BUTTON OF BOTH ICON ROWS IS HERE but the level case, and quit has
-// one road, BACK (no chord spells it, architect 2026-10-30).
+// EVERY BUTTON OF BOTH ICON ROWS IS HERE, and quit has one road, BACK (no
+// chord spells it, architect 2026-10-30).
 constexpr ToolbarChord kToolbarChords[] = {
     // THE TOP ICON ROW's first keys: Open Project, Save, Undo, Redo, Render.
     //
@@ -314,17 +313,13 @@ constexpr ToolbarChord kToolbarChords[] = {
     // No modifier, no repeat.
     {RedesignButton::IconTooltips, GuiKeys::Backslash, false, false, false}, // bare backslash
     // THE RELEASE LAMP (architect 2026-11-26), behind the tooltip lamp, the
-    // third run's group's last: its INTERNAL CHORD, GuiKeys::Release bare —
+    // third run's last: its INTERNAL CHORD, GuiKeys::Release bare —
     // no key spells it and the on-screen keyboard has none, so this row is
     // its one producer — a TOGGLE with a lamp (GuiPlayback::
     // device_released). Live on a locked tab, under the grid-iterations
     // lock and in the `h` view (all three allowlists admit it). No
     // modifier, no repeat, no hold (a lamp carries no second action).
     {RedesignButton::IconRelease, GuiKeys::Release, false, false, false},  // the internal chord
-    // (THE LEVEL CASE, IconNoiseLevel, behind the release lamp, the third
-    // run's last (2026-11-05), HAS NO ROW: a slider, pressed by its own
-    // arm, arm_level_case_press, not by a chord — the one roster member off
-    // this table, which the static_assert below counts out.)
     // THE HISTORY MODE (2026-08-04): bare `h`, a TOGGLE like
     // iteration — its chord opens the mode and closes it, and the button
     // dispatches on both edges because the top icon row's claim sits ABOVE the
@@ -685,31 +680,19 @@ constexpr ToolbarChord kToolbarChords[] = {
 };
 
 // THE TABLE IS TOTAL OVER THE ROSTER, ENFORCED AT COMPILE TIME (2026-08-06):
-// every RedesignButton but the level case carries a chord here — the
-// table's length is kRedesignButtonCount less that one, and
-// the static_assert below is the check, so no number is restated here. It is
+// every RedesignButton carries a chord here — the table's length is
+// kRedesignButtonCount, and the static_assert below is the check, so no number
+// is restated here. It is
 // keyed by id and every reader
 // matches by id or by published rect, so the row order it is kept in is for
 // the reader alone; a button moving BETWEEN ROWS moves no count. The check is not
 // bookkeeping — history_mode_disables_button walks this table and DEFAULTS AN UNLISTED BUTTON
 // TO LIVE, so a roster entry added without its row here would silently wear a
 // live face in the `h` view while its press claimed nothing. This makes that
-// drift a build error instead. THE LEVEL CASE IS THE ADDEND (architect
-// 2026-11-05): a slider with no chord, pressed by its own arm
-// (arm_level_case_press) and answered LIVE in the `h` view by an explicit
-// arm of that walk (history_mode_refuses_button_chord), so the table covers
-// the roster less exactly that one (redesign_button_is_level_case, the
-// count's one owner).
-constexpr int kLevelCaseCount = [] {
-    int n = 0;
-    for (int i = 0; i < kRedesignButtonCount; ++i)
-        if (redesign_button_is_level_case(static_cast<RedesignButton>(i))) ++n;
-    return n;
-}();
-static_assert(std::size(kToolbarChords) + kLevelCaseCount ==
+// drift a build error instead.
+static_assert(std::size(kToolbarChords) ==
                   static_cast<std::size_t>(kRedesignButtonCount),
-              "kToolbarChords must cover every RedesignButton but the "
-              "level case");
+              "kToolbarChords must cover every RedesignButton");
 
 // THE VEIL HAS NO REACH-THROUGH (architect 2026-08-13, "we can drop the
 // Save reach through"): no editor on GLASS is exit-less — every editor stands
@@ -1050,8 +1033,8 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 // consumes this button's act" is exactly "the view's keyboard gate consumes this
 // button's chord" — this walks kToolbarChords and asks that gate. So the faces
 // cannot drift from the allowlist: admit a chord there and its button lights on
-// the next frame with nothing to remember here; every roster button but the
-// level case is a chord, and the walk answers that one by an explicit arm.
+// the next frame with nothing to remember here; every roster button is a
+// chord.
 //
 // THE MODE'S OWN KEYS ARE ASKED FIRST, and that is not a detail: the allowlist
 // never sees the mode's own vocabulary — handle_history_mode_key consumes it one
@@ -1105,9 +1088,7 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 //   redesign_button_enabled greying it on the GitHub status or a checkpoint
 //   in flight (history_checkpoint_actionable), greyed rather than
 //   relabelled); ZOOM IN AND ZOOM OUT (2026-10-27; `=` / `-` on the
-//   allowlist through is_zoom_step_key); THE LEVEL CASE (2026-11-05: device
-//   state the view has no reason to refuse; the case carries no chord, so
-//   the walk below answers it LIVE by an explicit arm); ZOOM TO FIT (bare
+//   allowlist through is_zoom_step_key); ZOOM TO FIT (bare
 //   `0` is the allowlist's own zoom admission, Shift+0's frame beside it);
 //   the load-in-place opener (bare `'`, which in this mode loads THE VIEWED
 //   WALK'S MEMBER in place — the commit's sidecars on the Remote tab, the
@@ -1210,13 +1191,6 @@ static bool save_button_publishes(RedesignButton id, bool history_view) {
 
 static bool history_mode_refuses_button_chord(const AppState* state,
                                               RedesignButton b) {
-    // THE LEVEL CASE ANSWERS LIVE OUTRIGHT (architect 2026-11-05): DEVICE
-    // STATE the view has no reason to
-    // refuse — the level touches nothing the view froze — and the case
-    // carries no chord for the allowlist to walk, so the answer is stated here
-    // rather than defaulted below: never greyed, never hidden, in every
-    // session.
-    if (redesign_button_is_level_case(b)) return false;
     for (const ToolbarChord& tc : kToolbarChords) {
         if (tc.id != b) continue;
         GuiInputState chord{};
@@ -1233,7 +1207,7 @@ static bool history_mode_refuses_button_chord(const AppState* state,
                    : history_mode_key_blocked_in_every_state(tc.key, chord);
     }
     // Not in the table: nothing to consume. Unreachable (the table is the
-    // whole roster less the level case, its static_assert) and stated rather
+    // whole roster, its static_assert) and stated rather
     // than asserted, so a future button defaults to LIVE — the face it already
     // had — instead of greying on a chord nobody has written yet.
     return false;
@@ -4650,18 +4624,14 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
     // press through to their opener (architect 2026-10-13
     // for the player, 2026-10-25 for the picker, 2026-10-26 for the score
     // viewer) and to the tooltip lamp (architect 2026-11-10, live under every
-    // overlay). THE LEVEL CASE IS THE CLAIM'S SECOND HALF (architect
-    // 2026-11-05): where no chord row's face holds the press, the level
-    // case's face may — the slider, armed by its own kind
-    // (arm_level_case_press). The title bar, inside the top icon row's rect,
-    // claims nothing: its lamps are inert chrome (architect 2026-11-24). A
-    // ctrl press reaches neither arm: the modifier gate consumes every press
+    // overlay). The title bar, inside the top icon row's rect, claims
+    // nothing: its lamps are inert chrome (architect 2026-11-24). A ctrl
+    // press reaches no arm: the modifier gate consumes every press
     // carrying the barrel's ctrl on both icon rows (architect 2026-11-08,
     // the barrel no chrome modifier).
     const auto claim_button_row_press = [&] {
         if (chrome_band_modifiers_refused(mods)) return;
-        if (arm_redesign_press(at)) return;
-        arm_level_case_press(at);
+        (void)arm_redesign_press(at);
     };
 
     // THE RENDER PLAYER'S VEIL (2026-08-28), under the prompt gate — its two
@@ -4925,8 +4895,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
     // already covered by the keyboard gate — Save, Undo, Redo, Render and the
     // view pairs drop there exactly as their keys do, with no second membership to
     // keep in step — and letting them through here is what keeps that single
-    // coverage true. The rows' one arm that dispatches no chord, the NOISE
-    // level case (claim_button_row_press), passes here unasked.
+    // coverage true.
     // The double tap's SNAPSHOT is handed in because the mode has a double
     // tap of its own (the trim bar's framing) and this function's own field
     // was cleared at the top of the press; nothing else about the call is
@@ -6026,9 +5995,8 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& at,
     // lift the overlay's close) OR THE TOOLTIP LAMP'S (architect 2026-11-10,
     // "tips should remain open in all situations": its lift bare backslash,
     // the overlay's router's own arm); the press-time painted-bit gate
-    // already consumed every other roster key, which the overlay greys, and
-    // the NOISE case, greyed there too, arms nothing (architect 2026-11-24:
-    // no admission for it). It lifts through the chrome act's own body,
+    // already consumed every other roster key, which the overlay greys. It
+    // lifts through the chrome act's own body,
     // whose overlay term admits exactly these (finish_chrome_press_release's
     // head: overlay_admits_button); any other chrome arm dies in the block
     // undispatched, the veil's answer.
@@ -6798,9 +6766,7 @@ bool GuiInputHandler::score_scrub_takes_press() const {
 //     reaches the top icon row alone (the three veils' claim); then
 //     the painted bits: enabled (under an overlay only the keys it leaves
 //     live are painted enabled, redesign_button_enabled's overlay arm) and
-//     NOT SELECTED — a lit key is unchanged. NOISE'S ENTRY THE SAME
-//     (architect 2026-11-24): arm_level_case_press arms on its painted
-//     enabled bit under the same veils, and it is never selected.
+//     NOT SELECTED — a lit key is unchanged.
 //   DIALOG — the published stash, while it names the live surface
 //     (modal_dialog_stash_current) and is this face's own (owner and
 //     session), a question's once it has painted (the press's painted gate):
@@ -6935,10 +6901,9 @@ bool GuiInputHandler::hover_face_live(
 // (modal_dialog_button_hit: the painted box less its seam), then THE SCRUB'S
 // KNOB, its disc where it is painted (the published center,
 // render_player_scrub_handle_hit); then THE ROSTER, the chord table's keys
-// and after them NOISE's entry (the claim's own order, claim_button_row_press:
-// arm_redesign_press, then arm_level_case_press; architect 2026-11-24),
-// each BY THE PRESS'S OWN HIT (RedesignButtonFace::contains, what
-// arm_redesign_press, arm_level_case_press and the lift ask):
+// (the claim's own, claim_button_row_press: arm_redesign_press), each BY
+// THE PRESS'S OWN HIT (RedesignButtonFace::contains, what
+// arm_redesign_press and the lift ask):
 // its painted box less its seam — the bottom left's timestamp, a time label,
 // presses nothing, so by the gate ("a face hovers only where a press there
 // would act") the pen hovering it lights nothing (architect 2026-11-20:
@@ -6993,14 +6958,6 @@ AppState::FaceFades::Face GuiInputHandler::hover_face_under_pointer(
                 found = Face{Surface::Roster, i};
                 break;
             }
-        }
-        if (found.none()) {
-            // THE LEVEL CASE, the button rows' claim's second half
-            // (claim_button_row_press: arm_level_case_press's own hit, its
-            // published box, no seam).
-            const int i = redesign_button_index(RedesignButton::IconNoiseLevel);
-            if (app.redesign_buttons[static_cast<size_t>(i)].contains(at))
-                found = Face{Surface::Roster, i};
         }
         if (found.none() && lane.kind == PlainLanePress::Kind::Marker)
             found = Face::marker(lane.key);
@@ -7936,25 +7893,6 @@ AppState::ChromePress GuiInputHandler::take_chrome_press() {
         invalidate_roster_press_face(arm.index);
         hold_face({AppState::FaceFades::Surface::Roster, arm.index});
     }
-    // A LEVEL ARM'S END (2026-11-05, the sliders; AppState::ChromePress's
-    // Level kind): EVERY ROAD OUT OF THE ARM COMES THROUGH HERE — the lift,
-    // the button-lost and the pointer-leave clears — and every one of them
-    // is the drag's end, the level staying where the last motion put it:
-    // the noise's -inf release and the one config write where the level
-    // moved (settle_level_case). The lift's own act, the tap's toggle,
-    // follows in finish_level_press_release on a press that moved nothing,
-    // so the two writes are never both owed. A MOVED PRESS ON A DEAD DEVICE
-    // STREAM (architect 2026-11-24; the rule at finish_level_press_release)
-    // WAKES IT after the settle where its end leaves an audible level —
-    // device_unavailable() read live here, nothing painted for it; an end on
-    // -inf asks nothing. A press that never moved is the tap's, which wakes
-    // in its own body, so the device question is never asked twice.
-    if (arm.kind == AppState::ChromePress::Kind::Level) {
-        settle_level_case(arm.level_changed);
-        if (arm.moved && app.device_config->noise_level != kLevelDbOff &&
-            playback.device_unavailable())
-            wake_device_for_level_case();
-    }
     return arm;
 }
 
@@ -7988,189 +7926,6 @@ void GuiInputHandler::invalidate_roster_press_face(int index) {
         viewport.invalidate_rect(bottom_row_area(app));
     else
         viewport.invalidate_top_strip();
-}
-
-// -- THE LEVEL CASE'S ARM (architect 2026-11-05; the contract at
-//    AppState::ChromePress's Level kind, the declarations' comment,
-//    input_handler.h) ---------------------------------------------------------
-
-// THE PRESS: the button row claim's second half (claim_button_row_press, after
-// arm_redesign_press found no chord row's face under the press). A press on
-// the level case's PAINTED face — the published rect, point_on_key through
-// `contains` — arms the Level kind with the press's x, y, the level's travel
-// fraction and the clock (the stamp every arm takes; this kind's lift
-// measures no hold); A DISABLED CASE'S PRESS IS A CONSUMED NOTHING,
-// read as the roster's is, off the painted bit (RedesignButtonFace::enabled,
-// strictly as-painted). No face damage: a slider has no press look. THE
-// HOVER ASKS THE SAME HIT AND THE SAME BIT (architect 2026-11-24;
-// hover_face_under_pointer, hover_face_live's ROSTER arm), so the entry's
-// fill hovers exactly where this arm would take the press.
-bool GuiInputHandler::arm_level_case_press(const GuiPointerPlace& at) {
-    const RedesignButton id = RedesignButton::IconNoiseLevel;
-    const AppState::RedesignButtonFace& face =
-        app.redesign_buttons[static_cast<size_t>(redesign_button_index(id))];
-    if (!face.contains(at)) return false;
-    if (!face.enabled) return true;
-    app.chrome_press = AppState::ChromePress{
-        .kind     = AppState::ChromePress::Kind::Level,
-        .index    = redesign_button_index(id),
-        .press_ms = monotonic_ms(),
-        .x0       = at.rx,
-        .y0       = at.ry,
-        .t0       = level_travel_fraction(app.device_config->noise_level)};
-    return true;
-}
-
-// THE DRAG (on_motion, under a standing Level arm, the button held): until a
-// motion has left the hover slop on either axis (kHoverSlopU, render.h, its
-// one reader this) the press is still a tap and moves
-// nothing — a wobble under a resting pen must not nudge the level and leave
-// the file behind the voice. Past it the press is a DRAG for good: on this
-// and every later motion the level is the EXACT taper of t0 + (x − x0) / the
-// travel, clamped to [0, 1] (level_db_from_travel, a double; y
-// ignored), applied live where it differs from the level standing
-// (apply_level_case), wherever the pointer is — on the face, off it, over
-// the canvas: the arm runs to the lift, the scrub thumb's shape, no
-// slide-off feint. `level_changed` records that some motion moved the
-// level, which is what the end's one write is owed for.
-void GuiInputHandler::update_level_press_motion(double x, double y) {
-    AppState::ChromePress& arm = app.chrome_press;
-    if (arm.kind != AppState::ChromePress::Kind::Level) return;
-    if (!arm.moved) {
-        const int slop = hover_slop_px();
-        if (std::abs(x - arm.x0) <= slop && std::abs(y - arm.y0) <= slop)
-            return;
-        arm.moved = true;
-    }
-    const double travel = static_cast<double>(level_travel_px());
-    double t = arm.t0 + (x - arm.x0) / travel;
-    if (t < 0.0) t = 0.0;
-    if (t > 1.0) t = 1.0;
-    const double db = level_db_from_travel(t);
-    if (db == app.device_config->noise_level) return;
-    apply_level_case(static_cast<RedesignButton>(arm.index), db);
-    arm.level_changed = true;
-}
-
-// THE LIFT (finish_chrome_press_release's Level arm, under the veil's say):
-// A PRESS THAT NEVER LEFT THE SLOP, LIFTED ON THE CASE'S FACE (the published
-// rect, the derive doctrine), IS THE TAP, AND THE TAP TOGGLES THE CASE OFF
-// AND BACK (architect 2026-11-10, "like the fit recall"; the rule at
-// RedesignButton::IconNoiseLevel) — WHATEVER THE PRESS'S DURATION: a slider
-// takes no long press ("awkward on something that slides"), so no hold is
-// measured here. ON THE CASE STANDING AT A FINITE
-// LEVEL the tap REMEMBERS that level in the device key
-// `noise_restore_level` (architect 2026-11-24: the restore constant across
-// a project's open and the program's; DeviceConfig::noise_restore_level,
-// the live struct, the tap its one writer: a drag that ends at -inf
-// remembers nothing and no drag clears it) and sets -inf; ON THE CASE
-// STANDING AT -inf it sets the key's level (0 dB as the defaults file
-// ships it, the restore with nothing remembered, architect 2026-11-10).
-// THE LEVEL GOES THE DRAG'S OWN ROAD:
-// apply_level_case (the live struct, the voice, the face's damage), then
-// settle_level_case with the level moved (ONE config write, the level and
-// the restore level in it together; the case's
-// -inf frees the bed's bank there, as a drag's lift on -inf does, and its
-// recall from -inf is GuiNoise::set_level_db's RISE — the loader started
-// afresh on its own thread, the freed bank's state Idle, the bed fading in
-// when the load lands; nothing on that road asks for a motion before it).
-// The two levels always differ (one finite, one -inf), so a toggling tap
-// always writes. A moved press's level stands where the last motion put it,
-// settled by the take (and woken there, below).
-// ON A DEAD DEVICE STREAM THE TAP WAKES IT (architect 2026-11-24: "just the
-// first tap should wake it, and then the second tap should take it to
-// -infinity if it's not there already. If it's already at -infinity, then
-// any tap should take it to restore"): THE DEAD STREAM is
-// GuiPlayback::device_unavailable() READ LIVE HERE — the error callback's
-// dead latch or no stream standing — never a painted bit: NOISE wears
-// nothing for it (architect 2026-11-24, "None of these"), so there is no
-// picture for the lift to answer to. ON AN AUDIBLE LEVEL the tap WAKES AND
-// TOGGLES NOTHING — the level, the restore level and the config unwritten, the
-// next tap on the live stream the toggle; AT -inf it RESTORES AND WAKES IN
-// ONE, the toggle's restore exactly as on a live stream and then the
-// device question (wake_device_for_level_case). THE ORDER, LEVEL FIRST:
-// the restore's rise (GuiNoise::set_level_db: the seed and `target`, the
-// loader started) writes control words alone; the reopen's close of the
-// dead stream then resets the voice's SEQUENCE alone (close_dead_stream,
-// noise.h's THE RESET'S TWO ROADS), `target` untouched, and the started
-// stream's first fill begins one fresh segment from silence with the
-// fade-in — no fill runs on the dead stream between the two, so the bed
-// itself enters on its fade-in with no step, and the stream takes one start
-// request, not two. That is the bed's claim alone: the stream's reopen and
-// start themselves are the lifecycle's, recorded at playback_aaudio.cpp's
-// THE STREAM'S LIFECYCLE and ensure_device_available_for_play, which this
-// lift's wake calls.
-void GuiInputHandler::finish_level_press_release(
-        const AppState::ChromePress& arm, const GuiPointerPlace& at) {
-    if (arm.moved) return;
-    const RedesignButton id = static_cast<RedesignButton>(arm.index);
-    if (!redesign_button_hit(app, id, at)) return;
-    const double standing = app.device_config->noise_level;
-    const bool   dead     = playback.device_unavailable();
-    if (dead && standing != kLevelDbOff) {
-        wake_device_for_level_case();
-        return;
-    }
-    double db = kLevelDbOff;
-    if (standing != kLevelDbOff)
-        app.device_config->noise_restore_level = standing;
-    else
-        db = app.device_config->noise_restore_level;
-    apply_level_case(id, db);
-    settle_level_case(/*level_changed=*/true);
-    if (dead) wake_device_for_level_case();
-}
-
-// THE WAKE, ONE BODY FOR THE TAP AND THE DRAG (architect 2026-11-24; the
-// rule at finish_level_press_release above): the launch gates' device
-// question, GuiPlayback::ensure_device_available_for_play — the dead stream
-// closed (the noise voice's sequence reset first, close_dead_stream),
-// reopened at the new route's rate and STARTED, so the bed resumes through
-// the running callback and NOTHING PLAYS — and
-// kPlaybackDeviceUnavailableCard on a false answer (the reopen refused, or
-// a device that never came up, which no press opens), as every launch gate
-// cards: a device asked for and none given. A true answer raises nothing.
-// The callers ask it only on a dead stream read live at their lift.
-void GuiInputHandler::wake_device_for_level_case() {
-    if (!playback.ensure_device_available_for_play())
-        notifications.notify(AppState::NotificationClass::Normal,
-                             kPlaybackDeviceUnavailableCard);
-}
-
-// THE LIVE APPLY, ONE BODY FOR THE DRAG AND THE TAP (the case is
-// the level's one road: no Settings row, 2026-11-05,
-// kSettingsEditorKeys): the live struct takes the level, the bed's voice
-// takes it at the next fill — GuiNoise::set_level_db (the gain, the level
-// plus the fixed attenuation, and the switch: a rise from -inf lights the
-// voice and starts the loader, a fall to -inf fades it out; nothing freed
-// here, noise.h) — and THE CASE'S FACE RECT IS DAMAGED, the
-// published face (the number and the fill both inside it): THE LEVEL'S ONE
-// DAMAGE — the per-tick comparator
-// watches enabled, selected, glyph and drawing, no level, so every edge of
-// the case's value pays its own damage here, as the press arc's
-// invalidate_roster_press_face pays the press's. The case not standing (an
-// empty rect, no pixel to be stale) damages nothing.
-void GuiInputHandler::apply_level_case(RedesignButton id, double db) {
-    app.device_config->noise_level = db;
-    if (app.noise != nullptr) app.noise->set_level_db(db);
-    const GuiRect& face =
-        app.redesign_buttons[static_cast<size_t>(redesign_button_index(id))]
-            .rect;
-    if (face.w > 0 && face.h > 0) viewport.invalidate_rect(face);
-}
-
-// THE END'S TAIL, every road's (take_chrome_press for the lift and the two
-// clears, finish_level_press_release after the tap's apply): THE
-// NOISE'S -inf RELEASE — the case left at -inf frees the bed's bank behind
-// the fence (GuiNoise::release_if_silent, a no-op above -inf or with
-// nothing loaded; never per motion, noise.h's head) — and ONE CONFIG WRITE
-// where the level moved (persist_device_config, the device keys' one
-// persist: a failure cards, the live value standing) — the whole struct
-// written, so the tap's restore level, stored in it ahead of this call,
-// rides the same write (2026-11-24).
-void GuiInputHandler::settle_level_case(bool level_changed) {
-    if (app.noise != nullptr) app.noise->release_if_silent();
-    if (level_changed) (void)settings_editor.persist_device_config();
 }
 
 // THE CHROME ACT, AT THE LIFT — the release half of act-at-release (architect
@@ -8233,9 +7988,8 @@ void GuiInputHandler::finish_chrome_press_release(
     // every overlay admits, its lift bare backslash, answered by the
     // standing overlay's router with the lamp's one setter — the two roster
     // members one predicate, overlay_admits_button (app_state.h), the face's
-    // own. Any other arm under an overlay — a Level arm among them, a case
-    // being dead there (architect 2026-11-24: no admission for NOISE) — is
-    // the mid-hold case above and stays refused.
+    // own. Any other arm under an overlay is the mid-hold case above and
+    // stays refused.
     const bool overlay_refuses =
         (app.render_player.active || app.picker.active ||
          score_viewer_stands(app)) &&
@@ -8251,14 +8005,6 @@ void GuiInputHandler::finish_chrome_press_release(
         // Never reaches here: the card's lift is taken and dispatched at the
         // head of on_button_release, at its claim's own rank above every
         // veil (finish_notification_release).
-        return;
-    case AppState::ChromePress::Kind::Level:
-        // THE LEVEL CASE'S LIFT (2026-11-05): no chord to build — its one
-        // act is the tap's toggle (2026-11-10) or, on a dead device stream,
-        // its wake (2026-11-24), its own body; the veil above has had its
-        // say (a modal raised mid-hold swallows the act, the drag's level
-        // standing and already settled, and woken, by the take).
-        finish_level_press_release(arm, at);
         return;
     }
     // A HOLD THAT ALREADY FIRED CONSUMES ITS OWN LIFT (architect 2026-08-16):
@@ -9470,18 +9216,6 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
     // claim and the touch pan zone ask the same one owner
     // (notification_card_at) for the same reason.
     update_notification_hover(mouse_x, mouse_y);
-    // A LEVEL CASE'S DRAG (architect 2026-11-05, the sliders; AppState::
-    // ChromePress's Level kind): a standing Level arm owns the motion whole
-    // — the slop crossing and the relative travel, the level applied live
-    // wherever the pointer is (update_level_press_motion) — until the lift
-    // or the button-lost clear above. It stands above the modal branches
-    // because none of them can arm one (a case under a modal or an overlay
-    // is dead and arms nothing), and a modal RAISED MID-DRAG leaves the drag
-    // its pointer: the lift's act is what the veil swallows.
-    if (app.chrome_press.kind == AppState::ChromePress::Kind::Level) {
-        update_level_press_motion(at.rx, at.ry);
-        return;
-    }
     // THE ROSTER WALK STAYS LIVE UNDER EVERY MODAL SURFACE — the MODAL
     // branches that return before the no-gesture tail (the prompt's, the
     // player's, the score viewer's, the picker's, the progress modal's and

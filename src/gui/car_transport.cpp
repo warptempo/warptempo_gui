@@ -56,11 +56,7 @@ void GuiCarTransport::on_media_command(GuiMediaCommand cmd) {
             // that same reason, so both car roads answer a connect alike. The
             // answer is IGNORED: a console key is not a deliberate press at
             // the glass, so a failed reopen raises no card; the next real
-            // press meets the launch gates and cards there. A dead stream's
-            // reopen here RESUMES AN AUDIBLE NOISE BED on the new route with
-            // a fresh segment (2026-11-05, the route drop's reading;
-            // close_dead_stream, playback_aaudio.cpp, noise.h's head): the
-            // bed never resumes by itself, and this reopen is a press's.
+            // press meets the launch gates and cards there.
             (void)playback.ensure_device_available_for_play();
             return;
         case Kind::Pause:

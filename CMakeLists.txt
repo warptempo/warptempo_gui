@@ -214,11 +214,6 @@ set(WARPTEMPO_GUI_SOURCES
     src/gui/score_audio.cpp
     src/gui/score_page_worker.cpp
     src/gui/score_viewer.cpp
-    # THE NOISE (2026-10-28): the background sound — the probe of the folder
-    # under noise/ beside the device config that the `noise` key names, its
-    # loader thread, and the second voice the playback device sums under the
-    # engine's (noise.h). GUI-only: the CLI plays nothing.
-    src/gui/noise.cpp
     # THE TRIM PRESETS (2026-10-28 night): the piece's named trim windows in
     # a GUI-owned device-local file (trim/presets.txt), the TRIM key's list.
     # GUI-only: the CLI reads no preset, the rendering trim being the

@@ -7,10 +7,9 @@ shopt -s nocaseglob
 
 # warptempo_sync — the laptop's three errands to the tablet (warptempo).
 #
-#   warptempo_sync tt [piece ...|all]   TO the tablet:   the source audio,
-#                                       each piece's score folder and the
-#                                       laptop's noise folder, and nothing
-#                                       else.
+#   warptempo_sync tt [piece ...|all]   TO the tablet:   the source audio
+#                                       and each piece's score folder, and
+#                                       nothing else.
 #   warptempo_sync ot [piece]           ON the tablet: an interactive shell as the
 #                                       app, in its projects folder (or the named
 #                                       piece's); the app is stopped while you are
@@ -18,9 +17,7 @@ shopt -s nocaseglob
 #   warptempo_sync setup                ONE COMMAND that makes a tablet ready:
 #                                       GitHub's projects clone placed on it, its
 #                                       deploy key, its settings file corrected,
-#                                       the noise folder, the
-#                                       audio, the app
-#                                       started. It shows its plan and asks
+#                                       the audio, the app started. It shows its plan and asks
 #                                       Proceed? [y/N] before it changes
 #                                       anything.
 #
@@ -48,8 +45,8 @@ shopt -s nocaseglob
 # THE SIDECARS NEVER TRAVEL HERE (architect 2026-09-27). Both devices hold a clone
 # of github.com/warptempo/warptempo_projects and the app itself commits, pushes
 # and pulls them (Save and Commit in `h`); GitHub is the hub. warptempo_sync
-# carries only what git does not: the audio, the scores and the noise in,
-# nothing out (a
+# carries only what git does not: the audio and the scores in, nothing out
+# (a
 # render is never fetched from the tablet, architect 2026-10-26 night: the laptop
 # pulls the committed sidecars and renders the same file again, within a few ULPs).
 # ONE DEVICE PER
@@ -103,38 +100,12 @@ shopt -s nocaseglob
 # name through far_rm_file, with a step line per kind naming the count. Nothing
 # else on the tablet is deleted here: viewer.txt and any stray file stay.
 #
-# tt AND setup MIRROR THE NOISE FOLDER (2026-10-28, mirror_noise; the sound is
-# src/gui/noise.h's). The laptop's `noise/` in the tablet material's home
-# ($WARPTEMPO_TABLET_HOME/noise since 2026-11-06, the variable his; THE
-# ENVIRONMENT below) holds one
-# subfolder per sound, the `noise` device key naming one; its recordings are
-# whatever the architect converts by his own means to the shape the app
-# admits (16-bit PCM stereo WAV at one rate per folder) — THE SCRIPT CONVERTS
-# NOTHING (architect 2026-10-28: the conversion is his own). Absent, or holding no
-# subfolder with a `.wav`, one line says so and nothing is placed or deleted:
-# the sound is optional. Otherwise, for every subfolder (sorted; a name the
-# app's grammar refuses — is_noise_folder_name, src/gui/device_config.h: a
-# single component with no leading or trailing whitespace and no line break
-# — is skipped with one line, and the tablet's folder of that name, if any,
-# left alone), every `.wav` directly in it (sorted; lowercase `.wav` exactly,
-# the app's own rule) is copied AS THE APP into
-# files/warptempo_gui/noise/<sub>/<name> (put_as_app, mode 644, the subfolder
-# made first) unless the tablet's file has the same sha256 (the deploy key's
-# compare). Then THE TABLET'S noise/ IS BROUGHT TO THE LAPTOP'S SHAPE: every
-# noise/<sub>/<name>.wav the laptop's folder lacks is deleted by its own name
-# (app_rm_mirrored), and every subfolder the laptop lacks is deleted — its
-# `.wav` files by name first, then the emptied directory by rmdir
-# (app_rmdir_mirrored, rmdir refusing a folder that is not empty). The tablet's
-# listing is ONE checked reading in push_score's shape. The first copy of his
-# `rain` folder is about 400 MB and a few minutes; a repeat hashes and skips. The
-# tablet's old files/warptempo_gui/sounds/ is not this script's business and
-# is never read or deleted.
-#
-# NO THEMES TRAVEL (architect 2026-11-21, send GG: one look, Arc-Dark, its
-# tones compiled into the app, src/gui/gui_theme.h). The themes folder
-# this script mirrored from 2026-11-11 is read and written by nothing: the
-# laptop's $WARPTEMPO_TABLET_HOME/themes is never read, and the tablet's
-# files/warptempo_gui/themes/, where one stands, is left as it is.
+# NO THEMES AND NO NOISE TRAVEL (architect 2026-11-21, send GG: one look,
+# Arc-Dark, its tones compiled into the app, src/gui/gui_theme.h; architect
+# 2026-11-29: the app plays no background sound). Nothing on the laptop is
+# read for either, and the tablet's files/warptempo_gui/themes/ and
+# files/warptempo_gui/noise/, where one stands, are left as they are: this
+# script neither writes nor deletes them.
 #
 # setup SHOWS ITS PLAN AND ASKS FIRST (architect 2026-09-28: "add y/n confirm, and
 # that's enough insurance"). THERE IS NO BACKUP: what the plan lists as deleted or
@@ -188,9 +159,10 @@ shopt -s nocaseglob
 #      VALUES) but gui_scale, projects_repo, projects_path and last_project
 #      is added where its key has no line (ADDED_LINES below, read from that
 #      file at every run) -- A LINE ALREADY THERE IS KEPT, so an
-#      existing tablet keeps every value as it tuned it, the levels
-#      whatever their spelling (the app reads 0.0 and -9.0 as well as 0 and
-#      -9, and rewrites the whole file canonical, in its writer's order, at its next launch) -- and every line of a retired key the app refuses to start with is removed --
+#      existing tablet keeps every value as it tuned it (the app rewrites
+#      the whole file in its writer's order at its next launch) -- and
+#      every line of a retired key the app refuses to start with is
+#      removed --
 #      sync_path, the thirteen colour keys that left 2026-10-04 when every
 #      colour became a role of a theme file (theme_level and the twelve
 #      program colour keys), caption, which left 2026-10-21 with the built-in
@@ -217,18 +189,16 @@ shopt -s nocaseglob
 #      waveform_fade_px, retired 2026-11-22 into the program's constants,
 #      the on-screen keyboard's three tuning keys osk_key_w, osk_key_h
 #      and osk_font_px, retired 2026-11-26 into the program's constants,
-#      and calibration, the display calibration's eleven numbers, and
+#      calibration, the display calibration's eleven numbers, and
 #      true_colors, the sRGB -> Display-P3 conversion's switch, retired
-#      together 2026-11-29, the program converting nothing
+#      together 2026-11-29, the program converting nothing, and the
+#      background sound's five keys, noise, noise_level,
+#      noise_restore_level, noise_attenuation_level and noise_crossfade_s,
+#      retired 2026-11-29 with the sound itself
 #      (RETIRED_KEYS below; src/gui/device_config.h); every other line is
 #      kept.
-#   6. THE NOISE FOLDER (2026-10-28): the laptop's noise/ mirrored to the
-#      tablet's files/warptempo_gui/noise/, exactly as tt does it (the noise
-#      paragraph above, mirror_noise). The
-#      plan lists every file the real pass would copy or delete and every
-#      folder it would remove; the real pass does it.
-#   7. the audio and the score folders, exactly as `warptempo_sync tt all`.
-#   8. the directories adb made are opened to the app (below), and the app started.
+#   6. the audio and the score folders, exactly as `warptempo_sync tt all`.
+#   7. the directories adb made are opened to the app (below), and the app started.
 #   Run twice it does the same again: the clone is fresh each time and the tracked
 #   files are copied again. What it never touches: a file GitHub's main neither
 #   tracks nor ignores (a piece begun on the tablet, or by hand) is listed and
@@ -240,13 +210,12 @@ shopt -s nocaseglob
 # pass sets every shell-owned directory under projects/ and .git to 777. The app's
 # own directories (render/, tmp/, peaks/) are skipped and not entered: shell may not.
 #
-# THE ENVIRONMENT, four WARPTEMPO_* variables and never a literal in here:
+# THE ENVIRONMENT, three WARPTEMPO_* variables and never a literal in here:
 # WARPTEMPO_TABLET_ADDR (the wireless address, below),
-# WARPTEMPO_TABLET_DEPLOY_KEY (the tablet's deploy key, setup's step 4),
-# WARPTEMPO_PROJECTS_PATH (the laptop's projects clone's projects/ folder) and
-# WARPTEMPO_TABLET_HOME (the laptop's folder of tablet material: its noise/),
-# the last two since 2026-11-06, when the laptop's device config
-# folder, their earlier source, was retired (the laptop runs no GUI).
+# WARPTEMPO_TABLET_DEPLOY_KEY (the tablet's deploy key, setup's step 4) and
+# WARPTEMPO_PROJECTS_PATH (the laptop's projects clone's projects/ folder),
+# the last since 2026-11-06, when the laptop's device config folder, its
+# earlier source, was retired (the laptop runs no GUI).
 #
 # THE TABLET IS ADDRESSED OVER adb, USB first and the wireless address in
 # WARPTEMPO_TABLET_ADDR (host:port, from the environment) as the fallback;
@@ -285,10 +254,8 @@ PROJECTS_REPO_LINE="projects_repo=github.com/warptempo/warptempo_projects"
 #     own facts, never a snapshot's to give: projects_path is where THIS tablet's
 #     clone lives, and last_project the piece THIS tablet opened (a snapshot's
 #     name may be one it lacks).
-# A value tuned on the tablet is kept: a line already there is never touched
-# — the levels' lines among them, whatever their spelling (0.0 and -9.0
-# read as well as 0 and -9), which the app rewrites canonical at its next
-# commit. (Until 2026-11-09 the lines were spelled here, each key's value
+# A value tuned on the tablet is kept: a line already there is never touched.
+# (Until 2026-11-09 the lines were spelled here, each key's value
 # beside the record of when it joined; src/gui/device_config.h records each
 # key.)
 DEFAULTS_FILE="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/../assets/device_config_defaults"
@@ -322,7 +289,8 @@ ADDED_KEYS_SHOWN="${ADDED_KEYS_SHOWN% }"
 # flat look, 2026-11-01;
 # the noise's two fade tuning keys of 2026-10-28, rain_fade_in_ms and
 # rain_fade_out_ms, settled the same day at 200 and 40 ms and constants in
-# the program since (src/gui/noise.h); rain_level and rain_crossfade_ms
+# the program until the noise itself left, 2026-11-29; rain_level and
+# rain_crossfade_ms
 # (retired 2026-10-28, renamed noise_level and noise_crossfade_ms the same
 # day); noise_crossfade_ms (retired that night for noise_crossfade_s, the
 # crossfade in whole seconds); and role, the device's part in the projects
@@ -356,13 +324,12 @@ ADDED_KEYS_SHOWN="${ADDED_KEYS_SHOWN% }"
 # and calibration, the display calibration's key of 2026-11-28 (eleven
 # numbers), and true_colors, the sRGB -> Display-P3 conversion's switch of
 # 2026-10-21, retired together 2026-11-29: the window is an ordinary sRGB
-# layer and the program converts nothing.
-# A LEVEL TUNED UNDER THE OLD NAME DOES NOT TRAVEL THROUGH setup:
-# the old line is deleted and ADDED_LINES' noise_level line (the defaults
-# file's) takes its place, so the planner renames the two lines by hand at the
-# install, on both devices, the program not running; a crossfade in ms comes
-# back as ADDED_LINES' noise_crossfade_s line the same way. (A noise_level=
-# line already standing is kept, whatever its spelling.)
+# layer and the program converts nothing; and the background sound's five
+# keys, noise (its folder, 2026-10-28), noise_level (its level and switch,
+# 2026-10-28), noise_restore_level (the level its tap restored, 2026-11-24),
+# noise_attenuation_level (its fixed attenuation, 2026-11-05) and
+# noise_crossfade_s (its crossfade, 2026-10-28), retired together
+# 2026-11-29: the app plays no background sound.
 RETIRED_KEYS=(sync_path theme_level
               waveform_ink waveform_canvas waveform_outline
               flag_face flag_face_selected flag_label flag_label_selected
@@ -380,11 +347,10 @@ RETIRED_KEYS=(sync_path theme_level
               key_height key_width run_gap lamp_hold_ms tooltip_delay_ms
               sweep_highlight waveform_fade_px
               osk_key_w osk_key_h osk_font_px
-              calibration true_colors)
+              calibration true_colors
+              noise noise_level noise_restore_level noise_attenuation_level
+              noise_crossfade_s)
 TABLET_KEY="${WARPTEMPO_TABLET_DEPLOY_KEY:-}"
-# THE NOISE FOLDER on the tablet, relative to run-as's home (mirror_noise):
-# beside the app's settings file, the folder the app's NOISE slider plays.
-NOISE_FAR="$APPCFG/noise"
 
 die() { printf 'warptempo_sync: %s\n' "$1" >&2; exit 1; }
 note() { printf 'warptempo_sync: %s\n' "$1" >&2; }
@@ -393,9 +359,9 @@ usage() {
     cat <<'HELP'
 warptempo_sync — the laptop's errands to the tablet
 
-  warptempo_sync tt [piece ...|all]    TO the tablet:   the source audio, the scores and the noise folder it lacks
+  warptempo_sync tt [piece ...|all]    TO the tablet:   the source audio and the scores it lacks
   warptempo_sync ot [piece]            ON the tablet:   a shell as the app in its projects folder (exit returns)
-  warptempo_sync setup                 make a new (or this) tablet ready: clone, key, settings, noise, audio
+  warptempo_sync setup                 make a new (or this) tablet ready: clone, key, settings, audio
                                        (it shows the plan and asks Proceed? [y/N]; nothing is backed up)
 
   no name = all = every piece       -n = dry run, in words       -v = show the commands too
@@ -446,7 +412,6 @@ ing() {
     local rest="${1#* }"
     case "${1%% *}" in
         copy)    printf 'copying %s' "$rest" ;;
-        bring)   printf 'bringing %s' "$rest" ;;
         leave)   printf 'leaving %s' "$rest" ;;
         DELETE)  printf 'DELETING %s' "$rest" ;;
         stop)    printf 'stopping %s' "$rest" ;;
@@ -581,13 +546,6 @@ PROJECTS="${PROJECTS%/}"
 [[ -n "$PROJECTS" ]] || die "WARPTEMPO_PROJECTS_PATH is not set: export it naming the projects clone's projects/ folder (docs/INSTALL.md, The laptop)"
 REPO="${PROJECTS%/*}"
 [[ -d "$PROJECTS" ]] || die "no projects folder at $PROJECTS"
-# THE LAPTOP'S TABLET MATERIAL, $WARPTEMPO_TABLET_HOME: its noise/ (the
-# head's noise paragraph; mirror_noise).
-TABLET_HOME="${WARPTEMPO_TABLET_HOME:-}"
-TABLET_HOME="${TABLET_HOME%/}"
-[[ -n "$TABLET_HOME" ]] || die "WARPTEMPO_TABLET_HOME is not set: export it naming the laptop's folder of tablet material (docs/INSTALL.md, The laptop)"
-[[ -d "$TABLET_HOME" ]] || die "no tablet material folder at $TABLET_HOME"
-NOISE_NEAR="$TABLET_HOME/noise"
 
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/warptempo_sync.XXXXXXXX")" || die "cannot make a scratch folder"
 cleanup() {
@@ -722,47 +680,6 @@ far_rm_file() {                         # $1 = absolute far path of one file
     [[ "${1,,}" == "${FAR,,}/.git/"* || "${1,,}" == *"/.git/"* ]] && die "refusing to delete '$1': inside a .git"
     run app_sh 'rm -f "$1"' "$1" || die "could not delete $1 on the tablet: stopping here"
     far_gone "$1"
-}
-# THE MIRROR'S SHAPES tt and setup DELETE (2026-10-28 for the noise,
-# mirror_folder), the two-shapes rule above extended to them, in the app's
-# private folder. UNDER THE NOISE'S ROOT ($NOISE_FAR): ONE FILE, <root>/<sub>/<name>.<ext>, by its own name —
-# two path components under the root, each a plain name (non-empty, no `/`,
-# not `.` or `..`), the second ending .<ext> — and nothing else
-# (app_rm_mirrored); and ONE EMPTIED SUBFOLDER, <root>/<sub> alone, one plain
-# component, removed by rmdir, which refuses a folder that is not empty
-# (app_rmdir_mirrored). Any other path is refused before adb is asked.
-mirrored_root() {                       # $1 = the root a deletion names
-    [[ "$1" == "$NOISE_FAR" ]] || \
-        die "refusing to delete under '$1': not a mirrored folder"
-}
-app_rm_mirrored() {                     # $1 = root, $2 = extension, $3 = path relative to run-as's home
-    local root="$1" ext="$2" rest sub name
-    mirrored_root "$root"
-    case "$3" in
-        "$root/"*/*."$ext") ;;
-        *) die "refusing to delete '$3': not a file of $root" ;;
-    esac
-    rest="${3#"$root/"}"
-    sub="${rest%%/*}"; name="${rest#*/}"
-    [[ -n "$sub" && "$sub" != "." && "$sub" != ".." && \
-       -n "$name" && "$name" != */* && "$name" != "." && "$name" != ".." ]] || \
-        die "refusing to delete '$3': not a file of $root"
-    run app_sh 'rm -f "$1"' "$3" || die "could not delete $3 on the tablet: stopping here"
-    far_gone "$3"
-}
-app_rmdir_mirrored() {                  # $1 = root, $2 = path relative to run-as's home
-    local root="$1" sub
-    mirrored_root "$root"
-    case "$2" in
-        "$root/"?*) ;;
-        *) die "refusing to delete '$2': not a subfolder of $root" ;;
-    esac
-    sub="${2#"$root/"}"
-    [[ -n "$sub" && "$sub" != */* && "$sub" != "." && "$sub" != ".." ]] || \
-        die "refusing to delete '$2': not a subfolder of $root"
-    run app_sh 'rmdir "$1"' "$2" || \
-        die "could not delete the folder $2 on the tablet (rmdir refuses one that is not empty): stopping here"
-    far_gone "$2"
 }
 # EVERY DELETION IS VERIFIED: a checked far_is must say the path is gone, else
 # setup stops (a dry run deletes nothing, so it asks nothing).
@@ -946,135 +863,6 @@ push_audio() {
     done
 }
 
-# THE FOLDER MIRROR (the head's noise paragraph owns the rule), tt's after
-# push_audio and setup's step 6, the noise's body (a folder of subfolders):
-# $1 the
-# kind (noise: the folder's name on both sides and the step lines'
-# word), $2 the laptop's folder, $3 the tablet's (relative to run-as's home),
-# $4 the files' extension (wav), $5 / $6 a subfolder's and a file's word
-# (sound / recording), $7 what stands when nothing is mirrored,
-# $8 the first-copy note (empty, or ending ", "). Sets `mirrored` to 1 when
-# the laptop holds a file to mirror (the done line's count). Copies first,
-# then the deletions, each file by its own name, then the emptied folders. The
-# sums are readings, so a dry run decides every skip truthfully and lists
-# exactly what the real pass would copy or delete.
-mirrored=0
-mirror_folder() {
-    local kind="$1" near="$2" far="$3" ext="$4" unit="$5" item="$6" stands="$7" first="$8"
-    local d f sub name rel near_sum far_sum listing="$scratch/${kind}_listing" rec end=0 kept total=0
-    local -a subs=() near_list=() far_subs=() far_files=() gone_files=() gone_dirs=()
-    local -A near_sub=() near_file=() skip_sub=()
-    mirrored=0
-    if [[ ! -d "$near" ]]; then
-        printf 'no %s: the laptop has no %s; nothing placed or deleted, %s\n' "$kind" "$near" "$stands"
-        return 0
-    fi
-    # THE LAPTOP'S SUBFOLDERS (a sound; a link to a folder counts, as the
-    # app's probe follows one; a dot-name too, the key's grammar admitting
-    # one — never `.` or `..`, which the glob does not match), sorted by the
-    # glob; a name the app's grammar refuses skipped with one line.
-    shopt -s nullglob dotglob
-    local -a dirs=( "$near"/*/ )
-    shopt -u nullglob dotglob
-    for d in "${dirs[@]}"; do
-        sub="${d%/}"; sub="${sub##*/}"
-        if [[ "$sub" =~ ^[[:space:]] || "$sub" =~ [[:space:]]$ || \
-              "$sub" == *$'\n'* || "$sub" == *$'\r'* ]]; then
-            printf "skipping the laptop's %s/%s: the app refuses that name (whitespace at an end, or a line break); the tablet's folder of that name, if any, is left alone\n" "$kind" "$sub"
-            skip_sub["$sub"]=1
-            continue
-        fi
-        subs+=( "$sub" ); near_sub["$sub"]=1
-        # ITS FILES: every regular file directly in it whose name ends
-        # `.$ext` exactly, lowercase (the app's probe; the glob, under
-        # nocaseglob, matches any case, so the test below decides), dotfiles
-        # included as the app includes them.
-        shopt -s nullglob dotglob
-        local -a fs=( "$near/$sub"/*."$ext" )
-        shopt -u nullglob dotglob
-        for f in "${fs[@]}"; do
-            name="${f##*/}"
-            [[ "$name" == ?*."$ext" && -f "$f" ]] || continue
-            near_list+=( "$sub/$name" ); near_file["$sub/$name"]=1
-            total=$((total + 1))
-        done
-    done
-    if [[ "$total" -eq 0 ]]; then
-        printf 'no %s: %s holds no subfolder with a .%s; nothing placed or deleted, %s\n' "$kind" "$near" "$ext" "$stands"
-        return 0
-    fi
-
-    # THE TABLET'S FOLDER, READ CHECKED (push_score's listing shape): its
-    # subfolders and the .$ext files directly in them, NUL-separated, then the
-    # end record; a folder not there yet lists nothing. A depth-1 record is a
-    # subfolder; a depth-2 record ending .$ext a file, any other (a folder
-    # inside a subfolder) none of the mirror's — its parent's rmdir would
-    # refuse, and stop the run, the program never making one.
-    app_sh 'if [ -d "$1" ]; then cd "$1" && find . -mindepth 1 -maxdepth 2 \( -type d -o -type f -name "*.$2" \) -print0 || exit 1; fi; printf "warptempo_sync-end\0"' "$far" "$ext" > "$listing" || \
-        die "could not list the tablet's $far: nothing more was copied or deleted"
-    rec=""
-    while IFS= read -r -d '' rec; do
-        (( end )) && die "the tablet's listing of $far runs on past its end: nothing more was copied or deleted"
-        if [[ "$rec" == "warptempo_sync-end" ]]; then end=1; continue; fi
-        [[ "$rec" == ./?* ]] || die "the tablet's listing of $far holds a malformed name ('$rec'): nothing more was copied or deleted"
-        rec="${rec#./}"
-        if [[ "$rec" != */* ]]; then
-            far_subs+=( "$rec" )
-        else
-            sub="${rec%%/*}"; name="${rec#*/}"
-            [[ -n "$name" && "$name" != */* ]] || die "the tablet's listing of $far holds a malformed name ('./$rec'): nothing more was copied or deleted"
-            [[ "$name" == *."$ext" ]] && far_files+=( "$rec" )
-        fi
-        rec=""
-    done < "$listing"
-    [[ "$end" -eq 1 && -z "$rec" ]] || die "the tablet's listing of $far is incomplete: nothing more was copied or deleted"
-    for rel in "${far_files[@]}"; do
-        sub="${rel%%/*}"
-        [[ -n "${skip_sub[$sub]:-}" || -n "${near_file[$rel]:-}" ]] || gone_files+=( "$rel" )
-    done
-    for sub in "${far_subs[@]}"; do
-        [[ -n "${skip_sub[$sub]:-}" || -n "${near_sub[$sub]:-}" ]] || gone_dirs+=( "$sub" )
-    done
-
-    mirrored=1
-    head_step "bring the tablet's $kind folder to the laptop's ($near: $(plural "${#subs[@]}" "$unit"), $(plural "$total" "$item"), $(du -shL -- "$near" | cut -f1); ${first}a file the tablet holds unchanged skipped):"
-    for sub in "${subs[@]}"; do
-        run app_sh 'mkdir -p "$1"' "$far/$sub" || die "could not make $far/$sub on the tablet"
-        kept=0
-        for rel in "${near_list[@]}"; do
-            [[ "${rel%%/*}" == "$sub" ]] || continue
-            f="$near/$rel"
-            near_sum="$(sha256sum < "$f" | cut -c1-64)"
-            # NOT A CHECKED READING, AND NEED NOT BE (the deploy key's own
-            # rule): a reading that fails counts as "differs", and the answer
-            # is the laptop's file placed again, verified by sum (put_as_app).
-            far_sum="$(app_sh 'sha256sum "$1" 2>/dev/null; true' "$far/$rel" | cut -c1-64)"
-            if [[ "$near_sum" == "$far_sum" ]]; then
-                kept=$((kept + 1))
-            else
-                step "copy $kind/$rel to the tablet ($(du -hL -- "$f" | cut -f1))"
-                put_as_app "$f" "$far/$rel" 644 || die "$kind/$rel did not arrive intact on the tablet"
-            fi
-        done
-        [[ "$kept" -gt 0 ]] && step "leave $(plural "$kept" "$item") of $kind/$sub/: the tablet holds them unchanged"
-    done
-    for rel in "${gone_files[@]}"; do
-        step "DELETE $kind/$rel from the tablet (the laptop's $kind folder has no such file)"
-        app_rm_mirrored "$far" "$ext" "$far/$rel"
-    done
-    for sub in "${gone_dirs[@]}"; do
-        step "DELETE the tablet's emptied $kind/$sub/ (the laptop's $kind folder has no such $unit)"
-        app_rmdir_mirrored "$far" "$far/$sub"
-    done
-    return 0
-}
-noise_mirrored=0
-mirror_noise() {
-    mirror_folder noise "$NOISE_NEAR" "$NOISE_FAR" wav sound recording \
-        "the NOISE slider as it stands" "about 400 MB and a few minutes the first time, "
-    noise_mirrored=$mirrored
-}
-
 # The pieces push_audio skipped, said again at the end of the run, where they
 # cannot scroll past unseen.
 report_unresolved() {
@@ -1113,19 +901,12 @@ if [[ "$mode" == "tt" ]]; then
         open_far_dirs "$FAR/projects"
     fi
     printf '\n'
-    # THE NOISE, EVERY RUN (the head's noise paragraph): the sums make a
-    # repeat cheap. AFTER THE OPENING PASS, so a mirror that stops the run
-    # cannot leave the folders adb just made closed to the app; it writes into
-    # the app's private folder as the app, so nothing of it needs opening.
-    mirror_noise
-    printf '\n'
     report_unresolved
     if (( dry )); then printf 'nothing was changed. run it without -n to do this.\n'
-    elif [[ "$pushed" -eq 0 && "$scores" -eq 0 && "$noise_mirrored" -eq 0 ]]; then printf 'done: the tablet already had every source.\n'
+    elif [[ "$pushed" -eq 0 && "$scores" -eq 0 ]]; then printf 'done: the tablet already had every source.\n'
     else
         done_line="$(plural "$pushed" wav) copied"
         [[ "$scores" -gt 0 ]] && done_line+=", $(plural "$scores" 'score folder') brought up to date"
-        [[ "$noise_mirrored" -eq 1 ]] && done_line+=", the noise folder brought up to date"
         printf 'done: %s. A new piece opens from File -> Open Project on the tablet.\n' "$done_line"
     fi
     exit 0
@@ -1250,8 +1031,7 @@ printf '\n'
 # `dry` clear, which DOES it and narrates as it goes. Each pass reads what it
 # needs of the tablet for itself, so the real pass reads the settings file, the
 # deploy key and the audio again after the app is stopped: a last_project the
-# app wrote since the plan is kept. Step 6, the noise mirror, is tt's own
-# body (mirror_noise), its sums read again by each pass.
+# app wrote since the plan is kept.
 
 apply_setup() {
     local d f k src key_same root cfg i
@@ -1350,8 +1130,9 @@ apply_setup() {
     # gap, the project voice's level, the waveform's switch width, the
     # bright tones' mix, the icon set, the window's theme, the seven
     # tuning keys of 2026-11-22, the on-screen keyboard's three of
-    # 2026-11-26 and the display calibration's and true colors' of
-    # 2026-11-29, RETIRED_KEYS),
+    # 2026-11-26, the display calibration's and true colors' of
+    # 2026-11-29 and the background sound's five of the same day,
+    # RETIRED_KEYS),
     # the rest kept.
     # READ CHECKED, because it is rewritten from what is read: the whole file and
     # then a `warptempo_sync-end` mark (so a truncated reading cannot pass for the
@@ -1391,16 +1172,12 @@ apply_setup() {
     fi
     printf '\n'
 
-    # 6. THE NOISE FOLDER, as tt mirrors it (mirror_noise, above).
-    mirror_noise
-    printf '\n'
-
-    # 7. THE AUDIO AND THE SCORES, as tt all.
+    # 6. THE AUDIO AND THE SCORES, as tt all.
     head_step "copy the audio and the scores, as warptempo_sync tt all:"
     push_audio
     printf '\n'
 
-    # 8. THE FOLDERS OPENED, THE APP STARTED.
+    # 7. THE FOLDERS OPENED, THE APP STARTED.
     open_far_dirs "$FAR/.git" "$FAR/projects"
     if [[ "${#others[@]}" -gt 0 ]]; then
         printf 'left alone, untracked in the tablet'"'"'s clone (a piece begun there, or by hand):\n'

@@ -88,7 +88,7 @@
 // the lane table's ink bands (gui_font_ink_band, main.cpp's layout). No
 // worker reaches it — the waveform worker, the async renderer, the history
 // workers, the score page worker (which decodes pages, never text), the
-// audio and noise threads include neither text_shape.h nor a painter.
+// audio thread include neither text_shape.h nor a painter.
 
 #include <cairo/cairo.h>
 

@@ -2,8 +2,6 @@
 #include <cstdint>
 #include <memory>
 
-struct GuiNoiseVoice;   // noise.h
-
 // Audio playback engine. Owns ONE audio device and drives itself from that
 // device's callback thread. The device half is an AAudio output stream
 // (playback_aaudio.cpp, the one implementation), while the render body, the cursor predictor and
@@ -13,15 +11,9 @@ struct GuiNoiseVoice;   // noise.h
 // pointer passed to init() valid until shutdown() returns, and must call
 // stop()+shutdown() before tearing down the source.
 //
-// THE DEVICE CARRIES A SECOND VOICE (architect 2026-10-28): the app's one
-// noise (noise.h), attached before init (attach_noise below) and summed by the
-// callback under the engine's own voice on every callback — playing or
-// silent, so the bed plays between plays and under every one of them — and
-// the sum clipped to [-1, 1] (playback_common.h's head). The two output
-// channels carry both; the noise reads its own bank and never the bound
-// buffer, so every clause below about the bound buffer stands as written.
-// The engine's own voice is summed UNSCALED, at 0 dB (architect 2026-11-11,
-// playback_common.h's head).
+// THE DEVICE CARRIES ONE VOICE, the engine's own, UNSCALED at 0 dB
+// (architect 2026-11-11), clipped to [-1, 1] on every callback, playing or
+// silent (playback_common.h's head).
 //
 // One bind API, and the domain offset travels with the buffer: init() and
 // rebind_buffer() take the bound buffer's domain offset — the displayed-domain
@@ -251,14 +243,6 @@ public:
     bool init(int sample_rate, int channels, const float* samples,
               int64_t total_frames, int64_t domain_offset);
 
-    // ATTACH THE SECOND VOICE (2026-10-28, noise.h): the app's one noise
-    // voice, summed by every callback of this engine from its first to its
-    // shutdown. CALLED BEFORE init() — run_project's first act on its
-    // engine — and never again, so the pointer never moves while a callback
-    // can run. Main thread only; null attaches nothing. The device forwards it
-    // to the engine state (GuiPlaybackState::noise).
-    void attach_noise(GuiNoiseVoice* voice);
-
     // Begin playback at `start_sample`, stopping when the cursor reaches or
     // passes `end_sample` (exclusive). PLAYS THE WINDOW ONCE AND STOPS — no
     // GUI launch loops (architect 2026-07-30), so reaching the end is always
@@ -338,8 +322,8 @@ public:
     // (and a fill that was in flight at the lowering can commit no terminal:
     // its exchange expects the word its gate acquired, which the lowering
     // changed). THE DEVICE IS NOT STOPPED HERE: the stream keeps running
-    // between plays, the project voice writing silence and the noise bed,
-    // when audible, still playing through it. Safe to call when not playing;
+    // between plays, the project voice writing silence through it. Safe to
+    // call when not playing;
     // it still fences. Main thread only. The cursor retains its last value,
     // which is what the predictor's last observation rests on, so a
     // main-thread read after the stop still answers where playback stopped —
@@ -401,46 +385,20 @@ public:
     // to it until a LAUNCH PRESS reopens through
     // ensure_device_available_for_play below (or the render player's own play
     // road reaches play(), which reopens at its head): a dead stream waits for
-    // a launch press (or NOISE's wake, below). THREE TICK READERS: the
+    // a launch press. THREE TICK READERS: the
     // render player's (a
     // dead stream mid-play must PAUSE, not advance), the A/B audition's,
     // GuiAbAudition::fire_if_due, which ends the whole act
     // through the one stop body and cards
     // kPlaybackDeviceUnavailableCard, and the score viewer's
     // (GuiScoreViewer::tick, Live transport), which pauses the held cursor
-    // and cards the same sentence for a dropped soundtrack. ONE LIFT READER:
-    // the NOISE case's (GuiInputHandler::finish_level_press_release for the
-    // tap, take_chrome_press for a moved press; architect 2026-11-24), read
-    // live to decide whether the lift wakes the stream through the reopen
-    // below — nothing on screen shows the answer. Plus the
+    // and cards the same sentence for a dropped soundtrack. Plus the
     // reopen's own post-reopen read
     // inside ensure_device_available_for_play. A launch press does not read
     // it: a launch press reopens.
     // The launch FACES do not read it — they read device_absent below, the
     // never-came-up half alone, because the press reopens what this latches.
     bool    device_unavailable() const;
-
-    // THE DROP ITSELF (architect 2026-10-28, the noise voice's reset): the
-    // error callback's `stream_dead` latch ALONE — true from a route drop
-    // under a live stream until the first reopen attempt closes that stream,
-    // and over RELEASE's closed stream the same (release_device below).
-    // `impl_ && impl_->stream_dead` (acquire). THE LATCH HAS TWO MAIN-THREAD
-    // READERS THAT RESET THE NOISE VOICE'S SEQUENCE (2026-10-28, noise.h's
-    // head, the two roads; the sequence alone, 2026-11-05, the level
-    // and the switch untouched, the bed resuming at the next reopen): (1)
-    // THIS MEMBER, whose one caller is gui_main's per-tick poll beside
-    // noise.tick() (main.cpp), which, while the latch stands, audible or
-    // not, resets the voice's sequence (GuiNoise::reset_on_dead_stream,
-    // idempotent, so the per-tick repeat over the dead interval costs
-    // nothing) and reopens nothing; (2) the device's own load of the latch at
-    // a reopen (reopen_stream_if_dead and launch_window's post-publish arm,
-    // through close_dead_stream, playback_aaudio.cpp), which resets the
-    // sequence ahead of the close that clears the latch, so a press that
-    // reaches the device before the tick consumes no drop unseen. A pure
-    // read; main thread only. NOT device_unavailable: the latch alone, not
-    // the null stream, so the reset runs only over the interval a drop
-    // opened, and a refused reopen's null stream is the press's to answer.
-    bool    stream_dead() const;
 
     // WHAT A FACE READS (architect 2026-09-02, the truthful-buttons rule over
     // the reopen at the press): THE NEVER-CAME-UP HALF ALONE. The press
@@ -473,16 +431,11 @@ public:
     // kPlaybackDeviceUnavailableCard only when this answers FALSE; by the
     // car's Play (car_toggle_playback's play arm, which cards alike, and the two media
     // Play arms, GuiCarTransport::on_media_command and the render player's,
-    // which ignore the answer); and BY NOISE'S WAKE
-    // (GuiInputHandler::wake_device_for_level_case, architect 2026-11-24: the
-    // level case's lift over a dead stream), which plays nothing — the
-    // reopen and the start are the whole act, the bed resuming through the
-    // running callback — and cards alike. (The bed itself asks nothing:
-    // every press's reopen is the bed's resume, noise.h's head.) NO ROAD
+    // which ignore the answer). NO ROAD
     // REOPENS A ROUTE DROP WITHOUT A PRESS; the one reopen that runs with no
     // press is a RELEASE's end at the app's return (end_device_release,
-    // architect 2026-11-26), which reopens only what the lamp closed. It closes a dead stream — the noise voice's sequence reset
-    // first (close_dead_stream, noise.h's head) — and reopens a dead or null
+    // architect 2026-11-26), which reopens only what the lamp closed. It
+    // closes a dead stream and reopens a dead or null
     // one at the head — play()'s own
     // first two lines, hoisted here so a route that dropped (a headphone
     // pulled, a Bluetooth route gone) comes back at the NEXT PRESS
@@ -511,8 +464,8 @@ public:
     // block). ONE MAIN-THREAD ACT: whatever plays is stopped through stop()
     // and its fence, then the stream is CLOSED (the device's one close,
     // which joins the callback thread) and the engine is left exactly as a
-    // drop leaves it for every reader — device_unavailable and stream_dead
-    // true, the playing bit down, no stream — plus the fact
+    // drop leaves it for every reader — device_unavailable true, the stream's
+    // latch up, the playing bit down, no stream — plus the fact
     // device_released answers. The GUI's own teardown (the scanner, a
     // transport's state) is its caller's, who runs the one stop body first
     // (GuiPlaybackLifecycle::toggle_device_release). A no-op while already
@@ -527,8 +480,8 @@ public:
 
     // THE RELEASE ENDED BY THE APP'S RETURN OR THE LIT LAMP'S SECOND PRESS:
     // ensure_device_available_for_play's own reopen and start, nothing
-    // published — the stream reopened and started, silence (and the bed)
-    // running, the keep-alive restored — its answer the same. A no-op
+    // published — the stream reopened and started, silence running, the
+    // keep-alive restored — its answer the same. A no-op
     // answering false when nothing is released. Main thread only.
     bool    end_device_release(GuiDeviceReleaseEnd why);
 

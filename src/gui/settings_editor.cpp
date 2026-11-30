@@ -15,7 +15,6 @@
 
 #include "frame_format.h"      // parse_authored_frame (the gui_scale arm)
 
-#include <algorithm>
 #include <cassert>
 #include <cctype>
 #include <cstdio>
@@ -104,9 +103,8 @@ std::string common_prefix_on_codepoint_boundary(
     return lcp;
 }
 
-// THE FOLDER-NAME LISTING — the path completer's and the noise value list's
-// one listing body (2026-10-28, factored out of complete_path_value; the
-// rules at their declarations): `dir` LISTED AFRESH
+// THE FOLDER-NAME LISTING — the path completer's listing body (the rules at
+// its declaration): `dir` LISTED AFRESH
 // AT EVERY CALL, with an error_code, so a directory that is not there, not
 // readable or not a directory — or a listing error midway — lists nothing.
 // The names are the DIRECTORIES whose names start with `tail` (byte compare
@@ -165,15 +163,6 @@ FolderNameAdvance folder_name_advance(const std::filesystem::path& dir,
     // the matches diverge inside one character and there is nothing to add.
     if (lcp.size() > tail.size()) out.append = lcp.substr(tail.size());
     return out;
-}
-
-// THE NOISE'S FOLDERS' HOME — `noise/` beside the device config
-// (GuiNoise::probe's own composition, noise.h), read by the noise value
-// list; empty with no config home, which lists nothing.
-std::filesystem::path noise_home() {
-    const std::filesystem::path config = device_config_path();
-    if (config.empty()) return {};
-    return config.parent_path() / "noise";
 }
 
 // THE BUFFER'S ADVANCE, the path completer's tail: `append` lands at the
@@ -289,35 +278,21 @@ std::string GuiSettingsEditor::setting_value(const std::string& key) const {
 }
 
 // THE VALUE LISTS' ROWS (the domains at the declaration). Each arm is
-// its key's own domain owner read whole — the switch's
-// words, the noise's folder listing, the grow's quarters, the crossfade's
-// seconds — with every value in the writer's spelling, so
+// its key's own domain owner read whole — the grow's quarters — with every
+// value in the writer's spelling, so
 // the row the tap commits is a value the key's grammar takes byte for byte
 // and the live value's row is found by a byte compare. A
 // row's text carries NO UNIT (architect 2026-10-28 night: "the units are not
 // present in the setup main page, so let's remove it from the lists.
 // consistent with linux unitless values (ffmpeg, etc)"): it is the value as
-// the config and the page's own `key=value` row spell it, `rain`, `4`, the unit
+// the config and the page's own `key=value` row spell it, `1.25`, the unit
 // living in the key's name and its grammar alone.
 std::vector<std::string> GuiSettingsEditor::value_choices(
         const std::string& key) const {
     std::vector<std::string> out;
-    if (key == "noise") {
-        const std::filesystem::path home = noise_home();
-        if (!home.empty()) {
-            std::vector<std::string> names = folder_names(home, "");
-            std::sort(names.begin(), names.end());
-            for (std::string& name : names) {
-                if (!is_noise_folder_name(name)) continue;
-                out.push_back(std::move(name));
-            }
-        }
-    } else if (key == "waveform_grow") {
+    if (key == "waveform_grow") {
         for (int n = kWaveformGrowMinQuarters; n <= kWaveformGrowMaxQuarters; ++n)
             out.push_back(format_waveform_grow(n));
-    } else if (key == "noise_crossfade_s") {
-        for (int s = kNoiseCrossfadeMinS; s <= kNoiseCrossfadeMaxS; ++s)
-            out.push_back(format_noise_crossfade_s(s));
     } else {
         assert(false && "a key with no value list");
     }
@@ -698,16 +673,10 @@ void GuiSettingsEditor::commit() {
 // (open_project_commit), so a folder under the new path carrying the open
 // project's own name reads as "already open" until a relaunch or a different
 // project is opened first — a rename-by-hand case, accepted.
-// `noise` (2026-10-28) and `waveform_grow` (2026-10-31): AT ONCE,
-// live, no card — their arms below; `noise_attenuation_level` (2026-11-05
-// night) and `noise_crossfade_s`
-// (2026-10-28) the same, at once and no
-// card, their arms after them (the level, `noise_level`, has no arm,
-// 2026-11-05 night: no Settings row, the top icon row's NOISE case its one
-// road, kSettingsEditorKeys).
+// `waveform_grow` (2026-10-31): AT ONCE, live, no card — its arm below.
 // The
 // commit is the line editor's Enter for the keys whose row opens it,
-// and a list row's tap for the three keys with a value list
+// and a list row's tap for the key with a value list
 // (kSettingsValueListKeys, settings_editor.h), whose rows open the list and
 // never the line editor — ONE BODY BEHIND BOTH DOORS (apply_device_setting
 // below).
@@ -715,8 +684,8 @@ void GuiSettingsEditor::commit() {
 // THE LINE'S DOOR (the contract at the declaration): the one body decides,
 // and this door does to the field what the outcome says — the refused field
 // standing as it was, or the editor closed. The key is the open's, one
-// of the line editor's rows (architect 2026-11-19), so the three
-// listed keys' arms below are reached through the list's door alone.
+// of the line editor's rows (architect 2026-11-19), so the listed key's
+// arm below is reached through the list's door alone.
 bool GuiSettingsEditor::commit_device_setting(const std::string& key,
                                               const std::string& value) {
     switch (apply_device_setting(key, value)) {
@@ -767,29 +736,6 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
         return DeviceSettingOutcome::Applied;
     };
 
-    // THE NOISE'S FOLDER (architect 2026-10-28; noise.h owns the sound): one
-    // folder name under its one grammar owner (is_noise_folder_name,
-    // device_config.h), the value trimmed as every string key's; a same-name
-    // commit is the unchanged no-op, so GuiNoise::change_folder never sees one.
-    // Otherwise the live struct takes the name and the one GuiNoise CHANGES
-    // FOLDER — THE MEMORY IS DUMPED ON EVERY NAME CHANGE, audible or not (his
-    // ruling: "whatever's in memory is dumped if we change the subfolder
-    // name"), the new folder probed and, under an audible level, loaded at once
-    // (the level is the switch, noise.h) — and the file is written. NO CARD:
-    // the NOISE case's face is the answer, live with a folder there and grey
-    // when it is absent or refused, exactly as a launch with that name would
-    // show (the absent-folder rule, noise.h). Its value list is its one door
-    // (recall_gui_setting_value the list's seat, the name verbatim).
-    if (key == "noise") {
-        if (!is_noise_folder_name(value))
-            return reject(kNoiseFolderGrammarReason);
-        if (value == app.device_config->noise) return unchanged();
-        app.device_config->noise = value;
-        if (app.noise != nullptr) app.noise->change_folder(value);
-        (void)persist();
-        return applied();
-    }
-
     // THE WAVEFORM PLATE'S GROW (architect 2026-10-31, a permanent key;
     // render.h's `waveform_grow` seat): a multiple of 0.25 device px under its
     // one grammar owner (parse_waveform_grow, device_config.h), APPLIED LIVE AT
@@ -806,46 +752,6 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
             return unchanged();
         app.device_config->waveform_grow_quarters = *quarters;
         input->apply_waveform_grow(*quarters);
-        (void)persist();
-        return applied();
-    }
-
-    // THE NOISE'S ATTENUATION (architect 2026-11-05 night: "then
-    // the slider maintains its current behavior and law"; noise.h's head): a
-    // fixed dB under the NOISE case's number, the bed at noise_level + this,
-    // under its one grammar owner (parse_noise_attenuation_db, device_config.h:
-    // THE LEVEL GRAMMAR less -inf, the bed's switch being the level's), APPLIED
-    // LIVE AT THE COMMIT — the live struct, then the one GuiNoise's setter (the
-    // gain recomputed from both, the switch untouched: the attenuation never
-    // lights or darkens the voice) — and persisted, so NO CARD: the sound is
-    // the answer. A value the key already holds is the unchanged no-op (the
-    // exact double: "-9.0" for "-9"). The page opens the line editor on it (no
-    // value list, a decimal); Tab on an empty entry recalls the writer's
-    // spelling (recall_gui_setting_value).
-    if (key == "noise_attenuation_level") {
-        const std::optional<double> db = parse_noise_attenuation_db(value);
-        if (!db) return reject(kNoiseAttenuationGrammarReason);
-        if (*db == app.device_config->noise_attenuation_level)
-            return unchanged();
-        app.device_config->noise_attenuation_level = *db;
-        if (app.noise != nullptr) app.noise->set_attenuation_db(*db);
-        (void)persist();
-        return applied();
-    }
-
-    // THE NOISE'S CROSSFADE (architect 2026-10-28; noise.h owns the sound): an
-    // integer under its one grammar owner (parse_noise_crossfade_s,
-    // device_config.h), APPLIED LIVE AT THE COMMIT — the live struct, then the
-    // one GuiNoise's setter (the crossfade, in the key's seconds, at the next
-    // transition's draw) — and persisted, so NO CARD: the sound is the answer.
-    // Its value list is its one door (recall_gui_setting_value the list's
-    // seat).
-    if (key == "noise_crossfade_s") {
-        const std::optional<int> s = parse_noise_crossfade_s(value);
-        if (!s) return reject(kNoiseCrossfadeGrammarReason);
-        if (*s == app.device_config->noise_crossfade_s) return unchanged();
-        app.device_config->noise_crossfade_s = *s;
-        if (app.noise != nullptr) app.noise->set_crossfade_s(*s);
         (void)persist();
         return applied();
     }

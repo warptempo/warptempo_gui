@@ -1,7 +1,6 @@
 #include "playback.h"
 
 #include "playback_common.h"
-#include "noise.h"  // noise_mix_block — the second voice the callback sums
 
 #include <aaudio/AAudio.h>
 
@@ -41,8 +40,8 @@
 // call. `start_stream` is idempotent on `started`, so the
 // three sites that call it — init's own, the launch gate's
 // (ensure_device_available_for_play, where a reopened stream's start is what
-// the gate's answer rests on — the launch gates', the car's Play, NOISE's
-// wake, the callers at its declaration) and play()'s retry for
+// the gate's answer rests on — the launch gates', the car's Play, the
+// callers at its declaration) and play()'s retry for
 // the roads that reach it ungated — are
 // one road and an ordinary play neither starts nor stops the stream (it still
 // queries the underrun count, AAudioStream_getXRunCount).
@@ -65,14 +64,13 @@
 //
 // So the stream is started once per successful open (at launch, with no
 // audition under it, and again at a reopen after a disconnect: a launch press,
-// the render player's Play through reopen_stream_if_dead, NOISE's wake), and
+// the render player's Play through reopen_stream_if_dead), and
 // an ordinary play() or stop() requests neither a start nor a stop. BETWEEN
 // PLAYS THE STREAM RUNS AND THE PROJECT VOICE WRITES SILENCE — its gate on the
 // session word's playing bit
 // takes the silence arm and the render body is never reached, so the idle
-// project voice reads no project samples; the noise bed, when audible, still
-// plays through the same callback, and the stream carries silence when both
-// voices are quiet. The running stream costs the tablet a few mW of an
+// project voice reads no project samples and the stream carries silence.
+// The running stream costs the tablet a few mW of an
 // already screen-on device, which is the price the architect accepted for the
 // car's clean stream.
 // THE KEEP-ALIVE HOLDS THE STREAM RUNNING BETWEEN PLAYS BUT WHILE RELEASE IS
@@ -92,8 +90,8 @@
 // THE FIRST OF THREE ENDS IT, and that reopen restarts the keep-alive with
 // the stream: the app's return from another screen (GuiPlaybackLifecycle::
 // note_window_activation), a play — any road that reopens a dead stream:
-// the launch gates, the car's Play, NOISE's wake, the render player's and
-// the score viewer's play — and a second press on the lit lamp. No timer.
+// the launch gates, the car's Play, the render player's and the score
+// viewer's play — and a second press on the lit lamp. No timer.
 // The fact is cleared in the one body every reopen runs
 // (reopen_stream_if_dead), a refused reopen included. NOT A STANDING MODE
 // AND NOT A POWER CONTROL: between the release and its end the device is
@@ -117,8 +115,8 @@
 //     and start: the second press and the window's return) and from
 //     nowhere else. There is no mutex and none is needed: no other thread
 //     reads `stream`.
-//   * The DATA CALLBACK thread runs the engine's render body, the noise mix
-//     and the clip, and raises and lowers its own mark (Impl::in_callback,
+//   * The DATA CALLBACK thread runs the engine's render body and the clip, and
+//     raises and lowers its own mark (Impl::in_callback,
 //     stop()'s fence) — no allocation, no I/O, no locks, no AAudio call.
 //   * The ERROR CALLBACK thread writes four atomics — the error, the rate,
 //     the latch and the session word's playing bit, a seq_cst fence between
@@ -126,8 +124,8 @@
 //     AAudio stream function, which is Google's own rule and the reason the
 //     spike used a detached thread to do its closing; this backend needs no
 //     detached thread because it does not close there at all — the next
-//     launch press or NOISE's wake (ensure_device_available_for_play) or
-//     play() closes the dead stream on the main thread and reopens.
+//     launch press (ensure_device_available_for_play) or play() closes the
+//     dead stream on the main thread and reopens.
 //   * THE RELEASE (release_device) is MAIN's alone too: it closes the stream
 //     through close_stream after stop()'s fence, and writes the latch and
 //     `suppressed` only once AAudioStream_close has joined the callback
@@ -216,7 +214,7 @@ struct GuiPlayback::Impl {
     // A DATA CALLBACK IS INSIDE (architect 2026-11-26): stored true, seq_cst,
     // as the callback's first act past its null test, and cleared, seq_cst,
     // at every exit (InCallbackGuard), the whole callback under it — both
-    // arms, the noise mix, the clip. Written by the callback thread alone,
+    // arms and the clip. Written by the callback thread alone,
     // read by stop()'s wait alone: the quiescence fence, whose proof is
     // stated once at GuiPlayback::stop().
     std::atomic<bool> in_callback{false};
@@ -243,7 +241,7 @@ namespace {
 
 // THE CALLBACK'S EXIT MARK (Impl::in_callback; the proof at
 // GuiPlayback::stop()): clears the mark, seq_cst, at every exit of
-// playback_data_callback past its first act — noise.cpp's InFillGuard's shape.
+// playback_data_callback past its first act.
 struct InCallbackGuard {
     std::atomic<bool>& flag;
     ~InCallbackGuard() { flag.store(false, std::memory_order_seq_cst); }
@@ -290,27 +288,20 @@ aaudio_data_callback_result_t playback_data_callback(AAudioStream* /*stream*/,
         // life in (the lifecycle block at the head — the stream stays
         // started between plays), and a stopped-by-the-callback stream would
         // both leave the main thread's `started` flag lying about the device
-        // and put a restart into the next play. NO SAMPLE OF
-        // THE BOUND BUFFER IS READ HERE — the noise below reads its own bank —
-        // which is what a callback that reads the bit down owes stop()'s
-        // fence (GuiPlayback::stop()) and what makes an idle stream harmless
-        // to a buffer the main thread is about to replace.
+        // and put a restart into the next play. NO SAMPLE OF THE BOUND
+        // BUFFER IS READ HERE, which is what a callback that reads the bit
+        // down owes stop()'s fence (GuiPlayback::stop()) and what makes an
+        // idle stream harmless to a buffer the main thread is about to
+        // replace.
     } else {
         playback_render_block(impl->state, session_word, channel_buffers,
                               kPlaybackOutputChannels, frames, channel_count);
     }
-    // THE SECOND VOICE AND THE CLIP, ON BOTH ARMS (2026-10-28,
-    // playback_common.h's head): the noise summed under what the arm wrote
-    // (the render arm's block the project voice, unscaled at 0 dB) — the
-    // stream runs between plays, so the bed plays there too — then every
-    // sample clamped. A BLOCK THAT CLAMPED COUNTS (2026-11-05, the clip
+    // THE CLIP, ON BOTH ARMS (playback_common.h's head): every sample of
+    // what the arm wrote (the render arm's block the project voice, unscaled
+    // at 0 dB) clamped. A BLOCK THAT CLAMPED COUNTS (2026-11-05, the clip
     // lamp: GuiPlaybackState::clipped_blocks, one release increment the GUI
     // tick reads with acquire; no allocation, no syscall).
-    if (impl->state.noise != nullptr)
-        noise_mix_block(*impl->state.noise, channel_buffers,
-                        kPlaybackOutputChannels, frames, channel_count,
-                        impl->state.output_rate.load(
-                            std::memory_order_relaxed));
     if (playback_clip_block(channel_buffers, kPlaybackOutputChannels, frames,
                             channel_count))
         impl->state.clipped_blocks.fetch_add(1, std::memory_order_release);
@@ -360,18 +351,8 @@ void playback_error_callback(AAudioStream* /*stream*/, void* user,
     // the new device's own granted rate — the main window's three launch
     // gates through ensure_device_available_for_play, the render player's
     // road through play()'s own head (reopen_stream_if_dead, one body for
-    // both) — or NOISE's wake, the level case's lift over the dead stream
-    // (ensure_device_available_for_play, architect 2026-11-24). The user
-    // presses play or taps NOISE again — the same answer the product gives
-    // every other rare, loud fault. THE NOISE BED FOLLOWS THIS RULE TOO
-    // (architect 2026-10-28; the sequence alone, 2026-11-05): the
-    // voice's sequence resets, audible or not, at the first main-thread act
-    // that reads this latch — gui_main's poll on GuiPlayback::stream_dead at
-    // the next tick, or, a press reaching the device first, the reopen's own
-    // close of the dead stream (close_dead_stream) — its level and switch
-    // untouched, so the bed is silent until that next press reopens and
-    // resumes on the new stream with a fresh segment (noise.h's head, the
-    // two roads).
+    // both). The user presses play again — the same answer the product gives
+    // every other rare, loud fault.
     impl->stream_error.store(static_cast<int32_t>(error), std::memory_order_relaxed);
     impl->state.output_rate.store(0, std::memory_order_relaxed);
     impl->stream_dead.store(true, std::memory_order_release);
@@ -540,24 +521,6 @@ bool open_stream(GuiPlayback::Impl& impl) {
     return true;
 }
 
-// THE DEAD STREAM'S CLOSE, the two sites that read the latch true on the main
-// thread and close what it names: reopen_stream_if_dead's dead arm and
-// launch_window's post-publish dead arm. THE NOISE VOICE'S SEQUENCE IS RESET
-// HERE, AHEAD OF close_stream, which clears the latch: the latch was read
-// true on this thread just before (each caller's own acquire load), no fill
-// runs on a dead stream, and the reopen that follows is this thread's own —
-// the precondition of noise_voice_reset_on_dead_stream (noise.h, the first
-// exception at GuiNoiseVoice). NOT in close_stream itself: a project switch
-// (init's shutdown) and the app's shutdown close a LIVE stream, and the bed
-// survives those (noise.h's thread note). The voice is attached before the device opens
-// (GuiPlaybackState::noise, run_project's first act on its engine); the null
-// test is that field's own contract, null mixing nothing.
-void close_dead_stream(GuiPlayback::Impl& impl) {
-    if (impl.state.noise != nullptr)
-        noise_voice_reset_on_dead_stream(*impl.state.noise);
-    close_stream(impl);
-}
-
 // THE DEAD-STREAM REOPEN, ONE BODY FOR TWO CALLERS (the disconnect rule at the
 // error callback): a dead stream is closed and a dead or null one reopened
 // HERE, on the main thread, at the new device's own granted rate. Answers
@@ -566,32 +529,24 @@ void close_dead_stream(GuiPlayback::Impl& impl) {
 // render player's road, which reaches play() with no gate ahead of it — and
 // by ensure_device_started, the body of ensure_device_available_for_play, the
 // reopen at the press (architect 2026-09-02), whose callers are inventoried
-// once at its declaration (playback.h: the launch gates, the car's Play and
-// NOISE's wake), and of end_device_release, the release's own ends: before
+// once at its declaration (playback.h: the launch gates and the car's Play),
+// and of end_device_release, the release's own ends: before
 // it the gates READ the latch ahead of play() and so never let play() reopen,
 // leaving the tablet mute behind the card after every route drop. A failed
 // reopen leaves playback disabled until the next press — no retry, no timer —
 // and, with `device_ready` still true, is exactly the "no stream standing"
 // shape device_unavailable reads.
-// THE DEAD ARM RESETS THE NOISE VOICE'S SEQUENCE FIRST (2026-10-28, the
-// no-auto-recover rule's second road, noise.h's head; the sequence alone,
-// 2026-11-05): close_dead_stream below, ahead of the close that clears
-// the latch, so a press that reaches here before gui_main's poll has read
-// the drop — a press on either road — ends the old sequence instead of
-// resuming it mid-segment on the new stream; an audible bed starts a fresh
-// segment there, the reopen its resume.
 // IT ENDS A RELEASE (architect 2026-11-26; the lifecycle block's RELEASE
 // paragraph): the one body every reopen runs — the play's (launch_window's
 // head), the press's (ensure_device_started: the launch gates, the car's
-// Play, NOISE's wake) and the release's own two ends (the return and the
+// Play) and the release's own two ends (the return and the
 // second press, GuiPlayback::end_device_release) — so `suppressed` is
 // cleared HERE, at the attempt, and the lamp cannot outlive it: a refused
 // open ends the suppression too (the user ended it) and leaves the ordinary
 // dead state. `ender` names the road in the one logcat line said at that
 // clear (the car test's evidence). The released state is the latch over no
 // stream (release_device), so the dead arm below takes it as a drop's: the
-// noise voice's sequence reset, the close (a no-op on the null stream but
-// for the latch it clears), the open.
+// close (a no-op on the null stream but for the latch it clears), the open.
 bool reopen_stream_if_dead(GuiPlayback::Impl& impl, const char* ender) {
     if (impl.suppressed) {
         impl.suppressed = false;
@@ -600,15 +555,15 @@ bool reopen_stream_if_dead(GuiPlayback::Impl& impl, const char* ender) {
             "stream, the keep-alive with it.\n", ender);
     }
     if (impl.stream_dead.load(std::memory_order_acquire)) {
-        close_dead_stream(impl);
+        close_stream(impl);
     }
     if (!impl.stream && !open_stream(impl)) return false;
     return true;
 }
 
 // THE PLAY'S ENDER WORD (reopen_stream_if_dead's `ender`): every reopen at a
-// launch, a car's Play or NOISE's wake.
-constexpr const char* kReleaseEndedByPlay = "a play or a wake";
+// launch or a car's Play.
+constexpr const char* kReleaseEndedByPlay = "a play";
 
 // THE PRESS'S REOPEN AND ITS START, ONE BODY (the contract at
 // ensure_device_available_for_play, whose body this is): the press's road and
@@ -684,12 +639,6 @@ void report_xrun_count(GuiPlayback::Impl& impl) {
 GuiPlayback::GuiPlayback() : impl_(std::make_unique<Impl>()) {}
 GuiPlayback::~GuiPlayback() { shutdown(); }
 
-// The forward (contract at the declaration): before init, so no data
-// callback exists to race the store.
-void GuiPlayback::attach_noise(GuiNoiseVoice* voice) {
-    impl_->state.noise = voice;
-}
-
 bool GuiPlayback::init(int sample_rate, int channels, const float* samples,
                        int64_t total_frames, int64_t domain_offset) {
     shutdown(); // idempotent
@@ -703,7 +652,7 @@ bool GuiPlayback::init(int sample_rate, int channels, const float* samples,
     // which reaches release_device while no device stands): the engine
     // comes up IN THE RELEASED STATE — bound, `device_ready`, NO STREAM
     // OPENED, the latch up over no stream exactly as release_device leaves
-    // it — so nothing streams, the noise bed included, until the first of
+    // it — so nothing streams until the first of
     // the release's three ends reopens through reopen_stream_if_dead, and
     // every launch gate meets the state as it meets a drop. shutdown()
     // above leaves `suppressed` standing; nothing runs, so this thread
@@ -790,10 +739,8 @@ void GuiPlayback::launch_window(int64_t start_sample, int64_t end_sample,
     // precedes this one — then the latch store, sequenced before the
     // callback's fence, is visible to this load, and the bit is lowered
     // here. Either way the published bit comes down, and the road taken is
-    // the failed start's own: lower the bit, close the dead stream — through
-    // close_dead_stream, so the noise voice is reset as at the head's reopen
-    // (this load read the latch true; noise.h's head, the second road) — and
-    // the next press reopens. THE THIRD LEG, which the fences do not cover: the
+    // the failed start's own: lower the bit, close the dead stream, and the
+    // next press reopens. THE THIRD LEG, which the fences do not cover: the
     // callback stores the latch, fences, and is preempted BEFORE its
     // fetch_and while this call sees the latch at its head, closes, reopens
     // and publishes the fresh generation — the late fetch_and would then
@@ -807,7 +754,7 @@ void GuiPlayback::launch_window(int64_t start_sample, int64_t end_sample,
     if (impl_->stream_dead.load(std::memory_order_acquire)) {
         impl_->state.session.fetch_and(~kSessionPlayingBit,
                                        std::memory_order_release);
-        close_dead_stream(*impl_);
+        close_stream(*impl_);
         return;
     }
 
@@ -848,8 +795,8 @@ void GuiPlayback::resync_predictor() {
 void GuiPlayback::stop() {
     if (!impl_->device_ready) return;
     // THE DEVICE IS NOT TOUCHED HERE: the stream keeps running and the
-    // project voice keeps writing silence (the noise bed, when audible, still
-    // plays), which is the whole of the lifecycle at the head of this file.
+    // project voice keeps writing silence, which is the whole of the
+    // lifecycle at the head of this file.
     // Lower the playing bit, keeping the generation (the session word's
     // comment, playback_common.h: a fill in flight can commit no terminal
     // once this has landed — its exchange expects exactly the word its gate
@@ -861,8 +808,7 @@ void GuiPlayback::stop() {
     //
     // THE QUIESCENCE FENCE WAITS ONLY ON OUR OWN CODE (architect 2026-11-26:
     // "stop() waits only while our own callback is inside, never for the
-    // device to call again"; the noise voice's protocol, GuiNoise::
-    // change_folder's step 4). The data callback marks itself inside
+    // device to call again"). The data callback marks itself inside
     // (Impl::in_callback): stored true, seq_cst, as its first act, and
     // cleared, seq_cst, at every exit (InCallbackGuard); its gate's one load
     // of the session word is seq_cst and follows that store. Here the
@@ -1005,8 +951,7 @@ bool GuiPlayback::ensure_device_available_for_play() {
 //      shutdown() and the dead-stream reopen use): the handle is freed with
 //      no callback alive, the error callback's included;
 //   3. the latch raised over no stream — the drop's state for every reader:
-//      device_unavailable true, stream_dead true (gui_main's poll resets
-//      the noise voice's sequence on it, no fill running), `output_rate` 0
+//      device_unavailable true, stream_dead true, `output_rate` 0
 //      (close_stream's), the playing bit down (stop's) — and `suppressed`.
 // Over a stream already dead or absent (a drop, a refused reopen) the same
 // three run, the close closing what stands. With no device standing yet
@@ -1048,16 +993,6 @@ bool GuiPlayback::device_released() const {
 // reopens, so a face that counted them would grey a button whose press plays.
 bool GuiPlayback::device_absent() const {
     return !impl_ || !impl_->device_ready;
-}
-
-// THE DROP'S LATCH ALONE (contract at the declaration): the error callback's
-// `stream_dead`, set once per drop (and by RELEASE over the stream it
-// closed, release_device and init's released arm) and cleared by the first
-// reopen attempt
-// (close_stream inside reopen_stream_if_dead) — never the null stream a
-// refused reopen leaves, which device_unavailable also counts.
-bool GuiPlayback::stream_dead() const {
-    return impl_ && impl_->stream_dead.load(std::memory_order_acquire);
 }
 
 int64_t GuiPlayback::cursor() const {

@@ -1622,7 +1622,7 @@ void refresh_status_bar(AppState& app, GuiPlatform& gui) {
 // (GuiPlayback::device_released, architect 2026-11-26) — are held against
 // the struct's
 // DeviceConfig::lit_lamps, and on a difference the struct takes the live
-// set and the config is written ONCE, by the level case's own road
+// set and the config is written ONCE, by the settings editor's one road
 // (GuiSettingsEditor::persist_device_config: a failure prints and cards,
 // the struct keeping the live set, so a failed write is not retried every
 // tick). WHY HERE, ONE SITE: it reads the bits, not the acts, so EVERY
@@ -1680,8 +1680,8 @@ void refresh_lit_lamps(AppState& app, GuiSettingsEditor& settings_editor,
 // three and four fifths presents at the beat. NO TIMER OF ITS OWN: the tick is the clock, the
 // stamps' arithmetic independent of the poll cadence (`now_ms`, monotonic_ms(), read once per refresh).
 // A DEAD DEVICE STREAM SHOWS NOTHING HERE (architect 2026-11-24: the clip
-// lamp is lit or at rest, no third face; the reconnect is NOISE's tap,
-// finish_level_press_release). Each EDGE of a bit damages
+// lamp is lit or at rest, no third face; the next play reopens the stream).
+// Each EDGE of a bit damages
 // that lamp's own square (logo_lamp_rects, the painter's own layout)
 // through the platform's damage road, and nothing is damaged while a bit
 // holds.
@@ -1764,11 +1764,10 @@ void refresh_logo_lamps(AppState& app, GuiPlatform& gui,
 // ONE PROJECT'S SESSION — everything that is ONE PER PROJECT, built around
 // `project`'s source, run, and torn down before this returns (the loop
 // contract is at platform.h; gui_main below is the loop). The window, the
-// input core, the device config, the noise, the held display width and the
+// input core, the device config, the held display width and the
 // render cache are the caller's and outlive every call.
 GuiProjectOutcome run_project(GuiPlatform&            gui,
                               DeviceConfig&           device_config,
-                              GuiNoise&               noise,
                               int&                    held_display_width_px,
                               RenderCache&            render_cache,
                               const GuiProjectSource& project,
@@ -1776,13 +1775,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     AppState     app;
     GuiAudio     audio;
     GuiPlayback  playback;
-    // THE NOISE'S VOICE, ATTACHED BEFORE THE DEVICE EXISTS (2026-10-28,
-    // noise.h): this project's engine mixes the app's one voice under its own
-    // from its first callback to its shutdown below, the pointer never moving
-    // while a callback can run (GuiPlayback::attach_noise). The lamp is the
-    // app's, so it survives this project's end and the next engine's init
-    // picks the voice up where it stood (GuiNoiseVoice's thread note).
-    playback.attach_noise(noise.voice());
     WaveformCache wf_cache;
     // Top-strip flag rects live on their own surface, rebuilt
     // synchronously from on_tick. Constructed alongside wf_cache so they share
@@ -1800,10 +1792,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     app.device_config = &device_config;
     app.gui_scale     = device_config.gui_scale;
     app.projects_repo = device_config.projects_repo;
-    // THE NOISE, the app's one, reached by pointer the device config's way
-    // (AppState::noise): the NOISE case's face, its drag and tap and
-    // the settings editor's three noise arms read it.
-    app.noise         = &noise;
 
     // THE WINDOW, ONCE PER PROCESS: the first project's session opens it and
     // every later one inherits it standing (the loop contract, platform.h).
@@ -2676,48 +2664,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // (THE PLAYHEAD'S LINE OWES THE TICK NOTHING: one static tone,
         // 2026-11-04, render_playhead's paragraph, render.h.)
 
-        // THE NOISE'S POLL, ON EVERY TICK for the same reason (2026-10-28,
-        // noise.h): the bed plays under every mode a return below stands for,
-        // so its two per-tick questions are asked ahead of all of them — a
-        // load that failed under an audible level darkens the voice and
-        // greys the NOISE case (GuiNoise::tick), and a dead stream resets the
-        // voice's sequence (the block below). Nothing is damaged here: the
-        // roster's per-tick comparator below carries the NOISE case's enabled
-        // edge, and a drop moves no level (the case paints its level).
-        noise.tick();
-
-        // THE BED FOLLOWS THE NO-AUTO-RECOVER RULE (architect 2026-10-28,
-        // "we should follow the rule, iPhone does this also"; the route
-        // drop's ruling 2026-11-05: the bed resumes at the next reopen,
-        // its level untouched). A route drop (headphones connected or taken
-        // off) kills the AAudio stream, and the bed sounds only through the
-        // running stream's callback, so nothing sounds until a press reopens
-        // it. ONE QUESTION per tick — the latch (GuiPlayback::stream_dead),
-        // AUDIBLE OR NOT — and the answer RESETS THE VOICE'S SEQUENCE
-        // (GuiNoise::reset_on_dead_stream, whose precondition is this very
-        // read): no grace, no reopen, no card, the level and the switch as
-        // they stand. The level is not asked because a voice at -inf may
-        // still hold a sequence mid-fade — a fall to -inf within the 40 ms
-        // fade-out just before the drop leaves `cur` standing with a fade tail
-        // for the next reopen to play. The drop is a loud fault the music
-        // already answers with "the next play press reopens the device" (the
-        // error callback's "nothing recovers by itself", playback_aaudio.cpp);
-        // the bed answers the same way, silent, and that reopen is its resume
-        // — a fresh random segment, the fade-in, on the new stream. The call
-        // touches neither the stream nor the latch, so every tick below still
-        // reads the drop exactly as it did. The latch stands until a press
-        // reopens, so this calls again on every tick of the dead interval, its
-        // writes idempotent and no fill running. THIS IS THE PRESS-LESS DROP'S
-        // ROAD ALONE — and RELEASE's, whose closed stream wears the drop's
-        // latch (GuiPlayback::release_device, architect 2026-11-26) — (noise.h's
-        // head, the two roads): on Android input drains
-        // ahead of this tick, and a press that reopens first — Play, an
-        // audition start, the car's Play at a connect — clears the latch
-        // before this read, so the reopen resets the sequence itself ahead of
-        // its close (close_dead_stream, playback_aaudio.cpp) and this tick
-        // then reads no drop.
-        if (playback.stream_dead()) noise.reset_on_dead_stream();
-
         // Startup file load, deferred out of pre-run() to the first tick on an
         // adopted window (has_initial_configure: the first on_resize lands
         // once run() is pumping, the platform's owed fire) — under the open's presentation hold, which
@@ -3066,7 +3012,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // strip): ONE RECT A DRIFTED KEY, THE UNION OF ITS STASHED PAINTED
             // EXTENT AND ITS BOX (RedesignButtonFace::painted and ::rect —
             // the key's box, border included (the linked groups,
-            // 2026-11-19); NOISE's the entry). That rect holds every pixel the
+            // 2026-11-19)). That rect holds every pixel the
             // drift can change — every pixel a linked member's state moves
             // lies inside its own box, its seams and its group's corners
             // included (materials.h's paint_linked_group), and the repaint
@@ -3802,11 +3748,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // card. That stop lowers the scanner flag, so the guard returns and
         // this branch is never reached: the act ends once, with one sentence.
         // The reopen is the press's and never the tick's — the
-        // audition's arm reads the latch, as the render player's tick does,
-        // and the noise bed's poll on stream_dead (above, in the loop body)
-        // resets the voice's sequence at a drop, audible or not, and reopens
-        // nothing (2026-11-05: the bed resumes at the next press's
-        // reopen).
+        // audition's arm reads the latch, as the render player's tick does.
         const GuiAuditionSequence ended_audition = app.audition_sequence;
         playback_lifecycle.stop_playback_if_playing();
         ab_audition.advance_after_natural_end(ended_audition);
@@ -4152,15 +4094,12 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // playback_aaudio.cpp's THE STREAM'S LIFECYCLE), and a reopen is the one
     // moment it is torn down and brought back (the next session's init owns
     // the rate, and projects may differ in it): shutdown closes the stream
-    // and the next init opens and starts one. A LIT NOISE GAPS
-    // FOR IT and resumes where it was in the next session's first callback,
-    // no fade (GuiNoiseVoice's thread note, noise.h): after this line no
-    // callback of this engine touches the voice. WITH RELEASE LIT ACROSS THE
+    // and the next init opens and starts one. WITH RELEASE LIT ACROSS THE
     // SWITCH (architect 2026-11-26) the old stream is already closed, the
     // next project seats the stored lamp and its init opens and starts
     // nothing (GuiPlayback::init's released arm), so there is no stop and no
-    // start at this reopen, and an audible bed stays silent until one of
-    // the release's three ends opens a stream.
+    // start at this reopen, and nothing streams until one of the release's
+    // three ends opens a stream.
     playback.shutdown();
     // Join the render worker before cache teardown so a render completing
     // during shutdown cannot touch the dismantled cache. Idempotent; the
@@ -4292,33 +4231,6 @@ int gui_main() {
     // painter reads the palette through palette() (render.h's palette block).
     install_palette();
 
-    // THE NOISE, ONCE PER PROCESS (architect 2026-10-28, noise.h): the
-    // background sound's one owner, constructed beside the config it reads —
-    // the folder under `noise/` beside the config that the `noise` key names
-    // probed here (absent is the ordinary state and silent; an unlistable
-    // folder or a `.wav` out of shape one stderr line, the NOISE case grey;
-    // probed again only when the settings editor's `noise` arm changes the
-    // name, GuiNoise::change_folder), then the attenuation, the level and the
-    // crossfade handed to the voice (the config is required, so all four
-    // stand) — THE ATTENUATION BEFORE THE LEVEL (2026-11-05), so the
-    // gain the level's seat stores, and the bed's first fill reads, is the
-    // attenuated one (GuiNoise::set_attenuation_db). THE BED
-    // PLAYS FROM THE LAUNCH (architect 2026-11-05, the level its one
-    // switch): the level's seat AFTER the
-    // probe lights the voice and starts the loader where the persisted level
-    // is above -inf and the folder is there — the bank reads while the first
-    // project opens, and the bed begins, with the fade-in, when the first
-    // project's stream runs (the engine is per project: before a project
-    // opens nothing sounds). At -inf, a fresh install's value, nothing loads.
-    // Every project's engine mixes its voice (run_project's attach), and it
-    // outlives them all — shut down below, after the loop, when no engine is
-    // left to read its bank.
-    GuiNoise noise;
-    noise.probe(device_config.noise);
-    noise.set_attenuation_db(device_config.noise_attenuation_level);
-    noise.set_level_db(device_config.noise_level);
-    noise.set_crossfade_s(device_config.noise_crossfade_s);
-
     // WHICH PROJECT OPENS FIRST — the project model's question (startup_source,
     // project_model.h): the remembered project and then the first valid one
     // in name order. None is the blunt terminal line and exit 1: the app
@@ -4384,7 +4296,7 @@ int gui_main() {
     int  exit_status = 0;
     for (;;) {
         const GuiProjectOutcome outcome =
-            run_project(gui, device_config, noise,
+            run_project(gui, device_config,
                         held_display_width_px, render_cache, project,
                         window_up);
         if (outcome.reopen.empty()) {
@@ -4402,11 +4314,6 @@ int gui_main() {
         project = *next;
     }
 
-    // THE NOISE GOES DOWN AFTER EVERY ENGINE (noise.h): each run_project's
-    // playback.shutdown has run and its engine is destroyed, so no callback
-    // holds the bank; the loader is joined and the bank freed here (the
-    // destructor's call again is a no-op).
-    noise.shutdown();
     gui.shutdown();
     // Remove this process's render-cache directory.
     render_cache.shutdown();

@@ -202,25 +202,6 @@ namespace {
 // STDERR / STDOUT PROSE FOLLOWS THE SAME RULES (2026-08-02): ONE set for
 // both surfaces.
 
-// ARC'S ENTRY'S LENGTHS (architect 2026-11-19; GTK's `entry`): the box on
-// the keys' rows, the key's height (28 U
-// at the default, 56 device rows on the tablet), its WIDTH kEntryPadsU (18 U)
-// PLUS THE ADVANCE OF ITS SPECIMEN — the widest text it holds, in its face
-// at the live scale — ROUNDED UP TO A WHOLE U, then through scaled_px; its
-// text's PEN kEntryPenU (9 U, materials.h) inside its left edge, its
-// BASELINE by the line-box rule in the key's height (+18 U in the 28 U box,
-// line_box_baseline). NOISE's specimens below (39 U, 78 device px on the
-// tablet). The painter is materials.h's paint_entry, which owns the entry's
-// own height and pen (kEntryHeightU, kEntryPenU; the value sub-page's
-// entry stands on no key row and takes both).
-constexpr double kEntryPadsU = 18.0;
-static int entry_w_px(GuiFace face, std::string_view specimen) {
-    const double adv_px =
-        text_shape::memoized_run(gui_font(face), specimen)->width_px;
-    const double factor = gui_scale_factor();
-    const double adv_u  = factor > 0.0 ? adv_px / factor : 0.0;
-    return scaled_px(std::ceil(kEntryPadsU + adv_u), 1);
-}
 // A LABEL'S SLOT (2026-11-19: the controls rows' time labels and the
 // score viewer's page cell, GTK labels, no entry round
 // them): its specimen's advance in its face at the live scale, ROUNDED UP TO
@@ -232,29 +213,14 @@ static int label_w_px(GuiFace face, std::string_view specimen) {
     const double adv_u  = factor > 0.0 ? adv_px / factor : 0.0;
     return scaled_px(std::ceil(adv_u), 1);
 }
+// A TEXT'S BASELINE ON THE KEYS' ROWS (architect 2026-11-19; GTK's
+// `entry`): the line-box rule in the key's height (+18 U in the 28 U box,
+// line_box_baseline) — the controls rows' time labels and the score
+// viewer's page cell.
 static double entry_baseline(const GuiFont& font, const GuiRect& entry) {
     return line_box_baseline(font, static_cast<double>(entry.y),
                              kKeyHeightU);
 }
-// NOISE's specimens and its box's width (the head above; architect
-// 2026-11-19): the case prints one decimal under 10 dB
-// of magnitude and none from 10 (format_level_db_face), so the entry is the
-// pads plus THE WIDEST ADVANCE OF THE FOUR SHAPES IT CAN TAKE — a one-decimal
-// number, a two-digit one at the travel's floor and its neighbor, and -inf:
-// at Regular 12 U "-9.5" 20.68 U, "-22" and "-60" 17.34 U, "-inf" 16.67 U,
-// so ceil(18 + 20.68) = 39 U, 78 device px on the tablet (the digits are
-// tabular: every one-decimal number is "-9.5"'s advance, "0.0" one minus
-// short of it). The ceiling is monotone, so the widest specimen's box is
-// the widest box.
-constexpr std::array<std::string_view, 4> kNoiseEntrySpecimen = {
-    "-9.5", "-22", "-60", "-inf"};
-static int noise_entry_w_px() {
-    int w = 0;
-    for (const std::string_view s : kNoiseEntrySpecimen)
-        w = std::max(w, entry_w_px(GuiFace::Body, s));
-    return w;
-}
-
 // The key's drawing (its rule at the definition below).
 void paint_key_glyph(cairo_t* cr, const GuiRectF& key, icons::Icon icon,
                      uint32_t tone);
@@ -317,73 +283,6 @@ void paint_roster_group(cairo_t* cr, AppState& app, const GuiAudio& audio,
         paint_key_glyph(cr, linked_key_box(x, y, static_cast<int>(i)),
                         redesign_button_icon(app, audio, ids[i]),
                         key_ink_tone(faces[i]));
-}
-
-// THE LEVEL CASE'S PAINTER — NOISE AS ARC'S ENTRY WITH ARC'S ENTRY PROGRESS
-// (architect 2026-11-19; the ruling of the case itself at
-// RedesignButton::IconNoiseLevel, app_state.h, architect 2026-11-05): the
-// `noise_level` SLIDER at the top icon row's third run's tail, a run gap
-// after it, ITS OWN BOX `entry` (noise_entry_w_px
-// wide, the key's height): THE ENTRY (materials.h's paint_entry: the canvas
-// tone in a one-U `well_border`, its corners 3 U) — NEVER LIT, NEVER PRESSED:
-// a slider shows its value (his "no press face on the cases", 2026-11-05);
-// HOVERED, ITS FILL ALONE (architect 2026-11-24): `face` the entry's
-// picture as painted (AppState::FaceFades::as_painted, its caller's, a
-// roster face of two looks, Rest and Hover), the fill `key_hover_face` by
-// its Hover weight over the entry's own (paint_entry; Arc's one hover fill
-// for a control pressed or dragged, materials.h's THE HOVER), the ring, the
-// number and the line unchanged in both looks — and THE LEVEL ON IT AS
-// ARC'S ENTRY PROGRESS: a 2 U line of the accent
-// along the entry's foot inside its border, from the left over t of the
-// inner width, cut by the inner corner, t the exact level's travel fraction
-// (level_travel_fraction, the square-law taper, app_state.h: 0 dB the whole
-// width, -9 dB 0.596 of it, -inf none) — its right end a real x, every
-// column it crosses at its coverage, so the line moves with every change of
-// the level, however small. AT -inf NO LINE. THE NUMBER: one decimal under
-// 10 dB of magnitude, none from 10 — "0.0", "-9.5", "-22", "-inf"
-// (format_level_db_face, THE LEVEL GRAMMAR, device_config.h; architect
-// 2026-11-19: "doesn't need decimals once it hits 10"), the case's
-// own `noise_level` alone (the bed's fixed attenuation is not printed,
-// noise.h's head), in the BODY face (Regular 12 U), CENTERED IN THE ENTRY
-// (architect 2026-11-19: "I guess the text should
-// probably be centered" — "Agree."; alignment is the app's property in GTK,
-// its default left, and the entry is its widest number's width, so a
-// left-aligned "-inf" left air on its right): the shaped run's advance
-// centered on the entry's inner width at its exact place, no rounding (the
-// border is one U each side, so the inner width's center is the box's), on
-// the line-box baseline, `text` — at -inf too
-// (architect 2026-11-17: "Negative INF on the noise slider should
-// not have a disabled color because it's still enabled"). DISABLED
-// (`enabled` false — no folder or a failed load, and the roster's blanket
-// greys: a load, an overlay, the on-screen keyboard standing, a question's
-// page or the progress page; roster_greyed_whole, architect 2026-11-20): THE
-// NUMBER AT 35 % OVER THE FILL (Arc's insensitive entry; the row's
-// `entry_dim_text`, its arithmetic at its line, gui_theme.h) and NO LINE.
-// The run shaped through the memo (memoized_run: a few dozen spellings).
-// THE REPAINT: every change of the case's level damages its box explicitly
-// (GuiInputHandler::apply_level_case) — the per-tick comparator watches no
-// level — and the enabled edge is the comparator's as every key's.
-void paint_level_case(cairo_t* cr, const GuiRect& entry, bool enabled,
-                      double level_db, const FaceMix& face) {
-    if (entry.w <= 0 || entry.h <= 0) return;
-    const double t = std::clamp(level_travel_fraction(level_db), 0.0, 1.0);
-    paint_entry(cr, entry,
-                enabled && t > 0.0 ? std::optional<double>(t) : std::nullopt,
-                /*focused=*/false, face);
-    const GuiFont font = gui_font(GuiFace::Body);
-    const text_shape::SharedRun run =
-        text_shape::memoized_run(font, format_level_db_face(level_db));
-    const GuiThemeTones& tones = kArcDarkTones;
-    const uint32_t ink = enabled ? tones.text : tones.entry_dim_text;
-    cairo_save(cr);
-    cairo_rectangle(cr, entry.x, entry.y, entry.w, entry.h);
-    cairo_clip(cr);
-    set_palette_source(cr, hex(ink));
-    const double pen_x = static_cast<double>(entry.x) +
-                         (static_cast<double>(entry.w) - run->width_px) / 2.0;
-    text_shape::show_shaped_run(cr, *run, pen_x,
-                                entry_baseline(font, entry));
-    cairo_restore(cr);
 }
 
 // THE RENDER PLAYER'S GLYPHS (architect 2026-11-01; the acts' drawings as
@@ -674,10 +573,9 @@ AppState::RedesignButtonFace& publish_button_face(
 // THE HORIZONTAL WALK (architect 2026-10-22: "push all icons
 // together … add a spacing after render, and after flatten"): the roster's
 // left members in THREE RUNS on the body tone — Open Project .. Render,
-// Zoom In .. Flatten, Play Renders .. Tooltips — EACH RUN ONE LINKED GROUP,
+// Zoom In .. Flatten, Play Renders .. Release — EACH RUN ONE LINKED GROUP,
 // Arc's linked buttons (2026-11-19: no part inside a run; materials.h's THE
-// KEY and linked_group_w_px), NOISE's entry a run gap after the third, and
-// the run gap of ground between two (render.h's program_run_gap_px,
+// KEY and linked_group_w_px), and the run gap of ground between two (render.h's program_run_gap_px,
 // kRunGapU, 6 U, 12 device px on the tablet;
 // redesign_button_opens_icon_run, app_state.h, the runs' leaders); the
 // right seven — the history opener, the two view pairs and the tab pair
@@ -785,9 +683,10 @@ constexpr IconRowDef kIconRowButtons[] = {
     // toggle's does.
     {RedesignButton::IconReadOnly},
     // THE SCORE (architect 2026-10-26), between the padlock and Settings
-    // (architect 2026-11-10: the run reads PLAYER LOCK SCORE SETUP TIPS
-    // NOISE; RELEASE between TIPS and NOISE, architect 2026-11-26): bare `m`, the score viewer's opener and, while it stands, its
-    // closer (RedesignButton::IconScore).
+    // (architect 2026-11-10; RELEASE after TIPS, architect 2026-11-26: the
+    // run reads PLAYER LOCK SCORE SETUP TIPS RELEASE): bare `m`, the score
+    // viewer's opener and, while it stands, its closer
+    // (RedesignButton::IconScore).
     {RedesignButton::IconScore},
     // SETTINGS (architect 2026-09-29), right after the Score key (architect
     // 2026-11-10) and ahead of the tooltip lamp (architect 2026-10-01: help
@@ -800,18 +699,15 @@ constexpr IconRowDef kIconRowButtons[] = {
     // 2026-11-24), and while dark no tooltip
     // shows anywhere; lit, the Qt model as ruled.
     {RedesignButton::IconTooltips},
-    // RELEASE (architect 2026-11-26: "put it before noise"), behind the
-    // tooltip lamp, the LAST MEMBER OF THE THIRD RUN'S LINKED GROUP — its
-    // box sharing TIPS's seam column inside the group's one ring — NOISE's
-    // entry a run gap after it: the lamp that closes the sound device's
-    // stream, the keep-alive with it (RedesignButton::IconRelease).
+    // RELEASE (architect 2026-11-26), behind the tooltip lamp, the LAST
+    // MEMBER OF THE THIRD RUN'S LINKED GROUP AND OF THE LEFT WALK — its box
+    // sharing TIPS's seam column inside the group's one ring: the lamp that
+    // closes the sound device's stream, the keep-alive with it
+    // (RedesignButton::IconRelease). On the tablet at the defaults the left
+    // walk ends short of the left runs' limit (the right run's first face
+    // less the run gap, icon_row_seats; THE FIT at paint_icon_row's width
+    // math).
     {RedesignButton::IconRelease},
-    // THE LEVEL CASE (architect 2026-11-05), the third run's last: NOISE,
-    // the `noise_level` slider (RedesignButton::IconNoiseLevel, app_state.h;
-    // paint_level_case above). On the tablet at the defaults the left walk
-    // ends short of the left runs' limit (the right run's first face less
-    // the run gap, icon_row_seats; THE FIT at paint_icon_row's width math).
-    {RedesignButton::IconNoiseLevel},
 };
 
 // THE HISTORY STAND-INS — THE TOP ICON ROW'S ONE MODE SWAP (architect
@@ -836,9 +732,8 @@ constexpr IconRowDef kIconRowButtons[] = {
 // and THE ITERATION GROUP (Ctrl+B, bare `i`, Ctrl+F). No other group is
 // refused whole in the view: the zoom group keeps Zoom In, Zoom Out and Zoom
 // to Fit (`=`, `-` and bare `0`) and the render-entry group Play Renders
-// (bare `l`), the tooltip lamp (bare backslash), the release lamp (its
-// internal chord, architect 2026-11-26) and the level case (no chord, LIVE by
-// the walk's own arm).
+// (bare `l`), the tooltip lamp (bare backslash) and the release lamp (its
+// internal chord, architect 2026-11-26).
 //
 // THE SLOTS: UNDO'S THREE (Undo, Redo and Render) take the view's two acts,
 // Revert and Load in Place, so that group stands one case narrower in the
@@ -850,8 +745,8 @@ constexpr IconRowDef kIconRowButtons[] = {
 // stand-ins (kTransportHistoryStandIns). The zoom group stands on the four
 // members the view does not refuse in every session (Zoom In, Zoom Out,
 // Zoom to Fit and Waveform Magnification, architect 2026-10-12: he wants to
-// magnify while walking history) and the render-entry group on four (Play
-// Renders, Enable Tooltips, Release and the level case), their others hidden
+// magnify while walking history) and the render-entry group on three (Play
+// Renders, Enable Tooltips and Release), their others hidden
 // (history_mode_hides_button, paint_icon_row's walk).
 // The history opener and the three pairs are right-anchored and do not
 // move (kIconRowHistoryOpener).
@@ -1014,8 +909,7 @@ constexpr IconRowDef kIconRowRightRun[] = {
 // top — the bottom icon row's left run, the render player's and the score
 // viewer's time labels and page cell, the lists' rows, the
 // pages' lines, the word buttons' words and the value sub-page's entry, the
-// status bar, the cards, the tooltip, the
-// NOISE number, the ruler's digits (render.h's ruler_baseline_px) and the
+// status bar, the cards, the tooltip, the ruler's digits (render.h's ruler_baseline_px) and the
 // cues' labels (cue_baseline_px, the flag editor's caret and selection band
 // the label face's line box under it, cue_line_box_top_px). THE TITLE BAR'S
 // TEXT stands on a stated baseline (kTitleBaselineU; paint_title_bar). (This
@@ -1335,8 +1229,8 @@ static void icon_row_walk(bool history,
 // at well_columns), and THE LEFT RUNS' LIMIT stands one run gap left of its
 // first box. THE LEFT WALK's first box starts 6 U INSIDE THE PANEL'S LEFT
 // EDGE, EACH RUN ONE LINKED GROUP (linked_group_w_px, materials.h: its
-// members sharing one seam column each), the next group — or NOISE's entry
-// at the third run's tail — a run gap after it.
+// members sharing one seam column each), the next group a run gap after
+// it.
 struct IconRowSeats {
     int btn_y = 0;
     int gap = 0;
@@ -1592,8 +1486,8 @@ void GuiPaintHandler::paint_icon_row(cairo_t* cr) {
     // THE TOP ICON ROW (the lane at the window's top, the window's width):
     // the title bar, Arc's pad, the cases, the pad on the body tone
     // (architect 2026-11-19; 7 U each side, architect 2026-11-20), the left
-    // members in THREE RUNS and the right seven in ONE — THIRTY members
-    // outside the history view and TWENTY-ONE inside it, COUNTED off the roster
+    // members in THREE RUNS and the right seven in ONE — TWENTY-NINE members
+    // outside the history view and TWENTY inside it, COUNTED off the roster
     // enum, the painter's tables and the run leaders: OPEN PROJECT at the
     // row's head (architect 2026-10-07, its Revert twin with it) with SAVE,
     // UNDO, REDO and RENDER behind it in the first run; ZOOM IN, ZOOM OUT,
@@ -1602,8 +1496,7 @@ void GuiPaintHandler::paint_icon_row(cairo_t* cr) {
     // GROUP (the BPM opener, grid iteration mode and FLATTEN) in the second;
     // the RENDER-ENTRY group (Listen, the READ-ONLY toggle, the SCORE key —
     // between the padlock and Settings, architect 2026-11-10 — SETTINGS,
-    // ENABLE TOOLTIPS and RELEASE, one linked group, with the level case,
-    // NOISE, its own entry a run gap behind) the third — then,
+    // ENABLE TOOLTIPS and RELEASE, one linked group) the third — then,
     // RIGHT-ANCHORED, THE HISTORY OPENER attached to THE VIEW PAIRS and THE
     // TAB PAIR (kIconRowRightRun). IN THE HISTORY VIEW the history group's four
     // icon-row companions stand in two groups' slots — Revert and Load in
@@ -1621,8 +1514,8 @@ void GuiPaintHandler::paint_icon_row(cairo_t* cr) {
     // Presets behind Zoom In, Zoom Out, Zoom to Fit and the magnification
     // lamp (which the view admits, architect 2026-10-12: he wants to magnify
     // while walking history), and the padlock, the Score key and Settings
-    // between Play Renders and Enable Tooltips, the release lamp and the
-    // level case behind it standing — its neighbors closing up and its run standing while any
+    // between Play Renders and Enable Tooltips and the release lamp behind
+    // it standing — its neighbors closing up and its run standing while any
     // member does. What the view refuses only BY STATE (Save with nothing to
     // commit, Revert with no subject, Load in Place over an empty walk) and
     // what any other mode refuses wears the DEAD FACE, and a window too
@@ -1638,29 +1531,27 @@ void GuiPaintHandler::paint_icon_row(cairo_t* cr) {
     // the right group 492 (seven keys, architect 2026-11-24), its last box
     // ending 12 px inside the panel's right edge (columns 1800..2291).
     // Outside the history view the LEFT WALK
-    // is three groups of 5, 11 and 6 and NOISE's entry (39 U, 78 px:
-    // noise_entry_w_px),
-    //   352 + 12 + 772 + 12 + 422 + 12 + 78 = 1660,
+    // is three groups of 5, 11 and 6,
+    //   352 + 12 + 772 + 12 + 422 = 1570,
     // from column 12: OPEN .. RENDER 12..363, IN .. FLATTEN 376..1147,
-    // PLAYER .. RELEASE 1160..1581, NOISE 1594..1671 — 128 px of ground before
-    // the history opener; inside the view three groups of 4, 6 and 3 (Open,
-    // Save, Revert, Load in Place | Zoom In, Zoom Out, Zoom to Fit, the lamp,
-    // Cumulative, Session | Play Renders, Enable Tooltips, Release) and NOISE,
-    //   282 + 12 + 422 + 12 + 212 + 12 + 78 = 1030.
+    // PLAYER .. RELEASE 1160..1581 — 218 px of ground before the history
+    // opener; inside the view three groups of 4, 6 and 3 (Open, Save,
+    // Revert, Load in Place | Zoom In, Zoom Out, Zoom to Fit, the lamp,
+    // Cumulative, Session | Play Renders, Enable Tooltips, Release),
+    //   282 + 12 + 422 + 12 + 212 = 940.
     // A roster move restates these numbers.
     // THE FIT, the one statement every other site points to: outside the
     // view the left walk must end a run gap short of the right group — the
     // left runs' limit, the right group's first box less the run gap, 2304
     // − 12 − linked_group_w_px(7) − 12 = 1788 on the tablet at 200 % (the
     // tab pair's seven, architect 2026-11-24) — and
-    // there it ends at column 1671, so every member stands and NOISE stays
-    // (inside the view
+    // there it ends at column 1581, so every member stands (inside the view
     // the shorter walk the more so). On a window too narrow the overflow rule
     // (kIconRowViewPairs) answers: every member whose box would end past the
     // limit publishes the empty rect and paints nothing — no key is cut, so
     // every ring closes whole — the right group whole, and every seat where
-    // it stood, the members after a dropped one keeping theirs, NOISE first
-    // (the walk's last member), then the third group's keys from its tail.
+    // it stood, the members after a dropped one keeping theirs, the third
+    // group's keys from its tail (RELEASE, the walk's last member, first).
     // No assert stands on the fit: the empty publication is the whole answer
     // at every width.
     //
@@ -1673,10 +1564,7 @@ void GuiPaintHandler::paint_icon_row(cairo_t* cr) {
     // look (Arc's `:active` and `:checked`, 2026-11-19), and AT REST UNDER
     // THE HOVERING PEN Arc's hover
     // face (architect 2026-11-20; paint_roster_group's hover span, the rule
-    // AppState::FaceFades's); THE LEVEL CASE its own painter
-    // (paint_level_case: Arc's entry, the level its progress line, never lit,
-    // never pressed, its fill alone hovered, architect 2026-11-24). The
-    // pointer walk finds the tooltip's
+    // AppState::FaceFades's). The pointer walk finds the tooltip's
     // button (recompute_redesign_button_hover).
     // THE DISABLED FACE (the truthful-buttons ruling): a key greys wherever
     // its press would be a no-op, and WHICH KEYS WEAR IT is
@@ -1697,7 +1585,7 @@ void GuiPaintHandler::paint_icon_row(cairo_t* cr) {
     // to the top line, the title bar") under every group, between them, at
     // a group's rounded corners and in its two pads, NO LINE between it and
     // the title bar (a tone change only) — laid first under every clip, so
-    // the keys' rings and the entry stamp their exact coverage over a fresh
+    // the keys' rings stamp their exact coverage over a fresh
     // ground. The title bar its own fill (paint_title_bar); the keys Arc's
     // linked buttons (paint_roster_group) with their drawings on them
     // (paint_key_glyph).
@@ -1722,9 +1610,7 @@ void GuiPaintHandler::paint_icon_row(cairo_t* cr) {
     // materials.h) — rides beside it; the box is also the painted extent the
     // publication's coverage test and the repaint read, and the damage of a
     // drift or a press (every pixel a member's state moves lies inside its
-    // own box, its group's corners included). NOISE IS ARC'S ENTRY a run gap
-    // after the third run's group (paint_level_case). The tooltip names the
-    // act.
+    // own box, its group's corners included). The tooltip names the act.
     const IconRowSeats seats = icon_row_seats(app, lane);
     const int btn_y      = seats.btn_y;
     const int left_limit = seats.left_limit;
@@ -1780,13 +1666,11 @@ void GuiPaintHandler::paint_icon_row(cairo_t* cr) {
 
     // THE LEFT RUNS, IN TWO PASSES: the walk (icon_row_walk, above) lays
     // out every standing member into its run first, and the runs are then
-    // seated and painted, each run's keys ONE GROUP and THE LEVEL CASE,
-    // where a run holds it (the third), ITS OWN ENTRY A RUN GAP AFTER THAT
-    // GROUP. THE OVERFLOW RULE (kIconRowViewPairs; THE FIT at the width
-    // math above): a group keeps the members whose boxes end at or before
-    // the left runs' limit — whole at every width the row fits (the
-    // tablet's included) — and every member past it, NOISE's entry
-    // included, publishes the EMPTY rect and paints nothing, which contains
+    // seated and painted, each run's keys ONE GROUP. THE OVERFLOW RULE
+    // (kIconRowViewPairs; THE FIT at the width math above): a group keeps
+    // the members whose boxes end at or before the left runs' limit — whole
+    // at every width the row fits (the tablet's included) — and every member
+    // past it publishes the EMPTY rect and paints nothing, which contains
     // no point and refreshes its bits unconditionally (publish_button_face):
     // NO KEY IS CUT, so every group's ring closes whole round the members
     // that stand. The same clip as ever bounds the paint at the limit.
@@ -1809,57 +1693,13 @@ void GuiPaintHandler::paint_icon_row(cairo_t* cr) {
     int x = seats.left_x;
     for (const std::vector<IconRowDef>& run : runs) {
         std::vector<RedesignButton> keys;
-        bool level = false;
-        for (const IconRowDef& def : run) {
-            if (redesign_button_is_level_case(def.id))
-                level = true;
-            else
-                keys.push_back(def.id);
-        }
+        for (const IconRowDef& def : run) keys.push_back(def.id);
         const int n = static_cast<int>(keys.size());
         int n_whole = 0;
         while (n_whole < n && x + linked_group_w_px(n_whole + 1) <= left_limit)
             ++n_whole;
         paint_group(keys, x, n_whole);
         if (n > 0) x += linked_group_w_px(n) + seats.gap;
-        if (level) {
-            // THE LEVEL CASE (architect 2026-11-05; Arc's entry,
-            // 2026-11-19): its box the entry a run gap after the
-            // group, the key's height, noise_entry_w_px wide — the published
-            // rect, the hit box (no seam: it is no linked key) and the
-            // damage — its own painter (paint_level_case: the entry, the
-            // level's progress line and its number, no lit or press look).
-            // ITS HOVER (architect 2026-11-24): a roster face of two looks,
-            // Hover where it is painted enabled and is the hovered face, else
-            // Rest — the disabled entry's fill is the resting one, so a
-            // greying starts no fade of its own — its picture as painted the
-            // one owner's (AppState::FaceFades::face_as_painted), which
-            // begins the fade of a look that moved.
-            const RedesignButton id = RedesignButton::IconNoiseLevel;
-            const GuiRect entry{x, btn_y, noise_entry_w_px(), icon_case_h_px()};
-            if (entry.x + entry.w > left_limit) {
-                (void)publish_button_face(cr, app, audio, playback,
-                                          target_render, id, GuiRect{});
-            } else {
-                AppState::RedesignButtonFace& face = publish_button_face(
-                    cr, app, audio, playback, target_render, id, entry, entry);
-                if (clip_meets(cr, entry)) {
-                    using FaceFades = AppState::FaceFades;
-                    const FaceFades::Face hover_face{
-                        FaceFades::Surface::Roster, redesign_button_index(id)};
-                    const FaceLook look =
-                        face.enabled && app.face_fades.hovered == hover_face
-                            ? FaceLook::Hover
-                            : FaceLook::Rest;
-                    paint_level_case(
-                        cr, entry, face.enabled,
-                        app.device_config->noise_level,
-                        app.face_fades.face_as_painted(hover_face, entry, look,
-                                                       /*exposed=*/true));
-                }
-            }
-            x += entry.w + seats.gap;
-        }
     }
     cairo_restore(cr);
 
@@ -3702,8 +3542,8 @@ constexpr int  kRulerMinorsPerStep = 8;
 // a rung is admissible while its minors stay at least this far apart, which puts
 // its labels at least 8x that apart, 112 U (224 device px on the tablet) — save
 // the coarsest rung's fallback below. 14 U, A WHOLE U (architect 2026-11-05:
-// "round each up" — every authored number a whole U, as kHoverSlopU,
-// render.h, and kNavZoomPxPerLevel, app_state.h): a gesture threshold, a
+// "round each up" — every authored number a whole U, as
+// kNavZoomPxPerLevel, app_state.h): a gesture threshold, a
 // double compare against gui_scale_factor(), not a painted length — the
 // minor pitch's floor is 28 device px on the tablet.
 constexpr double kRulerMinMinorPitchPx = 14.0;
@@ -6240,7 +6080,7 @@ void paint_value_page(cairo_t* cr, AppState& app, text_editor::State* ed) {
     const GuiRect entry    = l.entry;
     const int     pen_dx   = scaled_px(kEntryPenU);
     const int     caret_px = hairline_px();
-    paint_entry(cr, entry, std::nullopt, /*focused=*/true);
+    paint_entry(cr, entry);
     // THE SCROLL OFFSET (the head; GtkEntry's adjust_scroll): the inner
     // width, the run's travel past it, the session's last offset clamped to
     // that travel, then the caret brought inside [0, inner] by just enough.
@@ -6931,8 +6771,8 @@ void GuiPaintHandler::paint_modal_dialog(cairo_t* cr) {
     //        press arms on the published, current stash, the act at the
     //        lift (dispatch_modal_dialog_button). NO KEY REACHES EITHER PAGE
     //        and none has a focus.
-    //      THE TOP ICON ROW GREYS WHOLE, a lit key lit and inert — TIPS,
-    //        NOISE and a standing overlay's lit opener included
+    //      THE TOP ICON ROW GREYS WHOLE, a lit key lit and inert — TIPS
+    //        and a standing overlay's lit opener included
     //        (roster_greyed_whole, app_state.h) — fading as standing keys
     //        do (AppState::FaceFades).
     //      THE STATUS BAR under a question keeps its process line and drops
@@ -8330,7 +8170,7 @@ static void paint_modal_box(cairo_t* cr, const AppState& app,
 // render player's opener, icons.h's head); every other row its
 // LISTING'S OPENER KEY'S drawing (is_folder_overlay_opener's pairs, read off
 // redesign_button_icon so the row can never drift from its key) — the
-// settings page and its three value lists SETUP's gear, the trim presets
+// settings page and its value list SETUP's gear, the trim presets
 // PRESETS' bookmark, the BPM form BPM's note. THE VALUE SUB-PAGE IS A TEXT
 // INPUT AND WEARS NONE (paint_value_page). The drawing is the set's whole
 // 16 U canvas (kListDrawingBoxU) at the margin across and CENTERED IN THE

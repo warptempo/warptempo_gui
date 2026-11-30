@@ -2713,14 +2713,10 @@ static bool history_mode_allowlist_refuses(GuiKey key, GuiInputState mods,
     // reopen does (load_render_entry_in_place's close_history_mode). Bare
     // `'` stays the view's own load.
     const bool is_play_renders = (key == GuiKeys::L && bare);
-    // (NOISE, the top icon row's level case, carries no chord: the `h` chord
-    // walk answers it LIVE by its own arm, history_mode_refuses_button_
-    // chord, input_pointer.cpp — device state the view has no reason to
-    // refuse.)
     // THE RELEASE LAMP (architect 2026-11-26), its internal chord through
-    // the shared predicate: device state beside NOISE, touching nothing the
-    // view froze, so the view admits it and the key stands live in here by
-    // the derived partition, where NOISE stands.
+    // the shared predicate: device state, touching nothing the view froze,
+    // so the view admits it and the key stands live in here by the derived
+    // partition.
     const bool is_release_lamp = is_release_lamp_key(key, mods);
     return !(is_zoom_step || is_zero || is_play_renders ||
              is_view_selector || is_add_to_selection || is_tab_selector ||
@@ -6110,8 +6106,8 @@ void GuiInputHandler::open_settings_page(std::string_view seat_key) {
 
 // THE LIST: kSettingsEditorKeys exactly (architect 2026-10-28: the per-tab
 // keys and every key with a GUI lever stay off — "I won't set it
-// manually"; the level, shown and edited on the top icon row's NOISE case,
-// too — 2026-11-05, the main-page rule) EXCEPT the two the BPM key
+// manually"; the sticky lamps, shown and edited on their own keys, too —
+// the main-page rule) EXCEPT the two the BPM key
 // writes, `scale` and `bpm`, listed
 // as DISABLED rows (architect 2026-10-29: "bpm and scale should be viewable
 // but disabled. they are useful for notes"); the device keys first and the
@@ -6179,10 +6175,8 @@ void GuiInputHandler::return_to_settings_page(std::string seat_key) {
 // NOTHING (its lift never reaches here and the highlight never stands on
 // it; the guard states the rule). THE ROW'S KEY is its line's text up to the
 // first `=` (a key carries none). On the row of a key with a value list
-// (settings_key_has_value_list, kSettingsValueListKeys; the two levels
-// have no row, the main-page rule at kSettingsEditorKeys, the top icon
-// row's NOISE case the noise's one editing surface) THAT KEY'S VALUE LIST IS
-// SWAPPED IN,
+// (settings_key_has_value_list, kSettingsValueListKeys) THAT KEY'S VALUE
+// LIST IS SWAPPED IN,
 // in place, under this same picker session (build_value_list_rows), a
 // sub-page whose commit and Cancel return to this page
 // (return_to_settings_page). On every other row THE PAGE
@@ -6234,11 +6228,9 @@ void GuiInputHandler::settings_page_commit(int index) {
 // one (GuiSettingsEditor::setting_value, the writer's spelling, which every
 // row value shares), seated by the one set_highlight and centered in the
 // band (scroll_row_centered, architect 2026-10-26). Every listed key's live
-// value is in its list by the load wall's own grammars but `noise`'s, whose
-// live name may have no folder (the absent-folder rule, noise.h): NO ROW IS
-// LIT then (a row is lit only where it reflects something,
-// folder_overlay.h's head, architect 2026-11-27), as in a list with no rows
-// (set_highlight's -1).
+// value is in its list by the load wall's own grammar, so its row is lit (a
+// row is lit only where it reflects something, folder_overlay.h's head,
+// architect 2026-11-27).
 void GuiInputHandler::build_value_list_rows(const std::string& key) {
     AppState::FolderOverlay& ov = app.folder_overlay;
     ov           = AppState::FolderOverlay{};
@@ -6270,7 +6262,7 @@ void GuiInputHandler::build_value_list_rows(const std::string& key) {
 // line now carrying the value (return_to_settings_page, architect
 // 2026-10-28: "setting a value should also return to the main page").
 // No card on success (architect 2026-10-25): the change is the answer — the
-// colors, the sound, the NOISE case's face, the row's own text.
+// waveform, the row's own text.
 void GuiInputHandler::value_list_commit(int index) {
     if (!app.picker.active) return;
     if (app.folder_overlay.owner !=

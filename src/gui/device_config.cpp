@@ -5,9 +5,6 @@
 #include "frame_format.h"      // parse_authored_frame
 #include "parse_text_util.h"   // warptempo_parse::prefix_line_error
 
-#include <cassert>
-#include <charconv>
-#include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
@@ -23,7 +20,7 @@
 namespace {
 
 // The file's key set, in on-disk order — the writer's order, and THE
-// REQUIRED SET, every one of them: ELEVEN keys (architect 2026-11-22 /
+// REQUIRED SET, every one of them: SIX keys (architect 2026-11-22 /
 // 2026-11-26: a tuning number he has settled is a constexpr of the program,
 // not a key — the on-screen keyboard's key box and cap among them,
 // device_config.h's head). THE ORDER IS THE
@@ -40,26 +37,14 @@ namespace {
 // last_project, the one display key — a permanent key, the canvas's one
 // scaling concession (device_config.h's head).
 //
-// THE NOISE'S FOUR (architect 2026-10-28; the attenuation 2026-11-05):
-// `noise`, `noise_level`, `noise_attenuation_level` and `noise_crossfade_s`
-// FOLLOW `waveform_grow`, the folder before its loudness, the loudness's
-// fixed attenuation under it, and its crossfade. THE LEVEL NOISE'S TAP
-// RESTORES (architect 2026-11-24), `noise_restore_level`, stands beside the
-// level it restores, between `noise_level` and the attenuation.
-//
-// THE STICKY LAMPS (architect 2026-11-24): `lit_lamps` FOLLOWS the noise's
-// keys, the last.
+// THE STICKY LAMPS (architect 2026-11-24): `lit_lamps` FOLLOWS
+// `waveform_grow`, the last.
 constexpr const char* kDeviceConfigKeys[] = {
     "gui_scale",
     "projects_repo",
     "projects_path",
     "last_project",
     "waveform_grow",
-    "noise",
-    "noise_level",
-    "noise_restore_level",
-    "noise_attenuation_level",
-    "noise_crossfade_s",
     "lit_lamps",
 };
 // THE REQUIRED KEYS: every key of the writer's order (no key is optional,
@@ -71,54 +56,6 @@ constexpr std::span<const char* const> kDeviceConfigRequiredKeys(
 std::string format_gui_scale_percent(int percent) {
     char buf[32];
     std::snprintf(buf, sizeof(buf), "%d", percent);
-    return std::string(buf);
-}
-
-// THE LEVELS' CANONICAL SPELLING IN THE FILE (THE LEVEL GRAMMAR,
-// device_config.h; the exact double, 2026-11-05): `-inf` for the
-// off / mute value, else THE SHORTEST DECIMAL THAT ROUND-TRIPS, in fixed
-// notation (std::to_chars with chars_format::fixed and no precision: "0",
-// "-9", "-15.6", "-0.0108695652173913", "-60"), exactly what parse_level_db
-// admits back and reads as the same double — the level case's exact taper and
-// a typed attenuation stored whole. The writer's and the attenuation's
-// recall. A negative zero never reaches the writer (the taper normalizes
-// it, the grammar refuses "-0"); the add of 0.0 keeps that true of any
-// double. The buffer holds the longest fixed spelling of any double in the
-// range, a denormal's few hundred digits included.
-std::string format_level_db(double db) {
-    if (db == kLevelDbOff) return "-inf";
-    char buf[512];
-    const auto res = std::to_chars(buf, buf + sizeof(buf), db + 0.0,
-                                   std::chars_format::fixed);
-    assert(res.ec == std::errc{});
-    return std::string(buf, res.ptr);
-}
-
-// THE LEVEL'S SPELLING ON THE FACE (architect 2026-11-19: "doesn't need
-// decimals once it hits 10. So it should either have
-// single digit with one decimal or double digits with no decimal. That'll
-// tighten it up"): `-inf`; else the level rounded to the tenth and
-// normalized (+0.0, so -0.04 prints "0.0", never "-0.0") — a magnitude under
-// 10 AFTER THAT ROUNDING prints it, `%.1f` ("0.0", "-9.5", "-9.9"); from 10
-// on, the LEVEL rounded to the whole dB, `%.0f` ("-10", "-22", "-60"), so
-// -9.96 prints "-10". NOISE's number (paint_level_case) and nothing else:
-// the file keeps the exact value (format_level_db).
-std::string format_level_db_face(double db) {
-    if (db == kLevelDbOff) return "-inf";
-    const double tenth = std::nearbyint(db * 10.0) / 10.0 + 0.0;
-    char buf[32];
-    if (std::fabs(tenth) < 10.0)
-        std::snprintf(buf, sizeof(buf), "%.1f", tenth);
-    else
-        std::snprintf(buf, sizeof(buf), "%.0f", std::nearbyint(db) + 0.0);
-    return std::string(buf);
-}
-
-// The crossfade's canonical spelling (2026-10-28): `%d`, exactly what
-// parse_canonical_config_int admits back (device_config.h).
-std::string format_noise_crossfade_s(int s) {
-    char buf[32];
-    std::snprintf(buf, sizeof(buf), "%d", s);
     return std::string(buf);
 }
 
@@ -195,23 +132,6 @@ std::string format_device_config_text(const DeviceConfig& cfg) {
         } else if (k == "waveform_grow") {
             // The grow's canonical decimal (format_waveform_grow).
             s += format_waveform_grow(cfg.waveform_grow_quarters);
-        } else if (k == "noise") {
-            // The folder's name verbatim (is_noise_folder_name's grammar).
-            s += cfg.noise;
-        } else if (k == "noise_level") {
-            // The level's canonical decimal or -inf (format_level_db).
-            s += format_level_db(cfg.noise_level);
-        } else if (k == "noise_restore_level") {
-            // The restore's canonical decimal, never -inf
-            // (format_level_db).
-            s += format_level_db(cfg.noise_restore_level);
-        } else if (k == "noise_attenuation_level") {
-            // The attenuation's canonical decimal, never -inf
-            // (format_level_db).
-            s += format_level_db(cfg.noise_attenuation_level);
-        } else if (k == "noise_crossfade_s") {
-            // The crossfade's canonical integer (format_noise_crossfade_s).
-            s += format_noise_crossfade_s(cfg.noise_crossfade_s);
         } else if (k == "lit_lamps") {
             // The lit lamps' words in the canonical order, empty with every
             // lamp dark (format_lit_lamps).
@@ -290,21 +210,6 @@ std::expected<DeviceConfig, std::string> read_device_config_stream(
         }
         // No key names a color: every color is Arc-Dark's (kArcDarkTones,
         // gui_theme.h).
-        // THE NOISE'S FIVE KEYS (2026-10-28; the attenuation 2026-11-05;
-        // the restore level 2026-11-24): each under its one grammar owner
-        // (is_noise_folder_name, parse_level_db,
-        // parse_noise_restore_level_db, parse_noise_attenuation_db,
-        // parse_noise_crossfade_s, device_config.h), required like every key;
-        // any other spelling the launch's hard fail. The folder's name is
-        // judged by its shape alone: a name whose folder is absent loads, and
-        // the key greys (noise.h).
-        if (key == "noise") {
-            if (!is_noise_folder_name(value)) {
-                return bad_value(ln, key, value, kNoiseFolderGrammarReason);
-            }
-            out.noise = value;
-            return {};
-        }
         // THE PLATE'S GROW (2026-10-31, a permanent key): under its one
         // grammar owner (parse_waveform_grow, device_config.h), required
         // like every key; any other spelling the launch's hard fail.
@@ -314,52 +219,6 @@ std::expected<DeviceConfig, std::string> read_device_config_stream(
                 return bad_value(ln, key, value, kWaveformGrowGrammarReason);
             }
             out.waveform_grow_quarters = *quarters;
-            return {};
-        }
-        // THE NOISE'S LEVEL (2026-10-28; a permanent key) AND ITS
-        // ATTENUATION (2026-11-05 night): under their one grammar owner
-        // (parse_level_db, device_config.h — the decimal of any fractional
-        // length and -inf, the attenuation's parser refusing -inf), required
-        // like every key; any other spelling the launch's hard fail. (The
-        // project voice's `audio_level` read here 2026-10-31 night to
-        // 2026-11-11; an old line is the unknown-key refusal below.)
-        if (key == "noise_level") {
-            const std::optional<double> db = parse_level_db(value);
-            if (!db) {
-                return bad_value(ln, key, value, kLevelGrammarReason);
-            }
-            out.noise_level = *db;
-            return {};
-        }
-        // THE LEVEL NOISE'S TAP RESTORES (2026-11-24, a permanent key): the
-        // level grammar less -inf (parse_noise_restore_level_db,
-        // device_config.h), required like every key.
-        if (key == "noise_restore_level") {
-            const std::optional<double> db =
-                parse_noise_restore_level_db(value);
-            if (!db) {
-                return bad_value(ln, key, value,
-                                 kNoiseRestoreLevelGrammarReason);
-            }
-            out.noise_restore_level = *db;
-            return {};
-        }
-        if (key == "noise_attenuation_level") {
-            const std::optional<double> db = parse_noise_attenuation_db(value);
-            if (!db) {
-                return bad_value(ln, key, value,
-                                 kNoiseAttenuationGrammarReason);
-            }
-            out.noise_attenuation_level = *db;
-            return {};
-        }
-        if (key == "noise_crossfade_s") {
-            const std::optional<int> s = parse_noise_crossfade_s(value);
-            if (!s) {
-                return bad_value(ln, key, value,
-                                 kNoiseCrossfadeGrammarReason);
-            }
-            out.noise_crossfade_s = *s;
             return {};
         }
         // THE STICKY LAMPS (2026-11-24, a permanent key): under their one
