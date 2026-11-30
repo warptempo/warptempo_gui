@@ -67,8 +67,7 @@ public:
     // into the texture, less the canvas clip; the page textures reconciled
     // with the list's request; the clear; the list's draw — or the page's,
     // while it stands — under the scissor; the texture's draw over it,
-    // blended only inside the list's floater hulls (canvas_sink.h's
-    // GuiCanvasDrawList::floaters); and ON A FRAME THE LIST MARKS STRETCHED
+    // unblended; and ON A FRAME THE LIST MARKS STRETCHED
     // (GuiCanvasDrawList::stretch, architect 2026-11-29) all of that drawn
     // into the stretch pass's target and shown through the stretch's mapping
     // (THE STRETCH PASS at the definition).
@@ -117,12 +116,11 @@ private:
     static void frame_clip(const GuiCanvasDrawList* list, int clip[4]);
 
     GuiGlCanvasHost host_{};
-    // The texture triangle's program and its two uniforms (the height, and
-    // u_over: the draw's three modes, kCanvasFragmentShader), and THE
-    // BACKBUFFER'S TEXTURE with its size (ensure_texture).
+    // The texture triangle's program and its one uniform (the height,
+    // kCanvasFragmentShader), and THE BACKBUFFER'S TEXTURE with its size
+    // (ensure_texture).
     unsigned int program_        = 0;
     int          height_uniform_ = -1;
-    int          over_uniform_   = -1;
     unsigned int texture_        = 0;
     int          texture_w_      = 0;
     int          texture_h_      = 0;
@@ -193,14 +191,9 @@ private:
     int                      page_field_uniform_  = -1;
     std::vector<PageTexture> pages_;
     // THE LAST UPLOAD WALK'S CANVAS (present_frame's upload rule): its clip
-    // in surface px, THE FLOATERS' HULLS it walked with (one a family,
-    // GuiCanvasDrawList::floaters, kFloaterSlots of them: the zeros a
-    // departed floater leaves go up through them at the next walk), and
-    // whether the texture has had a walk since it was made (ensure_texture
-    // clears it).
-    static constexpr int kFloaterSlots = 1;
+    // in surface px, and whether the texture has had a walk since it was
+    // made (ensure_texture clears it).
     int          upload_clip_[4]      = {0, 0, 0, 0};
-    GuiGlRect    upload_hulls_[kFloaterSlots] = {};
     bool         upload_seeded_       = false;
     // Whether the last frame drew the score viewer's page
     // (change_undescribed: the page's leaving presents too).

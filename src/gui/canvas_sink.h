@@ -1,7 +1,6 @@
 #pragma once
 #include "render.h"   // GuiRect, GuiColor, GuiPlateColumns
 
-#include <array>
 #include <cstdint>
 #include <memory>
 #include <span>
@@ -91,19 +90,9 @@
 // (the GPU's: the texture shader discards it and the canvas drawn from the
 // list shows) OR ALPHA 255 (an overlay's: every opaque overlay over the well
 // is an integral rectangle whose antialiasing blends against its own ground
-// alone, design record §2) — OR, WHERE A FLOATING SURFACE STANDS, ANY
-// PREMULTIPLIED ALPHA (2026-11-19: Arc's tooltip, its
-// .95 fill, rounded corners and GTK's shadow — "if we can do the
-// transparency, we might as well"): cairo lays the floater
-// over the cleared zeros, so its texels are its own premultiplied color, and
-// INSIDE THE
-// FLOATERS' HULLS (GuiCanvasDrawList::floaters below; 2026-11-19)
-// the texture's draw blends them source-over the canvas the list drew
-// (GuiGlCanvas::present_frame, kCanvasFragmentShader), an opaque texel
-// landing as unblended. No other surface may leave a partial alpha there,
-// and no floater outside its family's hull: a partial texel outside every
-// hull is never drawn (the unblended pass discards it while a hull meets
-// the clip, and shows it opaque while none does).
+// alone, design record §2). No surface may leave a partial alpha there: the
+// texture's draw is unblended (GuiGlCanvas::present_frame,
+// kCanvasFragmentShader), so a partial texel would show opaque.
 // THE HOLE IS ONE RECT, ITS TENANT THE CANVAS OR THE PAGE (architect
 // 2026-10-27, "1 a", the GPU page; design record §3.13): the list's clip is
 // the canvas paint area, or — while the score viewer's page stands
@@ -113,12 +102,10 @@
 // paint_modal_box CLEARS at every rect that meets it, after every pass that
 // paints under the box (the lanes paint their exposure under it and the box
 // covers them, on_redraw's paint-order block step 12). The invariant is the
-// same inside it: alpha 0, an opaque overlay's 255, or a floater's
-// premultiplied alpha inside its hull (the tooltip over the viewer; a
-// question over the viewer is the chrome's own dialog, the page standing
-// under it). The two tenants never stand
-// together, so the scissor, the rect every upload leaves out but where a
-// hull meets it, and the hulls' blend are one rule for both.
+// same inside it: alpha 0 or an opaque overlay's 255 (a question over the
+// viewer is the chrome's own dialog, the page standing under it). The two
+// tenants never stand together, so the scissor and the rect every upload
+// leaves out are one rule for both.
 //
 // WHAT EACH RECORD WRITES, the rules the GPU's draw keeps: a rect writes its
 // word on its cells; the plate writes, per cell, the
@@ -211,9 +198,8 @@ struct GuiCanvasPrimitive {
 // bands' columns behind them, and what the platform needs to place them —
 // the clip (waveform_area ∩ waveform_paint_area: the GL draw's scissor and
 // the rect every upload leaves out; the modal box's interior instead while
-// the score viewer's page stands, `page` below, 2026-10-27) and THE
-// FLOATERS' HULLS below. The keyboard slot needs no hull: its tenants stand
-// outside the clip (the keyboard alone, the flag editor's, below the paint
+// the score viewer's page stands, `page` below, 2026-10-27). The keyboard
+// slot is no part of it: its tenants stand outside the clip (the keyboard alone, the flag editor's, below the paint
 // area; the modal family's box — the folder overlay, a question's page, the
 // progress page, a line editor's value sub-page — emptying it;
 // waveform_paint_area), and a clip that moved makes the
@@ -306,33 +292,8 @@ inline GuiRect gui_page_place(const GuiRect& box, int w, int h) {
     return GuiRect{box.x + (box.w - w) / 2, box.y + (box.h - h) / 2, w, h};
 }
 
-// THE FLOATERS' HULLS (architect 2026-11-19: "ok to implement the
-// fix you suggested for the power draw by card"; the cost of a standing
-// floater confined to where it stands): ONE RECT A FAMILY — the tooltip,
-// THE ONE FAMILY (the cards and every page are the Material chrome's,
-// architect 2026-11-29, and the score viewer stands on the modal family's
-// box, under which the canvas is not painted, modal_box.h's
-// modal_box_stands) — in surface px, empty where the family paints
-// nothing, every pixel the family may have standing in the backbuffer
-// inside it (a hull, generous, never a mask). WRITTEN BY THE PAINT
-// HANDLER: emptied at the frame's first rect
-// (on_redraw's canvas block) and widened after each on_redraw run by what
-// the floaters published that run (GuiPaintHandler::widen_floater_hulls,
-// the rule). A FAMILY IS ITS OWN RECT, so the floaters cost each its own
-// rect, never the page between them. TWO READERS, each after the paint that wrote them: the GL canvas — inside the
-// clip a damage rect's part goes up only where it meets a hull of this walk
-// or of the last, and the texture is blended only inside this walk's hulls
-// (GuiGlCanvas::present_frame) — and the paint handler's own canvas clear —
-// a later rect of the frame clears where it meets these hulls, and the next
-// frame folds them into the known-clear record (canvas_clear_hulls,
-// on_redraw's CLEAR).
-enum class GuiFloaterFamily : int { Tooltip = 0 };
-inline constexpr int kGuiFloaterFamilies = 1;
-using GuiFloaterHulls = std::array<GuiRect, kGuiFloaterFamilies>;
-
 struct GuiCanvasDrawList {
     GuiRect  clip{};
-    GuiFloaterHulls floaters{};
     uint64_t generation = 0;
     uint64_t plate_revision = 0;
     // THE PLATE'S GROW in subcells (2026-10-31; the `waveform_grow` device
@@ -375,8 +336,8 @@ struct GuiCanvasDrawList {
 GuiCanvasDrawList& gui_canvas_frame();
 
 // THE SINK (the head's ONE SINK, ONE ROAD). Constructed over the frame's list,
-// it rebuilds the list's records from empty (the clip and the floaters'
-// hulls are the caller's), the generation moved at construction; the plate's
+// it rebuilds the list's records from empty (the clip is the caller's),
+// the generation moved at construction; the plate's
 // columns are kept while their revision holds (GuiCanvasDrawList's plate
 // payload). rects append in `color` (an authored color, its word as it
 // stands); plate the cache's
