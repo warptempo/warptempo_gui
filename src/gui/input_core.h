@@ -289,20 +289,25 @@ public:
     // family's viewport chokepoint, and to the region former's own bodies).
     //
     //   * update(frame): fired at most once per touch_frame while a
-    //     navigation gesture is live and past its latch. The payload is a
+    //     navigation gesture is live and past its start. The payload is a
     //     GuiTouchNavFrame (gui_input.h, the field contracts there): the
     //     CURRENT centroid's real x, the centroid's horizontal delta and the
     //     finger-distance ratio against the previous DELIVERED frame, the
     //     finger count and the live ctrl bit — three measurements and the two
-    //     bits the GUI forks on, every field read. The latch is the platform's: nothing is
-    //     delivered until the centroid has travelled the touch slop (Chebyshev)
-    //     from the gesture's start OR the finger distance has changed by that
-    //     same slop, and the crossing update folds the whole accumulated
-    //     delta — the strip drag's own press-becomes-drag model, so a
-    //     two-finger tap navigates nothing (a single-finger nav is born past
-    //     its latch: it exists only by crossing the window's slop, the
-    //     same distance in the same Chebyshev metric, measured from the same
-    //     down point).
+    //     bits the GUI forks on, every field read. THE START IS THE
+    //     PLATFORM'S: ONE FINGER is delivered from its travel past the touch
+    //     slop (Chebyshev) from the down point, the crossing update folding
+    //     the whole accumulated delta — the strip drag's own
+    //     press-becomes-drag model; it is born past that latch, existing only
+    //     by crossing the window's slop, the same distance in the same metric
+    //     from the same down point. TWO FINGERS are delivered only while
+    //     Android's scale detector would be scaling — begun where the span is
+    //     at least the minimum scaling span and has moved more than twice
+    //     the touch slop from the pair's forming, ended where it falls under
+    //     the minimum span, the begin frame delivered as the pinch's
+    //     announcement (the tests and their source at
+    //     deliver_touch_nav_frame) — so a two-finger tap, and a two-finger
+    //     drag that keeps its gap, navigate nothing.
     //     A NO-OP FRAME IS NOT DELIVERED — zero centroid delta and ratio 1.0
     //     say nothing — WITH TWO EXEMPTIONS, each a change of the gesture's
     //     MEANING under a finger that may be standing still, and each one
@@ -325,8 +330,8 @@ public:
     //     the END hook never sees — the update hook announces it with the
     //     transition frame above; the edge inventory below),
     //     touch_cancel, or touch-capability loss. Fired ONLY if at least
-    //     one update was delivered, so a sub-latch two-finger touch costs the
-    //     GUI nothing.
+    //     one update was delivered, so a two-finger touch whose scale never
+    //     began costs the GUI nothing.
     //   * pan_zone(at): THE ZONE QUERY — does this point lie on the
     //     one-finger PAN SURFACE? Asked ONCE per touch stream, at the FIRST
     //     finger's down; the answer is captured beside the down point and
@@ -399,14 +404,16 @@ public:
         std::function<void()> region_end);
 
     // THE TOUCH SLOP'S ONE DOOR — the travel, in DEVICE pixels, that this layer
-    // measures every finger against. TWO USES, both Chebyshev and both `>=`:
-    // the window's resolve by motion (single-finger nav or the armed sweep
-    // on the pan surface, the one place a window opens), and the navigation
-    // gestures' LATCH (centroid travel or finger-distance change past it
-    // starts navigating, so a two-finger tap navigates nothing and a
-    // single-finger nav is born past it by construction). A second finger
-    // landing on a live pointer translation is ignored whatever the first
-    // has done, so no third use exists.
+    // measures every finger against. THREE USES: the window's resolve by
+    // motion (single-finger nav or the armed sweep on the pan surface, the
+    // one place a window opens) and the single-finger nav's LATCH, both
+    // Chebyshev and `>=` (a single-finger nav is born past the latch by
+    // construction); and, DOUBLED, the pair's span slop — the change of the
+    // finger distance a scale begins past, strictly greater, stock's
+    // ScaleGestureDetector (getScaledTouchSlop() * 2; the tests at
+    // deliver_touch_nav_frame). A second finger landing on a live pointer
+    // translation is ignored whatever the first has done, so no fourth use
+    // exists.
     //
     // IT IS THE PLATFORM'S TOUCH SLOP (architect 2026-11-30: stock's
     // numbers for the canvas's gestures; platform_gestures.h),
@@ -437,6 +444,13 @@ public:
     // Reached through GuiPlatform, which re-exports it like every other door of
     // this class.
     void set_touch_slop_px(double px) { touch_slop_px_ = px; }
+    // THE MINIMUM SCALING SPAN'S ONE DOOR, in DEVICE pixels — the finger
+    // distance under which a pair neither begins nor continues a scale:
+    // ViewConfiguration.getScaledMinimumScalingSpan() as the platform scaled
+    // it (architect 2026-11-30; platform_gestures.h; the tests at
+    // deliver_touch_nav_frame). Pushed at the touch slop's one call site,
+    // beside it, before any touch; reached through GuiPlatform.
+    void set_min_scaling_span_px(double px) { min_scaling_span_px_ = px; }
 
     // TRUE WHILE ANY CONTACT IS ON THE GLASS, a finger or the pen's tip —
     // the phase machine simply not Idle. The full rationale (and why Drain's
@@ -562,7 +576,7 @@ private:
     //     the survivor, the delta bases rebased to the survivor's own
     //     position (the upgrade's rebase in reverse — folding the centroid's
     //     jump off the pair midpoint would pan by half the finger gap) and
-    //     the latch state carried, so 1↔2 transitions repeat freely within
+    //     the pan's latch carried, so 1↔2 transitions repeat freely within
     //     one contact stream with no jump at any edge — and ANNOUNCED to the
     //     GUI by a single-finger frame delivered at the transition, so a
     //     survivor that never moves still ends the pinch (the no-op
@@ -623,13 +637,14 @@ private:
     //   * motion beyond the touch slop inside the window — FORK (the phone
     //     model): -> SINGLE-FINGER Nav (the nav seed
     //     measures its latch from the DOWN point, so the first delivered
-    //     frame folds the whole accumulated delta exactly as the two-finger
-    //     latch folds, and the frame's ctrl bit picks the pan or the zoom),
+    //     frame folds the whole accumulated delta, and the frame's ctrl bit
+    //     picks the pan or the zoom),
     //     or, the sweep_armed query answering true with no ctrl standing,
     //     -> Region, THE ARMED SWEEP (2026-11-07: the begin at the down point,
     //     the crossing position staged as the first frame).
     //   * second DOWN inside the window — Pending -> two-finger Nav,
-    //     nothing delivered, whatever the owner's dwell, UNLESS either contact
+    //     nothing delivered until the pair's scale begins (the update
+    //     contract above), whatever the owner's dwell, UNLESS either contact
     //     is a PEN (2026-09-25: the pen is never a pinch member), when the
     //     second is ignored — recorded (the point count), not routed.
     //   * second DOWN during Pointer — IGNORED whole, recorded (the point
@@ -638,7 +653,8 @@ private:
     //   * second DOWN during SINGLE-finger Nav — the UPGRADE (a transform,
     //     not an end; the end hook is not owed): touch_nav_single_ drops,
     //     the second finger is recorded, and the delta bases REBASE to the
-    //     join; the latch state carries (a live pan does not re-latch). An
+    //     join; the pair's scale starts unbegun from the join's span, the
+    //     pan's latch carrying for a later downgrade. An
     //     undelivered staged single-finger frame is DROPPED at the join — a
     //     sub-frame sliver the rebase supersedes (recorded at the site). A
     //     PEN on either side refuses it: the second contact is ignored and
@@ -670,8 +686,9 @@ private:
     //     site). THEN the survivor becomes the owner, the delta bases REBASE
     //     to its current position — which is also why the delivered frame
     //     cannot be applied twice — the distance basis drops to the
-    //     single-finger degenerate 0.0, and the latch state CARRIES (an
-    //     unlatched pair re-seats its latch reference at the survivor).
+    //     single-finger degenerate 0.0, the pair's scale ends, and the latch
+    //     state CARRIES (a pair whose scale never began re-seats its latch
+    //     reference at the survivor).
     //     AND THE TRANSITION IS THEN ANNOUNCED: one single-finger frame
     //     delivers off the rebased bases (dx 0.0, ratio 1.0 — the no-op
     //     exemption at update() above), iff a frame was ever delivered for
@@ -776,6 +793,10 @@ private:
     // set_touch_slop_px. Born at the construction value, overwritten by the
     // one push before any touch.
     double     touch_slop_px_     = kDefaultTouchSlopPx;
+    // The pair's minimum scaling span, in DEVICE pixels
+    // (set_min_scaling_span_px); born 0, overwritten by the one push before
+    // any touch.
+    double     min_scaling_span_px_ = 0.0;
     double     touch_down_x_      = 0.0;
     double     touch_down_y_      = 0.0;
     double     touch_last_x_      = 0.0;
@@ -814,16 +835,21 @@ private:
     double     touch_nav_y1_    = 0.0;
     double     touch_nav_x2_    = 0.0;
     double     touch_nav_y2_    = 0.0;
-    // Nav: the gesture START (the latch reference — the two-finger seed, the
-    // single-finger down point, or an upgrade's join) and the last DELIVERED
-    // centroid/distance (the per-frame delta basis). Single-finger nav keeps
-    // the distance fields at 0.0.
+    // Nav: the gesture START (the latch reference — the single-finger down
+    // point; for a pair the scale's reference span, the two-finger seed's or
+    // an upgrade's join's, re-seated where a scale ends) and the last
+    // DELIVERED centroid/distance (the per-frame delta basis). Single-finger
+    // nav keeps the distance fields at 0.0.
     double     touch_nav_start_cx_   = 0.0;
     double     touch_nav_start_cy_   = 0.0;
     double     touch_nav_start_dist_ = 0.0;
     double     touch_nav_last_cx_    = 0.0;
     double     touch_nav_last_dist_  = 0.0;
     bool       touch_nav_latched_    = false;
+    // Nav, a pair: Android's scale detector's mInProgress — true from the
+    // scale's begin to its end (deliver_touch_nav_frame), false at every
+    // Nav entry, upgrade, downgrade and end.
+    bool       touch_nav_scaling_    = false;
     // An update hook fired — the end hook is owed a commit.
     bool       touch_nav_delivered_  = false;
     // Positions moved this touch frame (compute + deliver at the frame).
@@ -883,10 +909,9 @@ private:
     // Resolve the Pending window to SINGLE-FINGER NAV instead (the phone
     // model's slop-crossing arm, taken when the captured down point lay in
     // the pan zone): seed the Nav state from the DOWN point, unlatched, so
-    // the first delivered frame runs the ordinary latch test and folds the
-    // whole accumulated delta — "latched and folded exactly as the
-    // two-finger latch is", literally the same code path. No press was ever
-    // delivered and the touch hold is never raised.
+    // the first delivered frame runs the single-finger latch test and folds
+    // the whole accumulated delta. No press was ever delivered and the
+    // touch hold is never raised.
     void resolve_touch_window_to_single_nav();
     // Resolve the Pending window to THE ARMED SWEEP (the on-zone slop
     // crossing with the sweep_armed query true and no ctrl — 2026-11-07):
@@ -929,11 +954,12 @@ private:
     // the resting-anchor judgment at the definition.
     void deliver_touch_translation_end(bool clean_release);
     // Compute + deliver the Nav frame's centroid/distance update through the
-    // update hook (latch, fold-at-crossing, per-frame deltas — the contract
-    // is at set_touch_nav_hooks). Single-finger nav forks only the three
-    // input reads: the finger is the centroid and the distance stays 0.0, so
-    // the pinch latch arm is structurally false and the ratio guard delivers
-    // 1.0 — everything downstream is shared verbatim.
+    // update hook (the single finger's latch and fold-at-crossing, the
+    // pair's scale tests, per-frame deltas — the contract is at
+    // set_touch_nav_hooks). Single-finger nav forks the three input reads
+    // and the latch: the finger is the centroid and the distance stays 0.0,
+    // so the ratio guard delivers 1.0 — everything downstream is shared
+    // verbatim.
     // deliver_even_if_no_op exempts THIS call from the body's exact-no-op
     // return (dx 0.0 and ratio 1.0 deliver nothing), and it has TWO callers,
     // each a change of meaning under a finger that may be standing still (the
@@ -942,8 +968,9 @@ private:
     // arrival being the only thing that tells it the pinch is over and clears
     // its seated pivot — and the CTRL EDGE under a live single-finger nav
     // (set_ctrl), whose frame carries the new bit so the one-finger
-    // zoom's pivot seats or clears at the edge. It does not exempt the LATCH,
-    // so a sub-latch pair still navigates nothing. Every other call passes
+    // zoom's pivot seats or clears at the edge. It does not exempt the
+    // single finger's latch or the pair's scale tests, so a pair whose
+    // scale has not begun still navigates nothing. Every other call passes
     // false.
     void deliver_touch_nav_frame(bool deliver_even_if_no_op);
     // End a live Nav gesture. deliver_final_frame selects the END SPLIT

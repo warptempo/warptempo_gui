@@ -988,9 +988,11 @@ struct GuiInputHandler {
     //   * MOVING BOTH FINGERS TOGETHER STILL APPLIES NOTHING: the ratio is 1
     //     and the centroid's travel is discarded, the standing zoom-only
     //     ruling — the seat changes what the zoom pivots ABOUT, not what the
-    //     gesture responds TO. Such a frame does SEAT, which is what makes the
-    //     stem appear the instant the pinch registers and the grabbed point the
-    //     pivot even when the fingers slid before the gap ever changed.
+    //     gesture responds TO. A pair that keeps its gap is delivered nothing
+    //     at all until the gap moves past Android's span slop (the scale
+    //     detector's begin, GuiInputCore::deliver_touch_nav_frame); the
+    //     begin's frame, ratio 1, SEATS, which is what makes the stem appear
+    //     the instant the pinch registers.
     //   * MOVING ONE FINGER zooms about the GRABBED point rather than about
     //     the moving midpoint between the fingers.
     //   * AT A WALL — the viewport saturated at frame 0 or the right edge — the

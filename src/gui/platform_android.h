@@ -354,6 +354,9 @@ public:
     // gate pushed down. Contract, uses, twin-gate invariant and the two-call-site
     // inventory are all at GuiInputCore::set_touch_slop_px, input_core.h.
     void set_touch_slop_px(double px);
+    // THE MINIMUM SCALING SPAN, in device pixels, pushed down beside the
+    // slop (the contract at GuiInputCore::set_min_scaling_span_px).
+    void set_min_scaling_span_px(double px);
 
     void set_on_tick(TickCallback cb);
     void set_on_pre_paint(PrePaintCallback cb);

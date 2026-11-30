@@ -187,10 +187,9 @@ void GuiInputCore::resolve_touch_window_to_single_nav() {
     // DOWN point, unlatched with last_cx still holding the start, so the
     // first delivered frame runs deliver_touch_nav_frame's ordinary latch
     // test — the crossing position is already >= touch_slop_px_ away in the
-    // same Chebyshev metric — and FOLDS the whole accumulated delta, exactly
-    // as the two-finger latch folds. The distance fields stay 0.0: the pinch
-    // latch arm is structurally false and the ratio guard delivers 1.0 (no
-    // zoom from one finger); the GUI body's one fork on the finger count is
+    // same Chebyshev metric — and FOLDS the whole accumulated delta. The
+    // distance fields stay 0.0 and the pair's scale tests are not asked:
+    // the ratio guard delivers 1.0 (no zoom from one finger); the GUI body's one fork on the finger count is
     // the pan-or-zoom fork itself — one finger pans, two fingers zoom.
     touch_phase_      = TouchPhase::Nav;
     touch_nav_single_ = true;
@@ -202,6 +201,7 @@ void GuiInputCore::resolve_touch_window_to_single_nav() {
     touch_nav_start_cy_ = touch_down_y_;
     touch_nav_start_dist_ = touch_nav_last_dist_ = 0.0;
     touch_nav_latched_     = false;
+    touch_nav_scaling_     = false;
     touch_nav_delivered_   = false;
     // The crossing motion is staged for the frame boundary, the Nav cadence.
     touch_nav_frame_dirty_ = true;
@@ -405,8 +405,10 @@ void GuiInputCore::touch_down(int32_t id, double x, double y,
                 tool == GuiTouchTool::Pen)
                 break;
             // The pair is seeded from the
-            // owner's latest position and the new point; the latch reference
-            // and the per-frame delta basis both start here. touch_nav_single_
+            // owner's latest position and the new point; the scale's
+            // reference span (stock's mInitialSpan at ACTION_POINTER_DOWN)
+            // and the per-frame delta basis both start here, the scale not
+            // begun. touch_nav_single_
             // is set EXPLICITLY at every Nav entry (here, the single-finger
             // resolve, and the single-finger upgrade): a normal nav end does
             // not run the one forget, so a stale flag from a finished
@@ -426,6 +428,7 @@ void GuiInputCore::touch_down(int32_t id, double x, double y,
             touch_nav_start_cy_   = cy;
             touch_nav_start_dist_ = touch_nav_last_dist_ = d;
             touch_nav_latched_     = false;
+            touch_nav_scaling_     = false;
             touch_nav_delivered_   = false;
             touch_nav_frame_dirty_ = false;
             break;
@@ -455,15 +458,15 @@ void GuiInputCore::touch_down(int32_t id, double x, double y,
                 // the finger to the pair's midpoint, and folding that jump
                 // would pan by half the finger gap, so last_cx takes the join
                 // centroid and the distance basis starts at the join (zoom
-                // relative to the join — the ruled semantics). The latch
-                // state CARRIES: a live pan does not re-latch (freezing at
-                // the join for another slop's travel would break the pan's
-                // continuity), while a still-unlatched single nav (possible
-                // only within the crossing's own frame batch) latches from
-                // the join's start values below, the two-finger seed's own
-                // shape. An undelivered staged single-finger frame is DROPPED
-                // by the rebase — a sub-frame sliver the join supersedes
-                // (the edge inventory's upgrade clause).
+                // relative to the join — the ruled semantics). THE PAIR'S
+                // SCALE STARTS UNBEGUN AT THE JOIN, its reference the join's
+                // span (stock's ACTION_POINTER_DOWN, a configuration change,
+                // re-seats mInitialSpan; the tests at
+                // deliver_touch_nav_frame), so no ratio reaches the view
+                // before stock's begin; the pan's latch carries for a later
+                // downgrade. An undelivered staged single-finger frame is
+                // DROPPED by the rebase — a sub-frame sliver the join
+                // supersedes (the edge inventory's upgrade clause).
                 touch_nav_single_ = false;
                 touch_nav_id2_    = id;
                 touch_nav_x2_     = x;
@@ -475,6 +478,7 @@ void GuiInputCore::touch_down(int32_t id, double x, double y,
                 touch_nav_start_cx_   = touch_nav_last_cx_   = cx;
                 touch_nav_start_cy_   = cy;
                 touch_nav_start_dist_ = touch_nav_last_dist_ = d;
+                touch_nav_scaling_     = false;
                 touch_nav_frame_dirty_ = false;
             }
             // Otherwise a third finger (or a pen-side second contact) is
@@ -546,13 +550,15 @@ void GuiInputCore::touch_up(int32_t id) {
                 // rather than folding the centroid's half-gap jump off the
                 // pair midpoint; the distance basis drops to the
                 // single-finger degenerate 0.0 (the ratio guard then delivers
-                // 1.0 — no zoom from one finger). THE LATCH STATE CARRIES —
-                // the gesture is already live, and re-latching would freeze
-                // the pan for another slop's travel — while a still-unlatched
-                // pair (a sub-latch second lift) re-seats its latch reference
-                // at the survivor, the upgrade's own unlatched shape
-                // mirrored. Transitions repeat freely within one contact
-                // stream — 1→2→1→2 through the upgrade and this — and a THIRD
+                // 1.0 — no zoom from one finger), and the pair's scale ends
+                // with the pair (stock's ACTION_POINTER_UP ends a scale in
+                // progress). THE LATCH STATE CARRIES — a gesture whose scale
+                // began is live, and re-latching would freeze the pan for
+                // another slop's travel — while a still-unlatched pair (its
+                // scale never begun) re-seats its latch reference at the
+                // survivor, the upgrade's own unlatched shape mirrored.
+                // Transitions repeat freely within one contact stream —
+                // 1→2→1→2 through the upgrade and this — and a THIRD
                 // finger stays ignored across a downgrade (it can join only
                 // by lifting and pressing again, a fresh second-down).
                 // NO RE-JOIN WINDOW, considered and RULED OUT (architect
@@ -587,8 +593,9 @@ void GuiInputCore::touch_up(int32_t id) {
                 // OVERWRITTEN below by the survivor's position and the
                 // degenerate 0.0: the next single-finger frame measures dx
                 // from the survivor itself and its ratio guard delivers 1.0.
-                // A sub-latch pair delivers nothing here (the latch arm
-                // returns), which leaves the still-unlatched re-seat below
+                // A pair whose scale has not begun delivers nothing here
+                // (the scale tests return, unless this very frame begins
+                // it), which leaves the still-unlatched re-seat below
                 // exactly as it was.
                 if (touch_nav_frame_dirty_) {
                     touch_nav_frame_dirty_ = false;
@@ -600,8 +607,9 @@ void GuiInputCore::touch_up(int32_t id) {
                     touch_nav_x1_   = touch_nav_x2_;
                     touch_nav_y1_   = touch_nav_y2_;
                 }
-                touch_nav_single_ = true;
-                touch_nav_id2_    = 0;
+                touch_nav_single_  = true;
+                touch_nav_scaling_ = false;
+                touch_nav_id2_     = 0;
                 touch_nav_x2_ = touch_nav_y2_ = 0.0;
                 touch_nav_start_cx_   = touch_nav_last_cx_   = touch_nav_x1_;
                 touch_nav_start_cy_   = touch_nav_y1_;
@@ -629,8 +637,9 @@ void GuiInputCore::touch_up(int32_t id) {
                 // transform, not an end) and no hook member was added.
                 // GATED ON A PRIOR DELIVERY, which is exactly the condition
                 // under which the GUI can be holding a seat at all (a seat
-                // exists only where a frame was delivered): a sub-latch pair
-                // announces nothing and still costs the GUI nothing, and
+                // exists only where a frame was delivered): a pair whose
+                // scale never began announces nothing and still costs the
+                // GUI nothing, and
                 // this call cannot latch a gesture that never latched — the
                 // latch arm measures the survivor against the bases the
                 // rebase just seated on it, which are zero on both axes.
@@ -754,10 +763,11 @@ void GuiInputCore::touch_frame() {
 }
 
 void GuiInputCore::deliver_touch_nav_frame(bool deliver_even_if_no_op) {
-    // SINGLE-FINGER NAV (the phone model) forks only these three reads: the
-    // finger is the centroid and the distance stays 0.0 — the pinch latch arm
-    // below is then structurally false and the ratio guard delivers 1.0, so
-    // one finger pans and cannot zoom. Everything downstream is shared.
+    // SINGLE-FINGER NAV (the phone model) forks these three reads and the
+    // latch: the finger is the centroid and the distance stays 0.0, so the
+    // ratio guard delivers 1.0 and one finger pans and cannot zoom; the pair
+    // asks the scale detector's tests instead of the travel latch.
+    // Everything downstream is shared.
     const double cx   = touch_nav_single_
                             ? touch_nav_x1_
                             : 0.5 * (touch_nav_x1_ + touch_nav_x2_);
@@ -768,34 +778,70 @@ void GuiInputCore::deliver_touch_nav_frame(bool deliver_even_if_no_op) {
                             ? 0.0
                             : std::hypot(touch_nav_x2_ - touch_nav_x1_,
                                          touch_nav_y2_ - touch_nav_y1_);
-    if (!touch_nav_latched_) {
-        // The LATCH: nothing navigates until the centroid has travelled the
-        // slop (Chebyshev, the drag gate's own metric) or the finger distance
-        // has changed by it — so a two-finger tap navigates nothing (a
-        // single-finger nav crosses on its first frame by construction: it
-        // exists only by crossing the window's slop, the same distance
-        // in the same metric from the same down point). The
-        // crossing folds the whole accumulated delta (the strip drag's own
-        // crossing model): last_cx/last_dist still hold the gesture start.
-        // THE SLOP IS THE PLATFORM'S TOUCH SLOP (set_touch_slop_px) for both
-        // arms. Stock's own scale detector (ScaleGestureDetector) latches a
-        // span change past twice the touch slop, a derivation with no getter
-        // of its own, and scales only while the span is at least
-        // getScaledMinimumScalingSpan(); this latch is no twin of it — one
-        // latch for the gesture's travel and its span alike, on the core's
-        // one slop (architect 2026-11-30: stock's values where the meaning
-        // matches) — and neither number is taken.
-        const bool travel =
-            std::max(std::abs(cx - touch_nav_start_cx_),
-                     std::abs(cy - touch_nav_start_cy_)) >= touch_slop_px_;
-        const bool pinch =
-            std::abs(dist - touch_nav_start_dist_) >= touch_slop_px_;
-        if (!travel && !pinch) return;
+    bool announce = deliver_even_if_no_op;
+    if (!touch_nav_single_) {
+        // THE PAIR IS ANDROID'S SCALE DETECTOR (architect 2026-11-30: "just
+        // make sure these are proportional to andoird sotkc"; stock,
+        // ScaleGestureDetector.onTouchEvent and its public constructor, the
+        // span slop getScaledTouchSlop() * 2 and the minimum span
+        // getScaledMinimumScalingSpan()). For two pointers its span is the
+        // distance between them (twice each one's deviation from the focus,
+        // hypot of the two axes), which is `dist` above. THE TWO TESTS, as
+        // stock writes them:
+        //   * A SCALE IN PROGRESS ENDS where the span falls under the
+        //     minimum span (span < minSpan), and the span there becomes the
+        //     reference a new begin is measured from (mInitialSpan = span).
+        //     The frame delivers nothing: no ratio reaches the view.
+        //   * A SCALE BEGINS where the span is at least the minimum span AND
+        //     has changed from the reference by MORE than the span slop
+        //     (span >= minSpan && |span - mInitialSpan| > mSpanSlop), the
+        //     reference being the span at the pair's forming — the second
+        //     down or an upgrade's join, stock's ACTION_POINTER_DOWN
+        //     re-seating mInitialSpan. Stock's begin re-seats the previous
+        //     span on the current one (mPrevSpan = mCurrSpan = span), so the
+        //     travel to the begin is not applied: the ratio counts from the
+        //     begin frame. That frame is delivered whatever its deltas — the
+        //     pair's onScaleBegin, where the GUI seats the pinch's pivot
+        //     (apply_touch_nav_update's seat).
+        // Until a begin and after an end the pair delivers nothing, so a
+        // two-finger tap, and a two-finger drag that keeps its gap, navigate
+        // nothing (two fingers never pan: the GUI discards a pair's dx).
+        // The begin latches the gesture too (touch_nav_latched_), so a
+        // downgrade after it continues as the survivor's pan with no fresh
+        // slop.
+        if (touch_nav_scaling_ && dist < min_scaling_span_px_) {
+            touch_nav_scaling_    = false;
+            touch_nav_start_dist_ = dist;
+            touch_nav_last_cx_    = cx;
+            touch_nav_last_dist_  = dist;
+            return;
+        }
+        if (!touch_nav_scaling_) {
+            if (!(dist >= min_scaling_span_px_ &&
+                  std::abs(dist - touch_nav_start_dist_) >
+                      2.0 * touch_slop_px_))
+                return;
+            touch_nav_scaling_   = true;
+            touch_nav_latched_   = true;
+            touch_nav_last_dist_ = dist;
+            announce             = true;
+        }
+    } else if (!touch_nav_latched_) {
+        // THE SINGLE-FINGER LATCH: nothing navigates until the finger has
+        // travelled the touch slop from the down point (Chebyshev, the drag
+        // gate's own metric; set_touch_slop_px) — crossed on its first frame
+        // by construction, since a single nav exists only by crossing the
+        // window's slop, the same distance in the same metric from the same
+        // down point. The crossing folds the whole accumulated delta (the
+        // strip drag's own crossing model): last_cx still holds the start.
+        if (std::max(std::abs(cx - touch_nav_start_cx_),
+                     std::abs(cy - touch_nav_start_cy_)) < touch_slop_px_)
+            return;
         touch_nav_latched_ = true;
     }
     // A pair collapsed under 1 px on either end of the ratio zooms nothing
     // that frame — a degenerate distance has no ratio (a guard of the
-    // arithmetic, no minimum span).
+    // arithmetic, under any minimum span the platform gives).
     constexpr double kMinNavDistPx = 1.0;
     const double ratio =
         (touch_nav_last_dist_ >= kMinNavDistPx && dist >= kMinNavDistPx)
@@ -805,7 +851,8 @@ void GuiInputCore::deliver_touch_nav_frame(bool deliver_even_if_no_op) {
     touch_nav_last_cx_   = cx;
     touch_nav_last_dist_ = dist;
     // A no-op frame delivers nothing — with TWO exemptions, passed in by
-    // their sites alone (each site's own record): the DOWNGRADE, whose
+    // their sites alone (each site's own record) — and the pair's scale
+    // begin above, the pinch's announcement: the DOWNGRADE, whose
     // two-to-one transition must reach the GUI even when the survivor is
     // standing still, because a delivered not-two-finger frame is the only
     // thing that tells it the pinch is over; and the CTRL EDGE under a live
@@ -813,7 +860,7 @@ void GuiInputCore::deliver_touch_nav_frame(bool deliver_even_if_no_op) {
     // the one-finger zoom's pivot seats or clears at the edge. Nothing else
     // may set the flag: a stream of zero-delta frames is noise the GUI would
     // have to filter again.
-    if (dx == 0.0 && ratio == 1.0 && !deliver_even_if_no_op) return;
+    if (dx == 0.0 && ratio == 1.0 && !announce) return;
     touch_nav_delivered_ = true;
     if (touch_nav_update_hook_) {
         GuiTouchNavFrame frame;
@@ -845,8 +892,8 @@ void GuiInputCore::end_touch_nav_gesture(bool deliver_final_frame) {
     // staged in touch_nav_frame_dirty_ when this runs.
     //   * FINGER-UP (true): the staged frame is the user's own FINAL MOTION
     //     and DELIVERS first — the any-end-commits family. This is what lets
-    //     a short pinch whose only latch-crossing motion batches with the up
-    //     act at all: with no prior update delivered, dropping that frame
+    //     a gesture whose only crossing motion batches with the up act at
+    //     all: with no prior update delivered, dropping that frame
     //     would erase the crossing, owe no end hook, and make the whole
     //     gesture silently do nothing.
     //   * HARD ENDS (touch_cancel / touch-capability loss, false): the
@@ -872,10 +919,11 @@ void GuiInputCore::end_touch_nav_gesture(bool deliver_final_frame) {
     }
     touch_nav_frame_dirty_ = false;
     // The end hook is owed a commit only if an update was ever delivered — a
-    // sub-latch two-finger touch costs the GUI nothing at all.
+    // two-finger touch whose scale never began costs the GUI nothing at all.
     if (touch_nav_delivered_ && touch_nav_end_hook_) touch_nav_end_hook_();
     touch_nav_delivered_ = false;
     touch_nav_latched_   = false;
+    touch_nav_scaling_   = false;
 }
 
 void GuiInputCore::end_touch_region_gesture(bool deliver_final_frame) {
@@ -998,6 +1046,7 @@ void GuiInputCore::forget_touch_state() {
     touch_nav_start_cx_ = touch_nav_start_cy_ = touch_nav_start_dist_ = 0.0;
     touch_nav_last_cx_ = touch_nav_last_dist_ = 0.0;
     touch_nav_latched_ = touch_nav_delivered_ = touch_nav_frame_dirty_ = false;
+    touch_nav_scaling_ = false;
 }
 
 

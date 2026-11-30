@@ -55,13 +55,15 @@
 //       launch's: `density` is in the manifest's configChanges).
 //   static native void nativeViewConfiguration(int touchSlopPx,
 //                                              int doubleTapSlopPx,
-//                                              int doubleTapTimeoutMs);
+//                                              int doubleTapTimeoutMs,
+//                                              int minScalingSpanPx);
 //       THE CANVAS'S GESTURE NUMBERS (architect 2026-11-30; platform_gestures.h
 //       owns the rule): from onCreate ONCE, beside nativeDisplayDensity and
 //       BEFORE nativeCreate (the same happens-before): the activity's
 //       ViewConfiguration.get(this).getScaledTouchSlop() and
-//       getScaledDoubleTapSlop(), DEVICE PX as the platform scaled them, and
-//       ViewConfiguration.getDoubleTapTimeout(), ms. Stored by
+//       getScaledDoubleTapSlop(), DEVICE PX as the platform scaled them,
+//       ViewConfiguration.getDoubleTapTimeout(), ms, and
+//       getScaledMinimumScalingSpan(), DEVICE PX. Stored by
 //       set_platform_gestures; gui_main checks and logs them at its start.
 //       Nothing is sent later.
 //   private native void nativeCreate(android.content.res.AssetManager assets,
@@ -524,10 +526,12 @@ Java_com_warptempo_gui_MainActivity_nativeDisplayDensity(JNIEnv* /*env*/,
 extern "C" JNIEXPORT void JNICALL
 Java_com_warptempo_gui_MainActivity_nativeViewConfiguration(
     JNIEnv* /*env*/, jclass /*clazz*/, jint touch_slop_px,
-    jint double_tap_slop_px, jint double_tap_timeout_ms) {
+    jint double_tap_slop_px, jint double_tap_timeout_ms,
+    jint min_scaling_span_px) {
     set_platform_gestures(static_cast<int>(touch_slop_px),
                           static_cast<int>(double_tap_slop_px),
-                          static_cast<int>(double_tap_timeout_ms));
+                          static_cast<int>(double_tap_timeout_ms),
+                          static_cast<int>(min_scaling_span_px));
 }
 
 extern "C" JNIEXPORT void JNICALL

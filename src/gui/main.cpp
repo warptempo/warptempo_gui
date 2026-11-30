@@ -2857,11 +2857,13 @@ int gui_main() {
     // touch slop is the platform's (platform_gestures.h) and the core sits
     // below the GUI model, so the GUI hands it down: the one number
     // drag_moved_threshold_px() reads, so the twin gates are one (the
-    // invariant at GuiInputCore::set_touch_slop_px). The window
-    // itself opens inside the first session (run_project), which owns the cold
-    // size it is opened at.
+    // invariant at GuiInputCore::set_touch_slop_px), and the pinch's
+    // minimum scaling span beside it (GuiInputCore::set_min_scaling_span_px).
+    // The window itself opens inside the first session (run_project), which
+    // owns the cold size it is opened at.
     GuiPlatform gui;
     gui.set_touch_slop_px(drag_moved_threshold_px());
+    gui.set_min_scaling_span_px(platform_gestures().min_scaling_span_px);
 
     // THE RENDER CACHE, ONCE PER PROCESS: its keying is fingerprint-only — the
     // source path and its identity are INSIDE the key (render_fingerprint,

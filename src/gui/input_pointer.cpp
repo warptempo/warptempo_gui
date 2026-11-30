@@ -1581,9 +1581,14 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
     const double spp_old = painter_samples_per_pixel(app, audio, wf_area);
     const double vp      = static_cast<double>(app.viewport_start_sample);
 
-    // THE SEAT — TAKEN THE MOMENT THE PINCH REGISTERS, NOT WHEN THE FINGER GAP
-    // FIRST CHANGES (architect 2026-08-14, from the rig: "when the two-finger
-    // touch is first registered, it picks the point on the waveform"). ITS
+    // THE SEAT — TAKEN THE MOMENT THE PINCH REGISTERS (architect 2026-08-14,
+    // from the rig: "when the two-finger touch is first registered, it picks
+    // the point on the waveform"), WHICH IS ANDROID'S SCALE BEGIN (architect
+    // 2026-11-30, the pinch's start taken from stock): the pair's first
+    // delivered frame is its onScaleBegin, delivered whatever its deltas
+    // (GuiInputCore::deliver_touch_nav_frame, the detector's tests), so the
+    // pivot is the centroid where the gap had first moved past the span
+    // slop. ITS
     // ORDERING RULE, the matched half of the clear's at the top of the body:
     // the seat sits ABOVE the exact-no-op return and BELOW the state refusal.
     // Seating is a NAVIGATION act, so it takes the refusal with everything else
@@ -1594,14 +1599,13 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
     // its down (architect 2026-10-16, the refusal's paragraph above), so a
     // second finger joining over a lane or off the canvas seats as it would
     // over the waveform. And "this frame's deltas apply nothing" is a statement
-    // about
-    // the FRAME and says nothing about where the GESTURE is anchored: the
-    // zoom-only ruling forces eff_dx to a literal zero on every two-finger
-    // frame, so a pair landing and sliding TOGETHER — pure centroid travel,
-    // gap unchanged — meets the no-op return, and a seat below it would be
-    // taken only at the first frame whose finger DISTANCE changed, at
-    // whatever column the centroid had drifted to by then rather than at the
-    // point the fingers grabbed, with no stem until then.
+    // about the FRAME and says nothing about where the GESTURE is anchored:
+    // the begin frame carries ratio 1 by the detector's own rule (its
+    // previous span re-seated on the current one) and the zoom-only ruling
+    // forces eff_dx to a literal zero on every two-finger frame, so the
+    // begin meets the no-op return, and a seat below it would be taken only
+    // at the next frame whose finger DISTANCE changed, with no stem until
+    // then.
     // THE ONE-FINGER ZOOM SEATS ON THE SAME LINE, at the finger's point: the
     // PREVIOUS centroid column (x - dx), which is the finger's position when
     // the zoom began — on the ctrl edge's exempt frame (dx 0) the finger
@@ -1635,8 +1639,8 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
         // THE SEAT OWES ITS FIRST FRAME'S DAMAGE —
         // the seat is the anchor stem's gate (2026-08-14,
         // paint_strip_drag_anchor, paint_handler.cpp) and it is NOT free. A
-        // seating frame need not be an APPLIED frame (it may be exactly
-        // the centroid-only frame above, which the ordering seats), and even
+        // seating frame need not be an APPLIED frame (it is the scale's
+        // begin frame, which applies nothing, the ordering above), and even
         // where it is, apply_strip_drag_zoom's own MID-GESTURE TRUE-NO-OP
         // return drops any frame whose post-clamp level AND viewport both
         // stand — every frame of a pinch that begins saturated at a wall
@@ -1651,8 +1655,8 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
     // A frame whose surviving delta is an exact no-op applies nothing: the
     // platform suppresses frames where BOTH raw deltas are no-ops, so a
     // two-finger frame carrying pure centroid travel arrives here and dies
-    // here — having seated the pivot on its way past, which is the whole of
-    // the ordering above. THE DOWNGRADE'S TRANSITION FRAME IS THE PLATFORM'S
+    // here, and so does the scale's begin frame — having seated the pivot on
+    // its way past, which is the whole of the ordering above. THE DOWNGRADE'S TRANSITION FRAME IS THE PLATFORM'S
     // ONE EXEMPTION FROM THAT SUPPRESSION and dies here too, which is exactly
     // what it is for: its whole errand is the CLEAR at the top of this body,
     // and it must apply nothing, seat nothing and consume no double-click

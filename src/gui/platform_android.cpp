@@ -3086,6 +3086,7 @@ void GuiPlatform::set_touch_nav_hooks(
 }
 bool GuiPlatform::touch_contact_active() const { return input_.touch_contact_active(); }
 void GuiPlatform::set_touch_slop_px(double px)              { input_.set_touch_slop_px(px); }
+void GuiPlatform::set_min_scaling_span_px(double px)        { input_.set_min_scaling_span_px(px); }
 
 // ---------------------------------------------------------------------------
 // android_main — this platform's entry point
