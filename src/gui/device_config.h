@@ -541,7 +541,7 @@ std::expected<DeviceConfig, std::string> parse_device_config_text(
 //
 // TWO CALL SITES CARRY THE KEY COMMITS, and this is their inventory:
 // the settings editor's ONE persist (GuiSettingsEditor::persist_device_config),
-// which serves its ONE device-key body (GuiSettingsEditor::
+// which serves two committers, its ONE device-key body (GuiSettingsEditor::
 // apply_device_setting, settings_editor.cpp) — three keys, `projects_repo=`,
 // `projects_path=` and `waveform_grow=` (its live act
 // GuiInputHandler::apply_waveform_grow) — and the sticky lamps' comparator

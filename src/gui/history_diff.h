@@ -295,8 +295,7 @@ struct GuiHistoryWarpEntry {
 // history, the later of which obscure the former — we have essentially
 // recreated the same situation"): a MOVED marker is a removed line at its old
 // frame and an added line at its new one, two items, each selectable,
-// walkable and revertible on its own, and the cue tooltip reads an
-// obscured one's words.
+// walkable and revertible on its own.
 struct GuiHistoryWarpChange {
     // THE ONE FRAME both halves stand at.
     int64_t     frame = 0;

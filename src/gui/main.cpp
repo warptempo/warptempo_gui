@@ -1565,9 +1565,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // copies the focused marker's resolved value (2026-10-14), and Ctrl+J,
     // which jumps to the marker that value came from (both in
     // input_key_dispatch.cpp); Jump to Defining Marker's face and tooltip,
-    // the button carrying both, and the hovered cue's tooltip
-    // (marker_tooltip_value / marker_tooltip_text, app_state.h; architect
-    // 2026-11-09) are the other readers. Its terms are documented above its declaration in app_state.h.
+    // the button carrying both, are the other readers. Its terms are documented above its declaration in app_state.h.
 
     // The drag and selection-shift operations are methods on the
     // GuiWarpMarkersOps struct (warpmarkers_ops.{cpp,h}).
@@ -2870,9 +2868,10 @@ int gui_main() {
     // jumps. There is no other road.
     set_gui_scale_percent(display_density_percent());
     // THE PLATFORM'S GESTURE NUMBERS, sent by the activity before this thread
-    // existed (platform_gestures.h): checked and named once here, before
-    // the touch core's slop push below, their first read.
-    announce_platform_gestures();
+    // existed (platform_gestures.h): checked and named once here, with the
+    // density's percent just applied, in the start's one line, before the
+    // touch core's slop push below, their first read.
+    announce_platform_gestures(display_density_percent());
     // THE WAVEFORM PLATE'S GROW RIDES THE SAME ROAD (the `waveform_grow`
     // device key, architect 2026-10-31; render.h's seat): seeded before the first
     // frame's draw list; the other road is the settings editor's commit and

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <android/log.h>  // the start's tripwire writes logcat directly
 #include <cstdio>
 #include <cstdlib>
 
@@ -62,24 +63,31 @@ inline const GuiPlatformGestures& platform_gestures() {
     return platform_gestures_detail::g_platform_gestures;
 }
 
-// THE START'S ONE CHECK AND ITS ONE LINE (gui_main, beside the scale's
+// THE START'S ONE CHECK AND ITS ONE LINE (gui_main, right after the scale's
 // application and BEFORE the touch core's slop push, the first read): a
 // start whose numbers were never sent is a program bug, this its one
-// tripwire, a FATAL line and abort — no compiled number stands in for the
-// platform's. Otherwise one line names the values received (stderr, which the
-// platform routes to logcat under the app's tag, as the start's other lines),
-// so the glass can read what One UI hands an app.
-inline void announce_platform_gestures() {
+// tripwire, a FATAL line written to logcat DIRECTLY under the app's tag
+// (platform_android.cpp's log pump names it) and abort — a stderr line would
+// reach logcat only through the pump's thread, which the abort can end first
+// (gl_fatal's and bridge_fatal's road); no compiled number stands in for the
+// platform's. Otherwise ONE LINE names what the start took: the display's
+// density as the percent the canvas's scale applied (`density_percent`,
+// gui_main's display_density_percent(), render.h's GUI scale block) and the
+// three gesture numbers received (stderr, which the platform routes to
+// logcat under the app's tag, as the start's other lines), so the glass can
+// read what One UI hands an app.
+inline void announce_platform_gestures(int density_percent) {
     const GuiPlatformGestures& g = platform_gestures();
     if (!g.sent) {
-        std::fprintf(stderr, "warptempo_gui: FATAL: the platform's gesture "
-                             "numbers were never sent "
-                             "(nativeViewConfiguration)\n");
+        __android_log_write(ANDROID_LOG_FATAL, "warptempo",
+                            "the start: the platform's gesture numbers were "
+                            "never sent (nativeViewConfiguration)");
         std::abort();
     }
     std::fprintf(stderr,
-                 "warptempo_gui: the platform's gestures: touch slop %d px, "
-                 "double-tap slop %d px, double-tap timeout %d ms\n",
-                 g.touch_slop_px, g.double_tap_slop_px,
+                 "warptempo_gui: the platform's numbers: density %d %%, "
+                 "touch slop %d px, double-tap slop %d px, double-tap "
+                 "timeout %d ms\n",
+                 density_percent, g.touch_slop_px, g.double_tap_slop_px,
                  g.double_tap_timeout_ms);
 }

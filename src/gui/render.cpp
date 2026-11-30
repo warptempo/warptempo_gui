@@ -12,6 +12,8 @@
 #include "value_format.h"
 #include "warp_frame_map_view.h"
 
+#include <android/log.h>   // start_fatal: the start's tripwires write logcat directly
+
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -2744,6 +2746,16 @@ void cue_pass_sync_hover(cairo_surface_t* surface, int origin_y,
 }
 
 namespace {
+    // THE START'S TWO TRIPWIRES' FATAL LINE (display_density_percent and
+    // install_palette below): one FATAL line to logcat DIRECTLY, under the
+    // app's tag (platform_android.cpp's log pump names it), then the abort —
+    // a stderr line would reach logcat only through the pump's thread, which
+    // the abort can end first (gl_fatal's and bridge_fatal's road).
+    [[noreturn]] void start_fatal(const char* what) {
+        __android_log_print(ANDROID_LOG_FATAL, "warptempo", "the start: %s",
+                            what);
+        std::abort();
+    }
     // Current GUI scale, in PERCENT. Set by set_gui_scale_percent from its one
     // application point, gui_main's start, off the display's density (render.h's
     // GUI scale block). EVERY painted pixel quantity in the product reads it
@@ -2787,11 +2799,9 @@ void   set_display_density(double density) {
 }
 int    display_density_percent() {
     // The contract is at the declaration (render.h): the one tripwire.
-    if (g_display_density_percent <= 0) {
-        std::fprintf(stderr, "warptempo_gui: FATAL: the display's density "
-                             "was never sent (nativeDisplayDensity)\n");
-        std::abort();
-    }
+    if (g_display_density_percent <= 0)
+        start_fatal("the display's density was never sent "
+                    "(nativeDisplayDensity)");
     return g_display_density_percent;
 }
 void   set_waveform_grow_quarters(int quarters) {
@@ -2849,11 +2859,9 @@ void install_palette() {
     // roles (canvas_tones_from_scheme, gui_theme.h), then every member off
     // the row through the fill table (palette_file.h), which covers the
     // struct exactly.
-    if (!g_scheme_sent) {
-        std::fprintf(stderr, "warptempo_gui: FATAL: the canvas's color roles "
-                             "were never sent (nativeCanvasScheme)\n");
-        std::abort();
-    }
+    if (!g_scheme_sent)
+        start_fatal("the canvas's color roles were never sent "
+                    "(nativeCanvasScheme)");
     g_tones = canvas_tones_from_scheme(g_scheme);
     for (const GuiPaletteFill& f : kGuiPaletteFill)
         g_palette.*(f.member) = hex(g_tones.*(f.tone));

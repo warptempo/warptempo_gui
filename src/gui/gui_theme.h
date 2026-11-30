@@ -216,8 +216,9 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // THE WAVEFORM'S HOVER LINE AND ITS TRIANGLE IN THE RULER:
         // colorOutline — one step under the playhead on the emphasis ladder
         // ("an even more dark and faint version of the playhead stem",
-        // architect 2026-11-21); on this tablet onSurfaceVariant equals
-        // onSurface, so the step that shows is outline.
+        // architect 2026-11-21); a system palette may give onSurfaceVariant
+        // the very tone of onSurface, so the step under the playhead that
+        // always shows is outline.
         .hover_line = s[R::Outline],
         // THE SCANNER AND THE ZOOM ANCHOR'S STEM: colorOnSurface — a mark
         // that must read on a light and a dark ground takes an "on" role.

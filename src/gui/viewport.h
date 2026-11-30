@@ -695,11 +695,5 @@ struct Viewport {
     // invalidate_top_strip. A zero/negative rect is a no-op.
     void invalidate_rect(const GuiRect& r);
     // NO MARKER HOVER STATE IS THE VIEWPORT'S: a marker's value is written on
-    // its flag, and the one marker tooltip (architect 2026-11-09, 2026-11-17)
-    // — an eligible cue's resolved value, or a cut label's
-    // whole flag line, in the roster's tooltip box — is targeted by the
-    // roster's hover walk (recompute_redesign_button_hover,
-    // input_pointer.cpp), published and ended through
-    // AppState::RedesignTooltip's Surface::Marker and painted by
-    // paint_shift_tooltip; those are its owners.
+    // its flag, and no tooltip shows a marker.
 };

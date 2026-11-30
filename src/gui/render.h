@@ -326,7 +326,8 @@ const GuiPalette& palette();
 // member of the palette, the lanes', the program's and the panel's `face`
 // alike, through the fill table (kGuiPaletteFill, palette_file.h, proven to
 // cover the struct exactly). A start whose roles were never sent is a
-// program bug: one FATAL stderr line and abort, its one tripwire. Its one
+// program bug: one FATAL line written to logcat directly and abort
+// (render.cpp's start_fatal), its one tripwire. Its one
 // caller: gui_main's startup, before the window and every cache exist, so
 // nothing cached is rebuilt. It bumps palette_generation below, its one
 // writer: the launch's install leaves the generation past the construction
@@ -829,7 +830,8 @@ void   set_display_density(double density);
 
 // THE PERCENT THE DENSITY GIVES, gui_main's one read for its application
 // above. A start whose density was never sent is a program bug: this is its
-// one tripwire, a FATAL stderr line and abort.
+// one tripwire, a FATAL line written to logcat directly and abort
+// (render.cpp's start_fatal).
 int    display_density_percent();
 
 // THE LIVE PERCENT ITSELF, for the one thing a factor cannot serve: a CACHE
@@ -3874,8 +3876,7 @@ void render_phase_reset_flags(cairo_t* cr,
 // it used to work"): a removed item one segment, `then_label`, struck; an
 // added item one segment, `now_label`, plain; a CHANGED item TWO SEGMENTS,
 // `then_label` struck first and `now_label` plain beside it — always both,
-// a disable toggle alone reading `1.05` struck beside `#1.05`. The cue
-// tooltip shows the same runs on one line.
+// a disable toggle alone reading `1.05` struck beside `#1.05`.
 //
 // EACH HALF NAMES ITS OWN ROW (2026-09-16): `then_ordinal`
 // is the removed line's row within its frame's run on the then side,
