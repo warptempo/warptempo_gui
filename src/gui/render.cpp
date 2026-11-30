@@ -2148,8 +2148,7 @@ void render_flag_boxes_impl(
     // cut off there. Released by the pass's closing restore.
     clip_to_waveform_columns(cr, lanes.columns_x, waveform_width,
                              top_strip_area.y, top_strip_area.h);
-    // THE LABEL FACE for the whole pass (gui_font.h: Regular Label 12 U, 24
-    // device px on the tablet),
+    // THE LABEL FACE for the whole pass (gui_font.h: GuiFace::Label),
     // every run carrying it (text_shape.h).
     const GuiFont font = gui_font(GuiFace::Label);
     // The pass's kept scratch (CuePassScratch), emptied for this pass.
@@ -2349,8 +2348,8 @@ void render_history_diff_flags(
     // away the one thing the flag exists to show — a `chorus=1.05` cut at six
     // bytes would read `chorus...`, which names the label and not the value.
     // So the text prints whole and the bound follows
-    // it: one byte per em is the same over-estimate marker_flag_max_width_px
-    // makes (no ASCII glyph on this face advances a full em at these sizes), and
+    // it: one byte at the face's widest advance (gui_font_advance_bound_px)
+    // is the same over-estimate marker_flag_max_width_px makes, and
     // an over-estimate is exactly what a cull bound must be. An item's label
     // is both its sides' texts (an absent side's is empty).
     double widest_bytes = 0.0;

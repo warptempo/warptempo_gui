@@ -120,8 +120,8 @@ static bool clip_covers_drawable(cairo_t* cr, const AppState& app,
            static_cast<double>(x2) <= cx2 && static_cast<double>(y2) <= cy2;
 }
 
-// THE TEXT'S SEAT, THE LINE-BOX RULE (render.h's line_box_baseline, GTK's
-// seat; 2026-11-19): the face's line box centered in a box of whole U, the
+// THE TEXT'S SEAT, THE LINE-BOX RULE (render.h's line_box_baseline;
+// 2026-11-19): the face's line box centered in a box of whole U, the
 // baseline its ascent under the box's top — the ruler's digits (render.h's
 // ruler_baseline_px) and the cues' labels (cue_baseline_px).
 double line_box_baseline(const GuiFont& font, double box_y, int box_w) {
@@ -144,8 +144,8 @@ double line_box_baseline(const GuiFont& font, double box_y, int box_w) {
 //     ticks `ruler_tick` one U wide, each centered on its own exact time's
 //     place (architect 2026-11-14; the line rule at its exact place),
 //     STANDING ON ITS FOOT — majors 2 U, minors 1 U (4 and 2 device rows on
-//     the tablet), overlaying the ruler's bottom pad — and the digits Bold
-//     Small 10 U in `ruler_text`, bare, on the line-box baseline; then the
+//     the tablet), overlaying the ruler's bottom pad — and the digits the
+//     Small face in `ruler_text`, bare, on the line-box baseline; then the
 //     well's line.
 //   MODEL, from Reaper (architect 2026-08-01): WHERE the ticks go. A round
 //     ladder of labeled steps, the smallest rung whose label pitch clears the
@@ -515,12 +515,12 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     const int major_top = ruler_bottom - ruler_major_tick_h_px();
     const int minor_top = ruler_bottom - ruler_minor_tick_h_px();
 
-    // THE DIGITS: THUNAR'S COLUMN HEADER (architect 2026-11-19) — THE
-    // RULER FACE (gui_font.h's table, `Small`: BOLD 10 U,
-    // Arc's `font-size: smaller`, 20 device px on the tablet) in
+    // THE DIGITS — THE
+    // RULER FACE (gui_font.h's table, `Small`: the system's face at
+    // Material's Label Small; architect 2026-11-29) in
     // `ruler_text` (colorOnSurfaceVariant, gui_theme.h), BARE,
-    // ON THE LINE-BOX BASELINE, +11 U of
-    // the ruler's 16 (render.h's ruler_baseline_px: 22 rows on the tablet).
+    // ON THE LINE-BOX BASELINE
+    // (render.h's ruler_baseline_px).
     const GuiFont font = gui_font(GuiFace::Small);
     const double baseline =
         static_cast<double>(lane.y + ruler_baseline_px());
@@ -546,7 +546,9 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // (the loop's break), the major just right of the end whose label's left
     // half reaches in — a label is narrower than a step (the ladder keeps a
     // step at least 112 U, 224 device px, kRulerMinMinorPitchPx times the
-    // eight parts, save the coarsest rung's fallback at an absurd zoom-out),
+    // eight parts, save the coarsest rung's fallback at an absurd zoom-out;
+    // the label's width is the system's face's at the system's font scale,
+    // which only a scale far past stock brings near a step),
     // so one step each side is all there is.
     // THE TICK'S WIDTH IS THE CANVAS'S LINE, ONE U (hairline_px, the line
     // rule; architect 2026-11-04, the unit), CENTERED ON ITS TIME'S EXACT
@@ -603,9 +605,8 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // THE LABELS, EVERY WALKED MAJOR'S, BEFORE ANY TICK: a label paints
     // whether or not its major's tick is on the lane (the walk's start
     // above), the clip cutting it, and the ticks then stand over whatever
-    // of a label's ink could reach their rows (the pad keeps them apart:
-    // on the tablet the digits' baseline stands 10 rows over the foot, the
-    // major rises 4). Cairo's pass whole, ahead of the stamp's (its
+    // of a label's ink could reach their rows (render.h's THE RULER'S
+    // TICKS). Cairo's pass whole, ahead of the stamp's (its
     // contract: no cairo drawing between its shapes).
     for (int64_t k = first_step; step_walked(k); ++k)
         paint_major_label(

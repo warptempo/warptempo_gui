@@ -15,8 +15,8 @@
 #
 # Pipeline:
 #   0. debug keystore (keytool)         5. apk/package_java.sh: the Material
-#   1. assets (the font files, the         closure and the app's res/, Java and
-#      icons, the device defaults)         manifest compiled, linked and dexed
+#   1. assets (the icons, the              closure and the app's res/, Java and
+#      device defaults)                    manifest compiled, linked and dexed
 #   2. cmake configure                  6. zip the .so (-0) in
 #   3. cmake build (the .so)            7. zipalign -P 16
 #   4. the launcher icon rendered       8. apksigner sign  9. verify
@@ -91,29 +91,6 @@ rm -rf "$PKGDIR"
 mkdir -p "$ASSETS" "$STAGING/lib/$WT_ABI"
 
 # --- 1. assets ------------------------------------------------------------
-# THE PRODUCT'S FONT FILES: Liberation Sans and Liberation Sans Bold
-# (TrueType; architect 2026-10-12, the one face), THE NAMES READ OUT OF
-# gui_font.h's kGuiFontFiles initializer, the one list, copied from the
-# repository's own fonts/ (architect 2026-10-02), so the build depends on no
-# installed font package. They are what gui_font_bundled.cpp builds the
-# product's faces from, and android_main ABORTS if one is missing -- a font
-# that failed to install would otherwise paint silently in cairo's default
-# face. They are stored (-0 ttf at aapt2 link, one flag per
-# suffix the list spells) so AAsset_getBuffer hands FreeType a pointer
-# straight into the mapped APK.
-#
-# The copies land under the build tree, which .gitignore already ignores
-# (`build*/`); the tracked originals are fonts/'s.
-FONT_DIR="$APPDIR/../fonts"
-FONT_LIST_SRC="$APPDIR/../src/gui/gui_font.h"
-FONT_FILES=$(sed -n '/kGuiFontFiles\[kGuiFontFileCount\] = {/,/^};/p' "$FONT_LIST_SRC" |
-             grep -o '"[^"]*"' | tr -d '"')
-[ -n "$FONT_FILES" ] || wt_die "no font names read from $FONT_LIST_SRC's kGuiFontFiles"
-for f in $FONT_FILES; do
-    [ -f "$FONT_DIR/$f" ] || wt_die "missing $FONT_DIR/$f (the repository's fonts/)"
-    cp -f "$FONT_DIR/$f" "$ASSETS/$f"
-    wt_say "asset: $f ($(stat -c%s "$ASSETS/$f") bytes)"
-done
 # THE BUNDLED ICONS, ONE SET (icons.h's head; Papirus alone, architect
 # 2026-11-21, send GG): every `.svg` of the repository's assets/icons/
 # (tools/icons/import_papirus.py's drawings) copied into the package's

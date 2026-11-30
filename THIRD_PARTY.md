@@ -4,10 +4,11 @@ Every library compiled INTO a binary of this project, with its licence. The repo
 laptop builds the CLI (`CMakeLists.txt`), which links the distribution's fftw alone and is not listed here, and
 cross-builds the APK's libraries into the gitignored `deps/prebuilt/` (`deps/`, each source tarball pinned by sha256
 in `deps/common.sh`, provenance in `docs/engineering/android_notes.md` §6); the APK is installed on one tablet only.
-The licence texts live in each pinned source; this file is the list. The faces and the icons are data, not code:
-`fonts/README.md` and `assets/icons/README.md` (the icon SVGs) carry their provenance and licence texts. The face is packed into the
-APK: Liberation Sans and Liberation Sans Bold (2.1.5; SIL Open Font License 1.1, the text in
-`fonts/LICENSE-Liberation-OFL.txt`). Every icon is packed into the APK too, ONE SET (`src/gui/icons.h`):
+The licence texts live in each pinned source; this file is the list. NO FONT IS PACKED INTO THE APK: the canvas's
+text is drawn from the tablet's own system font files, asked of the system at start (`src/gui/gui_font.h`), as the
+chrome's text is. The icons are data, not code:
+`assets/icons/README.md` (the icon SVGs) carries their provenance and licence texts.
+Every icon is packed into the APK, ONE SET (`src/gui/icons.h`):
 papirus-icon-theme (https://github.com/PapirusDevelopmentTeam/papirus-icon-theme, release 20260801; the drawings
 first imported at commit 33d971eb are byte-identical in it; GPL-3.0, the text in `assets/icons/LICENSE-GPL-3.txt`),
 recolored copies of its 16-px symbolic drawings and of drawings of its 16-px `actions/`, `devices/` and `panel/`

@@ -398,8 +398,8 @@ struct FlagCache {
     bool      fp_target              = false;
     uint64_t  fp_warp_frame_map_hash        = 0;
     // THE GUI SCALE THESE PIXELS WERE LAID OUT AT, as an integer PERCENT
-    // (gui_scale_percent(), render.h). Every dimension of a flag rides the
-    // scale — the box, the pole, the label's font size, the cells'
+    // (gui_scale_percent(), render.h). Every length of a flag rides the
+    // scale — the box, the pole, the label's baseline, the cells'
     // padding — so it is an input to this surface exactly as the viewport and
     // the marker generations are, and it is keyed BY FIELD like the plate's own
     // line width and gain field rather than through whatever else happens to move
@@ -688,9 +688,10 @@ struct GuiPaintHandler {
     //   - THE SCALE, one field read live off render.h: fp_gui_scale_percent —
     //     every flag dimension rides the scale, so the axis is keyed BY FIELD
     //     rather than left to ride whichever strip dimension happens to move
-    //     with it (2026-08-29) — the cue chip's rows and the Program
-    //     face's size among them, constants of the scale (2026-10-26;
-    //     render.h's cue_triangle_rows, gui_font.h's table);
+    //     with it (2026-08-29) — the cue chip's rows among them, constants
+    //     of the scale (2026-10-26; render.h's cue_triangle_rows); the
+    //     label's em is fixed for the process and needs no field
+    //     (gui_font.h's THE SIZES);
     //   - THE PALETTE, read live: fp_palette_generation (render.h's
     //     palette_generation — every flag pixel a palette color, 2026-10-03);
     //   - MARKER-DRIVEN, five read live from app state: fp_warp_generation,

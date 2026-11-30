@@ -6,6 +6,7 @@
 #include <hb-ft.h>
 #include <hb.h>
 
+#include <cmath>
 #include <cstddef>
 #include <string>
 #include <unordered_map>
@@ -25,11 +26,10 @@ constexpr double k26Dot6 = 64.0;
 // the end could be trusted to run, and the buffer (declared after it) goes
 // before the unlock, which is what cairo requires.
 //
-// THE LOCK STAYS AROUND EVERY SHAPE, cached hb font or not: the uses share
-// one FT face per file at several sizes (gui_font.h's table), cairo's lock
-// sets this
-// scaled font's size on it, and hb-ft reads the face's live size for every
-// advance at shape time.
+// THE LOCK STAYS AROUND EVERY SHAPE, cached hb font or not: cairo's lock
+// sets this scaled font's size on its FT face (and finds the face's
+// variation coordinates as the face owner set them, gui_font_system.cpp),
+// and hb-ft reads the face's live size for every advance at shape time.
 class ScaledFontFace {
 public:
     explicit ScaledFontFace(cairo_scaled_font_t* font)
@@ -52,19 +52,35 @@ private:
 // nearly the whole cost of a shape; cached, a label costs under 1 us
 // (measured 2026-10-07). So the hb font is built ONCE PER
 // cairo_scaled_font_t and hung on it as cairo USER DATA, destroyed by cairo
-// with it: KEYED ON THE SCALED FONT'S IDENTITY AND INVALIDATED WITH IT by
-// construction. The face owner's per-face cache (gui_outline_scaled_font,
-// keyed on the exact em) rebuilds the scaled font when the em moves,
-// and the new one carries no hb font until its first shape, so the two can
-// never disagree; a pointer-keyed mirror here could (a freed scaled font's
-// address reused by its successor), and a second cache in the owner would
-// pull HarfBuzz into the face owner for no gain. Built inside the caller's
-// lock, so hb-ft reads its scale off the face at this scaled font's own
-// size, exactly as an uncached build would, and the advances are the same
-// bits (checked 2026-10-07 on every face at 300 and the body at 138, the
-// widths and every glyph's offsets and advances compared cached and not).
+// with it: KEYED ON THE SCALED FONT'S IDENTITY by construction. The face
+// owner holds one scaled font per use for the process's life
+// (gui_outline_scaled_font), so there is one hb font per use. Built inside
+// the caller's lock, so hb-ft reads its scale off the face at this scaled
+// font's own size.
 //
-// THE HB FONT LOADS OUTLINES ONLY (gui_font_bundled.cpp's head, the strike
+// THE VARIATION COORDINATES REACH THE SHAPER THROUGH hb_ft_font_create
+// ITSELF (HarfBuzz 14.3.1, src/hb-ft.cc): it ends in hb_ft_font_changed,
+// which reads the FT face's CURRENT blend with FT_Get_Var_Blend_Coordinates
+// and hands it to hb_font_set_var_coords_normalized — and the face's
+// current blend, inside the lock, is the coordinates the face owner set
+// before cairo's face was made (gui_font_system.cpp's THE COORDINATES ARE
+// SET BEFORE CAIRO SEES THE FACE). So GSUB and GPOS are applied at those
+// coordinates (the kerning's and the anchors' deltas off the tables'
+// variation stores), and the advances, which hb-ft takes from FreeType
+// (hb_ft_get_glyph_h_advances: FT_Get_Advance on the same face), are the
+// varied face's `HVAR` advances; no hb_font_set_variations call is made
+// here, and one would be wrong twice over, since hb-ft answers a changed
+// hb font by pushing its coordinates back INTO the FT face
+// (_hb_ft_hb_font_changed), behind cairo's snapshot. THE CACHE STAYS RIGHT
+// BECAUSE NOTHING IT COPIED CAN MOVE: one FT face per use, coordinated once
+// and never again, so the coordinates this hb font took at its build are
+// the face's for the process's life; nothing changes the hb font after its
+// build (hb_ft_font_set_load_flags touches hb-ft's own record, not the
+// font's serial), so hb-ft never rewrites the face's size or coordinates
+// from it, and its advance cache, filled at this scaled font's one size, is
+// never stale.
+//
+// THE HB FONT LOADS OUTLINES ONLY (gui_font_system.cpp's head, the strike
 // rule's glyph-load road): hb-ft's own default, unhinted, plus
 // FT_LOAD_NO_BITMAP, so no advance is ever read off an embedded strike.
 // GUI thread only, like the scaled font it hangs on.
@@ -97,26 +113,32 @@ private:
     hb_buffer_t* buffer_;
 };
 
+// THE SCRIPTS THE PLATFORM NEVER LETTER-SPACES (text_shape.h's THE LETTER
+// SPACING): minikin's isLetterSpacingCapableScript, its list as it stands
+// (libs/minikin/LetterSpacingUtils.h), mostly the scripts with cursive
+// connection.
+bool letter_spacing_capable(hb_script_t script) {
+    return !(script == HB_SCRIPT_ARABIC || script == HB_SCRIPT_NKO ||
+             script == HB_SCRIPT_PSALTER_PAHLAVI ||
+             script == HB_SCRIPT_MANDAIC || script == HB_SCRIPT_MONGOLIAN ||
+             script == HB_SCRIPT_PHAGS_PA || script == HB_SCRIPT_DEVANAGARI ||
+             script == HB_SCRIPT_BENGALI || script == HB_SCRIPT_GURMUKHI ||
+             script == HB_SCRIPT_MODI || script == HB_SCRIPT_SHARADA ||
+             script == HB_SCRIPT_SYLOTI_NAGRI ||
+             script == HB_SCRIPT_TIRHUTA || script == HB_SCRIPT_OGHAM);
+}
+
 // THE ONE ROAD: shape `utf8` whole with HarfBuzz on `font`'s scaled font's
 // own FT face, through the hb font cached on that scaled font (hb_font_of),
 // and append the glyphs to `run`; each glyph's cluster is its byte index into
-// the string. EVERY GLYPH'S ADVANCE TAKES THE TRACKING (gui_tracking_px,
-// gui_font.h) after the 26.6 conversion, the last included, and A LIFTED
-// MARK'S Y OFFSET TAKES ITS LIFT where the live set lifts it
-// (gui_sign_lift_px, gui_font.h — the four math signs onto the hyphen's
-// axis, 2026-10-09, the lift negative in Liberation Sans, added as it
-// comes; the pipe onto the digits' band, 2026-10-09: matched by glyph id
-// after substitution,
-// HarfBuzz's up-positive sense, the advance untouched). THE DIGITS' RULE
-// (text_shape.h, its owner) is the one feature asked: `kern = 0` over each
-// maximal run of two or more ASCII digits, the feature's range [start, end)
-// the run's byte indices — the buffer's clusters, an ASCII digit's cluster
-// its own byte index as hb_buffer_add_utf8 numbers them — and no feature
-// list where the text holds no such run, the face's own GPOS kerning and
-// every other default feature applied as HarfBuzz's defaults.
+// the string. THE FEATURES AND THE LETTER SPACING ARE THE PLATFORM'S FOR THE
+// FACE'S ROLE (text_shape.h, their owner): `liga` and `clig` off where the
+// role's letter spacing exceeds 0.03 em and `chws` on, over the whole run,
+// every other feature HarfBuzz's default; then one letter space
+// (gui_tracking_px, gui_font.h) on the advance of the last glyph of every
+// cluster but the run's last, none in a script the platform never spaces.
 void append_glyphs(const GuiFont& font, std::string_view utf8,
                    ShapedRun& run) {
-    const double         tracking = gui_tracking_px(font);
     cairo_scaled_font_t* scaled   = gui_outline_scaled_font(font);
     ScaledFontFace       locked(scaled);
     hb_font_t*           hb_font  = hb_font_of(scaled, locked.face());
@@ -130,25 +152,20 @@ void append_glyphs(const GuiFont& font, std::string_view utf8,
     hb_buffer_set_direction(buffer.get(), HB_DIRECTION_LTR);
     hb_buffer_guess_segment_properties(buffer.get());
 
-    // The digit runs' features, gathered into one reused per-thread list
-    // (refilled at every shape, so a shape allocates nothing once it has
-    // grown; append_glyphs is never re-entered from inside itself).
-    thread_local std::vector<hb_feature_t> digit_runs;
-    digit_runs.clear();
-    const auto is_digit = [](char c) { return c >= '0' && c <= '9'; };
-    for (std::size_t i = 0; i < utf8.size();) {
-        if (!is_digit(utf8[i])) { ++i; continue; }
-        std::size_t end = i + 1;
-        while (end < utf8.size() && is_digit(utf8[end])) ++end;
-        if (end - i >= 2)
-            digit_runs.push_back(hb_feature_t{HB_TAG('k', 'e', 'r', 'n'), 0,
-                                              static_cast<unsigned>(i),
-                                              static_cast<unsigned>(end)});
-        i = end;
-    }
-    hb_shape(hb_font, buffer.get(),
-             digit_runs.empty() ? nullptr : digit_runs.data(),
-             static_cast<unsigned>(digit_runs.size()));
+    constexpr unsigned kWholeRun = HB_FEATURE_GLOBAL_END;
+    const hb_feature_t features[3] = {
+        {HB_TAG('c', 'h', 'w', 's'), 1, HB_FEATURE_GLOBAL_START, kWholeRun},
+        {HB_TAG('l', 'i', 'g', 'a'), 0, HB_FEATURE_GLOBAL_START, kWholeRun},
+        {HB_TAG('c', 'l', 'i', 'g'), 0, HB_FEATURE_GLOBAL_START, kWholeRun},
+    };
+    const bool no_optional_ligatures =
+        std::fabs(gui_face_role(font.face).letter_spacing_em) > 0.03;
+    hb_shape(hb_font, buffer.get(), features, no_optional_ligatures ? 3 : 1);
+
+    const double letter_space =
+        letter_spacing_capable(hb_buffer_get_script(buffer.get()))
+            ? gui_tracking_px(font)
+            : 0.0;
 
     unsigned            count = 0;
     const hb_glyph_info_t*     infos =
@@ -163,9 +180,11 @@ void append_glyphs(const GuiFont& font, std::string_view utf8,
         // The byte index this glyph's cluster starts at (see ShapedGlyph).
         glyph.cluster      = infos[i].cluster;
         glyph.x_offset_px  = positions[i].x_offset / k26Dot6;
-        glyph.y_offset_px  = positions[i].y_offset / k26Dot6 +
-                             gui_sign_lift_px(font, glyph.glyph_index);
-        glyph.x_advance_px = positions[i].x_advance / k26Dot6 + tracking;
+        glyph.y_offset_px  = positions[i].y_offset / k26Dot6;
+        glyph.x_advance_px = positions[i].x_advance / k26Dot6;
+        // The letter space after a cluster that another cluster follows.
+        if (i + 1 < count && infos[i + 1].cluster != infos[i].cluster)
+            glyph.x_advance_px += letter_space;
         run.width_px += glyph.x_advance_px;
         run.glyphs.push_back(glyph);
     }
@@ -183,11 +202,11 @@ ShapedRun shape_text_run(const GuiFont& font, std::string_view utf8) {
 
 SharedRun memoized_run(const GuiFont& font, std::string_view utf8) {
     // The contract, the premise identity rests on and the clear's harmlessness
-    // are at the declaration. The key is the font's two fields' bytes —
-    // the face, which fixes the size (gui_font.h's GuiFont), and the scale —
-    // then the text's (the digits' rule reads the text alone, so the bytes
-    // fix it): the uses' faces differ in the first, so the ruler's
-    // timestamps, the cue labels, the word buttons' words and the title bar's runs never collide.
+    // are at the declaration. The key is the font's two fields' bytes — the
+    // face, which fixes the file, the em and the role (gui_font.h's GuiFont),
+    // and the scale the font was built at — then the text's: the uses'
+    // faces differ in the first, so the ruler's timestamps and the cue
+    // labels never collide.
     constexpr std::size_t kMemoCap = 4096;
     static std::unordered_map<std::string, SharedRun> memo;
     std::string key;

@@ -133,8 +133,8 @@ namespace {
 // (GuiPaintHandler::on_resize), the backbuffer's own. ONE LANE STACK, from
 // the surface's first row down: THE TRIM lane (trim_lane_h_px(): Arc's 12-U
 // scrollbar trough with its pill, and the line under it, 13 U), the RULER
-// lane (ruler_lane_h_px(), 16 U — the Bold
-// Small (10 U) timestamps on their line-box baseline, the ticks and the
+// lane (ruler_lane_h_px(), 16 U — the
+// Small face's timestamps on their line-box baseline, the ticks and the
 // PLAYHEAD'S HEAD on its foot rows — and its line; a PLACEMENT LANE: a
 // motionless click places the playhead and every drag there does nothing
 // but the head's, which drags the playhead (2026-10-09), the navigation
@@ -2931,7 +2931,7 @@ int gui_main() {
     // project already open) — and the outcome carries which. WHAT IS
     // PER-PROCESS BESIDES THESE, by inventory: the two signal dispositions,
     // the renderer's file-scope scale (set_gui_scale_percent), the text
-    // shaper's face caches and the bundled-font state (gui_font_bundled.cpp),
+    // shaper's face caches and the system faces' state (gui_font_system.cpp),
     // the bottom row's clock metrics memo (keyed on the text size, not
     // the piece), the modal session-id counter (text_editor::next_session_id —
     // monotonic for the process, so no id repeats across reopens), the strict

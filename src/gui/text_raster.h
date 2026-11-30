@@ -19,7 +19,7 @@
 // THE ROAD: each glyph is loaded through FreeType with the flags cairo's own
 // font backend loads it with under the product's options (the face's
 // FT_LOAD_NO_BITMAP and, for hint style SLIGHT, FT_LOAD_TARGET_LIGHT —
-// gui_font_bundled.cpp's options: the light autohinter fits the outline to
+// gui_font_system.cpp's options: the light hinter fits the outline to
 // whole rows AT THE ORIGIN and leaves every x as designed), its outline is
 // then translated by the EXACT 26.6 FRACTION of its place on both axes
 // (FT_Outline_Translate: the fitted outline slides off the rows by the
@@ -39,15 +39,15 @@
 //       (the arm cairo takes when a glyph's box meets the boxes before it,
 //       _cairo_traps_compositor_glyphs' use_mask), and where no two boxes
 //       meet the sum of one is the glyph, which is what cairo's other arm
-//       (each glyph composited on its own) writes. Proven on the host for
-//       both files, on ARGB32 and A8, at every size kGuiFaceSizes held when
-//       the road landed (2026-11-16: 7, 8, 9, 11 and 12 U, every em a
-//       whole count of px). An em outside those — the table's 10 U and
-//       18 U today, a fractional em at a scale whose product is one
-//       (gui_font.h's head, architect 2026-11-26) — is unmeasured: the
-//       argument (the same load, the same box, the same rasterizer, the em
-//       reaching FreeType as cairo's own 26.6 size) does not depend on the
-//       em, but no host run has held it there.
+//       (each glyph composited on its own) writes. Proven on the host
+//       (2026-11-16) for two static TrueType files, on ARGB32 and A8, at
+//       five ems, each a whole count of px. The system's face at its own ems
+//       (gui_font.h's THE SIZES; a variable file at set coordinates, an em
+//       the font scale may make fractional) is unmeasured: the argument
+//       (the same load, the same box, the same rasterizer, the em reaching
+//       FreeType as cairo's own 26.6 size, the coordinates the ones cairo's
+//       lock leaves on the face) depends on neither the file nor the em,
+//       but no host run has held it there.
 //   (b) AT A FRACTION THE INK MOVES WITH THE PLACE, LINEARLY (its centroid
 //       by the fraction, to 1/64 px), and nothing is cut.
 // The one place the two roads part: a glyph INSIDE a run, whose pen is a
@@ -75,12 +75,12 @@
 // no GuiFont, nothing of the product's — so a host driver links it against
 // the same libraries and holds (a) and (b) against cairo itself.
 // text_shape.cpp is its one product caller: show_shaped_run and
-// show_shaped_run_bytes (the placement is that file's, its fixed
-// arithmetic) and the ink measure (ink_left_px / ink_right_px).
+// show_shaped_run_within (the placement is that file's, its fixed
+// arithmetic).
 //
 // THE THREAD CONTRACT — GUI THREAD ONLY: the two tables, the run's mask and
 // its stamp list are plain statics with NO LOCK, and the FT face a miss
-// loads from is the one the scaled font's other users share
+// loads from is the one the scaled font's shaper reads
 // (gui_outline_scaled_font, itself the GUI thread's). Every road into this
 // unit runs on that thread: the chrome's painters and the flag cache's
 // rebuild (paint_handler.cpp, render.cpp, waveform_cache.cpp's
@@ -97,7 +97,8 @@ namespace text_raster {
 // PAINT `count` GLYPHS OF `font` AT THEIR EXACT PLACES in `cr`'s current
 // source — cairo_show_glyphs' argument shape, so a caller (and a check)
 // swaps one call for the other: `font` the cairo-ft scaled font the glyphs
-// were laid out on (its font face names the file, its font matrix the em in
+// were laid out on (its font face names the file at its variation
+// coordinates, its font matrix the em in
 // device px; the product's options are assumed — hint style SLIGHT, gray,
 // an identity font CTM), each glyph's (x, y) its origin on the baseline in
 // user space, y down. The context's source, clip and operator are honored;

@@ -850,9 +850,8 @@ std::expected<DeviceConfig, std::string> GuiPlatform::device_config_defaults() {
 // activity's, off the file-scope pointer android_main parks before gui_main asks (the road
 // device_config_defaults takes). THE ERROR ARM'S PRODUCERS: an asset listed
 // but not opened or not read whole (IO on the installed APK), a directory
-// that will not list, and no activity or manager (breach-only:
-// install_fonts_or_die has already aborted on a missing manager before
-// gui_main runs).
+// that will not list, and no activity or manager (breach-only: the bridge
+// hands both in at nativeCreate, before android_main runs).
 static std::expected<std::map<std::string, std::string>, std::string>
 read_asset_dir(const std::string& dir_name,
                std::initializer_list<std::string_view> suffixes) {
@@ -3162,61 +3161,57 @@ void GuiPlatform::set_touch_slop_px(double px)              { input_.set_touch_s
 
 namespace {
 
-// LOAD THE PRODUCT'S FACES OUT OF THE APK, or die. The assets are the
-// repository's own font files — every one (gui_font.h's
-// kGuiFontFiles, in its order; architect 2026-10-12; build_apk.sh's asset
-// step copies every name that list spells), and the abort below covers
-// each of them. A
-// missing or unreadable asset is a BUILD defect — the packaging step puts every
-// file in and there is no runtime state that removes one — so there is no
-// error arm to design: painting would otherwise silently use cairo's default,
-// which is worse than not starting. This ABORTS instead, and the abort is the
-// CALLER'S: gui_font_bundled.cpp keeps its own log-and-answer-false arms.
+// ASK THE SYSTEM FOR THE CANVAS'S FACES, or die (gui_font.h's head: the
+// canvas wears the face the chrome wears, nothing is bundled; architect
+// 2026-11-29). TWO STEPS, both on this thread, the loop's, before the
+// window: (1) THE EMS — each use's sp (gui_font.h's kGuiFaceRoles, the
+// numbers' one statement) converted to device px by MainActivity.spToPx,
+// stock text's own conversion with the system's font scale inside it, one
+// upcall a use; this thread is attached for the calls and detached after
+// them, as finish_activity_once does (GuiPlatform::init makes the loop's
+// standing attach later); (2) THE INSTALL — gui_font_install_system asks
+// the font matcher, opens each file and sets its variation coordinates.
 //
-// THE INSTALL IS OBSERVED, not assumed: gui_font_install_bundled answers
-// whether each face is FT-backed and the set's carry their ems' glyphs
-// (its probe, gui_font.h), and false aborts here exactly as a missing asset
-// does. FALSE IS STILL
-// ONLY THE BUILD DEFECT: the install's other false, the once-per-process
-// answer to a second call, cannot meet this caller, because android_main
-// runs once per process (its tail says why).
-//
-// The assets need not stay open for the process's life:
-// gui_font_install_bundled COPIES the bytes it keeps (its LIFETIME comment
-// says so), so the AAssets are closed as soon as it returns.
+// THE INSTALL IS OBSERVED, not assumed, AND ITS ONE LINE IS LOGGED EITHER
+// WAY under the app's tag: on success, per use, the file's path, its
+// collection index, the em, the weight asked and the weight the matcher
+// reported, and the design coordinates set; on a refusal — a missing
+// upcall, a face the system cannot give, a file FreeType or cairo will not
+// take — what failed and the path, FATAL, and THE PROCESS STOPS. NO
+// FALLBACK FACE: painting in cairo's default face is worse than not
+// starting, and a system with no sans-serif the canvas can open is no
+// state to recover from. The install's once-per-process false cannot meet
+// this caller: android_main runs once per process (its tail says why).
 void install_fonts_or_die(android_app* app) {
-    AAssetManager* mgr = app->activity ? app->activity->assetManager : nullptr;
-    if (!mgr) {
+    double  em_px[kGuiFaceCount] = {};
+    JavaVM* vm  = app->activity ? app->activity->vm : nullptr;
+    JNIEnv* env = nullptr;
+    bool attached_here = false;
+    if (vm && vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) !=
+                  JNI_OK) {
+        attached_here = vm->AttachCurrentThread(&env, nullptr) == JNI_OK;
+        if (!attached_here) env = nullptr;
+    }
+    jclass    cls = env ? env->GetObjectClass(app->activity->clazz) : nullptr;
+    jmethodID sp_to_px = cls ? env->GetMethodID(cls, "spToPx", "(F)F") : nullptr;
+    if (!sp_to_px) {
         __android_log_write(ANDROID_LOG_FATAL, kLogTag,
-                            "no AAssetManager; cannot load the bundled fonts");
+                            "the canvas's faces: MainActivity.spToPx could "
+                            "not be called; no text size is known");
         abort();
     }
+    for (std::size_t i = 0; i < kGuiFaceCount; ++i)
+        em_px[i] = static_cast<double>(env->CallFloatMethod(
+            app->activity->clazz, sp_to_px,
+            static_cast<jfloat>(kGuiFaceRoles[i].sp)));
+    env->DeleteLocalRef(cls);
+    if (attached_here) vm->DetachCurrentThread();
 
-    AAsset*      assets[kGuiFontFileCount] = {};
-    GuiFontBytes files[kGuiFontFileCount];
-    for (std::size_t i = 0; i < kGuiFontFileCount; ++i) {
-        assets[i] = AAssetManager_open(mgr, kGuiFontFiles[i], AASSET_MODE_BUFFER);
-        files[i].data =
-            assets[i] ? static_cast<const uint8_t*>(AAsset_getBuffer(assets[i]))
-                      : nullptr;
-        files[i].len =
-            assets[i] ? static_cast<size_t>(AAsset_getLength(assets[i])) : 0;
-        if (!files[i].data || files[i].len == 0) {
-            __android_log_print(ANDROID_LOG_FATAL, kLogTag,
-                                "bundled font asset %s is missing or empty",
-                                kGuiFontFiles[i]);
-            abort();
-        }
-    }
-
-    const bool installed = gui_font_install_bundled(files);
-    for (AAsset* a : assets) AAsset_close(a);
-    if (!installed) {
-        __android_log_write(ANDROID_LOG_FATAL, kLogTag,
-                            "bundled fonts did not install; refusing to paint "
-                            "with cairo's default face");
-        abort();
-    }
+    std::string report;
+    const bool installed = gui_font_install_system(em_px, report);
+    __android_log_write(installed ? ANDROID_LOG_INFO : ANDROID_LOG_FATAL,
+                        kLogTag, report.c_str());
+    if (!installed) abort();
 }
 
 // SERVICING THE GLUE, ONE SHAPE FOR BOTH WAITS. android_main brackets the GUI
@@ -3372,7 +3367,7 @@ void android_main(android_app* app) {
     // report: "closing the app and reopening — the window flashes and goes
     // away"). Android keeps a process after its activity finishes, and the
     // next launch creates a new activity in it and runs android_main again on
-    // a fresh glue thread; that second entry met gui_font_install_bundled's
+    // a fresh glue thread; that second entry met the font install's
     // once-per-process answer (false, the FreeType library already standing)
     // and install_fonts_or_die aborted (logcat 2026-10-07 03:45:40, the
     // SIGABRT in the same pid as the session just quit). Ending the process

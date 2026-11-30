@@ -107,9 +107,9 @@ set(WARPTEMPO_GUI_SOURCES
     # FreeType alone, no HarfBuzz, so a host driver links this one file.
     src/gui/text_raster.cpp
     # GUI-ONLY, like text_shape.cpp: the one face owner (gui_font.h), which
-    # builds the product's faces (gui_font.h's kGuiFontFiles: Liberation
-    # Sans and its bold) through FreeType from the APK's font assets.
-    src/gui/gui_font_bundled.cpp
+    # asks the system's font matcher (libandroid) for the canvas's faces and
+    # builds them through FreeType from the system's own font files.
+    src/gui/gui_font_system.cpp
     src/gui/render.cpp
     # THE PROGRAM'S PAINTERS (2026-10-09): Cool Edit's band, row 8 and its
     # case, the same under every chrome (cool_edit_paint.h).
@@ -258,8 +258,8 @@ set(WARPTEMPO_GUI_SOURCES
 #  toolchain file has re-rooted), so this branch itself names no path.
 # ============================================================
 if(ANDROID)
-    # Cairo needs its FT backend (gui_font_bundled.cpp builds the product's
-    # faces from the APK's own font assets, and this cairo is built with no
+    # Cairo needs its FT backend (gui_font_system.cpp builds the canvas's
+    # faces from the system's font files, and this cairo is built with no
     # fontconfig at all) and HarfBuzz shapes on those faces. freetype2 gets
     # its own check because the static link needs its archive named
     # explicitly inside the group below.

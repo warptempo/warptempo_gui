@@ -12,38 +12,37 @@
 // substitution all change the advance sum in ways no per-character sum
 // reproduces.
 //
-// A RUN IS LAID OUT ON A GuiFont, the face owner's face at a scale and a size
-// (gui_font.h), and the run carries it, so show_shaped_run paints with
-// exactly the face that measured it — no caller can hand the painter a
-// different one. ONE ROAD AT EVERY SCALE (architect 2026-10-06): the whole
-// run shaped by HarfBuzz on the face's scaled font (gui_outline_scaled_font:
-// the live face set's file for the use, outlines only), on that font's OWN
-// FreeType face (hb-ft), full GPOS/GSUB (the `kern` feature alone
-// turned off, over a run of digits: THE DIGITS' RULE below), its own
-// advances less the tracking
-// (gui_tracking_px, gui_font.h), the four math signs set onto the hyphen's
-// axis and the pipe onto the digits' band where the live set lifts them
-// (gui_sign_lift_px, gui_font.h) — and
-// painted
-// through THE RASTER ROAD on the same scaled font (text_raster.h, architect
-// 2026-11-15, the no-grid arc): every glyph at its EXACT place, to a 64th
-// of a px on both axes, the pen and the baseline taken as the caller hands
-// them — a glyph whose own place is whole is the glyph cairo_show_glyphs
-// would put down, and a glyph inside a run stands on its own fraction (the
-// sum of the unhinted advances before it). The run is seated on a baseline the caller hands in, which its
-// seat derived from the face's recorded vertical metrics (gui_font.h).
+// A RUN IS LAID OUT ON A GuiFont, the face owner's face (gui_font.h), and the
+// run carries it, so show_shaped_run paints with exactly the face that
+// measured it — no caller can hand the painter a different one. ONE ROAD
+// (architect 2026-10-06): the whole run shaped by HarfBuzz on the face's
+// scaled font (gui_outline_scaled_font: the system's file for the use at
+// the use's variation coordinates, outlines only), on that font's OWN
+// FreeType face (hb-ft), THE FACE'S OWN GSUB / GPOS under the platform's
+// feature list for the role (THE FEATURES below), its own advances with THE
+// ROLE'S LETTER SPACING between the clusters (THE LETTER SPACING below) —
+// and painted through THE RASTER ROAD on the same scaled font
+// (text_raster.h, architect 2026-11-15, the no-grid arc): every glyph at
+// its EXACT place, to a 64th of a px on both axes, the pen and the baseline
+// taken as the caller hands them — a glyph whose own place is whole is the
+// glyph cairo_show_glyphs would put down, and a glyph inside a run stands
+// on its own fraction (the sum of the advances before it). The run is
+// seated on a baseline the caller hands in, which its seat derived from the
+// face's recorded vertical metrics (gui_font.h).
 //
 // PRECONDITIONS (stated, not guarded — no error arm without a producer):
-//   - the faces are installed (gui_font_install_bundled, before the first
+//   - the faces are installed (gui_font_install_system, before the first
 //     paint).
 //   - `utf8` is well-formed UTF-8. Free-text fields and the editors carry real
 //     UTF-8 (architect 2026-08-02); it arrives already filtered
 //     (text_editor::replace_selection is the one incoming boundary) or
 //     verbatim from a hand-edited file. A malformed byte lays out as U+FFFD's
 //     glyph for that one byte; HarfBuzz consumes arbitrary bytes safely.
-//   - NO FALLBACK FACE. A codepoint the face does not cover either
-//     shapes to .notdef and paints as the empty box — accepted, in the same
-//     class as the no-bidi exclusion below.
+//   - NO FALLBACK FACE. The use's face is the one file the system's matcher
+//     answered for a Latin text (gui_font_system.cpp's THE ASK); a
+//     codepoint that file does not cover shapes to its .notdef and paints
+//     as the face's missing glyph — accepted, in the same class as the
+//     no-bidi exclusion below.
 //   - The current cairo PATH is preserved by show_shaped_run: the raster
 //     road composites a mask and neither reads nor touches it.
 //   - The context's matrix is a pure translation (text_raster.h's THE
@@ -75,8 +74,8 @@ namespace text_shape {
 // addressable BY BYTE — which an editor needs and a label does not — and it is
 // monotone non-decreasing across an LTR run. Several glyphs may share a cluster
 // (a decomposed character) and one glyph may cover several bytes (a ligature or
-// a multibyte character); byte_offsets_px below is the one place that turns
-// either shape into a per-byte answer.
+// a multibyte character). THE CLUSTERS ARE WHAT THE LETTER SPACING STANDS
+// BETWEEN (below).
 struct ShapedGlyph {
     unsigned glyph_index = 0;
     unsigned cluster     = 0;
@@ -94,39 +93,45 @@ struct ShapedRun {
     double                   width_px = 0.0;
 };
 
-// THE DIGITS' RULE — A DIGIT NEVER KERNS AGAINST A DIGIT, ON EVERY TEXT THE
-// APP SHAPES (architect 2026-11-27; his question, a history count's even
-// digits beside a commit date's pinched ones: "Should we do that everywhere
-// or nowhere? Because right now it's very inconsistent.", and his "1 agree"
-// to everywhere). In every run, each maximal run of TWO OR MORE ASCII
-// DIGITS shapes with the one feature `kern = 0` over its bytes (a HarfBuzz
-// feature range, start and end the run's byte indices, which are the
-// buffer's clusters: append_glyphs, text_shape.cpp); a run with no such
-// stretch shapes with no feature list, the face's every default applied.
-// Everything else keeps the face's own GPOS kerning.
+// THE LETTER SPACING — THE ROLE'S, LAID AS THE PLATFORM LAYS A LINE OF TEXT
+// (architect 2026-11-29, stock; gui_tracking_px, gui_font.h, the amount).
+// Android's shaper gives every cluster HALF the letter space on each side
+// (minikin's LayoutPiece, libs/minikin/LayoutCore.cpp: the run's first
+// cluster takes a half before it, each cluster boundary a half on the
+// cluster before and a half on the one after — one whole space between two
+// clusters — and the last cluster a half after it), and a line of stock
+// text then TAKES THE TWO OUTER HALVES BACK at the line's left and right
+// edges (minikin's Layout.cpp, adjustGlyphLetterSpacingEdge and
+// adjustAdvanceLetterSpacingEdge under RunFlag::LEFT_EDGE / RIGHT_EDGE,
+// which android.text.TextLine.calculateRunFlag sets on a line's outer
+// runs; AOSP android-15.0.0_r1 and android-16.0.0_r1, read 2026-11-30). A
+// run here is a line of its own, so: ONE LETTER SPACE BETWEEN EVERY TWO
+// CLUSTERS AND NONE AT THE RUN'S ENDS — the space is added to the advance
+// of the last glyph of every cluster but the run's last, the first glyph
+// stands at the pen, and the run's width ends where its last glyph's own
+// advance ends. SO THE CONTRACT HOLDS AS STATED: `width_px` is the sum of
+// the x advances, the spaces between the clusters inside it. A SCRIPT THE
+// PLATFORM NEVER SPACES TAKES NONE: the cursive and conjoining scripts of
+// minikin's isLetterSpacingCapableScript (LetterSpacingUtils.h), read off
+// the run's guessed script. (The platform also exempts control characters;
+// the canvas's two texts, the ruler's digits and the markers' labels, hold
+// none.)
 //
-// WHY THIS IS THE WHOLE OF IT (measured on the bundled files, fontTools and
-// HarfBuzz, 2026-11-27): Liberation Sans's ten digits all advance 1139 of
-// 2048 per em (0.556 em), Regular and Bold alike, and of each weight's 908
-// kerning pairs EXACTLY ONE touches a digit, "11": -152 / 2048 em in
-// Regular (0.89 U at 12 U, 1.78 device px on the tablet), -113 / 2048 em in
-// Bold (0.66 U at 12 U, 0.99 U at the timestamp's 18 U, 0.55 U at the
-// ruler's 10 U). So with `kern` off over the digit runs every digit stands
-// on one slot of 0.556 em, every number of n digits is n slots wide, and a
-// time never walks as it runs (the time fields' fixed slots, paint_handler.
-// cpp's THE TIME FIELDS block, 2026-11-05). THE RANGE TOUCHES NOTHING ELSE:
-// the face pairs no digit with a non-digit, so the letters, signs and
-// spaces round a run kern exactly as the face kerns them, and a lone digit
-// is in no range, there being no pair of it to turn off.
+// THE FEATURES — THE PLATFORM'S LIST FOR A TEXT OF THE ROLE, AND NOTHING OF
+// THIS TREE'S OWN (architect 2026-11-29, stock: the shaping is the face's
+// own): HarfBuzz's default features on the whole run, under the three
+// entries Android's shaper passes (minikin's cleanAndAddDefaultFontFeatures,
+// libs/minikin/FontFeatureUtils.cpp): `liga` AND `clig` OFF WHERE THE
+// LETTER SPACING EXCEEDS 0.03 EM — CSS Text's rule, which minikin cites,
+// that optional ligatures are not formed across a non-zero letter space;
+// both roles' spacings exceed it — and `chws` ON, the platform's default
+// for every text. The face's kerning is on everywhere, between digits
+// included: the digits are whatever the system's face draws, their
+// advances its own.
 //
-// A DEPARTURE FROM GTK (its line in docs/engineering/gtk_deviations.md):
-// Pango shapes with the face's kerning and would pinch the "11"; Adwaita
-// asks `tnum` on a few widgets and Arc's sheet nowhere, and the face has no
-// `tnum`, its digits being tabular already.
-//
-// Lay `utf8` out on `font`: HarfBuzz on its face less the tracking (LTR,
-// script and language guessed from the text, full GPOS/GSUB under the
-// digits' rule above). An empty string shapes to an empty run of width 0.
+// Lay `utf8` out on `font`: HarfBuzz on its face (LTR, script and language
+// guessed from the text, the features and the letter spacing above). An
+// empty string shapes to an empty run of width 0.
 ShapedRun shape_text_run(const GuiFont& font, std::string_view utf8);
 
 // A SHARED HANDLE on one memoized run (memoized_run below): its holders read
@@ -135,19 +140,17 @@ ShapedRun shape_text_run(const GuiFont& font, std::string_view utf8);
 using SharedRun = std::shared_ptr<const ShapedRun>;
 
 // THE LABEL RUNS' SHAPING MEMO (2026-10-13, a cost cut that paints the same
-// pixels), ONE BOUNDED MAP FOR EVERY USE BELOW: THE CUE LABELS on the Label face
+// pixels), ONE BOUNDED MAP FOR BOTH USES: THE CUE LABELS on the Label face
 // (render.cpp: the cue passes and the cell measurer, measure_iter_cells — the
 // tablet's profile of a pinch put 3.5 % of all CPU on shaping the visible
 // labels at every flag-cache rebuild) and THE RULER'S TIMESTAMPS on the Small
 // face (paint_handler.cpp's paint_ruler_row, whose majors re-shaped the same
-// strings at every repaint a pan's damage reached the ruler); the title
-// bar's title and battery + clock runs and the score row's page-cell
-// measure shape through it too. A run is a pure
+// strings at every repaint a pan's damage reached the ruler). A run is a pure
 // function of its font and its text — HarfBuzz on the face's own scaled font,
-// the tracking and the lifts all the font's (this file's head, gui_font.h),
-// the digits' rule (above) the text's own, and a GuiFont is its face,
-// percent and size alone (gui_font.h) — so a run
-// is looked up here by the face, the percent, the size and the
+// the features and the letter spacing the face's role's (above, gui_font.h),
+// and a GuiFont is its face and its percent alone (gui_font.h; the em is the
+// face's, fixed at the install) — so a run is looked up here by the font's
+// two fields and the
 // text's bytes, and only a text not yet seen under that key is shaped.
 // IDENTITY RESTS ON THAT PREMISE: a hit returns
 // the very run shape_text_run returned for the same font and bytes, so the
@@ -171,11 +174,10 @@ SharedRun memoized_run(const GuiFont& font, std::string_view utf8);
 // is cut at a fraction). Cairo state and the current path are not modified.
 // The placement goes through one reused per-thread buffer (text_shape.cpp,
 // 2026-10-13), so a paint allocates nothing once that buffer has grown.
-// GUI THREAD ONLY — THE THREAD CONTRACT of every paint and ink measure in
-// this file (show_shaped_run, show_shaped_run_bytes, ink_left_px,
-// ink_right_px; the memo's too, above): the raster road's tables are
-// unlocked statics (text_raster.h's THE THREAD CONTRACT, which lists the
-// callers and the threads that never reach it).
+// GUI THREAD ONLY — THE THREAD CONTRACT of every paint in this file
+// (show_shaped_run, show_shaped_run_within; the memo's too, above): the
+// raster road's tables are unlocked statics (text_raster.h's THE THREAD
+// CONTRACT, which lists the callers and the threads that never reach it).
 void show_shaped_run(cairo_t* cr, const ShapedRun& run, double x, double y);
 
 // PAINT `run` AT EXACTLY (x, y), CUT TO THE VISIBLE INTERVALS OF x

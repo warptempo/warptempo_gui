@@ -487,6 +487,20 @@ public class MainActivity extends AppCompatActivity {
         uiHandler.post(this::finish);
     }
 
+    // THE CANVAS'S TEXT SIZES' UPCALL (install_fonts_or_die,
+    // platform_android.cpp; once a use, at the start), ON THE LOOP'S THREAD:
+    // one sp value as device px BY STOCK TEXT'S OWN CONVERSION, the system's
+    // font scale inside it (what TextView.setTextSize(COMPLEX_UNIT_SP, sp)
+    // computes: TypedValue.applyDimension over the activity's display
+    // metrics, where Android 14's non-linear font scaling lives), unrounded.
+    // Read once: a font scale change relaunches the activity (fontScale is
+    // no word of the manifest's configChanges).
+    public float spToPx(float sp) {
+        return android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_SP, sp,
+                getResources().getDisplayMetrics());
+    }
+
     // THE SESSION'S ONE CREATOR, with TWO callers -- onCreate's and onStart's
     // rebuild after a step-aside -- and both are on the UI thread, which is the
     // whole reason this is a method and not a native-side road: a MediaSession

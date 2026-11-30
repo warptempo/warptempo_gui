@@ -420,8 +420,8 @@ uint64_t palette_generation();
 // waveform_line_span), STANDING ON THE
 // RULER'S FOOT, the major 2 U and the minor 1 U (4 and 2 device rows at
 // 200 %, scaled_px), overlaying its bottom pad, NO SHADOW; THE DIGITS the
-// ruler face (GuiFace::Small, BOLD 10 U, 20 device px at 200 %, Arc's
-// `font-size: smaller`) in `ruler_text` (colorOnSurfaceVariant, Material's
+// ruler face (GuiFace::Small, the system's face at Material's Label Small,
+// gui_font.h's kGuiFaceRoles) in `ruler_text` (colorOnSurfaceVariant, Material's
 // lower-emphasis content on surface; gui_theme.h), bare, ON THE
 // LINE-BOX BASELINE (ruler_baseline_px, the ruler block below); then THE
 // WELL'S LINE, one U, the ruler lane's last (ruler_lane_h_px).
@@ -517,8 +517,8 @@ uint64_t palette_generation();
 // THE LABEL — the marker's one label, in `sidebar_text` (colorOnSurface; an
 // inert label `text_dim`; architect 2026-11-19; resolve_flag_face's
 // table), NO SHADOW (2026-11-02), in
-// THE LABEL FACE, REGULAR Label 12 U, 24 device px at 200 % (gui_font.h's
-// kGuiFaceSizes; "yes, regular is good"), starting the chip's reach
+// THE LABEL FACE, GuiFace::Label, the system's face at Material's Label
+// Medium (gui_font.h's kGuiFaceRoles), starting the chip's reach
 // right and a gap of 5 U
 // right of the mark (cue_label_lead_px: 9 U, 18 device px at 200 %) —
 // STANDING WITH ITS MARK EXACTLY, its pen the cue's exact place plus that
@@ -527,7 +527,7 @@ uint64_t palette_generation();
 // unit"; show_cue_label's head, paint_cues) — ON
 // THE LANE'S ONE BASELINE
 // at rest and in the editor (cue_baseline_px, the line-box rule at
-// marker_lane_h_px: +12 U of the lane's 16, 24 device rows at 200 %) —
+// marker_lane_h_px: the face's own line box centered in the lane's 16 U) —
 // `show_cue_label`,
 // render.cpp,
 // the one painter of every label look on the face; and THE STEM, ON EVERY
@@ -883,9 +883,9 @@ int  waveform_grow_quarters();
 inline constexpr int kWaveformFadeHundredths = 100;
 
 // A FACE AT THE LIVE SCALE (gui_font.h): what every painter and every seat
-// asks for its text — the use at the current scale, its size the
-// face-size table's (gui_font_table_px, read off the face by every reader;
-// architect 2026-11-26: the Keys face too). THE ONE ROAD a GuiFont is built
+// asks for its text — the use, with the current scale its line box in U is
+// stated at; its em is the face's own, fixed at the install
+// (gui_font_em_px). THE ONE ROAD a GuiFont is built
 // by (GuiFont's own paragraph).
 inline GuiFont gui_font(GuiFace face) {
     return GuiFont{face, gui_scale_percent()};
@@ -1019,8 +1019,8 @@ inline int hairline_px() { return scaled_px(1.0, 1); }
 //              centered in it; the ticks overlay its foot) and its line
 //              (ruler_lane_h_px): U 13..28 and U 29, device rows 26..57 and
 //              58..59.
-//   THE MARKER 16 U (marker_lane_h_px: the label's 14 U line box on the
-//              line-box baseline between two U): U 30..45, device rows
+//   THE MARKER 16 U (marker_lane_h_px: the label's line box centered in
+//              it, the line-box rule): U 30..45, device rows
 //              60..91; the cue's chip its last rows (cue_chip_h_px, 8).
 //   THE LINE   the line between the lane and the canvas, one hairline
 //              (lane_foot_line_h_px, below): U 46, device rows 92..93.
@@ -1101,11 +1101,11 @@ inline GuiRect trim_trough_rect(const GuiRect& trim_lane, int lane_x,
 // text") and the minor 1 U tall, 4 and 2 device rows on the tablet
 // (scaled_px, each floored at one row). THEY OVERLAY THE RULER'S FOOT AND ADD
 // NO HEIGHT (architect 2026-11-03: "the ticks can be adjusted later — they
-// don't change height of anything else"): in the 16 U ruler the digits'
-// line box ends 14 U down (its top 1 U, its 13 U), so the major's 2 U are
-// the two U under it, THREE U OF RULER CLEAR BETWEEN ITS TOP AND THE INK'S
-// FOOT on the baseline at +11 U (six device rows at 200 %; the minor 1 U;
-// never over the ink).
+// don't change height of anything else"): they rise from the ruler's foot
+// whatever the digits' baseline is (ruler_baseline_px, the face's own line
+// box centered in the 16 U): the two are laid independently, and the ticks
+// cross the digits' ink only where the system's font scale brings that
+// baseline down into the ticks' rows.
 inline constexpr double kRulerMajorTickRowsU = 2.0;
 inline constexpr double kRulerMinorTickRowsU = 1.0;
 inline int ruler_major_tick_h_px() {
@@ -1117,15 +1117,14 @@ inline int ruler_minor_tick_h_px() {
 // THE LINE-BOX RULE, GTK'S SEAT (architect 2026-11-19, what the approved
 // pictures show): in a box `box_w` U tall standing at
 // `box_y`, THE FACE'S LINE BOX (gui_font_line_box_u: its ascent and descent
-// at the size in U, each rounded up — 11 + 3 = 14 U at 12 U, 10 + 3 = 13 U
-// at the ruler's 10 U Bold) IS CENTERED AS PANGO CENTERS IT, its top
-// floor((box − line) / 2) U down, and THE BASELINE IS THE ASCENT UNDER
+// at the em in U, each rounded up; the face is the system's and the em
+// follows the system's font scale, so the box's numbers are read, never
+// stated) IS CENTERED, its top
+// floor((box − line) / 2) U down — above the box's top where the line box
+// is the taller — and THE BASELINE IS THE ASCENT UNDER
 // THAT — one whole-U offset through scaled_px, so on the tablet a whole
-// device row: +11 U in the 16 U ruler, +12 U in the 16 U marker lane, +15 U
-// in the 22 U status bar. Its readers: the ruler's digits
-// (ruler_baseline_px), the cues' labels and the lane's editors
-// (cue_baseline_px) and the status bar (paint_status_bar). THE TITLE BAR'S
-// BASELINE IS A STATED +18 U of its 28 (xfwm's measured seat, kTitleBaselineU).
+// device row. Its readers: the ruler's digits
+// (ruler_baseline_px) and the cues' labels (cue_baseline_px).
 double line_box_baseline(const GuiFont& font, double box_y, int box_w);
 // THE RULER, kRulerU = 16 U, AN AUTHORED HEIGHT (architect 2026-11-19: "the
 // markers lane looks like, if this was being designed by whoever designed
@@ -1133,13 +1132,11 @@ double line_box_baseline(const GuiFont& font, double box_y, int box_w);
 // the ruler as well ... Maybe the same height, then they both should shrink
 // in sync" — the ruler and the marker lane 16 U each): 16 U through
 // scaled_px, 32 device rows on the tablet at 200 %. Its digits are the
-// Bold 10 U (Small, gui_font.h; the line box 10 + 3 U, gui_font_line_box_u)
-// — the header's weight. THE BASELINE by the line-box rule
-// (line_box_baseline): the 13 U box centered in 16, its top floor(3 / 2) =
-// 1 U down, the baseline the ascent under it, +11 U (22 device rows) under
-// the ruler's top. The ticks overlay its foot (the majors' 2 U under the
-// line box's foot, which they meet; the digits have no descender ink
-// there), the playhead's head its last rows.
+// Small face (gui_font.h: the system's face at Material's Label Small).
+// THE BASELINE by the line-box rule
+// (line_box_baseline): the face's line box centered in the 16 U, the
+// baseline the ascent under its top. The ticks overlay the ruler's foot
+// (the ticks' block above), the playhead's head its last rows.
 inline constexpr double kRulerU = 16.0;
 inline int ruler_baseline_px() {
     return static_cast<int>(line_box_baseline(gui_font(GuiFace::Small), 0.0,
@@ -1264,9 +1261,9 @@ inline int cue_fill_lead_px() {
 // sync"): kMarkerLaneU, 16 U through scaled_px — 32 device rows on the
 // tablet at 200 % — the ruler's height (kRulerU), A STATED NUMBER. THE
 // LABEL'S BASELINE by the line-box rule (line_box_baseline): the Label
-// face's 14 U line box (Regular 12 U, 11 + 3) centered in 16, its top
-// floor(2 / 2) = 1 U down, the baseline the ascent under it, +12 U (24
-// device rows) under the lane's top (cue_baseline_px). The chip's rows are the lane's bottom rows
+// face's line box (gui_font.h: the system's face at Material's Label
+// Medium) centered in the 16 U, the baseline the ascent under its top
+// (cue_baseline_px). The chip's rows are the lane's bottom rows
 // (cue_above_chip_h_px the remainder above its hull: 32 − 8 = 24 on the
 // tablet).
 inline constexpr double kMarkerLaneU = 16.0;
@@ -1285,8 +1282,8 @@ inline int cue_fill_h_px() {
     return marker_lane_h_px();
 }
 // THE CUE LABEL'S BASELINE under the marker lane's top (the lane's rule
-// above): the line-box rule's, +12 U (24 device rows on the tablet at
-// 200 %). Every label segment — the resting label, the bound cells, the
+// above): the line-box rule's, a whole U under the lane's top. Every label
+// segment — the resting label, the bound cells, the
 // history's two halves — rides it.
 inline double cue_baseline_px() {
     return line_box_baseline(gui_font(GuiFace::Label), 0.0,

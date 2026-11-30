@@ -165,6 +165,10 @@
 //   public void finishFromNative()
 //       THE QUIT (finish_activity_once, platform_android.cpp; at most once):
 //       posts finish() to the UI thread and returns.
+//   public float spToPx(float sp)
+//       THE CANVAS'S TEXT SIZES (install_fonts_or_die, platform_android.cpp;
+//       once a use, before the window): one sp value as device px by stock
+//       text's conversion; a pure read of the activity's display metrics.
 //   mediaState(...), clipboardSet(byte[] utf8), clipboardGet(): the car's
 //       state and the system clipboard's write and read
 //       (GuiPlatform::clipboard_set_text's rule).

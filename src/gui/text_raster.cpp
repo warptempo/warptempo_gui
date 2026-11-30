@@ -23,15 +23,20 @@ namespace {
 // THE LOAD cairo's font backend makes for the product's options
 // (cairo-ft-font.c: the face's own load flags, FT_LOAD_NO_BITMAP, with hint
 // style SLIGHT's target, FT_LOAD_TARGET_LIGHT, under gray antialiasing) —
-// the one place this unit names them; gui_font_bundled.cpp's options and
-// its face are their source.
+// the one place this unit names them; gui_font_system.cpp's options and
+// its faces are their source. A VARIABLE FACE IS LOADED AT ITS COORDINATES
+// WITH NO WORD HERE: the load runs inside cairo's lock (LazyFace), which
+// leaves on the FT face the design coordinates the face owner set before
+// cairo's face was made (gui_font_system.cpp's THE COORDINATES ARE SET
+// BEFORE CAIRO SEES THE FACE), and FreeType varies every outline it loads
+// from them (its THE MEASURES).
 constexpr FT_Int32 kLoadFlags = FT_LOAD_NO_BITMAP | FT_LOAD_TARGET_LIGHT;
 
 // One 26.6 unit, a 64th of a px: the resolution a place is taken to.
 constexpr int k64 = 64;
 
 // THE FACE'S LOCK, TAKEN ONLY WHEN A GLYPH MUST BE LOADED: cairo's lock
-// sets this scaled font's size on the FT face the uses share (text_shape's
+// sets this scaled font's size on its FT face (text_shape's
 // ScaledFontFace, the same lock, says why it must be cairo's), so a call
 // served whole from the tables never touches the face.
 class LazyFace {
@@ -52,11 +57,10 @@ private:
     FT_Face              face_ = nullptr;
 };
 
-// WHICH FONT a raster or a box belongs to: the cairo font face (the file —
-// the product's two live for the process) and the em in 26.6, the size
-// cairo sets on the FT face for this scaled font. Never the scaled font's
-// own address: the face owner rebuilds it when the em moves, and a freed
-// one's address can be its successor's.
+// WHICH FONT a raster or a box belongs to: the cairo font face (the file
+// at its variation coordinates — the face owner's, one per use, live for
+// the process) and the em in 26.6, the size cairo sets on the FT face for
+// this scaled font; the key holds no scaled font's address.
 struct FontKey {
     const void* face = nullptr;
     uint32_t    em26 = 0;

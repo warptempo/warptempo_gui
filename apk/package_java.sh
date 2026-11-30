@@ -151,7 +151,6 @@ OVERLAYS+=(-R "$WORK/compiled/_app.zip")
 # --target-sdk-version is the manifest's own number ($WT_TARGET_SDK). They are
 # deliberately different and 00_env.sh states both: the runtime gates behaviour
 # on the stamped target, never on the jar the app was compiled against.
-# -0 ttf stores the font assets (build_apk.sh's step 1 says why).
 ASSET_ARGS=()
 [ -z "$ASSETS_DIR" ] || ASSET_ARGS=(-A "$ASSETS_DIR")
 say "aapt2 link (the closure's resources as overlays, the app's last; one R per package)"
@@ -164,7 +163,6 @@ say "aapt2 link (the closure's resources as overlays, the app's last; one R per 
     --target-sdk-version "$WT_TARGET_SDK" \
     --version-code 1 \
     --version-name "2.0" \
-    -0 ttf \
     --auto-add-overlay \
     --java "$WORK/gen" \
     --extra-packages "$EXTRA_PACKAGES" \
