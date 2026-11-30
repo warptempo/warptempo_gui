@@ -2125,13 +2125,16 @@ record of what the port replaced.
 
 - **Activation is the activity's pause and resume** (`nativeActivityResumed`, posted as `APP_CMD_RESUME` /
   `APP_CMD_PAUSE`; architect 2026-11-29: "Accept."). The window's focus is read nowhere: a Material menu, a
-  dialog, a sheet and a pull of the notification shade take the focus and are no leave. §11.4a's RELEASE now
+  dialog, a page and a pull of the notification shade take the focus and are no leave. §11.4a's RELEASE now
   ends at the resume after a pause seen while lit, where it says "the window's focus regained".
-- **Back** goes through an always-enabled callback to the native close (the unsaved-work question); a dialog
-  or a page of the chrome takes its own Back first.
+- **Back** is the platform's own on the bare main page (architect 2026-11-30, "stock back"): started from the
+  home screen the app goes to the background and keeps running; started any other way (adb's `am start`) stock
+  finishes the activity, and `MainActivity.finishAfterTransition` runs the native close in its place (the
+  unsaved-work question, then the end). A dialog or a page of the chrome takes its own Back first. The older
+  passages of this file that call BACK the app's close road describe the road the finish case still takes.
 - **Every destroy of the activity ends the process**, as before, so every launch is cold, and the manifest's
-  `configChanges` keeps the activity from being recreated; a light / dark switch therefore shows at the next
-  launch (ruled 2026-11-30: keep).
+  `configChanges` keeps the activity from being recreated; after a light / dark switch the standing page and the
+  canvas therefore keep the launch's mode until the next launch (the mixed modes accepted, architect 2026-11-30).
 - **The clipboard is the system's** (two upcalls, bytes not strings); the "Copied" chip is the system's own.
 
 ### 17.4 The fling and the stretch
