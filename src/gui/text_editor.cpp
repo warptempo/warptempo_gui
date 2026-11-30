@@ -101,19 +101,7 @@ bool replace_selection(State& s, const std::string& raw) {
         clean.append(raw, i, len);
         i += len;
     }
-    int cap = kMaxPendingChars;
-    if (s.kind == Kind::SettingsAssignment) cap = kMaxPendingCharsSettings;
-    if (s.kind == Kind::TrimPresetName)     cap = kMaxPendingCharsTrimPresetName;
-    // ONE KIND, THREE FIELDS: the session's target names the BPM form's
-    // field, and each field has its own tight cap (kMaxPendingCharsBpmField).
-    if (s.kind == Kind::BpmField)
-        cap = kMaxPendingCharsBpmField[s.target];
-    // ONE KIND, TWO GRAMMARS: the phase-reset column's bound is a sign and one
-    // digit, the warp column's a sign, a digit, the point and two decimals.
-    // The session's own bit says which — this module cannot see the app to ask
-    // which column is live (State::iter_hops).
-    if (s.kind == Kind::IterBound)
-        cap = s.iter_hops ? kMaxPendingCharsIterHop : kMaxPendingCharsIterBound;
+    const int cap = pending_cap(s);
     // Atomic cap: compute the result size BEFORE mutating anything. Refuse
     // exactly when the operation would push the pending past the cap AND grow
     // it — a non-growing edit (a shorter replacement, an empty insert) is
@@ -133,6 +121,25 @@ bool replace_selection(State& s, const std::string& raw) {
     s.pending.insert(static_cast<size_t>(s.cursor_pos), clean);
     s.cursor_pos += ins;
     return true;
+}
+
+int pending_cap(const State& s) {
+    // The contract is at the declaration.
+    switch (s.kind) {
+        case Kind::FlagPayload:        return kMaxPendingChars;
+        case Kind::SettingsAssignment: return kMaxPendingCharsSettings;
+        case Kind::TrimPresetName:     return kMaxPendingCharsTrimPresetName;
+        // ONE KIND, THREE FIELDS: the session's target names the BPM form's
+        // field, and each field has its own tight cap (kMaxPendingCharsBpmField).
+        case Kind::BpmField:           return kMaxPendingCharsBpmField[s.target];
+        // ONE KIND, TWO GRAMMARS: the phase-reset column's bound is a sign and
+        // one digit, the warp column's a sign, a digit, the point and two
+        // decimals. The session's own bit says which — this module cannot see
+        // the app to ask which column is live (State::iter_hops).
+        case Kind::IterBound:
+            return s.iter_hops ? kMaxPendingCharsIterHop : kMaxPendingCharsIterBound;
+    }
+    std::unreachable();
 }
 
 void select_whole_text(State& s) {

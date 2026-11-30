@@ -190,8 +190,9 @@ public:
 
     // THE COPY WRITES THE SYSTEM CLIPBOARD AND THE PASTE READS IT (architect
     // 2026-11-30: stock, the system clipboard being Android's one clipboard;
-    // the system's own "Copied" chip, which Android 13 and later show at
-    // every write, comes with it by the same ruling): clipboard_set_text hands the
+    // the system's own confirmation, which Android 13 and later show at
+    // every write, is the copy's whole answer, the app raising no card of
+    // its own beside it, copy_focused_marker_value): clipboard_set_text hands the
     // text to MainActivity.clipboardSet (ClipboardManager.setPrimaryClip) and
     // RETURNS NOTHING — no road refuses it, so no refusal arm exists (the
     // type rule: an error arm exists iff a producer exists);
@@ -441,10 +442,11 @@ public:
     // arrival order, from the same pass that dispatches the worker
     // completions and before that pass's paint — so a
     // button acts and its frame paints in one pass, and nothing the GUI holds
-    // needs a lock. A command that arrives with no hook installed is DROPPED
-    // by the platform's null test: main.cpp installs the hook per project and
-    // clears it at the session tail, so a button pressed between two projects
-    // reaches nothing. THE STATE PUSH is called from the loop thread only —
+    // needs a lock. main.cpp installs the hook per project, its body dropping
+    // every command under the open's hold, and clears it at the session
+    // tail; NOTHING DRAINS THE QUEUE BETWEEN TWO PROJECTS, so a button pressed
+    // then waits there and reaches the next set's hook under its open's hold,
+    // which drops it. THE STATE PUSH is called from the loop thread only —
     // at the edges the render player inventories while it stands, and, with
     // it closed, from the car transport's per-tick comparator, which calls
     // only when a field changed, so neither owner pushes per tick (the
@@ -485,9 +487,11 @@ public:
     // ui_command.h owns the vocabulary): the hook each command taken off the
     // ordered queue is handed to on the loop thread (deliver_ui_command,
     // ui_command.h). INSTALLED PER PROJECT AND CLEARED AT THE SESSION'S TAIL
-    // (main.cpp), as the car's hook is and for its reason: the producer is
-    // another thread that keeps producing between two projects, and a
-    // command that lands there meets the null test and is dropped.
+    // (main.cpp), as the car's hook is and for its reason: no hook outlives
+    // the set it captures. The producer is another thread that keeps
+    // producing between two projects; nothing drains the queue in that gap,
+    // so a command that lands there waits and meets the next set's open's
+    // hold, which drops it.
     void set_on_ui_command(std::function<void(const GuiUiCommand&)> cb);
     void deliver_ui_command(const GuiUiCommand& cmd);
 

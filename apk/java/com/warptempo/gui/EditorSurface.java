@@ -2,6 +2,7 @@ package com.warptempo.gui;
 
 import android.content.DialogInterface;
 import android.text.Editable;
+import android.text.InputFilter;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -124,7 +125,26 @@ final class EditorSurface implements UiSurface {
         } else {
             openDialog();
         }
+        seatLengthLimit(model);
         takeText(model);
+    }
+
+    // THE FIELD NEVER TAKES MORE THAN ITS EDITOR ALLOWS (architect
+    // 2026-11-30): the editor's cap (Editor.cap, text_editor::pending_cap) is
+    // in UTF-8 bytes and the stock InputFilter.LengthFilter counts chars, so
+    // it is the field's limit WHERE THE KIND'S GRAMMAR IS ASCII and a byte is
+    // a char: a marker's flag (the canonical line, warpmarkers_parse.h's
+    // parse_single_canonical_line), an iteration bound (parse_signed_2dp_cents
+    // and parse_signed_hops, flag_editor.cpp) and a BPM form field
+    // (read_bpm_beats and read_bpm_tempo, warpmarkers.h). A settings value and
+    // a trim preset's name are free text, UTF-8: their limit is the commit's
+    // refusal alone (input_ui_commands.cpp's editor doors).
+    private void seatLengthLimit(UiModels.Editor model) {
+        final boolean ascii = model.which == UiModels.Editor.WHICH_FLAG
+                || model.which == UiModels.Editor.WHICH_BOUND
+                || model.which == UiModels.Editor.WHICH_BPM_FIELD;
+        if (!ascii) return;
+        field.setFilters(new InputFilter[] {new InputFilter.LengthFilter(model.cap)});
     }
 
     private void openDialog() {

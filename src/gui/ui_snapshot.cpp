@@ -627,6 +627,9 @@ EditorSeen g_editor_seen;
 //                    (the three: step_keys_live, pass_key_live and
 //                    tab_key_live, flag_editor.h, the extra keys' one
 //                    predicate)
+//   u32 cap          the editor's text cap in BYTES (text_editor::pending_cap):
+//                    the chrome's field limits its typing by it where the
+//                    kind's grammar is ASCII (EditorSurface)
 void write_editor(std::vector<std::byte>& out, const AppState& app) {
     const text_editor::State* ed = nullptr;
     if (app.dialog_editor_session() != 0)
@@ -669,6 +672,7 @@ void write_editor(std::vector<std::byte>& out, const AppState& app) {
     put_bool(out, step_keys_live(app));
     put_bool(out, pass_key_live(app));
     put_bool(out, tab_key_live(app));
+    put_u32(out, static_cast<uint32_t>(text_editor::pending_cap(*ed)));
 }
 
 // SECTION 6, NOTICES. THE LAYOUT:

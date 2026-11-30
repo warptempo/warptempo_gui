@@ -747,8 +747,10 @@ struct AndroidCallbacks {
 // bridge's contract bound the same way, android_bridge_glue.cpp). `kind` is the shared table's integer (gui_media.h and the MEDIA_*
 // constants in MainActivity.java, one table by number); an integer outside
 // the table is DROPPED here rather than cast (the second drop rule). The
-// third drop rule is the loop's: a command with no hook installed (between
-// two projects) reaches nothing (pump).
+// third drop rule is the loop's: a command with no hook installed reaches
+// nothing (pump); one sent between two projects waits in the queue, which
+// nothing drains in that gap, and the next set's hook drops it under its
+// open's hold (main.cpp).
 extern "C" JNIEXPORT void JNICALL
 Java_com_warptempo_gui_MainActivity_nativeMediaCommand(JNIEnv* /*env*/,
                                                         jclass /*clazz*/,
@@ -2064,8 +2066,9 @@ void GuiPlatform::pump() {
     // dispatch order is the reason it sits here). The queue is swapped out
     // under the one mutex and the hook fired per command OUTSIDE it — a
     // command synthesizes keys, and that road is long. With no hook installed
-    // (between two projects) the commands are discarded: the third drop
-    // rule.
+    // the commands are discarded: the third drop rule (a command sent between
+    // two projects is not this case: no pump runs in that gap, so it waits
+    // here for the next set's hook and its open's hold).
     if (media_fired_) {
         media_fired_ = false;
         std::vector<GuiMediaCommand> commands;

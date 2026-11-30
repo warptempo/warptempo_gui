@@ -182,13 +182,15 @@
 //     block skips the switch to target view,
 //     the card being the whole answer, while a paste that paired blocks
 //     lands even byte-equal.
-//   * THE CLIPBOARD WRITES, the one class of success that cards (nothing
-//     paints a clipboard): "Copied the resolved value '<payload>'" (Ctrl+Shift+J)
-//     and "Copied the selected markers' phase resets" (bare P); and the
-//     phase copy that captured nothing, "No labeled, enabled markers are
-//     selected, so nothing was copied". No clipboard write refuses (the copy
-//     goes to the system clipboard, platform_android.h's
-//     clipboard_set_text), so no refusal cards. THE EDITORS' OWN Ctrl+C
+//   * THE PHASE-RESET COPY, the one class of success that cards (its
+//     clipboard is the process's own, which nothing paints):
+//     "Copied the selected markers' phase resets" (bare P); and the phase
+//     copy that captured nothing, "No labeled, enabled markers are
+//     selected, so nothing was copied". THE RESOLVED VALUE'S COPY
+//     (Ctrl+Shift+J) raises no card: it writes the system clipboard, whose
+//     own confirmation answers it (architect 2026-11-30, stock;
+//     copy_focused_marker_value), and no write there refuses
+//     (platform_android.h's clipboard_set_text). THE EDITORS' OWN Ctrl+C
 //     and Ctrl+V are silent: an editor is its own world with that world's
 //     conventions.
 //   * THE GITHUB CARDS (2026-09-27), the publish chord, Ctrl+Shift+S, in
@@ -556,11 +558,11 @@ inline constexpr const char* kPasteTooLongCard =
     "The pasted text is too long for this field";
 
 // THE FIELD'S OVER-CAPACITY SENTENCE (architect 2026-08-30): the editor had
-// no room for what was put in and left its text as it stood. TWO READERS,
-// one sentence: a typed character the field has no room for
-// (route_modal_editor_key, the one place every editor's keys pass) and the
+// no room for what was put in and left its text as it stood. ONE READER: the
 // Material chrome's field handing in a whole text past the cap
-// (GuiInputHandler::on_ui_command's editor door).
+// (GuiInputHandler::on_ui_command's editor door): a free-text kind's field
+// has no limit of its own, and an ASCII kind's counts characters, not bytes
+// (EditorSurface's seatLengthLimit).
 inline constexpr const char* kFieldFullCard = "This field is full";
 
 // THE SAME LOCK'S SENTENCE WITH THE ACT IN IT, composed once — "<Act> is

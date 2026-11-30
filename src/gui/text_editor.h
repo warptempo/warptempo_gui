@@ -151,8 +151,9 @@ constexpr int kMaxPendingChars = 108;
 // five bytes and nothing else — no surrounding whitespace, no leading zero,
 // no second integer digit — so the cap advertises exactly the spellings the
 // commit accepts, and a pending arriving by any other road is judged the same.
-// (The sixth character is refused by the field-full card, the truthful
-// refusal for a field that could never commit one.)
+// (The sixth character is refused by the chrome's field itself, which takes
+// no character past this cap: pending_cap below, EditorSurface's
+// seatLengthLimit.)
 static_assert(kTempoMaxCents - kTempoMinCents < 1000,
               "an iteration bound's integer part fits one digit, so five "
               "bytes hold its widest spelling");
@@ -483,5 +484,11 @@ KeyAction handle_key(State& s, GuiKey key, GuiInputState mods);
 // raised by its caller (the editor commands' door, input_ui_commands.cpp, and
 // the extra keys' rewrite), this module having no notifications of its own.
 bool replace_selection(State& s, const std::string& raw);
+
+// THE STANDING SESSION'S BYTE CAP, the per-Kind ladder over the caps above
+// (the BPM field's by `target`, the bound's by `iter_hops`): the one statement
+// replace_selection refuses by, and the one the EDITOR section publishes for
+// the chrome's field (write_editor, ui_snapshot.cpp; architect 2026-11-30).
+int pending_cap(const State& s);
 
 } // namespace text_editor

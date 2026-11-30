@@ -31,7 +31,7 @@
 // Open Project's: the run loop stops and gui_main's loop builds the next
 // object set around the project the prompt chose (AppState::reopen_project,
 // already seated by the commit). The unsaved-work question, its three answers,
-// its Save-failed rung and its painted-before-answering rule are IDENTICAL for
+// its Save-failed rung and its session's rule for an answer are IDENTICAL for
 // those two — only the act the answer completes differs, which is why the
 // target is an enum on the request and not a second prompt.
 // REVERT is Revert's (Ctrl+Alt+O): it COMPLETES AS A REOPEN, naming the

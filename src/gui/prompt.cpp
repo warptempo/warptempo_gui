@@ -45,9 +45,9 @@ void GuiPrompt::open_unsaved(DialogTrigger t) {
     // the GUI never writes a LOAD-invalid state. Discard
     // (discard-and-proceed) / Cancel / Save; the buttons wear their plain
     // words, the prompt's one road (PromptState's declaration owns the rule).
-    // Through `present`, the state's one raise route: it clears the PAINTED
-    // bit, so nothing this prompt asks can be answered until the painter has
-    // put it on the screen (the rule is at PromptState).
+    // Through `present`, the state's one raise route: it takes a new session,
+    // so an answer is the answer to the question the chrome showed (the
+    // Answer door; the rule is at PromptState).
     app.prompt.present("Save unsaved changes?",
                        kPromptDiscardCancelSave,
                        t);
@@ -249,10 +249,10 @@ void GuiPrompt::activate_response(char k) {
             const bool ok = save_ops.save();
             if (!ok) {
                 // A NEW QUESTION, so it goes through the same raise route and
-                // clears the painted bit with it: the new set is answerable
-                // only once this text and these buttons have been painted.
-                // That is what keeps a stale-rect press from answering this
-                // rung (the reasoning is at PromptState).
+                // takes a new session with it: an answer sent from the
+                // question it replaces is dropped at the Answer door, so only
+                // a press on this text and these buttons answers this rung
+                // (the reasoning is at PromptState).
                 // EVERY PROMPT IS A QUESTION (architect 2026-09-01, the
                 // capitalization sweep): this rung asks what its buttons
                 // answer, like every prompt ("Save unsaved changes?", "Load

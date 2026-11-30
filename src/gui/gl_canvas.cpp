@@ -1669,10 +1669,11 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // outside it; the target's 4 bytes a pixel of storage stand from the first
 // stretched frame on.
 // THE FRAME'S CANVAS in surface px (the GUI's own: the app paints no window
-// frame): an empty clip — no list yet, or a paint area the modal
-// family's box emptied (the folder overlay, a question's or the progress
-// page, a value sub-page) — leaves nothing out of any upload and draws no
-// list.
+// frame): the clip is the canvas paint area, or the score viewer's box
+// interior while its page stands (on_redraw's canvas block,
+// paint_handler.cpp); an empty clip — no list yet, or the score viewer's box
+// standing with no page in it — leaves nothing out of any upload and draws
+// no list.
 // present_frame's and change_undescribed's one reading.
 void GuiGlCanvas::frame_clip(const GuiCanvasDrawList* list, int clip[4]) {
     clip[0] = clip[1] = clip[2] = clip[3] = 0;

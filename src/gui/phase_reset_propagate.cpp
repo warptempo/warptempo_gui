@@ -425,9 +425,9 @@ void PhaseResetPropagate::open_paste_confirmation() {
     playback_lifecycle.stop_playback_if_playing();
     // Button words in the PLAIN spelling (PromptState owns the rule); the
     // buttons are the prompt's one road (architect 2026-10-30). Raised
-    // through PromptState::present, the one raise route — which clears the
-    // PAINTED bit, so the confirmation cannot be answered before it is on the
-    // screen (the rule is at PromptState).
+    // through PromptState::present, the one raise route — which takes a new
+    // session, so an answer is the answer to this confirmation as the chrome
+    // showed it (the rule is at PromptState).
     // ONE QUESTION AND NOTHING AFTER IT (architect 2026-09-01, the
     // capitalization sweep's sentence shape): the consequence rides inside the
     // question rather than in a period-terminated statement behind it, which

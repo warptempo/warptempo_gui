@@ -7345,8 +7345,11 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
         // where the class lives).
         selection_consumed(app);
         phase_reset_propagate.copy_from_selection();
-        // THE COPY SAYS SO: a clipboard write paints nothing (the reasoning
-        // is at the value copy's own card, copy_focused_marker_value). The card is
+        // THE COPY SAYS SO (architect 2026-08-30, the strictness ruling's
+        // invariant that an accepted press shows something): the captured
+        // blocks are this process's own clipboard (PhaseResetPropagate),
+        // which no surface paints and the system does not see, so the card
+        // is the press's one answer. The card is
         // the ARM'S: the propagate's COPY body carries no sentence of its own
         // (unlike the pastes beside it). THE KEY INHERITS IT: the Copy Phase
         // Resets button's plain press is this chord.
@@ -7991,31 +7994,15 @@ void GuiInputHandler::copy_focused_marker_value() {
     }
     // THE WRITE NEVER REFUSES: the copy goes to the system clipboard
     // (architect 2026-11-30, the rule at platform_android.h's
-    // clipboard_set_text), which on Android 13 and later answers with its
-    // own "Copied" chip beside the card below. The button's face reads no
-    // half of this question; it is the press's own answer.
+    // clipboard_set_text). The button's face reads no half of this question;
+    // it is the press's own answer. THE SUCCESS IS THE SYSTEM'S TO SAY
+    // (architect 2026-11-30, stock): from Android 13 the system shows its own
+    // confirmation whenever an app writes the clipboard, and Android's
+    // guidance is that an app does not duplicate
+    // it, so the app raises no card of its own. Jump to Defining Marker's
+    // long press dispatches this same Ctrl+Shift+J through on_key at its lift
+    // (2026-10-14), so every road copies alike.
     gui.clipboard_set_text(payload);
-    // AND THE SUCCESS SAYS SO (architect 2026-08-30, the strictness ruling's
-    // invariant that an accepted press shows something): A CLIPBOARD WRITE IS
-    // THE ONE SUCCESS IN THE PRODUCT THAT PAINTS NOTHING — no surface displays
-    // a clipboard, and no standing surface displays a resolved value either;
-    // THE HOVER TOOLTIP DOES (architect 2026-11-09: with the TIPS lamp lit an
-    // eligible cue's tooltip is its resolved value, composed through this
-    // gate and this composer, marker_tooltip_value), but that is the pen's
-    // hover, never the press's answer — so this card is what the app shows
-    // of the press (the system's own chip, above, is Android's, not the
-    // app's), AND IT NAMES THE VALUE (architect
-    // 2026-09-13): reading what was copied otherwise needs a terminal or a
-    // text editor, and a card is an event, so no state surface returns. The
-    // value is the very `payload` handed to the clipboard, single-quoted as
-    // every named thing on a card is. The save and a render stay silent by
-    // ruling: each has its own visible answer (the SAVE key greying as the
-    // save lands, plain_save_actionable, and the file on disk). THE BUTTON
-    // INHERITS IT: Jump to Defining Marker's long press
-    // dispatches this same Ctrl+Shift+J through on_key at its lift
-    // (2026-10-14), so the sentence lives once and every road says it.
-    notifications.notify(AppState::NotificationClass::Normal,
-                         "Copied the resolved value '" + payload + "'");
 }
 
 // THE JUMP — Ctrl+J: stand the OTHER A/B tab on the marker this one's
@@ -8219,7 +8206,7 @@ void GuiInputHandler::render_player_load_in_place() {
     // (architect 2026-08-28): it is this same prompt body that the `h` view's
     // Load in Place raises on its viewed member; the buttons are its one road
     // (architect 2026-10-30). Through PromptState::present, the one raise
-    // route, so the painted gate holds.
+    // route, so its new session names this question at the Answer door.
     app.prompt.present("Load '" + render_entry_id(*entry) + "' in place?",
                        kPromptCancelLoad,
                        DialogTrigger::LOAD_IN_PLACE_CONFIRM);
@@ -8292,8 +8279,8 @@ void GuiInputHandler::render_player_delete(bool all) {
     // permanent and the question is its only safeguard; the count is the
     // rows the press parked. Cancel / Delete, the affirmative last: nothing
     // takes a deletion back, so only the Delete answer's own press confirms.
-    // Through PromptState::present, the one raise route, so the painted gate
-    // holds. A shifted press over a one-folder root parks that one folder —
+    // Through PromptState::present, the one raise route, so its new session
+    // names this question at the Answer door. A shifted press over a one-folder root parks that one folder —
     // the sole listed one, lit or not — and asks the named question; the
     // shift line is absent there with the folder lit (the plain press
     // reaching the same folder) and stands with no row lit (the plain press

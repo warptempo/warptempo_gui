@@ -2234,9 +2234,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     //
     // Installed per project like every other handler, and — unlike them,
     // the Material chrome's command hook aside —
-    // CLEARED at the session tail, so a button pressed between two projects
-    // is dropped by the platform's null test rather than delivered against a
-    // dead set (the hook captures this session's two owners).
+    // CLEARED at the session tail, so it outlives nothing it captures (this
+    // session's two owners); a button pressed between two projects waits in
+    // the platform's queue, which nothing drains in that gap, and meets the
+    // next set's open's hold, which drops it.
     // N2, THE STOP THAT PLAYS (architect 2026-11-17: "add the two lines - i
     // assume these will run only when the button face shows stop and the
     // button actually does a play?"): a diagnostic for N2, to be removed once

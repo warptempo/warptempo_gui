@@ -406,6 +406,12 @@ final class UiModels {
         final boolean inheritLive;
         /** The completion acts (EDITOR_KEY_TAB). */
         final boolean tabLive;
+        /**
+         * THE TEXT'S CAP IN UTF-8 BYTES (text_editor::pending_cap): the
+         * commit refuses a longer text. EditorSurface limits the field's
+         * typing by it where the kind's grammar is ASCII.
+         */
+        final int cap;
 
         Editor(ByteBuffer b) {
             active = flag(b);
@@ -415,6 +421,7 @@ final class UiModels {
                 text = "";
                 anchor = caret = revision = 0;
                 stepLive = inheritLive = tabLive = false;
+                cap = 0;
                 return;
             }
             session = b.getLong();
@@ -427,6 +434,7 @@ final class UiModels {
             stepLive    = flag(b);
             inheritLive = flag(b);
             tabLive     = flag(b);
+            cap         = b.getInt();
         }
 
         /** A byte offset into the text's UTF-8 as a Java index into it. */
