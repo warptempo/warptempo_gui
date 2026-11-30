@@ -864,7 +864,7 @@ void GuiInputHandler::update_trim_drag(double mouse_x) {
         // their round trip through the map — which under a speed-up is not
         // the identity (1,801,602 -> 225,200 -> 1,801,600 on that 4.00 x
         // 2.00 piece), so a bridge pressed and dragged straight down past
-        // the grab gate would otherwise write the trim with no travel. The
+        // the drag gate would otherwise write the trim with no travel. The
         // pair rides its delta off the originals, so a pen brought back to
         // its press's frame restores them exactly. The one exception is a
         // bound pushed past its wall (above), which rests on the wall's
@@ -1503,7 +1503,7 @@ void GuiInputHandler::set_trim_bound_at_click_then_arm_drag(double mouse_x,
 // region/playhead. Arms a PendingTrimDrag rather than beginning the drag
 // outright — the pending+threshold pattern the marker flag uses: the press
 // CLAIMS the endcap/bridge geometry, a motionless press-release commits nothing,
-// and only once the pointer crosses grab_moved_threshold_px() does begin_trim_drag
+// and only once the pointer crosses drag_moved_threshold_px() does begin_trim_drag
 // run and the existing single/pair drag machinery take over unchanged. A full
 // ordered pair ALWAYS rests, so the press is claimed purely on GEOMETRY.
 // Returns true iff the press landed on trim
@@ -1575,7 +1575,7 @@ bool GuiInputHandler::route_trim_bar_press(double mouse_x, double mouse_y) {
 
 // Arm the pending trim endcap/bridge drag from a plain TRIM-BAR press. Mirrors
 // PendingMarkerPress: nothing mutates the trim store yet — begin_trim_drag runs
-// only when on_motion sees the pointer cross grab_moved_threshold_px() from the
+// only when on_motion sees the pointer cross drag_moved_threshold_px() from the
 // press. is_begin names the single bound (Begin for a bridge/pair drag); both
 // distinguishes the single vs the pair.
 void GuiInputHandler::arm_pending_trim_drag(bool is_begin, bool both,

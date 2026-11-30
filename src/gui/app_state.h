@@ -15,6 +15,7 @@
 #include "text_editor.h"
 #include "phase_reset_clipboard.h"
 #include "phaseresetmarkers.h"
+#include "platform_gestures.h"  // the platform's gesture numbers (the gates, the double tap)
 #include "score_audio.h"     // the score's soundtrack (AppState::score_audio)
 #include "score_page_worker.h"  // the page decoder (ScoreViewer::decoder)
 #include "score_pages.h"     // the score folder's table (AppState::score)
@@ -284,10 +285,12 @@ constexpr double kNavZoomPxPerLevel = 218.0;
 // panel, which is exactly the "too fast" the architect drove. At the tablet's
 // own 200 % a level costs 436 device px (218 U, kNavZoomPxPerLevel; a
 // double, never rounded at the read — below)
-// — ~44 mm on that panel. Durations never scale; lengths do — the same split the
-// press road's four pixel thresholds take (drag_moved_threshold_px,
-// grab_moved_threshold_px, double_click_slack_px,
-// GuiInputCore::set_touch_slop_px).
+// — ~44 mm on that panel. Durations never scale; lengths do. (The press
+// road's thresholds are lengths the platform scales itself: the touch slop
+// and the double-tap slop arrive as device px, platform_gestures.h.)
+// NO PLATFORM VALUE IS ITS TWIN (architect 2026-11-30, stock where Android
+// has a value): ViewConfiguration has no rate of zoom per distance travelled,
+// so the rate stays ours.
 //
 // THE PINCH NEEDS NO SUCH TERM AND MUST NOT GET ONE: its level is log2 of the
 // FINGER-GAP RATIO (input_pointer.cpp's touch nav frame), and a ratio of two
@@ -544,7 +547,7 @@ struct DragState {
 // posture's whole contract lives)
 // a plain flag press-and-drag steps a value VERTICALLY — one step per
 // kValueDragPxPerStep authored pixels of travel, UP = INCREASE, measured from
-// the y where the grab gate was crossed (2026-09-29) — and THE HORIZONTAL
+// the y where the drag gate was crossed (2026-09-29) — and THE HORIZONTAL
 // MARKER DRAG IS OFF ON EVERY FLAG (the
 // architect: "we never allow multi-axis dragging; flags move up and down or
 // not at all"). What it steps is the cell the press landed on, through the
@@ -593,7 +596,7 @@ struct ValueDragState {
     // Upper (a bound) — value_drag_target decides which it may be.
     MarkerCell cell    = MarkerCell::Payload;
     // Window px: THE TRAVEL IS MEASURED FROM HERE, and here is the y of the
-    // motion event that crossed the grab gate, not the press's (architect
+    // motion event that crossed the drag gate, not the press's (architect
     // 2026-09-29) — the gate's own travel buys no step, so the first step
     // lands one full kValueDragPxPerStep past the crossing.
     // THE POINTER'S REAL y (architect 2026-11-15, the no-grid arc): the
@@ -628,23 +631,21 @@ struct ValueDragState {
 
 // HOW FAR THE HAND TRAVELS PER STEP — one authored 100%-scale length, ONE
 // number, and a retune is this line (architect 2026-09-10). It is a LENGTH and
-// so it SCALES: the drag reads it through scaled_px, exactly as every other
-// authored press-road distance does (the drag gate, the double-click slack,
-// the touch slop), because a hand's 9 U at 200 % (18 device px) is not the
-// same gesture as at 100 % (9). Durations never scale; this is not one. The same
+// so it SCALES: the drag reads it through scaled_px, because a hand's 9 U at
+// 200 % (18 device px) is not the same gesture as at 100 % (9). Durations
+// never scale; this is not one. NO PLATFORM VALUE IS ITS TWIN (architect
+// 2026-11-30, stock where Android has a value): ViewConfiguration has no
+// distance per step of a value, so the step stays ours. The same
 // travel buys a cent, a bound cent and a hop alike — the
 // step is one step whatever the cell's domain is, which is what makes the
 // gesture read the same on every cell of every flag.
 //
-// 9 U (architect 2026-11-05): 18 device px on the tablet, as the drag gate
-// is (half of it was "a little fast" on his own first drag, architect
-// 2026-09-10). It is the drag
-// gate's own length and half the flag's grab gate (grab_moved_threshold_px),
-// a coincidence worth knowing rather than a derivation — and it does not
-// shape the first step: the travel is counted from the CROSSING (2026-09-29,
+// 9 U (architect 2026-11-05): 18 device px on the tablet (half of it was "a
+// little fast" on his own first drag, architect 2026-09-10). It does not
+// shape the first step: the travel is counted from the CROSSING of the drag
+// gate (the platform's touch slop, drag_moved_threshold_px; 2026-09-29,
 // ValueDragState::origin_y), so the gate's own travel buys nothing and the
-// first step always lands one full step past it, where a press-measured
-// count would land the grab gate's two steps at once.
+// first step always lands one full step past it.
 inline constexpr double kValueDragPxPerStep = 9.0;
 
 // Drag-time position overlay. Paint sites consult this when a marker
@@ -1024,12 +1025,12 @@ struct RegionDragState {
 // committed — and a RECOGNIZED double tap's second press arms nothing
 // either, its open run or refused (a double tap is never a drag — the rule
 // at DoubleClickSurface). A MOTIONLESS RELEASE (a pending that never crossed
-// the grab gate) seeds the next Marker double-tap candidate and nothing else
+// the drag gate) seeds the next Marker double-tap candidate and nothing else
 // (the seed is a release act by family rule — only the release knows the
 // press stayed a tap).
-// A CROSSING of grab_moved_threshold_px() (Chebyshev from the press; THE GRAB
-// GATE, twice the generic drag gate, 2026-09-29 — the flag being a thing the
-// press grabs) begins the reposition drag, or the value drag where
+// A CROSSING of drag_moved_threshold_px() (Chebyshev from the press; the
+// platform's touch slop, every drag's one gate, architect 2026-11-30) begins
+// the reposition drag, or the value drag where
 // value_drag_posture holds (the lamp lit), or nothing where
 // horizontal_flag_drag_refused holds — the click's acts already stand from the press, so the
 // crossing runs no act. A lost button, the force-end finalizer and the touch
@@ -1094,7 +1095,7 @@ struct PendingMarkerPress {
 // first, at the press's place, and this pending is armed on the bound it wrote).
 // The trim sibling of PendingMarkerPress: the press CLAIMS the cap/bridge geometry
 // but arms only this pending state; begin_trim_drag runs (and the trim-drag
-// machinery takes over) only once the pointer crosses grab_moved_threshold_px()
+// machinery takes over) only once the pointer crosses drag_moved_threshold_px()
 // (Chebyshev from the press). A SUB-THRESHOLD PRESS-RELEASE IS A CONSUMED
 // NOTHING (architect 2026-07-30): the click stops nothing, deselects nothing
 // and commits
@@ -1144,8 +1145,8 @@ enum class PendingClickKind {
 // will need (its press POINT); a
 // MOTIONLESS
 // release runs the set, RE-ASKING every live gate (they all live inside
-// set_trim_bound_at_click); a CROSSING of grab_moved_threshold_px() (the trim
-// bar's one gate, 2026-09-29) runs the set
+// set_trim_bound_at_click); a CROSSING of drag_moved_threshold_px() (the trim
+// bar's one gate, every drag's) runs the set
 // and hands over to the endcap drag; and a lost button, the force-end
 // finalizer and the touch layer's ABNORMAL end all commit nothing. Read
 // PendingMarkerPress above for the neighbouring press-time model.
@@ -1571,7 +1572,7 @@ struct TouchNavZoomState {
 // all untouched, the pure audition gesture.)
 
 // THE DOUBLE TAP'S SURFACES (architect 2026-11-21: the ruling, the
-// window and the slack at kDoubleClickMs below, the rule's owner). The tag
+// window and the slack at double_tap_timeout_ms below, the rule's owner). The tag
 // is what keeps the three surfaces from cross-firing: a candidate seeded on
 // one surface can only be consumed by a press on the SAME surface (a marker
 // tap then an empty-lane tap within the window can never consume). None =
@@ -1581,12 +1582,13 @@ enum class DoubleClickSurface {
     None, TrimBar, Marker, EmptyLane
 };
 
-// Double-tap detection (the platform delivers no double-click event, so it is
-// hand-rolled from two plain taps). A tap on a double-tap surface records this
+// Double-tap detection (the canvas receives the raw motion events, so it is
+// built from two plain taps, measuring what GestureDetector measures: the
+// owner at double_tap_timeout_ms). A tap on a double-tap surface records this
 // candidate AT A MOTIONLESS RELEASE — one seed timing for all three surfaces;
-// the NEXT press on the SAME surface, if it lands within kDoubleClickMs and
-// double_click_slack_px() of the recorded place AND (for Marker) on the same
-// marker, is consumed as that surface's double-tap act. THE FIRST TAP IS AN
+// the NEXT press on the SAME surface, if it lands inside the window and
+// within double_click_slack_px() of the recorded press AND (for Marker) on
+// the same marker, is consumed as that surface's double-tap act. THE FIRST TAP IS AN
 // ORDINARY TAP, WHOLE AND AT ONCE: nothing waits for a second tap, so the
 // double tap's act ADDS to what the first left behind. A drag that MOVED
 // records nothing and clears any candidate.
@@ -1631,9 +1633,9 @@ enum class DoubleClickSurface {
 //                 cap / bridge drag disarmed at the lift), held for any
 //                 length; ITS SEED FOLLOWS THE MARKER'S RULE (architect
 //                 2026-11-21): any lift whose press never crossed
-//                 the grab gate and went no trim drag live seeds, wherever
-//                 inside that gate it lifts, at the PRESS's place, stamped at
-//                 the lift (TrimBarPressSeed's resolver, on_button_release).
+//                 the drag gate and went no trim drag live seeds, wherever
+//                 inside that gate it lifts, at the PRESS's place with both
+//                 stamps (TrimBarPressSeed's resolver, on_button_release).
 //                 THE SECOND PRESS frames and arms no cap or bridge drag, no
 //                 held look and no press record; a framing already standing
 //                 makes it the framer's own silent no-op. No look of its own:
@@ -1654,7 +1656,7 @@ enum class DoubleClickSurface {
 //                 the gesture class's answer where EDIT cards. THE P
 //                 COLUMN'S PAYLOAD is no double-tap cell: its lift seeds
 //                 nothing and a pair there is two plain taps. The SEED stays a release act: the motionless lift
-//                 (a pending that never crossed the GRAB gate) writes the
+//                 (a pending that never crossed the drag gate) writes the
 //                 next candidate at the PRESS's place, with the press's cell,
 //                 so the pairing stays press-to-press and a pair straddling a
 //                 seam opens the cell the first tap named. A press that
@@ -1676,9 +1678,9 @@ enum class DoubleClickSurface {
 //                 undoable, and undo is its recovery. PLAIN presses only — a
 //                 barrel press on the lane is a consumed nothing, and seeds
 //                 nothing. Seeded at the MOTIONLESS RELEASE of the lane's
-//                 plain press (position-keyed, target unused) beside that
-//                 release's deferred click act — a press that crossed the
-//                 drag gate seeds nothing.
+//                 plain press, at the PRESS's place (position-keyed, target
+//                 unused), beside that release's deferred click act — a
+//                 press that crossed the drag gate seeds nothing.
 // Cleared on file load, the moment an act fires, and — the KEYBOARD half
 // of the lifetime — at the TOP of every on_key command: any keyboard command
 // between two taps (a roster key, a chrome command's key) breaks EVERY
@@ -1692,13 +1694,16 @@ enum class DoubleClickSurface {
 // candidate. Session-only.
 struct DoubleClickCandidate {
     DoubleClickSurface surface = DoubleClickSurface::None;
-    int64_t time_ms   = 0;      // CLOCK_MONOTONIC ms at the seeding press/release
-    double  press_x   = 0.0;    // seed x, REAL: Marker and TrimBar seed at
-    double  press_y   = 0.0;    //   any release whose press never crossed
-                                //   the grab gate (18 U), wherever inside it
-                                //   the lift is, at their PRESS place;
-                                //   EmptyLane at a lift inside the 9 U drag
-                                //   gate, at the lift's place
+    // THE TWO STAMPS THE WINDOW READS (double_tap_timeout_ms, the two tests),
+    // CLOCK_MONOTONIC ms: the seeding tap's LIFT (time_ms, stamped by the
+    // seed) and its PRESS (press_ms, AppState::pointer_press_ms as the press
+    // stamped it).
+    int64_t time_ms   = 0;
+    int64_t press_ms  = 0;
+    double  press_x   = 0.0;    // seed place, REAL: every surface seeds at a
+    double  press_y   = 0.0;    //   lift whose press never crossed the drag
+                                //   gate, wherever inside it the lift is, at
+                                //   the PRESS's place (stock's two DOWNs)
     int     target    = -1;     // marker index for Marker; unused otherwise
     // WHICH CELL THE SEEDING PRESS LANDED ON (Marker only; unused otherwise).
     // The consume forks on THE SEED and not on the second press's own position,
@@ -1732,18 +1737,18 @@ struct DoubleClickCandidate {
 // agree"; PendingMarkerPress's seed, on_button_release): ANY LIFT THAT NEVER
 // BECAME A DRAG IS A DOUBLE TAP'S FIRST TAP. The record survives to the lift
 // only while the pointer's REAL travel (real_travel_px) from the press stays
-// under the trim bar's grab gate, grab_moved_threshold_px — the distance the
-// pill's drag begins at and the gate a flag's drag reads, so the bar and a
-// marker have one slop: a motion reaching it drops the record (on_motion),
+// under the drag gate, drag_moved_threshold_px — the distance the pill's
+// drag begins at and the gate a flag's drag reads, so the bar and a marker
+// have one slop: a motion reaching it drops the record (on_motion),
 // on the pill beginning its drag and on the bare trough nothing, so a press
 // that moved that far and came back seeds nothing. The lift (the one
 // resolver) seeds where the record still stands and no trim drag went live,
 // wherever inside the gate it lifts, AT THE PRESS'S PLACE — the marker's
 // choice and its reason: the pairing stays press-to-press, and the touch
 // layer's release carries the finger's last position while the press carries
-// the down point — STAMPED AT THE LIFT, the family's window measured
-// release-to-press. The second press pairs within double_click_slack_px of
-// that place (double_tap_at). A press that is a double tap's second frames at
+// the down point — WITH BOTH STAMPS, the lift's and the press's (the window's
+// two tests, double_tap_timeout_ms). The second press pairs within
+// double_click_slack_px of that place (double_tap_at). A press that is a double tap's second frames at
 // the press and writes no record at all (the rule at DoubleClickSurface).
 // Cleared at every left release (the release consumes it), by a motion past
 // the gate or with the button lost, and by the force-end finalizer. No
@@ -2808,223 +2813,124 @@ inline constexpr bool redesign_button_in_transport_row(RedesignButton b) {
 // 2026-11-21: "One is
 // double tap the flag to open it. Number 2 is the trim. Double tap the trim
 // to frame it." — the third, which he forgot, the empty marker lane's
-// create; of the window: "I think we had it tuned to the same as my labwc
-// config, which was 575 ... we could just make it an even 600 ... on the
-// laptop, I don't want to feel rushed. I want to be able to slowly do it
-// deliberately and not feel like I may accidentally drag a marker sideways.
-// So I think 600 is on the high end of what desktops normally do"). Two
-// motionless plain taps on one surface (DoubleClickSurface: a marker's flag
-// box, the empty marker lane, the trim bar) inside this time and this
-// distance are a double tap. THREE SURFACES AND NOTHING ELSE: no key or
-// lane besides has one.
-// THE DELIBERATE, UNRUSHED GESTURE IS WHAT THE FAMILY'S RULES PROTECT:
-// each tap is a whole motionless tap, its first doing at once exactly what
-// a tap does (nothing waits for a second); the seed is the motionless
-// release's alone; the second press acts AT THE PRESS and arms nothing, so
-// it never becomes a drag (DoubleClickSurface's head); and on a flag the
-// drag begins only past the GRAB gate, twice this slack
-// (grab_moved_threshold_px), so the hand's roll on either tap moves no
-// marker sideways.
-//
-// THE WINDOW IS A DURATION AND THE SLACK IS A LENGTH, and only the length
-// rides the scale (architect 2026-08-27). A finger's roll between two taps is
-// a physical distance, and a raw device count shrinks on a denser panel (8
-// raw px is about 0.8 mm on the tablet's 249 PPI one) until a relaxed double
-// tap arrives as two single clicks. The AUTHORED value stays the
-// 100 % one; the RESOLVED value is double_click_slack_px() below, and every
-// compare site reads that accessor and never the constant. The window, like
-// every other duration in the product, is untouched by the scale.
-//
-// THE WINDOW IS kHoldBeatMs (gui_input.h), THE PRODUCT'S FIXED BEAT — 600 ms
-// (his "an even 600" above, the high end of a desktop's
-// double-click time on purpose: the hand is never rushed) — and it STAYS ON
-// THE BEAT while the holds read kHoldDelayMs (architect 2026-09-29): a
-// window measures the gap between two presses, a cadence, not a hand
-// resting on a thing until it changes meaning, which is what the hold delay
-// times. A RELAXED DOUBLE TAP IS SLOWER THAN A DESKTOP DOUBLE CLICK: the
-// finger or the pen leaves the panel between the two taps and has to come
-// back. Tying it to the beat rather than picking a second number keeps the
-// product's cadences on ONE beat. It is NOT a hold, which is why the beat's
-// own declaration lists it apart from the hold delay; the window is measured
-// from the first tap's LIFT (the seed's stamp) to the second's press.
-//
-// kTapCoalesceMs (the undo-coalescing window, undo.h) measures a DIFFERENT
-// thing — how long a standing undo subject keeps accepting rapid taps of the
-// same authoring key — and it READS THE SAME BEAT, on the same argument: one
-// cadence for the hand, not a number per surface. The beat's declaration
-// lists the two of them apart from the holds, neither being one, and both
-// stay on the constant. Neither is a tuning key.
-constexpr int64_t kDoubleClickMs      = kHoldBeatMs;
-// 9 U (architect 2026-11-05): 18 device px on the tablet.
-constexpr int     kDoubleClickSlackPx = 9;
-
-// The slack in DEVICE pixels at the live scale — the compare sites' one
-// reader (input_pointer.cpp, all of them `<=` against the REAL travel,
-// real_travel_px, from the recorded place to the second press's real place:
-// the no-grid arc's one metric, 2026-11-15, the press gates' own).
-//
-// IT EQUALS drag_moved_threshold_px() AT EVERY SCALE because the two authored
-// constants are equal and both resolve through the one scaled_px conversion —
-// what makes "never became a drag" and "never left the slack" one answer on
-// the EMPTY LANE, a placement lane whose pending reads the drag gate.
-// ON THE TWO GRAB SURFACES THEY ARE TWO ANSWERS: a flag and the trim bar
-// become drags at grab_moved_threshold_px(), twice this, so a press there
-// can leave the slack and still be a tap at its release. That is fine
-// because a release between the two distances IS a tap, not a drag: on BOTH
-// grab surfaces the seed is written by any release whose press never
-// crossed the grab gate, wherever inside it the lift is, at the PRESS
-// place, and the second press is measured against this slack from it (the
-// flag's, 2026-11-08; the trim bar's by the same rule, architect
-// 2026-11-21; TrimBarPressSeed). Only the empty lane's seed needs a
-// lift inside this slack, its drag gate. Floor 1: a zero
-// slack would demand a pixel-exact second press and starve the double tap
-// outright.
-inline int double_click_slack_px() {
-    return scaled_px(kDoubleClickSlackPx, 1);
+// create). Two motionless plain taps on one surface (DoubleClickSurface: a
+// marker's flag box, the empty marker lane, the trim bar) inside this time
+// and this distance are a double tap. THREE SURFACES AND NOTHING ELSE: no
+// key or lane besides has one.
+// THE NUMBERS ARE THE PLATFORM'S, AND SO IS WHAT THEY MEASURE (architect
+// 2026-11-30: "We defer to stock, including in timing of presses ...
+// double-click timings"; platform_gestures.h): the window is
+// ViewConfiguration.getDoubleTapTimeout(), the slack
+// getScaledDoubleTapSlop(), each measured as android.view.GestureDetector
+// measures them (its onTouchEvent's ACTION_DOWN arm and
+// isConsideredDoubleTap, AOSP):
+//   * THE WINDOW IS TWO TESTS, both stock's: the second press comes BEFORE
+//     THE TIMER THE FIRST PRESS STARTED RUNS OUT (the TAP message, posted at
+//     the first DOWN with the timeout as its delay and asked by the second
+//     DOWN — the binding test: a first tap held long spends its own window),
+//     AND within the timeout of the first tap's LIFT (isConsideredDoubleTap's
+//     delta from the first UP; implied by the first test, the lift following
+//     the press, and kept so the test reads as stock's). The candidate
+//     carries both stamps (DoubleClickCandidate's press_ms and time_ms).
+//     Stock's floor, DOUBLE_TAP_MIN_TIME (40 ms from the first lift), has no
+//     public getter (ViewConfiguration.getDoubleTapMinTime is hidden) and is
+//     not taken.
+//   * THE SLACK IS THE STRAIGHT DISTANCE BETWEEN THE TWO PRESSES (stock's
+//     firstDown to secondDown, dx² + dy² < slop²), on the pointer's real
+//     places (the no-grid rule; stock truncates each to an int): every
+//     surface seeds at its first PRESS's place.
+//   * THE FIRST TAP NEVER LEFT THE TOUCH SLOP (stock's
+//     mAlwaysInBiggerTapRegion, read against its double-tap touch slop, a
+//     hidden getter the platform sets to the touch slop): on every surface a
+//     press that crossed the one drag gate (drag_moved_threshold_px, below)
+//     seeds nothing.
+// THE REST OF THE RULE IS OURS, stock having no word on it: the surface tag
+// (DoubleClickSurface), the first tap acting at once and whole (nothing
+// waits for a second tap), and the second press acting AT THE PRESS and
+// arming nothing, so it never becomes a drag (DoubleClickSurface's head;
+// architect 2026-11-21: "not feel like I may accidentally drag a marker
+// sideways"). The window is a duration and rides no scale; the slack is the
+// platform's device px, never scaled again.
+inline int64_t double_tap_timeout_ms() {
+    return platform_gestures().double_tap_timeout_ms;
 }
 
-// ONE generic Chebyshev pixel distance a press must travel before it becomes a
-// DRAG (architect-tunable), shared by every press whose drag is a SWEEP or a
-// PAN — the press beginning a gesture over a surface rather than grabbing a
-// thing on it. THE GRAB SURFACES — a flag and the trim bar — read TWICE this
-// (grab_moved_threshold_px() below, the gate they read —
-// twice drag_moved_threshold_px() — where their membership and its reason
-// live). THE LIST IS RE-DERIVED FROM THE GATES THEMSELVES, and it is TWO
-// states, each latching its own crossing in on_motion:
+// The slack in DEVICE pixels — the compare's one reader (double_tap_at,
+// input_pointer.cpp: the squared real distance between the two presses,
+// strictly under the slack's square, isConsideredDoubleTap's compare).
+inline int double_click_slack_px() {
+    return platform_gestures().double_tap_slop_px;
+}
+
+// THE DRAG GATE — THE ONE TRAVEL THAT MAKES ANY PRESS OF THE CANVAS ITS DRAG
+// (architect 2026-11-30): the platform's touch slop,
+// ViewConfiguration.getScaledTouchSlop(), device px as the platform scaled
+// it (platform_gestures.h). STOCK STARTS EVERY DRAG AT THE ONE TOUCH SLOP —
+// the scrolling containers' drag and GestureDetector's scroll begin there,
+// and View's own press is let go there — so a press that GRABS A THING (a
+// flag, the trim bar) and a press
+// that begins a gesture over a surface (a pan, a sweep) become their drags
+// at the same travel. THE READERS, re-grepped 2026-11-30, six states each
+// latching its own crossing in on_motion (input_pointer.cpp), the pending
+// presses comparing `<` (still a click under it), the press record `>=`:
 //   * ScrollDragState — THE PENDING CLICK, whose crossing ends the click and
 //     begins nothing but the placement lanes' head drag (architect
 //     2026-10-30: on glass the pan and the one-finger zoom are the touch
 //     layer's, which crosses straight to Nav, or under the lit TRIM lamp to
 //     Region, with no pointer press delivered);
 //   * RegionDragState — THE SWEEP, the TRIM arm lamp's touch drag, through
-//     apply_region_drag_motion's own gate (a direct trim write; the trim
-//     bar's own drags read the grab gate).
-// No derived reader stands outside that list: the sweep writes the trim per
-// motion event, so this threshold is only what it says it is — the line
-// between a click and a drag. A jitter drag that crosses it commits the
-// sliver it drew, nothing dissolving it and nothing widening it.
-// THE TOUCH SLOP IS THIS SAME NUMBER, PUSHED DOWN (2026-08-27). The core's
-// touch-window travel gate sits BELOW
-// this header and must never learn the scale, so it cannot resolve the value
-// itself: it keeps a settable slop whose default is the authored length and
-// takes drag_moved_threshold_px() through GuiPlatform::set_touch_slop_px at
-// the scale's one application point, gui_main's start (the call site is
-// named at that setter, input_core.h). One number reaches both gates at every scale, so a finger's
-// travel means one distance whichever side decides it: on the pan zone the
-// core's crossing makes the pan, and off it the finger is the pointer on
-// contact and this gate turns the press into its drag at the same travel
-// (the twin-gate invariant, at set_touch_slop_px).
-// ONE CONSTANT for the sweeps, the pans and the marker grab's base
-// (architect 2026-07-24: a smaller sweep gate felt too hair-trigger). Two
-// rationales, one story:
-//  - CLICK JITTER / DOUBLE-CLICK STARVATION (the pen's tap and the finger's
-//    roll wobble): without this gate that jitter would mark every click as
-//    moved and starve double-click detection, and a click would become a
-//    micro-region instead of plain playhead placement.
-//  - MARKER GRAB SLOP (the marker flag): a flag must be easy to click
-//    (select, or double-click to edit) without nudging it, and pixel-exact
-//    fine-tuning lives on the bare Left/Right nudge rather than the drag — the
-//    Ableton convention. The flag and the trim bar read the doubled grab gate
-//    below; this number keeps the sweeps and the pans.
-// One latch shape everywhere — a motion event below the threshold is ignored
-// outright (moved stays false, no apply, the drag stays armed); once a drag,
-// always a drag, so dragging back near the press has no dead zone. No travel
-// is lost at the crossing: the head drag and the sweep place absolutely, at
-// the crossing motion's own column, rather than accumulating a delta.
-// THE SPLIT IS BY WHAT THE PRESS DOES, NOT BY SURFACE (architect
-// 2026-09-29): the GRAB surfaces read twice this, the sweeps and pans this,
-// and it is still one authored number, the grab gate deriving from it.
-// THE NUMBER IS AN AUTHORED 100 % LENGTH, NOT A DEVICE COUNT (architect
-// 2026-08-27). The grab slop above is a PHYSICAL distance — the millimetres a
-// fingertip or a hand rolls before it means to drag — so it rides the scale
-// like every other length in the tree: a raw device count is a smaller
-// distance on a denser panel, and a fingertip's roll crossed it during a
-// relaxed double tap (the flag drag that ate the second tap). The RESOLVED
-// value is drag_moved_threshold_px() below;
-// every gate reads that accessor and never this constant, and at 100 %
-// it is this number exactly. 9 U (architect 2026-11-05): at the tablet's
-// 200 % it is 18 device px — 9dp under its 320 density.
-constexpr int     kDragMovedThresholdPx = 9;
-
-// The gate in DEVICE pixels at the live scale — THE ONE READER FOR EVERY
-// SURFACE in the list above (three compares in input_pointer.cpp: the nav
-// drag's and the sweep's `<`, the band scroll's `>=`) and the value pushed
-// into the input core's touch slop at the scale's one application point.
-// Floor 1: a zero gate would make every click a drag.
+//     apply_region_drag_motion's own gate;
+//   * PendingMarkerPress — the flag's plain press, its click already acted
+//     at the press (2026-08-17); its crossing is the ONE fork for both of
+//     the flag's drags, the horizontal reposition drag and the value drag
+//     (value_drag_posture, the lamp's);
+//   * PendingTrimDrag — the trim bar's endcap / bridge drag;
+//   * PendingClickAct — the trim bar's deferred barrel bound-set click (the
+//     nearest end cap), the one member that latches NO `moved` of its own:
+//     its crossing RESOLVES the arm outright, running the set and handing
+//     over to the endcap drag above on the same event;
+//   * TrimBarPressSeed — the trim bar's press record, its framing double
+//     tap's first half: travel reaching the gate drops the record, so a
+//     press that moved that far and came back seeds nothing at its lift.
+// THE TRIM BAR AND A FLAG SHARE THE ONE SLOP (architect 2026-11-21: "what is
+// the slop on the drag? Is it the same as on the markers? If not, it should
+// be"), and with the pans and the sweeps now share it too.
+// THE TOUCH CORE'S SLOP IS THIS SAME NUMBER, PUSHED DOWN. The core's
+// touch-window travel gate sits BELOW this header, so it keeps a settable
+// slop and takes drag_moved_threshold_px() through
+// GuiPlatform::set_touch_slop_px at gui_main's start (the call site is named
+// at that setter, input_core.h). One number reaches both gates, so a
+// finger's travel means one distance whichever side decides it: on the pan
+// zone the core's crossing makes the pan, and off it the finger is the
+// pointer on contact and this gate turns the press into its drag at the
+// same travel (the twin-gate invariant, at set_touch_slop_px).
+// WHAT THE GATE PROTECTS: a tap's jitter (the pen's tap, the finger's roll)
+// must stay a tap — a click placing the playhead rather than a sliver of a
+// region, a flag selected or double tapped rather than nudged (pixel-exact
+// fine-tuning lives on the nudge, not the drag), and the double tap's first
+// tap left a seed. One latch shape everywhere — a motion event below the
+// threshold is ignored outright (moved stays false, no apply, the drag
+// stays armed); once a drag, always a drag, so dragging back near the press
+// has no dead zone. No placed travel is lost at the crossing: the head drag
+// and the sweep place absolutely at the crossing motion's own column, and the
+// marker and trim drags fold the whole press-to-crossing travel into their
+// first step (the value drag counts its steps from the crossing,
+// ValueDragState::origin_y).
 inline int drag_moved_threshold_px() {
-    return scaled_px(kDragMovedThresholdPx, 1);
+    return platform_gestures().touch_slop_px;
 }
 
 // THE TRAVEL EVERY PRESS GATE MEASURES (architect 2026-11-15, the no-grid
 // arc): the Chebyshev distance between two REAL pointer places, window px —
-// the press's and the pointer's now. One spelling for the drag gate, the grab
-// gate and the pen's re-arm, so the GUI's gates and the touch core's slop
+// the press's and the pointer's now. One spelling for the drag gate and the
+// pen's re-arm, so the GUI's gates and the touch core's slop
 // (GuiInputCore::touch_slop_px_, which has always measured the real travel)
 // judge one number by one metric: a drift the core's window kept under the
 // slop is under the drag gate here by construction, and no gate can flip on
 // which pixel a place happened to fall in. Each site keeps its own compare
-// (`<` stays a click, `>=` re-arms) against its own authored length.
+// (`<` stays a click, `>=` re-arms) against its own length.
 inline double real_travel_px(double x0, double y0, double x1, double y1) {
     return std::max(std::abs(x1 - x0), std::abs(y1 - y0));
-}
-
-// THE GRAB GATE (architect 2026-09-29): the Chebyshev distance a press that
-// GRABS A THING must travel before it becomes that thing's drag — TWICE the
-// drag gate above, derived from it so the two stay one authored number (18
-// U; twice the drag gate's rounded 18 device px, 36, on the tablet at 200 %). A
-// grab is a press on an object whose
-// drag MOVES it — a click that rolls a few pixels on a flag or a trim endcap
-// must stay the click it meant to be, because the drag it would otherwise
-// become rewrites authored content or the trim, where a sweep or a pan that
-// begins early costs nothing. THE MEMBERSHIP, re-grepped 2026-11-21 — four
-// states read grab_moved_threshold_px() at four sites, all in on_motion
-// (input_pointer.cpp), and nothing else reads it (kGrabMovedThresholdPx, the
-// constant below, has no reader); the three pending presses each compare a
-// `<` (still a click under it), the press record a `>=`:
-//   * PendingMarkerPress — the flag's plain press, its click already acted at
-//     the press (2026-08-17); its crossing is the ONE fork for both of the
-//     flag's drags, the horizontal reposition drag and the value drag
-//     (value_drag_posture, the lamp's), so both begin at this distance;
-//   * PendingTrimDrag — the trim bar's endcap / bridge drag;
-//   * PendingClickAct — the trim bar's deferred barrel bound-set click (the
-//     nearest end cap), the one member that latches NO `moved` of its own: its crossing
-//     RESOLVES the arm outright, running the set and handing over to the
-//     endcap drag above on the same event;
-//   * TrimBarPressSeed — the trim bar's press record, its framing double
-//     tap's first half (architect 2026-11-21): travel reaching the
-//     gate (`>=`) drops the record, so a press that moved that far and came
-//     back seeds nothing at its lift — the marker's rule, a lift that never
-//     became a drag being a first tap.
-// THE TRIM BAR IS ONE SURFACE WITH ONE GATE, so the set, the drag it hands
-// to and the double tap's first tap all read the same distance — the flag's
-// too, so a marker and the bar share one slop (architect 2026-11-21:
-// "what is the slop on the drag? Is it the same as on the markers? If
-// not, it should be").
-// EVERY GATE MEASURES REAL TRAVEL (architect 2026-11-15, the no-grid arc):
-// the press's real place against the pointer's real place
-// (real_travel_px above), never two pixels' difference.
-// THE TOUCH CORE NEEDS NO SECOND SLOP: the core's pan zone is the waveform
-// alone (touch_point_in_pan_zone asks point_on_nav_surface), so a finger on
-// a flag or the trim bar is the pointer on contact (2026-09-25, the edge
-// inventory at input_core.h's touch state block) and
-// its travel reaches this gate raw — the core's slop crossing never delivers
-// a grab press, and the twin-gate invariant (input_core.h's
-// set_touch_slop_px) binds the slop to the DRAG gate alone.
-// THE DOUBLE-CLICK SLACK STAYS THE DRAG GATE'S (the note at
-// double_click_slack_px above), so on a grab surface a press can leave the
-// slack before it becomes a drag; that is harmless because a release
-// between the two distances is a click, never a drag, and seeds at the
-// PRESS place like any release short of this gate.
-// TWICE THE ROUNDED DRAG GATE, NOT THE ROUNDED DOUBLE (architect 2026-10-02,
-// scaled_px's composite rule): the grab gate is built from its rounded part,
-// 2 × drag_moved_threshold_px() — 36 device px on the tablet at 200 % (2 ×
-// 18), 18 at 100 % — where scaled_px(18) would round once; at every whole
-// factor the two agree (a gesture gate is no painted length, but it rides
-// the one road).
-constexpr int     kGrabMovedThresholdPx = 2 * kDragMovedThresholdPx;
-
-inline int grab_moved_threshold_px() {
-    return 2 * drag_moved_threshold_px();
 }
 
 // What action triggered the modal prompt; the activate-response dispatch
@@ -4725,7 +4631,7 @@ struct AppState {
     // included; DARK, no flag drag ever is (the whole rule is at
     // value_drag_posture). IT IS SPENT BY USE: the lift of a gesture whose
     // value drag actually BEGAN puts it out (ValueDragOps::commit, every end
-    // of that gesture); a press that never crosses the grab gate, or crosses
+    // of that gesture); a press that never crosses the drag gate, or crosses
     // on a cell the drag cannot step, leaves it lit. UNDER GRID ITERATIONS
     // THIS BIT IS NOT READ (architect 2026-10-11 ~01:45: "if I'm in grid
     // iterations, I know exactly that I'm only moving things up and down"):
@@ -5022,6 +4928,12 @@ struct AppState {
     // DoubleClickSurface); cleared on file load, at every press and every
     // bound chord, and by the moved-drag and force-end clears.
     DoubleClickCandidate double_click;
+    // THE STANDING PRESS'S STAMP (CLOCK_MONOTONIC ms), written at the top of
+    // every on_button_press: the press a seed's lift belongs to, its stamp
+    // the candidate's press_ms (the window's first test, the timer stock's
+    // first DOWN starts; double_tap_timeout_ms). One pointer, so no other
+    // press lands between a press and its lift.
+    int64_t pointer_press_ms = 0;
 
     // The trim bar's press record, its framing double tap's first half (see
     // TrimBarPressSeed).
@@ -5697,7 +5609,10 @@ struct AppState {
         // after it (traced 2026-10-10), well inside; the tick that finds a
         // real leave's stamp this old falls 10 to 15 ms after the leave,
         // under one beat, so a real leave keeps the caps at most one frame
-        // longer than an immediate clear would.
+        // longer than an immediate clear would. An ordering tolerance of the
+        // pen's own reports, no gesture's threshold: ViewConfiguration has
+        // no twin of it, so it stays ours (architect 2026-11-30, stock where
+        // Android has a value).
         static constexpr int64_t kTrimBarLeaveHoldMs = 10;
         TrimBarPart part   = TrimBarPart::None;
         TrimBarPart lifted = TrimBarPart::None;
@@ -11463,7 +11378,7 @@ inline bool value_drag_armed(const AppState& a) {
 //
 // THE LAMP IS SPENT AT THE LIFT OF A GESTURE WHOSE VALUE DRAG BEGAN
 // (ValueDragOps::commit, every end of that gesture): one armed drag per
-// press of `[`. A press that never crosses the grab gate, or crosses on a
+// press of `[`. A press that never crosses the drag gate, or crosses on a
 // non-target, began nothing and leaves it lit.
 //
 // UNDER GRID ITERATIONS THE DRAG IS ARMED WITHOUT THE LAMP (architect

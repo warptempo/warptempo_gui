@@ -97,7 +97,7 @@ struct ValueDragOps {
           target_render(target_render_) {}
 
     // Begin the drag on `marker`'s `cell`, its travel counted from `origin_y`
-    // — the window y of the motion that crossed the grab gate, never the
+    // — the window y of the motion that crossed the drag gate, never the
     // press's (ValueDragState::origin_y). False when the target rule refuses
     // (or the index has gone stale), and nothing is written on that path —
     // the caller drops the gesture.

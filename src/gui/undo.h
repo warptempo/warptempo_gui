@@ -72,13 +72,12 @@ enum class GestureKind {
 //
 // IT IS kHoldBeatMs (gui_input.h), THE PRODUCT'S FIXED BEAT — 600 ms
 // (architect 2026-08-28: "increase the coalesce wait to 575 ms, the global
-// wait time"; the beat set at 600, 2026-09-29). The argument for the SIZE of it
-// — the interval a human leaves between deliberate taps of one key is the
-// same interval a deliberate second tap has to arrive inside — so the product
-// asks the hand for ONE cadence rather than for a number per surface. The
-// beat's own declaration carries the readers' one inventory, the double-click
-// window beside this one (architect 2026-09-29: a window measures the gap
-// between two presses).
+// wait time"; the beat set at 600, 2026-09-29) — the interval a human leaves
+// between deliberate taps of one key. The beat's own declaration carries its
+// one inventory (architect 2026-09-29: a window measures the gap between two
+// presses). It is no double tap, whose window is the platform's
+// (double_tap_timeout_ms, app_state.h; architect 2026-11-30), and
+// ViewConfiguration has no value for it, so it stays on the beat.
 inline constexpr long long kTapCoalesceMs = kHoldBeatMs;
 
 // Undo-cluster operations.

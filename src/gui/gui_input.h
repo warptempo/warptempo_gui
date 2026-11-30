@@ -95,15 +95,15 @@ namespace GuiKeys {
 // a still press there of any length is a tap, TrimBarPressSeed, app_state.h;
 // and no hold on the waveform means anything either, architect 2026-11-07.)
 //
-// A CADENCE measures the gap between two presses. TWO READERS:
-//   * THE DOUBLE TAP'S WINDOW (kDoubleClickMs, app_state.h; architect
-//     2026-11-21, "an even 600") — the interval a deliberate SECOND
-//     TAP has to arrive inside, on the three double-tap surfaces;
-//   * THE UNDO TAP-COALESCE WINDOW (kTapCoalesceMs, undo.h; 2026-08-28) —
-//     the interval a deliberate SECOND PRESS of the same
-//     authoring key has to arrive inside to land in the burst's existing undo
-//     entry instead of opening its own.
-// So a double tap and a re-tapped nudge land on the same beat.
+// A CADENCE measures the gap between two presses. ONE READER: THE UNDO
+// TAP-COALESCE WINDOW (kTapCoalesceMs, undo.h; 2026-08-28) — the interval a
+// deliberate SECOND PRESS of the same authoring key has to arrive inside to
+// land in the burst's existing undo entry instead of opening its own. (THE
+// DOUBLE TAP'S WINDOW IS NOT ON THE BEAT: it is the platform's,
+// ViewConfiguration.getDoubleTapTimeout() — double_tap_timeout_ms,
+// app_state.h; architect 2026-11-30, "We defer to stock, including in timing
+// of presses ... double-click timings". The coalescing window is no double
+// tap and has no platform value, so it stays here.)
 //
 // 600 ms BY CONVENTION WITH THE ARCHITECT'S LAPTOP KEY-REPEAT DELAY, the
 // number's source, matched DELIBERATELY and not by coincidence: it is his own

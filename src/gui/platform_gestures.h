@@ -1,0 +1,85 @@
+#pragma once
+
+#include <cstdio>
+#include <cstdlib>
+
+// THE CANVAS'S GESTURES TAKE THE PLATFORM'S NUMBERS (architect 2026-11-30:
+// "We defer to stock, including in timing of presses ... double-click
+// timings"; stock outranks every earlier ruling where Android has a value,
+// ours staying only where stock has nothing). The activity reads its
+// ViewConfiguration once in onCreate and sends the values down BEFORE THE
+// LOOP THREAD EXISTS (android_bridge_glue.cpp's JNI CONTRACT,
+// nativeViewConfiguration), the density's and the scheme's road; the thread's
+// creation is the happens-before for every read, so no lock and no atomic.
+// THE SCALED VALUES CROSS AS DEVICE PIXELS, the platform having scaled them
+// by its own rule (ViewConfiguration's constructor: the touch slop off
+// config_viewConfigurationTouchSlop, the double-tap slop off its dp constant
+// times the density, times 1.5 more on an xlarge screen), and NOTHING HERE
+// SCALES THEM AGAIN (no scaled_px, no gui_scale). They are read ONCE, at the
+// start; a later change of the system's numbers is the next launch's.
+//
+// THE READERS (each accessor's own owner tells its rule):
+//   * touch_slop_px — ViewConfiguration.getScaledTouchSlop(): the travel
+//     that turns EVERY press of the canvas into its drag, the pans, the
+//     sweeps and the grabs alike (drag_moved_threshold_px, app_state.h), and
+//     the touch core's slop, pushed down at gui_main's start
+//     (GuiInputCore::set_touch_slop_px, the twin-gate invariant);
+//   * double_tap_slop_px — getScaledDoubleTapSlop(): the distance between
+//     a double tap's two presses (double_click_slack_px, app_state.h);
+//   * double_tap_timeout_ms — ViewConfiguration.getDoubleTapTimeout(): the
+//     double tap's window (double_tap_timeout_ms, app_state.h, where what
+//     stock measures against it is stated).
+// The canvas's other thresholds, and why no platform value is their twin,
+// are stated at their own owners (the pen's hover re-arm,
+// GuiInputHandler::kPenHotRearmPx; the zoom's rate, kNavZoomPxPerLevel; the
+// value drag's step, kValueDragPxPerStep; the trim bar's leave hold,
+// AppState::TrimBarHover; the touch core's pinch latch,
+// deliver_touch_nav_frame).
+struct GuiPlatformGestures {
+    int  touch_slop_px         = 0;
+    int  double_tap_slop_px    = 0;
+    int  double_tap_timeout_ms = 0;
+    bool sent                  = false;
+};
+
+namespace platform_gestures_detail {
+    // THE NUMBERS AS SENT (the contract above); unsent until the native
+    // nativeViewConfiguration writes them.
+    inline GuiPlatformGestures g_platform_gestures{};
+} // namespace platform_gestures_detail
+
+// THE ONE WRITE: the native nativeViewConfiguration, on the UI thread,
+// before nativeCreate.
+inline void set_platform_gestures(int touch_slop_px, int double_tap_slop_px,
+                                  int double_tap_timeout_ms) {
+    platform_gestures_detail::g_platform_gestures = GuiPlatformGestures{
+        touch_slop_px, double_tap_slop_px, double_tap_timeout_ms, true};
+}
+
+// THE READ, every gesture gate's (the accessors in app_state.h). Unchecked:
+// the start's one check below has run before any gesture can be delivered.
+inline const GuiPlatformGestures& platform_gestures() {
+    return platform_gestures_detail::g_platform_gestures;
+}
+
+// THE START'S ONE CHECK AND ITS ONE LINE (gui_main, beside the scale's
+// application and BEFORE the touch core's slop push, the first read): a
+// start whose numbers were never sent is a program bug, this its one
+// tripwire, a FATAL line and abort — no compiled number stands in for the
+// platform's. Otherwise one line names the values received (stderr, which the
+// platform routes to logcat under the app's tag, as the start's other lines),
+// so the glass can read what One UI hands an app.
+inline void announce_platform_gestures() {
+    const GuiPlatformGestures& g = platform_gestures();
+    if (!g.sent) {
+        std::fprintf(stderr, "warptempo_gui: FATAL: the platform's gesture "
+                             "numbers were never sent "
+                             "(nativeViewConfiguration)\n");
+        std::abort();
+    }
+    std::fprintf(stderr,
+                 "warptempo_gui: the platform's gestures: touch slop %d px, "
+                 "double-tap slop %d px, double-tap timeout %d ms\n",
+                 g.touch_slop_px, g.double_tap_slop_px,
+                 g.double_tap_timeout_ms);
+}

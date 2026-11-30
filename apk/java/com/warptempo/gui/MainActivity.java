@@ -23,6 +23,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
@@ -175,9 +176,16 @@ public class MainActivity extends AppCompatActivity {
     // display's density, device px per dp; one dp is the canvas's unit
     // (src/gui/render.h's GUI scale block, the rule's owner).
     static native void nativeDisplayDensity(float density);
-    // ONCE, from onCreate, after nativeCanvasScheme and nativeDisplayDensity
-    // and before every native below: `this` becomes the native
-    // side's activity reference, the assets its asset manager, the files
+    // THE CANVAS'S GESTURE NUMBERS (from onCreate ONCE, before nativeCreate):
+    // the activity's touch slop and double-tap slop in device px as the
+    // platform scaled them, and the double-tap timeout in ms
+    // (src/gui/platform_gestures.h, the rule's owner).
+    static native void nativeViewConfiguration(int touchSlopPx,
+                                               int doubleTapSlopPx,
+                                               int doubleTapTimeoutMs);
+    // ONCE, from onCreate, after nativeCanvasScheme, nativeDisplayDensity
+    // and nativeViewConfiguration and before every native below: `this`
+    // becomes the native side's activity reference, the assets its asset manager, the files
     // directory its internal data path (where the device config, the render
     // cache and the git clone have always lived). Starts the loop's thread.
     private native void nativeCreate(AssetManager assets, String filesDir);
@@ -338,9 +346,18 @@ public class MainActivity extends AppCompatActivity {
         // a later change is the next launch's (`density` is in the
         // manifest's configChanges, so nothing recreates this activity).
         nativeDisplayDensity(getResources().getDisplayMetrics().density);
+        // THE CANVAS'S GESTURE NUMBERS CROSS THE SAME WAY (the contract's
+        // nativeViewConfiguration; architect 2026-11-30, the canvas's
+        // gestures take the platform's numbers): this activity's
+        // ViewConfiguration, the scaled values already device px.
+        ViewConfiguration gestures = ViewConfiguration.get(this);
+        nativeViewConfiguration(gestures.getScaledTouchSlop(),
+                                gestures.getScaledDoubleTapSlop(),
+                                ViewConfiguration.getDoubleTapTimeout());
 
         // THE LOOP'S THREAD STARTS HERE (the contract: once, from onCreate,
-        // after the scheme and the density and before every other native). The media session
+        // after the scheme, the density and the gesture numbers and before every
+        // other native). The media session
         // and the focus machine below are built after it, which is why that
         // block takes the lock and why mediaState asks whether the focus
         // machine exists yet.

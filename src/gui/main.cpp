@@ -2864,13 +2864,15 @@ int gui_main() {
     }
     // THE SCALE'S ONE APPLICATION POINT (2026-11-30; render.h's GUI scale
     // block): the display's density, sent by the activity before this thread
-    // existed, and it runs BEFORE gui.init(): this push and the touch slop's
-    // below install the scale into the renderer and the input core, so the
-    // FIRST configure and the FIRST painted frame are already at the
-    // display's scale — no first frame at 100 % that then jumps. There is no
-    // other road (the touch slop's one push is named at
-    // GuiInputCore::set_touch_slop_px).
+    // existed, and it runs BEFORE gui.init(): this push installs the scale
+    // into the renderer, so the FIRST configure and the FIRST painted frame
+    // are already at the display's scale — no first frame at 100 % that then
+    // jumps. There is no other road.
     set_gui_scale_percent(display_density_percent());
+    // THE PLATFORM'S GESTURE NUMBERS, sent by the activity before this thread
+    // existed (platform_gestures.h): checked and named once here, before
+    // the touch core's slop push below, their first read.
+    announce_platform_gestures();
     // THE WAVEFORM PLATE'S GROW RIDES THE SAME ROAD (the `waveform_grow`
     // device key, architect 2026-10-31; render.h's seat): seeded before the first
     // frame's draw list; the other road is the settings editor's commit and
@@ -2895,9 +2897,10 @@ int gui_main() {
     }
 
     // THE PLATFORM, ONCE PER PROCESS (the loop contract, platform.h). The
-    // touch slop is a SCALED LENGTH and the core sits below the GUI model, so
-    // the GUI resolves it and hands it down; it follows the push above because
-    // drag_moved_threshold_px() reads what that call installed. The window
+    // touch slop is the platform's (platform_gestures.h) and the core sits
+    // below the GUI model, so the GUI hands it down: the one number
+    // drag_moved_threshold_px() reads, so the twin gates are one (the
+    // invariant at GuiInputCore::set_touch_slop_px). The window
     // itself opens inside the first session (run_project), which owns the cold
     // size it is opened at.
     GuiPlatform gui;

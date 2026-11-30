@@ -26,8 +26,9 @@ namespace {
 // seeded by a contact that has already left the glass.
 //
 // THE SLOP IS touch_slop_px_, a settable member whose default is the
-// authored kDefaultTouchSlopPx and whose live value the GUI pushes down
-// scaled (set_touch_slop_px, input_core.h — the contract, the two uses and
+// construction value kDefaultTouchSlopPx and whose live value the GUI pushes
+// down, the platform's touch slop (set_touch_slop_px, input_core.h — the
+// contract, the two uses and
 // the twin-gate invariant are all stated there, the value's owner being
 // the door rather than this block).
 
@@ -788,6 +789,14 @@ void GuiInputCore::deliver_touch_nav_frame(bool deliver_even_if_no_op) {
         // in the same metric from the same down point). The
         // crossing folds the whole accumulated delta (the strip drag's own
         // crossing model): last_cx/last_dist still hold the gesture start.
+        // THE SLOP IS THE PLATFORM'S TOUCH SLOP (set_touch_slop_px) for both
+        // arms. Stock's own scale detector (ScaleGestureDetector) latches a
+        // span change past twice the touch slop, a derivation with no getter
+        // of its own, and scales only while the span is at least
+        // getScaledMinimumScalingSpan(); this latch is no twin of it — one
+        // latch for the gesture's travel and its span alike, on the core's
+        // one slop (architect 2026-11-30: stock's values where the meaning
+        // matches) — and neither number is taken.
         const bool travel =
             std::max(std::abs(cx - touch_nav_start_cx_),
                      std::abs(cy - touch_nav_start_cy_)) >= touch_slop_px_;
@@ -797,7 +806,8 @@ void GuiInputCore::deliver_touch_nav_frame(bool deliver_even_if_no_op) {
         touch_nav_latched_ = true;
     }
     // A pair collapsed under 1 px on either end of the ratio zooms nothing
-    // that frame — a degenerate distance has no ratio.
+    // that frame — a degenerate distance has no ratio (a guard of the
+    // arithmetic, no minimum span).
     constexpr double kMinNavDistPx = 1.0;
     const double ratio =
         (touch_nav_last_dist_ >= kMinNavDistPx && dist >= kMinNavDistPx)

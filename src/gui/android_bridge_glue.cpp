@@ -53,11 +53,22 @@
 //       set_display_density as its whole percent; gui_main applies it at
 //       its start. Nothing is sent later (a density change is the next
 //       launch's: `density` is in the manifest's configChanges).
+//   static native void nativeViewConfiguration(int touchSlopPx,
+//                                              int doubleTapSlopPx,
+//                                              int doubleTapTimeoutMs);
+//       THE CANVAS'S GESTURE NUMBERS (architect 2026-11-30; platform_gestures.h
+//       owns the rule): from onCreate ONCE, beside nativeDisplayDensity and
+//       BEFORE nativeCreate (the same happens-before): the activity's
+//       ViewConfiguration.get(this).getScaledTouchSlop() and
+//       getScaledDoubleTapSlop(), DEVICE PX as the platform scaled them, and
+//       ViewConfiguration.getDoubleTapTimeout(), ms. Stored by
+//       set_platform_gestures; gui_main checks and logs them at its start.
+//       Nothing is sent later.
 //   private native void nativeCreate(android.content.res.AssetManager assets,
 //                                    String filesDir);
 //       INSTANCE method (its `this` becomes ANativeActivity::clazz, a global
-//       ref). Called ONCE, from onCreate, after nativeCanvasScheme and
-//       nativeDisplayDensity and before
+//       ref). Called ONCE, from onCreate, after nativeCanvasScheme,
+//       nativeDisplayDensity and nativeViewConfiguration and before
 //       every native below. `assets` is
 //       getAssets(); `filesDir` is getFilesDir().getAbsolutePath() — what
 //       NativeActivity handed as internalDataPath, so the device config, the
@@ -178,6 +189,7 @@
 
 #include "canvas_scroll.h"   // the fling's offer and its door (nativeFling)
 #include "gui_theme.h"       // GuiCanvasScheme, set_canvas_scheme (nativeCanvasScheme)
+#include "platform_gestures.h"  // set_platform_gestures (nativeViewConfiguration)
 #include "render.h"          // set_display_density (nativeDisplayDensity)
 #include "ui_command.h"
 
@@ -494,6 +506,18 @@ Java_com_warptempo_gui_MainActivity_nativeDisplayDensity(JNIEnv* /*env*/,
                                                          jclass /*clazz*/,
                                                          jfloat density) {
     set_display_density(static_cast<double>(density));
+}
+
+// THE CANVAS'S GESTURE NUMBERS (the contract's nativeViewConfiguration): the
+// values as sent, device px and ms, stored once on this thread before the
+// loop thread is created.
+extern "C" JNIEXPORT void JNICALL
+Java_com_warptempo_gui_MainActivity_nativeViewConfiguration(
+    JNIEnv* /*env*/, jclass /*clazz*/, jint touch_slop_px,
+    jint double_tap_slop_px, jint double_tap_timeout_ms) {
+    set_platform_gestures(static_cast<int>(touch_slop_px),
+                          static_cast<int>(double_tap_slop_px),
+                          static_cast<int>(double_tap_timeout_ms));
 }
 
 extern "C" JNIEXPORT void JNICALL

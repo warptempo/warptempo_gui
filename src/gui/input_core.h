@@ -27,7 +27,7 @@
 // width fixes the grid's pitch. IT DOES NOT PROMISE THE SAME RESULT FOR THE
 // SAME PHYSICAL GESTURE, because the event sampling and the tick schedule
 // are not the gesture: the value drag's travel
-// counts from the first delivered sample past the grab gate, not from the
+// counts from the first delivered sample past the drag gate, not from the
 // gate's own line (the crossing's origin, input_pointer.cpp), so the same
 // stroke can land a step apart. A stated local policy, not a fault;
 // a physical replay would need the same samples and tick decisions too.
@@ -151,11 +151,10 @@ struct GuiPointerPlace {
     }
 };
 
-// THE TOUCH SLOP AT 100 %, in device pixels — the value a freshly
-// built core carries until the GUI pushes its own (set_touch_slop_px). It is
-// the AUTHORED length (9 U, the drag gate's, kDragMovedThresholdPx in
-// app_state.h); this layer never resolves it, because this layer never
-// learns the scale.
+// THE CORE'S CONSTRUCTION SLOP, in device pixels — what a freshly built core
+// carries until the GUI pushes the platform's (set_touch_slop_px), which
+// gui_main does before the core sees any touch. No finger is ever measured
+// against it, and it is no platform value.
 inline constexpr double kDefaultTouchSlopPx = 9.0;
 
 class GuiInputCore {
@@ -412,15 +411,12 @@ public:
     // landing on a live pointer translation is ignored whatever the first
     // has done, so no third use exists.
     //
-    // IT IS A LENGTH, SO IT RIDES THE SCALE (the display's density,
-    // render.h's GUI scale block) — AND THE CORE NEVER LEARNS THE SCALE. The authored length is 9 U (2026-11-05), 18 device px on the
-    // tablet at 200 %, about 1.8 mm at its 249 PPI; unscaled, the same
-    // number of device px is under a millimetre there, which a fingertip's
-    // roll crosses during a relaxed double tap. The GUI resolves it and
-    // pushes it here,
-    // so this layer keeps measuring raw device pixels and knows nothing about
-    // percent. The default is kDefaultTouchSlopPx, which is the authored value
-    // and therefore exactly right at 100 %.
+    // IT IS THE PLATFORM'S TOUCH SLOP (architect 2026-11-30: stock's
+    // numbers for the canvas's gestures; platform_gestures.h),
+    // ViewConfiguration.getScaledTouchSlop(), device px as the platform
+    // scaled it, so this layer keeps measuring raw device pixels and knows
+    // nothing about any scale. The default is kDefaultTouchSlopPx, the
+    // construction value, overwritten before any touch.
     //
     // THE TWIN-GATE INVARIANT, and why this is a setter rather than a second
     // constant: the slop DELIBERATELY EQUALS the GUI's one generic
@@ -428,23 +424,19 @@ public:
     // whichever side decides it: on the pan zone this layer's crossing turns
     // the window into the pan, and off it — where the finger is the pointer
     // on contact (2026-09-25) and its motion reaches the GUI raw — the
-    // GUI's own gate turns the press into its drag at the same travel. (The
-    // GUI's GRAB gate, twice this, 2026-09-29, has no twin here and needs
-    // none: its surfaces, a flag and the trim bar, lie off the pan zone, so
-    // this layer's crossing never delivers one of their presses —
-    // grab_moved_threshold_px, app_state.h.) ONE NUMBER FLOWS TO BOTH: the
-    // pushed value IS
-    // drag_moved_threshold_px() (app_state.h), so the two cannot drift at any
-    // scale.
+    // GUI's own gate turns the press into its drag at the same travel — the
+    // gate a flag's and the trim bar's grabs read too (architect 2026-11-30,
+    // stock starting every drag at the one touch slop), though their
+    // surfaces lie off the pan zone, so this layer's crossing never delivers
+    // one of their presses. ONE NUMBER FLOWS TO BOTH: the pushed value IS
+    // drag_moved_threshold_px() (app_state.h), so the two cannot drift.
     //
-    // THE PUSH HAS ONE CALL SITE, the scale's one application point
-    // (set_gui_scale_percent, render.h, has that one caller too): gui_main's
-    // start, beside its set_gui_scale_percent push and BEFORE
-    // GuiPlatform::init — main.cpp. The scale arrives from the display's
-    // density, sent before the loop thread exists (render.h's GUI scale
-    // block), so no frame is ever painted and no finger is ever delivered at
-    // a scale other than the display's; a density change at run time is the
-    // next launch's (2026-11-30).
+    // THE PUSH HAS ONE CALL SITE: gui_main's start, after the platform's
+    // gesture numbers are checked (announce_platform_gestures) and BEFORE
+    // GuiPlatform::init — main.cpp. The numbers arrive before the loop thread
+    // exists (platform_gestures.h), so no finger is ever delivered against
+    // any other slop; a change of the system's numbers at run time is the
+    // next launch's.
     // Reached through GuiPlatform, which re-exports it like every other door of
     // this class.
     void set_touch_slop_px(double px) { touch_slop_px_ = px; }
@@ -785,9 +777,9 @@ private:
     // coordinate -> pixel conversion).
     int32_t    touch_owner_id_    = 0;
     // The travel every finger is measured against, in DEVICE pixels — the
-    // three uses, the scale's story and the twin-gate invariant are at
-    // set_touch_slop_px. Born at the authored 100 % value so a core nobody
-    // pushes to is the core this file always had.
+    // uses, the platform's value and the twin-gate invariant are at
+    // set_touch_slop_px. Born at the construction value, overwritten by the
+    // one push before any touch.
     double     touch_slop_px_     = kDefaultTouchSlopPx;
     double     touch_down_x_      = 0.0;
     double     touch_down_y_      = 0.0;

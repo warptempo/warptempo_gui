@@ -101,13 +101,12 @@ bool ValueDragOps::begin(int marker, MarkerCell cell, double origin_y) {
 void ValueDragOps::apply_motion(double mouse_y) {
     if (!app.value_drag.active) return;
     // ONE STEP PER kValueDragPxPerStep U, through the product's
-    // one scale conversion — a press-road LENGTH scales, exactly as the drag
-    // gate, the double-click slack and the touch slop do, so the gesture asks
+    // one scale conversion — a press-road LENGTH scales, so the gesture asks
     // the hand for the same travel at every scale. Floored at 1: a
     // degenerate factor must never make the step zero pixels wide.
     const int per_step = scaled_px(kValueDragPxPerStep, 1);
     // TRAVEL IS MEASURED FROM THE ORIGIN AND UP IS POSITIVE: the origin is
-    // the y where the grab gate was crossed (ValueDragState::origin_y, never
+    // the y where the drag gate was crossed (ValueDragState::origin_y, never
     // the press), window y grows downward, so `origin_y - mouse_y` is "how
     // far the hand has risen since the drag began", and the sign of the step
     // count is the sign of the value change. THE TRAVEL IS REAL (architect

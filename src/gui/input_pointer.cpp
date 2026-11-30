@@ -2347,11 +2347,12 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
 }
 
 // THE DOUBLE TAP'S ONE TEST (the family at DoubleClickSurface, app_state.h;
-// the window and the slack at kDoubleClickMs): does this press complete the
-// candidate the snapshot holds on `surface` — the same surface, inside the
-// window from the seed's stamp, and inside the slack from the seed's place,
-// the REAL travel between the two real places (real_travel_px, the press
-// gates' one metric, 2026-11-15)? FOUR READERS, all
+// the window and the slack at double_tap_timeout_ms, which states what each
+// test takes from GestureDetector): does this press complete the candidate
+// the snapshot holds on `surface` — the same surface; before the timer the
+// first press started runs out and within the timeout of the first lift; and
+// strictly inside the slack from the first press, the straight distance
+// between the two real places? FOUR READERS, all
 // reached through on_button_press: the marker's (run_marker_click_act, which
 // also asks the seed's target), the empty lane's, the live trim bar's and
 // the `h` view's trim bar (handle_history_mode_press), so the gesture has one
@@ -2361,10 +2362,15 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
 static bool double_tap_at(const DoubleClickCandidate& dc,
                           DoubleClickSurface surface,
                           const GuiPointerPlace& at) {
+    const int64_t now     = monotonic_ms();
+    const int64_t timeout = double_tap_timeout_ms();
+    const double  dx      = at.rx - dc.press_x;
+    const double  dy      = at.ry - dc.press_y;
+    const double  slop    = static_cast<double>(double_click_slack_px());
     return dc.surface == surface &&
-           monotonic_ms() - dc.time_ms <= kDoubleClickMs &&
-           real_travel_px(dc.press_x, dc.press_y, at.rx, at.ry) <=
-               double_click_slack_px();
+           now - dc.press_ms < timeout &&    // the first DOWN's TAP timer
+           now - dc.time_ms <= timeout &&    // isConsideredDoubleTap's delta
+           dx * dx + dy * dy < slop * slop;  // its slop, DOWN to DOWN
 }
 
 // DOES A MARKER CELL CARRY A DOUBLE-TAP ACT ON THE ACTIVE COLUMN — NO DOUBLE
@@ -2901,19 +2907,20 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
     // else — breaks it. The consume checks below read this snapshot; each surface
     // then re-seeds its own fresh candidate at a motionless RELEASE (only the
     // release knows the press stayed a tap).
-    // THE GRAB SURFACES' SEEDS ARE SPLIT ACROSS THE TWO EDGES (the marker's,
-    // and the trim bar's by the marker's rule, architect 2026-11-21),
-    // which is unusual enough to state here: the press consumes against this
+    // THE SEEDS ARE SPLIT ACROSS THE TWO EDGES on every surface, which is
+    // unusual enough to state here: the press consumes against this
     // snapshot (it is gone by the release), while the seed written at the
-    // lift carries the PRESS's place with the RELEASE's stamp — the place
-    // looking back so the spatial pairing stays press-to-press, the stamp the
-    // seed's own so the window is measured release-to-press as it is on the
-    // empty lane. The full reasoning is at the marker's seed itself
-    // (on_button_release's marker-pending arm). One closed point: the clear covers every press that consumes
-    // nothing, without a clear scattered on each path, and it sits ABOVE
-    // every claim and veil below.
+    // lift carries the PRESS's place and stamp (pointer_press_ms, stamped
+    // just below) beside the RELEASE's own stamp — the window's two tests
+    // and the slack between the two presses, GestureDetector's measures
+    // (double_tap_timeout_ms, app_state.h). The full reasoning is at the
+    // marker's seed itself (on_button_release's marker-pending arm). One
+    // closed point: the clear covers every press that consumes nothing,
+    // without a clear scattered on each path, and it sits ABOVE every claim
+    // and veil below.
     const DoubleClickCandidate dc_at_press = app.double_click;
     app.double_click = DoubleClickCandidate{};
+    app.pointer_press_ms = monotonic_ms();
 
     // THE A/B AUDITION IS HANDS-OFF (architect 2026-10-28; the rule at
     // end_audition_for_press's declaration): a press on the canvas column
@@ -3303,7 +3310,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
                 //
                 // THE DOUBLE TAP FRAMES THE TRIM (architect 2026-11-21;
                 // TrimBarPressSeed, the contract; the window's owner at
-                // kDoubleClickMs, app_state.h): run_span_framing_command on
+                // double_tap_timeout_ms, app_state.h): run_span_framing_command on
                 // the whole bar — endcaps, body and bare trough alike, since
                 // it frames rather than grabs — its test the one the `h`
                 // view's own arm asks (double_tap_at). It is pure navigation,
@@ -3369,7 +3376,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
                     // construction here: a ctrl press returned in its claim
                     // above. TWO acts:
                     // A DOUBLE TAP's second press (architect 2026-11-21; the
-                    // window at kDoubleClickMs, app_state.h) creates a
+                    // window at double_tap_timeout_ms, app_state.h) creates a
                     // marker at the tapped place, SELECTS it and LANDS the
                     // playhead on it — THE DROP, the same bodies bare `s` and
                     // the Drop key run (create_marker_at_empty_lane: the drop
@@ -4003,8 +4010,10 @@ void GuiInputHandler::create_marker_at_empty_lane(double click_rel_x) {
 
 // `mods` HAS ONE READER, the tooltip's held bit at the top. No button is
 // named: the touch translation's press is the one the core delivers
-// (architect 2026-10-30).
-void GuiInputHandler::on_button_release(const GuiPointerPlace& at,
+// (architect 2026-10-30). THE LIFT'S PLACE HAS NO READER: every lift
+// resolves at its press's place (the click acts and the double tap's seeds,
+// whose slack GestureDetector measures between the two presses).
+void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
                                         GuiInputState mods) {
     // THE HELD BIT, above every return: the platform's own answer with this
     // release (the release reads up), so the hovers' gate may admit again
@@ -4032,12 +4041,12 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& at,
     // app_state.h). THE BAR HAS NO LONG PRESS: no clock is read, so a press
     // held for any length lifts as a tap. THE SEED FOLLOWS THE MARKER'S RULE
     // (PendingMarkerPress's seed, below): a lift that never became a drag is
-    // a first tap — the record still standing (on_motion drops it at the grab
-    // gate, the bar's drag gate and the flag's) and no trim drag gone live —
-    // wherever inside the gate it lifts. The seed stands at the PRESS's
-    // place, the marker's choice and reason (press-to-press pairing; the
-    // touch layer's release carries the finger's last position), stamped
-    // now, the family's release stamp. Nothing here returns: the lift falls
+    // a first tap — the record still standing (on_motion drops it at the drag
+    // gate, the bar's and the flag's) and no trim drag gone live — wherever
+    // inside the gate it lifts. The seed stands at the PRESS's place, the
+    // marker's choice and reason (press-to-press pairing; the touch layer's
+    // release carries the finger's last position), with the press's stamp and
+    // this lift's, the window's two tests. Nothing here returns: the lift falls
     // through to the pending's disarm below, the consumed nothing a trim-bar
     // tap has always been. The record is consumed either way.
     {
@@ -4045,10 +4054,11 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& at,
         app.trim_bar_press = TrimBarPressSeed{};
         if (seed.active && !app.trim_drag.active) {
             app.double_click = DoubleClickCandidate{
-                .surface = DoubleClickSurface::TrimBar,
-                .time_ms = monotonic_ms(),
-                .press_x = seed.press_x, .press_y = seed.press_y,
-                .target  = -1};
+                .surface  = DoubleClickSurface::TrimBar,
+                .time_ms  = monotonic_ms(),
+                .press_ms = app.pointer_press_ms,
+                .press_x  = seed.press_x, .press_y = seed.press_y,
+                .target   = -1};
         }
     }
 
@@ -4073,14 +4083,20 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& at,
         const bool seed_lane = app.scroll_drag.seed_empty_lane;
         const bool scrub     = app.scroll_drag.scrub_release;
         const double press_x = app.scroll_drag.press_x;
+        const double press_y = app.scroll_drag.press_y;
         app.scroll_drag = ScrollDragState{};
         if (moved) return;
         run_nav_click_act(press_x, history, scrub, /*head_drag=*/false);
+        // The lane's seed at the PRESS's place with both stamps, the marker's
+        // seed's shape (GestureDetector's slop is DOWN to DOWN;
+        // double_tap_timeout_ms, app_state.h).
         if (seed_lane) {
             app.double_click = DoubleClickCandidate{
-                .surface = DoubleClickSurface::EmptyLane,
-                .time_ms = monotonic_ms(), .press_x = at.rx, .press_y = at.ry,
-                .target  = -1};
+                .surface  = DoubleClickSurface::EmptyLane,
+                .time_ms  = monotonic_ms(),
+                .press_ms = app.pointer_press_ms,
+                .press_x  = press_x, .press_y = press_y,
+                .target   = -1};
         }
         return;
     }
@@ -4143,19 +4159,17 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& at,
         // acted at the press (2026-08-17; the contract is at
         // PendingMarkerPress, app_state.h), and only the release can tell a
         // click from a drag, so the next Marker double-click candidate is
-        // written here and nowhere else. A lift that never crossed the grab
+        // written here and nowhere else. A lift that never crossed the drag
         // gate is a click however far short of it the press travelled
-        // (grab_moved_threshold_px, app_state.h); the second press pairs with
-        // this seed only within the drag gate's slack of it.
+        // (drag_moved_threshold_px, app_state.h); the second press pairs with
+        // this seed only within the double-tap slack of it.
         // THE POSITION IS THE PRESS'S, not this release's: it keeps the
-        // SPATIAL pairing press-to-press, and it is the honest one for the
-        // touch layer, whose synthesized release carries the finger's LAST
-        // position while the press carries its down point. THE TIMESTAMP IS
-        // THE SEED'S OWN, which is the release — the family's rule (EmptyLane
-        // stamps its motionless release too), so the
-        // window is measured release-to-press here as it is everywhere else.
-        // The split is deliberate: only the position has a reason to look back
-        // at the press. (A consumed open armed nothing, so it cannot reach
+        // SPATIAL pairing press-to-press, GestureDetector's (its slop runs
+        // from the first DOWN to the second), and it is the honest one for
+        // the touch layer, whose synthesized release carries the finger's
+        // LAST position while the press carries its down point. THE TWO
+        // STAMPS are the press's and this release's, the window's two tests,
+        // the family's rule on every surface (double_tap_timeout_ms). (A consumed open armed nothing, so it cannot reach
         // this seed; a crossed pending became app.drag and seeds nothing, the
         // moved-drag rule.)
         const PendingMarkerPress press = app.pending_marker_press;
@@ -4167,11 +4181,12 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& at,
         // describes the press, and the box may be repainted at a different
         // width before the second click arrives.
         app.double_click = DoubleClickCandidate{
-            .surface = DoubleClickSurface::Marker,
-            .time_ms = monotonic_ms(),
-            .press_x = press.press_x, .press_y = press.press_y,
-            .target  = press.marker,
-            .cell    = press.cell};
+            .surface  = DoubleClickSurface::Marker,
+            .time_ms  = monotonic_ms(),
+            .press_ms = app.pointer_press_ms,
+            .press_x  = press.press_x, .press_y = press.press_y,
+            .target   = press.marker,
+            .cell     = press.cell};
         return;
     }
     if (app.value_drag.active) {
@@ -5168,7 +5183,7 @@ bool GuiInputHandler::handle_history_mode_press(
     // (DoubleClickSurface, app_state.h). Any other press records the live
     // bar's own TrimBarPressSeed, and the live release's one resolver seeds
     // the double tap by the marker's rule (a lift whose press never crossed
-    // the grab gate, at the press's place), NO trim drag being able to go
+    // the drag gate, at the press's place), NO trim drag being able to go
     // live in here, so nothing differs from outside. A single tap here, held
     // for any length, is the consumed nothing a trim-bar tap is everywhere in
     // the product (architect 2026-07-30). The WHOLE bar, endcaps
@@ -5645,10 +5660,10 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         update_trim_drag(at.rx);
         return;
     }
-    // THE TRIM BAR'S PRESS RECORD ENDS AT THE GRAB GATE (TrimBarPressSeed,
+    // THE TRIM BAR'S PRESS RECORD ENDS AT THE DRAG GATE (TrimBarPressSeed,
     // app_state.h; the marker's rule for the double tap's first tap,
     // architect 2026-11-21): a motion whose real travel from the
-    // press reaches grab_moved_threshold_px — the gate the pill's drag and a
+    // press reaches drag_moved_threshold_px — the gate the pill's drag and a
     // flag's drag begin at — drops the record, so a press that moved that far
     // and came back seeds nothing at its lift, as a flag's pending that
     // crossed seeds nothing; on the pill the same motion begins its drag
@@ -5660,7 +5675,7 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         (!mods.primary_button_held ||
          real_travel_px(app.trim_bar_press.press_x,
                         app.trim_bar_press.press_y, at.rx, at.ry) >=
-             grab_moved_threshold_px())) {
+             drag_moved_threshold_px())) {
         app.trim_bar_press = TrimBarPressSeed{};
     }
     // THE ONE SURVIVING DEFERRED CLICK (PendingClickAct, app_state.h): the trim
@@ -5681,13 +5696,13 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
             app.pending_click = PendingClickAct{};
             return;
         }
-        // THE GRAB GATE (grab_moved_threshold_px, app_state.h, 2026-09-29):
-        // the trim bar is one surface with one gate, so this crossing and the
-        // pending trim drag's below read the same distance and the set and
-        // the drag it hands to resolve on one event.
+        // THE DRAG GATE (drag_moved_threshold_px, app_state.h): the trim
+        // bar is one surface with one gate, so this crossing and the pending
+        // trim drag's below read the same distance and the set and the drag
+        // it hands to resolve on one event.
         if (real_travel_px(app.pending_click.press_x,
                            app.pending_click.press_y, at.rx, at.ry) <
-                grab_moved_threshold_px()) {
+                drag_moved_threshold_px()) {
             return;   // still a click; leave the pending armed, do nothing
         }
         // THE CROSSING SPENDS THE ARM. Read, disarm, then
@@ -5716,9 +5731,9 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
     }
     // Pending trim drag (armed by a plain trim-bar press, or by the crossing of
     // a barrel bound set just above): the trim reposition
-    // begins only once the pointer travels past the GRAB GATE
-    // (grab_moved_threshold_px, twice the sweeps' and pans' drag gate — an
-    // endcap or the bridge is a thing the press grabs; 2026-09-29).
+    // begins only once the pointer travels past the DRAG GATE
+    // (drag_moved_threshold_px, the platform's touch slop, every drag's,
+    // architect 2026-11-30).
     // A lost button before the crossing ends it as a motionless click (nothing
     // committed). Placed after the trim_drag branch above: on the crossing this
     // begins the drag AND applies its first update inline, so it does not fall
@@ -5733,7 +5748,7 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         }
         if (real_travel_px(app.pending_trim_drag.press_x,
                            app.pending_trim_drag.press_y, at.rx, at.ry) <
-                grab_moved_threshold_px()) {
+                drag_moved_threshold_px()) {
             return;   // still a click; leave the pending armed, do nothing
         }
         // Threshold crossed: begin the trim drag anchored at the PRESS's place so
@@ -5811,13 +5826,13 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
             app.pending_marker_press = PendingMarkerPress{};
             return;
         }
-        // THE GRAB GATE (grab_moved_threshold_px, app_state.h, 2026-09-29):
-        // a flag is a thing the press grabs, so it rests at twice the drag
-        // gate before it moves — and this one crossing is where BOTH of its
-        // drags fork, the value drag and the horizontal reposition below.
+        // THE DRAG GATE (drag_moved_threshold_px, app_state.h; the
+        // platform's touch slop, every drag's, architect 2026-11-30) — and
+        // this one crossing is where BOTH of the flag's drags fork, the value
+        // drag and the horizontal reposition below.
         if (real_travel_px(app.pending_marker_press.press_x,
                            app.pending_marker_press.press_y, at.rx, at.ry) <
-                grab_moved_threshold_px()) {
+                drag_moved_threshold_px()) {
             return;   // still a click; leave the pending armed, do nothing
         }
         // THE CROSSING SPENDS THE ARM into the drag. Read, disarm, then act —
@@ -5858,10 +5873,9 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         if (value_drag_posture(app)) {
             // THE TRAVEL COUNTS FROM THE CROSSING, NOT THE PRESS (architect
             // 2026-09-29): the origin handed to begin is THIS EVENT'S y, so
-            // the grab gate's own travel is not spent on steps and the first
+            // the drag gate's own travel is not spent on steps and the first
             // step lands one full kValueDragPxPerStep (scaled) past the
-            // crossing — where a press-measured origin, the gate being twice
-            // a step, would have landed two steps at once. The begin is still
+            // crossing. The begin is still
             // followed by this event's own apply, the marker drag's
             // fall-through said as a call, and that apply now lands on step
             // zero and writes nothing: it is kept so the one motion body owns
