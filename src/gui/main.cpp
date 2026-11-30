@@ -1492,10 +1492,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // (GuiPlatform::pen_lift_keeps_zoom_anchor), not a hook.
     gui.set_pen_zoom_anchor_release_hook(
         [&]() { input_handler.release_pen_zoom_anchor(); });
-    // THE PEN'S LIFT ARMS THE HOT-FACE LATCH, which holds every hover
-    // face until the pen moves (architect 2026-10-09; the rule at GuiInputHandler::pen_hot_latch_, the producer at
-    // GuiPlatform::set_pen_lift_hook, platform_android.h).
-    gui.set_pen_lift_hook([&]() { input_handler.arm_pen_hot_latch(); });
     // THE LIFT'S FLING, AS ANDROID ANSWERED IT (architect 2026-11-29;
     // canvas_scroll.h's THE OFFER): the platform passes the bridge's message
     // through, immediately ahead of the lift's own event, and the pan's end
@@ -1693,9 +1689,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // Pointer-leave drop. THIS BODY IS THE AUTHORITATIVE EFFECT LIST for the
     // hook — the trim bar's leave stamp, THE HOVERS' LEAVE (AppState::
     // FaceFades: the marker the pen hovered FADES OUT from this edge; the
-    // waveform's hover line goes at once) and the pen latch's clear. The
-    // platform-side sites name their OWN concern and point here rather than
-    // each keeping a list that can drift (the setter contract and the member
+    // waveform's hover line goes at once). The platform-side sites name
+    // their OWN concern and point here rather than each keeping a list that
+    // can drift (the setter contract and the member
     // comment in input_core.h).
     // THE FIRES ARE THE PEN'S HOVER ENDING and a touch pointer
     // translation's end — the contact's own lift and the hard end alike,
@@ -1729,10 +1725,6 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // leaves at the tap.
         input_handler.stamp_trim_bar_leave();
         input_handler.walk_hover_face();
-        // AND THE PEN'S HOT-FACE LATCH (GuiInputHandler::pen_hot_latch_, the
-        // hold on every hover after a lift): every leave clears it, the
-        // next down's among them.
-        input_handler.clear_pen_hot_latch();
     });
 
     // WINDOW-ACTIVATION EDGE -> RELEASE'S RETURN (architect 2026-11-26). THE

@@ -2878,13 +2878,13 @@ inline int drag_moved_threshold_px() {
 
 // THE TRAVEL EVERY PRESS GATE MEASURES (architect 2026-11-15, the no-grid
 // arc): the Chebyshev distance between two REAL pointer places, window px —
-// the press's and the pointer's now. One spelling for the drag gate and the
-// pen's re-arm, so the GUI's gates and the touch core's slop
+// the press's and the pointer's now. One spelling for every press gate, so
+// the GUI's gates and the touch core's slop
 // (GuiInputCore::touch_slop_px_, which has always measured the real travel)
 // judge one number by one metric: a drift the core's window kept under the
 // slop is under the drag gate here by construction, and no gate can flip on
 // which pixel a place happened to fall in. Each site keeps its own compare
-// (`<` stays a click, `>=` re-arms) against its own length.
+// (`<` stays a click) against its own length.
 inline double real_travel_px(double x0, double y0, double x1, double y1) {
     return std::max(std::abs(x1 - x0), std::abs(y1 - y0));
 }
@@ -5293,10 +5293,10 @@ struct AppState {
     //   form of the pointer's gate (hover_admitted_on_main_page: the pen in
     //   range — the platform's own, HOVER_ENTER to HOVER_EXIT, architect
     //   2026-11-23; A FINGER NEVER HOVERS — no contact, the barrel not held,
-    //   the pen latch not holding, no veil, no overlay, audio and no load,
-    //   no live drag). Every flag a tap there acts on: enabled and
-    //   disabled, selected or not, struck or not, a live column's marker and
-    //   every `h` view item alike (its press is the item's focus click).
+    //   no veil, no overlay, audio and no load, no live drag). Every flag a
+    //   tap there acts on: enabled and disabled, selected or not, struck or
+    //   not, a live column's marker and every `h` view item alike (its press
+    //   is the item's focus click).
     //   THE ONE HIT SERVES THE HOVER LINE TOO: the walk hands the same answer
     //   to the line (walk_hover_face), whose "no line here" over a marker is
     //   this "this face hovers". EVERY LEAVE FADES OUT: the pen rising out
@@ -5480,61 +5480,36 @@ struct AppState {
     // clock, no mix and no list — its state is this one value, beside the
     // faces' and under the same gate. Its bodies are GuiInputHandler's
     // (input_pointer.cpp): THE WALK, walk_trim_bar_hover — run inside
-    // walk_hover_face, so it has the faces' five callers (on_motion's head,
-    // on_button_press's walk, the tick, the pen latch's arm, the
-    // pointer-leave hook) — and its
+    // walk_hover_face, so it has the faces' four callers (on_motion's head,
+    // on_button_press's walk, the tick, the pointer-leave hook) — and its
     // settle beside settle_face_fades, ahead of every frame.
     //   `part` the part under the pen as the press reads it (an end's grab
     //     zone or the bridge, TrimBarHit), under the gate
-    //     hover_admitted_on_main_page — the pen in range, no contact, the
-    //     pen latch not holding, no modal, no overlay, audio
-    //     loaded and no load running, no live drag — and the bar's own
+    //     hover_admitted_on_main_page — the pen in range, no contact, no
+    //     modal, no overlay, audio loaded and no load running, no live
+    //     drag — and the bar's own
     //     terms, only where a press
     //     there would arm a grab (trim_bar_takes_grab): the stash published,
     //     not in the `h` view, whose bar takes only the framing double tap,
     //     not with the barrel held, whose press there is the bound-set click.
     //     EVERY CHANGE DAMAGES THE TRIM LANE, once (set_trim_bar_hover;
     //     trim_bar_look's head).
-    //   `lifted` THE PART THE BAR'S OWN GRAB HELD AT ITS LIFT, cleared by
-    //     every release at its head and written by the release that ends a
-    //     grab (on_button_release's trim arms). WHILE THE LATCH
-    //     HOLDS THE BAR'S ANSWER IS FROZEN — after the bar's own drag or tap
-    //     lifts ON THE PART IT HELD, that part reads as hovered until the pen
-    //     rearms or leaves, so the caps do not blink at the lift; after a
-    //     grab lifted anywhere else (run on past a wall onto an end's zone,
-    //     an end past its partner, the ruler) and after any other lift
-    //     nothing on the bar lights until the rearm (input_handler.h's pen
-    //     latch inventory).
-    //   `lift_pending`, `lift_rx` / `lift_ry` THE LIFT'S ANSWER WAITS FOR
-    //     THE PICTURE IT IS FOR (2026-11-20): the
-    //     lift's delivery runs the drag's last motion (the bound moved), the
-    //     release, the restore motion and the latch's arm with no paint
-    //     between, so the stash the press's hits read (TrimBarHit) still
-    //     holds the zones where the bound WAS — and the part the lift is on
-    //     is a question about the picture the next paint shows, the opposite
-    //     of a press's ON SCREEN IS AS PAINTED. So the latch's arm
-    //     (arm_pen_hot_latch), where the frozen answer's terms hold
-    //     (trim_bar_frozen_part_kept) and a grab lifted, writes `part` none,
-    //     keeps `lifted`, records the lift's exact place here and marks the
-    //     answer pending; THE FIRST PUBLISH OF THE STASH AFTER IT RESOLVES
-    //     IT (resolve_trim_bar_lift, run by the trim painter inside its
-    //     publishing pass, after the new zones are published and before the
-    //     pill and the caps are stamped): the part at the lift's place on
-    //     the NEW stash (trim_bar_part_at) equal to `lifted` installs it,
-    //     anything else none — in the very pass that paints the bar, so the
-    //     held look's last frame is followed straight by the frozen look (or
-    //     the bare bar), never a capless frame between: every grab's lift
-    //     damages the trim lane whole (commit_trim_drag,
-    //     disarm_pending_trim_drag), so the frame after the lift always has
-    //     the publishing pass, and a pass of that frame under a narrower clip
-    //     painted before it is repainted by it. The pending ends on every
-    //     road: that resolution; any write of `part` (set_trim_bar_hover:
-    //     the latched walk where the frozen terms fail, the settle — which,
-    //     ahead of every frame, also re-asks the frozen terms of a pending
-    //     answer — the rearm's walk); every pointer leave
-    //     (clear_pen_hot_latch); every release's head. `lifted` is cleared
-    //     with it, so nothing lingers. A finger's lift never arms the latch,
-    //     and its leave clears `lifted`.
+    //   AT THE LIFT OF THE BAR'S OWN GRAB THE WALK ANSWERS ON THE ZONES LAST
+    //     PAINTED, as every hover does (ON SCREEN IS AS PAINTED; architect
+    //     2026-11-30: the canvas's hover follows the platform's hover alone,
+    //     the rule at GuiInputHandler::hover_admitted). The lift's delivery
+    //     runs the drag's last motion (the bound moved), the release and
+    //     the restore motion at the lift with no paint between, so the
+    //     restore motion's walk reads the stash published for the frame
+    //     before that last motion. WHAT ONE FRAME CAN SHOW: the frame after
+    //     the lift paints the part the pen's place has in those zones — the
+    //     held part itself wherever the bound kept up with the pen (a tap on
+    //     a part moved nothing, so its answer is exact); another part or
+    //     none, the caps changing with it, where the pen outran the bound or
+    //     the drag ran on past a wall or past the partner — and that frame
+    //     publishes the new zones, on which the next walk, the tick's or a
+    //     hover report's, answers (one more lane damage where it differs),
+    //     so the frame after it shows the truth.
     //   `leave_ms` THE LEAVE'S HELD CLEAR (the 10 ms hold, architect
     //     2026-11-20): the pen's HOVER_EXIT comes about a millisecond
     //     ahead of its tip DOWN, in a delivery of its own (input_core.h's
@@ -5570,11 +5545,7 @@ struct AppState {
         // no twin of it, so it stays ours (architect 2026-11-30, stock where
         // Android has a value).
         static constexpr int64_t kTrimBarLeaveHoldMs = 10;
-        TrimBarPart part   = TrimBarPart::None;
-        TrimBarPart lifted = TrimBarPart::None;
-        bool   lift_pending = false;
-        double lift_rx      = 0.0;   // the lift's real place, window px
-        double lift_ry      = 0.0;
+        TrimBarPart part = TrimBarPart::None;
         std::optional<int64_t> leave_ms;
     };
     TrimBarHover trim_bar_hover;
@@ -5600,7 +5571,7 @@ struct AppState {
     // TrimBarHover, one value under the hover's gate, written by ONE WALK
     // (GuiInputHandler::walk_hover_line, run inside walk_hover_face, so it
     // has that walk's every caller — on_motion's head, on_button_press's
-    // walk, the tick, the pen latch's arm, the pointer-leave hook — and
+    // walk, the tick, the pointer-leave hook — and
     // again AHEAD OF EVERY FRAME from settle_face_fades, so a veil, a load
     // or the zoom's seat that comes with no pointer event takes it away in
     // the very frame that paints them).
@@ -5611,10 +5582,10 @@ struct AppState {
     //     auditions from the place: it moves where play starts), the line
     //     at the frame that tap would land on; Anchor — the barrel held over
     //     the waveform, where a tip-down would seat the zoom, the line at the
-    //     place the zoom anchor's stem would take. Never under a contact, the
-    //     pen latch, a veil, no audio or a load, a live
-    //     drag, or while the zoom's seat stands (the anchor stem is then the
-    //     mark); the predicate at the walk.
+    //     place the zoom anchor's stem would take. Never under a contact, a
+    //     veil, no audio or a load, a live drag, or while the zoom's seat
+    //     stands (the anchor stem is then the mark); the predicate at the
+    //     walk.
     //   THE LINE'S PLACE IS DERIVED AT THE PAINT from `place`, the pointer's
     //     real place and the picture being painted
     //     (GuiPaintHandler::hover_line_x), never stored: when the picture
@@ -5717,7 +5688,7 @@ struct AppState {
     // THE LOGICAL BUTTON AS THE LAST POINTER EVENT DELIVERED IT: every press,
     // release and motion writes it (on_button_press, on_button_release,
     // on_motion), a lost button's unheld motion among them. The hovers' gate
-    // reads it (GuiInputHandler::pen_hovers_unlatched): nothing hovers under
+    // reads it (GuiInputHandler::pen_hovers): nothing hovers under
     // a contact.
     bool pointer_button_held = false;
 
@@ -6461,8 +6432,7 @@ struct AppState {
     // readers: the hovers' walks (GuiInputHandler::walk_hover_face, the
     // trim bar's part and the hover line's walk), re-run from the TICK and
     // ahead of every frame, since the picture can move under a stationary
-    // pointer; and the trim bar's lift record (TrimBarHover's lift_rx /
-    // lift_ry) and the hover line's paint (GuiPaintHandler::hover_line_x).
+    // pointer; and the hover line's paint (GuiPaintHandler::hover_line_x).
     // THE REAL PLACE RIDES BESIDE ITS PIXEL (architect 2026-11-15, the
     // no-grid arc; GuiPointerPlace's invariant, input_core.h: the ints are
     // the reals' containing pixel, written together at on_motion's top and
@@ -6481,7 +6451,7 @@ struct AppState {
     // has left — so anything that re-resolves from those coordinates without this
     // flag would answer for a pointer that is gone (a hover the leave took
     // down, back on the next tick). The hovers' gate carries it inside its OWN
-    // body rather than at the walk's wiring (pen_hovers_unlatched,
+    // body rather than at the walk's wiring (pen_hovers,
     // hover_admitted): the tick keeps running after a leave, and may not
     // resurrect what the pointer-leave hook just dropped.
     // Written at exactly two edges: true in on_motion, false in the
@@ -17042,13 +17012,8 @@ SweepHighlightChange sweep_highlight_change(
 // pen or a gate term turning (the tick's walk) — the leave's held clear
 // dropping the part on the first tick 10 ms after the pen's leave
 // (AppState::TrimBarHover's `leave_ms`; a press, a motion or
-// a veil inside those 10 ms resolving it first), the latch's arm writing
-// none (its pending answer for a grab's lift resolved by the next frame's
-// publishing pass, which repaints the lane whole under the lift's own
-// damage: resolve_trim_bar_lift, `lift_pending`), the frozen answer — or
-// its pending — dropped where its
-// terms fail, the latch's rearm re-walking, and the settle (a veil, a card,
-// the `h` view, a cold stash, a load, a live drag); nothing at rest,
+// a veil inside those 10 ms resolving it first), and the settle (a veil, a
+// card, the `h` view, a cold stash, a load, a live drag); nothing at rest,
 // nothing while the pen rests in one part, nothing while the leave's clear
 // is held. THE COST OF ONE: the lane's rect across the panel, redrawn by
 // on_redraw under that clip —
@@ -17082,8 +17047,7 @@ inline TrimBarLook trim_bar_look(const AppState& app) {
 // bridge — read off the stash (AppState::trim_bar_hit), so the part named
 // is the part a press there takes on the picture the stash was published
 // for. The hover's walk asks it at the pointer
-// (GuiInputHandler::trim_bar_part_under_pointer), the lift's resolution at
-// the lift's place (resolve_trim_bar_lift).
+// (GuiInputHandler::trim_bar_part_under_pointer).
 inline TrimBarPart trim_bar_part_at(const AppState& app, double rx,
                                     double ry) {
     switch (hit_test_trim_endcap(app, rx, ry)) {
@@ -17093,28 +17057,6 @@ inline TrimBarPart trim_bar_part_at(const AppState& app, double rx,
     }
     return point_in_trim_bridge_span(app, rx, ry) ? TrimBarPart::Body
                                                   : TrimBarPart::None;
-}
-
-// THE LIFT'S ANSWER, RESOLVED ON THE PICTURE IT IS FOR (AppState::
-// TrimBarHover's `lift_pending`, the rule): run by the trim painter's
-// publishing pass (GuiPaintHandler::paint_trim, through render_trim_flags'
-// look, asked after the stash is published and before anything is
-// stamped). A pending answer becomes the lifted part where the lift's place
-// is on that part on the NEW stash, else none, and the pending and
-// `lifted` end. It writes `part` with no damage of its own: the pass that
-// asks it is repainting the trim lane whole, the caps with it, so the
-// change is painted in the frame it is decided in (trim_bar_look's head:
-// every edge of the bar's state is one lane damage — this one's is the
-// lift's own, commit_trim_drag's or disarm_pending_trim_drag's). Nothing
-// pending, nothing done.
-inline void resolve_trim_bar_lift(AppState& app) {
-    AppState::TrimBarHover& h = app.trim_bar_hover;
-    if (!h.lift_pending) return;
-    h.part = trim_bar_part_at(app, h.lift_rx, h.lift_ry) == h.lifted
-                 ? h.lifted
-                 : TrimBarPart::None;
-    h.lift_pending = false;
-    h.lifted       = TrimBarPart::None;
 }
 
 // Eligible iff the warp marker at `idx` has

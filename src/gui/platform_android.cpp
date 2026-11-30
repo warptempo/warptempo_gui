@@ -2513,11 +2513,9 @@ void GuiPlatform::on_motion_event(AInputEvent* event) {
             // so does every finger's lift (a finger never hovers). A pen
             // withdrawn out of range before the platform reports any hover
             // leaves the pointer resting at the lift until the pen's next
-            // report or the next contact.
-            // AND NO FACE HOVERS UNTIL MOTION after such a lift (architect
-            // 2026-10-09, every hover face): the UP arm arms
-            // the GUI's latch (set_pen_lift_hook; the rule at
-            // GuiInputHandler::pen_hot_latch_).
+            // report or the next contact. WHAT HOVERS FROM THE LIFT ON is the
+            // GUI's, under its gate alone (the rule at
+            // GuiInputHandler::hover_admitted).
             //
             // THE PEN IS THE POINTER WHEREVER THE PLATFORM REPORTS IT IN RANGE
             // (architect 2026-11-23, the tablet's defaults; the range at
@@ -2715,18 +2713,6 @@ void GuiPlatform::on_motion_event(AInputEvent* event) {
                     pen_on_glass_ = false;
                     input_.touch_frame();
                     set_pen_ctrl(false);
-                    // THE GUI'S HOT-FACE LATCH ARMS LAST, AFTER EVERYTHING
-                    // THE LIFT DELIVERS (architect 2026-10-08;
-                    // set_pen_lift_hook): the release, the restore motion at
-                    // the lift and the Ctrl bit's drop have all run, so the
-                    // next motion the GUI sees is the pen's first hover
-                    // report — the latch's anchor. Traced on his glass
-                    // (2026-10-08): UP, pointer_focus_at, touch_up (the
-                    // release and the restore motion), the arm, then the
-                    // first HOVER_ENTER at the lift point itself; the hover
-                    // point then drifts along the pen's axis as the tip rises
-                    // (the measurement at kPenHotRearmPx).
-                    if (pen_stays && pen_lift_hook_) pen_lift_hook_();
                     return;
                 }
             }
@@ -2779,7 +2765,7 @@ void GuiPlatform::end_pen_hover() {
     if (!pen_hovering_) return;
     pen_hovering_ = false;
     // THE PEN'S OWN LEAVE: the pen has left the GUI — the hovers, the
-    // in-window bit, the arms and the latch go. The HOVER_EXIT the platform
+    // in-window bit and the arms go. The HOVER_EXIT the platform
     // sends just before every tip DOWN comes through here in a delivery of
     // its own (the trace that measured the gap at THE POINTER LEAVE'S THREE
     // FIRES, input_core.h); the leave carries no reason, every fire read
@@ -2818,10 +2804,8 @@ void GuiPlatform::end_pen_hover() {
 //     button edge, which is why the anchor's hovering release waits one sync
 //     for the exit (pen_hover_release_pending_).
 // ONE CALLER, on_motion_event's `pen_in_range`, read by the sampling there
-// (the Ctrl bit and the retained anchor's release (b) and (c)). (The pen's
-// one distance the GUI keeps, the hover face's re-arm after a lift, is a
-// length in U and so lives at the GUI's latch, which owns the scale:
-// kPenHotRearmPx, input_handler.h. A hover face shows for a pen in range,
+// (the Ctrl bit and the retained anchor's release (b) and (c)). (The GUI
+// reads no distance of the pen's: a hover face shows for a pen in range,
 // AppState::FaceFades.)
 bool GuiPlatform::pen_report_in_range(int32_t masked) {
     switch (masked) {
@@ -2844,10 +2828,6 @@ bool GuiPlatform::pen_report_in_range(int32_t masked) {
 
 void GuiPlatform::set_pen_zoom_anchor_release_hook(std::function<void()> cb) {
     pen_zoom_anchor_release_hook_ = std::move(cb);
-}
-
-void GuiPlatform::set_pen_lift_hook(std::function<void()> cb) {
-    pen_lift_hook_ = std::move(cb);
 }
 
 void GuiPlatform::release_pen_zoom_anchor() {

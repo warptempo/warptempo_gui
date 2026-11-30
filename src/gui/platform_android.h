@@ -350,19 +350,6 @@ public:
     // RETAINED seat, so a fire that meets a live gesture's seat is inert.
     void set_pen_zoom_anchor_release_hook(std::function<void()> cb);
 
-    // THE PEN'S LIFT HOOK (architect 2026-10-07, after a pen lift no hover
-    // face shows until the pen moves; every hover face): fired (null-safe),
-    // carrying nothing, at the pen's
-    // lift off an EMPTY glass — the one lift the pointer survives
-    // (pointer_focus_at; the rule at on_motion_event's hover arm) — AFTER
-    // EVERYTHING the lift delivers (the release, the restore motion at the
-    // lift, the Ctrl bit's drop; architect 2026-10-08), so the first motion
-    // the GUI's latch meets is the pen's first hover report, its anchor
-    // (GuiInputHandler::arm_pen_hot_latch, which owns the rule and its
-    // clearing roads). Nothing else fires it: a finger never hovers, and a
-    // pen lifting beside another contact is no hover.
-    void set_pen_lift_hook(std::function<void()> cb);
-
     // THE TOUCH SLOP, in device pixels — the GUI's scaled press-becomes-drag
     // gate pushed down. Contract, uses, twin-gate invariant and the two-call-site
     // inventory are all at GuiInputCore::set_touch_slop_px, input_core.h.
@@ -647,9 +634,6 @@ private:
     // The pending's event time (AMotionEvent_getEventTime, ns).
     int64_t pen_hover_release_time_ns_ = 0;
     std::function<void()> pen_zoom_anchor_release_hook_;
-    // set_pen_lift_hook's callback; fired from the UP arm's pen_stays alone,
-    // at the arm's end.
-    std::function<void()> pen_lift_hook_;
 
     // THE FLING'S OFFER, PASSED THROUGH (architect 2026-11-29; the rule and
     // the numbers at canvas_scroll.h's head and its GuiFlingOffer): the

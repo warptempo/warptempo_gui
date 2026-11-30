@@ -31,8 +31,7 @@
 //     double tap's window (double_tap_timeout_ms, app_state.h, where what
 //     stock measures against it is stated).
 // The canvas's other thresholds, and why no platform value is their twin,
-// are stated at their own owners (the pen's hover re-arm,
-// GuiInputHandler::kPenHotRearmPx; the zoom's rate, kNavZoomPxPerLevel; the
+// are stated at their own owners (the zoom's rate, kNavZoomPxPerLevel; the
 // value drag's step, kValueDragPxPerStep; the trim bar's leave hold,
 // AppState::TrimBarHover; the touch core's pinch latch,
 // deliver_touch_nav_frame).

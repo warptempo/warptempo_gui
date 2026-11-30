@@ -941,7 +941,7 @@ void render_trim_flags(cairo_t* cr,
                        long long viewport_end_sample,
                        long long viewport_lattice_origin,
                        const TrimRange& trim,
-                       const std::function<TrimBarLook()>& look,
+                       const TrimBarLook& look,
                        TrimBarHit* out_hit) {
     // COLD FIRST, so every early return below publishes "nothing grabbable"
     // over a lane that painted no bar (the contract at the declaration).
@@ -1116,7 +1116,7 @@ void render_trim_flags(cairo_t* cr,
                                                 static_cast<double>(lane_w));
     }
 
-    const TrimBarTones tones = trim_bar_tones(look());
+    const TrimBarTones tones = trim_bar_tones(look);
     CoverageStampPass stamp;
     stamp.begin(cr);
     if (core_hi > core_lo && pill_h > 0.0 && core_hi > 0.0 &&

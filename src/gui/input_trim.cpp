@@ -1224,10 +1224,9 @@ void GuiInputHandler::commit_trim_drag() {
     }
     // The held look ends (arm_pending_trim_drag's damage, the other edge;
     // trim_bar_look, app_state.h): the bar returns to its rest look, the
-    // held part's tone and the caps gone — save where a pen lifts on the
-    // part it held, which the next frame shows in its hover look, the caps
-    // kept, under the pen latch (AppState::TrimBarHover's `lift_pending`,
-    // resolved by the painting pass this damage invites).
+    // held part's tone gone — and where the hovering pen is over a part,
+    // its hover look (AppState::TrimBarHover, what the frame after a lift
+    // shows).
     viewport.invalidate_rect(top_trim_row_area(app));
     app.trim_drag = TrimDragState{};
 }
@@ -1607,9 +1606,8 @@ void GuiInputHandler::arm_pending_trim_drag(bool is_begin, bool both,
 // layer's hard end included) and the force-end finalizer, each of which
 // commits nothing: disarm, and end the held look (the other edge of
 // arm_pending_trim_drag's damage) — the bar at rest, the held part's tone
-// and the caps gone, save where a pen's tap lifts on the part it held,
-// which the next frame shows in its hover look under the pen latch
-// (AppState::TrimBarHover's `lift_pending`). The crossing does not come
+// gone — and where the hovering pen is over a part, its hover look
+// (AppState::TrimBarHover). The crossing does not come
 // here: it hands the arm to
 // begin_trim_drag, and the held look stands.
 void GuiInputHandler::disarm_pending_trim_drag() {

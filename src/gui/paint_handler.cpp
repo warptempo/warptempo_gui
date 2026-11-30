@@ -1568,22 +1568,13 @@ void GuiPaintHandler::paint_trim(cairo_t* cr, const GuiRect& area,
     // TRIM sweep that wrote is moving (architect 2026-11-20), read
     // off their records (trim_bar_look,
     // app_state.h, every edge's damage there); the tones and the caps are
-    // the one table's (trim_bar_tones, render.h). THE LOOK IS ASKED AFTER
-    // THIS PASS PUBLISHES THE STASH (render_trim_flags' `look`): a pen
-    // lift's pending answer is a question about the picture this pass
-    // paints, so the publishing pass — and only it — resolves it on the
-    // zones just published, before the pill and the caps are stamped
-    // (resolve_trim_bar_lift; AppState::TrimBarHover's `lift_pending`).
+    // the one table's (trim_bar_tones, render.h).
     // NO PLAYHEAD IN THE BAR (architect 2026-10-09, "no dots on the
     // trim bar"; render.h's THE CANVAS COLUMN: THE TRIM BAR, THE RULER, THE
     // PLAYHEAD).
     render_trim_flags(cr, top_strip, trim_row, wave_rect,
                       basis.vp_start_frame, basis.vp_end_frame,
-                      basis.lattice_origin, trim,
-                      [&]() {
-                          if (out_hit) resolve_trim_bar_lift(app);
-                          return trim_bar_look(app);
-                      },
+                      basis.lattice_origin, trim, trim_bar_look(app),
                       out_hit);
 }
 
@@ -1898,7 +1889,7 @@ void GuiPaintHandler::paint_strip_drag_anchor(GuiCanvasSink& sink,
 // core, the center lines, the stereo divider, the stems, the lead-in ring,
 // the playhead's line and the scanner) steps toward the content color.
 // THE HOVER LINE NEVER STANDS UNDER A SWEEP: the sweep's pointer is down,
-// and the line's gate wants no press held (pen_hovers_unlatched). A TRIM
+// and the line's gate wants no press held (pen_hovers). A TRIM
 // SWEEP STOPS PLAY at its first accepted write (write_trim_from_sweep), the
 // write that raises the highlight, so no scanner stands under it. AN ADD SEL
 // SWEEP plays on to the lift, so the scanner, in the same role as the

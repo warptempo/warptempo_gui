@@ -3093,10 +3093,8 @@ void render_playhead(GuiCanvasSink& sink,
 //     (pointer_barrel_held_'s one exception, input_handler.h), WITH NO
 //     TRIANGLE (the anchor's stem it previews has no head); once the zoom
 //     seats, the anchor stem is the mark and no hover line is drawn.
-//     The gate — the pen in range with no contact, the pen latch not
-//     holding (no line after a lift until 18 U of motion or a leave: "it
-//     should wait to prevent every lift turning into a hover blip"), the
-//     main page taking a press there, no seat — is the walk's
+//     The gate — the pen in range with no contact, the main page taking a
+//     press there, no seat — is the walk's
 //     (GuiInputHandler::walk_hover_line), its answer AppState::HoverLine; a
 //     finger never hovers, and nothing shows under an overlay, a question
 //     or an editor. During play it shows as at rest,
@@ -3133,7 +3131,7 @@ void render_playhead(GuiCanvasSink& sink,
 //     the waveform's columns
 //     and painted where any part of its reach overlaps them (the head's
 //     half-head rule; paint_ruler_row). NO FADE: the line and its triangle
-//     appear, move and leave at once, as the scanner does; no gate, latch,
+//     appear, move and leave at once, as the scanner does; no gate, hold,
 //     fade or clock of the triangle's own — every edge that removes the
 //     line removes it.
 //   ITS ORDER: the canvas list's FIRST LINE, after the plate, the center
@@ -3209,8 +3207,8 @@ void render_playhead(GuiCanvasSink& sink,
 //     Tap place where the x crosses a frame's edge, a frame being 1/20 px
 //     at most; the Anchor place with the x itself) and costs a frame at the
 //     beat (the cost accepted: architect 2026-11-21, "Cost is
-//     accepted"). Every edge that removes it (the leave, a contact, the latch's
-//     arm, a veil, a load, a drag gone live, the zoom's seat, the
+//     accepted"). Every edge that removes it (the leave, a contact, a veil,
+//     a load, a drag gone live, the zoom's seat, the
 //     pen onto a marker or the trim bar) damages its last painted
 //     cells and its triangle's the same way. THE OLD CELLS ARE AS PAINTED
 //     (AppState::HoverLine's `painted_x`, written by the painter at every
@@ -3580,11 +3578,8 @@ TrimBarTones trim_bar_tones(const TrimBarLook& look);
 // (GuiPaintHandler::paint_trim passes null unless the damage clip covers the
 // whole lane), so a narrow repaint cannot stamp the stash over pixels it did
 // not redraw.
-// `look` IS ASKED ONCE, AFTER `out_hit` IS PUBLISHED AND BEFORE ANYTHING IS
-// STAMPED, so a look decided on the picture this pass paints reads the
-// zones this pass publishes: the caller's resolves a pen lift's pending
-// answer there (GuiPaintHandler::paint_trim, resolve_trim_bar_lift,
-// AppState::TrimBarHover's `lift_pending`). An early return asks nothing.
+// `look` is the bar's state as the caller read it (trim_bar_look,
+// app_state.h): the held, swept and hovered parts the tones are chosen by.
 void render_trim_flags(cairo_t* cr,
                        GuiRect top_strip_area,
                        GuiRect trim_bar,
@@ -3593,7 +3588,7 @@ void render_trim_flags(cairo_t* cr,
                        long long viewport_end_sample,
                        long long viewport_lattice_origin,
                        const TrimRange& trim,
-                       const std::function<TrimBarLook()>& look,
+                       const TrimBarLook& look,
                        TrimBarHit* out_hit);
 
 // The top-strip lane the cues occupy, exactly as the lane accessor reports

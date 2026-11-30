@@ -81,7 +81,7 @@
 //     of which is under one painted level, and the DOWN's contact keeps the
 //     hover off from there (no press look), so the fade runs on with no
 //     dip. Everything else the leave does it does here too: the in-window
-//     bit drops, the hover line goes and the pen latch clears.
+//     bit drops and the hover line goes.
 // Every clear the hook performs (main.cpp's body) is unconditional, save
 // the trim bar's hovered part, which has no fade to hide that gap behind:
 // the leave stamps it and the tick drops it 10 ms on, unless a press, a

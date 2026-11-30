@@ -3955,13 +3955,6 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
     // release (the release reads up), so the hovers' gate may admit again
     // (AppState::pointer_button_held).
     app.pointer_button_held = mods.primary_button_held;
-    // THE TRIM BAR'S LIFTED PART STARTS OVER WITH EVERY RELEASE, above every
-    // return (AppState::TrimBarHover's `lifted`): only the bar's own grab
-    // arms below write it, so the pen latch's arm after any other lift
-    // installs none; a lift's pending answer ends here too (none can stand at a
-    // release: the press before it came through a leave, which ends it).
-    app.trim_bar_hover.lifted       = TrimBarPart::None;
-    app.trim_bar_hover.lift_pending = false;
     // THE MODALS' VEIL, the press's mirror: under a question or the
     // progress page every lift is consumed.
     if (app.prompt.active || app.batch_progress.active) return;
@@ -4049,15 +4042,6 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
         commit_region_sweep();
         return;
     }
-    // THE BAR'S OWN GRAB ENDS AT THIS LIFT (the two arms below): the part
-    // it held is recorded for the pen latch's frozen answer, which keeps it
-    // as hovered, where the pen lifted on it, until the pen rearms or
-    // leaves (AppState::TrimBarHover's
-    // `lifted`; architect 2026-11-20 — a finger's lift arms no
-    // latch, and its leave drops the record). Read before the arms end the
-    // records it is read off.
-    if (app.trim_drag.active || app.pending_trim_drag.active)
-        app.trim_bar_hover.lifted = trim_bar_look(app).held;
     if (app.trim_drag.active) {
         commit_trim_drag();
         return;
@@ -4214,59 +4198,6 @@ void GuiInputHandler::finalize_active_drags() {
     app.trim_bar_press = TrimBarPressSeed{};
 }
 
-void GuiInputHandler::arm_pen_hot_latch() {
-    // Armed and unanchored (the rule at pen_hot_latch_): the hook fires after
-    // the lift's own delivery, whose restore motion walked the hover
-    // unlatched — it may have named the marker under the pen the hovered
-    // face, a fade no step has advanced — so the latched answer, NONE, is
-    // installed here before any frame paints: the hover's re-walk
-    // (walk_hover_face, whose gate reads the latch) ends that fade without
-    // a trace (set_hover_face), and the marker the pen tapped shows its
-    // resting look from the lift on (AppState::FaceFades).
-    // THE TRIM BAR'S FROZEN ANSWER (AppState::TrimBarHover; architect
-    // 2026-11-20: no blink of the caps at the lift): the part the
-    // bar's own grab held at this lift — `lifted`, written by that release
-    // — is to read as hovered ONLY WHERE THE PEN LIFTED ON IT, ON THE
-    // PICTURE THE NEXT PAINT SHOWS: the lift's delivery ran the drag's last
-    // motion (the bound moved), the release, the restore motion and now
-    // this arm with no paint between, so the stash every hit reads still
-    // holds the zones where the bound was, and the restore motion's walk
-    // answered against them. So the answer is not decided here: `part` goes
-    // none, and where a grab lifted and the frozen answer's terms admit one
-    // (trim_bar_frozen_part_kept) `lifted` is kept, the lift's exact place
-    // recorded and the answer marked pending — resolved by the trim
-    // painter's publishing pass of the next frame on the new stash
-    // (resolve_trim_bar_lift: `lifted` where the lift's place is on that
-    // part, none anywhere else — a body run on past a wall onto an end's
-    // zone, an end past its partner, the ruler); every other lift, and a
-    // lift whose terms fail, ends with none and nothing pending. The walk
-    // below keeps the pending under the latch while those terms hold
-    // (AppState::TrimBarHover's `lift_pending`, the rule and its every end).
-    // No frame has painted since the release damaged the lane, so these
-    // writes ride that one repaint.
-    pen_hot_latch_ = PenHotLatch{.armed = true, .anchored = false,
-                                 .x = 0.0, .y = 0.0};
-    set_trim_bar_hover(TrimBarPart::None);
-    if (app.trim_bar_hover.lifted != TrimBarPart::None &&
-        trim_bar_frozen_part_kept()) {
-        app.trim_bar_hover.lift_pending = true;
-        app.trim_bar_hover.lift_rx      = app.last_mouse_rx;
-        app.trim_bar_hover.lift_ry      = app.last_mouse_ry;
-    } else {
-        app.trim_bar_hover.lifted = TrimBarPart::None;
-    }
-    walk_hover_face();
-}
-
-void GuiInputHandler::clear_pen_hot_latch() {
-    pen_hot_latch_.armed = false;
-    // The bar's lifted part and its pending answer belong to the lift the
-    // latch would hold: every leave — a finger's lift among them, which arms
-    // no latch — drops them (AppState::TrimBarHover).
-    app.trim_bar_hover.lifted       = TrimBarPart::None;
-    app.trim_bar_hover.lift_pending = false;
-}
-
 // -- THE MARKER'S HOVER AND ITS FADE: THE BODIES OF THEIR ONE OWNER
 //    (architect 2026-11-21). The rule — the gate, the fade, what does not
 //    fade and the frames' cost — is at AppState::FaceFades (app_state.h),
@@ -4280,14 +4211,13 @@ void GuiInputHandler::clear_pen_hot_latch() {
 // motion's too (pointer_barrel_held_, whose declaration says where it lags
 // the button and what the screen shows then).
 bool GuiInputHandler::hover_admitted() const {
-    return pen_hovers_unlatched() && !pointer_barrel_held_;
+    return pen_hovers() && !pointer_barrel_held_;
 }
 
 // THE POINTER'S HALF LESS THE BARREL (the declaration): the hover line's,
 // which reads the barrel on its own terms (walk_hover_line).
-bool GuiInputHandler::pen_hovers_unlatched() const {
-    return app.pointer_in_window && !app.pointer_button_held &&
-           !pen_hot_latch_holds();
+bool GuiInputHandler::pen_hovers() const {
+    return app.pointer_in_window && !app.pointer_button_held;
 }
 
 bool GuiInputHandler::hover_admitted_on_main_page() const {
@@ -4391,7 +4321,7 @@ void GuiInputHandler::set_hover_face(const AppState::FaceFades::Face& face) {
 // line together; then the trim bar's part, on its own rule.
 void GuiInputHandler::walk_hover_face() {
     const PlainLanePress lane =
-        pen_hovers_unlatched() && !pointer_barrel_held_ &&
+        pen_hovers() && !pointer_barrel_held_ &&
                 main_page_takes_press_at_pointer()
             ? plain_lane_press_at(app.last_mouse_place())
             : PlainLanePress{};
@@ -4422,18 +4352,9 @@ bool GuiInputHandler::trim_bar_takes_grab() const {
            !pointer_barrel_held_;
 }
 
-// THE FROZEN ANSWER'S TERMS (the declaration): the pointer's half of the
-// gate less the latch — the pen in range, no contact down — the main
-// page taking a press at the pointer and the bar's own.
-bool GuiInputHandler::trim_bar_frozen_part_kept() const {
-    return app.pointer_in_window && !app.pointer_button_held &&
-           trim_bar_part_terms_hold();
-}
-
 // THE TERMS A STANDING PART KEEPS WITHOUT RE-READING THE PEN'S PLACE (the
 // declaration): the main page taking a press at the place and the bar's
-// own — what the frozen answer and the leave's held clear both re-ask, each
-// adding its own pointer terms.
+// own — what the leave's held clear re-asks, adding its own pointer terms.
 bool GuiInputHandler::trim_bar_part_terms_hold() const {
     return main_page_takes_press_at_pointer() && trim_bar_takes_grab();
 }
@@ -4460,30 +4381,19 @@ TrimBarPart GuiInputHandler::trim_bar_part_under_pointer() const {
 // head: every edge of the bar's state is one lane damage); the same part
 // again damages nothing, so a pen resting in one part costs nothing. Every
 // write answers the part afresh, so it ends a leave's held clear (`leave_ms`)
-// and a lift's pending answer (`lift_pending`, `lifted` with it) whatever it
-// writes.
+// whatever it writes.
 void GuiInputHandler::set_trim_bar_hover(TrimBarPart part) {
     app.trim_bar_hover.leave_ms.reset();
-    if (app.trim_bar_hover.lift_pending) {
-        app.trim_bar_hover.lift_pending = false;
-        app.trim_bar_hover.lifted       = TrimBarPart::None;
-    }
     if (app.trim_bar_hover.part == part) return;
     app.trim_bar_hover.part = part;
     viewport.invalidate_rect(top_trim_row_area(app));
 }
 
-// THE WALK (the declaration). UNLATCHED, the part under the pen where the
-// main page's gate (hover_admitted_on_main_page) and the bar's own
-// (trim_bar_takes_grab) admit one, else none. WHILE THE PEN LATCH
-// HOLDS, THE ANSWER IS FROZEN: the part standing — none from the latch's
-// arm (arm_pen_hot_latch) and, after a grab's lift, the held part the trim
-// painter's next publishing pass resolves the pending answer to where the
-// lift was on it (resolve_trim_bar_lift) — and that pending answer are
-// kept while trim_bar_frozen_part_kept holds (the
-// latch freezes the pointer's place, never the other terms) and go
-// otherwise, never re-read off the pen's place; the walk after the rearm,
-// or the leave that clears the latch, answers the truth. AFTER A LEAVE
+// THE WALK (the declaration). The part under the pen, on the zones last
+// painted (the stash), where the main page's gate
+// (hover_admitted_on_main_page) and the bar's own (trim_bar_takes_grab)
+// admit one, else none; at the lift of the bar's own grab that is the
+// answer AppState::TrimBarHover states for the frame after it. AFTER A LEAVE
 // (`leave_ms` stamped, stamp_trim_bar_leave), first: the standing part is
 // kept, nothing damaged, while the stamp is younger than
 // kTrimBarLeaveHoldMs, the pointer is still out, no contact is down and
@@ -4500,11 +4410,6 @@ void GuiInputHandler::walk_trim_bar_hover() {
             return;
         app.trim_bar_hover.leave_ms.reset();
     }
-    if (pen_hot_latch_holds()) {
-        if (!trim_bar_frozen_part_kept())
-            set_trim_bar_hover(TrimBarPart::None);
-        return;
-    }
     set_trim_bar_hover(hover_admitted_on_main_page() && trim_bar_takes_grab()
                            ? trim_bar_part_under_pointer()
                            : TrimBarPart::None);
@@ -4514,16 +4419,10 @@ void GuiInputHandler::walk_trim_bar_hover() {
 // grab any more — a veil raised, the `h` view entered, the stash gone cold,
 // a load begun, a drag gone live — goes at once, ahead of the frame that
 // would paint it (the faces' settle, settle_face_fades, runs this, from the
-// pre-paint hook and from the tick). AND
-// A LIFT'S PENDING ANSWER (AppState::TrimBarHover's `lift_pending`) whose
-// frozen terms no longer hold (trim_bar_frozen_part_kept: a contact, the
-// pointer out besides the above) goes here too, ahead of the
-// frame whose publishing pass would otherwise resolve it.
+// pre-paint hook and from the tick).
 void GuiInputHandler::settle_trim_bar_hover() {
-    const AppState::TrimBarHover& h = app.trim_bar_hover;
-    if ((h.part != TrimBarPart::None &&
-         !(main_page_takes_press_at_pointer() && trim_bar_takes_grab())) ||
-        (h.lift_pending && !trim_bar_frozen_part_kept()))
+    if (app.trim_bar_hover.part != TrimBarPart::None &&
+        !(main_page_takes_press_at_pointer() && trim_bar_takes_grab()))
         set_trim_bar_hover(TrimBarPart::None);
 }
 
@@ -4532,12 +4431,11 @@ void GuiInputHandler::settle_trim_bar_hover() {
 //    architect 2026-11-21) -------------------------------------------------
 
 // THE WALK (the declaration). THE LINE STANDS IFF the pen hovers in range
-// with no contact and the pen latch not holding (pen_hovers_unlatched:
-// "it should wait to prevent every lift turning into a hover blip"; a finger
-// never hovers — the platform's hover doors take the pen's
-// HOVER actions alone, and a finger's motions carry its held button — so a
-// finger never shows one), the main page takes a press at the place
-// (main_page_takes_press_at_pointer: no modal, no overlay, audio and no
+// with no contact (pen_hovers; a finger never hovers — the platform's
+// hover doors take the pen's HOVER actions alone, and a finger's motions
+// carry its held button — so a finger never shows one), the main page
+// takes a press at the place (main_page_takes_press_at_pointer: no modal, no
+// overlay, audio and no
 // load, no live drag), the zoom's seat does not stand (a zoom
 // running, a pinch, the pen's retained anchor: THE ANCHOR STEM IS THE MARK)
 // and then, BY THE BARREL:
@@ -4562,7 +4460,7 @@ void GuiInputHandler::settle_trim_bar_hover() {
 void GuiInputHandler::walk_hover_line_on(const PlainLanePress& lane) {
     using Place = AppState::HoverLine::Place;
     Place place = Place::None;
-    if (pen_hovers_unlatched() && main_page_takes_press_at_pointer() &&
+    if (pen_hovers() && main_page_takes_press_at_pointer() &&
         !app.touch_nav_zoom.seated) {
         const GuiPointerPlace at = app.last_mouse_place();
         if (pointer_barrel_held_) {
@@ -4576,7 +4474,7 @@ void GuiInputHandler::walk_hover_line_on(const PlainLanePress& lane) {
 
 void GuiInputHandler::walk_hover_line() {
     walk_hover_line_on(
-        pen_hovers_unlatched() && !pointer_barrel_held_ &&
+        pen_hovers() && !pointer_barrel_held_ &&
                 main_page_takes_press_at_pointer()
             ? plain_lane_press_at(app.last_mouse_place())
             : PlainLanePress{});
@@ -4670,7 +4568,7 @@ void GuiInputHandler::settle_face_fades() {
         set_hover_face(FaceFades::Face{});
     settle_trim_bar_hover();
     // THE HOVER LINE'S SETTLE IS ITS WALK (AppState::HoverLine): no fade and
-    // no frozen answer, so re-answering it ahead of the frame is its truth —
+    // no hold, so re-answering it ahead of the frame is its truth —
     // a veil, a load, a drag gone live or the zoom's seat that came with no
     // pointer event takes it away in the frame that paints them.
     walk_hover_line();
@@ -5470,24 +5368,8 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
     app.last_mouse_rx = at.rx;
     app.last_mouse_ry = at.ry;
     app.pointer_in_window = true;
-    // THE PEN'S HOT-FACE LATCH ANCHORS AT THE FIRST HOVER REPORT AND CLEARS
-    // ON MOTION OFF THAT ANCHOR (pen_hot_latch_, the rule at its
-    // declaration), here above every branch so the hover's walk this motion
-    // runs (walk_hover_face, below) already answers at the pen — the face
-    // under it begins its fade in. The latch arms after the lift's
-    // own delivery, so the first motion met here unanchored is the pen's
-    // first hover report: it sets the anchor and clears nothing.
-    if (pen_hot_latch_.armed && !pen_hot_latch_.anchored) {
-        pen_hot_latch_.anchored = true;
-        pen_hot_latch_.x = at.rx;
-        pen_hot_latch_.y = at.ry;
-    } else if (pen_hot_latch_.armed &&
-               real_travel_px(pen_hot_latch_.x, pen_hot_latch_.y, at.rx,
-                              at.ry) >= scaled_px(kPenHotRearmPx)) {
-        pen_hot_latch_.armed = false;
-    }
-    // THE HELD BIT, at the same placement for the same reason (every branch
-    // below returns, and the hovers' walk reads it): the platform's button
+    // THE HELD BIT, here above every branch (every branch below returns,
+    // and the hovers' walk reads it): the platform's button
     // state with this motion, so a button lost without a release (the touch
     // layer's abnormal end) cannot leave the hovers refused
     // (AppState::pointer_button_held).
@@ -5497,9 +5379,7 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
     pointer_barrel_held_ = mods.ctrl;
     // THE HOVERS' WALK, at the same placement (every branch below returns):
     // the marker the pen is on now, under its gate — none under a held
-    // button, so a contact's every motion hovers nothing; none while the pen
-    // latch holds, read after the latch's own anchoring and clear above, so
-    // the motion that rearms it lights what is under the pen
+    // button, so a contact's every motion hovers nothing
     // (walk_hover_face; AppState::FaceFades).
     walk_hover_face();
     // THE MODALS', THE OVERLAYS' AND THE EDITORS' MOTION (a question, the

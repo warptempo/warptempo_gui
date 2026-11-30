@@ -1356,18 +1356,87 @@ struct GuiInputHandler {
     // through the leave first), THE BARREL NOT HELD (pointer_barrel_held_,
     // the bit's one description: a press carrying the barrel is a consumed
     // no-op on every surface that hovers, so nothing hovers under it —
-    // architect 2026-11-20: "good") and THE PEN LATCH NOT
-    // HOLDING (pen_hot_latch_holds: after a pen lift no face hovers until
-    // the rearm distance or a leave). It names no surface: each surface's
+    // architect 2026-11-20: "good"). It names no surface: each surface's
     // own walk adds what a press there would meet (the marker's walk below;
     // the well's targets through hover_admitted_on_main_page).
+    // EVERY HOVER OF THE CANVAS FOLLOWS THE PLATFORM'S HOVER ALONE
+    // (architect 2026-11-30: "numbers that point at something that andoird
+    // would not do (eg, hover lathc after a lift) shoudl be reconsidered by
+    // you and removed if found to be against andoird philosophy"; stock,
+    // View.onHoverEvent: a view's hovered state is set at
+    // ACTION_HOVER_ENTER and cleared at ACTION_HOVER_EXIT, no travel asked
+    // between): a hover shows from the pen's arrival in range to its leave,
+    // under this gate and each surface's own terms, and nothing else holds
+    // it back. AFTER A LIFT the pen is the pointer where it lifted (the
+    // lift is no leave: the rule at platform_android.cpp's hover arm), so
+    // what the pen is over lights at once, the thing just pressed included,
+    // and follows the pen's hover reports from there.
+    // THE INVENTORY — EVERY HOVER LOOK THE CANVAS SHOWS, ITS ONE STATEMENT
+    // (every other site points here; the chrome's own hover is the
+    // system's, its views' business):
+    //   * THE MARKER'S FACE, THE ONE FADING FACE (architect 2026-11-21:
+    //     "The markers could get a hover action"; AppState::FaceFades, the
+    //     gate, the key, the fade and the damage; the walk walk_hover_face):
+    //     A MARKER'S CUE a tap at the pen's real place would act on — the
+    //     press's own hit, its chip's hit extent or its label's box
+    //     (hit_test_flag's walk), the rightmost on top; enabled or disabled,
+    //     selected or not, struck or not, a live column's marker or an `h`
+    //     view item — its chip toward its hover tone, the label keeping its
+    //     ink (resolve_flag_face's table: a disabled marker its own pair),
+    //     200 ms both ways, the walk's one hit for it and for the hover line
+    //     (plain_lane_press_at). The main page's gate
+    //     (hover_admitted_on_main_page); no marker hovers under the barrel.
+    //     THE PLAYHEAD'S TRIANGLE IS NO FACE (architect 2026-11-21: "very
+    //     hard to see ... very hard to stably trigger"): over it the hover
+    //     line stands, as a tap there places the playhead.
+    //   THE TRIM BAR hovers too, NOT A FADING FACE: its own
+    //   walk and its own one-value state (walk_trim_bar_hover, run inside
+    //   walk_hover_face; AppState::TrimBarHover, which states what a frame
+    //   shows at the lift of the bar's own grab; architect 2026-11-20), on
+    //   the main page's form of the same gate
+    //   (hover_admitted_on_main_page) plus the bar's own terms (its stash,
+    //   not the `h` view, not the barrel), AT ONCE, WITH NO FADE: the
+    //   part under the pen — an end's grab zone or the body between them —
+    //   and both caps change (render.h's trim_bar_tones).
+    //   THE WAVEFORM'S HOVER LINE shows too, NOT A FACE EITHER (architect
+    //   2026-11-21: "the waveform itself could ... show where the
+    //   cursor would be if I tapped or if I zoomed"): its own walk and its
+    //   own one-value state (walk_hover_line, run inside walk_hover_face and
+    //   again ahead of every frame; AppState::HoverLine), the look, the place
+    //   rule and the damage at render.h's render_hover_line. A one-U line
+    //   down the canvas alone, WITH ITS TRIANGLE IN THE RULER
+    //   (the playhead head's drawing in the line's tone; architect
+    //   2026-11-21: "for symmetry"), at the exact place the
+    //   playhead would land WHEREVER A TAP AT THE PEN'S PLACE WOULD MOVE THE
+    //   PLAYHEAD — the pen over the waveform, over the ruler (the
+    //   playhead's triangle included), over the marker lane where no marker
+    //   is hit (the marker's face's one hit: where a marker hovers no line
+    //   stands) — AT ONCE, WITH NO FADE, under the pointer's half of the
+    //   gate LESS THE BARREL (pen_hovers), the main page taking a press
+    //   there and the zoom's seat not standing; THE BARREL'S ONE EXCEPTION
+    //   (pointer_barrel_held_): with it held the line shows over the
+    //   waveform alone, where the zoom would anchor, with no triangle
+    //   (architect 2026-11-21: "no triangle hover while barrel is held").
+    //   NOTHING ELSE ON THE CANVAS LIGHTS BY HOVER: a marker's stem, the
+    //   ruler, the waveform itself.
+    // THE PEN'S HOVER END BEFORE A TIP DOWN DARKENS NOTHING A FRAME COULD
+    // SHOW (architect 2026-10-10, a hovered face blinking under his S Pen's
+    // touch-down): the platform sends a HOVER_EXIT just
+    // before every tip DOWN, in a delivery of its own, within one
+    // millisecond of the DOWN on his glass (traced 2026-10-10, six taps; the
+    // figures at THE POINTER LEAVE'S THREE FIRES, input_core.h), so a frame
+    // may paint between the two. That leave starts the hovered marker's
+    // fade-out as every leave does, and a millisecond of its 200 ms is
+    // under one painted level; the DOWN ends the hover as every contact
+    // does (no press look), so the fade runs on with no dip. The trim
+    // bar, with no fade, holds its hovered part across that leave instead
+    // (AppState::TrimBarHover's `leave_ms`).
     bool hover_admitted() const;
     // THE SAME HALF LESS THE BARREL TERM — the pen in range, no contact
-    // down, the pen latch not holding: hover_admitted is this and the barrel
-    // not held; the waveform's hover line reads it alone and takes the barrel
-    // on its own terms (walk_hover_line below; pointer_barrel_held_'s one
-    // exception).
-    bool pen_hovers_unlatched() const;
+    // down: hover_admitted is this and the barrel not held; the waveform's
+    // hover line reads it alone and takes the barrel on its own terms
+    // (walk_hover_line below; pointer_barrel_held_'s one exception).
+    bool pen_hovers() const;
     // THE SAME GATE FOR A TARGET OF THE MAIN PAGE'S WELL at the pointer's
     // place (the trim bar, walk_trim_bar_hover below, its one asker):
     // hover_admitted AND main_page_takes_press_at_pointer — the main page's
@@ -1385,52 +1454,43 @@ struct GuiInputHandler {
     // running (the router's `app.loading || audio.total_frames() <= 0`);
     // A LIVE DRAG (the marker drag, the trim drag, a region gesture — the
     // router's "a second press during a drag is ignored"). The gate's
-    // second half, and by itself what the trim bar's frozen answer under the
-    // pen latch re-asks (walk_trim_bar_hover): the latch freezes the
-    // pointer's place, never these.
+    // second half, and by itself what the trim bar's leave hold re-asks
+    // (trim_bar_part_terms_hold): the hold keeps the pointer's place, never
+    // these.
     bool main_page_takes_press_at_pointer() const;
     // THE TRIM BAR'S HOVER (AppState::TrimBarHover, the rule; the look at
     // render.h's trim_bar_tones; architect 2026-11-20). THE WALK —
     // under trim_bar_takes_grab, the part under the pen under
-    // hover_admitted_on_main_page; WHILE THE PEN LATCH HOLDS, the part
-    // already standing (none from the latch's arm, or the lifted part the
-    // trim painter's publishing pass resolved a grab's pending answer to,
-    // resolve_trim_bar_lift) and that pending answer, while
-    // trim_bar_frozen_part_kept answers — run inside walk_hover_face,
-    // so on every motion, tick, latch arm and leave. THE SETTLE — a standing
-    // part no press there would grab any more (a veil, the `h` view, a cold
-    // stash, a drag gone live), and a pending answer whose frozen terms
-    // fail, goes at once, ahead of every frame (settle_face_fades runs it).
+    // hover_admitted_on_main_page — run inside walk_hover_face, so on every
+    // motion, tick and leave. THE SETTLE — a standing part no press there
+    // would grab any more (a veil, the `h` view, a cold stash, a drag gone
+    // live) goes at once, ahead of every frame (settle_face_fades runs it).
     // THE ONE SETTER, which damages the trim lane on a change and ends a
-    // pending answer and a leave's held clear on every write. "WOULD A PRESS HERE ARM A GRAB?" past the main
-    // page's refusals: the stash published, NOT THE `h` VIEW (its router
-    // takes only the framing double tap on the bar), and NOT THE BARREL
-    // (pointer_barrel_held_: a barrel press on the bar is the bound-set
-    // click, another act than the grab the hover promises). The frozen
-    // answer's terms: the pen in range with no contact, the main page
-    // taking a press there and the bar's own — the
-    // pointer's half less the latch. The part under the pointer by the
-    // press's own two hits (hit_test_trim_endcap, point_in_trim_bridge_span).
+    // leave's held clear on every write. "WOULD A PRESS HERE ARM A GRAB?"
+    // past the main page's refusals: the stash published, NOT THE `h` VIEW
+    // (its router takes only the framing double tap on the bar), and NOT
+    // THE BARREL (pointer_barrel_held_: a barrel press on the bar is the
+    // bound-set click, another act than the grab the hover promises). The
+    // part under the pointer by the press's own two hits
+    // (hit_test_trim_endcap, point_in_trim_bridge_span).
     // THE LEAVE'S HELD CLEAR (AppState::TrimBarHover's `leave_ms`, the rule;
     // the 10 ms hold KEPT, architect 2026-11-20): the pointer-leave
     // hook stamps a standing part (stamp_trim_bar_leave) ahead of its walk,
     // and the walk keeps it for kTrimBarLeaveHoldMs while the pointer stays
     // out, no contact is down and trim_bar_part_terms_hold — the terms a
     // standing part keeps without re-reading the pen's place (the main
-    // page taking a press there, the bar's own), which the
-    // frozen answer re-asks too.
+    // page taking a press there, the bar's own).
     void walk_trim_bar_hover();
     void settle_trim_bar_hover();
     void set_trim_bar_hover(TrimBarPart part);
     void stamp_trim_bar_leave();
     bool trim_bar_takes_grab() const;
-    bool trim_bar_frozen_part_kept() const;
     bool trim_bar_part_terms_hold() const;
     TrimBarPart trim_bar_part_under_pointer() const;
     // THE WAVEFORM'S HOVER LINE (AppState::HoverLine, the state; the look,
     // the order and the place rule at render.h's render_hover_line;
     // architect 2026-11-21; definitions in input_pointer.cpp):
-    //   walk_hover_line — THE WALK: the gate's answer (pen_hovers_unlatched,
+    //   walk_hover_line — THE WALK: the gate's answer (pen_hovers,
     //     main_page_takes_press_at_pointer, the zoom's seat not standing,
     //     then the barrel's fork — not held, a plain press there placing the
     //     playhead, Tap; held, over the waveform where a tip-down seats the
@@ -1468,10 +1528,10 @@ struct GuiInputHandler {
     // THE WALK: the marker the pen is on now, under both halves of the gate,
     // handed to the one setter. Run on every pointer
     // motion (on_motion's head, above every branch: a held button answers
-    // none), on every tick (the stashes move with no pointer event), at the
-    // pen latch's arm and at every pointer leave (main.cpp's hook: none, so
-    // the face fades out). The trim bar's walk rides it, after the faces'
-    // (walk_trim_bar_hover), and the waveform's hover line's after that
+    // none), on every tick (the stashes move with no pointer event) and at
+    // every pointer leave (main.cpp's hook: none, so the face fades out).
+    // The trim bar's walk rides it, after the faces' (walk_trim_bar_hover),
+    // and the waveform's hover line's after that
     // (walk_hover_line_on), THE LANES'
     // ONE HIT (plain_lane_press_at) asked once here for the line and for
     // the marker's face alike.
@@ -1507,17 +1567,6 @@ struct GuiInputHandler {
     // refusal (one owner each; the Scrub door's Begin reads it).
     bool player_scrub_takes_press() const;
     bool score_scrub_takes_press() const;
-
-    // THE PEN'S HOT-FACE LATCH, its two doors (the rule, which holds every
-    // hover face after a pen lift, at pen_hot_latch_ below): ARMED by the
-    // platform's pen lift hook (main.cpp; GuiPlatform::set_pen_lift_hook),
-    // after the lift's own delivery, UNANCHORED — the arm re-walks the
-    // hover (walk_hover_face, which answers none under the latch, so the
-    // marker the pen tapped reads at rest at once); CLEARED by
-    // the pointer-leave hook (main.cpp); the anchoring and the motion's clear
-    // are on_motion's own.
-    void arm_pen_hot_latch();
-    void clear_pen_hot_latch();
 
     // N2's diagnostic (architect 2026-11-17; the gate and his words at the
     // definition, input_pointer.cpp): the PLAY key's tap's dispatch with its
@@ -2883,157 +2932,6 @@ private:
     // what they mean, exactly as render_player_active below does.
     bool picker_active() const { return app.picker.active; }
 
-    // AFTER A PEN LIFT NOTHING HOVERS UNTIL THE PEN MOVES (architect
-    // 2026-10-09, every hover; 2026-11-18: "Look at the testing that was
-    // done before. I think that still holds up" — "the old measure ments
-    // shuold count mostly for how far the pen is form the screen whne the
-    // hover is considered 'on' and how far whne it iis considerd
-    // realsed"). The pen's lift keeps the pointer where it lifted (the rule
-    // at platform_android.cpp's hover arm), and the S Pen's hover point then
-    // DRIFTS along the pen's axis as the tip rises (the measurement at
-    // kPenHotRearmPx), so a hover that followed the pen at once blinks — the
-    // tapped thing lit by hover, then dark ("as soon as I lift it blinks
-    // bright, then goes back to being dark, sunken").
-    // While this latch stands — THE ONE PREDICATE, pen_hot_latch_holds(),
-    // read by the hover's gate (hover_admitted, pen_hovers_unlatched) —
-    // NOTHING ANSWERS HOVER (the trim bar's frozen answer the one exception,
-    // the inventory below): the marker the pen tapped goes toward its resting
-    // look FROM THE LIFT ON (architect 2026-10-07: "withholding the color
-    // change until the pen moves away makes it too slow"; the marker's
-    // 200 ms fade, AppState::FaceFades), and nothing else lights, until the
-    // pen has moved the rearm distance from its first hover report, or left
-    // and come back.
-    // THE INVENTORY — EVERY HOVER LOOK THE CANVAS SHOWS, ITS ONE STATEMENT
-    // (every other site points here; the chrome's own hover is the
-    // system's, its views' business):
-    //   * THE MARKER'S FACE, THE ONE FADING FACE (architect 2026-11-21:
-    //     "The markers could get a hover action"; AppState::FaceFades, the
-    //     gate, the key, the fade and the damage; the walk walk_hover_face):
-    //     A MARKER'S CUE a tap at the pen's real place would act on — the
-    //     press's own hit, its chip's hit extent or its label's box
-    //     (hit_test_flag's walk), the rightmost on top; enabled or disabled,
-    //     selected or not, struck or not, a live column's marker or an `h`
-    //     view item — its chip toward its hover tone, the label keeping its
-    //     ink (resolve_flag_face's table: a disabled marker its own pair),
-    //     200 ms both ways, the walk's one hit for it and for the hover line
-    //     (plain_lane_press_at). The main page's gate
-    //     (hover_admitted_on_main_page); no marker hovers under the barrel,
-    //     and after a lift on one this latch holds. THE PLAYHEAD'S TRIANGLE
-    //     IS NO FACE (architect 2026-11-21: "very hard to see ... very hard
-    //     to stably trigger"): over it the hover line stands, as a tap there
-    //     places the playhead.
-    //   THE TRIM BAR hovers too, NOT A FADING FACE: its own
-    //   walk and its own one-value state (walk_trim_bar_hover, run inside
-    //   walk_hover_face; AppState::TrimBarHover; architect 2026-11-20), on
-    //   the main page's form of the same gate
-    //   (hover_admitted_on_main_page) plus the bar's own terms (its stash,
-    //   not the `h` view, not the barrel), AT ONCE, WITH NO FADE: the
-    //   part under the pen — an end's grab zone or the body between them —
-    //   and both caps change (render.h's trim_bar_tones). UNDER THIS
-    //   LATCH ITS ANSWER IS FROZEN rather than none — the one exception to
-    //   "nothing answers hover": AFTER THE BAR'S OWN GRAB LIFTS ON THE
-    //   PART IT HELD, that part reads as hovered from the first frame after
-    //   the lift (AppState::TrimBarHover's `lifted`, written by the lift's
-    //   release; the arm leaves the answer pending with the lift's exact
-    //   place, and the trim painter's publishing pass of that frame resolves
-    //   it on the zones it publishes — the stash at the arm is still the
-    //   one painted before the drag's last motion, `lift_pending`) — or none
-    //   after a grab lifted off the part it held (run on past a wall onto an
-    //   end's zone, past the partner, on the ruler) and after any other
-    //   lift, and the walk keeps that answer, pending or resolved, never
-    //   re-reading the pen's place, while
-    //   trim_bar_frozen_part_kept holds (the pen in range with no
-    //   contact, no veil there, audio and no live drag, and the
-    //   bar's own terms), until the pen rearms or leaves; so the
-    //   caps do not blink at the lift.
-    //   THE WAVEFORM'S HOVER LINE shows too, NOT A FACE EITHER (architect
-    //   2026-11-21: "the waveform itself could ... show where the
-    //   cursor would be if I tapped or if I zoomed"): its own walk and its
-    //   own one-value state (walk_hover_line, run inside walk_hover_face and
-    //   again ahead of every frame; AppState::HoverLine), the look, the place
-    //   rule and the damage at render.h's render_hover_line. A one-U line
-    //   down the canvas alone, WITH ITS TRIANGLE IN THE RULER
-    //   (the playhead head's drawing in the line's tone; architect
-    //   2026-11-21: "for symmetry"), at the exact place the
-    //   playhead would land WHEREVER A TAP AT THE PEN'S PLACE WOULD MOVE THE
-    //   PLAYHEAD — the pen over the waveform, over the ruler (the
-    //   playhead's triangle included), over the marker lane where no marker
-    //   is hit (the marker's face's one hit: where a marker hovers no line
-    //   stands) — AT ONCE,
-    //   WITH NO FADE, under the pointer's half of the gate LESS THE BARREL
-    //   (pen_hovers_unlatched: this latch holds it like every hover, NO
-    //   FROZEN ANSWER — "it should wait to prevent every lift turning into a
-    //   hover blip"), the main page taking a press there and the zoom's
-    //   seat not standing; THE BARREL'S ONE EXCEPTION
-    //   (pointer_barrel_held_): with it held the line shows over the
-    //   waveform alone, where the zoom would anchor, with no triangle
-    //   (architect 2026-11-21: "no triangle hover while barrel is held").
-    //   NOTHING ELSE ON THE CANVAS LIGHTS BY HOVER: a marker's stem, the
-    //   ruler, the waveform itself.
-    // THE HOVER STATE ITSELF STAYS LIVE under the latch: the pointer's
-    // coordinates, the press claims and the release's act all read the live
-    // pointer against the painted picture as ever (ON SCREEN IS AS PAINTED),
-    // so a press after the lift is unaffected.
-    // THE TOUCH-DOWN IS NOT THE LATCH'S: it stands only after a lift. THE
-    // PEN'S HOVER END BEFORE A TIP DOWN DARKENS NOTHING A FRAME COULD SHOW
-    // (architect 2026-10-10, a hovered face blinking under his S Pen's
-    // touch-down): the platform sends a HOVER_EXIT just
-    // before every tip DOWN, in a delivery of its own, within one
-    // millisecond of the DOWN on his glass (traced 2026-10-10, six taps; the
-    // figures at THE POINTER LEAVE'S THREE FIRES, input_core.h), so a frame
-    // may paint between the two. That leave starts the hovered marker's
-    // fade-out as every leave does, and a millisecond of its 200 ms is
-    // under one painted level; the DOWN ends the hover as every contact
-    // does (no press look), so the fade runs on with no dip. The trim
-    // bar, with no fade, holds its hovered part across that leave instead
-    // (AppState::TrimBarHover's `leave_ms`).
-    // A TIMER WOULD NOT DO: expiring with the pen still hovering in place, it
-    // would light the very thing it withheld; the latch is a DISTANCE.
-    //   ARMED only by the Android backend's pen lift off an empty glass
-    //   (GuiPlatform::set_pen_lift_hook) — never by a finger (it never
-    //   hovers), so the finger is untouched. IT ARMS AFTER THE LIFT'S OWN DELIVERY
-    //   (architect 2026-10-08): the release and the restore motion at the
-    //   lift run first, unlatched — that motion's hover walk may name the
-    //   marker under the pen, a fade no clock step has advanced — and the arm
-    //   then re-walks (arm_pen_hot_latch: the hover's walk, which answers
-    //   none and ends that fade without a trace) before any
-    //   frame paints; so no motion of the lift's own ever reaches the latch,
-    //   and the first one that does is the pen's first hover report.
-    //   ANCHORED AT THE FIRST HOVER REPORT, NOT AT THE LIFT (architect
-    //   2026-10-08): the S Pen's hover coordinates are the hover sensor's,
-    //   not the contact's, so the latch compares hover against hover. The
-    //   first motion on_motion meets while the latch is armed and unanchored
-    //   SETS the anchor and clears nothing; every later motion compares
-    //   against it. Traced on his glass (2026-10-08, four taps): that first
-    //   report lands on the lift point itself (+0,+0, once +0,-1); the blink
-    //   he saw was the hover point's DRIFT as the tip rises, ~200 ms
-    //   after the lift — the distance's measurement is at kPenHotRearmPx.
-    //   CLEARED (a) by a motion at least kPenHotRearmPx from the anchor
-    //   Chebyshev (on_motion's prologue, real_travel_px) — the
-    //   same motion's hover walk then answers as usual, the marker under the
-    //   pen fading in; (b) by every leave (the pointer-leave
-    //   hook, main.cpp): a HOVER_EXIT, the activity's pause —
-    //   and THE NEXT DOWN, which is one of them: the latch stands only while
-    //   the pen's hover does, and every first down ends that hover through
-    //   its leave (end_pen_hover).
-    // THE LATCH IS THE POINTER'S, NOT A SURFACE'S: it holds every hover look
-    // of the inventory alike, the marker's face, the trim bar's (frozen) and
-    // the hover line with its triangle.
-    // THE LIFT'S OWN PIXEL IS NOT KEPT (2026-10-08): the anchor is the
-    // hover's, so the hook carries no coordinates and the latch none of
-    // the contact's.
-    struct PenHotLatch {
-        bool armed    = false;
-        bool anchored = false;  // set by the first hover report after the arm
-        double x      = 0.0;    // the anchor: the first hover report's real place
-        double y      = 0.0;
-    };
-    PenHotLatch pen_hot_latch_;
-    // THE ONE PREDICATE (the rule above; its readers the hover's gate,
-    // hover_admitted and pen_hovers_unlatched, and the trim bar's walk,
-    // whose answer it freezes):
-    // the pen has lifted and not yet rearmed.
-    bool pen_hot_latch_holds() const { return pen_hot_latch_.armed; }
     // THE BARREL AS THE LAST POINTER MOTION DELIVERED IT (the core's ctrl
     // bit, GuiInputCore::set_ctrl: the S Pen's side button, sampled before
     // the hover report that carried it): written at on_motion's head beside
@@ -3046,8 +2944,8 @@ private:
     //   * THE TRIM BAR'S (trim_bar_takes_grab): with the barrel held a
     //     press on the bar is the bound-set click, not the grab, so the bar
     //     shows no hover and no caps (architect 2026-11-20) — its
-    //     own term, which its frozen answer under the pen latch and its
-    //     leave's held clear (AppState::TrimBarHover's `leave_ms`) re-ask.
+    //     own term, which its leave's held clear
+    //     (AppState::TrimBarHover's `leave_ms`) re-asks.
     //   * THE WAVEFORM'S HOVER LINE'S (walk_hover_line), THE ONE EXCEPTION
     //     TO "NOTHING HOVERS UNDER THE BARREL" (architect 2026-11-21:
     //     "isn't the barrel only used for zoom? So the hover with the
@@ -3057,48 +2955,26 @@ private:
     //     stem would take (zoom_anchor_seat_at, app_state.h), so the anchor
     //     stem replaces it in place when the zoom starts; over the ruler and
     //     the marker lane it hides the line as it hides every hover.
-    // THE BIT IS THE LAST MOTION'S, NOT THE BUTTON'S, and lags it in one
-    // case that shows: A BARREL EDGE WITH THE PEN HOVERING — the
+    // THE BIT IS THE LAST MOTION'S, NOT THE BUTTON'S, and lags it in two
+    // cases that show: A BARREL EDGE WITH THE PEN HOVERING — the
     // platform sets the core's bit and delivers no motion for the edge
     // itself (platform_android.cpp's BUTTON_PRESS / BUTTON_RELEASE arm) —
     // so the hovered marker stays, or stays away, until the pen's next hover
     // report, which the walk then answers: the face fades out, or in, from
-    // that report. Where else it is old nothing reads it to a yes: after a
+    // that report; and A PEN'S LIFT — the restore motion at the lift
+    // carries the stroke's last bit and the platform drops the bit after
+    // that delivery with no motion (platform_android.cpp's UP arm), so after
+    // a stroke that ended with the barrel held no marker or trim bar hovers
+    // until the pen's first hover report, which carries the button
+    // afresh. Where else it is old nothing reads it to a yes: after a
     // leave (the platform drops the button at a hover exit with no motion)
     // the in-window bit refuses first and the return's own motion rewrites
     // this one ahead of its walk — save the trim bar's held clear, which
     // with the pointer out re-asks it for at most kTrimBarLeaveHoldMs and
     // so keeps, at most that long, the part the last report in range
-    // answered under that same bit; at the pen latch's arm and through its
-    // hold (the lift's restore motion wrote the stroke's last bit) the
-    // latch refuses first; a finger's motions carry the held button.
+    // answered under that same bit; a finger's motions carry the held
+    // button.
     bool pointer_barrel_held_ = false;
-    // THE RE-ARM DISTANCE, 18 U (architect 2026-10-08, on measured data; in
-    // U, architect 2026-11-05; one U is one dp, render.h's GUI scale): 36
-    // device px on the tablet at its density of 2.0, converted through
-    // scaled_px at the compare and MEASURED FROM THE ANCHOR, the
-    // pen's first hover report after the lift (the rule at pen_hot_latch_).
-    // THE MEASUREMENT (his four deliberate taps, traced off logcat,
-    // 2026-10-08): the first hover report lands on the lift point, and then,
-    // with his hand still, the hover point DRIFTS as the reported distance
-    // above the glass rises from 0 to ~75 — sliding along the pen's axis by
-    // up to ~30 device px (one tap: (1639,187) to (1635,159) at d=76), then
-    // settling ~15 px off the tap point as d levels at ~30-40. Every tap
-    // crossed a 9 px distance ~200 ms after the lift and the hover came
-    // back: the blink. THE DRIFT IS THE PEN'S GEOMETRY — the hover point slides
-    // along the pen's axis as the tip rises — NOT THE HAND. 36 device px sits
-    // above that drift (peak ~30, settled ~15), so after a tap nothing
-    // hovers until the pen has moved as deliberately as a step to the next
-    // target.
-    // Authored in U though the drift is physical: the tablet is the one pen
-    // device; 18 U keeps the tablet's 36 device px (the drift numbers above
-    // are device px).
-    // NO PLATFORM VALUE IS ITS TWIN (architect 2026-11-30, stock where
-    // Android has a value): ViewConfiguration.getScaledHoverSlop() is how far
-    // a hover may wander and still be still, and this is the travel after a
-    // lift past the pen's own rising drift — another measure, so it stays
-    // ours.
-    static constexpr double kPenHotRearmPx = 18.0;
 
     // THE PUBLISH CHORD'S ACT — Ctrl+Shift+S, THE TWO ACTS (architect
     // 2026-11-24): SAVE AND COMMIT, SAVE's long press on the main page, and
