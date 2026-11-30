@@ -66,30 +66,26 @@ double wall_overshoot_px(const AppState& app, const GuiAudio& audio,
     return camera_at_end(app, audio) ? over : 0.0;
 }
 
-// A FLING'S END, every one: the bit down and the playback predictor
-// re-anchored once, as the pan's own end re-anchors it (end_touch_nav: the
-// fling's frames are mid-gesture placements, which skip the resync).
-void end_canvas_fling(GuiCanvasScroll& cs, GuiPlayback& playback) {
-    if (!cs.fling.live) return;
-    cs.fling.live = false;
-    if (playback.is_playing()) playback.resync_predictor();
-}
-
-// THE CAMERA THE FLING LAST SETTLED, recorded and compared (the pan's own
-// five, TouchNavZoomState::pan_vp .. pan_audio_view).
+// THE CAMERA THE FLING LAST SETTLED, recorded and compared (its seven
+// fields, GuiCanvasScroll::Fling's: the pan's own five and the two view
+// switches that keep them).
 void record_fling_camera(GuiCanvasScroll::Fling& f, const AppState& app) {
-    f.vp         = app.viewport_start_sample;
-    f.origin     = app.viewport_lattice_origin;
-    f.level      = app.zoom_level;
-    f.tab_view   = app.active_tab_view;
-    f.audio_view = app.active_audio_view;
+    f.vp           = app.viewport_start_sample;
+    f.origin       = app.viewport_lattice_origin;
+    f.level        = app.zoom_level;
+    f.tab_view     = app.active_tab_view;
+    f.audio_view   = app.active_audio_view;
+    f.markers_view = app.active_markers_view;
+    f.history      = app.history_mode.active;
 }
 bool fling_camera_stands(const GuiCanvasScroll::Fling& f, const AppState& app) {
     return f.vp == app.viewport_start_sample &&
            f.origin == app.viewport_lattice_origin &&
            f.level == app.zoom_level &&
            f.tab_view == app.active_tab_view &&
-           f.audio_view == app.active_audio_view;
+           f.audio_view == app.active_audio_view &&
+           f.markers_view == app.active_markers_view &&
+           f.history == app.history_mode.active;
 }
 
 // ONE EDGE'S SHARE OF A DRAG (RecyclerView.releaseHorizontalGlow, one edge's
@@ -109,6 +105,13 @@ double edge_takes_drag(GuiEdgeStretch& edge, double into_px, double size_px,
 }
 
 } // namespace
+
+// A FLING'S END (the rule at its declaration, canvas_scroll.h).
+void end_canvas_fling(GuiCanvasScroll& cs, GuiPlayback& playback) {
+    if (!cs.fling.live) return;
+    cs.fling.live = false;
+    if (playback.is_playing()) playback.resync_predictor();
+}
 
 void canvas_fling_offer(GuiPlatform& gui, const GuiFlingOffer& offer) {
     gui.deliver_fling_offer(offer.velocity_px_s, offer.distance_px,
@@ -146,11 +149,14 @@ void GuiInputHandler::note_fling_offer(const GuiFlingOffer& offer) {
 // ON THE ROWS THAT SCROLL WITH THE SONG IS THE CATCH (RecyclerView's
 // ACTION_DOWN: `stopGlowAnimations(e) || mScrollState == SCROLL_STATE_SETTLING`
 // makes the touch a drag and no click): each edge whose stretch shows at
-// its wall takes a pull of 0, which holds it where it stands, and where
-// that held a stretch or the contact stopped a fling the press it delivers
-// is swallowed (swallow_caught_press). A stretch the camera has left behind
-// is not caught and runs back by itself, RecyclerView's canScrollHorizontally
-// term. A CONTACT OFF THOSE ROWS — the trim trough, the painted chrome — is
+// its wall takes a pull of 0, which holds it where it stands, and where the
+// contact stopped a fling OR ANY EDGE'S STRETCH SHOWS the press it delivers
+// is swallowed (swallow_caught_press). THE SWALLOW TESTS WHAT IS SHOWN
+// (canvas_scroll.h's INPUT DURING A STRETCH): an edge whose wall the camera
+// has left since the last frame (a key's camera move over a stretch going
+// back) is not held, RecyclerView's canScrollHorizontally term, and the next
+// frame's step finishes it; but the picture under the contact is still
+// stretched, so the contact aims at nothing either. A CONTACT OFF THOSE ROWS — the trim trough, the painted chrome — is
 // another surface's, as a toolbar is beside a stock list: its press acts,
 // and a stretch in flight runs on. Nothing on screen changes at the catch,
 // so it declares no damage: a held spring simply stops being stepped.
@@ -161,16 +167,13 @@ void GuiInputHandler::catch_canvas_scroll(const GuiPointerPlace& at) {
     cs.zoomed  = false;
     if (!cs.live()) return;
     const bool on_lanes = rect_contains(canvas_scroll_rect(app), at.x, at.y);
-    bool held = false;
-    if (on_lanes && cs.at_start.distance != 0.0 && camera_at_start(app)) {
+    const bool shows =
+        cs.at_start.distance != 0.0 || cs.at_end.distance != 0.0;
+    if (on_lanes && cs.at_start.distance != 0.0 && camera_at_start(app))
         (void)cs.at_start.pull_by(0.0);
-        held = true;
-    }
-    if (on_lanes && cs.at_end.distance != 0.0 && camera_at_end(app, audio)) {
+    if (on_lanes && cs.at_end.distance != 0.0 && camera_at_end(app, audio))
         (void)cs.at_end.pull_by(0.0);
-        held = true;
-    }
-    cs.caught = on_lanes && (cs.fling.live || held);
+    cs.caught = on_lanes && (cs.fling.live || shows);
     end_canvas_fling(cs, playback);
 }
 
@@ -226,6 +229,26 @@ void GuiInputHandler::pull_canvas_stretch(double anchor_sample,
     GuiCanvasScroll& cs = app.canvas_scroll;
     if (over > 0.0) (void)cs.at_start.pull_by(over / size);
     else            (void)cs.at_end.pull_by(-over / size);
+    viewport.invalidate_waveform_area();
+}
+
+// A ZOOM FRAME (apply_touch_nav_update's every-zoom-frame call, a pinch's or
+// the barrel's, refused or applied): the stream is marked zoomed, so its lift
+// flings nothing (GuiCanvasScroll::zoomed), and BOTH EDGES ARE FINISHED
+// (canvas_scroll.h's THE WALLS: a zoom is no scroll). FINISHED, NOT RELEASED:
+// a released spring would run back over the zoom's frames, distorting the
+// picture about the zoom's held anchor and its stem while they must stand
+// still, and a list has no zoom whose stock answer could say otherwise; the
+// framework's own immediate end is EdgeEffect.finish. A stretch that showed
+// owes the lanes' damage, so the next frame is drawn plain even where this
+// frame's zoom was refused and placed nothing. A fling needs no end here:
+// the contact's down ended it.
+void GuiInputHandler::zoom_canvas_scroll() {
+    GuiCanvasScroll& cs = app.canvas_scroll;
+    cs.zoomed = true;
+    if (cs.at_start.finished() && cs.at_end.finished()) return;
+    cs.at_start.finish();
+    cs.at_end.finish();
     viewport.invalidate_waveform_area();
 }
 
@@ -359,6 +382,14 @@ void GuiInputHandler::tick_canvas_scroll() {
 //     where it is at rest; the scroller is stopped where the list can scroll
 //     no further);
 //   * else the camera is recorded, and the fling ends at its duration.
+// THEN AN EDGE WHOSE WALL THE CAMERA HAS LEFT IS FINISHED (canvas_scroll.h's
+// THE WALLS; the walls camera_at_start / camera_at_end, the catch's own),
+// whatever moved the camera since the last frame — a key's zoom, fit or
+// framing over a stretch going back, a held edge under a contact whose camera
+// another writer moved — and the lanes' damage declared, so THIS frame is
+// drawn plain (the hook runs before the damage list is read). The fling's
+// own travel never leaves a wall with its edge showing: it takes the stretch
+// down first and finishes the edge it empties (gui_fling_destretch).
 // THEN THE SPRINGS (EdgeEffect.draw's step), after the fling as the
 // framework draws after it scrolls: an edge absorbed this frame starts from
 // this frame's time and shows nothing until the next.
@@ -416,6 +447,14 @@ void GuiInputHandler::step_canvas_scroll(int64_t frame_ns) {
             else
                 record_fling_camera(f, app);
         }
+    }
+    if (!cs.at_start.finished() && !camera_at_start(app)) {
+        cs.at_start.finish();
+        viewport.invalidate_waveform_area();
+    }
+    if (!cs.at_end.finished() && !camera_at_end(app, audio)) {
+        cs.at_end.finish();
+        viewport.invalidate_waveform_area();
     }
     cs.at_start.step(now, size);
     cs.at_end.step(now, size);

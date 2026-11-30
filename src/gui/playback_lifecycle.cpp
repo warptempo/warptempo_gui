@@ -910,8 +910,14 @@ void GuiPlaybackLifecycle::toggle_follow() {
     // launch places the camera for itself. The A/B audition's plays are not
     // followed (the pre-paint scroll asks its phase), so the lamp lit during
     // the act waits for the user's next play too.
+    // A LIVE FLING ENDS FIRST during such a play (canvas_scroll.h's WHAT
+    // ENDS A FLING): the follow scroll leaves the camera to a scanner left of
+    // the center, so the fling's next placement would suspend the play's
+    // follow again under the lit lamp. At rest a fling runs on: the next
+    // launch clears the suspension and places the camera for itself.
     app.follow_suspended = false;
     if (playback.is_playing() && !audition_sequence_standing(app)) {
+        end_canvas_fling(app.canvas_scroll, playback);
         playback.resync_predictor();
         viewport.follow_scanner();
     }

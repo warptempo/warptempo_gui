@@ -1083,6 +1083,8 @@ struct GuiInputHandler {
     //     calls (apply_touch_nav_update): the travel a showing stretch takes
     //     ahead of the scroll, and the travel a wall refused of the
     //     placement just made (the held frame and the column asked for);
+    //   * zoom_canvas_scroll — the zoom arm's call (apply_touch_nav_update,
+    //     every zoom frame): the stream marked zoomed, both edges finished;
     //   * lift_canvas_scroll — end_touch_nav's call: the fling's fork and
     //     the release;
     //   * tick_canvas_scroll — the tick's: the veil, a held stretch no
@@ -1094,6 +1096,7 @@ struct GuiInputHandler {
     bool swallow_caught_press();
     double stretch_takes_pan_travel(double dx);
     void pull_canvas_stretch(double anchor_sample, double anchor_col);
+    void zoom_canvas_scroll();
     void lift_canvas_scroll(bool pan_live, double pan_anchor_sample);
     void tick_canvas_scroll();
     void step_canvas_scroll(int64_t frame_ns);

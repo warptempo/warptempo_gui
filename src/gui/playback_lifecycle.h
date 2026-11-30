@@ -549,7 +549,8 @@ struct GuiPlaybackLifecycle {
     // first tick) — the lamp AppState::follow's one writer. It flips the
     // lamp. The LIT EDGE also
     // clears AppState::follow_suspended, and during a project play (the A/B
-    // audition not standing) resyncs the predictor and takes the follow
+    // audition not standing) ends a live fling (end_canvas_fling,
+    // canvas_scroll.h), resyncs the predictor and takes the follow
     // scroll at once (Viewport::follow_scanner: a scanner right of the
     // center is placed on it, one off screen to the left paged in); the dark
     // edge writes nothing else, the camera staying where the scroll left it. The face repaints through the per-tick comparator,

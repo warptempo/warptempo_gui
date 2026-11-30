@@ -57,12 +57,16 @@
 // CATCH: its lift is no tap (a stock list swallows the click that stops a
 // fling; a contact that moves is a new pan), where a contact on the trim
 // trough or the painted chrome is that surface's own and acts
-// (catch_canvas_scroll); ANOTHER CAMERA MOVE — a zoom, a fit, a framing, a tab
-// or view switch: the camera the fling last
-// settled no longer stands, and it ends instead of re-seating; and a page
-// standing over the lanes (canvas_scroll_veiled). FOLLOW's scroll is paused
-// while a fling lives, as it is under a contact (main.cpp's pre_paint_advance);
-// after it the play's follow is whatever a pan leaves.
+// (catch_canvas_scroll); ANOTHER CAMERA MOVE — a zoom, a fit, a framing, a
+// switch of the tab, of Source / Target, of Warp / Phase, or into or out of
+// the history view: the camera the fling last settled (its seven fields,
+// GuiCanvasScroll::Fling) no longer stands, and it ends instead of
+// re-seating; a page standing over the lanes (canvas_scroll_veiled); and
+// FOLLOW LIT DURING A PLAY (GuiPlaybackLifecycle::toggle_follow): the lit
+// edge resumes the play's follow, which the fling's next placement would
+// suspend again. FOLLOW's scroll is paused while a fling lives, as it is
+// under a contact (main.cpp's pre_paint_advance); after it the play's follow
+// is whatever a pan leaves.
 //
 // THE WALLS ARE STOCK'S STRETCH (Android 12 and later). Each end of the song
 // holds one edge effect (GuiEdgeStretch), `at_start` the left wall's (the
@@ -84,7 +88,17 @@
 //     and ends (absorbGlows; RecyclerView's ViewFlinger stops its scroller
 //     where the list can scroll no further);
 //   * A TOUCH CATCHES a stretch in flight (stopGlowAnimations): it holds
-//     where it stands under the contact and goes back at the lift.
+//     where it stands under the contact and goes back at the lift;
+//   * A ZOOM FRAME FINISHES BOTH EDGES (GuiInputHandler::zoom_canvas_scroll,
+//     every zoom frame of a contact stream, the pinch's and the barrel's): a
+//     zoom is no scroll, and nothing of a list's stretch survives into it —
+//     the stretch is gone at once (EdgeEffect.finish), not run back, so the
+//     zoom's held anchor stands on an undistorted picture from its first
+//     frame;
+//   * AN EDGE WHOSE WALL THE CAMERA HAS LEFT IS FINISHED, whatever moved the
+//     camera (a key's zoom, fit or framing over a stretch going back): the
+//     frame's step finishes it before the springs are stepped, so that frame
+//     is drawn plain (step_canvas_scroll). A stretch shows only at its wall.
 // WITH THE WHOLE SONG IN VIEW (the camera parked at 0, on both walls) every
 // drag and every fling is refused whole and goes to an edge, the start's for
 // rightward travel and the end's for leftward: RecyclerView stretches a list
@@ -106,7 +120,10 @@
 // landing on the stretched rows holds the stretch and acts on nothing under
 // it — its lift is no tap, so none is aimed through a picture the catch
 // holds stretched; a contact that moves pans, the stretch taking its travel
-// first.
+// first. THE CATCH TESTS WHAT IS SHOWN: any edge whose stretch shows makes
+// the contact the catch, wall or no wall — the picture last painted is
+// stretched until the next frame's step finishes an edge whose wall the
+// camera left, and a contact can land in between (catch_canvas_scroll).
 // The hovering pen acts on nothing, and its line stands where the
 // unstretched arithmetic puts it.
 
@@ -117,6 +134,7 @@
 struct AppState;
 class GuiAudio;
 class GuiPlatform;
+class GuiPlayback;
 struct GuiRect;
 
 // THE LIFT'S FLING, AS ANDROID ANSWERED IT (CanvasView; the JNI contract's
@@ -151,8 +169,13 @@ struct GuiCanvasScroll {
     // (active domain) and the column it stands at, the lift's plus the
     // travel scrolled so far, absolute like the pan's own seat so the
     // lattice's snap never accumulates; and the camera its last frame
-    // settled, which another writer's move is told by (the pan's own compare,
-    // TouchNavZoomState::pan_vp .. pan_audio_view).
+    // settled, which another writer's move is told by: the pan's own five
+    // (TouchNavZoomState::pan_vp .. pan_audio_view) and the two view
+    // switches that keep all five, Warp / Phase (AppState::active_markers_view)
+    // and the history view (AppState::HistoryMode::active), so a fling never
+    // scrolls on under a lane that just changed (the head's WHAT ENDS A
+    // FLING); a fling begun inside the history view keeps the bit its whole
+    // life.
     struct Fling {
         bool          live = false;
         GuiFlingCurve curve{};
@@ -165,6 +188,8 @@ struct GuiCanvasScroll {
         double        level  = 0.0;
         char          tab_view   = 'A';
         char          audio_view = 'S';
+        char          markers_view = 'W';
+        bool          history      = false;
     } fling;
 
     // THE SONG'S TWO ENDS.
@@ -178,9 +203,9 @@ struct GuiCanvasScroll {
     bool caught = false;
 
     // THE CONTACT STREAM ZOOMED: raised by every zoom frame of the stream
-    // (apply_touch_nav_update's every-zoom-frame line: a pinch's, the
-    // barrel's), lowered at every first contact's down and at the stream's
-    // end. A ZOOM NEVER ENDS IN A FLING (the rule above, NOTHING ELSE HAS
+    // (GuiInputHandler::zoom_canvas_scroll, apply_touch_nav_update's
+    // every-zoom-frame call: a pinch's, the barrel's), lowered at every
+    // first contact's down and at the stream's end. A ZOOM NEVER ENDS IN A FLING (the rule above, NOTHING ELSE HAS
     // INERTIA): the stream's own pan after its zoom — the barrel let go a
     // moment before the tip lifts, a pinch's survivor — seats a pan whose
     // lift carries the zoom drag's velocity, and the lift's fork refuses it
@@ -200,6 +225,14 @@ struct GuiCanvasScroll {
                gui_stretch_vector(at_end.distance);
     }
 };
+
+// A FLING'S END, every one (the head's WHAT ENDS A FLING): the bit down and,
+// during a play, the playback predictor re-anchored once, as the pan's own
+// end re-anchors it (end_touch_nav: the fling's frames are mid-gesture
+// placements, which skip the resync). Nothing where no fling lives. Defined
+// in canvas_scroll.cpp; its one caller outside it is FOLLOW's lit edge
+// (GuiPlaybackLifecycle::toggle_follow).
+void end_canvas_fling(GuiCanvasScroll& cs, GuiPlayback& playback);
 
 // THE ROWS THAT SCROLL WITH THE SONG, in surface px: from the ruler's first
 // row through the canvas's last, on the waveform area's columns (the panel's
