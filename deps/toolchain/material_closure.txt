@@ -16,7 +16,10 @@
 # kotlin-stdlib 1.8.22's (Gradle swaps them for empty 1.8.22 stubs through
 # kotlin-bom), and d8 would refuse "defined multiple times". Checked once over
 # the whole list: 6,263 classes, no duplicate. The list is not Gradle's own
-# output; its resolution is recorded in the port's research (P2 §1b).
+# output: it was resolved by hand, following each artifact's Gradle module
+# metadata (its `.module` file's androidJvm variant: dependencies and
+# constraints) from material 1.14.0 down, with trap (2)'s substitution
+# applied as Gradle would apply it.
 #
 # A LINE: <repository> <group>:<artifact>:<version> <extension> <sha256>
 #   repository  G = $WT_MAVEN_GOOGLE (Google's Maven), C = $WT_MAVEN_CENTRAL

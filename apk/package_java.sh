@@ -3,8 +3,8 @@
 # Material 3 components): the Material closure's resources and classes, the
 # app's res/, manifest and Java, linked and dexed into one unsigned, unaligned
 # APK. apk/build_apk.sh calls it (step 5) and adds the native library, aligns,
-# signs and verifies; the Mac runs it through its own driver
-# (tmp/tools/mac_build/package_java_mac.sh) up to the same unsigned APK.
+# signs and verifies. It is portable (below), so a host that is not the Linux
+# laptop can run it on its own, up to the same unsigned APK.
 #
 #     bash apk/package_java.sh <work-dir> <res-dir> <assets-dir> <out-apk>
 #

@@ -116,9 +116,8 @@ Material Symbols Outlined vector drawables (https://github.com/google/material-d
 `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7`, `symbols/android/`; Apache-2.0), the files `apk/res/drawable/ic_*.xml`;
 the hover background's structure (`apk/res/drawable/key_background_chromium*.xml`) from Chromium's
 `components/browser_ui/widget/android/java/res/drawable/default_icon_background*.xml` (BSD-3-Clause, © The Chromium
-Authors); the theme's color roles (`apk/res/values/themes.xml`, `values-night/themes.xml`) are numbers read from
-Brave's design tokens (https://github.com/brave/leo, `src/tokens/universal.variables.json`; MIT), no file of
-which is in this repository or the APK.
+Authors). The theme carries no color of its own: the chrome wears the device's system palette through the library's
+dynamic color (`MainActivity.onCreate`).
 
 ## resvg's crates
 
