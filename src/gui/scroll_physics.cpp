@@ -1,6 +1,7 @@
 #include "scroll_physics.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 
 // THE PORTS' BODIES (the head of scroll_physics.h names the sources and the
@@ -122,7 +123,19 @@ bool at_equilibrium(double distance, double velocity, double size_px) {
             displacement < kValueThreshold);
 }
 
+// THE SYSTEM'S ANIMATIONS (gui_set_animators_enabled's rule): written on
+// the UI thread, read on the loop thread.
+std::atomic<bool> g_animators_enabled{true};
+
 } // namespace
+
+void gui_set_animators_enabled(bool enabled) {
+    g_animators_enabled.store(enabled, std::memory_order_relaxed);
+}
+
+bool gui_animators_enabled() {
+    return g_animators_enabled.load(std::memory_order_relaxed);
+}
 
 double GuiFlingCurve::position_at(double seconds) const {
     if (duration_s <= 0.0) return distance_px;
@@ -147,8 +160,11 @@ void GuiEdgeStretch::finish() {
 // 0; a pull that changes nothing on an edge at rest does nothing; otherwise
 // the pull is taken from the value showing ("we want to 'catch' the current
 // stretch value"), held at most at 1 ("Don't allow stretch beyond 1"), the
-// spring's velocity dropped, and an edge pulled back to 0 is at rest.
+// spring's velocity dropped, and an edge pulled back to 0 is at rest. WITH
+// THE SYSTEM'S ANIMATIONS OFF it takes nothing and changes nothing
+// (onPullDistance's TYPE_NONE arm).
 double GuiEdgeStretch::pull_by(double delta) {
+    if (!gui_animators_enabled()) return 0.0;
     const double final_distance = std::max(0.0, delta + distance);
     const double taken = final_distance - distance;
     if (taken == 0.0 && distance == 0.0) return 0.0;
@@ -173,7 +189,10 @@ void GuiEdgeStretch::release(int64_t now_ns) {
 }
 
 // onAbsorb's stretch arm: the spring takes the fling's velocity, adjusted.
+// WITH THE SYSTEM'S ANIMATIONS OFF nothing happens (onAbsorb has no arm for
+// TYPE_NONE), so the fling that met the wall simply stops there.
 void GuiEdgeStretch::absorb(double velocity_px_s, int64_t now_ns) {
+    if (!gui_animators_enabled()) return;
     state    = State::Recede;
     velocity = velocity_px_s * kOnAbsorbVelocityAdjustment;
     time_ns  = now_ns;
@@ -187,8 +206,14 @@ void GuiEdgeStretch::absorb(double velocity_px_s, int64_t now_ns) {
 // heading home, a straight run at LINEAR_VELOCITY_TAKE_OVER instead ("The
 // spring will slowly reach the destination. Instead, we will interpolate
 // linearly so that it arrives at its destination quicker"); a distance past
-// 1 is held at 1 at rest, and one at equilibrium is 0.
+// 1 is held at 1 at rest, and one at equilibrium is 0. WITH THE SYSTEM'S
+// ANIMATIONS OFF the effect is ended at rest (draw's last arm: "Animations
+// have been disabled ... Just end the effect").
 void GuiEdgeStretch::step(int64_t frame_ns, double size_px) {
+    if (!gui_animators_enabled()) {
+        finish();
+        return;
+    }
     if (state == State::Recede && size_px > 0.0) {
         const double delta_t =
             static_cast<double>(frame_ns - time_ns) / 1e9;

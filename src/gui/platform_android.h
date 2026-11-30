@@ -188,42 +188,35 @@ public:
     // keep-alive old, past the beat).
     bool display_keep_alive_due() const;
 
-    // THE COPY STAYS IN THIS PROCESS AND THE PASTE TAKES THE NEWER
-    // (architect 2026-10-29): Android 13 and later show a system "Copied"
-    // chip on every write to the system clipboard, which no app can turn
-    // off, and he does not want it. So clipboard_set_text NEVER WRITES THE
-    // SYSTEM CLIPBOARD: it stores the text in clipboard_text_, this process's
-    // one payload, with a wall-clock stamp (clipboard_stamp_ms_, ms since the
-    // epoch — std::chrono::system_clock, the base Android's ClipDescription
-    // timestamps use), and RETURNS NOTHING: the copy is pastable here at
-    // once and no road refuses it, so the card "Copied the resolved value
-    // '…'" is the one confirmation and the editor's cut always erases (no
-    // refusal arm exists, the type rule: an error arm exists iff a producer
-    // exists). clipboard_get_text answers WHICHEVER WAS COPIED LATER: the
-    // process's payload when it is set and its stamp is >= the system clip's
-    // own (MainActivity.clipboardTime), else the system clipboard's text
-    // (MainActivity.clipboardGet), so text copied in another app — a URL in a
-    // browser into a settings field — still pastes. An empty payload falls
-    // to the system road. A copy made here never reaches another app.
+    // THE COPY WRITES THE SYSTEM CLIPBOARD AND THE PASTE READS IT (architect
+    // 2026-11-30: stock, the system clipboard being Android's one clipboard;
+    // the system's own "Copied" chip, which Android 13 and later show at
+    // every write, comes with it by the same ruling): clipboard_set_text hands the
+    // text to MainActivity.clipboardSet (ClipboardManager.setPrimaryClip) and
+    // RETURNS NOTHING — no road refuses it, so no refusal arm exists (the
+    // type rule: an error arm exists iff a producer exists);
+    // clipboard_get_text answers the system clipboard's text
+    // (MainActivity.clipboardGet), whoever copied it, this app or another —
+    // a URL from a browser into a settings field. THIS PROCESS HOLDS NO COPY
+    // OF ITS OWN.
     //
     // THE SYSTEM ROAD: ClipboardManager is a Java object with no NDK surface,
-    // so the read goes up the MediaSession's own JNI road — the glue
-    // thread's env, two method ids looked up once beside mediaState's (the
-    // init block), a local frame per call, an exception described, cleared
-    // and swallowed. THE PAYLOAD CROSSES AS BYTES, never as a jstring: JNI
+    // so the write and the read go up the MediaSession's own JNI road — the
+    // glue thread's env, two method ids looked up once beside mediaState's
+    // (the init block), a local frame per call, an exception described,
+    // cleared and swallowed. THE PAYLOAD CROSSES AS BYTES, never as a jstring: JNI
     // strings are MODIFIED UTF-8 and the product's text is UTF-8 verbatim
     // (the Java side carries the whole reasoning). The bytes are not
     // filtered here: the editor's own incoming filter,
     // text_editor::replace_selection, is the boundary that validates UTF-8
     // well-formedness and drops control bytes.
-    // WITH THE ROAD ABSENT (a failed attach or lookup, the line logged at
-    // init) the paste reads the process's payload alone. `get` answers the
-    // empty string where there is nothing to paste, the legal cold answer
-    // every caller already handles, and a system clip past kClipboardMaxBytes
-    // (gui_input.h, the seam's one bound, mirrored in MainActivity so the
-    // bytes never cross) is one more of them. A clock set backwards between
-    // a copy here and one elsewhere picks the wrong one of the two; nothing
-    // guards it (no backstops for adversarial use).
+    // WITH A ROAD ABSENT (a failed attach or lookup, the line logged at
+    // init) the copy goes nowhere and the paste reads nothing, a rare fault
+    // already said once. `get` answers the empty string where there is
+    // nothing to paste, the legal cold answer every caller already handles,
+    // and a system clip past kClipboardMaxBytes (gui_input.h, the seam's one
+    // bound, mirrored in MainActivity so the bytes never cross) is one more
+    // of them.
     void        clipboard_set_text(const std::string& text);
     std::string clipboard_get_text();
 
@@ -340,6 +333,11 @@ public:
     int64_t painting_vsync_frame_ns() const {
         return painting_due_vsync_ ? due_vsync_frame_ns_ : 0;
     }
+    // THE BEAT'S LENGTH, ns (architect 2026-11-16, flat 45; kFrameBeat,
+    // platform_android.cpp, the one owner): kFrameBeat periods of the pinned
+    // panel, 22.2 ms. ONE ASKER: the Material chrome's moving sections,
+    // which cross at most once a beat (ui_snapshot_publish).
+    static int64_t frame_beat_ns();
 
     // THE PEN'S RETAINED ZOOM ANCHOR (architect 2026-09-27): a zoom seat the
     // S Pen made with its side button held outlives the pen's lift while the
@@ -477,7 +475,8 @@ public:
     // byte[]), from the loop thread, publish_media_state's shape — the
     // thread's env and a method id looked up once in init(), a local frame
     // per call, a Java exception described, cleared and logged. Its one
-    // caller is ui_snapshot_publish, which calls only on a change. With the
+    // caller is ui_snapshot_publish, which calls only on a change and then
+    // once with the burst's end (kUiBurstEnd, no bytes). With the
     // road absent (a failed attach or lookup, the line logged at init) it
     // drops.
     void publish_ui(int32_t section, std::span<const std::byte> bytes);
@@ -765,15 +764,13 @@ private:
     // `struct` pointers so no JNI header reaches this file.
     // FOUR IDS SHARE THE ONE LOOKUP BLOCK off the one class object, each
     // independent of the others: the car's mediaState, the clipboard's
-    // read pair, clipboardGet and clipboardTime (the copy writes no system
-    // clipboard, the rule at clipboard_set_text) — clipboard_road_open() is
-    // the one predicate the paste's system road asks — and the snapshot's
-    // publish.
+    // write and read, clipboardSet and clipboardGet (the rule at
+    // clipboard_set_text), and the snapshot's publish.
     struct _JNIEnv*   jni_env_            = nullptr;
     bool              jni_attached_       = false;
     struct _jmethodID* media_state_method_   = nullptr;
+    struct _jmethodID* clipboard_set_method_  = nullptr;
     struct _jmethodID* clipboard_get_method_  = nullptr;
-    struct _jmethodID* clipboard_time_method_ = nullptr;
     // MainActivity.publish(int, byte[]), the snapshot's (publish_ui), looked
     // up in the same block.
     struct _jmethodID* publish_method_        = nullptr;
@@ -839,13 +836,6 @@ private:
     int  history_prefetch_completion_fd_ = -1;
     std::function<void()> on_history_prefetch_ready_;
 
-    // -- The program's own copy (the rule at clipboard_set_text) --
-    // Every copy's payload and its wall-clock stamp in ms since the epoch,
-    // the base the system clip's ClipDescription timestamp uses; the paste
-    // compares the two and takes the newer. Empty until the first copy.
-    std::string clipboard_text_;
-    int64_t     clipboard_stamp_ms_ = 0;
-
 
     // -- THE PORTABLE INPUT POLICY (input_core.h) --
     // Every input event this class decodes is handed to this object in plain
@@ -862,15 +852,6 @@ private:
     PrePaintCallback     on_pre_paint_;
 
     // -- Internal helpers --
-    // Whether the paste's Java road exists at all: the glue thread's env and
-    // both read ids (clipboardGet, clipboardTime). False means a failed
-    // attach or lookup, and the paste then reads clipboard_text_ alone (the
-    // contract at clipboard_set_text).
-    bool clipboard_road_open() const;
-    // The system clip's own stamp, ms since the epoch, through
-    // MainActivity.clipboardTime; 0 for no clip or a throw. Asked only with
-    // clipboard_road_open() true, by the paste's newer-of-two test.
-    int64_t clipboard_system_stamp_ms();
 
     // Take the glue's current ANativeWindow as ours: the surface geometry
     // (re-read every time — it is the window, width_'s rule), the backbuffer,

@@ -7989,11 +7989,11 @@ void GuiInputHandler::copy_focused_marker_value() {
                              kNoResolvedValueToCopy);
         return;
     }
-    // THE WRITE NEVER REFUSES: the copy stays in the program's own process
-    // (architect 2026-10-29, the rule at platform_android.h's
-    // clipboard_set_text), so the card below is the copy's one confirmation,
-    // no system chip beside it. The button's face reads no half of this
-    // question; it is the press's own answer.
+    // THE WRITE NEVER REFUSES: the copy goes to the system clipboard
+    // (architect 2026-11-30, the rule at platform_android.h's
+    // clipboard_set_text), which on Android 13 and later answers with its
+    // own "Copied" chip beside the card below. The button's face reads no
+    // half of this question; it is the press's own answer.
     gui.clipboard_set_text(payload);
     // AND THE SUCCESS SAYS SO (architect 2026-08-30, the strictness ruling's
     // invariant that an accepted press shows something): A CLIPBOARD WRITE IS
@@ -8002,8 +8002,9 @@ void GuiInputHandler::copy_focused_marker_value() {
     // THE HOVER TOOLTIP DOES (architect 2026-11-09: with the TIPS lamp lit an
     // eligible cue's tooltip is its resolved value, composed through this
     // gate and this composer, marker_tooltip_value), but that is the pen's
-    // hover, never the press's answer — so this card is the whole
-    // of what the press shows, AND IT NAMES THE VALUE (architect
+    // hover, never the press's answer — so this card is what the app shows
+    // of the press (the system's own chip, above, is Android's, not the
+    // app's), AND IT NAMES THE VALUE (architect
     // 2026-09-13): reading what was copied otherwise needs a terminal or a
     // text editor, and a card is an event, so no state surface returns. The
     // value is the very `payload` handed to the clipboard, single-quoted as

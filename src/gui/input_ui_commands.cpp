@@ -2,8 +2,9 @@
 // to real Material 3 components; ui_command.h's GuiUiCommand is the
 // vocabulary's one statement). One command per act of a Material view,
 // handed here on the loop thread in its place among the touches (main.cpp's
-// hook; the open's hold and the gap between two projects drop it before
-// this).
+// hook, which drops a command under the open's hold before this; one sent
+// between two projects waits in the queue and meets the next project's
+// hold).
 //
 // THE RULE EVERY DOOR KEEPS: A COMMAND ACTS ONLY ON THE SURFACE IT WAS SENT
 // FROM. The view the user touched showed a snapshot (ui_snapshot.cpp), the
@@ -227,7 +228,14 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
     // nothing and leaves a paused transport paused. `a` is the SCRUB
     // section's position, clamped into its length. A gesture stands between
     // its Begin and its End or Cancel (ui_scrub_), and yields to the score
-    // viewer's painted scrub's own held knob.
+    // viewer's painted scrub's own held knob. ONE BEGIN TAKES THE KNOB: a
+    // Begin of the session whose gesture already stands changes nothing
+    // (the chrome sends one a touch, and the door does not let a second one
+    // reset the pause it records). WHILE A DRAG HOLDS THE KNOB THE SECTION
+    // FOLLOWS IT: each Move on a time scrub carries its position
+    // (UiScrub::carried), and write_scrub spells the position and the time
+    // label from it, so the time beside the slider is the drop's time; the
+    // page road's Move shows its page itself.
     case Kind::Scrub: {
         const uint32_t phase = cmd.flags;
         const bool player = app.render_player.active &&
@@ -241,6 +249,7 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
         }
         if (modal_page_stands(app)) return;
         if (phase == GuiUiCommand::kScrubBegin) {
+            if (ui_scrub_.active && ui_scrub_.session == cmd.session) return;
             if (player ? !player_scrub_takes_press()
                        : (!score_scrub_takes_press() ||
                           app.score_viewer.scrub.armed))
@@ -280,7 +289,9 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
             const int64_t frames = app.render_player.frames;
             const int64_t at = std::clamp<int64_t>(cmd.a, 0, frames);
             if (phase == GuiUiCommand::kScrubMove) {
-                ui_scrub_.moved = true;
+                ui_scrub_.moved    = true;
+                ui_scrub_.carried  = true;
+                ui_scrub_.position = at;
                 return;
             }
             const UiScrub ended = ui_scrub_;
@@ -318,7 +329,9 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
         const int64_t at =
             fr.begin + std::clamp<int64_t>(cmd.a, 0, fr.length());
         if (phase == GuiUiCommand::kScrubMove) {
-            ui_scrub_.moved = true;
+            ui_scrub_.moved    = true;
+            ui_scrub_.carried  = true;
+            ui_scrub_.position = at - fr.begin;
             score_viewer->display_page(score_page_for_position(app, at));
             return;
         }

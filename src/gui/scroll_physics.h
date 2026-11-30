@@ -21,8 +21,9 @@
 // two arithmetic rules are here too (gui_fling_destretch,
 // gui_stretch_absorbs_lift); the feed itself is canvas_scroll.cpp's.
 // WHAT IS NOT PORTED BECAUSE IT IS ANDROID'S OWN AT RUN TIME: the velocity
-// (VelocityTracker) and the fling's distance and duration (the platform's
-// scrollers, asked once at the lift), all three read by CanvasView.
+// (VelocityTracker) and the fling's distance and duration (one
+// android.widget.Scroller's one fling, asked once at the lift), all three
+// read by CanvasView.
 //
 // EVERY QUANTITY IS EVALUATED AT A TIME IT IS HANDED, never at a clock of
 // its own: the canvas evaluates both at each frame's own vsync time (the
@@ -47,6 +48,20 @@ struct GuiFlingCurve {
     double position_at(double seconds) const;
     double velocity_at(double seconds) const;
 };
+
+// THE SYSTEM'S ANIMATIONS, ON OR OFF (architect 2026-11-30: the stretch
+// honors "Remove animations", stock): EdgeEffect asks
+// ValueAnimator.areAnimatorsEnabled() at each use and, with the animator
+// duration scale at 0, behaves as TYPE_NONE — onPullDistance takes nothing,
+// onAbsorb does nothing, draw ends the effect at rest — so a list shows no
+// stretch and a fling stops at the wall. MainActivity reads the same answer
+// at every onResume (the setting lives in the system's Settings, another
+// screen, so the app's return is where it can have changed) and hands it
+// down (the JNI contract's nativeAnimatorsEnabled, android_bridge_glue.cpp);
+// GuiEdgeStretch's pull_by, absorb and step read it as EdgeEffect does.
+// True until the first answer. Any thread (an atomic).
+void gui_set_animators_enabled(bool enabled);
+bool gui_animators_enabled();
 
 // ONE EDGE'S STRETCH: EdgeEffect's stretch type, one object an end of the
 // song as a stock list holds one an edge. `distance` is the framework's

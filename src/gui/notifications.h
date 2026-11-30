@@ -187,7 +187,7 @@
 //     and "Copied the selected markers' phase resets" (bare P); and the
 //     phase copy that captured nothing, "No labeled, enabled markers are
 //     selected, so nothing was copied". No clipboard write refuses (the copy
-//     stays in the program's process, platform_android.h's
+//     goes to the system clipboard, platform_android.h's
 //     clipboard_set_text), so no refusal cards. THE EDITORS' OWN Ctrl+C
 //     and Ctrl+V are silent: an editor is its own world with that world's
 //     conventions.

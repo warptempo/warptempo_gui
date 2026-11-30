@@ -80,3 +80,9 @@ struct GuiSaveOps {
 // the open left it, and settings_text_unsaved (app_state.h) compares the
 // two.
 std::string live_settings_text(const AppState& app);
+
+// THE MARKERS' BASELINE (save_badge_shown, app_state.h): both stores' text
+// as the save's own writers spell it, into AppState::saved_warpmarkers_text
+// and saved_phaseresetmarkers_text — taken as the open's load returns
+// (run_project, main.cpp) and at every save (GuiSaveOps::save).
+void take_saved_markers_baseline(AppState& app);

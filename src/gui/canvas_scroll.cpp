@@ -158,6 +158,7 @@ void GuiInputHandler::catch_canvas_scroll(const GuiPointerPlace& at) {
     GuiCanvasScroll& cs = app.canvas_scroll;
     cs.offered = false;
     cs.caught  = false;
+    cs.zoomed  = false;
     if (!cs.live()) return;
     const bool on_lanes = rect_contains(canvas_scroll_rect(app), at.x, at.y);
     bool held = false;
@@ -230,7 +231,10 @@ void GuiInputHandler::pull_canvas_stretch(double anchor_sample,
 
 // THE NAVIGATION'S END (end_touch_nav's call, every end: a lift, a cancel,
 // focus loss). THE FLING'S FORK FIRST, only where a pan stood at the end
-// (`pan_live`, the pan's seat) and its lift brought an offer
+// (`pan_live`, the pan's seat) and its lift brought an offer, AND NO FRAME OF
+// THIS CONTACT STREAM ZOOMED (GuiCanvasScroll::zoomed: a zoom never ends in a
+// fling, the pan that follows it in the same stream included; the stream's
+// mark is lowered here)
 // (RecyclerView.fling: "Flinging while the edge effect is active should
 // affect the edge effect, not scrolling"): over an edge whose stretch shows,
 // a lift the edge absorbs (gui_stretch_absorbs_lift) goes to its spring and
@@ -245,12 +249,15 @@ void GuiInputHandler::lift_canvas_scroll(bool pan_live,
     GuiCanvasScroll& cs = app.canvas_scroll;
     const bool          offered = cs.offered;
     const GuiFlingOffer offer   = cs.offer;
+    const bool          zoomed  = cs.zoomed;
     cs.offered = false;
+    cs.zoomed  = false;
     const int64_t now  = scroll_now_ns();
     const double  size = static_cast<double>(canvas_scroll_rect(app).w);
     const double  q    = painter_samples_per_pixel(app, audio,
                                                    waveform_area(app));
-    if (pan_live && offered && offer.duration_ms > 0 && size > 0.0 &&
+    if (pan_live && offered && !zoomed && offer.duration_ms > 0 &&
+        size > 0.0 &&
         q > 0.0 &&
         !canvas_scroll_veiled(app, audio, keyboard_modal_editor_active())) {
         // The velocity is the contact's: rightward runs into the start
@@ -292,10 +299,18 @@ void GuiInputHandler::lift_canvas_scroll(bool pan_live,
 // THE TICK'S HALF, one bool on a still canvas. (1) A PAGE OVER THE LANES ends
 // it all at once (canvas_scroll_veiled): the fling ends, both edges are
 // finished, and the lanes' damage brings the unstretched frame. (2) A HELD
-// STRETCH NO CONTACT HOLDS IS RELEASED: the catching contact that lifted as
-// a tap ran no navigation end, and a fling another camera move ended may
-// leave the edge it was taking down held — the lift's own release is
-// lift_canvas_scroll's, this is every other road's, within one tick of it.
+// STRETCH NO PAN HOLDS IS RELEASED: no contact is down — the catching
+// contact that lifted as a tap ran no navigation end, and a fling another
+// camera move ended may leave the edge it was taking down held — or the
+// contact that is down drives a pointer gesture, which is no pan (a sweep
+// the catching contact began under TRIM or ADD SEL, whose bound the
+// unstretched arithmetic places; a press on the trim trough during a fling
+// that was taking a stretch down). A live pan is never such a gesture (its
+// frames are refused while one is live, apply_touch_nav_update's state
+// refusal), and a catching contact's own press arms nothing
+// (swallow_caught_press), so a stretch held still under it stays held. The
+// lift's own release is lift_canvas_scroll's, this is every other road's,
+// within one tick of it.
 // (3) THE DAMAGE THAT INVITES THE NEXT FRAME: while the fling lives or a
 // spring recedes the scrolling lanes' rect is declared each tick (the
 // viewport step's own rect, Viewport::invalidate_waveform_area), so the
@@ -312,7 +327,8 @@ void GuiInputHandler::tick_canvas_scroll() {
         viewport.invalidate_waveform_area();
         return;
     }
-    if (!cs.fling.live && !gui.touch_contact_active()) {
+    if (!cs.fling.live &&
+        (!gui.touch_contact_active() || any_pointer_gesture_active(app))) {
         const int64_t now = scroll_now_ns();
         cs.at_start.release(now);
         cs.at_end.release(now);

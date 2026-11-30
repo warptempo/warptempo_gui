@@ -2,7 +2,9 @@
 
 #include "failure.h"
 #include "history_diff.h"
+#include "phaseresetmarkers.h"
 #include "settings_io.h"
+#include "warpmarkers.h"
 
 #include <clocale>
 #include <cstdio>
@@ -182,13 +184,16 @@ bool GuiSaveOps::save() {
     //
     // THE SETTINGS FILE'S BASELINE moves onto what was just written
     // (AppState::saved_settings_text), so Save's face reads no change past
-    // this save.
+    // this save, AND THE MARKERS' WITH IT (take_saved_markers_baseline), so
+    // Save's dot goes out.
     //
     // NO DAMAGE REQUEST HERE: the save's displays are Save's grey and its
     // dot (plain_save_actionable, save_badge_shown), which the roster's
     // per-tick face comparator repaints and the snapshot republishes when
-    // note_saved's recompute_dirty drops the flag (main.cpp).
+    // note_saved's recompute_dirty drops the flag and the baselines move
+    // (main.cpp).
     app.saved_settings_text = live_settings_text(app);
+    take_saved_markers_baseline(app);
     undo.note_saved();
     return true;
 }
@@ -204,7 +209,108 @@ std::string live_settings_text(const AppState& app) {
                                         app.engine_settings);
 }
 
+namespace {
+
+// THE SETTINGS TEXT'S MEMO (2026-11-30: Save's liveness costs nothing at
+// rest): the answer kept with every input live_settings_text reads — both
+// tabs' bands, the active tab's live camera, playhead and trim (the save's
+// pre-write stash, capture_history_gui_side), the three views, the engine
+// keys — and the baseline it was compared against. A tick whose inputs all
+// equal the kept ones answers the kept answer and formats nothing; any input
+// that moved formats the text once and keeps the new answer. The key is the
+// inputs themselves, so no reader has to say what it changed.
+struct SettingsTextSeen {
+    bool           valid    = false;
+    ViewState      tab_a;
+    ViewState      tab_b;
+    int64_t        viewport_start_sample  = 0;
+    double         zoom_level             = 0.0;
+    int64_t        playhead_cursor_sample = 0;
+    TrimState      trim;
+    char           active_audio_view   = 'S';
+    char           active_markers_view = 'W';
+    char           active_tab_view     = 'A';
+    EngineSettings engine;
+    std::string    baseline;
+    bool           unsaved  = false;
+};
+SettingsTextSeen g_settings_seen;
+
+// EngineSettings is the frozen parser's and carries no comparison: its six
+// keys, member for member.
+bool same_engine_settings(const EngineSettings& x, const EngineSettings& y) {
+    return x.title == y.title && x.scale == y.scale && x.bpm == y.bpm &&
+           x.notes == y.notes && x.url == y.url && x.cover == y.cover;
+}
+
+// SAVE'S DOT'S MEMO (save_badge_shown): the answer kept with the two
+// stores' generations and the baseline's serial, which every take of the
+// baseline moves (take_saved_markers_baseline), so a generation repeated by
+// the next project's fresh stores never meets an answer kept for another
+// baseline.
+struct SaveBadgeSeen {
+    bool               valid            = false;
+    unsigned long long baseline_serial  = 0;
+    long long          warp_generation  = 0;
+    long long          phase_generation = 0;
+    bool               shown            = false;
+};
+SaveBadgeSeen      g_save_badge;
+unsigned long long g_markers_baseline_serial = 0;
+
+} // namespace
+
 bool settings_text_unsaved(const AppState& a) {
     if (a.warpmarkers_path.empty()) return false;
-    return live_settings_text(a) != a.saved_settings_text;
+    SettingsTextSeen& seen = g_settings_seen;
+    if (seen.valid && seen.tab_a == a.tab_a && seen.tab_b == a.tab_b &&
+        seen.viewport_start_sample == a.viewport_start_sample &&
+        seen.zoom_level == a.zoom_level &&
+        seen.playhead_cursor_sample == a.playhead_cursor_sample &&
+        seen.trim == a.trim &&
+        seen.active_audio_view == a.active_audio_view &&
+        seen.active_markers_view == a.active_markers_view &&
+        seen.active_tab_view == a.active_tab_view &&
+        same_engine_settings(seen.engine, a.engine_settings) &&
+        seen.baseline == a.saved_settings_text)
+        return seen.unsaved;
+    seen.valid                  = true;
+    seen.tab_a                  = a.tab_a;
+    seen.tab_b                  = a.tab_b;
+    seen.viewport_start_sample  = a.viewport_start_sample;
+    seen.zoom_level             = a.zoom_level;
+    seen.playhead_cursor_sample = a.playhead_cursor_sample;
+    seen.trim                   = a.trim;
+    seen.active_audio_view      = a.active_audio_view;
+    seen.active_markers_view    = a.active_markers_view;
+    seen.active_tab_view        = a.active_tab_view;
+    seen.engine                 = a.engine_settings;
+    seen.baseline               = a.saved_settings_text;
+    seen.unsaved = live_settings_text(a) != a.saved_settings_text;
+    return seen.unsaved;
+}
+
+void take_saved_markers_baseline(AppState& app) {
+    app.saved_warpmarkers_text =
+        format_warpmarkers_text(app.warpmarkers.markers());
+    app.saved_phaseresetmarkers_text =
+        format_phaseresetmarkers_text(app.phaseresetmarkers.markers());
+    ++g_markers_baseline_serial;
+}
+
+bool save_badge_shown(const AppState& a) {
+    SaveBadgeSeen& seen = g_save_badge;
+    if (seen.valid && seen.baseline_serial == g_markers_baseline_serial &&
+        seen.warp_generation == a.warpmarkers.generation() &&
+        seen.phase_generation == a.phaseresetmarkers.generation())
+        return seen.shown;
+    const bool shown =
+        format_warpmarkers_text(a.warpmarkers.markers()) !=
+            a.saved_warpmarkers_text ||
+        format_phaseresetmarkers_text(a.phaseresetmarkers.markers()) !=
+            a.saved_phaseresetmarkers_text;
+    seen = SaveBadgeSeen{true, g_markers_baseline_serial,
+                         a.warpmarkers.generation(),
+                         a.phaseresetmarkers.generation(), shown};
+    return shown;
 }

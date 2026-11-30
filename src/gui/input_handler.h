@@ -1800,16 +1800,29 @@ struct GuiInputHandler {
     // A MATERIAL SCRUB'S GESTURE AS IT STANDS (on_ui_command's Scrub door,
     // its one writer and reader): the scrub's session, whether the knob's
     // taking paused a sounding transport, whether the knob has moved, and
-    // the page the score viewer showed when it was taken. `active` false
-    // between gestures.
+    // the page the score viewer showed when it was taken, and THE POSITION
+    // THE KNOB CARRIES on a time scrub (`carried` once a Move has placed it:
+    // the drop's position in the SCRUB section's units, which the section
+    // shows while the drag holds the knob). `active` false between gestures.
     struct UiScrub {
         bool     active     = false;
         uint64_t session    = 0;
         bool     was_live   = false;
         bool     moved      = false;
         int      press_page = 0;
+        bool     carried    = false;
+        int64_t  position   = 0;
     };
     UiScrub ui_scrub_;
+    // THE CARRIED POSITION OF A LIVE TIME SCRUB OF `session` (the SCRUB
+    // section's writer asks, write_scrub): the knob's place while a drag
+    // holds it, nothing otherwise.
+    std::optional<int64_t> ui_scrub_carried(uint64_t session) const {
+        if (!ui_scrub_.active || !ui_scrub_.carried ||
+            ui_scrub_.session != session)
+            return std::nullopt;
+        return ui_scrub_.position;
+    }
 
     // THE ARMED CHROME PRESS, dropped — the pointer-leave hook's clear: a
     // pointer that has left the window is on no button, and the act runs at

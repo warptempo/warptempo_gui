@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -36,6 +37,7 @@ namespace {
 struct Published {
     bool                   valid = false;
     std::vector<std::byte> bytes;
+    int64_t                sent_ns = 0;   // when it crossed (moving sections)
 };
 std::array<Published, kUiSectionCount> g_published;
 
@@ -170,7 +172,10 @@ void write_roster(std::vector<std::byte>& out, GuiPlatform& gui) {
 // is no last commit to differ from. THE ANSWER IS KEPT until one of its
 // inputs moves (the store's run, either marker store's generation), so a
 // tick at rest formats nothing; the byte compare first, the typed diff only
-// where the bytes differ.
+// where the bytes differ. AND NOTHING IS RECOMPUTED INSIDE A POINTER GESTURE
+// (g_gesture_live): a value drag or a marker drag moves a store's
+// generation on every event, so the answer last kept for this piece stands
+// until the gesture ends and settles at the first tick after it.
 struct HistoryBadgeSeen {
     bool               valid            = false;
     unsigned long long store_generation = 0;
@@ -182,6 +187,11 @@ struct HistoryBadgeSeen {
 };
 HistoryBadgeSeen g_history_badge;
 
+// A POINTER GESTURE IS LIVE this tick (ui_snapshot_publish writes it at the
+// burst's head): any pointer act armed (any_pointer_gesture_active) or a
+// contact on the canvas (GuiPlatform::touch_contact_active).
+bool g_gesture_live = false;
+
 bool history_badge_shown(const AppState& app,
                          const GuiHistoryPrefetch& history) {
     if (history.subject_source_path() != app.source_audio_path ||
@@ -189,6 +199,8 @@ bool history_badge_shown(const AppState& app,
         return false;
     const GuiHistoryCommitSidecars& last = history.members().front();
     HistoryBadgeSeen& seen = g_history_badge;
+    if (g_gesture_live && seen.valid && seen.source == app.source_audio_path)
+        return seen.shown;
     if (seen.valid && seen.store_generation == history.generation() &&
         seen.sha == last.sha && seen.source == app.source_audio_path &&
         seen.warp_generation == app.warpmarkers.generation() &&
@@ -712,11 +724,17 @@ void write_notices(std::vector<std::byte>& out, const AppState& app) {
 //                    ordinal in the range and the range's page count,
 //                    paint_handler.cpp's score branch); empty on a time
 //                    scrub and with none
-// THE POSITION IS THE LIVE ONE, EXACT: while the transport sounds it moves on
-// every tick, so this section is republished at the tick's cadence then and
-// at rest not at all. A Scrub command's `a` is a position in these units.
+// THE POSITION IS THE LIVE ONE, EXACT, BUT WHILE A DRAG HOLDS THE KNOB (architect
+// 2026-11-30): then a time scrub's position and its label are THE KNOB'S
+// CARRIED POSITION (GuiInputHandler::ui_scrub_carried, the Scrub door's),
+// so the time beside the slider is the time the drop will seek to, as the
+// painted scrub's clock showed it. While the transport sounds or a drag
+// carries the knob the section moves, and it crosses at most once a frame
+// beat (ui_snapshot_publish's THE MOVING SECTIONS). A Scrub command's `a` is
+// a position in these units.
 void write_scrub(std::vector<std::byte>& out, const AppState& app,
-                 const GuiAudio& audio, const GuiPlayback& playback) {
+                 const GuiAudio& audio, const GuiPlayback& playback,
+                 const GuiInputHandler& input) {
     if (app.render_player.active) {
         const AppState::RenderPlayer& rp = app.render_player;
         put_u8(out, 1);
@@ -724,7 +742,8 @@ void write_scrub(std::vector<std::byte>& out, const AppState& app,
         put_bool(out, rp.frames > 0 && !rp.item.empty());
         put_bool(out,
                  rp.transport == AppState::RenderPlayer::Transport::Live);
-        const int64_t pos    = render_player_position(app, playback);
+        const int64_t pos    = input.ui_scrub_carried(rp.session).value_or(
+            render_player_position(app, playback));
         const int64_t length = rp.frames > 0 ? rp.frames : 0;
         put_i64(out, pos);
         put_i64(out, length);
@@ -742,7 +761,8 @@ void write_scrub(std::vector<std::byte>& out, const AppState& app,
             put_bool(out, true);
             put_bool(out,
                      sv.transport == AppState::ScoreViewer::Transport::Live);
-            const int64_t at = score_viewer_position(app, playback) - fr.begin;
+            const int64_t at = input.ui_scrub_carried(sv.session).value_or(
+                score_viewer_position(app, playback) - fr.begin);
             put_i64(out, at);
             put_i64(out, fr.length());
             put_u32(out, static_cast<uint32_t>(app.score_audio.rate()));
@@ -783,21 +803,39 @@ void write_scrub(std::vector<std::byte>& out, const AppState& app,
 // A SECTION OF ITS OWN (architect 2026-11-29: the timestamp's string moves
 // with every tick of a play, so it rides no section the other faces ride):
 // compared every tick like every section and sent only when the words the
-// canvas would show differ from the words last sent.
+// canvas would show differ from the words last sent, at most once a frame
+// beat while the scanner runs (ui_snapshot_publish's THE MOVING SECTIONS).
 void write_timestamp(std::vector<std::byte>& out, const AppState& app,
                      const GuiAudio& audio) {
     put_str(out, clock_time_text(app, audio));
 }
 
+// CLOCK_MONOTONIC in ns (steady_clock is CLOCK_MONOTONIC on this platform,
+// monotonic_ms's note, app_state.h): the clock the beat's spacing is read
+// on here.
+int64_t snapshot_now_ns() {
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
 // One section's publish: sent only where the bytes differ from the last
-// published copy (or none was published), then kept as that copy.
+// published copy (or none was published), then kept as that copy with the
+// time it crossed. A MOVING SECTION (`moving`, ui_snapshot_publish's THE
+// MOVING SECTIONS) whose last crossing is less than one frame beat old
+// waits: nothing is sent or kept, so the next tick compares again and the
+// newest bytes cross once the beat has passed.
 bool publish_if_changed(GuiPlatform& gui, int32_t section,
-                        std::vector<std::byte>& bytes) {
+                        std::vector<std::byte>& bytes, bool moving = false,
+                        int64_t now_ns = 0) {
     Published& last = g_published[static_cast<size_t>(section)];
     if (last.valid && last.bytes == bytes) return false;
+    if (moving && last.valid &&
+        now_ns - last.sent_ns < GuiPlatform::frame_beat_ns())
+        return false;
     gui.publish_ui(section, std::span<const std::byte>(bytes));
     last.bytes.swap(bytes);
-    last.valid = true;
+    last.valid   = true;
+    last.sent_ns = now_ns;
     return true;
 }
 
@@ -823,45 +861,78 @@ uint32_t ui_overlay_button_act(const AppState& app,
 // section that follows in the same burst is applied (the hub applies a
 // burst's sections in section order). One scratch buffer serves every
 // section, its bytes swapped into the published copy on a change.
+// A BURST IS ONE PASS (architect 2026-11-30; UiHub's listener rules): every
+// changed section of the tick is handed up, and then, where any was, THE
+// BURST'S END (kUiBurstEnd), at which alone the hub posts its apply, so the
+// UI thread never applies a tick's sections in two passes.
+// THE MOVING SECTIONS (architect 2026-11-30): SCRUB and TIMESTAMP move with
+// every tick of a play — the transport's exact position, the scanner's
+// milliseconds — and, under a drag, with every Move of the knob, so while
+// they move they cross AT MOST ONCE A FRAME BEAT (GuiPlatform::frame_beat_ns,
+// the canvas's own beat, kFrameBeat), the chrome showing what the canvas
+// would at its own cadence; AT REST a change crosses at once, so a resting
+// value is never late. Moving is: the TIMESTAMP while the scanner runs
+// (clock_time_text's own fork); the SCRUB while its transport sounds or a
+// drag carries its knob. Every other section crosses on change.
 void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
                          const GuiAudio& audio, const GuiPlayback& playback,
-                         const GuiHistoryPrefetch& history) {
+                         const GuiHistoryPrefetch& history,
+                         const GuiInputHandler& input) {
     static std::vector<std::byte> bytes;
+    const int64_t now = snapshot_now_ns();
+    g_gesture_live =
+        any_pointer_gesture_active(app) || gui.touch_contact_active();
+    bool sent = false;
+
     bytes.clear();
     write_roster(bytes, gui);
-    publish_if_changed(gui, kUiSectionRoster, bytes);
+    sent |= publish_if_changed(gui, kUiSectionRoster, bytes);
 
     bytes.clear();
     std::array<bool, kRedesignButtonCount> live{};
     write_keys(bytes, app, audio, history, live);
-    if (publish_if_changed(gui, kUiSectionKeys, bytes))
+    if (publish_if_changed(gui, kUiSectionKeys, bytes)) {
         g_published_live = live;
+        sent = true;
+    }
 
     bytes.clear();
     write_bar(bytes, app);
-    publish_if_changed(gui, kUiSectionBar, bytes);
+    sent |= publish_if_changed(gui, kUiSectionBar, bytes);
 
     bytes.clear();
     write_overlay(bytes, app, audio, playback);
-    publish_if_changed(gui, kUiSectionOverlay, bytes);
+    sent |= publish_if_changed(gui, kUiSectionOverlay, bytes);
 
     bytes.clear();
     write_modal(bytes, app);
-    publish_if_changed(gui, kUiSectionModal, bytes);
+    sent |= publish_if_changed(gui, kUiSectionModal, bytes);
 
     bytes.clear();
     write_editor(bytes, app);
-    publish_if_changed(gui, kUiSectionEditor, bytes);
+    sent |= publish_if_changed(gui, kUiSectionEditor, bytes);
 
     bytes.clear();
     write_notices(bytes, app);
-    publish_if_changed(gui, kUiSectionNotices, bytes);
+    sent |= publish_if_changed(gui, kUiSectionNotices, bytes);
 
     bytes.clear();
-    write_scrub(bytes, app, audio, playback);
-    publish_if_changed(gui, kUiSectionScrub, bytes);
+    write_scrub(bytes, app, audio, playback, input);
+    const bool scrub_moving =
+        (app.render_player.active &&
+         (app.render_player.transport ==
+              AppState::RenderPlayer::Transport::Live ||
+          input.ui_scrub_carried(app.render_player.session))) ||
+        (!app.render_player.active && app.score_viewer.active &&
+         (app.score_viewer.transport ==
+              AppState::ScoreViewer::Transport::Live ||
+          input.ui_scrub_carried(app.score_viewer.session)));
+    sent |= publish_if_changed(gui, kUiSectionScrub, bytes, scrub_moving, now);
 
     bytes.clear();
     write_timestamp(bytes, app, audio);
-    publish_if_changed(gui, kUiSectionTimestamp, bytes);
+    sent |= publish_if_changed(gui, kUiSectionTimestamp, bytes,
+                               app.playhead_scanner_active, now);
+
+    if (sent) gui.publish_ui(kUiBurstEnd, {});
 }

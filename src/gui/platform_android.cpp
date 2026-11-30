@@ -633,6 +633,9 @@ GuiPlatform* g_vsync_sink = nullptr;
 
 } // namespace
 
+// THE BEAT'S LENGTH for an asker off the vsync gate (the declaration's).
+int64_t GuiPlatform::frame_beat_ns() { return kFrameBeat * kPanelPeriodNs; }
+
 // ---------------------------------------------------------------------------
 // The glue's C callback table
 // ---------------------------------------------------------------------------
@@ -1043,11 +1046,11 @@ bool GuiPlatform::init(int width, int height, const char* /*title*/) {
     // then drops or falls back with this line already written.
     //
     // THE FOUR IDS ARE ONE LOOKUP BLOCK, off one class object: the car's
-    // mediaState, the paste's read pair, clipboardGet and clipboardTime
-    // (the copy writes no system clipboard, the rule at clipboard_set_text's
-    // declaration), and the snapshot's publish (publish_ui). Each is
-    // independent — a missing clipboardTime leaves the head unit's display
-    // working and vice versa — so each has its own arm and its own line.
+    // mediaState, the clipboard's write and read, clipboardSet and
+    // clipboardGet (the rule at clipboard_set_text's declaration), and the
+    // snapshot's publish (publish_ui). Each is independent — a missing
+    // clipboardGet leaves the head unit's display working and vice versa —
+    // so each has its own arm and its own line.
     if (app_->activity && app_->activity->vm) {
         JNIEnv* env = nullptr;
         if (app_->activity->vm->AttachCurrentThread(&env, nullptr) == JNI_OK &&
@@ -1068,6 +1071,17 @@ bool GuiPlatform::init(int width, int height, const char* /*title*/) {
                              "found; the head unit's display will show "
                              "nothing\n");
             }
+            clipboard_set_method_ =
+                env->GetMethodID(cls, "clipboardSet", "([B)V");
+            if (!clipboard_set_method_) {
+                if (env->ExceptionCheck()) {
+                    env->ExceptionDescribe();
+                    env->ExceptionClear();
+                }
+                std::fprintf(stderr,
+                             "warptempo_gui: MainActivity.clipboardSet not "
+                             "found; a copy will reach no clipboard\n");
+            }
             clipboard_get_method_ =
                 env->GetMethodID(cls, "clipboardGet", "()[B");
             if (!clipboard_get_method_) {
@@ -1077,20 +1091,7 @@ bool GuiPlatform::init(int width, int height, const char* /*title*/) {
                 }
                 std::fprintf(stderr,
                              "warptempo_gui: MainActivity.clipboardGet not "
-                             "found; pastes read this process's own copies "
-                             "only\n");
-            }
-            clipboard_time_method_ =
-                env->GetMethodID(cls, "clipboardTime", "()J");
-            if (!clipboard_time_method_) {
-                if (env->ExceptionCheck()) {
-                    env->ExceptionDescribe();
-                    env->ExceptionClear();
-                }
-                std::fprintf(stderr,
-                             "warptempo_gui: MainActivity.clipboardTime not "
-                             "found; pastes read this process's own copies "
-                             "only\n");
+                             "found; a paste will find nothing\n");
             }
             // THE SNAPSHOT'S PUBLISH (publish_ui, architect 2026-11-29).
             publish_method_ = env->GetMethodID(cls, "publish", "(I[B)V");
@@ -1501,8 +1502,8 @@ void GuiPlatform::shutdown() {
     jni_attached_          = false;
     jni_env_               = nullptr;
     media_state_method_    = nullptr;
+    clipboard_set_method_  = nullptr;
     clipboard_get_method_  = nullptr;
-    clipboard_time_method_ = nullptr;
     publish_method_        = nullptr;
     if (timerfd_ >= 0) {
         unwatch_fd(timerfd_);
@@ -3062,58 +3063,50 @@ void GuiPlatform::publish_ui(int32_t section, std::span<const std::byte> bytes) 
 }
 
 // ---------------------------------------------------------------------------
-// The clipboard: the program's own copy, and the system clipboard's read
-// (contract at the declaration)
+// The clipboard: the system clipboard's write and read (contract at the
+// declaration)
 // ---------------------------------------------------------------------------
 
-// THE PASTE'S JNI ROAD UP (architect 2026-09-03, "if it's cheap, let's go
-// ahead and build it"; the write left it 2026-10-29), the car's mediaState
-// being the first and this one riding exactly its shape: the glue thread's
-// env, ids looked up once in init(), a local frame per call, an exception
-// described, cleared and swallowed. ClipboardManager is a Java object with no
-// NDK surface, so MainActivity.clipboardGet / .clipboardTime are the whole
-// mechanism and the reasoning that belongs to Java — the UTF-8 decode, the
-// throwable arm, the empty answer, the zero stamp — lives at those methods.
-bool GuiPlatform::clipboard_road_open() const {
-    return app_ && app_->activity && jni_env_ && clipboard_get_method_ &&
-           clipboard_time_method_;
-}
+// THE CLIPBOARD'S JNI ROAD UP (the read architect 2026-09-03, "if it's cheap,
+// let's go ahead and build it"; the write 2026-11-30, stock), the car's
+// mediaState being the first and this one riding exactly its shape: the
+// glue thread's env, ids looked up once in init(), a local frame per call,
+// an exception described, cleared and swallowed. ClipboardManager is a Java
+// object with no NDK surface, so MainActivity.clipboardSet / .clipboardGet
+// are the whole mechanism and the reasoning that belongs to Java — the
+// UTF-8 encode and decode, the throwable arm, the empty answer — lives at
+// those methods.
 
-// THE COPY NEVER LEAVES THE PROCESS (architect 2026-10-29: Android 13+'s
-// "Copied" chip, the rule at the declaration): the payload and its stamp, no
-// verdict, since the copy is pastable here from this moment.
+// THE COPY (the declaration's rule): the text's bytes into a new byte[] and
+// the one call; nothing kept here.
 void GuiPlatform::clipboard_set_text(const std::string& text) {
-    clipboard_text_     = text;
-    clipboard_stamp_ms_ =
-        std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::system_clock::now().time_since_epoch())
-            .count();
-}
-
-// THE SYSTEM CLIP'S STAMP, ms since the epoch: ClipDescription's
-// getTimestamp, 0 with no clip, no description or a throw — and 0 loses to
-// any copy made here, which is what an unreadable stamp should do. Called
-// only with the road open; no local reference is made, so no frame is
-// pushed.
-int64_t GuiPlatform::clipboard_system_stamp_ms() {
+    if (!app_ || !app_->activity || !jni_env_ || !clipboard_set_method_)
+        return;
     JNIEnv* env = jni_env_;
-    const jlong stamp = env->CallLongMethod(app_->activity->clazz,
-                                            clipboard_time_method_);
+    if (env->PushLocalFrame(2) != 0) {
+        env->ExceptionClear();
+        return;
+    }
+    const jsize n = static_cast<jsize>(text.size());
+    jbyteArray bytes = env->NewByteArray(n);
+    if (bytes) {
+        if (n > 0)
+            env->SetByteArrayRegion(
+                bytes, 0, n, reinterpret_cast<const jbyte*>(text.data()));
+        env->CallVoidMethod(app_->activity->clazz, clipboard_set_method_,
+                            bytes);
+    }
     if (env->ExceptionCheck()) {
         env->ExceptionDescribe();
         env->ExceptionClear();
         std::fprintf(stderr,
-                     "warptempo_gui: MainActivity.clipboardTime threw; the "
-                     "paste reads this process's own copy\n");
-        return 0;
+                     "warptempo_gui: MainActivity.clipboardSet threw; the "
+                     "copy reached no clipboard\n");
     }
-    return static_cast<int64_t>(stamp);
+    env->PopLocalFrame(nullptr);
 }
 
-// THE NEWER OF THE TWO (architect 2026-10-29): the process's payload when it
-// is set and its stamp is >= the system clip's, else the system clipboard's
-// text. An empty payload — nothing copied here yet, or an empty copy — falls
-// to the system road; with the road absent the payload is the whole answer.
+// THE PASTE: the system clipboard's text, whoever copied it.
 //
 // THE EMPTY STRING IS THE EMPTY ANSWER — no clip, no text in it, a system
 // that withholds it, a payload past the bound, or a throw — and every caller
@@ -3128,11 +3121,8 @@ int64_t GuiPlatform::clipboard_system_stamp_ms() {
 // crosses; this arm is what makes the bound true rather than trusted, since
 // the two numbers live in different builds.
 std::string GuiPlatform::clipboard_get_text() {
-    if (!clipboard_road_open()) return clipboard_text_;
-    if (!clipboard_text_.empty() &&
-        clipboard_stamp_ms_ >= clipboard_system_stamp_ms()) {
-        return clipboard_text_;
-    }
+    if (!app_ || !app_->activity || !jni_env_ || !clipboard_get_method_)
+        return std::string();
     JNIEnv* env = jni_env_;
     if (env->PushLocalFrame(4) != 0) {
         env->ExceptionClear();

@@ -1,8 +1,8 @@
 package com.warptempo.gui;
 
+import android.animation.ValueAnimator;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
-import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
@@ -181,6 +181,9 @@ public class MainActivity extends AppCompatActivity {
     // own nativeMotion): the velocity in px a second, the fling's signed
     // distance in px and its duration in ms.
     static native void nativeFling(int velocityX, int distanceX, int durationMs);
+    // THE SYSTEM'S ANIMATIONS (onResume's call; the rule at
+    // src/gui/scroll_physics.h's gui_set_animators_enabled).
+    static native void nativeAnimatorsEnabled(boolean enabled);
     static native void nativeKey(KeyEvent event);
     static native void nativeActivityResumed(boolean resumed);
     static native void nativeDestroy();
@@ -425,9 +428,16 @@ public class MainActivity extends AppCompatActivity {
     // neither ends a RELEASE nor ends a touch, and a pull of the
     // notification shade, which pauses nothing, is no edge either. Neither
     // call blocks.
+    // AND EVERY RESUME HANDS DOWN WHETHER THE SYSTEM'S ANIMATIONS ARE ON
+    // (architect 2026-11-30: the waveform's stretch honors "Remove
+    // animations" as EdgeEffect does, by ValueAnimator.areAnimatorsEnabled;
+    // the rule at src/gui/scroll_physics.h's gui_set_animators_enabled): the
+    // setting is changed in the system's Settings, another screen, so the
+    // return here is where it can have moved.
     @Override
     protected void onResume() {
         super.onResume();
+        nativeAnimatorsEnabled(ValueAnimator.areAnimatorsEnabled());
         nativeActivityResumed(true);
     }
 
@@ -438,10 +448,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // THE SNAPSHOT'S UPCALL (GuiPlatform::publish_ui), ON THE LOOP'S THREAD:
-    // one section's bytes, sent only when they changed, handed whole to the
-    // hub, which keeps the newest block of the section, posts one apply to
-    // the UI thread and returns (UiHub.publish; it never waits on the UI
-    // thread, the contract's upcall rule).
+    // one section's bytes, sent only when they changed, or the burst's end
+    // (section -1), handed whole to the hub, which keeps the newest block of
+    // the section, posts one apply to the UI thread at the burst's end and
+    // returns (UiHub.publish; it never waits on the UI thread, the
+    // contract's upcall rule).
     public void publish(int section, byte[] data) {
         hub.publish(section, data);
     }
@@ -900,29 +911,28 @@ public class MainActivity extends AppCompatActivity {
         session.setActive(active);
     }
 
-    // THE SYSTEM CLIPBOARD'S READ, THE SECOND JNI ROAD UP (architect
-    // 2026-09-03, "if it's cheap, let's go ahead and build it"):
-    // ClipboardManager is a Java object with no NDK surface, so these two
-    // methods are what the native clipboard_get_text calls
-    // (src/gui/platform_android.cpp), on the native loop's thread, exactly as
-    // mediaState is called. getPrimaryClip and getPrimaryClipDescription are
-    // binder calls and are legal from any attached thread; neither needs the
-    // UI thread and neither is posted to a Looper.
+    // THE SYSTEM CLIPBOARD, THE SECOND JNI ROAD UP (the read architect
+    // 2026-09-03, "if it's cheap, let's go ahead and build it"; the write
+    // 2026-11-30, stock): ClipboardManager is a Java object with no NDK
+    // surface, so these two methods are what the native clipboard_set_text
+    // and clipboard_get_text call (src/gui/platform_android.cpp), on the
+    // native loop's thread, exactly as mediaState is called. setPrimaryClip
+    // and getPrimaryClip are binder calls and are legal from any attached
+    // thread; neither needs the UI thread and neither is posted to a Looper.
     //
-    // THERE IS NO WRITE (architect 2026-10-29): Android 13 and later show a
-    // system "Copied" chip on every setPrimaryClip, which no app can turn
-    // off, and he does not want it. The program's copy stays in the native
-    // process with a wall-clock stamp, and the paste takes whichever was
-    // copied later, that copy or the system clip (clipboardTime is the
-    // system side's stamp; the rule at clipboard_set_text's declaration,
-    // src/gui/platform_android.h).
+    // THE PROGRAM'S COPY IS THE SYSTEM CLIPBOARD'S (architect 2026-11-30:
+    // stock; the rule at clipboard_set_text's declaration,
+    // src/gui/platform_android.h): the copy writes it, with the system's own
+    // "Copied" chip on Android 13 and later, and the paste reads it, whoever
+    // copied there.
     //
     // THE PAYLOAD IS BYTES, NOT A String. JNI's GetStringUTFChars speaks
     // MODIFIED UTF-8 -- a supplementary character as two three-byte surrogate
     // halves, U+0000 as C0 80 -- and the product's text is UTF-8 verbatim and
     // round-trips byte-identically (the text ruling in CLAUDE.md;
     // text_editor::replace_selection is the one incoming filter). So the
-    // array crosses raw and the encode happens here, in real UTF-8.
+    // array crosses raw and the encode and the decode happen here, in real
+    // UTF-8.
     //
     // NO synchronized, AND THAT IS DELIBERATE: mediaState takes `this`
     // because it touches the session, the focus request and `released`, all
@@ -942,22 +952,19 @@ public class MainActivity extends AppCompatActivity {
     // clip from being encoded and crossing JNI at all.
     private static final int MAX_CLIPBOARD_BYTES = 1024 * 1024;
 
-    // THE SYSTEM CLIP'S STAMP, ms since the epoch in System.currentTimeMillis'
-    // base (ClipDescription.getTimestamp, API 26; minSdk is 30) -- the base
-    // the native copy's own stamp is taken in, so the two compare directly.
-    // 0 with no clip, no description or a throwable: 0 loses to any copy the
-    // program made, which is what an unreadable stamp should do.
-    public long clipboardTime() {
+    // THE COPY: the native side's UTF-8 bytes as one plain-text clip
+    // (ClipData.newPlainText, no label), the stock write. A throwable is one
+    // logcat line and the copy reaches no clipboard, a rare fault the native
+    // side answers no further.
+    public void clipboardSet(byte[] utf8) {
         try {
             final ClipboardManager clip =
                     (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            if (clip == null) return 0L;
-            final ClipDescription desc = clip.getPrimaryClipDescription();
-            if (desc == null) return 0L;
-            return desc.getTimestamp();
+            if (clip == null || utf8 == null) return;
+            clip.setPrimaryClip(ClipData.newPlainText(
+                    null, new String(utf8, StandardCharsets.UTF_8)));
         } catch (Throwable t) {
-            Log.w(TAG, "clipboard stamp refused", t);
-            return 0L;
+            Log.w(TAG, "clipboard write refused", t);
         }
     }
 

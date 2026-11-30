@@ -114,10 +114,10 @@ void Undo::recompute_dirty() {
     // outside the undo domain whole — nothing pushes it and every push strips
     // it from its snapshot — so nothing about a bracket reaches the history
     // and nothing about it reaches the flag. There is no class to skip.
-    // ITS PICTURES ARE SAVE'S FACE AND SAVE'S DOT (plain_save_actionable and
-    // save_badge_shown, app_state.h), which the roster's per-tick face
-    // comparator repaints and the snapshot republishes on a transition
-    // (main.cpp, ui_snapshot.cpp), so this body owes no damage.
+    // ITS PICTURE IS SAVE'S FACE (plain_save_actionable, app_state.h; Save's
+    // dot is a comparison of its own, save_badge_shown), which the roster's
+    // per-tick face comparator repaints and the snapshot republishes on a
+    // transition (main.cpp, ui_snapshot.cpp), so this body owes no damage.
 }
 
 // THE PUSH HELPERS ALL STRIP THE SESSION-ONLY ITERATION BRACKET from

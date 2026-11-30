@@ -3478,6 +3478,7 @@ struct PromptState {
 struct TrimState {
     int64_t begin_frame = 0;    // whole source frame (int64_t)
     int64_t end_frame   = 0;    // whole source frame (int64_t)
+    bool operator==(const TrimState&) const = default;
 };
 
 // TrimState's own spelling of the shared full-window predicate (the owner and
@@ -3531,6 +3532,7 @@ struct OverviewRecall {
     // The audio view the three above are expressed in ('S' / 'T'), and the
     // only view they are restored in.
     char    audio_view             = 'S';
+    bool operator==(const OverviewRecall&) const = default;
 };
 
 // Navigational bookmark. Holds a snapshot of the fields that define
@@ -3665,6 +3667,9 @@ struct ViewState {
     // file, written through at every change (score_viewer_file.h), never by a
     // save.
     int64_t       score_position = 0;
+    // Member for member (the settings text's memo key, settings_text_unsaved,
+    // save_ops.cpp).
+    bool operator==(const ViewState&) const = default;
 };
 
 // THE A/B AUDITION'S TIMING (architect 2026-08-26) — the paced feel of
@@ -8108,8 +8113,8 @@ struct AppState {
     // recomputed after every persistent push/undo/redo by walking
     // saved_distance against each persistence-affecting entry's op_mode.
     // Drives the unsaved-work question; Save's face reads it beside the
-    // settings file's baseline (plain_save_actionable), and Save's dot reads
-    // its two marker halves (save_badge_shown).
+    // settings file's baseline (plain_save_actionable); Save's dot is no
+    // reader of it (save_badge_shown compares the stores' text).
     //
     // Authoring-class settings — the six engine-block keys (title, scale,
     // bpm, notes, url, cover; editor commits carry undo history) — participate
@@ -8134,13 +8139,21 @@ struct AppState {
     bool        settings_dirty       = false;
     bool        dirty                = false;
     // THE SETTINGS FILE AS THE LAST SAVE OR OPEN LEFT IT: its exact bytes
-    // (live_settings_text, save_ops.h), taken at the project's open, once the
-    // load has settled (run_project, main.cpp), and at every save
+    // (live_settings_text, save_ops.h), taken at the project's open — as the
+    // load returns, and again where the open's hold releases, once the open
+    // has settled (run_project's tick, main.cpp) — and at every save
     // (GuiSaveOps::save). Save's face compares the live text against it
     // (settings_text_unsaved), which is what keeps SAVE live for a change no
     // undo entry carries: the trim, the lock, the views, each tab's camera
     // and playhead.
     std::string saved_settings_text;
+    // THE TWO MARKER FILES AS THE LAST SAVE OR OPEN LEFT THEM: the stores'
+    // text as the save's own writers spell it (format_warpmarkers_text,
+    // format_phaseresetmarkers_text), taken as the load returns and at every
+    // save (take_saved_markers_baseline, save_ops.h). Save's dot compares the
+    // live stores against them (save_badge_shown).
+    std::string saved_warpmarkers_text;
+    std::string saved_phaseresetmarkers_text;
 
     // Target-view live audio buffer. The render pipeline appends
     // synthesised samples here via RenderRequest::output_buffer when the
@@ -14209,14 +14222,16 @@ inline bool plain_save_actionable(const AppState& a) {
 // SAVE'S DIRTY DOT (architect 2026-11-29: Save "should also use a dirty dot
 // ... trim and other non-destructive changes can be saved, but they don't
 // count as a dirty dot"): Material's badge on the Save key (the KEYS
-// section's `badge`, ui_snapshot.cpp) while THE MARKERS differ from the last
-// save — the two marker halves of the dirty flag (Undo::recompute_dirty:
-// an undo entry of either column between the saved point and the live
-// one). The engine keys' half (settings_dirty) keeps SAVE live and shows no
-// dot; so does every change plain_save_actionable reads beyond the flag.
-inline bool save_badge_shown(const AppState& a) {
-    return a.warp_dirty || a.phase_reset_dirty;
-}
+// section's `badge`, ui_snapshot.cpp) while THE MARKERS DIFFER FROM THE LAST
+// SAVE — A COMPARISON (2026-11-30, the ruling's words): either store's text,
+// as the save would write it, against the text the last save or the open
+// left (AppState::saved_warpmarkers_text / saved_phaseresetmarkers_text), so
+// a marker dropped and then deleted by hand shows no dot, as History's dot
+// shows none. Memoized on the two stores' generations and the baseline, so a
+// tick at rest compares nothing. The engine keys keep SAVE live and show no
+// dot; so does every change plain_save_actionable reads beyond the markers.
+// Defined in save_ops.cpp beside the baseline's writer.
+bool save_badge_shown(const AppState& a);
 
 // THE WALK'S TWO WALLS, one predicate per direction (architect 2026-08-30):
 // `,` steps OLDER (index + 1) and `.` NEWER (index − 1) through the ACTIVE

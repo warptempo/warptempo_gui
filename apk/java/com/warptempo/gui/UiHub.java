@@ -95,8 +95,8 @@ import java.util.List;
  * pointers that go down on it.
  *
  * <p>THE THREADS. publish is the native loop's upcall, on the loop's thread:
- * it keeps the newest bytes of the section and posts ONE apply to the main
- * Handler, then returns; it never waits on the UI thread, which may itself be
+ * it keeps the newest bytes of the section, and at the burst's end posts ONE
+ * apply to the main Handler, then returns; it never waits on the UI thread, which may itself be
  * waiting on the loop (the JNI contract's upcall rule,
  * src/gui/android_bridge_glue.cpp's head). Everything else here is the UI
  * thread's.
@@ -114,12 +114,21 @@ final class UiHub {
     private final ViewGroup root;
     private final FrameLayout canvasOverlayHost;
 
-    // THE NEWEST BLOCK PER SECTION, written by publish on the loop's thread
-    // and taken by the apply on the UI thread, under their own small lock
+    // THE BURST'S END, publish's section number for the signal that closes a
+    // tick's sections (src/gui/ui_snapshot.h's kUiBurstEnd: one number,
+    // edited in one act).
+    private static final int BURST_END = -1;
+
+    // THE NEWEST BLOCK PER SECTION, in two stages under their own small lock
     // (never the activity's monitor, which mediaState takes on the loop's
-    // thread and a blocking native's caller must not hold). `applyPosted` is
-    // true while one apply is queued on the main Handler.
+    // thread and a blocking native's caller must not hold): `burst` gathers
+    // the sections of the burst the loop is publishing now, `pending` holds
+    // the newest of every burst already ended, which the apply takes whole.
+    // A section reaches `pending` only at its burst's end, so an apply never
+    // sees part of a burst. `applyPosted` is true while one apply is queued
+    // on the main Handler.
     private final Object publishLock = new Object();
+    private final byte[][] burst = new byte[UiModels.SECTION_COUNT][];
     private final byte[][] pending = new byte[UiModels.SECTION_COUNT][];
     private boolean applyPosted;
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
@@ -242,20 +251,34 @@ final class UiHub {
 
     /**
      * THE SNAPSHOT'S UPCALL (MainActivity.publish hands it on), ON THE LOOP'S
-     * THREAD: one section's bytes, sent only when they changed. A section the
-     * chrome does not know is one logcat line.
+     * THREAD: one section's bytes, sent only when they changed, or THE
+     * BURST'S END (BURST_END, no bytes), sent once after a tick's last
+     * changed section. A section is gathered into the burst; the burst's end
+     * hands the burst's sections over and posts the one apply, so A BURST IS
+     * ONE PASS (the listener's rules above). A section the chrome does not
+     * know is one logcat line.
      */
     void publish(int section, byte[] data) {
+        if (section == BURST_END) {
+            synchronized (publishLock) {
+                for (int s = 0; s < UiModels.SECTION_COUNT; ++s) {
+                    if (burst[s] == null) continue;
+                    pending[s] = burst[s];
+                    burst[s] = null;
+                }
+                if (applyPosted) return;
+                applyPosted = true;
+            }
+            uiHandler.post(apply);
+            return;
+        }
         if (section < 0 || section >= UiModels.SECTION_COUNT || data == null) {
             Log.w(TAG, "snapshot: section " + section + " is not the chrome's");
             return;
         }
         synchronized (publishLock) {
-            pending[section] = data;
-            if (applyPosted) return;
-            applyPosted = true;
+            burst[section] = data;
         }
-        uiHandler.post(apply);
     }
 
     // THE APPLY, ON THE UI THREAD: every section's newest block taken at

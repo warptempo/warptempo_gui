@@ -10,9 +10,10 @@
 // AppState::canvas_scroll, its bodies GuiInputHandler's in canvas_scroll.cpp.
 //
 // WHOSE NUMBERS. The velocity is Android's (VelocityTracker, in CanvasView);
-// the fling's distance and duration are Android's on this device (the
-// platform's scrollers asked once at the lift, in CanvasView: the scroll
-// friction and the display's density are inside them); the curve between
+// the fling's distance and duration are Android's on this device (one
+// android.widget.Scroller's one fling, asked once at the lift, in
+// CanvasView: the scroll friction and the display's density are inside it);
+// the curve between
 // them, the edge's spring and the stretch's picture are ports of the
 // framework's own code (scroll_physics.h, stretch_mapping.h), and how a
 // list feeds them is RecyclerView's, restated at each body.
@@ -89,6 +90,11 @@
 // rightward travel and the end's for leftward: RecyclerView stretches a list
 // too short to scroll the same way (its pulls ask only that the over-scroll
 // mode is not OVER_SCROLL_NEVER).
+// WITH THE SYSTEM'S ANIMATIONS OFF ("Remove animations"; architect
+// 2026-11-30) no edge stretches: a pull takes nothing, a wall absorbs
+// nothing and a fling stops at it, EdgeEffect's own rule
+// (gui_set_animators_enabled, scroll_physics.h). The fling itself still
+// runs, as a stock list's scroller does.
 // THE PICTURE is the frame the app draws at the wall shown through HWUI's
 // mapping over the rows that scroll with the song — the ruler, the marker
 // lane and the canvas as one picture (canvas_scroll_rect); the trim trough
@@ -116,10 +122,11 @@ struct GuiRect;
 // THE LIFT'S FLING, AS ANDROID ANSWERED IT (CanvasView; the JNI contract's
 // nativeFling line at android_bridge_glue.cpp's head): the lifting pointer's
 // velocity along x (VelocityTracker, device px a second, positive
-// rightward), and the fling the platform makes of it — its signed distance
-// in device px (OverScroller.fling's getFinalX from 0) and its duration in
-// milliseconds (Scroller.fling's getDuration: the two scrollers compute the
-// duration by one formula, and only Scroller's is public).
+// rightward), and the fling the platform makes of it, BOTH NUMBERS ONE
+// Scroller's OWN — its signed distance in device px (Scroller.fling's
+// getFinalX from 0) and its duration in milliseconds (its getDuration), so
+// the pair is one fling's however a build tunes the platform's scrollers
+// (CanvasView's class comment says why it is Scroller's).
 struct GuiFlingOffer {
     int velocity_px_s = 0;
     int distance_px   = 0;
@@ -169,6 +176,16 @@ struct GuiCanvasScroll {
     // down, off the pan zone) delivers is swallowed. Written at every first
     // contact's down, cleared by the swallow.
     bool caught = false;
+
+    // THE CONTACT STREAM ZOOMED: raised by every zoom frame of the stream
+    // (apply_touch_nav_update's every-zoom-frame line: a pinch's, the
+    // barrel's), lowered at every first contact's down and at the stream's
+    // end. A ZOOM NEVER ENDS IN A FLING (the rule above, NOTHING ELSE HAS
+    // INERTIA): the stream's own pan after its zoom — the barrel let go a
+    // moment before the tip lifts, a pinch's survivor — seats a pan whose
+    // lift carries the zoom drag's velocity, and the lift's fork refuses it
+    // here (lift_canvas_scroll).
+    bool zoomed = false;
 
     // Whether any of it is in motion or showing: the one test every tick
     // and every pre-paint of a still canvas pays.

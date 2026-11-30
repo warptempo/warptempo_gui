@@ -10,7 +10,8 @@
 // NINE SECTIONS, each a little-endian byte block (ints, length-prefixed
 // UTF-8 bytes; bytes, never a jstring, the rule recorded at
 // MainActivity.clipboardGet), each PUBLISHED ALONE AND ONLY WHEN ITS BYTES
-// DIFFER from the last published copy. EACH LAYOUT IS STATED ONCE, AT ITS
+// DIFFER from the last published copy, a tick's changed sections closed by
+// the burst's end (kUiBurstEnd). EACH LAYOUT IS STATED ONCE, AT ITS
 // WRITER in ui_snapshot.cpp (write_roster, write_keys, write_bar,
 // write_overlay, write_modal, write_editor, write_notices, write_scrub,
 // write_timestamp),
@@ -49,6 +50,7 @@
 class GuiHistoryPrefetch;
 class GuiPlatform;
 class GuiPlayback;
+struct GuiInputHandler;
 
 // The section numbers (publish's `section`); the Java decoder's SECTION_*
 // constants are this list, edited in one act.
@@ -62,6 +64,12 @@ inline constexpr int32_t kUiSectionNotices = 6;
 inline constexpr int32_t kUiSectionScrub   = 7;
 inline constexpr int32_t kUiSectionTimestamp = 8;
 inline constexpr int32_t kUiSectionCount   = 9;
+// THE BURST'S END (architect 2026-11-30: a burst is one pass): no section,
+// publish's `section` -1 with no bytes, sent once after the tick's last
+// changed section and never on a tick that changed none. The hub posts its
+// apply at this alone (UiHub.publish), so a tick's sections reach the
+// surfaces in one pass. The Java hub's BURST_END is this number.
+inline constexpr int32_t kUiBurstEnd       = -1;
 
 // A PROJECT'S OPEN (main.cpp, once per project set, before its first tick):
 // mints the notices' epoch, since a project's cards number from 1 again
@@ -72,14 +80,19 @@ void ui_snapshot_begin_project();
 // The epoch the NOTICES section carries now (CardDismiss's session).
 uint64_t ui_snapshot_notices_epoch();
 
-// THE PUBLISH, one call from the tick (main.cpp), after the face comparator
-// and its tooltip compares: each section built from the live state and sent
-// only where its bytes changed. `history` is the history walk's prefetch
-// store, which the History key's dirty dot reads (write_keys). Loop thread
-// only.
+// THE PUBLISH, from the tick (main.cpp), after the face comparator and its
+// tooltip compares, and once more in a set's first tick just before the
+// open's held frame (the empty state, so the old project's chrome leaves at
+// the switch): each section built from the live state and sent only where
+// its bytes changed, the two moving sections at most once a frame beat
+// (THE MOVING SECTIONS at the definition), then the burst's end
+// (kUiBurstEnd) where any section went. `history` is the history walk's
+// prefetch store, which the History key's dirty dot reads (write_keys);
+// `input` carries a scrub drag's knob (write_scrub). Loop thread only.
 void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
                          const GuiAudio& audio, const GuiPlayback& playback,
-                         const GuiHistoryPrefetch& history);
+                         const GuiHistoryPrefetch& history,
+                         const GuiInputHandler& input);
 
 // WAS THE ROSTER KEY AT `index` LAST PUBLISHED PRESENT AND ENABLED? The
 // key tap's as-published gate (GuiInputHandler::ui_key_tap): the chrome's

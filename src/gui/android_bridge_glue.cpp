@@ -73,6 +73,12 @@
 //       (VelocityTracker), and the fling the platform makes of it, its
 //       signed distance in px and its duration in ms. The SAME QUEUE as the
 //       events, so it is drained just ahead of the lift it belongs to.
+//   static native void nativeAnimatorsEnabled(boolean enabled);
+//       THE SYSTEM'S ANIMATIONS (architect 2026-11-30; the rule at
+//       scroll_physics.h's gui_set_animators_enabled):
+//       ValueAnimator.areAnimatorsEnabled() as onResume reads it, every
+//       onResume ("Remove animations" off -> false). No queue: one atomic,
+//       read by the stretch on the loop thread.
 //   static native void nativeKey(android.view.KeyEvent event);
 //       Back: an OnBackPressedCallback sends a KeyEvent(ACTION_UP,
 //       KEYCODE_BACK) (a DOWN may precede it; it acts nothing).
@@ -117,10 +123,16 @@
 //       Java keeps the newest block per section and posts the work to the UI
 //       thread (UiHub). The sections and their numbers are ui_snapshot.h's;
 //       their byte layouts are stated at their writers in ui_snapshot.cpp.
+//       THE BURST'S END is the same call with section -1 and no bytes
+//       (ui_snapshot.h's kUiBurstEnd), once after a tick's last changed
+//       section: the hub posts its apply there alone, so a tick's sections
+//       reach the surfaces in one pass.
 //   public void finishFromNative()
 //       THE QUIT (finish_activity_once, platform_android.cpp; at most once):
 //       posts finish() to the UI thread and returns.
-//   mediaState(...), clipboardGet(), clipboardTime(): unchanged.
+//   mediaState(...), clipboardSet(byte[] utf8), clipboardGet(): the car's
+//       state and the system clipboard's write and read
+//       (GuiPlatform::clipboard_set_text's rule).
 //   (FLAG_KEEP_SCREEN_ON is Java's: the window flag NativeActivity's
 //   ANativeActivity_setWindowFlags set is now set by MainActivity.)
 //
@@ -563,6 +575,16 @@ Java_com_warptempo_gui_MainActivity_nativeFling(JNIEnv* /*env*/,
                                static_cast<int>(distance_x),
                                static_cast<int>(duration_ms)};
     enqueue(*b, item);
+}
+
+// THE SYSTEM'S ANIMATIONS (the contract's nativeAnimatorsEnabled): one
+// atomic, no queue item — the stretch reads it where EdgeEffect reads its
+// own (gui_animators_enabled, scroll_physics.h).
+extern "C" JNIEXPORT void JNICALL
+Java_com_warptempo_gui_MainActivity_nativeAnimatorsEnabled(JNIEnv* /*env*/,
+                                                           jclass /*clazz*/,
+                                                           jboolean enabled) {
+    gui_set_animators_enabled(enabled == JNI_TRUE);
 }
 
 extern "C" JNIEXPORT void JNICALL

@@ -2138,6 +2138,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // load branch): the open's release waits on it (the tick's release
     // block; platform.h's head).
     bool open_loaded = false;
+    // THE SETTINGS FILE'S SETTLED BASELINE IS TAKEN (its one writer, the
+    // tick's release block): once, at the open's release.
+    bool settings_baseline_settled = false;
 
     // THE SESSION'S FATAL-LOAD BIT (2026-08-29), the ONE owner of this
     // session's non-zero exit status. Every in-session load refusal is
@@ -2201,7 +2204,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // command the activity bridge takes off the ordered queue, in its place
     // among the touches. Dropped under the open's hold, as a key is (the
     // chrome may still show the project that is going), and CLEARED AT THE
-    // SESSION'S TAIL beside the car's hook, for the same reason. The
+    // SESSION'S TAIL beside the car's hook, so no hook outlives the set it
+    // captures. NOTHING DRAINS THE QUEUE BETWEEN TWO SESSIONS, so a command
+    // sent meanwhile waits there and reaches the next set's hook under its
+    // open's hold, which drops it. The
     // project's notices epoch is minted here, once per set
     // (ui_snapshot_begin_project).
     ui_snapshot_begin_project();
@@ -2597,6 +2603,15 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             //   * NO CARD, NO TOOLTIP, NO OVERLAY: none can stand in a fresh
             //     set before its load (every press is dropped, and nothing
             //     raises a card ahead of the load).
+            // AND THE MATERIAL CHROME TAKES THE SAME EMPTY STATE FIRST
+            // (architect 2026-11-30; ui_snapshot.h): this set's snapshot,
+            // published once before the load blocks the loop, so the old
+            // project's chooser, question, name and keys leave the screen at
+            // the switch, as a stock chooser closes at the pick — the bare
+            // bar, no overlay, no question, no editor. The load blocks the
+            // loop thread alone; the UI thread applies the burst meanwhile.
+            ui_snapshot_publish(gui, app, audio, playback, history_prefetch,
+                                input_handler);
             gui.present_held_frame();
             // THE WHOLE RESOLVED PROJECT, not just its source path: the load
             // takes the project's NAME from here rather than deriving one from
@@ -2623,9 +2638,14 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             }
             open_loaded = true;
             // THE SETTINGS FILE'S BASELINE (AppState::saved_settings_text):
-            // the bytes a save would write now that the load has settled, so
-            // an open with nothing changed leaves SAVE grey.
+            // the bytes a save would write as the load leaves them, so SAVE
+            // stands grey through the hold; TAKEN AGAIN WHERE THE HOLD
+            // RELEASES (the release block below), after the ticks that
+            // settle the open (the live-domain clamps), so an open with no
+            // act leaves SAVE grey. THE MARKERS' BASELINE beside it (Save's
+            // dot, save_badge_shown): the stores as the load left them.
             app.saved_settings_text = live_settings_text(app);
+            take_saved_markers_baseline(app);
             // THE REMEMBERED PROJECT (2026-08-27): every successful open —
             // startup's included — writes its name into the device config's
             // last_project, the program's own writer of that file (the
@@ -2800,8 +2820,18 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // is a no-op while one is owed.
         if (open_loaded && gui.presentation_held()) {
             paint_handler.flush_owed_waveform_rebuild();
-            if (paint_handler.live_plate_published())
+            if (paint_handler.live_plate_published()) {
+                // SAVE'S BASELINE, SETTLED (2026-11-30: Save never stands
+                // lit after an open with no act): the settings file's
+                // text as the settled open shows it, once, at the release —
+                // every press is dropped until then, so nothing of his is in
+                // it.
+                if (!settings_baseline_settled) {
+                    settings_baseline_settled = true;
+                    app.saved_settings_text = live_settings_text(app);
+                }
                 gui.release_presentation();
+            }
         }
 
         // THE REDESIGNED BUTTONS' STATE-VECTOR STALENESS COMPARATOR — the ONE
@@ -3143,7 +3173,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // the cards and the scrub, each section published only when its
         // bytes changed. Above the loading return, like the comparator, so a
         // load's edges reach the chrome.
-        ui_snapshot_publish(gui, app, audio, playback, history_prefetch);
+        ui_snapshot_publish(gui, app, audio, playback, history_prefetch,
+                            input_handler);
 
         // THE SCORE VIEWER'S ROW, the roster's comparator for the second
         // stash (2026-10-26; strictly as-painted, architect 2026-09-24):
@@ -3862,7 +3893,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // cleared where the other handlers are not): its producer is another
     // thread that keeps producing between sessions.
     gui.set_on_media_command({});
-    // And the Material chrome's command hook (its install above).
+    // And the Material chrome's command hook (its install above), so it
+    // outlives nothing it captures; a command sent from here to the next
+    // set's first pump waits in the ordered queue (nothing drains it in the
+    // gap) and meets that set's open's hold, which drops it.
     gui.set_on_ui_command({});
     // ON ANDROID THIS IS ONE STREAM STOP AND ONE START PER REOPEN: the AAudio
     // stream stays started between plays (the car's Bluetooth stutter,

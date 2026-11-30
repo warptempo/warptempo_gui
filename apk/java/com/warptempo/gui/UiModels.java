@@ -476,7 +476,9 @@ final class UiModels {
      * where none stands. `position` stands in [0, length]: frames from the
      * scrub's start on a time scrub (seconds are position / rate), a page's
      * index in the range on a page scrub. While the transport sounds the
-     * position arrives at the native tick's cadence.
+     * position arrives at most once a frame beat of the canvas, and while a
+     * drag holds the knob the position and the label are the knob's own
+     * (the drop's), so the time beside the slider follows it.
      */
     static final class Scrub {
         static final int KIND_NONE  = 0;

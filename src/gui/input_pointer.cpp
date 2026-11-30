@@ -1679,6 +1679,9 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
     // edge back to the pan) seats afresh on its own first frame, which is
     // what keeps the downgrade clean.
     if (f.two_finger || one_finger_zoom) app.touch_nav_zoom.pan_seated = false;
+    // AND THE STREAM IS MARKED ZOOMED, so its lift flings nothing (architect
+    // 2026-11-29; GuiCanvasScroll::zoomed, canvas_scroll.h).
+    if (f.two_finger || one_finger_zoom) app.canvas_scroll.zoomed = true;
 
     // THE GESTURE'S SURFACE IS DECIDED AT ITS START (architect 2026-10-16:
     // "all gestures that start on waveform can continue on chrome"). Every
