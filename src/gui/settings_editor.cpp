@@ -213,8 +213,8 @@ std::optional<std::string> recall_setting_value(const AppState& app,
 // opener (2026-10-28), whose rows are this editor's one road
 // (GuiInputHandler::settings_page_commit) — is on the read-only allowlist
 // (read_only_key_blocked's is_settings_page), which the iteration gate
-// inherits, and the top icon row's SETUP key — the chord's pointer spelling —
-// stays lit under both, so a locked ACTIVE tab keeps its road to the device
+// inherits, and the SETUP key — the chord's spelling on glass —
+// stays live under both, so a locked ACTIVE tab keeps its road to the device
 // keys. The entry holds THE OPENED KEY'S VALUE ALONE (architect 2026-11-19:
 // "One, agree."): nothing typed names another key, so no key
 // without an editable row — a tab's read-only bit, the view keys, the
@@ -255,10 +255,9 @@ void GuiSettingsEditor::open(const std::string& key) {
     (void)text_editor::replace_selection(app.settings_editor,
                                          setting_value(key));
     text_editor::select_whole_text(app.settings_editor);
-    // A MODAL OPEN damages the whole window: the modal's rect does not exist
-    // before its first paint (the stash is the painter's), so the status-row
-    // owner's modal rider cannot cover it here. Every later repaint of the
-    // session rides that owner (viewport.cpp).
+    // A MODAL OPEN damages the whole canvas: the editor's field is the
+    // chrome's, off the EDITOR section, and the canvas under it repaints
+    // whole once.
     viewport.invalidate_all();
 }
 
@@ -349,7 +348,7 @@ bool GuiSettingsEditor::commit_gui_setting(const std::string& key,
         const GuiScoreViewerValue& v = **sv;
         // THE FOLDER: the commit READS IT, the load's own road
         // (score_pages.h's three outcomes), so a typed path is the score on
-        // screen at the Enter — the SCORE key lit or grey by the next frame. A
+        // screen at the commit — the SCORE key live or grey by the next publish. A
         // MALFORMED pages.txt refuses here with the reader's own reason, the
         // editor's immediate courtesy (the load would take it as no score
         // and one stderr line); an ABSENT folder commits, the key grey and a
@@ -631,7 +630,7 @@ void GuiSettingsEditor::commit() {
 // project is opened first — a rename-by-hand case, accepted.
 // `waveform_grow` (2026-10-31): AT ONCE, live, no card — its arm below.
 // The
-// commit is the line editor's Enter for the keys whose row opens it,
+// commit is the line editor's commit for the keys whose row opens it,
 // and a list row's tap for the key with a value list
 // (kSettingsValueListKeys, settings_editor.h), whose rows open the list and
 // never the line editor — ONE BODY BEHIND BOTH DOORS (apply_device_setting

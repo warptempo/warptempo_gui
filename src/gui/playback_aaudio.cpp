@@ -83,7 +83,7 @@
 // (Android's Bluetooth stack gives the car up after 15 s, the link drops and
 // comes back), and whether an idle link spares the miss is unproven (the
 // tablet's log of the car test: docs/engineering/android_notes.md §11.4a).
-// The top icon row's RELEASE lamp (RedesignButton::IconRelease)
+// The RELEASE lamp (RedesignButton::IconRelease, a key of the chrome)
 // closes the stream ON PURPOSE: the act (GuiPlayback::release_device) is the
 // dead-stream state below entered by choice — the latch, the rate 0, the
 // playing bit down, no stream — plus the one fact `suppressed`, the lamp.
@@ -182,8 +182,8 @@ struct GuiPlayback::Impl {
     // (recorded 2026-09-02): there
     // the render player stands, and under it the waveform scanner is not
     // sampled or painted (main.cpp's pre-paint hook returns above it) — the
-    // only moving picture is the modal row's play-scrub and its clock, neither
-    // registered against a waveform.
+    // only moving picture is the player's scrub and its time label (the SCRUB
+    // section), neither registered against a waveform.
     GuiPlaybackState state;
 
     // MAIN THREAD ONLY (the head comment's threading block). `started` is
@@ -601,7 +601,7 @@ bool ensure_device_started(GuiPlayback::Impl& impl, const char* ender) {
 // stream-lifetime figure rides in the same line, unsubtracted, because it is
 // the one number that says whether this device drops frames at all.
 //
-// A DIAGNOSTIC AND NOTHING MORE: no notification card, no status line, no
+// A DIAGNOSTIC AND NOTHING MORE: no notification card, no line on screen, no
 // engine behaviour. An underrun is already audible, and the product cannot
 // grow the buffer without giving up the LOW_LATENCY mode the car's transport
 // wants — so the honest answer is to be able to name what happened, not to

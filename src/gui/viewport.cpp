@@ -77,8 +77,8 @@ int64_t Viewport::trim_end_sample()   const { return trim_range().second; }
 
 // WHERE A Home / End JUMP WOULD LAND THE CURSOR — the contract, the two arms,
 // the clamp's purpose and the four readers are all at the declaration
-// (app_state.h): the live Home / End, their shift forms (the bottom icon
-// row's START and END keys' plain and shift presses) and the mode's absolute
+// (app_state.h): the live Home / End, their shift forms (the chrome's
+// START and END keys' taps and holds) and the mode's absolute
 // jumps spell one bound once instead of once per route, and
 // playhead_end_jump_actionable just below, the jump acts' "would this form
 // change anything" owner, is how the acts' own no-op refusals read this
@@ -263,7 +263,7 @@ void Viewport::move_playhead_to(int64_t new_sample) {
 // drag_playhead_to: THE MOVEMENT OWNER'S ACT AT A DRAG'S CADENCE — THE RULER
 // HEAD'S DRAG (architect 2026-11-16, the beats: a motion's frame repaints
 // what it moved and nothing else, so it is a small repaint, less of the
-// chrome redrawn and uploaded; the GPU draws every frame whole,
+// lanes redrawn and uploaded; the GPU draws every frame whole,
 // GuiPlatform::present). ONE CALLER, the
 // head drag's step (GuiInputHandler::place_playhead_at_click_column under
 // its `head_drag`; ScrollDragState::head_drag, app_state.h): every motion of
@@ -272,7 +272,7 @@ void Viewport::move_playhead_to(int64_t new_sample) {
 // THE ACT IS move_playhead_to's, WHOLE — the audition's end, the hold put
 // out, then the reseat's own body: the live-domain clamp, the keep-visible
 // edge-align and its synchronous plate render, the follow bit kept, the
-// clock, the predictor's resync where a play is in flight (none is: the
+// predictor's resync where a play is in flight (none is: the
 // placement stops a live play ahead of its first write,
 // place_playhead_at_click_column). ONLY THE DAMAGE OF A MOVE THAT SCROLLED
 // NOTHING IS NARROWED (reseat_playhead's `own_columns`): the playhead's own
@@ -509,9 +509,10 @@ void Viewport::reseat_playhead(int64_t new_sample, bool own_columns) {
         // through. What the cursor's move changes beside its own head and
         // line: the cursor's line appearing on or yielding to a selection
         // stem's exact place (inside this rect — it is this line that is
-        // drawn or not; the stem itself reads no cursor) and the clock cell
-        // (below); the keys whose face reads the cursor are the tick's
-        // comparator's (main.cpp).
+        // drawn or not; the stem itself reads no cursor); the timestamp and
+        // the keys whose face reads the cursor are the chrome's, republished
+        // when their bytes move (the TIMESTAMP and KEYS sections,
+        // ui_snapshot.cpp).
         if (narrow)
             invalidate_playhead_columns(old_px, plate_playhead_column_());
         else
@@ -579,8 +580,8 @@ void Viewport::translate_playhead_to(int64_t new_sample) {
 // marker drag's frame repaints what moved and nothing else): the playhead's
 // narrow rect (playhead_invalidate_rect, main.cpp — the head's painted reach
 // from the viewport's lanes' top row through the waveform's foot, which
-// holds the head in the ruler and the line on the canvas and nothing of the
-// top icon row) at the cursor's OLD COLUMN AND ITS
+// holds the head in the ruler and the line on the canvas) at the cursor's
+// OLD COLUMN AND ITS
 // NEW ONE, BOTH ON THE PLATE BASIS (the playheads' damage rule,
 // playhead_pixel_x, app_state.h: the cursor's pixels are plate-registered) —
 // the old column derived before the write and the new after it, never
@@ -592,13 +593,15 @@ void Viewport::translate_playhead_to(int64_t new_sample) {
 // (viewport.h). SOUND UNDER THE DRAG: the displayed basis is frozen for its
 // life (displayed_basis_frozen, app_state.h — no plate is dispatched or
 // published and no gesture path reaches a synchronous plate rebuild), and a
-// plate that does publish damages the whole area itself. The clock cell,
-// which reads the cursor's time, is damaged beside it. What else a motion
+// plate that does publish damages the whole area itself. The timestamp,
+// which reads the cursor's time, is the chrome's (the TIMESTAMP section,
+// ui_snapshot.cpp) and owes the canvas nothing. What else a motion
 // changes — the dragged cue, its stem, the lead-in ring — is the flag
 // cache's rebuild's, run by the same event (apply_drag_motion; the damage at
 // maybe_rebuild_flag_cache's tail), the stem's rect repainting the cursor's
 // line where the stem hides or uncovers it (the coincident lines). THE KEYS
-// whose face reads the cursor are the tick's comparator's (main.cpp).
+// whose face reads the cursor are the KEYS section's (ui_snapshot.cpp),
+// republished when their bytes move.
 // THE WHOLE AREA STAYS where the narrow shape cannot be trusted: the hook
 // unwired, or a clamp that did move the camera.
 // NO RENDER and NO PREDICTOR RESYNC: the drag's plate does not move, and the
@@ -664,10 +667,10 @@ void Viewport::clamp_display_state_to_live_domain() {
 
 // WHERE ONE ARROW STEP WOULD LAND THE CURSOR — the contract is at the
 // declaration (app_state.h); the arithmetic is move_playhead_by_arrow_step's
-// own, which reads this for its landing, the Left / Right buttons' face
-// reading the same owner. The degenerate cases — no audio, a dead sample
-// rate under the millisecond — answer the resting cursor
-// itself, so a step there is a no-op and the face greys.
+// own, which reads this for its landing, the Left / Right keys' enabled
+// bit (KEYS) reading the same owner. The degenerate cases — no audio, a
+// dead sample rate under the millisecond — answer the resting cursor
+// itself, so a step there is a no-op and the key greys.
 int64_t playhead_arrow_step_landing(const AppState& app, const GuiAudio& audio,
                                     HorizontalArrowStep step) {
     if (audio.total_frames() <= 0) return app.playhead_cursor_sample;
@@ -705,8 +708,8 @@ void Viewport::move_playhead_by_arrow_step(HorizontalArrowStep step) {
     // COLUMN ONE HOP (architect 2026-09-21), exactly kRs target frames. So a
     // step means the same frames whatever the camera, and Right then Left
     // returns the cursor to its frame off the walls. THE WHOLE ARITHMETIC
-    // LIVES AT playhead_arrow_step_landing, the Left / Right buttons' face
-    // reading the same landing; move_playhead_to still owns the walls and the
+    // LIVES AT playhead_arrow_step_landing, the Left / Right keys' enabled
+    // bit reading the same landing; move_playhead_to still owns the walls and the
     // keep-visible edge-align, which pages the view exactly where a step
     // carries the cursor off screen (reseat_playhead_to); a step at a wall
     // still reaches move_playhead_to, whose unconditional audition end is the
@@ -752,14 +755,14 @@ void Viewport::apply_zoom_change(double new_zoom_level) {
     clamp_viewport_start(app, audio, ViewportLattice::Exact);
 
     invalidate_waveform_area();
-    // A CHECK, NOT A REPAINT, OF THE CLOCK: a zoom moves the viewport, never
-    // the playhead or the scanner, so the clock's value cannot change here —
-    // the record for all three zoom appliers is at owe_clock_check's
-    // declaration (viewport.h).
+    // NOTHING OF THE TIMESTAMP: a zoom moves the viewport, never the
+    // playhead or the scanner, so the timestamp's words (the chrome's
+    // TIMESTAMP section) cannot change here — the record for all three zoom
+    // appliers.
     // Flags live in the top strip — rect positions change when the viewport
-    // scale changes (the selected marker's lane text rides its flag there;
-    // the status bar says nothing a zoom can move). The top strip's rows
-    // above the viewport's lanes are owed a check (damage_window_top_rows).
+    // scale changes (the selected marker's lane text rides its flag there).
+    // The top strip's rows are damaged with the lanes
+    // (damage_window_top_rows).
     const GuiRect ts = top_strip_area(app);
     damage_window_top_rows(app, gui, ts.y + ts.h);
     if (playback.is_playing()) playback.resync_predictor();
@@ -846,11 +849,10 @@ void Viewport::apply_strip_drag_zoom(double new_zoom_level, double anchor_sample
     // cannot read a wall-saturated no-op as movement.
 
     invalidate_waveform_area();
-    // A check of the clock, like apply_zoom_change's (the record is at
-    // owe_clock_check's declaration, viewport.h).
+    // Nothing of the timestamp, as at apply_zoom_change.
     // Flags live in the top strip — rect positions change when the viewport
-    // scale or start changes (the rows above the viewport's lanes owed a
-    // check, damage_window_top_rows).
+    // scale or start changes (the top strip's rows damaged with the lanes,
+    // damage_window_top_rows).
     const GuiRect ts = top_strip_area(app);
     damage_window_top_rows(app, gui, ts.y + ts.h);
 
@@ -893,7 +895,7 @@ void Viewport::apply_strip_drag_zoom(double new_zoom_level, double anchor_sample
 // the recall exactly as a Ctrl+drag zoom there does — the next `0` zooms out
 // again, stamping the stepped view. A step never writes the recall stamp,
 // so steps taken before FIT leave the view FIT returns to as FIT stamped it.
-// THE LEADING RETURN IS THE ONE OWNER the two keys' faces read
+// THE LEADING RETURN IS THE ONE OWNER the two keys' enabled bits read
 // (zoom_step_actionable, app_state.h): at its wall the step is a consumed,
 // silent no-op and the key greys there.
 //
@@ -1014,10 +1016,9 @@ void Viewport::apply_zoom_to_start(double new_zoom_level, int64_t new_start,
     // bare `0`'s restore being what reach here.
 
     invalidate_waveform_area();
-    // A check of the clock, like apply_zoom_change's (the record is at
-    // owe_clock_check's declaration, viewport.h).
+    // Nothing of the timestamp, as at apply_zoom_change.
     // Flags live in the top strip — rect positions change with the viewport
-    // (the rows above the viewport's lanes owed a check,
+    // (the top strip's rows damaged with the lanes,
     // damage_window_top_rows).
     const GuiRect ts = top_strip_area(app);
     damage_window_top_rows(app, gui, ts.y + ts.h);

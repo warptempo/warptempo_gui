@@ -169,12 +169,12 @@ inline constexpr const char* kHistoryUnavailable = "History is unavailable";
 // against two different "other sides", and the view offers both.
 //
 // WHICH ONE IS SHOWING IS THE VISIT'S, not a tab: AppState::HistoryMode's
-// `cumulative` is the bit (its contract lives at that field), bare `u` and
-// the top icon row's Cumulative lamp toggle it, and it is OFF — iterative —
+// `cumulative` is the bit (its contract lives at that field), bare `u` — the
+// Cumulative lamp's chord (HistoryCumulative) — toggles it, and it is OFF — iterative —
 // at every entry, the mode's own struct being reset whole at both edges
 // (architect 2026-11-17: CUMUL "like session already does"). THE WALK
-// SOURCE is the top icon row's WALK LAMP and bare `g` (2026-09-04); neither
-// surface touches the reading.
+// SOURCE is the WALK LAMP (SessionHistory), bare `g` (2026-09-04); neither
+// key touches the reading.
 //
 //   ITERATIVE — the viewed checkpoint as the OLD side, against THE NEXT-NEWER
 //   ITEM as the new one. It compares FORWARD, toward now: the next-newer
@@ -221,9 +221,9 @@ enum class GuiHistoryCompare {
 
 // WHICH WALK THE VIEW IS READING (architect 2026-08-07). The view has a SECOND
 // WALK SOURCE beside the committed history: THE SESSION'S OWN UNDO/REDO
-// TIMELINE. The top icon row's WALK LAMP on bare `g` selects THIS axis and
+// TIMELINE. The WALK LAMP (SessionHistory, bare `g`) selects THIS axis and
 // only this one — "Remote" and "Local" (2026-08-08); the OTHER axis, the
-// reading, is the top icon row's Cumulative lamp.
+// reading, is the Cumulative lamp (HistoryCumulative).
 //
 //   COMMIT — the checkpoint walk: the piece's committed
 //   sidecar history, matched by name under `projects/` (the file head owns the
@@ -239,9 +239,7 @@ enum class GuiHistoryCompare {
 //   walk already speaks.
 //
 // THE DELTA VOCABULARY IS IDENTICAL on both, which is what makes one lane serve
-// them: the six entry vectors (the lane's items, summed into the walk line's
-// `<N> markers changed`) and the `scale` pair whose change the walk line
-// reports (`Scale changed`).
+// them: the six entry vectors (the lane's items) and the `scale` pair.
 // Viewport, trim and the rest of the GUI-kind keys never appear, because they
 // are not undoable.
 enum class GuiHistoryWalkSource {
@@ -353,18 +351,17 @@ struct GuiHistoryCommitDelta {
     std::vector<GuiHistoryPhaseResetEntry>  phase_reset_removed;
     std::vector<GuiHistoryPhaseResetChange> phase_reset_changed;
 
-    // THE SCALE IS THE ONLY SETTINGS KEY THIS MODE DISPLAYS (architect's
+    // THE SCALE IS THE ONLY SETTINGS KEY THIS MODEL COMPARES (architect's
     // ruling, kept 2026-10-28) — a recorded asymmetry, not an oversight: every
     // other settings delta (title, bpm, notes, url, cover, every per-tab
-    // view-state key) is deliberately absent from the walk line, whose
-    // `Scale changed` segment reads `scale_changed` alone
-    // (history_walk_line, paint_handler.cpp), so the mode shows authoring
+    // view-state key) is deliberately absent, so the model holds authoring
     // history rather than session bookkeeping. The tokens are the `scale=`
     // value text VERBATIM from each side, empty where that side carried no
     // `scale=` line at all; they are the comparison's operands, and no
-    // surface shows them (architect 2026-11-27: "just simply say the words
-    // scale changed, and the user can load in place and see the old
-    // scale").
+    // surface shows them (architect 2026-11-27: "the user can load in place
+    // and see the old scale"). NO SURFACE READS `scale_changed` EITHER: no
+    // standing line is published, the history walk's among them (architect
+    // 2026-11-29; ui_snapshot.h's head).
     std::string then_scale_token;
     std::string now_scale_token;
     bool        scale_changed = false;
@@ -449,9 +446,10 @@ struct GuiHistoryCommitSidecars {
     std::string sha;
     // THE COMMIT'S COMMITTER TIME, UTC seconds (GuiGitWalkCommit, git_repo.h)
     // — THE WALK'S, set by scan_history_walk from walk_head's answer, so every
-    // member of the prefetch store carries it (architect 2026-11-25: the walk
-    // line's time segment, GuiHistoryDiff::commit_time_at). The `'` load's
-    // own read (read_commit_sidecars) leaves it 0: that road shows no time.
+    // member of the prefetch store carries it (architect 2026-11-25). NO
+    // SURFACE READS IT: the walk line that worded it is not published
+    // (architect 2026-11-29; ui_snapshot.h's head). The `'` load's own read
+    // (read_commit_sidecars) leaves it 0.
     std::int64_t commit_time = 0;
     GuiHistorySidecarBlob warpmarkers;
     GuiHistorySidecarBlob phaseresetmarkers;
@@ -779,9 +777,8 @@ public:
     //
     // MEMBERSHIP IS NEVER A REFUSAL (architect 2026-08-09). A walk with no
     // eligible commit is AVAILABLE whether its scan is still streaming or has
-    // FINISHED empty: the view opens on an empty window over a blank lane, its
-    // walk line empty, populating live in the first case and resting in the
-    // second. The two terminal zeros —
+    // FINISHED empty: the view opens on an empty window over a blank lane,
+    // populating live in the first case and resting in the second. The two terminal zeros —
     // no commit touching the sidecars, and every touching commit refusing the
     // strict load — are ordinary, and the reasoning is at the site in the
     // definition. Which is exactly why the scan failure is its own answer:
@@ -1194,7 +1191,7 @@ enum class GuiHistoryCommitOutcome {
 // refuse with a card (run_publish_chord). THE SCREEN'S WHOLE REPORT OF IT IS
 // SAVE'S FACE IN THE HISTORY VIEW AND THE GITHUB CARD (architect 2026-11-27:
 // "I prefer that we show a red card permanently where there's any failure";
-// the status bar carries no GitHub word): the face greys, wears Pull or wears
+// no standing line carries a GitHub word): the face greys, wears Pull or wears
 // Check GitHub (history_checkpoint_actionable and its siblings, app_state.h),
 // and a FAILING status — Refused, Diverged, Unreadable, Ahead — is the one
 // standing card of notifications.h's THE GITHUB CARD

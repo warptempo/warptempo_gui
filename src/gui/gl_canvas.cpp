@@ -69,8 +69,8 @@ constexpr const char* kCanvasVertexShader =
 // back to k.
 // AN ALPHA-0 TEXEL IS DISCARDED (2026-10-13, the canvas sink's transparency
 // invariant, canvas_sink.h): the backbuffer's canvas paint area is cleared
-// to 0 where no overlay stands, so the canvas the list drew under it shows
-// there. Every other texel is placed as above, its alpha written 1 — the
+// to 0 (no CPU pass writes inside it), so the canvas the list drew under it
+// shows there. Every other texel is placed as above, its alpha written 1 — the
 // texture's draw is unblended (present_frame's THE TEXTURE'S DRAW).
 constexpr const char* kCanvasFragmentShader =
     "#version 300 es\n"
@@ -1524,15 +1524,15 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // rect goes up again.
 // LESS THE CANVAS (2026-10-13, the canvas sink, canvas_sink.h): each
 // damage rect goes up MINUS the frame's canvas clip (the list's clip,
-// the GUI's waveform_area ∩ waveform_paint_area — or the modal box's
+// the GUI's waveform_area ∩ waveform_paint_area — or the score viewer's box's
 // interior while the score viewer's page stands, 2026-10-27 — the platform
 // computes no GUI geometry), split into up to four rects, because the
 // backbuffer holds nothing there but zeros the texture already holds
 // (on_redraw's CLEAR: the area is cleared, or known clear). THE WHOLE RECT
-// GOES UP when the clip differs from the last walk's (a keyboard or a modal
+// GOES UP when the clip differs from the last walk's (the score viewer's
 // box came or went, and texels it uploaded now lie inside the clip) and at
 // the first walk on a remade texture (no texel is known yet). So every
-// texel inside the clip is the backbuffer's: 0 where no overlay stands.
+// texel inside the clip is the backbuffer's: 0.
 //
 // THE PAGE TEXTURES (2026-10-27; gl_canvas.h's rule, reconcile_pages): after
 // the walk, the request's wanted list reconciled — the textures it no longer
@@ -1553,7 +1553,7 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // unblended (2026-10-30) — its
 // instances re-made only when the list's generation moved, and the plate's
 // bounds texture, inside that, only when the plate's key moved
-// (upload_list). THE TEXTURE: one full-screen
+// (upload_list). THE TEXTURE: one full-surface
 // triangle over the surface's own viewport, the fragment shader placing
 // each texel at its pixel and DISCARDING an alpha-0 one, so the canvas
 // shows wherever the backbuffer's interior is clear and every other
@@ -1566,14 +1566,14 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // THE PAGE draws there in the list's stead (draw_page), under the same
 // scissor: the field's word and the held page's gray bytes, the window's
 // bytes by GuiCanvasPage's rule.
-// THE PICTURE IS THE BACKBUFFER'S BYTES EXACTLY outside the clip and
-// under every opaque overlay: an 8-bit UNORM texel
+// THE PICTURE IS THE BACKBUFFER'S BYTES EXACTLY outside the clip: an 8-bit
+// UNORM texel
 // fetched without a filter round-trips to the same 8-bit value in the
 // RGBA8 framebuffer, dithering is off, the texture's draw is unblended, and
 // the framebuffer is plain RGBA (the window surface's default colorspace
 // encodes nothing — never an sRGB framebuffer, which is what makes the plate's blend the
 // byte-space blend ruled); inside the clip it is the list's words, each a
-// chrome pixel's bytes for its color by the sink's construction, on the
+// lane pixel's bytes for its color by the sink's construction, on the
 // plate's fringe their coverage blend, and under a tint the blend toward
 // its word (kListFragmentShader).
 //
@@ -1588,7 +1588,8 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // damage is what invites a frame, so a GPU-visible change owes damage to
 // be shown at all; an undeclared one shows with the next presented frame,
 // whole.
-// DRAWN INTO THE WINDOW'S OWN BUFFER, NO OFFSCREEN FRAME (architect
+// ON A FRAME WITH NO STRETCH, DRAWN INTO THE WINDOW'S OWN BUFFER, NO
+// OFFSCREEN FRAME (THE STRETCH PASS below the one exception; architect
 // 2026-11-15: "my leaning is to make use of the additional headroom
 // to go as truthful as we can"): a partly covered pixel's blend rounds as the
 // window's RGBA_8888 buffer rounds it; a persistent offscreen target
@@ -1626,8 +1627,8 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // and one full-viewport pass of two fetches a pixel in the rect and one
 // outside it; the target's 4 bytes a pixel of storage stand from the first
 // stretched frame on.
-// THE FRAME'S CANVAS in surface px (the GUI's own: the app paints no window
-// frame): the clip is the canvas paint area, or the score viewer's box
+// THE FRAME'S CANVAS in surface px (the SurfaceView's own, the canvas
+// column): the clip is the canvas paint area, or the score viewer's box
 // interior while its page stands (on_redraw's canvas block,
 // paint_handler.cpp); an empty clip — no list yet, or the score viewer's box
 // standing with no page in it — leaves nothing out of any upload and draws
@@ -1652,8 +1653,8 @@ bool GuiGlCanvas::ready(cairo_surface_t* back) const {
 // NOTHING VISIBLE CHANGED rule, architect 2026-11-16): the frame changes
 // pixels its damage does not name
 // — the texture has had no walk since it was made (a remade texture, the
-// first frame), the canvas clip differs from the last walk's (a keyboard, a
-// folder overlay, a modal box or the score viewer came or went: every pixel
+// first frame), the canvas clip differs from the last walk's (the score
+// viewer's box came or went: every pixel
 // the clip gained or lost changes its pass), the score viewer's page stands
 // or stood at the last frame (its textures arrive across presents with no
 // damage of their own), or the list's grow differs from the standing
@@ -1984,14 +1985,14 @@ void GuiGlCanvas::draw_page(GuiCanvasPage& page, const int clip[4]) {
 // fewer than its rect's device columns),
 // each texel the bar's four quarter-row tips {o_top, o_bot, i_top, i_bot} as
 // render_waveform_columns gathered them (GL_RGBA16I: a plate row times four
-// of a canvas far under 8191 rows, the tablet's 1072 giving 4288; the absent
+// of a canvas far under 8191 rows; the absent
 // inner is 0, 0).
 // THE TEXTURE IS CAPACITY-SIZED AND ONLY GROWS: a row's bar count moves with
 // the zoom on most gesture frames (the bars' pitch runs 1/2 .. 2 device px),
 // so a texture sized to the count would be reallocated every frame. Its
 // width is the widest row any pack has asked, rounded up to
 // kColumnsCapacityStep texels, and its height the most rows any has (the
-// tablet's plate, at most 2 · (2252 + 6) = 4516 bars in the fade band's
+// tablet's plate, at most 2 · (2304 + 6) = 4620 bars in the fade band's
 // fine row just past a landing and up to four rows, settles at 5120 x 4;
 // architect 2026-11-15);
 // a growth reallocates with no data (glTexImage2D, a handful of times in a

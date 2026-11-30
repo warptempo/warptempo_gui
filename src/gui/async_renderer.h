@@ -20,7 +20,7 @@
 // reads out the result and invokes the user's on_done callback.
 //
 // The GUI's existing queue-walker serializes submissions, so dispatch() while
-// the worker is busy is a programming error (asserted via worker_state_).
+// the worker is busy is a programming error (asserted via state_).
 class GuiAsyncRenderer {
 public:
     // THE COMPLETION CARRIES THE OUTCOME AND, ON A FAILURE, THE FAILURE
@@ -59,7 +59,7 @@ public:
     // Creates a fresh session cancel token (the previous session's token is
     // never reset, so any writer thread still holding a copy keeps a truthful
     // view of its own session's cancellation), stores req and on_done in the
-    // job slot, transitions worker_state_ Idle -> Running, notifies the cv.
+    // job slot, transitions state_ Idle -> Running, notifies the cv.
     // Returns immediately.
     void dispatch(RenderRequest req, DoneCallback on_done);
 
@@ -69,7 +69,7 @@ public:
     void request_cancel();
 
     // Called by the platform layer when the completion eventfd fires.
-    // Reads the result, transitions worker_state_ CompletionPending -> Idle,
+    // Reads the result, transitions state_ CompletionPending -> Idle,
     // invokes the stored on_done callback.
     //
     // The platform layer is responsible for read()ing the eventfd's 8-byte

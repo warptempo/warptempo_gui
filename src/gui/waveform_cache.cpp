@@ -777,7 +777,7 @@ void GuiPaintHandler::on_waveform_render_done(bool ok) {
     // Invalidate the waveform area so the next paint draws the new
     // plate. Matches the rect Viewport::invalidate_waveform_area uses (the
     // rationale lives there), through the same road: the viewport's lanes
-    // damaged, the rows above them owed a check (damage_window_top_rows,
+    // damaged from the surface's first row (damage_window_top_rows,
     // viewport.h). This is the
     // ASYNC publish (resize, drift catch-up; follow's scroll is the
     // synchronous route's, 2026-09-02), whose viewport moved undriven.
@@ -1023,16 +1023,16 @@ void GuiPaintHandler::force_synchronous_waveform_rebuild() {
     wf_cache.pending_fp_warp_frame_map      = in.warp_frame_map;
 
     const GuiRect a = waveform_area(app);
-    // THE WINDOW-TOP RECT through the waveform's bottom, on
+    // THE SURFACE-TOP RECT through the waveform's bottom, on
     // Viewport::invalidate_waveform_area's road (damage_window_top_rows,
     // viewport.h): several kick_waveform_sync tails — undo, the
     // load-in-places, the tempo step — reach this route without passing that
     // owner, and each may have moved the viewport, the domain or the map a
     // top-strip lane reads, so the rect covers every lane whose content those
-    // inputs shape (the record is at that owner). THEIR OTHER EFFECTS ON THE
-    // ROWS ABOVE — an undo's Undo / Redo and Save greys, a load-in-place's
-    // faces — ride the owed check, which compares the rows' whole
-    // fingerprint and repaints them where any face moved.
+    // inputs shape (the record is at that owner). THEIR OTHER EFFECTS — an
+    // undo's Undo / Redo and Save greys, a load-in-place's faces — are the
+    // chrome's, republished by the KEYS section when its bytes move
+    // (ui_snapshot.cpp).
     damage_window_top_rows(app, gui, a.y + a.h);
 
     // Rebuild the flag cache inline, against the fingerprint just
@@ -1139,10 +1139,8 @@ uint64_t hash_selection(const std::set<int>& s,
 // Called from on_tick AFTER maybe_enqueue_waveform_render: wf_cache.fp_*
 // coupling for the displayed-viewport half of the fingerprint, live-app-state
 // reads for the marker-driven half. The cache holds
-// EVERY flag shape (marker + phase reset) EXCEPT THE EDITING TARGET'S, whose box
-// and hit rect are skipped here because the live editor overlay painted after
-// this blit cannot be assumed to cover them (2026-08-02) — which is why the
-// edited marker is a fingerprint field of its own below. Trim is painted by
+// EVERY flag shape (marker + phase reset): an open editor is the Material
+// chrome's, and the lane stands as at rest under it. Trim is painted by
 // the live paint_trim pass, so no trim field is in the fingerprint (a trim
 // edit repaints through its own mutation damage, no cache rebuild).
 
@@ -1291,15 +1289,15 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     //   pending, so asking for the rect IS asking for the frame.
     //   THE ITEM REGION IN THAT FRAME. The promoting frame is some later frame
     //   carrying its own damage, which may be narrow (a scanner advance), and a
-    //   narrow frame that promoted would leave the item-basis surfaces — the
-    //   trim bar's bar and endcaps, the flag editor's box — painted at the old
+    //   narrow frame that promoted would leave the item-basis surface — the
+    //   trim bar's bar and endcaps — painted at the old
     //   epoch with no rect left to repair them. So the promote gate READS this
     //   bit too and defers while it stands, and the clear below is what makes
     //   the frame this honor schedules the FIRST promote-eligible one. The rect
     //   is the same one every stage site queues — the viewport lanes' rect
-    //   from viewport_lanes_top_y down, the rows above it owed a fingerprint
-    //   check (damage_window_top_rows, viewport.cpp, 2026-10-13), every
-    //   item-basis surface lying in those lanes — and it
+    //   from the surface's first row down (damage_window_top_rows,
+    //   viewport.cpp, 2026-10-13), every item-basis surface lying in those
+    //   lanes — and it
     //   goes into the global damage list (invalidate_region), so whatever
     //   frame comes next carries it in its
     //   damage union — an interleaved narrow request coalesces INTO it rather
@@ -1350,7 +1348,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
         return;
     }
 
-    // THE SURFACE'S ROWS (2026-10-13, FlagCache's head): the window's width,
+    // THE SURFACE'S ROWS (2026-10-13, FlagCache's head): the surface's width,
     // the client rows from the ruler lane's top through the top strip's
     // bottom — the rows the cues' ink can reach, by the painters' own clips
     // (FlagCache's head).
@@ -1443,8 +1441,8 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // displayed span (recovered_painter_spp, warp_frame_map_view.h) — the same
     // width the live trim pass and the hit tests use (this pass stages it
     // for them at the tail), so flags stay column-aligned with the trim/stem
-    // verticals below them. The surface is the window's width, the
-    // waveform's columns the panel's whole width (2026-11-19: edge
+    // verticals below them. The surface is the canvas surface's width, the
+    // waveform's columns its whole width (2026-11-19: edge
     // to edge).
     //
     // IT IS THE PLATE'S OWN WIDTH, NOT THE LIVE ONE (2026-08-01). The
@@ -1745,7 +1743,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // beats: "I think we should build the most optimistic with regards to
     // the scanner and the marker drag and anything that would follow" — a
     // frame that repaints a moved marker and nothing else is a small one,
-    // less of the chrome repainted and uploaded; the GPU draws every frame
+    // less of the lanes repainted and uploaded; the GPU draws every frame
     // whole, GuiPlatform::present).
     //
     // WHAT THIS REBUILD PUTS ON THE SCREEN: the surface's CUES, blitted over
@@ -1791,24 +1789,19 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // rebuild; FlagCache's `ring_drawn_undeclared` is its answer.)
     // NOTHING ELSE READS THOSE FIVE FIELDS AT PAINT TIME (re-derived by grep
     // 2026-11-16 over the painters' reads of the two stores, the selection
-    // and the drag): the keys' faces are the tick's comparator's (main.cpp),
-    // and the two surfaces that do — an open marker-lane editor's box and a
-    // cue's standing tooltip — keep the whole rect below.
+    // and the drag): the keys' faces are the KEYS section's
+    // (ui_snapshot.cpp), the chrome's, and owe the canvas nothing.
     //
     // THE WHOLE AREA STAYS — the top strip plus the waveform, on
     // Viewport::invalidate_waveform_area's road (damage_window_top_rows,
-    // viewport.h: the viewport's lanes damaged, the rows above them owed a
-    // check) because this struct holds no Viewport — FOR EVERYTHING ELSE:
+    // viewport.h: the viewport's lanes damaged from the surface's first row)
+    // because this struct holds no Viewport — FOR EVERYTHING ELSE:
     //   * a miss in any FRAME field (a first build and a (re)allocation
     //     among them: the surface's size is the band's, fp_area_w and
     //     fp_area_h) — every cue may have moved, and the staged basis has;
     //   * a record that does not stand (FlagCache::layout_stands), or a ring
     //     some frame drew that no rebuild compared (`ring_drawn_undeclared`);
     //   * the `h` view (its items are another list under the same indexes);
-    //   * a cue's standing tooltip: it seats on its cue's face in the live
-    //     stash (marker_cue_face), so it moves with the cue under this rect
-    //     — which a standing tooltip widens to the window's top
-    //     (settle_owed_lane_damage, tooltip_overlays_owed_rows);
     //   * a change of more than kFlagRebuildNarrowRects rects (the count's
     //     reason at the constant).
     // A REBUILD THAT CHANGED NOTHING VISIBLE DECLARES NOTHING (a focus that

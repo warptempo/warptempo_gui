@@ -37,7 +37,8 @@
 // SURFACE'S WHOLE WIDTH, no ring, no frame (render.h's well_columns). THE
 // LINES, `well_border` (colorOutlineVariant, Material's divider): one U
 // between the lanes, and the stereo divider in the same tone (render.h's
-// THE WELL'S EDGES). Top to bottom — THE TRIM BAR, ARC'S SCROLLBAR: the
+// THE WELL'S EDGES). Top to bottom — THE TRIM BAR, A SCROLLBAR'S TROUGH
+// AND SLIDER: the
 // 12-U trough `trim_bar_face`, and on it THE PILL, the span,
 // `trim_span_face`, at rest — its hovered, held and
 // swept looks and the caps THE TRIM BAR'S TWO TONES below and render.h's

@@ -9,9 +9,10 @@
 // POINT (architect 2026-09-02 — "option 1, applied universally"). The
 // terminal and the card want different sentences about one fact: the
 // terminal wants the FULL PATH and every word (it is the
-// debugging surface, and on the tablet it is logcat), while the card is one
-// line of a small stack that CLIPS, so a path there names the FILE the
-// basename rule's way (below) and the system's own words follow it.
+// debugging surface, and on the tablet it is logcat), while the card is a
+// short notice (the stock snackbar, NoticeSurface.java) with no room for a
+// path, so a path there names the FILE the basename rule's way (below) and
+// the system's own words follow it.
 // Until this landed the two surfaces shared ONE composed string — chosen so
 // they could not drift — and the render road's card ended mid-path on the
 // architect's ~160-character titles, the system's words never reaching the
@@ -33,7 +34,7 @@
 // THE BASENAME RULE (this header owns it): a message that carries a
 // filesystem path names the FILE — its basename, a batch cell's
 // `N_tag/NN.wav` id, or the project folder and file — never the full path,
-// the subject being the row on screen and the card's clip the backstop. ONE
+// the subject being the row on screen. ONE
 // SENTENCE PER REASON AND NO ROAD FORK: the fatal road that prints the same
 // words (gui_main's reopen) prints the shortened sentence too, the projects
 // path being the device config's one setting. A frozen

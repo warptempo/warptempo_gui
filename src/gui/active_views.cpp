@@ -210,21 +210,16 @@ void GuiActiveViews::switch_active_tab_view_to(char target_tab) {
     // tab restore): the entering tab restores a
     // different viewport / zoom / playhead, so render the plate synchronously
     // and publish the displayed fingerprint now instead of leaving it to the
-    // tick. ONE OWNER then covers what the sync rebuild does not, named for
-    // the pixels it erases: the CLOCK CELL, for the restored playhead. THE
-    // TAB PAIR'S LIT MEMBER (architect 2026-11-24) needs no call of its own:
-    // the sync rebuild's window-top damage (damage_window_top_rows) owes the
-    // upper rows their fingerprint check, whose members carry every top-row
-    // key's selected bit (GuiPaintHandler::upper_rows_fingerprint), and the
-    // tick's face comparator (main.cpp) catches the drift besides. The
-    // status bar's selection count rides the tick's comparator like every
-    // selection write (refresh_status_bar).
+    // tick. NOTHING ELSE IS OWED: the restored playhead's timestamp is the
+    // TIMESTAMP section's and THE TAB PAIR'S LIT MEMBER (architect
+    // 2026-11-24) the KEYS section's, each republished by the tick's publish
+    // where its bytes changed (ui_snapshot.h).
     viewport.kick_waveform_sync();
 }
 
 // THE COLUMN ENTRY — an absolute entry that names its destination column
 // (architect 2026-09-15): the writer above, then the entry's own tail. Its
-// callers are bare 3 / 4 (and the icon row's view pairs, which
+// callers are bare 3 / 4 (the view pair's keys, whose taps
 // synthesize them); the writer's other callers reach it directly (its
 // inventory).
 //
@@ -288,9 +283,7 @@ void GuiActiveViews::select_active_markers_view(char target_mode) {
     // rect on the same road (damage_window_top_rows, viewport.h). THE SYNC
     // ALONE below, with no second
     // damage owner at all: this route MOVES NO PLAYHEAD — the coincidence
-    // auto-select only selects the marker the cursor already stands on — so the
-    // clock cell has nothing to repaint, and the status bar's selection count
-    // rides the tick's comparator like every selection write
-    // (refresh_status_bar).
+    // auto-select only selects the marker the cursor already stands on — and
+    // the chrome's sections are the tick's publish's (ui_snapshot.h).
     viewport.kick_waveform_sync();
 }

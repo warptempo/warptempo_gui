@@ -112,7 +112,7 @@
 //       THE SYSTEM'S ANIMATIONS (architect 2026-11-30; the rule at
 //       scroll_physics.h's gui_set_animators_enabled):
 //       ValueAnimator.areAnimatorsEnabled() as onResume reads it, every
-//       onResume ("Remove animations" off -> false). No queue: one atomic,
+//       onResume ("Remove animations" on -> false). No queue: one atomic,
 //       read by the stretch on the loop thread.
 //   static native void nativeKey(android.view.KeyEvent event);
 //       Back: an OnBackPressedCallback sends a KeyEvent(ACTION_UP,
@@ -140,7 +140,9 @@
 //       today. A surface still held is let go first (the TERM exchange
 //       above), then APP_CMD_DESTROY is posted and the call BLOCKS until
 //       android_main has returned and the loop thread has ended (the NDK
-//       glue's android_app_free). Every native after it is a no-op.
+//       glue's android_app_free). Every native after it that reaches the
+//       bridge is a no-op; nativeAnimatorsEnabled, which writes its one
+//       atomic and touches no bridge, still writes it.
 //   (Declared beside them: nativeMediaCommand, platform_android.cpp.)
 //   No START / STOP / FOCUS / CONFIG_CHANGED native exists: on_app_cmd
 //   reads none of them (its arms are INIT_WINDOW, TERM_WINDOW,
@@ -176,8 +178,7 @@
 //   mediaState(...), clipboardSet(byte[] utf8), clipboardGet(): the car's
 //       state and the system clipboard's write and read
 //       (GuiPlatform::clipboard_set_text's rule).
-//   (FLAG_KEEP_SCREEN_ON is Java's: the window flag NativeActivity's
-//   ANativeActivity_setWindowFlags set is now set by MainActivity.)
+//   (FLAG_KEEP_SCREEN_ON is Java's: MainActivity sets the window flag.)
 //
 // THE ORDERED QUEUE: every nativeMotion, nativeKey, nativeCommand and
 // nativeFling item
@@ -187,9 +188,10 @@
 // command pipe under LOOPER_ID_MAIN, as the NDK glue's did, a source of
 // their own.
 //
-// THE BLOCKING RULE: three natives block the UI thread until the loop has
-// answered — the first surfaceChanged of a surface, surfaceDestroyed and
-// nativeDestroy — and nothing else does. NONE OF THE THREE IS CALLED HOLDING
+// THE BLOCKING RULE: four natives block the UI thread until the loop has
+// answered — nativeCreate (until the loop thread raises `running`), the
+// first surfaceChanged of a surface, surfaceDestroyed and nativeDestroy —
+// and nothing else does. NONE OF THE FOUR IS CALLED HOLDING
 // A LOCK AN UPCALL TAKES (the activity's monitor, which the synchronized
 // mediaState takes on the loop thread, above all): the loop may make an
 // upcall before it answers.

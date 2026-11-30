@@ -165,8 +165,8 @@ struct PositionNudgePrologue {
 // BEHIND EVERY REFUSAL AND AHEAD OF THE COLLAPSE, and both halves of that are
 // load-bearing: behind, because A WALL NO-OP TOUCHES NOTHING (2026-08-31 — a
 // physical press invalidates the stamp inside that call, so a wall test behind
-// it would split an undo run at the KEY while the same press on the greyed
-// BUTTON left it whole; the rule and its discriminator are recorded
+// it would split an undo run where the greyed BUTTON's undelivered tap leaves
+// it whole; the rule and its discriminator are recorded
 // at the call site and at Undo::coalesce_gesture); ahead, because the tap arm
 // compares the PRE-collapse selection against what record_gesture stamped
 // POST-collapse in the tail.
@@ -225,8 +225,8 @@ PositionNudgePrologue position_nudge_prologue(
 // CLAIM: on the tablet at 44.1 kHz a press moves the mark 44 / 46 of a px at
 // the working zoom (the 46-frame working column), 44 / 184 of one two levels
 // coarser and 44 / 23, under two, at the deepest zoom, and the mark is
-// painted at its exact place, so every press shows — by that fraction. A
-// held key or button repeats the one-millisecond press. Right then Left
+// painted at its exact place, so every press shows — by that fraction. Each
+// tap is one press (no key repeats, undo.h's head). Right then Left
 // returns the marker to its frame exactly in the source home (integer
 // arithmetic off the walls). THE PHASE-RESET COLUMN'S HOP (2026-09-21) is the
 // other unit, the render's quantum under the LIVE map
@@ -302,7 +302,8 @@ int64_t position_nudge_landing(const AppState& app, const GuiAudio& audio,
 //     stem repaints at the new column here. Every SELECTED marker stems,
 //     enabled or disabled (2026-11-11), and the full-waveform damage covers
 //     the moved one whatever its state;
-// (d) invalidate_clock_area — the unified bottom row's clock cell, through
+// (d) no damage for the timestamp: the bottom left's words are the
+//     TIMESTAMP section's (ui_snapshot.cpp's write_timestamp), published off
 //     the playhead move at (e);
 // (e) PLAYHEAD FOLLOW: move_playhead_to the nudged marker's committed frame
 //     through the two-step placement basis (source_frame_to_active_domain —
@@ -362,8 +363,7 @@ int64_t position_nudge_landing(const AppState& app, const GuiAudio& audio,
 // record-after-playhead ordering would have merged. ACCEPTED and not worth a
 // reorder: the constant is a human-tapping interval, a discrete sync render is a
 // small fraction of it, and the direction of the error is the SAFE one (an extra
-// undo entry, never a wrong merge). The HELD-KEY arm is untouched — it consults no
-// clock at all. One order serves both twins, so warp and phase cannot diverge,
+// undo entry, never a wrong merge). One order serves both twins, so warp and phase cannot diverge,
 // and record_gesture reads nothing the playhead move writes.
 void finish_position_nudge(
     AppState& app, const GuiAudio& audio, Viewport& viewport, Undo& undo,

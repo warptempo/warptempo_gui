@@ -3,7 +3,7 @@
 
 // THE PROGRAM SPEC (architect 2026-10-09 ~06:55, "chrome means chrome, the
 // program is Cool Edit"): the program's lanes keep COOL EDIT PRO 2.1'S
-// EDIT VIEW's grammar from the toolbar down — the lane order, the center
+// EDIT VIEW's grammar on the surface — the lane order, the center
 // lines, the triangles, the playhead, the stereo divider — worn in the
 // system palette's roles (gui_theme.h). NO GRID LINES (architect
 // 2026-11-29). This header holds no field: it records where the program's
@@ -15,34 +15,20 @@
 // NO PROPORTIONAL FIT (architect 2026-10-09 ~10:25, "I'd like to see it at
 // 20"): every one of Cool Edit's measurements (his Cool Edit
 // metrics, one capture px = one U) is taken at Cool Edit's own size
-// UNSCALED. THE BUTTON CASE IS NOT ONE OF THEM: the key's face is a skin
-// length, 36 U wide by 28 U tall (render.h's kKeyWidthU and kKeyHeightU,
-// Arc's icon button; its case block, icon_case_w_px /
-// icon_case_h_px), the box the whole key, its border included, a linked
-// group's neighbors sharing one seam column (materials.h's
-// key_link_pitch_px); its drawing a fixed 16 U box centered on it, the
-// drawing at the box's exact zoom and place (paint_key_glyph).
-// THE SIZE ON THE GLASS is the scale's, the display's density (render.h's
-// GUI scale block; never this header's).
+// UNSCALED. THE SIZE ON THE GLASS is the scale's, the display's density
+// (render.h's GUI scale block; never this header's).
 //
 // THE LAYOUT IS FLAT (materials.h; architect 2026-11-01 night, "THE MAIN
-// PAGE IS SETTLED"): no ring, no stroke on the ground. THE PROGRAM'S LANES,
-// top to bottom, ON ARC'S NUMBERS (2026-11-19; render.h's blocks): THE
-// TITLE BAR (28 U, render.h's title bar block) and THE TOP ICON ROW, Arc's
-// toolbar pad 7 U above the keys and 7 U below (render.h's ARC'S TOOLBAR
-// PADS), its keys in linked groups, the groups kRunGapU apart (6 U,
-// render.h); then
-// THE WELL, flat regions RUNNING THE PANEL'S WHOLE WIDTH, EDGE TO EDGE, its
-// lines one U of `well_border` (render.h's THE WELL'S EDGES) — the line
-// under the top icon row, THE TRIM BAR (Arc's scrollbar: the 12-U trough,
-// the pill on it), its line, THE RULER FLIPPED (16 U), its line,
-// THE MARKER LANE of Cool Edit's cues (16 U, the ruler's height; the flag
-// editor's box on its whole rows), its line, THE CANVAS — the waveform
-// area and its center lines, its two channels' wells with the
-// stereo divider between them — and the well's foot; then THE BOTTOM ICON
-// ROW, 7 U, the case, 7 U; then THE STATUS BAR, its line and 22 U, on the
-// window's foot. The keys' outermost faces stand 6 U inside the panel
-// (render.h's kEdgeInsetU and THE EDGE RULE at well_columns).
+// PAGE IS SETTLED"): no ring, no stroke on the ground. THE PROGRAM'S LANES
+// ARE THE SURFACE'S (render.h's THE SURFACE IS THE CANVAS COLUMN; the
+// lanes' numbers 2026-11-19), the Material chrome's rows of keys above and
+// below it: THE WELL, flat regions RUNNING THE SURFACE'S WHOLE WIDTH, EDGE
+// TO EDGE, its lines one U of `well_border` (render.h's THE WELL'S EDGES)
+// — from the surface's first row THE TRIM BAR (a scrollbar's 12-U trough,
+// the pill on it), its line, THE RULER FLIPPED (16 U), its line, THE
+// MARKER LANE of Cool Edit's cues (16 U, the ruler's height), its line,
+// THE CANVAS — the waveform area and its center lines, its two channels'
+// wells with the stereo divider between them — to the surface's foot.
 //
 // THE CUE AND THE PLAYHEAD'S HEAD ARE DRAWN IN SKIN LENGTHS (render.h's cue
 // block and the label's lengths beside it): THE MARKER'S CHIP IS A
@@ -69,28 +55,18 @@
 // solid, one U (2026-11-04). THE WELL'S
 // ROWS are render.h's (the well's lanes block): skin lengths, hairlines and
 // the faces' own metrics, each its own rounded part.
-// (THE CASE HAS NO U TERM HERE: the key is render.h's case block,
-// kKeyWidthU x kKeyHeightU.)
-// (THE STRIPS' RUN GAP AND PADS are render.h's: kRunGapU, the toolbar
-// pads, the panel's inset kEdgeInsetU — THE EDGE RULE
-// at well_columns, the strips' seats paint_handler.cpp's icon_row_seats
-// and bottom_row_seats. THE TIME FIELDS are plain text (architect
-// 2026-11-19), the overlays' label's slot paint_handler.cpp's time_label_w_px
-// (the specimen's advance rounded up to a whole U), the bottom icon
-// row's left run's pen render.h's kBottomLeftPenU.)
 
 // -- THE WELL (THE CANVAS COLUMN) -----------------------------------------
-// (The well runs the panel's whole width, 2026-11-19.)
+// (The well runs the surface's whole width, 2026-11-19.)
 // (THE TRIM BAR'S HEIGHT is render.h's (2026-11-17), the 12-U
-// trough kTrimTroughU in THE WELL'S LANES block, which derives every
-// length of the well at the element.)
+// trough kTrimTroughU in THE SURFACE IS THE CANVAS COLUMN block, which
+// derives every length of the well at the element.)
 // (THE CUE'S HORIZONTAL LENGTHS — the fill's pad and the
 // segment gap — are render.h's skin
 // lengths, cue_fill_pad_px and cue_segment_gap_px.)
 
-// (Every lane of the top icon row and of the bottom icon row is a skin
-// length in U, render.h's case block; the well's lanes are device px
-// derived at the element, render.h's THE WELL'S LANES block.)
+// (The well's lanes are device px derived at the element, render.h's THE
+// SURFACE IS THE CANVAS COLUMN block.)
 // (THE LABEL CLEARS THE CHIP BY CONSTRUCTION: render.h's
 // cue_label_lead_px is the chip's reach right and the gap, never negative,
 // at every scale.)

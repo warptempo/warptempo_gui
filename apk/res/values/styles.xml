@@ -62,7 +62,7 @@
          stock tonal icon button, the member style of a connected button group
          of icon buttons (Widget.Material3Expressive.Button.IconButton.Tonal;
          its checked container is the selected member's), with the key's own
-         geometry: the 40 dp cell, the same five overrides and the same reason
+         geometry: the 40 dp cell, the same seven items and the same reason
          as Widget.Warptempo.Key. The group (layout/main.xml) sets the
          connected shape and the 2 dp between the two. ITS HOVER is the stock
          tonal container list layered with the hovered content color in code

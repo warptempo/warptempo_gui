@@ -47,8 +47,7 @@ KEYALIAS="androiddebugkey"
 KEYPASS="android"
 
 # --- 0. the debug keystore ------------------------------------------------
-# The AOSP android/androiddebugkey/android triple, shared with the M2 spike so
-# both APKs come off one key. Android identifies an app by (package, signing
+# The AOSP android/androiddebugkey/android triple. Android identifies an app by (package, signing
 # cert): an APK signed by any other key will not install over the app, and
 # uninstalling it to make room wipes the tablet's projects. So A MISSING
 # KEYSTORE IS NEVER MINTED SILENTLY -- after a botched restore that would
@@ -92,7 +91,8 @@ DEFAULTS_FILE="$APPDIR/../assets/device_config_defaults"
 [ -f "$DEFAULTS_FILE" ] || wt_die "missing $DEFAULTS_FILE (the device config's first-run values)"
 cp -f "$DEFAULTS_FILE" "$ASSETS/device_config_defaults"
 wt_say "asset: device_config_defaults ($(stat -c%s "$ASSETS/device_config_defaults") bytes)"
-# (No picture is packed for the chrome: the ground is one flat color,
+# (No picture is packed: the chrome's drawings and the launcher icon are
+# vector drawables in apk/res, the canvas's ground one flat color,
 # materials.h's head.)
 
 # --- 2/3. configure + build ----------------------------------------------
@@ -157,9 +157,9 @@ echo
 wt_say "VERIFY 4/6 -- DT_NEEDED is exactly the NDK stable-ABI set (nothing that would have to ship beside the app)"
 # The set, compared exactly (this allowlist is its one statement;
 # docs/engineering/android_notes.md records how it was measured): an extra entry or a missing one fails the
-# build. libnativewindow is in it since the frame-rate pin
+# build. libnativewindow is in it for the frame-rate pin
 # (ANativeWindow_setFrameRate lives there, not in libandroid); the git stack
-# added nothing, zlib being libgit2's bundled copy; libEGL.so and libGLESv3.so
+# adds nothing, zlib being libgit2's bundled copy; libEGL.so and libGLESv3.so
 # are the GL canvas's two NDK stable-ABI libraries (CMakeLists.txt's link
 # line); libjnigraphics.so is the NDK stable-ABI home of AImageDecoder, the
 # score viewer's page decoder (score_page_worker.h). Ten.

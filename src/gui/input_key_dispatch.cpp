@@ -53,7 +53,7 @@
 // the rationale. A non-empty selection IS the marker lane: with a focus standing,
 // the bare horizontal arrows move that MARKER and the cursor rides along. The
 // expression lives at marker_selection_standing (app_state.h), where the
-// bottom icon row's faces can read it too.
+// keys' faces (the KEYS section's enabled bits) can read it too.
 bool GuiInputHandler::playhead_in_marker_lane() const {
     return marker_selection_standing(app);
 }
@@ -86,7 +86,7 @@ bool GuiInputHandler::playhead_in_marker_lane() const {
 // never dirties the session.
 // ADMITTING Ctrl+S IS CONSISTENT with the close prompt's Save answer, which
 // saves from a locked tab —
-// GuiPrompt::respond calls GuiSaveOps::save with no read-only check of its own,
+// GuiPrompt::activate_response calls GuiSaveOps::save with no read-only check of its own,
 // and the prompt block sits at the TOP of on_key, far above this gate.
 // WHAT STAYS BLOCKED, the authoring vocabulary, dropped here at the gate rather
 // than admitted for a deeper owner refusal: the marker drop / status-toggle /
@@ -121,7 +121,7 @@ bool GuiInputHandler::playhead_in_marker_lane() const {
 // ENUMERATED ONCE, at redesign_button_enabled's read-only mode statement
 // (app_state.h); THE CHORDS, derived against the return below,
 // are the FOUR marker verbs (bare `s`, Delete, Ctrl+D, Ctrl+N), FLATTEN in the
-// top icon row's iteration group (Ctrl+F), THE ITERATION PAIR in that same
+// iteration group (Ctrl+F), THE ITERATION PAIR in that same
 // group (Ctrl+B and bare `i`), UNDO and REDO (Ctrl+Z, Ctrl+Shift+Z), the LOAD IN PLACE
 // (bare `'`, the `h` view's),
 // and THE FOUR CARDINAL ARROWS (Up/Down dropped outright; Left/Right dropped
@@ -442,10 +442,10 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
     // bare `s` drops and exactly what this gate refuses — and the is_save
     // entry above is ctrl-exact, so the shifted spelling reaches no admission
     // and falls out at the default. THE FACE FOLLOWS THE KEY WITH NO SECOND
-    // EDIT: the Drop marker button is already one of the marker verbs the lock
-    // greys, and its press arm consumes any press on a disabled button
-    // (arm_redesign_press), so the button's long press refuses where the
-    // chord refuses.
+    // EDIT: the Drop Marker key is already one of the marker verbs the lock
+    // greys, and the tap's door drops any tap on a key last published
+    // disabled (ui_key_tap's as-published gate), so the key's hold refuses
+    // where the chord refuses.
     // Ctrl+Z (undo) and Ctrl+Shift+Z (redo) — the whole family, alt binding
     // nothing on it — are NOT on the allowlist: both drop at this gate, so
     // that authoring mutations stop uniformly there, though an undo entry
@@ -652,8 +652,8 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
 // TWO ROSTER SURFACES THE GATE EATS ANSWER IT IN THEIR OWN WAY. THE VIEW
 // PAIRS' four selectors ARE in the membership (2026-09-10), so their
 // PRESS dies at ui_key_tap's as-published gate as a standing overlay's
-// does and their FACE is the top icon row's disabled face; their hint names
-// the act, so this gate's card is the only thing that SPEAKS the reason (the
+// does and their FACE is the KEYS section's disabled one; their hover name
+// names the act, so this gate's card is the only thing that SPEAKS the reason (the
 // account is at their arm in redesign_button_enabled). The propagate
 // family's surface is the COPY / PASTE duo: COPY's face is
 // the copy's — admitted by the base — so it stays lit under the lamp, and
@@ -955,9 +955,9 @@ void GuiInputHandler::close_history_mode() {
     republish_history_lane_now();
 
     // A DISCRETE COMMAND, so FULL-WINDOW DAMAGE (the CADENCE rule's discrete
-    // class): the lane swaps its whole content, the stems in the waveform swap
-    // with it, and the status bar rewrites its walk line.
-    // Narrow damage would have to know all three, and none of them is worth a
+    // class): the lane swaps its whole content and the stems in the waveform
+    // swap with it.
+    // Narrow damage would have to know both, and neither is worth a
     // rect. It covers the republication's own damage too, which is why the
     // rebuild above emits its own and nothing here has to widen for it.
     viewport.invalidate_all();
@@ -967,7 +967,7 @@ void GuiInputHandler::close_history_mode() {
 // it, at the entry, the exit, each walk step and each SWITCH (the fourth edge,
 // 2026-08-05: a different walk or a different reading is a different list, so a
 // switch replaces the lane's content exactly as a step does — one edge whether
-// it arrived from bare `g`, the walk lamp's click or bare `u`, all of them
+// it arrived from bare `g`, the walk lamp's tap or bare `u`, all of them
 // going through set_history_delta): the pointer stash (flag_hit_rects), the stem
 // painter's stash (marker_stems — paint-only by the stems-inert ruling,
 // 2026-08-12, but its `marker_index` still changes domain across the edge and
@@ -1377,13 +1377,12 @@ void GuiInputHandler::kick_history_prefetch_if_stale() {
 // The DRAIN is unconditional: the store is the app's, not the view's, and it
 // must stay current whether or not anyone is looking. What is conditional is the
 // REACTION, and it is the whole of what a growing walk needs while the view
-// stands: the window is damaged, because the walk line and the diff lane both
-// read a walk that just grew — the line's segments arriving with an empty
-// window's first member, the lane through the flag cache's own fingerprint
+// stands: the window is damaged, because the diff lane reads a walk that
+// just grew — through the flag cache's own fingerprint
 // field (it carries the count), which is why an empty-walk entry's first
 // member repaints rather than sitting blank.
-// FULL-WINDOW DAMAGE, the mode edges' own class: the line and the lane are two
-// surfaces and neither is worth a rect.
+// FULL-WINDOW DAMAGE, the mode edges' own class: the lane is not worth a
+// rect.
 //
 // TWO EDGES REACT, NOT ONE (2026-08-09): an APPEND, above, and the run BECOMING
 // DONE, the walk's count then final. A header arriving alone still costs
@@ -1594,11 +1593,11 @@ void GuiInputHandler::set_history_delta(GuiHistoryWalkSource source,
 // reached from on_key's main body, BELOW every gate that must refuse an entry,
 // so each refusal is the existing gate's and there is no second copy to
 // drift. In on_key's own order — the prompt swallow (returns unconditionally),
-// loading-or-absent audio (returns), the editor text drag, the
+// loading-or-absent audio (returns), the
 // keyboard-modal editor gate (keyboard_modal_editor_active + modal_editor_key_-
-// blocked, and a printable `h` is a PrintableKey, so it is not merely dropped
-// but TYPED — the editor's own handler consumes it and returns above this
-// point); a live pointer gesture is never live beside a key at all (the one
+// blocked: the editor's own keys are its session keys, Escape and Return,
+// the chrome's field taking the typing, so an `h` there is dropped
+// silently); a live pointer gesture is never live beside a key at all (the one
 // touch owner, on_key's statement). Every other key above inherits the
 // identical list.
 //
@@ -1613,7 +1612,7 @@ void GuiInputHandler::set_history_delta(GuiHistoryWalkSource source,
 // a membership test, and the arm below it is not reached with the mode down.
 //
 // THE SHAPE IS ITS OWN PREDICATE (history_mode_owns_key) because it has a SECOND
-// reader: the redesign roster's mode-scoped disabled-face partition
+// reader: the roster's mode-scoped grey in the KEYS section
 // (history_mode_disables_button, input_pointer.cpp) asks "would this button's
 // chord act in the mode", and the answer for the history button's own bare `h`
 // is decided HERE — one line above the allowlist — rather than in it. Spelling
@@ -1621,29 +1620,29 @@ void GuiInputHandler::set_history_delta(GuiHistoryWalkSource source,
 // button that opens the view.
 // MOST OF THESE SHAPES ARE ALSO BUTTON CHORDS, and the membership is
 // RE-DERIVED BY READING kToolbarChords rather than remembered:
-//   * BARE `g` — the top icon row's WALK LAMP (2026-08-18); this claim is
+//   * BARE `g` — the chrome's WALK LAMP (2026-08-18); this claim is
 //     what answers its face
 //     LIVE inside the view, its resting grey outside it being its own arm's;
 //   * BARE `,` / BARE `.` — the walk's own two buttons (2026-08-05), the
 //     roster's first RESTING-DISABLED entries. Outside the view they do not
-//     stand (the history stand-ins publish empty
-//     rects there), so no press reaches them; their ENABLED BIT still answers
+//     stand (the history stand-ins are unseated there, roster_key_seated),
+//     so no tap reaches them; their ENABLED BIT still answers
 //     dead out there (redesign_button_enabled reads `history_mode.active` for
 //     them);
 //   * BARE `u` — the Cumulative toggle's own button (2026-08-08), of
 //     that family on exactly the same terms and sharing that arm;
-//   * BARE Home / BARE End and SHIFT+HOME / SHIFT+END — the bottom icon row's
-//     START and END buttons (2026-10-24; their plain
-//     presses bare, their shift presses the whole-piece pair), claimed
+//   * BARE Home / BARE End and SHIFT+HOME / SHIFT+END — the chrome's
+//     START and END keys (2026-10-24; their taps
+//     bare, their holds the whole-piece pair), claimed
 //     below, so both stand in the view;
-//   * BARE `c` — the bottom icon row's Center button, likewise;
-//   * BARE Tab and SHIFT+TAB — the bottom icon row's NEXT and PREVIOUS
+//   * BARE `c` — the chrome's Center key, likewise;
+//   * BARE Tab and SHIFT+TAB — the chrome's NEXT and PREVIOUS
 //     MARKER buttons (TransportWalk / TransportWalkPrevious), answered LIVE in
 //     the view by this predicate: they step the mode's own diff-flag cycle,
 //     greying only at its walls (their arm in redesign_button_enabled).
 //     CTRL+TAB and CTRL+SHIFT+TAB, their holds' chords (architect
 //     2026-11-24), are claimed here too, and consumed as nothing;
-//   * BARE Left / BARE Right — the bottom icon row's LEFT and RIGHT arrows, the
+//   * BARE Left / BARE Right — the chrome's LEFT and RIGHT arrows, the
 //     playhead step (2026-09-26), answered LIVE by this predicate and greyed
 //     by their own arm (horizontal_arrow_step_actionable's `h` arm: a diff
 //     flag focused, or the wall).
@@ -1656,8 +1655,8 @@ bool history_mode_owns_key(GuiKey key, GuiInputState mods) {
     // MARCHES' CHORDS, CLAIMED TO BE CONSUMED AS NOTHING (architect
     // 2026-11-24: "I don't use the walk in history view, so we can just
     // refuse the walk in all cases in history view"). They arrive as the
-    // holds of Next and Previous Marker (the lift's ctrl translation,
-    // run_roster_key), which stay lit in the view for their
+    // holds of Next and Previous Marker (the hold's ctrl translation,
+    // run_roster_key), which stay live in the view for their
     // plain steps; the view's handle_history_mode_key consumes them silently,
     // no card. CLAIMED, NOT LEFT UNCLAIMED, because an unclaimed key falls
     // past this mode to the ordinary dispatch (on_key keeps no gate on the
@@ -1691,7 +1690,7 @@ bool history_mode_owns_key(GuiKey key, GuiInputState mods) {
     if (key == GuiKeys::Comma || key == GuiKeys::Period) return true;
     // THE THIRD IS SHIFT+HOME / SHIFT+END, THE WHOLE-PIECE JUMP (architect
     // 2026-09-26; on Shift 2026-10-24, the Go to Start / Go to End
-    // buttons' long press; the bare pair is claimed in the
+    // keys' hold; the bare pair is claimed in the
     // list below). Claimed so the chord means the SAME thing in every
     // state — in this view the bare pair already jumps to the piece's own
     // ends, so the shifted form lands on exactly the same frames and the arm
@@ -1821,8 +1820,8 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
         //
         // THE FACE FOLLOWS THE KEY: the Toggle History View button greys while
         // the lamp stands (iteration_lock_greys, app_state.h), and the grey is
-        // all it says — the sentence is this press's, a tooltip reporting no
-        // state. The view's OWN buttons — Load in place, Revert and
+        // all it says — the sentence is this press's, a hover name reporting
+        // no state. The view's OWN buttons — Load in place, Revert and
         // the walk's four — need nothing: they are dead outside the view by
         // their own resting term, and the view cannot open under a lit
         // lamp for them to light in.
@@ -1867,8 +1866,8 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 
     if (!app.history_mode.active) return false;
 
-    // BARE `g` — THE WALK'S TOGGLE (architect 2026-08-18), the keyboard half of
-    // the top icon row's walk lamp: it steps the WALK SOURCE in kRow's order
+    // BARE `g` — THE WALK'S TOGGLE (architect 2026-08-18), the chord the
+    // chrome's walk lamp dispatches: it steps the WALK SOURCE in kRow's order
     // with wrap — Git (the committed checkpoints), Session (this session's own
     // undo/redo timeline) — through the ONE switch owner, so the key and the
     // lamp cannot diverge, and it passes the CURRENT reading through
@@ -1917,7 +1916,7 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
     // THE BIT IS THE VISIT'S (architect 2026-11-17: CUMUL "like
     // session already does"): HistoryMode::cumulative, reset to Iterative at
     // both mode edges with the walk source (its contract at that field), so
-    // this toggle lasts the visit. Its BUTTON is the top icon row's
+    // this toggle lasts the visit. Its KEY is the chrome's
     // HistoryCumulative,
     // which dispatches this same bare chord.
     if (key == GuiKeys::U) {
@@ -1939,7 +1938,7 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
     // names, it is the step's own consumed nothing.
     // THE STEP KEYS' LONG PRESS IS THE JUMP (architect 2026-10-30).
     // THE TWO STEP BUTTONS ARE THESE KEYS (RedesignButton::HistoryOlder /
-    // HistoryNewer, the bottom icon row's, in the Left / Right arrows' seats
+    // HistoryNewer, in the Left / Right arrows' seats
     // in the view, which keeps bare Left /
     // Right as its playhead step below): they dispatch the
     // bare chords through on_key like every other button, so this is the one
@@ -1949,7 +1948,7 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
     // ruling, 2026-08-30; redesign_button_enabled's companions arm) — and
     // they are SHIFT-ADMITTING (redesign_button_shift_
     // admits, app_state.h), so the long press reaches the jump through that same
-    // one route and their tooltips carry the shift line that names it; a
+    // one route and their hover names carry the hold's line that names it; a
     // greyed arrow loses no jump, the jump onto the wall it stands on moving
     // nothing either.
     //
@@ -1977,9 +1976,9 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
         // is the step's own compare, named once for the act and the face.)
         //
         // AND THE WALL IS SILENT (architect 2026-08-31): a benign one-dimensional refusal already at its
-        // state says nothing — the walk's own position is on screen and the
-        // Older / Newer buttons grey on these very predicates, so the grey is
-        // the cue and the unmoved walk is the answer.
+        // state says nothing — the Older / Newer keys grey on these very
+        // predicates, so the grey is the cue and the unmoved lane is the
+        // answer.
         if (!(older ? history_walk_older_actionable(app.history_mode)
                     : history_walk_newer_actionable(app.history_mode))) {
             return true;
@@ -1987,9 +1986,9 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
         // THE DESTINATION HAS ONE OWNER (history_walk_step_landing,
         // app_state.h): the step's index + 1 / − 1 and the twins' walls are
         // spelled there, past the wall check above, which is that owner's
-        // precondition. The arrows' shift line reads the same body to decide
-        // whether the twin lands anywhere else, so the hint cannot drift from
-        // what this press does.
+        // precondition. The keys' hover names read the same body to decide
+        // whether the twin lands anywhere else, so the hold's line cannot
+        // drift from what this press does.
         app.history_mode.set_walk_index(
             history_walk_step_landing(app.history_mode, older, mods.shift));
         // THE MODE FOCUS AND ITS SELECTION CLEAR ON EVERY STEP, through the one
@@ -2084,8 +2083,8 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
     // card. WHY: the tabs share one diff-flag focus in the view, so a march
     // could only land both tabs on the one flag the other tab's step
     // reached, which with the playheads apart can move the tab on screen
-    // against the march's direction. The tooltips drop the hold's line here
-    // (redesign_button_tooltip_forks' march roads).
+    // against the march's direction. The hover names drop the hold's line
+    // here (redesign_button_tooltip_forks' march roads).
     //
     // THIS ARM RANKS ABOVE THE CYCLE and must: the test below reads the KEY
     // alone, so a march chord's Tab would fall into a step there.
@@ -2146,8 +2145,8 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
         // SHARED OWNER (playhead_skip_landing_frame,
         // viewport.cpp), whose whole-piece arm this mode bit already selects —
         // which is why `whole_piece` is passed FALSE here and nothing is
-        // duplicated: one spelling for every jump in the product. The bottom
-        // icon row's two SKIP buttons grey in this view through
+        // duplicated: one spelling for every jump in the product. The
+        // chrome's two SKIP keys grey in this view through
         // playhead_end_jump_actionable, whose `h` arm reads this same
         // landing and the mode's diff-flag clear. The owner's clamp is
         // idempotent on a value move_playhead_to would clamp anyway, so this
@@ -2175,8 +2174,8 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
     // With a diff flag focused the press is the MARKER LANE's, and the view
     // authors nothing, so it refuses on a card — the shape of on_key's T+W
     // refusal ("Markers are moved in source view"), which likewise stops
-    // nothing. The Left / Right buttons grey on the same term
-    // (horizontal_arrow_step_actionable's `h` arm, app_state.h), so a lift
+    // nothing. The Left / Right keys grey on the same term
+    // (horizontal_arrow_step_actionable's `h` arm, app_state.h), so a tap
     // never reaches the card.
     if (key == GuiKeys::Left || key == GuiKeys::Right) {
         if (history_mode_revert_subject_standing(app.history_mode)) {
@@ -2286,11 +2285,11 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 //                             — which the commit act already answers by
 //                             rebuilding the now side fresh (the drift inventory
 //                             is at AppState::HistoryMode).
-//                             THE TOP ICON ROW'S TWO VIEW PAIRS need no rule
-//                             of their own: their buttons synthesize these very chords
-//                             through the chrome press's release half
+//                             THE CHROME'S TWO VIEW PAIRS need no rule
+//                             of their own: their keys reach these very chords
+//                             through the key tap's door
 //                             (run_roster_key), like every other
-//                             redesigned button.
+//                             roster key.
 //   - k (bare)              → ADD TO SELECTION, the sticky ctrl (architect
 //                             2026-09-17, from the tablet: the key "does not
 //                             work, it's grayed out, Toggle Add to Selection.
@@ -2344,14 +2343,14 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 //                             no longer exists — and the load-in-place closes
 //                             the mode
 //                             as part of itself, so the mode never outlives the
-//                             state it was measured against. The top icon row's
-//                             load button reaches it here, like every other
-//                             redesigned button, by synthesizing this same bare
+//                             state it was measured against. The chrome's
+//                             Load in Place key reaches it here, like every
+//                             other roster key, through this same bare
 //                             chord.
 //                             IT IS ADMITTED ON BOTH WALKS (architect
-//                             2026-08-08): it opens the HISTORY
-//                             PICKER over the viewed walk's members, and the
-//                             open act on the REMOTE tab loads the commit's
+//                             2026-08-08): it raises the load question on
+//                             the viewed walk's member, and its Load on
+//                             the REMOTE tab loads the commit's
 //                             three sidecars (load_history_commit_in_place),
 //                             on the LOCAL tab that state of the session's own
 //                             timeline as a new undo entry
@@ -2373,11 +2372,11 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 //                             then writes, commits and pushes. The dispatch
 //                             is the `s` arm in on_key (input_handler.cpp);
 //                             nothing is dispatched from here. The Save
-//                             button reaches it by spelling this chord at its
-//                             lift while the mode stands
+//                             key reaches it by spelling this chord at its
+//                             tap while the mode stands
 //                             (run_roster_key) and wears the
-//                             commit icon and the tooltip "Force Save and
-//                             Commit".
+//                             commit drawing and the hover name "Force Save
+//                             and Commit".
 //   - Ctrl+S                → THE PLAIN DISK SAVE (architect 2026-10-10). It
 //                             writes the state the session already holds and
 //                             touches nothing the view froze; it has no
@@ -2466,8 +2465,8 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 // render is an authoring-adjacent act with no meaning in a viewer, so the
 // chord has no in-mode meaning to admit. The
 // consequence is the roster's, and it is the derived partition working: the
-// Render button wears its ORDINARY icon in here over the mode's
-// disabled face, joining Undo, Redo and the rest of the consumed roster with no
+// Render key wears its ORDINARY drawing in here, greyed by the mode,
+// joining Undo, Redo and the rest of the consumed roster with no
 // hand entry anywhere.
 //
 // VIEWS AND A/B TAB SWITCHES ARE BOTH ADMITTED (the views architect
@@ -2485,8 +2484,8 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 //
 // THIS LIST IS THE FACES' ALONE (architect 2026-10-30: the roster and the
 // editors' keys are the two producers of every key, so the press that
-// reaches the view is a roster lift, and on_key keeps no gate on this list):
-// a button whose chord this predicate blocks wears its row's DISABLED face
+// reaches the view is a roster tap, and on_key keeps no gate on this list):
+// a key whose chord this predicate blocks wears the DISABLED face
 // while the mode stands and its press is consumed at the arm, so the roster
 // says what it will do and a refused chord is never dispatched at all. The
 // partition is DERIVED from this function, never hand-listed —
@@ -2494,14 +2493,14 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 // inventory. THE DERIVATION ASKS THE BASE CHORD, so a lit button's modifier
 // twins are this list's members too, and every one is: Open Project's
 // Ctrl+Alt+O, Zoom to Fit's Shift+0 and the tab pair's bare 5 / 6 are
-// admitted below, Save's lift is the publish chord in here, and the walk's,
+// admitted below, Save's tap is the publish chord in here, and the walk's,
 // the skips' and the history steps' forms are the mode's own vocabulary
 // (history_mode_owns_key), the walk pair's holds — the march chords — claimed
 // there and consumed as nothing (architect 2026-11-24) — so no press a lit
 // button makes is one this list refuses.
 //
 // THE PREDICATE IS FREE, NOT A MEMBER, for exactly that reader: it is
-// pure, and the face derivation asks it about a table of chords with no press
+// pure, and the KEYS section's writer asks it about a table of chords with no press
 // and no handler in hand. IT TAKES THE WHOLE AppState alongside key+mods because
 // TWO admissions are conditional on session state (the revert act's, on a
 // subject standing on a writable tab, and the load-in-place's, on the active
@@ -2518,7 +2517,7 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 // EVERY state at once — each conditional admission then answers for its
 // chord's SHAPE alone, as if its term stood. history_mode_key_blocked (the
 // grey) hands it the session; history_mode_key_blocked_in_every_
-// state (the roster's HIDE, history_mode_hides_button, input_pointer.cpp)
+// state (the roster's HIDE, history_view_hides_button, input_pointer.cpp)
 // hands it none, so a chord that answer refuses is refused whatever the
 // session holds — dead by construction, never by state — and the two
 // questions cannot disagree about any entry, both reading this one list.
@@ -2603,12 +2602,11 @@ static bool history_mode_allowlist_refuses(GuiKey key, GuiInputState mods,
     // SESSION AS A WHOLE: an open TEARS THIS VIEW DOWN, which is not a reason
     // to refuse it but a description of what a reopen does to everything.
     // The picker it raises stands OVER the mode — its router runs ahead of
-    // this gate in on_key, its veil consumes the view's presses, and its view
-    // — the modal family's box (modal_box.h), rows 142..1307 on the tablet —
-    // covers the canvas column's lanes (the diff lane with them) and the
-    // waveform, with only the top icon row standing above it
-    // (overlay_admits_button) — so a Cancel leaves the view
-    // exactly as it stood, this view owning no navigation state to disturb.
+    // this gate in on_key, its veil consumes the view's presses, and its
+    // Material page covers the canvas (PickerSettingsSurface.java), its
+    // opener key the one live key (overlay_admits_button) — so a Cancel
+    // leaves the view exactly as it stood, this view owning no navigation
+    // state to disturb.
     //
     // IT IS THE SHARED PREDICATE'S SHAPE and not a second spelling of it
     // (is_open_project_key, gui_input.h — ctrl-exact, so Ctrl+Shift+O stays
@@ -2732,7 +2730,7 @@ bool history_mode_key_blocked_in_every_state(GuiKey key, GuiInputState mods) {
 //      available"). It
 //      saves, then commits and pushes. A grey SAVE refuses the hold with the
 //      tap.
-//   2. FORCE SAVE AND COMMIT — THE `h` VIEW'S SAVE KEY, whose plain lift
+//   2. FORCE SAVE AND COMMIT — THE `h` VIEW'S SAVE KEY, whose tap
 //      spells this chord there (save_button_publishes,
 //      run_roster_key). The one act allowed to write a view-only
 //      change: it saves whatever the dirty mark says and commits any change
@@ -2742,7 +2740,8 @@ bool history_mode_key_blocked_in_every_state(GuiKey key, GuiInputState mods) {
 // of the `Update <id>` spelling) with no question asked (architect
 // 2026-10-10, the commit-title editor retired). ONE CALLER, on_key's `s` arm
 // for Ctrl+Shift+S (is_publish_key, gui_input.h), the two producers being
-// the Save button's two lifts above. Ctrl+S is the plain save in both views.
+// the Save key's hold and its tap in the view, above. Ctrl+S is the plain
+// save in both views.
 //
 // THE SESSION IS THE VIEW'S OR THE PRESS'S: inside the `h` view the act reads
 // the visit's own; outside it the press binds a TRANSIENT session to the
@@ -2757,8 +2756,8 @@ bool history_mode_key_blocked_in_every_state(GuiKey key, GuiInputState mods) {
 //     (kCheckpointPublishing) — single in flight, the wait seconds — and is
 //     asked BEFORE the transient bind, so no press kicks a scan of a clone the
 //     worker is mid-mutation on (bare `h`'s own refusal, for its reason). The
-//     face greys on the same bit, but the lift asks the painted face, so a
-//     checkpoint that rose inside that frame is answered here. (A standing
+//     face greys on the same bit, but the tap's gate asks the face as last
+//     published, so a checkpoint that rose since is answered here. (A standing
 //     view never meets it: the act closes the view before the bit rises and
 //     bare `h` refuses to reopen one while it stands.)
 //   - OUTSIDE THE VIEW, NOTHING TO SAVE IS A SILENT CONSUMED NO-OP — the
@@ -2982,7 +2981,7 @@ void GuiInputHandler::run_publish_chord() {
 // AND THE PLAIN SAVE STAYS (architect's explicit reasoning): saving to disk is
 // its own act and the common one; this act is a save that also PUBLISHES. One
 // SAVE key carries both on the main page — its tap the plain save, its long
-// press Save and Commit — and in the `h` view its lift is Force Save and
+// press Save and Commit — and in the `h` view its tap is Force Save and
 // Commit; Ctrl+S is the plain save in both views and Ctrl+Shift+S the
 // publish chord in both (the two acts at run_publish_chord's head).
 void GuiInputHandler::run_history_commit(const GuiHistoryDiff& session,
@@ -3043,8 +3042,8 @@ void GuiInputHandler::run_history_commit(const GuiHistoryDiff& session,
     // refuses to reopen one while the bit stands — so that half is structural,
     // kept because it is not a second decision. What the user actually sees is
     // the GLOBAL one: the same bit greys the Save button in every view, and
-    // the grey is the whole of it — no label, and no tooltip, a tooltip
-    // reporting no state (redesign_button_enabled and
+    // the grey is the whole of it — no label, and no hover name, a hover
+    // name reporting no state (redesign_button_enabled and
     // redesign_button_glyph_swapped are the live readers), mirroring the save
     // lockout above.
     job.kind = GuiHistoryJobKind::Checkpoint;
@@ -3115,8 +3114,8 @@ void GuiInputHandler::run_history_commit(const GuiHistoryDiff& session,
 // this function owes no park or clear on anyone's behalf. The one asynchronous
 // modal opener is the platform's close request (Back; main.cpp's
 // set_on_close), and it
-// owes those guards in its own body: it force-ends every live gesture and hides
-// the hint before raising the unsaved-work prompt. This function raises a
+// owes those guards in its own body: it force-ends every live gesture before
+// raising the unsaved-work prompt. This function raises a
 // card, which can be pushed from any clock at all, because it takes nothing
 // from anyone.
 void GuiInputHandler::on_history_checkpoint_complete(
@@ -3223,9 +3222,10 @@ void GuiInputHandler::dispatch_github_check() {
     job.source_audio_path = app.source_audio_path;
     job.projects_repo     = app.projects_repo;
     app.github_status     = GuiGitHubStatus::Checking;
-    // Save's face reads the status through the tick's comparator, and a
-    // standing GitHub card leaves with the failing status through the tick's
-    // sync (sync_github_card); this damage repaints the view while it stands.
+    // Save's face reads the status through the KEYS section at the tick's
+    // publish, and a standing GitHub card leaves with the failing status
+    // through the tick's sync (sync_github_card); this damage repaints the
+    // view while it stands.
     if (app.history_mode.active) viewport.invalidate_all();
     history_commit_worker.dispatch(
         std::move(job),
@@ -3810,7 +3810,7 @@ void GuiInputHandler::run_history_revert() {
     // this line, and a refused act consumes nothing — and AHEAD of the changed-path test below, because a
     // revert whose subject found the live state already carrying its then side
     // was still an act the user performed. It is owed no damage: the lamp
-    // repaints on the per-tick face comparator, and close_history_mode below
+    // follows through the KEYS section's publish, and close_history_mode below
     // invalidates the window whole in any case.
     selection_consumed(app);
 
@@ -3977,7 +3977,7 @@ bool GuiInputHandler::modal_editor_key_blocked(GuiKey key,
     const bool is_completion_tab =
         modal_editor_tab(key, mods) && tab_key_live(app);
     // THE FLAG EDITOR'S EXTRA KEYS (the head's carve-outs): bare, and live
-    // exactly where the keyboard paints them live — so a greyed key's act
+    // exactly where the chrome shows them live — so a greyed key's act
     // has no road even in principle.
     const bool bare = !mods.ctrl && !mods.shift && !mods.alt;
     const bool is_lane_editor_extra_key =
@@ -4281,8 +4281,8 @@ void GuiInputHandler::run_iteration_sweep_render() {
         // AND IT SAYS SO (architect 2026-08-30): with iteration mode on,
         // Ctrl+Alt+R IS the sweep, so a chord that renders nothing at all
         // must not look like a chord that rendered silently. THE CARD IS THE
-        // WHOLE ANSWER (2026-09-12): the Render button greys on this same
-        // verdict and a tooltip states no reason — the grey is the button's
+        // WHOLE ANSWER (2026-09-12): the Render key greys on this same
+        // verdict and a hover name states no reason — the grey is the key's
         // cue and this card is the key's.
         std::fprintf(stderr,
             "warptempo_gui: render-iterations: No iter ranges "
@@ -4301,7 +4301,7 @@ void GuiInputHandler::run_iteration_sweep_render() {
         // A NORMAL CARD (architect 2026-08-30): a refusal that answers an act
         // the user just gave is an EVENT, and events are cards
         // (notifications.h's split). Its subject is the command's own name,
-        // which the Grid Iterations button's tooltip owns (the name wears
+        // which the Grid Iterations key's hover name owns (the name wears
         // Title Case and this card keeps sentence case).
         //
         // ONE CLAUSE, ONE NUMBER, NO PERIOD (architect 2026-09-01, the
@@ -4578,13 +4578,12 @@ void GuiInputHandler::run_iteration_sweep_render() {
         }
     }
 
-    // The batch's DISPLAY label — the progress line's counted noun and the
-    // stderr summary's tag. "grid iterations", the command's own name for
-    // this mode (the Grid Iterations button's tooltip owns it): the GUI line
-    // reads "Rendering 3 of 8 grid iterations...", the label naming what the
-    // two numerals count (architect 2026-08-29), with no "render" in it
-    // because the sentence already leads with "Rendering". It falls
-    // mid-sentence in both surfaces and so is lowercase by the sentence-case
+    // The batch's label — the stderr summary's tag. "grid iterations", the
+    // command's own name for this mode (the Grid Iterations key's hover name
+    // owns it), the label naming what the summary's two numerals count
+    // (architect 2026-08-29). The progress page shows "Rendering..." and the
+    // count alone (AppState::BatchProgress). It falls
+    // mid-sentence and so is lowercase by the sentence-case
     // rule itself, no exception to anything (the product's text rules are
     // stated once at notifications.h's text-rules block); the BPM batch's twin label
     // capitalizes its acronym and lowercases its noun for the same reason.
@@ -4796,15 +4795,15 @@ bool GuiInputHandler::handle_render_dispatch_keys(GuiKey key,
     // ARCHIVAL IS A PLAIN-MODE ACT (architect 2026-08-02): while iteration mode
     // is on this chord is a CONSUMED NO-OP. The refusal lives here, inside the
     // route, rather than at any of the surfaces that reach it — so the keyboard
-    // press and the Render button's shift press are one refusal, not two. The
-    // button's face follows the same bit (its hint drops the shift line in
+    // press and the Render key's hold are one refusal, not two. The
+    // key's face follows the same bit (its hover name drops the hold's line in
     // iteration mode; redesign_button_tooltip, app_state.h), so nothing
     // advertises a press this arm swallows.
     //
     // WHILE THE HISTORY MODE STANDS THIS CHORD NEVER ARRIVES, and neither
     // does its unshifted twin — the mode's keyboard allowlist admits NEITHER
     // render chord, the checkpoint act being Ctrl+S (2026-08-08) — so the press is consumed a gate above and this arm is not reached from
-    // either surface. The Render button is simply dead in there, hint and all,
+    // either surface. The Render key is simply dead in there, hover name and all,
     // which is the derived partition's own answer.
     if (ctrl && alt && shift &&
         key == GuiKeys::R) {
@@ -4812,9 +4811,9 @@ bool GuiInputHandler::handle_render_dispatch_keys(GuiKey key,
         if (app.iteration_mode_enabled) {
             // AND THE REFUSAL SAYS SO (architect 2026-08-30). It stays where
             // it is — inside the route, so the keyboard press and the Render
-            // button's shift press are one refusal — and the card rides with
+            // key's hold are one refusal — and the card rides with
             // it for the same reason: one press, one answer, whichever
-            // surface asked. The button's hint already drops its shift line
+            // surface asked. The key's hover name already drops its hold's line
             // in this mode, so nothing advertises the press; what is left is
             // the user who pressed it anyway.
             notifications.notify(
@@ -5690,7 +5689,7 @@ void GuiInputHandler::close_modal_editors_no_commit() {
 // playback (a refused open never interrupts a listening session); the shared
 // modal stop runs only once the picker is definitely opening. TWO ROADS
 // REACH IT and both are the same chord: Ctrl+O's own dispatch arm in on_key
-// and the top icon row's Open Project button, whose lift dispatches that
+// and the chrome's Open Project key, whose tap dispatches that
 // chord through on_key (its face at redesign_button_enabled). The guards
 // below serve both — the prompt, the standing picker and the loading
 // refusals, which the key road meets earlier too.
@@ -5703,9 +5702,7 @@ void GuiInputHandler::open_project_picker() {
     // Ctrl+O is on the mode's allowlist): TEARING THE VIEW DOWN IS WHAT A
     // REOPEN DOES to everything. The picker stands OVER the view (its router
     // runs ahead of the mode's gate in on_key, its veil consumes the view's
-    // presses, and its band — the modal family's box — starts at the trim
-    // lane's top row and covers the canvas column's lanes — the diff lane
-    // with them — and the waveform, the top icon row alone above it), a
+    // presses, and its Material page covers the canvas, PickerSettingsSurface.java), a
     // Cancel leaves the view exactly as it stood — this view owns no
     // navigation state — and a successful open reaches the reopen through
     // the one close request, whose teardown joins the prefetch and the commit
@@ -5720,7 +5717,7 @@ void GuiInputHandler::open_project_picker() {
     // Open project over one asks for what is already on screen — the settings
     // editor's own already-open silence, and a one-dimensional refusal at the
     // state it refuses on. Its key road answers earlier (route_picker_key
-    // answers Ctrl+O with the picker's close, and the Open Project key's lift
+    // answers Ctrl+O with the picker's close, and the Open Project key's tap
     // under the panel is that chord), so this arm is the opener's own shape
     // (the gate lives with the act it refuses) rather than a road anything
     // takes.
@@ -5731,11 +5728,11 @@ void GuiInputHandler::open_project_picker() {
     app.picker.active  = true;
     app.picker.session = text_editor::next_session_id();
     // THE BAND RISES WITH THE PICKER and IS its whole state: the rows and
-    // the highlight, nothing beside them — no field and no on-screen
-    // keyboard, the architect's "neither use needs typing" (2026-08-28).
+    // the highlight, nothing beside them — no field and no keyboard, the
+    // architect's "neither use needs typing" (2026-08-28).
     build_project_picker_rows();
-    // A modal OPEN damages the whole window (the row's rect does not exist
-    // before its first paint — the settings opener carries the rule).
+    // A modal OPEN damages the whole window (the settings opener carries the
+    // rule).
     viewport.invalidate_all();
 }
 
@@ -5828,7 +5825,7 @@ void GuiInputHandler::open_project_commit(int index) {
     // forgets the completion fd first, so the worker's verdict never reaches
     // on_history_checkpoint_complete: a CommittedNotPushed or CommitFailed
     // would go to stderr alone, invisible on the tablet, with the critical
-    // card that verdict owes the user never painted. The wait is seconds and
+    // card that verdict owes the user never shown. The wait is seconds and
     // the bit falls by itself. THE PICKER STAYS OPEN, like its other two
     // refusals, so the answer is one card and another tap.
     if (app.history_checkpoint_in_flight) {
@@ -5907,8 +5904,8 @@ void GuiInputHandler::open_project_commit(int index) {
 // highlight, the close and the key router are the picker's shared machinery
 // below.
 
-// THE OPENER — bare `;`, and the Settings button's plain press, which
-// dispatches that chord at the lift, both with no seat key (the page's FIRST
+// THE OPENER — bare `;`, and the Settings key's tap, which
+// dispatches that chord, both with no seat key (the page's FIRST
 // KEY ROW); and THE LINE EDITOR'S RETURN, seated on the key the editor was
 // opened from (handle_settings_editor_key, architect 2026-10-28). The
 // project picker's own guards, for its reasons: a prompt veils everything, a
@@ -5977,13 +5974,13 @@ void GuiInputHandler::build_settings_page_rows(std::string_view seat_key) {
 // button should return to the main setup panel … otherwise it's assumed i
 // am editing one key only. setting a value should also return to the main
 // page"): the list is a SUB-PAGE of the settings page. Its two roads —
-// Cancel (dispatch_modal_dialog_button) and a value's commit
+// Cancel (the OverlayAct door, run_overlay_button) and a value's commit
 // (value_list_commit's tail) — both land here: THE PAGE'S
 // ROWS ARE REBUILT under the SAME picker session (no new session, no modal
 // stop again, the Settings key lit throughout), SEATED ON `seat_key`'s ROW,
 // the key the list was showing, whose text is its line as it now stands.
 // The way out of the whole panel is the opener's, bare `;` and the Settings
-// key's lift (route_picker_key). The key is taken by value: the rebuild
+// key's tap (route_picker_key). The key is taken by value: the rebuild
 // resets the overlay that holds the list's own `value_key`.
 void GuiInputHandler::return_to_settings_page(std::string seat_key) {
     if (!app.picker.active) return;
@@ -5993,9 +5990,9 @@ void GuiInputHandler::return_to_settings_page(std::string seat_key) {
     viewport.invalidate_all();
 }
 
-// THE OPEN ACT on row `index` — the row's tap (the overlay's own
-// press-and-lift), its one road (no Enter reaches a row). AN INERT ROW OPENS
-// NOTHING (its lift never reaches here and the highlight never stands on
+// THE OPEN ACT on row `index` — the row's tap (the RowTap door), its one
+// road (no Enter reaches a row). AN INERT ROW OPENS
+// NOTHING (its tap never reaches here and the highlight never stands on
 // it; the guard states the rule). THE ROW'S KEY is its line's text up to the
 // first `=` (a key carries none). On the row of a key with a value list
 // (settings_key_has_value_list, kSettingsValueListKeys) THAT KEY'S VALUE
@@ -6006,8 +6003,8 @@ void GuiInputHandler::return_to_settings_page(std::string seat_key) {
 // CLOSES (close_picker — an overlay and an editor never both stand, and the
 // editor is a modal that takes the page's place)
 // AND THE SETTINGS EDITOR
-// OPENS ON THE ROW'S KEY, ITS ENTRY THE VALUE THE KEY HOLDS, the caret at its
-// end (GuiSettingsEditor::open; architect 2026-11-19: "One,
+// OPENS ON THE ROW'S KEY, ITS ENTRY THE VALUE THE KEY HOLDS, selected whole,
+// the caret at its end (GuiSettingsEditor::open; architect 2026-11-19: "One,
 // agree." — the value alone; no label, architect 2026-11-22), THE LINE
 // EDITOR (architect 2026-11-20; the chrome's, 2026-11-29): its Enter and
 // Esc reopen this page on the row's key
@@ -6072,8 +6069,8 @@ void GuiInputHandler::build_value_list_rows(const std::string& key) {
     folder_overlay::set_highlight(app, live);
 }
 
-// THE OPEN ACT on row `index` — the row's tap (the overlay's own
-// press-and-lift), its one road (no Enter reaches a row): THE ROW'S VALUE IS
+// THE OPEN ACT on row `index` — the row's tap (the RowTap door), its one
+// road (no Enter reaches a row): THE ROW'S VALUE IS
 // COMMITTED AT ONCE through the device keys' one body for the listed key
 // (GuiSettingsEditor::apply_device_setting — the grammar, the live apply,
 // the device-config write, and a failure carding as the line editor's; the
@@ -6170,7 +6167,7 @@ void GuiInputHandler::build_trim_presets_rows(int highlight) {
     AppState::FolderOverlay& ov = app.folder_overlay;
     ov.rows.clear();
     // A NEW LISTING (FolderOverlay::listing): the rows refilled are new
-    // faces, none of the last listing's fades carried onto them.
+    // rows, a tap on the last listing's dropped at the RowTap door.
     ov.listing = text_editor::next_session_id();
     for (const GuiTrimPreset& p : ov.trim_presets) {
         AppState::FolderOverlayRow row;
@@ -6181,8 +6178,8 @@ void GuiInputHandler::build_trim_presets_rows(int highlight) {
     folder_overlay::set_highlight(app, highlight);
 }
 
-// THE OPEN ACT on row `index` — the row's tap (the overlay's own
-// press-and-lift, whose first half already highlighted it), the one road to
+// THE OPEN ACT on row `index` — the row's tap (the RowTap door, whose first
+// half already highlighted it), the one road to
 // it (no Enter reaches a folder-overlay row: no editor stands under the
 // list): THE ROW'S PAIR BECOMES THE ACTIVE TAB'S LIVE TRIM, THE
 // PRESET IS FRAMED, AND THE LIST CLOSES (architect 2026-11-19: "On
@@ -6214,9 +6211,8 @@ void GuiInputHandler::build_trim_presets_rows(int highlight) {
 // (close_picker), so the trim bar, the waveform and the framing, all under
 // the box until then, show at once in the frame the list leaves. THE CLOSE IS
 // THE PRESETS KEY'S OWN (route_picker_key's bare `t` arm): close_picker, the
-// one close body — nothing else is owed. The row's press arm is already gone
-// (finish_folder_overlay_release clears it before the act), the lit PRESETS
-// key goes dark by the face comparator under the whole-window damage, and the
+// one close body — nothing else is owed. The lit PRESETS
+// key goes dark through the KEYS section's publish, and the
 // next open seats on the preset whose pair is the tab's trim
 // (open_trim_presets' own seat), so no highlight is written here.
 void GuiInputHandler::trim_presets_apply(int index) {
@@ -6240,9 +6236,10 @@ void GuiInputHandler::trim_presets_apply(int index) {
 // button to presets page with long press as render all. New render folder
 // category - "01_presets". A new render all always creates a new folder, even
 // if the last folder create was a presets folder"; the declaration's
-// contract). The greyed face's road is silent — the button's press never
-// arms — so this guard is the face's own predicate, stated for a face painted
-// live whose act went dead inside that frame (trim_presets_save's shape).
+// contract). The greyed button's road is silent — run_overlay_button drops
+// a command on a button the live plan greys — so this guard is the
+// button's own predicate, stated once more at the act (trim_presets_save's
+// shape).
 //
 // THE REQUEST IS THE MISCELLANEOUS RENDER'S (handle_render_dispatch_keys'
 // Ctrl+Alt+Shift+R arm) BUT FOR THE TRIM: the live stores and engine
@@ -6389,8 +6386,7 @@ void GuiInputHandler::trim_presets_render(bool all) {
     // road they are bound here, and a folder the press cannot make cards and
     // the list stands. THE TRIM FALLBACK'S CARD judges THE PRESET'S PAIR
     // (card_trim_fallback_if_any, one per press). The list closes at the
-    // dispatch, the main page back with the render's process line in the
-    // status bar.
+    // dispatch, the main page back while the render runs.
     const GuiTrimPreset& p = subjects.front();
     if (async_renderer.is_busy()) {
         RenderRequest req = request_for(p, std::string(), std::string());
@@ -6424,9 +6420,9 @@ void GuiInputHandler::trim_presets_save_as() {
 
 // RENAME (architect 2026-11-25: "need way to rename preset"): Save As's name
 // editor HOLDING THE HIGHLIGHTED PRESET'S NAME (the declaration's contract).
-// The greyed face's road is silent — the button's press never arms — so this
-// guard is the face's own predicate, stated for a face painted live whose act
-// went dead inside that frame (trim_presets_save's shape).
+// The greyed button's road is silent — run_overlay_button drops a command on
+// a button the live plan greys — so this guard is the button's own
+// predicate, stated once more at the act (trim_presets_save's shape).
 void GuiInputHandler::trim_presets_rename() {
     if (!app.picker.active || app.prompt.active) return;
     if (app.folder_overlay.owner != AppState::FolderOverlay::Owner::TrimPresets)
@@ -6530,10 +6526,9 @@ void GuiInputHandler::commit_trim_preset_name() {
 // with no row lit on a list that holds presets the face greys — SAVE AS's
 // name editor, no question, there being nothing to
 // overwrite (architect 2026-10-28: "with no presets yet, both create a new
-// preset"). The greyed face's road is silent
-// — the button's press never arms — so this guard is the face's own
-// predicate, stated for a face painted live whose act went dead inside that
-// frame.
+// preset"). The greyed button's road is silent
+// — run_overlay_button drops a command on a button the live plan greys — so
+// this guard is the button's own predicate, stated once more at the act.
 void GuiInputHandler::trim_presets_save() {
     if (!app.picker.active || app.prompt.active) return;
     AppState::FolderOverlay& ov = app.folder_overlay;
@@ -6560,8 +6555,8 @@ void GuiInputHandler::trim_presets_save() {
 }
 
 // DELETE: the button. With no highlight — the button grey: an empty list,
-// or no row lit (architect 2026-11-27, a row key with no hold) — a face
-// painted live whose act went dead inside that frame cards, the render
+// or no row lit (architect 2026-11-27, a row key with no hold) — a command
+// that reaches the act anyway cards, the render
 // player's own words one surface over: "There is no preset to delete" on an
 // empty list, "No preset is selected" with presets listed and none lit.
 void GuiInputHandler::trim_presets_delete() {
@@ -6748,10 +6743,10 @@ void GuiInputHandler::build_bpm_form_rows(std::optional<GuiBpmField> seat) {
     folder_overlay::set_highlight(app, seat ? static_cast<int>(*seat) : -1);
 }
 
-// THE OPEN ACT on row `index` — the row's tap (the overlay's own
-// press-and-lift), its one road (no Enter reaches a row): THE FORM CLOSES
+// THE OPEN ACT on row `index` — the row's tap (the RowTap door), its one
+// road (no Enter reaches a row): THE FORM CLOSES
 // (close_picker, the mode standing) AND THE LINE EDITOR OPENS PREFILLED WITH
-// THE ROW'S VALUE as painted — its line past the first `=`, the value alone
+// THE ROW'S VALUE as listed — its line past the first `=`, the value alone
 // (architect 2026-11-19; the sub-page 2026-11-20, no label 2026-11-22) —
 // selected whole, the caret at its end, the
 // settings editor's open (GuiSettingsEditor::open): an empty session, then
@@ -6811,7 +6806,7 @@ void GuiInputHandler::bpm_form_render() {
     if (!render_bpm_sweep()) flag_editor.exit_bpm_mode();
 }
 
-// THE FORM'S CLOSE — Cancel and Ctrl+B (the BPM key's lift): the one
+// THE FORM'S CLOSE — Cancel and Ctrl+B (the BPM key's tap): the one
 // close body, then the mode's one off-chokepoint, which wipes the owner's
 // fields (the next open is blank).
 void GuiInputHandler::close_bpm_form() {
@@ -6905,8 +6900,8 @@ void GuiInputHandler::revert_project(bool question_asked) {
 // fork between this act and the player lives. THE EMPTY WALK IS THE
 // ALLOWLIST'S: the mode opens on an EMPTY commit walk, and the honest gate
 // against a walk with no member is the `'` admission's own term
-// (history_mode_key_blocked — the chord is refused and the icon row's load
-// button greys from the same line), restated below as a guard so the body is
+// (history_mode_key_blocked — the chord is refused and the Load in Place
+// key greys from the same line), restated below as a guard so the body is
 // correct from any caller. No-op with no source loaded. Stops playback only
 // when the prompt actually opens (after every guard), so a refused raise
 // leaves a listening session running.
@@ -6927,8 +6922,8 @@ void GuiInputHandler::history_load_in_place() {
     app.history_mode.pending_load_member = member;
     // The member in the ONE spelling both walks share (member_label — the
     // short SHA on the Remote tab, on the Local one the state's signed
-    // distance from the save, "Load '+1' in place?", each as the walk line's
-    // first segment shows it; architect 2026-11-27). THE TEXT IS COMPOSED
+    // distance from the save, "Load '+1' in place?"; architect 2026-11-27).
+    // THE TEXT IS COMPOSED
     // HERE, ONCE, and the parked index is what the answer acts on; neither
     // can drift apart
     // while the question stands, the local timeline and its saved reference
@@ -6971,9 +6966,8 @@ void GuiInputHandler::seat_value_page() {
 // THE ONE CLOSE BODY (the caller inventory is at the
 // declaration). THE OVERLAY LEAVES WITH THE PICKER: the reset restores
 // Owner::None, which IS the band's standing predicate answering false. The
-// damage is the whole window, as the open's is — the band's pixels sit over
-// the waveform, the modal row goes back to its tenants and the roster's grey
-// lifts with them.
+// damage is the whole window, as the open's is; the roster's grey lifts
+// through the KEYS section's publish.
 void GuiInputHandler::close_picker() {
     if (!app.picker.active) return;
     app.picker         = AppState::Picker{};
@@ -6995,7 +6989,7 @@ void GuiInputHandler::route_picker_key(GuiKey key, GuiInputState mods) {
     // (architect 2026-10-30: the
     // roster and the editors' keys are the two producers of every key;
     // no editor stands under a picker, every content's editor opening only
-    // after its close, and the one roster lift the picker's veil admits
+    // after its close, and the one roster tap the picker's veil admits
     // is the content's own opener's,
     // overlay_admits_button at
     // run_roster_key). Every other act the picker has is its
@@ -7018,7 +7012,7 @@ void GuiInputHandler::route_picker_key(GuiKey key, GuiInputState mods) {
     // CTRL+O CLOSES THE PROJECT PICKER (architect 2026-10-25: the key that
     // opens an overlay is the way out of it, as bare `l` is the player's):
     // the act the picker's Cancel button runs (close_picker, the one close
-    // body), dispatched by the Open Project key's lift under the picker.
+    // body), dispatched by the Open Project key's tap under the picker.
     if (project_picker && ctrl && !shift && !alt && key == GuiKeys::O) {
         close_picker();
         return;
@@ -7026,7 +7020,7 @@ void GuiInputHandler::route_picker_key(GuiKey key, GuiInputState mods) {
 
     // BARE `;` CLOSES THE SETTINGS PAGE AND THE VALUE LIST (architect
     // 2026-10-25 for the list, 2026-10-28 for the page, the same rule one
-    // content over): the Settings key's lift under either, the opener's own
+    // content over): the Settings key's tap under either, the opener's own
     // chord, runs the one close body — under the swapped-in list too, the
     // whole panel closing with nothing applied, the opener key being the way
     // out of the panel where Cancel returns to the page (architect
@@ -7037,7 +7031,7 @@ void GuiInputHandler::route_picker_key(GuiKey key, GuiInputState mods) {
     }
 
     // BARE `t` CLOSES THE TRIM PRESETS LIST (architect 2026-10-28, the
-    // same rule one content over): the PRESETS key's lift under the list, the
+    // same rule one content over): the PRESETS key's tap under the list, the
     // opener's own chord, runs the one close body.
     if (trim_presets && bare && key == GuiKeys::T) {
         close_picker();
@@ -7058,7 +7052,7 @@ void GuiInputHandler::route_picker_key(GuiKey key, GuiInputState mods) {
     }
 
     // CTRL+B CLOSES THE BPM FORM AND THE MODE WITH IT (architect 2026-10-29,
-    // the same rule one content over): the BPM key's lift under the form,
+    // the same rule one content over): the BPM key's tap under the form,
     // the opener's own chord, runs the form's close (close_bpm_form), as its
     // Cancel does.
     if (bpm_form && ctrl && !shift && !alt && key == GuiKeys::B) {
@@ -7067,8 +7061,8 @@ void GuiInputHandler::route_picker_key(GuiKey key, GuiInputState mods) {
     }
 
     // CTRL+ALT+O RUNS REVERT UNDER THE PROJECT PICKER (architect
-    // 2026-10-25): the long press on the Open Project key under the picker,
-    // whose lift turns its Shift into this chord (run_roster_key),
+    // 2026-10-25): the hold on the Open Project key under the picker,
+    // which run_roster_key turns into this chord,
     // runs the same body the ordinary dispatch's arm calls, with the same
     // (default) question_asked. Revert's question then stands over the picker
     // as the pick's does (the overlay under its own question,
@@ -7394,11 +7388,11 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
         // press. The ON edge alone: leaving the mode leaves add to selection
         // exactly as it stands.
         //
-        // THE DAMAGE IS BOTH LANES on both edges: the Grid Iterations lamp
-        // is the icon row's, and the Add to Selection lamp and the Toggle
-        // Value Drag face (lit and grey through the mode, 2026-10-11) the
-        // bottom icon row's, and a mode toggle must light in the frame it was
-        // asked for rather than on the per-tick face comparator's next pass.
+        // THE DAMAGE IS THE TOP STRIP'S on both edges: the bound cells
+        // appear or vanish in the marker lane in one frame. The Grid
+        // Iterations lamp, the Add to Selection lamp and the Toggle Value
+        // Drag key (lit and grey through the mode, 2026-10-11) are the
+        // chrome's, following the bits at the KEYS section's publish.
         if (app.iteration_mode_enabled) selection_consumed(app);
         viewport.invalidate_top_strip();
         return true;
@@ -7620,7 +7614,7 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
 
     // `k` (no modifiers): toggle ADD TO SELECTION, the sticky ctrl (architect
     // 2026-08-18). It is `i`'s and `p`'s shape exactly — one bit, flipped both
-    // ways by one key, with the bottom icon row's button dispatching this
+    // ways by one key, with the chrome's key dispatching this
     // same chord — and THE ONLY ROUTE THAT LIGHTS THE BIT: no selection
     // mutator clears it (architect 2026-09-10); its off roads (an act that
     // spends the selection, its own sweep's lift, TRIM's lit edge and the
@@ -7657,19 +7651,15 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
     // that multi-selection. It stops no playback: turning the mode on IS NOT a selection act — the
     // click that follows is, and that click runs the marker act's own stop.
     //
-    // THE REPAINT IS THE BOTTOM LANE'S — the button's lamp lives there, so
-    // this takes the row's own damage fork (invalidate_rect on
-    // bottom_row_area) where `i` and `p` take invalidate_top_strip. It is not
-    // left to main.cpp's per-tick face comparator: that walk would catch the
-    // drift on the NEXT tick, and a mode toggle must light in the frame it was
-    // asked for.
+    // NO DAMAGE: nothing on the canvas reads the bit, and the key's lit
+    // state is the chrome's, the KEYS section following the bit at the
+    // tick's publish (ui_snapshot.cpp's write_keys).
     //
     // THE RADIO WITH TRIM (architect 2026-11-10, "1 radio"):
     // the lit edge puts the TRIM arm lamp out through its one writer, as
     // FOLLOW's puts RESTRICT out (toggle_follow) — each lamp arms the
-    // next waveform drag, the two sweeps one drag apart; TRIM's face darkens
-    // in this frame too, through its setter's own damage (set_trim_armed
-    // damages TRIM's own face on every edge). The off edge puts nothing
+    // next waveform drag, the two sweeps one drag apart; TRIM's key darkens
+    // at the same publish. The off edge puts nothing
     // out. In the `h` view TRIM stands dark: the view's entry puts it out
     // (darken_sweep_lamps, architect 2026-11-25) and bare `w` is off
     // the view's allowlist.
@@ -7683,8 +7673,8 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
     // 2026-10-11), the one-shot that arms the flag's value drag — lit,
     // every flag drag is the value drag in every view; dark, none is
     // (value_drag_posture, app_state.h, owns the rule). `k`'s shape exactly:
-    // one bit flipped both ways by one key, the bottom icon row's Toggle
-    // Value Drag button
+    // one bit flipped both ways by one key, the chrome's Toggle
+    // Value Drag key
     // dispatching this same chord. Its OTHER writer is the drag it arms
     // (ValueDragOps::commit puts it out at the lift of a value drag that
     // began). ITS GATES ARE ABOVE THIS DISPATCH: the read-only gate drops it
@@ -7722,8 +7712,8 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
     // `l` (no modifiers): "Play renders" — THE RENDER PLAYER (architect
     // design 2026-08-28): the in-app player over the project's `tmp/` batch
     // cells, through the product's own engine. TWO PRODUCERS, ONE
-    // ROUTE: this key and the icon row's Play renders button, which
-    // synthesizes exactly this bare chord. The modal / editor / loading gates
+    // ROUTE: this key and the chrome's Play Renders key, which
+    // dispatches exactly this bare chord. The modal / editor / loading gates
     // in on_key run before this handler, so `l` is inert while any of them
     // owns the keyboard; the `h` view's allowlist ADMITS it (2026-10-25:
     // the player opens over the view); inside the player the key is the
@@ -7736,8 +7726,8 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
     }
 
     // `m` (no modifiers): THE SCORE VIEWER (architect 2026-10-26,
-    // score_viewer.h) — TWO PRODUCERS, ONE ROUTE: this key and the icon row's
-    // SCORE key, which synthesizes exactly this bare chord. The modal /
+    // score_viewer.h) — TWO PRODUCERS, ONE ROUTE: this key and the chrome's
+    // SCORE key, which dispatches exactly this bare chord. The modal /
     // editor / loading gates in on_key run before it; the `h` view's
     // allowlist refuses it (the view is a view of its own); a locked tab and
     // grid iterations admit it (read_only_key_blocked's is_score_viewer).
@@ -7763,7 +7753,7 @@ void GuiInputHandler::open_render_player() {
 // THE PLAYER'S ONE CHORD IS ITS OPENER'S (architect 2026-10-30: the roster
 // and the editors' keys are the two producers of every key; no editor
 // stands under the player, its opener refusing under every editor, and the
-// one roster lift its veil admits is Play Renders', bare `l`,
+// one roster tap its veil admits is Play Renders', bare `l`,
 // overlay_admits_button at roster_arm_veiled). Bare `l` closes
 // it (the opener key the way out, architect 2026-10-25). Every other act the
 // player has is a row's tap or a button, reached through the chrome's RowTap
@@ -7779,9 +7769,10 @@ void GuiInputHandler::route_render_player_key(GuiKey key, GuiInputState mods) {
 // The contract is at the declaration (input_handler.h); the acts are
 // GuiScoreViewer's (score_viewer.h). THE VIEWER'S ONE CHORD IS ITS
 // OPENER'S, the player's reasons (route_render_player_key, above; architect
-// 2026-10-30): bare `m`, the SCORE key's lift, closes it — the one roster
-// arm the viewer's veil admits. Every other act is a controls-row key's
-// (dispatch_modal_dialog_button) or the page scrub's.
+// 2026-10-30): bare `m`, the SCORE key's tap, closes it — the one roster
+// arm the viewer's veil admits. Every other act is a controls-row button's
+// (the OverlayAct door, run_overlay_button) or the page scrub's (the Scrub
+// door).
 void GuiInputHandler::route_score_viewer_key(GuiKey key, GuiInputState mods) {
     if (score_viewer == nullptr) return;
     if (key == GuiKeys::M && !mods.ctrl && !mods.shift && !mods.alt)
@@ -7820,7 +7811,7 @@ void GuiInputHandler::confirm_score_reset() {
 // the gate: a marker with a resolved value has it in either mode. THE JUMP TO
 // DEFINING MARKER BUTTON, which carries both acts (the copy its shift twin,
 // 2026-10-14), GREYS ONLY WHERE BOTH REFUSE (redesign_button_enabled, the twin
-// rule), so a lift can reach either act's cards wherever the other would act;
+// rule), so a tap can reach either act's cards wherever the other would act;
 // the empty payload stays behind a lit face, needing the composer run.
 
 // THE COPY'S ONE SENTENCE, said by BOTH of its no-value refusals
@@ -7856,7 +7847,7 @@ void GuiInputHandler::copy_focused_marker_value() {
     // confirmation whenever an app writes the clipboard, and Android's
     // guidance is that an app does not duplicate
     // it, so the app raises no card of its own. Jump to Defining Marker's
-    // long press dispatches this same Ctrl+Shift+J through on_key at its lift
+    // hold dispatches this same Ctrl+Shift+J through on_key
     // (2026-10-14), so every road copies alike.
     gui.clipboard_set_text(payload);
 }
@@ -7987,9 +7978,9 @@ void GuiInputHandler::render_player_load_in_place() {
     // the running-render one and the highlight one below are the KEYBOARD's,
     // bare `'`'s own (the roster's shape: the grey is the button's message,
     // the key keeps its card). A
-    // button still PAINTED live when one of these refusals lands reaches this
-    // body too and takes the same card (architect 2026-09-24, strictly
-    // as-painted: the act answers for itself). It is
+    // command that reaches this body when one of these refusals stands
+    // takes the same card (architect 2026-09-24: the act answers for
+    // itself). It is
     // one of the readers of kTabReadOnlyCard (notifications.h) — the
     // sites that KNOW THEIR ACT and so need no chord in the sentence. The
     // keyboard gate is not among them: it drops an unbound chord and a bound
@@ -8011,8 +8002,7 @@ void GuiInputHandler::render_player_load_in_place() {
     }
     // THE RUNNING-RENDER REFUSAL SAYS SO ON A CARD (architect 2026-08-29):
     // the load wipes tmp/, which must never race a batch publishing into it.
-    // The status bar shows the progress line under the player, but the card
-    // stays (no card retires into the bar, architect 2026-11-19), a refusal
+    // The card is the refusal's whole answer, a refusal
     // with no answer at the press reading as a dead button (the reasoning at
     // load_in_place_render_blocked; the batch-cell refusal one arm down is
     // the same class). THE SENTENCE NAMES THE ACT IT REFUSES (architect
@@ -8029,8 +8019,8 @@ void GuiInputHandler::render_player_load_in_place() {
     if (entry == nullptr) {
         // THE BUTTON GREYS HERE (render_player_button_enabled's Load in place
         // arm: a folder row, or NO ROW LIT — architect 2026-11-27, its act
-        // needing a row and its press no hold), so this card answers a face
-        // painted live whose act went dead inside the frame. The act's own
+        // needing a row and its press no hold), so this card answers a
+        // command that reaches the act anyway. The act's own
         // subject test, input routing: it judges no data, and the load's
         // data guards are its mutator's. THE SENTENCE NAMES WHAT IS MISSING
         // AND ONLY WHAT IS REACHABLE (2026-09-01, the gates-stop-lying rule —
@@ -8079,7 +8069,7 @@ void GuiInputHandler::render_player_delete(bool all) {
         app.render_player.folder == AppState::RenderPlayer::Folder::Batch;
     // NOTHING TO DELETE CARDS (the face greys on the same question,
     // render_player_delete_all_actionable — the plain press's own implying
-    // it): a face painted live whose act went dead inside the frame, the
+    // it): a command that reaches the act anyway, the
     // listing holding nothing its list deletes.
     if (!render_player_delete_all_actionable(app)) {
         notifications.notify(AppState::NotificationClass::Normal,
@@ -8140,7 +8130,7 @@ void GuiInputHandler::render_player_delete(bool all) {
     // the sole listed one, lit or not — and asks the named question; the
     // shift line is absent there with the folder lit (the plain press
     // reaching the same folder) and stands with no row lit (the plain press
-    // then only carding; delete_shift_differs, paint_handler.cpp).
+    // then only carding; delete_shift_differs, app_state.h).
     const std::string question =
         render
             ? "Delete '" + render_entry_id(*render) + "'?"
@@ -8259,7 +8249,7 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
     const bool shift = mods.shift;
     const bool alt   = mods.alt;
 
-    // BARE 5 / 6, THE TAB PAIR (architect 2026-11-24: the top icon row's
+    // BARE 5 / 6, THE TAB PAIR (architect 2026-11-24: the chrome's
     // third radio pair, Tab A / Tab B): each names a tab, and THE KEY FOR THE
     // TAB ALREADY STANDING SELECTS THE OTHER (the view selectors' pop,
     // architect 2026-10-23, on_key's digit arm), so every press switches.
@@ -8297,7 +8287,7 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
     // A/B audition's business (Shift+Space, GuiAbAudition), which switches to
     // it to play a portion and back; the march walks the pair in lockstep.
     // Their pointer roads are the walk keys' holds (Next Marker's the
-    // forward march, Previous Marker's the backward one; the lift's ruled
+    // forward march, Previous Marker's the backward one; the hold's ruled
     // translation, run_roster_key). ON THE MAIN PAGE ALONE: the
     // `h` view claims both chords ahead of this family and consumes them as
     // nothing (handle_history_mode_key, architect 2026-11-24).
@@ -8406,8 +8396,8 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
 // Bare-key (no-modifier) dispatch. See the declaration for the binding list;
 // the caller gates on no modifiers held.
 // THE Home / End JUMP, one body for four arms — bare Home, bare End and their
-// two SHIFT forms (2026-10-24), the bottom icon row's START and END
-// buttons' plain and shift presses — so the three unconditional acts are
+// two SHIFT forms (2026-10-24), the chrome's START and END
+// keys' taps and holds — so the three unconditional acts are
 // spelled once and the landings differ only in the flags handed to the
 // arithmetic owner.
 //
@@ -8537,11 +8527,11 @@ void GuiInputHandler::run_waveform_lane_playhead_step(
     // job in flight has moved ahead of the pixels. The plate rather than the
     // item basis because this site reaches the paint handler and the plate is
     // the playhead's own registration: every user-driven camera write
-    // (this hold's own included) rebuilds the plate synchronously, so a held
-    // key's next repeat reads the column the last step's write placed even
+    // (this hold's own included) rebuilds the plate synchronously, so the
+    // key's next tap reads the column the last step's write placed even
     // before a frame promotes the item mirror. THAT REBUILD IS OWED (the
     // pre-paint hook pays it, Viewport::kick_waveform_sync),
-    // so this site FLUSHES it before the read: a repeat delivered in the same
+    // so this site FLUSHES it before the read: a tap delivered in the same
     // drain as the previous step would otherwise read the plate that step's
     // camera write replaced, and the held column would creep by the step.
     // Cold (no plate built yet —
@@ -8593,8 +8583,8 @@ void GuiInputHandler::handle_plain_bare_keys(GuiKey key) {
         break;
     case GuiKeys::F:
         // Toggle the follow lamp (architect 2026-09-23). The whole body lives
-        // in GuiPlaybackLifecycle::toggle_follow, shared with the icon-row
-        // button's synthesized chord and, for its lit edge alone, the open's
+        // in GuiPlaybackLifecycle::toggle_follow, shared with the chrome
+        // key's chord and, for its lit edge alone, the open's
         // seat (seat_lit_lamps). History-less, legal on a locked tab and
         // under the grid-iterations lock; refused in the `h` view at that
         // mode's allowlist, where a lit lamp stays lit, doing nothing
@@ -8604,7 +8594,7 @@ void GuiInputHandler::handle_plain_bare_keys(GuiKey key) {
     case GuiKeys::R:
         // Toggle the restrict lamp (architect 2026-10-29), Follow's radio
         // partner. The whole body lives in GuiPlaybackLifecycle::
-        // toggle_restrict, shared with the icon-row button's synthesized
+        // toggle_restrict, shared with the chrome key's
         // chord and, for its lit edge alone, the open's seat
         // (seat_lit_lamps). History-less, legal on a locked tab and
         // under the grid-iterations lock; refused in the `h` view at that
@@ -8615,8 +8605,8 @@ void GuiInputHandler::handle_plain_bare_keys(GuiKey key) {
         break;
     case GuiKeys::W:
         // Toggle the TRIM arm lamp (architect 2026-11-07). The setter is
-        // GuiInputHandler::set_trim_armed, shared with the top icon row's
-        // TRIM key's synthesized chord and the off edges its
+        // GuiInputHandler::set_trim_armed, shared with the chrome's
+        // TRIM key's chord and the off edges its
         // declaration lists (the sweep's commit, ADD SEL's lit edge, every
         // other trim write and the `h` view's entry); its own
         // lit edge puts ADD SEL out (the radio, 2026-11-10).
@@ -8633,7 +8623,7 @@ void GuiInputHandler::handle_plain_bare_keys(GuiKey key) {
         // caller having gated on no modifiers). Silent: the lamp's face shows
         // the new state. The setter is
         // GuiInputHandler::set_show_waveform_magnification, shared with the
-        // icon-row button's synthesized chord and with nothing else.
+        // chrome key's chord and with nothing else.
         // History-less, one-shot, legal on a locked tab and under the
         // read-only lock and in the `h` view (admitted at that mode's
         // allowlist, 2026-10-12).
@@ -8643,7 +8633,7 @@ void GuiInputHandler::handle_plain_bare_keys(GuiKey key) {
         // and a press that early is effectively adversarial, so it refuses
         // on one Normal card and lights nothing. The predicate is the one the
         // button's face greys on (waveform_magnification_key_actionable,
-        // warp_frame_map_view.h), so the greyed button's lift never reaches
+        // warp_frame_map_view.h), so the greyed key's tap never reaches
         // here; it also refuses while the sticky lamp's seat is owed
         // (AppState::magnification_seat_pending, architect 2026-11-24), so
         // no press can come before the seat. This guard (with the deferred
@@ -8663,12 +8653,12 @@ void GuiInputHandler::handle_plain_bare_keys(GuiKey key) {
         // RELEASE lamp; GuiPlaybackLifecycle::toggle_device_release, the
         // one chokepoint: dark, the stop body and the release; lit, the
         // reopen). The one bare form reaches here, its one producer the
-        // icon-row button's internal chord. Silent: the lamp's face shows
+        // chrome key's chord. Silent: the lamp's face shows
         // the new state. History-less, legal on a locked tab, under the
         // grid-iterations lock and in the `h` view (all three allowlists
         // admit it; the view's claim above this dispatch does not own it).
         // The face's mirror is settled here, in the press's own pass, so
-        // the lift's repaint shows the new lamp (settle_device_release_lamp).
+        // the tick's publish shows the new lamp (settle_device_release_lamp).
         playback_lifecycle.toggle_device_release();
         settle_device_release_lamp();
         break;

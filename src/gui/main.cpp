@@ -112,8 +112,9 @@ namespace {
 
 
 // The settings format / write helpers live in settings_io.{h,cpp} so
-// file_loader.cpp and save_markers can both reach them; the .settings
-// reader is the parser-side schema (settings_file.h), shared with the CLI.
+// file_loader.cpp and the save (GuiSaveOps::save) can both reach them; the
+// .settings reader is the parser-side schema (settings_file.h), shared with
+// the CLI.
 
 // WaveformCache lives in paint_handler.{h,cpp} so paint_handler.cpp can
 // reach it. The instance is a local in run_project and is passed by reference
@@ -138,7 +139,7 @@ namespace {
 // PLAYHEAD'S HEAD on its foot rows — and its line; a PLACEMENT LANE: a
 // motionless click places the playhead and every drag there does nothing
 // but the head's, which drags the playhead (2026-10-09), the navigation
-// surface being the waveform alone (point_on_placement_lanes and
+// surface being the waveform alone (plain_lane_press_at and
 // point_on_playhead_head, input_pointer.cpp)), the MARKER lane
 // (marker_lane_h_px(), 16 U, the ruler's height, Cool Edit's cues) and THE
 // LANE'S FOOT LINE (lane_foot_line_h_px(), one hairline), whose bottom edge
@@ -968,11 +969,11 @@ GuiRect playhead_invalidate_rect(const GuiRect& area,
     const int x0 = std::max(area.x, col - reach);
     const int x1 = std::min(area.x + area.w, col + reach);
     if (x1 <= x0) return GuiRect{area.x, 0, 0, 0};
-    // THE ENVELOPE: FROM THE VIEWPORT'S LANES' TOP ROW THROUGH THE WAVEFORM
-    // AREA'S FOOT (architect 2026-11-16, the beats) — viewport_lanes_top_y,
-    // the top icon row's foot: the very row the discrete moves' damage
-    // starts at (damage_window_top_rows, Viewport::invalidate_waveform_area),
-    // so the boundary is one fact. THE PLAYHEAD'S PIXELS ARE ALL INSIDE IT:
+    // THE ENVELOPE: FROM THE SURFACE'S FIRST ROW THROUGH THE WAVEFORM
+    // AREA'S FOOT (architect 2026-11-16, the beats) — row 0, the very row
+    // the discrete moves' damage starts at (damage_window_top_rows,
+    // Viewport::invalidate_waveform_area), so the boundary is one fact. THE
+    // PLAYHEAD'S PIXELS ARE ALL INSIDE IT:
     // its head on the ruler's last rows (paint_ruler_row, 2026-10-09; the
     // trim bar carries no mark) and its line on the canvas's rows
     // (paint_playheads). The lanes between and above them — the trim
@@ -980,7 +981,7 @@ GuiRect playhead_invalidate_rect(const GuiRect& area,
     // playhead; they are inside because the rect is ONE rect, the head and
     // the line whole in one clip, and they repaint as they stand (each
     // lane's painter is clip-driven; a stash a narrow clip does not cover is
-    // not republished — the trim bar's, a key's — and the ruler head's own
+    // not republished — the trim bar's — and the ruler head's own
     // as-painted hit, whose hull is the head's rows inside these columns,
     // is): the surface's first row through the waveform's foot. A layout
     // with no such row gives an empty rect.
@@ -1000,7 +1001,7 @@ GuiRect playhead_invalidate_rect(const GuiRect& area,
 // the one conversion to pixels). THE SCANNER IS THAT LINE AND NOTHING ELSE:
 // one Tint record of the canvas list (paint_scanner → render_playhead →
 // the sink's blended rect over exactly this span and these rows), no head,
-// nothing in the ruler, the lanes or the icon rows and nothing of cairo's — so
+// nothing in the ruler or the lanes and nothing of cairo's — so
 // the rect holds every pixel the scanner's painter can touch at that x, and
 // no more: the record's cells are the floor of the span's left edge through
 // the ceil of its right (GuiCanvasSink::blended_rect), the hull's own, and
@@ -1144,10 +1145,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // -- Viewport + invalidation helpers ------------------------------------
     //
     // The viewport-mutation and invalidation helpers are methods on the
-    // Viewport struct (viewport.{cpp,h}), including the bottom row's own
-    // two — invalidate_clock_area and
-    // invalidate_modal_dialog_area — and the status bar's
-    // invalidate_status_bar_area. Every other
+    // Viewport struct (viewport.{cpp,h}). Every other
     // cross-cutting operation is a method on its owning struct constructed
     // below — stop_playback_if_playing / toggle_playback
     // on playback_lifecycle, save on save_ops, request_close /
@@ -1417,9 +1415,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // platform-to-GUI hook set. The PAN-ZONE QUERY is the third hook: the
     // platform asks it once at each first finger's down, and the GUI answers
     // the NAVIGATION SURFACE — the whole waveform and nothing else
-    // (2026-09-25) — surface geometry only, save the yields to the surfaces
-    // standing over the waveform (a card, a question's page, the progress
-    // page: touch_point_in_pan_zone's clauses), every other refusal staying
+    // (2026-09-25) — surface geometry only, save the yield to the score
+    // viewer's page standing over the waveform (touch_point_in_pan_zone's
+    // clause), every other refusal staying
     // per-frame in the update body and in the region begin;
     // off it the platform opens no window at all, the down being the pointer
     // on contact, so no nav gesture can begin anywhere else (2026-09-25).
@@ -1442,17 +1440,18 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // waveform with no project loaded (the load's entry, the tick below),
     // so every PRESS-CLASS hook below DROPS what it is handed (ON SCREEN IS
     // AS PAINTED): before the load an act would land on a picture with no
-    // piece, where every key is a no-op by the roster's own grey
-    // (redesign_button_enabled's no-piece term, the face that frame
-    // paints), and after it on a piece the glass has not shown. The one frame
+    // piece, where every key is a no-op by redesign_button_enabled's
+    // no-piece term (and the chrome shows every key greyed under the hold,
+    // ui_snapshot.cpp's write_keys, its `enabled` line), and after it on a
+    // piece the glass has not shown. The one frame
     // is a paint, not a release, so presentation_held() reads true across it
-    // and the drop spans the whole open. Dropped: the key press, the
-    // button press, a touch navigation frame, the armed sweep's begin, and
-    // the car's buttons. A DROP, NOT A
+    // and the drop spans the whole open. Dropped: the Material chrome's
+    // commands, the canvas's button press, a touch navigation frame, the
+    // armed sweep's begin, and the car's buttons. A DROP, NOT A
     // QUEUE: input arriving during the load (read when the loop resumes)
     // and the plate's few milliseconds after it is gone, the simplest shape
     // that never acts unseen. Everything else passes, each finding no claim
-    // to act on: the releases (the button's and the key's — a release with
+    // to act on: the button's release (a release with
     // no press of this set's is the run stop's own case, platform.h), the
     // motion (hover is a model the next painted frame reads), the touch
     // updates and ends (self-guarded on their begins: a dropped region
@@ -1551,9 +1550,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // last motion event proposed — computed against the OLD geometry, which was
         // valid when it was proposed; it is the NEXT motion that could not be
         // trusted. finalize_active_drags is a no-op when nothing is live, so the
-        // plain no-gesture resize path is unaffected. A live editor text-
-        // selection drag is finalized there too (collapsed to a caret,
-        // selection-only, nothing to revert).
+        // plain no-gesture resize path is unaffected.
         input_handler.finalize_active_drags();
         paint_handler.on_resize(w, h);
     });
@@ -1564,8 +1561,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // directly with the (app, audio, idx) signature — Ctrl+Shift+J, which
     // copies the focused marker's resolved value (2026-10-14), and Ctrl+J,
     // which jumps to the marker that value came from (both in
-    // input_key_dispatch.cpp); Jump to Defining Marker's face and tooltip,
-    // the button carrying both, are the other readers. Its terms are documented above its declaration in app_state.h.
+    // input_key_dispatch.cpp); Jump to Defining Marker's published face and
+    // hover name, the key carrying both (ui_snapshot.cpp's write_keys), are
+    // the other readers. Its terms are documented above its declaration in app_state.h.
 
     // The drag and selection-shift operations are methods on the
     // GuiWarpMarkersOps struct (warpmarkers_ops.{cpp,h}).
@@ -1764,9 +1762,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // and starting the next around the chosen source (gui_main's loop), so
     // there is nothing to wire here.
 
-    // Tick: runs once per event-loop iteration. During playback, snapshots
-    // the audio thread's cursor and mirrors it into the main-thread playhead,
-    // invalidating just the columns and timestamp that changed. Also
+    // Tick: runs once per event-loop iteration. During playback, re-declares
+    // the scanner's line where the pre-paint hook last placed it (the
+    // heartbeat below), so the paint clock keeps running. Also
     // detects natural end-of-playback via the session word's playing bit.
     gui.set_on_tick([&]() {
         // THE NOTIFICATION CARDS' CLOCK, THE TICK'S FIRST TENANT — the one
@@ -2115,7 +2113,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // project's audio — the scanner never runs, the audition sequence
         // is cleared at the open and cannot arm — so the player's own tick
         // takes the natural end (through the one stop body, the fence
-        // first) and the per-position damage of its clock and scrub, and
+        // first; its position reaches the chrome through the SCRUB
+        // section, ui_snapshot.cpp, and owes the canvas no damage), and
         // nothing below this line applies — the CARDS' CLOCK excepted, and it
         // is not below: it is polled at the head of this body, above this fork
         // and every other early return, because a card must age and expire
@@ -2130,8 +2129,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // (GuiScoreViewer::tick); while the viewer stands the engine plays
         // the score's soundtrack or nothing — the project's audio stopped at
         // its open, the scanner never running — so its tick takes the
-        // natural end, the page follow and the clock's and the scrub's
-        // damage, and nothing below this line applies.
+        // natural end and the page follow (its position reaching the chrome
+        // through the SCRUB section), and nothing below this line applies.
         score_viewer.tick();
         if (score_viewer_stands(app)) return;
 
@@ -2153,8 +2152,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // A REST KEEPS THE PAINT CLOCK RUNNING (2026-10-18; the ruling that
         // it stands at kDisplayKeepAliveFastStopMs, playback_lifecycle.h,
         // architect 2026-11-16): while a rest of the act stands, every tick
-        // damages the CLOCK CELL, so a frame is presented through the rest
-        // at every due vsync — the clock cell alone repainted (the GPU draws
+        // damages THE KEEPERS' ONE CELL, so a frame is presented through the
+        // rest at every due vsync — that cell alone repainted (the GPU draws
         // every frame whole, GuiPlatform::present), one a beat (kFrameBeat,
         // platform_android.cpp: every second refresh of the pinned 90 Hz
         // panel).
@@ -2167,8 +2166,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // 2026-10-18).
         // Inside the act a rest is the one silent gap, and the one the app can
         // keep awake itself: nothing is damaged during it (the scanner is
-        // down, and the clock's own damage is the pre-paint hook's while
-        // playing), so nothing would be painted. The pair rest is under the
+        // down), so nothing would be painted. The pair rest is under the
         // timer and the switch rest is not, and the press's touch-control
         // window holds 90 Hz through the first two beats, so without it the
         // third beat — the home tab's first play — would start under a 30 Hz
@@ -2237,14 +2235,13 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // — the pre-paint hook owns that work, keeping predictor
             // sampling on the paint clock; reading it on the tick too
             // would reintroduce the tick/paint sampling-rate mismatch
-            // that stutters playhead motion at high zoom. While the
-            // scanner's line is onscreen the CLOCK CELL is
-            // invalidated only by the pre-paint hook (when the
-            // predictor advances past app.playhead_scanner_sample),
-            // never by the tick — the tick (5 ms) fires about four times
-            // per painted frame (the one beat, 22.2 ms), so
-            // duplicating the clock rect there is wasted on_redraw
-            // work.
+            // that stutters playhead motion at high zoom. The advance's
+            // damage (the line's old and new place) is declared only by
+            // the pre-paint hook (when the predictor advances past
+            // app.playhead_scanner_sample), never by the tick — the tick
+            // (5 ms) fires about four times per painted frame (the one
+            // beat, 22.2 ms), so declaring the advance there too is wasted
+            // on_redraw work.
             // PLATE basis, not live: the scanner's pixels are plate-registered
             // (paint_scanner), so its damage resolves there too — the rule and
             // the per-site shape table live at playhead_pixel_x, app_state.h.
@@ -2410,10 +2407,12 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // paints; the hook below runs it, then the owed check.
     const auto pre_paint_advance = [&]() {
         // NO FRAME FADES A FACE OF A SURFACE THAT LEFT (architect 2026-11-20;
-        // AppState::FaceFades' WHAT DOES NOT FADE): a key, a command or a
-        // release of this pass can raise a question, open an overlay or the
-        // score viewer, and that frame paints before any tick, so the faces of a surface that left are
-        // dropped here (whatever replaced them paints its looks at once) and
+        // AppState::FaceFades' WHAT DOES NOT FADE): a command or a release
+        // of this pass can raise a question, open an overlay or the score
+        // viewer, or change what the marker lane lays out, and that frame
+        // paints before any tick, so the records of markers the lane no
+        // longer lays out and the faces at rest are dropped here, the trim
+        // bar's hover and the hover line are settled, and
         // the hovered slot goes where no press would act on its face
         // (GuiInputHandler::settle_face_fades; a face's new look is its
         // painter's to resolve, and the fade's step stays the tick's — a
@@ -2477,7 +2476,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // — the cursor stays where the user left it. THE TICK'S HEARTBEAT
         // READS NO PREDICTOR (it re-declares the place this hook last
         // wrote), and every reader after this hook in the frame — RESTRICT's
-        // stop and FOLLOW's scroll below, the clock's run, the painter —
+        // stop and FOLLOW's scroll below, the painter —
         // reads the two scanner fields as this hook leaves them.
         //
         // The position's cursor reports the bound buffer's own domain: the
@@ -2621,8 +2620,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // therefore visibly freezes the picture for as long as it is held,
         // which is the intended reading: the user is aiming.
         // The touch term is the platform's (touch_contact_active — any finger
-        // down), because nothing GUI-side is armed during a touch window (the
-        // waveform's or the editor field's); the contract is at
+        // down), because nothing GUI-side is armed during the waveform's
+        // touch window; the contract is at
         // the touch state block, input_core.h.
         // THE LAMP IS READ LIVE (architect 2026-09-23, AppState::follow): lit
         // and not suspended for this play by a camera change
@@ -2896,19 +2895,27 @@ int gui_main() {
     // down before it returns. run() returns for two reasons — an exit, and
     // a REOPEN (the Open project picker's, or Revert's naming the
     // project already open) — and the outcome carries which. WHAT IS
-    // PER-PROCESS BESIDES THESE, by inventory: the two signal dispositions,
-    // the renderer's file-scope scale (set_gui_scale_percent), the text
-    // shaper's face caches and the system faces' state (gui_font_system.cpp),
-    // the bottom row's clock metrics memo (keyed on the text size, not
-    // the piece), the modal session-id counter (text_editor::next_session_id —
-    // monotonic for the process, so no id repeats across reopens), the strict
-    // load's scratch serial (history_diff.cpp), and on Android the glue
-    // pointer g_android_app and the stdio routing. Every other static in the
-    // GUI is either a constant or refreshed on every call
+    // PER-PROCESS BESIDES THESE, by inventory: the one signal disposition
+    // (SIGPIPE's, above), the renderer's file-scope scale, grow and palette
+    // (set_gui_scale_percent, set_waveform_grow_quarters, install_palette),
+    // the text shaper's face caches and the system faces' state
+    // (gui_font_system.cpp), THE SNAPSHOT'S RECORD OF WHAT THE CHROME WAS
+    // LAST TOLD (ui_snapshot.cpp's file-scope state: each section's last
+    // published bytes, the keys' published live bits, the notices' epoch and
+    // the History dot's and the editor's memos — the process's, so a reopen
+    // compares against what the chrome still shows) and Save's settings-text
+    // memo (save_ops.cpp), the modal session-id counter
+    // (text_editor::next_session_id — monotonic for the process, so no id
+    // repeats across reopens), the strict load's scratch serial
+    // (history_diff.cpp), the animators' bit (scroll_physics.cpp), and on
+    // Android the glue pointer g_android_app, the activity bridge
+    // (android_bridge_glue.cpp) and the stdio routing. Every other static in
+    // the GUI is either a constant or refreshed on every call
     // (active_display_context).
     //
-    // A LOAD THAT FAILS NEVER REACHES A REOPEN: the prompt checked validity
-    // and ran the load's own failure arms at Enter, before this loop tore the
+    // A LOAD THAT FAILS NEVER REACHES A REOPEN: the picker's pick (and
+    // Revert's reopen) checked validity and ran the load's own failure arms
+    // (source_load_dry_run) at the act, before this loop tore the
     // previous set down, so the folder resolved below can refuse only by a
     // change on disk in between — the adversarial class, and it takes the
     // same fatal exit a failed load has always taken.

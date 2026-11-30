@@ -48,12 +48,12 @@ import java.util.Map;
  * ONLY WHERE ITS ID IS GREATER THAN EVERY ID THIS SURFACE HAS SEEN IN THE
  * CARD'S EPOCH (UiModels.Notices): the section lists every standing card, so a
  * dismissal, which leaves older cards in the list, raises nothing.
- * A HELD INPUT'S REPEAT IS ONE CARD: the native side answers each repeat of
- * one refusal by removing the card and pushing the same words again under a
- * new id (GuiNotifications::notify's carve-out), so a new card whose words are
- * the showing snackbar's, arriving in the model that took the showing card
- * away, takes over the snackbar that stands instead of replacing it; a
- * deliberate second press leaves the first card standing and shows anew.
+ * A NEW CARD WITH THE SHOWING SNACKBAR'S WORDS, ARRIVING IN THE MODEL THAT
+ * TOOK THE SHOWING CARD AWAY, TAKES OVER THE SNACKBAR THAT STANDS instead of
+ * replacing it (the old card expired by the native side's clock or bumped
+ * from the stack in the same delivered change as the push of the same
+ * words); every press pushes its own card (GuiNotifications::notify), so a
+ * second press while the first card stands shows anew.
  * THE SNACKBAR TAKES NO GESTURE: its swipe exists only inside a
  * CoordinatorLayout (BaseTransientBottomBar sets up its SwipeDismissBehavior
  * only there), and a window's content frame is none (the bottom sheet's
@@ -173,7 +173,7 @@ final class NoticeSurface implements UiSurface {
     }
 
     // THE SNACKBAR'S OWN TIMEOUT DISMISSES THE CARD IT SHOWS NOW (its id
-    // follows a held input's repeat, the class comment), in the epoch it
+    // follows a takeover, the class comment), in the epoch it
     // stands in. A snackbar already replaced or dropped by the section is no
     // longer the one this surface shows: it sends nothing. The one this
     // surface shows, gone by anything but its timeout (its window taken down

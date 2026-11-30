@@ -105,8 +105,8 @@ void GuiInputCore::pointer_focus_at(double x, double y) {
 void GuiInputCore::pointer_leave() {
     pointer_focused_ = false;
     // Fire the leave hook: no motion arrives while the pen hovers nowhere, so
-    // without this a button would keep its pointer-derived face after the pen
-    // left. The hook owns the erase damage, and main.cpp's hook body is the
+    // without this a marker would keep its hover, and the hover line its
+    // place, after the pen left. The hook owns the erase damage, and main.cpp's hook body is the
     // authoritative list of what it clears. No reason is handed: every fire
     // reads alike (THE POINTER LEAVE'S THREE FIRES, input_core.h).
     if (pointer_left_hook_)
@@ -271,9 +271,8 @@ bool GuiInputCore::end_touch_left_hold(bool clean_release) {
     //     the spelling every gesture already answers (the button-lost arms in
     //     GuiInputHandler::on_motion, and the force-end finalizer's own rule):
     //     a MOVED drag finalizes like a release, an UNMOVED press commits
-    //     NOTHING FURTHER — no click act still owed, no double-click seed, and
-    //     no chrome dispatch, since dispatching an armed chrome/modal
-    //     press is the RELEASE's job and no release is delivered. NOTHING
+    //     NOTHING FURTHER — no click act still owed and no double-click
+    //     seed, since those are the RELEASE's and no release is delivered. NOTHING
     //     FURTHER RATHER THAN NOTHING (2026-08-17): a resolved MARKER touch
     //     has already run its click act at the synthesized PRESS, and this
     //     abnormal end drops the pending ALONE and leaves that committed click
@@ -283,22 +282,14 @@ bool GuiInputCore::end_touch_left_hold(bool clean_release) {
     //     the surfaces that still commit nothing at an unmoved press are the
     //     ones whose act was never owed until the lift, the nav surface's
     //     deferred click among them. The ruling is the architect's
-    //     (2026-08-29): an edge back-swipe that began on a bottom icon row's
-    //     key would otherwise toggle playback or author on its way out of the
+    //     (2026-08-29): an edge back-swipe that began on the waveform or the
+    //     trim bar would otherwise run the deferred click (a placement, the
+    //     lower half's play) or the bar's bound set on its way out of the
     //     app, a clean release speaking for a lift that never happened.
-    //     AND THE ARMS THE CHROME / MODAL / LIST SURFACES HOLD ARE
-    //     DROPPED BY THAT SAME MOTION, on EITHER arm of the focus fork below:
-    //     the GUI ends its release-time claims — the chrome press, the
-    //     modal's armed button, the score viewer's scrub drag — at exactly
-    //     this edge, an unheld motion while one stands
-    //     (clear_release_time_press_arms, at on_motion's top). Those claims
-    //     are NOT button-lost consumers of their own, and with the pointer
-    //     focused in the window — where the fork takes the restore motion
-    //     instead of the leave hook — a stale arm could survive and swallow
-    //     the next tap. So the promise is flat: an abnormal end ends every
-    //     arm the vanished press could have committed, because the finger
-    //     that armed them is not going to lift — the HARD ENDS included,
-    //     where the window system took it.
+    //     So the promise is flat: an abnormal end ends every arm the
+    //     vanished press could have committed, because the finger that
+    //     armed them is not going to lift — the HARD ENDS included, where
+    //     the window system took it.
     const bool deliver = clean_release ? on_button_release_ != nullptr
                                        : on_motion_ != nullptr;
     touch_left_held_ = false;
@@ -340,8 +331,8 @@ void GuiInputCore::deliver_touch_translation_end(bool clean_release) {
     //     motion, a device branch in spirit (the judgment's one record).
     //   * pointer NOT focused — the leave: no pen hovers in the window, so
     //     the contact ending IS the pointer leaving, the lift's and the hard
-    //     end's alike (the leave carries no reason: the hover tooltip takes
-    //     every leave as its hard end, 2026-11-07, AppState::RedesignTooltip).
+    //     end's alike (the leave carries no reason: every fire reads alike,
+    //     input_core.h's THE POINTER LEAVE'S THREE FIRES).
     // The mods are current_mods() at delivery: the touch bit is already down,
     // so the motion honestly reads unheld — an ordinary resting motion.
     // THIS IS THE ONE DELIBERATE TOUCH-SIDE READER OF pointer_focused_ (the
@@ -387,12 +378,9 @@ void GuiInputCore::touch_down(int32_t id, double x, double y,
             // Nothing a window could decide is meant there — no pan, no
             // armed sweep, no pinch — so the press is the pointer's at the
             // down: a flag selects and lands, a trim endcap or the bridge
-            // grabs, a chrome button arms, all with no wait, and the finger's
+            // grabs, all with no wait, and the finger's
             // motion from here is the pointer's own drag (the GUI's
-            // press-becomes-drag gate, the slop's twin, decides it). THE
-            // CHROME'S RULES ARE THE POINTER ROAD'S, UNTOUCHED: an icon still
-            // acts at the lift and its shift twin is still the long press
-            // timed from the press's own clock. A second contact landing from
+            // press-becomes-drag gate, the slop's twin, decides it). A second contact landing from
             // here is ignored (the Pointer arm below). Nothing is queued (the
             // contact has not moved).
             if (!touch_down_in_pan_zone_) resolve_touch_window_to_pointer();
@@ -946,10 +934,10 @@ void GuiInputCore::hard_end_touch_stream() {
             // its own gesture recognition, an edge back-swipe, a shade pull, a
             // task switch — and the user never raised the finger.
             // A clean release would SPEAK FOR A LIFT THAT DID NOT HAPPEN: it
-            // would re-hit the box at the last position and run every
-            // act-at-lift surface, so a back-swipe that started on a key of
-            // the bottom icon row would toggle playback or author (Undo,
-            // Delete, Drop marker) on its way out of the app.
+            // run every act-at-lift surface, so a back-swipe that started on
+            // the waveform or the trim bar would place the playhead, play
+            // from the lower half or set a trim bound on its way out of the
+            // app.
             // THE ABNORMAL END GIVES THIS ARM EXACTLY WHAT IT NEEDED, and the
             // three properties are the whole reason it is the right spelling
             // rather than a new suppression (the fork and its own rationale
@@ -957,10 +945,8 @@ void GuiInputCore::hard_end_touch_stream() {
             // nothing pops mid-gesture and the no-cancel family is untouched;
             // an UNMOVED press commits nothing further; and the drag-modal
             // gate still un-latches, because the lost-button MOTION this
-            // delivers ends every member of any_pointer_gesture_active — each
-            // motion-driven gesture through its own button-lost arm and the
-            // release-time arms through clear_release_time_press_arms (both in
-            // GuiInputHandler::on_motion).
+            // delivers ends every member of any_pointer_gesture_active, each
+            // through its own button-lost arm (GuiInputHandler::on_motion).
             deliver_touch_translation_end(/*clean_release=*/false);
             break;
         case TouchPhase::Nav:

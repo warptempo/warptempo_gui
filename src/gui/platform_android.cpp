@@ -53,11 +53,12 @@
 // is here is class A of the seam — the mechanics: the glue's lifecycle, the
 // ALooper run loop, the cairo -> window present (the GL texture, present),
 // the AMotionEvent decode and this platform's stubs. THE WINDOW IT PRESENTS TO
-// THE GUI IS THE WHOLE SURFACE: the activity is full
-// screen with both system bars hidden (MainActivity.java's head, architect
-// 2026-10-01), so a surface pixel, a window pixel, a GUI pixel and a touch
-// coordinate are one grid (the rule is at width_, platform_android.h; the
-// app paints no window frame, architect 2026-10-24). The POLICY (the touch
+// THE GUI IS THE WHOLE SURFACE, CanvasView's (architect 2026-11-29, the port
+// to real Material 3 components: the SurfaceView between the chrome's two
+// rows, res/layout/main.xml), and CanvasView hands every pointer event down
+// in its own coordinates, so a surface pixel, a GUI pixel and a touch
+// coordinate are one grid (the rule is at width_, platform_android.h). The
+// POLICY (the touch
 // state machine, the logical pointer, the
 // containment conversion) is in GuiInputCore; every input
 // event decoded below is handed to that object in plain window-pixel doubles.
@@ -411,7 +412,7 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 // agree."): EVERY FRAME, WHATEVER IT DRAWS, IS FOLLOWED BY ONE BEAT —
 // kFrameBeat refreshes of the pinned panel, T = kPanelPeriodNs each: two on
 // the 90 Hz pin, 22.2 ms, 45 a second — the scanner, a drag under the pen, a
-// pan, a pinch, FOLLOW's scroll, a landing, a lamp and the clock alike. 45
+// pan, a pinch, FOLLOW's scroll, a landing and a marker's fade alike. 45
 // IS NO PANEL MODE: the panel stays pinned at 90 (adopt_window's vote) and
 // this gate makes the 45. The vsync callback (AndroidCallbacks::
 // vsync_arrived) counts a vsync as due only when its frame time is at least
@@ -458,9 +459,10 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 // that rate until it climbs back, so the first frame after a rest may land
 // late. TWO ROADS KEEP IT AWAKE WHERE THE SCANNER IS ABOUT TO RUN
 // (architect 2026-11-16, the owner kDisplayKeepAliveFastStopMs,
-// playback_lifecycle.h): the brief window after a fast Stop, one clock-cell
-// frame per GuiPlatform::kDisplayKeepAliveMs, and the A/B audition's rests,
-// the clock cell at every tick (main.cpp's tick) — frames on the beat like
+// playback_lifecycle.h): the brief window after a fast Stop, one frame of
+// the keepers' one cell (Viewport::invalidate_keep_alive_cell) per
+// GuiPlatform::kDisplayKeepAliveMs, and the A/B audition's rests, that cell
+// at every tick (main.cpp's tick) — frames on the beat like
 // any other. Everywhere else at rest nothing presents and the late first
 // frame is accepted.
 //
@@ -939,7 +941,8 @@ bool GuiPlatform::init(int width, int height, const char* /*title*/) {
     // ref the glue holds for the activity's life, despite its name). The
     // activity's own `env` is the UI thread's and is never used from here. A
     // failed attach or lookup logs and leaves the id null, and every call
-    // then drops or falls back with this line already written.
+    // then drops (a paste reads empty, a publish reaches no chrome) with this
+    // line already written.
     //
     // THE FOUR IDS ARE ONE LOOKUP BLOCK, off one class object: the car's
     // mediaState, the clipboard's write and read, clipboardSet and
@@ -1080,8 +1083,8 @@ void GuiPlatform::adopt_window(bool fire_resize) {
     }
 
     // THE SURFACE IS THE WINDOW (the rule is at width_, platform_android.h):
-    // the activity is full screen with both system bars hidden, so the GUI is
-    // told the surface's own size and nothing is measured or subtracted.
+    // CanvasView's surface is the GUI's whole geometry, so the GUI is told
+    // the surface's own size and nothing is measured or subtracted.
     const int surf_w = ANativeWindow_getWidth(window_);
     const int surf_h = ANativeWindow_getHeight(window_);
     if (surf_w <= 0 || surf_h <= 0) {
@@ -1340,17 +1343,16 @@ void GuiPlatform::destroy_backbuffer() {
 // The surface's: the GUI's whole geometry.
 int GuiPlatform::width()  const { return width_; }
 int GuiPlatform::height() const { return height_; }
-// The surface is the display (the contract at the header).
+// The surface's width is the display's (the contract at the header).
 int GuiPlatform::display_width_px() const { return width_; }
 
 // ---------------------------------------------------------------------------
 // The title — no surface on this platform
 // ---------------------------------------------------------------------------
 
-// A NativeActivity under Theme.NoTitleBar has no system titlebar and no
-// task-switcher string a native app can rewrite, so a window title has
-// nowhere to go (the app paints no window chrome; the piece's name stands
-// in the GUI's own title bar, title_bar_run, render.h). The setter is therefore a silent
+// The piece's name stands in the Material chrome's top bar, carried by the
+// snapshot's BAR section (ui_snapshot.cpp's write_bar), so a window title
+// set from here has nothing to show. The setter is therefore a silent
 // no-op, kept because the GUI calls it unconditionally from the load path.
 // UNSAVED MARKERS ARE SHOWN by the SAVE KEY'S DOT (architect 2026-11-29,
 // save_badge_shown), the product's one dirty indicator.
@@ -1611,8 +1613,8 @@ GuiPlatform::PresentOutcome GuiPlatform::present() {
     // whole frame changed, so any frame that presents shows the whole
     // picture and nothing downstream can skip a region. No damage is handed
     // to EGL. THE DAMAGE STAYS THE FRAME'S INVITATION AND THE CPU'S
-    // NARROWING: a frame paints only when damage stands (the gate), the
-    // chrome is repainted only under it (paint_one_frame's on_redraw calls)
+    // NARROWING: a frame paints only when damage stands (the gate), cairo's
+    // lanes are repainted only under it (paint_one_frame's on_redraw calls)
     // and the texture takes only its rects (present_frame's upload walk);
     // it does not select what the GPU composes: a scissored recompose of a
     // narrow region came out one level off the whole
@@ -1721,7 +1723,7 @@ GuiPlatform::PresentOutcome GuiPlatform::present() {
 // takes window_) with its first configure
 // done, the open's hold not standing (it withholds every paint; its release
 // frame presents), and NO DAMAGE WAITING — a frame already owed presents by
-// itself, so a play, a pan or the audition rest's every-tick clock damage is
+// itself, so a play, a pan or the audition rest's every-tick cell damage is
 // never doubled. Asked by the GUI's tick at its head (main.cpp) and only
 // inside the brief window; the damage it owes posts the vsync callback at
 // the pass's tail like any other.
@@ -1959,7 +1961,7 @@ void GuiPlatform::pump() {
     // vsync is due and otherwise the next callback's, one vsync at most — the
     // dispatch order is the reason it sits here). The queue is swapped out
     // under the one mutex and the hook fired per command OUTSIDE it — a
-    // command synthesizes keys, and that road is long. With no hook installed
+    // command runs a whole act, and that road is long. With no hook installed
     // the commands are discarded: the third drop rule (a command sent between
     // two projects is not this case: no pump runs in that gap, so it waits
     // here for the next set's hook and its open's hold).
@@ -2146,9 +2148,10 @@ void GuiPlatform::on_app_cmd(int32_t cmd) {
             // the surface is the window (width_'s rule) and a re-read is how a
             // move would be seen; ensure_backbuffer and the resize hook are
             // cheap no-ops when nothing moved. APP_CMD_CONTENT_RECT_CHANGED is
-            // NOT among them: nothing on this side reads the content rect (the
-            // activity is full screen, architect 2026-10-01), so the
-            // command falls to the switch's silence like every other one this
+            // NOT among them: nothing on this side reads the content rect
+            // (the bridge never posts it; the surface is CanvasView's whole
+            // view), so the command falls to the switch's silence like every
+            // other one this
             // backend has no use for.
             if (app_->window) adopt_window(/*fire_resize=*/true);
             break;
@@ -2164,8 +2167,8 @@ void GuiPlatform::on_app_cmd(int32_t cmd) {
             if (active == window_activated_) break;
             window_activated_ = active;
             // What the edge does is the caller's business (main.cpp's
-            // activation hook: the tooltip ends, and RELEASE's return
-            // watch reads window_activated() — a gain after a loss seen
+            // activation hook: RELEASE's return watch reads
+            // window_activated() — a gain after a loss seen
             // under the lit lamp ends the release, architect 2026-11-26);
             // this hook is the EDGE.
             if (activation_changed_hook_) activation_changed_hook_();
@@ -2186,11 +2189,9 @@ void GuiPlatform::on_app_cmd(int32_t cmd) {
                 // framework's ACTION_CANCEL, the cancel arm's own.
                 input_.touch_capability_lost();
                 // AND A HOVERING PEN LEAVES WITH IT: no HOVER_EXIT is owed to
-                // a paused activity, so the pointer's leave (the
-                // tooltip's wait, the hover face — the activation hook above
-                // has already taken a standing tooltip box down, the pause
-                // being its hard end) is delivered here, and the pen's Ctrl
-                // bit drops.
+                // a paused activity, so the pointer's leave (the leave hook's
+                // own list, main.cpp) is delivered here, and
+                // the pen's Ctrl bit drops.
                 end_pen_hover();
                 set_pen_ctrl(false);
                 // AND THE PEN'S RETAINED ZOOM ANCHOR DIES WITH IT (release
@@ -2234,20 +2235,19 @@ int32_t GuiPlatform::on_input_event(AInputEvent* event) {
         // is request_exit's own — should_exit_ plus finish_activity_once,
         // the one asker android_main's tail shares — so run() returns,
         // gui_main returns and the activity goes exactly as Quit's does.
-        // Unconsumed, the framework would finish the activity on the system's
-        // own default handling, which reaches no GUI road at all: a dirty
-        // session would be torn down silently.
+        // THE FRAMEWORK NEVER SEES IT: MainActivity's OnBackPressedCallback,
+        // always enabled, takes every Back, the key's and the gesture's, and
+        // sends it down as a KEYCODE_BACK release (the JNI contract's
+        // nativeKey, android_bridge_glue.cpp), so the system's own default,
+        // which reaches no GUI road at all, never runs and a dirty session is
+        // never torn down silently.
         //
-        // THE WHOLE KEYCODE IS CONSUMED and the callback fires on the ACTION_UP
-        // alone. Consuming the DOWN as well is what makes the arm airtight
-        // rather than merely early: the framework's own back handling runs off
-        // the UP (it starts tracking on the DOWN), so an unconsumed DOWN would
-        // leave the system holding a tracked press it could still act on
-        // beside a prompt we had just raised. The UP is the fire because that
-        // is where the gesture is complete and where the platform's own
-        // convention puts it; DOWN repeats ride the consume and fire nothing.
-        // Firing here is safe under drain_looper's "nothing may block" rule:
-        // the callback raises a question's page or requests an exit and
+        // THE CALLBACK FIRES ON THE ACTION_UP alone, where the gesture is
+        // complete and where the platform's own convention puts it; a DOWN
+        // acts nothing. The answer returned here has no queue to finish into
+        // (the bridge's process_input drops it). Firing here is safe under
+        // drain_looper's "nothing may block" rule: the callback raises a
+        // question or requests an exit and
         // returns — it waits on nothing, exactly as the motion path's GUI
         // hooks below do not.
         //
@@ -2258,9 +2258,8 @@ int32_t GuiPlatform::on_input_event(AInputEvent* event) {
         // input_core.h's head), so consistency across
         // sessions commits him to this one panel, and a keyboard at the tablet
         // would duplicate the pen and the finger and lose the car form factor.
-        // A KeyEvent that is not
-        // BACK is handed back to the system rather than swallowed by a GUI
-        // with no use for it. (The chrome's keys reach the dispatch's chords
+        // No KeyEvent but BACK is sent down (the JNI contract's nativeKey),
+        // and any other answers 0. (The chrome's keys reach the dispatch's chords
         // through the KeyTap command, GuiInputHandler::ui_key_tap, and the
         // car's commands are direct acts, GuiRenderPlayer::on_media_command.)
         //
@@ -2284,8 +2283,7 @@ int32_t GuiPlatform::on_input_event(AInputEvent* event) {
     // keyboard arm's reasoning above: the pen and the finger are the whole
     // input, and the core has no mouse door at all). A USB mouse or a trackpad
     // delivers motion on AINPUT_SOURCE_MOUSE/TOUCHPAD, and nothing here
-    // translates it. The consume stays: a mouse event that fell through to the
-    // system would act on whatever is behind the activity.
+    // translates it (CanvasView answers every event it sends down itself).
     //
     // THE S PEN IS NOT IN THAT CLASS: IT IS A FINGER WITH THREE AMENDMENTS
     // (architect 2026-09-25; GuiTouchTool, gui_input.h). The architect uses the
@@ -2297,8 +2295,9 @@ int32_t GuiPlatform::on_input_event(AInputEvent* event) {
     // on_motion_event: the TOOL TYPE (STYLUS or ERASER is the pen, handed to
     // the core's touch_down), the SIDE BUTTON (the Ctrl bit, through the
     // modifier door), the mid-stroke BUTTON_PRESS / BUTTON_RELEASE edges and
-    // the HOVER actions (the pointer's enter / motion / leave, so the roster's
-    // hover walk and the tooltip dwell run under a hovering pen). A source
+    // the HOVER actions (the pointer's enter / motion / leave, so the
+    // canvas's hovers — the marker's face, the trim bar's caps, the
+    // waveform's hover line — run under a hovering pen). A source
     // carrying the STYLUS bits WITHOUT the touchscreen's is admitted too, so
     // a pen reported that way is not silently eaten; a mouse or touchpad is
     // neither and stays consumed above.
@@ -2326,8 +2325,8 @@ void GuiPlatform::on_motion_event(AInputEvent* event) {
     // COORDINATES ARE WINDOW PIXELS AS DOUBLES, unscaled. A surface pixel IS
     // a panel pixel (setBuffersGeometry(0,0) takes the window's own size), and
     // the window the GUI sees is the whole surface (width_'s rule), so an
-    // AMotionEvent's coordinate — measured from the window's own corner — is
-    // the GUI's with no factor and no offset. These two lambdas are every
+    // AMotionEvent's coordinate — measured from CanvasView's own corner, the
+    // surface's — is the GUI's with no factor and no offset. These two lambdas are every
     // coordinate this backend hands the core (the key path carries none, the
     // pen's hover actions below take the same two, and scrolls are dropped),
     // which is what keeps GuiInputCore's coordinates the window's.
@@ -2460,10 +2459,11 @@ void GuiPlatform::on_motion_event(AInputEvent* event) {
         case AMOTION_EVENT_ACTION_HOVER_MOVE:
         case AMOTION_EVENT_ACTION_HOVER_EXIT:
             // THE HOVERING PEN IS THE POINTER'S MOTION (architect 2026-09-25:
-            // hover tooltips are wanted — Samsung's own apps light items
-            // under a hovering pen, so hovers reach apps on this tablet), so
-            // the roster's hover walk and the tooltip dwell run under it
-            // through the core's own pointer doors — enter, motion, leave.
+            // Samsung's own apps light items under a hovering pen, so hovers
+            // reach apps on this tablet), so the canvas's hovers — the
+            // marker's face, the trim bar's caps, the waveform's hover line —
+            // run under it through the core's own pointer doors — enter,
+            // motion, leave.
             // ONLY THE PEN HOVERS (a finger never does, and a mouse is
             // consumed above), and A HOVER NEVER OVERLAPS A TOUCH THE CORE IS
             // TRANSLATING: while any contact is down a hover motion would
@@ -2491,7 +2491,7 @@ void GuiPlatform::on_motion_event(AInputEvent* event) {
             // moment (pen_hovering_), so the lift's translation end takes the
             // core's focus fork — the release, then a MOTION at the lift
             // instead of the leave (deliver_touch_translation_end) — and the
-            // pointer stays on the key it tapped; the HOVER_ENTER the platform
+            // pointer stays on the marker it tapped; the HOVER_ENTER the platform
             // sends after the up is then a MOTION here, not an enter. A
             // leave there would blink: a face that read the pointer would
             // change between the lift and the re-entry for a frame or more.
@@ -2511,8 +2511,7 @@ void GuiPlatform::on_motion_event(AInputEvent* event) {
             // leaves the pointer resting at the lift until the pen's next
             // report or the next contact.
             // AND NO FACE HOVERS UNTIL MOTION after such a lift (architect
-            // 2026-10-09, every hover face; Arc's look architect
-            // 2026-11-20): the UP arm arms
+            // 2026-10-09, every hover face): the UP arm arms
             // the GUI's latch (set_pen_lift_hook; the rule at
             // GuiInputHandler::pen_hot_latch_).
             //
@@ -2521,8 +2520,9 @@ void GuiPlatform::on_motion_event(AInputEvent* event) {
             // pen_report_in_range): every HOVER_ENTER / HOVER_MOVE is an
             // enter or a motion, at any height. THE HOVER_EXIT is the pen
             // leaving range: a standing hover ENDS through the core's leave
-            // (the hover face, the tooltip's wait and a standing tooltip box
-            // all go — the leave hook's own list, main.cpp; end_pen_hover),
+            // (the marker's face fades out, the hover line goes, the trim
+            // bar's caps after their leave hold — the leave hook's own list,
+            // main.cpp; end_pen_hover),
             // the Ctrl bit drops, and the pen's next hover report is a fresh
             // enter. The exit releases no retained zoom anchor; it DROPS a
             // pending hover release — the exit is what tells the firmware's
@@ -2774,7 +2774,7 @@ void GuiPlatform::set_pen_ctrl(bool held) {
 void GuiPlatform::end_pen_hover() {
     if (!pen_hovering_) return;
     pen_hovering_ = false;
-    // THE PEN'S OWN LEAVE: the pen has left the GUI — the tooltip, the
+    // THE PEN'S OWN LEAVE: the pen has left the GUI — the hovers, the
     // in-window bit, the arms and the latch go. The HOVER_EXIT the platform
     // sends just before every tip DOWN comes through here in a delivery of
     // its own (the trace that measured the gap at THE POINTER LEAVE'S THREE
@@ -2816,7 +2816,7 @@ void GuiPlatform::end_pen_hover() {
 // ONE CALLER, on_motion_event's `pen_in_range`, read by the sampling there
 // (the Ctrl bit and the retained anchor's release (b) and (c)). (The pen's
 // one distance the GUI keeps, the hover face's re-arm after a lift, is a
-// chrome length in U and so lives at the GUI's latch, which owns the scale:
+// length in U and so lives at the GUI's latch, which owns the scale:
 // kPenHotRearmPx, input_handler.h. A hover face shows for a pen in range,
 // AppState::FaceFades.)
 bool GuiPlatform::pen_report_in_range(int32_t masked) {
@@ -3303,7 +3303,7 @@ void android_main(android_app* app) {
     // NOT stop the glue answering the framework: the activity bridge's
     // command source still performs every acknowledgement (the window's
     // take and release), and its input source still releases every event
-    // unhandled and drops every key tap (android_bridge_glue.cpp's
+    // unhandled and drops every chrome command (android_bridge_glue.cpp's
     // process_cmd / process_input) — which is exactly what a departing app
     // owes.
     app->onAppCmd     = nullptr;

@@ -112,7 +112,7 @@
 // scale and the audio (target_view_warp_frame_map_cached). The trim crops
 // only the bound preview buffer (GuiPlayback::domain_begin / domain_end, the
 // render's post crop), so a cursor left outside a new window in target view
-// meets the launch's own refusal (playback_launch_playable: the PLAY face
+// meets the launch's own refusal (playback_launch_playable: the PLAY key
 // greys, the state a placement outside the window always reached), and in
 // source view plays on to the song's end as ever (the window does not bound
 // source playback, 2026-08-05). The maximizer is the recovery route, trim
@@ -422,8 +422,8 @@ void GuiInputHandler::commit_trim_mutation() {
     // a trim written by other means than the sweep the lamp armed — the
     // endcap and bridge drag's release, the bound-set click, a trim preset's
     // apply — ends the posture as the sweep
-    // does; AppState::trim_armed), TRIM alone, its face damaged by its
-    // setter. The sweep's own release reaches here having put it out
+    // does; AppState::trim_armed), TRIM alone, through its setter. The
+    // sweep's own release reaches here having put it out
     // already (commit_region_sweep's own rule), so this is a no-op there.
     if (app.trim_armed) set_trim_armed(false);
     // NO PLAYHEAD WRITE (architect 2026-11-07): the cursor stays
@@ -901,7 +901,7 @@ void GuiInputHandler::update_trim_drag(double mouse_x) {
             // at this file's head): motion updates the bounds and repaints
             // THE TRIM BAR'S LANE, WHOLE, AND NOTHING ELSE (architect
             // 2026-11-16: a motion's frame repaints what it
-            // moved, so it is a small repaint, less of the chrome redrawn
+            // moved, so it is a small repaint, less of the canvas redrawn
             // and uploaded; the GPU draws every frame whole,
             // GuiPlatform::present). The bar is the trim's one
             // painter while no sweep stands (paint_trim; the canvas's
@@ -910,8 +910,8 @@ void GuiInputHandler::update_trim_drag(double mouse_x) {
             // republishes only under a clip that covers it
             // (AppState::trim_bar_hit, paint_trim's gate) — which also holds
             // the trough and the pill, real-edged, in one clip
-            // rectangle. The keys whose face reads the trim are the tick's
-            // comparator's (main.cpp); the release's commit keeps the whole
+            // rectangle. The keys that read the trim are the KEYS section's,
+            // published at the tick; the release's commit keeps the whole
             // waveform area (commit_trim_mutation).
             viewport.invalidate_rect(top_trim_row_area(app));
             // THE DRAG IS A SETTER, so it DESELECTS (architect 2026-07-29) —

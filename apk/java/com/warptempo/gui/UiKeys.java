@@ -22,16 +22,18 @@ import java.util.Map;
  *
  * <p>THE FACE, from the KEYS section (UiModels.Key), at every change:
  * <ul>
- * <li>ENABLED exactly where the key is present and enabled (Key.live). A key
- *   absent from the page is shown disabled, never hidden, so no row relays.
- *   Every key starts disabled, the truth until the first KEYS section.
+ * <li>ENABLED exactly where the key is present and enabled (Key.live). The
+ *   binding never hides a key: a key absent from the page is disabled here,
+ *   and whether it stands on its row at all is its surface's to show
+ *   (MainPageSurface sets an unseated key, Key.seated, and an emptied group
+ *   gone). Every key starts disabled, the truth until the first KEYS section.
  * <li>LIT is the button's checked state where the button is checkable, set
  *   from the model alone (the layout turns toggleCheckedStateOnClick off).
  * <li>THE DRAWING follows Key.icon through the surface's table; a name the
  *   table lacks is one logcat line and the key keeps its drawing. A key
  *   bound with no table has none to follow.
  * <li>THE TOOLTIP is the system's (a hovering pen, a long press), its words
- *   the native tooltip's: the key's name as it stands now and, on a second
+ *   the KEYS section's (Key.tooltip, Key.tooltipHold): the key's name as it stands now and, on a second
  *   line, what its hold does.
  * </ul>
  *
@@ -51,9 +53,12 @@ import java.util.Map;
  *   with no context-click listener clicks on it, so it is the tap (architect
  *   2026-11-30: stock wherever Google's design has an answer).
  * </ul>
- * The native side refuses what must be refused (a key that went dead while
- * the tap was in flight, a tap made while a contact is on the canvas), so
- * nothing here guards a tap.
+ * The native side's door refuses what must be refused
+ * (GuiInputHandler::ui_key_tap: a key last published absent or disabled, a
+ * glyph the key no longer wears, a contact on the canvas, a veil raised while
+ * the tap was in flight; a key published live whose act has since become
+ * refused dispatches and its act answers for itself), so nothing here guards
+ * a tap.
  */
 final class UiKeys {
 

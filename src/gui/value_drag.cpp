@@ -102,7 +102,7 @@ void ValueDragOps::apply_motion(double mouse_y) {
     if (!app.value_drag.active) return;
     // ONE STEP PER kValueDragPxPerStep U, through the product's
     // one scale conversion — a press-road LENGTH scales, so the gesture asks
-    // the hand for the same travel at every scale. Floored at 1: a
+    // the hand for the same travel at every density. Floored at 1: a
     // degenerate factor must never make the step zero pixels wide.
     const int per_step = scaled_px(kValueDragPxPerStep, 1);
     // TRAVEL IS MEASURED FROM THE ORIGIN AND UP IS POSITIVE: the origin is
@@ -214,7 +214,7 @@ void ValueDragOps::apply_motion(double mouse_y) {
     }
     // THE CUES THE STEP CHANGED AND NOTHING ELSE, per step (architect
     // 2026-11-16, the beats: a step's frame repaints what it changed, so it
-    // is a small repaint, less of the chrome redrawn and uploaded; the GPU
+    // is a small repaint, less of the canvas redrawn and uploaded; the GPU
     // draws every frame whole, GuiPlatform::present). The flag's
     // number (or its cell's) is what moved —
     // and with it, off the same store, whatever other label reads it: a
@@ -227,12 +227,10 @@ void ValueDragOps::apply_motion(double mouse_y) {
     // waveform_cache.cpp; the store's generation is one of the five content
     // fields it compares per cue). NOTHING ELSE ON SCREEN READS THE VALUE AT
     // PAINT TIME: no stem moves (the stem is the selection's), no ring (it
-    // reads the reset's frame and the seed lattice, never a bracket), the
-    // clock and the status bar's process line read the cursor and the
-    // render; the KEYS whose face reads the value — the arrows at a
-    // bracket's wall, INHERIT at a pass's freeze, a top-row key that asks
-    // the store — are the tick's
-    // comparator's (main.cpp). And NO MAP IS RE-LAID: in target view the
+    // reads the reset's frame and the seed lattice, never a bracket); the
+    // KEYS that read the value — the arrows at a bracket's wall, INHERIT at
+    // a pass's freeze, a top-row key that asks the store — are the KEYS
+    // section's, published at the tick. And NO MAP IS RE-LAID: in target view the
     // flags keep sitting on the DISPLAYED basis until the commit's own tail
     // re-warps the plate — the marker drag's precedent exactly, where the
     // proposal paints on the frozen basis and the map re-lands at the
@@ -273,9 +271,9 @@ void ValueDragOps::commit() {
     // dark at the gesture's end, whatever the drag wrote (a drag that wandered
     // back to its start still spent it). Every end lands here — the release,
     // the lost button and the force-end finalizer — so the lamp cannot
-    // outlive its drag. The lane is damaged here so the face goes dark in the
-    // frame the lift ends, as the key's toggle lights it (AppState::
-    // value_drag_lamp; the rule at value_drag_posture). UNDER GRID ITERATIONS
+    // outlive its drag. Its key goes dark at the next KEYS publish, as the
+    // key's toggle lights it (AppState::value_drag_lamp; the rule at
+    // value_drag_posture). UNDER GRID ITERATIONS
     // NOTHING IS SPENT (architect 2026-10-11): the drag is armed by
     // the mode (value_drag_armed), the stored bit already dark there (put
     // out at the mode's edges, `[` refused), so this write changes nothing

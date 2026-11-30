@@ -35,7 +35,7 @@
 #include <utility>
 #include <vector>
 
-#include <sys/system_properties.h>   // the chrome paint trace's property
+#include <sys/system_properties.h>   // no reader in this file
 
 // On-screen paint handler: on_redraw and its per-strip paint passes, and
 // on_resize. The waveform plate's column bounds (the draw list's) and the
@@ -70,9 +70,9 @@ void GuiPaintHandler::paint_flag_annotations(cairo_t* cr,
     // the rows at once would repaint the whole window while the
     // surface is rebuilt only at the next tick (maybe_rebuild_flag_cache),
     // and a frame painted between the two would blit the old layout's cues
-    // at the old origin, in rows the
-    // rebuild's damage never reaches (it starts at the strip's foot,
-    // damage_window_top_rows), so the old text would stand there for good.
+    // at the old origin, in rows the rebuild's narrow cue damage never
+    // reaches (the marker lane's rows), so the old text could stand there
+    // until some whole-surface damage repainted them.
     // Refused, that frame shows the marker lane's face without cues, and the
     // rebuild's own damage covers the lane on the frame that lands the new
     // surface. A WIDTH alone is not refused: a resize keeps the rows, the
@@ -150,7 +150,7 @@ double line_box_baseline(const GuiFont& font, double box_y, int box_w) {
 //
 // PAINT-ONLY. Nothing here snaps, authors, or hit-tests: the ladder decides
 // pixels and nothing else. (The lane keeps its PLACEMENT-LANE role for the
-// pointer, point_on_placement_lanes — a press on the ruler places the
+// pointer, ruler_press_area (main.cpp) — a press on the ruler places the
 // playhead — which reads the lane's rect, never this ladder; the playhead's
 // head, which the ruler pass paints after the ladder, publishes its own hit
 // for the head drag, paint_ruler_row's head block.)
@@ -400,7 +400,7 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     cairo_save(cr);
     // THE GROUND STEP — THE LANES (architect 2026-11-01, the flat well;
     // render.h's well paragraph): the ruler FLAT `ruler_face` across the
-    // waveform area's columns over the ruler's rows — the panel's whole
+    // waveform area's columns over the ruler's rows — the surface's whole
     // width (2026-11-19, edge to edge), so the body tone `face`
     // laid first shows nowhere on a full window; the marker lane FLAT
     // `lane_face` across them; then THE WELL'S LINE under the ruler, the
@@ -471,7 +471,7 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
         return;
     }
     // THE RULER'S COLUMNS ARE THE CANVAS'S (2026-10-09): every tick, digit
-    // and the head from the waveform area's x (the panel's first column,
+    // and the head from the waveform area's x (the surface's first column,
     // 2026-11-19).
     const GuiRect area = waveform_area(app);
     const int cx = area.x;
@@ -690,8 +690,8 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // palette's `playhead_head` (colorOnSurface, the stem's role,
     // architect 2026-11-21), NO SHADOW (2026-11-02), the head's own tone
     // beside the line's static `playhead_line` (render_playhead), THE
-    // TRIANGLE ON THE RULER'S LAST cue_chip_h_px DEVICE ROWS (200 %: rows
-    // 192 .. 199), its apex on THE BOTTOM EDGE OF THE RULER'S FOOT ROW, over
+    // TRIANGLE ON THE RULER'S LAST cue_chip_h_px DEVICE ROWS (200 %: the
+    // surface's rows 50 .. 57), its apex on THE BOTTOM EDGE OF THE RULER'S FOOT ROW, over
     // the ticks' feet (2026-10-09). It stands over the
     // ticks and digits the walk above laid down, covering whatever lies
     // under its whole-covered pixels and blending its edge over them — ITS
@@ -1468,15 +1468,15 @@ void GuiPaintHandler::paint_trim(cairo_t* cr, const GuiRect& area,
     // point_in_trim_bridge_span read what was drawn here rather than re-running
     // this owner chain on the live trim, so after any trim write a press
     // before the repaint grabs the caps still on screen. It republishes ONLY
-    // WHEN THE DAMAGE CLIP COVERS THE WHOLE LANE, publish_button_face's gate
-    // and for its reason: on_redraw runs once per damage rect and this pass
+    // WHEN THE DAMAGE CLIP COVERS THE WHOLE LANE, the as-painted coverage
+    // test's gate (clip_covers_drawable) and for its reason: on_redraw runs once per damage rect and this pass
     // runs whole under each, so a narrow rect (the playhead's) would otherwise
     // stamp the stash with bounds whose pixels it never redrew. Every trim
     // write damages at least this lane whole — the sweep's and the bar
     // drags' per-motion writes the lane itself (top_trim_row_area;
     // architect 2026-11-16, the beats), commit_trim_mutation, the maximizer
     // and the tab, load and load-in-place roads the viewport's lanes, the
-    // top icon row's foot through the waveform's bottom at the window's width —
+    // surface's first row through the waveform's bottom at its width —
     // so the frame that
     // shows a moved bound is always a publishing one. The early returns below
     // publish COLD when they may publish at all: a lane with no bar has
@@ -1495,13 +1495,12 @@ void GuiPaintHandler::paint_trim(cairo_t* cr, const GuiRect& area,
         content ? item_viewport_basis(app, audio) : ItemViewportBasis{};
     const int lane_w = content ? basis.area_w : area.w;
     // THE GROUND STEP: THE TRIM LANE'S OWN GROUND (the palette's `face`, the
-    // body tone `body_face`), across the panel's whole width; THE
+    // body tone `body_face`), across the surface's whole width; THE
     // TROUGH on the waveform area's columns at the lane's painted width
-    // (trim_trough_rect, render.h: the line under the top icon row above
-    // it, a FLAT `trim_bar_face`; architect 2026-11-17); and over them THE
-    // WELL'S LINES' share of the lane — its top
-    // line on the lane's first row, its line under the trough on the last
-    // (paint_well_frame_rows; architect 2026-11-17; edge to edge,
+    // (trim_trough_rect, render.h: the lane's first rows, a FLAT
+    // `trim_bar_face`; architect 2026-11-17); and over them THE WELL'S
+    // LINES' share of the lane — its line under the trough on the lane's
+    // last row (paint_well_frame_rows; architect 2026-11-17; edge to edge,
     // 2026-11-19). The pill and its caps are render_trim_flags'.
     // The ground paints before the early returns below, so it stands
     // whatever the bar does, on every frame class.
@@ -1664,19 +1663,19 @@ void GuiPaintHandler::paint_trim(cairo_t* cr, const GuiRect& area,
 // THE STEM RISES TO THE CHIP'S APEX (architect 2026-11-04, "3 yes"): its
 // rect runs FROM THE MARKER LANE'S LAST ROW — the chip's apex
 // row — THROUGH THE ONE-U LINE under the lane (the lane's foot line, one of
-// the well's lines) TO THE CANVAS'S LAST ROW (200 %: rows 233 .. 1307; on
-// the line's real span of columns: at a whole place the column left of the
-// marker's and the marker's own), so no gap stands between the apex and
-// the stem (his "small gap": the rows under the lane, 234 .. 235, which a
-// canvas-only stem would leave). TWO PAINTERS, ONE DECISION:
-// the canvas's rows are the GPU's (this pass, through the sink, whose list
-// is scissored to the canvas paint area), the lane's last row and the
-// frame's line the chrome's (paint_marker_stem_heads, on the backbuffer after
-// the flag blit), and BOTH take THE SAME REAL SPAN OF COLUMNS from
+// the well's lines) TO THE CANVAS'S LAST ROW (200 %: the surface's rows 91
+// to its last; on the line's real span of columns: at a whole place the
+// column left of the marker's and the marker's own), so no gap stands
+// between the apex and the stem (his "small gap": the rows under the lane,
+// 92 .. 93, which a canvas-only stem would leave). TWO PAINTERS, ONE
+// DECISION: the canvas's rows are the GPU's (this pass, through the sink,
+// whose list is scissored to the canvas paint area), the lane's last row
+// and the foot line the backbuffer's (paint_marker_stem_heads, after the
+// flag blit), and BOTH take THE SAME REAL SPAN OF COLUMNS from
 // standing_stem_spans, off the one stash — each pixel at its exact
 // coverage by that span, the sink's blended rect on the canvas and the
-// coverage stamp in the chrome — so the two halves of one stem can never
-// disagree. The playhead's own line stays on the canvas's rows alone.
+// coverage stamp on the backbuffer — so the two halves of one stem can
+// never disagree. The playhead's own line stays on the canvas's rows alone.
 //
 // ONE SPAN PER DISTINCT EXACT x (architect 2026-11-14 — THE
 // COINCIDENT LINES' third case, paint_playheads' paragraph the rule): two
@@ -1707,8 +1706,8 @@ std::vector<WaveformLineSpan> GuiPaintHandler::standing_stem_spans(
     // architect 2026-11-15, the no-grid arc). The producers already publish
     // only entries whose line reaches the columns (stem_meets_waveform,
     // render.cpp); the gate restates that against the area the painters
-    // are handed, so no entry can leak its line into the chrome beside
-    // the waveform. THE GATED ENTRIES as (exact x, stash index), sorted, so
+    // are handed, so no entry can leak its line past the waveform's
+    // columns. THE GATED ENTRIES as (exact x, stash index), sorted, so
     // each run of one x ends on its last entry — the one that stands.
     std::vector<std::pair<double, std::size_t>> places;
     places.reserve(stems.size());
@@ -1747,7 +1746,7 @@ void GuiPaintHandler::paint_marker_stems(GuiCanvasSink& sink,
                           static_cast<double>(area.y + area.h), ink, 100);
 }
 
-// THE STEM'S HEAD SEGMENT, the chrome's half of the selection stem
+// THE STEM'S HEAD SEGMENT, the backbuffer's half of the selection stem
 // (paint_marker_stems' head, the rule): the marker lane's last row and the
 // frame's line under the lane, on the standing stems' real spans of
 // columns, in the `cue_outline` — painted after the flag blit, so it stands
@@ -2142,8 +2141,7 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     // Event-synchronized hit geometry, PROMOTE phase (ruling at the selector):
     // done at the TOP of the frame, BEFORE any painting, so the flag cache this
     // frame blits (blit-only below) AND the overlays this
-    // frame paints around it (the live trim pass, the flag editor overlay, the
-    // marker stems, the
+    // frame paints around it (the live trim pass, the marker stems, the
     // playhead) all land on the SAME map — the one the committed items were
     // built against. Promoting at the frame's END instead would let the
     // overlays paint against the OLD map on the very frame that first blits
@@ -2164,9 +2162,8 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     // the owed rect on deferred_basis_repaint_due (app_state.h) and the promote
     // is BLOCKED until that bit is honored, so the committing frame is by
     // construction one carrying the strip+waveform rect (the
-    // viewport lanes' rect from the top icon row's foot, the rows above owed a
-    // fingerprint check, damage_window_top_rows; every item-basis surface lies
-    // below that foot). No input dispatches
+    // viewport lanes' rect from the surface's first row,
+    // damage_window_top_rows; every item-basis surface lies inside it). No input dispatches
     // mid-loop (single-threaded) and the whole frame still commits atomically
     // after the loop in GuiPlatform::paint_one_frame, so a press only ever reads
     // the last COMMITTED frame's geometry — that guarantee is unchanged.
@@ -2206,12 +2203,11 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     // THE DEFERRAL'S ONE ACCEPTED SEAM: the staged pair's PIXELS are already
     // published (the plate blit and the flag cache's own surface are the
     // rebuild's, not this block's), so through the deferral window those two
-    // layers show the newer epoch while the basis-derived surfaces — the live
-    // trim pass, the flag editor's box — keep the older one. Every hit test
+    // layers show the newer epoch while the basis-derived surface — the live
+    // trim pass — keeps the older one. Every hit test
     // still answers what is on screen: the flag stash promoted above with its
-    // surface, the trim bar's stash (AppState::trim_bar_hit) is what the trim
-    // pass painted on the older basis, and the editor box is its own
-    // painter's publication.
+    // surface, and the trim bar's stash (AppState::trim_bar_hit) is what the
+    // trim pass painted on the older basis.
     // The window is at most the ONE stage that beat the press to the frame
     // callback, it can only open on an UNDRIVEN basis change (a worker publish
     // or a sync rebuild landing in that sub-frame gap), and it closes at the
@@ -2227,9 +2223,8 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     //
     // AND THE PROMOTE WAITS FOR THE DEBT TOO (2026-08-22): the deferral OWES
     // a strip+waveform repaint (the
-    // viewport lanes' rect from the top icon row's foot, the rows
-    // above it owed a fingerprint check, damage_window_top_rows; the bit set
-    // below), and a basis may not promote onto pixels the frame did not
+    // viewport lanes' rect from the surface's first row,
+    // damage_window_top_rows; the bit set below), and a basis may not promote onto pixels the frame did not
     // repaint. So the promote's condition is the freeze AND the outstanding
     // debt — a standing debt defers exactly like a standing freeze. Without the
     // second condition the hole reopens the instant the gesture ends: a staged
@@ -2237,7 +2232,7 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     // the stage's original full-rect damage; the motionless lift disarms the
     // pending and damages nothing (its act ran at the press); and, the freeze
     // now being false, the next scanner-narrow frame promotes. The
-    // trim bar and the flag editor's box would still show the old epoch while
+    // trim bar would still show the old epoch while
     // item_viewport_basis and displayed_or_live_target_map answer on the new
     // one, so a pointer event in a later pass aims at a painted
     // endcap (its hit reads the trim pass's own stash, so the aim itself
@@ -2269,9 +2264,9 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
             std::move(app.staged_displayed_target_warp_frame_map);
         app.staged_displayed_target_warp_frame_map.clear();
         // Promote the displayed VIEWPORT mirror in the SAME block (ONE promote):
-        // the flag editor's box geometry advances to the fp_* viewport the
-        // just-blitted flag cache was built against, in lockstep with the map
-        // above.
+        // the item basis (item_viewport_basis, the live trim pass's) advances
+        // to the fp_* viewport the just-blitted flag cache was built against,
+        // in lockstep with the map above.
         app.displayed_vp_start = app.staged_displayed_vp_start;
         app.displayed_vp_end   = app.staged_displayed_vp_end;
         app.displayed_area_w   = app.staged_displayed_area_w;

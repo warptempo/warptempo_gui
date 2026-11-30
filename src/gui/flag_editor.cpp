@@ -128,7 +128,8 @@ void GuiFlagEditor::exit_top_flag_edit_no_commit() {
     if (!text_editor::is_active(app.top_flag_editor)) return;
     // The strip repaint below is the whole damage of a close: the edited
     // marker's label and stem are the strip's, and the stem's run below
-    // takes the flag cache's own damage.
+    // takes the flag cache's own damage (the field itself is the chrome's,
+    // gone with the EDITOR section's next publish).
     text_editor::deactivate(app.top_flag_editor);
     viewport.invalidate_top_strip();
 }
@@ -139,11 +140,10 @@ void GuiFlagEditor::exit_top_flag_edit_no_commit() {
 // (EDIT on glass) on the focused marker with the payload addressed and the
 // flag box's double tap (both -> enter_top_flag_edit). Every route opens the editor with its
 // SEEDED content fully selected (open-selected) — typing replaces
-// wholesale — so there is no
-// clicked-glyph caret to seat; a specific caret spot is a click inside the
-// already-open editor (input_pointer's F2.1 path). A blank seed selects
+// wholesale — so there is no caret to seat; a specific caret spot is the
+// chrome's field's own (EditorSurface.java). A blank seed selects
 // nothing and rests at caret 0, the same rule degenerating for the
-// blank-seeded bottom editors.
+// blank-seeded line editors.
 void GuiFlagEditor::enter_text_edit(int idx,
                                     text_editor::Kind kind,
                                     std::string initial_pending) {
@@ -158,7 +158,7 @@ void GuiFlagEditor::enter_text_edit(int idx,
 
     if (same_target) {
         // Re-open on the active editor's own target: preserve pending
-        // text and any in-progress state, just repaint.
+        // text and any in-progress state, just repaint the strip.
         viewport.invalidate_top_strip();
         return;
     }
@@ -193,11 +193,11 @@ void GuiFlagEditor::enter_text_edit(int idx,
     // chokepoint covers both open roads — EDIT (bare Return with the payload
     // addressed, input_handler.cpp) and a marker's double tap
     // (input_pointer.cpp's marker lane arm). NEITHER CAN REACH A STANDING
-    // EDITOR: while one stands the editors' veil swallows every press
-    // outside its field, another flag and every column-switching key
-    // included, and closes nothing (on_button_press's THE VEIL'S LAST WORD,
-    // input_pointer.cpp), and Return is its own commit — so the editor's
-    // marker and column stay fixed until its exit. The same_target return
+    // EDITOR: while one stands the editors' veil swallows every canvas press,
+    // another flag included, and closes nothing (on_button_press's
+    // keyboard_modal_editor_active return, input_pointer.cpp), every key is
+    // greyed under it (roster_greyed_whole), and Return is its own commit —
+    // so the editor's marker and column stay fixed until its exit. The same_target return
     // above and the discard below are belts for that.
     selection.set_single_selection(idx);
     land_playhead_on_marker(app, audio, viewport, idx);
@@ -214,7 +214,8 @@ void GuiFlagEditor::enter_text_edit(int idx,
 
     // Open-selected, every editor's open (text_editor::select_whole_text):
     // the seed selected whole, the caret at its end, so the first keystroke
-    // replaces it; a blank seed selects nothing and rests at caret 0.
+    // in the chrome's field replaces it; a blank seed selects nothing and
+    // rests at caret 0.
     text_editor::select_whole_text(app.top_flag_editor);
 
     viewport.invalidate_top_strip();
@@ -227,7 +228,7 @@ void GuiFlagEditor::enter_text_edit(int idx,
 // use that workflow and never have"): the stop is enter_text_edit's, past
 // the guards, through GuiPlaybackLifecycle::stop_playback_for_modal_open, the
 // one owner of the modal-open stop and its decision table, so nothing of the
-// project's plays under the editor and its keyboard.
+// project's plays under the editor and the system keyboard.
 //
 // THE SEED IS THE PLAIN COMPOSER'S LINE in every mode (architect 2026-09-05):
 // the same tempo, scale and label the flag paints, and never a bracket. The
@@ -346,12 +347,11 @@ void GuiFlagEditor::commit_iter_bound_edit() {
     const std::string next = app.top_flag_editor.pending;
 
     // THE COLUMN IS READ LIVE AND IT IS THE OPEN'S COLUMN: the view CANNOT
-    // MOVE under an open session — every column-switching key is dropped at
-    // the keyboard-modal gate while any editor stands, and every
-    // column-switching BUTTON's press is swallowed by the editors' veil,
-    // which closes nothing (on_button_press's THE VEIL'S LAST WORD,
-    // input_pointer.cpp) — so the session needs no stored column of its
-    // own. The session's `iter_hops` bit is not that column: it exists for
+    // MOVE under an open session — every column-switching key's chord is
+    // dropped at the keyboard-modal gate while any editor stands, and every
+    // key is greyed under it (roster_greyed_whole), its tap undelivered
+    // (ui_key_tap's as-published gate) — so the session needs no stored
+    // column of its own. The session's `iter_hops` bit is not that column: it exists for
     // text_editor.cpp alone, which selects the byte cap and cannot see the
     // app. (The column is W or P, the column axis's two letters.)
     if (app.active_markers_view == 'P') {

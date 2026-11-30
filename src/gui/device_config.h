@@ -62,11 +62,11 @@
 //                            2026-11-24: the lamps "constant when opening a
 //                            project or opening the program", "the modals
 //                            and overlays would be session only"): the words
-//                            of the top icon row's sticky lamps standing
-//                            lit — `magnify`, `follow`, `restrict`,
-//                            `release` (RELEASE, architect 2026-11-26),
-//                            the vocabulary in the row's own left-to-right
-//                            order and the ONE CANONICAL ORDER of the value
+//                            of the sticky lamps standing lit — `magnify`,
+//                            `follow`, `restrict`, `release` (RELEASE,
+//                            architect 2026-11-26), the vocabulary's own
+//                            order (kLitLampWords) the ONE CANONICAL ORDER
+//                            of the value
 //                            — comma-separated, no spaces, the EMPTY value
 //                            every lamp dark (parse_lit_lamps below); a
 //                            word outside the vocabulary, a repeated word, a
@@ -88,9 +88,6 @@
 //                            VALUE DRAG, GRID ITERATIONS and every other
 //                            lamp, overlay and modal are no word of it:
 //                            they stand dark or closed at every open
-// (NO KEY SIZES THE ON-SCREEN KEYBOARD: its key box is the program key
-// rotated, render.h's kKeyHeightU x kKeyWidthU, and its caps the Keys face's
-// table size, gui_font.h's kGuiFaceSizes; architect 2026-11-26.)
 //
 // THAT IS THE WRITER'S ORDER and it is the architect's own (2026-08-30):
 // the three of the projects first (projects_repo, projects_path,
@@ -225,8 +222,8 @@ struct DeviceLitLamps {
 // (THE FIRST-RUN VALUES above), every key spelled there
 // (architect 2026-10-14: every key required). EVERY KEY
 // WRITES ITS LINE, so a first run stamps the
-// whole file and its read-back loads. (No key names the face: Liberation
-// Sans is the one, gui_font.h.)
+// whole file and its read-back loads. (No key names the face: the canvas's
+// face is the system's sans-serif, gui_font.h.)
 //
 // TWO OF THEM MEAN SOMETHING BY BEING EMPTY, each saying so in its own
 // grammar below: `last_project` empty is "nothing opened yet", `lit_lamps`
@@ -343,9 +340,8 @@ inline bool is_projects_repo(const std::string& v) {
 
 // THE lit_lamps GRAMMAR (architect 2026-11-24, the head's list) — the one
 // owner the reader and the writer read (format_lit_lamps,
-// parse_lit_lamps): THE VOCABULARY IS kLitLampWords, in the top icon row's
-// own left-to-right order (MAGNIFY, FOLLOW, RESTRICT, RELEASE; RELEASE
-// architect 2026-11-26), which is the ONE
+// parse_lit_lamps): THE VOCABULARY IS kLitLampWords (MAGNIFY, FOLLOW,
+// RESTRICT, RELEASE; RELEASE architect 2026-11-26), whose order is the ONE
 // CANONICAL ORDER of the value; the value is the lit lamps' words in that
 // order joined by `,` with no space, the empty value every lamp dark. ONE
 // SPELLING PER STATE, the file being program-written: the reader admits

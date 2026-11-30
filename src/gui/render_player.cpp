@@ -81,7 +81,8 @@ void GuiRenderPlayer::rebuild_rows(const std::filesystem::path& seat_folder) {
     AppState::RenderPlayer&  rp = app.render_player;
     ov.rows.clear();
     // A NEW LISTING (AppState::FolderOverlay::listing): the rows refilled
-    // are new faces, none of the last listing's fades carried onto them.
+    // are a new listing, and a RowTap sent against the last one names
+    // nothing (the listing is the command's session).
     ov.listing = text_editor::next_session_id();
 
     auto folder_row = [](const std::string& name,
@@ -109,8 +110,8 @@ void GuiRenderPlayer::rebuild_rows(const std::filesystem::path& seat_folder) {
         }
         case Folder::Batch: {
             // The cells of this batch in the enumeration's order — the order
-            // `'` walks, reused as the play order. The way OUT is the modal
-            // row's Up button (and Backspace), not a row.
+            // `'` walks, reused as the play order. The way OUT is the foot
+            // row's Up button, not a row.
             for (const AppState::RenderEntry& e :
                  renders_dir.enumerate_render_entries()) {
                 if (e.batch_folder != rp.batch_dir) continue;
@@ -203,7 +204,7 @@ void GuiRenderPlayer::up() {
     // THE ROOT IS SILENT (architect 2026-08-31): a benign one-dimensional
     // refusal already at its state says nothing — THE UP BUTTON'S GREY IS
     // the glance that says it. The wall is asked through the predicate above, which the
-    // button's face reads too, so the key and the button cannot disagree.
+    // button's enabled bit reads too, so the act and the button cannot disagree.
     if (!render_player_up_actionable(app)) return;
     // THE FOLDER BEING LEFT, read before the act runs: the root entry below
     // rewrites `batch_dir`, and the band's seat wants the folder this press
@@ -467,22 +468,21 @@ void GuiRenderPlayer::open_row(int index, bool tapped) {
 }
 
 // The three below are the WIDGET'S mechanics (folder_overlay.h owns where the
-// band may sit and how far the offset may run, for every content alike); what
-// this cluster adds is the player's own damage — THE ROW'S beside the band's
-// on the two highlight movers, because the Load in place and Delete
-// buttons' faces read the highlight (render_player_button_enabled) and a
-// face edge must reach a repaint through the row's one damage owner.
+// band may sit, for every content alike); the Load in place and Delete
+// buttons' enabled bits read the highlight (render_player_button_enabled),
+// and the OVERLAY section carries the new highlight and those bits together
+// at its next publish.
 //
 // AND THE HEAD UNIT'S PUSH BESIDE IT (architect 2026-09-12, from the car):
 // off a live transport the published title is THE SILENCE TRACK, which names
 // the HIGHLIGHTED ROW, so a band move is a display edge like any other and
-// each mover pushes AFTER its write and its damage. THE GATE IS
+// each mover pushes AFTER its write. THE GATE IS
 // `transport != Live`, because a live title is the item whatever the band is
 // doing — walking the band under a playing item changes nothing the head unit
-// shows, and a push per keystroke over a binder is not free. The two wrappers
-// are the whole pointer-and-keyboard road here: the router's Up / Down, the
-// row lift's first half (folder_overlay_highlight_row's player arm) and THE
-// CAR'S OWN Previous / Next AT REST, which compose this body rather than
+// shows, and a push per step over a binder is not free. The two wrappers
+// are the whole glass road here: the highlight pair's walk, the row tap's
+// first half (folder_overlay_highlight_row's player arm, the RowTap door)
+// and THE CAR'S OWN Previous / Next AT REST, which compose this body rather than
 // walking a listing of their own and so reach the head unit's title through
 // this very push. The third writer is
 // rebuild_rows, which pushes in its own body, while play_wav's seat writes
@@ -552,7 +552,7 @@ int render_player_band_row(const AppState& a) {
     return -1;
 }
 
-// THE ROW SPACE WOULD OPEN (architect 2026-08-31) — the contract and the
+// THE ROW PLAY WOULD OPEN (architect 2026-08-31) — the contract and the
 // three-reader inventory are at the declaration (app_state.h). The fork is the
 // band's row (render_player_band_row: the lit row, or with none lit inside a
 // folder the bound item's row or its first render) — its KIND plus one
@@ -560,7 +560,7 @@ int render_player_band_row(const AppState& a) {
 // always somewhere to go, a
 // wav is somewhere to go unless it is what is already bound, and the
 // transport's own item hands the press back to the transport. (Going up is
-// the modal row's own button; no row navigates.)
+// the foot row's own button; no row navigates.)
 int render_player_highlight_act_row(const AppState& a) {
     const AppState::FolderOverlay& ov = a.folder_overlay;
     const int row = render_player_band_row(a);
@@ -626,7 +626,7 @@ bool render_player_next_track_actionable(const AppState& a) {
     return render_player_last_in_item_folder_actionable(a);
 }
 
-// THE MODAL ROW'S DISABLED FACE — the contract, the per-act arms' rationale
+// THE FOOT ROW'S ENABLED BIT — the contract, the per-act arms' rationale
 // and the reader inventory are at the declaration (app_state.h). Each arm
 // below is the act's own leading refusals in the act's own order.
 bool render_player_button_enabled(const AppState& a,
@@ -687,8 +687,8 @@ bool render_player_button_enabled(const AppState& a,
             return rp.transport != Transport::Idle;
         }
         // THE HIGHLIGHT PAIR (architect 2026-10-10): the band walk's own
-        // question, through the step's one owner, so the face and the bare
-        // Up / Down keys cannot disagree about the wall.
+        // question, through the step's one owner, so the button and its
+        // walk cannot disagree about the wall.
         case AppState::PlayerButtonAct::HighlightDown:
             return folder_overlay::move_highlight_actionable(a, +1);
         case AppState::PlayerButtonAct::HighlightUp:
@@ -704,8 +704,7 @@ bool render_player_button_enabled(const AppState& a,
         // and the recipe-less highlight. THE LOCK IS BOTH LOCKS
         // (2026-09-10; authoring_locked, app_state.h): the load rewrites both
         // marker stores and the engine block and pushes an entry, so grid
-        // iterations greys this button exactly as a read-only tab does, and
-        // the KEY (bare `'` on the highlight) cards the forked sentence.
+        // iterations greys this button exactly as a read-only tab does.
         case AppState::PlayerButtonAct::LoadInPlace:
             return !authoring_locked(a) &&
                    !load_in_place_render_blocked(a) &&
@@ -841,8 +840,8 @@ bool GuiRenderPlayer::play_wav(const std::filesystem::path& path,
     playback.play(0, rp.frames);
     rp.transport = Transport::Live;
     // A REFUSED DEVICE LEAVES THE NEW ITEM BOUND AND PAUSED AT ITS START,
-    // under the card (rest_if_launch_refused); the band, the damage and the
-    // head unit below follow the item as at any change.
+    // under the card (rest_if_launch_refused); the band and the head unit
+    // below follow the item as at any change.
     (void)rest_if_launch_refused(0);
     // THE BAND FOLLOWS THE ITEM AT A CHANGE (2026-08-28, the contract at the
     // head of render_player.h): this is the ONE place the item changes, so
@@ -864,7 +863,7 @@ bool GuiRenderPlayer::play_wav(const std::filesystem::path& path,
     // RowTap door through open_row): the tap has already seated the
     // highlight on the tapped row, and the chrome's list scrolls nothing
     // for a tap (architect 2026-11-21; folder_overlay.h's head). EVERY OTHER
-    // PLAY SEATS THE PLAYING ITEM'S ROW: Play on the controls row, the
+    // PLAY SEATS THE PLAYING ITEM'S ROW: Play on the foot row, the
     // transport's Next / Previous, the folder's ends, the auto-advance and
     // the car's console, the chrome bringing the row into view.
     if (item_changed && !tapped) {
@@ -918,7 +917,7 @@ void GuiRenderPlayer::play_button_act() {
     // render_player_band_row names its row then): the toggle below resumes
     // it, and ITS ROW IS LIT FIRST, the playing render's row — a seat that
     // reflects something (folder_overlay.h's head), play_wav's keep-visible
-    // seat's shape, the band and the row damaged with it.
+    // seat's shape.
     seat_band_on_listed_item();
     transport_toggle_act();
 }
@@ -957,8 +956,8 @@ void GuiRenderPlayer::transport_toggle_act() {
         case Transport::Idle:
             // IDLE IS NO ITEM BOUND (the invariant at the field), so there is
             // nothing to toggle: a consumed no-op, SILENT because a player
-            // resting with nothing bound shows that state on its own row, the
-            // clock at zero and the slider at its left end (architect
+            // resting with nothing bound shows that state on its own foot
+            // row, the time label at zero and the slider at its left end (architect
             // 2026-08-31, the one-dimensional rule).
             return;
     }
@@ -981,7 +980,7 @@ void GuiRenderPlayer::pause() {
     // PAUSE: the resume point is the engine's own position, read BEFORE
     // the stop body (whose fence is the one stop); the body's player fork
     // moves the transport to PAUSED — at whatever frame the cursor holds,
-    // the item's start included — and damages the row.
+    // the item's start included — and pushes the head unit's state.
     // THE RESUME POINT IS THE PREDICTOR'S POSITION, the one the picture
     // was drawn from — there is no second reading of the line to choose
     // between (architect 2026-09-03). The predictor is uncompensated, so
@@ -997,8 +996,9 @@ void GuiRenderPlayer::pause() {
     // instant (the cycle stamp) and that phase term is gone, leaving the
     // latency alone. That is the same lead every other surface carries
     // and it is the ruling (playback.h's design note, the launch
-    // arithmetic at playback_publish_play). The clock and the scrub paint from
-    // the same call, so the picture does not step at the pause.
+    // arithmetic at playback_publish_play). The time label and the scrub's
+    // knob are published from the same call (the SCRUB section), so they do
+    // not step at the pause.
     // THE PROJECT'S OWN STOP PARKS NOTHING, verified:
     // stop_playback_if_playing leaves app.playhead_cursor_sample where
     // the user put it, so the player's two pauses are the whole
@@ -1028,7 +1028,7 @@ void GuiRenderPlayer::resume() {
     // has raised its own card and is the press's answer: a rare non-silent
     // fault, no recovery) — and otherwise plays this item from its start in
     // the same press. A press always sounds; the automatic rewind is what
-    // the ruling refused. THE RULE IS THE KEY'S ALONE: the scrub's lift
+    // the ruling refused. THE RULE IS THE KEY'S ALONE: the scrub's drop
     // resumes through resume_at, which never runs it.
     int64_t from = rp.resume_frame;
     if (from >= rp.frames - 1) {
@@ -1077,8 +1077,8 @@ void GuiRenderPlayer::play_live_from(int64_t from) {
 // play_live_from's (resume(), resume_at()) and play_wav's — this asks
 // device_unavailable and, refused, takes THE PAUSE'S OWN SEATING at `from`:
 // the resume point written first, then the one stop body, whose player fork
-// parks the transport at PAUSED (its one writer of that state), damages the
-// row and pushes the head unit's paused state; then the card said ONCE
+// parks the transport at PAUSED (its one writer of that state) and pushes
+// the head unit's paused state; then the card said ONCE
 // (play() itself cards nothing). The transport is never left LIVE, so the
 // tick's no-device arm never runs for this launch and never cards it again;
 // the next Play resumes from `from`. On a NEW item (play_wav) `from` is its
@@ -1109,19 +1109,19 @@ bool GuiRenderPlayer::rest_if_launch_refused(int64_t from) {
 // one-dimensional rule): a benign refusal already at its state is silent.
 // At the end, the highlighted row sitting at the listing's first or last line
 // is the one glance that answers it; with no item — the state a freshly opened
-// player rests in — the modal row is resting whole, its clock at zero and its
-// slider at the left end, and that is the answer too. Each walk asks the
+// player rests in — the foot row is resting whole, its time label at zero
+// and its slider at the left end, and that is the answer too. Each walk asks the
 // two conditions in that order, so an empty transport never reaches the end's
 // own arm.
 //
 // THE ITEM FOLDER'S ENDS (2026-08-28) — the play road with the index named
 // outright instead of stepped. THE END ITSELF REFUSES: an item that is already
-// the folder's first is already where "go to the first" would put it, and bare
-// Home is what restarts a wav in place.
+// the folder's first is already where "go to the first" would put it, and the
+// Home button's plain press is what restarts a wav in place.
 // BOTH WALLS ARE ONE OWNER EACH (2026-09-01): the no-item and the
 // already-there returns are render_player_first_in_item_folder_actionable /
-// render_player_last_in_item_folder_actionable, which the face and the hint's
-// shift line read too — silent here, the rule above.
+// render_player_last_in_item_folder_actionable, which the button's enabled
+// bit and its hold line read too — silent here, the rule above.
 void GuiRenderPlayer::first_in_item_folder() {
     if (!render_player_first_in_item_folder_actionable(app)) return;
     const std::vector<Row> folder = app.render_player.item_folder;
@@ -1147,15 +1147,15 @@ void GuiRenderPlayer::seek_by(int64_t delta_frames) {
 void GuiRenderPlayer::seek_to(int64_t frame) {
     AppState::RenderPlayer& rp = app.render_player;
     // NO ITEM IS A SILENT CONSUME (architect 2026-08-31): a player with
-    // nothing bound rests with its clock at zero and its slider at the left
-    // end, so the row already says what a sentence would. IT IS THE IDLE
+    // nothing bound rests with its time label at zero and its slider at the
+    // left end, so the foot row already says what a sentence would. IT IS THE IDLE
     // TRANSPORT'S WHOLE ANSWER, IDLE being no item bound (the invariant at
     // AppState::RenderPlayer::transport) — the dead slider (Audacious's own
     // stopped slider) is this guard. THE ONE OWNER: every
     // road that can move the point (the car's seek, Home, the car's absolute
-    // SeekTo, its Stop, the scrub's lift) shares it, neither moving `resume_frame` nor damaging
-    // anything; the scrub's press refuses to arm at its own gate, silent one
-    // road over on the same term.
+    // SeekTo, its Stop, the scrub's drop) shares it, moving no
+    // `resume_frame`; the scrub's Begin refuses at its own gate
+    // (player_scrub_takes_press), silent one road over on the same term.
     if (rp.item.empty() || rp.frames <= 0) return;
     const int64_t target = std::clamp<int64_t>(frame, 0, rp.frames);
     if (rp.transport == Transport::Live) {
@@ -1170,7 +1170,7 @@ void GuiRenderPlayer::seek_to(int64_t frame) {
         // returns without lowering the session word's playing bit, so the end
         // of the item is reached by letting it play out — the seek stops one
         // frame short of the exclusive end, which is where the natural end
-        // takes over (resume_at, the scrub's lift, clamps the same way).
+        // takes over (resume_at, the scrub's drop, clamps the same way).
         const int64_t live_target = std::min<int64_t>(target, rp.frames - 2);
         if (live_target < 0) return;
         playback.play(live_target, rp.frames);
@@ -1193,7 +1193,7 @@ void GuiRenderPlayer::seek_to(int64_t frame) {
 // kPlayerPreviousThresholdMs; the contract is at the declaration): is the item
 // inside its own first three seconds?
 //
-// THE WINDOW IS THE POSITION THE CLOCK AND THE SCRUB SHOW — position(), the
+// THE WINDOW IS THE POSITION THE TIME LABEL AND THE SCRUB SHOW — position(), the
 // one reader, which is the engine's cursor while live and the resume point at
 // every rest — so the act reads exactly what the user sees, and a second
 // press is "previous" at any press speed because the first one landed that
@@ -1225,8 +1225,8 @@ bool render_player_inside_previous_window(const AppState& a,
 // HOME'S FORK — the contract is at the declaration: a previous entry to play
 // AND the window above. THE FORK IS ONE OWNER (2026-09-01), which the Home
 // button's hint reads too, so "Previous File" and "Go to Start" are said
-// exactly where each is what the press does — and so does the hint's
-// SHIFT line, which compares this arm's
+// exactly where each is what the press does — and so does the button's
+// hold line, which compares this arm's
 // destination with the shifted twin's and drops where the folder's second item
 // makes them one file.
 bool render_player_home_takes_previous(const AppState& a,
@@ -1239,12 +1239,12 @@ bool render_player_home_takes_previous(const AppState& a,
     return render_player_inside_previous_window(a, playback, audio);
 }
 
-// THE LEFT SKIP'S ACT — bare Home and the Home button's plain press, and
+// THE LEFT SKIP'S ACT — the Home button's plain press, and
 // nothing else: the contract is at the declaration. TWO ARMS OVER ONE POSITION
 // TEST — the previous-track window above, and everywhere else the seek to the
 // item's own start with every refusal seek_to owns. IT NEVER LEAVES A FOLDER
 // (architect 2026-09-12, from the car: "the car is a separate interface" —
-// going up is the Up button, Backspace and the car's own Previous).
+// going up is the Up button and the car's own Previous).
 void GuiRenderPlayer::home() {
     if (render_player_home_takes_previous(app, playback, audio)) {
         const AppState::RenderPlayer& rp = app.render_player;
@@ -1257,7 +1257,7 @@ void GuiRenderPlayer::home() {
     seek_to(0);
 }
 
-// THE RIGHT SKIP'S ACT — bare End and the NextTrack button's plain press
+// THE RIGHT SKIP'S ACT — the Next Track button's plain press
 // (architect 2026-09-04, from the car: "Next should always skip to the next
 // song. The home/end analogy doesn't quite work — this isn't a playhead, this
 // is audio playback"). The contract is at the declaration; the walk itself is
@@ -1276,7 +1276,7 @@ void GuiRenderPlayer::next_track() {
 //
 // THE CAR IS A SEPARATE INTERFACE: these bodies are the head unit's three
 // buttons and the seek two of them share, reached from on_media_command
-// alone, never from a key and never from the modal row. Their contracts are
+// alone, never from a key and never from the foot row. Their contracts are
 // at the declarations.
 
 // THE CONSOLE'S ONE PLAY/PAUSE BUTTON. The session publishes PLAYING whenever
@@ -1384,7 +1384,7 @@ void GuiRenderPlayer::car_seek(bool forward) {
 // (which the right skip's plain press runs), and resume() — THE PLAY KEY AT THE END, its end rule
 // continuing to the next wav (architect 2026-10-26). Never across
 // folders and never a wrap — the wall is the act's own owner above, so the
-// button's face and every caller ask one question. Returns whether the
+// button's enabled bit and every caller ask one question. Returns whether the
 // next wav was bound — play_wav's verdict, true also where the device refused
 // the launch and the new item rests PAUSED at its start under that card
 // (rest_if_launch_refused); a refused decode has raised its own card and left
@@ -1417,8 +1417,8 @@ void GuiRenderPlayer::on_natural_end() {
     // and take LIVE with them — or, the device refusing that launch, rest the
     // item they bound PAUSED AT ITS START under the card
     // (rest_if_launch_refused) — and where neither binds one the transport
-    // stays PAUSED AT THE ITEM'S END — the clock reading its length, the
-    // thumb at the right, the scrub live, the key reading PLAY, whose press
+    // stays PAUSED AT THE ITEM'S END — the time label reading its length,
+    // the knob at the right, the scrub live, the Play button reading PLAY, whose press
     // at that rest is resume()'s end rule.
     playback_lifecycle.stop_playback_if_playing();
     // REPEAT ONE, ONE OF NOTHING LOOPS' TWO SANCTIONED EXCEPTIONS (architect
@@ -1542,12 +1542,13 @@ bool GuiRenderPlayer::open() {
     // A RENDER RUN REFUSES THE OPEN (architect 2026-09-15): the player's close
     // and its Up re-express the view through unload_item, whose target-view
     // ensure_ready would kill the run — the reasoning is at the predicate,
-    // app_state.h. ONE PLACE for every road (bare `l`, bare `'` outside the
-    // `h` view, the Play renders button's plain lift), and ahead of the listing's walk, a run being the more
-    // fundamental answer. THE CONSEQUENCE: nothing
-    // starts a render while the player stands — its router consumes the
-    // render chords, the top icon row is dead under it, and a parked archival
-    // command cannot be armed at the open because this refusal reads it.
+    // app_state.h. ONE PLACE for every road (the Play Renders key's
+    // tap, bare `l`, and a complete batch's terminal), and ahead of the listing's
+    // walk, a run being the more fundamental answer. THE CONSEQUENCE: nothing
+    // starts a render while the player stands — its router admits its
+    // opener's chord alone, its full-screen page stands over the main page's
+    // keys, and a parked archival command cannot be armed at the open
+    // because this refusal reads it.
     if (load_in_place_render_blocked(app)) {
         status(kRenderPlayerWhileRenderingCard);
         return false;
@@ -1608,7 +1609,7 @@ bool GuiRenderPlayer::open() {
     // REPEAT ONE IS SESSION-ONLY AND LIT AT EVERY OPEN (architect 2026-09-11
     // — the default is repeat the one item). The lamp is reset here and nowhere else, like the
     // mode's every other bit: it forgets at the close, survives the Up act's
-    // unload, and bare `r` and the row's lamp flip it from lit.
+    // unload, and the foot row's Repeat One button flips it from lit.
     rp.repeat_one     = true;
     rp.resume_frame   = 0;
     rp.pending_load.reset();
@@ -1633,9 +1634,8 @@ bool GuiRenderPlayer::open() {
     // or on the fallback `tmp/` naming itself. Every field the push reads
     // is written above this line.
     rebuild_rows({});
-    // A modal OPEN damages the whole window: the row's chrome greys, the band
-    // appears over the waveform, and the modal row has no rect before its
-    // first paint.
+    // THE OPEN DAMAGES THE WHOLE CANVAS, as the close does: the canvas
+    // repaints whole under the player's page.
     viewport.invalidate_all();
     return true;
 }
@@ -1682,7 +1682,7 @@ void GuiRenderPlayer::unload_item(UnloadTail tail) {
     // below, because the fork's target arm may DISPATCH rather than rebind —
     // a dirty or empty preview goes to trigger(), whose completion rebinds
     // later — and a stopped engine left pointing at the freed item would be
-    // one Space away from reading it in the meantime. The fence was taken by
+    // one Play away from reading it in the meantime. The fence was taken by
     // the stop body above, so this bind is admitted.
     if (audio.total_frames() > 0) {
         playback.rebind_buffer(GuiBoundAudio::float32(
@@ -1708,10 +1708,9 @@ void GuiRenderPlayer::unload_item(UnloadTail tail) {
         target_render.rebind_to_source();
     }
     // THE ITEM'S FIELDS TO THEIR open() VALUES, the buffer's memory with them.
-    // The resume point and the painted cursor are cleared here too, which the
-    // close never bothered to do — dead state either way, since open() rewrites
-    // both — so that the fields the item owns go down together and up() has no
-    // clears of its own.
+    // The resume point is cleared here too — dead state under the close,
+    // since open() rewrites it — so that the fields the item owns go down
+    // together and up() has no clears of its own.
     rp.buffer.clear();
     rp.buffer.shrink_to_fit();
     rp.frames         = 0;
@@ -1792,13 +1791,10 @@ void GuiRenderPlayer::on_media_command(GuiMediaCommand cmd) {
     // NOTHING IS SYNTHESIZED: a direct act presses no key and no button, so
     // nothing on the screen can take a car command for its own press.
     //
-    // AND A CAR COMMAND ACTS UNDER A POINTER DRAG, exactly as the modal row's
-    // own button would: on_key's player block swallows every key while the
-    // band's row press or the scrub's handle drag is armed, and that swallow
-    // is the KEY road's — a direct act never enters it. The band's walk breaks
-    // no armed press (a row lift re-hits the published rect), and the scrub's
-    // release commits its seek against whatever item is live, clamped into it
-    // by the mapping.
+    // AND A CAR COMMAND ACTS UNDER A SCRUB'S HOLD, exactly as the foot row's
+    // own button would (the contract at the declaration): the scrub's End
+    // commits its seek against whatever item is live, clamped into it by the
+    // door.
     switch (cmd.kind) {
         case Kind::Play:
             // Answered at the head of this body, ahead of the prompt guard,
@@ -1955,7 +1951,7 @@ void GuiRenderPlayer::publish_media_state() {
     // the console counts up from zero with no length to run into. A PAUSED
     // ITEM'S OWN CLOCK IS NOT PUBLISHED HERE — a real duration under a playing
     // state would have the console's clock run into the track's end and stop
-    // there — and the tablet's own row is where that clock lives.
+    // there — and the tablet's own foot row is where that time lives.
     st.duration_ms = -1;
     st.artist =
         (rp.folder == Folder::Root ? project_batch_root(app.source_audio_path)

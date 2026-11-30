@@ -62,13 +62,12 @@ PositionNudgePrologue position_nudge_prologue(
     // AND ITS PLACEMENT AHEAD OF THE COALESCE CALL IS THE POINT: a WALL NO-OP
     // TOUCHES NOTHING (architect's arc logic, planner-ruled 2026-08-31). A
     // physical press invalidates the coalescing stamp inside coalesce_gesture,
-    // so a wall test BEHIND that call would make a refused KEY press split an
-    // undo run while the same press on the GREYED button never dispatches and
-    // leaves the run whole — pointer and keyboard coalescing differently at
-    // the same wall. The discriminator is the FACE, not the card: a refusal the
-    // button greys on runs BEFORE the stamp (neither surface touches it), a
-    // refusal that keeps a live face stays behind it (both surfaces poison
-    // alike). Every term here greys, so the whole set runs ahead (the rule at
+    // so a wall test BEHIND that call would let a press that reaches the wall
+    // split an undo run while the GREYED button's tap is never delivered and
+    // leaves the run whole — two presses at the same wall coalescing
+    // differently. The discriminator is the FACE, not the card: a refusal the
+    // button greys on runs BEFORE the stamp (neither road touches it), a
+    // refusal that keeps a live face stays behind it (both poison alike). Every term here greys, so the whole set runs ahead (the rule at
     // Undo::coalesce_gesture).
     // AND IT IS ASKED OF THIS PRESS'S OWN STEP, not of a bare sign: the
     // predicate takes the step in its unit and the act hands it the one it is
@@ -77,8 +76,9 @@ PositionNudgePrologue position_nudge_prologue(
     // THE PAINTED-EDGE TERM is the one refusal here that CARDS: the prologue
     // reports it (r.off_edge) and the twins raise kMarkerNudgeOffEdgeCard
     // through their reason channel (the rule at marker_nudge_verdict's
-    // declaration, app_state.h). The button greys on it, so only the keyboard
-    // reaches this with it standing.
+    // declaration, app_state.h). The button greys on it, so a press reaches
+    // this with it standing only where the live state moved since the KEYS
+    // section's last publish (ui_key_tap's as-published gate).
     const MarkerNudgeVerdict verdict = marker_nudge_verdict(app, audio, step);
     if (verdict != MarkerNudgeVerdict::Acts) {
         r.off_edge = verdict == MarkerNudgeVerdict::OffEdge;
@@ -227,7 +227,7 @@ void finish_position_nudge(
     undo.record_gesture(kind, merged);
     // (b) dirty flags.
     undo.recompute_dirty();
-    // (c, d) damage, and it is FULL: invalidate_waveform_area spans the
+    // (c) damage, and it is FULL: invalidate_waveform_area spans the
     // viewport's lanes through the waveform's bottom across the whole window
     // width (the rows above them owed a check, viewport.h), so ONE call covers
     // both halves of a moved marker — the flag box (a top-strip pixel, blitted

@@ -82,10 +82,9 @@
 // its stamp list are plain statics with NO LOCK, and the FT face a miss
 // loads from is the one the scaled font's shaper reads
 // (gui_outline_scaled_font, itself the GUI thread's). Every road into this
-// unit runs on that thread: the chrome's painters and the flag cache's
+// unit runs on that thread: the lanes' painters and the flag cache's
 // rebuild (paint_handler.cpp, render.cpp, waveform_cache.cpp's
-// maybe_rebuild_flag_cache — on_redraw, the pre-paint hook and the tick),
-// the lane table's ink bands (gui_font_ink_band, main.cpp's layout). No
+// maybe_rebuild_flag_cache — on_redraw, the pre-paint hook and the tick). No
 // worker reaches it — the waveform worker, the async renderer, the history
 // workers, the score page worker (which decodes pages, never text), the
 // audio thread include neither text_shape.h nor a painter.

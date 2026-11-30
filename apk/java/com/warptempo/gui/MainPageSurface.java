@@ -22,8 +22,7 @@ import java.util.Set;
 /**
  * THE MAIN PAGE'S MATERIAL HALF (architect 2026-11-29, the port to real
  * Material 3 components; "I like layout 2"): the two rows of res/layout/
- * main.xml around the canvas, on which the painted page still stands whole
- * until its retirement.
+ * main.xml around the canvas (CanvasView, the native side's to paint).
  *
  * <p>THE TOP ROW, left to right: Open; THE PIECE'S NAME ALONE (the BAR
  * section's `title`: "550 - 1"; a name too long for the room ends in the
@@ -31,10 +30,9 @@ import java.util.Set;
  * Fit, Magnify, the PLAY MODE family; Trim, Presets, the ITERATIONS family;
  * Play Renders, Read-Only, Release; History; the three PAIRS, Source /
  * Target, Warp / Phase Reset and A / B; the THREE-DOT menu. THE BOTTOM ROW:
- * the timestamp at the left (the TIMESTAMP section), then flush right the
- * painted bottom icon row's keys in its order and groups, the PHASE RESET
- * CLIPBOARD family in its Copy / Paste group's place: Go to Start, Go to
- * End; the eight marker verbs; Down, Up, Previous Marker, Next Marker;
+ * the timestamp at the left (the TIMESTAMP section), then flush right, group
+ * by group: the PHASE RESET CLIPBOARD family; Go to Start, Go to End; the
+ * eight marker verbs; Down, Up, Previous Marker, Next Marker;
  * Center, Left, Right, Play.
  *
  * <p>EVERY ROSTER KEY ON A ROW IS BOUND BY NAME (UiKeys.bind, which owns its
@@ -203,9 +201,9 @@ final class MainPageSurface implements UiSurface {
         R.id.pair_audio, R.id.pair_markers, R.id.pair_tab,
     };
 
-    // The score viewer's buttons before its slider (the painted row's
-    // leading three, paint_handler.cpp's score rows); the rest follow its
-    // label.
+    // The score viewer's buttons before its slider (the leading three of
+    // score_buttons' order, src/gui/overlay_buttons.cpp); the rest follow
+    // its label.
     private static final String[] SCORE_LEAD = {"Reset", "SetStart", "SetEnd"};
 
     private UiHub hub;

@@ -4,10 +4,10 @@
 #include <cmath>
 #include <cstdint>
 
-// THE CHROME'S COVERAGE ARITHMETIC (architect 2026-11-14: "the
+// THE LANES' COVERAGE ARITHMETIC (architect 2026-11-14: "the
 // anti-aliasing I would like to commit to that as well, the full
 // anti-aliasing"; "I would expect snapping nothing to integers and leaving
-// them rounding to yield decent results"): the pure functions the chrome's
+// them rounding to yield decent results"): the pure functions the lanes'
 // coverage stamp (CoverageStampPass, cool_edit_paint.h) paints a time-placed
 // mark with — A PIXEL'S EXACT COVERAGE by a shape with real edges, and THE
 // BLEND of one opaque source word into one target word at that coverage.
@@ -157,7 +157,7 @@ inline double coverage_of_triangle(int px, int py, double ax, double ay,
 }
 
 // A PIXEL'S COVERAGE BY A ROUNDED RECT (architect 2026-11-17:
-// the trim bar's span is Arc's scrollbar slider, A PILL, its
+// the trim bar's span is a scrollbar's slider, A PILL, its
 // edges at real places — the seat inside each bound, 2026-11-18 — at exact
 // coverage): the rect [x0, x1] x [y0, y1] with
 // real edges whose LEFT two corners are quarter disks of radius `rl` and
@@ -257,8 +257,9 @@ inline double coverage_of_rounded_rect(int px, int py, double x0, double y0,
     return std::clamp(cov, 0.0, 1.0);
 }
 
-// THE AREA OF A ROUNDED RECT INSIDE A RECT (architect 2026-11-19:
-// the entry's progress line, Arc's entry progress, cut at its real end): the
+// THE AREA OF A ROUNDED RECT INSIDE A RECT (architect 2026-11-19; its
+// reader the trim bar's three bands, CoverageStampPass::rounded_rect_bands,
+// where a band's line cuts the pill at its real place): the
 // rounded rect of coverage_of_rounded_rect's shape — [x0, x1] x [y0, y1],
 // left corners of radius `rl`, right of `rr`, the same clamp owed — inside
 // the rect [qx0, qx1] x [qy0, qy1], in the same closed forms: the two

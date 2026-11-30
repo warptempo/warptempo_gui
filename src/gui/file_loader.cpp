@@ -355,10 +355,11 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // "K551". The folder is what the architect calls the project, and it reads
     // and versions better than either the audio filename or the output
     // `title=` settings key (a different thing entirely: that one names the
-    // render). The title bar shows it, "<piece> - Warptempo" (title_bar_run,
-    // render.h's title bar block; architect 2026-11-27); the platform's
-    // window title has no surface (set_project_title, platform_android.h);
-    // the dirty indicator is the Save key's grey on the bottom icon row.
+    // render). The chrome's top row shows it alone (the BAR section,
+    // ui_snapshot.cpp's write_bar; architect 2026-11-29: "the piece's name
+    // alone"); the platform's window title has no surface
+    // (set_project_title, platform_android.h); the dirty indicator is the
+    // Save key's dot (the KEYS section's badge, save_badge_shown).
     //
     // TAKEN FROM THE RESOLVED PROJECT, never derived from the source's parent:
     // the model already answered which folder this is, and a derivation off the
@@ -795,7 +796,7 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // the strip geometry, the next redraw re-measures
     // the grid metrics, and the cache fingerprints (area dims keyed off the
     // strip heights, which sum the per-lane metrics — main.cpp's
-    // top_lane_height table is the one place that enumerates which metric
+    // lane table, lane_height, is the one place that enumerates which metric
     // sizes which lane) rebuild the waveform/flag surfaces. The full-window
     // invalidation at the end of this load supplies the damage, mirroring the
     // resize path's full-surface damage.

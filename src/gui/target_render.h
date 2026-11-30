@@ -374,7 +374,7 @@ private:
     // above): "each one re-dispatches under a trim window that has
     // not changed" is true of every producer in that list EXCEPT the tab
     // switch, and undo/redo can land on a different pair too. THE A/B TABS
-    // RESTORE INDEPENDENT TRIM PAIRS (restore_active_view_state,
+    // RESTORE INDEPENDENT TRIM PAIRS (switch_active_tab_view_to,
     // active_views.cpp) and the tab switch triggers a preview at once
     // (input_key_dispatch.cpp), so under a bare bit tab A's fallback followed
     // by tab B's DIFFERENT falling-back window was true -> true and B's

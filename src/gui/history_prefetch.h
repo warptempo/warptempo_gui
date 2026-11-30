@@ -37,7 +37,7 @@
 // members, the done flag, the counts, the tip — is written only by drain() and
 // kick(), both of which run on the GUI thread. The worker never touches it; it
 // only pushes messages. So GuiHistoryDiff can hold a pointer to it and read it
-// from paint and input code with no lock anywhere.
+// from paint, publish and input code with no lock anywhere.
 //
 // GENERATIONS ARE HOW A RESTART IS SAFE. Every run carries the generation it was
 // kicked with; a new kick bumps the counter, clears the store and asks the

@@ -12,7 +12,7 @@ THE APP'S WINDOW IS AN ORDINARY sRGB LAYER (architect 2026-11-29; `src/gui/platf
 `src/gui/render.h`'s palette block), and A TABLET SCREENCAP'S TAG IS TRUE (measured by the planner on the tablet
 2026-11-29, after send FFF's install): the compositor converts the app's sRGB layer into the panel's Display-P3 output,
 and the screencap holds THAT output under the device's 520-byte Display-P3 tag. On a raw `adb exec-out screencap -p` of
-the main page the title bar's ground reads 30343E (authored 2F343F), the body 393C49 (authored 383C4A), the accent
+that day's main page the title bar's ground reads 30343E (authored 2F343F), the body 393C49 (authored 383C4A), the accent
 6292DC (authored 5294E2) on 17,841 pixels and 5294E2 on none — each exactly `road.py`'s `srgb_to_p3` of the authored
 word; `road.py srgb` of that file (the tag believed) gives back the authored hex on every pixel of those tones counted
 (2F343F 124,704 px, 383C4A 291,661 px, 5294E2 17,841 px). So:

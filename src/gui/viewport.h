@@ -154,9 +154,7 @@ struct Viewport {
     //    (the writer's selection clear has to land before the drop's
     //    single-select) and kicks after the drop, so the column, the plate
     //    and the new reset's flag land in one frame — its only kick, no
-    //    audio switch running ahead of it. Also here: the
-    //    settings tab_X_viewport_start commit
-    //    (GuiSettingsEditor::commit_gui_setting),
+    //    audio switch running ahead of it. Also here:
     //    the nav drag's ZOOM-PHASE FORCE-END (finalize_active_drags,
     //    input_pointer.cpp — the force-end finalizer, whose callers are the
     //    window's close, resize and the history prefetch's failed-scan
@@ -403,8 +401,8 @@ struct Viewport {
     // THE TOW — the translation's write for THE MARKER DRAG'S PLAYHEAD
     // (marker_drag.cpp, architect 2026-09-24: no scroll under a held hand),
     // WITH THE PLAYHEAD'S OWN NARROW DAMAGE (architect 2026-11-16): the
-    // cursor's old and new columns on the plate basis and the
-    // clock cell, nothing else. A second entry rather than a flag on the
+    // cursor's old and new columns on the plate basis, nothing else. A
+    // second entry rather than a flag on the
     // translation, the movement owners' convention again; ONE CALLER,
     // MarkerDragOps::apply_drag_motion. The contract is at the definition
     // (viewport.cpp).
@@ -443,7 +441,7 @@ struct Viewport {
                                double anchor_x, bool final,
                                ViewportLattice lattice);
     // THE ZOOM STEP (architect 2026-10-27, 2026-11-08: bare `=` / `-` and
-    // the top icon row's Zoom In / Zoom Out keys one level, the only step):
+    // the chrome's Zoom In / Zoom Out keys one level, the only step):
     // `levels` whole levels from the current
     // one (negative deeper — zoom_step_levels, gui_input.h), saturating at
     // the map's live bounds (zoom_step_level, app_state.h), ZOOMING ABOUT THE
@@ -560,8 +558,8 @@ struct Viewport {
     // viewport, the zoom or the cursor: the trim lane (paint_trim: the trim
     // window is the span), the ruler (its ticks and digits, the cursor's
     // head), the marker lane (the cues and their labels), the lane's foot
-    // line, and the canvas (the plate, the grid, the center lines, the
-    // stems, the playheads, the overlays).
+    // line, and the canvas (the plate, the center lines, the stems, the
+    // playheads, the overlays).
     void invalidate_waveform_area();
     // THE PAINT-CLOCK KEEPERS' DAMAGE: ONE CELL OF THE WAVEFORM AREA, its
     // first, which changes no pixel and invites a frame (a frame is
@@ -674,26 +672,17 @@ struct Viewport {
     // Selection::publish_selection_change.)
     void invalidate_top_strip();
     void invalidate_all();
-    // (THE WHOLE SURFACE IS THE GUI'S GEOMETRY, the tablet's window the whole
-    // panel with no border or title bar, so invalidate_all covers
-    // everything the app paints; the pre-paint hook's whole-client damage
-    // after a palette install is invalidate_all's.)
+    // (THE WHOLE SURFACE IS THE CANVAS COLUMN, render.h's THE SURFACE IS THE
+    // CANVAS COLUMN, so invalidate_all covers everything the native side
+    // paints; the Material chrome around the surface is the system's to
+    // draw and owes this damage nothing.)
 
-    // Damage ONE arbitrary rect. The FLOATING SURFACE's entry (the
-    // tooltip): it hangs outside the strip that owns it — under a top icon
-    // row key's face, over the lanes under it, or above any other owner's
-    // face (tooltip_box_rect) — so invalidate_top_strip alone would leave
-    // its overhang stale. The
-    // hide edge damages the surface's own published rect, as painted, and
-    // the show edge the rect its painter will lay the box out on
-    // (tooltip_box_for_show_; architect 2026-11-16) — the box and
-    // nothing else, in either case; the words comparators keep the room
-    // every seat of the box lies in (tooltip_damage_band). It is
-    // also THE BOTTOM ICON ROW'S key-face damage entry: those faces live in
-    // the bottom strip, so every face writer's damage fork passes
-    // bottom_row_area here where the top icon row calls
-    // invalidate_top_strip. A zero/negative rect is a no-op.
+    // Damage ONE arbitrary rect, for a change that is neither a whole lane
+    // nor the waveform area: the trim lane's rows alone (top_trim_row_area,
+    // a trim drag's and a trim sweep's writes, input_pointer.cpp and
+    // input_trim.cpp) and the sweep highlight's moved span (the hull of its
+    // real edges, sweep_highlight_change). A zero/negative rect is a no-op.
     void invalidate_rect(const GuiRect& r);
     // NO MARKER HOVER STATE IS THE VIEWPORT'S: a marker's value is written on
-    // its flag, and no tooltip shows a marker.
+    // its flag, and nothing else shows it.
 };

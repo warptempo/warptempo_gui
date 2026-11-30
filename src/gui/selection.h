@@ -93,9 +93,9 @@ struct Selection {
     // (phase_reset_lead_in_launch_offset, defined beside this in
     // selection.cpp, 2026-08-30): a start-edge Space with a subject
     // launches the lead-in audition at cursor + kN/2 (input_handler.cpp,
-    // architect 2026-07-28), and the PLAY button's face reads the same
-    // offset ahead of time (space_launch_would_play), so the key and the
-    // glyph read ONE launch position. That reader is why
+    // architect 2026-07-28), and the PLAY key's published bits read the
+    // same offset ahead of time (space_launch_would_play), so the chord and
+    // the key read ONE launch position. That reader is why
     // this is public, and why the STATE-ONLY spelling is load-bearing — keying
     // Space on the painted band instead would let a scroll or a zoom silently
     // change what Space does.

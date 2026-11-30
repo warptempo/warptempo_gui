@@ -82,7 +82,7 @@
 
 // Index of the nearest marker strictly before `time_frame` that survives
 // into the render, or -1 if none. Uses the same participation verdict as
-// render resolution and hover (effective_disabled: a marker is out if its own
+// render resolution (effective_disabled: a marker is out if its own
 // disabled flag is set, and by nothing else, 2026-10-29), so copy-previous
 // copies the previous render-visible tempo rather than attributing to a marker
 // the render ignores. It answers the nearest SURVIVOR, label refs included:
@@ -516,8 +516,8 @@ void GuiWarpMarkersOps::toggle_inherits() {
     std::vector<GuiWarpMarker> proposed = mv_const;
     // Resolve via marker_effective (slice once, from the PRE-PRESS store —
     // the head's rule) — the projection-aware walk, NOT the raw backward
-    // walk. Freezing a pass into an owner must land the value hover shows
-    // and the render produces: where the nearest prior owner is a coincident
+    // walk. Freezing a pass into an owner must land the value the render
+    // produces: where the nearest prior owner is a coincident
     // member, the render makes it a plain 1.00 owner, so the raw walk's
     // authored member value (e.g. 150) would silently change the rendered
     // bytes. marker_effective resolves a surviving non-member pass against
@@ -935,8 +935,8 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
     // THE LEADING REFUSAL BLOCK IS NAMED WHOLE (tempo_cent_step_actionable,
     // app_state.h — the column gate plus the empty-selection and invalid-focus
     // refusals), and IT HAS TWO READERS (2026-08-30, the truthful-buttons
-    // ruling): this body and the bottom icon row's Up and Down keys' disabled
-    // face; the predicate's own header carries the argument. The singleton's
+    // ruling): this body and the Up and Down keys' enabled bit (the KEYS
+    // section's); the predicate's own header carries the argument. The singleton's
     // per-marker refusals below it are ALL FACED (architect 2026-09-13:
     // "shouldn't we grey out the up/down for label refs in source? we grey out
     // Left for a marker at 0"), and they differ only in what the key says:
@@ -957,7 +957,8 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
     // (warpmarkers_ops.h). One sentence for all three terms: the P column, an
     // empty selection and a missing focus are the same answer from the user's
     // side — the step wants a focused warp marker and has none. The Up / Down
-    // buttons grey on the same predicate, so no lift reaches it.
+    // buttons grey on the same predicate, so no tap reaches it (ui_key_tap's
+    // as-published gate).
     if (!tempo_cent_step_actionable(app))
         return "Select a warp marker to change its tempo";
     // AND THE SELECTION IS SPENT ON EACH ACCEPTED BRANCH, NOT HERE (architect
@@ -1026,16 +1027,14 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
     // derivation is at Undo::coalesce_gesture). `merge` is consumed far below,
     // and nothing between here and there reads coalescing state, so the
     // placement moves no other behavior.
-    // coalesce_gesture computes its verdict BEFORE that invalidate (the
-    // hybrid's order rule, stated at its definition), so the call answers this
-    // press correctly either way. It reads the press's own repeat bit (threaded
-    // down from the on_key event that reached this handler) to pick its arm, so
-    // it is order-independent of the focus-collapse below; it just has to run
-    // before record_gesture stamps the burst. The Up/Down step is the only
-    // route reaching here with kind TempoStep, so a held Up/Down coalesces by
-    // identity and a rapid re-tap by the tap window (architect 2026-08-01) —
-    // the SUBJECT the tap arm compares is this singleton selection, unchanged
-    // by the collapse below.
+    // coalesce_gesture computes its verdict BEFORE that invalidate (the order
+    // rule, stated at its definition), so the call answers this press
+    // correctly either way; it just has to run before record_gesture stamps
+    // the burst. The Up/Down step is the only route reaching here with kind
+    // TempoStep, so a rapid re-tap coalesces by the tap window (architect
+    // 2026-08-01; every press is a tap, undo.h's head) — the SUBJECT the
+    // window compares is this singleton selection, unchanged by the collapse
+    // below.
     const bool merge =
         undo.coalesce_gesture(GestureKind::TempoStep);
     // architect ruling 2026-07-22: the Up/Down tempo step stays reachable off
@@ -1128,8 +1127,9 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
     selection_consumed(app);
     std::vector<GuiWarpMarker> pre_state = mv_const;
     app.warpmarkers.markers_mut() = std::move(proposed);
-    // Coalesce a held tempo step: the repeats skip the redundant push so one
-    // Ctrl+Z reverts the whole hold. The skip is the WHOLE per-press action.
+    // Coalesce a run of tempo-step taps: the merged taps skip the redundant
+    // push so one Ctrl+Z reverts the whole run. The skip is the WHOLE
+    // per-press action.
     if (!merge) undo.push_undo_warp(std::move(pre_state));
     // Settle the burst, POST-mutation: the stamp, or — on a merged press that
     // stepped the value back to the burst entry's own snapshot — the BYTE-EQUAL
@@ -1298,11 +1298,10 @@ bool tempo_cent_step_group_actionable(const AppState& a, const GuiAudio& audio,
 // THE BODY IS INDEX-SHAPED AND THE FOCUS FORM WRAPS IT (2026-09-10):
 // the verdict is a fact about ONE marker, so the subject is a
 // parameter. The focus form below is the group short-circuit plus this one
-// asked of `last_selected_marker` — the keyboard's own subject — while the
-// value drag asks it of the marker UNDER THE POINTER, which is not the focus
-// yet at the resting hover (the press is what selects). A focus-shaped call
-// there let the cursor promise or deny a drag on the strength of a different
-// flag entirely.
+// asked of `last_selected_marker` — the Up / Down keys' own subject — while
+// the value drag's begin (value_drag_target) asks it of the marker THE PRESS
+// HIT, which need not be the focus. A focus-shaped call there would let a
+// drag begin or refuse on the strength of a different flag entirely.
 const char* tempo_cent_step_kind_refusal_for(const AppState& a,
                                              const GuiAudio& audio, int idx) {
     // The index is the WARP store's: on the phase-reset column the pair steps
@@ -1498,8 +1497,8 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
     // inventory are at selection_consumed (app_state.h).
     selection_consumed(app);
     // THE COALESCE VERDICT, now past the one refusal this act has. It is
-    // computed BEFORE the invalidate inside the call (the hybrid's order rule
-    // at coalesce_gesture), and `merge` is consumed below; order-independent of
+    // computed BEFORE the invalidate inside the call (the order rule at
+    // coalesce_gesture), and `merge` is consumed below; order-independent of
     // the mutation otherwise. The
     // selection IS compared (architect 2026-08-01), which is what keeps a rapid
     // re-tap over a RE-MADE group from merging into the previous group's entry —
@@ -1697,7 +1696,7 @@ bool iter_bound_step_direction_actionable(const AppState& a,
 GuiOpRefusal GuiWarpMarkersOps::adjust_iter_bound_cents(
         MarkerCell side, int64_t delta_cents) {
     // THE LEADING REFUSAL BLOCK, named whole (iter_bound_step_actionable) and
-    // read by the Up/Down face too, so no lift reaches it. One sentence for
+    // read by the Up/Down face too, so no tap reaches it. One sentence for
     // the mode, the column, an empty selection and a missing focus: the step
     // wants a focused warp marker's range and has none. THE SUBJECT PAST IT IS
     // THE FOCUS AND ONLY EVER THE FOCUS (2026-09-10): a bound axis implies a
@@ -1874,9 +1873,9 @@ GuiOpRefusal GuiWarpMarkersOps::nudge_selected_markers(
     // Undo::coalesce_gesture); each merged tap behind it skips the
     // redundant push and instead REFRESHES the surviving entry's touched_live
     // to this press's post-reorder index (touched_snapshot stays the opener's pre-burst
-    // coordinates — a restore produces that snapshot, and the whole hold moves the
-    // same marker, since a selection change needs a command and a command ends the
-    // hold). The post-mutation re-record happens in the shared tail.
+    // coordinates — a restore produces that snapshot, and the whole run moves the
+    // same marker, a selection change ending the run through the window's
+    // subject test). The post-mutation re-record happens in the shared tail.
     if (merge) {
         undo.refresh_coalesced_touched_live(std::move(touched_live));
     } else {

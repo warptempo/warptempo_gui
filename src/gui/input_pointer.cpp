@@ -17,37 +17,37 @@
 #include <cstdlib>
 #include <vector>
 
-// GuiInputHandler pointer-gesture handlers (on_button_press,
-// on_button_release, on_motion), lifted verbatim from input_handler.cpp. The
-// methods are declared on GuiInputHandler in input_handler.h, and the
-// platform layer's pointer callbacks dispatch to them unchanged, so this is a
-// pure definition move.
+// GuiInputHandler's canvas pointer handlers (on_button_press,
+// on_button_release, on_motion), declared in input_handler.h and driven by
+// the platform's pointer callbacks for the canvas surface; beside them the
+// roster's chord table and the Material key's door (ui_key_tap), the
+// overlays' one act body (run_overlay_button) and the canvas's hovers.
 namespace {
 
 // monotonic_ms() (the press-driven CLOCK_MONOTONIC ms time base for the
 // double tap and the holds) is the shared reader declared in app_state.h — one owner, no
 // per-TU clock copy.
 
-// THE PRESS CLAIM'S HALF OF THE BUTTON ROSTER (the roster itself is
-// RedesignButton, app_state.h): the KEYBOARD CHORD each button on the top
-// icon row and the bottom icon row fires. The
-// painter's label/icon table (paint_handler.cpp) is the other half; both key off
-// the same ids. NO ROSTER ENTRY IS ABSENT; the static_assert below this
-// table makes "the table's length IS the roster" a build-time fact.
+// THE TAP'S HALF OF THE BUTTON ROSTER (the roster itself is RedesignButton,
+// app_state.h): the INTERNAL CHORD each roster key fires when the Material
+// chrome sends its tap (ui_key_tap, below). The KEYS section's writer
+// (ui_snapshot.cpp's write_keys: the face, the drawing's name, the hover
+// name) is the other half; both key off the same ids. NO ROSTER ENTRY IS
+// ABSENT; the static_assert below this table makes "the table's length IS
+// the roster" a build-time fact.
 //
 // The `ctrl` column likewise is each button's OWN chord (Save's Ctrl+S,
-// PASTE's Ctrl+P and the rest): the pointer carries no ctrl into a chord
+// PASTE's Ctrl+P and the rest): a tap carries no ctrl into a chord
 // (architect 2026-11-08: the barrel is no chrome modifier;
 // redesign_button_shift_admits' head), save the walk pair's hold, whose
-// ruled translation adds the ctrl at the lift (architect 2026-11-24;
-// run_roster_key). The `shift` column is each button's
-// OWN chord — TWO rows set it: Redo's Ctrl+Shift+Z and PREVIOUS MARKER's
-// Shift+Tab (2026-09-29), the walk's direction bit, which the backward
-// march, Ctrl+Shift+Tab, keeps under the hold's ctrl. It is not
-// the whole shift story: the SHIFT-ADMITTING buttons OR the long press's shift
-// into this field to reach their twins, and which buttons those are lives at
-// redesign_button_shift_admits (app_state.h), which the tooltip's own table is
-    // static_asserted against.
+// ruled translation adds the ctrl (architect 2026-11-24; run_roster_key).
+// The `shift` column is each button's OWN chord — TWO rows set it: Redo's
+// Ctrl+Shift+Z and PREVIOUS MARKER's Shift+Tab (2026-09-29), the walk's
+// direction bit, which the backward march, Ctrl+Shift+Tab, keeps under the
+// hold's ctrl. It is not the whole shift story: the SHIFT-ADMITTING buttons
+// OR the long press's shift into this field to reach their twins, and which
+// buttons those are lives at redesign_button_shift_admits (app_state.h),
+// which the hover name's hold line is static_asserted against.
 struct ToolbarChord {
     RedesignButton id;
     GuiKey         key;
@@ -56,13 +56,13 @@ struct ToolbarChord {
     bool           alt;
     // (WHICH BUTTONS ADMIT A MODIFIER is NOT a column here: it is
     // redesign_button_shift_admits, app_state.h, the hold's shift the one
-    // admission, because the TOOLTIP's
-    // MODIFIER LINE must appear exactly where a modified press does something —
-    // a static_assert beside that table enforces it. One fact, two readers.)
+    // admission, because the HOVER NAME'S HOLD LINE must appear exactly
+    // where a held press does something — a static_assert beside that
+    // table enforces it. One fact, two readers.)
     //
     // (NO RADIO COLUMN (architect 2026-10-23 night: "pushing a button in, I
     // would expect always to cause it to pop out … building a suction on the
-    // other one is the right way to go"): the lift dispatches the member's own
+    // other one is the right way to go"): the tap dispatches the member's own
     // bare digit like every
     // roster button, and the selector's arm in GuiInputHandler::on_key
     // resolves a press on the standing value to its axis's other value, so
@@ -70,28 +70,26 @@ struct ToolbarChord {
     // lit member keeps it lit.)
 };
 
-// THE PRESS CLAIM'S HALF OF THE BUTTON ROSTER — every CHORD-DISPATCHING button
-// — the top icon row and the bottom icon row — in one
-// table. The flags above
-// are the
-// only axes the rows differ on, so they share one act body
-// (run_roster_key) instead of accumulating a special case per row.
+// THE TAP'S HALF OF THE BUTTON ROSTER — every roster key, on the chrome's
+// two rows or in a family's menu, in one table. The flags above are the
+// only axes the keys differ on, so they share one act body
+// (run_roster_key) instead of accumulating a special case per key.
 //
-// EVERY BUTTON OF BOTH ICON ROWS IS HERE, and quit has one road, BACK (no
-// chord spells it, architect 2026-10-30).
+// EVERY ROSTER KEY IS HERE, and quit has one road, BACK (no chord spells
+// it, architect 2026-10-30).
 constexpr ToolbarChord kToolbarChords[] = {
-    // THE TOP ICON ROW's first keys: Open Project, Save, Undo, Redo, Render.
+    // THE TOP ROW's first keys: Open Project, Save, Undo, Redo, Render.
     //
-    // OPEN PROJECT (architect 2026-10-07), the row's first button, a group
-    // of its own: Ctrl+O, the project picker.
-    // It admits SHIFT — Revert, the one translated twin (the lift's chord
-    // build below) — and nothing else.
+    // OPEN PROJECT (architect 2026-10-07), the row's first button: Ctrl+O,
+    // the project picker.
+    // It admits SHIFT — Revert, the one translated twin (run_roster_key's
+    // chord build) — and nothing else.
     {RedesignButton::OpenProject, GuiKeys::O,  true,  false, false},   // Ctrl+O (+Shift: Ctrl+Alt+O)
     // SAVE ADMITS SHIFT on the main page (architect 2026-11-24): its long
     // press is Ctrl+Shift+S, the publish chord — Save and Commit
     // (run_publish_chord's head owns the two acts) — the row's own key under
     // both modifiers, the shift carried rather than tabled, no translation. In
-    // the `h` view its plain lift is already that chord, Force Save and Commit
+    // the `h` view its plain tap is already that chord, Force Save and Commit
     // (save_button_publishes), so there the hold runs the same act.
     {RedesignButton::Save,       GuiKeys::S,   true,  false, false},   // Ctrl+S (+Shift, and in `h`: Ctrl+Shift+S, save_button_publishes)
     {RedesignButton::Undo,       GuiKeys::Z,   true,  false, false},   // Ctrl+Z
@@ -100,17 +98,16 @@ constexpr ToolbarChord kToolbarChords[] = {
     // (The view axes' buttons are the two radio pairs
     // below, architect 2026-10-14, each member its own absolute chord; the
     // four selectors are the axes' only road.)
-    // THIS TABLE DOES NOT DECIDE
-    // PAINTED ORDER — every one of its readers matches by id or by published
-    // rect, never by position — but it is kept in the row's order so nobody
-    // reads a mismatch here as the layout's truth; that truth is the
-    // painter's kIconRowButtons, with each group's leader at
-    // redesign_button_opens_icon_group (app_state.h).
+    // THIS TABLE DOES NOT DECIDE THE ORDER ON SCREEN — every one of its
+    // readers matches by id, never by position — but it is kept in the
+    // rows' order so nobody reads a mismatch here as the layout's truth;
+    // that truth is the chrome's (res/layout/main.xml and MainPageSurface,
+    // the rows' keys and the families' menus).
     // ZOOM IN AND ZOOM OUT (architect 2026-10-27, the pair's return in
     // front of Zoom to Fit): bare `=` and bare `-`, the zoom step one level
     // about the viewport's centre (Viewport::zoom_step), two momentary
-    // navigation chords. NEITHER ADMITS A MODIFIER (architect 2026-11-08)
-    // and NEITHER REPEATS. Both stay LIVE in the `h` view and under
+    // navigation chords. NEITHER ADMITS A MODIFIER (architect 2026-11-08).
+    // Both stay LIVE in the `h` view and under
     // both locks — the chords are on all three allowlists (is_zoom_step_key)
     // — so the derived partition answers live with nothing hand-listed.
     {RedesignButton::IconZoomIn,
@@ -118,8 +115,7 @@ constexpr ToolbarChord kToolbarChords[] = {
     {RedesignButton::IconZoomOut,
      GuiKeys::Minus,  false, false, false},                             // bare -
     // ZOOM TO FIT (2026-08-12): a momentary
-    // navigation chord, the command's pointer home, click face like
-    // the rest of the row. It stays LIVE in the `h` view — `0` and Shift+0
+    // navigation chord, the command's pointer home. It stays LIVE in the `h` view — `0` and Shift+0
     // are on the mode's allowlist — which the derived partition answers with nothing
     // hand-listed.
     // IT ADMITS SHIFT (2026-10-24, redesign_button_shift_admits): its long
@@ -129,49 +125,51 @@ constexpr ToolbarChord kToolbarChords[] = {
     {RedesignButton::IconZoomFitBest,  GuiKeys::Digit0, false, false, false}, // bare 0 (+Shift: Shift+0)
     // WAVEFORM MAGNIFICATION (architect 2026-09-22) — the bare
     // backtick, a TOGGLE with
-    // a lamp, right after Zoom to Fit. Live in both audio views, on a locked tab and
+    // a lamp, behind Zoom to Fit. Live in both audio views, on a locked tab and
     // under the read-only lock (a display posture on that allowlist), and
     // DEAD in the `h` view, whose allowlist does not name it.
     {RedesignButton::IconWaveformMagnification,
      GuiKeys::Grave, false, false, false},                            // bare `
     // FOLLOW (architect 2026-09-23) — bare `f`, a TOGGLE with a lamp
-    // (AppState::follow), behind the magnification lamp. Live on a locked tab
+    // (AppState::follow), an item of the PLAY MODE family's menu behind the
+    // magnification lamp (MainPageSurface). Live on a locked tab
     // and under the grid-iterations lock (navigation), DEAD in the `h` view,
     // whose allowlist does not name it.
     {RedesignButton::IconFollow, GuiKeys::F,   false, false, false},   // bare f
     // RESTRICT (architect 2026-10-29) — bare `r`, a TOGGLE with a lamp
-    // (AppState::restrict), behind Follow, its radio partner. Live on a
-    // locked tab and under the grid-iterations lock (navigation), DEAD in
-    // the `h` view, whose allowlist does not name it. No modifier, no repeat.
+    // (AppState::restrict), Follow's radio partner in the same menu. Live on
+    // a locked tab and under the grid-iterations lock (navigation), DEAD in
+    // the `h` view, whose allowlist does not name it. No modifier.
     {RedesignButton::IconRestrict, GuiKeys::R, false, false, false},   // bare r
     // THE TRIM ARM LAMP (architect 2026-11-07) — bare `w`, a
-    // TOGGLE with a lamp (AppState::trim_armed), behind Restrict: lit, the
+    // TOGGLE with a lamp (AppState::trim_armed), behind the PLAY MODE
+    // family's key: lit, the
     // next single-contact drag on the waveform is the trim sweep. Live on a
     // locked tab and under the grid-iterations lock (trim is band,
     // read_only_key_blocked), DEAD and hidden in the `h` view, whose
-    // allowlist does not name it. No modifier, no repeat, no long-press act.
+    // allowlist does not name it. No modifier, no long-press act.
     {RedesignButton::IconTrimArm, GuiKeys::W, false, false, false},    // bare w
     // THE PRESETS KEY (architect 2026-10-28 night; 2026-11-07),
     // the zoom group's tail behind the TRIM lamp: bare `t`, the trim
     // presets list's opener through on_key
-    // like every row, so the `h` view refuses the lift as it refuses the key
-    // (the face hidden there by the derived partition) while a locked tab
+    // like every row, so the `h` view refuses the tap as it refuses the key
+    // (the key unseated there by the derived partition) while a locked tab
     // and grid iterations admit both (read_only_key_blocked, trim being
-    // band). Under the standing list the key is lit and its lift is the
-    // picker router's close (route_picker_key). No repeat. IT ADMITS SHIFT
+    // band). Under the standing list the key is lit and its tap is the
+    // picker router's close (route_picker_key). IT ADMITS SHIFT
     // (architect 2026-11-08): its long press dispatches
     // SHIFT+T, RESET TRIM (handle_trim_maximize) — under the standing list
     // too, where the router runs the reset and the list stays.
     {RedesignButton::IconTrimPresets, GuiKeys::T, false, false, false}, // bare t (+Shift: Shift+T)
     // THE ITERATION GROUP (architect 2026-09-04): BPM and grid iterations
-    // are BUTTONS and this table is their chord half. BPM'S KEY IS
+    // are roster keys, items of the ITERATIONS family's menu
+    // (MainPageSurface), and this table is their chord half. BPM'S KEY IS
     // CTRL+B (architect 2026-09-15): a Ctrl chord guards
     // against a stray bare press, as Ctrl+D and Ctrl+N do (the arm is at
     // handle_mode_keys, input_key_dispatch.cpp); the button is its chord.
     //
-    // NEITHER ADMITS A FURTHER MODIFIER and neither repeats: the BPM opener
-    // raises a modal editor, which a repeat could only raise onto itself, and
-    // the mode toggle is one bit. Both are TOGGLES-or-acts rather than radios
+    // NEITHER ADMITS A FURTHER MODIFIER: the BPM opener raises a modal
+    // editor, and the mode toggle is one bit. Both are TOGGLES-or-acts rather than radios
     // — the mode flag presses through in both directions — and both are
     // consumed by the `h` view, which answers them dead through the derived
     // partition below with nothing hand-listed.
@@ -185,70 +183,68 @@ constexpr ToolbarChord kToolbarChords[] = {
     // piece rather than a selection (the full reasoning is at the roster
     // entry, app_state.h).
     //
-    // BUTTON-IS-ITS-CHORD HOLDS LITERALLY: the press dispatches Ctrl+F
-    // through on_key at the LIFT like every other chrome button. The ACT is on_key's own
+    // BUTTON-IS-ITS-CHORD HOLDS LITERALLY: the tap dispatches Ctrl+F
+    // through on_key like every other roster key. The ACT is on_key's own
     // arm and there is no second body, so both locks, the W-column rule, the
     // nothing-to-flatten refusal and the card are all inherited whole.
     //
     // AND IT ADMITS SHIFT, alone in this group: its twin is CTRL+SHIFT+F,
     // which COLLAPSES those
     // terms into their one sum instead of removing them — so a LONG PRESS
-    // (the system's long click) reaches the second act. The row's own `shift`
-    // bit stays FALSE: the shift is the hold's, ORed in at the lift
-    // (run_roster_key); the membership is
-    // redesign_button_shift_admits (app_state.h) and the tooltip's second
+    // (the system's long click; in the menu, the Flatten into One item sent
+    // held) reaches the second act. The row's own `shift`
+    // bit stays FALSE: the shift is the hold's, ORed in by
+    // run_roster_key; the membership is
+    // redesign_button_shift_admits (app_state.h) and the hover name's hold
     // line is bound to it by that predicate's static_assert.
     //
     // NOT A RADIO AND NO LAMP (an act, not a mode).
     {RedesignButton::IconFlatten, GuiKeys::F,   true,  false, false},  // Ctrl+F
     // THE RENDER-ENTRY GROUP (architect 2026-08-14): LISTEN AND THE PADLOCK.
-    // Bare `l` is the player's one BUTTON; bare `'` outside the
-    // `h` view opens the same player from the keyboard, which is why
-    // listen stays lit in every state this row is live in but a running
-    // render, which the open refuses (redesign_button_enabled).
+    // Bare `l` is the player's one key, live in every state the row is live
+    // in but a running render, which the open refuses
+    // (redesign_button_enabled).
     {RedesignButton::IconListen, GuiKeys::L,   false, false, false},   // bare l
     // THE READ-ONLY TOGGLE (2026-08-14): bare
     // `o` toggles the ACTIVE tab's read-only bit. A TOGGLE like
-    // iteration — its selected face reads the live bit its own chord flips —
+    // iteration — its lit bit reads the live bit its own chord flips —
     // and NOT a radio: it presses through in both directions. The button is
     // its chord with no exception (the roster record is at
     // RedesignButton::IconReadOnly).
     {RedesignButton::IconReadOnly, GuiKeys::O, false, false, false},   // bare o
-    // THE SCORE (architect 2026-10-26), between the padlock and Settings
-    // (architect 2026-11-10): bare `m`,
+    // THE SCORE (architect 2026-10-26), an item of the three-dot menu
+    // (MainPageSurface): bare `m`,
     // the score viewer's opener through on_key like every row, so the `h`
-    // view refuses the lift as it refuses the key (the face hidden there by
+    // view refuses the tap as it refuses the key (the key unseated there by
     // the derived partition, Settings' own answer) while a locked tab and
     // grid iterations admit both (read_only_key_blocked). Under the standing
-    // viewer the key is lit and its lift is the viewer's own router's close
-    // (route_score_viewer_key). No modifier, no repeat.
+    // viewer the key is lit and its tap is the viewer's own router's close
+    // (route_score_viewer_key). No modifier.
     {RedesignButton::IconScore, GuiKeys::M, false, false, false},      // bare m
-    // SETTINGS (architect 2026-09-29), between the Score key and the
-    // release lamp (architect 2026-11-10): bare
+    // SETTINGS (architect 2026-09-29), the three-dot menu's other item: bare
     // `;`, the settings page (2026-10-28), through on_key like every row, so
-    // the `h` view refuses the lift exactly as it refuses the key, the face
+    // the `h` view refuses the tap exactly as it refuses the key, the key
     // greying there first (redesign_button_enabled); a locked tab and grid
     // iterations admit both (the lock governs the keys, not
-    // the editor — read_only_key_blocked). No repeat, NO MODIFIER (architect
+    // the editor — read_only_key_blocked). NO MODIFIER (architect
     // 2026-10-28: "plain press only. retire long press"). The key sits lit
-    // while the page or the value list it swaps in stands, its lift the
+    // while the page or the value list it swaps in stands, its tap the
     // close (redesign_button_selected, route_picker_key).
     {RedesignButton::IconSettings, GuiKeys::Semicolon, false, false, false}, // bare ;
-    // THE RELEASE LAMP (architect 2026-11-26), behind Settings, the
-    // third run's last: its INTERNAL CHORD, GuiKeys::Release bare —
+    // THE RELEASE LAMP (architect 2026-11-26), behind the padlock: its
+    // INTERNAL CHORD, GuiKeys::Release bare —
     // no key spells it and no editor has it, so this row is its one
     // producer — a TOGGLE with a lamp (GuiPlayback::
     // device_released). Live on a locked tab, under the grid-iterations
     // lock and in the `h` view (all three allowlists admit it). No
-    // modifier, no repeat, no hold (a lamp carries no second action).
+    // modifier, no hold (a lamp carries no second action).
     {RedesignButton::IconRelease, GuiKeys::Release, false, false, false},  // the internal chord
     // THE HISTORY MODE (2026-08-04): bare `h`, a TOGGLE like
-    // iteration — its chord opens the mode and closes it, and the button
-    // dispatches on both edges because the top icon row's claim sits ABOVE the
-    // mode's pointer gate (the rows' presses are covered by the KEYBOARD gate
-    // instead, which admits `h` through handle_history_mode_key one line before
-    // the allowlist). It stands right-anchored, the view pairs' run's first
-    // case (2026-10-06, kIconRowHistoryOpener, paint_handler.cpp).
+    // iteration — its chord opens the mode and closes it, and the key's tap
+    // dispatches on both edges because a key's chord meets the KEYBOARD
+    // gate, never the mode's canvas pointer gate, and that gate admits `h`
+    // through handle_history_mode_key one line before the allowlist. It
+    // stands just ahead of the view pairs (2026-10-06; the chrome's layout).
     {RedesignButton::IconHistory, GuiKeys::H, false, false, false},     // bare h
     // THE WALK LAMP (architect 2026-08-18; 2026-10-26) — which walk the `h`
     // view's lane reads: the committed
@@ -257,19 +253,20 @@ constexpr ToolbarChord kToolbarChords[] = {
     // the same switch owner (set_history_delta).
     {RedesignButton::SessionHistory,
      GuiKeys::G,      false, false, false},                             // bare g
-    // THE HISTORY COMPANIONS — the history group behind the opener
-    // (2026-08-18), standing only in the `h` view (2026-10-05; the
-    // stand-ins, kIconRowHistoryStandIns and kTransportHistoryStandIns).
+    // THE HISTORY COMPANIONS (2026-08-18), standing only in the `h` view,
+    // in the seats of keys the view hides (2026-10-05; the stand-ins,
+    // kIconRowHistoryStandIns and kTransportHistoryStandIns, read by
+    // roster_key_seated, app_state.h).
     //
     // THE CUMULATIVE READING'S TOGGLE (2026-08-08; architect 2026-10-26):
     // bare `u` flips the history view's delta between ITERATIVE
-    // (off) and CUMULATIVE (on). A TOGGLE like the history button — the
-    // selected face reads the live bit its own chord flips. Its key, like the
+    // (off) and CUMULATIVE (on). A TOGGLE like the history button — its
+    // lit bit reads the live bit its own chord flips. Its key, like the
     // walk lamp's and the three entries' below, is bound ONLY inside the
-    // view; WHAT KEEPS THEM FROM DISPATCHING OUTSIDE ONE IS THEIR ENABLED BIT
-    // (2026-08-05): outside the view they do not
-    // stand, publishing empty rects, and a press is consumed at
-    // ui_key_tap's as-published gate (the arm and its reasoning are at
+    // view; WHAT KEEPS THEM FROM DISPATCHING OUTSIDE ONE IS THEIR PUBLISHED
+    // BITS (2026-08-05): outside the view they are not seated, the KEYS
+    // section publishing them absent, and a tap is dropped at ui_key_tap's
+    // as-published gate (the enabled arm and its reasoning are at
     // redesign_button_enabled).
     {RedesignButton::HistoryCumulative,
      GuiKeys::U,      false, false, false},                             // bare u
@@ -277,19 +274,19 @@ constexpr ToolbarChord kToolbarChords[] = {
     // input_handler.cpp) applies the view's SELECTED diff
     // flags backwards into the live state and closes the view. Momentary like
     // the two
-    // below — not a radio, not a toggle, click face only. It is one of the TWO
+    // below — not a radio, not a toggle. It is one of the TWO
     // entries here whose chord is NOT claimed by the mode's own vocabulary
     // (the load-in-place at the group's tail is the other):
     // it dispatches from on_key's ordinary body, BELOW the read-only gate, so
-    // a locked tab refuses the click exactly as it refuses the key. BOTH OF ITS
+    // a locked tab refuses the tap exactly as it refuses the key. BOTH OF ITS
     // IN-VIEW REFUSALS WEAR THE GREY (2026-08-30) — the lock's and the
     // mode's empty-subject one, both composed into this entry's own admission
-    // (history_revert_actionable) and reaching the face through the DERIVED
-    // partition, which walks the chord through this very table — so the click
-    // is consumed with no card and the grey is the message (the
+    // (history_revert_actionable) and reaching the key through the DERIVED
+    // partition, which walks the chord through this very table — so the key
+    // stands greyed, takes no tap, and the grey is the message (the
     // truthful-buttons ruling).
-    // OUTSIDE the view the button does not stand, like its
-    // neighbours, and there is no click to consume at all.
+    // OUTSIDE the view the key does not stand, like its
+    // neighbours, and there is no tap to take at all.
     {RedesignButton::HistoryRevert,
      GuiKeys::V,      false, false, false},                             // bare v
     // THE WALK'S TWO STEPS (2026-08-05): bare `,` steps OLDER and bare `.`
@@ -297,17 +294,16 @@ constexpr ToolbarChord kToolbarChords[] = {
     // handle_history_mode_key's own arm — walls clamped as consumed no-ops
     // there, exactly as the keys behave. Neither is a radio and neither is a
     // toggle: they are momentary steps, so both flags read like copy's and
-    // paste's, and only the CLICK face is set. Outside the view they never
-    // dispatch at all — the dead face's consumed press, per the Cumulative
-    // entry's note above; and even reached, bare `,` and `.` are bound in
-    // handle_history_mode_key alone, so there is nothing for them to fire.
+    // paste's. Outside the view they never dispatch at all — the absent
+    // key's dropped tap, per the Cumulative entry's note above; and even
+    // reached, bare `,` and `.` are bound in handle_history_mode_key alone,
+    // so there is nothing for them to fire.
     //
-    // NO HOLD-REPEAT, THOUGH THEY STAND IN THE ARROWS' SEATS (architect
-    // 2026-10-11): in the `h` view the two take the Left / Right arrows' places
-    // on the bottom icon row (kTransportHistoryStandIns). They are
-    // shift-admitting: the long press IS the shifted press, the jump to the
-    // walk's end. A deliberate asymmetry with the arrows, whose hold has no
-    // act.
+    // THEY STAND IN THE ARROWS' SEATS (architect 2026-10-11): in the `h`
+    // view the two take the Left / Right arrows' places on the bottom row
+    // (kTransportHistoryStandIns). They are shift-admitting: the long press
+    // IS the shifted press, the jump to the walk's end. A deliberate
+    // asymmetry with the arrows, whose hold has no act.
     {RedesignButton::HistoryOlder,
      GuiKeys::Comma,  false, false, false},                             // bare ,
     {RedesignButton::HistoryNewer,
@@ -316,26 +312,25 @@ constexpr ToolbarChord kToolbarChords[] = {
     // the button to the history section"). It synthesizes bare `'`, and the
     // chord's own fork is what makes the seat safe: inside the view
     // `'` raises the confirmation on the viewed member, which is this button's
-    // whole act, and outside it the press never reaches dispatch at all, the
-    // face being dead there (ui_key_tap's as-published gate) exactly as
-    // the companions above. Momentary like Revert and the two steps: click face
-    // only.
+    // whole act, and outside it the tap never reaches dispatch at all, the
+    // key being absent there (ui_key_tap's as-published gate) exactly as
+    // the companions above. Momentary like Revert and the two steps.
     // It is the group's second entry whose chord is not the mode's own
-    // vocabulary — `'` is an ALLOWLIST admission, so a locked tab's click is
+    // vocabulary — `'` is an ALLOWLIST admission, so a locked tab's tap is
     // refused below the mode gate exactly as the key is, Revert's own shape.
     {RedesignButton::IconLoadInPlace,
      GuiKeys::Apostrophe, false, false, false},  // bare '
-    // THE VIEW PAIRS, the icon row's last, flush at its right edge (architect
-    // 2026-10-14): Source and Target on bare 1 / 2 (the audio view, the
-    // markers view untouched), Warp and Phase Reset on bare 3 / 4 (the markers
-    // view, the audio view untouched), in the painter's order
-    // (kIconRowViewPairs, paint_handler.cpp). Everything
+    // THE VIEW PAIRS, at the top row's right end (architect 2026-10-14):
+    // Source and Target on bare 1 / 2 (the audio view, the markers view
+    // untouched), Warp and Phase Reset on bare 3 / 4 (the markers view, the
+    // audio view untouched), each pair a connected button group of the
+    // chrome's (MainPageSurface). Everything
     // the selectors own arrives by construction through on_key's own handler —
     // each key's one axis, the refused target entry, the coincidence
     // auto-select, the read-only admission (they are navigation), the modal
     // swallow, and THE POP (2026-10-23 night): a press on the lit member
     // selects its pair's other member, the key's own resolution. There is no
-    // second route to keep in step. The row's click face, no flag.
+    // second route to keep in step. No flag.
     {RedesignButton::ViewSource, GuiKeys::Digit1, false, false, false}, // bare 1
     {RedesignButton::ViewTarget, GuiKeys::Digit2, false, false, false}, // bare 2
     {RedesignButton::ViewWarp,   GuiKeys::Digit3, false, false, false}, // bare 3
@@ -347,22 +342,22 @@ constexpr ToolbarChord kToolbarChords[] = {
     // selecting the other, the key's own resolution. ITS GATES ARE THE TAB
     // SWITCH'S (is_tab_selector_key, gui_input.h): admitted on a locked tab,
     // in the `h` view and under the grid iterations lamp in every state. No
-    // modifier, no repeat, the row's click face.
+    // modifier.
     {RedesignButton::ViewTabA,   GuiKeys::Digit5, false, false, false}, // bare 5
     {RedesignButton::ViewTabB,   GuiKeys::Digit6, false, false, false}, // bare 6
-    // THE BOTTOM ICON ROW (architect 2026-08-11). TWENTY
-    // ordinary rows (Older / Newer, the history stand-ins, stand apart),
+    // THE BOTTOM ROW (architect 2026-08-11). TWENTY
+    // ordinary keys (Older / Newer, the history stand-ins, stand apart),
     // every chord already bound elsewhere: the row adds no semantics
     // anywhere — each button is its key, through this one table like the rest
     // of the roster, so the keyboard-modal editor gate, the history-mode
     // allowlists, the read-only gate and every refusal apply by construction, a
-    // refusal being a consumed no-op on click exactly as on key. The
+    // refusal being the same no-op on a tap as on the chord. The
     // mid-render Cancel is the RENDER button's stateful face.
     //
     // PLAY AND STOP ARE ONE BUTTON OVER THE ONE Space BINDING (architect
     // 2026-08-15, at his live look at the row), so BUTTON-IS-ITS-CHORD HOLDS
-    // EXACTLY here: the lift dispatches bare Space, Space toggles, and the
-    // button's GLYPH and TOOLTIP swap on the live audition bit. There is no
+    // EXACTLY here: the tap dispatches bare Space, Space toggles, and the
+    // key's DRAWING and HOVER NAME swap on the live audition bit. There is no
     // wrong half to press, which is why this row carries no lamp: two
     // buttons over one chord would leave a press on Stop while stopped
     // STARTING playback, the glyph contradicting the act, and one button has
@@ -374,13 +369,11 @@ constexpr ToolbarChord kToolbarChords[] = {
     {RedesignButton::TransportPlayStop,
      GuiKeys::Space,  false, false, false},                             // bare Space
     // GO TO START / GO TO END (architect 2026-10-24): bare Home /
-    // End, the trim bounds' jump (run_playhead_end_jump), the press
-    // dispatching the key at the lift. THEY ADMIT SHIFT
+    // End, the trim bounds' jump (run_playhead_end_jump), the tap
+    // dispatching the key. THEY ADMIT SHIFT
     // (redesign_button_shift_admits): the long press
     // dispatches SHIFT+HOME / SHIFT+END, the whole piece's 0 and EOF — the
-    // glass's road to them — and a ctrl press is refused at the modifier
-    // gate (chrome_band_modifiers_refused; Ctrl+Home / Ctrl+End bind
-    // nothing). No lamp, no repeat
+    // glass's road to them (Ctrl+Home / Ctrl+End bind nothing). No lamp
     // (a jump has one destination, so the long press is free to be the
     // shift). Both locks admit both forms, and in the `h` view the mode owns
     // both (history_mode_owns_key), so the buttons stand there.
@@ -388,12 +381,12 @@ constexpr ToolbarChord kToolbarChords[] = {
      GuiKeys::Home,   false, false, false},                             // Home (+Shift: Shift+Home)
     {RedesignButton::TransportSkipForward,
      GuiKeys::End,    false, false, false},                             // End (+Shift: Shift+End)
-    // THE SINGLE-MARKER VERBS (2026-08-12; the bottom icon row's, architect
+    // THE SINGLE-MARKER VERBS (2026-08-12; the bottom row's, architect
     // 2026-08-18): drop, delete, disable toggle and the inherit toggle —
     // authoring chords that OWN THEIR REFUSALS AND CARDS (read-only,
     // the home view, an empty selection, the warp drop's occupied place,
-    // architect 2026-11-11), inherited whole through on_key; EACH BUTTON'S
-    // PUBLISHED FACE IS ITS OWN ARM in redesign_button_enabled (app_state.h)
+    // architect 2026-11-11), inherited whole through on_key; EACH KEY'S
+    // PUBLISHED ENABLED BIT IS ITS OWN ARM in redesign_button_enabled (app_state.h)
     // — the Drop key greying where neither of its forms would act, the
     // occupied place included. The `h` view consumes every one of these chords
     // outright — none of
@@ -405,7 +398,7 @@ constexpr ToolbarChord kToolbarChords[] = {
     // redesign_button_shift_admits): the long press
     // dispatches SHIFT+DELETE and CTRL+SHIFT+D, the label definition's
     // references carried with it. Their faces cannot fork per chord, so the
-    // shifted lift with no definition selected reaches its arm's card.
+    // held tap with no definition selected reaches its arm's card.
     {RedesignButton::IconMarkerDelete,  GuiKeys::Delete, false, false, false}, // Delete (+Shift: Shift+Delete)
     {RedesignButton::IconMarkerDisable, GuiKeys::D,      true,  false, false}, // Ctrl+D (+Shift: Ctrl+Shift+D)
     {RedesignButton::IconMarkerInherit, GuiKeys::N,      true,  false, false}, // Ctrl+N
@@ -417,10 +410,8 @@ constexpr ToolbarChord kToolbarChords[] = {
     // ORs the shift into the row's ctrl and dispatches
     // CTRL+SHIFT+J, COPY RESOLVED VALUE — the focused marker's resolved value
     // to the system clipboard (copy_focused_marker_value), the copy's own
-    // refusals and card. A ctrl press is refused at the modifier gate (the row
-    // already carries its ctrl). NOT A RADIO AND NO LAMP (an act), and it does
-    // NOT repeat (a jump has one destination, a copy repeats onto itself), so
-    // its long press is its shift. ITS GATES ARE NOT THE VERBS': both locks
+    // refusals and card. NOT A RADIO AND NO LAMP (an act): a jump has one
+    // destination, so its long press is free to be its shift. ITS GATES ARE NOT THE VERBS': both locks
     // admit both chords (a tab switch, a select, a land, two `c`s and a
     // clipboard write author nothing), so it is lit on a locked tab and under
     // grid iterations wherever either act would run (the twin rule at its
@@ -432,10 +423,10 @@ constexpr ToolbarChord kToolbarChords[] = {
     // button. It should go between jump to defining marker and toggle add to
     // selection and the shortcut of course is enter"), the verb group's SIXTH:
     // BARE Return, the key that opens the addressed cell's editor on the
-    // focused marker (input_handler.cpp's Return arm) — the on-screen
-    // keyboard stands only under an editor, so this button and the double
-    // tap on a flag are the opener's roads. THE PRESS
-    // DISPATCHES BARE Return THROUGH on_key AT THE LIFT and the act is that
+    // focused marker (input_handler.cpp's Return arm) — no keyboard types
+    // a chord outside an editor, so this key and the double tap on a flag
+    // are the opener's roads. THE TAP
+    // DISPATCHES BARE Return THROUGH on_key and the act is that
     // arm's exactly, ONE ROAD with no second editor-open body, so every gate
     // the chord meets is the button's by construction: the load, the modal
     // routes, the `h` view's allowlist (which does not name Return, so the
@@ -443,8 +434,8 @@ constexpr ToolbarChord kToolbarChords[] = {
     // allowlist (which does not name it either — every editor is an
     // authoring surface), the grid-iterations gate (Return admitted on a bound
     // axis alone), the tie's card and flag_editor_open_actionable. NOT A
-    // RADIO AND NO LAMP (an act whose editor session is the state), and it
-    // does NOT repeat (an opener). IT ADMITS SHIFT (2026-11-10,
+    // RADIO AND NO LAMP (an act whose editor session is the state). IT
+    // ADMITS SHIFT (2026-11-10,
     // redesign_button_shift_admits): the long press ORs the hold's shift
     // into this bare row, SHIFT+Return, THE LABEL PASTE — the clipboard's
     // text onto every selected marker's line, no editor opened (the arm
@@ -457,9 +448,9 @@ constexpr ToolbarChord kToolbarChords[] = {
     // behind Open Text Editor: BARE `k` — he picked it over `n`
     // (reading as INHERIT) and over `a` (too easy to hit by accident).
     // It is a MODE toggle, so the button's lamp reads the same bit the chord
-    // flips and button-is-its-chord holds literally: the press dispatches bare
-    // `k` through on_key at the LIFT like every other chrome button, with no
-    // timing code of its own anywhere.
+    // flips and button-is-its-chord holds literally: the tap dispatches bare
+    // `k` through on_key like every other roster key, with no timing code of
+    // its own anywhere.
     //
     // ITS GATES DIVERGE FROM THE FOUR ABOVE IT and that is the point: the
     // READ-ONLY lock ADMITS it (read_only_key_blocked's allowlist) — a
@@ -467,38 +458,37 @@ constexpr ToolbarChord kToolbarChords[] = {
     // VIEW (2026-09-17, history_mode_key_blocked's own admission), where
     // the four above it stay grey: the lamp produces that view's own
     // multi-selection, so this button is lit in there while they are not.
-    // The face needs no arm for either fact — the walk below asks each gate
+    // The key needs no arm for either fact — the walk below asks each gate
     // about this row's chord.
     {RedesignButton::IconAddToSelection,
      GuiKeys::K,      false, false, false},                             // bare k
     // TOGGLE VALUE DRAG (architect 2026-10-11 ~00:40), the verb group's
-    // EIGHTH and last, immediately right of Add to Selection: BARE `[`, the
+    // EIGHTH and last, immediately after Add to Selection: BARE `[`, the
     // one-shot lamp that arms the flag's value drag, permanently
     // lit under grid iterations (AppState::value_drag_lamp, value_drag_armed;
     // the rule at value_drag_posture). Add to
     // Selection's shape exactly — the lamp reads the bit the chord flips, the
-    // press dispatches the chord at the LIFT. ITS
+    // tap dispatches the chord. ITS
     // GATES ARE THE CHORD'S BY CONSTRUCTION: the read-only allowlist does not
     // name it (the lock refuses both flag drags, so the lamp would arm
     // nothing), the iteration gate admits it (the bound cells are its
     // targets), and the `h` view's allowlist does not name it, so the derived
     // partition greys it there and the view hides it. The phase reset view
     // greys it unlit outside grid iterations at its enabled arm (2026-10-11
-    // ~02:05, value_drag_armed). NOT A RADIO, NO REPEAT
-    // (a toggle repeats onto itself), NO MODIFIER ADMITTED.
+    // ~02:05, value_drag_armed). NOT A RADIO, NO MODIFIER ADMITTED.
     {RedesignButton::IconValueDrag,
      GuiKeys::BracketLeft, false, false, false},                        // bare [
-    // THE COPY / PASTE DUO (architect 2026-11-08), the bottom icon row's
-    // leftmost run (kPhaseResetPropagateGroup, paint_handler.cpp; no reader
-    // of this table partitions by lane). COPY (architect 2026-10-24): BARE P,
+    // THE COPY / PASTE DUO (architect 2026-11-08), the bottom row's PHASE
+    // RESET CLIPBOARD family, its menu's items (MainPageSurface; no reader
+    // of this table partitions by row). COPY (architect 2026-10-24): BARE P,
     // the propagate's copy (handle_mode_keys), ADMITTING NOTHING (Ctrl+P
     // and Ctrl+Shift+P are PASTE's chords). PASTE: CTRL+P,
     // PASTE PHASE RESETS, its row carrying the ctrl (Jump to Defining Marker's
     // shape), and
-    // IT ADMITS SHIFT (redesign_button_shift_admits): the long press ORs the
-    // shift into the row's ctrl and dispatches CTRL+SHIFT+P, PASTE PHASE
-    // RESET STATE, through the propagate's own arms with their gates and
-    // cards. No lamp, no repeat. THEIR GATES ARE THE CHORDS': both lock
+    // IT ADMITS SHIFT (redesign_button_shift_admits): the held press (the
+    // menu's Paste Their State item, sent held) ORs the shift into the row's
+    // ctrl and dispatches CTRL+SHIFT+P, PASTE PHASE RESET STATE, through the
+    // propagate's own arms with their gates and cards. No lamp. THEIR GATES ARE THE CHORDS': both lock
     // allowlists admit the copy alone (architect 2026-11-17; PASTE
     // greys on the lock and under the lamp, COPY on neither), and the `h`
     // view's allowlist names none, so the derived partition hides both
@@ -509,25 +499,22 @@ constexpr ToolbarChord kToolbarChords[] = {
      GuiKeys::P,      true,  false, false},                             // Ctrl+P (+Shift: Ctrl+Shift+P)
     // THE MARKER WALK'S THREE (architect 2026-08-15): PREVIOUS MARKER, NEXT
     // MARKER (the walk) and CENTER, kept together here for the
-    // reader though the bottom icon row paints them in two
+    // reader though the bottom row seats them in two
     // groups (the walk pair behind Down / Up, Center ahead of Left / Right —
-    // kTransportStepWalkGroup / kTransportNudgePlayGroup, paint_handler.cpp;
-    // the lookup is by id).
+    // the chrome's layout; the lookup is by id).
     //
     // PREVIOUS MARKER'S ROW CARRIES SHIFT+TAB AS ITS OWN BASE CHORD, Redo's
     // shape: a Shift- or Ctrl-modified chord may have its own dedicated
     // button (architect 2026-09-29, "an artificial constraint; the
     // tablet is the only real development surface now" — this button is
     // Next Marker's Shift form). ITS HOLD IS THE BACKWARD MARCH, Ctrl+Shift+Tab
-    // (architect 2026-11-24; redesign_button_shift_admits): the lift's ruled
-    // translation adds the ctrl and keeps the row's shift. It
-    // does not repeat, as the walk does not: its long press is its march.
+    // (architect 2026-11-24; redesign_button_shift_admits): the hold's ruled
+    // translation adds the ctrl and keeps the row's shift.
     {RedesignButton::TransportWalkPrevious,
      GuiKeys::Tab,    false, true,  false},                             // Shift+Tab (hold: Ctrl+Shift+Tab)
     // THE WALK IS ONE ROW (architect 2026-09-22; Previous Marker its own row
     // above): bare Tab, ITS HOLD THE FORWARD MARCH, Ctrl+Tab (architect
-    // 2026-11-24; the lift's ruled translation adds the ctrl). It does NOT
-    // repeat: its long press is its march.
+    // 2026-11-24; the hold's ruled translation adds the ctrl).
     //
     // IT IS LIVE INSIDE THE `h` VIEW and the derived partition says so with
     // nothing hand-listed — history_mode_owns_key claims bare Tab and
@@ -539,24 +526,23 @@ constexpr ToolbarChord kToolbarChords[] = {
     // both audio views, so one row reaches the walk on glass.
     {RedesignButton::TransportWalk,
      GuiKeys::Tab,    false, false, false},                             // bare Tab (hold: Ctrl+Tab)
-    // CENTER (bare `c`; the bottom icon row's, architect 2026-09-29): a
+    // CENTER (bare `c`; the bottom row's, architect 2026-09-29): a
     // momentary navigation
-    // chord, no repeat. LIVE in the `h` view, `c` being that mode's
+    // chord. LIVE in the `h` view, `c` being that mode's
     // own vocabulary. IT ADMITS NO MODIFIER (2026-10-14: no modified `c`
-    // binds on the main page), so a modified press is refused at the
-    // modifier gate and the long press reaches nothing.
+    // binds on the main page), so its long press reaches nothing.
     {RedesignButton::IconZoomOriginal,
      GuiKeys::C,      false, false, false},                             // bare c
     // The arrows, in the architect's order (2026-08-14: down, up, left,
-    // right), painted in two pairs — Down / Up at the step-and-walk group's
-    // head, Left / Right in the nudge-and-play group (paint_handler.cpp). The
-    // lookup is by id, so this order is for the reader alone.
+    // right), seated in two pairs — Down / Up at the step-and-walk group's
+    // head, Left / Right in the nudge-and-play group (the chrome's layout).
+    // The lookup is by id, so this order is for the reader alone.
     //
     // THEIR MODIFIER COLUMNS STAY FALSE and that is the split these four make
     // visible (2026-08-31): the table's `shift` and
     // `ctrl` columns spell a row's OWN base chord (Redo's Ctrl+Shift+Z, the
-    // Undo's Ctrl+Z), while an ADMISSION is the hold's shift the lift moves
-    // into the dispatched chord. The bare row here is the one-unit step, and
+    // Undo's Ctrl+Z), while an ADMISSION is the hold's shift run_roster_key
+    // moves into the dispatched chord. The bare row here is the one-unit step, and
     // THE ARROWS ADMIT NOTHING (architect 2026-10-30): a press is one step
     // and their hold has no act (NO KEY REPEATS, architect 2026-11-30;
     // ui_key_tap), and Ctrl+Up / Ctrl+Down bind nothing (architect
@@ -582,24 +568,23 @@ constexpr ToolbarChord kToolbarChords[] = {
 // kRedesignButtonCount, and the static_assert below is the check, so no number
 // is restated here. It is
 // keyed by id and every reader
-// matches by id or by published rect, so the row order it is kept in is for
+// matches by id, so the row order it is kept in is for
 // the reader alone; a button moving BETWEEN ROWS moves no count. The check is not
 // bookkeeping — history_mode_disables_button walks this table and DEFAULTS AN UNLISTED BUTTON
-// TO LIVE, so a roster entry added without its row here would silently wear a
-// live face in the `h` view while its press claimed nothing. This makes that
+// TO LIVE, so a roster entry added without its row here would silently stand
+// live in the `h` view while its tap dispatched nothing. This makes that
 // drift a build error instead.
 static_assert(std::size(kToolbarChords) ==
                   static_cast<std::size_t>(kRedesignButtonCount),
               "kToolbarChords must cover every RedesignButton");
 
 // THE VEIL HAS NO REACH-THROUGH (architect 2026-08-13, "we can drop the
-// Save reach through"): no editor on GLASS is exit-less — every editor is
-// the chrome's own, its Esc and Enter its way out — so while an editor
-// stands, EVERY press on the canvas is consumed, a roster key's included,
-// and the roster hovers nothing. THE
-// VEIL IS BEHAVIOURAL AND PAINTS NOTHING (architect 2026-08-12): no dim layer
-// — the palette is fully opaque and kdenlive's own parent window stays
-// undimmed under its dialogs. EVERY
+// Save reach through"): no editor on GLASS is exit-less — every editor
+// carries its own commit and cancel (the chrome's EDITOR surface, its doors
+// in input_ui_commands.cpp) — so while an editor stands, EVERY press on the
+// canvas is consumed and every roster key's tap dropped
+// (roster_arm_veiled). THE VEIL IS BEHAVIOURAL AND THE CANVAS PAINTS
+// NOTHING FOR IT (architect 2026-08-12): no dim layer of ours. EVERY
 // EDITOR TAKES THE VEIL (2026-10-25), the lane editors with the line editors
 // (keyboard_modal_editor_active); the editor's keys' contract is
 // modal_editor_key_blocked's, Esc and the editor's own keys, NO HATCH.
@@ -629,9 +614,7 @@ static_assert(std::size(kToolbarChords) ==
 // a flag act, hit_test_flag), then the head, then the lane's placement. The FLAG BOXES
 // carve themselves out (the press router's own flag claims), and the TRIM BAR
 // is a disjoint row that never answers
-// true here (it has its own claim and its own cue). Deliberately NOT the
-// flexible gap 1 (under the top icon row, zero on the tablet) — that ground
-// is chrome, not surface, and stays inert.
+// true here (it has its own claim and its own cue).
 
 // THE PLAYHEAD'S HEAD AS PAINTED (architect 2026-10-09 ~17:40, the head drag;
 // the lanes' one drag, above): the head's box at its exact place — the
@@ -661,7 +644,7 @@ bool point_on_playhead_head(const AppState& app, double x, double y) {
 // The waveform is THE CANVAS'S INTERIOR, waveform_area exactly
 // (2026-10-09): the panel's whole width (architect 2026-11-19, edge to
 // edge); the well's lines above and below answer nothing. The TRIM
-// BAR, the lanes and the flexible gaps are outside it.
+// BAR and the lanes are outside it.
 //
 // LESS THE STEREO DIVIDER'S ROWS (architect 2026-10-16, "chrome is not
 // waveform, for any surface"): the divider is drawn at the chrome's scale in
@@ -754,21 +737,21 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
         playhead_frame_at_click_x(app, audio, x), app, audio);
 }
 
-// THE `h` HISTORY VIEW'S DEAD SET — the roster's ONE mode-scoped disabled-face
+// THE `h` HISTORY VIEW'S DEAD SET — the roster's ONE mode-scoped disabled
 // partition, and THE AUTHORITATIVE INVENTORY of it (every other site carries a
 // pointer here). The architect's principle, 2026-08-04: while the view stands,
-// EVERY BUTTON WHOSE ACT THE VIEW CONSUMES WEARS ITS ROW'S DISABLED FACE and
-// ignores the pointer, and the ones that stay lit are exactly the ones that
-// still work.
+// EVERY BUTTON WHOSE ACT THE VIEW CONSUMES STANDS GREYED (the KEYS section's
+// `enabled`) and takes no tap, and the ones that stay live are exactly the
+// ones that still work.
 //
 // IT IS DERIVED, NOT LISTED. Each roster button IS a chord
-// (run_roster_key synthesizes it and calls on_key at the lift),
+// (run_roster_key synthesizes it and calls on_key at the tap),
 // so "the view
 // consumes this button's act" is exactly "the view's keyboard gate consumes this
-// button's chord" — this walks kToolbarChords and asks that gate. So the faces
-// cannot drift from the allowlist: admit a chord there and its button lights on
-// the next frame with nothing to remember here; every roster button is a
-// chord.
+// button's chord" — this walks kToolbarChords and asks that gate. So the keys
+// cannot drift from the allowlist: admit a chord there and its key goes live
+// at the next KEYS publish with nothing to remember here; every roster button
+// is a chord.
 //
 // THE MODE'S OWN KEYS ARE ASKED FIRST, and that is not a detail: the allowlist
 // never sees the mode's own vocabulary — handle_history_mode_key consumes it one
@@ -778,7 +761,7 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 // re-derived at its own definition.
 //
 // THE MODE'S VOCABULARY COVERS ROSTER BUTTONS TOO: bare Home / End (the
-// bottom icon row's SKIPS), bare `c` (Center) and bare Tab / Shift+Tab with
+// bottom row's SKIPS), bare `c` (Center) and bare Tab / Shift+Tab with
 // their holds' chords Ctrl+Tab / Ctrl+Shift+Tab (Next Marker and Previous
 // Marker; the holds consumed as nothing there, no march running in the
 // view, architect 2026-11-24).
@@ -793,12 +776,12 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 // (architect 2026-09-01: a state term there made the gate answer the view's
 // own save chord with "not available in the history view"), so the
 // publish chord (Ctrl+Shift+S) is admitted outright, this walk answers LIVE
-// for Save, and the face greys from redesign_button_enabled's own Save arm
+// for Save, and the key greys from redesign_button_enabled's own Save arm
 // through history_checkpoint_actionable (app_state.h) — the GitHub status
 // and the in-flight bit, the act's own predicate. The allowlist admits BARE
 // `v` only while a diff flag is selected on a writable tab
 // (history_revert_actionable), so this walk answers DEAD for REVERT with an
-// empty subject or a locked tab — AN ANSWER THE FACE READS (2026-08-30, the
+// empty subject or a locked tab — AN ANSWER THE KEY'S GREY READS (2026-08-30, the
 // truthful-buttons ruling; the companions' arm in redesign_button_enabled,
 // app_state.h, and the note below on the revert act say the same where the
 // entry is spelled); and bare `'` only while THE ACTIVE WALK CARRIES A
@@ -813,12 +796,12 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 //
 // THE PARTITION THIS PRODUCES (the walk is the authority; re-derive it
 // against the roster both ways — no button is hand-answered):
-//   LIVE — the top icon row's view pairs, ViewSource/ViewTarget/ViewWarp/
+//   LIVE — the top row's view pairs, ViewSource/ViewTarget/ViewWarp/
 //   ViewPhase (bare 1/2/3/4, the admitted view selectors), and the tab
 //   pair, ViewTabA/ViewTabB (bare 5/6, the admitted tab switch, architect
-//   2026-11-24); Save (its lift
+//   2026-11-24); Save (its tap
 //   Ctrl+Shift+S in this mode — save_button_publishes — Force Save and
-//   Commit, the checkpoint act, wearing the "Force Save and Commit" face, its own arm in
+//   Commit, the checkpoint act, its hover name "Force Save and Commit", its own arm in
 //   redesign_button_enabled greying it on the GitHub status or a checkpoint
 //   in flight (history_checkpoint_actionable), greyed rather than
 //   relabelled); ZOOM IN AND ZOOM OUT (2026-10-27; `=` / `-` on the
@@ -831,7 +814,7 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 //   own key, selected while it stands); THE WALK LAMP (bare `g`, the mode's
 //   own vocabulary); THE WALK'S TWO STEPS — older (bare `,`) and newer (bare
 //   `.`), the mode's own vocabulary again; THE CUMULATIVE TOGGLE (bare `u`,
-//   the same vocabulary); on the bottom icon row THE WALK (bare Tab and
+//   the same vocabulary); on the bottom row THE WALK (bare Tab and
 //   Shift+Tab, Next and Previous Marker, the mode's own vocabulary, stepping
 //   the DIFF-FLAG cycle forward and back; their holds, Ctrl+Tab and
 //   Ctrl+Shift+Tab, claimed by the mode and consumed as nothing, no march
@@ -840,22 +823,21 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 //   Home / End are the mode's absolute jumps, bare `c` its own centring) and
 //   the LEFT / RIGHT CHORDS (bare Left / Right, the mode's own playhead step,
 //   admitted; the hide predicate leaves them be, but
-//   kTransportHistoryStandIns seats Older / Newer in the arrow BUTTONS'
-//   places in this view, the painted pair there); and THE REVERT ACT (bare
+//   kTransportHistoryStandIns seats Older / Newer in the arrow keys'
+//   places in this view); and THE REVERT ACT (bare
 //   `v`) — the SECOND session-dependent entry, DEAD with an empty subject or
 //   a locked tab and LIVE the moment a click selects a diff flag: the
 //   chord's refusal on an empty subject and the button's grey are one
 //   decision, this walk's (the truthful-buttons ruling, "Any time a button
 //   would be a no-op, grey it"). The walk lamp, the two steps, Cumulative
 //   and Revert are the roster's RESTING-DISABLED family: their own arm in
-//   redesign_button_enabled answers the RESTING face this partition cannot
+//   redesign_button_enabled answers the RESTING grey this partition cannot
 //   reach and the walk's two WALLS for Older / Newer (which this partition
 //   cannot see either, both chords being the mode's own vocabulary). Ctrl+O
 //   and Ctrl+Alt+O stay admitted.
 //   DEAD — Undo (Ctrl+Z) and Redo (Ctrl+Shift+Z); RENDER (Ctrl+Alt+R, off
-//   the allowlist with its shifted twin — so the button wears its ordinary
-//   Render face over this partition's dead one, and the walk says so with
-//   nothing hand-listed); the BPM opener (Ctrl+B), iteration mode (bare
+//   the allowlist with its shifted twin — so the key is unseated in the
+//   view, and the walk says so with nothing hand-listed); the BPM opener (Ctrl+B), iteration mode (bare
 //   `i`), listen (bare `l`); OPEN TEXT EDITOR (bare Return); COPY PHASE
 //   RESETS (bare P) and PASTE (Ctrl+P and
 //   Ctrl+Shift+P, the paste and the state paste — none of the three chords
@@ -864,13 +846,13 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 //   rest: this walk asks about a chord, never about a row) — ADD TO
 //   SELECTION, the verb group's seventh, is NOT here: bare `k` is on the
 //   view's allowlist (2026-09-17), the lamp producing the view's own
-//   multi-selection, so it answers LIVE; and the top icon row's SETTINGS
-//   BUTTON (bare `;`, off the mode's allowlist).
+//   multi-selection, so it answers LIVE; and the three-dot menu's SETTINGS
+//   AND SCORE (bare `;` and `m`, off the mode's allowlist).
 //
 // TWO THINGS IT DELIBERATELY DOES NOT SAY. (1) The base chord decides the
 // face, and nothing is left for it to arbitrate: Render is dead on both
 // shapes, and Save's shifted press (admitted, architect 2026-11-24) is the
-// very publish chord its plain lift spells in the view, so its two shapes are
+// very publish chord its plain tap spells in the view, so its two shapes are
 // one answer here (the walk asks Save's chord with the shift set,
 // save_button_publishes below). (2) A
 // button the READ-ONLY tab bit refuses is not this function's business: that
@@ -882,42 +864,43 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 // with two owners, and neither reaches into the other. Only the VIEW's own
 // consumption greys anything HERE.
 //
-// A DEAD ANSWER IS PAINTED GREY WHERE IT IS A STATE, AND NOT PAINTED WHERE
+// A DEAD ANSWER IS SHOWN GREY WHERE IT IS A STATE, AND NOT SHOWN WHERE
 // IT IS THE CHORD'S (architect 2026-10-07): a button this walk answers
 // DEAD in EVERY session — its chord never admitted in the view — is absent
-// from both icon rows while the view stands (history_mode_hides_button,
-// below, the same walk asked about every state), and a button it answers
+// from both rows while the view stands (history_view_hides_button,
+// below, the same walk asked about every state, read by roster_key_seated),
+// and a button it answers
 // dead only for THIS session (Revert, Load in Place — the two conditional
-// admissions) wears the grey face. ONE SWAP STANDS beside it (architect
-// 2026-10-05): in the `h` view the history companions stand in the top icon
-// row's slots of the two groups THIS WALK answers DEAD whole — Revert and
+// admissions) stands greyed. ONE SWAP STANDS beside it (architect
+// 2026-10-05): in the `h` view the history companions stand in the top
+// row's seats of the two groups THIS WALK answers DEAD whole — Revert and
 // Load in Place in Undo's (Undo, Redo and Render), Cumulative and the walk
 // lamp in the iteration group's (BPM, Grid, Flatten) — and outside it
 // they do not stand (kIconRowHistoryStandIns, which
 // names this walk as the membership's derivation). A change here that
 // answers one of those six LIVE in the view is a change to that table
 // too.
-// THE BOTTOM ICON ROW HAS ITS OWN (architect 2026-10-11): in the view Older
+// THE BOTTOM ROW HAS ITS OWN (architect 2026-10-11): in the view Older
 // / Newer stand in the Left / Right arrows' seats (kTransportHistoryStandIns) — a seat ruling, not this walk's: the arrows' chords
-// stay live in the view, only their buttons stand down there.
+// stay live in the view, only their keys stand down there.
 //
 // THE ONE CHORD WALK BOTH `h` ANSWERS TAKE (architect 2026-10-07): the grey
 // (history_mode_disables_button) asks the allowlist about THIS session, the
-// hide (history_mode_hides_button, below) about EVERY session
+// hide (history_view_hides_button, below) about EVERY session
 // (history_mode_key_blocked_in_every_state, input_key_dispatch.cpp, the
 // allowlist's same body); the mode's own vocabulary answers LIVE for both.
 // THE `h` VIEW'S SAVE BUTTON SPELLS THE PUBLISH CHORD (architect 2026-10-10:
 // "in history view the hotkey for save then becomes ctrl s and save and
 // commit becomes ctrl shift s. however the icons in history remain the
-// same"): while the view stands its lift is Ctrl+Shift+S (is_publish_key,
+// same"): while the view stands its tap is Ctrl+Shift+S (is_publish_key,
 // gui_input.h) — Force Save and Commit, the pull or the check — and
 // Ctrl+S, its table chord, is the plain save there, with no button of its
 // own. Outside the view the tap is that plain save and the LONG PRESS spells
 // the publish chord, Save and Commit (architect 2026-11-24: SAVE admits
 // shift, redesign_button_shift_admits; the two acts at run_publish_chord's
-// head), so in the view the tap and the hold run one act. Asked by the lift's
+// head), so in the view the tap and the hold run one act. Asked by the tap's
 // chord build (run_roster_key) and by the `h` chord walk below,
-// so the face and the press read one chord.
+// so the published key and the tap read one chord.
 static bool save_button_publishes(RedesignButton id, bool history_view) {
     return id == RedesignButton::Save && history_view;
 }
@@ -941,8 +924,8 @@ static bool history_mode_refuses_button_chord(const AppState* state,
     }
     // Not in the table: nothing to consume. Unreachable (the table is the
     // whole roster, its static_assert) and stated rather
-    // than asserted, so a future button defaults to LIVE — the face it already
-    // had — instead of greying on a chord nobody has written yet.
+    // than asserted, so a future button defaults to LIVE — the state it
+    // already had — instead of greying on a chord nobody has written yet.
     return false;
 }
 
@@ -958,8 +941,7 @@ bool history_view_hides_button(RedesignButton b) {
 // hiding/showing icons in top icon row"): what a mode refuses GREYS, through
 // `history_mode_disables_button` above and the enabled predicate that reads
 // it — save in the `h` view, where a button refused in every session is not
-// painted (2026-10-07; history_mode_hides_button, above: one chord walk).
-// `redesign_button_opens_icon_group` is the painter's divider owner.
+// seated (2026-10-07; history_view_hides_button, above: one chord walk).
 
 // THE MARKER LANE OWNS THE PLAYHEAD (architect 2026-07-28) — the rule this
 // helper serves, stated ONCE here; the other landing sites carry only their own
@@ -1305,15 +1287,11 @@ void GuiInputHandler::scrub_act_at(int64_t frame) {
     // Outer is_updating gate, mirroring the two Space handlers: a NEW launch
     // while a target update is in flight would audition the stale target
     // buffer, which Space refuses — so the scrub launch refuses it too,
-    // silently (2026-09-04). The status bar already carries the
-    // preview render's own `Updating...` for as long as that render runs,
-    // which is the rule stated in notifications.h's silent list as the second
-    // member of the one-dimensional class — a bound key's refusal is silent
-    // when the status bar's process line already names the reason. (The greyed
-    // Play
-    // button is the other half of the answer here too: its face reads
-    // preview_ready, which folds is_updating in (target_render.h), so the face
-    // and this gate cannot disagree.) The click is still consumed, and
+    // silently (architect 2026-09-04; notifications.h's silent list, the
+    // refusal whose reason is already shown). What shows it is the greyed
+    // Play key: its enabled bit reads preview_ready, which folds is_updating
+    // in (target_render.h), so the key and this gate cannot disagree. The
+    // click is still consumed, and
     // chord_is_bound still lists Space, so nothing about this
     // silence says the road is unbound. It is asked AFTER the stop above
     // (architect 2026-09-21), so a click over a live session while the
@@ -1539,7 +1517,8 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
     // window (touch_point_in_pan_zone; the touch state block, input_core.h) —
     // so where the frame's point lies now decides nothing: the finger, the
     // pair's centroid or the pen may travel over the stereo divider, the
-    // lanes, either icon row, a card or the keys and
+    // lanes or off the canvas over the chrome's rows (a gesture's further
+    // pointers stay the canvas's: ui_key_tap's contact term), and
     // the gesture keeps navigating the waveform until the lift, exactly as
     // the pinch's zoom holds its seated pivot.
     // WHAT THE FRAME STILL ASKS IS STATE, NEVER PLACE — the modal
@@ -1548,7 +1527,7 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
     // live pointer gesture (a pen press — no two writers), a
     // dialog editor, loading or empty audio, and THE FOLDER OVERLAY, the
     // render player or the picker, standing whole (a complete batch swaps the
-    // progress modal for the player, and the band's veil would otherwise be
+    // progress modal for the player, whose veil would otherwise be
     // punched by a pan from under it). A refused
     // frame navigates nothing AND SEATS NOTHING; the gesture resumes when the
     // state clears. The `h` view refuses nothing, entered before the
@@ -1613,8 +1592,8 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
     // nothing, and seats once the state clears. Where the pair lands is no
     // question here: the gesture's one surface answer was the pan zone's at
     // its down (architect 2026-10-16, the refusal's paragraph above), so a
-    // second finger joining over a lane or an icon row seats as it would over
-    // the waveform. And "this frame's deltas apply nothing" is a statement
+    // second finger joining over a lane or off the canvas seats as it would
+    // over the waveform. And "this frame's deltas apply nothing" is a statement
     // about
     // the FRAME and says nothing about where the GESTURE is anchored: the
     // zoom-only ruling forces eff_dx to a literal zero on every two-finger
@@ -2139,21 +2118,14 @@ void GuiInputHandler::end_touch_region() {
     commit_region_sweep();
 }
 
-// -- The modal dialog's pointer half (2026-08-12) ---------------------------
-//
-// The dialog itself is the painter's (paint_modal_dialog, which publishes
-// AppState::modal_dialog every frame); these are the pointer's readers
-// and the buttons' dispatch. The full veil contract is at the press gates in
-// on_button_press.
-
-// THE OVERLAYS' ONE ACT BODY for the button `b` of the standing overlay — a
+// THE OVERLAYS' ONE ACT BODY for the button `b` of the standing overlay — the
 // button of the live plan (overlay_buttons.h) the OverlayAct door matched a
-// command to, or the painted score row's stash entry — and its hold
-// (`shifted`: the long press, handed on only where the act admits one). THE
-// FACE DECIDES: a button whose `enabled` bit is false is a consumed nothing
-// (the live plan's bit is the act's own truthful predicate; the painted
-// row's the face as painted, architect 2026-09-24). Returns true iff
-// something dispatched.
+// command to (input_ui_commands.cpp, its one caller) — and its hold
+// (`shifted`: the long click, handed on only where the act admits one). THE
+// LIVE PLAN'S BIT DECIDES: a button whose `enabled` bit is false is a
+// consumed nothing (the bit is the act's own truthful predicate, asked as
+// the command lands; architect 2026-09-24, the face mirrors the act).
+// Returns true iff something dispatched.
 bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
                                          bool shifted) {
     // THE RENDER PLAYER'S BUTTONS (2026-08-28): the act the stash names,
@@ -2161,16 +2133,10 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
     // state (an item to pause, an item to seek inside, a load-capable
     // highlight) and answers its own refusal.
     if (app.render_player.active) {
-        // THE CLAIM IS THE PAINTED FACE (architect 2026-09-24, strictly
-        // as-painted): a
-        // button painted grey never arms — the pointer's press claim selects
-        // on ModalDialogButton::enabled —
-        // and the lift asks the same painted bit once more (a face the
-        // comparator repainted grey under the hold is consumed, the roster
-        // lift's rule), so what passes was painted live and DISPATCHES.
-        // Where the act has become refused since that paint (at most one tick,
-        // the per-tick comparator in main.cpp repainting the row on drift),
-        // the act's own body answers: carding where it cards (the load in
+        // THE CLAIM IS THE LIVE PLAN'S BIT (architect 2026-09-24, the face
+        // mirrors the act): a button the plan greys as the command lands is
+        // consumed, so what passes is live and DISPATCHES. The act's own
+        // body still answers for itself: carding where it cards (the load in
         // place's three refusals), silent where the silence is ruled (the
         // folder walks' and the seeks' benign refusals at their state,
         // 2026-08-31). THE CAR never comes through here: on_media_command runs the
@@ -2179,8 +2145,8 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
         if (!b.enabled) return true;
         switch (b.player_act) {
             // THE TWO SKIPS ARE THE ROW'S SHIFT-ADMITTING PAIR (2026-08-28):
-            // their keys are Home and End (2026-08-31: the main page's own
-            // transport pair, "just like the regular GUI"), the plain acts
+            // the main page's own transport pair's acts (2026-08-31, "just
+            // like the regular GUI"), the plain acts
             // home() and next_track() (the right one a NEXT TRACK,
             // 2026-09-04); THIS IS EACH ACT'S ONE ROAD on the glass (the car's
             // own Previous and Next are the car's
@@ -2190,9 +2156,9 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
             // THE
             // ARMS THAT READ `shifted` ARE THE ADMISSION'S OWN MEMBERS
             // (player_button_shift_admits, app_state.h): every other act below
-            // ignores the bit, so a held Play or Load in Place is its plain act — the
-            // roster's rule that a button with no twin may be held for as long
-            // as you like.
+            // ignores the bit, so a held Play or Load in Place is its plain
+            // act (a button with no hold line sends its long click as no
+            // held act in the first place: the OVERLAY section's `hold`).
             case AppState::PlayerButtonAct::Home:
                 if (shifted) render_player.first_in_item_folder();
                 else         render_player.home();
@@ -2248,13 +2214,13 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
     // 2026-10-28 night: the list is the page's sub-page); under every other
     // content it runs the one close body.
     // THE TRIM PRESETS LIST'S ROW IS THE PLAYER'S SHAPE (architect
-    // 2026-10-28 night): its published face decides as the player's does — a
-    // key painted dead is consumed — and each act is the list's own: the
+    // 2026-10-28 night): the live plan's bit decides as the player's does — a
+    // dead key is consumed — and each act is the list's own: the
     // highlight pair the band walk alone (picker_move_highlight), Save, Save
     // As, Rename, Delete and Render their bodies, Close the one close body.
     // RENDER IS THE ROW'S ONE SHIFT-ADMITTING MEMBER (architect 2026-11-25,
-    // trim_presets_button_shift_admits): `shifted` — a press held past the
-    // hold delay — is RENDER ALL, handed on only where the admission says
+    // trim_presets_button_shift_admits): `shifted` — the long click — is
+    // RENDER ALL, handed on only where the admission says
     // so; every other arm ignores it.
     if (app.picker.active &&
         app.folder_overlay.owner == AppState::FolderOverlay::Owner::TrimPresets) {
@@ -2291,8 +2257,8 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
         }
         return false;
     }
-    // THE BPM FORM'S ROW (architect 2026-10-29), the trim list's shape: its
-    // published face decides — a key painted dead is consumed — RENDER its
+    // THE BPM FORM'S ROW (architect 2026-10-29), the trim list's shape: the
+    // live plan's bit decides — a dead key is consumed — RENDER its
     // body (bpm_form_render), CANCEL the form's close with the mode
     // (close_bpm_form). No member admits a modifier.
     if (app.picker.active &&
@@ -2318,11 +2284,11 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
             close_picker();
         return true;
     }
-    // THE SCORE VIEWER'S ROW (2026-10-26): the published face decides, as
-    // the player's does — a key painted dead is consumed — and each act is
+    // THE SCORE VIEWER'S ROW (2026-10-26): the live plan's bit decides, as
+    // the player's does — a dead key is consumed — and each act is
     // the viewer's own (score_viewer.h). THE SKIPS ARE THE ROW'S
     // SHIFT-ADMITTING PAIR (architect 2026-10-27, score_button_shift_admits):
-    // `shifted` — a press held past the hold delay — is
+    // `shifted` — the long click — is
     // the 10 s form; every other arm ignores it.
     if (app.score_viewer.active) {
         if (!b.enabled || score_viewer == nullptr) return true;
@@ -2684,8 +2650,8 @@ void GuiInputHandler::run_marker_click_act(int hit, const GuiPointerPlace& at,
 // THE ARM IS UNCONDITIONAL BY SHAPE. Every gate the set meets — the
 // on-its-own-cap no-op, the partner wall, the degenerate-geometry returns —
 // lives INSIDE the
-// act and is therefore re-asked LIVE at the lift, which is the chrome lift's
-// own rule: a gate may change under a held button and the LIFT decides.
+// act and is therefore re-asked LIVE at the lift: a gate may change under a
+// held press and the LIFT decides.
 // Nothing is carried but the press POINT: which bound the click writes is
 // decided where the act runs, the end cap nearest the press's place on the
 // painted columns
@@ -2757,7 +2723,7 @@ void GuiInputHandler::folder_overlay_highlight_row(int index) {
 // Under the player a folder enters and a wav plays; under the project picker
 // the row's project is reopened; under the settings page (2026-10-28) the
 // page closes and the settings editor opens on the row's key, its entry the
-// key's value (its Enter and Esc reopening the page on that row,
+// key's value (its commit and cancel reopening the page on that row,
 // handle_settings_editor_key),
 // or the row of a key with a value list swaps that list in; under the value
 // list (2026-10-25) the row's value is
@@ -2766,7 +2732,7 @@ void GuiInputHandler::folder_overlay_highlight_row(int index) {
 // becomes the active tab's trim, framed, and the list closes (architect
 // 2026-11-19); under the BPM form
 // (2026-10-29) the form closes and the line editor opens prefilled on the
-// row's line (its Enter and Esc reopening the form on that row) — one body
+// row's line (its commit and cancel reopening the form on that row) — one body
 // per content, which the row's tap reaches (the RowTap door,
 // input_ui_commands.cpp, the one caller).
 void GuiInputHandler::folder_overlay_open_row(int index) {
@@ -2807,10 +2773,7 @@ void GuiInputHandler::on_window_close() {
     // gestures have no cancel — the rule is at on_key's drag-modal statement
     // in input_handler.cpp): each gesture runs its own release body here.
     // finalize_active_drags is a no-op when nothing is live, so the clean and
-    // non-gesture close paths are unaffected. A live editor text-selection
-    // drag is finalized there too (collapsed to a caret, selection-only,
-    // nothing to revert), so there is no motion-free interval where it would
-    // swallow keys until a later pointer motion noticed the lost button.
+    // non-gesture close paths are unaffected.
     finalize_active_drags();
     // THE RENDER PLAYER, THE PICKER AND EVERY STANDING MODAL EDITOR GO
     // DOWN INSIDE request_close, not here: the close road owns those
@@ -2820,75 +2783,50 @@ void GuiInputHandler::on_window_close() {
     prompt.request_close(GuiCloseTarget::Exit);
 }
 
-// -- THE PAINTED SCRUB'S SHARED HELPERS (the score viewer's scrub below) ------
-//
-// Over the painter's published item (AppState::ModalDialogGeometry::scrub,
-// the whole SCALE ITEM, read only through a stash that names the live
-// score viewer session). The mapping between a place and a frame runs the
-// knob's center from half a knob inside the trough's left end to half a
-// knob inside its right (scrub_travel_x0 / _usable_span,
-// app_state.h; render.h's scrub block, Arc's scale), the resting knob at
-// its frame's exact place, a held one at the real place the pointer carries
-// it to (architect 2026-11-15, the no-grid arc).
-
-// -- THE SCORE VIEWER'S SCRUB (2026-10-26; the contract at the declaration,
-//    input_handler.h), ON ITS TWO FACES (score_viewer.h's head), ONE RULE:
+// -- THE SCORE VIEWER'S SCRUB (2026-10-26), ON ITS TWO FACES (score_viewer.h's
+//    head), THE SCRUBS' ONE RULE: the chrome's Material Slider (the SCRUB
+//    section, MainPageSurface), its gesture brought back as Scrub commands
+//    and run by the Scrub door (GuiInputHandler::on_ui_command,
+//    input_ui_commands.cpp), on a position rather than a pixel.
 //    THE PICTURE FOLLOWS THE THUMB, THE SOUND WAITS FOR THE LIFT (architect
 //    2026-10-27 ~19:45: "the picture follows the thumb, the sound waits for
-//    the lift" — the waveform's playhead drag's own rule). THE THUMB DRAGS
-//    FROM ANYWHERE ON THE ITEM (architect 2026-10-02, on "the thumb doesn't
-//    drag"; GTK's warping slider, architect 2026-11-27): a press on the knob
-//    takes it where it stands, the grab offset kept so it does not jump
-//    under the pointer, a press anywhere else on the item jumps it to the
-//    press's real place and the same press continues as the drag; the
-//    motion CARRIES it (clamp_scrub_marker_x, the travel's one owner),
-//    the painter drawing it at the carried center, a real place, while
-//    armed. THE
-//    PAGE UNDER THE CARRIED CENTER IS SHOWN LIVE, DISPLAY ONLY
-//    (score_scrub_page_under, the one mapping per face; GuiScoreViewer::
-//    display_page): at an off-thumb press and at every motion, nothing
-//    seeked, nothing written — a press on the thumb takes
-//    it at the shown page and shows nothing new. UNDER THE SOUNDTRACK THE
-//    CLOCK'S ELAPSED TIME IS THE TIME THE DROP WOULD LAND AT (architect
-//    2026-11-10; score_scrub_drop_frame, the lift's own derivation, which
-//    the lift below and the painter both ask; every edge that moves that
-//    answer damages the clock's rect, invalidate_scrub_clock), the cursor
-//    untouched; the page road's cell
-//    reads the shown page. On the page road the pages
-//    are the steps (architect 2026-10-27: "the thumb follows the pen
-//    continuously, the page under it changes in steps; the lift commits the
-//    page under the thumb"); under the soundtrack the page is the one holding
-//    the column's frame. THE LIFT COMMITS: on the page road the position
-//    written once (write_page_position) where the shown page differs from the
-//    page the press found, the thumb then resting at the shown page's column
-//    (score_scrub_x_of) — the step; under the soundtrack THE SEEK AT THE LIFT
-//    to the column the motion last painted the thumb at (architect
-//    2026-10-26, "no scrubbing": audio jumping under the drag is not
-//    helpful), the position written with it, the seek's page the page the
-//    drag showed (the same column, the same frame, the same page), so
+//    the lift" — the waveform's playhead drag's own rule). THE THUMB IS
+//    TAKEN FROM ANYWHERE ON THE TRACK (architect 2026-10-02, on "the thumb
+//    doesn't drag"; 2026-11-27): the Slider's own touch handling, stock. THE
+//    PAGE UNDER THE THUMB IS SHOWN LIVE, DISPLAY ONLY (GuiScoreViewer::
+//    display_page): at every Move, nothing seeked, nothing written. UNDER THE
+//    SOUNDTRACK THE TIME BESIDE THE SLIDER IS THE TIME THE DROP WOULD LAND AT
+//    (architect 2026-11-10; the carried position, UiScrub::carried, which
+//    write_scrub spells), the cursor untouched; the page road's label reads
+//    the shown page. On the page road the pages are the steps (architect
+//    2026-10-27: "the thumb follows the pen continuously, the page under it
+//    changes in steps; the lift commits the page under the thumb"); under the
+//    soundtrack the page is the one holding the position's frame. THE DROP
+//    COMMITS: on the page road the position written once
+//    (write_page_position) where the shown page differs from the page the
+//    Begin found; under the soundtrack THE SEEK AT THE DROP to the dropped
+//    position (architect 2026-10-26, "no scrubbing": audio jumping under the
+//    drag is not helpful), the seek's page the page the drag showed, so
 //    nothing changes at the drop. THE SOUND PAUSES WHILE THE SCRUB IS HELD
 //    (architect 2026-10-26 ~23:00: "when I'm scrubbing, I would expect the
 //    audio to stop playing because I'm no longer at the scrub position. And
 //    then it wouldn't start playing until I commit by dropping the thumb"): a
-//    LIVE transport is paused at the press (GuiScoreViewer::pause, the key
-//    reading PLAY while held) and the lift PLAYS ON FROM THE DROPPED COLUMN
-//    (GuiScoreViewer::play_from, architect 2026-10-27: the live seek's clamp,
-//    never the PLAY key's end rule), so a drop at the range's end reaches
-//    the natural end and rests there (architect 2026-10-26 ~23:55: "it stops
-//    dead where it is"), never the PLAY key's replay from the start; a
-//    motionless tap on the thumb of a live transport pauses at the press and
-//    plays on from the pause's cursor at the lift, nothing seeked, a no-op in
-//    effect. A HARD END COMMITS NOTHING on either face: the page the press
-//    found is shown again, nothing written, seeked or played. NOTHING ELSE
-//    MOVES THE PAGE UNDER A HELD SCRUB: the tick's page follow runs only
-//    while LIVE, which the press ended, and the keyboard belongs to the
-//    gesture (the score viewer's key gate, input_handler.cpp). THE SOUND'S
-//    RULE IS EVERY SCRUB'S (architect 2026-10-26 ~23:15, the render
-//    player's scrub taking it: "we should make them both the same"): the
-//    render player's Material slider keeps it through the Scrub door
-//    (GuiInputHandler::on_ui_command, input_ui_commands.cpp), its drop
-//    resuming at the dropped frame (GuiRenderPlayer::resume_at); the picture
-//    is the score's own. --
+//    LIVE transport is paused at the Begin (GuiScoreViewer::pause, the Play
+//    button reading Play while held) and the drop PLAYS ON FROM THE DROPPED
+//    POSITION (GuiScoreViewer::play_from, architect 2026-10-27: the live
+//    seek's clamp, never the Play button's end rule), so a drop at the
+//    range's end reaches the natural end and rests there (architect
+//    2026-10-26 ~23:55: "it stops dead where it is"), never the Play
+//    button's replay from the start; a thumb dropped where it was taken (an
+//    End with no Move) plays on from the pause's cursor, nothing seeked, a
+//    no-op in effect. A CANCEL COMMITS NOTHING on either face: the page the
+//    Begin found is shown again, nothing written, seeked or played. NOTHING
+//    ELSE MOVES THE PAGE UNDER A HELD SCRUB: the tick's page follow runs only
+//    while LIVE, which the Begin ended. THE SOUND'S RULE IS EVERY SCRUB'S
+//    (architect 2026-10-26 ~23:15, the render player's scrub taking it: "we
+//    should make them both the same"): the render player's Slider keeps it
+//    through the same door, its drop resuming at the dropped frame
+//    (GuiRenderPlayer::resume_at); the picture is the score's own. --
 
 
 void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
@@ -3001,12 +2939,11 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
     // THE `h` HISTORY MODE's pointer gate — the sibling of the on_key allowlist,
     // and the second and last of the mode's two gates.
     //
-    // PLACED BELOW THE TWO ICON ROWS' CLAIMS ON PURPOSE. Those rows
-    // dispatch their buttons as synthesized CHORDS through on_key, so they are
-    // already covered by the keyboard gate — Save, Undo, Redo, Render and the
-    // view pairs drop there exactly as their keys do, with no second membership to
-    // keep in step — and letting them through here is what keeps that single
-    // coverage true.
+    // THE ROSTER'S KEYS NEVER REACH IT: a key's tap arrives as a synthesized
+    // CHORD through on_key (ui_key_tap), so it is covered by the keyboard
+    // gate alone — Save, Undo, Redo, Render and the view pairs drop there
+    // exactly as their chords do, with no second membership to keep in step
+    // — and this gate is the canvas's presses' alone.
     // The double tap's SNAPSHOT is handed in because the mode has a double
     // tap of its own (the trim bar's framing) and this function's own field
     // was cleared at the top of the press; nothing else about the call is
@@ -3154,8 +3091,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
             // READ-ONLY TAB: trim is view state, not authored content
             // (2026-08-07). EVERY other lane is a
             // strict no-op, falling through to the return below (the barrel
-            // tap arms nothing there, architect 2026-10-30). The top icon row
-            // was claimed far above and never reaches here.
+            // tap arms nothing there, architect 2026-10-30).
             //
             // THE BAR'S PRESS RECT IS trim_bar_press_area (main.cpp) — the
             // exact rect the plain endcap/bar drags and the span-framing
@@ -3512,8 +3448,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
 // ITS HITS READ THE STASHES AS PAINTED (the flag rects), so where the
 // picture carries a chip under or from under a still pen (FOLLOW's
 // scroll), the frame that first shows it there paints it at its old look
-// and the next tick's walk turns it — one frame, about 22 ms, as for a card
-// newly painted over the pen.
+// and the next tick's walk turns it — one frame, about 22 ms.
 GuiInputHandler::PlainLanePress GuiInputHandler::plain_lane_press_at(
         const GuiPointerPlace& at) const {
     using Kind = PlainLanePress::Kind;
@@ -3735,9 +3670,8 @@ void GuiInputHandler::commit_region_sweep() {
         // "drag once, it's spent"): a sweep that MOVED past the
         // slop puts ADD SEL out, whatever it spanned — a refused or gutter
         // begin arms nothing and never reaches here, the lamp lit. Its off
-        // edge damages the lamp's bottom icon row face in this frame,
-        // as bare `k`
-        // does. This also ends the lamp's sticky-ctrl click posture (the
+        // edge reaches the lamp's key at the next KEYS publish, as bare
+        // `k`'s does. This also ends the lamp's sticky-ctrl click posture (the
         // ruling's accepted consequence: press it again to keep adding).
         if (moved && app.add_to_selection) {
             app.add_to_selection = false;
@@ -4008,7 +3942,7 @@ void GuiInputHandler::create_marker_at_empty_lane(double click_rel_x) {
         notifications.notify(AppState::NotificationClass::Normal, *refusal);
 }
 
-// `mods` HAS ONE READER, the tooltip's held bit at the top. No button is
+// `mods` HAS ONE READER, the held bit at the top. No button is
 // named: the touch translation's press is the one the core delivers
 // (architect 2026-10-30). THE LIFT'S PLACE HAS NO READER: every lift
 // resolves at its press's place (the click acts and the double tap's seeds,
@@ -4076,8 +4010,7 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
         // lane's empty stretch (release-side seeding: only
         // the release knows it stayed a tap). THE ACT IS PRESS-TIME: a
         // plain-armed press runs its act even with ctrl down at the release
-        // (press-time modifiers arm the act — the statement at
-        // AppState::ChromePress, THE RULE'S SCOPE; architect 2026-10-30).
+        // (press-time modifiers arm the act; architect 2026-10-30).
         const bool moved     = app.scroll_drag.moved;
         const bool history   = app.scroll_drag.history;
         const bool seed_lane = app.scroll_drag.seed_empty_lane;
@@ -4215,19 +4148,13 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
 // ITS MEMBERSHIP IS any_pointer_gesture_active's, EXACTLY: the two lists
 // must agree, because a caller's whole promise is
 // that what follows lands on a gesture-free state, and that predicate is what
-// "gesture-free" means to the keyboard and the touch navigation. THE
-// TWELVE, in this body's order: the editor text drag, the marker reposition
-// drag, THE VALUE DRAG (2026-09-10, the flag's vertical one), the
-// trim drag, the sweep (region_drag), the pending click (scroll_drag),
-// the three pendings (marker press, trim, deferred click), and THE RENDER
-// PLAYER'S TWO ARMS — the folder overlay's row press and the play-scrub's
-// marker drag (2026-08-28), through their own hard-end
-// clears — and THE SCORE VIEWER'S PAGE SCRUB (2026-10-26), its own clear,
-// which commits nothing: both faces show the press's page again, nothing
-// written, and the soundtrack's face seeks nothing. WHAT EACH LEAVES DIFFERS
-// AND EACH ARM SAYS SO: the drags COMMIT what stands, and the pendings and
-// the player's arms commit NOTHING (a force-end is not a click — the
-// standing abnormal-end rule).
+// "gesture-free" means to the key dispatch and the touch navigation. THE
+// EIGHT, in this body's order: the marker reposition drag, THE VALUE DRAG
+// (2026-09-10, the flag's vertical one), the trim drag, the sweep
+// (region_drag), the pending click (scroll_drag), and the three pendings
+// (marker press, trim, deferred click). WHAT EACH LEAVES DIFFERS AND EACH
+// ARM SAYS SO: the drags COMMIT what stands, and the pendings commit NOTHING
+// (a force-end is not a click — the standing abnormal-end rule).
 void GuiInputHandler::finalize_active_drags() {
     // The marker reposition drag commits its PROPOSED positions (the overlay
     // becomes the store) and pushes the one undo entry iff the drag netted a
@@ -4288,15 +4215,12 @@ void GuiInputHandler::finalize_active_drags() {
 void GuiInputHandler::arm_pen_hot_latch() {
     // Armed and unanchored (the rule at pen_hot_latch_): the hook fires after
     // the lift's own delivery, whose restore motion walked the hover
-    // unlatched — it may have named the key under the pen the hovered face,
-    // a fade no step has advanced — so the latched answer, NONE, is
+    // unlatched — it may have named the marker under the pen the hovered
+    // face, a fade no step has advanced — so the latched answer, NONE, is
     // installed here before any frame paints: the hover's re-walk
     // (walk_hover_face, whose gate reads the latch) ends that fade without
-    // a trace (set_hover_face), and the key the pen tapped goes toward its
-    // resting or lit look from the lift on ("withholding the color change
-    // until the pen moves away makes it too slow"; Arc's fade out of the
-    // accent, AppState::FaceFades). The roster's tooltip walk runs again
-    // beside it, as it always did at the arm.
+    // a trace (set_hover_face), and the marker the pen tapped shows its
+    // resting look from the lift on (AppState::FaceFades).
     // THE TRIM BAR'S FROZEN ANSWER (AppState::TrimBarHover; architect
     // 2026-11-20: no blink of the caps at the lift): the part the
     // bar's own grab held at this lift — `lifted`, written by that release
@@ -4611,8 +4535,8 @@ void GuiInputHandler::settle_trim_bar_hover() {
 // never hovers — the platform's hover doors take the pen's
 // HOVER actions alone, and a finger's motions carry its held button — so a
 // finger never shows one), the main page takes a press at the place
-// (main_page_takes_press_at_pointer: no modal, no overlay, no card there,
-// audio and no load, no live drag), the zoom's seat does not stand (a zoom
+// (main_page_takes_press_at_pointer: no modal, no overlay, audio and no
+// load, no live drag), the zoom's seat does not stand (a zoom
 // running, a pinch, the pen's retained anchor: THE ANCHOR STEM IS THE MARK)
 // and then, BY THE BARREL:
 //   NOT HELD — a plain press there would place the playhead, or on the main
@@ -4836,9 +4760,11 @@ void GuiInputHandler::run_roster_key(int index, int glyph, bool held) {
         // hold on a shift-admitting key reaches that key's shifted twin. IT
         // IS THE POINTER'S ONE SHIFT (architect 2026-10-30: no pointer
         // carries a shift bit). THE MEMBERSHIP IS
-        // redesign_button_shift_admits AND NOT A LIST, so a key with no
-        // shifted chord held for as long as you like still gets its plain
-        // act.
+        // redesign_button_shift_admits AND NOT A LIST. A key whose hold acts
+        // on nothing sends no held tap at all: the KEYS section publishes its
+        // admits_hold 0, its long press is the framework's (its hover name
+        // shown) and no tap follows; a held tap that reaches here on such a
+        // key (one that crossed a publish) runs the plain act.
         const bool held_to_shift = redesign_button_shift_admits(tc.id) && held;
         // The shift term ORs the table's own (Redo's Ctrl+Shift+Z, PREV's
         // Shift+Tab) with the hold, so this one expression spells both
@@ -5466,11 +5392,11 @@ void GuiInputHandler::apply_region_drag_motion(const GuiPointerPlace& at) {
     // the span is empty until `wrote_trim`), the cells each edge crossed
     // (sweep_highlight_change, app_state.h — the first accepted write the
     // whole new span). Nothing else painted reads the trim (paint_trim and
-    // the highlight's span are its two paint-time readers); the keys whose
-    // face reads it are the tick's comparator's. The write's own first-event
-    // acts declare theirs: a live play's stop the scanner's own rect and the
-    // clock cell (Viewport::invalidate_standing_scanner), the deselect
-    // its stems and ring (the flag rebuild's tail).
+    // the highlight's span are its two paint-time readers); the keys that
+    // read it are the KEYS section's, published at the tick. The write's own
+    // first-event acts declare theirs: a live play's stop the scanner's own
+    // rect (Viewport::invalidate_standing_scanner), the deselect its stems
+    // and ring (the flag rebuild's tail).
     //
     // (The `h` view needs no carve-out here: no trim sweep begins in the
     // view, touch_sweep_armed — "history cannot edit trim", architect
@@ -5511,7 +5437,7 @@ void GuiInputHandler::apply_region_drag_motion(const GuiPointerPlace& at) {
     // THE PLAYHEAD STAYS WHERE IT IS (architect 2026-11-07:
     // "Setting the trim should not move the playhead — I usually use scrub
     // now, so moving playhead is just distracting"; the rule at the head of
-    // input_trim.cpp). So nothing here writes the cursor or damages the clock.
+    // input_trim.cpp). So nothing here writes the cursor.
     // PLAYBACK IS
     // UNTOUCHED per motion by THIS body: the trim write's own first-accepted-
     // change STOP is the whole playback story of this gesture.
@@ -5612,10 +5538,9 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         // movement owner are the act's — the act told it is this drag's
         // step, so its movement declares the playhead's own narrow damage
         // (architect 2026-11-16, the beats; place_playhead_at_click_column):
-        // the head and the line where they stood and where they stand, and
-        // the clock cell. A FIRST STEP MAY DECLARE MORE, each by its own
-        // owner and once: a live play's stop (the scanner's own rect and
-        // the clock cell), a standing
+        // the head and the line where they stood and where they stand. A
+        // FIRST STEP MAY DECLARE MORE, each by its own owner and once: a
+        // live play's stop (the scanner's own rect), a standing
         // selection's clear (its stems and ring, the flag rebuild's tail),
         // the `h` view's focus clear (the whole window).
         const auto head_drag_step = [&] {

@@ -100,7 +100,7 @@ constexpr std::string_view kProjectsPrefix = "projects/";
 constexpr std::size_t kMaxDiffLines = 10000;
 constexpr std::size_t kMaxDiffCells = 16u * 1024u * 1024u;
 
-// The one settings key this mode displays (GuiHistoryCommitDelta's scale
+// The one settings key this mode compares (GuiHistoryCommitDelta's scale
 // pair). It is read out of the engine block (engine_block_of, below), which
 // matches a line's WHOLE KEY, never a substring: a key ENDING in `scale` would
 // contain this text without being this key — `gui_scale=100`, which older
@@ -1896,8 +1896,8 @@ GuiHistoryCommitDelta compute_commit_delta(
 
     // THE SCALE PAIR RIDES THE SAME SUBSTITUTION as the marker columns: then is
     // whichever side is older in this reading, now whichever is newer, so the
-    // walk line's `Scale changed` (history_walk_line) answers the same
-    // comparison the lane makes, in both readings.
+    // pair answers the same comparison the lane makes, in both readings (no
+    // surface reads it: the field's declaration, history_diff.h).
     d.then_scale_token = scale_token_of(engine_block_of(then_settings));
     d.now_scale_token  = scale_token_of(engine_block_of(now_settings));
     d.scale_changed    = (d.then_scale_token != d.now_scale_token);
@@ -2813,7 +2813,7 @@ GuiHistoryPullOutcome run_history_pull(const GuiHistoryPullPlan&   plan,
     // and a terminal commit or pull in that time changes what a fast-forward
     // would mean.
     // The refs' own reading goes back with a refusal (`reading`), so the
-    // status the caller paints is what the refs show now, never the one the
+    // status the caller shows is what the refs show now, never the one the
     // press was planned on.
     std::string branch, from_sha, to_sha;
     const GuiHistoryPullPlanVerdict v =

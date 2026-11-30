@@ -9,13 +9,17 @@
 // THE RULE EVERY DOOR KEEPS: A COMMAND ACTS ONLY ON THE SURFACE IT WAS SENT
 // FROM. The view the user touched showed a snapshot (ui_snapshot.cpp), the
 // command carries that snapshot's session, and a command whose session is no
-// longer the live surface's is dropped whole: ON SCREEN IS AS PAINTED under
-// an asynchronous chrome. Behind that compare EACH DOOR RUNS THE VERY ACT THE
-// PAINTED SURFACE'S PRESS RUNS, so its refusals, cards and damage are that
-// act's own and nothing is decided twice.
+// longer the live surface's is dropped whole: INPUT ACTS ON THE PICTURE LAST
+// SHOWN (architect 2026-11-29) under an asynchronous chrome. Behind that
+// compare EACH DOOR RUNS THE SURFACE'S OWN ACT BODY (an answer's road, a
+// row's open, the overlays' one act body, the editor's own key), so its
+// refusals, cards and damage are that act's own and nothing is decided
+// twice.
 //
-// THE KEY TAP'S DOOR is ui_key_tap, in input_pointer.cpp beside the chord
-// table it reads.
+// THE KEY TAP IS THE ONE COMMAND WITH NO SESSION (the main page is none):
+// its door, ui_key_tap in input_pointer.cpp beside the chord table it reads,
+// judges the tap instead by the key's bits as last published and the glyph
+// the key wore when it was tapped.
 
 #include "input_handler.h"
 
@@ -93,8 +97,8 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
     // act code — its act and the word it wears now, so a button tapped on a
     // word it has since left finds none (overlay_buttons.h,
     // ui_overlay_button_act) — and then THE
-    // OVERLAYS' ONE ACT BODY (run_overlay_button), which reads the live face
-    // and hands the hold to the acts that admit one.
+    // OVERLAYS' ONE ACT BODY (run_overlay_button), which reads the live
+    // plan's enabled bit and hands the hold to the acts that admit one.
     case Kind::OverlayAct: {
         const uint64_t live =
             app.render_player.active ? app.render_player.session
@@ -133,8 +137,8 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
     }
 
     // A CARD'S DISMISSAL: this project's cards (the epoch), then the card's
-    // own lift (GuiNotifications::dismiss, which asks whether the card still
-    // stands).
+    // own dismissal (GuiNotifications::dismiss, which asks whether the card
+    // still stands).
     case Kind::CardDismiss:
         if (cmd.session != ui_snapshot_notices_epoch()) return;
         if (cmd.a <= 0) return;
@@ -218,8 +222,8 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
     }
 
     // A SCRUB'S GESTURE, THE SCRUBS' ONE RULE on a position instead of a
-    // pixel (input_pointer.cpp's score-scrub block owns the rule and its
-    // rulings): THE SOUND PAUSES WHILE THE KNOB IS HELD, a
+    // pixel (input_pointer.cpp's THE SCORE VIEWER'S SCRUB block states the
+    // rule and its rulings): THE SOUND PAUSES WHILE THE KNOB IS HELD, a
     // sounding transport paused at Begin; a Move seeks nothing (the score
     // viewer shows the page under the knob, display only); THE DROP COMMITS,
     // End seeking to the dropped position and a transport the gesture paused

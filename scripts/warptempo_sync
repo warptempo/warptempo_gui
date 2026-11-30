@@ -312,18 +312,19 @@ ADDED_KEYS_SHOWN="${ADDED_KEYS_SHOWN% }"
 # key of 2026-11-14 retired the same day: the width is 2 device px in the
 # program (src/gui/render.h's kWaveformSwitchPx); and bright_mix, the
 # theme's highlights' mix toward its ground, a tuning key of 2026-11-13
-# retired 2026-11-21: the mix fixed at 100, the program paints the theme's
-# own numbers; and icons, the icon set's key of 2026-11-17, retired
-# 2026-11-21: one set, Papirus, the program's drawings; and theme, the
-# window's theme key of 2026-11-05, retired 2026-11-21: one look, Arc-Dark,
-# the program's one theme; and the seven tuning keys retired 2026-11-22,
-# each now a constant in the program: key_height and key_width, the key's
-# box (36 x 28 U, Arc's icon button), and run_gap (6 U, Arc's toolbar
-# groups' gap), src/gui/render.h; lamp_hold_ms (85 ms, the tablet's own
-# value), src/gui/main.cpp; tooltip_delay_ms (GTK's own 500 / 60 / 500 ms
-# timeouts), src/gui/render.h; sweep_highlight (3 %, Arc's row-hover
-# white), src/gui/paint_handler.cpp; and waveform_fade_px (1 device px, the
-# whole doubling), src/gui/render.h; and the on-screen keyboard's three
+# retired 2026-11-21: the mix fixed at 100; and icons, the icon set's key
+# of 2026-11-17, retired 2026-11-21: one icon set, the program's own
+# (Material Symbols, 2026-11-29); and theme, the window's theme key of
+# 2026-11-05, retired 2026-11-21: one look (Material 3 in the system's
+# palette, 2026-11-29); and the seven tuning keys retired 2026-11-22
+# into constants of the program: key_height and key_width, the painted
+# key's box (36 x 28 U), and run_gap (6 U, the painted groups' gap);
+# lamp_hold_ms (85 ms, the painted title bar's lamps); tooltip_delay_ms
+# (500 / 60 / 500 ms, the painted tooltip's timing), those five gone with
+# the painted chrome; sweep_highlight (3 %, the sweep's white; the sweep's
+# highlight is Material's pressed state layer, apk/res/values/canvas.xml);
+# and waveform_fade_px (1 device px, the whole doubling: src/gui/render.h's
+# kWaveformFadeHundredths); and the on-screen keyboard's three
 # tuning keys of 2026-10-29, osk_key_w, osk_key_h and osk_font_px, retired
 # 2026-11-26 (the keyboard itself gone with the port to the system's
 # keyboard, 2026-11-29);

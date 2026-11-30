@@ -11,8 +11,8 @@ namespace {
 
 // ---------------------------------------------------------------------------
 // UTF-8, the editor's unit of movement (the contract is at the head of
-// text_editor.h). Indices stay BYTE indices — the shaped run addresses by byte
-// and so does `pending` — but every step that a user perceives as "one
+// text_editor.h). Indices stay BYTE indices — the EDITOR section and its
+// commands address by byte and so does `pending` — but every step that a user perceives as "one
 // character" moves a whole codepoint, so a multi-byte character can never be
 // half-deleted or caretted into.
 // ---------------------------------------------------------------------------
@@ -178,7 +178,7 @@ void enter(State& s, int target,
            bool iter_hops) {
     // EVERY ACTIVATION IS A NEW SESSION, including a retarget of a live editor
     // (the flag editor's) and a reopen of the same editor a keystroke after it
-    // closed: the published geometry of the old session must never be able to
+    // closed: a command sent under the old session must never be able to
     // name the new one.
     s.session           = next_session_id();
     s.target            = target;

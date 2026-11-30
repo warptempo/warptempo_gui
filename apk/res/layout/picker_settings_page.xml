@@ -3,7 +3,7 @@
      don't need anything fancy"; PickerSettingsSurface owns it), the content of
      its full-screen dialog (values/picker_settings.xml): a Material top bar at
      its stock height whose one control is THE BACK ARROW, the page's way out
-     (the lit Settings key's and the painted page's Close), and THE PAGE'S
+     (the overlay's Leave act, the lit Settings key's leave too), and THE PAGE'S
      TITLE, "Settings", as a stock top app bar carries one
      (docs/components/TopAppBar.md, app:title; architect 2026-11-30); under it
      the rows, a RecyclerView of two-line list items

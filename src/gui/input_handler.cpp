@@ -62,8 +62,8 @@ void GuiInputHandler::end_audition_for_press() {
 
 void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // The double tap's lifecycle, KEY half (the family at DoubleClickSurface,
-    // app_state.h): any chord between two taps (a roster lift, an on-screen
-    // keyboard key) breaks EVERY pending candidate (Marker, EmptyLane and
+    // app_state.h): any chord between two taps (a key's tap, an editor's
+    // command) breaks EVERY pending candidate (Marker, EmptyLane and
     // TrimBar alike) at this one chokepoint — no legitimate double tap types
     // a key between its two presses, and a cross-context consume (seed a
     // candidate, run a command, click again to consume in a different context)
@@ -124,7 +124,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // and outrank them); at most one stands. While one stands ITS ROUTER IS
     // THE WHOLE VOCABULARY, and the vocabulary is its opener's chords
     // (architect 2026-10-30: no keyboard stands under an overlay, and the
-    // roster lift its veil admits is the opener's, run_roster_key; the routers' contracts are at their
+    // roster tap its veil admits is the opener's, run_roster_key; the routers' contracts are at their
     // declarations). No key meets an overlay's own row press or scrub, the
     // touch window having one owner (the statement below at the gestures).
     if (app.render_player.active) {
@@ -250,7 +250,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // one nav drag and its pending click (scroll_drag, whose deferred click
     // reads playback state at the release), the marker flag's pending press,
     // the trim bar's deferred bound set (pending_click, whose act re-asks its
-    // gates LIVE at the lift) and the pending trim drag — and none of them can
+    // gates LIVE at the release) and the pending trim drag — and none of them can
     // meet a key between its press and its release.
 
     // THE `h` HISTORY MODE — its own keys. Placed HERE, directly over the
@@ -258,7 +258,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // convenience.
     //
     // (1) EVERY ENTRY REFUSAL THE MODE NEEDS HAS ALREADY RUN. A prompt,
-    // loading-or-absent audio, the editor text drag and any of the
+    // loading-or-absent audio and any of the
     // keyboard-modal editors all swallow the press above this line (and no key
     // meets a live pointer gesture at all), so `h` cannot open the mode in any
     // of those states and no predicate is re-tested here to say so. The full
@@ -276,9 +276,9 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // either allowlist: the view's acts push history, so opening it under a lit
     // lamp refuses with the lock's card, while the CLOSE edge stays ungated.
     // THE VIEW'S ALLOWLIST IS NOT ASKED HERE (architect 2026-10-30): every
-    // key that reaches the view is a roster lift, and a button whose chord
+    // key that reaches the view is a roster tap, and a key whose chord
     // the allowlist refuses wears the grey (history_mode_disables_button,
-    // the allowlist's one reader), its press consumed at the arm — and every
+    // the allowlist's one reader), its tap dropped at the door — and every
     // modifier twin a lit button can spell is admitted or the mode's own
     // (the account is at history_mode_allowlist_refuses). So a refused chord
     // never arrives, and the press that does falls to the ordinary dispatch.
@@ -501,8 +501,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         // cause is named, so its drift costs a missed card and never a wrong
         // one.)
         //
-        // WHO REACHES IT (the roster and the on-screen
-        // keyboard the two producers of every key, the keyboard never reaching
+        // WHO REACHES IT (the roster and the editors' commands the two
+        // producers of every key, the editors' keys never reaching
         // this gate): a GREYED button never does, its press being consumed at
         // ui_key_tap's as-published gate (the grey IS the message), and
         // every button whose chord — or any modifier twin it can spell — the
@@ -571,12 +571,12 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // W+target with the cent step's re-land contract in its own tail.
 
     // THE TWO AXES ARE REACHED THROUGH THE FOUR SELECTORS BELOW ALONE — the
-    // keys and the top icon row's two view pairs. (Bare 5 / 6, the tab pair
+    // keys and the chrome's two view pairs. (Bare 5 / 6, the tab pair
     // behind them, are the tab family's, handle_tab_switch_keys; architect
     // 2026-11-24.)
 
     // BARE 1 / 2 / 3 / 4 ARE THE SELECTORS, ONE AXIS EACH (architect
-    // 2026-10-14, the top icon row's two radio pairs): `1` is Source and `2`
+    // 2026-10-14, the chrome's two radio pairs): `1` is Source and `2`
     // Target (the audio view, the markers view untouched), `3` is Warp and
     // `4` Phase Reset (the markers view, the audio view untouched); the view
     // is the product of the two, both columns pairing with both audio views.
@@ -585,7 +585,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // in, I would expect always to cause it to pop out, because that's the
     // basic mechanism of the button; building a suction on the other one is
     // the right way to go": bare 3 under Warp selects Phase Reset), so every
-    // press moves its axis. The top icon row's pairs synthesize the four
+    // press moves its axis. The chrome's pairs dispatch the four
     // keys in the same order, the lit member's press popping through this same arm — the buttons and the
     // keys one rule by construction.
     //
@@ -637,8 +637,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // 2026-09-10): the padlock cannot lock a tab under a lit lamp, because
     // that state would leave the mode's own cells refusing with the TAB's sentence
     // and bare `i` — off the read-only list — unable to put the lamp out. The
-    // refusal is the gate's, on kIterationLockCard, with the top icon row's Read-Only
-    // button greyed beside it (iteration_lock_greys, app_state.h); nothing
+    // refusal is the gate's, on kIterationLockCard, with the chrome's Read-Only
+    // key greyed beside it (iteration_lock_greys, app_state.h); nothing
     // here forks, the chord never arriving under a lit lamp.
     // Pure view-state mutation: not undoable, not dirty;
     // silently persisted on the next Ctrl+S — WHICH THE LOCKED TAB CAN RUN
@@ -678,9 +678,9 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // consumed no-op. An act on the session as a whole, and the placement is
     // free: every state that must refuse the picker refuses it ABOVE this line
     // (a standing prompt, the player's and the picker's own routers,
-    // loading-or-absent audio, the editor text drag, any
+    // loading-or-absent audio, any
     // keyboard-modal editor) or inside the opener's own body, which is the
-    // road the top icon row's Open Project button takes and carries the gates for
+    // road the chrome's Open Project key takes and carries the gates for
     // both. Nothing
     // is restated here. THE `h` VIEW IS NOT ONE OF THOSE STATES (architect
     // 2026-08-29, "admit both"): its allowlist ADMITS this chord,
@@ -697,7 +697,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // placement is free on the same terms as Open's: every state that must
     // refuse it refuses it ABOVE this line (a standing prompt, the render
     // player's and the score viewer's routers, the
-    // loading gate, the editor text drag, any keyboard-modal editor) or inside
+    // loading gate, any keyboard-modal editor) or inside
     // the act's own body. THE PICKER'S ROUTER ANSWERS IT ABOVE TOO, with this
     // same body (2026-10-25, route_picker_key), so under the picker the act
     // runs without reaching this line. The `h` view and both locks ADMIT it (their
@@ -755,8 +755,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // are refused in the `h` view by that view's allowlist, which never names
     // them. Exact through the shared predicates (gui_input.h), so these
     // arms and the allowlist cannot drift; every refusal is the act's own
-    // card. The bottom icon row's Jump to Defining Marker dispatches Ctrl+J through
-    // here at its lift, and Ctrl+Shift+J at its long press.
+    // card. The chrome's Jump to Defining Marker key dispatches Ctrl+J through
+    // here at its tap, and Ctrl+Shift+J at its hold.
     if (is_copy_value_key(key, mods)) {
         copy_focused_marker_value();
         return;
@@ -799,19 +799,18 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         // or OtherFirst waiting on the other tab's unrendered preview, where
         // nothing plays and the preview is not ready. The readiness question
         // is a launch's alone; without the term the press (or the PLAY key's
-        // plain lift, which synthesizes it) would return here silently and
+        // tap, which dispatches it) would return here silently and
         // the act would go on when the preview landed.
         if (!audition_sequence_standing(app) &&
             app.active_audio_view == 'T' &&
             !playback.is_playing() &&
             !target_render.preview_ready()) {
-            // The refusal is silent (architect 2026-09-04): the status bar's
-            // process line carries the preview render's own `Updating...`
-            // while it runs, and the Play button greys on this very
-            // predicate, so the screen says why. That is the rule stated in
-            // notifications.h's silent list as the second member of the
-            // one-dimensional class — a bound key's refusal is silent when
-            // the status bar's process line already names the reason. Space
+            // The refusal is silent (architect 2026-09-04): the Play key
+            // greys on this very predicate, so no tap of it arrives here
+            // while the preview renders; no process line is published
+            // (architect 2026-11-29, ui_snapshot.h's head). That is the
+            // rule stated in notifications.h's silent list as the second
+            // member of the one-dimensional class. Space
             // stays bound: chord_is_bound lists it, so this silence is this
             // rule's and not an unbinding's.
             return;
@@ -974,7 +973,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // (label_paste_actionable: a focus standing in the warp column, the
     // payload addressed), refusing on the plain open's own sentence. The
     // `h` view never sends it: the key does not stand there
-    // (history_mode_hides_button, its plain chord off that allowlist).
+    // (history_view_hides_button, its plain chord off that allowlist).
     // THE ACT IS GuiFlagEditor::paste_payload_onto_selection, whose
     // declaration holds the contract: every selected marker's line replaced
     // by the clipboard's text through the editor's filter, cap and commit
@@ -983,7 +982,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // no clip, no text on it, a failed read — pastes nothing, silently. A member of
     // the warp status/value family, admitted in W+target as the editor's
     // commit is (the tail's contract at warpmarkers_ops.cpp's head). One
-    // act per press: the key does not repeat.
+    // act per press.
     if (is_label_paste_key(key, mods)) {
         selection.repair_last_selected();
         if (!label_paste_actionable(app)) {
@@ -1123,8 +1122,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         // CTRL+SHIFT+S IS THE PUBLISH CHORD, IN BOTH VIEWS (architect
         // 2026-11-24), carrying THE TWO ACTS (run_publish_chord's head owns
         // them): on the main page SAVE AND COMMIT, SAVE's long press, and in
-        // the `h` view FORCE SAVE AND COMMIT, the view's Save button, whose
-        // lift spells this chord there (run_roster_key) — the
+        // the `h` view FORCE SAVE AND COMMIT, the view's Save key, whose
+        // tap spells this chord there (run_roster_key) — the
         // pull, the check or the save and commit under the default title by
         // the GitHub status. CTRL+S IS THE PLAIN SAVE IN BOTH VIEWS (architect
         // 2026-10-10). Both chords are admitted by the read-only gate — a save
@@ -1173,8 +1172,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
             // (the twin rule, recorded at its arm in
             // redesign_button_enabled): in T+W its shift twin above — the
             // long press, glass's only road — still crosses and drops, so
-            // the button stays lit and its PLAIN lift reaches this card,
-            // synthesizing this very chord; it greys there only where the
+            // the key stays lit and its tap reaches this card,
+            // dispatching this very chord; it greys there only where the
             // hold would not act either — over a multi-selection whose every
             // place the group drop would skip, each past the painted edge
             // (architect 2026-11-10; phase_reset_drop_crossing_would_act) —
@@ -1194,7 +1193,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
             // millisecond; architect 2026-11-11, the parser's predicate
             // 2026-11-17; the P drop has none, anything goes there)
             // and the off-edge refusal (kMarkerDropOffEdgeCard — End at the
-            // whole-song zoom, then `s`). The key's lift reaches either only
+            // whole-song zoom, then `s`). The key's tap reaches either only
             // while the hold would still act: where neither form would, the
             // face is grey (redesign_button_enabled).
             card_op_refusal(notifications,
@@ -1227,8 +1226,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         // inherit at all — a fact about the column — while a missing
         // selection is a subject the user can supply. ONE CARD PER
         // PRESS: the op's identical leading return is the belt below it and
-        // stays silent, and the button greys on this same predicate, so no
-        // lift reaches this line.
+        // stays silent, and the key greys on this same predicate, so no
+        // tap reaches this line.
         if (!inherit_toggle_actionable(app)) {
             const char* card = "Select a marker to convert";
             switch (app.active_markers_view) {
@@ -1254,8 +1253,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // 3 x 3 x 2 one. Ctrl-and-shift exact.
     //
     // IT IS THE INHERIT TOGGLE'S OWN LETTER AND ITS OWN BUTTON: the tie has
-    // no button of its own — it rides IconMarkerInherit's
-    // chrome_shift_hold_ms() long press (redesign_button_shift_admits,
+    // no button of its own — it rides IconMarkerInherit's hold, the
+    // system's long click (redesign_button_shift_admits,
     // app_state.h), which is where the two acts' relation is argued.
     //
     // BOTH COLUMNS, and the LIT one: the body takes the active column, which
@@ -1298,8 +1297,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // picks which of the two it is, while the P column gets a fact about the
     // column — a phase reset carries no tempo at all, so the W sentences would be false there whenever warp
     // markers do carry terms. The op's identical leading return is the belt
-    // below it and stays silent; the Flatten button greys on the CLEAR kind,
-    // so a plain lift never reaches this line while a shifted one still can
+    // below it and stays silent; the Flatten key greys on the CLEAR kind,
+    // so a tap never reaches this line while a hold still can
     // (the twin rule).
     if (key == GuiKeys::F && ctrl && !alt) {
         const TempoFlattenKind kind =
@@ -1335,8 +1334,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         // button's face reads too, and the one card names the missing
         // subject. ONE CARD PER PRESS — both ops' leading
         // marker_selection_standing returns are the belts below and stay
-        // silent — and the Disable button greys on this same predicate, so
-        // its lift never reaches here.
+        // silent — and the Disable key greys on this same predicate, so
+        // its tap never reaches here.
         if (!marker_selection_verb_actionable(app)) {
             notifications.notify(
                 AppState::NotificationClass::Normal,
@@ -1350,7 +1349,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         // the predicate by grammar (marker_selection_holds_label_definition,
         // app_state.h), so the same card answers there. The Disable button's
         // face stays on the plain predicate above (the twin rule), so its
-        // shifted lift reaches this card.
+        // hold reaches this card.
         if (shift && !marker_selection_holds_label_definition(app)) {
             notifications.notify(
                 AppState::NotificationClass::Normal,
@@ -1500,11 +1499,11 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // step body — adjust_iter_bound_cents on the warp column and
     // adjust_iter_bound_hops on the phase-reset one — whose refusal this arm
     // cards exactly as it cards the tempo step's. THIS ARM IS THE VALUE STEP — the chord's name — and the cell
-    // is its subject. SAME LADDER: the bound step takes no repeat bit and no
-    // coalescing at all (2026-09-10 — it records nothing, so a held run has no
-    // burst to open or merge into and simply steps), while the tempo step
-    // keeps both, under its own GestureKind. The
-    // Up/Down buttons' face forks on the same axis.
+    // is its subject. SAME LADDER: the bound step takes no
+    // coalescing at all (2026-09-10 — it records nothing, so a run of taps
+    // has no burst to open or merge into and simply steps), while the tempo
+    // step coalesces under its own GestureKind (undo.h's tap window). The
+    // Up/Down keys' face forks on the same axis.
     //
     // AND UNDER A LIT LAMP ONLY THE BOUND ARM IS REACHED: the composed gate
     // above admits Up/Down exactly on a bound axis (iteration_lock_key_blocked),
@@ -1525,11 +1524,11 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
             // HOPS of the analysis lattice, so the same chord at the same
             // magnitude runs that column's step there. It is the one fork this
             // arm makes for the second column — every predicate the faces and
-            // the tooltips read forks inside its own body — and the ladder is
-            // the same on both, each domain reading the signed magnitude as
-            // its own unit. NEITHER TAKES THE REPEAT BIT (2026-09-10): the
-            // bound step records nothing, so a held run has no burst to open
-            // or merge into and simply steps.
+            // the hover names read forks inside its own body — and the ladder
+            // is the same on both, each domain reading the signed magnitude as
+            // its own unit. NEITHER COALESCES (2026-09-10): the
+            // bound step records nothing, so a run of taps has no burst to
+            // open or merge into and simply steps.
             if (app.active_markers_view == 'P') {
                 card_op_refusal(notifications,
                                 phase_resets.adjust_iter_bound_hops(
@@ -1605,8 +1604,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // history_mode_key_blocked above) — the view's own road, with no list
     // (architect 2026-08-29: "overengineered; I don't really need it": `,`
     // and `.` already walk the members and the lane shows the one they stand
-    // on). THE ONE PRODUCER is the top icon row's load button, which
-    // synthesizes exactly this bare chord through the chord table, its face
+    // on). THE ONE PRODUCER is the chrome's Load in Place key, which
+    // dispatches exactly this bare chord through the chord table, its face
     // dead outside the `h` view (the record is at its roster entry), so
     // outside the view the press does nothing; the PLAYER's pointer opener is
     // Play renders. THE LOCK BLOCKS IT (2026-09-01, read_only_key_blocked).
@@ -1696,12 +1695,12 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         // marker in target view — so the card needs no column fork.
         // IT ASKS THE OWNER AND NOT THE COMPOSED PREDICATE, and the
         // difference is the CARD: horizontal_arrow_step_actionable carries
-        // the marker's own WALL term for the Left / Right buttons' face, and
+        // the marker's own WALL term for the Left / Right keys' face, and
         // this sentence is about the VIEW — raising it for
         // a marker resting on frame 0 would be a lie. The wall's refusal is
         // the twins' own and it is SILENT (a benign one-dimensional refusal
         // already at its state), so a walled press still runs the act and the
-        // act still writes nothing. The buttons grey on both terms, so a lift
+        // act still writes nothing. The keys grey on both terms, so a tap
         // reaches neither line.
         if (!active_column_authoring_allowed(app)) {
             notifications.notify(
@@ -1816,9 +1815,9 @@ void GuiInputHandler::run_undo_redo_command(bool redo) {
     // sentence — a wrong cause. The pair NAMES THE ACT rather than saying
     // "turn off grid iterations first" like every other site under this
     // lock: a user who just pressed Ctrl+Z is asking about undo. Both
-    // buttons grey on the same fact (history_step_actionable's third term),
-    // so no lift reaches this line; the sentence is THIS KEY'S alone since
-    // 2026-09-12, when the refusal-reason tooltip lines went — the greyed
+    // keys grey on the same fact (history_step_actionable's third term),
+    // so no tap reaches this line; the sentence is THIS KEY'S alone
+    // (2026-09-12: no hover name carries a refusal's reason) — the greyed
     // pair names its own act and nothing more.
     // The chord IS admitted by iteration_lock_key_blocked precisely so
     // this arm can speak.
@@ -1871,7 +1870,7 @@ void GuiInputHandler::run_undo_redo_command(bool redo) {
 // gates — the prompt, the two folder-overlay contents, every editor —
 // and the `h` view's gate are the CALLER'S to drop (GuiCarTransport::admits),
 // and chord_is_bound answers true for both chords, which the helpers ask
-// anyway. Then the command itself, as a deliberate press (no repeat).
+// anyway. Then the command itself, as a deliberate press.
 // ON_KEY'S NO-PIECE GATE IS NOT ASKED: the car's hook drops every command
 // under the open's presentation hold (run_project's hook block, main.cpp),
 // which stands until the load has installed the audio, so no car press
@@ -1892,15 +1891,14 @@ void GuiInputHandler::run_undo_redo_without_key(bool redo) {
                                  std::move(sentence));
     };
     // AN EDITOR SWALLOWS THE CHORD IN SILENCE (2026-10-25; the one predicate
-    // for a keyboard-taking modal), its text drag with it — a text drag
-    // exists only under an editor.
+    // for a keyboard-taking modal).
     if (keyboard_modal_editor_active()) return;
     if (keyboard_owned_by_pointer_gesture()) {
         card_bound(kKeysDuringDrag);
         return;
     }
     // THE READ-ONLY CARD NAMES THE ACT by the roster's own word for it, the
-    // Undo / Redo key's tooltip (redesign_button_tooltip's line 1).
+    // Undo / Redo key's hover name (redesign_button_tooltip's line 1).
     const char* act =
         redesign_button_tooltip(redo ? RedesignButton::Redo
                                      : RedesignButton::Undo).line1;
@@ -2036,7 +2034,7 @@ bool GuiInputHandler::jump_playhead_to_focused_marker(MarkerLandingFrame frame) 
     // marker-lane-owns-the-playhead rule and the caller inventory live). NOT
     // move_playhead_to, which
     // would scroll the viewport a second time before the centering below.
-    // The owner OWNS the damage: full waveform area + the clock cell on a land that
+    // The owner OWNS the damage: the full waveform area on a land that
     // MOVES, and an early return on a land onto the sample the playhead already
     // holds — nothing moved there, so nothing needs erasing. IT ALSO ENDS THE
     // A/B AUDITION, being one of the two playhead movement owners (the rule at
@@ -2133,8 +2131,8 @@ void GuiInputHandler::run_center_command() {
         // the live stores, which the lane is not showing. `c` with nothing
         // focused is a zoom and a recenter, camera and nothing else.
         // THE RANGE TEST IS THE FORK'S ONE OWNER
-        // (center_command_lands_on_focus, app_state.h — the Center button's
-        // hint reads it too, "Center on focus" / "Center on playhead").
+        // (center_command_lands_on_focus, app_state.h — the Center key's
+        // hover name reads it too, "Center on Focus" / "Center on Playhead").
         if (center_command_lands_on_focus(app)) {
             const int focus = app.history_mode.focus;
             // The stop stands on the focused arm alone here, while the live
@@ -2188,7 +2186,7 @@ void GuiInputHandler::run_center_command() {
     // the playhead lands there, the other members keeping their stems.
     // (The jump's own no-focus return is center_command_lands_on_focus's live
     // arm — the focus atom — plus an out-of-range belt the faces accept
-    // reading unrepaired; the Center button's hint reads that predicate.)
+    // reading unrepaired; the Center key's hover name reads that predicate.)
     // THE CAMERA IS STATED, NOT INHERITED (architect 2026-09-04): `c` frames,
     // always and by its own name, so it hands the jump
     // MarkerLandingFrame::Center rather than taking a default. Its own
@@ -2227,10 +2225,10 @@ OverviewCommandTarget overview_command_target(const AppState& app,
                                               const GuiAudio& audio) {
     OverviewCommandTarget t;
     // NO PIECE, NO ACT: while there is nothing to dispatch on (a set before
-    // its load has installed the audio — the open's hold's one frame paints
-    // this face, platform.h's head) the fork answers the no-op through the
+    // its load has installed the audio — the open's hold, platform.h's
+    // head) the fork answers the no-op through the
     // one owner the roster's grey reads
-    // (no_audio_to_dispatch_on), so the tooltip over the grey face names the
+    // (no_audio_to_dispatch_on), so the hover name of the greyed key names the
     // act plainly and nothing below reads the working column before a load
     // publishes it.
     if (no_audio_to_dispatch_on(app, audio.total_frames())) {
@@ -2274,7 +2272,7 @@ void GuiInputHandler::run_overview_command() {
     // viewport position").
     //
     // THE FORK is overview_command_target's, one owner shared with the Zoom
-    // to Fit button's face and tooltip; its three arms:
+    // to Fit key's face and hover name; its three arms:
     //
     // FIRST PRESS (ZoomOut): STAMP the zoom level, the viewport start and the
     // resting playhead into the active tab's OverviewRecall, with the audio
@@ -2860,8 +2858,8 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     // paints from the trim's source-frame bounds every frame, crossing them
     // into whichever domain is live, so the flip owes it nothing.
     // EVERY CALLER OF THIS CHOKEPOINT GETS IT: the absolute Source / Target
-    // selectors on bare 1 / 2 (and the top icon row's Source / Target pair,
-    // which synthesizes them), bare `i`'s own crossing into target, and the
+    // selectors on bare 1 / 2 (and the chrome's Source / Target pair,
+    // which dispatches them), bare `i`'s own crossing into target, and the
     // undo/redo restore's audio-view tag. A carried PHASE-RESET selection
     // rides it exactly as a warp one does, both columns pairing with both
     // views.
@@ -2962,8 +2960,8 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
         static_cast<int64_t>(std::nearbyint(new_vp_d));
 
     // Clamp viewport into the new domain's bounds, then full-window
-    // invalidate so the top icon row's lit S/T pair, the waveform
-    // surface, and the playhead column all repaint in one frame.
+    // invalidate so the waveform surface and the playhead column repaint
+    // in one frame (the lit S/T pair is the chrome's, the KEYS section's).
     // THE FLIP PUTS THE HOLD OUT HERE AND DERIVES NOTHING (architect
     // 2026-09-29): an S/T flip is always a changed camera at the chokepoint,
     // and unlike the tab switch it does not re-derive the bit on arrival —
@@ -3015,7 +3013,7 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     // One-shot discrete jump with a domain change: is_target, the viewport, and
     // the warp_frame_map hash all flip, so the displayed plate must change. Render it
     // synchronously and publish the displayed fingerprint now, so the
-    // icon row's lit S/T pair and the playhead column do not repaint a frame
+    // playhead column does not repaint a frame
     // ahead of the deformed waveform. The plate is built from source audio plus
     // the live warp_frame_map, independent of the target render buffer, so this is
     // unaffected by the ensure_ready / rebind_to_source below.
@@ -3113,8 +3111,8 @@ void GuiInputHandler::drop_phase_reset_crossing() {
     // ALREADY CROSSED, NOTHING TO DO (architect 2026-08-30): the chord IS
     // the crossing from the warp column, so with the P column standing — S+P
     // or T+P — the act refuses WHOLE, before any switch, and says so. Bare `s`
-    // is untouched (in the P column it is the drop). The Drop button's shift
-    // lift and the glass long press synthesize this same chord and meet this
+    // is untouched (in the P column it is the drop). The Drop key's hold
+    // dispatches this same chord and meets this
     // same refusal; its face greys past the lock only where NEITHER form
     // would act (the twin rule's arm at redesign_button_enabled): in the P
     // column the plain drop is live wherever its own refusals leave it so,
@@ -3122,7 +3120,7 @@ void GuiInputHandler::drop_phase_reset_crossing() {
     // greys where the chord's two forms below refuse and bare `s` is dead
     // beside them (phase_reset_drop_crossing_would_act, architect
     // 2026-11-10 and 2026-11-11). Its
-    // tooltip's shift line drops exactly where the chord would refuse (the
+    // hover name's hold line drops exactly where the chord would refuse (the
     // stateful overload, on that same predicate).
     if (!phase_reset_drop_crossing_actionable(app)) {
         notifications.notify(AppState::NotificationClass::Normal,
@@ -3175,7 +3173,7 @@ void GuiInputHandler::set_tab_read_only(char tab_view, bool value) {
     // damage only when the named tab is the active one, history-less — is at
     // the declaration
     // (input_handler.h). The one caller is the bare-`o` arm above, which the
-    // icon row's Read-Only button reaches by synthesizing that press.
+    // chrome's Read-Only key reaches through that chord.
     ViewState& band = (tab_view == 'B') ? app.tab_b : app.tab_a;
     if (band.read_only == value) return;
     band.read_only = value;
@@ -3185,7 +3183,7 @@ void GuiInputHandler::set_tab_read_only(char tab_view, bool value) {
 void GuiInputHandler::set_show_waveform_magnification(bool desired) {
     // The contract — sole writer, sticky, history-less, the gain kick — is
     // at the declaration (input_handler.h). TWO CALLERS: the bare-backtick
-    // arm, which the icon row's button reaches by synthesizing that press,
+    // arm, which the chrome's MAGNIFY key reaches through that chord,
     // and the open's deferred seat (settle_pending_magnification).
     const uint64_t prior_gain_hash = viewport.waveform_gain_hash();
     app.show_waveform_magnification = desired;

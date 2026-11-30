@@ -15,8 +15,8 @@
 namespace {
 
 // THE SAVE'S OWN FAILURE, one composer for the three write arms (architect
-// 2026-09-02; the two-clause shape the same day): a deliberate Ctrl+S that
-// could not write is answered with words rather than with a Save button
+// 2026-09-02; the two-clause shape the same day): a deliberate save that
+// could not write is answered with words rather than with a Save key
 // that simply stays lit, which is what the strictness ruling asks of every refusal
 // that has a reason (notifications.h). BOTH CLAUSES ARE COMPOSED HERE
 // (GuiFailure, failure.h): the DIAGNOSTIC is the arm's own stderr line, the
@@ -24,8 +24,9 @@ namespace {
 // CLAUSE naming the file THE BASENAME RULE'S WAY — the bare filename, not the
 // folder-and-file form the loaders' composer produces (shown_project_path,
 // device_config.h), because these three paths are the OPEN project's own
-// sidecars: the folder is the one the window title already names, so the file
-// alone identifies which of the three writes fell over. `report` below is the
+// sidecars: the folder is the piece the chrome's top bar already names, so
+// the file alone identifies which of the three writes fell over. `report`
+// below is the
 // one place either clause reaches its surface.
 GuiFailure save_write_failure(const char* stderr_tag, const std::string& path) {
     GuiFailure f;
@@ -55,9 +56,8 @@ bool GuiSaveOps::save() {
     // is no concurrent writer of those three paths at all (a second checkpoint
     // act is already refused, single-in-flight).
     //
-    // ONE TERM, EVERY CALLER: the Ctrl+S dispatch, the editors' own Ctrl+S
-    // admission (route_modal_editor_key), the picker's router's Ctrl+S and
-    // the close prompt's Save answer all funnel through
+    // ONE TERM, EVERY CALLER: the Save key's tap (Ctrl+S's dispatch,
+    // save_from_key) and the close prompt's Save answer funnel through
     // here, so the lockout needs no second spelling.
     //
     // THE CLOSE PROMPT'S Save answer IS REACHABLE HERE, and it answers with the arm
@@ -79,12 +79,10 @@ bool GuiSaveOps::save() {
     //
     // A CARD, raised here for every caller (architect 2026-09-24: "cards
     // being preferred over no-ops on a face that falsely advertises an
-    // action"). The Save button's grey on this same bit is not the message:
-    // it is not what a reader sees on every road the key reaches — under the
-    // render player, whose router passes Ctrl+S through, the roster is greyed
-    // by the overlay and says nothing about the checkpoint, and under the
-    // picker likewise; no router cards the bit itself, every one defers to
-    // this arm. The close prompt's Save answer
+    // action"). A grey Save key is not the whole message: the close prompt's
+    // Save answer reaches here with no key to grey, and no other road cards
+    // the bit itself, every one deferring to this arm. The close prompt's
+    // Save answer
     // inherits it as it inherits the write arms' cards: the refusal takes the
     // prompt's "Retry the failed save?" rung and the card is its reason. The
     // commit act's prelude save never meets it (ordering, above), and the
@@ -144,7 +142,7 @@ bool GuiSaveOps::save() {
     }
 
     // .phaseresetmarkers is the companion authoring sidecar to .warpmarkers.
-    // Empty phase-reset lists serialize as empty files, keeping Ctrl+S
+    // Empty phase-reset lists serialize as empty files, keeping the save
     // symmetric and preventing stale on-disk resets without making absence
     // carry meaning.
     if (!app.phaseresetmarkers_path.empty()) {
@@ -156,7 +154,7 @@ bool GuiSaveOps::save() {
         }
     }
 
-    // .settings carries settings/state that Ctrl+S persists, so a failed
+    // .settings carries settings/state that a save persists, so a failed
     // write fails the save: dirty must survive so the unsaved-work question
     // can offer retry instead of silently baselining in-memory-only state.
     if (!app.settings_path.empty()) {
@@ -188,10 +186,10 @@ bool GuiSaveOps::save() {
     // Save's dot goes out.
     //
     // NO DAMAGE REQUEST HERE: the save's displays are Save's grey and its
-    // dot (plain_save_actionable, save_badge_shown), which the roster's
-    // per-tick face comparator repaints and the snapshot republishes when
-    // note_saved's recompute_dirty drops the flag and the baselines move
-    // (main.cpp).
+    // dot (plain_save_actionable, save_badge_shown), which the snapshot's
+    // KEYS section republishes on the tick after note_saved's
+    // recompute_dirty drops the flag and the baselines move
+    // (ui_snapshot.cpp's write_keys).
     app.saved_settings_text = live_settings_text(app);
     take_saved_markers_baseline(app);
     undo.note_saved();

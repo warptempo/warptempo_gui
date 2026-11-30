@@ -557,9 +557,9 @@ void GuiInputHandler::open_batch_progress(int total) {
     bp.session = text_editor::next_session_id();
     bp.index   = 1;
     bp.total   = total;
-    // A modal OPEN damages the whole window: the top icon row greys (its
-    // keys' fades, AppState::FaceFades) and the status bar goes blank
-    // (status_bar_text) under the Material page (ModalSurface.java).
+    // A modal OPEN damages the whole window, the prompts' own open; the
+    // page is the Material chrome's (ModalSurface.java), the keys greyed
+    // under it through the KEYS section (roster_greyed_whole).
     viewport.invalidate_all();
 }
 
@@ -574,8 +574,8 @@ void GuiInputHandler::set_batch_progress_index(int index) {
 void GuiInputHandler::close_batch_progress() {
     if (!app.batch_progress.active) return;
     app.batch_progress = AppState::BatchProgress{};
-    // The page leaves: the status bar's line comes back and the top icon
-    // row fades back — a whole-window damage, as a prompt's answer takes.
+    // The page leaves: a whole-window damage, as a prompt's answer takes;
+    // the keys come back live through the KEYS section.
     viewport.invalidate_all();
 }
 
@@ -632,15 +632,15 @@ void GuiInputHandler::dispatch_next_batch_entry() {
             // A SHORT SWEEP SAYS SO (architect 2026-09-02). The stderr line
             // stays whole; the card is the sweep's own answer on screen, since
             // a run that produced fewer cells than it counted up to looks
-            // exactly like one that produced them all — the progress line is
+            // exactly like one that produced them all — the progress page is
             // gone by then either way. A COMPLETE sweep says nothing (a
             // render's completion is not notified), and a CANCELLED one says
             // nothing either: the cancel is his deliberate act, and the
             // progress page closing as the cancel lands is its answer
-            // (2026-10-14) — the sweep's line stands from its first cell's
-            // dispatch until this terminal, whichever branch reaches it, and
-            // this clear
-            // (finalize_render_run, just below) is the one that takes it down.
+            // (2026-10-14) — the page stands from the batch's dispatch until
+            // this terminal, whichever branch reaches it, and this terminal's
+            // close or swap (close_batch_progress,
+            // swap_batch_progress_for_player, just below) takes it down.
             // WHAT M COUNTS IS DISPATCHED CELLS (recorded 2026-09-02):
             // `batch_.reqs` holds the cells the BUILD produced, and a cell the
             // build itself rejected (compute_base_tempo_scale or
@@ -981,17 +981,17 @@ bool GuiInputHandler::render_bpm_sweep() {
         return false;
     }
 
-    // The batch's DISPLAY label — the progress line's counted noun and the
-    // stderr summary's tag, both fed from this one string. "BPM iterations"
-    // (the architect's naming, 2026-08-31) puts ONE noun through the
-    // control's own name, this line and the sweep's twin: the counted things
-    // ARE the command's iterations — the line says what the numbers count,
-    // the cells, not a quantity. It is NOT that name's constant — the button says
-    // "BPM Iterations" in the Title Case a control's name takes
-    // and this string is a card's, a description, so they share the words and
+    // The batch's label — the stderr summary's tag (the progress page shows
+    // "Rendering..." and the count alone, AppState::BatchProgress). "BPM
+    // iterations" (the architect's naming, 2026-08-31) puts ONE noun through
+    // the control's own name and the sweep's twin: the counted things
+    // ARE the command's iterations — the summary says what the numbers
+    // count, the cells, not a quantity. It is NOT that name's constant — the
+    // key says "BPM Iterations" in the Title Case a control's name takes
+    // and this string is a description, so they share the words and
     // not the spelling. "BPM" is
     // capitalized always (architect 2026-08-02): it is an acronym, not a
-    // sentence position, so both surfaces carry the caps, and "iterations"
+    // sentence position, and "iterations"
     // beside it stays lowercase for the reason the grid batch's does. It is
     // NOT the folder token above.
     if (async_renderer.is_busy()) {

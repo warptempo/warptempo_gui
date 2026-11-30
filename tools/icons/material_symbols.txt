@@ -21,7 +21,7 @@
 # A PICK MARKED `nearest` is the closest glyph the set holds by its name, not
 # its own drawing; the architect re-picks by editing a line and rerunning.
 
-## Top icon row
+## The top row
 folder_open                 lit       Open Project (door)
 save                        outlined  Save
 commit                      outlined  Save, history view face: Force Save and Commit
@@ -31,7 +31,7 @@ undo                        outlined  Undo
 redo                        outlined  Redo
 fiber_manual_record         outlined  Render
 cancel                      outlined  Render, face while rendering: Cancel
-zoom_in                     outlined  Zoom In (the Zoom menu's key wears it)
+zoom_in                     outlined  Zoom In
 zoom_out                    outlined  Zoom Out
 fit_screen                  outlined  Zoom to Fit
 zoom_in_map                 outlined  Zoom to Fit, recall face
@@ -66,7 +66,7 @@ navigate_before             outlined  Older
 navigate_next               outlined  Newer
 check                       outlined  Load in Place
 
-## Bottom icon row
+## The bottom row
 content_copy                outlined  Copy Phase Resets
 content_paste               outlined  Paste Phase Resets
 content_paste_go            outlined  Clipboard menu item: Paste Their State
@@ -92,7 +92,7 @@ play_arrow                  outlined  Play
 stop                        outlined  Play, face while playing: Stop
 
 ## The menus
-more_vert                   outlined  Overflow and More menus
+more_vert                   outlined  The three-dot menu's key
 
 ## Render player
 repeat_one                  lit       Repeat One

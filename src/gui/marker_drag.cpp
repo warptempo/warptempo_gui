@@ -261,7 +261,7 @@ bool MarkerDragOps::begin_drag(int hit, double mouse_x) {
 // the marker drag and anything that would follow"), AND THIS BODY DECLARES
 // NONE OF ITS OWN: its two writers do. THE TOW (Viewport::tow_playhead_to)
 // damages the playhead's old and new columns on the plate basis — the head
-// in the ruler and the line on the canvas — and the clock cell; THE FLAG
+// in the ruler and the line on the canvas; THE FLAG
 // CACHE'S REBUILD, run in this event (Viewport::refresh_flag_cache), damages
 // what it changed (maybe_rebuild_flag_cache's tail, waveform_cache.cpp): the
 // dragged cue's chip and label where they stood and where they stand — and
@@ -275,8 +275,8 @@ bool MarkerDragOps::begin_drag(int hit, double mouse_x) {
 // part in a deferred promote's window). NOTHING ELSE MOVES IN A MOTION: the
 // plate, the center lines and the ruler stand (the basis is frozen), no strike
 // changes (the red sets read the committed store, re-evaluated at the
-// commit), the trim is not written, and the keys whose face reads the
-// cursor are repainted by the tick's comparator when they flip. The arming
+// commit), the trim is not written, and the keys that read the cursor are
+// the KEYS section's, published at the tick. The arming
 // press and the release keep their own whole-area damage (the click act's
 // select and land; commit_drag).
 void MarkerDragOps::apply_drag_motion(double raw_delta) {
@@ -368,7 +368,7 @@ void MarkerDragOps::apply_drag_motion(double raw_delta) {
     // inactive here, and the writer below only ever writes the resting cursor.
     // THE TOW SCROLLS NOTHING (architect 2026-09-24): the writer is
     // Viewport::tow_playhead_to — the cursor write, the playhead's own
-    // narrow damage with the clock cell's (2026-11-16) and no keep-visible
+    // narrow damage (2026-11-16) and no keep-visible
     // edge-align — never move_playhead_to,
     // whose reseat scrolled the viewport to an offscreen cursor. The
     // motion-clamped proposal stays inside the visible strip EXCEPT on a grab

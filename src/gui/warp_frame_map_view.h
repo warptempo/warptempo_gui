@@ -115,9 +115,8 @@ const TargetWarpFrameMapCache& target_view_warp_frame_map_cached(
 // PROPAGATE'S. The act and face readers that ask whether the render
 // normalizes a marker read `collapsed` (the one normalization that is not
 // already walled on the marker's kind — (2) reddens only refs and
-// definitions). `red` is read by its painters — the warp flag pass
-// (waveform_cache.cpp's W and M arms), the open marker-lane field's face
-// (render.cpp) and the cut-label tooltip's struck run — and by ONE ACT
+// definitions). `red` is read by its painter — the warp flag pass
+// (waveform_cache.cpp's W and M arms) — and by ONE ACT
 // FAMILY, ON THE STRIKE AS PAINTED: the phase-reset copy and its two pastes
 // refuse a range holding a struck row, and COPY and PASTE grey on it
 // (architect 2026-11-17: "phase rest copy and apste shoudl fails and card
@@ -242,18 +241,18 @@ bool waveform_magnified(const AppState& app);
 bool waveform_magnification_toggle_actionable(const GuiAudio& audio);
 
 // CAN THE MAGNIFY KEY BE PRESSED — ONE PREDICATE, TWO READERS: the
-// Toggle Waveform Magnification button's face (redesign_button_enabled), which
-// greys while it is false — the per-tick roster comparator (main.cpp) repaints
-// the face on the frame the verdict flips — and the bare backtick's arm
+// Toggle Waveform Magnification button's enabled bit (redesign_button_enabled),
+// which greys it while it is false — the KEYS section (ui_snapshot.cpp)
+// republishes it on the tick the verdict flips — and the bare backtick's arm
 // (input_key_dispatch.cpp), which refuses on a Normal card while it is false.
 // TWO TERMS: the curve is ready (waveform_magnification_toggle_actionable
 // above), AND NO SEAT IS OWED (AppState::magnification_seat_pending false;
 // architect 2026-11-24). The second closes the window between the tick's
-// head, where the deferred seat asks the readiness, and a paint, where the
-// gain worker may have published the readiness meanwhile: without it the
-// face would read live over the still-dark bit for one frame. With it the
-// key stays greyed until the next tick's head seats the lamp, so its first
-// enabled face is the seated, lit one (GuiInputHandler::seat_lit_lamps'
+// head, where the deferred seat asks the readiness, and the KEYS section's
+// publish, where the gain worker may have published the readiness
+// meanwhile: without it the key would read live over the still-dark bit for
+// one tick. With it the key stays greyed until the next tick's head seats
+// the lamp, so its first enabled face is the seated, lit one (GuiInputHandler::seat_lit_lamps'
 // promise). Once true it stays true for the life of the audio object (the
 // seat is owed only from the open), so a lit lamp can always be put out.
 bool waveform_magnification_key_actionable(const AppState& app,
@@ -396,7 +395,7 @@ inline int64_t viewport_end_sample(int64_t vp_start, double spp, int w) {
 // recommend."): the span is nearbyint(w·q) (viewport_end_sample), so
 // span = w·q + d with |d| <= 1/2 and span / w = q + d / w; q is n / 16, so
 // 16 · span / w = n + 16·d / w, off the whole n by at most 8 / w — under a
-// half at every width over 16 px (0.0036 at the tablet's 2252) — and the
+// half at every width over 16 px (0.0035 at the tablet's 2304) — and the
 // nearest sixteenth is q EXACTLY, whatever the width. (A width that is a
 // multiple of 16 makes d zero and the re-rounding the identity.) 0.0 on a
 // non-positive width or span.
@@ -700,8 +699,8 @@ inline double strip_anchor_stem_x(double displayed, double vp_start,
 // real place, displayed_frame_at_x above; the nudge is one millisecond,
 // position_nudge.h), so these two only READ where a frame stands: the
 // column for the off-edge authoring refusal (source_frame_off_right_edge
-// below), the exact x for the flag editor's unrolled box (render.cpp), the
-// ADD SEL sweep's membership and the nudge's held place.
+// below), the exact x for the ADD SEL sweep's membership and the nudge's
+// held place.
 //
 // THE BASIS IS THE CALLER'S, AND EVERY GESTURE PASSES THE ITEM BASIS
 // (architect 2026-09-24, strictly as painted: a gesture runs on ONE painted

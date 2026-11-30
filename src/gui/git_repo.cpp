@@ -241,7 +241,7 @@ std::string base64_unpadded(const unsigned char* bytes, std::size_t n) {
 }
 
 // THE CREDENTIAL IS THE DEPLOY KEY AND NOTHING ELSE. SSH key authentication
-// only (an https remote never reaches here — open_remote_session refuses it
+// only (an https remote never reaches here — prepare_remote_session refuses it
 // first), and ONE OFFER: libgit2 asks again when the server refuses a key, and
 // a second answer would be the same key refused forever, so the second ask
 // ends the fetch or the push.

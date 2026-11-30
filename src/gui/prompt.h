@@ -18,11 +18,11 @@
 // project picker's commit and Revert — the ONE close road, which is why the
 // render player's close, the picker's close on the exit road and the modal
 // editors' abandon all live inside it) and
-// activate_response (called by the prompt's word buttons through the
-// pointer's shared dispatch). The other two former lambdas (open_unsaved,
+// activate_response (called by the Answer command's door,
+// GuiInputHandler::on_ui_command, for the Material dialog's buttons). The other two former lambdas (open_unsaved,
 // proceed) are private helpers; they have no callers outside this cluster.
 //
-// save_markers is reached through save_ops. viewport, phase_reset_propagate,
+// The save is reached through save_ops (GuiSaveOps::save). viewport, phase_reset_propagate,
 // and gui are reached directly.
 
 // WHAT A CLOSE COMPLETES — the one close road, three targets (architect
@@ -100,7 +100,7 @@ struct GuiPrompt {
     // UNDER THE REOPEN AND THE REVERT (architect 2026-10-25, an overlay
     // stands under its own question): with a picker up, those two targets
     // come only from the picker itself (its pick and its Revert), so
-    // their question paints over its list, Cancel returns to it, and the
+    // their question stands over its list, Cancel returns to it, and the
     // completion ends it with the session.
     //
     // THE REVERT TARGET ASKS A DIFFERENT QUESTION AND NOTHING ELSE: every step

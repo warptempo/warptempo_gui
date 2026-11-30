@@ -57,7 +57,8 @@ namespace GuiKeys {
     constexpr GuiKey Down       = 0xff54;
     constexpr GuiKey End        = 0xff57;
     constexpr GuiKey Delete     = 0xffff;
-    // THE ON-SCREEN KEYBOARD'S PASS KEY (architect 2026-11-08): no physical
+    // THE EDITOR'S PASS KEY (architect 2026-11-08; the EditorKey command's
+    // kEditorKeyInherit, input_ui_commands.cpp): no physical
     // key, so no X11 name; it rides XK_Insert's code, the
     // editing block's one keysym nothing else here names. Its one meaning is
     // THE FLAG EDITOR'S TOGGLE INHERIT ON ITS TEXT (architect 2026-11-20 /
@@ -70,7 +71,7 @@ namespace GuiKeys {
     // THE RELEASE LAMP'S INTERNAL CHORD (architect 2026-11-26; the key
     // RedesignButton::IconRelease): no physical key and no editor key, so
     // no X11 name; it rides XK_Pause's code, a keysym
-    // nothing else here names. Its ONE PRODUCER is the roster's lift
+    // nothing else here names. Its ONE PRODUCER is the roster's tap
     // (kToolbarChords), bare; its one meaning the release toggle
     // (is_release_lamp_key below).
     constexpr GuiKey Release    = 0xff13;
@@ -105,9 +106,8 @@ namespace GuiKeys {
 constexpr int kHoldBeatMs = 600;
 
 // THE NOTIFICATION CARD'S LIFE (architect design 2026-08-29): a NORMAL card
-// leaves the stack on its own this long after it became VISIBLE, the pointer
-// resting on it, or a press holding it (2026-10-01), pausing the clock (the
-// model is at GuiNotifications,
+// leaves the stack on its own this long after its push, the clock's one
+// start (GuiNotifications::notify; the model is at GuiNotifications,
 // notifications.h; the sampler is its fire_if_due on the run loop's deadline
 // tick, beside the beat's own readers). It is NOT the beat and does not read
 // it: a card's life is neither a hold nor a second tap, it is how long a
@@ -321,9 +321,9 @@ inline constexpr size_t kClipboardMaxBytes = 1024u * 1024u;
 // below it
 // never runs. THE EDITORS ARE THE SAME
 // KIND OF WORLD and, being modals, ask nothing (2026-10-25): an editor's
-// own keys (Backspace, its ctrl-exact clipboard chords, its printable
-// insertion) are consumed by the editor itself, and every chord it does not
-// own is consumed by its gate in silence.
+// own keys (Escape and Return, text_editor::classify_key; the chrome's
+// field owns the typing) are consumed by the editor itself, and every chord
+// it does not own is consumed by its gate in silence.
 //
 // A NEW BINDING JOINS THIS LIST. That is the standing cost of spelling the
 // dispatch's membership twice, taken deliberately: the dispatch is an if-ladder
@@ -332,7 +332,7 @@ inline constexpr size_t kClipboardMaxBytes = 1024u * 1024u;
 // answered by silence at a gate), never a wrong act — nothing routes through
 // this predicate. kToolbarChords
 // is the set's one PRODUCER on the main dispatch (the chords the roster's
-// buttons synthesize, with their admitted modifiers), and every chord it can
+// keys dispatch, with their admitted modifiers), and every chord it can
 // spell is on this list.
 //
 // WHAT IS DELIBERATELY ABSENT: the digits 7..9;
@@ -405,7 +405,7 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // Drop on the live column / drop a phase reset from the warp column / save,
         // and CTRL+SHIFT+S, THE PUBLISH CHORD, in both modes (architect
         // 2026-11-24, is_publish_key: SAVE's long press spells it on the main
-        // page, Save and Commit, and the `h` view's SAVE lift spells it there,
+        // page, Save and Commit, and the `h` view's SAVE tap spells it there,
         // Force Save and Commit).
         case GuiKeys::S: return bare || sh || cl || cs;
         // The read-only toggle, Open project and Revert.
@@ -424,7 +424,7 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // predicate's every reader). Every modified `m` binds nothing.
         case GuiKeys::M: return bare;
         // BARE `w` TOGGLES THE TRIM ARM LAMP (architect 2026-11-07, the
-        // TRIM key's chord; GuiInputHandler::toggle_trim_armed): lit,
+        // TRIM key's chord; GuiInputHandler::set_trim_armed): lit,
         // the next single-contact drag on the waveform is the trim sweep
         // instead of the pan (AppState::trim_armed). In both modes: the `h`
         // view's allowlist refuses it there (its key hidden there). Every
@@ -478,7 +478,7 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         case GuiKeys::Digit0: return bare || sh;
         // The four selectors, one axis each: bare 1 is Source, bare 2
         // Target, bare 3 Warp, bare 4 Phase Reset (architect 2026-10-14, the
-        // top icon row's two view pairs; the key for the value standing
+        // chrome's two view pairs; the key for the value standing
         // selects its axis's other, 2026-10-23, on_key's arm); bare 5 is Tab
         // A and bare 6 Tab B (architect 2026-11-24, the tab pair,
         // is_tab_selector_key; the key for the tab standing selects the
@@ -516,7 +516,7 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // Toggle the release of the sound device (architect 2026-11-26, the
         // RELEASE lamp's internal chord, is_release_lamp_key), bare in both
         // modes: device state the `h` view's allowlist admits. Its one
-        // producer is the roster's lift, bare, so no decoration is spelled.
+        // producer is the roster's tap, bare, so no decoration is spelled.
         case GuiKeys::Release: return bare;
         // The `h` walk: bare steps, shift jumps to its ends — the mode's own
         // arm again (handle_history_mode_key, behind its mode return), so both
@@ -796,9 +796,9 @@ static_assert(chord_is_bound(GuiKeys::T, GuiInputState{}, false) &&
               "anything");
 // `o` carries three neighbours — bare the read-only toggle, Ctrl the picker,
 // Ctrl+Alt Revert — and no shifted spelling of any of them. (Open
-// Project's icon-row button reaches Revert by a shift press, the button's
-// lift turning it into this alt — the icon road's twin, never a keyboard
-// spelling; architect 2026-10-07, at run_roster_key.)
+// Project's key reaches Revert by its hold, run_roster_key
+// turning it into this alt — the key's twin, never a keyboard
+// spelling; architect 2026-10-07.)
 static_assert(chord_is_bound(GuiKeys::O,
                              GuiInputState{true, false, true}, false) &&
                   chord_is_bound(GuiKeys::O,
@@ -967,8 +967,8 @@ inline bool is_ab_audition_key(GuiKey key, GuiInputState mods) {
 // (read_only_key_blocked, input_key_dispatch.cpp, which admits the chord
 // because the picker authors nothing) — and the same one-owner reason. The act
 // is GuiInputHandler::open_project_picker, whose own body carries the gates
-// (the modal refusals, the `h` view, the loading state); the top icon row's
-// Open Project button dispatches this very chord through on_key (2026-10-07).
+// (the modal refusals, the `h` view, the loading state); the chrome's
+// Open Project key dispatches this very chord through on_key (2026-10-07).
 inline bool is_open_project_key(GuiKey key, GuiInputState mods) {
     return key == GuiKeys::O && mods.ctrl && !mods.shift && !mods.alt;
 }
@@ -984,10 +984,10 @@ inline bool is_open_project_key(GuiKey key, GuiInputState mods) {
 // admits it: the act writes nothing and discards only what was never saved)
 // and the `h` view's allowlist (history_mode_key_blocked, which admits it
 // beside Ctrl+O). The act is GuiInputHandler::revert_project, whose body
-// carries its own refusals. ITS ONE ROAD IS THE TOP ICON ROW'S OPEN PROJECT BUTTON'S shifted
-// press (architect 2026-10-07): the button's lift turns its shift into this
-// chord's alt (run_roster_key), so the spelling here stays
-// shift-free — the icon's twin is the icon road's, and Ctrl+Shift+O binds
+// carries its own refusals. ITS ONE ROAD IS THE CHROME'S OPEN PROJECT KEY'S
+// hold (architect 2026-10-07): run_roster_key turns the hold into this
+// chord's alt, so the spelling here stays
+// shift-free — the key's twin is the key road's, and Ctrl+Shift+O binds
 // nothing.
 inline bool is_revert_project_key(GuiKey key, GuiInputState mods) {
     return key == GuiKeys::O && mods.ctrl && !mods.shift && mods.alt;
@@ -1033,7 +1033,7 @@ inline bool is_phase_reset_drop_key(GuiKey key, GuiInputState mods) {
 // the pull while GitHub is behind, the check while offline, else save and
 // commit under the default title with no question asked. ITS TWO PRODUCERS
 // are the Save button's: its long press on the main page (the twin,
-// redesign_button_shift_admits) and its plain lift in the `h` view
+// redesign_button_shift_admits) and its tap in the `h` view
 // (save_button_publishes), both spelled at run_roster_key.
 // Ctrl+S beside it is the plain save in both views. THREE READERS, one
 // shape: on_key's `s` arm (input_handler.cpp), the read-only allowlist
@@ -1052,16 +1052,15 @@ inline bool is_publish_key(GuiKey key, GuiInputState mods) {
 // backtick arrives as its
 // level-0 keysym (GuiKeys::Grave), so a shifted press is the backtick plus
 // the shift bit and this predicate refuses it. A display posture that
-// authors nothing. One-shot
-// (repeat-ineligible: a held toggle
-// would flicker). The lamp governs both audio views (the arm is Grave's case
+// authors nothing. One toggle per press.
+// The lamp governs both audio views (the arm is Grave's case
 // in handle_plain_bare_keys, input_key_dispatch.cpp, which the bare road
 // alone reaches). TWO READERS: the read-only allowlist (read_only_key_blocked,
 // which ADMITS it — a view posture — and which the
 // grid-iterations lock's gate falls through to) and (architect 2026-10-12:
 // he wants to magnify while walking history) the `h` view's
-// allowlist (history_mode_key_blocked), which admits it beside the tooltip
-// lamp; Follow, its group's other lamp, stays refused there, its key hidden
+// allowlist (history_mode_key_blocked), which admits it; Follow, its
+// group's other lamp, stays refused there, its key hidden
 // like every chord's the view does not name.
 inline bool is_waveform_magnification_key(GuiKey key, GuiInputState mods) {
     return key == GuiKeys::Grave && !mods.ctrl && !mods.shift && !mods.alt;
@@ -1128,7 +1127,7 @@ inline constexpr double zoom_step_levels(GuiKey key) {
     return key == GuiKeys::Equal ? -kZoomStepLevels : kZoomStepLevels;
 }
 
-// THE TAB PAIR'S TWO KEYS (architect 2026-11-24, the top icon row's third
+// THE TAB PAIR'S TWO KEYS (architect 2026-11-24, the chrome's third
 // radio pair, Tab A / Tab B): BARE 5 IS TAB A AND BARE 6 TAB B, the view
 // selectors' digits continued, BARE EXACTLY; the key for the tab standing
 // selects the other (the selectors' pop, handle_tab_switch_keys, the act's
@@ -1146,7 +1145,7 @@ inline bool is_tab_selector_key(GuiKey key, GuiInputState mods) {
 // THE TWO MARCHES (architect 2026-11-24): CTRL+TAB IS THE PAIRED MARCH
 // FORWARD and CTRL+SHIFT+TAB the PAIRED MARCH BACKWARD — the walk's own
 // direction bit under the ctrl (bare Tab Next Marker, Shift+Tab Previous
-// Marker), each the walk key's hold (the lift's ruled translation,
+// Marker), each the walk key's hold (the hold's ruled translation,
 // run_roster_key). Ctrl-exact on the key with either shift, no
 // alt. ONE ANSWER FOR BOTH DIRECTIONS at every gate that names the march:
 // the iteration lock's delta (a), the read-only allowlist and the `h` view's
@@ -1163,18 +1162,15 @@ inline bool march_key_forward(GuiInputState mods) { return !mods.shift; }
 // THE VALUE PAIR (architect 2026-08-29), ONE LETTER (2026-10-14): CTRL+J
 // JUMPS to the marker the focused value came from — the pass's owner or the
 // ref's definition — on the OTHER A/B tab, so the two tabs stand on the
-// reference and its definition at once (Jump to Defining Marker, the bottom
-// icon row's verb group), and CTRL+SHIFT+J COPIES the focused marker's
+// reference and its definition at once (Jump to Defining Marker, the
+// verb group's key), and CTRL+SHIFT+J COPIES the focused marker's
 // resolved value to the system clipboard (architect 2026-10-14, Copy
 // Resolved Value as the Jump button's shift twin — "it's a marker action and
-// the marker row is the bottom row"). Ctrl+C binds nothing in the main
-// window — the text editors' own Ctrl+C is their router's, which runs ahead
-// of this dispatch while it stands.
+// the marker row is the bottom row"). Ctrl+C binds nothing.
 //
 // BOTH ARE EXACT — the jump ctrl-exact, the copy ctrl+shift-exact — so the
-// alt decorations stay the strict rule's consumed no-ops, and both are ONE-SHOT
-// (repeat-ineligible: a copy repeats onto itself and a jump has one
-// destination). Their subject is the SELECTION'S FOCUS, and an ineligible
+// alt decorations stay the strict rule's consumed no-ops, and both are one
+// act per press. Their subject is the SELECTION'S FOCUS, and an ineligible
 // focus — an owner, a phase reset, a disabled marker, the `P` column, nothing
 // focused — is a consumed no-op at the act that says so on a card
 // (2026-08-30), each chord in its own words (payload_eligibility, app_state.h;
@@ -1204,9 +1200,8 @@ inline bool is_jump_to_value_source_key(GuiKey key, GuiInputState mods) {
 // three (architect 2026-11-08): COPY is bare P; PASTE's row is Ctrl+P, its
 // hold Ctrl+Shift+P (redesign_button_shift_admits, app_state.h).
 //
-// EXACT — bare-exact, ctrl-exact and ctrl+shift-exact, no alt — and ONE-SHOT
-// (a copy repeats onto itself, a paste raises a prompt and a state paste
-// repeats onto itself). Their acts are the propagate's own arms
+// EXACT — bare-exact, ctrl-exact and ctrl+shift-exact, no alt — and one act
+// per press. Their acts are the propagate's own arms
 // (handle_mode_keys, input_key_dispatch.cpp) with their ladders and cards:
 // all three act from the WARP column alone (phase_reset_copy_refusal /
 // phase_reset_paste_refusal, phase_reset_propagate.h, the first rung; the two
@@ -1242,7 +1237,7 @@ inline bool is_label_paste_key(GuiKey key, GuiInputState mods) {
 
 // True for the chord that toggles THE RELEASE LAMP (architect 2026-11-26;
 // RedesignButton::IconRelease, the rule at playback_aaudio.cpp's lifecycle
-// block): GuiKeys::Release exactly, no modifier — the roster's lift its one
+// block): GuiKeys::Release exactly, no modifier — the roster's tap its one
 // producer. Device state that authors nothing. One-shot. ITS READERS: the
 // read-only allowlist (read_only_key_blocked, which ADMITS it, the
 // grid-iterations lock's gate falling through to that list), the `h` view's

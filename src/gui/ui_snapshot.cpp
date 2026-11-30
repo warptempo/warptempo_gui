@@ -47,10 +47,12 @@ std::array<Published, kUiSectionCount> g_published;
 // the KEYS section last published. False before the first publish. THE KEYS
 // ARE ON SCREEN AS PUBLISHED (architect 2026-11-29, the port to real Material
 // 3 components): the chrome draws its keys from the KEYS section alone, so
-// the picture a tap was made on is the section last sent, and the tap's gate
-// (ui_snapshot_key_published_live, GuiInputHandler::ui_key_tap) reads these
-// bits, never the live predicates: a key the chrome still shows dead takes
-// nothing, and a key it shows live dispatches, its act answering for itself.
+// the picture a tap was made on is at newest the section last sent (the hub
+// posts its apply to the UI thread, so the glass may still show an earlier
+// one), and the tap's gate (ui_snapshot_key_published_live,
+// GuiInputHandler::ui_key_tap) reads these bits, never the live predicates:
+// a key last published dead takes nothing, and a key last published live
+// dispatches, its act answering for itself.
 std::array<bool, kRedesignButtonCount> g_published_live{};
 
 // THE NOTICES' EPOCH (ui_snapshot_begin_project); 0 before the first
@@ -172,9 +174,11 @@ void write_roster(std::vector<std::byte>& out) {
 // inputs moves (the store's run, either marker store's generation), so a
 // tick at rest formats nothing; the byte compare first, the typed diff only
 // where the bytes differ. AND NOTHING IS RECOMPUTED INSIDE A POINTER GESTURE
-// (g_gesture_live): a value drag or a marker drag moves a store's
-// generation on every event, so the answer last kept for this piece stands
-// until the gesture ends and settles at the first tick after it.
+// where an answer for this piece is kept (g_gesture_live): a value drag or a
+// marker drag moves a store's generation on every event, so the answer last
+// kept for this piece stands until the gesture ends and settles at the first
+// tick after it; with none kept for this piece (a first member newly
+// arrived, a piece just opened) the answer is computed even then.
 struct HistoryBadgeSeen {
     bool               valid            = false;
     unsigned long long store_generation = 0;
@@ -275,7 +279,7 @@ bool history_badge_shown(const AppState& app,
 //                          do nothing different now
 //     u8  badge            1 while the key wears its dirty dot (architect
 //                          2026-11-29): Save while the markers differ from
-//                          the last save (save_badge_shown, app_state.h),
+//                          the last save (save_badge_shown, save_ops.cpp),
 //                          History while they differ from the last commit
 //                          (history_badge_shown above); 0 on every other key
 //     u8  seated           1 when the key stands on its row in the view that
@@ -337,7 +341,7 @@ void write_bar(std::vector<std::byte>& out, const AppState& app) {
 // THE OVERLAY THAT STANDS, by its owner code (the OVERLAY section's `owner`)
 // and its modal session: the render player, one of the picker's five
 // contents (AppState::FolderOverlay::Owner), or the score viewer. No two
-// stand together (AppState::ModalDialogOwner's ranks).
+// stand together; standing_overlay asks them in that order.
 constexpr uint8_t kOverlayNone          = 0;
 constexpr uint8_t kOverlayPlayer        = 1;
 constexpr uint8_t kOverlayProjectPicker = 2;
@@ -384,7 +388,9 @@ StandingOverlay standing_overlay(const AppState& app) {
 // trim presets list's (TrimPresetsButtonAct), 4 the BPM form's
 // (BpmFormButtonAct), 5 the one leave word of the project picker, the
 // settings page and the value list (Cancel or Close, kModalCancelLabel's
-// rule; the picker's one button, which carries no act).
+// rule; the picker's one button, no enumerator of its own: value 0 of family
+// 5, matched by the OverlayAct door like any other and run by
+// run_overlay_button as the leave).
 // THE ACT CODE (ui_overlay_button_act) NAMES THE ACT AND THE WORD IT WAS
 // SHOWN WITH (architect 2026-11-29, INPUT ACTS ON THE PICTURE LAST SHOWN):
 // the enumerator's value in the first byte, the family in the second, and
@@ -509,8 +515,8 @@ OverlayButtonId overlay_button_id(const AppState& app,
 //     str name       the act's name, unique in its overlay
 //                    (overlay_button_id): what a surface binds a view to
 //     str word       the button's word as it stands now ("Pause", "Save As",
-//                    "Close"): a key's tooltip, a word button's face
-//     str hold       what the hold does, the tooltip's second line; empty
+//                    "Close"): a key's hover name, a word button's face
+//     str hold       what the hold does, the hover name's second line; empty
 //                    where the button has no hold or its hold would do
 //                    nothing different now. A button with a hold line sends
 //                    its long click with the command's held bit
@@ -578,7 +584,8 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
 }
 
 // SECTION 4, MODAL: the question or the progress page that stands, the
-// question first where both do (AppState::ModalDialogOwner's ranks). THE
+// question first where both do (a question owns the page while it stands,
+// input_ui_commands.cpp's ProgressCancel door). THE
 // LAYOUT:
 //   u8  kind         0 none, 1 a question, 2 the progress page
 //   u64 session      the page's modal session (PromptState::session,
@@ -750,20 +757,19 @@ void write_notices(std::vector<std::byte>& out, const AppState& app) {
 //                    stands in [0, length]
 //   u32 rate         a time scrub: frames per second, for a time label;
 //                    0 on a page scrub
-//   str label        a time scrub: its time label as the painted scrub's
-//                    clock spells it, `mm:ss / mm:ss` (time_label_text over
-//                    this position, length and rate: whole seconds,
-//                    floored); empty on a page scrub and with none
-//   str pages        a page scrub: its page cell as the painted score row
-//                    spells it, "<ordinal> / <count>" (the shown page's
-//                    ordinal in the range and the range's page count,
-//                    paint_handler.cpp's score branch); empty on a time
-//                    scrub and with none
+//   str label        a time scrub: its time label, `mm:ss / mm:ss`
+//                    (time_label_text over this position, length and rate:
+//                    whole seconds, floored); empty on a page scrub and with
+//                    none
+//   str pages        a page scrub: its page words, "<ordinal> / <count>"
+//                    (the shown page's ordinal in the range and the range's
+//                    page count, spelled here); empty on a time scrub and
+//                    with none
 // THE POSITION IS THE LIVE ONE, EXACT, BUT WHILE A DRAG HOLDS THE KNOB (architect
 // 2026-11-30): then a time scrub's position and its label are THE KNOB'S
 // CARRIED POSITION (GuiInputHandler::ui_scrub_carried, the Scrub door's),
-// so the time beside the slider is the time the drop will seek to, as the
-// painted scrub's clock showed it. While the transport sounds or a drag
+// so the time beside the slider is the time the drop will seek to. While
+// the transport sounds or a drag
 // carries the knob the section moves, and it crosses at most once a frame
 // beat (ui_snapshot_publish's THE MOVING SECTIONS). A Scrub command's `a` is
 // a position in these units.
@@ -927,7 +933,7 @@ uint32_t ui_overlay_button_act(const AppState& app,
 // the canvas's own beat, kFrameBeat), the chrome showing what the canvas
 // would at its own cadence; AT REST a change crosses at once, so a resting
 // value is never late. Moving is: the TIMESTAMP while the scanner runs
-// (clock_time_text's own fork); the SCRUB while its transport sounds or a
+// (timestamp_text's own fork); the SCRUB while its transport sounds or a
 // drag carries its knob. Every other section crosses on change.
 void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
                          const GuiAudio& audio, const GuiPlayback& playback,

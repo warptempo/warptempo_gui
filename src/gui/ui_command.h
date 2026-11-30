@@ -19,12 +19,16 @@
 // identity nothing persists.
 //
 // EVERY MESSAGE FROM A PAGE CARRIES THAT PAGE'S SESSION and is dropped
-// against a page that has since changed (ON SCREEN IS AS PAINTED under an
+// against a page that has since changed (ON SCREEN IS AS PUBLISHED under an
 // asynchronous chrome: the view the user touched showed the snapshot that
 // carried that id). The ids are the snapshot's (ui_snapshot.cpp's writers):
 // a question's and the progress page's `session`, an overlay's `session` and
 // its `listing`, an editor's `session`, the notices' `epoch`, the scrub's
-// `session`. A KEY TAP carries none: the main page is no session, and its
+// `session`. THE PICKER'S CONTENTS SHARE ONE SESSION (a value list and the
+// settings page it returns to among them), so a row's tap names its
+// `listing` and a button's act its word (OverlayAct's code,
+// ui_snapshot.cpp's overlay_button_id). A KEY TAP carries none: the main
+// page is no session, and its
 // door reads the key's bits as last published instead, and the face it was
 // tapped on, its glyph (GuiInputHandler::ui_key_tap).
 

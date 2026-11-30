@@ -32,9 +32,9 @@ import java.nio.charset.StandardCharsets;
 /**
  * THE ACTIVITY (architect 2026-11-29, the port to real Material 3
  * components): an androidx.appcompat AppCompatActivity whose layout
- * (res/layout/main.xml) holds a Material top bar, one row of six Material keys
- * and CanvasView, the SurfaceView on which the native library paints the whole
- * painted GUI and takes its touches. The library's loop runs on its own thread
+ * (res/layout/main.xml) holds a top row and a bottom row of Material keys
+ * around CanvasView, the SurfaceView on which the native library paints the
+ * canvas and takes its touches. The library's loop runs on its own thread
  * behind the activity bridge (src/gui/android_bridge_glue.cpp, whose head is
  * THE JNI CONTRACT this class is built from: every native declared below,
  * every upcall, and the ordering and blocking rules). Its body is the bridge's
@@ -55,15 +55,14 @@ import java.nio.charset.StandardCharsets;
  * then read.
  *
  * <p>THE CLASSES BESIDE THIS ONE: CanvasView, the surface's view, whose head
- * says what it forwards; and the chrome's own (UiHub, UiModels, UiCommands,
- * UiKeys, UiSurface and one class a surface). The MediaSession.Callback and
+ * says what it forwards; CanvasScheme, the canvas's colors' one sender; and
+ * the chrome's own (UiHub, UiModels, UiCommands, UiKeys, UiSurface, HoverFill
+ * and one class a surface, PresetsBpmRows beside its own). The MediaSession.Callback and
  * the focus listener stay inner classes here, each its framework's own
  * listener shape. onDestroy's last act still ENDS THE PROCESS, so every launch
  * is cold (the reason at that act), and onCreate still asks for UNBUFFERED
  * touch and stylus dispatch (the reason at the call). One need is still known
- * and unbuilt: the SAF picker's onActivityResult. The key-repeat cadence stays
- * hard-coded from labwc's numbers in platform_android.cpp because nothing
- * native reports it.
+ * and unbuilt: the SAF picker's onActivityResult.
  *
  * <p>THE CAR (architect design 2026-08-28, section 3): the head unit's buttons
  * reach an app over Bluetooth AVRCP as media-button events delivered to
@@ -81,11 +80,10 @@ import java.nio.charset.StandardCharsets;
  * around the save as the title)
  * (architect 2026-09-12: the Accord lays the album line above the title, dim,
  * and the artist line below it, so the dim top line takes the project, the
- * least important of the three). IT WAS ACTIVE ONLY WHILE THE RENDER PLAYER
- * STOOD until 2026-09-17, the player's close pushing the one inactive state;
- * that push is deleted, because the head unit's buttons now drive the
- * project's own transport whenever the player is closed and a session that
- * went away between plays could not carry them. EACH CALLBACK IS ONE
+ * least important of the three). The session stays active with the render
+ * player closed because the head unit's buttons drive the project's own
+ * transport whenever the player is closed, and a session that went away
+ * between plays could not carry them. EACH CALLBACK IS ONE
  * INTEGER DOWN through nativeMediaCommand -- the native side queues it, wakes
  * its own loop and ACTS ON IT DIRECTLY, THE CAR BEING AN INTERFACE OF ITS OWN
  * (architect 2026-09-12): the wheel's three buttons are three acts of the
@@ -101,13 +99,11 @@ import java.nio.charset.StandardCharsets;
  * onMediaButtonEvent below keeps MEDIA_PLAY a kind of its own rather than
  * folding it into PLAY_PAUSE (the tables are at
  * GuiCarTransport::on_media_command and GuiRenderPlayer::on_media_command on
- * the native side). (Each command pressed one of
- * the player's keys until that day: Space, Home / End, Left / Right, and
- * Page Up / Page Down for the skips before 2026-08-31.) onMediaButtonEvent IS
+ * the native side). onMediaButtonEvent IS
  * OVERRIDDEN and the keycodes are mapped here, at once, rather than left to
  * the framework's default (the reasons are at the override). Audio focus is
  * REQUESTED when a push says playing and none is held and ABANDONED when a
- * push says inactive or at onDestroy -- and since the session no longer goes
+ * push says inactive or at onDestroy -- and since the session does not go
  * inactive while the app runs, the abandon that happens in practice is
  * onDestroy's; a loss pauses whatever is sounding through
  * the same command road ("Android's one imposed interrupt"), a refused
@@ -312,8 +308,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // THE APP FOLLOWS THE TABLET'S SYSTEM PALETTE (architect 2026-11-29:
         // "Number 1, follow"; "yes, Brave does look better"): Material dynamic
-        // color, what Brave applies by default. This supersedes his earlier
-        // ruling that Material You was "an optional for later". The call
+        // color, what Brave applies by default. The call
         // overlays the activity's theme with the theme's
         // dynamicColorThemeOverlay (res/values/themes.xml's head says what that
         // replaces and where each tone then comes from); it is a no-op below
@@ -528,10 +523,8 @@ public class MainActivity extends AppCompatActivity {
     // no Looper to run them on. INACTIVE as it leaves here: the native side's
     // push is what activates it, which on a first create comes on the first
     // tick of the first project and then stands for the app's life (architect
-    // 2026-09-17) -- it stayed inactive until the render player stood until
-    // that day, and the head unit's buttons reached nothing while the waveform
-    // was being edited, which is exactly what changed: they drive the main
-    // window's transport now. The state is seeded STOPPED with the full action
+    // 2026-09-17), so the head unit's buttons drive the main window's
+    // transport while the waveform is being edited. The state is seeded STOPPED with the full action
     // set so the framework's default media-button routing has actions to
     // dispatch against from the first activation. SPEED 0: nothing is playing,
     // and the speed a state carries is the RATE OF PLAYBACK, off which a
@@ -579,8 +572,7 @@ public class MainActivity extends AppCompatActivity {
     // 2026-09-18). THE SYMPTOM: with this app running behind MPV on AirPods, a
     // pause and then a play on the earbuds started THIS app's loop instead of
     // resuming MPV, "even though the GUI is not focused, and the most recent
-    // thing I was using is MPV". Before the car transport drove the project's
-    // own playback the same press did nothing at all.
+    // thing I was using is MPV".
     //
     // THE MECHANISM IS FOUR LINKS, and each one was read rather than assumed
     // (reproduced on the tablet with `dumpsys media_session`, which named
@@ -695,14 +687,12 @@ public class MainActivity extends AppCompatActivity {
     // is called holding no lock: the loop may still make an upcall before it
     // answers. THE SESSION MAY ALREADY BE GONE -- a step-aside
     // released it and the process is ending behind another app's screen -- and
-    // the null test that has always been here is what covers that; `released`
+    // the null test is what covers that; `released`
     // is what stops onStart from ever building another.
-    // FOCUS IS ABANDONED HERE AND, IN PRACTICE, ONLY HERE (2026-09-17):
-    // the native side's inactive push was what released it at the render
-    // player's close, and that push is gone with the session's new lifetime
-    // (the session stands for the app's life, the step-aside apart), so this is
-    // the abandon a running app always reaches -- which is also why it was
-    // already written to cover a process ending with something still sounding.
+    // FOCUS IS ABANDONED HERE AND, IN PRACTICE, ONLY HERE (2026-09-17): the
+    // session stands for the app's life (the step-aside apart), so no running
+    // app pushes inactive, and this is the abandon a running app always
+    // reaches, a process ending with something still sounding included.
     @Override
     protected void onDestroy() {
         nativeDestroy();
@@ -726,7 +716,7 @@ public class MainActivity extends AppCompatActivity {
         // there (the font install answered false and the launch aborted, his
         // "the window flashes and goes away") would meet it. Ending the
         // process here makes every launch cold, whichever road destroyed the
-        // activity — Quit and BACK (one route, through the
+        // activity — BACK (through the
         // native request_exit), a fatal startup refusal, or the system's own
         // destroy; the whole rule is at android_main's tail
         // (src/gui/platform_android.cpp). IT IS HERE AND NOT AT THAT TAIL
@@ -764,11 +754,7 @@ public class MainActivity extends AppCompatActivity {
     // "A) T+W"), the console's bottom line; TITLE the bare name of the
     // playing file or of the highlighted row -- or, with the player closed,
     // WHERE THE SESSION STANDS IN THE UNDO HISTORY, spelled as a batch cell's
-    // basename is ("5_2"). (The first try had it backwards: ARTIST
-    // carried the project's name and ALBUM the folder, on the assumption that
-    // ARTIST was the top line -- it is the bottom one, and the ruling above
-    // swapped the two strings once the layout was seen on the console
-    // itself.) DURATION is the length of what is sounding WHEN THERE IS ONE.
+    // basename is ("5_2"). DURATION is the length of what is sounding WHEN THERE IS ONE.
     //
     // THE STATE IS A DUMMY AND SAYS PLAYING WHENEVER THE APP IS RUNNING
     // (architect 2026-09-12, from the car, widened 2026-09-17 with the
@@ -803,7 +789,7 @@ public class MainActivity extends AppCompatActivity {
     // any attached thread; the lock is against onDestroy's release on the UI
     // thread. Focus: requested when a push says playing and none is held;
     // abandoned when a push says inactive -- AN ARM WITH NO PRODUCER WHILE THE
-    // APP RUNS since that day, kept because it is the honest pair to the
+    // APP RUNS, kept because it is the honest pair to the
     // request and because a future inactive push must still let go. SO FOCUS,
     // ONCE GRANTED, IS HELD UNTIL onDestroy ABANDONS IT, unless the system
     // takes it away first (AUDIOFOCUS_LOSS clears focusHeld in the listener
@@ -1020,11 +1006,11 @@ public class MainActivity extends AppCompatActivity {
         // gesture nobody ruled -- Next is its own button on the wheel. So the
         // key is read straight off the intent and sent down undivided
         // (MEDIA_PLAY_PAUSE), and the native side answers it with the
-        // player's own Space toggle.
+        // player's own play / pause toggle.
         //
         // ACTION_DOWN ONLY. A repeat (a held button) and the matching
         // ACTION_UP are consumed and dropped: every car command is an act at
-        // the press, exactly as the product's own hotkeys are, and none of
+        // the press, as the chrome's own keys act at their click, and none of
         // them repeats. A keycode this does not map -- anything that is not a
         // transport key -- goes to super, which is where a controller's own
         // handling still belongs.
@@ -1072,10 +1058,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // THE FOCUS MACHINE'S OTHER HALF: a permanent LOSS releases the hold (the
-    // system took it; the next playing push requests again -- and since
-    // 2026-09-17 this listener is the only thing that ever clears focusHeld
-    // while the app runs, the inactive push that used to abandon it having
-    // gone with the session's new lifetime), a transient loss
+    // system took it; the next playing push requests again -- and this
+    // listener is the only thing that clears focusHeld while the app runs,
+    // the session standing for the app's life, 2026-09-17), a transient loss
     // keeps it (GAIN returns it), and each is forwarded so the native side
     // STOPS WHATEVER IS SOUNDING -- the render player's item, or the project's
     // own transport with the player closed, the fork being the native side's;
@@ -1086,9 +1071,8 @@ public class MainActivity extends AppCompatActivity {
     // the four-tier review's R-18(e)). Ducking is the framework's, as the
     // request above says: with setWillPauseWhenDucked left false the system
     // lowers this app's volume itself and never calls this listener for
-    // AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK. The arm that stood here forwarded it
-    // as a transient loss, which PAUSES -- the opposite of the stated policy,
-    // in a case with no producer. It falls to `default` now, so a framework
+    // AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK. It falls to `default`, not to the
+    // transient loss's arm, which PAUSES, so a framework
     // that ever did deliver it would duck the music rather than stop it, which
     // is what a navigation prompt over this player should do.
     private final class FocusListener

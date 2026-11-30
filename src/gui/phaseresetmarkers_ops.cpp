@@ -638,7 +638,7 @@ GuiOpRefusal GuiPhaseResetMarkersOps::adjust_iter_bound_hops(
         MarkerCell side, int delta_hops) {
     // THE LEADING REFUSAL BLOCK, named whole (iter_bound_step_actionable, whose
     // phase arm is the mode plus a standing selection plus a valid focus) and
-    // read by the Up/Down face too, so no lift reaches it. One sentence for
+    // read by the Up/Down face too, so no tap reaches it. One sentence for
     // the mode, the column, an empty selection and a missing focus: the step
     // wants a focused phase reset's range and has none.
     if (!iter_bound_step_actionable(app))

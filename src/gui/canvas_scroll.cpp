@@ -21,7 +21,8 @@
 namespace {
 
 // CLOCK_MONOTONIC in ns: the clock the vsync frame times are on
-// (GuiPlatform::painting_vsync_frame_ns), so a lift stamped here and a frame
+// (GuiPlatform::painting_vsync_frame_ns), so a fling started here at the
+// lift's delivery and a frame
 // stepped at its vsync's time are of one clock (steady_clock is
 // CLOCK_MONOTONIC on this platform, monotonic_ms's note, app_state.h).
 int64_t scroll_now_ns() {
@@ -156,9 +157,10 @@ void GuiInputHandler::note_fling_offer(const GuiFlingOffer& offer) {
 // has left since the last frame (a key's camera move over a stretch going
 // back) is not held, RecyclerView's canScrollHorizontally term, and the next
 // frame's step finishes it; but the picture under the contact is still
-// stretched, so the contact aims at nothing either. A CONTACT OFF THOSE ROWS — the trim trough, the painted chrome — is
-// another surface's, as a toolbar is beside a stock list: its press acts,
-// and a stretch in flight runs on. Nothing on screen changes at the catch,
+// stretched, so the contact aims at nothing either. A CONTACT OFF THOSE ROWS,
+// ON THE TRIM TROUGH, is another surface's, as a toolbar is beside a stock
+// list: its press acts, and a stretch in flight runs on (the Material
+// chrome's touches never reach here at all). Nothing on screen changes at the catch,
 // so it declares no damage: a held spring simply stops being stepped.
 void GuiInputHandler::catch_canvas_scroll(const GuiPointerPlace& at) {
     GuiCanvasScroll& cs = app.canvas_scroll;
@@ -177,10 +179,10 @@ void GuiInputHandler::catch_canvas_scroll(const GuiPointerPlace& at) {
     end_canvas_fling(cs, playback);
 }
 
-// THE CATCHING CONTACT'S PRESS IS NO ACT (on_button_press's arm, under the
-// cards' claim: a press on a card over the lanes is the card's): asked once
-// per press, true for the one press of the contact that caught, which then
-// arms nothing, so its release finds nothing to run.
+// THE CATCHING CONTACT'S PRESS IS NO ACT (on_button_press's arm, right after
+// the A/B audition's end and ahead of every veil and claim): asked once per
+// press, true for the one press of the contact that caught, which then arms
+// nothing, so its release finds nothing to run.
 bool GuiInputHandler::swallow_caught_press() {
     if (!app.canvas_scroll.caught) return false;
     app.canvas_scroll.caught = false;
@@ -262,9 +264,10 @@ void GuiInputHandler::zoom_canvas_scroll() {
 // affect the edge effect, not scrolling"): over an edge whose stretch shows,
 // a lift the edge absorbs (gui_stretch_absorbs_lift) goes to its spring and
 // nothing flings; every other lift FLINGS — the curve from the platform's
-// distance and duration, started now, carrying the pan's held frame from
-// the column it stands at (its place under the camera the pan's last frame
-// settled). THEN BOTH EDGES ARE RELEASED (releaseGlows): a stretch still
+// distance and duration, started now (the lift's delivery on the loop, not
+// the event's own time), carrying the pan's held frame from the column it
+// stands at (projected through the camera the pan's last frame settled).
+// THEN BOTH EDGES ARE RELEASED (releaseGlows): a stretch still
 // held starts back from rest; one just absorbed, or one a fling will take
 // down, is left to its own road. Under a page no fling starts.
 void GuiInputHandler::lift_canvas_scroll(bool pan_live,

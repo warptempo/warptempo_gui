@@ -155,12 +155,12 @@ bool read_file_bytes(const std::string& path, std::vector<char>& out);
 // hex-encoded recipe key; and LAST `limiter=<f1> <f2> ...` — THE SPECTRAL
 // LIMITER'S ENGAGED FRAMES in the wav's own frame domain (do_render's trim
 // post crop applied), decimal, single spaces, strictly ascending, the text
-// after the `=` EMPTY when the limiter engaged nowhere. The list is the
-// limiter lamp's data (render.h's THE TWO LAMPS): the target view's reuse
-// rungs and the render player's item bind read it back from here, so a wav
-// whose record is missing or of an earlier layout lights nothing until it is
-// rendered again. The frames are the only thing a person has no reason to
-// read ("purely for the GUI to display it"): no time column.
+// after the `=` EMPTY when the limiter engaged nowhere. The list was the
+// title bar's limiter lamp's data ("purely for the GUI to display it"), and
+// THE LAMP WENT WITH THE TITLE BAR (architect 2026-11-29, the port to real
+// Material 3 components): the render pipeline still writes the line and its
+// reuse rungs carry it from one record to the next (do_render's
+// publication), but no surface reads it. No time column.
 //
 // Stats wav_path and writes its identity, the hex-encoded fingerprint and
 // the limiter line to the sidecar via a .tmp staging write and atomic
@@ -198,9 +198,9 @@ bool read_fingerprint_sidecar(const std::string& wav_path,
 // compare of the recorded key against `fingerprint`. Any anomaly is false
 // with every out untouched — the caller re-renders. On a match a non-null
 // `out_identity` receives the record's stat identity (the TOCTOU capture)
-// and a non-null `out_limiter_frames` the record's limiter list, the reuse
-// consumer's lamp data (GuiTargetRender's archival rung, the cache's own
-// disk pair through RenderCache::read_file and publish_wav).
+// and a non-null `out_limiter_frames` the record's limiter list, carried on
+// into the reuse's own published record (do_render's archival rung, the
+// cache's own disk pair through RenderCache::read_file and publish_wav).
 bool fingerprint_sidecar_matches(const std::string& wav_path,
                                  const std::vector<uint8_t>& fingerprint,
                                  ArtifactStatIdentity* out_identity = nullptr,

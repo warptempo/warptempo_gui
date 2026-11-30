@@ -35,7 +35,7 @@ bool GuiCarTransport::admits() const {
     // silent (score_viewer.h's head, 2026-10-26), with no car hook — so
     // the console starts nothing either.
     if (score_viewer_stands(app)) return false;
-    // EVERY EDITOR (2026-10-25: an act that takes the keyboard is a modal,
+    // EVERY EDITOR (2026-10-25: an editor standing is a modal,
     // keyboard_modal_editor_active).
     if (input_handler.keyboard_modal_editor_active()) return false;
     if (app.history_mode.active) return false;
@@ -98,12 +98,12 @@ void GuiCarTransport::on_media_command(GuiMediaCommand cmd) {
 // on_key asks ahead of bare Space, through the one statement of them
 // (GuiInputHandler::car_play_refused_by_key_gates, which carries the order,
 // the cards and the two gates it deliberately does not ask), so a flag editor
-// or a pointer drag answers the console exactly as it answers the keyboard.
+// or a pointer drag answers the console exactly as it answers the PLAY key.
 // Then Space's own target-view gate, asked here where on_key asks it ahead of
 // toggle_playback: in target view with nothing playing and the preview not
-// ready the press is a silent refusal — the status bar's process line carries
-// the preview render's `Updating...`, the one-dimensional class
-// (notifications.h's silent list). The stop arm never meets it:
+// ready the press is a silent refusal, the PLAY key greyed on the same
+// readiness (notifications.h's silent list, the preview's gates). The stop
+// arm never meets it:
 // `!playback.is_playing()` is the gate's own term, and a STANDING A/B
 // AUDITION passes it to car_toggle_playback's stop fork in every phase,
 // OtherFirst waiting on an unrendered preview included — the readiness

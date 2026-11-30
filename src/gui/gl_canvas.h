@@ -71,8 +71,8 @@ public:
     // (GuiCanvasDrawList::stretch, architect 2026-11-29) all of that drawn
     // into the stretch pass's target and shown through the stretch's mapping
     // (THE STRETCH PASS at the definition).
-    // `list` the GUI's canvas frame (its px the surface's: the app paints no
-    // window frame), null before the first, its page's
+    // `list` the GUI's canvas frame (its px the surface's, the canvas
+    // column's), null before the first, its page's
     // REPORT written here (GuiCanvasPage, canvas_sink.h); `surface_w` x
     // `surface_h` the surface's size, the viewport — the platform hands its
     // BACKBUFFER'S size, which is the whole surface's (each present's comment

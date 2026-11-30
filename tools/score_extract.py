@@ -28,7 +28,7 @@
 # name, every page<NNN>.png in the folder (the spelling this tool no longer writes) and every page<NNN>.jpg numbered
 # past the new count or misspelled (stale_pages). A refusal (one line, exit 1) writes nothing. Nothing about the pages
 # is the user's to set: what a page is and where its range runs are read off the video (WHAT A PAGE IS).
-#   --fit W:H   THE VIEWER'S BOX in device px (default PAGE_FIT, the tablet's): each page is scaled, down or up, to
+#   --fit W:H   THE VIEWER'S BOX in device px (default PAGE_FIT, whose comment says whose box): each page is scaled, down or up, to
 #               fit inside it keeping the video's aspect (fit_size), always exactly the viewer's fit size: 2073x1166
 #               from any 16:9 video at the default (k = min(2304/1920, 1166/1080) = 1.0796); a PDF's slice is the box's height and its page's width at THE
 #               DOCUMENT SCALE. THE FILE IS THAT PICTURE PADDED TO THE BOX'S PARITY (center_pad; architect 2026-11-15:
@@ -329,22 +329,13 @@ FADE_FLOOR = 16.0
 # THE SCAN'S THUMBNAIL, the size the motion thresholds were measured at. `flags=area` is the box average a downscale
 # this deep wants, and it is the cheap scaler: bicubic adds 2.3 s per 60 s of 4K video at 30 fps, area 0.7 s.
 DIFF_W, DIFF_H = 480, 270
-# THE DEFAULT FIT BOX (--fit's default): THE TABLET'S SCORE-PAGE BOX, the score viewer's fit box
-# modal_box_interior_rect(app, 0) (src/gui/modal_box.h) on the Galaxy Tab S10 FE's 2304 x 1440 at its density 2.0,
-# 200 % (the unit: 1 U = 1 dp = 2 device px), derived from the program's layout and printed by the viewer itself at its open
-# (score_viewer.cpp's feed_decoder), the line the pair is checked against:
-#   ACROSS: the box stands on the panel's columns (well_columns, render.h: the canvas edge to edge since send Z,
-#   2026-11-19), x 0 .. 2303, and its interior, the flat pane, is the box's whole width: x 0, WIDTH 2304.
-#   DOWN (the key 28 U tall = 56 device px, render.h's kKeyHeightU): the box (modal_box_rect) runs from the trim lane's
-#   first row (top_trim_row_area) to the controls row's top (modal_controls_row_rect, the bottom icon row's lane).
-#   The band above the trim lane is the title bar's 28 U (56), the pad's 7 U (14), the key's 28 U (56) and the
-#   pad's 7 U again (14; the icon rows' pads symmetric since 2026-11-20, send EE), 140 rows; under the box, the
-#   bottom icon row (14 + 56 + 14 = 84 rows) over the status bar (2 + 44 = 46 rows) on the window's foot, from row
-#   1440 - 46 - 84 = 1310. So the box is rows 140..1309 (its first rows the line under the top icon row, its last
-#   the well's foot), and its interior (modal_box_interior_rect) one hairline (2 device px) in: y 142..1307,
-#   HEIGHT 1166 - the viewer's box 2304x1166. The pages on file may have been fitted
-#   to an earlier box: the viewer fits a page to its live box either way (score_viewer.h), and a rerun at the default
-#   re-fits them to this one.
+# THE DEFAULT FIT BOX (--fit's default): the score viewer's fit box on the Galaxy Tab S10 FE (2304 x 1440 px at its
+# density 2.0) as the viewer printed it under the tablet's earlier, painted layout. THE TABLET'S BOX AS IT STANDS is the
+# canvas surface's (modal_box_rect, src/gui/modal_box.h: the panel's width, from the trim lane's first row to the
+# waveform's foot), which the Material chrome's two rows and the system's bars size; no tool recomputes it, and the
+# viewer prints it at its open (score_viewer.cpp's feed_decoder, `warptempo_gui: score page box WxH`), the pair --fit
+# takes. The viewer fits a page to its live box whatever box the pages on file were fitted to (score_viewer.h), so a
+# page fitted at this default is shown scaled, and a rerun at the printed pair re-fits the folder to the box.
 PAGE_FIT = (2304, 1166)
 # THE PAGE FILE: GRAYSCALE JPEG at this quality, Huffman-optimized (architect 2026-10-26: "grayscale ok", quality 92).
 # A score page is black ink on paper, so one channel loses nothing a reader sees; ffmpeg's mjpeg encoder writes no

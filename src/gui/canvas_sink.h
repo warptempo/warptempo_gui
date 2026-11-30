@@ -11,7 +11,7 @@
 // puts inside the canvas's interior — waveform_area, the canvas's paint area
 // waveform_paint_area within it — goes through ONE sink,
 // and every canvas painter is written once against it: render_canvas (the
-// ground and the grid), the plate (paint_waveform_plate),
+// ground), the plate (paint_waveform_plate),
 // render_center_lines, render_waveform_divider (the stereo divider's row —
 // chrome on the canvas, 2026-10-16, render.h's waveform_divider — over the
 // plate, so a plate from before a resize never crosses it, and under every
@@ -66,7 +66,7 @@
 // order, every word argb32_opaque_word(color) — the word a
 // cairo source stores for that opaque color (an authored color's channels are
 // n/255, and cairo stores the byte n; cue_fill_pixel, cool_edit_paint.cpp,
-// spells the identity), so a canvas record and a chrome pixel of the same
+// spells the identity), so a canvas record and a lane pixel of the same
 // color carry the same bytes — the plate's two words its published inks'.
 // The platform draws the list under a scissor to the list's clip
 // (GuiPlatform::set_canvas_frame; gl_canvas.cpp's GuiGlCanvas::present_frame);
@@ -74,10 +74,10 @@
 // WHOLE (architect 2026-11-16 night; present_frame's THE WHOLE
 // DRAW, the plain swap at GuiPlatform::present), but A FRAME IS ONLY
 // PRESENTED WHERE DAMAGE INVITES IT, so EVERY CHANGE A RECORD MAKES STILL
-// OWES DAMAGE ON ITS OLD AND NEW PIXELS, as every chrome pixel always has
+// OWES DAMAGE ON ITS OLD AND NEW PIXELS, as every lane pixel always has
 // (the damage contract, audited 2026-11-04): the
 // damage is what brings the change to the glass, and it narrows the
-// chrome's repaint and the texture's upload. AN UNDECLARED CHANGE waits
+// lanes' CPU repaint and the texture's upload. AN UNDECLARED CHANGE waits
 // unseen for the next frame some other damage presents, and then shows
 // whole. A CONCRETE CLASS, no virtual
 // interface: the painters name GuiCanvasSink& as their road, and the one
@@ -85,25 +85,23 @@
 //
 // THE TRANSPARENCY INVARIANT (design record §3.4): the backbuffer's canvas
 // paint area is CLEARED (CAIRO_OPERATOR_CLEAR, on_redraw; skipped where it is
-// known clear already, 2026-10-14) — the chrome ground and the column's face
-// skip it — so every CPU pixel inside the canvas paint area is EITHER ALPHA 0
-// (the GPU's: the texture shader discards it and the canvas drawn from the
-// list shows) OR ALPHA 255 (an overlay's: every opaque overlay over the well
-// is an integral rectangle whose antialiasing blends against its own ground
-// alone, design record §2). No surface may leave a partial alpha there: the
+// known clear already, 2026-10-14) — the lanes' ground skips it, and no CPU
+// pass writes inside it — so every CPU pixel inside the canvas paint area is
+// ALPHA 0 (the GPU's: the texture shader discards it and the canvas drawn
+// from the list shows). No pass may leave a partial alpha there: the
 // texture's draw is unblended (GuiGlCanvas::present_frame,
 // kCanvasFragmentShader), so a partial texel would show opaque.
 // THE HOLE IS ONE RECT, ITS TENANT THE CANVAS OR THE PAGE (architect
 // 2026-10-27, "1 a", the GPU page; design record §3.13): the list's clip is
 // the canvas paint area, or — while the score viewer's page stands
-// (score_viewer_page_stands), the modal family's box having emptied the
+// (score_viewer_page_stands), the score viewer's box having emptied the
 // canvas paint area — THE BOX'S INTERIOR, which the GPU draws whole (the
-// field ground and the page, GuiCanvasPage below) and which
-// paint_modal_box CLEARS at every rect that meets it, after every pass that
-// paints under the box (the lanes paint their exposure under it and the box
-// covers them, on_redraw's paint-order block step 12). The invariant is the
-// same inside it: alpha 0 or an opaque overlay's 255 (a question over the
-// viewer is the chrome's own dialog, the page standing under it). The two
+// field ground and the page, GuiCanvasPage below) and which on_redraw's
+// page hole CLEARS at every rect that meets it, after every pass that
+// paints under the box (the lanes paint their exposure under it and the
+// clear empties them, on_redraw's paint-order block step 11). The invariant
+// is the same inside it: alpha 0 (a question over the viewer is the
+// chrome's own dialog, the page standing under it). The two
 // tenants never stand together, so the scissor and the rect every upload
 // leaves out are one rule for both.
 //
@@ -131,13 +129,13 @@
 // records overwrite (or, the plate's fringe and the tint, blend over)
 // earlier ones in list order, the paint order; the
 // scissor is the canvas paint area, the plate's area clip containing it; and
-// the texture over it places every overlay pixel exactly (Milestone 1). THE
+// the texture over it places every backbuffer pixel exactly (Milestone 1). THE
 // LIST IS REBUILT WHOLE from the frame's state at every frame that meets the
 // canvas paint area (on_redraw's canvas block), so no canvas pass is ever
 // cut to a damage rect.
 
 // ONE LIST RECORD. `r` the cells it may write, device px of the
-// full-screen surface. A RECT writes `word` on r; THE PLATE blends, per
+// surface. A RECT writes `word` on r; THE PLATE blends, per
 // cell of r, the exact coverage of its bars' tips (the waveform's
 // antialiasing, render_waveform_columns' head) — r THE BAND'S DEVICE-PX
 // RECT, `bars` the count of its row of bars and `period` the index of the
@@ -165,7 +163,8 @@
 // THE TINT (architect 2026-11-12, the sweep highlight; ITS REAL EDGES
 // architect 2026-11-14, a line at its exact place)
 // blends toward `word` at the alpha `word2`, a WHOLE PERCENT in
-// [1, 100] (its callers' 100 and 3), THE RECT
+// [1, 100] (its callers' 100 and the press's state-layer percent,
+// paint_sweep_highlight), THE RECT
 // `edges` = {x0, y0, x1, y1}, floats in device px FROM r's CORNER — r the
 // cells the real rect touches, its floor and ceiling
 // (GuiCanvasSink::blended_rect owns the arithmetic) — each cell's alpha
@@ -197,13 +196,10 @@ struct GuiCanvasPrimitive {
 // THE FRAME'S CANVAS (2026-10-13): the records in paint order, the plate
 // bands' columns behind them, and what the platform needs to place them —
 // the clip (waveform_area ∩ waveform_paint_area: the GL draw's scissor and
-// the rect every upload leaves out; the modal box's interior instead while
-// the score viewer's page stands, `page` below, 2026-10-27). The keyboard
-// slot is no part of it: its tenants stand outside the clip (the keyboard alone, the flag editor's, below the paint
-// area; the modal family's box — the folder overlay, a question's page, the
-// progress page, a line editor's value sub-page — emptying it;
-// waveform_paint_area), and a clip that moved makes the
-// platform's next walk whole. THE PROCESS'S ONE OBJECT
+// the rect every upload leaves out; the score viewer's box instead while
+// the score viewer's page stands, `page` below, 2026-10-27; its box
+// empties the canvas paint area, waveform_paint_area), and a clip that
+// moved makes the platform's next walk whole. THE PROCESS'S ONE OBJECT
 // (gui_canvas_frame below), because the platform reads it at present and
 // outlives every project set (platform.h's loop contract). `generation`
 // moves at every rebuild of the records, so the platform re-reads the
@@ -317,7 +313,7 @@ struct GuiCanvasDrawList {
     // the song's ends like a stock Android list; the physics
     // scroll_physics.h's, the state and its feed canvas_scroll.h's, the
     // mapping stretch_mapping.h's): `rect` the rows that scroll with the
-    // song — the ruler, the marker lane and the canvas, the panel's whole
+    // song — the ruler, the marker lane and the canvas, the surface's whole
     // width, in surface px (canvas_scroll_rect) — and `vector` the stretch
     // vector, positive pinning the rect's left edge, negative its right, 0
     // on every frame with no stretch. WRITTEN BY THE PRE-PAINT HOOK

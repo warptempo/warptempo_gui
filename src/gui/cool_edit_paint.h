@@ -27,14 +27,6 @@
 // one drawing, one 45° triangle stamped at exact coverage
 // (CoverageStampPass::chip, below).
 
-// (THE KEY — every key of the top icon row, the bottom icon row and the
-// score viewer's row — is Arc's button (2026-11-19, materials.h's
-// paint_linked_group), on this file's coverage stamp; the scrub Arc's scale
-// (render.cpp's paint_scale) on the same stamp.)
-
-// (Every time field is plain text, no box: paint_handler.cpp's THE TIME
-// FIELDS.)
-
 // -- THE CUE'S CHIP ---------------------------------------------------------------
 
 // THE CUE'S AND THE PLAYHEAD HEAD'S ONE DRAWING (architect 2026-11-14 night:
@@ -77,7 +69,7 @@ void paint_ce_cue_chip(cairo_t* cr, double x, double yb, StampTone fill);
 
 // -- THE COVERAGE STAMP ---------------------------------------------------------
 
-// THE CHROME'S COVERAGE STAMP (architect 2026-11-14: "the
+// THE LANES' COVERAGE STAMP (architect 2026-11-14: "the
 // anti-aliasing I would like to commit to that as well, the full
 // anti-aliasing"; "I would expect snapping nothing to integers and leaving
 // them rounding to yield decent results"): the lanes' marks placed by time
@@ -103,9 +95,8 @@ void paint_ce_cue_chip(cairo_t* cr, double x, double yb, StampTone fill);
 // kept for the last sixteen colors the pass was handed — a lane's chips
 // take one fill each, the enabled one's and the disabled one's interleaved
 // where both stand, so its hundreds of triangles convert two colors once
-// each; a linked group fading through its looks (every tone a mix of up to
-// five, materials.h's StampTone) converts each look's tones once (architect
-// 2026-11-20).
+// each; a hovered chip's mix (materials.h's StampTone) converts its tones
+// once (architect 2026-11-20).
 // THE PASS: begin() takes the direct target once
 // (direct_pixel_target, render.h: the surface flushed, the clip's boxes
 // copied — a clip region's boxes are disjoint, so no pixel is blended twice
@@ -120,24 +111,19 @@ void paint_ce_cue_chip(cairo_t* cr, double x, double yb, StampTone fill);
 // edge crosses (identical on whole edges). The road's conditions are
 // render.h's THE DIRECT ROAD.
 // THE SHAPES: a rect with real edges — the selection stem's head segment
-// (GuiPaintHandler::paint_marker_stem_heads), the ruler's ticks
-// (paint_ruler_row), a lit linked key's left seam and a hovering key's two
-// seams (paint_linked_group, in a mixed tone through a fade, materials.h's
-// StampTone);
+// (GuiPaintHandler::paint_marker_stem_heads) and the ruler's ticks
+// (paint_ruler_row);
 // THE ROUNDED RECT, the trim bar's pill
 // (render_trim_flags; architect 2026-11-17; IN THREE BANDS
-// with its caps, architect 2026-11-20) and Arc's keys'
-// borders, faces and accents (materials.h's paint_linked_group,
-// 2026-11-19); THE ROUNDED RING, the scrub knob's rim (paint_scale);
-// THE ROUNDED RECT CUT, the scrub's played part (render.cpp); the
+// with its caps, architect 2026-11-20); the
 // down-pointing 45° triangle; and THE CHIP, one of them (THE CUE'S CHIP
 // above: the lane's cues, paint_cues, and the ruler's head).
 
 // (A STAMP'S TONE, StampTone — an authored color or the mix of several as
-// painted — is materials.h's, beside the faces' looks it mixes.)
+// painted — is materials.h's.)
 
-// THE INK OF A TONE OFF THE STAMP (architect 2026-11-20: a face's
-// print and drawing fade with it; materials.h's StampTone): the word
+// THE INK OF A TONE OFF THE STAMP (architect 2026-11-20; materials.h's
+// StampTone): the word
 // StampTone's rule makes of `tone` — each color's word (cue_fill_pixel),
 // weighed, rounded once — and the context's source set to it: a plain tone
 // through the palette's chokepoint as ever (set_palette_source, byte for

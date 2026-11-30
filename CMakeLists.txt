@@ -8,7 +8,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # the one platform, the GL canvas the one road): NO OPTIONS, ONE PRODUCT PER
 # PLATFORM. Cross-built for Android (apk/configure.sh, the `if(ANDROID)`
 # branch below) the configuration's product is warptempo_gui, the tablet's
-# NativeActivity library; on the laptop, a plain `cmake -B build -S .`, it is
+# native library, which MainActivity loads; on the laptop, a plain `cmake -B build -S .`, it is
 # warptempo_cli, the headless render the laptop keeps for git pull and render,
 # byte-identical to the GUI through the shared stages. The laptop is the APK's
 # cross-build host besides, and builds no GUI.
@@ -111,8 +111,8 @@ set(WARPTEMPO_GUI_SOURCES
     # builds them through FreeType from the system's own font files.
     src/gui/gui_font_system.cpp
     src/gui/render.cpp
-    # THE PROGRAM'S PAINTERS (2026-10-09): Cool Edit's band, row 8 and its
-    # case, the same under every chrome (cool_edit_paint.h).
+    # THE PROGRAM'S PAINTERS (2026-10-09): the cue's chip and the coverage
+    # stamp (cool_edit_paint.h).
     src/gui/cool_edit_paint.cpp
     # THE CANVAS SINK (2026-10-13): the canvas interior's one paint road, the
     # frame's draw list (canvas_sink.h).
@@ -190,9 +190,9 @@ set(WARPTEMPO_GUI_SOURCES
     src/gui/settings_editor.cpp
     src/gui/active_views.cpp
     src/gui/ab_audition.cpp
-    # THE NOTIFICATION CARDS (2026-08-29): the stack owner, its clock on the
-    # run loop's tick and its hit geometry. GUI-only like every painting
-    # concern.
+    # THE NOTIFICATION CARDS (2026-08-29): the stack owner and its clock on
+    # the run loop's tick; the cards are shown by the Material chrome
+    # (notifications.h's head). GUI-only.
     src/gui/notifications.cpp
     # THE RENDER PLAYER (2026-08-28): the in-app player over the project's
     # output folders, on the one playback engine. GUI-ONLY like every
@@ -209,7 +209,7 @@ set(WARPTEMPO_GUI_SOURCES
     src/gui/score_page_worker.cpp
     src/gui/score_viewer.cpp
     # THE TRIM PRESETS (2026-10-28 night): the piece's named trim windows in
-    # a GUI-owned device-local file (trim/presets.txt), the TRIM key's list.
+    # a GUI-owned device-local file (trim/presets.txt), the Presets key's list.
     # GUI-only: the CLI reads no preset, the rendering trim being the
     # sidecar's.
     src/gui/trim_presets_file.cpp
@@ -333,10 +333,10 @@ if(ANDROID)
         # libnativewindow, and it is NOT covered by libandroid (2026-08-27).
         # Most of the ANativeWindow_* surface this backend uses — the geometry
         # setter and the width and height queries — is re-exported by
-        # libandroid, which is why this line was not needed until the
-        # frame-rate pin at window adoption (90 Hz from 2026-08-27, 60 Hz
-        # since 2026-11-14): ANativeWindow_setFrameRate (API
-        # 30) lives in libnativewindow alone, and --no-undefined turns its
+        # libandroid, but the frame-rate pin at window adoption
+        # (kPanelRefreshHz, platform_android.cpp) calls
+        # ANativeWindow_setFrameRate (API
+        # 30), which lives in libnativewindow alone, and --no-undefined turns its
         # absence into the build failure it should be rather than a
         # launch-time surprise.
         nativewindow
@@ -437,7 +437,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     # to the GUI target alone and OUTSIDE the shared loop above: the CLI shares
     # only the frozen stages, which pass the flag but are not its subject; and
     # scoped to C++ alone, the GUI's own language (the target compiles no C
-    # file since the activity bridge replaced the NDK's native_app_glue).
+    # file: the activity bridge is android_bridge_glue.cpp).
     if(ANDROID)
         target_compile_options(warptempo_gui PRIVATE
             $<$<COMPILE_LANGUAGE:CXX>:-Wfloat-conversion>)

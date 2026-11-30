@@ -215,24 +215,17 @@ void GuiTargetRender::trigger() {
     if (playback.is_playing()) {
         playback.stop();
         app.playhead_scanner_active = false;
-        // The clock flips from the scanner's time to the resting cursor's on
-        // this edge, and nothing else damages the timestamp's cell on the
-        // reachable
-        // route (a W+target cent step during a live audition — the one
-        // mutator the keyboard stop rule lets through un-stopped): the
-        // step's re-land is idempotent (the focused marker's own
-        // target-domain position does not move when its tempo changes), and
-        // the tick's catch-up branch early-returns once BOTH flags are
-        // false, which this write has just made true. Every other stop edge
-        // reaches the clock through stop_playback_if_playing; this freeze is
-        // its own stop and owes the same repaint. Caller inventory at
-        // Viewport::invalidate_clock_area (viewport.h).
+        // The bottom left's timestamp flips from the scanner's time to the
+        // resting cursor's on this edge (a W+target cent step during a live
+        // audition — the one mutator the keyboard stop rule lets through
+        // un-stopped — is the reachable route): it is the TIMESTAMP
+        // section's, republished by the tick's publish where its words
+        // changed (ui_snapshot.cpp's write_timestamp), so it owes no damage.
         // THE SCANNER'S TEARDOWN OWES ITS OWN DAMAGE (2026-11-04, session
         // 33; canvas_sink.h's damage contract: a change reaches the glass
         // only with a frame damage invites): the scanner's last line goes
         // with this write, so the canvas is damaged here, not left to
-        // whatever else the triggering mutator damaged (the completion
-        // damages the status bar alone).
+        // whatever else the triggering mutator damaged.
         viewport.invalidate_waveform_area();
     }
 

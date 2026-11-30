@@ -53,7 +53,7 @@
 // The cursor predictor is a free-running linear extrapolator anchored at
 // (anchor_sample, anchor_ns) and re-anchored only at events of acceptable
 // visible discontinuity, never inside the audio callback. The set of
-// resync events: playhead jumps via move_playhead, discrete zooms via the shared
+// resync events: playhead jumps via move_playhead_to, discrete zooms via the shared
 // apply_zoom_change helper, the resize zoom-out reclamp,
 // follow's page-in (follow_scroll_if_needed — during a play the follow
 // scroll's off-screen-left arm alone; the scroll's own placements,
@@ -291,7 +291,7 @@ public:
 
     // HAS THE LOOP WRAPPED SINCE THE LAST CALL — main thread only, ONE
     // CALLER: the run loop's tick (main.cpp's ma_playing branch), which
-    // answers a true with resync_predictor and full waveform-and-clock damage
+    // answers a true with resync_predictor and full waveform damage
     // (the rare-discrete-event shape). A COUNT DIFFERENCE
     // against a main-thread-private mirror of the audio thread's wrap
     // counter, so a wrap per tick and ten per tick answer alike, and the

@@ -41,13 +41,9 @@ constexpr double kSilentGain = 8.0;
 // --- the constants' reasons --------------------------------------------------
 // The ten picture values are HARD-CODED (architect: every project shares
 // one frame of reference, so they are set once and left; a retune is a
-// recompile, by design — waveform_gain.h). The leveler's five and the
-// expander's two were device-config keys, `waveform_gain_*` and
-// `waveform_expander_*`, for a tuning phase closed 2026-09-24; the
-// compressor's two were `waveform_compressor_threshold_db` and
-// `waveform_compressor_ratio`, the phase closed 2026-09-25 and a second one
-// closed 2026-09-27 beside the foreground gain's
-// `waveform_foreground_gain_db`.
+// recompile, by design — waveform_gain.h). The leveler's tuning closed
+// 2026-09-24, the compressor's 2026-09-25 and 2026-09-27 beside the
+// foreground gain's.
 //
 // kWindowSeconds 3.0: the EBU short-term loudness length, chosen by
 // eye (architect 2026-09-23) for the contrast it gives and for the earlier

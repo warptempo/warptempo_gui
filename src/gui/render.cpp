@@ -89,7 +89,7 @@ std::string flag_text(const std::vector<GuiWarpMarker>& markers, int idx) {
 }
 
 // THE PAINTED FORM (architect 2026-09-19). The contract — what is cut, what
-// never is, and why the seam measurement must read this and not its uncut
+// never is, and why the flag pass reads this and the flag editor its uncut
 // sibling — is at the declaration (render.h). The scale is the only cut, and
 // the truncation marker says so; with no scale there is nothing to cut and
 // the whole payload paints, label definition included.
@@ -193,8 +193,7 @@ void canvas_center_lines(GuiCanvasSink& sink, const GuiRect& area,
     // horizontals' row rule (canvas_hline), in the palette's `center`, the
     // channels' bands the plate's own (waveform_channel_band), so it is
     // TRULY CENTERED ON THE ZERO THE PLATE'S BARS STRADDLE (architect
-    // 2026-11-14): on an odd band (the tablet's 535 rows, the canvas's 1072
-    // less the divider's 2, halved) half a row, a whole row and half
+    // 2026-11-14): on an odd band half a row, a whole row and half
     // a row; on an even band two whole rows. Through the canvas sink
     // (2026-10-13).
     const int divider_px = waveform_divider_px();
@@ -965,9 +964,9 @@ void render_trim_flags(cairo_t* cr,
         viewport_end_sample, viewport_lattice_origin, waveform_area.w);
 
     // THE BAR'S COLUMNS ARE THE WAVEFORM AREA'S: waveform_area's x and its
-    // effective width, the panel's whole width (2026-11-19: edge to
+    // effective width, the surface's whole width (2026-11-19: edge to
     // edge; render.h's well_columns), across which paint_trim paints the
-    // lane, its trough and its lines.
+    // lane, its trough and its line.
     const int lane_x   = waveform_area.x;
     const int lane_w   = waveform_area.w;   // the effective width
     const int lane_y   = trim_bar.y;
@@ -975,7 +974,7 @@ void render_trim_flags(cairo_t* cr,
 
     // THE TROUGH (render.h's well paragraph; architect 2026-11-17): its
     // rows (trim_trough_rect, the one statement)
-    // the pill's seat below; its FLAT `trim_bar_face` and the lane's lines
+    // the pill's seat below; its FLAT `trim_bar_face` and the lane's line
     // are paint_trim's ground step, laid before this pass on every frame
     // class (architect 2026-11-21).
     const GuiRect trough_r = trim_trough_rect(trim_bar, lane_x, lane_w);
@@ -988,8 +987,8 @@ void render_trim_flags(cairo_t* cr,
 
     const GuiRect lane{lane_x, lane_y, lane_w, lane_h};
 
-    // THE SPAN, ARC'S SLIDER — A PILL (architect 2026-11-17: "The scroll
-    // bar and the trough should be accurate to whatever
+    // THE SPAN, A SCROLLBAR'S SLIDER — A PILL (architect 2026-11-17: "The
+    // scroll bar and the trough should be accurate to whatever
     // Arc uses"). THE SLIDER'S BOX is the trim window from the begin bound's
     // exact place through the end bound's plus one px, UNCUT, ON THE BOUNDS'
     // UNCLAMPED PLACES (TrimBoundColumn::x_raw — the places
@@ -1050,7 +1049,8 @@ void render_trim_flags(cairo_t* cr,
     // first (the end's over the begin's, "like the flags do"), the body
     // between, empty where the caps meet — so both caps stand at every
     // length, the pill's short forms included. On the tablet the cap is
-    // 10 x 12 device px, rows 148 .. 159, its line 16 px inside its bound.
+    // 10 x 12 device px, the surface's rows 6 .. 17, its line 16 px inside
+    // its bound.
     // EXACT: every pixel is the pill's exact coverage, its tone each
     // region's weighed by the pill's exact area in that region's part of
     // the pixel, laid and rounded once — through a round end as through the
@@ -1156,9 +1156,9 @@ GuiRectF struck_run_bar(const GuiFont& font, double x, double width_px,
 namespace {
 
 // THE WAVEFORM'S COLUMNS ARE THE MARKER LANE'S CLIP (architect 2026-09-26):
-// every flag box, every flag-editor box and every hit rect either publishes
+// every flag box and every hit rect either publishes
 // is confined to window x in [x0, x0 + w) — the columns the waveform paints,
-// the panel's whole width, the canvas standing edge to edge (2026-11-19)
+// the surface's whole width, the canvas standing edge to edge (2026-11-19)
 // — so a flag running past the last column is cut off at it. These two
 // are the one spelling of
 // that clip: the paint clip each painter sets before it draws (vertically the
@@ -1337,10 +1337,8 @@ struct IterCellText {
 
 // The cells of warp marker `i` under `iteration_on` — the ONE spelling of
 // "which flags paint cells" (iter_popup_eligible_marker, the sweep's own
-// eligibility) and of what they say (format_iter_bound_cell), shared by the
-// flag pass and by the bound editor's anchor (committed_cell_seam_off), so the
-// resting box and the field that opens past it cannot disagree about where
-// the cells end.
+// eligibility) and of what they say (format_iter_bound_cell), read by the
+// warp column's flag pass.
 //
 // `iteration_on && iter_popup_eligible_marker` IS marker_paints_iter_cells
 // (app_state.h) spelled across this painter's parameter boundary: the value
@@ -1371,10 +1369,7 @@ static IterCellText warp_iter_cells(const std::vector<GuiWarpMarker>& markers,
 // (phase_reset_iter_eligible_marker, phaseresetmarkers.h: every reset is a
 // carrier, so the verdict is the disabled bit) and its own composer
 // (format_phase_iter_bound_cell — the signed integer hop, `+0` for a blank
-// bracket). Shared by the flag pass and the bound field's anchor
-// (committed_cell_seam_off)
-// for the same reason its twin is: the resting boxes and the field that opens
-// past them cannot disagree about where the cells end. Its composition is
+// bracket), read by the phase-reset column's flag pass. Its composition is
 // marker_paints_iter_cells' on this column, and the note at its twin above
 // covers why the painter spells it rather than calling it.
 static IterCellText phase_iter_cells(
@@ -1394,11 +1389,9 @@ static IterCellText phase_iter_cells(
 }
 
 // The two cells LAID OUT on `font`: each one's shaped run and its text's
-// own width, unrounded, or nothing where no cells paint. THE ONE MEASURER. The
-// flag pass, the bound field's anchor (committed_cell_seam_off) and the
-// editor's RE-PAINT of whatever rides its unrolled right edge all lay them
-// out through this one body, off the one composer and the one font, so no
-// two of them can disagree about where a cell begins or how wide it is.
+// own width, unrounded, or nothing where no cells paint. THE ONE MEASURER:
+// the flag pass lays the cells out through this one body, off the one
+// composer and the one font.
 //
 // A CUE RUN IS A SHARED HANDLE on one memoized shaping (text_shape::
 // memoized_run, the label runs' memo the ruler's timestamps share): the
@@ -1440,8 +1433,8 @@ static IterCellLayout measure_iter_cells(const GuiFont& font,
 // 2026-11-15, the no-grid rule: a segment's width is its run's advance and
 // the sums are sums of those, so the second and third segments' text stand
 // exactly their step past the first's end). `w` the three texts' widths,
-// `present` which stand. THE ONE LAYOUT the flag pass, the history lane and
-// the editor read.
+// `present` which stand. THE ONE LAYOUT the flag pass and the history lane
+// read.
 struct CueSegmentBoxes {
     double x0[3] = {0.0, 0.0, 0.0};
     double x1[3] = {0.0, 0.0, 0.0};

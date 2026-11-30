@@ -46,8 +46,9 @@ struct LoadInPlaceCriticalSidecars {
 
 // resolve_warp_markers_for_render lives in warp_frame_map_build.cpp (public
 // function) so the target-view paint can reach it without crossing the
-// render_pipeline boundary. Both callers — do_render below and the GUI paint
-// in paint_handler — receive the same resolved list.
+// render_pipeline boundary. do_render below and the GUI's map the paint reads
+// (the live warp map, warp_frame_map_view.cpp) receive the same resolved
+// list.
 
 }  // namespace
 
@@ -300,8 +301,8 @@ RenderOutcome do_render(const RenderRequest& req,
     // Cancellation gate for the orchestrator-side phases. The engine
     // observes the same token internally; these checks cover everything
     // around it — the reuse rungs, the post-engine chain, the map writes,
-    // and every final-name publication — so an Esc (or a superseding
-    // dispatch) that lands after the engine's last internal check can never
+    // and every final-name publication — so a cancel (the progress page's
+    // Cancel, or a superseding dispatch) that lands after the engine's last internal check can never
     // publish a PARTIAL deliverable, fingerprint, or cache entry as Success. A
     // cancelled return unlinks the staging file; nothing has landed under a
     // final name at any gated point. WHAT IT DOES NOT PROMISE, stated exactly
@@ -824,7 +825,7 @@ RenderOutcome do_render(const RenderRequest& req,
             // immutable source; shared ownership keeps the buffer alive for
             // the render's lifetime (no mid-render swap occurs). Trimmed
             // renders read an offset+length view into the same buffer
-            // (pre_trim's cut), no copy.
+            // (plan_trim's cut), no copy.
             // Borrowed samples and the probed file are the same audio: the
             // loaded source is immutable for the process lifetime, so the
             // borrowed buffer decodes the probed bytes and covers the cut view

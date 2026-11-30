@@ -10,7 +10,7 @@ struct GuiTargetRender;
 // THE FLAG'S VALUE DRAG — the second plain-flag drag and the ONE pointer
 // gesture that changes a marker's VALUE (architect 2026-09-10). It runs only
 // while THE VALUE DRAG IS ARMED (value_drag_armed): THE VALUE DRAG LAMP lit —
-// bare `[` and the bottom icon row's Toggle Value Drag, a ONE-SHOT this
+// bare `[`, the bottom row's Toggle Value Drag key, a ONE-SHOT this
 // unit's commit puts out — or grid iterations standing, under which it is
 // permanently lit and nothing is spent (architect 2026-10-11: a posture the
 // view decides is forgotten; the whole rule is at value_drag_posture,

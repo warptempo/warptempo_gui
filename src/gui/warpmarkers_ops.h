@@ -46,7 +46,7 @@ void warp_tempo_write_tail(AppState& app, const GuiAudio& audio,
 // marker_effective (warp_frame_map_build.h, the engine-side owner) resolved
 // against `resolved` — the projection-aware walk and NOT the raw backward one,
 // because the step FREEZES a pass to owning at the value it started from, and
-// that value must be the one hover shows and the render produces. The raw
+// that value must be the one the render produces. The raw
 // walk would seed the freeze from a coincident member's authored tempo,
 // silently diverging from the render's 1.00 owner; the projection resolves a
 // surviving non-member pass against the same basis the render will, and a

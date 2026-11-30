@@ -8,7 +8,8 @@
      android_main (src/gui/platform_android.cpp) calling gui_main, the one GUI
      body. The class's head carries what each Java need is for.
 
-     hasCode="true": classes*.dex holds MainActivity, CanvasView, the generated
+     hasCode="true": classes*.dex holds the app's classes (MainActivity,
+     CanvasView, CanvasScheme and the chrome's, apk/java), the generated
      R classes and the Material closure (AndroidX, Material Components, the
      Kotlin runtime they call), built by apk/package_java.sh.
 
@@ -23,10 +24,7 @@
      is AppCompat's ordinary fallback (the system's own emoji); nothing reads
      ProcessLifecycleOwner; and nothing registers a not-exported receiver
      through ContextCompat below API 33. Each would be one line here if a
-     later need asked for it.
-
-     Not the spike's package: com.warptempo.gui is the product's own name, so
-     installing or removing either one leaves the other alone. -->
+     later need asked for it. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           package="com.warptempo.gui">
 
@@ -90,17 +88,19 @@
          size, moving nothing but the surface's transform, which the compositor
          owns. So resizeableActivity="false" still buys the one geometry;
          orientation|screenSize are in configChanges so the flip never recreates
-         the activity, and screenSize|screenLayout are there so a configuration
-         change never recreates it either (a recreation would run onDestroy,
-         which ends the process).
+         the activity, and the list's other words keep it across their own
+         changes too (a recreation would run onDestroy, which ends the
+         process); a change the list does not name (the font scale, the
+         system's Bold text) relaunches it, deliberately (MainActivity.spToPx
+         and fontWeightAdjustment read those once).
 
          windowSoftInputMode="adjustNothing": the soft keyboard never resizes
          the window, so the canvas's surface keeps its size.
 
          autoRemoveFromRecents="true": A CLOSED PROGRAM LEAVES THE TASKBAR
-         (architect 2026-10-11). As Windows drops a closed program's taskbar
-         button, the task's Recents card goes when the activity FINISHES (the
-         caption's Close, File Quit, Back: request_exit, finishFromNative).
+         (architect 2026-10-11): the task's Recents card goes when the activity
+         FINISHES (Back, or a fatal start's refusal: request_exit,
+         finishFromNative).
          A process the system kills in the background never finishes, so its
          card stays and tapping it cold-launches, as any app's would: accepted. -->
     <activity

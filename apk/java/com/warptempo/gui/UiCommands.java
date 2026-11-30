@@ -21,9 +21,16 @@ import java.nio.charset.StandardCharsets;
  * <p>EVERY COMMAND OF A PAGE CARRIES THAT PAGE'S SESSION, read from the model
  * the view was built from, never from a newer one: the native side drops a
  * command whose session is no longer the live page's, so a tap on a view the
- * chrome has not yet replaced can never act on the page that replaced it. A
- * surface therefore keeps, with each view it shows, the session of the model
- * it showed.
+ * chrome has not yet replaced cannot act on a page that replaced it under a
+ * new session. The picker's pages share one session (the project picker, the
+ * settings page, its value list, the trim presets, the BPM form:
+ * ui_snapshot.cpp's overlay owner), so between two of them a row tap is
+ * told apart by the listing's id alone and a button by its act code alone
+ * (the act and the word it was shown with: src/gui/ui_command.h's
+ * OverlayAct). A surface therefore keeps, with each view it shows,
+ * the session of the model it showed. keyTap carries no session: its door
+ * judges the key as last published and the glyph it was tapped on
+ * (src/gui/ui_command.h's head).
  */
 final class UiCommands {
 

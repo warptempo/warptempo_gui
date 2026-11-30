@@ -163,8 +163,8 @@ using SharedRun = std::shared_ptr<const ShapedRun>;
 // drops the memo's references alone, and a run a caller still holds lives on
 // by ownership until its last handle goes. GUI THREAD ONLY, as the scaled
 // font every shape runs on is (gui_outline_scaled_font): every caller paints
-// the flag cache, the editor or the ruler on it, and the handles never leave
-// that thread.
+// the flag cache or the ruler on it, and the handles never leave that
+// thread.
 SharedRun memoized_run(const GuiFont& font, std::string_view utf8);
 
 // Paint `run` with its baseline origin at EXACTLY (x, y) in cairo's current

@@ -23,10 +23,10 @@
 // the one-dimensional rule). THE IDLE ONES — Play with no item, the two
 // folder-end jumps (which walk the TRANSPORT ITEM's folder and so have
 // nothing to walk without one), and every seek road (the car's seek, the
-// car's absolute seek, the scrub's own press, bare Home's reseek to the
-// item's own start past the previous-track window): the modal row IS the
-// state — an idle transport, which is an empty one (IDLE is no item bound,
-// the invariant at AppState::RenderPlayer::transport), rests with the clock
+// car's absolute seek, the scrub's own press, the Home button's reseek to
+// the item's own start past the previous-track window): the player's foot
+// row IS the state — an idle transport, which is an empty one (IDLE is no item bound,
+// the invariant at AppState::RenderPlayer::transport), rests with the time label
 // at zero and the slider at its left end — so the row is the answer and a
 // sentence would only repeat it. THE REFUSAL ITSELF STANDS: a seek with no
 // item refuses (the dead slider). THE ITEM FOLDER'S TWO ENDS, on the same
@@ -37,7 +37,7 @@
 // GuiRenderPlayer::status.
 
 // THE PREVIOUS-TRACK WINDOW (architect 2026-08-31: "agree on
-// <3s"): bare Home and its skip button reach it,
+// <3s"): the Home button's plain press reaches it,
 // and inside the item's first three seconds the act is THE PREVIOUS ENTRY
 // rather than this track's start. It is the iPod / car-head-unit convention,
 // and it is POSITION-BASED RATHER THAN PRESS-TIMED on purpose: a position
@@ -53,33 +53,31 @@
 // file step. THE CAR'S PREVIOUS DOES NOT REACH IT: while an item sounds that
 // press is the car's seek (architect 2026-11-25, car_previous()).
 //
-// IT IS AN AUTHORED DURATION AND NEVER SCALES — the scale is a LENGTH axis
-// (the scaled_px family) and no duration in the product reads it. It is
+// IT IS AN AUTHORED DURATION AND NEVER SCALES — the display's density is a
+// LENGTH axis (the scaled_px family) and no duration in the product reads
+// it. It is
 // converted to frames at the DEVICE's rate where it is used, the item being
 // at that rate by the decode's own equality.
 inline constexpr int64_t kPlayerPreviousThresholdMs = 3000;
 
 // THE RENDER PLAYER (architect design 2026-08-28, the in-app player for the
 // car) — the operations cluster for the MODE that plays the project's own
-// renders through the one playback engine: the folder overlay — THE MODAL
-// FAMILY'S BOX (folder_overlay.h, modal_box.h: from the trim lane's top row
-// down, its first row under the list's head pad at the view's
-// top, no folder-name header)
-// — lists `tmp/` — its batch folders and their
-// cells, THE PLAYER'S WHOLE SUBJECT (the ruling below) — and
-// the family's CONTROLS ROW under it (the bottom icon row's rows, its
-// outermost faces flush with the pane's outer columns, the well's) carries
-// the transport (THE MAIN WINDOW'S OWN
-// TRANSPORT TRIPLE — Home / Play-Pause / End, the same three
-// keys as the roster's, the right one THE NEXT TRACK (home() /
-// next_track(), the pair's contract at their declarations)) FLUSH RIGHT
-// (architect 2026-11-10: the transport keys
-// to the right, everything else to the left) — the Repeat one lamp, the
-// highlight pair, the UP button, Load in place and Delete at the row's left
-// (both in both lists, architect 2026-11-25; no
-// Close: architect 2026-11-11, the lit PLAYER key is the
-// way out), then the play-scrub and the
-// clock — the row's order and faces are the painter's, ruled 2026-08-28).
+// renders through the one playback engine. The folder overlay's listing
+// (folder_overlay.h; the OVERLAY section, ui_snapshot.cpp's write_overlay)
+// lists `tmp/` — its batch folders and their cells, THE PLAYER'S WHOLE
+// SUBJECT (the ruling below) — and the Material page that shows it
+// (PlayerSurface.java, a full-screen dialog over the app) lays the list and
+// under it the foot row of the plan's buttons (overlay_buttons.h): the
+// transport (THE MAIN WINDOW'S OWN TRANSPORT TRIPLE — Home / Play-Pause /
+// End, the right one THE NEXT TRACK (home() / next_track(), the pair's
+// contract at their declarations)) FLUSH RIGHT (architect 2026-11-10: the
+// transport keys to the right, everything else to the left) — the Repeat
+// one lamp, the highlight pair, the UP button, Load in place and Delete at
+// the row's left (both in both lists, architect 2026-11-25; no Close:
+// architect 2026-11-11, the lit PLAYER key is the way out, the page's back
+// arrow and the system's Back tapping it), then the play-scrub and its time
+// label (the SCRUB section) — the buttons' order the plan's, their words,
+// greying and lit bits the acts' own predicates (2026-08-28).
 //
 // THE PLAYER LIVES INSIDE `tmp/` AND NEVER RISES ABOVE IT (architect
 // 2026-09-01). HIS RATIONALE: the deliverable in `render/` is a
@@ -88,8 +86,8 @@ inline constexpr int64_t kPlayerPreviousThresholdMs = 3000;
 // glass, and it carries no sidecars, so it cannot be loaded in place
 // (2026-08-28) — while `tmp/`'s cells are what the workflow auditions. So
 // `tmp/` IS THE ROOT: `AppState::RenderPlayer::Folder` is two places, and
-// NO LISTING CARRIES A `..` ROW: going up is a BUTTON on the modal row
-// beside Repeat one, its act up(), its key twin Backspace, greying at the
+// NO LISTING CARRIES A `..` ROW: going up is a BUTTON of the foot row
+// (Up a Folder), its act up(), greying at the
 // root through the wall's one owner (render_player_up_actionable). The
 // deliverable's PUBLISH road and its prune (prune_render_folder,
 // renders_dir.h) are the archival render's; the PLAYER does not look at
@@ -99,7 +97,7 @@ inline constexpr int64_t kPlayerPreviousThresholdMs = 3000;
 //
 // THE PLAYER HAS NO STOP (architect 2026-09-01, the row's symmetry with the
 // main window's transport the goal): the row is the triple above. Home puts
-// the playing file back at its beginning, and Space reads the highlight
+// the playing file back at its beginning, and Play reads the highlight
 // first (2026-08-31) so any file starts from its start in one press.
 //
 // THE TRANSPORT HAS THREE STATES AND THE BUTTONS ANSWER THEM (architect
@@ -126,7 +124,7 @@ inline constexpr int64_t kPlayerPreviousThresholdMs = 3000;
 // highlight walks and while a folder is entered — up() is the one navigation
 // that unloads it, and the reason is at that body — it wears the transport
 // glyph on its row, and AUTO-ADVANCE, THE NEXT-TRACK SKIP, HOME'S
-// PREVIOUS-TRACK WINDOW and the two Shift+Home / Shift+End ENDS walk ITS
+// PREVIOUS-TRACK WINDOW and the two skips' long-press ENDS walk ITS
 // FOLDER'S wav list as it was listed when the item was played — never another
 // folder and never a wrap — less any render the player's own Delete has
 // removed since (delete_render strikes it, so nothing walks into a file that
@@ -184,14 +182,14 @@ inline constexpr int64_t kPlayerPreviousThresholdMs = 3000;
 // OTHERWISE (architect 2026-10-26, "advance to the next one if
 // possible"; the score viewer's one rule): AT THE FOLDER'S LAST WAV, with the
 // lamp off, the transport stops PAUSED with the item resting AT ITS END — the
-// clock at its length, the thumb at the right — AND THAT IS ALL IT MEANS: the
+// time label at its length, the knob at the right — AND THAT IS ALL IT MEANS: the
 // next Play replays that last file from its start (architect 2026-08-31: "we
 // simplify — play on last file means play last file"; resume()'s end rule,
 // which continues to the next wav where one exists, a paused seek to the end
 // being the other road to that rest). A scrub dropped at the end of a live
-// item reaches the natural end too (the lift resumes at the drop through the
-// live seek's clamp, never the PLAY key's end rule — resume_at,
-// input_pointer.cpp's play-scrub block). The car's Play at that rest
+// item reaches the natural end too (the drop resumes at its place through
+// the live seek's clamp, never the PLAY key's end rule — resume_at, the
+// Scrub command's door, GuiInputHandler::on_ui_command). The car's Play at that rest
 // replays the last track, which is also the row the band is resting on.
 //
 // THE ITEM IS A WAV PLAYED AS IT IS: decoded through the in-tree WAV reader
@@ -217,7 +215,7 @@ inline constexpr int64_t kPlayerPreviousThresholdMs = 3000;
 // launch page-in, the waveform damage — belongs to the project's WAVEFORM,
 // which the player does not display. The project's resting playhead does not
 // move while the player plays, its scanner never runs, and the item's domain
-// is the decoded buffer's own [0, frames). So play_item / resume / seek call
+// is the decoded buffer's own [0, frames). So play_wav / resume / seek call
 // playback.play directly against that domain, and the state that says the
 // transport is live is the player's own (`transport`'s LIVE value, the
 // scanner flag's mirror). THE STOP IS STILL THE ONE STOP BODY: every pause —
@@ -226,11 +224,10 @@ inline constexpr int64_t kPlayerPreviousThresholdMs = 3000;
 // item takes GuiPlaybackLifecycle::stop_playback_if_playing, which carries the
 // player's fork inside it (the fence, then the transport moved to PAUSED and
 // the head unit's state republished instead of the scanner teardown), so the
-// keyboard stop
-// rule and the fence-before-rebind ordering hold by construction.
+// one stop rule and the fence-before-rebind ordering hold by construction.
 //
-// ENTER AND LEAVE. open() is the ONE opener — bare `l` and ONE top icon row
-// button (Play renders) both reach
+// ENTER AND LEAVE. open() is the ONE opener — the Play Renders key's tap
+// (its chord bare `l`) reaches
 // it through on_key, and A COMPLETE BATCH reaches it at its
 // terminal: the progress page that stood from the Render press is replaced
 // by the player on the batch's folder — the newest, which is the open's own
@@ -243,7 +240,8 @@ inline constexpr int64_t kPlayerPreviousThresholdMs = 3000;
 // re-express would kill the run — app_state.h's load_in_place_render_blocked);
 // its callers refuse the modal
 // states (a prompt, an
-// editor, the `h` view, loading, no source) before it is asked. THE OPEN
+// editor, loading, no source) before it is asked; the history view admits
+// it (2026-10-25). THE OPEN
 // ENTERS THE NEWEST BATCH FOLDER (architect 2026-09-15): the highest
 // leading-index folder under tmp/ (max_renders_batch_index, renders_dir.h —
 // never a filesystem timestamp), the root listing the fallback when there is
@@ -325,21 +323,22 @@ struct GuiRenderPlayer {
 
     // THE OPENER (the contract above). Returns whether the mode opened; a
     // refusal has already raised its card or has nothing to say. Its roads:
-    // on_key's (bare `l`, the Play renders lift) and a complete
+    // on_key's (bare `l`, the Play Renders key's tap) and a complete
     // batch's terminal (swap_batch_progress_for_player, 2026-10-14).
     bool open();
     // THE CLOSER (the contract above). A no-op when the mode is down.
     //
-    // ITS CAUSES, FOUR CALL SITES (the modal row has no Close button:
+    // ITS CAUSES, FOUR CALL SITES (the foot row has no Close button:
     // architect 2026-11-11):
     // bare `l` in the mode's key router (route_render_player_key), which the
-    // top icon row's Play renders lift spells (the player's one chord, architect
+    // lit Play Renders key's tap spells — the page's back arrow and the
+    // system's Back send that tap (the player's one chord, architect
     // 2026-10-30, its one way out on glass); the load road's success;
     // a folder delete leaving no folder
     // (delete_batch_folders, architect 2026-10-01, which a render's delete
     // reaches for a folder's last render); and THE CLOSE ROAD — GuiPrompt::request_close, which
     // takes the mode down at its head, so the platform's close
-    // (Back; main.cpp's set_on_close)
+    // (main.cpp's set_on_close)
     // leaves the ordinary window standing before the unsaved-work
     // question is asked, and a Cancel answers over no player.
     void close();
@@ -356,7 +355,7 @@ struct GuiRenderPlayer {
     // from the row's tap alone, whose play seats no band (play_wav's band
     // seat).
     void open_row(int index, bool tapped);
-    // One folder up — THE MODAL ROW'S UP BUTTON (2026-09-01), and THE CAR'S
+    // One folder up — THE FOOT ROW'S UP BUTTON (2026-09-01), and THE CAR'S
     // OWN PREVIOUS AT REST: car_previous() composes this body where its
     // origin is the first row (car_origin_row), so the act has TWO roads on ONE body (the button and
     // car_previous()'s rest arm; its live arm is a seek, architect
@@ -483,7 +482,7 @@ struct GuiRenderPlayer {
     // nothing) and reads no highlight at all.
     //
     // THREE CALLERS: play_button_act calls it as its
-    // tail, so Space, the Play button and the car's own toggle past its LIVE
+    // tail, so the Play button and the car's own toggle past its LIVE
     // arm keep the whole highlight-driven act; and on_media_command's two
     // IMPOSED-INTERRUPT arms — FocusLost / FocusLostTransient — and Stop's
     // leading pause call it DIRECTLY, because a claim that something must STOP
@@ -513,9 +512,9 @@ struct GuiRenderPlayer {
     // otherwise play from the start") continues to the folder's next wav
     // where one exists with the REPEAT ONE lamp dark, and replays this item
     // from its start otherwise — THAT END RULE IS THE PLAY KEY'S ALONE. The
-    // scrub (THE SOUND PAUSES WHILE THE SCRUB IS HELD, input_pointer.cpp's
-    // play-scrub block) pauses a live item at its press through pause() and
-    // plays it on at the lift through resume_at(frame): the item the press
+    // scrub (THE SOUND PAUSES WHILE THE SCRUB IS HELD, the Scrub command's
+    // door, GuiInputHandler::on_ui_command) pauses a live item at its Begin
+    // through pause() and plays it on at its End through resume_at(frame): the item the Begin
     // paused LIVE again from the dropped frame, clamped as seek_to's live arm
     // clamps (a target in the last frame stops one short of it, architect
     // 2026-10-27), and never the key's end rule — so a drop at the end
@@ -543,11 +542,11 @@ struct GuiRenderPlayer {
     void first_in_item_folder();
     void last_in_item_folder();
     // REPEAT ONE (architect 2026-08-28) — the row's one lamp, flipped by
-    // its button and by bare `r`: while it stands the natural end replays the
+    // its button: while it stands the natural end replays the
     // item from its start instead of advancing. Session-only state
     // (AppState::RenderPlayer::repeat_one, LIT at every open,
-    // 2026-09-11), and this is its ONE writer past that reset; it damages the
-    // row for the lamp and touches no transport.
+    // 2026-09-11), and this is its ONE writer past that reset; the OVERLAY
+    // section carries the lamp, and it touches no transport.
     void toggle_repeat_one();
     // Seek by `delta_frames` from the current position, clamped into the
     // item; a no-op with no item. A live transport reseeks in place and a
@@ -557,10 +556,10 @@ struct GuiRenderPlayer {
     // (architect 2026-08-29 — Audacious's stopped slider).
     void seek_by(int64_t delta_frames);
     void seek_to(int64_t frame);
-    // -- THE TWO SKIPS (the modal row's outer transport buttons) -------------
+    // -- THE TWO SKIPS (the foot row's outer transport buttons) --------------
     //
-    // TWO ROADS EACH: the KEY (bare Home, bare End) and the SKIP BUTTON'S
-    // PLAIN PRESS (the modal row's Home and NextTrack arms). THEY ARE THE
+    // ONE ROAD EACH: the SKIP BUTTON'S PLAIN PRESS (run_overlay_button's
+    // Home and NextTrack arms). THEY ARE THE
     // TABLET'S ACTS AND THE TABLET'S ALONE — the car has its own pair below,
     // and neither road reaches the other (architect 2026-09-12, from the car:
     // "the car is a separate interface").
@@ -575,7 +574,7 @@ struct GuiRenderPlayer {
     //   (the invariant at AppState::RenderPlayer::transport), so there is no
     //   previous entry and the
     //   seek is seek_to's silent no-item refusal. IT NEVER LEAVES A FOLDER:
-    //   going up is the Up button, Backspace and the car's Previous, and
+    //   going up is the Up button and the car's Previous, and
     //   nothing else.
     // next_track() — THE NEXT TRACK (architect 2026-09-04, "Next should always
     //   skip to the next song. The home/end analogy doesn't quite work — this
@@ -672,7 +671,7 @@ struct GuiRenderPlayer {
     void car_next();
     void car_seek(bool forward);
 
-    // The item position the clock and the scrub read: the engine's cursor
+    // The item position the time label and the scrub read: the engine's cursor
     // while live, the resume point otherwise. 0 with no item.
     int64_t position() const;
 
@@ -703,19 +702,17 @@ struct GuiRenderPlayer {
     // player's acts, not a question's answer, while Play is not an act on the
     // player at all (its arm below).
     //
-    // A CAR COMMAND ACTS UNDER A POINTER DRAG exactly as the modal row's own
-    // button would, and that is deliberate: the keyboard's drag swallow
-    // ("Keys are ignored during a drag", on_key's player block) belongs to the
-    // KEY road, and a direct act never enters it. Nothing here is unsafe under
-    // one — the band's row press arms nothing a walk can break, and the
-    // scrub's thumb drag commits its seek against the LIVE item at the
-    // release (clamped into it by the mapping), so the one visible
-    // consequence is that a toggle which started another wav mid-drag has that
-    // release land inside the wav it started. The scrub's press pauses a live
-    // item for the hold (input_pointer.cpp's play-scrub block), so a toggle
-    // mid-drag resumes or starts the sound under the held thumb, and the
-    // release then finds the transport LIVE and takes seek_to's live arm
-    // alone, its resume_at skipped (finish_player_scrub_release).
+    // A CAR COMMAND ACTS UNDER A SCRUB'S HOLD exactly as the foot row's own
+    // button would, and that is deliberate: a direct act enters no key road.
+    // Nothing here is unsafe under one — the scrub's End commits its seek
+    // against the LIVE item (clamped into it by the door), so the one
+    // visible consequence is that a toggle which started another wav
+    // mid-drag has that drop land inside the wav it started. The scrub's
+    // Begin pauses a live item for the hold (the Scrub command's door,
+    // GuiInputHandler::on_ui_command), so a toggle mid-drag resumes or
+    // starts the sound under the held knob, and the End then finds the
+    // transport LIVE and takes seek_to's live arm alone, its resume_at
+    // skipped.
     //
     // THE TABLE. The Accord's three buttons are REWIND, PLAY/PAUSE and
     // FAST-FORWARD, the outer two arriving as Previous and Next:
@@ -767,7 +764,7 @@ struct GuiRenderPlayer {
     //     being any int64 a head unit cares to send (the rule at the site).
     //   FocusLost / FocusLostTransient -> transport_toggle_act with the
     //     transport LIVE, Android's one imposed interrupt, which always pauses
-    //     and must reach the transport past Space's highlight fork.
+    //     and must reach the transport past the Play button's highlight fork.
     //   FocusGained -> nothing. NOTHING RECOVERS BY ITSELF — the AAudio
     //     posture; the user presses play.
     void on_media_command(GuiMediaCommand cmd);
@@ -791,8 +788,8 @@ struct GuiRenderPlayer {
     // the link. THE CLOCK RUNS ON, always, never ending, because a console
     // shown a stopped clock goes back to its own idle picture. `playing` stays
     // the TRUE transport bit (active && Live) and is read on the consuming
-    // side for AUDIO FOCUS ALONE. THE TABLET STAYS TRUTHFUL: the modal row's
-    // glyph, clock and scrub say exactly what the transport is doing, and this
+    // side for AUDIO FOCUS ALONE. THE TABLET STAYS TRUTHFUL: the foot row's
+    // Play glyph, time label and scrub say exactly what the transport is doing, and this
     // fiction lives on the wire and nowhere else.
     //
     // THE THREE LINES ARE THE PROJECT, THE FOLDER AND THE NAME (architect
@@ -825,8 +822,8 @@ struct GuiRenderPlayer {
     //     the console counts up from zero with no length to run into. A
     //     PAUSED ITEM'S OWN CLOCK IS NOT PUBLISHED: a PLAYING state
     //     at speed 1.0 over a real duration would run the console's clock
-    //     into the track's end. The tablet's row is where a paused item's
-    //     clock lives.
+    //     into the track's end. The tablet's foot row is where a paused
+    //     item's time lives.
     // Title and album are never empty on any push this body makes — a row has
     // a name, or with no row named the listed folder names itself into
     // the title, and the project always has a name — AND THERE IS NO EMPTY
@@ -841,7 +838,7 @@ struct GuiRenderPlayer {
     // arm re-publishes, a constant PLAYING leaving no drifted display to
     // correct):
     // play_wav's tail and play_live_from (the one launch of resume() —
-    // toggle_pause's resume arm — and resume_at, the scrub's lift)
+    // toggle_pause's resume arm — and resume_at, the scrub's drop)
     // — the two writers of the LIVE state; THE STOP BODY'S PLAYER FORK
     // (GuiPlaybackLifecycle::stop_playback_if_playing, through its
     // back-pointer) — the one place every player stop passes, which
@@ -851,7 +848,7 @@ struct GuiRenderPlayer {
     // and one render's delete's seat of none after its rebuild (delete_render,
     // architect 2026-11-27) — EACH GATED ON `transport != Live`, since the
     // highlight is the title only where the item is not: the two wrappers
-    // carry the router's Up/Down walk and the pointer's row lift, and
+    // carry the highlight pair's walk and the row tap's seat, and
     // rebuild_rows carries EVERY entry, which is why open() and up() have no
     // tail push of their own — open()'s listing publishes the
     // session active on its silence track, and up()'s root entry is THE LAST
@@ -881,7 +878,7 @@ private:
     //           ensure_ready can resolve synchronously on a cache or artifact
     //           rung, and that same guard refuses to rebind while the player
     //           is active: with the bit still up the mode would end in T view
-    //           with is_dirty_ cleared and the engine on source.wav, one Space
+    //           with is_dirty_ cleared and the engine on source.wav, one Play
     //           from playing source audio under the target picture.
     // The bit cannot move earlier on either road: the stop body's player fork
     // asks it, and a mode taken down ahead of the fence would send the stop
@@ -894,7 +891,7 @@ private:
     // where the tail wants it, then THE VIEW'S buffer rebound, then the item's
     // fields cleared to their open() values and its buffer freed. The order
     // is load-bearing — the engine may hold the item's pointer until the
-    // rebind — and the callers add only what is theirs (close() the panel
+    // rebind — and the callers add only what is theirs (close() the overlay's
     // teardown, up() and the deletes the listing entry whose rebuild
     // publishes). It publishes nothing itself: the fork inside the stop body
     // pushes a state still carrying the item, which every caller supersedes.
@@ -940,7 +937,7 @@ private:
     // left the item untouched.
     bool advance_to_next_in_item_folder();
     // THE RESUME ROAD'S ONE LAUNCH: the item LIVE from `from` to its end, the
-    // row damaged and the head unit told. Its two callers have already
+    // head unit told. Its two callers have already
     // chosen `from` and passed their guards: resume() through the PLAY key's
     // end rule, resume_at() through the live seek's clamp. Over a refused
     // device it rests PAUSED at `from` instead (rest_if_launch_refused).
@@ -999,9 +996,9 @@ private:
     // sitting under it for a highlight that may never walk back. Does nothing
     // unless a paused item is standing there to abandon
     // (`transport == Paused && resume_frame != 0`); when it fires it clears
-    // the point to 0 and damages the row so the clock and scrub repaint at
-    // zero (seek_to's Paused arm's own damage — position() reads
-    // `resume_frame` direct, so nothing else needs a nudge). ONE OWNER, called
+    // the point to 0, and the SCRUB section's next publish carries the time
+    // label and the knob at zero (position() reads `resume_frame` direct, so
+    // nothing else needs a nudge). ONE OWNER, called
     // from BOTH highlight writers below AFTER their own write — the car's rest
     // walk composes move_highlight and needs no arm of its own — and NOWHERE
     // ELSE NEEDS IT: rebuild_rows' two other seat writers are up()'s (which

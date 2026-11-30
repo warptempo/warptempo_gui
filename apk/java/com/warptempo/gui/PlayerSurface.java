@@ -58,7 +58,7 @@ import java.util.Set;
  *   every folder).
  * <li>THE SCRUB, Material's Slider, continuous: taken, carried and dropped as
  *   the SCRUB section's Begin / Move / End (a tap on the track is all three:
- *   the knob jumps there, GTK's warping slider); its position follows the
+ *   the knob jumps there, as the stock Slider takes a tap); its position follows the
  *   model while no drag holds it; the time beside it is the model's own
  *   words (Scrub.label, `mm:ss / mm:ss`); its stock floating value label,
  *   shown while the knob is held, the time the drop seeks to in the same
@@ -483,7 +483,7 @@ final class PlayerSurface implements UiSurface {
 
     // THE DRAWINGS: the Material Symbols the player's keys wear
     // (tools/icons/material_symbols.txt, "Render player"; the highlight pair
-    // wears the bottom icon row's Down and Up), by the button's name, and
+    // wears the main page's Down and Up), by the button's name, and
     // Play's by its word, the face its press runs (render_player_play_face:
     // Play, Pause, or Open Folder on a folder row).
     private static int drawing(UiModels.Button b) {

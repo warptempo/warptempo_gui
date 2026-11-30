@@ -39,9 +39,11 @@ void GuiNotifications::notify(AppState::NotificationClass cls,
     card.id   = app.notifications.next_id++;
     card.cls  = cls;
     card.text = std::move(text);
-    // THE CLOCK STARTS AT THE PUSH, here and nowhere else (2026-08-30): there
-    // is no queue, a card is on screen from this instant, so there is no
-    // later surfacing for a clock to wait for. A critical card
+    // THE CLOCK STARTS AT THE PUSH, here and nowhere else (2026-08-30): this
+    // stack has no queue, a card is published from this instant, so the
+    // clock measures the card's life in the stack from its push (the chrome
+    // shows it at its next apply, a stock snackbar after any outgoing one,
+    // NoticeSurface.java). A critical card
     // keeps expiry_ms 0 — it has no clock at all.
     if (cls == AppState::NotificationClass::Normal)
         card.expiry_ms = now + kNotificationMs;

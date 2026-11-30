@@ -31,7 +31,8 @@ import java.util.Map;
  * trim_presets_file.h and AppState::TrimPresetsButtonAct's head; the BPM
  * form's: AppState::BpmFormButtonAct's head and GuiInputHandler::
  * open_bpm_form); this class shows the model and sends its commands, and
- * every word it shows is the model's.
+ * every word it shows is the model's but the BPM form's headline, the
+ * dialog's own (res/values/presets_bpm_strings.xml).
  *
  * <p>THE TRIM PRESETS ARE A MODAL BOTTOM SHEET (BottomSheetDialog; Material
  * Components 1.14.0, docs/components/BottomSheet.md; layout/
@@ -87,16 +88,17 @@ import java.util.Map;
  * <li>THE SYSTEM'S DISMISSAL (Back, a tap outside, the sheet dragged down)
  *   is the page's own leave act, the trim presets' Close and the BPM form's
  *   Cancel, sent once; a page the system took down is not shown again for
- *   that session WHERE ITS LEAVE WAS SENT. Where it could not be (the model
- *   shown then carried no buttons, below), nothing marks it left, and the
- *   next model that carries its buttons shows the page again while the
- *   native list stands.
+ *   that session (sheetLeft / formLeft, marked where the leave was sent: a
+ *   model of either owner carries the owner's whole plan, a question over
+ *   the list included, so its leave button is there to send).
  * <li>Every other model that names neither owner nor the page's editor
  *   takes the page down.
  * </ul>
- * A page is first shown with its model's buttons: the buttons are the live
- * plan (overlay_buttons.h, written by ui_snapshot.cpp's write_overlay); a
- * page that stands keeps its button views, their acts looked up in the
+ * A page is shown with its model's buttons: the buttons are the live plan
+ * (overlay_buttons.h, written whole by ui_snapshot.cpp's write_overlay
+ * whenever either owner stands; the editor's interval publishes neither
+ * owner, and the page stands under the editor by the rule above); a page
+ * that stands keeps its button views, their acts looked up in the
  * model shown, so an act whose button has left finds nothing to send.
  *
  * <p>THE TWO SECTIONS ARRIVE IN ONE BURST, the OVERLAY before the EDITOR (the
@@ -194,7 +196,8 @@ final class PresetsBpmSurface implements UiSurface {
 
         /**
          * The act of the button named `name` in the model shown; whether it
-         * was sent (the model shown may carry no buttons, the class comment).
+         * was sent (an act whose button has left the model shown finds
+         * nothing, the class comment).
          */
         final boolean act(String name, boolean held) {
             final UiModels.Button b = shown.button(name);

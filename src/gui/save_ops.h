@@ -5,8 +5,7 @@
 #include "notifications.h"
 #include "undo.h"
 
-// Save-pipeline operations, extracted from main.cpp's
-// save_markers lambda. Coordinates the three on-disk writes
+// Save-pipeline operations. Coordinates the three on-disk writes
 // (.warpmarkers, .phaseresetmarkers, .settings) and the per-save
 // bookkeeping (active-tab snapshot refresh, then Undo::note_saved — the
 // history's mark_saved, the coalescing stamp's clear and the dirty-flag
@@ -15,10 +14,10 @@
 // write is required too, so any of the three failures keeps the save dirty.
 //
 // NO Viewport REFERENCE (2026-08-01): a save paints nothing of its own. Its
-// pictures are the Save button greying and its dot going out
-// (plain_save_actionable and save_badge_shown, app_state.h), which the
-// roster's per-tick face comparator and the snapshot's KEYS section carry
-// (main.cpp, ui_snapshot.cpp).
+// pictures are the Save key greying and its dot going out
+// (plain_save_actionable, app_state.h, and save_badge_shown, save_ops.cpp),
+// which the snapshot's KEYS section carries (ui_snapshot.cpp's write_keys,
+// every tick).
 //
 // ONE REFUSAL IS NOT ABOUT THE DATA (2026-08-08): a save is refused outright
 // while a Save-and-Commit checkpoint is publishing, because that background act
@@ -27,7 +26,7 @@
 // cards kCheckpointPublishing (notifications.h) itself, ahead of the three
 // write arms below (2026-09-24: the architect ruled a card preferred over a
 // no-op that falsely advertises an action). Every caller — the plain save
-// (save_from_key, every Ctrl+S road), the close prompt's Save answer and the
+// (save_from_key, the Save key's tap), the close prompt's Save answer and the
 // checkpoint act's prelude — reaches this one arm and inherits its card
 // without composing its own.
 //
@@ -56,12 +55,12 @@ struct GuiSaveOps {
 
     bool save();
 
-    // THE KEYS' PLAIN SAVE: every Ctrl+S road, in both views (Ctrl+S is the
-    // plain save in the `h` view too, its allowlist admitting it) — on_key's
-    // arm, the editors' two modal arms (route_modal_editor_key) and the
-    // picker's router — reaches the owner through this, which asks
-    // plain_save_actionable (app_state.h, the ruling) first. WITH NOTHING TO
-    // SAVE THE PRESS IS SILENT: no write and no card, the button's grey being
+    // THE KEY'S PLAIN SAVE: Ctrl+S, the chord the Save key's tap
+    // dispatches, in both views (Ctrl+S is the plain save in the `h` view
+    // too, its allowlist admitting it), reaches the owner through on_key's
+    // arm and this, which asks plain_save_actionable (app_state.h, the
+    // ruling) first. WITH NOTHING TO SAVE THE PRESS IS SILENT: no write and
+    // no card, the key's grey being
     // the answer (notifications.h's one-thing-in-one-place silences). Ctrl+S is
     // a chord the product binds (chord_is_bound), and this arm consumes it,
     // so the unbound-key deduction never sees it. A session with anything
@@ -77,11 +76,11 @@ struct GuiSaveOps {
 // format_history_settings_text, history_diff.h, which take the active tab's
 // live camera, playhead and trim on a local copy as the save's pre-write
 // stash does). AppState::saved_settings_text holds it as the last save or
-// the open left it, and settings_text_unsaved (app_state.h) compares the
-// two.
+// the open left it, and settings_text_unsaved (declared in app_state.h,
+// defined in save_ops.cpp) compares the two.
 std::string live_settings_text(const AppState& app);
 
-// THE MARKERS' BASELINE (save_badge_shown, app_state.h): both stores' text
+// THE MARKERS' BASELINE (save_badge_shown, save_ops.cpp): both stores' text
 // as the save's own writers spell it, into AppState::saved_warpmarkers_text
 // and saved_phaseresetmarkers_text — taken as the open's load returns
 // (run_project, main.cpp) and at every save (GuiSaveOps::save).

@@ -4,7 +4,7 @@
 #include "gui_display_context.h"
 #include "render.h"
 #include "text_editor.h"
-#include "warp_frame_map_build.h"  // resolved_marker_payload (value_source_marker, marker_tooltip_value)
+#include "warp_frame_map_build.h"  // resolved_marker_payload (value_source_marker)
 #include "warp_frame_map_view.h"
 #include "warp_frame_map.h"
 
@@ -435,7 +435,7 @@ int marker_walk_landing_on_entry(const AppState& a, const GuiAudio& audio,
 // reference is now an explicit argument.
 // THE MARKER WALK'S LANDING, ITS ONE BODY — contract at the declaration
 // (app_state.h). This body is Selection::cycle_selection's own scan, hoisted
-// whole on 2026-08-30 so the act and the walk button's face read one
+// whole on 2026-08-30 so the act and the walk key's face read one
 // landing; the act calls it and selects what it returns.
 int marker_walk_landing_from(const AppState& a, const GuiAudio& audio,
                              bool forward, int focus, int64_t playhead) {
@@ -564,12 +564,10 @@ bool payload_eligible_marker(const AppState& app, const GuiAudio& audio,
 // answered as one "no source" here.
 //
 // MEMOIZED AT THE OWNER (2026-09-01): one of the two readers is Jump to
-// Defining Marker's FACE (jump_to_value_source_actionable), which the tick
-// comparator asks every tick and the roster painter asks at every paint of
-// its row — and the backend runs the redraw callback once per pending
-// damage rectangle, so during playback the scanner's damage would re-run the
-// marker copy and the parser composer at paint cadence on an answer that had
-// not changed. The key
+// Defining Marker's FACE (jump_to_value_source_actionable), which the KEYS
+// section asks on every tick (ui_snapshot.cpp's write_keys), so during
+// playback it would re-run the marker copy and the parser composer at tick
+// cadence on an answer that had not changed. The key
 // is exactly what this body reads (the fields are at
 // AppState::ValueSourceMarkerCache): the focused index, the sample rate (the
 // coincidence's millisecond, 2026-11-17), the

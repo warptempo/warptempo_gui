@@ -48,8 +48,7 @@ struct GuiTargetRender;
 // byte (architect 2026-11-11: "Disabled is supposed to be shown
 // by a hash mark. In the history. There should not be a parenthesis
 // disabled attribute"). Each side's label text (HistoryDiffFlag::then_label /
-// now_label, render.h), which the lane paints and the cue tooltip shows
-// (history_cue_tooltip_text, app_state.h). Defined in waveform_cache.cpp
+// now_label, render.h), which the lane paints. Defined in waveform_cache.cpp
 // beside its one caller. THE FOUR LINE KINDS:
 //   * a WARP line's payload is its tempo token: `1.05` live, `#1.05`
 //     disabled;
@@ -275,35 +274,22 @@ struct WaveformCache {
 // ONE authoritative copy at maybe_rebuild_flag_cache's declaration below — do
 // not restate it here. The cache
 // holds the marker/phase-reset flag BOXES ONLY; the paint pass is a pure
-// blit. THE EDITED BOX IS
-// SKIPPED IN THIS CACHE (2026-08-02): an open marker-lane field renders live as
-// an overlay after the blit, and it does NOT reliably cover the committed box it
-// replaces — a shortened payload makes the overlay the narrower of the two — so
-// the cached pass omits that box, its label and its hit rect outright and the
-// editor owns it whole. THAT IS ONE RULE FOR ALL THREE KINDS (2026-09-05;
-// SuppressedBox, render.h): the pass omits the edited box AND everything right
-// of it, those boxes riding the field's edge under the editor's own painter, so
-// a payload field takes its marker's whole column and a bound field takes its
-// cell and whatever follows. The
-// suppression is a fingerprint field in both its halves
-// (fp_suppressed_box_index, fp_suppressed_box_cell) precisely so open, close,
-// retarget and a move between one marker's own cells all rebuild this surface.
+// blit. An open editor is the Material chrome's (render.h's EDITING): the
+// lane paints every cue as at rest under it.
 //
-// THE SURFACE HOLDS THE ROWS ITS INK CAN REACH (2026-10-13): the window's
+// THE SURFACE HOLDS THE ROWS ITS INK CAN REACH (2026-10-13): the surface's
 // width, and the client rows from THE RULER LANE'S TOP (top_ruler_row_area's
 // y, `origin_y`) through the top strip's bottom (the lane's foot line's
 // foot) — the ruler lane, the marker lane and the foot line, 34 + 32 + 2 =
-// 68 device rows on the tablet at 200 % where the whole strip from row 0 is
-// 236 (the key 28 U tall, the icon rows' 7 U pads, architect 2026-11-20).
+// 68 device rows on the tablet at 200 %, the surface's rows 26 .. 93, under
+// the trim lane's 26 (main.cpp's lane table).
 // Every cue pixel is
 // inside the marker lane's rows BY THE PAINTER'S OWN CLIP, not by a bound on
 // the font: paint_cues (render.cpp) paints every label's text and strike
 // and every chip under ONE clip of the lane's rows over the waveform's
 // columns — a whole rectangle, the lane's top row and its height — so no
 // cached cue pixel leaves those rows however far a glyph overshoots (the
-// chip's stamp, CoverageStampPass::chip, cool_edit_paint.h); and the flag
-// editor and its riding cells
-// paint later onto the frame, never into this surface. The ruler lane above
+// chip's stamp, CoverageStampPass::chip, cool_edit_paint.h). The ruler lane above
 // is in the surface as its clean upper boundary, with margin, not because
 // anything there is inked by a cue; the foot line is the strip's own foot.
 // THE PAINTERS WORK IN CLIENT COORDINATES: the rebuild translates its
@@ -318,9 +304,8 @@ struct WaveformCache {
 // those rows before the next tick rebuilt the surface (none runs today: the
 // rows ride the scale, applied once at the start) would leave a
 // surface blitted at its old origin to stamp the old layout's cues into
-// the rows above the ruler,
-// above every lane the rebuild's damage repaints; the reasoning is at the
-// blit.
+// the rows above the ruler, rows no later cue damage repaints; the
+// reasoning is at the blit.
 // THE BYTES ARE A WHOLE-STRIP SURFACE'S (2026-10-13), by construction: the
 // same painters paint the same
 // client-coordinate geometry through an integral translation (cairo ignores
@@ -366,9 +351,8 @@ struct FlagCache {
     // every rebuild with the surface it describes; read by the blit, which
     // refuses a surface whose origin or height is not the live strip's. KEYED
     // BY ITS OWN FIELD, fp_origin_y below: the rows above the ruler are the
-    // scale's lengths (the key's box among them, render.h's kKeyHeightU), so
-    // the ruler's top is keyed directly rather than through whatever moves
-    // it.
+    // trim lane's, a length of the scale, so the ruler's top is keyed
+    // directly rather than through whatever moves it.
     int              origin_y = 0;
 
     int64_t   fp_vp_start            = 0;
@@ -407,7 +391,7 @@ struct FlagCache {
     // scaled lengths — but that is arithmetic on one window size, not
     // construction; a window
     // geometry where the strip height sat on a floor would leave the whole
-    // fingerprint unchanged across a scale commit and blit the old flags.)
+    // fingerprint unchanged across a scale change and blit the old flags.)
     int       fp_gui_scale_percent   = -1;
     // THE PALETTE THESE PIXELS WERE PAINTED IN (palette_generation(),
     // render.h — architect 2026-10-03): every flag pixel is a palette color
@@ -637,8 +621,7 @@ struct GuiPaintHandler {
     //   * A TARGET-VIEW OPEN: the plate's map is the warp map this predicate's
     //     own inputs build synchronously (the memoized target map), so the
     //     plate it waits for is the target picture; the target RENDER the
-    //     load dispatches feeds playback and the status bar's "Updating...", no
-    //     pixel of the plate.
+    //     load dispatches feeds playback, no pixel of the plate.
     //   * THE GAIN: the magnification bit starts dark at every open
     //     (AppState::show_waveform_magnification) and stays dark while the
     //     curve is pending, so the field is 0 then and the gain derivation's
@@ -660,14 +643,15 @@ struct GuiPaintHandler {
     // What may still change after the first picture is STATE, never a part of
     // the picture arriving: the GitHub check's and the history prefetch's
     // verdicts, the score soundtrack's readiness and the target render's
-    // completion each move a face or the status bar's line when they land.
+    // completion each move a published section of the chrome when they land
+    // (ui_snapshot.h).
     bool live_plate_published() const;
 
     // Dirty-detect for the flag-rect cache. Called from on_tick
     // AFTER maybe_enqueue_waveform_render so both layers (waveform,
     // flags) key off the same wf_cache.fp_* and snap together at the
     // waveform's completion swap. THE ONE AUTHORITATIVE FINGERPRINT FIELD LIST
-    // (28 fields, derived off the compare in
+    // (26 fields, derived off the compare in
     // maybe_rebuild_flag_cache — other sites state only a pointer here):
     //   - GEOMETRY, six fields off the displayed plate (wf_cache.fp_*):
     //     fp_vp_start, fp_vp_end, fp_target, fp_warp_frame_map_hash,
@@ -681,7 +665,7 @@ struct GuiPaintHandler {
     //     (fp_plate_w's own comment);
     //   - GEOMETRY, three fields off the LIVE surface (not the plate —
     //     this surface holds strip rows, not the waveform): fp_area_w the
-    //     window's width (top_strip_area's), fp_area_h the surface's height,
+    //     surface's width (top_strip_area's), fp_area_h the surface's height,
     //     the ruler lane's top through the top strip's bottom (2026-10-13,
     //     FlagCache's head), and fp_origin_y that top's client row, keyed
     //     by its own field (2026-11-02);
@@ -698,11 +682,8 @@ struct GuiPaintHandler {
     //     fp_phase_reset_generation, fp_drag_overlay_hash,
     //     fp_selection_hash, fp_active_markers_view (no lattice field: the
     //     phase-reset column strikes nothing, architect 2026-11-17);
-    //   - CONTENT, three more: fp_iteration_mode (it changes what the flags
-    //     SHOW — the bound cells), and the standing editor's suppression in its
-    //     two halves, fp_suppressed_box_index and fp_suppressed_box_cell (which
-    //     marker, and which of its boxes this pass skips along with everything
-    //     right of it);
+    //   - CONTENT, one more: fp_iteration_mode (it changes what the flags
+    //     SHOW — the bound cells);
     //   - THE HISTORY MODE, NINE:
     //     fp_history_active, fp_history_index, fp_history_focus,
     //     fp_history_generation, fp_history_compare,
@@ -720,9 +701,8 @@ struct GuiPaintHandler {
     //     the selection hash what distinguishes two membership states of one
     //     shown delta (the mode's multi-selection, whose members wear the
     //     selected chip).
-    // The flag editor's TEXT is not one of these — it renders live as an
-    // overlay after this cache's blit, and only the identity of the suppressed box is a
-    // fingerprint fact. Rebuilds are synchronous (sub-millisecond at observed
+    // An open editor is no field: it is the Material chrome's, and the lane
+    // stands as at rest under it. Rebuilds are synchronous (sub-millisecond at observed
     // flag counts). This rebuild is the SOLE item-basis STAGE site — see the
     // staging comment at its tail in waveform_cache.cpp.
     // ITS DAMAGE (architect 2026-11-16, the beats; the rule at its tail,
@@ -775,7 +755,7 @@ struct GuiPaintHandler {
     // Viewport::kick_waveform_sync's declaration, viewport.h).
     // owe_waveform_rebuild: kick_waveform_sync's road (the callback wired in
     // main.cpp) — marks the synchronous rebuild owed and declares the rect the
-    // rebuild declares (the window's top through the waveform's bottom,
+    // rebuild declares (the surface's top through the waveform's bottom,
     // damage_window_top_rows), so the frame that runs it is scheduled whether
     // or not the kicking route damaged anything of its own.
     // flush_owed_waveform_rebuild: runs the owed rebuild now, a no-op when
@@ -1141,13 +1121,13 @@ private:
     // part.
     //
     // NO PAINT-TIME OVERRIDE FROM AN EDITOR (architect 2026-10-03): the
-    // stash is the whole answer; the open flag editor's refusal recolors
+    // stash is the whole answer; an open editor's refusal recolors
     // nothing.
     void paint_marker_stems(GuiCanvasSink& sink, const GuiRect& area);
     // THE STEM'S HEAD SEGMENT (2026-11-04): the marker lane's last
-    // row and the frame's line under it on the standing stems' real spans of
-    // columns, the chrome's half of the same stem, stamped after the flag
-    // blit.
+    // row and the foot line under it on the standing stems' real spans of
+    // columns, the backbuffer's half of the same stem, stamped after the
+    // flag blit.
     void paint_marker_stem_heads(cairo_t* cr);
     // THE ONE GEOMETRY both stem painters read (architect 2026-11-14): one
     // real span of window columns per DISTINCT EXACT PLACE among the

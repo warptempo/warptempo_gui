@@ -90,8 +90,9 @@ inline constexpr const char* kPlaybackDeviceUnavailableCard =
 // audition and the frantic play press"): the panel kept awake at its pinned
 // rate, the scanner's first frames after the Stop land on the beat
 // (kFrameBeat, platform_android.cpp), not on the idle 30 Hz panel's late
-// first refresh. THE FRAMES IT PRESENTS are the clock cell alone, small
-// frames, one per GuiPlatform::kDisplayKeepAliveMs inside the window. TWO CONSTEXPRS, NO
+// first refresh. THE FRAMES IT PRESENTS are the keepers' one cell alone
+// (Viewport::invalidate_keep_alive_cell), small frames, one per
+// GuiPlatform::kDisplayKeepAliveMs inside the window. TWO CONSTEXPRS, NO
 // DEVICE KEY ("I'm not going to be able to test this reliably": he
 // recompiles with either raised). The arming is GuiPlaybackLifecycle's (the
 // stamp at the user's launch entries, the window at the one stop body's
@@ -164,8 +165,8 @@ struct GuiPlaybackLifecycle {
     // monotonic_ms() (app_state.h, the application layer's one clock).
     // `user_play_launched_ms` is THE USER'S PLAY'S START: written by the two
     // user entries into the launch body on a launch that ran —
-    // launch_playback_from (bare Space's play edge, whoever produced the
-    // chord — the PLAY key's lift or tap — and the scrub)
+    // launch_playback_from (bare Space's play edge, the chord the PLAY
+    // key's tap dispatches, and the scrub)
     // and car_toggle_playback's play arm (the car's play) — set to -1 by the A/B
     // audition's launch (the act's plays never arm), and CONSUMED (-1) by
     // the one stop body's project arm, which is the one seat every stop of a
@@ -187,9 +188,9 @@ struct GuiPlaybackLifecycle {
     // button actually does a play?"): a diagnostic for N2, to be removed once
     // N2 is understood. `n2_launch_count` counts the one launch body's
     // launches that ran; `n2_toggle_branch` names the exit toggle_playback
-    // took last (the PLAY key's lift resets it before its dispatch). Their
-    // readers are the two stderr lines alone: the PLAY key's lift
-    // (run_roster_key) and the media roads (main.cpp).
+    // took last (the PLAY key's tap resets it before its dispatch). Their
+    // readers are the two stderr lines alone: the PLAY key's tap
+    // (GuiInputHandler::n2_play_key_dispatch) and the media roads (main.cpp).
     uint64_t    n2_launch_count  = 0;
     const char* n2_toggle_branch = "not reached";
 
@@ -543,7 +544,7 @@ struct GuiPlaybackLifecycle {
     bool launch_bounded_audition(int64_t start, int64_t span);
 
     // THE FOLLOW KEY'S ONE CHOKEPOINT (architect 2026-09-23), shared by bare
-    // `f`, the icon-row button that synthesizes that chord and the open's
+    // `f` (the chord the FOLLOW key's tap dispatches) and the open's
     // seat of the sticky lamp (GuiInputHandler::seat_lit_lamps, architect
     // 2026-11-24: lit from the device key `lit_lamps` at rest, before the
     // first tick) — the lamp AppState::follow's one writer. It flips the
@@ -553,8 +554,10 @@ struct GuiPlaybackLifecycle {
     // canvas_scroll.h), resyncs the predictor and takes the follow
     // scroll at once (Viewport::follow_scanner: a scanner right of the
     // center is placed on it, one off screen to the left paged in); the dark
-    // edge writes nothing else, the camera staying where the scroll left it. The face repaints through the per-tick comparator,
-    // so this mutator owes no damage. Refused in the `h` view by the
+    // edge writes nothing else, the camera staying where the scroll left it.
+    // The key's face is republished by the tick's KEYS section
+    // (ui_snapshot.cpp), so this mutator owes no damage. Refused in the `h`
+    // view by the
     // dispatch (bare `f` is off that mode's allowlist), never here; the view
     // neither puts the lamp out nor runs a play it governs (architect
     // 2026-11-25; the view has no playback), so a lit lamp stands through it
@@ -563,15 +566,15 @@ struct GuiPlaybackLifecycle {
     // (AppState::restrict = false); the dark edge leaves it alone.
     void toggle_follow();
     // THE RESTRICT KEY'S ONE CHOKEPOINT (architect 2026-10-29), shared by bare
-    // `r`, the icon-row button that synthesizes that chord and the open's
+    // `r` (the chord the RESTRICT key's tap dispatches) and the open's
     // seat of the sticky lamp (GuiInputHandler::seat_lit_lamps, toggle_follow's) — the lamp
     // AppState::restrict's one writer beside toggle_follow's lit edge. It
     // flips the lamp; THE RADIO: the lit edge puts FOLLOW out
     // (AppState::follow = false), the dark edge writes nothing else. Lit
     // during a restrictable play whose scanner already stands past the
     // window's right edge, the next pre-paint stops it — the lamp says the
-    // play stays in the window, and the stop is the tick's alone. The face
-    // repaints through the per-tick comparator, so this mutator owes no
+    // play stays in the window, and the stop is the tick's alone. The key's
+    // face is republished by the tick's KEYS section, so this mutator owes no
     // damage. Refused in the `h` view by the dispatch (bare `r` is off that
     // mode's allowlist), never here; a lit lamp stands through the view,
     // toggle_follow's rule (architect 2026-11-25).
@@ -579,7 +582,7 @@ struct GuiPlaybackLifecycle {
 
     // THE RELEASE KEY'S ONE CHOKEPOINT (architect 2026-11-26; the rule and
     // its three ends at playback_aaudio.cpp's lifecycle block), THE KEY'S
-    // ACT ALONE: the icon-row button's internal chord (is_release_lamp_key,
+    // ACT ALONE: the RELEASE key's internal chord (is_release_lamp_key,
     // gui_input.h) is its one caller. The open's seat of the sticky lamp is
     // no toggle and does not come here (GuiInputHandler::seat_lit_lamps
     // calls GuiPlayback::release_device itself). DARK, IT RELEASES: whatever plays stopped through the
@@ -590,8 +593,8 @@ struct GuiPlaybackLifecycle {
     // no play, no card on a refused reopen (the lamp is the whole surface;
     // the next play's gate cards). The lamp is the backend's fact
     // (GuiPlayback::device_released), mirrored for the face by the tick's
-    // settle (GuiInputHandler::settle_device_release_lamp), which damages
-    // the key at every edge, so this mutator owes no damage.
+    // settle (GuiInputHandler::settle_device_release_lamp), whose bit the
+    // KEYS section publishes at every edge, so this mutator owes no damage.
     void toggle_device_release();
 
     // THE APP'S RETURN ENDS A RELEASE (architect 2026-11-26: "Number 1,

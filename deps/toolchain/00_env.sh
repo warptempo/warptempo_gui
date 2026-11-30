@@ -45,8 +45,8 @@ export WT_BUILD_TOOLS_SHA1="b0b6376977657e8ad9b969bacf4093601da2c6fb"
 # behaviour on the stamped target and a sideload has no ceiling, so a
 # decade-later replacement tablet runs the same APK.
 #
-# targetSdk 34 (architect 2026-08-27). ITS REASON NOT TO BE 35 STANDS AGAIN
-# SINCE 2026-11-29, THE SYSTEM'S BARS BEING SHOWN (the port to real Material 3
+# targetSdk 34 (architect 2026-08-27). ITS REASON NOT TO BE 35 IS THE
+# SYSTEM'S BARS BEING SHOWN (2026-11-29, the port to real Material 3
 # components; MainActivity.java's head): from Android 15 on, an app targeting
 # 35 or higher is laid out EDGE-TO-EDGE whatever it asks for, while at 34 the
 # window is laid inside the bars by default
@@ -55,7 +55,8 @@ export WT_BUILD_TOOLS_SHA1="b0b6376977657e8ad9b969bacf4093601da2c6fb"
 # nothing asks for one. NOT 36 either, which was 35's own reason: Android 16
 # revokes screenOrientation on screens >=600dp and this activity asks for
 # landscape only (sensorLandscape: either landscape, never portrait).
-# The spike's build script reads this same variable.
+# apk/build_apk.sh, apk/package_java.sh and deps/smoke/build_smoke.sh read
+# this same variable.
 export WT_TARGET_SDK="34"
 
 # The installed platform: android.jar for javac/d8 and for aapt2's -I. Keeping

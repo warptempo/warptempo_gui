@@ -19,19 +19,14 @@
 //
 // THE SPLIT, STATE AND EVENTS (2026-08-29), which decides the surface: STATE
 // is what is true right now, replaced as it changes, never timed out and
-// never cleared by a key press — the render's progress line and the `h`
-// walk's line, which live in THE STATUS BAR, the window's last lane under
-// the bottom icon row (architect 2026-11-19: the process line "a
-// must-have" there; render.h's status bar block, paint_handler.cpp's
-// status_bar_text the one composer and paint_status_bar the painter: its first
-// field and the selection count beside it) — A
-// BATCH'S PROGRESS IS THE PROGRESS MODAL'S (2026-10-14; the progress page:
-// "Rendering...", the bar and "X of Y" in the modal family's box from the
-// Render press to the batch's terminal, AppState::BatchProgress), THE STATUS
-// BAR BLANK UNDER IT (architect 2026-11-20: the page says what the
-// sweep's own line, "Rendering N of M <label>...", would; status_bar_text);
-// on the main page the line is a single
-// render's "Rendering..." and a preview's "Updating..."; an
+// never cleared by a key press — A BATCH'S PROGRESS IS THE PROGRESS PAGE'S
+// (2026-10-14: "Rendering...", the bar and "X of Y" from the Render press to
+// the batch's terminal, AppState::BatchProgress, published in the MODAL
+// section, ui_snapshot.cpp's write_modal), and NO STANDING LINE IS PUBLISHED
+// (architect 2026-11-29: "Selection count, gone. The process line, gone.
+// The history walk, none of that stuff is really that important.";
+// ui_snapshot.h), so a single render's "Rendering...", a preview's
+// "Updating..." and the `h` walk's line are shown nowhere; an
 // EVENT is an act answered with a sentence, or a background act that
 // finished badly — a CARD. The state surface has NO TIMEOUTS because nothing
 // in it is a claim about a past moment, so nothing there can go stale, and
@@ -71,7 +66,7 @@
 //     (app_state.h). A BOUND CHORD UNDER ANY MODAL IS
 //     SILENT (architect 2026-10-25: "chords are used with the laptop, and
 //     I'm not using the laptop for authoring … silence") — the prompt, the
-//     progress modal and every editor, the editor text drag with them. The
+//     progress page and every editor. The
 //     `h` view raises no gate card (architect 2026-10-30): every chord its
 //     allowlist refuses greys its button, so no refused chord arrives. NONE
 //     of them names a key (architect 2026-10-30): the read-only card names
@@ -81,7 +76,7 @@
 //     chord the state owns is admitted and its ACT answers the contextual
 //     refusal with the true reason. A card naming the act refused says what
 //     happened, never what to press instead — it is not a gesture hint. (A
-//     card, a label or a tooltip never names a key (architect 2026-10-30,
+//     card, a label or a hover name never names a key (architect 2026-10-30,
 //     redesign_button_tooltip's head, app_state.h).)
 //   * THE VERBS' OWN REFUSALS, naming a subject or a view, never a chord: the
 //     home-view binding ("Markers are placed in source view", "Markers are
@@ -161,11 +156,11 @@
 //     bracket walls (bpm_sweep_bracket_admits), flag_editor.cpp; the settings editor's
 //     four "Settings edit rejected: …" composers (settings_editor.cpp:
 //     commit_gui_setting's, apply_device_setting's, and the engine arm's
-//     invalid value and source-clobber guard); the text editor's two capacity refusals, reported by text_editor.cpp and
-//     carded by the dispatch ("The pasted text is too long for this field",
-//     "This field is full" at route_modal_editor_key and at the Material
-//     field's door, GuiInputHandler::on_ui_command — the settings recall's
-//     own replace_selection call staying silent, that text being the
+//     invalid value and source-clobber guard); the text editor's two
+//     capacity refusals (kPasteTooLongCard at the EDIT key's hold,
+//     GuiFlagEditor::paste_payload_onto_selection, and kFieldFullCard at the
+//     Material field's door, GuiInputHandler::on_ui_command — the settings
+//     recall's own replace_selection call staying silent, that text being the
 //     product's). The card drops the offending text, which stands on screen
 //     in the refused field as it was (architect 2026-11-27; the field
 //     changes no colour, architect 2026-10-03, so the card is the refusal's
@@ -189,15 +184,15 @@
 //     (Ctrl+Shift+J) raises no card: it writes the system clipboard, whose
 //     own confirmation answers it (architect 2026-11-30, stock;
 //     copy_focused_marker_value), and no write there refuses
-//     (platform_android.h's clipboard_set_text). THE EDITORS' OWN Ctrl+C
-//     and Ctrl+V are silent: an editor is its own world with that world's
-//     conventions.
+//     (platform_android.h's clipboard_set_text). AN EDITOR'S OWN COPY AND
+//     PASTE are the Material field's, the system's text actions, and card
+//     nothing here.
 //   * THE GITHUB CARDS (2026-09-27), the publish chord, Ctrl+Shift+S, in
 //     either view (SAVE's long press on the main page, Save and Commit; the
 //     `h` view's Save key, Force Save and Commit) forking on the status
 //     (run_publish_chord), each the KEY'S — in the `h` view the Save face
 //     greys on the same status, so there these answer a status that moved
-//     inside the painted frame, while on the main page the face says
+//     since the published frame, while on the main page the face says
 //     nothing of GitHub: "GitHub is still being checked", "GitHub
 //     refused this device", "This device and GitHub have both moved" (stderr
 //     names the fix), "GitHub has not been checked"; the pull's synchronous
@@ -301,7 +296,7 @@
 //   * CLEARED BY ITSELF the moment no warp marker coincides — the one
 //     critical card a state takes down (it says what is true now, so a
 //     state that stopped being true leaves no message about the past);
-//   * TAPPED AWAY (the lift on it, or the whole stack's dismissal) it STAYS
+//   * TAPPED AWAY (its line's CardDismiss) it STAYS
 //     AWAY until THE NEXT EDIT AFTER WHICH THE COUNT IS NON-ZERO, or the
 //     next project's open (a fresh AppState), and then stands again.
 // It follows THE PIECE, not a tab: both tabs read the one warp store. THE
@@ -341,7 +336,7 @@
 //     and the moment the status is no longer failing it goes (a check
 //     dispatched reads Checking; a push that landed reads UpToDate; a pull
 //     reads UpToDate).
-//   * TAPPED AWAY (the lift on it, or the whole stack's dismissal) it STAYS
+//   * TAPPED AWAY (its line's CardDismiss) it STAYS
 //     AWAY until the next of the two events with a failing status, or the
 //     next project's open (a fresh AppState, whose open runs the check).
 // AN ACT'S ANSWER RAISES NO STATUS CARD: the checkpoint's own failure cards
@@ -369,12 +364,13 @@
 //     the GROUP tempo step, Shift+S in the P column, the propagate reports.
 //     The act is unchanged where its sentence went; each site carries a
 //     one-line comment naming this rule, and a reverse is per item.
-//   * A BOUND KEY'S REFUSAL WHOSE REASON THE STATUS BAR IS ALREADY SAYING
-//     (architect 2026-09-04): the target preview's two gates, Space's play edge and the
-//     waveform scrub's launch, silent under the `Updating...` process line
-//     with the Play face greyed. It is the ONE RECORDED EXCEPTION to the
-//     deduction below: a silent press in target view under `Updating...` is
-//     this refusal, not an unbound chord.
+//   * A BOUND KEY'S REFUSAL WHILE THE PREVIEW UPDATES (architect
+//     2026-09-04): the target preview's two gates, Space's play edge and the
+//     waveform scrub's launch, silent with the Play key greyed (its KEYS
+//     face); the `Updating...` process line this ruling stood beside is
+//     published nowhere (NO STANDING LINE, ui_snapshot.h). It is the ONE
+//     RECORDED EXCEPTION to the deduction below: a silent press in target
+//     view while the preview updates is this refusal, not an unbound chord.
 //   * A SUCCESS WHOSE RESULT IS ON SCREEN (architect 2026-08-31): a success
 //     cards only where nothing shows (the clipboard writes above) or where
 //     what shows would MISLEAD (kTrimFallbackCard) — and in the second case
@@ -404,12 +400,12 @@
 //     never begins is its own answer; the double-tap drop's LOCK arm and the
 //     flag's double-tap open's refusals are silent on the same ground. Their
 //     keyboard twins card.
-//   * A GREYED BUTTON'S LIFT: the grey IS the message,
-//     the card answering the keyboard; the grey is the PAINTED grey, so a
-//     face painted live whose act refused inside the comparator's tick
-//     dispatches and is answered as its key is. A tooltip states no reason
-//     (2026-09-12: "cards for card-like info; tooltips for tooltips only;
-//     disabled — or the lamp off — IS the message").
+//   * A GREYED KEY'S TAP: the grey IS the message; the grey is the
+//     PUBLISHED grey (the tap's gate, ui_snapshot_key_published_live), so a
+//     key published live whose act refuses by the time its tap lands
+//     dispatches and is answered as its act is. A hover name states no
+//     reason (2026-09-12: "cards for card-like info; tooltips for tooltips
+//     only; disabled — or the lamp off — IS the message").
 //   * THE TARGET-VIEW ENTRY GATE — one stderr line with the builder's words
 //     (validate_target_view_entry): its refusals are unreachable from
 //     program-written input, and a builder / resolver disagreement would
@@ -422,8 +418,8 @@
 //     every QUESTION (the prompts and the dialog editors); the peaks-cache
 //     rebuild lines (audio.cpp, stderr — they self-heal); the `h` entry's
 //     fallback onto the local walk (its stderr line; the press that asks for
-//     git is what cards); and what is TRUE NOW — the two state strings
-//     (the struck warp markers the one state that cards, above).
+//     git is what cards); and what is TRUE NOW (the struck warp markers and
+//     a failing GitHub status the two states that card, above).
 //
 // THE PRODUCT'S TEXT RULES, STATED ONCE AND HERE (architect 2026-08-01;
 // settled 2026-09-03: kdenlive's two-class rule, taken whole — universal
@@ -432,7 +428,7 @@
 // and points here.
 //
 //   * A CONTROL'S NAME IS TITLE CASE — a WORD button ("Copy to
-//     Clipboard") and A TOOLTIP THAT NAMES A GLYPH BUTTON'S
+//     Clipboard") and A HOVER NAME THAT NAMES A GLYPH KEY'S
 //     ACT ("Drop Marker", "Go to Start", "Toggle Grid Iterations").
 //     The evidence is kdenlive's own: the Title Case hover on an icon button
 //     IS the QAction's name echoed back by Qt, while every tooltip kdenlive
@@ -440,18 +436,18 @@
 //     under this — Qt names a checkable action the same way ("Show Audio
 //     Thumbnails") — the lamp FACE, never the words, carrying the state.
 //   * A DESCRIPTION IS SENTENCE CASE — a label, a field prefix, the SECOND
-//     modifier line of a tooltip (a sentence-case clause with no terminal
+//     modifier line of a hover name (a sentence-case clause with no terminal
 //     period, a caption: "Hold for the A/B audition"; architect 2026-10-31),
 //     a card, a prompt (a question), and a page's row labels and prose.
-//     A TOOLTIP'S FIRST LINE IS NEVER IN THIS CLASS (architect 2026-09-12):
-//     a tooltip is the act's NAME, never a state or a reason — the grey is
-//     the message and the reason is the key's card — so the only
-//     sentence-case text a tooltip carries is its second line.
+//     A HOVER NAME'S FIRST LINE IS NEVER IN THIS CLASS (architect
+//     2026-09-12): a hover name is the act's NAME, never a state or a reason
+//     — the grey is the message and the reason is the key's card — so the
+//     only sentence-case text a hover name carries is its second line.
 //   * SO ONE ACT SPLITS BY SURFACE, and that is the rule doing its work rather
 //     than a carve-out: a CARD naming an act stays a sentence because a card
 //     is a description ("BPM iterations work in source view"), while the
-//     TOOLTIP naming the same act is that control's name ("Render Grid
-//     Iterations"), which is also the icon-row button's own
+//     HOVER NAME naming the same act is that control's name ("Render Grid
+//     Iterations"), which is also the key's own
 //     ("BPM Iterations"). No reader compares any of these as strings, so
 //     each surface is free to spell its own class.
 //   * TITLE CASE SPELLING: principal words capitalized; articles,
@@ -460,10 +456,10 @@
 //     a Folder", "Toggle Add to Selection"); a hyphenated compound capitalizes
 //     both halves ("Toggle Read-Only"); a single word is the same string
 //     in either class and settles nothing.
-//   * NO CARD, LABEL OR TOOLTIP NAMES A KEY (architect 2026-10-30; the
-//     tooltip's rule at redesign_button_tooltip's head, app_state.h): a
-//     tooltip names the act and, on its second line, the glass gesture that
-//     reaches a twin ("Hold to …"). A button's word is a plain word, no
+//   * NO CARD, LABEL OR HOVER NAME NAMES A KEY (architect 2026-10-30; the
+//     hover name's rule at redesign_button_tooltip's head, app_state.h): a
+//     hover name names the act and, on its second line, the glass gesture
+//     that reaches a twin ("Hold to …"). A button's word is a plain word, no
 //     letter underlined and never a bracket (architect 2026-10-30: an
 //     access key has no producer).
 //   * ACRONYMS KEEP THEIR CAPS wherever they fall, in either case ("BPM
@@ -508,8 +504,10 @@
 // 2026-08-30, "cards bump each other off the screen — newest on top, the
 // oldest leaving; critical cards keep standing"). EVERY CARD IS PUBLISHED
 // FROM THE MOMENT IT IS PUSHED until it expires, is dismissed or is BUMPED —
-// nothing waits unseen, so a normal card's clock always starts at its push,
-// and `notification_visible` is simply "the id is in the stack". A push
+// nothing waits in this stack, so a normal card's clock always starts at its
+// push (the chrome shows it at its next apply, a stock snackbar after any
+// outgoing one), and `notification_visible` is simply "the id is in the
+// stack". A push
 // past the capacity removes THE OLDEST NORMAL CARD, walking from the back
 // and SKIPPING every critical one, which is what "critical cards keep
 // standing" means; a stack of criticals alone therefore keeps growing.
@@ -650,9 +648,9 @@ inline const char* authoring_lock_card(const AppState& a) {
 // THE CHECKPOINT-PUBLISHING SENTENCE, ONE LITERAL (2026-08-30), homed here
 // because the save owner raises it from its own translation unit. ONE FACT, ONE
 // WORDING, and its readers are: the SAVE OWNER's in-flight refusal
-// (GuiSaveOps::save, save_ops.cpp), which every plain Ctrl+S road reaches —
-// on_key, the editors' modal contract, the picker's router, the render player's
-// fall-through — and the close prompt's Save answer; bare `h`'s entry refusal
+// (GuiSaveOps::save, save_ops.cpp), which its three roads reach — the Save
+// key's tap (Ctrl+S, GuiSaveOps::save_from_key), the checkpoint's prelude
+// and the close question's Save answer; bare `h`'s entry refusal
 // (which also prints it on stderr); and the Open project picker's open act and
 // the Revert act (revert_project); and the commit acts' own fork
 // (run_publish_chord), the publish chord, reached from the main page's SAVE
@@ -715,7 +713,8 @@ inline constexpr const char* kTrimFallbackCard =
 // stem, and a border is not the marker's column); each act says it in its
 // own verb.
 // The NUDGE's is raised by the two nudge twins through their reason channel
-// (the singleton's on the keyboard alone, its Right button greying there; a
+// (the singleton's only past its Right key's grey, a tap the published
+// face let through; a
 // group's after its collapse); the
 // DROP's by the two at-playhead drop bodies through theirs (bare `s` in
 // either column and Shift+S's lead-in drop; the empty lane's double tap,
@@ -741,7 +740,7 @@ inline constexpr const char* kMarkerDropOffEdgeCard =
 // anything-goes for phase"), so it has no sentence. Where both this and the
 // painted edge would refuse a drop, this is the sentence: no zoom frees an
 // occupied place. The Drop key greys where neither of its forms would act
-// (redesign_button_enabled), so a lift reaches this only while its other
+// (redesign_button_enabled), so a tap reaches this only while its other
 // form is live.
 inline constexpr const char* kMarkerDropOccupiedCard =
     "A marker already stands here";
@@ -753,7 +752,7 @@ inline constexpr const char* kMarkerDropOccupiedCard =
 // moved in source view", on_key's marker-lane branch) over the mode's own
 // focus. ONE RAISER, handle_history_mode_key's Left / Right arm
 // (input_key_dispatch.cpp); the Left / Right buttons grey on the same term
-// (horizontal_arrow_step_actionable's `h` arm, app_state.h), so a lift never
+// (horizontal_arrow_step_actionable's `h` arm, app_state.h), so a tap never
 // reaches it.
 inline constexpr const char* kHistoryViewMovesNoMarkersCard =
     "The history view moves no markers";
@@ -794,8 +793,8 @@ inline constexpr const char* kHistoryViewMovesNoMarkersCard =
 // capitalization pass — text-only, otherwise byte-identical; stderr / stdout
 // prose follows the product's one set of text rules, notifications.h's
 // text-rules block): the first prose word after the program-name prefix
-// capitalizes (`warptempo_gui:` / `warptempo_cli:` and routing tags such as
-// `icons:` keep their spelling); a new sentence after ". " capitalizes; text
+// capitalizes (`warptempo_gui:` / `warptempo_cli:` and any routing tag keep
+// their spelling); a new sentence after ". " capitalizes; text
 // after ":" or ";" stays lowercase; a message headed by an identifier, key
 // name, path or expression keeps that token verbatim and starts
 // uncapitalized (`tab_%c`, `projects_repo set:` — the underscore spelling is
@@ -816,9 +815,7 @@ inline std::string lowercase_initial(std::string_view s) {
 }
 
 // HOW MANY CARDS THE STACK HOLDS, and so what a push bumps past (architect
-// 2026-08-30, the bump): 12, the one-line cards the tablet's room held
-// beside the canvas (the tablet's 2304 x 1440 panel at 200 %, cards of 88
-// device rows 12 apart in 1276 rows), a count no stack the architect builds
+// 2026-08-30, the bump): 12, a count no stack the architect builds
 // reaches. A COUNT, not a length: it does not scale.
 inline constexpr int kNotificationCapacity = 12;
 
@@ -878,7 +875,7 @@ struct GuiNotifications {
     // SYNC: on the run loop's tick, never raising — a standing card is
     // re-worded in place to a failing status's words or cleared by itself
     // when the status is no longer failing; with no card standing (never
-    // raised, tapped away, or the stack dismissed) one id compare.
+    // raised, or tapped away) one id compare.
     void sync_github_card();
 
 private:

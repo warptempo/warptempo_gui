@@ -259,8 +259,7 @@ void show_shaped_run(cairo_t* cr, const ShapedRun& run, double x, double y) {
     // state allocates nothing. NOTHING ELSE TOUCHES
     // IT: the fill and the text_raster::show_glyphs that reads it are back
     // to back here, this function calls only the raster road between them
-    // and is never re-entered from inside itself, and the ink measure
-    // (run_ink_box) places into a buffer of its own. GUI THREAD ONLY, the
+    // and is never re-entered from inside itself. GUI THREAD ONLY, the
     // declaration's contract (the raster road it feeds holds unlocked
     // statics, text_raster.h); the buffer's thread_local storage costs
     // nothing on the one thread that paints.

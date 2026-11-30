@@ -20,7 +20,7 @@ struct GuiInputHandler;
 // transport act that spans several plays. The model, the phases and the
 // complete edge inventory of its state are at GuiAuditionSequence
 // (app_state.h); this struct owns the two things that move it: the PRESS-TIME
-// ACT (start — Shift+Space, the play button's long press), the ADVANCE
+// ACT (start — Shift+Space, the PLAY key's long press), the ADVANCE
 // (advance_after_natural_end — the
 // tick's natural-end branch hands it the phase that just ended, and it arms
 // the REST before the next play) and the FIRE (fire_if_due — the run loop's
@@ -115,21 +115,21 @@ struct GuiInputHandler;
 // after a switch may also outlast its milliseconds while the entering tab's
 // preview updates (fire_if_due, 2026-10-18). The scanner paints during each
 // play exactly as it does under Space, and during a rest nothing plays at all
-// (a rest is not paint-idle: the tick damages the clock cell every tick while
-// a rest stands, main.cpp's tick body says why, 2026-10-18) —
+// (a rest is not paint-idle: the tick damages the keepers' one cell every
+// tick while a rest stands, main.cpp's tick body says why, 2026-10-18) —
 // but THE ACT IS ONE TRANSPORT SESSION FROM ITS FIRST PLAY TO ITS LAST
 // (architect 2026-08-26; from the press, 2026-10-18, its first play
 // armed behind that rest of zero), so a rest is transport-LIVE where the
-// user can see or press it: the play/stop button wears its STOP face for the
+// user can see or press it: the play/stop key wears its STOP face for the
 // act's whole duration and bare Space is the act's stop throughout (the fork
 // at GuiPlaybackLifecycle::toggle_playback, the face at
 // redesign_button_glyph_swapped, both reading `phase != Idle` beside the
 // scanner bit). The alternative would flip the glyph to Play and back three
-// times per act, and the bottom icon row must never lie about live state.
+// times per act, and a key must never lie about live state.
 // AND SHIFT+SPACE IS THE ACT'S STOP TOO (architect 2026-08-31): the chord is a
 // TOGGLE like the transport it rides — start() routes a press that finds a
 // standing sequence into that same one stop body instead of refusing, so the
-// button's long press agrees with the STOP face it already
+// key's long press agrees with the STOP face it already
 // wears.
 //
 // THE SWITCH IS THE TAB SWITCH'S WHOLE ROAD (architect 2026-10-18, on his saved
@@ -153,7 +153,7 @@ struct GuiInputHandler;
 // THE ACT IS HANDS-OFF (architect 2026-10-28): any press on the window ends
 // it ahead of the press's own dispatch — a bound chord, a pointer or touch
 // press, a touch pan, pinch or armed trim sweep — bare Space and
-// Shift+Space (and the PLAY key whose lift is one of them) excepted, their
+// Shift+Space (and the PLAY key whose tap or hold is one of them) excepted, their
 // own dispatch forking on the act to end it (the entries at
 // GuiInputHandler::end_audition_for_press).
 // INTERRUPTION ends the whole act and leaves the tab where it is — the user is
@@ -218,7 +218,7 @@ struct GuiInputHandler;
 // The `h` view consumes the chord at its allowlist
 // (playback is removed from the view whole); loading-or-absent audio consumes
 // it at on_key's head. A read-only tab admits it (it authors nothing). The
-// same press-time gates are composed for the PLAY button's face by ab_audition_preflight_ok (ab_audition.cpp, beside start)
+// same press-time gates are composed for the PLAY key's face by ab_audition_preflight_ok (ab_audition.cpp, beside start)
 // — the face's shift-twin term under the twin rule, so a runnable audition
 // keeps a refused plain Play lit. Undo:
 // none. Damage: the tab switch's and the scanner's, nothing new.
@@ -264,8 +264,8 @@ struct GuiAbAudition {
     // preview is in hand) — OR, where the press finds the act already standing,
     // STOP it through the one stop body and launch nothing (the toggle,
     // 2026-08-31).
-    // ONE CALLER: on_key's Shift+Space arm (input_handler.cpp), which the play
-    // button's long press reaches.
+    // ONE CALLER: on_key's Shift+Space arm (input_handler.cpp), which the
+    // PLAY key's long press reaches.
     void start();
 
     // THE ADVANCE: `ended` is the sequence state the tick's natural-end branch

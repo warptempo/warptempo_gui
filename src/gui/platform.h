@@ -26,8 +26,8 @@
 // flight finds the open's hold below standing and presents nothing, and the
 // new set's first painted frame is the hold's one frame, which damages the
 // whole window);
-// the timerfd and its cadence; the input core's modifier state (the physical
-// keyboard's live truth), its pointer position and focus, and its touch
+// the timerfd and its cadence; the input core's modifier state (the S Pen's
+// side button, its one producer), its pointer position and focus, and its touch
 // contact bookkeeping (a finger still down on the canvas when the next set
 // begins lifts into it as an ordinary release, which finds no claim and does
 // nothing). The worker completion fds are the per-project
@@ -35,13 +35,12 @@
 // the teardown (each setter takes -1); the callbacks are re-installed since
 // they capture the new objects. NOTHING IS RESET FOR THE CORE'S
 // TOUCH WINDOW OR A POINTER CAPTURE, and that is by construction rather
-// than by a cancel road: a reopen happens from a key press or a button lift
-// on the Open project picker, a modal — no pointer gesture is live, no capture can
-// stand (a capture is the nav drag's, refused under a modal), a finger that
-// committed opened no touch window (the picker lies off the pan zone and
-// outside any editor field, so its down was the pointer on contact — the
-// only touch windows are the waveform's and the editor field's), and the
-// key that committed is a session key. The
+// than by a cancel road: a reopen happens from a command of the Material
+// chrome (the Open project picker's choice, a question's answer;
+// ui_command.h's doors), whose touches the surface never receives, under
+// an overlay or a modal that veils the canvas's input — no pointer gesture
+// is live, no capture can stand (a capture is the nav drag's, refused under
+// a modal), and the only touch window is the waveform's. The
 // next set's first geometry is redelivered explicitly (redeliver_geometry),
 // since no INIT_WINDOW comes for the window already adopted.
 // PLAYBACK DOES NOT SURVIVE: it is per project, shut down and re-inited with
@@ -83,8 +82,9 @@
 //     answered only after the load returned, beside the finished picture.
 //     IT LEAVES THE HOLD STANDING: the frame is a paint, not a release, so
 //     presentation_held() reads true across it and input stays dropped. At a
-//     cold launch it is the window's first buffer — the glass leaves the
-//     system's starting window (the theme's black, Theme.NoTitleBar) for it.
+//     cold launch it is the surface's first buffer — the glass leaves the
+//     system's starting window (the theme's windowBackground,
+//     Theme.Warptempo) for it.
 //     Called once per arming;
 //     its one caller is gated once per set (main.cpp), and a second call is
 //     a program bug (the debt's assert).
@@ -123,27 +123,25 @@
 //     picture with no piece, or on a piece the glass has not shown (ON
 //     SCREEN IS AS PAINTED). Releases, motion, focus and the close request
 //     pass: they find no claim, or end the process.
-// What the glass shows meanwhile: from the open's certainty to the load's
+// What the surface shows meanwhile: from the open's certainty to the load's
 // entry — the next tick, a few milliseconds — the last frame it was shown
-// (the picker, or the prompt a dirty reopen answered; at a cold launch
-// nothing of ours, the system's starting window); then the one frame, the
-// empty waveform, through the load and the plate's render; then the
-// finished picture.
+// (the old project's picture; at a cold launch nothing of ours, the
+// system's starting window); then the one frame, the empty waveform,
+// through the load and the plate's render; then the finished picture.
 //
 // THE DAMAGE CALL: invalidate_region takes a rect of the GUI's whole
-// geometry, which is the surface's (the app paints no window frame,
-// 2026-10-24).
+// geometry, which is the surface's (the canvas column, the SurfaceView's
+// own size; render.h's THE SURFACE IS THE CANVAS COLUMN).
 //
 // THE CANVAS FRAME (2026-10-13, the GPU canvas; canvas_sink.h owns the rule):
 // set_canvas_frame(list) names the GUI's one process-wide draw list
-// (gui_canvas_frame) — its records, its clip and its floaters' hulls, all the
-// GUI's — and on_redraw calls it on the first damage rect of every frame,
+// (gui_canvas_frame) — its records and its clip, the GUI's — and on_redraw
+// calls it on the first damage rect of every frame,
 // after which the backend reads the list at that frame's present and at
 // every later one until the next call — GuiGlCanvas's frame (gl_canvas.h),
 // the one canvas road (architect 2026-10-30): the records — or the score
 // viewer's page while it stands (2026-10-27) — drawn under a scissor to the
-// clip, the clip left out of every upload but where a floater's hull meets
-// it, the texture blended inside the hulls alone, and
+// clip, the clip left out of every upload, and
 // the page's report written back into the list (GuiCanvasPage,
 // canvas_sink.h). The list outlives every project set (it is the process's),
 // so a run stop strands no pointer.

@@ -95,8 +95,8 @@ struct GuiInputHandler;
 // axes written at MANY chokepoints — the audio view, the column, every push,
 // pop, restore, save and load of the history, the play and stop edges, the
 // loop wrap, the seek — so an edge inventory here would be the very drift the
-// roster's faces avoid by repainting through main.cpp's per-tick comparator
-// with no call at any mutator. So tick() derives the state every tick and
+// roster's faces avoid by being derived every tick (the KEYS section,
+// ui_snapshot.cpp) with no call at any mutator. So tick() derives the state every tick and
 // pushes only when a field but the position differs from the last push (or
 // the player just came down, or a loop wrap or a seek bumped the jump
 // epoch, or the cursor crossed into or out of the trim — the clock's side,
@@ -105,15 +105,15 @@ struct GuiInputHandler;
 //
 // WHERE THE CAR ACTS AND WHERE IT IS DROPPED — admits(), one predicate: a
 // command is DROPPED under a prompt (a question on screen is answered there,
-// the player's own rule), under THE PROGRESS MODAL (2026-10-14: a batch's
+// the player's own rule), under THE PROGRESS PAGE (2026-10-14: a batch's
 // modal stopped playback at its open and covers the waveform; the render
 // player it swaps to at a complete batch takes the commands from there, the
 // hook's fork), while the folder overlay stands (the Open project
 // picker — the player is forked ahead at the hook, so its owner tag never
 // reaches this test), while THE SCORE VIEWER stands (2026-10-26: its open
 // stopped playback and nothing plays under it), under ANY EDITOR
-// (keyboard_modal_editor_active, the one predicate for a keyboard-taking
-// modal: the dialog line editor (the settings line, the trim preset's name,
+// (keyboard_modal_editor_active, the one predicate for an editor standing:
+// the dialog line editor (the settings line, the trim preset's name,
 // the BPM form's line) and the flag and iteration bound editors
 // (2026-10-25) — a modal admits its own vocabulary alone; every editor's open
 // stops play, architect 2026-11-20, stop_playback_for_modal_open, so
@@ -153,8 +153,8 @@ struct GuiInputHandler;
 // A KEY ROAD: the steps call
 // GuiInputHandler::run_undo_redo_without_key, the one body Ctrl+Z's arm
 // shares, and the play and the seek call car_play_refused_by_key_gates for
-// Space's own head gates — no key is pressed, no modal ring is touched, no
-// dispatch runs — each as a DELIBERATE press. A step meets no live session:
+// Space's own head gates — no key is pressed, no dispatch runs — each as a
+// DELIBERATE press. A step meets no live session:
 // at rest is its mode.
 //
 // THE TWO MODES (architect 2026-11-19 / 20; his words at the head)
@@ -183,9 +183,9 @@ struct GuiInputHandler;
 //     is that the two plays of a pair are identical (ab_audition.h's head) —
 //     a seek inside one would break the pair it belongs to, and the act's
 //     next phase starts from the resting playhead whatever it moved.
-//   AT REST: UNDO / REDO AS AT THE KEYBOARD, AND NOTHING PLAYS — the
-//     console reads the new state back off its own title line, and the
-//     sound is the play button's, pressed when he is done stepping.
+//   AT REST: UNDO / REDO AS THE UNDO AND REDO KEYS DO, AND NOTHING PLAYS —
+//     the console reads the new state back off its own title line, and the
+//     sound is the console's play button's, pressed when he is done stepping.
 // THE RENDER PLAYER'S OWN Previous / Next answer with the player standing
 // (GuiRenderPlayer::car_previous / car_next, main.cpp's hook forking ahead
 // of this cluster): while its item sounds a seek of kCarSeekSeconds in that

@@ -115,8 +115,8 @@ struct GuiFlagEditor {
     // bound), and on success REWRITES THE WHOLE TEXT through the one
     // incoming filter (text_editor::replace_selection), THE CARET AT ITS END
     // and no selection — a selection standing in the text is replaced with
-    // the rest; NOTHING IS COMMITTED (the keyboard's Enter commits the
-    // rewritten text through the editor's own road, its Esc throws it away),
+    // the rest; NOTHING IS COMMITTED (the field's Done commits the
+    // rewritten text through the editor's own road, its Cancel throws it away),
     // the store, its undo and the playhead untouched. THE KEYS READ THE TEXT
     // AS IF IT WERE THE MARKER'S COMMITTED FLAG (architect 2026-11-20 / 21:
     // "a true toggle inherit that works just like the one in the main
@@ -129,9 +129,9 @@ struct GuiFlagEditor {
     // text cannot change — read the committed store. A TEXT THE PARSE
     // REFUSES CARDS ("The flag is not well formed: <the parse's reason>" /
     // "The bound is not well formed: <the bound's grammar>", no stderr line,
-    // as the keys' other refusal cards) and changes nothing. The damage is
-    // the marker lane's (the
-    // editor's box). THE GATES ARE THE CALLER'S: the chrome shows and the
+    // as the keys' other refusal cards) and changes nothing. The rewritten
+    // text is the EDITOR section's, its revision moved (write_editor). THE
+    // GATES ARE THE CALLER'S: the chrome greys and the
     // keyboard-modal gate admits each key only where it means something
     // (step_keys_live and its two siblings below; handle_top_flag_editor_key
     // the router).

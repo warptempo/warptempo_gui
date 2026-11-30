@@ -585,8 +585,8 @@ void Undo::apply_post_restore_rules_phase_reset(
 // the tab makes the history reachable again with nothing lost.
 //
 // THE TEST ITSELF LIVES OUT AT history_step_actionable (app_state.h) and this
-// delegates to it, because the Undo / Redo keys (the top icon row's) must
-// GREY on
+// delegates to it, because the Undo / Redo keys (their enabled bits, the
+// KEYS section's) must GREY on
 // exactly the fact these guards refuse on — one predicate, two readers, no way
 // for the face and the action to disagree. The rationale above stays here,
 // where the guard is run.

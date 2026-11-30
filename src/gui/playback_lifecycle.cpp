@@ -97,8 +97,8 @@ void GuiPlaybackLifecycle::stop_playback_if_playing() {
     // transport, and its teardown is that transport parked at PAUSED AT THE
     // ENGINE'S CURSOR, read through the one position face before the fence
     // (the resting cursor is the active tab's remembered position, whose
-    // write-through is the viewer's act), the controls row damaged for the
-    // play key's glyph. Every viewer stop — the pause, the natural end, the
+    // write-through is the viewer's act), its Play key's word following
+    // through the OVERLAY section. Every viewer stop — the pause, the natural end, the
     // dead device, the close — comes here, which keeps the fence-before-
     // rebind ordering one body for the soundtrack too; the natural end
     // rewrites the rest after it.
@@ -145,8 +145,9 @@ void GuiPlaybackLifecycle::stop_playback_if_playing() {
     // AppState). A place the viewport or the plate's basis moved since that
     // paint carries the mover's own whole-area damage, a publication's
     // included. With the bit already down nothing of the canvas is the
-    // scanner's. The clock cell flips from the scanner's time to the
-    // cursor's. The rule and the per-site shape table live at
+    // scanner's. The timestamp turns from the scanner's time to the
+    // cursor's at the next publish (the TIMESTAMP section, ui_snapshot.cpp).
+    // The rule and the per-site shape table live at
     // playhead_pixel_x (app_state.h).
     if (app.playhead_scanner_active) viewport.invalidate_standing_scanner();
     app.playhead_scanner_active = false;
@@ -190,9 +191,9 @@ void GuiPlaybackLifecycle::toggle_playback(int64_t launch_offset) {
     // IT (architect 2026-08-26): the act is ONE TRANSPORT SESSION from its first
     // play to its last, so bare Space is its stop throughout, rests included. A
     // rest is transport-live for this fork's purposes because THE FACE SAYS SO
-    // — the play/stop button wears the stop glyph for the act's whole duration
+    // — the play/stop key wears the stop glyph for the act's whole duration
     // (redesign_button_glyph_swapped reads the same `phase != Idle` this arm
-    // does), and the bottom icon row must never lie about live state. Without
+    // does), and a key must never lie about live state. Without
     // this term a press in one of the few rest frames would start a PLAIN
     // audition instead, and the glyph would flip to Play and back three times
     // per act to stay honest about it.
@@ -217,7 +218,7 @@ void GuiPlaybackLifecycle::toggle_playback(int64_t launch_offset) {
         // ONE STOP BODY (architect 2026-07-30): this edge calls the gesture
         // stop like every other stop in the product, which takes the
         // QUIESCENCE FENCE through its own playback.stop() and then
-        // deactivates the scanner, damaging its own rect and the clock cell.
+        // deactivates the scanner, damaging its own rect.
         // No top-strip damage is owed: the scanner paints a waveform-area line
         // and no top-strip pixel (the playhead's top-strip half — the ruler's
         // head and the column's marker-lane run beneath it — belongs to the
@@ -640,8 +641,8 @@ bool GuiPlaybackLifecycle::seek_live_session_by(int64_t delta_frames) {
     // at (target, the publish instant) — the jump's re-anchor (playback.h's
     // design note) — and the seed below is the launch body's, so the next
     // paint draws the line at the target, and the pre-paint advance moves it
-    // on from there (its old place the seeded one). Its new place and the
-    // clock cell are declared here, as the launch's success tail does; a
+    // on from there (its old place the seeded one). Its new place is
+    // declared here, as the launch's success tail does; a
     // FOLLOW scroll the next pre-paint takes carries its own whole-area
     // damage. THAT PRE-PAINT RUNS ITS WHOLE ADVANCE even where the frame's
     // position equals the seed (seek_frame_owed, the field's comment): the
@@ -807,8 +808,8 @@ bool GuiPlaybackLifecycle::launch_playback_window(int64_t start, int64_t end,
     // 2026-08-31; the rule is at the file head).
     // A benign one-dimensional refusal already at its state says nothing: the
     // playhead is one mark resting visibly at the view's end, and the Play
-    // button greys on this very predicate, so the grey is the message on the
-    // roster and the unmoved playhead is the message on the keyboard. Every
+    // key greys on this very predicate, so the grey is the message on the
+    // key and the unmoved playhead is the message beside it. Every
     // road that plays — Space, the scrub's audition, the A/B audition's
     // bounded plays — passes through here and none of them said it twice.
     if (!playback_launch_playable(app, playback, audio.total_frames(),
@@ -855,10 +856,10 @@ bool GuiPlaybackLifecycle::launch_playback_window(int64_t start, int64_t end,
     // and the camera stays where the user left it.
     if (camera == LaunchCamera::PageIn) viewport.follow_scroll_if_needed();
     if (camera == LaunchCamera::Follow) viewport.follow_scanner();
-    // Damage the scanner's seeded place and the clock cell NOW, in the success
+    // Damage the scanner's seeded place NOW, in the success
     // tail (strictly after every refusal return above). A launch's visible
-    // effect — the scanner line appearing at the launch column and the
-    // timestamp readout advancing — otherwise waits for the next tick-driven
+    // effect — the scanner line appearing at the launch column — otherwise
+    // waits for the next tick-driven
     // paint opportunity (the tick heartbeat invalidates the scanner's current
     // place even when the integer predictor has not yet advanced), leaving
     // the PRESS itself damage-less for a whole frame. Damaging at press paints
@@ -869,7 +870,7 @@ bool GuiPlaybackLifecycle::launch_playback_window(int64_t start, int64_t end,
     // "number 3, narrowing agree"; Viewport::invalidate_standing_scanner),
     // not the whole waveform area, which repaints the viewport's lanes down
     // to the waveform's foot and owes the rows above them a check
-    // (damage_window_top_rows), the chrome redrawn for pixels that did not
+    // (damage_window_top_rows), the lanes redrawn for pixels that did not
     // change; the GPU draws the frame whole either way (GuiPlatform::present).
     // ON THE PLATE
     // BASIS, the one the scanner is painted through, so it names the pixels
@@ -893,7 +894,7 @@ bool GuiPlaybackLifecycle::launch_playback_window(int64_t start, int64_t end,
 }
 
 // The follow key's one chokepoint (contract at the header declaration),
-// shared by bare `f` and the icon-row button that synthesizes that chord.
+// reached by bare `f`, the chord the FOLLOW key's tap dispatches.
 void GuiPlaybackLifecycle::toggle_follow() {
     app.follow = !app.follow;
     if (!app.follow) return;
@@ -945,7 +946,7 @@ void GuiPlaybackLifecycle::note_window_activation(bool active) {
 }
 
 // The restrict key's one chokepoint (contract at the header declaration),
-// shared by bare `r` and the icon-row button that synthesizes that chord.
+// reached by bare `r`, the chord the RESTRICT key's tap dispatches.
 void GuiPlaybackLifecycle::toggle_restrict() {
     app.restrict = !app.restrict;
     if (!app.restrict) return;

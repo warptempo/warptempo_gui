@@ -77,15 +77,11 @@
 //     92524919, 92528433 → 92528434), the exit's leave running before the
 //     DOWN's own motion and press, so a frame can paint between the two.
 //     The leave is read like every other and needs no reason: it starts the
-//     hovered face's 200 ms fade-out (Arc's hover, AppState::FaceFades), a
-//     millisecond of which is under one painted level, and the DOWN's press
-//     arm then turns the face toward the accent from the value it holds,
-//     over Arc's 50 ms (GuiInputHandler::press_face; architect
-//     2026-11-20) — GTK's own sequence, `:hover` lost then `:active` gained,
-//     with no dip. Everything else the
-//     leave does it does here too: the tooltip goes at once as on leaving
-//     any tool (architect 2026-10-06), the in-window bit drops, the press
-//     arms, the drags, the cards' hover and the pen latch clear.
+//     hovered marker's 200 ms fade-out (AppState::FaceFades), a millisecond
+//     of which is under one painted level, and the DOWN's contact keeps the
+//     hover off from there (no press look), so the fade runs on with no
+//     dip. Everything else the leave does it does here too: the in-window
+//     bit drops, the hover line goes and the pen latch clears.
 // Every clear the hook performs (main.cpp's body) is unconditional, save
 // the trim bar's hovered part, which has no fade to hide that gap behind:
 // the leave stamps it and the tick drops it 10 ms on, unless a press, a
@@ -172,9 +168,9 @@ public:
 
     // THE CTRL EDGE — the one tracked modifier, the only bit GuiInputState's
     // ctrl carries from this layer's tracked state (shift and alt are never
-    // tracked here: the roster's long press raises shift on the chord itself,
-    // downstream of this layer, a key's own carried shift rides its key
-    // event alone, and nothing binds alt on glass). ITS ONE PRODUCER IS THE S
+    // tracked here: the roster's long click raises shift on the chord itself,
+    // above this layer (run_roster_key), and nothing binds alt on glass).
+    // ITS ONE PRODUCER IS THE S
     // PEN'S SIDE BUTTON (architect 2026-09-25: the pen's button IS the Ctrl
     // bit — the glass's only Ctrl modifier, bare `k`'s sticky ctrl being a
     // lamp the flag press reads and not this bit): the backend calls this with ctrl = the button
@@ -257,11 +253,11 @@ public:
     // main.cpp wires it to is enumerated THERE, at the hook body, which is the
     // authoritative list — this contract deliberately does not keep a second
     // copy — but the shape is: every face and claim derived from where the
-    // pointer is, so a pointer that has gone cannot leave a stranded pressed
-    // interior or a hanging tooltip behind. Null-safe.
+    // pointer is, so a pointer that has gone cannot leave a hovered marker
+    // or a hover line behind. Null-safe.
     void set_pointer_left_hook(std::function<void()> cb);
 
-    // THE TOUCH NAVIGATION HOOKS, ELEVEN: update, end, the pan-zone query,
+    // THE TOUCH NAVIGATION HOOKS, SEVEN: update, end, the pan-zone query,
     // the SWEEP-ARMED query (the sweep lamps'), the REGION trio
     // begin/update/end; the shapes ruled out are closed_questions.md's
     // touch section. ONE finger on
@@ -349,8 +345,9 @@ public:
     //     and a refused sweep is a dead stream rather than a fallback.
     //     THIS ANSWER IS THE GESTURE'S ONE SURFACE ANSWER (architect
     //     2026-10-16): a nav gesture born of the zone's window navigates
-    //     wherever its point later travels — chrome, a card, the keys —
-    //     until its end; nothing here or in the GUI re-asks the place.
+    //     wherever its point later travels — the lanes, off the canvas over
+    //     the chrome — until its end; nothing here or in the GUI re-asks the
+    //     place.
     //     Null — or answering false — means no pan surface: the pointer on
     //     contact everywhere.
     //   * sweep_armed(): THE SWEEP-ARMED QUERY (architect 2026-11-07) — is
@@ -524,7 +521,7 @@ private:
     //     (architect 2026-11-07), so a resting contact simply stays
     //     Pending. Anywhere else the down
     //     resolves to Pointer ON CONTACT (the edge inventory's off-zone down),
-    //     so a press on a flag, a button or the trim bar lands at the down
+    //     so a press on a flag or the trim bar lands at the down
     //     with no wait. It resolves to Pointer on the contact lifting inside
     //     it (a TAP, however long the contact rested — the whole burst
     //     delivers at the lift, and on the
@@ -612,10 +609,8 @@ private:
     //     the down point, nothing queued, and every motion from here is
     //     Pointer motion. The press's identity is certain at the down there —
     //     no pan, no sweep and no pinch can be meant off the waveform — so
-    //     nothing waits: a flag selects, a trim endcap grabs and a chrome
-    //     button arms at the contact (the chrome's act and its shift long
-    //     press stay the pointer road's own, at the lift and on the press's
-    //     clock). THE PLACEMENT LANES (the ruler, the marker lane's empty
+    //     nothing waits: a flag selects and a trim endcap grabs at the
+    //     contact. THE PLACEMENT LANES (the ruler, the marker lane's empty
     //     stretches) are this same road with no window and no touch-side
     //     machinery of their own: a tap's ordinary press+release burst
     //     places exactly as a pen click does, and on the marker lane's
@@ -939,9 +934,6 @@ private:
     // input reads: the finger is the centroid and the distance stays 0.0, so
     // the pinch latch arm is structurally false and the ratio guard delivers
     // 1.0 — everything downstream is shared verbatim.
-    // A DELIVERED FRAME IS NO TRANSPORT HOLD EDGE, by judgment rather than
-    // omission: that is a ruled event-edge enumeration (a key press, a
-    // pointer press) and a navigation frame is neither.
     // deliver_even_if_no_op exempts THIS call from the body's exact-no-op
     // return (dx 0.0 and ratio 1.0 deliver nothing), and it has TWO callers,
     // each a change of meaning under a finger that may be standing still (the

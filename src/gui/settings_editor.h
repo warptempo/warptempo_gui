@@ -17,8 +17,9 @@ struct GuiTargetRender;
 struct GuiInputHandler;
 
 // THE SETTINGS EDITOR — THE LINE EDITOR OF THE SETTINGS PAGE'S ROWS. IT
-// OPENS FROM THE SETTINGS PAGE (architect 2026-10-28): the top icon row's
-// Settings key and its chord, bare `;`, raise the page, the folder
+// OPENS FROM THE SETTINGS PAGE (architect 2026-10-28): the Settings key
+// (the chrome's three-dot menu, MainPageSurface.java) and its chord, bare
+// `;`, raise the page, the folder
 // overlay's list of kSettingsEditorKeys below, one `key=value` row each,
 // `scale` and `bpm` shown beside them as disabled rows
 // (kSettingsPagePieceKeys, architect 2026-10-29)
@@ -27,21 +28,22 @@ struct GuiInputHandler;
 // editor ON THAT ROW'S KEY, ITS ENTRY PREFILLED WITH THE VALUE THE KEY HOLDS,
 // selected whole, the caret at its end (text_editor::select_whole_text,
 // architect 2026-11-27). It is the flag editor's primitive (text_editor::State,
-// kind-dispatched keyboard vocabulary, the field standing as it was and a
+// the kind's byte cap, the field standing as it was and a
 // card on a refusal), SHOWN BY THE CHROME as its own line editor (architect
 // 2026-11-20: "a subpage where if the user clicks on a value a single line
 // text input is shown"; 2026-11-29, the port to real Material 3 components:
 // the EDITOR section, ui_snapshot.cpp's write_editor, and EditorSurface.java):
-// the value alone, no title, no label (architect 2026-11-22), the top icon
-// row greyed whole, SETUP lit and inert (redesign_button_enabled's first
-// arm, roster_face_page_owner, app_state.h), ITS ENTER AND ITS ESC THE
-// EDITOR'S ONLY ROADS OUT.
+// the value alone (architect 2026-11-22), the roster greyed whole
+// (roster_greyed_whole), SETUP lit and inert (redesign_button_enabled's
+// first arm, roster_face_page_owner, app_state.h), ITS COMMIT AND ITS CANCEL
+// THE EDITOR'S ONLY ROADS OUT (the EditorCommit and EditorCancel commands:
+// the field's OK or Done; its Cancel, Back or a tap outside).
 //
 // THE ENTRY HOLDS THE VALUE ALONE (architect 2026-11-19, asked
 // whether the key could no longer be retyped, the line's retyping being the
 // only typed road to the keys the page lists no editable row for: "One,
 // agree." — the BPM form's field's shape). The key is the
-// open's (page_key) and nothing typed changes it; Enter COMPOSES the
+// open's (page_key) and nothing typed changes it; the commit COMPOSES the
 // assignment from that key and the entry's value — its surrounding
 // whitespace trimmed, a `=` or a space inside it kept (a url's `?v=`, a
 // notes line) — and commits it through the key's own road below. So the
@@ -51,14 +53,15 @@ struct GuiInputHandler;
 // written by its own lever (the padlock key, the view keys and the tab pair, the
 // gestures, Reset Trim, the score viewer's START / END and its pages, the
 // BPM form and the loads), the per-tab keys his "I won't set it manually"
-// (2026-10-28). Esc closes it uncommitted, and EITHER WAY THE PAGE COMES BACK,
+// (2026-10-28). The cancel closes it uncommitted, and EITHER WAY THE PAGE COMES BACK,
 // seated on the row the editor was opened from (architect 2026-10-28 night:
 // "otherwise it's assumed I am editing one key only" — the editor a sub-page
 // of the page, as the value lists are;
 // GuiInputHandler::handle_settings_editor_key, the one return hook); a
 // refused commit leaves the editor standing as it was and reopens nothing.
 //
-// TAB COMPLETES, IN TWO STAGES, on the open's key, under the ONE
+// TAB COMPLETES, IN TWO STAGES, on the open's key — the field's end icon,
+// the EditorKey command's completion (EditorSurface.java) — under the ONE
 // AUTOCOMPLETE MODEL (route_modal_editor_key, input_key_dispatch.cpp: a Tab
 // that advanced the buffer and one that did not are both consumed — a
 // second Tab, or a Tab that completes nothing, is silent, the editor
@@ -79,7 +82,7 @@ struct GuiInputHandler;
 // Every advance lands through text_editor::replace_selection, the one
 // incoming filter.
 //
-// The editor is a keyboard front-end to THE EDITABLE KEYS THE SETTINGS PAGE
+// The editor is the line front-end to THE EDITABLE KEYS THE SETTINGS PAGE
 // LISTS whose domain is no short list: the piece's `title`, `notes`, `url`
 // and `cover` and the score's folder `score_path`, and every editable key
 // of the per-device config without a value list — projects_repo and
@@ -239,8 +242,9 @@ inline bool settings_key_has_value_list(std::string_view key) {
 // keys of kSettingsEditorKeys and the disabled rows of
 // kSettingsPagePieceKeys, each the key's plain meaning. The Material page
 // shows it as the row's first line (the snapshot's OVERLAY section,
-// ui_snapshot.cpp's write_overlay, the one reader); the painted page shows
-// the row's `key=value` line (GuiSettingsEditor::setting_line). The assert
+// ui_snapshot.cpp's write_overlay, the one reader), the row's value its
+// second, both split off the row's `key=value` line
+// (GuiSettingsEditor::setting_line, the listing's spelling). The assert
 // below fails the build for a listed key with no name here.
 struct SettingsKeyName {
     const char* key;

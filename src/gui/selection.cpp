@@ -108,15 +108,15 @@ void Selection::damage_overlay_on_subject_change(
 // READS THE SELECTION — a cue's chip and label are the same selected or not
 // (resolve_flag_face: the selection is the stem's alone), the stem's head
 // on the lane's last row and the frame's line is inside the stem's own
-// rect, the ring is the canvas's, and every key's face, whatever it asks,
-// is the tick's comparator's (main.cpp; the marker verbs' keys stand in
-// the bottom icon row) — AND NO CALLER LEANS ON SUCH A DAMAGE for a change
+// rect, the ring is the canvas's, and every key, whatever it asks, is the
+// KEYS section's, published at the tick (ui_snapshot.cpp's write_keys: no
+// canvas damage) — AND NO CALLER LEANS ON SUCH A DAMAGE for a change
 // of its own (every call site of the six publishing mutators):
 // clear_selection, collapse_to_focused and repair_last_selected
 // publish nothing where the selection already stands as asked, so no site
 // of theirs could; and each site of the three that always publish declares
-// what it changes itself — the land its playhead (the viewport's lanes and
-// the clock), the drops, the paste and the restore the whole waveform area,
+// what it changes itself — the land its playhead (the viewport's lanes),
+// the drops, the paste and the restore the whole waveform area,
 // the editors' opens their own strip damage, the BPM form its opener's, the
 // ADD SEL sweep its highlight.
 // THE RING NEEDS NO DAMAGE OF ITS OWN HERE (architect 2026-11-16, the
@@ -205,12 +205,10 @@ void Selection::set_single_selection(int idx) {
     app.selected_markers.clear();
     if (idx >= 0) app.selected_markers.insert(idx);
     seat_focus((idx >= 0) ? idx : -1);
-    // NO RECT OF ITS OWN (the publish's head): a selection change moves
-    // nothing on the bottom row (its keys are the tick's comparator's), the
-    // status bar's selection count is the tick's status bar comparator's
-    // (refresh_status_bar, main.cpp), and nothing in the top strip moves but
-    // the stems' heads, which ride the publish's same-event flag rebuild with the
-    // stems.
+    // NO RECT OF ITS OWN (the publish's head): a selection change moves no
+    // key on the canvas (the keys are the KEYS section's, published at the
+    // tick), and nothing in the top strip moves but the stems' heads, which
+    // ride the publish's same-event flag rebuild with the stems.
     publish_selection_change();
 }
 
@@ -339,12 +337,12 @@ void Selection::sanitize_selection_after_restore(int n) {
 void Selection::cycle_selection(bool forward) {
     // THE LANDING IS THE ONE OWNER'S (marker_walk_landing, app_state.cpp —
     // 2026-08-30): this body's own scan, hoisted whole so
-    // the walk button's face reads the same landing —
+    // the walk key's enabled bit reads the same landing —
     // the seat at the playhead, the in-group step, the nearest enabled marker
     // in the walk direction, an empty or all-disabled store yielding none.
     // Its contract, the domain rule and the disabled-skip are at the owner.
     const int land_marker = marker_walk_landing(app, audio, forward);
-    // Nothing ahead — the face is grey here, and the sole caller asks this
+    // Nothing ahead — the key is grey here, and the sole caller asks this
     // same owner BEFORE calling at all (cycle_marker_focus's gate, its
     // refusal silent), so this return is a belt rather than the walk's
     // wall.

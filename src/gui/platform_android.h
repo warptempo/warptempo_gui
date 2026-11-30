@@ -34,9 +34,9 @@ struct GuiCanvasDrawList;   // canvas_sink.h — the GL canvas's frame
 // real interface headers stay private to platform_android.cpp.
 //
 // THE PUBLIC API IS THE SEAM the GUI's consumers compile against through
-// platform.h (its ten includers: main.cpp, viewport.cpp, icons.cpp,
-// paint_handler.h, prompt.h, file_loader.h, input_handler.h,
-// render_player.h, car_transport.h). A member with
+// platform.h (its ten includers: main.cpp, viewport.cpp, canvas_scroll.cpp,
+// ui_snapshot.cpp, paint_handler.h, prompt.h, file_loader.h,
+// input_handler.h, render_player.h, car_transport.h). A member with
 // nothing behind it on glass — the window title — is an honest no-op whose
 // declaration says why. EACH CONTRACT IS STATED ONCE: the input doors at
 // their owner, GuiInputCore (input_core.h); the loop, the hold, the damage
@@ -77,9 +77,9 @@ public:
     // THE WINDOW ALREADY EXISTS when this runs: android_main pumps the glue
     // until APP_CMD_INIT_WINDOW has landed and only then calls gui_main, so
     // init() adopts a live ANativeWindow rather than waiting for one. The
-    // width/height arguments are therefore ADVISORY ONLY — the panel's own
-    // size wins, since a NativeActivity has no say in its window size — and
-    // the title argument is unused (no system titlebar exists to carry it).
+    // width/height arguments are therefore ADVISORY ONLY — the surface's own
+    // size wins, since CanvasView's layout, not the GUI, sizes it — and
+    // the title argument is unused (set_project_title's reason).
     bool init(int width, int height, const char* title);
 
     // THE DEVICE CONFIG'S FIRST-RUN TEMPLATE — the per-device preferences this
@@ -103,10 +103,10 @@ public:
     // it sets.
     static std::expected<DeviceConfig, std::string> device_config_defaults();
 
-    // THE WINDOW TITLE HAS NO SURFACE: the activity is fullscreen and
-    // landscape-only with no system titlebar, so this setter stores nothing
-    // and paints nothing (the piece's name stands in the GUI's own title
-    // bar, title_bar_run, render.h). It stays on the API because the GUI
+    // THE WINDOW TITLE HAS NO SURFACE: the piece's name stands in the
+    // Material chrome's top bar, carried by the snapshot's BAR section
+    // (ui_snapshot.cpp's write_bar), so this setter stores nothing and
+    // paints nothing. It stays on the API because the GUI
     // calls it from its load path unconditionally, with the project's name
     // (file_loader.cpp). THE DIRTY
     // INDICATOR IS THE SAVE KEY'S DOT (architect 2026-11-29,
@@ -162,7 +162,8 @@ public:
     // presented for kDisplayKeepAliveMs. The platform answers WHEN; the GUI
     // decides WHETHER a keep-alive is wanted (it asks only inside the brief
     // window, GuiPlaybackLifecycle::display_keep_alive_wanted) and owns WHAT
-    // is damaged (main.cpp's tick head, the clock cell), so a true answer
+    // is damaged (main.cpp's tick head, the keepers' one cell,
+    // Viewport::invalidate_keep_alive_cell), so a true answer
     // owes one damage that changes no pixel, and the vsync gate presents it,
     // due at the first vsync (the last frame is a whole period of this
     // keep-alive old, past the beat).
@@ -178,8 +179,9 @@ public:
     // type rule: an error arm exists iff a producer exists);
     // clipboard_get_text answers the system clipboard's text
     // (MainActivity.clipboardGet), whoever copied it, this app or another —
-    // a URL from a browser into a settings field. THIS PROCESS HOLDS NO COPY
-    // OF ITS OWN.
+    // a label copied in a browser onto the selected markers' flag lines (the
+    // EDIT key's hold, GuiFlagEditor::paste_payload_onto_selection, the
+    // read's one caller). THIS PROCESS HOLDS NO COPY OF ITS OWN.
     //
     // THE SYSTEM ROAD: ClipboardManager is a Java object with no NDK surface,
     // so the write and the read go up the MediaSession's own JNI road — the
@@ -188,9 +190,9 @@ public:
     // cleared and swallowed. THE PAYLOAD CROSSES AS BYTES, never as a jstring: JNI
     // strings are MODIFIED UTF-8 and the product's text is UTF-8 verbatim
     // (the Java side carries the whole reasoning). The bytes are not
-    // filtered here: the editor's own incoming filter,
-    // text_editor::replace_selection, is the boundary that validates UTF-8
-    // well-formedness and drops control bytes.
+    // filtered here: the paste runs them through the editor's own incoming
+    // filter, text_editor::replace_selection, the boundary that validates
+    // UTF-8 well-formedness and drops control bytes.
     // WITH A ROAD ABSENT (a failed attach or lookup, the line logged at
     // init) the copy goes nowhere and the paste reads nothing, a rare fault
     // already said once. `get` answers the empty string where there is
@@ -209,15 +211,16 @@ public:
     // its one reader the working column's per-process hold
     // (working_column_frames, app_state.h; read once at the first project's
     // load, file_loader.cpp): the zoom grid is the device's, never the
-    // window's. It is the surface's width, width_ — the activity is full
-    // screen and landscape-only, so the
-    // surface IS the display (the rule at width_), 2304 on the tablet. Known
+    // window's. It is the surface's width, width_ — the activity is
+    // landscape-only and CanvasView spans the window's whole width
+    // (res/layout/main.xml), so the surface's width is the display's,
+    // 2304 on the tablet. Known
     // from init() on, since init adopts a live window, so it is never 0 by
     // the first load.
     int display_width_px() const;
 
     // NO WINDOW CHROME OF ITS OWN (architect 2026-10-24): the tablet's
-    // full-screen window has no caption, no sizing frame
+    // window has no caption, no sizing frame
     // and no window verb on the seam; Android's own navigation minimizes and
     // Back is the close road.
 
@@ -235,9 +238,11 @@ public:
     void set_on_button_press(ButtonCallback cb);
     void set_on_button_release(ButtonCallback cb);
     void set_on_motion(MotionCallback cb);
-    // THE CLOSE HOOK'S PRODUCER HERE IS THE BACK KEY (architect 2026-08-29):
-    // AKEYCODE_BACK is consumed whole in on_input_event and fires this
-    // callback on its ACTION_UP — a REQUEST the program answers
+    // THE CLOSE HOOK'S PRODUCER HERE IS BACK (architect 2026-08-29):
+    // MainActivity's OnBackPressedCallback takes every Back, the key's and
+    // the gesture's, and sends a KEYCODE_BACK release down (the JNI
+    // contract's nativeKey, android_bridge_glue.cpp), which on_input_event's
+    // BACK arm turns into this callback — a REQUEST the program answers
     // (GuiInputHandler::on_window_close) with the unsaved-work prompt when
     // the tab is dirty and with an immediate exit when it is clean — the one
     // quit road (no chord spells it, architect 2026-10-30).
@@ -246,10 +251,7 @@ public:
     // answer a prompt and nothing allowed to block, so the loop returns at
     // once and the teardown runs on the way out of gui_main. BACK asks; a
     // destroy cannot (a session killed from the task switcher goes unasked,
-    // the accepted residual loss). PREDICTIVE BACK DOES NOT TAKE THIS ROAD
-    // AWAY: the manifest declares no android:enableOnBackInvokedCallback and
-    // targets SDK 34, so the framework dispatches the legacy KEYCODE_BACK to
-    // the activity — measured on the tablet (docs/engineering/android_notes.md).
+    // the accepted residual loss).
     void set_on_close(CloseCallback cb);
 
     // Contract at GuiInputCore::set_pointer_left_hook, input_core.h.
@@ -263,8 +265,8 @@ public:
     // window's focus, and none of them is the app leaving, so none is an
     // edge here; nor is a pull of the notification shade, which pauses
     // nothing. No face takes an inactive look, so the edge is the only
-    // consumer: main.cpp wires it to end the tooltip and to RELEASE's return
-    // watch, the same shape the pointer-leave hook takes for the same reason
+    // consumer: main.cpp wires it to RELEASE's return watch and its lamp's
+    // settle, the same shape the pointer-leave hook takes for the same reason
     // (a platform edge with no other event to carry its effect). Null-safe.
     void set_activation_changed_hook(std::function<void()> cb);
     // THE ACTIVATION THE EDGE LEFT (window_activated_), read by the hook to
@@ -345,8 +347,8 @@ public:
     void set_pen_zoom_anchor_release_hook(std::function<void()> cb);
 
     // THE PEN'S LIFT HOOK (architect 2026-10-07, after a pen lift no hover
-    // face shows until the pen moves; every hover face, Arc's look architect
-    // 2026-11-20): fired (null-safe), carrying nothing, at the pen's
+    // face shows until the pen moves; every hover face): fired (null-safe),
+    // carrying nothing, at the pen's
     // lift off an EMPTY glass — the one lift the pointer survives
     // (pointer_focus_at; the rule at on_motion_event's hover arm) — AFTER
     // EVERYTHING the lift delivers (the release, the restore motion at the
@@ -378,7 +380,7 @@ public:
     // And the GuiHistoryCommitWorker's completion eventfd.
     void set_history_worker_completion_fd(int fd, std::function<void()> on_event);
 
-    // And the SIXTH, the history walk's prefetch worker — the one whose eventfd
+    // And the FOURTH, the history walk's prefetch worker — the one whose eventfd
     // is a READY signal rather than a completion (the callback DRAINS whatever
     // has queued; the loop's read of the counter is unchanged, the value being
     // the count of nothing the callback needs).
@@ -419,7 +421,7 @@ public:
     // consuming side advances a playing position on its own clock from the
     // last push).
     //
-    // THE PRODUCER: the Java sliver's MediaSession (MainActivity.java) receives
+    // THE PRODUCER: the activity's MediaSession (MainActivity.java) receives
     // the head unit's buttons on the UI thread and hands each down through
     // JNI as one command, which the JNI entry queues and signals over this
     // backend's own per-process eventfd (media_command_fd_ below); pump()
@@ -432,8 +434,8 @@ public:
     // carries `session_active` true from the first tick of the first project
     // onward — the render player's close pushes no inactive state, and the
     // car transport's tick publishes the project's own
-    // transport whenever the player is closed — so the sliver's
-    // setActive(false) is reached only by the activity's onDestroy.
+    // transport whenever the player is closed — so the activity's
+    // setActive(false) is reached only by its onDestroy.
     void set_on_media_command(std::function<void(GuiMediaCommand)> cb);
     void publish_media_state(const GuiMediaState& state);
 
@@ -538,14 +540,14 @@ private:
     GuiCanvasDrawList* canvas_frame_ = nullptr;
 
     // -- Window state --
-    // THE SURFACE IS THE WINDOW (architect 2026-10-01, with full screen):
-    // width_/height_ are the size ANativeWindow reports, what the GUI is told
-    // the window is and what every rect that crosses the seam is measured in.
-    // An app window's frame is the whole display by construction on modern
-    // Android, and with both system bars hidden (MainActivity.java's head)
-    // nothing sits over any of it, so this backend reads no content rect and
-    // subtracts no system inset — the GUI's coordinates are the surface's and
-    // the panel's.
+    // THE SURFACE IS THE WINDOW (architect 2026-10-01; the window is
+    // CanvasView's surface, architect 2026-11-29): width_/height_ are the
+    // size ANativeWindow reports, what the GUI is told the window is and
+    // what every rect that crosses the seam is measured in. The chrome's
+    // rows and the system's bars stand beside the surface, never over it
+    // (res/layout/main.xml), and CanvasView hands its events down in its own
+    // coordinates, so this backend reads no content rect and subtracts no
+    // inset — the GUI's coordinates are the surface's.
     int  width_  = 0;
     int  height_ = 0;
     // One rect of SURFACE damage, coalesced (invalidate_region's body; the

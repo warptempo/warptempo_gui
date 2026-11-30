@@ -35,8 +35,8 @@ void GuiPrompt::proceed(DialogTrigger t) {
 void GuiPrompt::open_unsaved(DialogTrigger t) {
     // A modal surface is opening: the shared modal stop
     // (stop_playback_for_modal_open — its declaration owns the decision table).
-    // Space is swallowed while the prompt is up, so playback cannot restart
-    // until it closes.
+    // Every key tap is refused while the prompt stands (ui_key_tap), so
+    // playback cannot restart until it closes.
     playback_lifecycle.stop_playback_for_modal_open();
     // Save always writes a loadable file: the marker serializer writes
     // the time-sorted store (equal times reload legal), trim bounds persist
@@ -334,7 +334,7 @@ void GuiPrompt::request_close(GuiCloseTarget target, bool question_asked) {
     // reached only from the picker itself — its pick (open_project_commit)
     // and its Ctrl+Alt+O (route_picker_key), the OPEN key's long press among
     // its spellings —
-    // so the question is the picker's own, painted over the list, and the
+    // so the question is the picker's own, standing over the list, and the
     // picker ends with its session when the reopen completes (AppState dies
     // with run_project's frame, main.cpp). An exit is no question of the
     // picker's — the platform's close — and takes it down before asking, as
@@ -350,8 +350,9 @@ void GuiPrompt::request_close(GuiCloseTarget target, bool question_asked) {
     // AND EVERY STANDING MODAL EDITOR COMES DOWN WITH IT, uncommitted, for the
     // identical reason and on the identical road, so a close over a standing
     // editor never asks the unsaved-work question through it, the editor back
-    // on screen at Cancel — and so no prompt ever stands with the on-screen
-    // keyboard up (the prompt's one road is its buttons). The step is
+    // on screen at Cancel — and so no prompt ever stands with an editor's
+    // field and the system keyboard up (the prompt's one road is its
+    // buttons). The step is
     // the input handler's (each editor's own exit body, and at most one can
     // stand), stated once at close_modal_editors_no_commit and idempotent.
     if (input != nullptr) input->close_modal_editors_no_commit();

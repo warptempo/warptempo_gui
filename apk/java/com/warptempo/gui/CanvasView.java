@@ -13,8 +13,10 @@ import android.widget.Scroller;
 /**
  * THE CANVAS'S VIEW (architect 2026-11-29, the port to real Material 3
  * components): the SurfaceView on which the native
- * library paints the whole painted GUI with EGL, and the view that hands it every
- * pointer event. Its two halves of the JNI contract
+ * library paints the canvas with EGL (the trim trough, the ruler, the marker
+ * lane, the waveform, the score viewer's page; the Material chrome around it
+ * is views of its own), and the view that hands the native side every pointer
+ * event this view receives. Its two halves of the JNI contract
  * (src/gui/android_bridge_glue.cpp's head) are called through MainActivity,
  * where the natives are declared, and always on the UI thread.
  *
@@ -30,7 +32,7 @@ import android.widget.Scroller;
  * <p>THE POINTER: touches (onTouchEvent), the hovering pen (onHoverEvent) and
  * the generic events, the stylus button's press and release among them
  * (onGenericMotionEvent), each go down as they are (nativeMotion, a native
- * copy decoded by the same on_input_event as ever) and are consumed. A
+ * copy decoded by the platform's on_input_event) and are consumed. A
  * consumed hover event is not offered to onGenericMotionEvent as well, so no
  * event goes down twice. At a down the parent is told never to intercept the
  * gesture, so a gesture begun on the canvas runs on over the chrome until the

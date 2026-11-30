@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE EDITORS' KEYS' HOVER NAMES (EditorSurface; architect 2026-11-29): the
-     words only the Material surface has, the native side carrying none for
-     these keys (its painted keyboard wore drawings alone). Names in Title
+     words only the Material surface has, the native side publishing none
+     for these keys (the EDITOR section carries their live bits alone). Names in Title
      Case, no key spelled. Cancel is the platform's own word
      (@android:string/cancel). -->
 <resources>

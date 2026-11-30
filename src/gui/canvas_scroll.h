@@ -22,8 +22,10 @@
 // finger's; the main page's and the history view's alike) that ends at a
 // lift carrying Android's fling goes on as if the contact kept travelling:
 // the song frame the pan held (TouchNavZoomState::pan_anchor_sample) is
-// placed each frame at the column the lift left it at plus the curve's
-// travel so far, through the pan's own placement
+// placed each frame at the column it stands at under the camera the pan's
+// last frame settled (the held frame projected through that camera, at the
+// lift's delivery) plus the curve's travel so far, through the pan's own
+// placement
 // (Viewport::apply_strip_drag_zoom at the standing level, the lattice kept),
 // so the lattice, the walls and the follow's suspension are the live pan's.
 // NOTHING ELSE HAS INERTIA: the barrel's zoom and the pinch (a stock pinch
@@ -56,8 +58,9 @@
 // contact), and a contact on the rows that scroll with the song is THE
 // CATCH: its lift is no tap (a stock list swallows the click that stops a
 // fling; a contact that moves is a new pan), where a contact on the trim
-// trough or the painted chrome is that surface's own and acts
-// (catch_canvas_scroll); ANOTHER CAMERA MOVE — a zoom, a fit, a framing, a
+// trough is that surface's own and acts (catch_canvas_scroll). The Material
+// chrome's rows are views of their own: their touches never reach the
+// canvas, so a key's tap neither stops nor catches a fling; ANOTHER CAMERA MOVE — a zoom, a fit, a framing, a
 // switch of the tab, of Source / Target, of Warp / Phase, or into or out of
 // the history view: the camera the fling last settled (its seven fields,
 // GuiCanvasScroll::Fling) no longer stands, and it ends instead of
@@ -112,7 +115,7 @@
 // THE PICTURE is the frame the app draws at the wall shown through HWUI's
 // mapping over the rows that scroll with the song — the ruler, the marker
 // lane and the canvas as one picture (canvas_scroll_rect); the trim trough
-// and the chrome do not scroll and do not stretch
+// and the Material chrome do not scroll and do not stretch
 // (GuiGlCanvas::present_frame's THE STRETCH PASS, the departure from the
 // no-grid rule recorded there).
 //
@@ -163,12 +166,13 @@ struct GuiCanvasScroll {
     bool          offered = false;
     GuiFlingOffer offer{};
 
-    // THE FLING: the curve and the monotonic time of the lift it started at
-    // (CLOCK_MONOTONIC ns, the vsync times' clock); the curve's travel as of
-    // the last frame; the pan's seat it carries on — the held song frame
-    // (active domain) and the column it stands at, the lift's plus the
-    // travel scrolled so far, absolute like the pan's own seat so the
-    // lattice's snap never accumulates; and the camera its last frame
+    // THE FLING: the curve and its start, the monotonic time at which the
+    // loop delivered the lift (CLOCK_MONOTONIC ns, the vsync times' clock;
+    // lift_canvas_scroll); the curve's travel as of the last frame; the
+    // pan's seat it carries on — the held song frame (active domain) and its
+    // column, the frame projected through the camera the pan's last frame
+    // settled plus the travel scrolled so far, absolute like the pan's own
+    // seat so the lattice's snap never accumulates; and the camera its last frame
     // settled, which another writer's move is told by: the pan's own five
     // (TouchNavZoomState::pan_vp .. pan_audio_view) and the two view
     // switches that keep all five, Warp / Phase (AppState::active_markers_view)

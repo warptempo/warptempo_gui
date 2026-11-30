@@ -420,8 +420,9 @@ void PhaseResetPropagate::open_paste_confirmation() {
     if (anchor < 0 || anchor >= n) return;
 
     app.pending_paste_anchor   = anchor;
-    // A modal surface is opening: stop playback. Space is swallowed while
-    // the prompt is up, so playback cannot restart until it closes.
+    // A modal surface is opening: stop playback. Every key tap is refused
+    // while the prompt stands (ui_key_tap), so playback cannot restart until
+    // it closes.
     playback_lifecycle.stop_playback_if_playing();
     // Button words in the PLAIN spelling (PromptState owns the rule); the
     // buttons are the prompt's one road (architect 2026-10-30). Raised

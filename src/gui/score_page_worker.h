@@ -11,8 +11,8 @@
 // score_viewer.h's head), so NO PAGE IS EVER DECODED OR SCALED ON THE MAIN
 // THREAD, the open's included.
 //
-// A JOB is a page at a FIT BOX (the modal box's interior, its w x h,
-// modal_box_interior_rect), read from the page's file. THE FILE'S ROAD: THE
+// A JOB is a page at a FIT BOX (the score viewer's box, its w x h,
+// modal_box_rect: the canvas column whole), read from the page's file. THE FILE'S ROAD: THE
 // DECODE by the platform's own decoder, the NDK's AImageDecoder (architect
 // 2026-11-29, the port to Material 3), at the page's own size, AS GRAY —
 // ANDROID_BITMAP_FORMAT_A_8, which on a one-channel image is the codec's gray

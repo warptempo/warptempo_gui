@@ -18,28 +18,30 @@
 // not going to work" stands for the GUI's playhead): the viewer plays the
 // score folder's audio.wav (score_audio.h, AppState::score_audio — the
 // video's own soundtrack, which pages.txt was cut from), and nothing of the
-// GUI's transport moves: its open takes the modal-open stop like every surface
-// in the modal family's box (GuiPlaybackLifecycle::stop_playback_for_modal_
-// open's table), the project's playhead rests where it was, and the engine is
+// GUI's transport moves: its open takes the modal-open stop like every
+// overlay (GuiPlaybackLifecycle::stop_playback_for_modal_open's table), the
+// project's playhead rests where it was, and the engine is
 // rebound to the project's own buffer at the close.
 //
 // WHAT IT IS AND WHERE IT STANDS: an OVERLAY of the interface class — its
 // opener key (the SCORE key, bare `m`) sits lit and closes it, and it stands
-// under its own question (RESET's) — painted in THE MODAL FAMILY'S BOX
-// (modal_box.h, the geometry's one owner): the box's interior is the page,
-// SCALED TO FIT by the smaller of the two ratios and centered on both axes,
-// the rest the field ground — THE SCORE VIEWER'S PANE, the row's
-// `score_pane_face` (the canvas's ground, colorSurface; gui_theme.h), the
-// box's one exception (modal_box.h's `score_pane_face`, architect 2026-11-01) —
-// (paint_modal_dialog's score branch). It is the
-// sixth modal owner (AppState::ModalDialogOwner::Score), ranked with the
-// player and the picker, and NO TAB SWITCH HAPPENS UNDER IT ("just like with
-// other modals"): its veil admits one key of the roster, the SCORE key
+// under its own question (RESET's) — its page painted on the canvas in THE
+// SCORE VIEWER'S BOX (modal_box.h, the geometry's one owner: the canvas
+// column whole): the box's interior is the page, SCALED TO FIT by the
+// smaller of the two ratios and centered on both axes, the rest the field
+// ground — THE SCORE VIEWER'S PANE, `score_pane_face` (the canvas's ground,
+// colorSurface; gui_theme.h; architect 2026-11-01) — the GPU's
+// (score_viewer_publish_gpu_page). Its keys and its scrub are the Material
+// chrome's, in the bottom row's place (MainPageSurface.java), off the
+// OVERLAY and SCRUB sections (overlay_buttons.h, ui_snapshot.cpp's
+// write_scrub). It is an overlay owner of the OVERLAY section, ranked with
+// the player and the picker, and NO TAB SWITCH HAPPENS UNDER IT ("just like
+// with other modals"): its veil admits one key of the roster, the SCORE key
 // (overlay_admits_button) and its router that key's chord alone,
 // so the active tab is the viewer's for its whole life. Its state is AppState::ScoreViewer and the
 // piece's range keys (app_state.h); this struct owns the acts.
 //
-// TWO FACES OF THE CONTROLS ROW, decided by whether the soundtrack is present
+// TWO FACES OF THE VIEWER'S ROW, decided by whether the soundtrack is present
 // (loaded or loading, GuiScoreAudio::present; architect 2026-10-26:
 // "when there's audio, the scrub should just be a media player scrub, just
 // like the render player's. The page numbers should not be included at all
@@ -48,32 +50,32 @@
 //   * THE MEDIA PLAYER'S, with the soundtrack (THE TRANSPORT FLUSH RIGHT
 //     AND THE OTHER THREE KEYS AT THE LEFT on both faces, the render
 //     player's row's sides, architect 2026-11-10; in the row's order RESET,
-//     START and END, the scrub, the clock or the page cell, the
+//     START and END, the scrub, the time label or the page cell, the
 //     transport — NO CLOSE (architect 2026-11-11): the lit
-//     SCORE key is the way out, its tooltip Close there): BACK, PLAY / PAUSE and FWD
+//     SCORE key is the way out, its hover name Close there): BACK, PLAY / PAUSE and FWD
 //     flush right, a deck's order (the render player's transport seats, PLAY
 //     its key and its glyph — score_viewer_play_face — in the second as the
 //     player's stands between its two skips), THE SKIPS (architect
 //     2026-10-27): BACK and FWD skip the soundtrack 3 s back / forward at its
-//     own rate, their Shift-press or long press 10 s (score_viewer_skip_
-//     landing, the one landing the act and the face ask) — each a seek_to;
+//     own rate, their long press 10 s (score_viewer_skip_landing, the one
+//     landing the act and the face ask) — each a seek_to;
 //     THE SCRUB (the render player's, its domain
-//     the viewing range's FRAMES: the thumb at the cursor, a press off the
-//     thumb jumping it, a drag CARRYING it and seeking nothing, the page
+//     the viewing range's FRAMES: the knob at the cursor, a tap on the track
+//     jumping it, a drag CARRYING it and seeking nothing, the page
 //     holding the frame under it SHOWN LIVE, display only — architect
 //     2026-10-27, "the picture follows the thumb, the sound waits for
-//     the lift" — THE SEEK AT THE LIFT, the position written with it —
+//     the lift" — THE SEEK AT THE DROP, the position written with it —
 //     architect 2026-10-26, "no scrubbing" — and, the score's own, THE SOUND
-//     PAUSED WHILE THE SCRUB IS HELD: a live soundtrack paused at the press
-//     and playing on from where the thumb dropped at the lift — architect
+//     PAUSED WHILE THE SCRUB IS HELD: a live soundtrack paused at the Begin
+//     and playing on from where the knob dropped — architect
 //     2026-10-26, "it wouldn't start playing until I commit by
-//     dropping the thumb"), THE CLOCK (the render player's time label,
+//     dropping the thumb"), THE TIME LABEL (the render player's,
 //     verbatim: "<elapsed> / <length>", the elapsed time within the range
 //     and the range's length in whole seconds, floored, architect
 //     2026-11-25; UNDER A HELD SCRUB THE ELAPSED TIME IS THE TIME THE DROP WOULD
-//     LAND AT, architect 2026-11-10, score_scrub_drop_frame, the cursor
-//     itself untouched until the lift), and RESET, START and END at the
-//     row's left. The keys are the acts' one road (architect 2026-10-30: no
+//     LAND AT, architect 2026-11-10, the knob's carried position,
+//     GuiInputHandler::ui_scrub_carried, the cursor itself untouched until
+//     the drop), and RESET, START and END at the row's left. The keys are the acts' one road (architect 2026-10-30: no
 //     keyboard stands under the viewer).
 //   * THE PAGE ROAD'S, with no soundtrack (no readable audio.wav beside
 //     pages.txt — always so on the PDF road, tools/score_extract.py's PDF
@@ -82,9 +84,9 @@
 //     pages; the phase-reset overlays' rule, drag anywhere, step quantized —
 //     architect 2026-10-27, "the thumb follows the pen continuously, the
 //     page under it changes in steps; the lift commits the page under the
-//     thumb": the drag CARRIES the thumb as the media player's does, the page
-//     under it shown as the thumb crosses into it, and the lift writes the
-//     position), THE PAGE CELL where the player's clock stands ("7 / 15", the
+//     thumb": the drag CARRIES the knob as the media player's does, the page
+//     under it shown as the knob crosses into it, and the drop writes the
+//     position), THE PAGE CELL where the player's time label stands ("7 / 15", the
 //     shown page's ordinal within the range and the range's count) and the
 //     same three keys at the row's left.
 //
@@ -97,14 +99,14 @@
 // the render player's one rule; "if I'm working at the end of the
 // song, I don't want it to go back to the beginning every time it hits the
 // end"): the soundtrack is one track, so THE NATURAL END RESTS AT THE RANGE'S
-// END, PAUSED there so the scrub stays live — the last page shown, the clock
-// at the range's length, the thumb at the right — and the PLAY key pressed
+// END, PAUSED there so the scrub stays live — the last page shown, the time
+// label at the range's length, the knob at the right — and the PLAY key pressed
 // at that rest plays from the range's start (a press always sounds; the
 // automatic rewind is what goes); a pause keeps the cursor and shows its
 // page. A scrub dropped at the end of a live soundtrack reaches the same
-// natural end (the lift plays on from the drop through the live seek's
-// clamp, never the PLAY key's end rule: input_pointer.cpp's score-scrub
-// block). EVERY
+// natural end (the drop plays on through the live seek's clamp, never the
+// PLAY key's end rule: the Scrub command's door,
+// GuiInputHandler::on_ui_command). EVERY
 // STOP IS THE ONE STOP BODY'S
 // (its score fork parks LIVE at PAUSED with the cursor read first), so the
 // fence-before-rebind ordering holds as it does for the player. THE PAGE
@@ -112,8 +114,8 @@
 // cursor (score_page_for_position over GuiPlayback::cursor(), the one
 // position face) is shown when it differs, and at rest every seek and every
 // pause shows the page holding the new cursor — the one exception a held
-// scrub, which shows the page under the dragged thumb until the lift's seek
-// lands it (input_pointer.cpp's score-scrub block). A device that goes away
+// scrub, which shows the page under the dragged knob until the drop's seek
+// lands it (the Scrub command's door). A device that goes away
 // mid-play pauses at the held cursor with the playback card (the render
 // player's tick's rule).
 // THE OPEN lands at the remembered frame clamped into the range, PAUSED, the
@@ -121,7 +123,7 @@
 // instead while the soundtrack is still loading or a render run stands (the
 // close's re-express would kill the run: load_in_place_render_blocked, the
 // render player's own refusal, here a grey PLAY until it ends), the PLAY
-// press binding then. THE CLOSE (the SCORE key's lift, bare `m`; the row
+// press binding then. THE CLOSE (the SCORE key's tap, bare `m`; the row
 // carries no Close) takes the render player's close road
 // verbatim where the engine was the viewer's: the stop body's fence, the
 // transport down, the mode bit down, the source bound first, then the S/T
@@ -153,8 +155,8 @@
 // THE REMEMBERED POSITION — ViewState::score_position, the active tab's — is
 // the playhead's class, written through to the score viewer's file at once: on
 // the page road EVERY PAGE CHANGE writes the new page's `begin` (show_page)
-// but a held scrub's, whose page is written at the lift (write_page_position;
-// a lost lift writes nothing); under the soundtrack it IS THE CURSOR'S FRAME
+// but a held scrub's, whose page is written at the drop (write_page_position;
+// a cancelled scrub writes nothing); under the soundtrack it IS THE CURSOR'S FRAME
 // (architect: "it remembers based on frames. The pages are themselves aliases
 // to frames: begin is an alias to the first frame of a page, end to the
 // last"), written at every seek, pause, natural end and close and at a page
@@ -177,7 +179,9 @@
 // page change costs a frame and nothing more once the range is resident.
 // THE GRAY STORE (AppState::ScoreViewer::gray; architect 2026-10-26:
 // every page of the viewing range "decoded once", held as 8-bit gray —
-// about 2.3 MB a page fit to 2036 x 1145 in the tablet's box (2026-11-03),
+// about 2.3 MB a page fit to a 2036 x 1145 box (measured 2026-11-03; the
+// box is the canvas column whole, its size the `score page box` stderr
+// line, feed_decoder),
 // about 330 MB for all of K.550, about 85 MB for a delineated movement):
 // each page of the range at the fit box, one byte a pixel, keyed by page and
 // box (the bytes are the authored sRGB page and the window's bytes alike,
@@ -306,7 +310,7 @@ inline ScoreFrameRange score_viewer_frame_range(const AppState& a) {
         a.score->pages[static_cast<std::size_t>(r.last)].end};
 }
 
-// THE SOUNDTRACK'S POSITION, the one reader the clock, the scrub's thumb,
+// THE SOUNDTRACK'S POSITION, the one reader the time label, the scrub's knob,
 // the page follow and the acts share: the engine's cursor while LIVE (through
 // GuiPlayback::cursor(), the one position face — its window is inside the
 // range), the resting cursor otherwise (the active tab's remembered
@@ -351,11 +355,11 @@ inline std::optional<int64_t> score_viewer_seek_landing(const AppState& a,
     return live_target;
 }
 
-// THE SKIPS' TWO STEPS (architect 2026-10-27): a press 3 s, its Shift-press
-// or long press 10 s, in seconds at THE SOUNDTRACK'S OWN RATE
+// THE SKIPS' TWO STEPS (architect 2026-10-27): a tap 3 s, its long press
+// 10 s, in seconds at THE SOUNDTRACK'S OWN RATE
 // (GuiScoreAudio::rate, valid while the soundtrack is present — loaded or
-// loading, the media face's condition), nothing converted. The tooltips
-// (score_viewer_button_hint, score_viewer_button_shift_hint) spell the two.
+// loading, the media face's condition), nothing converted. The buttons'
+// words (score_viewer_button_hint, score_viewer_button_shift_hint) spell the two.
 inline constexpr int kScoreSkipSeconds     = 3;
 inline constexpr int kScoreSkipLongSeconds = 10;
 
@@ -438,8 +442,8 @@ inline bool score_viewer_button_enabled(const AppState& a,
     return false;
 }
 
-// THE TOOLTIPS: the act's name alone, Title Case, no key named, in the
-// roster's and the player's own form (render_player_button_hint; architect
+// THE BUTTONS' WORDS (the plan's `tooltip`, overlay_buttons.h): the act's
+// name alone, Title Case, no key named, in the roster's and the player's own form (render_player_button_hint; architect
 // 2026-10-30); PLAY / PAUSE names its face as the player's does; the skips
 // name their 3 s step, their 10 s form the modifier line's
 // (score_viewer_button_shift_hint).
@@ -466,7 +470,7 @@ inline const char* score_viewer_button_hint(AppState::ScoreButtonAct act,
     return "";
 }
 
-// THE MODIFIER LINE (the roster's form, "Hold …"; the player's
+// THE HOLD LINE (the plan's `tooltip2`; the roster's form, "Hold …"; the player's
 // render_player_button_shift_hint): non-empty on exactly the buttons
 // score_button_shift_admits names (app_state.h) — the two skips, "Hold to
 // skip 10 s" — and DROPPING WHERE THE TWO FORMS LAND ON ONE FRAME,
@@ -549,9 +553,9 @@ struct GuiScoreViewer {
           target_render(target_render_),
           notifications(notifications_) {}
 
-    // THE ONE OPENER — the SCORE key's lift, bare `m` (the dispatch arm,
+    // THE ONE OPENER — the SCORE key's tap, bare `m` (the dispatch arm,
     // input_key_dispatch.cpp). A piece with no score cards why (the key is
-    // grey, so only a face painted live inside the frame its act went dead in
+    // grey, so only a tap on a face published live before its act went dead
     // reaches that refusal); a standing prompt is silent (it veils
     // everything). The folder overlay's contents never stand
     // under it: under them the SCORE key is grey, so no road reaches here (the player's and the
@@ -559,15 +563,15 @@ struct GuiScoreViewer {
     // open_project_picker). Takes the modal-open stop, mints the session,
     // lands on the active tab's remembered position (the soundtrack bound,
     // PAUSED, where it can be: the head's THE OPEN), asks the decoder for
-    // what the gray store lacks and damages the window.
+    // what the gray store lacks and damages the canvas whole.
     bool open();
-    // THE ONE CLOSER — the SCORE key (its lift, bare `m`; the row has no
+    // THE ONE CLOSER — the SCORE key (its tap, bare `m`; the row has no
     // Close, architect 2026-11-11), and the exit
     // road's teardown (GuiPrompt::request_close): the render player's close
     // road where the engine was the viewer's (the head's THE CLOSE), the
-    // cursor's frame written through, the scrub's arm dropped, the gray store
-    // KEPT, the whole window damaged (the roster's faces and the canvas
-    // column come back together, so the window is the honest rect).
+    // cursor's frame written through, the gray store KEPT, the whole canvas
+    // damaged (the waveform column comes back from under the page box whole,
+    // so the canvas is the honest rect).
     void close();
 
     // -- The page road --------------------------------------------------------
@@ -576,16 +580,16 @@ struct GuiScoreViewer {
     // write_page_position). The same page is a no-op.
     void show_page(int index);
     // ITS TWO HALVES, apart for the held scrub (architect 2026-10-27,
-    // "the picture follows the thumb, the sound waits for the lift" —
-    // input_pointer.cpp's score-scrub block): display_page clamps `index`
-    // into the viewing range and, where it differs, makes it the shown page
-    // and damages the interior and the row, returning whether it changed,
+    // "the picture follows the thumb, the sound waits for the lift" — the
+    // Scrub command's door, GuiInputHandler::on_ui_command): display_page
+    // clamps `index` into the viewing range and, where it differs, makes it
+    // the shown page and damages the interior, returning whether it changed,
     // nothing written, nothing seeked — the held scrub's on BOTH FACES, under
-    // the soundtrack the page holding the frame under the thumb, the cursor
-    // untouched (the clock's elapsed time shows the drop's time off the
-    // drag itself, score_scrub_drop_frame); write_page_position writes the shown page's
+    // the soundtrack the page holding the frame under the knob, the cursor
+    // untouched (the time label shows the drop's time off the knob's carried
+    // position, write_scrub); write_page_position writes the shown page's
     // begin as the active tab's remembered position, through to the file —
-    // the page road's lift alone.
+    // the page road's drop alone.
     bool display_page(int index);
     void write_page_position();
     // PREV / NEXT: one page, walled at the range's edges; NEXT biases the
@@ -598,7 +602,7 @@ struct GuiScoreViewer {
     void toggle_play();
     // THE PAUSE: LIVE parks at PAUSED through the one stop body, the cursor
     // kept, its page shown and the frame written; a no-op at rest. Its
-    // callers are toggle_play, the scrub's press (architect 2026-10-26:
+    // callers are toggle_play, the scrub's Begin (architect 2026-10-26:
     // the sound pauses while the scrub is held) and the tick's dead
     // device.
     void pause();
@@ -615,7 +619,7 @@ struct GuiScoreViewer {
     // one short of the last frame, so the natural end takes over — and
     // never the PLAY key's end rule; the page follows and the position is
     // written. Refused, silent, where the PLAY / PAUSE key is grey; a no-op
-    // where LIVE. Its one caller is the scrub's lift where the press paused
+    // where LIVE. Its one caller is the scrub's End where its Begin paused
     // a live soundtrack.
     void play_from(int64_t frame);
     // THE SEEK: `frame` clamped into the range; LIVE republishes PLAY's window
@@ -624,9 +628,9 @@ struct GuiScoreViewer {
     // cursor moves; the page follows either way; the position written
     // through. The landing is score_viewer_seek_landing's, the one body the
     // skips' face asks too. Its callers are the skips and the
-    // scrub's lift where the press found the soundtrack paused (architect
-    // 2026-10-26, "no scrubbing": the drag carries the thumb and seeks
-    // nothing; a lift that plays on is play_from's).
+    // scrub's End where its Begin found the soundtrack paused (architect
+    // 2026-10-26, "no scrubbing": the drag carries the knob and seeks
+    // nothing; a drop that plays on is play_from's).
     void seek_to(int64_t frame);
     // THE SKIPS (architect 2026-10-27) — BACK / FWD, their long press the
     // `long_form`: the
@@ -654,10 +658,10 @@ struct GuiScoreViewer {
     // THE RUN LOOP'S TICK (main.cpp's on_tick, every tick, the viewer standing
     // or not): the decoder's results drained, the gray bytes into the gray
     // store, which outlives the viewer's close; and while the viewer stands,
-    // the GL canvas's page report taken (take_gpu_page_report), the
-    // soundtrack's arrival or failure repainting the face,
-    // the LIVE transport's dead device, natural end, page follow and clock /
-    // scrub damage (the render player's tick's shape), a page turn's owed
+    // the GL canvas's page report taken (take_gpu_page_report),
+    // the LIVE transport's dead device, natural end and page follow (the
+    // render player's tick's shape; the scrub and its time label are the
+    // SCRUB section's), a page turn's owed
     // position written once the turn is painted, and the decoder asked for
     // the missing pages.
     void tick();
@@ -675,7 +679,7 @@ private:
     // store's scope is the feed's, scope_gray_to_range).
     void range_changed();
     // THE RESUME ROAD'S ONE LAUNCH: the soundtrack LIVE from `from` to the
-    // range's end, the page following, the row damaged. Its two callers have
+    // range's end, the page following. Its two callers have
     // chosen `from` and passed their guards: play() through the PLAY key's
     // end rule, play_from() through the live seek's clamp. Over a refused
     // device it rests PAUSED at `from` instead (rest_at_refused_launch).

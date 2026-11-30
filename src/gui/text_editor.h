@@ -52,8 +52,10 @@
 //     sits on. Accepted — the free-text fields are provenance notes, not a text
 //     processor.
 //
-// Rendering follows from the same one face: an uncovered glyph draws .notdef
-// (no fallback), and shaping is single-direction LTR.
+// The field's own drawing is the system's (EditorSurface.java). The committed
+// text the canvas draws (a flag's label) goes through the canvas's face: an
+// uncovered glyph draws .notdef (no fallback), and shaping is
+// single-direction LTR.
 
 namespace text_editor {
 
@@ -231,10 +233,9 @@ constexpr int kMaxPendingCharsSettings = 1024;
 // have committed.
 constexpr int kMaxPendingCharsTrimPresetName = 128;
 
-// Vocabulary the editor accepts on the keyboard. Different call sites
-// edit different payload shapes; the kind now selects only the length cap
-// (handle_key accepts any character-bearing key and defers grammar to the
-// commit-time validator). The flag editor uses FlagPayload (the plain
+// Vocabulary the editor holds. Different call sites edit different payload
+// shapes; the kind selects only the length cap (replace_selection admits any
+// well-formed text and defers grammar to the commit-time validator). The flag editor uses FlagPayload (the plain
 // canonical payload — tempo, scale, labels, never a bracket); the BPM
 // form's line editor uses BpmField (the value of one of the form's three
 // fields); the settings-prompt editor uses SettingsAssignment (the value of
@@ -267,7 +268,7 @@ constexpr int kMaxPendingCharsTrimPresetName = 128;
 // 2026-11-25), one open (open_trim_preset_name_editor): it rides the settings
 // editor's State (AppState::settings_editor, the line editor's one
 // buffer), the settings editor's shape — the chrome's line editor, its
-// Enter and Esc — opened empty under Save As and
+// commit and its cancel — opened empty under Save As and
 // holding the preset's name under Rename, its commit the
 // name's (trim_preset_name_refusal, trim_presets_file.h). IterBound
 // (2026-09-05) is every bound cell's own editor, the cell a mini flag. The
@@ -299,25 +300,21 @@ enum class Kind {
 // opener can forget to take an id, and each new dialog editor has inherited
 // the identity for free, not touching this counter.
 // THE SURFACES THAT ARE NOT EDITORS take their ids from this same counter at
-// their own one raise route each — every non-editor member of
-// AppState::ModalDialogOwner (app_state.h), which is the modal surfaces' ONE
-// authoritative enumeration and where a new one is added: the PROMPT
-// (PromptState::present, app_state.h), the RENDER PLAYER
-// (GuiRenderPlayer::open), the PICKER
-// (GuiInputHandler::open_project_picker), the PROGRESS PAGE
-// (GuiInputHandler::open_batch_progress) and the SCORE VIEWER
-// (GuiScoreViewer::open).
+// their own one raise route each: the PROMPT (PromptState::present,
+// app_state.h), the RENDER PLAYER (GuiRenderPlayer::open), the PICKER's
+// openers (input_key_dispatch.cpp), the PROGRESS PAGE (its open,
+// input_render_dispatch.cpp) and the SCORE VIEWER (GuiScoreViewer::open);
+// and so do a listing (AppState::FolderOverlay::listing) and the notices'
+// epoch (ui_snapshot_begin_project).
 // So the ids never collide across the classes and one integer compare answers
-// "is this published geometry the surface that owns input right now" (the
-// doctrine and the comparison's one owner are at
-// AppState::ModalDialogGeometry and
-// GuiInputHandler::modal_dialog_stash_current).
+// "is the surface this command was sent from the one that stands now" (the
+// rule at ui_command.h's head; the doors in input_ui_commands.cpp).
 //
 // THE COUNTER IS THE PROCESS'S, NOT A PROJECT'S: it is a function-local static
 // that lives for the life of the process and only ever grows, so ids never
-// repeat across the reopens gui_main's loop runs (main.cpp) — a geometry
-// published under one project's session can never be mistaken for a surface
-// raised under the next.
+// repeat across the reopens gui_main's loop runs (main.cpp) — a command sent
+// under one project's session can never be mistaken for a surface raised
+// under the next.
 uint64_t next_session_id();
 
 // State for a single editable rect.
@@ -332,10 +329,9 @@ struct State {
     // THIS EDITING SESSION'S ID, taken from next_session_id() above at every
     // `enter` and never rewritten while the session stands (deactivate leaves
     // it alone — `target` is what says "not editing", and a dead session's id
-    // must not be reusable). The TOP-STRIP FLAG editor takes one too and
-    // nothing ever reads it: it publishes no dialog, so it has no geometry to
-    // validate. What the DIALOG editor's id is for is at
-    // AppState::ModalDialogGeometry.
+    // must not be reusable). Both buffers' ids are the EDITOR section's
+    // `session` (ui_snapshot.cpp's write_editor), which every editor command
+    // carries and its door compares (input_ui_commands.cpp).
     uint64_t session = 0;
 
     // Vocabulary discriminator. The caller sets this in `enter()` and
@@ -360,10 +356,10 @@ struct State {
     bool iter_hops = false;
 
     // Editable text — the whole of what the editor holds and the whole of what
-    // its painter draws. A surface whose value has uneditable neighbours (the
-    // marker's position and disabled bit for the flag payload) leaves them to
-    // the marker's own fields and to the painter; this buffer never carries
-    // them.
+    // the EDITOR section publishes. A surface whose value has uneditable
+    // neighbours (the marker's position and disabled bit for the flag
+    // payload) leaves them to the marker's own fields; this buffer never
+    // carries them.
     std::string pending;
 
     // Byte index into `pending`, always on a UTF-8 CODEPOINT BOUNDARY (the
@@ -415,10 +411,9 @@ void enter(State& s, int target,
 
 // AN EDITOR OPENS WITH ITS WHOLE TEXT SELECTED, THE CARET AT ITS END
 // (architect 2026-11-27, "Agree"): the first keystroke replaces the text
-// (replace_selection) and a caret move collapses the band. GTK's way:
-// `gtk-entry-select-on-focus` TRUE (gtksettings.c; GtkEntry selects its
-// whole text when it takes the focus), and GtkCellRendererText's
-// start_editing does the same. An EMPTY text selects nothing (the caret at
+// and a caret move collapses the selection — the chrome's field takes the
+// selection from the EDITOR section (EditorSurface.java). An EMPTY text
+// selects nothing (the caret at
 // 0, no anchor), so has_selection stays false. THE OPENS' ONE STEP, called
 // once the prefill stands: the flag editor's and a bound's
 // (enter_top_flag_edit, enter_iter_bound_edit), a settings value's
@@ -443,27 +438,24 @@ enum class KeyAction {
 // exactly the non-NotEditorKey set plus its gate-level carve-outs.
 enum class KeyClass {
     NotEditorKey,   // not the editor's — the keyboard-modal gate drops it
-    SessionKey,     // BARE Escape, Return — end the session, never repeat
+    SessionKey,     // BARE Escape, Return — end the session
 };
 KeyClass classify_key(GuiKey key, GuiInputState mods);
 
 KeyAction handle_key(State& s, GuiKey key, GuiInputState mods);
 
-// Clipboard primitives, used by the input handler to bridge the editor's
-// selection model to the SYSTEM clipboard. selected_text returns the
-// highlighted substring (empty if no selection — and always a whole number of
-// codepoints, since both endpoints are boundaries).
-//
-// replace_selection is the paste primitive, THE ONE INCOMING-TEXT FILTER,
-// and THE ONE OWNER OF THE PER-KIND BYTE CAP — every route that grows a
-// pending buffer comes through it: the paste (input_handler), the
-// settings editor's completion append and its recall prefix
-// (settings_editor.cpp), THE TYPED KEYSTROKE, which handle_key encodes and
-// hands over rather than repeating the ladder (its own contribution is the
-// KeyAction::OverCapacity it returns when this refuses), and THE FLAG
-// EDITOR'S EXTRA KEYS' WHOLE-TEXT REWRITES (the tempo step, the Toggle
-// Inherit and the label reference's completion, architect 2026-11-20 / 21;
-// GuiFlagEditor, flag_editor.cpp). Its
+// replace_selection is THE ONE INCOMING-TEXT FILTER and THE ONE OWNER OF THE
+// PER-KIND BYTE CAP — every route that grows a pending buffer comes through
+// it: THE CHROME'S FIELD, whose text every editor command brings whole (the
+// editor doors, input_ui_commands.cpp); the opens' prefills (a settings
+// value's recall and completion append, settings_editor.cpp; a trim preset's
+// Rename and the BPM form's field, input_key_dispatch.cpp); EDIT's hold, the
+// text clipboard pasted onto the selection's flag lines
+// (GuiFlagEditor::paste_payload_onto_selection); THE FLAG EDITOR'S EXTRA
+// KEYS' WHOLE-TEXT REWRITES (the tempo step, the Toggle Inherit and the
+// label reference's completion, architect 2026-11-20 / 21; GuiFlagEditor,
+// flag_editor.cpp); and the trim preset name grammar's reader, which asks
+// the same filter of a name on disk (trim_preset_name_refusal). Its
 // acceptance rule:
 //   - PRINTABLE ASCII (0x20..0x7e) passes.
 //   - WELL-FORMED MULTI-BYTE UTF-8 passes verbatim — the sequence's length
@@ -482,7 +474,7 @@ KeyAction handle_key(State& s, GuiKey key, GuiInputState mods);
 // strictness ruling; true on every applied path, the empty-insert shrink
 // included) so the caller can say WHY nothing was inserted — the card is
 // raised by its caller (the editor commands' door, input_ui_commands.cpp, and
-// the extra keys' rewrite), this module having no notifications of its own.
+// EDIT's hold), this module having no notifications of its own.
 bool replace_selection(State& s, const std::string& raw);
 
 // THE STANDING SESSION'S BYTE CAP, the per-Kind ladder over the caps above

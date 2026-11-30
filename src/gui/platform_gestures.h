@@ -16,7 +16,7 @@
 // by its own rule (ViewConfiguration's constructor: the touch slop off
 // config_viewConfigurationTouchSlop, the double-tap slop off its dp constant
 // times the density, times 1.5 more on an xlarge screen), and NOTHING HERE
-// SCALES THEM AGAIN (no scaled_px, no gui_scale). They are read ONCE, at the
+// SCALES THEM AGAIN (no scaled_px). They are read ONCE, at the
 // start; a later change of the system's numbers is the next launch's.
 //
 // THE READERS (each accessor's own owner tells its rule):

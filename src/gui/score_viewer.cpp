@@ -183,7 +183,7 @@ void GuiScoreViewer::close() {
     sv.position_owed = false;
     // THE CURSOR'S FRAME AT THE CLOSE (the head's THE REMEMBERED POSITION);
     // the page road wrote at its last committed page change (a scrub held
-    // through the close commits nothing, its lift lost).
+    // through the close commits nothing, its drop lost).
     if (score_viewer_has_soundtrack(app)) write_score_viewer_file(app);
     sv.active = false;
     if (held) {
@@ -264,9 +264,9 @@ void GuiScoreViewer::pause() {
     // the frame written through. THE PAGE FOLLOWS THE RESTING CURSOR
     // (architect 2026-10-27): the tick follows the cursor only while LIVE, so
     // a cursor that crossed a page boundary since the last tick would leave
-    // the previous page shown under the next page's clock for the whole
+    // the previous page shown under the next page's time for the whole
     // pause. EVERY PAUSE IS THIS BODY (2026-10-27): toggle_play —
-    // PAUSE / Space, and RESET's question through it — the scrub's press and
+    // PAUSE, and RESET's question through it — the scrub's Begin and
     // the tick's dead device; the natural end follows its own rest.
     playback_lifecycle.stop_playback_if_playing();
     follow_cursor(active_view_state(app).score_position);
@@ -286,7 +286,7 @@ void GuiScoreViewer::play() {
     // resting in the range's last frame or at its end (the End key's seek,
     // the natural end's rest) plays from the range's start in the same press
     // — a user act, which always sounds, and never the automatic rewind. THE
-    // RULE IS THE KEY'S ALONE: the scrub's lift plays on through play_from,
+    // RULE IS THE KEY'S ALONE: the scrub's drop plays on through play_from,
     // which never runs it.
     const ScoreFrameRange fr = score_viewer_frame_range(app);
     if (fr.length() < 2) return;
@@ -337,7 +337,7 @@ bool GuiScoreViewer::play_live_from(int64_t from) {
 // page step) was lost. So the transport stays PAUSED, as bind_soundtrack
 // left it (both callers, play() and play_from(), bind first), and the
 // pause's own seating is taken here at `from`: the position written, its
-// page shown, the frame written through, the row damaged, and the refused
+// page shown, the frame written through, and the refused
 // device's own card said once (play() itself cards nothing). Never LIVE,
 // the stop body never replaces the position and the tick's no-device arm
 // never runs for this launch; the next Play reopens from here.
@@ -466,8 +466,8 @@ void GuiScoreViewer::on_natural_end() {
     // parking the transport at PAUSED; then, the soundtrack being one track
     // with nothing to continue to, THE REST AT THE RANGE'S END (architect
     // 2026-10-26, "it stops dead where it is otherwise"; the head's
-    // THE TRANSPORT): the last page shown, the clock at the range's length,
-    // the thumb at the right, written.
+    // THE TRANSPORT): the last page shown, the time label at the range's
+    // length, the knob at the right, written.
     playback_lifecycle.stop_playback_if_playing();
     const ScoreFrameRange fr = score_viewer_frame_range(app);
     active_view_state(app).score_position = fr.end;
@@ -641,7 +641,8 @@ void GuiScoreViewer::feed_decoder() {
     // warptempo:I), again only when the pair changes. It is
     // the figure tools/score_extract.py's --fit W:H takes to pre-size the
     // pages for this device's screen and density: the box is the program's
-    // layout (modal_box_interior_rect), which no tool recomputes. The main
+    // layout (modal_box_rect, the canvas column whole), which no tool
+    // recomputes. The main
     // thread's alone, as this body is.
     static int printed_w = 0;
     static int printed_h = 0;

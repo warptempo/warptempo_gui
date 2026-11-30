@@ -495,8 +495,8 @@ final class UiModels {
          */
         final String label;
         /**
-         * A page scrub's page cell, "3 / 12" (the painted cell's words);
-         * empty on a time scrub.
+         * A page scrub's page cell, "3 / 12" (write_scrub's words); empty
+         * on a time scrub.
          */
         final String pages;
 

@@ -18,8 +18,9 @@ import java.util.List;
  * model (UiModels) and hands it, ON THE UI THREAD, to the surfaces that
  * subscribed to it. A SURFACE (UiSurface) is one class of its own, with its
  * own layout files, that shows models in Material views and sends commands
- * (UiCommands). It touches nothing of the hub, the models, the sender, the
- * key binder or the native side; its one line outside its own files is its
+ * (UiCommands). It reaches the hub through the calls this comment names, the
+ * models through their fields, roster keys through UiKeys.bind and the native
+ * side through UiCommands alone; its one line outside its own files is its
  * entry in MainActivity.surfaces().
  *
  * <p>WHAT A SURFACE DOES, in attach(UiHub hub):
@@ -27,16 +28,20 @@ import java.util.List;
  *   hub.subscribe(UiModels.Modal.class, this::onModal);   // one per section shown
  * </pre>
  * THE MODELS, one class per section: UiModels.Roster (the keys' names),
- * Keys (every roster key's face), Bar (the title, the page), Overlay (the
- * standing overlay's rows and buttons), Modal (the question or the progress
- * page), Editor (the standing editor), Notices (every card), Scrub (the
- * overlay's scrub). Each class's comment says what its fields are.
+ * Keys (every roster key's face), Bar (the piece's name, the page), Overlay
+ * (the standing overlay's rows and buttons), Modal (the question or the
+ * progress page), Editor (the standing editor), Notices (every card), Scrub
+ * (the overlay's scrub), Timestamp (the main page's timestamp). Each class's
+ * comment says what its fields are.
  *
  * <p>THE LISTENER'S RULES:
  * <ul>
  * <li>It is called on the UI thread, AT ONCE at the subscribe where the
- *   section has already been published, then at every change of the section
- *   and at nothing else: a model is never repeated unchanged.
+ *   section has already been published, then at every apply that brings a
+ *   newer block of the section and at nothing else. The native side sends a
+ *   section only when it changed; the apply compares nothing, so two changes
+ *   that return a section to the bytes last delivered before one apply hand
+ *   the listener a model equal to the last.
  * <li>It is handed THE NEWEST model only. A burst of publishes is one pass
  *   that applies the newest of each section, in section order (Roster before
  *   Keys, so a key is bound by the time its face arrives); an older model of
