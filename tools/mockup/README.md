@@ -27,12 +27,11 @@ word; `road.py srgb` of that file (the tag believed) gives back the authored hex
   bytes tagged — they read oversaturated, redder (his "bright orange" of 2026-10-22 ~15:55, his "wrong in every
   region" of 2026-10-21).
 
-NOT MEASURED, HIS EYE OWED (2026-11-29): THE BYTES ARE SETTLED (above); what stays open is whether the tagged capture
-(`fff_1_tagged.png`) and its untagged sRGB conversion (`fff_2_srgb.png`), both in the tablet's Download, read in
-Samsung Gallery fullscreen as the live app does. Both are expected to match — the compositor converts an untagged
-file's sRGB layer the same way it converts the app's — and his verdict is pending. The measurement of 2026-10-02 is
-why his eye decides: the panel treats a P3-tagged layer and an sRGB one differently, in closed code, which a
-screencap cannot see.
+MEASURED ON HIS GLASS 2026-11-29: the tagged capture (`fff_1_tagged.png`, the device's bytes and tag) and its
+untagged sRGB conversion (`fff_2_srgb.png`, the authored hex) BOTH read in Samsung Gallery fullscreen as the live app
+does (his word, asked whether both match the app: "yes"). So either kind of file is a faithful picture of the window
+in the Gallery, as the compositor's conversion predicts. The measurement of 2026-10-02 (the panel treats a P3-tagged
+layer and an sRGB one differently, in closed code, which a screencap cannot see) is why this needed his eye.
 
 THE PROOF OF 2026-10-22, the record of the tag's rule: two split sheets of one screen, the left half the app's
 authored sRGB bytes and the right half the same screen converted sRGB -> P3 by the app (its window then a Display-P3

@@ -17,9 +17,8 @@ authored word; README.md). Hence:
   * a color inserted into a TAGGED file goes through srgb_to_p3; into an UNTAGGED file (a
     fresh PIL canvas, or srgb's output) it is the plain sRGB byte. Never P3 bytes untagged
     (pale) or sRGB bytes tagged (hot).
-Whether the tagged capture and its untagged sRGB conversion read in the Gallery on the
-glass as the live app does is his eye's to say (README.md's NOT MEASURED): both are
-expected to match.
+The tagged capture and its untagged sRGB conversion both read in the Gallery on the
+glass as the live app does (his eye, 2026-11-29; README.md).
 
     road.py capture <name> [--device D]   screencap the tablet to /sdcard/Download/<name>.png
                                           (the media scanner told) and ./<name>.png, kept as
