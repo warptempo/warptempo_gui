@@ -5,7 +5,8 @@
      says whose shape: Material 3 Expressive's two-line list item, Material
      Components 1.14.0, List.md), the field's name in the label text over its
      value in the supporting text, each one line, cut with an ellipsis, NO
-     LEADING DRAWING, the swipe off. ONE ADDITION, THE LIT ROW: the form lights
+     LEADING DRAWING, the swipe off, AT LEAST 72 dp TALL, a two-line item's
+     height (values/list_item.xml). ONE ADDITION, THE LIT ROW: the form lights
      the field just edited (folder_overlay.h's head), so the card is checkable
      and its inner views duplicate its state, as the trim presets' row does
      (layout/presets_bpm_row.xml: List.md, a child that should follow the
@@ -21,6 +22,7 @@
         android:id="@+id/presets_bpm_row_card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="@dimen/list_item_two_line_min_height"
         android:checkable="true"
         android:clickable="true"
         android:focusable="true"
@@ -29,6 +31,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
             android:duplicateParentState="true"
             android:orientation="vertical">
 

@@ -23,7 +23,9 @@
      give Widget.Material3.ImageView.ListItem.LeadingIcon, as the render
      player's row (layout/player_surface_row.xml); the 12 dp from the drawing
      to the words is the same examples'. A preset's row is one line, its
-     name (the BPM form's two-line row is layout/presets_bpm_form_row.xml). -->
+     name (the BPM form's two-line row is layout/presets_bpm_form_row.xml),
+     AT LEAST 56 dp TALL, a one-line item's height, its content centered in
+     it (values/list_item.xml says whose number and how). -->
 <com.google.android.material.listitem.ListItemLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -35,6 +37,7 @@
         android:id="@+id/presets_bpm_row_card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="@dimen/list_item_one_line_min_height"
         android:checkable="true"
         android:clickable="true"
         android:focusable="true">
@@ -42,6 +45,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
             android:duplicateParentState="true"
             android:gravity="center_vertical"
             android:orientation="horizontal">
