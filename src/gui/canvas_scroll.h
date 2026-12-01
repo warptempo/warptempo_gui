@@ -10,10 +10,14 @@
 // AppState::canvas_scroll, its bodies GuiInputHandler's in canvas_scroll.cpp.
 //
 // WHOSE NUMBERS. The velocity is Android's (VelocityTracker, in CanvasView);
-// the fling's distance and duration are Android's on this device (one
-// android.widget.Scroller's one fling, asked once at the lift, in
-// CanvasView: the scroll friction and the display's density are inside it);
-// the curve between
+// the fling's distance and duration are Android's on this device, asked once
+// at the lift in CanvasView (the scroll friction and the display's density
+// are inside them): the distance android.widget.OverScroller's fling ends
+// at, the one a stock list's fling ends at (RecyclerView flings with it;
+// architect 2026-12-01), and the duration android.widget.Scroller's for the
+// same velocity, the same formula on the same inputs (OverScroller's own
+// getter is hidden; CanvasView's class comment states the proof); the curve
+// between
 // them, the edge's spring and the stretch's picture are ports of the
 // framework's own code (scroll_physics.h, stretch_mapping.h), and how a
 // list feeds them is RecyclerView's, restated at each body.
@@ -148,11 +152,11 @@ struct GuiRect;
 // THE LIFT'S FLING, AS ANDROID ANSWERED IT (CanvasView; the JNI contract's
 // nativeFling line at android_bridge_glue.cpp's head): the lifting pointer's
 // velocity along x (VelocityTracker, device px a second, positive
-// rightward), and the fling the platform makes of it, BOTH NUMBERS ONE
-// Scroller's OWN — its signed distance in device px (Scroller.fling's
-// getFinalX from 0) and its duration in milliseconds (its getDuration), so
-// the pair is one fling's however a build tunes the platform's scrollers
-// (CanvasView's class comment says why it is Scroller's).
+// rightward), and the fling the platform makes of it: its signed distance
+// in device px (OverScroller.fling's getFinalX from 0, unbounded, as a stock
+// list flings) and its duration in milliseconds (Scroller.getDuration for
+// the same velocity, OverScroller's being hidden), one fling's pair
+// (CanvasView's class comment says why the two classes answer as one).
 struct GuiFlingOffer {
     int velocity_px_s = 0;
     int distance_px   = 0;

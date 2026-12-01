@@ -21,9 +21,10 @@
 // two arithmetic rules are here too (gui_fling_destretch,
 // gui_stretch_absorbs_lift); the feed itself is canvas_scroll.cpp's.
 // WHAT IS NOT PORTED BECAUSE IT IS ANDROID'S OWN AT RUN TIME: the velocity
-// (VelocityTracker) and the fling's distance and duration (one
-// android.widget.Scroller's one fling, asked once at the lift), all three
-// read by CanvasView.
+// (VelocityTracker) and the fling's distance and duration (the distance
+// android.widget.OverScroller's fling ends at, the duration
+// android.widget.Scroller's for the same velocity, asked once at the lift),
+// all three read by CanvasView, whose class comment says why.
 //
 // EVERY QUANTITY IS EVALUATED AT A TIME IT IS HANDED, never at a clock of
 // its own: the canvas evaluates both at each frame's own vsync time (the

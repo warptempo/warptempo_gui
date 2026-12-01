@@ -8,6 +8,7 @@ import android.view.SurfaceView;
 import android.view.VelocityTracker;
 import android.view.ViewConfiguration;
 import android.view.ViewParent;
+import android.widget.OverScroller;
 import android.widget.Scroller;
 
 /**
@@ -52,27 +53,37 @@ import android.widget.Scroller;
  * pointer's lift (ACTION_UP) the lifting pointer's x velocity is computed in
  * px a second, capped at the platform's maximum fling velocity; where it
  * passes the platform's minimum (ViewConfiguration's two scaled numbers, the
- * stock gate) the platform's scroller is asked, once, what fling it makes
- * — the distance Scroller.fling travels from 0 with no bounds (getFinalX) and
- * the duration it takes (getDuration) — and the three numbers go down as ONE
- * MESSAGE IMMEDIATELY BEFORE THE LIFT'S OWN EVENT (nativeFling, then
- * nativeMotion: the bridge's ordered queue keeps them so). THE TWO NUMBERS
- * ARE ONE CLASS'S OWN PAIR, BECAUSE THE PORTED CURVE (src/gui/
- * scroll_physics.h) READS THEM AS ONE FLING'S: Scroller is the one platform
- * scroller whose two getters are both public (OverScroller's getDuration is
- * hidden), and it computes both from one velocity by the spline OverScroller
- * flings on, the same friction, density and formula in AOSP; a vendor's build
- * that changed one class's numbers could make a pair taken from two classes
- * disagree. The scroller is finished at once after it is read: it only
- * answered a question, and a scroller left running would fold its velocity
- * into the next fling it is asked (its flywheel). Whether a pan ended at
- * that lift, and so whether anything flings, is the native side's to know.
+ * stock gate) the platform's scrollers are asked, once, what fling they make
+ * of it, and the three numbers go down as ONE MESSAGE IMMEDIATELY BEFORE THE
+ * LIFT'S OWN EVENT (nativeFling, then nativeMotion: the bridge's ordered
+ * queue keeps them so). THE DISTANCE IS THE ONE A STOCK LIST'S FLING ENDS AT
+ * (level 3, architect 2026-12-01): OverScroller.fling from 0 with no bounds
+ * (Integer.MIN_VALUE to Integer.MAX_VALUE, RecyclerView's ViewFlinger.fling,
+ * read in the linked androidx.recyclerview 1.2.1), then its getFinalX —
+ * SplineOverScroller.fling's mSplineDistance, the spline's distance
+ * TRUNCATED toward zero ((int) (totalDistance * Math.signum(velocity)));
+ * Scroller.fling ROUNDS the same distance (Math.round), a device px farther on
+ * about half the lifts. THE DURATION IS Scroller's getDuration, because
+ * OverScroller's getDuration is hidden from the SDK (@hide): at AOSP
+ * android-15.0.0_r1 the two classes compute it by one formula
+ * (getSplineFlingDuration, (int) (1000 * exp(l / (DECELERATION_RATE - 1)))
+ * with l = getSplineDeceleration of the same velocity) from the same inputs
+ * (the scroll friction ViewConfiguration.getScrollFriction, the physical
+ * coefficient GRAVITY_EARTH x 39.37 x density x 160 x 0.84, INFLEXION 0.35),
+ * so the pair is the one fling OverScroller makes, which the ported curve
+ * (src/gui/scroll_physics.h) reads as one. Each scroller is finished at once
+ * after it is read: it only answered a question, and a scroller left running
+ * would fold its velocity into the next fling it is asked (its flywheel;
+ * the native side ends a fling at every down). Whether a pan
+ * ended at that lift, and so whether anything flings, is the native side's
+ * to know.
  */
 public final class CanvasView extends SurfaceView implements SurfaceHolder.Callback {
 
     private final int minimumFlingVelocity;
     private final int maximumFlingVelocity;
-    private final Scroller flingScroller;
+    private final OverScroller flingDistance;
+    private final Scroller flingDuration;
     private VelocityTracker velocityTracker;
 
     public CanvasView(Context context, AttributeSet attrs) {
@@ -83,7 +94,8 @@ public final class CanvasView extends SurfaceView implements SurfaceHolder.Callb
         final ViewConfiguration configuration = ViewConfiguration.get(context);
         minimumFlingVelocity = configuration.getScaledMinimumFlingVelocity();
         maximumFlingVelocity = configuration.getScaledMaximumFlingVelocity();
-        flingScroller = new Scroller(context);
+        flingDistance = new OverScroller(context);
+        flingDuration = new Scroller(context);
     }
 
     @Override
@@ -124,19 +136,24 @@ public final class CanvasView extends SurfaceView implements SurfaceHolder.Callb
     }
 
     // THE LIFT'S FLING, the class comment's rule: the velocity, the stock
-    // gate, the distance and the duration of ONE Scroller's one fling (the
-    // pair the ported curve reads as one; the class comment says why it is
-    // Scroller's), one message.
+    // gate, the distance OverScroller's fling ends at (a stock list's) and
+    // the duration Scroller answers for the same fling (OverScroller's own
+    // getter is hidden; the class comment says why the two are one fling's),
+    // one message.
     private void offerFling(MotionEvent lift) {
         velocityTracker.computeCurrentVelocity(1000, maximumFlingVelocity);
         final int velocity = (int) velocityTracker.getXVelocity(
                 lift.getPointerId(lift.getActionIndex()));
         if (Math.abs(velocity) <= minimumFlingVelocity) return;
-        flingScroller.fling(0, 0, velocity, 0,
+        flingDistance.fling(0, 0, velocity, 0,
+                Integer.MIN_VALUE, Integer.MAX_VALUE,
+                Integer.MIN_VALUE, Integer.MAX_VALUE);
+        final int distance = flingDistance.getFinalX();
+        flingDistance.forceFinished(true);
+        flingDuration.fling(0, 0, velocity, 0,
                 Integer.MIN_VALUE, Integer.MAX_VALUE, 0, 0);
-        final int distance = flingScroller.getFinalX();
-        final int duration = flingScroller.getDuration();
-        flingScroller.forceFinished(true);
+        final int duration = flingDuration.getDuration();
+        flingDuration.forceFinished(true);
         MainActivity.nativeFling(velocity, distance, duration);
     }
 
