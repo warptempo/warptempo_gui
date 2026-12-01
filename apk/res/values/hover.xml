@@ -136,10 +136,7 @@
     <style name="ThemeOverlay.Warptempo.MaterialAlertDialog" parent="ThemeOverlay.Material3Expressive.MaterialAlertDialog">
         <item name="buttonBarButtonStyle">@style/Widget.Warptempo.TextButton.Dialog</item>
         <item name="buttonBarPositiveButtonStyle">@style/Widget.Warptempo.TextButton.Dialog</item>
-        <!-- DIAGNOSTIC: B3, the negative button the parent overlay's own
-             (ThemeOverlay.Material3Expressive.MaterialAlertDialog's), no fill
-             (values/hover_diagnostic.xml). -->
-        <item name="buttonBarNegativeButtonStyle">@style/Widget.Material3Expressive.Button.TextButton.Dialog</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.Warptempo.TextButton.Dialog</item>
         <item name="buttonBarNeutralButtonStyle">@style/Widget.Warptempo.TextButton.Dialog.Flush</item>
         <item name="android:checkedTextViewStyle">@style/Widget.Warptempo.CheckedTextView</item>
     </style>

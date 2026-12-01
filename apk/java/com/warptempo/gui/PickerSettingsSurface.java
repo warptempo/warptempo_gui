@@ -208,10 +208,7 @@ final class PickerSettingsSurface implements UiSurface {
                 model.owner == UiModels.Overlay.OWNER_PROJECT_PICKER
                         ? hub.activity().getString(R.string.picker_settings_picker_title)
                         : tappedName;
-        // DIAGNOSTIC: B5, the value list's dialog on the stock row style
-        // (HoverDiagnostic.choiceTheme; res/values/hover_diagnostic.xml).
-        choice = new MaterialAlertDialogBuilder(hub.activity(),
-                        HoverDiagnostic.choiceTheme(model.owner))
+        choice = new MaterialAlertDialogBuilder(hub.activity())
                 .setTitle(headline)
                 .setSingleChoiceItems(names, model.highlight,
                         (dialog, row) -> UiCommands.rowTap(listing, row))
@@ -225,8 +222,7 @@ final class PickerSettingsSurface implements UiSurface {
         choice.show();
         hub.inFront(choice);
         // The rows' hover (HoverFill.rows; res/values/hover.xml's road 4).
-        // DIAGNOSTIC: B5, none on the value list (res/values/hover_diagnostic.xml).
-        if (!HoverDiagnostic.choiceStock(model.owner)) HoverFill.rows(choice.getListView());
+        HoverFill.rows(choice.getListView());
         // The button sends the act and leaves the closing to the model
         // (a stock dialog button dismisses its dialog at the tap).
         final Button button = choice.getButton(DialogInterface.BUTTON_NEGATIVE);
@@ -299,9 +295,7 @@ final class PickerSettingsSurface implements UiSurface {
 
     // THE PAGE'S ROWS: one two-line item a row, the listing's id kept with
     // them for the row's tap, which also hands the row's name to `tapped`.
-    // DIAGNOSTIC: A, a view type by position, the classic row F's holder
-    // beside the card rows' (res/values/hover_diagnostic.xml).
-    private static final class PageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+    private static final class PageAdapter extends RecyclerView.Adapter<RowHolder> {
         private final Consumer<String> tapped;
         private List<UiModels.Row> rows = Collections.emptyList();
         private long listing;
@@ -316,41 +310,27 @@ final class PickerSettingsSurface implements UiSurface {
             notifyDataSetChanged();
         }
 
-        // DIAGNOSTIC: A, the row's variant (HoverDiagnostic.settingsRowType).
-        @Override
-        public int getItemViewType(int position) {
-            return HoverDiagnostic.settingsRowType(position);
-        }
-
         @NonNull
         @Override
-        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
-            // DIAGNOSTIC: A, the variant's layout in the variant's context.
-            final View view = LayoutInflater.from(
-                            HoverDiagnostic.settingsRowContext(parent.getContext(), type))
-                    .inflate(HoverDiagnostic.settingsRowLayout(type), parent, false);
-            return HoverDiagnostic.settingsRowClassic(type)
-                    ? new ClassicHolder(view) : new RowHolder(view);
+        public RowHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
+            return new RowHolder(LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.picker_settings_row, parent, false));
         }
 
         @Override
-        public void onBindViewHolder(@NonNull RecyclerView.ViewHolder viewHolder, int position) {
-            // DIAGNOSTIC: A, the classic row F binds without the list item's
-            // position states.
-            final PageRow holder = (PageRow) viewHolder;
-            if (viewHolder instanceof RowHolder) ((RowHolder) viewHolder).bind();
+        public void onBindViewHolder(@NonNull RowHolder holder, int position) {
+            holder.bind();
             final UiModels.Row row = rows.get(position);
             final boolean live = row.kind != UiModels.Row.KIND_DISABLED;
-            // DIAGNOSTIC: A, the variant's letter after the name shown.
-            holder.name().setText(row.name + HoverDiagnostic.settingsRowLabel(position));
-            holder.value().setText(row.value);
-            viewHolder.itemView.setEnabled(live);
-            holder.card().setEnabled(live);
-            holder.name().setEnabled(live);
-            holder.value().setEnabled(live);
+            holder.name.setText(row.name);
+            holder.value.setText(row.value);
+            holder.itemView.setEnabled(live);
+            holder.card.setEnabled(live);
+            holder.name.setEnabled(live);
+            holder.value.setEnabled(live);
             final long rowListing = listing;
-            holder.card().setOnClickListener(live ? v -> {
-                final int at = viewHolder.getBindingAdapterPosition();
+            holder.card.setOnClickListener(live ? v -> {
+                final int at = holder.getBindingAdapterPosition();
                 if (at == RecyclerView.NO_POSITION) return;
                 tapped.accept(rows.get(at).name);
                 UiCommands.rowTap(rowListing, at);
@@ -363,14 +343,7 @@ final class PickerSettingsSurface implements UiSurface {
         }
     }
 
-    // DIAGNOSTIC: A, the two holders' common views.
-    private interface PageRow {
-        View card();
-        TextView name();
-        TextView value();
-    }
-
-    private static final class RowHolder extends ListItemViewHolder implements PageRow {
+    private static final class RowHolder extends ListItemViewHolder {
         final View card;
         final TextView name;
         final TextView value;
@@ -381,28 +354,5 @@ final class PickerSettingsSurface implements UiSurface {
             name = itemView.findViewById(R.id.picker_settings_row_name);
             value = itemView.findViewById(R.id.picker_settings_row_value);
         }
-
-        @Override public View card() { return card; }
-        @Override public TextView name() { return name; }
-        @Override public TextView value() { return value; }
-    }
-
-    // DIAGNOSTIC: A, the classic row F's holder: no ListItemLayout, its root
-    // the card's id.
-    private static final class ClassicHolder extends RecyclerView.ViewHolder implements PageRow {
-        final View card;
-        final TextView name;
-        final TextView value;
-
-        ClassicHolder(@NonNull View itemView) {
-            super(itemView);
-            card = itemView.findViewById(R.id.picker_settings_row_card);
-            name = itemView.findViewById(R.id.picker_settings_row_name);
-            value = itemView.findViewById(R.id.picker_settings_row_value);
-        }
-
-        @Override public View card() { return card; }
-        @Override public TextView name() { return name; }
-        @Override public TextView value() { return value; }
     }
 }

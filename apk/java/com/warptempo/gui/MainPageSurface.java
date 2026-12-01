@@ -1,6 +1,5 @@
 package com.warptempo.gui;
 
-import android.content.Context;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -263,9 +262,6 @@ final class MainPageSurface implements UiSurface {
         }
         buildFamilies(root);
         for (int id : PAIRS) {
-            // DIAGNOSTIC: B2, Warp / Phase Reset stays stock
-            // (res/values/hover_diagnostic.xml).
-            if (HoverDiagnostic.pairStock(id)) continue;
             final ViewGroup pair = root.findViewById(id);
             for (int c = 0; c < pair.getChildCount(); ++c) {
                 HoverFill.container((MaterialButton) pair.getChildAt(c));
@@ -496,11 +492,8 @@ final class MainPageSurface implements UiSurface {
             // (HoverFill.rows; res/values/hover.xml's road 4). An item's own
             // click listener runs and the menu closes as PopupMenu's do
             // (MenuBuilder.performItemAction).
-            // DIAGNOSTIC: B4, the three-dot menu in the stock row style's
-            // context (res/values/hover_diagnostic.xml).
-            final Context menuContext = HoverDiagnostic.menuContext(button);
-            final MenuBuilder menu = new MenuBuilder(menuContext);
-            final MenuPopupHelper popup = new MenuPopupHelper(menuContext,
+            final MenuBuilder menu = new MenuBuilder(button.getContext());
+            final MenuPopupHelper popup = new MenuPopupHelper(button.getContext(),
                     menu, button, false, androidx.appcompat.R.attr.popupMenuStyle, 0);
             popup.setGravity(Gravity.NO_GRAVITY);
             popup.setForceShowIcon(true);
@@ -546,8 +539,7 @@ final class MainPageSurface implements UiSurface {
             }
             if (normalItem) menu.setGroupCheckable(1, true, true);
             popup.show();
-            // DIAGNOSTIC: B4, no row fill on the three-dot menu.
-            if (!HoverDiagnostic.menuStock(button)) HoverFill.rows(popup.getListView());
+            HoverFill.rows(popup.getListView());
         }
 
         private void tap(Item item, UiModels.Key k) {

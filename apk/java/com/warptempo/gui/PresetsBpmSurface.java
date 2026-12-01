@@ -300,12 +300,8 @@ final class PresetsBpmSurface implements UiSurface {
                 final LayoutInflater inflater = LayoutInflater.from(buttonRow.getContext());
                 for (UiModels.Button b : foot) {
                     final Integer glyph = GLYPHS.get(b.name);
-                    // DIAGNOSTIC: B3, "Save As" on the stock text button
-                    // (HoverDiagnostic.presetsWordLayout;
-                    // res/values/hover_diagnostic.xml).
                     final MaterialButton view = (MaterialButton) inflater.inflate(
-                            glyph != null ? R.layout.presets_bpm_key
-                                    : HoverDiagnostic.presetsWordLayout(b.name),
+                            glyph != null ? R.layout.presets_bpm_key : R.layout.presets_bpm_word,
                             buttonRow, false);
                     if (glyph != null) view.setIconResource(glyph);
                     final String name = b.name;

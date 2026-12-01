@@ -71,10 +71,9 @@
         android:paddingStart="4dp"
         android:paddingEnd="4dp">
 
-        <!-- DIAGNOSTIC: B1, a stock key: Widget.Warptempo.Key, no hover tint (values/hover_diagnostic.xml). -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/key_open"
-            style="@style/Widget.Warptempo.Key"
+            style="@style/Widget.Warptempo.Key.MaterialHover"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:checkable="true"
@@ -91,7 +90,6 @@
             android:maxLines="1"
             android:textAppearance="?attr/textAppearanceTitleLarge" />
 
-        <!-- DIAGNOSTIC: B1, this group's keys stock: Widget.Warptempo.Key, no hover tint (values/hover_diagnostic.xml). -->
         <LinearLayout
             android:id="@+id/group_file"
             android:layout_width="wrap_content"
@@ -100,35 +98,35 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_save"
-                style="@style/Widget.Warptempo.Key"
+                style="@style/Widget.Warptempo.Key.MaterialHover"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 app:icon="@drawable/ic_save" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_undo"
-                style="@style/Widget.Warptempo.Key"
+                style="@style/Widget.Warptempo.Key.MaterialHover"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 app:icon="@drawable/ic_undo" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_redo"
-                style="@style/Widget.Warptempo.Key"
+                style="@style/Widget.Warptempo.Key.MaterialHover"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 app:icon="@drawable/ic_redo" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_render"
-                style="@style/Widget.Warptempo.Key"
+                style="@style/Widget.Warptempo.Key.MaterialHover"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 app:icon="@drawable/ic_fiber_manual_record" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_revert"
-                style="@style/Widget.Warptempo.Key"
+                style="@style/Widget.Warptempo.Key.MaterialHover"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:visibility="gone"
@@ -136,14 +134,13 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_load_in_place"
-                style="@style/Widget.Warptempo.Key"
+                style="@style/Widget.Warptempo.Key.MaterialHover"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:visibility="gone"
                 app:icon="@drawable/ic_check" />
         </LinearLayout>
 
-        <!-- DIAGNOSTIC: B1, this group's keys stock: Widget.Warptempo.Key, no hover tint (values/hover_diagnostic.xml). -->
         <LinearLayout
             android:id="@+id/group_zoom"
             android:layout_width="wrap_content"
@@ -153,28 +150,28 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_zoom_in"
-                style="@style/Widget.Warptempo.Key"
+                style="@style/Widget.Warptempo.Key.MaterialHover"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 app:icon="@drawable/ic_zoom_in" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_zoom_out"
-                style="@style/Widget.Warptempo.Key"
+                style="@style/Widget.Warptempo.Key.MaterialHover"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 app:icon="@drawable/ic_zoom_out" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_fit"
-                style="@style/Widget.Warptempo.Key"
+                style="@style/Widget.Warptempo.Key.MaterialHover"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 app:icon="@drawable/ic_fit_screen" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_magnify"
-                style="@style/Widget.Warptempo.Key"
+                style="@style/Widget.Warptempo.Key.MaterialHover"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:checkable="true"
@@ -183,7 +180,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_play_mode"
-                style="@style/Widget.Warptempo.Key"
+                style="@style/Widget.Warptempo.Key.MaterialHover"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:checkable="true"
@@ -429,7 +426,6 @@
                 android:maxLines="1"
                 android:textAppearance="?attr/textAppearanceBodyLarge" />
 
-            <!-- DIAGNOSTIC: B1, this group's keys stock: Widget.Warptempo.Key, no hover tint (values/hover_diagnostic.xml). -->
             <LinearLayout
                 android:id="@+id/group_clipboard"
                 android:layout_width="wrap_content"
@@ -438,13 +434,12 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_clipboard"
-                    style="@style/Widget.Warptempo.Key"
+                    style="@style/Widget.Warptempo.Key.MaterialHover"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_content_copy" />
             </LinearLayout>
 
-            <!-- DIAGNOSTIC: B1, this group's keys stock: Widget.Warptempo.Key, no hover tint (values/hover_diagnostic.xml). -->
             <LinearLayout
                 android:id="@+id/group_skips"
                 android:layout_width="wrap_content"
@@ -454,20 +449,19 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_skip_back"
-                    style="@style/Widget.Warptempo.Key"
+                    style="@style/Widget.Warptempo.Key.MaterialHover"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_skip_previous" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_skip_forward"
-                    style="@style/Widget.Warptempo.Key"
+                    style="@style/Widget.Warptempo.Key.MaterialHover"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_skip_next" />
             </LinearLayout>
 
-            <!-- DIAGNOSTIC: B1, this group's keys stock: Widget.Warptempo.Key, no hover tint (values/hover_diagnostic.xml). -->
             <LinearLayout
                 android:id="@+id/group_verbs"
                 android:layout_width="wrap_content"
@@ -477,49 +471,49 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_drop"
-                    style="@style/Widget.Warptempo.Key"
+                    style="@style/Widget.Warptempo.Key.MaterialHover"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_add" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_delete"
-                    style="@style/Widget.Warptempo.Key"
+                    style="@style/Widget.Warptempo.Key.MaterialHover"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_delete" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_disable"
-                    style="@style/Widget.Warptempo.Key"
+                    style="@style/Widget.Warptempo.Key.MaterialHover"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_visibility_off" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_inherit"
-                    style="@style/Widget.Warptempo.Key"
+                    style="@style/Widget.Warptempo.Key.MaterialHover"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_link" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_jump"
-                    style="@style/Widget.Warptempo.Key"
+                    style="@style/Widget.Warptempo.Key.MaterialHover"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_jump_to_element" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_edit"
-                    style="@style/Widget.Warptempo.Key"
+                    style="@style/Widget.Warptempo.Key.MaterialHover"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_edit" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_add_sel"
-                    style="@style/Widget.Warptempo.Key"
+                    style="@style/Widget.Warptempo.Key.MaterialHover"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:checkable="true"
@@ -528,7 +522,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_value_drag"
-                    style="@style/Widget.Warptempo.Key"
+                    style="@style/Widget.Warptempo.Key.MaterialHover"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:checkable="true"
