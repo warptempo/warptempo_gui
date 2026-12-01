@@ -1,0 +1,623 @@
+package com.warptempo.gui;
+
+import android.animation.ValueAnimator;
+import android.app.Dialog;
+import android.content.res.ColorStateList;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableWrapper;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.view.ContextThemeWrapper;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.LinearInterpolator;
+import android.widget.ImageButton;
+import android.widget.ListAdapter;
+import android.widget.ListView;
+import androidx.appcompat.content.res.AppCompatResources;
+import androidx.appcompat.widget.Toolbar;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.listitem.ListItemCardView;
+import com.google.android.material.textfield.TextInputLayout;
+
+/**
+ * THE HOVER, THE RULE'S ONE STATEMENT (architect 2026-11-30: every
+ * interactive control of the chrome shows Material's hovered state, "what we
+ * want is to stay truthful to Google, not Android"; 2026-12-01: "we should
+ * build whatever fades Android uses or doesn't use in stock exactly as it
+ * would look in a proper implementation with the hover functioning
+ * correctly").
+ *
+ * <p>WHY OURS: measured on this tablet (dark theme, frame by frame), STOCK
+ * DRAWS NO HOVER wherever the ripple is a view's background (the keys, lit
+ * ones too, a pair's members, the text buttons, a popup menu's rows, a
+ * single-choice list's rows, the toolbars' back arrows); where the ripple is
+ * a view's foreground (the list item card) it draws one at 24 %, the
+ * hovered color's 0.40 times 0.6, where AOSP gives the hover 0.2; and a
+ * ripple whose hovered color is transparent still blips at the hover's exit.
+ * The tablet's framework is closed, so why is not known. So every control's
+ * hover is drawn here, AS AOSP'S RippleDrawable DRAWS IT (android-15.0.0_r1,
+ * the patterned style it forces, FORCE_PATTERNED_STYLE), and the stock ripple
+ * keeps the press, its wave and its focus: the list item card's ripple never
+ * sees the hover (listItemCard says how), the others draw none of their own
+ * here.
+ *
+ * <p>ANDROID'S HOVER FADE ({@link Core}): the hover layer is ONE OPACITY times
+ * THE COLOR THE CONTROL'S MATERIAL 3 RIPPLE COLOR LIST GIVES ITS STATE NOW
+ * (its own stock list where it has one: THE KINDS, below), the color's alpha
+ * times the opacity rounded, its RGB opaque
+ * (RippleDrawable.drawPatternedBackground, updateRipplePaint).
+ * RippleDrawable.setBackgroundActive, at every state change:
+ * <ul>
+ * <li>hovered and not pressed: the opacity is set to 0 and runs to
+ *     {@link #HOVER_OPACITY} (enterPatternedBackgroundAnimation), from 0 at
+ *     every such change, a checked flip or a lift included;
+ * <li>hovered and pressed: nothing; the opacity stays where it is, in the
+ *     pressed state's color;
+ * <li>not hovered: the opacity runs from where it is to 0
+ *     (exitPatternedBackgroundAnimation);
+ * </ul>
+ * THE PEN MEETS THE EXIT AT EVERY PRESS: the platform sends a hovered view
+ * its HOVER_EXIT before the tip's DOWN (View.onHoverEvent's
+ * ACTION_HOVER_EXIT arm, setHovered(false); on this tablet a millisecond
+ * ahead, AppState::TrimBarHover's leave hold), so a pen's press is an exit,
+ * and the "hovered and pressed" arm is a mouse's, a pointer that hovers
+ * with its button down, closed for good here.
+ * Each run a ValueAnimator over {@link #FADE_MS}, linear
+ * (startBackgroundAnimation), so under the system's "Remove animations" it
+ * ends at once, as stock's does. On the library's Material 3 lists (on this
+ * link, the manifest's floor of 30, their res/values-v28 alphas: hovered
+ * m3_ripple_hovered_alpha 0.40, the default item m3_ripple_default_alpha
+ * 0.16, pressed m3_ripple_pressed_alpha 0.10) that is: IN, 0 to 8 % over
+ * 80 ms; OUT, an instant drop to 0.2 x 0.16 = 3.2 %, then to 0 over 80 ms.
+ * KEYBOARD FOCUS IS NOT PORTED (stock's 0.6 / 0.2 by window focus): a
+ * hardware keyboard is closed for good. RippleDrawable.jumpToCurrentState
+ * leaves the patterned background's animation running (it ends the waves
+ * alone), so a jump changes nothing here either.
+ *
+ * <p>THE KINDS, each with the list it feeds the layer and the seat that draws
+ * it in the control's own shape ({@link #seat}, the one walk):
+ * <ul>
+ * <li>A MATERIALBUTTON (every key of every row and page, the three pairs'
+ *     members, the text buttons of the dialogs and the trim presets' words):
+ *     the button's own ripple list (MaterialButton.getRippleColor, the
+ *     styles' m3_button_ripple_color_selector), the layer composited over
+ *     the button's stock container list as its tint ({@link #button}).
+ * <li>A LIST ITEM CARD (the settings page's, the trim presets', the BPM
+ *     form's and the render player's rows): the card's own ripple list
+ *     (MaterialCardView.getRippleColor, the list item style's
+ *     m3_list_item_ripple_color_selector), drawn as the card's foreground
+ *     color ({@link #listItemCard}).
+ * <li>A LISTVIEW'S ROW (a popup menu's, an alert dialog's single-choice
+ *     list's: the project picker, a value list), a list item in Material's
+ *     terms: the list item's list, m3_list_item_ripple_color_selector
+ *     (colorOnSurface; the library has no ripple list of its own for a
+ *     menu's row), drawn as the row's background ({@link #rows}).
+ * <li>A TOOLBAR'S BACK ARROW and THE TEXT FIELD'S END ICON, each an icon
+ *     button in Material's terms: the standard icon button's list, the one
+ *     the keys wear, m3_button_ripple_color_selector under the standard icon
+ *     button's theme overlay
+ *     (ThemeOverlay.Material3Expressive.Button.IconButton.Standard: its
+ *     colorOnContainer m3_comp_icon_button_standard_icon_color,
+ *     colorOnSurfaceVariant), a circle of the stock ground's own ripple
+ *     radius under it ({@link #toolbar}, {@link #endIcon}). The library's
+ *     own Material 3 ground for such a role, m3_selectable_item_background
+ *     and its borderless twin, wears m3_control_ripple_color_selector, whose
+ *     alphas on this tablet (its res/values-v34: hovered 0.1, default 0.2,
+ *     pressed 0.12) are not Material's state layers, so it is not taken.
+ * </ul>
+ * THE THREE LAST KINDS DEPART FROM THEIR STOCK GROUND'S COLOR (architect
+ * 2026-12-01: hover on every control "at Material's 8 %"; "what do you think
+ * material design is intended to do ... that's what ours should look like"):
+ * the list's selector is the framework's list_choice_background_material
+ * (list_highlight_material), the back arrow's ground
+ * toolbarNavigationButtonBackground the library's
+ * m3_default_control_background (AppCompat's abc_color_highlight_material),
+ * the end icon's ground actionBarItemBackground, which AppCompat's
+ * Base.V23.Theme.AppCompat hands to the framework's
+ * action_bar_item_background_material; each ripple wears AppCompat's
+ * pre-Material-3 colorControlHighlight, one color for every state, standing
+ * there only because the library gives these roles no Material 3 ground.
+ * Material gives a menu's list item and an icon button the hover state layer
+ * of their content color, so the layer is fed the Material 3 list of the
+ * component each control is, and every kind comes out alike: 8 % in, the
+ * 3.2 % drop out.
+ *
+ * <p>WHERE THE LAYER STANDS AGAINST THE STOCK WAVE: on a button it is the
+ * container's tint, under the ripple's wave, as stock draws its hover; on a
+ * list item card (the foregroundContentDrawable, the layer above the
+ * ripple's) and on a list's row (the row's background, above the list's
+ * selector) it is above the wave, so the tail of the hover's exit, which a
+ * pen's press begins (the drop to 3.2 %, then from where it stands in the
+ * pressed state's color, at most 0.2 x 0.10 = 2 %, gone within 80 ms of the
+ * press), lies over the wave's first frames instead of under them.
+ *
+ * <p>NOT HOVERED: the slider (its thumb's states are the library's own), the
+ * snackbar, the canvas (its hover is the native side's).
+ *
+ * <p>A light / dark switch while the app is open: a layer's lists are those
+ * of its control's themed context when it was seated (the manifest's
+ * configChanges holds uiMode, and nothing answers onConfigurationChanged), as
+ * every view already inflated keeps its own colors.
+ */
+final class HoverLayer {
+
+    private HoverLayer() {}
+
+    /**
+     * The hover's full opacity:
+     * RippleDrawable.enterPatternedBackgroundAnimation's target for a hover.
+     */
+    static final float HOVER_OPACITY = 0.2f;
+
+    /**
+     * Each run of the fade: RippleDrawable.BACKGROUND_OPACITY_DURATION, linear
+     * (LINEAR_INTERPOLATOR).
+     */
+    static final long FADE_MS = 80;
+
+    /**
+     * Seats the layer of every control under `root` that has none yet, by
+     * THE KINDS of the class head: one walk, called by each surface once its
+     * window or page is built (a dialog once it is shown: its buttons exist
+     * then), and on each control a surface makes later (a key laid out anew,
+     * a row an adapter makes). A control already seated is passed over.
+     */
+    static void seat(View root) {
+        if (root instanceof MaterialButton) {
+            button((MaterialButton) root);
+        } else if (root instanceof ListItemCardView) {
+            listItemCard((ListItemCardView) root);
+        } else if (root instanceof ListView) {
+            rows((ListView) root);
+            return;
+        } else if (root instanceof Toolbar) {
+            toolbar((Toolbar) root);
+        } else if (root instanceof TextInputLayout) {
+            endIcon((TextInputLayout) root);
+        }
+        if (root instanceof ViewGroup) {
+            final ViewGroup group = (ViewGroup) root;
+            for (int c = 0; c < group.getChildCount(); ++c) seat(group.getChildAt(c));
+        }
+    }
+
+    /** Seats every control of the dialog's window ({@link #seat}). */
+    static void seat(Dialog dialog) {
+        seat(dialog.getWindow().getDecorView());
+    }
+
+    // -- The fade ------------------------------------------------------------
+
+    /**
+     * ANDROID'S HOVER FADE for one control (the class head's rules): its
+     * stock ripple list, the state it last saw and the opacity, run by its
+     * own ValueAnimator; `changed` runs at every state and every step.
+     */
+    static final class Core {
+        private final ColorStateList list;
+        private final Runnable changed;
+        private int[] state = new int[0];
+        private float opacity;
+        private ValueAnimator fade;
+
+        Core(ColorStateList list, Runnable changed) {
+            this.list = list;
+            this.changed = changed;
+        }
+
+        /** The control's real drawable state, at every change of it. */
+        void onState(int[] now) {
+            state = now;
+            boolean hovered = false;
+            boolean pressed = false;
+            for (int s : now) {
+                if (s == android.R.attr.state_hovered) hovered = true;
+                else if (s == android.R.attr.state_pressed) pressed = true;
+            }
+            if (!hovered) {
+                run(opacity, 0f);
+            } else if (!pressed) {
+                run(0f, HOVER_OPACITY);
+            }
+            changed.run();
+        }
+
+        private void run(float from, float to) {
+            if (fade != null) fade.cancel();
+            fade = null;
+            opacity = from;
+            if (from == to) return;
+            fade = ValueAnimator.ofFloat(from, to);
+            fade.setInterpolator(new LinearInterpolator());
+            fade.setDuration(FADE_MS);
+            fade.addUpdateListener(a -> {
+                opacity = (float) a.getAnimatedValue();
+                changed.run();
+            });
+            fade.start();
+        }
+
+        /**
+         * The layer's ARGB now: the list's color for the state (Color.BLACK
+         * where it names none, as updateRipplePaint reads it), its alpha
+         * times the opacity rounded as drawPatternedBackground rounds it;
+         * transparent at opacity 0.
+         */
+        int color() {
+            if (opacity == 0f) return Color.TRANSPARENT;
+            final int c = list.getColorForState(state, Color.BLACK);
+            final int alpha = Math.min((int) (Color.alpha(c) * opacity + 0.5f), 255);
+            return (alpha << 24) | (c & 0x00FFFFFF);
+        }
+    }
+
+    // -- A MaterialButton ----------------------------------------------------
+
+    /**
+     * A button's layer: THE CONTAINER'S TINT is the stock container list's
+     * color for the real state with the layer composited over it
+     * (MaterialColors.layer), set at every state change and every step of
+     * the fade, so the layer takes the container's own MaterialShapeDrawable,
+     * its Expressive shape and press morph; one formula for the transparent
+     * containers (keys, text buttons) and the filled ones (the pairs). The
+     * stock list is the tint the button stands with when seated, read once.
+     * The real state reaches the core through a foreground that draws nothing
+     * (MaterialButton and its helper set no foreground; View hands a
+     * foreground the view's drawable state as it hands the background).
+     */
+    static void button(MaterialButton button) {
+        if (button.getForeground() instanceof StateProbe) return;
+        final ColorStateList base = button.getBackgroundTintList();
+        final StateProbe probe = new StateProbe();
+        probe.core = new Core(button.getRippleColor(), () -> {
+            final int container =
+                    base.getColorForState(probe.getState(), base.getDefaultColor());
+            final int layer = probe.core.color();
+            button.setBackgroundTintList(ColorStateList.valueOf(
+                    layer == Color.TRANSPARENT ? container
+                                               : MaterialColors.layer(container, layer)));
+        });
+        button.setForeground(probe);
+    }
+
+    /**
+     * A drawable that draws nothing and hands the state it is given to its
+     * core.
+     */
+    private static final class StateProbe extends Drawable {
+        Core core;
+
+        @Override
+        public boolean isStateful() {
+            return true;
+        }
+
+        @Override
+        protected boolean onStateChange(int[] state) {
+            core.onState(state);
+            return false;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {}
+
+        @Override
+        public void setAlpha(int alpha) {}
+
+        @Override
+        public void setColorFilter(ColorFilter filter) {}
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSPARENT;
+        }
+    }
+
+    // -- A list item card ----------------------------------------------------
+
+    /**
+     * The layer of the card's clickable foreground that holds its ripple:
+     * MaterialCardViewHelper.getClickableForeground builds that LayerDrawable
+     * as {ripple, foregroundContentDrawable, checkedIcon} (Material Components
+     * 1.14.0), and nothing of the helper replaces a layer but the checked
+     * icon's (setCheckedIcon, by its layer id).
+     */
+    private static final int CARD_RIPPLE_LAYER = 0;
+
+    /**
+     * A list item card's layer: THE CARD'S FOREGROUND COLOR
+     * (setCardForegroundColor, the foregroundContentDrawable, which rounds
+     * with the hovered shape over the card's container, a checked row's
+     * selected one included), fed the card's stock ripple list; and THE
+     * CARD'S STOCK RIPPLE KEPT FROM THE HOVER: it never receives
+     * state_hovered, and its press, its focus and its wave stay the
+     * library's.
+     *
+     * <p>WHY THE STATE AND NOT THE COLOR: the card's ripple draws its hover
+     * here at 24 % (the class head), and silenced by a transparent hovered
+     * color it still blips at the exit. RippleDrawable.onStateChange starts
+     * its background only from state_hovered or state_focused
+     * (setBackgroundActive), so a ripple that never sees state_hovered draws
+     * nothing for the hover, entry or exit.
+     *
+     * <p>THE SEAT: the ripple's own layer of the card's clickable foreground
+     * (the card's foreground is an InsetDrawable over that LayerDrawable),
+     * replaced by a wrapper around the same RippleDrawable, which also hands
+     * the real state to the card's core. Every road the state takes to the
+     * ripple runs through that layer: the card's own drawable state, which a
+     * list item card duplicates from its ListItemLayout (the list item
+     * style's duplicateParentState), reaches its foreground, which hands it
+     * to each layer (LayerDrawable.onStateChange). The seat survives every
+     * re-seat the library makes: the helper builds the ripple and the
+     * LayerDrawable once and keeps them (getClickableForeground),
+     * MaterialCardViewHelper.updateClickable (run by setClickable and
+     * onAttachedToWindow) swaps that same LayerDrawable in and out of the
+     * InsetDrawable, updateInsets wraps that same LayerDrawable in a new
+     * InsetDrawable, and the helper's own ripple field still names the real
+     * RippleDrawable, so setRippleColor (updateRippleColor) and
+     * forceRippleRedraw act on it as stock.
+     *
+     * <p>WHAT KEEPS THE REAL STATE: the card's background (its color list,
+     * m3_list_item_background_color_selector, names no hovered state; its
+     * shape list, m3_list_item_shape_state_list, rounds the hovered row), the
+     * foregroundContentDrawable (the same shape list), the checked icon (the
+     * list item style's @null) and the focus ring (FocusRingDrawable, a
+     * further layer, answering focus alone): each is its own layer or the
+     * card's background, not under the wrapper. And the ripple's mask, the
+     * foregroundShapeDrawable that shapes its wave from the same shape list:
+     * the wrapper hands it the real state after the ripple has handed it the
+     * stripped one, so a wave fading after a lift under the pen stays clipped
+     * to the hovered row's rounding, as stock's.
+     *
+     * <p>Every list item card of the app is clickable from its layout, so its
+     * clickable foreground stands from its construction.
+     */
+    static void listItemCard(ListItemCardView card) {
+        final LayerDrawable layers =
+                (LayerDrawable) ((InsetDrawable) card.getForeground()).getDrawable();
+        if (layers.getDrawable(CARD_RIPPLE_LAYER) instanceof RippleWithoutHover) return;
+        final Core[] core = new Core[1];
+        core[0] = new Core(card.getRippleColor(), () -> card.setCardForegroundColor(
+                ColorStateList.valueOf(core[0].color())));
+        final RippleWithoutHover wrapper = new RippleWithoutHover(
+                (RippleDrawable) layers.getDrawable(CARD_RIPPLE_LAYER), core[0]);
+        layers.setDrawable(CARD_RIPPLE_LAYER, wrapper);
+        wrapper.setLayoutDirection(layers.getLayoutDirection());
+        wrapper.setVisible(layers.isVisible(), false);
+        wrapper.setState(layers.getState());
+    }
+
+    /**
+     * The ripple's wrapper ({@link #listItemCard} says why): every other call
+     * reaches the ripple as DrawableWrapper hands it on (draw, bounds,
+     * hotspot, visibility, jumpToCurrentState).
+     */
+    private static final class RippleWithoutHover extends DrawableWrapper {
+        final Core core;
+
+        RippleWithoutHover(RippleDrawable ripple, Core core) {
+            super(ripple);
+            this.core = core;
+        }
+
+        @Override
+        protected boolean onStateChange(int[] state) {
+            final RippleDrawable ripple = (RippleDrawable) getDrawable();
+            final boolean rippleChanged = ripple.setState(withoutHover(state));
+            final boolean maskChanged =
+                    ripple.findDrawableByLayerId(android.R.id.mask).setState(state);
+            core.onState(state);
+            return rippleChanged || maskChanged;
+        }
+
+        private static int[] withoutHover(int[] state) {
+            int kept = 0;
+            for (int s : state) {
+                if (s != android.R.attr.state_hovered) ++kept;
+            }
+            final int[] out = new int[kept];
+            int n = 0;
+            for (int s : state) {
+                if (s != android.R.attr.state_hovered) out[n++] = s;
+            }
+            return out;
+        }
+    }
+
+    // -- A ListView's rows ---------------------------------------------------
+
+    /**
+     * A list's rows: each row's background is its layer, the row's bounds
+     * filled, as the list's selector, masked by the row's rectangle, fills
+     * them; fed the list item's list (the class head). The rows the list
+     * adds later take theirs as they are added (ViewGroup.dispatchViewAdded,
+     * which every addViewInLayout of a new row reaches; a recycled row keeps
+     * its own). A row stands on no stock background of its own (AppCompat's
+     * ListMenuView style sets no item background, Material 3's checked text
+     * view none).
+     *
+     * <p>THE ROW'S HOVERED STATE: a row is not clickable, the list takes its
+     * taps, so the row never takes the hovered state by itself
+     * (View.isHoverable). So while the pen hovers over the list where no row
+     * takes the event itself, the enabled row under it is set hovered and
+     * every other row is not. A hovered row then takes its own hover events
+     * (View.onHoverEvent keeps a hovered view's state), and the list, which
+     * makes every child under the pen a hover target
+     * (ViewGroup.dispatchHoverEvent), sends that row its HOVER_EXIT when the
+     * pen leaves it, lifts off its range or touches down, at which the row
+     * leaves the state itself. The list's own HOVER_EXIT, which it also takes
+     * at the moment a hovered row takes the events over, changes nothing
+     * here. The list's own hover handling runs on as stock (the listener
+     * returns false).
+     */
+    static void rows(ListView list) {
+        if (list.getTag(R.id.hover_layer) != null) return;
+        list.setTag(R.id.hover_layer, Boolean.TRUE);
+        for (int c = 0; c < list.getChildCount(); ++c) row(list.getChildAt(c));
+        list.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+            @Override
+            public void onChildViewAdded(View parent, View child) {
+                row(child);
+            }
+
+            @Override
+            public void onChildViewRemoved(View parent, View child) {}
+        });
+        list.setOnHoverListener((v, event) -> {
+            final int action = event.getActionMasked();
+            if (action != MotionEvent.ACTION_HOVER_ENTER
+                    && action != MotionEvent.ACTION_HOVER_MOVE) {
+                return false;
+            }
+            final int position =
+                    list.pointToPosition((int) event.getX(), (int) event.getY());
+            final ListAdapter adapter = list.getAdapter();
+            final boolean live = position != ListView.INVALID_POSITION
+                    && adapter != null && adapter.isEnabled(position);
+            final View target = live
+                    ? list.getChildAt(position - list.getFirstVisiblePosition())
+                    : null;
+            for (int c = 0; c < list.getChildCount(); ++c) {
+                final View row = list.getChildAt(c);
+                row.setHovered(row == target && row.isEnabled());
+            }
+            return false;
+        });
+    }
+
+    private static void row(View row) {
+        if (row.getBackground() instanceof Ground) return;
+        row.setBackground(new Ground(AppCompatResources.getColorStateList(
+                row.getContext(),
+                com.google.android.material.R.color.m3_list_item_ripple_color_selector),
+                -1f));
+    }
+
+    // -- The round grounds ---------------------------------------------------
+
+    /**
+     * A toolbar's back arrow (AppCompat's Toolbar makes it an ImageButton of
+     * toolbarNavigationButtonStyle, whose ground is the theme's
+     * toolbarNavigationButtonBackground, m3_default_control_background: a
+     * ripple of 20 dp radius): the layer, fed the standard icon button's
+     * list (the class head), as a circle of that ripple's radius under the
+     * stock ground. The arrow is
+     * the toolbar's child that wears the navigation icon
+     * (Toolbar.getNavigationIcon is that button's drawable).
+     */
+    static void toolbar(Toolbar toolbar) {
+        final Drawable icon = toolbar.getNavigationIcon();
+        if (icon == null) return;
+        for (int c = 0; c < toolbar.getChildCount(); ++c) {
+            final View child = toolbar.getChildAt(c);
+            if (child instanceof ImageButton && ((ImageButton) child).getDrawable() == icon) {
+                underGround(child);
+            }
+        }
+    }
+
+    /**
+     * The text field's end icon (Material Components 1.14.0 makes it once,
+     * EndCompoundLayout's createIconView, on ?attr/actionBarItemBackground,
+     * and leaves that ground as it is from API 23 on,
+     * IconHelper.setCompatRippleBackgroundIfNeeded): the layer, fed the
+     * standard icon button's list (the class head), as a circle of that
+     * ripple's radius under the stock ground.
+     */
+    static void endIcon(TextInputLayout layout) {
+        final View icon =
+                layout.findViewById(com.google.android.material.R.id.text_input_end_icon);
+        underGround(icon);
+    }
+
+    // The layer under a view's stock ripple ground, a circle of the ripple's
+    // own radius (RippleDrawable.getRadius, the radius its background draws,
+    // drawPatternedBackground) at the view's center; the two as one
+    // LayerDrawable, the stock ripple on top as its own layer, so it keeps
+    // its unbounded press (LayerDrawable.isProjected asks its layers).
+    private static void underGround(View view) {
+        final Drawable stock = view.getBackground();
+        if (stock instanceof Grounded) return;
+        final float radius = ((RippleDrawable) stock).getRadius();
+        view.setBackground(new Grounded(new Ground(iconButtonList(view), radius), stock));
+    }
+
+    // The standard icon button's ripple list as the keys' resolves it: the
+    // library's m3_button_ripple_color_selector under the standard icon
+    // button's theme overlay, over the view's own themed context.
+    private static ColorStateList iconButtonList(View view) {
+        return AppCompatResources.getColorStateList(
+                new ContextThemeWrapper(view.getContext(),
+                        com.google.android.material.R.style
+                                .ThemeOverlay_Material3Expressive_Button_IconButton_Standard),
+                com.google.android.material.R.color.m3_button_ripple_color_selector);
+    }
+
+    /** A stock ground with the layer under it. */
+    private static final class Grounded extends LayerDrawable {
+        Grounded(Ground layer, Drawable stock) {
+            super(new Drawable[] {layer, stock});
+        }
+    }
+
+    /**
+     * The layer drawn as its own drawable: the bounds filled, or (radius at
+     * or above 0) a circle of that radius at the bounds' center, in the
+     * core's color now.
+     */
+    private static final class Ground extends Drawable {
+        private final Core core;
+        private final float radius;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        Ground(ColorStateList list, float radius) {
+            this.radius = radius;
+            this.core = new Core(list, this::invalidateSelf);
+        }
+
+        @Override
+        public boolean isStateful() {
+            return true;
+        }
+
+        @Override
+        protected boolean onStateChange(int[] state) {
+            core.onState(state);
+            return true;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            final int color = core.color();
+            if (color == Color.TRANSPARENT) return;
+            paint.setColor(color);
+            final Rect b = getBounds();
+            if (radius < 0f) {
+                canvas.drawRect(b, paint);
+            } else {
+                canvas.drawCircle(b.exactCenterX(), b.exactCenterY(), radius, paint);
+            }
+        }
+
+        @Override
+        public void setAlpha(int alpha) {}
+
+        @Override
+        public void setColorFilter(ColorFilter filter) {}
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+}

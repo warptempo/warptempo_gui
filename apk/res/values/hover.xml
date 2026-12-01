@@ -1,170 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- THE HOVER, THE RULE'S ONE STATEMENT (architect 2026-11-30: every
-     interactive control of the chrome shows Material's hovered state, "what
-     we want is to stay truthful to Google, not Android"; the fill, architect's
-     glass 2026-11-29: "Let's go with that").
-
-     WHAT MATERIAL SAYS: an interactive component's hovered state is a state
-     layer of its content color at the hover state-layer opacity over its
-     container, in the container's shape; a selected (checked, lit) one takes
-     its selected content color; a disabled one has none.
-
-     WHY A FILL: on this tablet the RippleDrawable's own hover background is
-     not drawn under the pen (the stock ripple, whose hovered layer asks for
-     8 %, showed nothing, while a state-list content layer under it showed;
-     One UI's framework cannot be read, so this is by elimination). So every
-     hover is A STATE-DRIVEN FILL in the control's own shape, and the press,
-     focus and ripple stay the library's: each fill below is transparent while
-     pressed (the stock ripple's pressed layer, which does show, takes over)
-     and while disabled (a disabled view never takes the hovered state either:
-     View.isHoverable).
-
-     THE OPACITY, hover_state_layer_opacity below: 0.08, Material Components
-     1.14.0's m3_sys_state_hover_state_layer_opacity as its res/values writes
-     it. values-v21 sets it to 0.16 and values-v28 to 0.40, pre-scaled for
-     RippleDrawable, which draws its hover layer at a fifth of the color's
-     alpha (0.40 x 0.2 = 8 %); at the manifest's floor of 30 the link keeps the
-     0.40 alone, so every library dimen behind a hover (m3_ripple_hovered_alpha,
-     the m3_comp_*_hover_state_layer_opacity tokens) reads 0.40 here and a
-     direct fill would be fivefold. A fill writes this one number instead.
-
-     THE COLOR: the content color the library's own ripple color list for that
-     component gives its hovered item (the color, never the alpha), named at
-     each list below.
-
-     THE ROADS, every control of the chrome by the one that gives its hover:
-     1. A BUTTON WITH A TRANSPARENT CONTAINER: its backgroundTint lists the
-        hovered fill (a stateful tint makes MaterialButton's container
-        MaterialShapeDrawable stateful, so the fill takes the container's own
-        shape and morph): color/key_container.xml for the standard icon
-        button, every key (values/styles.xml's Widget.Warptempo.Key.MaterialHover);
-        color/text_button_container.xml for the text button, through this
-        file's styles: the theme's borderlessButtonStyle (the trim presets'
-        word buttons) and the Material alert dialog's three buttons (the
-        questions, the progress page's Cancel, the notices' OK, the editors'
-        OK and Cancel, the BPM form's, the picker's and the value list's
-        Cancel).
-     2. A BUTTON WITH A FILLED CONTAINER (the view pairs' tonal members): a
-        color state list cannot composite two colors, so HoverFill.container
-        layers the stock container list with the hovered content color in code
-        (MaterialColors.layer), at the site that binds the button
-        (MainPageSurface).
-     3. A LIST ITEM CARD (ListItemCardView: the settings page's rows, the trim
-        presets' and the BPM form's rows, the render player's rows): the
-        theme's listItemCardViewStyle, Widget.Warptempo.ListItemCardView below,
-        sets the card's foreground fill (cardForegroundColor, a
-        MaterialShapeDrawable in the card's shape that MaterialCardView draws
-        over its container) to color/list_item_fill.xml, so a checked row's
-        hover composes over its selected container; the same style takes the
-        card's hover lift off, as Material's list item has none. The card's
-        stock ripple, which on this tablet does draw a hover of its own (24 %),
-        never sees the hovered state (HoverFill.listItemCard, at each site
-        that makes such a row), so the fill is the card's whole hover.
-     4. A LISTVIEW ROW (the popup menus' rows, the alert dialog's single-choice
-        rows: the project picker, the value list): its background is
-        color/list_item_fill.xml, through the theme's listMenuViewStyle and
-        the alert dialog's checkedTextViewStyle (the styles below); a ListView
-        row is not clickable, the list takes its taps, so the row never takes
-        the hovered state by itself (View.isHoverable): HoverFill.rows gives it
-        the state, at each site that shows such a list (MainPageSurface's
-        families, PickerSettingsSurface's single-choice dialog).
-     5. THE THEME'S PRESSABLE GROUNDS, each the stock ripple of its role with
-        the fill under it: the toolbars' back arrows take
-        materialToolbarActionBarItemBackground
-        (drawable/toolbar_item_background.xml; inside a MaterialToolbar the
-        library's overlay, ThemeOverlay.Material3.Toolbar, points the arrow's
-        controlBackground there), the text field's end icon takes
-        actionBarItemBackground (drawable/action_bar_item_background.xml),
-        and any control outside a toolbar that takes selectableItemBackground
-        or its borderless twin (drawable/item_background.xml,
-        drawable/item_background_borderless.xml) takes ours.
-
-     NOT HOVERED: the slider (its thumb's states are the library's own), the
-     canvas, and whatever a pen's press does not act on. -->
+<!-- THE HOVER'S THEME HALF. The hover's rule, its measured reasons, Android's
+     fade it ports and every kind of control it covers are stated once, at
+     HoverLayer.java's head; every control keeps its stock style and its stock
+     ripple, and the layer is seated in code (HoverLayer.seat). What a theme
+     item must still carry is here: the list item card's style without its
+     lift, and the tag HoverLayer marks a seated list with. -->
 <resources>
 
-    <!-- THE HOVER STATE-LAYER OPACITY (the head says why this number and not
-         the library's dimen). -->
-    <item name="hover_state_layer_opacity" format="float" type="dimen">0.08</item>
+    <!-- The tag HoverLayer.rows marks a list with once its rows' layer is
+         seated. -->
+    <item name="hover_layer" type="id" />
 
     <!-- THE BASE BOTH THEME TWINS STAND ON (values/themes.xml and
          values-night/themes.xml): Material 3 Expressive with no action bar,
-         resolved per mode as its DayNight name is, and THE HOVER's theme
-         items, the roads 1, 3, 4 and 5 of the head. Each replaces one stock
-         item with a style or drawable that is the stock one plus the hovered
-         fill.
-         - selectableItemBackground / selectableItemBackgroundBorderless: the
-           AppCompat attributes the library's controls read; the stock
-           values, ?android:attr/... of the framework's theme, stay on the
-           framework's own two attributes.
-         - materialToolbarActionBarItemBackground: the stock
-           m3_action_bar_item_background with the fill under it, the one of
-           the toolbar overlay's three roles a view of ours takes (the back
-           arrow; no toolbar of ours holds a view that takes the selectable
-           two).
-         - actionBarItemBackground: the stock framework ripple AppCompat's
-           Base.V23.Theme.AppCompat hands this attribute to, with the fill
-           under it (the text field's end icon).
-         - borderlessButtonStyle: the stock Widget.Material3Expressive.Button.TextButton
-           (Base.Theme.Material3Expressive's) with the text button's fill.
-         - materialAlertDialogTheme: the stock
-           ThemeOverlay.Material3Expressive.MaterialAlertDialog with its three
-           button styles and its rows' style given the fill.
-         - listMenuViewStyle: the stock Widget.AppCompat.ListMenuView (a popup
-           menu's row) with the row's fill as its item background.
-         - listItemCardViewStyle: the stock Widget.Material3.ListItemCardView
-           with the card's foreground fill and the card's lift off (the
-           style's own comment says why). -->
+         resolved per mode as its DayNight name is, and one stock item
+         replaced: listItemCardViewStyle, the stock
+         Widget.Material3.ListItemCardView with the card's lift off (the
+         style's own comment says why). -->
     <style name="Base.Theme.Warptempo" parent="Theme.Material3Expressive.DayNight.NoActionBar">
-        <item name="selectableItemBackground">@drawable/item_background</item>
-        <item name="selectableItemBackgroundBorderless">@drawable/item_background_borderless</item>
-        <item name="materialToolbarActionBarItemBackground">@drawable/toolbar_item_background</item>
-        <item name="actionBarItemBackground">@drawable/action_bar_item_background</item>
-        <item name="borderlessButtonStyle">@style/Widget.Warptempo.TextButton</item>
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Warptempo.MaterialAlertDialog</item>
-        <item name="listMenuViewStyle">@style/Widget.Warptempo.ListMenuView</item>
         <item name="listItemCardViewStyle">@style/Widget.Warptempo.ListItemCardView</item>
     </style>
 
-    <!-- THE TEXT BUTTON (road 1): Material 3 Expressive's, its container's
-         fill color/text_button_container.xml. -->
-    <style name="Widget.Warptempo.TextButton" parent="Widget.Material3Expressive.Button.TextButton">
-        <item name="backgroundTint">@color/text_button_container</item>
-    </style>
-
-    <!-- THE ALERT DIALOG (roads 1 and 4): the stock Material 3 Expressive
-         overlay, its positive, negative and plain buttons the stock dialog
-         text button and its neutral one the stock flush one, each with the
-         text button's fill, and its single-choice rows (CheckedTextView, the
-         library's mtrl_alert_select_dialog_singlechoice) the stock checked
-         text view with the row's fill as their background. -->
-    <style name="ThemeOverlay.Warptempo.MaterialAlertDialog" parent="ThemeOverlay.Material3Expressive.MaterialAlertDialog">
-        <item name="buttonBarButtonStyle">@style/Widget.Warptempo.TextButton.Dialog</item>
-        <item name="buttonBarPositiveButtonStyle">@style/Widget.Warptempo.TextButton.Dialog</item>
-        <item name="buttonBarNegativeButtonStyle">@style/Widget.Warptempo.TextButton.Dialog</item>
-        <item name="buttonBarNeutralButtonStyle">@style/Widget.Warptempo.TextButton.Dialog.Flush</item>
-        <item name="android:checkedTextViewStyle">@style/Widget.Warptempo.CheckedTextView</item>
-    </style>
-
-    <style name="Widget.Warptempo.TextButton.Dialog" parent="Widget.Material3Expressive.Button.TextButton.Dialog">
-        <item name="backgroundTint">@color/text_button_container</item>
-    </style>
-
-    <style name="Widget.Warptempo.TextButton.Dialog.Flush" parent="Widget.Material3Expressive.Button.TextButton.Dialog.Flush">
-        <item name="backgroundTint">@color/text_button_container</item>
-    </style>
-
-    <style name="Widget.Warptempo.CheckedTextView" parent="Widget.Material3.CheckedTextView">
-        <item name="android:background">@color/list_item_fill</item>
-    </style>
-
-    <!-- A POPUP MENU'S ROW (road 4): AppCompat's ListMenuView, which sets its
-         item background as the row's background (ListMenuItemView). -->
-    <style name="Widget.Warptempo.ListMenuView" parent="Widget.AppCompat.ListMenuView">
-        <item name="android:itemBackground">@color/list_item_fill</item>
-    </style>
-
-    <!-- THE LIST ITEM CARD (road 3), AND NO LIFT (architect 2026-12-01: what
+    <!-- THE LIST ITEM CARD, WITH NO LIFT (architect 2026-12-01: what
          Material intends, "what is it going to look like if and when it gets
          fixed"). Material's list item stands at elevation 0 and has no hovered
          elevation (Material Components 1.14.0's list tokens,
@@ -183,7 +40,6 @@
          CardView) touches the animator or translationZ afterwards. The card's
          own cardElevation stays the list item style's 0 dp. -->
     <style name="Widget.Warptempo.ListItemCardView" parent="Widget.Material3.ListItemCardView">
-        <item name="cardForegroundColor">@color/list_item_fill</item>
         <item name="android:stateListAnimator">@null</item>
     </style>
 </resources>

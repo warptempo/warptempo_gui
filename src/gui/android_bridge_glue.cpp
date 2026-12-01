@@ -42,8 +42,8 @@
 //       color roles as ARGB ints, one per GuiSchemeRole in that enum's order
 //       (gui_theme.h, the order's one owner; a length other than
 //       kGuiSchemeRoleCount is a hard fail); the two floats are the hover's
-//       and the press's state-layer opacities (apk/res/values/hover.xml,
-//       apk/res/values/canvas.xml). Stored by set_canvas_scheme; nothing is
+//       and the press's state-layer opacities (apk/res/values/canvas.xml,
+//       both). Stored by set_canvas_scheme; nothing is
 //       sent after the start, so after a light / dark switch the canvas
 //       keeps the launch's tones until the next launch, and the mixed modes
 //       are accepted (architect 2026-11-30).

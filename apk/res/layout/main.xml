@@ -15,9 +15,8 @@
      buffer scaled; snackbars float over the page in the content frame, the
      soft keyboard is the manifest's adjustNothing).
 
-     THE KEYS wear Widget.Warptempo.Key.MaterialHover (values/styles.xml: the
-     40 dp small icon button with the touch padding off, its hover the
-     container's fill); a key that can stand lit is checkable, its checked
+     THE KEYS wear Widget.Warptempo.Key (values/styles.xml: the 40 dp small
+     icon button with the touch padding off; its hover HoverLayer's); a key that can stand lit is checkable, its checked
      state set from the model alone (toggleCheckedStateOnClick false), and
      wears its glyph's toggle selector (drawable/ic_<glyph>_toggle.xml: the
      filled glyph while checked). THE THREE PAIRS are Material's connected
@@ -73,7 +72,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/key_open"
-            style="@style/Widget.Warptempo.Key.MaterialHover"
+            style="@style/Widget.Warptempo.Key"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:checkable="true"
@@ -98,35 +97,35 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_save"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 app:icon="@drawable/ic_save" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_undo"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 app:icon="@drawable/ic_undo" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_redo"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 app:icon="@drawable/ic_redo" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_render"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 app:icon="@drawable/ic_fiber_manual_record" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_revert"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:visibility="gone"
@@ -134,7 +133,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_load_in_place"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:visibility="gone"
@@ -150,28 +149,28 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_zoom_in"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 app:icon="@drawable/ic_zoom_in" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_zoom_out"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 app:icon="@drawable/ic_zoom_out" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_fit"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 app:icon="@drawable/ic_fit_screen" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_magnify"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:checkable="true"
@@ -180,7 +179,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_play_mode"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:checkable="true"
@@ -197,7 +196,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_trim"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:checkable="true"
@@ -206,7 +205,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_presets"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:checkable="true"
@@ -215,7 +214,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_iterations"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:checkable="true"
@@ -224,7 +223,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_cumulative"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:checkable="true"
@@ -234,7 +233,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_session"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:checkable="true"
@@ -252,7 +251,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_player"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:checkable="true"
@@ -261,7 +260,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_read_only"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:checkable="true"
@@ -270,7 +269,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_release"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:checkable="true"
@@ -287,7 +286,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_history"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:checkable="true"
@@ -382,7 +381,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_overflow"
-                style="@style/Widget.Warptempo.Key.MaterialHover"
+                style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:checkable="true"
@@ -434,7 +433,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_clipboard"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_content_copy" />
@@ -449,14 +448,14 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_skip_back"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_skip_previous" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_skip_forward"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_skip_next" />
@@ -471,49 +470,49 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_drop"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_add" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_delete"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_delete" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_disable"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_visibility_off" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_inherit"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_link" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_jump"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_jump_to_element" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_edit"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_edit" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_add_sel"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:checkable="true"
@@ -522,7 +521,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_value_drag"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:checkable="true"
@@ -539,28 +538,28 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_down"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_keyboard_arrow_down" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_up"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_keyboard_arrow_up" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_walk_previous"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_keyboard_tab_rtl" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_walk_next"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_keyboard_tab" />
@@ -575,21 +574,21 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_center"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_center_focus_strong" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_left"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_arrow_back" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_older"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:visibility="gone"
@@ -597,14 +596,14 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_right"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_arrow_forward" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_newer"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:visibility="gone"
@@ -612,7 +611,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_play"
-                    style="@style/Widget.Warptempo.Key.MaterialHover"
+                    style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     app:icon="@drawable/ic_play_arrow" />

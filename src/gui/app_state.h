@@ -5287,7 +5287,7 @@ struct AppState {
     // stock's timing: RippleDrawable's hover background,
     // BACKGROUND_OPACITY_DURATION and LINEAR_INTERPOLATOR), a reversal from
     // the value reached running the whole duration. The keys'
-    // hover is the Material chrome's own (HoverFill.java); the trim bar's
+    // hover is the Material chrome's own (HoverLayer.java); the trim bar's
     // is one value of its own with no fade (AppState::TrimBarHover, below),
     // and the waveform's hover line another (AppState::HoverLine).
     // THIS STRUCT IS THE STATE; its bodies are GuiInputHandler's

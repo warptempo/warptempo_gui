@@ -2,8 +2,8 @@
 <!-- THE APP'S THEME, LIGHT (the system's light mode; values-night/themes.xml is
      the dark twin, the same items item for item): Material 3 Expressive, no
      action bar (the layout carries its own two rows of keys), through
-     Base.Theme.Warptempo, the base both twins stand on, which adds the
-     hover's theme items (values/hover.xml).
+     Base.Theme.Warptempo, the base both twins stand on, which takes the list
+     item card's lift off (values/hover.xml).
 
      THE COLORS ARE THE TABLET'S OWN SYSTEM PALETTE (architect 2026-11-29,
      "follow": the app takes Material dynamic color, as Brave does by default;
@@ -24,14 +24,14 @@
        paint no background, so they show the window); the piece's name and
        the timestamp colorOnSurface (textColorPrimary, the overlay's
        on-surface list); a key's icon colorOnSurfaceVariant, colorPrimary
-       when lit, and its hover fill and press ripple those same roles at
-       Material's state-layer opacities (the hover a fill, values/hover.xml;
-       the press the stock ripple).
+       when lit, and its hover layer and press ripple those same roles at
+       Material's state-layer opacities (the hover HoverLayer's; the press
+       the stock ripple).
      - Where dynamic color is not available (below API 31, which only the
        manifest's floor of 30 admits; never on the tablet) the parent's own
        stock baseline roles stand.
      The parent's other attributes (shapes, type, the legacy M2 color names)
-     stay stock, the hover's items aside (values/hover.xml names each). -->
+     stay stock, the list item card's style aside (values/hover.xml). -->
 <resources>
     <style name="Theme.Warptempo" parent="Base.Theme.Warptempo">
         <!-- THE CHROME'S GROUND AND THE SYSTEM'S BARS:

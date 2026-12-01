@@ -2,9 +2,9 @@
 <!-- ONE ROW OF THE RENDER PLAYER'S LIST (PlayerSurface binds it): Material
      Components 1.14.0's own list item, as docs/components/List.md lays it
      out — a ListItemLayout holding a ListItemCardView (the theme's
-     listItemCardViewStyle, Widget.Material3.ListItemCardView with its hover
-     fill, values/hover.xml's road 3: its paddings, its ripple, its corners
-     by the row's place in the list), the leading
+     listItemCardViewStyle, Widget.Material3.ListItemCardView without its
+     lift, values/hover.xml, its hover HoverLayer's: its paddings, its ripple,
+     its corners by the row's place in the list), the leading
      icon and the label text in the library's list styles, at the doc's
      sample sizes (a 20 dp icon, 12 dp before the label).
 

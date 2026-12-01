@@ -34,8 +34,8 @@ final class CanvasScheme {
     };
 
     // Reads every role off the themed context `themed` (the activity) and the
-    // two opacities off their owners — the hover's res/values/hover.xml, the
-    // press's res/values/canvas.xml — and sends them down.
+    // two opacities off their owner, res/values/canvas.xml, and sends them
+    // down.
     static void send(Context themed) {
         final int[] argb = new int[ROLES.length];
         for (int i = 0; i < ROLES.length; ++i) {

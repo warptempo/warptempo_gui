@@ -251,6 +251,7 @@ final class PlayerSurface implements UiSurface {
         nameLeave();
         dialog.show();
         hub.inFront(dialog);
+        HoverLayer.seat(dialog);
     }
 
     private void close() {
@@ -396,7 +397,7 @@ final class PlayerSurface implements UiSurface {
         public ListItemViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
             final View view = LayoutInflater.from(parent.getContext())
                     .inflate(R.layout.player_surface_row, parent, false);
-            HoverFill.listItemCard(view.findViewById(R.id.player_row_card));
+            HoverLayer.seat(view);
             return new ListItemViewHolder(view);
         }
 
@@ -471,6 +472,7 @@ final class PlayerSurface implements UiSurface {
             key.setCheckable(LAMP.equals(name));
             key.setOnClickListener(v -> act(name, false));
             group.addView(key);
+            HoverLayer.seat(key);
             keys.put(name, key);
         }
         keyOrder = names;

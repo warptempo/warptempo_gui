@@ -65,9 +65,8 @@ import java.util.Set;
  * prefer the pairs"): each a connected button group whose two members are
  * two roster keys, their checked state their lit bit, so the group shows
  * what KEYS says and decides nothing (a press on the lit member selects the
- * other, the native side's pop). A member's hover is its tonal container
- * layered in code (HoverFill.container, once at the attach;
- * res/values/hover.xml's road 2).
+ * other, the native side's pop). Every key's and member's hover is
+ * HoverLayer's, seated once at the attach.
  *
  * <p>THE TWO DIRTY DOTS: Material's badge with no number on SAVE and on
  * HISTORY (the KEYS section's `badge`: the markers against the last save,
@@ -198,11 +197,6 @@ final class MainPageSurface implements UiSurface {
         R.id.group_verbs, R.id.group_walk, R.id.group_nudge,
     };
 
-    // THE THREE PAIRS, the connected groups of tonal members.
-    private static final int[] PAIRS = {
-        R.id.pair_audio, R.id.pair_markers, R.id.pair_tab,
-    };
-
     // The score viewer's buttons before its slider (the leading three of
     // score_buttons' order, src/gui/overlay_buttons.cpp); the rest follow
     // its label.
@@ -261,12 +255,9 @@ final class MainPageSurface implements UiSurface {
                         LETTERED.contains(KEY_NAMES[i]) ? null : ICONS);
         }
         buildFamilies(root);
-        for (int id : PAIRS) {
-            final ViewGroup pair = root.findViewById(id);
-            for (int c = 0; c < pair.getChildCount(); ++c) {
-                HoverFill.container((MaterialButton) pair.getChildAt(c));
-            }
-        }
+        // The page's hover, every key and pair member of both rows
+        // (HoverLayer.seat; the score row's keys as it lays them out).
+        HoverLayer.seat(root);
         saveBadge = badge(root.findViewById(R.id.key_save));
         historyBadge = badge(root.findViewById(R.id.key_history));
 
@@ -489,7 +480,7 @@ final class MainPageSurface implements UiSurface {
             // MenuPopupHelper on the anchor under the theme's popupMenuStyle,
             // no gravity), built here from those two parts because PopupMenu
             // keeps its list to its own package and the rows' hover needs it
-            // (HoverFill.rows; res/values/hover.xml's road 4). An item's own
+            // (HoverLayer.rows). An item's own
             // click listener runs and the menu closes as PopupMenu's do
             // (MenuBuilder.performItemAction).
             final MenuBuilder menu = new MenuBuilder(button.getContext());
@@ -539,7 +530,7 @@ final class MainPageSurface implements UiSurface {
             }
             if (normalItem) menu.setGroupCheckable(1, true, true);
             popup.show();
-            HoverFill.rows(popup.getListView());
+            HoverLayer.seat(popup.getListView());
         }
 
         private void tap(Item item, UiModels.Key k) {
@@ -690,6 +681,7 @@ final class MainPageSurface implements UiSurface {
                 return true;
             });
             parent.addView(key);
+            HoverLayer.seat(key);
             scoreKeys.put(name, key);
         }
     }

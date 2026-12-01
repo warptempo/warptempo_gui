@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE KEYS' STYLES (architect 2026-11-29, the port to real Material 3
-     components): THE KEY'S GEOMETRY, Widget.Warptempo.Key, its hover child
-     Widget.Warptempo.Key.MaterialHover, which every key of the main page
-     wears, and the view pairs' two member styles. THE COMPACTION RULE IS
-     EVERY OVERRIDE'S REASON (architect 2026-11-29: "I don't use touch. So I
-     use the pen always. So we can remove anything that's designed for touch
-     padding"): everything visible at Material's own size, the invisible
-     touch margin and the touch-target minimum removed, a row as tall as its
-     keys. -->
+     components): THE KEY'S GEOMETRY, Widget.Warptempo.Key, which every key
+     wears, and the view pairs' two member styles; each control's hover is
+     seated in code over its stock lists (HoverLayer.java's head). THE
+     COMPACTION RULE IS EVERY OVERRIDE'S REASON (architect 2026-11-29: "I don't
+     use touch. So I use the pen always. So we can remove anything that's
+     designed for touch padding"): everything visible at Material's own size,
+     the invisible touch margin and the touch-target minimum removed, a row as
+     tall as its keys. -->
 <resources>
 
     <!-- THE KEY: Material 3 Expressive's standard icon button in a 40 dp cell.
@@ -48,27 +48,13 @@
         <item name="iconGravity">textStart</item>
     </style>
 
-    <!-- THE KEY'S HOVER: MATERIAL'S OWN SHAPE (architect 2026-11-29: "Let's go
-         with that"). The button keeps MaterialButton's own background (the
-         container shape, the press morph, the stock ripple on press); the
-         hover is THE CONTAINER'S FILL, color/key_container.xml as the
-         backgroundTint (values/hover.xml's road 1; that file's head is the
-         hover's rule). -->
-    <style name="Widget.Warptempo.Key.MaterialHover">
-        <item name="backgroundTint">@color/key_container</item>
-    </style>
-
     <!-- A VIEW PAIR'S GLYPH MEMBER (Source / Target, Warp / Phase Reset): the
          stock tonal icon button, the member style of a connected button group
          of icon buttons (Widget.Material3Expressive.Button.IconButton.Tonal;
          its checked container is the selected member's), with the key's own
          geometry: the 40 dp cell, the same seven items and the same reason
          as Widget.Warptempo.Key. The group (layout/main.xml) sets the
-         connected shape and the 2 dp between the two. ITS HOVER is the stock
-         tonal container list layered with the hovered content color in code
-         (HoverFill.container, which MainPageSurface applies to every pair
-         member: values/hover.xml's road 2), a filled container having no
-         color state list road. -->
+         connected shape and the 2 dp between the two. -->
     <style name="Widget.Warptempo.Pair" parent="Widget.Material3Expressive.Button.IconButton.Tonal">
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">0dp</item>
@@ -84,7 +70,7 @@
          (Widget.Material3Expressive.Button.TonalButton, its small size: the
          label in the small button's label face between 16 dp of padding, 10 dp
          above and below, so 40 dp tall with the insets at 0), the touch
-         minimums removed as on the key; its hover as the glyph member's. -->
+         minimums removed as on the key. -->
     <style name="Widget.Warptempo.Pair.Letter" parent="Widget.Material3Expressive.Button.TonalButton">
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">0dp</item>

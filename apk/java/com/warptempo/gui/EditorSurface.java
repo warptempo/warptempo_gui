@@ -190,6 +190,7 @@ final class EditorSurface implements UiSurface {
         field.requestFocus();
         dialog.show();
         hub.inFront(dialog);
+        HoverLayer.seat(dialog);
         // The two buttons send their command and leave the dialog standing
         // for the model to close (AlertDialog's own listener would dismiss
         // it at once; the listener set after show replaces that one).
@@ -222,6 +223,7 @@ final class EditorSurface implements UiSurface {
         host.addView(row, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        HoverLayer.seat(row);
         ViewCompat.setOnApplyWindowInsetsListener(row, (v, insets) -> {
             seatRow();
             return insets;

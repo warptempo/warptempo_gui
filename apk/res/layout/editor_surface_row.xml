@@ -21,7 +21,7 @@
      landscape extract view, the whole text selected on focus.
 
      THE KEYS the system keyboard does not have, each the key style that
-     stands (Widget.Warptempo.Key.MaterialHover: values/styles.xml), its hover
+     stands (Widget.Warptempo.Key: values/styles.xml), its hover
      name the system's tooltip: the step down and up, Toggle Inherit, the
      completion, each greyed by EditorSurface where the model says it means
      nothing; then Cancel, the platform's own word. -->
@@ -52,7 +52,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/editor_surface_row_down"
-        style="@style/Widget.Warptempo.Key.MaterialHover"
+        style="@style/Widget.Warptempo.Key"
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:tooltipText="@string/editor_surface_step_down"
@@ -60,7 +60,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/editor_surface_row_up"
-        style="@style/Widget.Warptempo.Key.MaterialHover"
+        style="@style/Widget.Warptempo.Key"
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:tooltipText="@string/editor_surface_step_up"
@@ -68,7 +68,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/editor_surface_row_inherit"
-        style="@style/Widget.Warptempo.Key.MaterialHover"
+        style="@style/Widget.Warptempo.Key"
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:tooltipText="@string/editor_surface_toggle_inherit"
@@ -76,7 +76,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/editor_surface_row_tab"
-        style="@style/Widget.Warptempo.Key.MaterialHover"
+        style="@style/Widget.Warptempo.Key"
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:tooltipText="@string/editor_surface_complete"
@@ -84,7 +84,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/editor_surface_row_cancel"
-        style="@style/Widget.Warptempo.Key.MaterialHover"
+        style="@style/Widget.Warptempo.Key"
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:tooltipText="@android:string/cancel"

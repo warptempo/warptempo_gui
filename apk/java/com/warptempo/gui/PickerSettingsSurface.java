@@ -14,7 +14,6 @@ import androidx.appcompat.app.AppCompatDialog;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.listitem.ListItemViewHolder;
 import java.util.Collections;
@@ -47,7 +46,7 @@ import java.util.function.Consumer;
  * reopens that project (or closes, on the open one), the value list commits
  * the value at once and the settings page comes back. The radio moves at the
  * tap, as a stock single-choice list's does, and the model's next lit row
- * then stands. A row hovers as a list row (res/values/hover.xml's road 4).
+ * then stands. A row hovers as a list's row (HoverLayer.rows).
  *
  * <p>THE SETTINGS PAGE (OWNER_SETTINGS_PAGE) is a FULL-SCREEN DIALOG
  * (values/picker_settings.xml says whose recipe) holding a Material top bar
@@ -222,8 +221,8 @@ final class PickerSettingsSurface implements UiSurface {
         choiceListing = listing;
         choice.show();
         hub.inFront(choice);
-        // The rows' hover (HoverFill.rows; res/values/hover.xml's road 4).
-        HoverFill.rows(choice.getListView());
+        // The dialog's hover: its rows and its button (HoverLayer.seat).
+        HoverLayer.seat(choice);
         // The button sends the act and leaves the closing to the model
         // (a stock dialog button dismisses its dialog at the tap).
         final Button button = choice.getButton(DialogInterface.BUTTON_NEGATIVE);
@@ -256,6 +255,7 @@ final class PickerSettingsSurface implements UiSurface {
         if (!page.isShowing()) {
             page.show();
             hub.inFront(page);
+            HoverLayer.seat(page);
         }
     }
 
@@ -352,7 +352,7 @@ final class PickerSettingsSurface implements UiSurface {
         RowHolder(@NonNull View itemView) {
             super(itemView);
             card = itemView.findViewById(R.id.picker_settings_row_card);
-            HoverFill.listItemCard((MaterialCardView) card);
+            HoverLayer.seat(card);
             name = itemView.findViewById(R.id.picker_settings_row_name);
             value = itemView.findViewById(R.id.picker_settings_row_value);
         }

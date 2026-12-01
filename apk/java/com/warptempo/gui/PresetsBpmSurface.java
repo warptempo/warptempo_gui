@@ -280,6 +280,7 @@ final class PresetsBpmSurface implements UiSurface {
             bind(model);
             dialog.show();
             hub.inFront(dialog);
+            HoverLayer.seat(dialog);
         }
 
         @Override
@@ -307,6 +308,7 @@ final class PresetsBpmSurface implements UiSurface {
                     final String name = b.name;
                     view.setOnClickListener(v -> act(name, false));
                     buttonRow.addView(view);
+                    HoverLayer.seat(view);
                     names.add(name);
                     views.put(name, view);
                 }
@@ -376,6 +378,7 @@ final class PresetsBpmSurface implements UiSurface {
             dialog = builder.create();
             dialog.show();
             hub.inFront(dialog);
+            HoverLayer.seat(dialog);
             // The buttons exist once the dialog is shown: each sends its act
             // and leaves the dialog standing.
             for (int k = 0; k < slots.length; ++k) {

@@ -149,7 +149,7 @@ final class PresetsBpmRows extends RecyclerView.Adapter<PresetsBpmRows.Holder> {
         Holder(View view) {
             super(view);
             card = view.findViewById(R.id.presets_bpm_row_card);
-            HoverFill.listItemCard(card);
+            HoverLayer.seat(card);
             icon = view.findViewById(R.id.presets_bpm_row_icon);
             label = view.findViewById(R.id.presets_bpm_row_label);
             supporting = view.findViewById(R.id.presets_bpm_row_supporting);

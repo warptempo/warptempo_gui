@@ -3,8 +3,8 @@
      Expressive's TWO-LINE LIST ITEM as the library documents it (List.md and
      the catalog's list item, Material Components 1.14.0): a ListItemLayout
      holding a ListItemCardView in the standard variant (?attr/
-     listItemCardViewStyle, the theme's: the stock card with its hover fill,
-     values/hover.xml's road 3), its two lines the label text
+     listItemCardViewStyle, the theme's: the stock card without its lift,
+     values/hover.xml, its hover HoverLayer's), its two lines the label text
      (the key's name in words) over the supporting text (the key's value), each
      in the library's own list-item text style and ONE LINE, a longer text cut
      with an ellipsis (a two-line item holds two lines of text at most,

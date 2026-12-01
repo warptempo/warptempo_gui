@@ -46,9 +46,9 @@ inline constexpr std::size_t kGuiSchemeRoleCount =
 
 // WHAT CROSSES ONCE: each role's sRGB word (0xRRGGBB; a scheme role is
 // opaque, so Java's alpha byte is dropped at the native) and the two
-// state-layer opacities the canvas uses, each as its one owner writes it —
-// the hover's apk/res/values/hover.xml's `hover_state_layer_opacity`, the
-// press's apk/res/values/canvas.xml's `pressed_state_layer_opacity`.
+// state-layer opacities the canvas uses, as their one owner,
+// apk/res/values/canvas.xml, writes them — the hover's
+// `hover_state_layer_opacity`, the press's `pressed_state_layer_opacity`.
 struct GuiCanvasScheme {
     std::array<uint32_t, kGuiSchemeRoleCount> rgb{};
     double hover_opacity   = 0.0;
@@ -106,8 +106,10 @@ struct GuiThemeTones {
 
 // A STATE LAYER'S ALPHA BYTE: what Android makes of an opacity t on an opaque
 // color — round(255 · t), as ColorStateList's android:alpha and
-// MaterialColors.layer both do — so the canvas's hovered tone is the byte the
-// chrome's own hover fill composites with.
+// MaterialColors.layer both do — so the canvas's hovered tone at 0.08 is the
+// byte the chrome's hover layer composites with at its full opacity (0.2 of
+// its lists' hovered alpha 0.40: round(round(255 · 0.40) · 0.2) = 20, as
+// round(255 · 0.08) = 20; HoverLayer.java).
 inline uint32_t state_layer_alpha_byte(double opacity) {
     const double a = std::floor(255.0 * opacity + 0.5);
     return static_cast<uint32_t>(a < 0.0 ? 0.0 : (a > 255.0 ? 255.0 : a));
@@ -133,7 +135,7 @@ inline uint32_t layer_over(uint32_t x, uint32_t alpha_byte, uint32_t y) {
 // approved real-tone mock), each line its role and why. Two members may
 // hold one role and stay two: a tone is what it paints, not its value.
 // Material's emphasis ladder for content on a surface steps down onSurface,
-// onSurfaceVariant, outline, outlineVariant; a hovered fill is its
+// onSurfaceVariant, outline, outlineVariant; a hovered tone is its
 // container's content color as a state layer at the hover opacity over the
 // container; a pressed one the same at the press opacity.
 inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {

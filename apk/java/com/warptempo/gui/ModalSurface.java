@@ -141,6 +141,7 @@ final class ModalSurface implements UiSurface {
     private void show(MaterialAlertDialogBuilder builder, UiModels.Modal modal) {
         dialog = builder.show();
         hub.inFront(dialog);
+        HoverLayer.seat(dialog);
         shownKind = modal.kind;
         shownSession = modal.session;
     }

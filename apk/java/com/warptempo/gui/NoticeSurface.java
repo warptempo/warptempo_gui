@@ -229,6 +229,7 @@ final class NoticeSurface implements UiSurface {
                 .setOnCancelListener(this::cancelled)
                 .show();
         hub.inFront(dialog);
+        HoverLayer.seat(dialog);
         // Set after show(), which is where the dialog seats its own
         // dismissing click (ModalSurface.answerOn).
         dialog.getButton(DialogInterface.BUTTON_POSITIVE)
