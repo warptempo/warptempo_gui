@@ -881,7 +881,10 @@ in what it prevents rather than in a number this session could re-measure.
 Measured since: SurfaceFlinger drops the panel 90 -> 30 Hz once no layer has
 presented for 250 ms, and the first frames after it land at 30 Hz cadence;
 neither the `setFrameRate` vote above nor a preferred display mode holds it
-(`min_refresh_rate` would, but no app may write it). TWO ROADS KEEP IT AWAKE
+(`min_refresh_rate` would, but no app may write it). A THIRD ROAD KEEPS IT AWAKE
+WHILE THE PEN OR A FINGER IS AT THE CANVAS (2026-12-01; measured that day: the
+panel at 30 Hz 344 ms into a contact held still, about 245 ms after its last
+frame; the owner is `kDisplayKeepAliveFastStopMs`'s block). TWO ROADS KEEP IT AWAKE
 WHERE THE SCANNER IS ABOUT TO RUN (architect 2026-11-16, the beats, reversing
 their retirement of 2026-11-15 under the single 30-frames cadence: "the whole
 point would be that the scanner would be the one thing that gets the special
