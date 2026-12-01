@@ -1241,37 +1241,23 @@ struct GuiTouchNavFrame {
     // this column every frame (apply_touch_nav_update's one-finger arm), so
     // the column must keep its fraction — and the zoom's pivot, the pinch's
     // and the one-finger zoom's alike, seated on the real centroid. No pixel
-    // rides beside it: the frame's readers place content by x and test no
-    // box (the gesture's one surface answer is the down's).
+    // rides beside it and no y: the frame's readers place content by x alone
+    // and test no box (the gesture's one surface answer is the down's).
     double cx = 0.0;
     // Centroid horizontal delta since the previous delivered frame
     // (fractional — sub-pixel centroid motion accumulates rather than
     // truncating away). Read on SINGLE-finger frames only — the pan's
-    // travel, and under `ctrl` the one-finger zoom's pivot seat (cx - dx):
-    // two fingers never pan, so the centroid's travel is discarded there.
+    // travel, or under `ctrl` the one-finger zoom's (the nav drag's own
+    // dx-to-level rule): two fingers never pan, so the centroid's travel is
+    // discarded there.
     double dx = 0.0;
-    // THE CURRENT CENTROID'S REAL y, window px, and its delta since the
-    // previous delivered frame (folded from the down at the latch, as dx
-    // is; the basis advances on a suppressed frame too, so the ctrl edge's
-    // exempt frame carries dy 0). A single-finger frame moved on y alone is
-    // delivered only under `ctrl`. Read on SINGLE-finger frames under
-    // `ctrl` alone: the barrel's
-    // zoom is Android's stylus-button scale (architect 2026-12-01; the rule
-    // at kStylusScaleFactor, app_state.h), whose anchor is the first barrel
-    // frame's previous place (cy - dy) and whose every step reads the pen's
-    // y (cy). The pan and the pinch read no y.
-    double cy = 0.0;
-    double dy = 0.0;
     // Finger-distance ratio current/previous, > 0 always (a degenerate
     // distance under 1 px on either side delivers 1.0; single-finger frames
     // are degenerate by construction, so they always carry 1.0).
     double dist_ratio = 1.0;
-    // A FRAME WHOSE RAW DELTAS, AS THE SENDER MEASURES THEM, ARE ALL AT
-    // THEIR NO-OP VALUES (dx 0.0 and ratio 1.0, and on one finger under ctrl
-    // dy 0.0) IS DELIVERED IN EXACTLY THREE CASES — the platform otherwise
-    // suppresses it; a single-finger frame moved on y alone is delivered
-    // under ctrl alone, the barrel's zoom reading y, and suppressed without
-    // it, the pan reading none —
+    // A FRAME THAT APPLIES NOTHING (ratio 1.0, and dx 0.0 or a pair's
+    // discarded dx) IS DELIVERED IN EXACTLY THREE CASES — the platform
+    // otherwise suppresses a frame with both deltas at their no-op values —
     // each announcing a change of MEANING the GUI could not otherwise hear
     // (the exemptions at set_touch_nav_hooks' update contract,
     // input_core.h):
@@ -1289,12 +1275,7 @@ struct GuiTouchNavFrame {
     //     (architect 2026-11-30, stock's ScaleGestureDetector: the begin
     //     re-seats the previous span on the current one), delivered as the
     //     pinch's onScaleBegin, so the GUI seats the pinch's pivot there.
-    // The model applies nothing for any of them. THE READER APPLIES NOTHING
-    // OF TWO DELIVERED FRAMES MORE: a latched pair's frame that moved its
-    // centroid with its gap kept (dx nonzero, ratio 1.0), whose dx it
-    // discards, and a barrel frame whose stylus-scale factor is 1 (the
-    // scale not begun, or a step from inside its band); all five end at the
-    // body's no-op return (apply_touch_nav_update).
+    // The model applies nothing for any of them.
     // TWO fingers vs the phone model's one — the GUI's fork between the
     // zoom-only gesture and the one-finger one.
     bool   two_finger = false;

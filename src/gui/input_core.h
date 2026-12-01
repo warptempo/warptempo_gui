@@ -322,11 +322,10 @@ public:
     //   * update(frame): fired at most once per touch_frame while a
     //     navigation gesture is live and past its start. The payload is a
     //     GuiTouchNavFrame (gui_input.h, the field contracts there): the
-    //     CURRENT centroid's real x and y, the centroid's horizontal and
-    //     vertical deltas and the finger-distance ratio against the previous
-    //     DELIVERED frame, the finger count and the live ctrl bit — the
-    //     measurements and the two bits the GUI forks on, every field read
-    //     (y by the barrel's zoom alone). THE START IS THE
+    //     CURRENT centroid's real x, the centroid's horizontal delta and the
+    //     finger-distance ratio against the previous DELIVERED frame, the
+    //     finger count and the live ctrl bit — three measurements and the two
+    //     bits the GUI forks on, every field read. THE START IS THE
     //     PLATFORM'S: ONE FINGER is delivered from its travel past the touch
     //     slop from the down point (travel_passes_slop), the crossing update
     //     folding
@@ -341,9 +340,8 @@ public:
     //     announcement (the tests and their source at
     //     deliver_touch_nav_frame) — so a two-finger tap, and a two-finger
     //     drag that keeps its gap, navigate nothing.
-    //     A NO-OP FRAME IS NOT DELIVERED — zero centroid delta (on one
-    //     finger under the ctrl bit both axes', the barrel's zoom reading y;
-    //     otherwise x's) and ratio 1.0 say nothing — WITH THREE EXEMPTIONS, each a change of the gesture's
+    //     A NO-OP FRAME IS NOT DELIVERED — zero centroid delta and ratio 1.0
+    //     say nothing — WITH THREE EXEMPTIONS, each a change of the gesture's
     //     MEANING under fingers that may be standing still (the one list of
     //     the frames that apply nothing is at GuiTouchNavFrame, gui_input.h):
     //       - THE DOWNGRADE: the two-to-one transition delivers one
@@ -888,7 +886,6 @@ private:
     double     touch_nav_start_cy_   = 0.0;
     double     touch_nav_start_dist_ = 0.0;
     double     touch_nav_last_cx_    = 0.0;
-    double     touch_nav_last_cy_    = 0.0;
     double     touch_nav_last_dist_  = 0.0;
     bool       touch_nav_latched_    = false;
     // Nav, a pair: Android's scale detector's mInProgress — true from the

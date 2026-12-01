@@ -39,11 +39,9 @@
 //   * long_press_timeout_ms — ViewConfiguration.getLongPressTimeout(): the
 //     undo's tap-coalesce window (long_press_timeout_ms, app_state.h;
 //     tap_coalesce_ms, undo.h).
-// touch_slop_px has one more reader: twice it is the span slop of the
-// barrel's zoom, Android's stylus-button scale (stylus_scale_step,
-// app_state.h; the rule at kStylusScaleFactor).
 // The canvas's other thresholds, and why no platform value is their twin,
-// are stated at their own owners (the value drag's step, kValueDragPxPerStep, its length the touch slop's
+// are stated at their own owners (the zoom's rate, kNavZoomPxPerLevel; the
+// value drag's step, kValueDragPxPerStep, its length the touch slop's
 // proportion; the trim bar's leave hold,
 // AppState::TrimBarHover).
 struct GuiPlatformGestures {

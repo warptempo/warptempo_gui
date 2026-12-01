@@ -1362,6 +1362,27 @@ ZoomAnchorSeat zoom_anchor_seat_at(const AppState& app, const GuiAudio& audio,
     return seat;
 }
 
+// THE ONE-FINGER ZOOM'S LEVEL RULE — read by apply_touch_nav_update's ctrl
+// arm (the S Pen's button, 2026-09-25: "port the fork, reuse the applier, no
+// second zoom rule"). dx zooms plain linear off the LIVE level, RIGHT zooming
+// in (`zoom_level - dx/rate` — the sign's derivation from the pinch is at
+// ScrollDragState's head, app_state.h), pre-clamped
+// into the chokepoint's own [effective floor, effective ceiling] window exactly as
+// every apply_strip_drag_zoom caller pre-clamps. The divisor is the RESOLVED
+// rate — device px per level at the live scale — and never the authored
+// constant; why the rate scales is at nav_zoom_px_per_level(), app_state.h.
+double GuiInputHandler::nav_drag_zoom_level(double dx) const {
+    const GuiRect wf_area = waveform_area(app);
+    const int64_t total = live_total_frames(app, audio);
+    double new_level = app.zoom_level - dx / nav_zoom_px_per_level();
+    const int64_t column = audio.working_column();
+    const double min_l = effective_min_zoom_level(column);
+    const double max_l = effective_max_zoom_level(wf_area.w, total, column);
+    if (new_level < min_l) new_level = min_l;
+    if (new_level > max_l) new_level = max_l;
+    return new_level;
+}
+
 // THE ZOOM PIVOT'S RE-SEAT: its column under the LIVE viewport, with the
 // Ableton EDGE TRICK — one owner, read by the pinch and the one-finger touch
 // zoom (apply_touch_nav_update) at their two RE-SEATS alone, never every
@@ -1495,23 +1516,6 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
     // stretch that shows is finished: a zoom is no scroll (architect
     // 2026-11-29; GuiInputHandler::zoom_canvas_scroll, canvas_scroll.h).
     if (f.two_finger || one_finger_zoom) zoom_canvas_scroll();
-    // THE BARREL'S STEP OF ANDROID'S STYLUS SCALE (architect 2026-12-01; the
-    // rule, its arithmetic and its source at kStylusScaleFactor, app_state.h)
-    // RUNS ABOVE THE REFUSAL, as the platform's detector sees every event of
-    // its stream and only its listener's act can be withheld: the first
-    // barrel frame seats the scale at its previous place (cy - dy: the down
-    // point, or the button edge's own frame) and every barrel frame steps it
-    // at the pen's y; any frame of another meaning — the button up's own
-    // frame, a pan, a pair — ends it, as the first event without the button
-    // ends stock's. A refused frame's factor is dropped below.
-    double scale_factor = 1.0;
-    if (one_finger_zoom) {
-        if (!app.stylus_scale.anchored)
-            stylus_scale_seat(app.stylus_scale, f.cy - f.dy);
-        scale_factor = stylus_scale_step(app.stylus_scale, f.cy);
-    } else {
-        app.stylus_scale = StylusScaleState{};
-    }
 
     // THE GESTURE'S SURFACE IS DECIDED AT ITS START (architect 2026-10-16:
     // "all gestures that start on waveform can continue on chrome"). Every
@@ -1566,11 +1570,12 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
     // single-finger frame carries no distance to zoom by. The one-finger
     // side's 1.0 RESTATES the model rather than guarding — the platform
     // already pins the ratio there, one finger having no finger gap. UNDER
-    // CTRL THE ONE FINGER ZOOMS BY THE STYLUS SCALE'S FACTOR instead of
-    // panning (scale_factor, stepped above on the pen's y), and its x travel
-    // moves nothing: the modifier decides what the drag MEANS.
+    // CTRL THE ONE FINGER'S TRAVEL IS THE ZOOM'S instead of the pan's
+    // (zoom_dx), the nav drag's own rotation: the same horizontal travel, the
+    // modifier deciding what it MEANS.
     const double eff_dx    = (f.two_finger || one_finger_zoom) ? 0.0 : f.dx;
     const double eff_ratio = f.two_finger ? dist_ratio : 1.0;
+    const double zoom_dx   = one_finger_zoom ? f.dx : 0.0;
 
     // The geometry the pivot is measured in, HOISTED ABOVE THE NO-OP RETURN
     // for the seat below: cheap reads, and the guard is a validity gate (there
@@ -1659,21 +1664,19 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
         viewport.invalidate_waveform_area();
     }
 
-    // A frame whose surviving delta is an exact no-op applies nothing. The
-    // platform suppresses a frame whose RAW deltas are all no-ops but for
-    // three exemptions (the list at GuiTouchNavFrame, gui_input.h), so FIVE
-    // kinds of frame arrive here and die here: THE DOWNGRADE'S TRANSITION
-    // FRAME, whose whole errand is the CLEAR at the top of this body; THE
-    // PINCH'S BEGIN ANNOUNCEMENT and THE CTRL EDGE'S FRAME, each having
-    // seated (or, at a ctrl-up, cleared) the pivot on its way past, which is
-    // the whole of the ordering above; A PAIR'S CENTROID-ONLY FRAME, whose
-    // raw dx the sender delivered and this body discards; and A BARREL
-    // FRAME WHOSE STYLUS-SCALE FACTOR IS 1 (the scale not begun, or a step
-    // from inside its band). Each must apply nothing, seat nothing more and
-    // consume no double-click candidate on its way to this return. Below the
-    // seat, above the double-click clear (motion breaks a candidate only on
-    // APPLIED frames).
-    if (eff_dx == 0.0 && eff_ratio == 1.0 && scale_factor == 1.0) return;
+    // A frame whose surviving delta is an exact no-op applies nothing: the
+    // platform suppresses frames where BOTH raw deltas are no-ops, so a
+    // two-finger frame carrying pure centroid travel arrives here and dies
+    // here, and so does the scale's begin frame — having seated the pivot on
+    // its way past, which is the whole of the ordering above. THE DOWNGRADE'S
+    // TRANSITION FRAME IS THE PLATFORM'S
+    // ONE EXEMPTION FROM THAT SUPPRESSION and dies here too, which is exactly
+    // what it is for: its whole errand is the CLEAR at the top of this body,
+    // and it must apply nothing, seat nothing and consume no double-click
+    // candidate on its way to that return. Below the seat, above the
+    // double-click clear (motion breaks a candidate only on APPLIED
+    // frames).
+    if (eff_dx == 0.0 && eff_ratio == 1.0 && zoom_dx == 0.0) return;
 
     // An applied navigation frame moves content between two taps, so a
     // pending double-click candidate must not survive it (motion breaks a
@@ -1767,8 +1770,8 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
         // 2026-10-31, the pan's absolute seat the model; contract at
         // TouchNavZoomState). The centroid's own travel is discarded by the
         // fork above (eff_dx is 0), so moving both fingers together still
-        // applies nothing — it only seats — while the one finger's vertical
-        // travel is the zoom itself (scale_factor, the stylus scale).
+        // applies nothing — it only seats — while the one finger's travel is
+        // the zoom itself (zoom_dx).
         TouchNavZoomState& z = app.touch_nav_zoom;
         // RE-SEAT (B), A CAMERA ANOTHER WRITER MOVED under the gesture: the
         // camera the seat or the last zoom frame settled no longer stands (a
@@ -1798,29 +1801,27 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
         anchor_sample = z.anchor_sample;
     }
 
-    // THE LEVEL IS log2 OF A SCALE FACTOR, the pinch's and the barrel's
-    // alike: each is ScaleGestureDetector.getScaleFactor() in one of its
-    // modes — the pair's span ratio, curr / prev (spreading the fingers by 2x
-    // is one level in: spp halves, so the content between the fingers scales
-    // with the finger gap; no feel constant), and the barrel's anchored
-    // factor (architect 2026-12-01; kStylusScaleFactor, app_state.h) — and a
-    // stock listener multiplies its scale by it, the level being log2 of the
-    // inverse scale. A pan frame's factor is 1. A FACTOR AT OR UNDER ZERO,
-    // the barrel's alone (its rule's last bullet), lands where a stock
-    // listener's clamp lands it, on the zoomed-out bound. Pre-clamped into
-    // the same [effective floor, effective ceiling] window
-    // clamp_viewport_start re-applies, as a stock listener clamps at every
-    // event and exactly as every other caller pre-clamps — the chokepoint's
+    // The distance ratio maps to the level LOGARITHMICALLY — spreading the
+    // fingers by 2x is one level in (spp halves, so the content between the
+    // fingers scales with the finger gap; no feel constant). Pre-clamped into
+    // the same [effective floor, effective ceiling] window clamp_viewport_start
+    // re-applies, exactly as every other caller pre-clamps — the chokepoint's
     // level_changed compare requires a real request (its contract names the
     // callers).
-    const double  factor = one_finger_zoom ? scale_factor : eff_ratio;
-    const int64_t column = audio.working_column();
-    const double  min_l  = effective_min_zoom_level(column);
-    const double  max_l  = effective_max_zoom_level(wf_area.w, total, column);
-    double new_level =
-        factor > 0.0 ? app.zoom_level - std::log2(factor) : max_l;
-    if (new_level < min_l) new_level = min_l;
-    if (new_level > max_l) new_level = max_l;
+    // THE ONE-FINGER ZOOM TAKES ITS OWN LEVEL RULE instead
+    // (nav_drag_zoom_level — linear in travel at the scale-resolved rate,
+    // RIGHT zooming in).
+    double new_level = 0.0;
+    if (one_finger_zoom) {
+        new_level = nav_drag_zoom_level(zoom_dx);
+    } else {
+        new_level = app.zoom_level - std::log2(eff_ratio);
+        const int64_t column = audio.working_column();
+        const double min_l = effective_min_zoom_level(column);
+        const double max_l = effective_max_zoom_level(wf_area.w, total, column);
+        if (new_level < min_l) new_level = min_l;
+        if (new_level > max_l) new_level = max_l;
+    }
 
     // ONE placement carries whichever axis is live, and the fork above decided
     // both of its anchor terms: a ONE-FINGER frame places the pan's SEATED
@@ -1961,10 +1962,6 @@ void GuiInputHandler::end_touch_nav() {
     // cancel fling nothing (no seat, or no offer).
     lift_canvas_scroll(z.pan_seated, z.pan_anchor_sample);
     z.pan_seated = false;
-    // THE STROKE'S STYLUS SCALE ENDS WITH IT, the retained lift included
-    // (StylusScaleState, app_state.h): the next stroke's scale anchors afresh,
-    // as the platform's detector does at each DOWN.
-    app.stylus_scale = StylusScaleState{};
     if (z.seated && z.one_finger && gui.pen_lift_keeps_zoom_anchor())
         z.retained = true;
     else

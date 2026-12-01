@@ -902,11 +902,11 @@ inline GuiFont gui_font(GuiFace face) {
 // WHOLE U (an integer), and a line is one U (hairline_px below). A FACE'S
 // EM IS NO LENGTH: it is its source's exact number, never rounded, and of
 // the text's geometry only the line's box is whole U (gui_font.h's head,
-// architect 2026-11-26). NO EXCEPTION AMONG THE LENGTHS: a threshold of our
-// own is a whole U too (kRulerMinMinorPitchPx 14 in paint_handler.cpp,
-// rounded up from a half U, architect 2026-11-05: "round each up"), its seat
-// naming its one-device-px consequence; a gate the platform has a number
-// for takes that number's own device px (platform_gestures.h). 300 %
+// architect 2026-11-26). NO EXCEPTION AMONG THE LENGTHS: the gesture
+// thresholds are whole U too (kRulerMinMinorPitchPx 14 in
+// paint_handler.cpp, kNavZoomPxPerLevel 218 in app_state.h, each rounded
+// up from a half U, architect 2026-11-05:
+// "round each up"), each seat naming its one-device-px consequence. 300 %
 // is never proposed again (closed_questions.md).
 //
 // ROUNDED AT THE ELEMENT, NEVER AT THE SCALE, AND A COMPOSITE IS BUILT FROM

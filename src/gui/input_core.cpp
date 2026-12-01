@@ -199,7 +199,7 @@ void GuiInputCore::resolve_touch_window_to_single_nav() {
     touch_nav_y1_     = touch_last_y_;
     touch_nav_x2_ = touch_nav_y2_ = 0.0;
     touch_nav_start_cx_ = touch_nav_last_cx_ = touch_down_x_;
-    touch_nav_start_cy_ = touch_nav_last_cy_ = touch_down_y_;
+    touch_nav_start_cy_ = touch_down_y_;
     touch_nav_start_dist_ = touch_nav_last_dist_ = 0.0;
     touch_nav_latched_     = false;
     touch_nav_scaling_     = false;
@@ -427,7 +427,7 @@ void GuiInputCore::touch_down(int32_t id, double x, double y,
             const double d  = std::hypot(touch_nav_x2_ - touch_nav_x1_,
                                          touch_nav_y2_ - touch_nav_y1_);
             touch_nav_start_cx_   = touch_nav_last_cx_   = cx;
-            touch_nav_start_cy_   = touch_nav_last_cy_   = cy;
+            touch_nav_start_cy_   = cy;
             touch_nav_start_dist_ = touch_nav_last_dist_ = d;
             touch_nav_latched_     = false;
             touch_nav_scaling_     = false;
@@ -478,7 +478,7 @@ void GuiInputCore::touch_down(int32_t id, double x, double y,
                 const double d  = std::hypot(touch_nav_x2_ - touch_nav_x1_,
                                              touch_nav_y2_ - touch_nav_y1_);
                 touch_nav_start_cx_   = touch_nav_last_cx_   = cx;
-                touch_nav_start_cy_   = touch_nav_last_cy_   = cy;
+                touch_nav_start_cy_   = cy;
                 touch_nav_start_dist_ = touch_nav_last_dist_ = d;
                 touch_nav_scaling_     = false;
                 touch_nav_frame_dirty_ = false;
@@ -615,7 +615,7 @@ void GuiInputCore::touch_up(int32_t id, int64_t event_ms) {
                 touch_nav_id2_     = 0;
                 touch_nav_x2_ = touch_nav_y2_ = 0.0;
                 touch_nav_start_cx_   = touch_nav_last_cx_   = touch_nav_x1_;
-                touch_nav_start_cy_   = touch_nav_last_cy_   = touch_nav_y1_;
+                touch_nav_start_cy_   = touch_nav_y1_;
                 touch_nav_start_dist_ = touch_nav_last_dist_ = 0.0;
                 // AND THE TRANSITION ANNOUNCES ITSELF, even where nothing
                 // moved. The GUI learns the pinch is over from a delivered
@@ -776,10 +776,8 @@ void GuiInputCore::deliver_touch_nav_frame(bool deliver_even_if_no_op,
                                            bool rebased) {
     // SINGLE-FINGER NAV (the phone model) forks these three reads and the
     // latch: the finger is the centroid and the distance stays 0.0, so the
-    // ratio guard delivers 1.0 and the pair's ratio gives one finger no zoom
-    // (the barrel's zoom is its own, the GUI's stylus_scale_step on the
-    // frame's y); the pair asks the scale detector's tests instead of the
-    // travel latch.
+    // ratio guard delivers 1.0 and one finger pans and cannot zoom; the pair
+    // asks the scale detector's tests instead of the travel latch.
     // Everything downstream is shared.
     const double cx   = touch_nav_single_
                             ? touch_nav_x1_
@@ -826,7 +824,6 @@ void GuiInputCore::deliver_touch_nav_frame(bool deliver_even_if_no_op,
             touch_nav_scaling_    = false;
             touch_nav_start_dist_ = dist;
             touch_nav_last_cx_    = cx;
-            touch_nav_last_cy_    = cy;
             touch_nav_last_dist_  = dist;
             return;
         }
@@ -862,9 +859,7 @@ void GuiInputCore::deliver_touch_nav_frame(bool deliver_even_if_no_op,
             ? dist / touch_nav_last_dist_
             : 1.0;
     const double dx = cx - touch_nav_last_cx_;
-    const double dy = cy - touch_nav_last_cy_;
     touch_nav_last_cx_   = cx;
-    touch_nav_last_cy_   = cy;
     touch_nav_last_dist_ = dist;
     // A no-op frame delivers nothing — with TWO exemptions, passed in by
     // their sites alone (each site's own record) — and the pair's scale
@@ -875,24 +870,13 @@ void GuiInputCore::deliver_touch_nav_frame(bool deliver_even_if_no_op,
     // single-finger nav (set_ctrl), whose frame carries the new bit so
     // the one-finger zoom's pivot seats or clears at the edge. Nothing else
     // may set the flag: a stream of zero-delta frames is noise the GUI would
-    // have to filter again. UNDER THE BARREL A SINGLE-FINGER FRAME MOVED ON
-    // y ALONE IS NO NO-OP (architect 2026-12-01): the barrel's zoom reads the
-    // pen's y, one step per event as Android's stylus scale is fed
-    // (kStylusScaleFactor, app_state.h), so with the live ctrl bit (the bit
-    // the frame carries) such a frame is delivered; without it the pan reads
-    // no y and the frame is suppressed as any no-op, and a pair's centroid
-    // travel is discarded whole. The bases above advance on a suppressed
-    // frame too, so the ctrl edge's exempt frame measures dy 0 and the
-    // stylus scale's anchor is the edge's own place.
-    const bool y_step = touch_nav_single_ && mod_ctrl_ && dy != 0.0;
-    if (dx == 0.0 && !y_step && ratio == 1.0 && !announce) return;
+    // have to filter again.
+    if (dx == 0.0 && ratio == 1.0 && !announce) return;
     touch_nav_delivered_ = true;
     if (touch_nav_update_hook_) {
         GuiTouchNavFrame frame;
         frame.cx         = cx;
         frame.dx         = dx;
-        frame.cy         = cy;
-        frame.dy         = dy;
         frame.dist_ratio = ratio;
         // The finger count is the GUI's one fork (contract at
         // GuiTouchNavFrame, gui_input.h): it discards dx on a two-finger
@@ -923,13 +907,7 @@ void GuiInputCore::end_touch_nav_gesture(bool deliver_final_frame) {
     //     a gesture whose only crossing motion batches with the up act at
     //     all: with no prior update delivered, dropping that frame
     //     would erase the crossing, owe no end hook, and make the whole
-    //     gesture silently do nothing. UNDER THE BARREL THE LIFT IS NO
-    //     SAMPLE (architect 2026-12-01, Android's stylus-button scale,
-    //     kStylusScaleFactor in app_state.h): ScaleGestureDetector
-    //     .onTouchEvent returns at ACTION_UP before it reads a span, so the
-    //     zoom stops at the last move, and a single-finger frame under the
-    //     ctrl bit staged by the lift is dropped as a hard end's is; the
-    //     plain pan's lift delivers as above.
+    //     gesture silently do nothing.
     //   * HARD ENDS (touch_cancel / touch-capability loss, false): the
     //     staged frame is DROPPED deliberately — the window system's claim
     //     means that motion retroactively was not ours — and the end hook still
@@ -947,8 +925,7 @@ void GuiInputCore::end_touch_nav_gesture(bool deliver_final_frame) {
     //     or not), which is exactly the condition this end hook is owed on,
     //     and the hook clears it (the pen's retained anchor is kept only
     //     inside the pen's own lift, never at a cancel or a capability loss).
-    if (deliver_final_frame && touch_nav_frame_dirty_ &&
-        !(touch_nav_single_ && mod_ctrl_)) {
+    if (deliver_final_frame && touch_nav_frame_dirty_) {
         touch_nav_frame_dirty_ = false;
         deliver_touch_nav_frame(/*deliver_even_if_no_op=*/false);
     }
@@ -1079,7 +1056,7 @@ void GuiInputCore::forget_touch_state() {
     touch_nav_x1_ = touch_nav_y1_ = 0.0;
     touch_nav_x2_ = touch_nav_y2_ = 0.0;
     touch_nav_start_cx_ = touch_nav_start_cy_ = touch_nav_start_dist_ = 0.0;
-    touch_nav_last_cx_ = touch_nav_last_cy_ = touch_nav_last_dist_ = 0.0;
+    touch_nav_last_cx_ = touch_nav_last_dist_ = 0.0;
     touch_nav_latched_ = touch_nav_delivered_ = touch_nav_frame_dirty_ = false;
     touch_nav_scaling_ = false;
 }
