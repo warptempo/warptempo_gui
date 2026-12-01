@@ -56,7 +56,10 @@
         MaterialShapeDrawable in the card's shape that MaterialCardView draws
         over its container) to color/list_item_fill.xml, so a checked row's
         hover composes over its selected container; the same style takes the
-        card's hover lift off, as Material's list item has none.
+        card's hover lift off, as Material's list item has none. The card's
+        stock ripple, which on this tablet does draw a hover of its own (24 %),
+        never sees the hovered state (HoverFill.listItemCard, at each site
+        that makes such a row), so the fill is the card's whole hover.
      4. A LISTVIEW ROW (the popup menus' rows, the alert dialog's single-choice
         rows: the project picker, the value list): its background is
         color/list_item_fill.xml, through the theme's listMenuViewStyle and

@@ -14,6 +14,7 @@ import androidx.appcompat.app.AppCompatDialog;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.listitem.ListItemViewHolder;
 import java.util.Collections;
@@ -351,6 +352,7 @@ final class PickerSettingsSurface implements UiSurface {
         RowHolder(@NonNull View itemView) {
             super(itemView);
             card = itemView.findViewById(R.id.picker_settings_row_card);
+            HoverFill.listItemCard((MaterialCardView) card);
             name = itemView.findViewById(R.id.picker_settings_row_name);
             value = itemView.findViewById(R.id.picker_settings_row_value);
         }

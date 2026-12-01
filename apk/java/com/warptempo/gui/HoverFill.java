@@ -1,19 +1,24 @@
 package com.warptempo.gui;
 
 import android.content.res.ColorStateList;
+import android.graphics.drawable.DrawableWrapper;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.ListAdapter;
 import android.widget.ListView;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 
 /**
- * THE HOVER'S TWO CODE ROADS (architect 2026-11-30, every interactive control
- * of the chrome shows Material's hovered state; res/values/hover.xml's head is
- * THE RULE, and its roads 2 and 4 are these): where a resource alone cannot
- * give a control the hovered fill, the site that builds the control calls one
- * of these once.
+ * THE HOVER'S CODE ROADS (architect 2026-11-30, every interactive control of
+ * the chrome shows Material's hovered state; res/values/hover.xml's head is
+ * THE RULE, and its roads 2 and 4 and the code half of road 3 are these):
+ * where a resource alone cannot give a control its hover, the site that
+ * builds the control calls one of these once.
  *
  * <p>{@link #container}: A BUTTON WITH A FILLED CONTAINER (the view pairs'
  * tonal members). A color state list names one color per state and cannot
@@ -25,10 +30,116 @@ import com.google.android.material.color.MaterialColors;
  * single-choice list's). A row is not clickable, the list takes its taps, so
  * the row never takes the hovered state by itself (View.isHoverable); its fill
  * is its background (hover.xml's styles), and this gives it the state.
+ *
+ * <p>{@link #listItemCard}: A LIST ITEM CARD'S STOCK RIPPLE, kept from the
+ * hover so that the card's hover is its fill alone (hover.xml's road 3).
  */
 final class HoverFill {
 
     private HoverFill() {}
+
+    /**
+     * The layer of the card's clickable foreground that holds its ripple:
+     * MaterialCardViewHelper.getClickableForeground builds that LayerDrawable
+     * as {ripple, foregroundContentDrawable, checkedIcon} (Material Components
+     * 1.14.0), and nothing of the helper replaces a layer but the checked
+     * icon's (setCheckedIcon, by its layer id).
+     */
+    private static final int CARD_RIPPLE_LAYER = 0;
+
+    /**
+     * Keeps THE CARD'S STOCK RIPPLE FROM THE HOVER (architect 2026-12-01: the
+     * card lists' hover is brought to the same 8 % as every other control's):
+     * the ripple never receives state_hovered, and its press, its focus and
+     * its wave stay the library's.
+     *
+     * <p>WHY THE STATE AND NOT THE COLOR: measured on this tablet, the card's
+     * ripple draws its hover at 24 % (the hovered color's 0.40 times 0.6, where
+     * AOSP's RippleDrawable gives the hover 0.2), stacked on the fill; and a
+     * ripple whose hovered color is transparent still blips at the hover's
+     * exit, its background opacity having run under an invisible color and
+     * fading out in the resting one. RippleDrawable.onStateChange starts its
+     * background only from state_hovered or state_focused
+     * (setBackgroundActive), so a ripple that never sees state_hovered draws
+     * nothing for the hover, entry or exit.
+     *
+     * <p>THE SEAT: the ripple's own layer of the card's clickable foreground
+     * (the card's foreground is an InsetDrawable over that LayerDrawable),
+     * replaced by a wrapper around the same RippleDrawable. Every road the
+     * state takes to the ripple runs through that layer: the card's own
+     * drawable state, which a list item card duplicates from its
+     * ListItemLayout (the list item style's duplicateParentState), reaches its
+     * foreground, which hands it to each layer (LayerDrawable.onStateChange).
+     * The seat survives every re-seat the library makes: the helper builds the
+     * ripple and the LayerDrawable once and keeps them (getClickableForeground),
+     * MaterialCardViewHelper.updateClickable (run by setClickable and
+     * onAttachedToWindow) swaps that same LayerDrawable in and out of the
+     * InsetDrawable, updateInsets wraps that same LayerDrawable in a new
+     * InsetDrawable, and the helper's own ripple field still names the real
+     * RippleDrawable, so setRippleColor (updateRippleColor) and
+     * forceRippleRedraw act on it as stock.
+     *
+     * <p>WHAT KEEPS THE REAL STATE: the card's background (its color list,
+     * m3_list_item_background_color_selector, names no hovered state; its
+     * shape list, m3_list_item_shape_state_list, rounds the hovered row), the
+     * foregroundContentDrawable (the same shape list, and the fill of road
+     * 3), the checked icon (the list item style's @null) and the focus ring
+     * (FocusRingDrawable, a further layer, answering focus alone): each is its
+     * own layer or the card's background, not under the wrapper. And the
+     * ripple's mask, the foregroundShapeDrawable that shapes its wave from the
+     * same shape list: the wrapper hands it the real state after the ripple
+     * has handed it the stripped one, so a wave fading after a lift under the
+     * pen stays clipped to the hovered row's rounding, as stock's.
+     *
+     * <p>Called once for every list item card of the app, at the site that
+     * makes its row (the settings page, the trim presets and the BPM form, the
+     * render player): every such card is clickable from its layout, so its
+     * clickable foreground stands from its construction.
+     */
+    static void listItemCard(MaterialCardView card) {
+        final LayerDrawable layers =
+                (LayerDrawable) ((InsetDrawable) card.getForeground()).getDrawable();
+        final RippleWithoutHover wrapper = new RippleWithoutHover(
+                (RippleDrawable) layers.getDrawable(CARD_RIPPLE_LAYER));
+        layers.setDrawable(CARD_RIPPLE_LAYER, wrapper);
+        wrapper.setLayoutDirection(layers.getLayoutDirection());
+        wrapper.setVisible(layers.isVisible(), false);
+        wrapper.setState(layers.getState());
+    }
+
+    /**
+     * The ripple's wrapper ({@link #listItemCard} says why): every other call
+     * reaches the ripple as DrawableWrapper hands it on (draw, bounds,
+     * hotspot, visibility, jumpToCurrentState).
+     */
+    private static final class RippleWithoutHover extends DrawableWrapper {
+
+        RippleWithoutHover(RippleDrawable ripple) {
+            super(ripple);
+        }
+
+        @Override
+        protected boolean onStateChange(int[] state) {
+            final RippleDrawable ripple = (RippleDrawable) getDrawable();
+            final boolean rippleChanged = ripple.setState(withoutHover(state));
+            final boolean maskChanged =
+                    ripple.findDrawableByLayerId(android.R.id.mask).setState(state);
+            return rippleChanged || maskChanged;
+        }
+
+        private static int[] withoutHover(int[] state) {
+            int kept = 0;
+            for (int s : state) {
+                if (s != android.R.attr.state_hovered) ++kept;
+            }
+            final int[] out = new int[kept];
+            int n = 0;
+            for (int s : state) {
+                if (s != android.R.attr.state_hovered) out[n++] = s;
+            }
+            return out;
+        }
+    }
 
     /**
      * Gives the button a backgroundTint list that is its stock one with THE

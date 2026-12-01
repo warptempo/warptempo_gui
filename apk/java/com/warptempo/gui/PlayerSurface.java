@@ -396,6 +396,7 @@ final class PlayerSurface implements UiSurface {
         public ListItemViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
             final View view = LayoutInflater.from(parent.getContext())
                     .inflate(R.layout.player_surface_row, parent, false);
+            HoverFill.listItemCard(view.findViewById(R.id.player_row_card));
             return new ListItemViewHolder(view);
         }
 
