@@ -250,7 +250,8 @@ final class PlayerSurface implements UiSurface {
 
         nameLeave();
         dialog.show();
-        hub.inFront(dialog);
+        // The page's timed notices stand above its foot row of keys and scrub.
+        hub.inFront(dialog, dialog.findViewById(R.id.player_foot));
         HoverLayer.seat(dialog);
     }
 

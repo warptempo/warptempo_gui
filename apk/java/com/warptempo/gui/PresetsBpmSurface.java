@@ -279,7 +279,8 @@ final class PresetsBpmSurface implements UiSurface {
             });
             bind(model);
             dialog.show();
-            hub.inFront(dialog);
+            // The page's timed notices stand above its foot row of buttons.
+            hub.inFront(dialog, buttonRow);
             HoverLayer.seat(dialog);
         }
 

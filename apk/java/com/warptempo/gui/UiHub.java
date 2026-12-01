@@ -81,7 +81,9 @@ import java.util.List;
  * <li>hub.inFront(dialog), right after every show() of a dialog of the
  *   surface's own (a question, an editor, a page): THE FRONT
  *   WINDOW's registry, which NoticeSurface raises a timed card in (the
- *   registry's comment below). hub.anchorNotices(view) seats the timed cards
+ *   registry's comment below); hub.inFront(dialog, foot) for a page with
+ *   keys at its foot (the render player, the trim presets), whose timed
+ *   cards stand above that foot. hub.anchorNotices(view) seats the timed cards
  *   above a view that floats over the canvas (the marker's editor row), and
  *   hub.anchorNotices(null) when it goes (the notices then let go of a timed
  *   card seated above it: hub.onNoticeAnchorGone, NoticeSurface's).
@@ -171,20 +173,43 @@ final class UiHub {
     // window the user is looking at; stock makes a snackbar on a view of the
     // window in front): every dialog a surface showed, newest last (a later
     // window stands over an earlier one, and a dialog shown again comes to
-    // the top), and the view the cards stand above in the activity's own
-    // window while one floats over the canvas. A DIALOG LEAVES THE FRONT BY
-    // ITS DISMISSAL ITSELF, whoever made it (the model, Back, a tap
-    // outside): Dialog.isShowing turns false at once, frontDialog's walk
-    // passes over it, and every entry no longer showing is dropped at the
-    // next inFront and by that walk, so the registry holds no window that
-    // has gone beyond the next show or notice. UI thread only.
-    private final List<Dialog> fronts = new ArrayList<>();
+    // the top), each with the foot its timed cards stand above (null: the
+    // window's own foot), and the view the cards stand above in the
+    // activity's own window while one floats over the canvas. A DIALOG
+    // LEAVES THE FRONT BY ITS DISMISSAL ITSELF, whoever made it (the model,
+    // Back, a tap outside): Dialog.isShowing turns false at once,
+    // front()'s walk passes over it, and every entry no longer showing is
+    // dropped at the next inFront and by that walk, so the registry holds no
+    // window that has gone beyond the next show or notice. UI thread only.
+    private static final class Front {
+        final Dialog dialog;
+        final View foot;
+
+        Front(Dialog dialog, View foot) {
+            this.dialog = dialog;
+            this.foot = foot;
+        }
+    }
+
+    private final List<Front> fronts = new ArrayList<>();
     private View noticeAnchor;
 
     /** `dialog`, just shown, is the window in front while it shows. */
     void inFront(Dialog dialog) {
-        fronts.removeIf(d -> d == dialog || !d.isShowing());
-        fronts.add(dialog);
+        inFront(dialog, null);
+    }
+
+    /**
+     * `dialog`, just shown, is the window in front while it shows, and its
+     * timed cards stand above `foot`, a view of its own window: the bottom
+     * controls of a page that has them (architect 2026-12-01; Material
+     * Components 1.14.0, docs/components/Snackbar.md, "Anchoring snackbar":
+     * a snackbar sits at its parent's bottom edge, and setAnchorView places
+     * it above bottom controls).
+     */
+    void inFront(Dialog dialog, View foot) {
+        fronts.removeIf(f -> f.dialog == dialog || !f.dialog.isShowing());
+        fronts.add(new Front(dialog, foot));
     }
 
     // The notices' road for an anchor that goes (NoticeSurface.attach).
@@ -212,10 +237,10 @@ final class UiHub {
     }
 
     // The newest dialog still showing, null with none.
-    private Dialog frontDialog() {
+    private Front front() {
         for (int i = fronts.size() - 1; i >= 0; --i) {
-            final Dialog d = fronts.get(i);
-            if (d.isShowing() && d.getWindow() != null) return d;
+            final Front f = fronts.get(i);
+            if (f.dialog.isShowing() && f.dialog.getWindow() != null) return f;
             fronts.remove(i);
         }
         return null;
@@ -227,17 +252,22 @@ final class UiHub {
      * where no dialog shows.
      */
     View noticeParent() {
-        final Dialog d = frontDialog();
-        return d == null ? root : d.getWindow().findViewById(android.R.id.content);
+        final Front f = front();
+        return f == null ? root : f.dialog.getWindow().findViewById(android.R.id.content);
     }
 
     /**
-     * THE VIEW A SNACKBAR STANDS ABOVE (setAnchorView): in the activity's
-     * window the floating view anchorNotices named, else the main page's
-     * bottom row; in a dialog's window none, the window's foot.
+     * THE VIEW A SNACKBAR STANDS ABOVE (setAnchorView), always a view of the
+     * window noticeParent names (the library measures the anchor's top
+     * against its parent's bottom on the screen, BaseTransientBottomBar
+     * .calculateBottomMarginForAnchorView): in the activity's window the
+     * floating view anchorNotices named, else the main page's bottom row; in
+     * a dialog's window the foot its inFront named, else none, the window's
+     * foot.
      */
     View noticeAnchor() {
-        if (frontDialog() != null) return null;
+        final Front f = front();
+        if (f != null) return f.foot;
         return noticeAnchor != null ? noticeAnchor : root.findViewById(R.id.bottom_row);
     }
 
