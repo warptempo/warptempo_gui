@@ -2166,8 +2166,9 @@ drawings are vector drawables of Material Symbols, and resvg (§15) left the bui
 
 ### 17.6 What is NOT verified
 
-Nothing of this section has run. The Mac that wrote the port compiles and links the native half and assembles
-the Java half; it has no emulator and no tablet. Before the port's arc the spike (the activity, the bridge, the
+This section was written before anything of it had run (the port has stood on the tablet since 2026-11-30). The
+Mac that wrote the port compiles and links the native half and assembles the Java half; it has no emulator and
+no tablet. Before the port's arc the spike (the activity, the bridge, the
 `SurfaceView`, six keys) ran on the tablet and held the beat (599 frames in 12 s, 45.6 a second, none dropped).
 The first glass of the whole port is the architect's: the launch and the canvas's first frame, the keys, each
-surface, the hover fills, the editor's row above the system's keyboard, the fling at the walls.
+surface, the hover, the editor's row above the system's keyboard, the fling at the walls.
