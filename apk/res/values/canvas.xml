@@ -13,7 +13,8 @@
      THE PRESS, pressed_state_layer_opacity below: 0.10, Material Components
      1.14.0's m3_sys_state_pressed_state_layer_opacity as its res/values
      writes it: the sweep highlight, the swept span of the waveform under a
-     held pointer (src/gui/paint_handler.cpp's paint_sweep_highlight).
+     held pointer (src/gui/paint_handler.cpp's paint_sweep_highlight), and
+     the pressed tone of the trim bar's held part.
 
      The library's dimens are not read: values-v21 and values-v28 set both
      again for RippleDrawable, which draws a state at a fraction of its

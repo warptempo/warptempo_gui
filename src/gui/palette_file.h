@@ -18,9 +18,9 @@
 // and their lengths (program_spec.h) — and gives no color.
 //
 // GuiPalette (render.h) holds the canvas column's tones in one struct — THE
-// LANES' AND THE LABELS' first (the selection's fill, the body tone, the
-// trim bar's caps, the labels' two inks, the ruler, the marker lane, the
-// trim bar, the well's lines, the score's pane; materials.h's head), THE
+// LANES' AND THE LABELS' first (the body tone, the labels' two inks, the
+// ruler, the marker lane, the trim bar's trough and its three lines' three
+// states, the well's lines, the score's pane; materials.h's head), THE
 // PROGRAM'S after them (the canvas, its center lines, the markers' chips,
 // hovers and stem, the playhead's head and stem, the hover line, the
 // scanner, the sweep highlight), and the erase's `face` — so every painter
@@ -50,9 +50,7 @@ struct GuiPaletteFill {
 };
 inline constexpr GuiPaletteFill kGuiPaletteFill[] = {
     // THE LANES AND THE LABELS.
-    {&GuiPalette::selected_fill,   &GuiThemeTones::selection_fill},
     {&GuiPalette::body_face,       &GuiThemeTones::body_face},
-    {&GuiPalette::trim_cap_face,   &GuiThemeTones::trim_cap_face},
     {&GuiPalette::sidebar_text,    &GuiThemeTones::sidebar_text},
     {&GuiPalette::text_dim,        &GuiThemeTones::text_dim},
     {&GuiPalette::ruler_face,      &GuiThemeTones::ruler_face},
@@ -62,6 +60,8 @@ inline constexpr GuiPaletteFill kGuiPaletteFill[] = {
     {&GuiPalette::trim_bar_face,   &GuiThemeTones::trim_bar_face},
     {&GuiPalette::trim_span_face,  &GuiThemeTones::trim_span_face},
     {&GuiPalette::trim_span_hover_face, &GuiThemeTones::trim_span_hover_face},
+    {&GuiPalette::trim_span_pressed_face,
+     &GuiThemeTones::trim_span_pressed_face},
     {&GuiPalette::well_border,     &GuiThemeTones::well_border},
     {&GuiPalette::score_pane_face, &GuiThemeTones::score_pane_face},
     // THE PROGRAM.

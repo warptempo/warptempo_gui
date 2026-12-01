@@ -920,7 +920,7 @@ struct RegionDragState {
     // left of the anchor, so the pen sets the begin, false when right of it,
     // so it sets the end; a write whose two frames are equal keeps the
     // side it had (false before any). Read by trim_bar_look's `swept`, the
-    // cap that wears `selected_fill` while the sweep stands written; the
+    // cap that wears the pressed tone while the sweep stands written; the
     // write that changes it is an accepted write, whose lane damage covers
     // the cap changing sides (apply_region_drag_motion).
     bool    moving_begin = false;
@@ -1740,13 +1740,13 @@ struct DoubleClickCandidate {
 // lifted, is the same tap as a quick one. This record is THE DOUBLE TAP'S
 // FIRST HALF, written at the press because only the LIFT can tell a tap from
 // a drag.
-// WHERE IT STARTS: a PLAIN press anywhere on the trim bar's lane — the pill's
-// ends, its body, or the bare trough beside it — the whole lane
+// WHERE IT STARTS: a PLAIN press anywhere on the trim bar's lane — an end's
+// zone, the body between, or the bare trough beside them — the whole lane
 // (trim_bar_press_area: the lane's rows on the waveform area's columns, the
-// panel's whole width): the gesture
-// frames rather than grabs, so the pill is no boundary for it. A press in an
-// end's grab zone or on the bridge arms its pending drag beside this record
-// (route_trim_bar_press; the zones reach past the bounds, render.h's THE
+// panel's whole width): the gesture frames rather than grabs, so the drawn
+// lines are no boundary for it. A press in an end's grab zone or on the
+// bridge arms its pending drag beside this record (route_trim_bar_press; the
+// zones reach past the bounds, render.h's THE
 // TRIM BAR'S CAPS AND GRABS); one on the bare trough beyond them arms this
 // alone, and ends as the consumed nothing a trim-bar tap is. In
 // a locked tab and in the `h` view too, framing being navigation. The
@@ -1756,16 +1756,16 @@ struct DoubleClickCandidate {
 // agree"; PendingMarkerPress's seed, on_button_release): ANY LIFT THAT NEVER
 // BECAME A DRAG IS A DOUBLE TAP'S FIRST TAP. The record survives to the lift
 // only while the pointer's REAL travel from the press stays within the drag
-// gate (travel_passes_slop), drag_moved_threshold_px — the distance the pill's
+// gate (travel_passes_slop), drag_moved_threshold_px — the distance the bar's
 // drag begins at and the gate a flag's drag reads, so the bar and a marker
 // have one slop: a motion reaching it drops the record (on_motion),
-// on the pill beginning its drag and on the bare trough nothing, so a press
-// that moved that far and came back seeds nothing. The lift (the one
+// on a zone or the bridge beginning its drag and on the bare trough nothing, so
+// a press that moved that far and came back seeds nothing. The lift (the one
 // resolver) seeds where the record still stands and no trim drag went live,
-// wherever inside the gate it lifts, AT THE PRESS'S PLACE — the marker's
-// choice and its reason: the pairing stays press-to-press, and the touch
-// layer's release carries the finger's last position while the press carries
-// the down point — WITH BOTH STAMPS, the lift's and the press's (the window's
+// wherever inside the gate it lifts, AT THE PRESS'S PLACE — the marker's choice
+// and its reason: the pairing stays press-to-press, and the touch layer's
+// release carries the finger's last position while the press carries the down
+// point — WITH BOTH STAMPS, the lift's and the press's (the window's
 // two tests, double_tap_timeout_ms). The second press pairs within
 // double_click_slack_px of that place (double_tap_at). A press that is a double tap's second frames at
 // the press and writes no record at all (the rule at DoubleClickSurface).
@@ -5528,23 +5528,22 @@ struct AppState {
     FaceFades face_fades;
 
     // THE TRIM BAR'S HOVER — THE PART OF THE BAR THE HOVERING PEN IS OVER
-    // (architect 2026-11-19 / 2026-11-20: "The end caps would appear
-    // when hovering the body ... when you're hovering the end caps, the body
-    // loses the hover"; the look and the one table at render.h's
+    // (architect 2026-11-19 / 2026-11-20: "when you're hovering the end caps,
+    // the body loses the hover"; the look and the one table at render.h's
     // trim_bar_tones). NOT ONE OF FaceFades' FACES (those are the markers'
     // cues, keyed, listed and repainted into the flag cache), BUT ON THEIR
-    // CURVE (architect 2026-12-01: the canvas's hovers "should move like
-    // the other parts"): ONE HOVER STRENGTH, `fade`, a FaceFades record of
-    // its own (its retarget and its value are the curve's one statement,
-    // FaceFades' head; its face none), drives the bar's whole hover picture
-    // — the caps' presence and the hover layer on the part under the pen
+    // CURVE (architect 2026-12-01: the canvas's hovers "should move like the
+    // other parts"): ONE HOVER STRENGTH, `fade`, a FaceFades record of its own
+    // (its retarget and its value are the curve's one statement, FaceFades'
+    // head; its face none), drives the bar's whole hover picture — the hover
+    // layer on the part under the pen, a cap or the line between the caps
     // (render.h's trim_bar_tones). Its bodies are GuiInputHandler's
     // (input_pointer.cpp): THE WALK, walk_trim_bar_hover — run inside
     // walk_hover_face, so it has the faces' four callers (on_motion's head,
-    // on_button_press's walk, the tick, the pointer-leave hook) — its
-    // settle beside settle_face_fades, ahead of every frame, and ITS CLOCK
-    // in the faces' (tick_face_fades: the fade's value stored at each tick,
-    // the painter reading the stored strength, never a clock).
+    // on_button_press's walk, the tick, the pointer-leave hook) — its settle
+    // beside settle_face_fades, ahead of every frame, and ITS CLOCK in the
+    // faces' (tick_face_fades: the fade's value stored at each tick, the
+    // painter reading the stored strength, never a clock).
     //   `part` the part under the pen as the press reads it (an end's grab
     //     zone or the bridge, TrimBarHit), under the gate
     //     hover_admitted_on_main_page — the pen in range, no contact, no
@@ -5561,26 +5560,13 @@ struct AppState {
     //     has landed. `fade` THE STRENGTH: the bar's arrival from no part
     //     turns it toward Hover (an entry from nothing), its leave to no part
     //     toward Rest (the exit's drop, then the fade); A MOVE BETWEEN PARTS
-    //     keeps the strength and moves the layer to the new part at once,
-    //     the caps standing (the bar is one hover; the parts are where its
-    //     layer stands). Every stored step of the strength damages the trim
-    //     lane, once (the clock).
-    //   `caps_whole` THE CAPS ACROSS THE BAR'S OWN PRESS (architect
-    //     2026-12-01): the caps belong to the press's picture as well as the
-    //     hover's, so across a press and its lift their presence is
-    //     continuous, as the chrome's hovered shape is (only its state layer
-    //     restarts). AN ENTRY THAT FOLLOWS THE BAR'S OWN PRESS OR SWEEP —
-    //     `after_press`, set where the held or swept look is installed
-    //     (arm_pending_trim_drag, the sweep's first accepted trim write) and
-    //     dropped by the first walk with no contact, the lift's — KEEPS BOTH
-    //     CAPS STANDING WHOLE in their resting cap tone while the hover layer
-    //     on the part under the pen runs from nothing (render.h's
-    //     trim_bar_tones); every other entry, the pen arriving over the bar,
-    //     fades the caps in with the layer. An exit clears it: the caps go
-    //     with the layer from where it stands. So a tap on the bar shows the
-    //     held look, then at the lift the caps whole and the layer ramping
-    //     in, no frame without caps (the press, the lift and the walk run in
-    //     one delivery each, the held look standing until the lift's).
+    //     keeps the strength and moves the layer to the new part at once
+    //     (the bar is one hover; the parts are where its layer stands). AT
+    //     THE LIFT OF THE BAR'S OWN PRESS the held look goes and the entry
+    //     that follows runs the layer from nothing, as the chrome's state
+    //     layer restarts after a press; the three lines stand throughout.
+    //     Every stored step of the strength damages the trim lane, once
+    //     (the clock).
     //   AT THE LIFT OF THE BAR'S OWN GRAB THE WALK ANSWERS ON THE ZONES LAST
     //     PAINTED, as every hover does (ON SCREEN IS AS PAINTED; architect
     //     2026-11-30: the canvas's hover follows the platform's hover alone,
@@ -5592,7 +5578,7 @@ struct AppState {
     //     the lift paints the part the pen's place has in those zones — the
     //     held part itself wherever the bound kept up with the pen (a tap on
     //     a part moved nothing, so its answer is exact); another part or
-    //     none, the caps changing with it, where the pen outran the bound or
+    //     none, the layer moving with it, where the pen outran the bound or
     //     the drag ran on past a wall or past the partner — and that frame
     //     publishes the new zones, on which the next walk, the tick's or a
     //     hover report's, answers (one more lane damage where it differs),
@@ -5601,43 +5587,41 @@ struct AppState {
     //     2026-11-20): the pen's HOVER_EXIT comes about a millisecond ahead of
     //     its tip DOWN, in a delivery of its own (input_core.h's THE POINTER
     //     LEAVE'S THREE FIRES), and a part cleared at that leave would let a
-    //     frame painted in the gap show the bare pill between the hover look
-    //     and the held look: an exit begun at the leave would show its drop in
-    //     that frame (a marker's face takes the same exit at the leave as at
-    //     the contact, so it needs no hold). So a POINTER LEAVE (the hook's
-    //     one road, the HOVER_EXIT and every other leave alike: it carries no
-    //     reason) does not clear a standing part: it stamps monotonic_ms()
-    //     here (stamp_trim_bar_leave), the hover's own clock, and the walk
-    //     keeps the part, damaging nothing, while the stamp is younger than
-    //     kTrimBarLeaveHoldMs, the pointer still out, no contact down and the
-    //     terms a press there needed still holding (the main page taking a
-    //     press at the place, the bar's own). THE STAMP GOES ON EVERY ROAD, by
-    //     whichever comes first: the first TICK that finds it that old (the
-    //     walk drops the part, one lane damage); a press (its walk under the
-    //     held bit answers none, and the bar's own arm installs the held look
-    //     in the same delivery); a motion (the pointer back in: the walk
-    //     answers the truth, the same part again costing nothing); any write
-    //     of the part (set_trim_bar_hover clears it: the settle's veil, `h`
-    //     view, cold stash, load or live drag, all at once as ever). While it
-    //     stands the pen is OUT, so no press can land without a new motion or
-    //     a DOWN, which resolve it: the part painted is the one a press there
-    //     would have taken a moment ago.
+    //     frame painted in the gap show the part dropped toward rest between
+    //     the hover look and the held look: an exit begun at the leave would
+    //     show its drop in that frame (a marker's face takes the same exit at
+    //     the leave as at the contact, so it needs no hold). So a POINTER LEAVE
+    //     (the hook's one road, the HOVER_EXIT and every other leave alike: it
+    //     carries no reason) does not clear a standing part: it stamps
+    //     monotonic_ms() here (stamp_trim_bar_leave), the hover's own clock,
+    //     and the walk keeps the part, damaging nothing, while the stamp is
+    //     younger than kTrimBarLeaveHoldMs, the pointer still out, no contact
+    //     down and the terms a press there needed still holding (the main page
+    //     taking a press at the place, the bar's own). THE STAMP GOES ON EVERY
+    //     ROAD, by whichever comes first: the first TICK that finds it that old
+    //     (the walk drops the part, one lane damage); a press (its walk under
+    //     the held bit answers none, and the bar's own arm installs the held
+    //     look in the same delivery); a motion (the pointer back in: the walk
+    //     answers the truth, the same part again costing nothing); any write of
+    //     the part (set_trim_bar_hover clears it: the settle's veil, `h` view,
+    //     cold stash, load or live drag, all at once as ever). While it stands
+    //     the pen is OUT, so no press can land without a new motion or a DOWN,
+    //     which resolve it: the part painted is the one a press there would
+    //     have taken a moment ago.
     struct TrimBarHover {
         // Two of the platform's 5 ms ticks, under half a 22.2 ms beat
         // (kFrameBeat): the DOWN that follows a HOVER_EXIT lands about 1 ms
-        // after it (traced 2026-10-10), well inside; the tick that finds a
-        // real leave's stamp this old falls 10 to 15 ms after the leave,
-        // under one beat, so a real leave keeps the caps at most one frame
-        // longer than an immediate clear would. An ordering tolerance of the
-        // pen's own reports, no gesture's threshold: ViewConfiguration has
-        // no twin of it, so it stays ours (architect 2026-11-30, stock where
-        // Android has a value).
+        // after it (traced 2026-10-10), well inside; the tick that finds a real
+        // leave's stamp this old falls 10 to 15 ms after the leave, under one
+        // beat, so a real leave keeps the hover's look at most one frame longer
+        // than an immediate clear would. An ordering tolerance of the pen's own
+        // reports, no gesture's threshold: ViewConfiguration has no twin of it,
+        // so it stays ours (architect 2026-11-30, stock where Android has a
+        // value).
         static constexpr int64_t kTrimBarLeaveHoldMs = 10;
         TrimBarPart part = TrimBarPart::None;
         std::optional<int64_t> leave_ms;
         TrimBarPart shown = TrimBarPart::None;
-        bool after_press = false;
-        bool caps_whole  = false;
         FaceFades::Record fade{.face     = FaceFades::Face{},
                                .target   = FaceLook::Rest,
                                .fading   = false,
@@ -17065,9 +17049,9 @@ ItemViewportBasis item_viewport_basis(const AppState& app,
 //     the displayed map (displayed_or_live_target_map through
 //     displayed_trim_ms), trim_bound_column and trim_span_columns, exactly
 //     paint_trim's chain — so the highlight stands under the bar's span
-//     edge for edge, the song's walls included: under the slider's box,
-//     the bounds' own places, the pill's ink the seat inside each bound
-//     (architect 2026-11-18, render.h's THE SLIDER'S BOX AND ITS CORE).
+//     edge for edge, the song's walls included: from cap center to cap
+//     center, the bounds' own places (render.h's THE TRIM BAR IS THREE
+//     LINES).
 // THE PAINTER lays the span through the sink's blended rect at the press's
 // state-layer percent (paint_sweep_highlight, paint_handler.cpp); THE
 // DAMAGE SITES take
@@ -17120,11 +17104,12 @@ SweepHighlightChange sweep_highlight_change(
 // finger alike: the end while the pen's frame stands right of the down's,
 // the begin while it stands left of it (region_drag.moving_begin, the
 // sweep's write's own order) — the two roads that move the span, which
-// wear the accent, `selected_fill`, the sweep's on its moving end's cap AS AN END
-// HELD (architect 2026-11-20: "it should look like the end endcap
-// is being dragged b/c effectively that is what it is"), at the lift the
-// bar back to the hover's answer (the pen over the waveform: the pill
-// alone) — and `hovered` the part the hover picture stands on and `hover`
+// wear Material's pressed state layer, `trim_span_pressed_face`, the
+// sweep's on its moving end's cap AS AN END HELD (architect 2026-11-20: "it
+// should look like the end endcap is being dragged b/c effectively that is
+// what it is"), at the lift the bar back to the hover's answer (the pen
+// over the waveform: the three lines at rest) — and `hovered` the part the
+// hover picture stands on and `hover`
 // its strength, 0 to 1 on the canvas's hover curve
 // (AppState::TrimBarHover's `shown` and `fade`). The barrel's bound-set press
 // is a click until its crossing, which arms the pending, so a barrel click
@@ -17151,7 +17136,7 @@ SweepHighlightChange sweep_highlight_change(
 // clear is held but the entry's own steps. THE COST OF ONE: the lane's rect
 // across the panel, redrawn by on_redraw under that clip —
 // render_background's erase, paint_trim (the lane's ground and lines, the
-// trough, the pill and the caps, and the hit stash republished, the clip
+// trough, the three lines, and the hit stash republished, the clip
 // covering the lane), the other top-strip passes finding nothing of theirs
 // inside it — and that rect uploaded to the backbuffer's texture; the GPU draws
 // every frame whole either way (THE WHOLE DRAW, gl_canvas.cpp).
@@ -17171,9 +17156,8 @@ inline TrimBarLook trim_bar_look(const AppState& app) {
         app.region_drag.wrote_trim)
         look.swept = app.region_drag.moving_begin ? TrimBarPart::Begin
                                                   : TrimBarPart::End;
-    look.hovered    = app.trim_bar_hover.shown;
-    look.hover      = app.trim_bar_hover.strength();
-    look.caps_whole = app.trim_bar_hover.caps_whole;
+    look.hovered = app.trim_bar_hover.shown;
+    look.hover   = app.trim_bar_hover.strength();
     return look;
 }
 

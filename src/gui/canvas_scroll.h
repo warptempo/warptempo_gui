@@ -83,7 +83,7 @@
 // CATCH: its lift is no tap (a stock list swallows the click that stops a
 // fling; a contact that moves is a new pan, or with the barrel held a new
 // zoom about the retained anchor), and those rows are the whole
-// canvas, the trim trough among them, its pill placed in the song's time
+// canvas, the trim trough among them, its lines placed in the song's time
 // and panning with the lanes under it (catch_canvas_scroll). The Material
 // chrome's rows are views of their own: their touches never reach the
 // canvas, so a key's tap neither stops nor catches a fling; ANOTHER CAMERA MOVE — a zoom, a fit, a framing, a
@@ -158,7 +158,7 @@
 // ruler, the marker lane and the canvas as one picture (canvas_scroll_rect;
 // architect 2026-12-01, of the trim bar at the walls: "the trim doesn't
 // follow it. It probably should, right? Otherwise, that's the one part
-// that's untruthful": its pill stands in the song's time and pans with the
+// that's untruthful": its lines stand in the song's time and pan with the
 // lanes under it); the Material chrome does not scroll and does not stretch
 // (GuiGlCanvas::present_frame's THE STRETCH PASS, the departure from the
 // no-grid rule recorded there).

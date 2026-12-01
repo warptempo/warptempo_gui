@@ -318,7 +318,7 @@ bool trim_displayed_frame_at_mouse_x(const AppState& app,
 // A TRIM BOUND'S EXACT PLACE, waveform-relative, as the trim bar's painter
 // has it (GuiPaintHandler::paint_trim's chain on the same item basis and
 // displayed map: displayed_trim_ms, then trim_bound_column's unclamped
-// x_raw — the slider box's place, not the grab's clamp). The endcap drag's
+// x_raw — the cap's place, not the grab's clamp). The endcap drag's
 // grab offset is measured against it on the identity (begin_trim_drag; a
 // mapped domain's against trim_bound_image_place_x below).
 double trim_bound_place_x(const AppState& app, const GuiAudio& audio,
@@ -909,7 +909,7 @@ void GuiInputHandler::update_trim_drag(double mouse_x) {
             // the lane is taken whole because the bar's hit stash
             // republishes only under a clip that covers it
             // (AppState::trim_bar_hit, paint_trim's gate) — which also holds
-            // the trough and the pill, real-edged, in one clip
+            // the trough and the three lines, real-edged, in one clip
             // rectangle. The keys that read the trim are the KEYS section's,
             // published at the tick; the release's commit keeps the whole
             // waveform area (commit_trim_mutation).
@@ -1380,8 +1380,8 @@ GuiInputHandler::trim_bound_click(double mouse_x) const {
     // displayed-or-live map, null in source view, then trim_bound_column's
     // `x` on the item basis's integer span and width) — in the coordinate
     // `click_x` is in. An in-view cap is held onto the lane's last column as
-    // its grab zone is published (the EOF-wall clamp, the grabs'; the pill
-    // is drawn from the unclamped place, under a px from it there), an
+    // its grab zone is published (the EOF-wall clamp, the grabs'; the cap
+    // is drawn on the unclamped place, under a px from it there), an
     // off-screen one keeps its raw place. A tie is the
     // begin's, except right of both caps — only where they share one place —
     // where it is the end's, the cap on the click's side.
@@ -1495,7 +1495,7 @@ void GuiInputHandler::set_trim_bound_at_click_then_arm_drag(double mouse_x,
 // BOUND SET's THRESHOLD CROSSING above, which arms the same single-bound
 // pending on the bound it has just written.
 // A bound is grabbed ONLY on the trim bar (architect 2026-10-03), by its
-// END'S GRAB ZONE round the cap at that end of the pill (render.h's THE
+// END'S GRAB ZONE round the cap at that end of the span (render.h's THE
 // TRIM BAR'S CAPS AND GRABS, architect 2026-11-20) — or by the bar's
 // inter-cap bridge span (the bound's own mark being the unambiguous handle),
 // leaving the waveform purely
@@ -1516,10 +1516,9 @@ void GuiInputHandler::set_trim_bound_at_click_then_arm_drag(double mouse_x,
 // authored content, so a locked tab arms the endcap and bridge drags
 // exactly as a writable one does.
 // The two arms:
-//   CAP HIT: a press in an end's zone — a 6 U core from 1 U outside the
-//     pill's tip to the cap's cut line, and 4 U of air either side of it,
-//     from 2 U outside the bound to 12 U inside it (render.h's THE TRIM
-//     BAR'S CAPS AND GRABS, architect 2026-11-20), the zone as
+//   CAP HIT: a press in an end's zone — from 2 U outside the bound to
+//     12 U inside it (render.h's THE TRIM BAR'S CAPS AND GRABS, architect
+//     2026-11-20), the zone as
 //     published and no tolerance (hit_test_trim_endcap, itself y-gated to the
 //     trim bar lane) — arms that bound's single drag.
 //   BRIDGE: else, a press on the bar's inter-cap span (point_in_trim_bridge_span,
@@ -1585,20 +1584,16 @@ void GuiInputHandler::arm_pending_trim_drag(bool is_begin, bool both,
     app.pending_trim_drag.both     = both;
     app.pending_trim_drag.press_x  = press_x;
     app.pending_trim_drag.press_y  = press_y;
-    // THE BAR TAKES ITS HELD LOOK AT THE PRESS (architect 2026-11-17:
-    // the accent, `selected_fill`, on the
-    // part held — the body, or that end's cap — with both caps showing,
-    // architect 2026-11-20: trim_bar_look, app_state.h, and render.h's
-    // trim_bar_tones): every arm — an end's grab or the
-    // body — damages the lane now, and the look stands through the crossing
-    // into the drag until the gesture's end damages it again —
+    // THE BAR TAKES ITS HELD LOOK AT THE PRESS (architect 2026-12-01:
+    // Material's pressed state layer, `trim_span_pressed_face`, on the part
+    // held — the line between the caps, or that end's cap: trim_bar_look,
+    // app_state.h, and render.h's trim_bar_tones): every arm — an end's
+    // grab or the body — damages the lane now, and the look stands through
+    // the crossing into the drag until the gesture's end damages it again —
     // commit_trim_drag for a drag, disarm_pending_trim_drag for a press that
     // never crossed. The lane is the damage rect at both edges: it holds the
-    // pill whatever the drag did to the bounds meanwhile.
+    // three lines whatever the drag did to the bounds meanwhile.
     viewport.invalidate_rect(top_trim_row_area(app));
-    // The press's mark for the hover's entry at its lift
-    // (AppState::TrimBarHover's `caps_whole`).
-    app.trim_bar_hover.after_press = true;
     // Five fields, no captures: pointer gestures have no cancel
     // (2026-07-29 — the rule at the drag-modal gate, input_handler.cpp). The drag
     // this may become deselects at its first published bound and keeps that

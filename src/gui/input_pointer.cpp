@@ -3735,8 +3735,8 @@ void GuiInputHandler::commit_region_sweep() {
     // (sweep_highlight_rect) while the record still answers it.
     viewport.invalidate_rect(sweep_highlight_rect(app, audio));
     const bool wrote = app.region_drag.wrote_trim;
-    // THE SWEPT LOOK — the moving end's cap in `selected_fill`, both caps
-    // showing — ENDS WITH A SWEEP THAT WROTE (trim_bar_look's `swept`,
+    // THE SWEPT LOOK — the moving end's cap in the pressed tone — ENDS WITH
+    // A SWEEP THAT WROTE (trim_bar_look's `swept`,
     // app_state.h; architect 2026-11-20): its edge damages the
     // trim lane here, whatever the commit tail below damages.
     if (wrote && !app.region_drag.select)
@@ -4426,7 +4426,7 @@ void GuiInputHandler::walk_hover_face() {
 // on the bar, handle_history_mode_press: the zones and the bridge are
 // painted geometry with no grab there), and NOT THE BARREL (a barrel press
 // on the bar is the bound-set click, set_trim_bound_at_click, another act
-// than the grab the caps promise).
+// than the grab the hover promises).
 bool GuiInputHandler::trim_bar_takes_grab() const {
     return app.trim_bar_hit.published && !app.history_mode.active &&
            !pointer_barrel_held_;
@@ -4466,9 +4466,7 @@ TrimBarPart GuiInputHandler::trim_bar_part_under_pointer() const {
 // entry (from nothing, toward Hover); from one to none, an exit (the drop,
 // toward Rest), the picture staying on the part left while it fades; from
 // one part to another, the picture moves to the new part, the strength
-// kept. AN ENTRY THAT FOLLOWS THE BAR'S OWN PRESS OR SWEEP keeps the caps
-// whole, an exit lets them go with the layer (AppState::TrimBarHover's
-// `caps_whole`). The fade's steps are the clock's (tick_face_fades).
+// kept. The fade's steps are the clock's (tick_face_fades).
 void GuiInputHandler::set_trim_bar_hover(TrimBarPart part) {
     AppState::TrimBarHover& h = app.trim_bar_hover;
     h.leave_ms.reset();
@@ -4476,12 +4474,9 @@ void GuiInputHandler::set_trim_bar_hover(TrimBarPart part) {
     const int64_t now = monotonic_ms();
     if (part == TrimBarPart::None) {
         h.fade.retarget(FaceLook::Rest, now);
-        h.caps_whole = false;
     } else {
-        if (h.part == TrimBarPart::None) {
+        if (h.part == TrimBarPart::None)
             h.fade.retarget(FaceLook::Hover, now);
-            h.caps_whole = h.after_press;
-        }
         h.shown = part;
     }
     if (!h.fade.fading && h.fade.target == FaceLook::Rest)
@@ -4514,10 +4509,6 @@ void GuiInputHandler::walk_trim_bar_hover() {
     set_trim_bar_hover(hover_admitted_on_main_page() && trim_bar_takes_grab()
                            ? trim_bar_part_under_pointer()
                            : TrimBarPart::None);
-    // THE PRESS'S MARK LIVES TO THE FIRST WALK WITH NO CONTACT, the lift's
-    // (AppState::TrimBarHover's `caps_whole`): over the bar it has just
-    // served the entry above, off it there is no entry to serve.
-    if (!app.pointer_button_held) app.trim_bar_hover.after_press = false;
 }
 
 // THE SETTLE (the declaration): a standing part over a bar no press would
@@ -5443,9 +5434,6 @@ void GuiInputHandler::apply_region_drag_motion(const GuiPointerPlace& at) {
     const int64_t moving_source = sweep_trim_frame_at_x(rel);
     if (write_trim_from_sweep(anchor_source, moving_source)) {
         app.region_drag.wrote_trim = true;
-        // The sweep's mark for the hover's entry at its lift
-        // (AppState::TrimBarHover's `caps_whole`).
-        app.trim_bar_hover.after_press = true;
         // THE MOVING BOUND, by the write's own order (RegionDragState's
         // `moving_begin`): the pen sets the begin left of the anchor, the
         // end right of it, and an equal pair keeps the side. The lane
@@ -5602,14 +5590,14 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
     // THE TRIM BAR'S PRESS RECORD ENDS AT THE DRAG GATE (TrimBarPressSeed,
     // app_state.h; the marker's rule for the double tap's first tap,
     // architect 2026-11-21): a motion whose real travel from the
-    // press reaches drag_moved_threshold_px — the gate the pill's drag and a
+    // press reaches drag_moved_threshold_px — the gate the bar's drag and a
     // flag's drag begin at — drops the record, so a press that moved that far
     // and came back seeds nothing at its lift, as a flag's pending that
-    // crossed seeds nothing; on the pill the same motion begins its drag
-    // below, on the bare trough it begins nothing. A LOST BUTTON drops it too: an
-    // unclean end leaves no record for a later release to resolve, the
-    // force-end finalizer's rule. Falls through: the pill's pending reads its
-    // own fields below.
+    // crossed seeds nothing; on a zone or the bridge the same motion begins
+    // its drag below, on the bare trough it begins nothing. A LOST BUTTON
+    // drops it too: an unclean end leaves no record for a later release to
+    // resolve, the force-end finalizer's rule. Falls through: the bar's
+    // pending reads its own fields below.
     if (app.trim_bar_press.active &&
         (!mods.primary_button_held ||
          travel_passes_slop(app.trim_bar_press.press_x,

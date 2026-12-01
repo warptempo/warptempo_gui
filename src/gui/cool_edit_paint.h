@@ -113,9 +113,8 @@ void paint_ce_cue_chip(cairo_t* cr, double x, double yb, StampTone fill);
 // THE SHAPES: a rect with real edges — the selection stem's head segment
 // (GuiPaintHandler::paint_marker_stem_heads) and the ruler's ticks
 // (paint_ruler_row);
-// THE ROUNDED RECT, the trim bar's pill
-// (render_trim_flags; architect 2026-11-17; IN THREE BANDS
-// with its caps, architect 2026-11-20); the
+// THE RECT REGIONS, the trim bar's three lines stamped as one shape
+// (render_trim_flags; architect 2026-12-01); the
 // down-pointing 45° triangle; and THE CHIP, one of them (THE CUE'S CHIP
 // above: the lane's cues, paint_cues, and the ruler's head).
 
@@ -140,33 +139,30 @@ public:
     // several colors' as-painted mix, StampTone): nothing where x1 <= x0 or
     // y1 <= y0.
     void rect(double x0, double y0, double x1, double y1, StampTone tone);
-    // THE ROUNDED RECT [x0, x1] x [y0, y1], real edges, its left corners
-    // quarter disks of radius `rl` and its right ones of `rr` (0 a square
-    // corner; each at most half the rect's height, the two together at most
-    // its width — coverage_of_rounded_rect's shape, coverage_stamp.h), in
-    // `tone`:
-    // nothing where x1 <= x0 or y1 <= y0.
-    void rounded_rect(double x0, double y0, double x1, double y1, double rl,
-                      double rr, StampTone tone);
-    // THE ROUNDED RECT IN THREE BANDS (architect 2026-11-20: the
-    // trim bar's pill and its two caps, THE TRIM BAR'S CAPS AND GRABS,
-    // render.h): rounded_rect's shape STAMPED ONCE, its columns cut by two
-    // vertical lines `c0` <= `c1` into three regions — [x0, c0] in `t0`,
-    // [c0, c1] in `t1`, [c1, x1] in `t2` (each a plain color or a mix as
-    // painted, StampTone; a line outside the shape empties its region). A
-    // pixel one region alone reaches takes rounded_rect's own stamp in that
-    // region's tone, byte for byte; a pixel a line crosses takes each region's
-    // tone weighed by THE SHAPE'S EXACT AREA in that region's part of the
-    // pixel (area_of_rounded_rect_in_rect), laid and rounded once
-    // (blend_word_bands, coverage_stamp.h) — EXACT in real arithmetic wherever
-    // the line falls, a round end included, so no pixel is laid twice and no
-    // seam shows at a line. THE CAIRO ROAD, where the target is refused, fills
-    // the shape once per region under the region's rect as a clip, at cairo's
-    // own coverage: a pixel a line crosses is laid by two fills there,
-    // source-over, a seam the direct road has not.
-    void rounded_rect_bands(double x0, double y0, double x1, double y1,
-                            double rl, double rr, double c0, double c1,
-                            StampTone t0, StampTone t1, StampTone t2);
+    // THE RECT REGIONS (architect 2026-12-01: the trim bar's three lines,
+    // THE TRIM BAR IS THREE LINES, render.h): ONE SHAPE MADE OF `n` (at most
+    // kMaxRegions) DISJOINT RECTS, each [x0, x1] x [y0, y1] with real edges
+    // in its own tone (a plain color or a mix as painted, StampTone),
+    // STAMPED ONCE: a pixel one region alone reaches takes rect()'s own stamp
+    // in that region's tone, byte for byte; a pixel two or more reach takes
+    // each region's tone weighed by THE REGION'S EXACT AREA in the pixel
+    // (coverage_of_rect: the regions are disjoint, so their areas add to the
+    // shape's), laid and rounded once (blend_word_bands, coverage_stamp.h),
+    // so no pixel is laid twice and no seam shows where two regions meet at a
+    // fractional place. An empty region (x1 <= x0 or y1 <= y0) is no part of
+    // the shape. THE CALLER'S CONTRACT: the regions do not overlap. THE CAIRO
+    // ROAD, where the target is refused, fills each region once as a rect at
+    // cairo's own coverage: a pixel two regions share is laid by two fills
+    // there, source-over, a seam the direct road has not.
+    struct Region {
+        double    x0 = 0.0;
+        double    y0 = 0.0;
+        double    x1 = 0.0;
+        double    y1 = 0.0;
+        StampTone tone{};
+    };
+    static constexpr int kMaxRegions = 3;
+    void rect_regions(const Region* regions, int n);
     // THE DOWN-POINTING 45° TRIANGLE of apex (ax, ay) and height `h` in the
     // context's user space (coverage_of_triangle's shape, coverage_stamp.h),
     // in `tone` (a plain color, or a hovered chip's mix as painted):

@@ -132,9 +132,9 @@ namespace {
 // SurfaceView stands between the Material chrome's top row and its bottom
 // row (MainPageSurface.java), and `AppState::width` / `height` are ITS size
 // (GuiPaintHandler::on_resize), the backbuffer's own. ONE LANE STACK, from
-// the surface's first row down: THE TRIM lane (trim_lane_h_px(): Arc's 12-U
-// scrollbar trough with its pill, and the line under it, 13 U), the RULER
-// lane (ruler_lane_h_px(), 16 U — the
+// the surface's first row down: THE TRIM lane (trim_lane_h_px(): the 12-U
+// trough with the bar's three lines on it, and the line under it, 13 U),
+// the RULER lane (ruler_lane_h_px(), 16 U — the
 // Small face's timestamps on their line-box baseline, the ticks and the
 // PLAYHEAD'S HEAD on its foot rows — and its line; a PLACEMENT LANE: a
 // motionless click places the playhead and every drag there does nothing
@@ -346,7 +346,7 @@ GuiRect top_marker_row_area(const AppState& a) {
 
 // THE WELL'S LANES' PRESS RECTS — what a press on the trim bar, the ruler or
 // the marker lane claims: THE LANE'S WHOLE ROWS ON THE WAVEFORM AREA'S
-// COLUMNS, where each lane paints its face (the trough and its pill, the
+// COLUMNS, where each lane paints its face (the trough and its three lines, the
 // ruler's face, the marker lane's cues) — the surface's whole width
 // (2026-11-19, edge to edge), so the lane rects and the press rects
 // coincide; anything a narrower area left beside it would be ground,
@@ -1716,15 +1716,15 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // at, then 80 ms to nothing (AppState::FaceFades' curve,
         // Record::retarget). THE TRIM BAR'S HOVERED PART is NOT cleared here:
         // the leave stamps it (stamp_trim_bar_leave) and the walk keeps it,
-        // damaging nothing, until the tick drops it kTrimBarLeaveHoldMs on or
-        // a press, a motion or a veil resolves it first (AppState::
-        // TrimBarHover's `leave_ms`; the hold kept, architect 2026-11-20),
-        // so the HOVER_EXIT before a DOWN on the bar shows no bare pill
-        // between the hover look and the held look; the part's drop then
-        // starts the bar's exit on that same curve (TrimBarHover's `fade`). THE
-        // WAVEFORM'S HOVER LINE, no face and no hold (AppState::HoverLine),
-        // goes at this walk, its last painted cells damaged: a tap's line
-        // leaves at the tap.
+        // damaging nothing, until the tick drops it kTrimBarLeaveHoldMs on or a
+        // press, a motion or a veil resolves it first (AppState::
+        // TrimBarHover's `leave_ms`; the hold kept, architect 2026-11-20), so
+        // the HOVER_EXIT before a DOWN on the bar shows no part dropped toward
+        // rest between the hover look and the held look; the part's drop then
+        // starts the bar's exit on that same curve (TrimBarHover's
+        // `fade`). THE WAVEFORM'S HOVER LINE, no face and no hold
+        // (AppState::HoverLine), goes at this walk, its last painted cells
+        // damaged: a tap's line leaves at the tap.
         input_handler.stamp_trim_bar_leave();
         input_handler.walk_hover_face();
     });
@@ -1867,8 +1867,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             //     paint_trim and paint_ruler_row run their ground steps
             //     alone (on_redraw's !plate_branch arm) — the trim lane's
             //     trough, the ruler's face, the marker lane's face,
-            //     their lines — with no pill, digit, tick, head or cue (the
-            //     flag blit is the plate branch's), and nothing published
+            //     their lines — with no trim line, digit, tick, head or cue
+            //     (the flag blit is the plate branch's), and nothing published
             //     to grab.
             // THE MATERIAL CHROME TAKES THE SAME EMPTY STATE FIRST
             // (architect 2026-11-30; ui_snapshot.h): this set's snapshot,

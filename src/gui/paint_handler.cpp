@@ -1412,8 +1412,8 @@ void GuiPaintHandler::phase_reset_ring_damage(
 // -- GuiPaintHandler::paint_trim -----------------------------------------
 
 // The LIVE trim pass: every trim pixel — the lane's ground, the well's
-// frame's share of it, the trough and the pill (render_trim_flags) — paints
-// here per frame, entirely inside its lane,
+// frame's share of it, the trough and the three lines (render_trim_flags)
+// — paints here per frame, entirely inside its lane,
 // which no later pass paints on; its slot is in the paint-order block in
 // on_redraw (the one authoritative sequence).
 //
@@ -1448,10 +1448,10 @@ void GuiPaintHandler::phase_reset_ring_damage(
 void GuiPaintHandler::paint_trim(cairo_t* cr, const GuiRect& area,
                                  const GuiRect& top_strip, bool content) {
     // No trim gate: the window is ALWAYS set (2026-07-30), so the bar always
-    // paints on a frame with a piece — at the full window the pill spans the
-    // whole lane between the song's edges. Its caps are a state's, not the
-    // bar's: at rest the bare pill, the caps only while a part is hovered or
-    // held or a TRIM sweep moves an end (trim_bar_tones' table, render.h).
+    // paints on a frame with a piece — at the full window the three lines
+    // span the whole lane between the song's edges, at rest and in every
+    // state (THE TRIM BAR IS THREE LINES, render.h); a state changes their
+    // tones alone (trim_bar_tones' table, render.h).
     //
     // THE LANE'S GROUND ON EVERY FRAME CLASS (architect 2026-11-21:
     // "on loading a project, the trim/ruler/marker lane don't use their own
@@ -1459,7 +1459,7 @@ void GuiPaintHandler::paint_trim(cairo_t* cr, const GuiRect& area,
     // actual bg color"): on_redraw calls this pass on a frame with no audio
     // too (no source, or a load running: its `plate_branch` false), with
     // `content` false — the GROUND STEP below alone, then the cold publish
-    // of the early returns: no pill, no caps, nothing to grab. The ground is
+    // of the early returns: no lines, nothing to grab. The ground is
     // this one step on both frame classes, so the frame at the load's end
     // changes only the content.
     //
@@ -1501,7 +1501,7 @@ void GuiPaintHandler::paint_trim(cairo_t* cr, const GuiRect& area,
     // `trim_bar_face`; architect 2026-11-17); and over them THE WELL'S
     // LINES' share of the lane — its line under the trough on the lane's
     // last row (paint_well_frame_rows; architect 2026-11-17; edge to edge,
-    // 2026-11-19). The pill and its caps are render_trim_flags'.
+    // 2026-11-19). The three lines are render_trim_flags'.
     // The ground paints before the early returns below, so it stands
     // whatever the bar does, on every frame class.
     if (trim_row.w > 0 && trim_row.h > 0) {
@@ -1567,8 +1567,8 @@ void GuiPaintHandler::paint_trim(cairo_t* cr, const GuiRect& area,
     // the hovering pen, the part the bar's own press holds and the end a
     // TRIM sweep that wrote is moving (architect 2026-11-20), read
     // off their records (trim_bar_look,
-    // app_state.h, every edge's damage there); the tones and the caps are
-    // the one table's (trim_bar_tones, render.h).
+    // app_state.h, every edge's damage there); the tones are the one
+    // table's (trim_bar_tones, render.h).
     // NO PLAYHEAD IN THE BAR (architect 2026-10-09, "no dots on the
     // trim bar"; render.h's THE CANVAS COLUMN: THE TRIM BAR, THE RULER, THE
     // PLAYHEAD).

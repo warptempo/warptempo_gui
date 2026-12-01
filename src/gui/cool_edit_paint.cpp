@@ -6,7 +6,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <numbers>
 #include <vector>
 
 // The rules are at the declarations (cool_edit_paint.h).
@@ -210,193 +209,80 @@ void CoverageStampPass::rect(double x0, double y0, double x1, double y1,
     }
 }
 
-void CoverageStampPass::rounded_rect(double x0, double y0, double x1,
-                                     double y1, double rl, double rr,
-                                     StampTone color) {
-    if (x1 <= x0 || y1 <= y0) return;
+void CoverageStampPass::rect_regions(const Region* regions, int n) {
+    // The shape's live regions, empty ones dropped (the declaration).
+    Region live[kMaxRegions];
+    int m = 0;
+    for (int i = 0; i < n && i < kMaxRegions; ++i)
+        if (regions[i].x1 > regions[i].x0 && regions[i].y1 > regions[i].y0)
+            live[m++] = regions[i];
+    if (m == 0) return;
     if (!direct_) {
-        // CAIRO'S ROAD: the same shape as a path — the straight edges and
-        // each rounded corner's quarter arc — at cairo's default
-        // antialiasing.
-        cairo_save(cr_);
-        cairo_set_antialias(cr_, CAIRO_ANTIALIAS_DEFAULT);
-        cairo_new_path(cr_);
-        const double half_pi = std::numbers::pi / 2.0;
-        cairo_move_to(cr_, x0 + rl, y0);
-        cairo_line_to(cr_, x1 - rr, y0);
-        if (rr > 0.0) cairo_arc(cr_, x1 - rr, y0 + rr, rr, -half_pi, 0.0);
-        cairo_line_to(cr_, x1, y1 - rr);
-        if (rr > 0.0) cairo_arc(cr_, x1 - rr, y1 - rr, rr, 0.0, half_pi);
-        cairo_line_to(cr_, x0 + rl, y1);
-        if (rl > 0.0)
-            cairo_arc(cr_, x0 + rl, y1 - rl, rl, half_pi, 2.0 * half_pi);
-        cairo_line_to(cr_, x0, y0 + rl);
-        if (rl > 0.0)
-            cairo_arc(cr_, x0 + rl, y0 + rl, rl, 2.0 * half_pi, 3.0 * half_pi);
-        cairo_close_path(cr_);
-        set_tone_source(color);
-        cairo_fill(cr_);
-        cairo_restore(cr_);
-        return;
-    }
-    // THE STAMP: the shape in device px, the cells it touches its floor
-    // through its ceiling, cut to each clip box. ON A ROW COVERED WHOLE the
-    // columns clear of both rounded ends — whole columns from the left
-    // radius's reach to the right radius's — are covered whole and take the
-    // word by a store; every other pixel its exact coverage
-    // (coverage_of_rounded_rect), 0 leaving the target's word.
-    const double dx0 = x0 + static_cast<double>(target_.dx);
-    const double dx1 = x1 + static_cast<double>(target_.dx);
-    const double dy0 = y0 + static_cast<double>(target_.dy);
-    const double dy1 = y1 + static_cast<double>(target_.dy);
-    const int bx0 = static_cast<int>(std::floor(dx0));
-    const int bx1 = static_cast<int>(std::ceil(dx1));
-    const int by0 = static_cast<int>(std::floor(dy0));
-    const int by1 = static_cast<int>(std::ceil(dy1));
-    const int fx0 = static_cast<int>(std::ceil(dx0 + rl));
-    const int fx1 = static_cast<int>(std::floor(dx1 - rr));
-    const uint32_t word = word_of(color);
-    for (const GuiRect& r : target_.clip) {
-        const int cx0 = std::max(bx0, r.x);
-        const int cx1 = std::min(bx1, r.x + r.w);
-        const int cy0 = std::max(by0, r.y);
-        const int cy1 = std::min(by1, r.y + r.h);
-        if (cx1 <= cx0 || cy1 <= cy0) continue;
-        const int wx0 = std::clamp(fx0, cx0, cx1);
-        const int wx1 = std::clamp(fx1, wx0, cx1);
-        for (int yy = cy0; yy < cy1; ++yy) {
-            uint32_t* const row = reinterpret_cast<uint32_t*>(
-                target_.data + static_cast<std::size_t>(yy) * target_.stride);
-            const bool whole_row = coverage_of_span(yy, dy0, dy1) >= 1.0;
-            const int run0 = whole_row ? wx0 : cx1;
-            const int run1 = whole_row ? wx1 : cx1;
-            for (int xx = cx0; xx < run0; ++xx)
-                stamp_pixel(row + xx, word,
-                            coverage_of_rounded_rect(xx, yy, dx0, dy0, dx1,
-                                                     dy1, rl, rr));
-            std::fill(row + run0, row + run1, word);
-            for (int xx = run1; xx < cx1; ++xx)
-                stamp_pixel(row + xx, word,
-                            coverage_of_rounded_rect(xx, yy, dx0, dy0, dx1,
-                                                     dy1, rl, rr));
-        }
-        grow_dirty(GuiRect{cx0, cy0, cx1 - cx0, cy1 - cy0});
-    }
-}
-
-namespace {
-// A ROUNDED RECT'S PATH for the cairo road (the same quarter arcs as
-// CoverageStampPass::rounded_rect's road), a new sub-path.
-void rounded_rect_path(cairo_t* cr, double x0, double y0, double x1,
-                       double y1, double rl, double rr) {
-    const double half_pi = std::numbers::pi / 2.0;
-    cairo_new_sub_path(cr);
-    cairo_move_to(cr, x0 + rl, y0);
-    cairo_line_to(cr, x1 - rr, y0);
-    if (rr > 0.0) cairo_arc(cr, x1 - rr, y0 + rr, rr, -half_pi, 0.0);
-    cairo_line_to(cr, x1, y1 - rr);
-    if (rr > 0.0) cairo_arc(cr, x1 - rr, y1 - rr, rr, 0.0, half_pi);
-    cairo_line_to(cr, x0 + rl, y1);
-    if (rl > 0.0) cairo_arc(cr, x0 + rl, y1 - rl, rl, half_pi, 2.0 * half_pi);
-    cairo_line_to(cr, x0, y0 + rl);
-    if (rl > 0.0)
-        cairo_arc(cr, x0 + rl, y0 + rl, rl, 2.0 * half_pi, 3.0 * half_pi);
-    cairo_close_path(cr);
-}
-} // namespace
-
-void CoverageStampPass::rounded_rect_bands(double x0, double y0, double x1,
-                                           double y1, double rl, double rr,
-                                           double c0, double c1, StampTone t0,
-                                           StampTone t1, StampTone t2) {
-    if (x1 <= x0 || y1 <= y0) return;
-    const double k0 = std::clamp(c0, x0, x1);
-    const double k1 = std::clamp(c1, k0, x1);
-    const StampTone tones[3] = {t0, t1, t2};
-    if (!direct_) {
-        // CAIRO'S ROAD: the shape's path once per region, under the
-        // region's rect as a clip.
-        const double lo[3] = {x0, k0, k1};
-        const double hi[3] = {k0, k1, x1};
-        for (int i = 0; i < 3; ++i) {
-            if (hi[i] <= lo[i]) continue;
+        // CAIRO'S ROAD: each region as a rect path, at cairo's default
+        // antialiasing whatever the caller's context holds.
+        for (int i = 0; i < m; ++i) {
+            const Region& g = live[i];
             cairo_save(cr_);
             cairo_set_antialias(cr_, CAIRO_ANTIALIAS_DEFAULT);
             cairo_new_path(cr_);
-            cairo_rectangle(cr_, lo[i], y0, hi[i] - lo[i], y1 - y0);
-            cairo_clip(cr_);
-            cairo_new_path(cr_);
-            rounded_rect_path(cr_, x0, y0, x1, y1, rl, rr);
-            set_tone_source(tones[i]);
+            cairo_rectangle(cr_, g.x0, g.y0, g.x1 - g.x0, g.y1 - g.y0);
+            set_tone_source(g.tone);
             cairo_fill(cr_);
             cairo_restore(cr_);
         }
         return;
     }
-    // THE STAMP: rounded_rect's cells and whole run, each pixel's column
-    // split at the two lines into the regions' parts; one part, the plain
-    // stamp in its tone; more, each part's exact area of the shape.
+    // THE STAMP: every region in device px (the target's integral
+    // translation), the cells the shape touches its floor through its
+    // ceiling, cut to each clip box; at each pixel every region's covered
+    // area (coverage_of_rect), one region the plain stamp in its tone, more
+    // the bands' one blend.
     const double dx = static_cast<double>(target_.dx);
     const double dy = static_cast<double>(target_.dy);
-    const double sx0 = x0 + dx, sy0 = y0 + dy, sx1 = x1 + dx, sy1 = y1 + dy;
-    const double d0 = k0 + dx, d1 = k1 + dx;
-    const int bx0 = static_cast<int>(std::floor(sx0));
-    const int bx1 = static_cast<int>(std::ceil(sx1));
-    const int by0 = static_cast<int>(std::floor(sy0));
-    const int by1 = static_cast<int>(std::ceil(sy1));
-    const int fx0 = static_cast<int>(std::ceil(sx0 + rl));
-    const int fx1 = static_cast<int>(std::floor(sx1 - rr));
-    const uint32_t words[3] = {word_of(t0), word_of(t1), word_of(t2)};
+    double rx0[kMaxRegions], ry0[kMaxRegions], rx1[kMaxRegions],
+        ry1[kMaxRegions];
+    uint32_t words[kMaxRegions];
+    double ux0 = 0.0, uy0 = 0.0, ux1 = 0.0, uy1 = 0.0;
+    for (int i = 0; i < m; ++i) {
+        rx0[i] = live[i].x0 + dx;
+        rx1[i] = live[i].x1 + dx;
+        ry0[i] = live[i].y0 + dy;
+        ry1[i] = live[i].y1 + dy;
+        words[i] = word_of(live[i].tone);
+        ux0 = i == 0 ? rx0[i] : std::min(ux0, rx0[i]);
+        ux1 = i == 0 ? rx1[i] : std::max(ux1, rx1[i]);
+        uy0 = i == 0 ? ry0[i] : std::min(uy0, ry0[i]);
+        uy1 = i == 0 ? ry1[i] : std::max(uy1, ry1[i]);
+    }
+    const int bx0 = static_cast<int>(std::floor(ux0));
+    const int bx1 = static_cast<int>(std::ceil(ux1));
+    const int by0 = static_cast<int>(std::floor(uy0));
+    const int by1 = static_cast<int>(std::ceil(uy1));
     for (const GuiRect& r : target_.clip) {
         const int cx0 = std::max(bx0, r.x);
         const int cx1 = std::min(bx1, r.x + r.w);
         const int cy0 = std::max(by0, r.y);
         const int cy1 = std::min(by1, r.y + r.h);
         if (cx1 <= cx0 || cy1 <= cy0) continue;
-        const int wx0 = std::clamp(fx0, cx0, cx1);
-        const int wx1 = std::clamp(fx1, wx0, cx1);
         for (int yy = cy0; yy < cy1; ++yy) {
             uint32_t* const row = reinterpret_cast<uint32_t*>(
                 target_.data + static_cast<std::size_t>(yy) * target_.stride);
-            const bool whole_row = coverage_of_span(yy, sy0, sy1) >= 1.0;
-            const double py0 = static_cast<double>(yy);
-            const double py1 = py0 + 1.0;
             for (int xx = cx0; xx < cx1; ++xx) {
-                const double px0 = static_cast<double>(xx);
-                const double px1 = px0 + 1.0;
-                const double lo[3] = {px0, std::max(px0, d0),
-                                      std::max(px0, d1)};
-                const double hi[3] = {std::min(px1, d0), std::min(px1, d1),
-                                      px1};
+                double a[kMaxRegions];
                 int only = 0;
                 int parts = 0;
-                for (int i = 0; i < 3; ++i)
-                    if (hi[i] > lo[i]) {
+                for (int i = 0; i < m; ++i) {
+                    a[i] = coverage_of_rect(xx, yy, rx0[i], ry0[i], rx1[i],
+                                            ry1[i]);
+                    if (a[i] > 0.0) {
                         only = i;
                         ++parts;
                     }
-                if (parts <= 1) {
-                    if (whole_row && xx >= wx0 && xx < wx1)
-                        row[xx] = words[only];
-                    else
-                        stamp_pixel(row + xx, words[only],
-                                    coverage_of_rounded_rect(
-                                        xx, yy, sx0, sy0, sx1, sy1, rl, rr));
-                    continue;
                 }
-                double a[3] = {0.0, 0.0, 0.0};
-                double cover = 0.0;
-                for (int i = 0; i < 3; ++i) {
-                    if (hi[i] <= lo[i]) continue;
-                    a[i] = std::clamp(
-                        area_of_rounded_rect_in_rect(sx0, sy0, sx1, sy1, rl,
-                                                     rr, lo[i], py0, hi[i],
-                                                     py1),
-                        0.0, 1.0);
-                    cover += a[i];
-                }
-                if (cover > 0.0)
-                    row[xx] = blend_word_bands(row[xx], words, a, 3);
+                if (parts == 1)
+                    stamp_pixel(row + xx, words[only], a[only]);
+                else if (parts > 1)
+                    row[xx] = blend_word_bands(row[xx], words, a, m);
             }
         }
         grow_dirty(GuiRect{cx0, cy0, cx1 - cx0, cy1 - cy0});

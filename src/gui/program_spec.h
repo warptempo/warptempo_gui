@@ -24,8 +24,8 @@
 // lanes' numbers 2026-11-19), the Material chrome's rows of keys above and
 // below it: THE WELL, flat regions RUNNING THE SURFACE'S WHOLE WIDTH, EDGE
 // TO EDGE, its lines one U of `well_border` (render.h's THE WELL'S EDGES)
-// — from the surface's first row THE TRIM BAR (a scrollbar's 12-U trough,
-// the pill on it), its line, THE RULER FLIPPED (16 U), its line, THE
+// — from the surface's first row THE TRIM BAR (a 12-U trough, three one-U
+// lines on it), its line, THE RULER FLIPPED (16 U), its line, THE
 // MARKER LANE of Cool Edit's cues (16 U, the ruler's height), its line,
 // THE CANVAS — the waveform area and its center lines, its two channels'
 // wells with the stereo divider between them — to the surface's foot.

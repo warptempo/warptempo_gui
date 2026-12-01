@@ -595,9 +595,8 @@ inline int displayed_column_at(double displayed, double vp_start, double spp,
 //     cool_edit_paint.h) — the cues' chips and the stems' head segments
 //     (the same exact_x), the ruler's ticks (RulerComb::tick_x,
 //     paint_handler.cpp) and its head (playhead_exact_x), the trim bar's
-//     span (the slider's box, the bounds' places; its pill the seat inside
-//     each bound at its real place, the lane's clip cutting it,
-//     render_trim_flags, 2026-11-18);
+//     three lines (each cap centered on its bound's place, the line between
+//     them, the lane's clip cutting them, render_trim_flags, 2026-12-01);
 //   AND THE TEXT THAT STANDS WITH ITS MARK (architect 2026-11-15, the
 //     no-grid arc: the glide's trial of 2026-11-14 is the rule) — a cue's
 //     label, its pen the cue's x plus the label's lead (paint_cues,

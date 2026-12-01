@@ -70,7 +70,6 @@ void set_canvas_scheme(const GuiCanvasScheme& scheme);
 // that fills it is told at its line of canvas_tones_from_scheme.
 struct GuiThemeTones {
     uint32_t body_face;
-    uint32_t trim_cap_face;
     uint32_t sidebar_text;
     uint32_t text_dim;
     uint32_t ruler_face;
@@ -80,8 +79,8 @@ struct GuiThemeTones {
     uint32_t trim_bar_face;
     uint32_t trim_span_face;
     uint32_t trim_span_hover_face;
+    uint32_t trim_span_pressed_face;
     uint32_t well_border;
-    uint32_t selection_fill;
     uint32_t score_pane_face;
     uint32_t waveform_canvas;
     uint32_t waveform_ink;
@@ -141,14 +140,12 @@ inline uint32_t layer_over(uint32_t x, uint32_t alpha_byte, uint32_t y) {
 inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
     using R = GuiSchemeRole;
     const uint32_t hover = state_layer_alpha_byte(s.hover_opacity);
+    const uint32_t pressed = state_layer_alpha_byte(s.pressed_opacity);
     return GuiThemeTones{
         // THE ERASE UNDER THE LANES (render_background) and the palette's
         // `face`: colorSurface — the canvas is one ground, no second tone
         // between lanes (architect 2026-11-29).
         .body_face = s[R::Surface],
-        // THE TRIM BAR'S RESTING CAPS (trim_bar_tones): colorOnSurface — the
-        // caps are the pill's brighter ends, content on surface.
-        .trim_cap_face = s[R::OnSurface],
         // A LIVE MARKER'S LABEL: colorOnSurface, content on surface.
         .sidebar_text = s[R::OnSurface],
         // A DISABLED MARKER'S LABEL and its strike bar: colorOutline, the
@@ -165,20 +162,25 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         .lane_face = s[R::Surface],
         // THE TRIM BAR'S TROUGH: colorSurface, the one ground.
         .trim_bar_face = s[R::Surface],
-        // THE TRIM BAR'S PILL AT REST: colorOutline, the mock's default.
-        .trim_span_face = s[R::Outline],
-        // THE TRIM BAR'S PART UNDER THE HOVERING PEN (the pill's body or an
-        // end's cap): colorOnSurface at the hover opacity over colorOutline
-        // — outline has no "on" role of its own, so the ground's content
-        // color is the layer.
+        // THE TRIM BAR'S THREE LINES AT REST (trim_bar_tones): colorPrimary,
+        // the selected marker's stem's role (architect 2026-12-01: "same as
+        // selected marker stem").
+        .trim_span_face = s[R::Primary],
+        // THE TRIM BAR'S PART UNDER THE HOVERING PEN (a cap, or the line
+        // between the caps): colorOnPrimary at the hover opacity over
+        // colorPrimary, Material's hovered state on a primary mark, the
+        // enabled chip's own composite (`cue_hover`).
         .trim_span_hover_face =
-            layer_over(s[R::OnSurface], hover, s[R::Outline]),
+            layer_over(s[R::OnPrimary], hover, s[R::Primary]),
+        // THE TRIM BAR'S HELD PART AND A TRIM SWEEP'S MOVING END:
+        // colorOnPrimary at the press opacity over colorPrimary, Material's
+        // pressed state on a primary mark (Material Components 1.14.0's
+        // m3_button_ripple_color: colorOnPrimary at the pressed alpha).
+        .trim_span_pressed_face =
+            layer_over(s[R::OnPrimary], pressed, s[R::Primary]),
         // THE LANES' LINES AND THE STEREO DIVIDER: colorOutlineVariant,
         // Material's role for a divider.
         .well_border = s[R::OutlineVariant],
-        // THE TRIM BAR'S HELD PART (the palette's `selected_fill`):
-        // colorPrimary, the accent.
-        .selection_fill = s[R::Primary],
         // THE SCORE VIEWER'S FIELD round the page: colorSurface, the canvas's
         // ground.
         .score_pane_face = s[R::Surface],

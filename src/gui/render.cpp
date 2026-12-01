@@ -855,8 +855,7 @@ TrimBridgeGap trim_bridge_gap(const TrimBoundColumn& begin,
 TrimSpanColumns trim_span_columns(const TrimBoundColumn& begin,
                                   const TrimBoundColumn& end, int wave_w) {
     // Contract at the declaration: the bounds' exact places, unclamped (the
-    // slider's box, the pill's own), the end's one px past its own, cut to
-    // the effective width.
+    // caps' own), the end's one px past its own, cut to the effective width.
     TrimSpanColumns s;
     s.lo = std::max(begin.x_raw, 0.0);
     s.hi = std::min(end.x_raw + 1.0, static_cast<double>(wave_w));
@@ -914,34 +913,24 @@ TrimBarTones trim_bar_tones(const TrimBarLook& look) {
     // moving end is an end held (architect 2026-11-20).
     const GuiPalette& p = palette();
     TrimBarTones t;
-    t.body       = p.trim_span_face;
-    t.body_rest  = p.trim_span_face;
-    t.begin_rest = p.trim_span_face;
-    t.end_rest   = p.trim_span_face;
-    const auto with_caps = [&](TrimBarPart part, GuiColor tone) {
-        t.caps      = true;
-        t.begin_cap = p.trim_cap_face;
-        t.end_cap   = p.trim_cap_face;
-        if (part == TrimBarPart::Body)  t.body = tone;
+    t.begin_cap = p.trim_span_face;
+    t.body      = p.trim_span_face;
+    t.end_cap   = p.trim_span_face;
+    t.rest      = p.trim_span_face;
+    const auto wear = [&](TrimBarPart part, GuiColor tone) {
         if (part == TrimBarPart::Begin) t.begin_cap = tone;
+        if (part == TrimBarPart::Body)  t.body = tone;
         if (part == TrimBarPart::End)   t.end_cap = tone;
     };
     const TrimBarPart held =
         look.held != TrimBarPart::None ? look.held : look.swept;
     if (held != TrimBarPart::None) {
-        with_caps(held, p.selected_fill);
-    } else if (look.hovered != TrimBarPart::None &&
-               (look.hover > 0.0 || look.caps_whole)) {
-        // THE HOVER'S STRENGTH (the declaration): the whole hover picture,
-        // laid at `look.hover` over each region's tone with no hover at the
-        // stamp — the pill at rest, or across the bar's own press the
-        // resting caps standing whole.
-        with_caps(look.hovered, p.trim_span_hover_face);
+        wear(held, p.trim_span_pressed_face);
+    } else if (look.hovered != TrimBarPart::None && look.hover > 0.0) {
+        // THE HOVER'S STRENGTH (the declaration): the hovered tone, laid at
+        // `look.hover` over the rest tone at the stamp.
+        wear(look.hovered, p.trim_span_hover_face);
         t.strength = look.hover;
-        if (look.caps_whole) {
-            t.begin_rest = p.trim_cap_face;
-            t.end_rest   = p.trim_cap_face;
-        }
     }
     return t;
 }
@@ -965,10 +954,9 @@ void render_trim_flags(cairo_t* cr,
     if (waveform_area.w <= 0) return;
 
     // Both bounds resolve through the ONE shared place owner: .x_raw is the
-    // bound's exact place (the slider's box), .x the grabs' (the EOF-wall
-    // clamp in it), an offscreen one's past the lane's edge. The bar spans
-    // between them wherever they stand, so the places are computed
-    // unconditionally.
+    // bound's exact place (the caps'), .x the grabs' (the EOF-wall clamp in
+    // it), an offscreen one's past the lane's edge. The bar spans between
+    // them wherever they stand, so the places are computed unconditionally.
     const TrimBoundColumn bc = trim_bound_column(
         static_cast<double>(trim.begin), viewport_start_sample,
         viewport_end_sample, viewport_lattice_origin, waveform_area.w);
@@ -985,107 +973,17 @@ void render_trim_flags(cairo_t* cr,
     const int lane_y   = trim_bar.y;
     const int lane_h   = trim_bar.h;
 
-    // THE TROUGH (render.h's well paragraph; architect 2026-11-17): its
-    // rows (trim_trough_rect, the one statement)
-    // the pill's seat below; its FLAT `trim_bar_face` and the lane's line
-    // are paint_trim's ground step, laid before this pass on every frame
-    // class (architect 2026-11-21).
+    // THE TROUGH (render.h's well paragraph): its rows (trim_trough_rect,
+    // the one statement) the rows the three lines are centered on; its FLAT
+    // `trim_bar_face` and the lane's line are paint_trim's ground step,
+    // laid before this pass on every frame class (architect 2026-11-21).
     const GuiRect trough_r = trim_trough_rect(trim_bar, lane_x, lane_w);
-    const int trough_y = trough_r.y;
-    const int trough_h = trough_r.h;
     cairo_save(cr);
     cairo_set_antialias(cr, CAIRO_ANTIALIAS_NONE);
     cairo_rectangle(cr, lane_x, lane_y, lane_w, lane_h);
     cairo_clip(cr);
 
     const GuiRect lane{lane_x, lane_y, lane_w, lane_h};
-
-    // THE SPAN, A SCROLLBAR'S SLIDER — A PILL (architect 2026-11-17: "The
-    // scroll bar and the trough should be accurate to whatever
-    // Arc uses"). THE SLIDER'S BOX is the trim window from the begin bound's
-    // exact place through the end bound's plus one px, UNCUT, ON THE BOUNDS'
-    // UNCLAMPED PLACES (TrimBoundColumn::x_raw — the places
-    // trim_span_columns cuts for the sweep highlight; the EOF-wall clamp is
-    // the grabs' alone, render.h: THE TRIM REFLECTS THE WAVEFORM'S COLUMNS,
-    // even where the waveform is wrong, architect 2026-11-03 — the box, the
-    // bounds, the grabs and the highlight); THE PILL IS ITS VISIBLE CORE
-    // (render.h's THE SLIDER'S BOX AND ITS CORE; architect 2026-11-18:
-    // "let's just make it as realistic as we can"): ITS ROWS
-    // trim_pill_h_px (6 U) CENTERED ON THE TROUGH, real edges, `seat` of
-    // trough above and below (the inset, render.h);
-    // ITS ENDS the box's ends drawn in by the same inset, AT THEIR REAL
-    // PLACES WHEREVER THEY FALL, on screen or past the strip's edge, round
-    // at both, radius half the pill's height. THE SHORT SPAN, the one
-    // statement of the rule: the
-    // inset at each end is
-    //     min(seat, max(0, (S − pill height) / 2)),
-    // S the box's width, the end bound's place plus one px less the begin
-    // bound's — continuous in S, no pop under a zoom: a box at least the
-    // pill's height plus two seats wide keeps the whole seat at each bound;
-    // between the pill's height and that, the pill is a disc of the pill's
-    // height centered in the box; under the pill's height the pill is the
-    // box itself, a pill narrower than two radii taking half its width as the
-    // radius, so its round ends meet and never overlap (the rounded rect's
-    // own clamp). THE CUT IS THE LANE'S CLIP, set above on the waveform
-    // area's whole columns (the strip's edge, so nothing reaches the frame):
-    // the stamp takes the context's clip boxes and touches no pixel outside
-    // them, each pixel inside at its exact coverage of the whole core
-    // (CoverageStampPass::rounded_rect; cairo's road where the target is
-    // refused fills the same path under the same clip). So a bound on
-    // screen shows its round end the seat inside it, a core running past the
-    // edge is cut square and flush there ("it goes on"), and a round end
-    // leaving the strip is cut by it column by column — the no-grid rule,
-    // render.h's `hull` block, nothing jumping as a bound crosses the edge
-    // (architect 2026-11-18): the box reads the unclamped places, so the
-    // grab's EOF-wall clamp never holds a core end while its bound moves.
-    // An end wholly past the edge is drawn at one pill height beyond it, its
-    // round corners still wholly outside, so the stamp's whole-cell arithmetic
-    // stays bounded and no pixel changes. Every state below wears the same
-    // geometry. The pill stands inside the
-    // lane's rows and clip, so the trim lane's whole rows, every trim
-    // write's and drag edge's damage (top_trim_row_area), hold it. Painted
-    // at each pixel's exact coverage through the coverage stamp
-    // (CoverageStampPass, cool_edit_paint.h; coverage_of_rounded_rect,
-    // coverage_stamp.h) over the trough paint_trim laid. ITS TONE and whether
-    // the caps show are `look`'s through the one table (trim_bar_tones,
-    // render.h): at rest `trim_span_face` (colorOutline, gui_theme.h) and
-    // no caps. No outline. NO PLAYHEAD IN THE BAR (architect
-    // 2026-10-09, "I thought we agreed no dots on the trim bar").
-    //
-    // THE CAPS (render.h's THE TRIM BAR'S CAPS AND GRABS; architect
-    // 2026-11-20) ARE THE PILL'S OWN ENDS: where the look
-    // shows them the pill is stamped ONCE in three regions cut by two
-    // vertical lines (CoverageStampPass::rounded_rect_bands) — the end's cap
-    // from the right tip `cap_w` in (the pill's radius plus the straight
-    // run; the whole pill when the pill is shorter), the begin's cap from
-    // the left tip `cap_w` in or to the end cap's line, whichever comes
-    // first (the end's over the begin's, "like the flags do"), the body
-    // between, empty where the caps meet — so both caps stand at every
-    // length, the pill's short forms included. On the tablet the cap is
-    // 10 x 12 device px, the surface's rows 6 .. 17, its line 16 px inside
-    // its bound.
-    // EXACT: every pixel is the pill's exact coverage, its tone each
-    // region's weighed by the pill's exact area in that region's part of
-    // the pixel, laid and rounded once — through a round end as through the
-    // straight run, at any place of a line, the two lines in one pixel
-    // included; no pixel is laid twice, so no seam shows. The lines read the
-    // core's real ends, the box's unclamped places, and the lane's clip cuts
-    // the regions as it cuts the pill (the drawn ends' bound below changes
-    // no pixel on the strip). THE CAIRO ROAD, where the target is refused,
-    // is the stamp's note (cool_edit_paint.h). With no caps the pill is the
-    // plain rounded rect in the body's tone.
-    const double pill_h = std::min(static_cast<double>(trim_pill_h_px()),
-                                   static_cast<double>(trough_h));
-    const double seat = (static_cast<double>(trough_h) - pill_h) / 2.0;
-    const double box_lo = bc.x_raw;
-    const double box_hi = ec.x_raw + 1.0;
-    const double inset =
-        std::min(seat, std::max(0.0, (box_hi - box_lo - pill_h) / 2.0));
-    const double core_lo = box_lo + inset;
-    const double core_hi = box_hi - inset;
-    const double strip_w = static_cast<double>(lane_w);
-    const double cap_w =
-        pill_h / 2.0 + static_cast<double>(trim_cap_straight_px());
 
     // THE GRABS, as painted: the span's two end zones and the body between
     // them (render.h's THE TRIM BAR'S CAPS AND GRABS, trim_endcap_rect,
@@ -1095,12 +993,11 @@ void render_trim_flags(cairo_t* cr,
     // stretch alone, and a window wholly off one side publishes no zone on
     // that side and an empty bridge. REAL EDGES (architect 2026-11-15, the
     // no-grid rule): the zones stand on the span's two real ends — the
-    // bounds' own places, around the caps drawn off them (architect
-    // 2026-11-18 / 2026-11-20) — AS THE GRABS HAVE THEM, `x`, the EOF-wall
-    // clamp in it (render.h's TrimBoundColumn): an in-view bound past the
-    // last column's left edge stands on it, so at the strip's right edge a
-    // zone can stand up to a px left of the slider's box and its cap, whose
-    // places are unclamped (`x_raw`), and a begin on the named start a
+    // bounds' own places, round the caps drawn on them — AS THE GRABS HAVE
+    // THEM, `x`, the EOF-wall clamp in it (render.h's TrimBoundColumn): an
+    // in-view bound past the last column's left edge stands on it, so at the
+    // strip's right edge a zone can stand up to a px left of its cap, whose
+    // place is unclamped (`x_raw`), and a begin on the named start a
     // fraction of a px left of the strip's left edge has its bound at 0.
     // THE ZONES DEPEND ON NO TONE, so they are published before the tones
     // are read. The look itself is decided before this pass, off the bar's
@@ -1132,38 +1029,66 @@ void render_trim_flags(cairo_t* cr,
                                                 static_cast<double>(lane_w));
     }
 
+    // THE THREE LINES (render.h's THE TRIM BAR IS THREE LINES and THE TRIM
+    // BAR'S CAPS AND GRABS; architect 2026-12-01), one U thick each
+    // (waveform_line_px, the stems' own): THE CAPS kTrimCapU tall and THE
+    // HORIZONTAL LINE, their rows centered on the trough's, real edges (half
+    // the difference of two whole heights: whole on the tablet, where both
+    // differences are even); each cap centered on its bound's exact place,
+    // the begin's on the begin bound's `x_raw` and the end's on the end
+    // bound's `x_raw` plus one px, THE SPAN'S TWO REAL ENDS (the places
+    // trim_span_columns cuts for the sweep highlight). THREE DISJOINT
+    // REGIONS STAMPED ONCE (CoverageStampPass::rect_regions): the end's cap
+    // whole; the begin's cap what of it stands left of the end's, so the
+    // end's covers the begin's on a span under one U ("like the flags do");
+    // the horizontal line between the two caps' inner edges, none where they
+    // meet. So the line runs from the begin cap's outer edge through the end
+    // cap's, the corners each laid once. THE CUT IS THE LANE'S CLIP, set
+    // above on the waveform area's whole columns: every edge is also held
+    // to the strip's columns here, which changes no pixel the clip lets
+    // through and keeps the stamp's whole-cell arithmetic bounded for a
+    // bound far past the edge — a cap past the edge is cut away and the
+    // line runs on to the edge ("it goes on"). The trough's rows hold the
+    // three, inside the lane's rows and clip, so the trim lane's whole rows,
+    // every trim write's and drag edge's damage (top_trim_row_area), hold
+    // them. No outline. NO PLAYHEAD IN THE BAR (architect 2026-10-09, "I
+    // thought we agreed no dots on the trim bar").
+    const double trough_y = static_cast<double>(trough_r.y);
+    const double trough_h = static_cast<double>(trough_r.h);
+    const double t = std::min(static_cast<double>(waveform_line_px()),
+                              trough_h);
+    const double half = t / 2.0;
+    const double cap_h =
+        std::min(static_cast<double>(trim_cap_h_px()), trough_h);
+    const double line_y0 = trough_y + (trough_h - t) / 2.0;
+    const double cap_y0 = trough_y + (trough_h - cap_h) / 2.0;
+    const auto strip = [&](double x) {
+        return std::clamp(x, lane_lo, lane_hi);
+    };
+    const double xb = lane_lo + bc.x_raw;          // the begin cap's center
+    const double xe = lane_lo + ec.x_raw + 1.0;    // the end cap's center
+    const double end_lo = xe - half;
+    const double begin_hi = std::min(xb + half, end_lo);
+
+    // Each piece `strength` of its tone over the rest tone (trim_bar_tones):
+    // at full strength the tone alone, and a piece whose two tones are one
+    // color that color (StampTone drops a weight of 0 and merges a color it
+    // holds), byte for byte the plain tone's stamp.
     const TrimBarTones tones = trim_bar_tones(look);
+    const auto at = [&](GuiColor tone) {
+        return StampTone(tones.rest, tone, tones.strength);
+    };
+    const CoverageStampPass::Region pieces[CoverageStampPass::kMaxRegions] = {
+        {strip(xb - half), cap_y0, strip(begin_hi), cap_y0 + cap_h,
+         at(tones.begin_cap)},
+        {strip(xb + half), line_y0, strip(end_lo), line_y0 + t,
+         at(tones.body)},
+        {strip(end_lo), cap_y0, strip(xe + half), cap_y0 + cap_h,
+         at(tones.end_cap)},
+    };
     CoverageStampPass stamp;
     stamp.begin(cr);
-    if (core_hi > core_lo && pill_h > 0.0 && core_hi > 0.0 &&
-        core_lo < strip_w) {
-        const double lx = static_cast<double>(lane_x);
-        const double y0 = static_cast<double>(trough_y) + seat;
-        const double radius = std::min(pill_h / 2.0, (core_hi - core_lo) / 2.0);
-        const double draw_lo = std::max(core_lo, -pill_h);
-        const double draw_hi = std::min(core_hi, strip_w + pill_h);
-        if (tones.caps) {
-            const double end_lo = std::max(core_lo, core_hi - cap_w);
-            const double begin_hi = std::min(core_lo + cap_w, end_lo);
-            // Each region `strength` of its tone over its own tone with no
-            // hover (trim_bar_tones): at full strength the tone alone, and a
-            // region whose two tones are one color that color (StampTone
-            // drops a weight of 0 and merges a color it holds), byte for
-            // byte the plain tone's stamp.
-            const auto at = [&](GuiColor rest, GuiColor tone) {
-                return StampTone(rest, tone, tones.strength);
-            };
-            stamp.rounded_rect_bands(lx + draw_lo, y0, lx + draw_hi,
-                                     y0 + pill_h, radius, radius,
-                                     lx + begin_hi, lx + end_lo,
-                                     at(tones.begin_rest, tones.begin_cap),
-                                     at(tones.body_rest, tones.body),
-                                     at(tones.end_rest, tones.end_cap));
-        } else {
-            stamp.rounded_rect(lx + draw_lo, y0, lx + draw_hi, y0 + pill_h,
-                               radius, radius, tones.body);
-        }
-    }
+    stamp.rect_regions(pieces, CoverageStampPass::kMaxRegions);
     stamp.end();
 
     cairo_restore(cr);

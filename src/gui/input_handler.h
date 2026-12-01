@@ -1415,7 +1415,7 @@ struct GuiInputHandler {
     //   page's form of the same gate (hover_admitted_on_main_page) plus the
     //   bar's own terms (its stash, not the `h` view, not the barrel): the
     //   part under the pen — an end's grab zone or the body between them —
-    //   takes the hover layer and both caps show, the whole picture on the
+    //   takes the hover layer, its cap or the line between the caps, on the
     //   strength (render.h's trim_bar_tones).
     //   THE WAVEFORM'S HOVER LINE shows too, NOT A FACE EITHER (architect
     //   2026-11-21: "the waveform itself could ... show where the
@@ -2987,7 +2987,7 @@ private:
     //     (architect 2026-11-20: "good").
     //   * THE TRIM BAR'S (trim_bar_takes_grab): with the barrel held a
     //     press on the bar is the bound-set click, not the grab, so the bar
-    //     shows no hover and no caps (architect 2026-11-20) — its
+    //     shows no hover (architect 2026-11-20) — its
     //     own term, which its leave's held clear
     //     (AppState::TrimBarHover's `leave_ms`) re-asks.
     //   * THE WAVEFORM'S HOVER LINE'S (walk_hover_line), THE ONE EXCEPTION

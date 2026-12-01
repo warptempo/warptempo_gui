@@ -266,8 +266,8 @@ struct WaveformCache {
 
 // -- Off-screen pixel cache for the top-strip flag rects ----------------
 //
-// (EVERY trim pixel — the lane ground, the trough, the span's pill and its
-// caps — paints live per frame in GuiPaintHandler::paint_trim. This flag
+// (EVERY trim pixel — the lane ground, the trough, the span's three lines
+// — paints live per frame in GuiPaintHandler::paint_trim. This flag
 // cache is the one item cache.)
 //
 // Synchronous main-thread rebuild; the fingerprint's full field list is the
