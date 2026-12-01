@@ -8,17 +8,19 @@
 // stands under it as the surface paints it (architect 2026-11-29, the port
 // to real Material 3 components).
 //
-// THE BOX IS THE SURFACE WHOLE (architect 2026-10-14: "overlays/modals can
-// take over the area from the trim bar on down"; the surface is the canvas
-// column, render.h's THE SURFACE IS THE CANVAS COLUMN): its first row the
-// trim lane's, its last the waveform's, across the surface's columns
-// (render.h's well_columns, edge to edge, architect 2026-11-19); no frame,
-// no ring, no line of its own. The page's field round the page is the GPU's,
+// THE BOX IS THE SURFACE LESS THE SCORE VIEWER'S ROW'S OVERHANG (architect
+// 2026-10-14: "overlays/modals can take over the area from the trim bar on
+// down"; the surface is the canvas column, render.h's THE SURFACE IS THE
+// CANVAS COLUMN; architect 2026-12-01, the scrubs get their room): its first
+// row the trim lane's, its last the row above the score viewer's row, which
+// stands over the surface's foot (modal_box_rect), across the surface's
+// columns (render.h's well_columns, edge to edge, architect 2026-11-19); no
+// frame, no ring, no line of its own. The page's field round the page is the GPU's,
 // in `score_pane_face` (score_viewer.cpp's score_viewer_publish_gpu_page;
 // architect 2026-11-01, "THE SCORE VIEWER IS SETTLED") — the score's page
 // is a picture on the canvas's own ground, colorSurface (gui_theme.h). The viewer's keys and its scrub
-// are the Material chrome's, in the bottom row's place
-// (MainPageSurface.java).
+// are the Material chrome's, in a row standing over the bottom row and the
+// surface's foot (MainPageSurface.java; kScoreRowU below).
 //
 // Geometry here, every rect a fact that asks no standing, and the box's
 // standing predicate beside it (modal_box_stands).
@@ -28,20 +30,45 @@
 #include <algorithm>
 
 // DOES THE BOX STAND — the score viewer's. The waveform's painted rect is
-// empty while it does (waveform_paint_area below): the box covers the canvas
-// column whole.
+// empty while it does (waveform_paint_area below): the box and the score
+// viewer's row over the surface's foot cover the canvas column whole.
 inline bool modal_box_stands(const AppState& a) {
     return score_viewer_stands(a);
 }
 
-// THE BOX: the trim lane's first row through the waveform's last, on the
-// well's columns — the surface whole. A zero rect on a degenerate stack.
+// THE SCORE VIEWER'S ROW OVER THE SURFACE'S FOOT (architect 2026-12-01, the
+// scrubs get their room: the stock slider stands whole at its own 48 dp): the
+// chrome's row that holds the viewer's keys and scrub is Material's docked
+// toolbar's height (kScoreRowU: m3_comp_toolbar_docked_container_height,
+// 64 dp, Material Components 1.14.0) where the main page's bottom row is the
+// keys' 40 dp (kBottomRowU), and it stands over the page's foot, so it covers
+// the bottom row and the surface's last rows above it; the surface keeps its
+// size (render.h's THE SURFACE IS THE CANVAS COLUMN). The two are the
+// layout's own (apk/res/layout/main.xml: bottom_score's height, bottom_row's),
+// which states them in dp and names these; each side states them once.
+inline constexpr int kScoreRowU  = 64;
+inline constexpr int kBottomRowU = 40;
+
+// THE OVERHANG IN DEVICE PX: the row's height less the bottom row's, each
+// converted as the layout converts it (scaled_px, TypedValue
+// .complexToDimensionPixelSize's rounding, at the element): the row's top
+// stands that far above the surface's foot (the row and the bottom row
+// share the layout root's foot, and the surface's foot is the bottom row's
+// top). 48 px on the tablet (density 2: 128 - 80).
+inline int score_row_overhang_px() {
+    return scaled_px(kScoreRowU) - scaled_px(kBottomRowU);
+}
+
+// THE BOX: the trim lane's first row through the row above the score
+// viewer's row (score_row_overhang_px), on the well's columns, so nothing of
+// the page stands under the row. Its size follows the surface's alone, so it
+// never changes while the viewer stands. A zero rect on a degenerate stack.
 inline GuiRect modal_box_rect(const AppState& a) {
     const WellColumns well = well_columns(a);
     const GuiRect trim = top_trim_row_area(a);
     const GuiRect area = waveform_area(a);
     const GuiRect box{well.x, trim.y, well.end - well.x,
-                      area.y + area.h - trim.y};
+                      area.y + area.h - trim.y - score_row_overhang_px()};
     if (box.w <= 0 || box.h <= 0) return GuiRect{0, 0, 0, 0};
     return box;
 }
@@ -59,7 +86,9 @@ inline GuiRect modal_box_rect(const AppState& a) {
 // ENDS (point_on_nav_surface, input_pointer.cpp) — so a press never answers
 // where no waveform is painted, and paint and hit cannot drift.
 //
-// THE BOX swallows the waveform whole and answers a ZERO-HEIGHT rect. The
+// THE BOX swallows the waveform whole and answers a ZERO-HEIGHT rect (the
+// waveform's last rows, under the score viewer's row, are covered by the
+// chrome: score_row_overhang_px). The
 // LANES it also covers (the trim bar, the ruler, the marker lane and the
 // well's lines) are not spared this way — their painters run and the page's
 // hole is cleared over them, because they publish as-painted records (the

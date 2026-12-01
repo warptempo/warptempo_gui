@@ -641,7 +641,8 @@ void GuiScoreViewer::feed_decoder() {
     // warptempo:I), again only when the pair changes. It is
     // the figure tools/score_extract.py's --fit W:H takes to pre-size the
     // pages for this device's screen and density: the box is the program's
-    // layout (modal_box_rect, the canvas column whole), which no tool
+    // layout (modal_box_rect: the canvas column less the viewer's row's
+    // overhang), which no tool
     // recomputes. The main
     // thread's alone, as this body is.
     static int printed_w = 0;

@@ -28,8 +28,9 @@ import java.util.List;
  * "No render is selected" shows over the window that raised it and leaves
  * the page's own controls clear; else the activity's content frame,
  * anchored above the marker's editor row where it stands (over the system
- * keyboard; a snackbar seated there goes when the row goes, anchorGone) and
- * above the main page's bottom row otherwise
+ * keyboard) or the score viewer's row (over the page's foot), a snackbar
+ * seated there going when the row goes (anchorGone), and above the main
+ * page's bottom row otherwise
  * (UiHub.noticeAnchor; setAnchorView). Snackbar.make seats it in the content
  * frame it is handed. A NOTICE IS RAISED AFTER THE PASS THAT BROUGHT IT
  * (one apply posted behind the hub's pass, which reads the newest section):
@@ -122,7 +123,7 @@ final class NoticeSurface implements UiSurface {
     // A SNACKBAR SEATED ABOVE A FLOATING VIEW GOES WITH THAT VIEW: the library
     // computes its height above the anchor once, at its show (BaseTransient
     // BottomBar's anchor margin; its layout listener is off by default), so
-    // the editor row's leaving would strand it at the row's old height. It is
+    // a row's leaving would strand it at the row's old height. It is
     // dismissed the stock way, a manual dismissal, which sends nothing
     // (timedOut) and leaves its card to the native side's clock.
     private void anchorGone(View gone) {

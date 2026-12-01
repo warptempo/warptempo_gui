@@ -148,8 +148,8 @@ namespace {
 // LEFTOVER, NOTHING ELSE (architect 2026-10-07: no maximum height): every
 // row under the foot line to the surface's foot, across the surface's whole
 // width (waveform_area's x 0). NO TENANT MOVES A LANE: the score viewer's
-// page stands over the surface whole (modal_box.h) and every lane here
-// keeps its rows under it.
+// page stands over the surface, its row over the surface's foot
+// (modal_box.h), and every lane here keeps its rows under them.
 //
 // THE STACK, THE ONE RECORD (read off the lane table; every line one U, 2
 // device px on the tablet; the ruler's text 10 U; the device rows the

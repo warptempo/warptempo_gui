@@ -2077,7 +2077,9 @@ bool GuiInputHandler::touch_point_in_pan_zone(
     // overlays stand in the chrome's own windows and views, over which the
     // canvas takes no touch.)
     // AND UNDER THE SCORE VIEWER'S PANEL (2026-10-26): the page covers the
-    // waveform whole and takes no gesture, so a finger there resolves to the
+    // waveform to the viewer's row, which covers the rest and takes the pen
+    // itself (modal_box.h's kScoreRowU), and the page takes no gesture, so a
+    // finger there resolves to the
     // pointer translation, whose press the viewer's veil consumes, rather
     // than to a pan or an armed sweep the viewer refuses.
     if (score_viewer_stands(app) &&

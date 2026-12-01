@@ -2281,7 +2281,8 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     // THE SAME FIRST RECT PUBLISHES THE GPU PAGE'S REQUEST (architect
     // 2026-10-27, "1 a"; GuiCanvasPage, canvas_sink.h) and, while the score
     // viewer's page stands, makes THE PAGE'S BOX the clip (modal_box_rect,
-    // the surface whole): the canvas paint area is empty then, the GPU draws
+    // the surface less the viewer's row's overhang): the canvas paint area
+    // is empty then, the GPU draws
     // the box whole, and this body clears it — after the lanes that paint
     // under it — so the known-clear record below stays the canvas's alone.
     const GuiRect exposed_rect{x, y, w, h};
@@ -2475,7 +2476,7 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      only), the canvas list's LAST record: a state layer over
         //      everything steps 2 through 10 put in the waveform area.
         //  11. THE SCORE VIEWER'S PAGE HOLE (below): while the page stands
-        //      its box — the surface whole — is CLEARED, and the GPU draws
+        //      its box (modal_box_rect) is CLEARED, and the GPU draws
         //      the page's field and the page there (2026-10-27). The
         //      waveform passes do not paint under it at all: the list's clip
         //      is the waveform's PAINTED rect (waveform_paint_area), which

@@ -27,12 +27,14 @@
 // opener key (the SCORE key, bare `m`) sits lit and closes it, and it stands
 // under its own question (RESET's) — its page painted on the canvas in THE
 // SCORE VIEWER'S BOX (modal_box.h, the geometry's one owner: the canvas
-// column whole): the box's interior is the page, SCALED TO FIT by the
+// column less the overhang of the viewer's row, which stands over its foot):
+// the box's interior is the page, SCALED TO FIT by the
 // smaller of the two ratios and centered on both axes, the rest the field
 // ground — THE SCORE VIEWER'S PANE, `score_pane_face` (the canvas's ground,
 // colorSurface; gui_theme.h; architect 2026-11-01) — the GPU's
 // (score_viewer_publish_gpu_page). Its keys and its scrub are the Material
-// chrome's, in the bottom row's place (MainPageSurface.java), off the
+// chrome's, in a row standing taller than the bottom row, over the page's
+// foot (MainPageSurface.java; modal_box.h's kScoreRowU), off the
 // OVERLAY and SCRUB sections (overlay_buttons.h, ui_snapshot.cpp's
 // write_scrub). It is an overlay owner of the OVERLAY section, ranked with
 // the player and the picker, and NO TAB SWITCH HAPPENS UNDER IT ("just like
@@ -180,7 +182,7 @@
 // THE GRAY STORE (AppState::ScoreViewer::gray; architect 2026-10-26:
 // every page of the viewing range "decoded once", held as 8-bit gray —
 // about 2.3 MB a page fit to a 2036 x 1145 box (measured 2026-11-03; the
-// box is the canvas column whole, its size the `score page box` stderr
+// box is modal_box_rect, its size the `score page box` stderr
 // line, feed_decoder),
 // about 330 MB for all of K.550, about 85 MB for a delineated movement):
 // each page of the range at the fit box, one byte a pixel, keyed by page and

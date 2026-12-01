@@ -84,8 +84,8 @@ import java.util.Set;
  * rows relay for it; the canvas never does (main.xml's head).
  *
  * <p>THE SCORE VIEWER'S ROW: while the score viewer is the overlay
- * (UiModels.Overlay.OWNER_SCORE), the bottom row shows its buttons instead
- * of the main page's, as keys in the model's order (Reset, Set as Start and
+ * (UiModels.Overlay.OWNER_SCORE), its own row shows its buttons where the
+ * main page's bottom row stands, as keys in the model's order (Reset, Set as Start and
  * Set as End before Material's Slider, the rest after its label), each the
  * overlay act of the session it was built from, held where its hold line
  * stands; THE SLIDER is the SCRUB section's (Scrub commands, a time scrub
@@ -94,7 +94,11 @@ import java.util.Set;
  * the drop goes to (the time, or the page's number: Scrub.positionWords),
  * and THE LABEL beside it the scrub's clock or its page cell, as the model
  * spells them. The page
- * itself stays on the canvas.
+ * itself stays on the canvas. THE ROW STANDS TALLER THAN THE BOTTOM ROW, OVER
+ * THE PAGE'S FOOT (architect 2026-12-01, the scrubs get their room;
+ * res/layout/main.xml's head gives its height and the score page's box that
+ * stands shorter for it): it takes the pen wherever it stands, and the timed
+ * cards stand above it while it shows (attachScoreRow, onOverlay).
  */
 final class MainPageSurface implements UiSurface {
 
@@ -281,7 +285,7 @@ final class MainPageSurface implements UiSurface {
     // a window of its own takes Back in that window (the dialogs, the pages,
     // the menus, the keyboard), and the editor's row adds its own callback;
     // THE TWO STANDING PAGES THAT ARE NO WINDOW, the score viewer (its page
-    // the canvas's, its keys this bottom row) and the history view (these
+    // the canvas's, its keys its own row) and the history view (these
     // rows with their stand-ins), take it here: while one stands Back sends
     // ITS OWN LEAVE, the tap its user would make on the key that opened it,
     // the Score key for the viewer and the History key for the view (each
@@ -593,6 +597,14 @@ final class MainPageSurface implements UiSurface {
     // ---- THE SCORE VIEWER'S ROW -------------------------------------------
 
     private void attachScoreRow(ViewGroup root) {
+        // THE ROW TAKES THE PEN WHERE IT STANDS: a touch or a hover on its
+        // ground, which no key, slider or label takes (a ViewGroup hands each
+        // to its children first, ViewGroup.dispatchTouchEvent /
+        // dispatchHoverEvent), is the row's, never the canvas's under its
+        // overhang (main.xml's head).
+        final View row = root.findViewById(R.id.bottom_score);
+        row.setOnTouchListener((v, event) -> true);
+        row.setOnHoverListener((v, event) -> true);
         scoreSlider = root.findViewById(R.id.score_slider);
         scoreLabel = root.findViewById(R.id.score_label);
         // The stock floating value label, worded as the place the drop
@@ -639,6 +651,13 @@ final class MainPageSurface implements UiSurface {
         final boolean score = overlay.owner == UiModels.Overlay.OWNER_SCORE;
         setShown(root.findViewById(R.id.bottom_main), !score);
         setShown(root.findViewById(R.id.bottom_score), score);
+        // The timed cards above the row while it stands, at its coming and
+        // its going alone (UiHub.anchorNotices; the marker's editor row, the
+        // hub's other floating view, never stands with it: the score viewer's
+        // page covers the lanes and the whole roster greys under an editor).
+        if (score != scoreStands) {
+            hub.anchorNotices(score ? root.findViewById(R.id.bottom_score) : null);
+        }
         scoreStands = score;
         syncBack();
         if (!score) return;

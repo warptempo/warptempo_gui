@@ -84,7 +84,8 @@ import java.util.List;
  *   registry's comment below); hub.inFront(dialog, foot) for a page with
  *   keys at its foot (the render player, the trim presets), whose timed
  *   cards stand above that foot. hub.anchorNotices(view) seats the timed cards
- *   above a view that floats over the canvas (the marker's editor row), and
+ *   above a view that floats over the canvas (the marker's editor row, the
+ *   score viewer's row over the page's foot), and
  *   hub.anchorNotices(null) when it goes (the notices then let go of a timed
  *   card seated above it: hub.onNoticeAnchorGone, NoticeSurface's).
  * <li>hub.canvasOverlayHost(): the FrameLayout that holds the canvas, for a
@@ -217,8 +218,9 @@ final class UiHub {
 
     /**
      * The view the timed cards stand above in the activity's window, a view
-     * floating over the canvas; null when it goes (the bottom row then). The
-     * view it replaces is handed to the listener onNoticeAnchorGone set.
+     * floating over the canvas (the marker's editor row, the score viewer's
+     * row); null when it goes (the bottom row then). The view it replaces is
+     * handed to the listener onNoticeAnchorGone set.
      */
     void anchorNotices(View anchor) {
         final View gone = noticeAnchor;
