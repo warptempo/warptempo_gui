@@ -6721,10 +6721,11 @@ void GuiInputHandler::open_bpm_form(std::optional<GuiBpmField> seat) {
 
 // THE ROWS: the settings page's shape — one Plain row per field in
 // GuiBpmField's order, no title row (architect 2026-11-22: "the user is
-// expected to have expert knowledge"), its text the field's key and
-// value, `<key>=<value>` (bpm_field_text: an unset field the empty value,
-// `beats=`; the line editor opens on the value past the `=` alone,
-// bpm_form_commit), so row f is field f. THE SEAT is `seat`'s row, none
+// expected to have expert knowledge"), its text the field's name and
+// value, `<name>=<value>` (bpm_field_text: an unset field the empty value,
+// `Beats=`; the chrome shows the name over the value, PresetsBpmRows; the
+// line editor opens on the value past the `=` alone, bpm_form_commit), so
+// row f is field f. THE SEAT is `seat`'s row, none
 // for std::nullopt (the listing at its top),
 // through the one set_highlight, a lit row landed centered as far as the
 // listing's ends allow (the chrome's, folder_overlay.h's head), the settings
@@ -6738,7 +6739,7 @@ void GuiInputHandler::build_bpm_form_rows(std::optional<GuiBpmField> seat) {
     for (int f = 0; f < kBpmFieldCount; ++f) {
         AppState::FolderOverlayRow row;
         row.kind = AppState::FolderOverlayRow::Kind::Plain;
-        row.name = std::string(kBpmFieldKeys[f]) + "=" +
+        row.name = std::string(kBpmFieldNames[f]) + "=" +
                    bpm_field_text(owner, static_cast<GuiBpmField>(f));
         ov.rows.push_back(std::move(row));
     }

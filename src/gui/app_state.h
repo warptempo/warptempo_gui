@@ -6781,8 +6781,8 @@ struct AppState {
     // shape of buttons — the highlight pair, Save, Save As, Rename, Delete,
     // Render, Close, architect 2026-11-25);
     // and THE BPM FORM (architect 2026-10-29: the BPM key and Ctrl+B past
-    // the sweep's ladder; the three `key=value` lines `beats=`, `low=` and
-    // `high=`, no title row, the open act the line editor
+    // the sweep's ladder; the three `name=value` lines `Beats=`, `Low=` and
+    // `High=`, no title row, the open act the line editor
     // opened PREFILLED on the row's value once the form has closed, its
     // buttons Cancel · RENDER, BpmFormButtonAct).
     // The struct keeps its shape rather
@@ -7249,7 +7249,7 @@ struct AppState {
     // TRIM PRESETS LIST (2026-10-28), the piece's named
     // trim windows (`trim/presets.txt`, trim_presets_file.h), the PRESETS
     // key's; and THE BPM FORM (2026-10-29), the sweep's three values as
-    // `key=value` lines, no title row, the BPM key's (architect:
+    // `name=value` lines, no title row, the BPM key's (architect:
     // "since settings has a multiline page, we should make bpm a form like
     // settings. then we make @ and [] not necessary").
     // Everything the panel remembers is here and nothing else is:

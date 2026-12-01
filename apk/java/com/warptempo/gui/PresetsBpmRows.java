@@ -22,8 +22,8 @@ import java.util.List;
  * (Row.KIND_DISABLED) is a disabled card, which takes no tap; A TAP ON A ROW
  * IS HANDED TO THE PAGE, which sends it with the listing it showed. The
  * words are the row's own, whole (a trim preset's name), or, where the list
- * SPLITS (the BPM form's `key=value` lines), the key on the first line and
- * the value under it, cut at the first `=`.
+ * SPLITS (the BPM form's `name=value` lines), the field's name on the first
+ * line and the value under it, cut at the first `=`.
  *
  * <p>A LIT ROW THAT MOVES IS SCROLLED INTO VIEW by the least scroll
  * (LinearLayoutManager.scrollToPosition: none where the row is in view

@@ -179,10 +179,10 @@ static_assert(kIterHopMax < 10,
 constexpr int kMaxPendingCharsIterHop = 2;
 // THE BPM FORM'S FIELDS (architect 2026-10-29), ONE CAP PER FIELD, the
 // session's `target` naming the field (GuiBpmField, warpmarkers.h — the
-// field's key and its reader there are the grammar's one owner). THE BUFFER
+// field's name and its reader there are the grammar's one owner). THE BUFFER
 // IS THE FIELD'S VALUE ALONE (architect 2026-11-19: "I agree with
 // your recommendation" — the line editor shows the value under the field's
-// label), the key the row's own and never typed, so each cap
+// label), the name the row's own and never typed, so each cap
 // is its value's widest spelling:
 //   BEATS  4 bytes, a positive integer with no leading zeros, capped at
 //          kBpmBeatsMax — so `9999` is the widest there is.

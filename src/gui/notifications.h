@@ -156,7 +156,7 @@
 //     refuses, architect 2026-11-20 / 21; their kind refusals the
 //     main page's step's own sentences, GuiFlagEditor::step_editor_text),
 //     and the BPM form's
-//     "BPM edit rejected: …" — its line's three (the row's key, the beats
+//     "BPM edit rejected: …" — its line's three (the row's name, the beats
 //     grammar, the low / high grammar: commit_bpm_field) and RENDER's two
 //     bracket walls (bpm_sweep_bracket_admits), flag_editor.cpp; the settings editor's
 //     four "Settings edit rejected: …" composers (settings_editor.cpp:

@@ -240,9 +240,9 @@ struct GuiFlagEditor {
     // THE BPM FORM'S FIELD COMMIT (architect 2026-10-29): the dialog line
     // editor's buffer on a BpmField session (AppState::settings_editor,
     // `target` the field, GuiBpmField) judged and written onto the BPM
-    // owner's field. THE BUFFER IS THE FIELD'S VALUE ALONE, the key the
-    // row's own (kBpmFieldKeys; architect 2026-11-19, the line editor's
-    // value alone; its label the row's key, editor_label, ui_snapshot.cpp,
+    // owner's field. THE BUFFER IS THE FIELD'S VALUE ALONE, the name the
+    // row's own (kBpmFieldNames; architect 2026-11-19, the line editor's
+    // value alone; its label the row's name, editor_label, ui_snapshot.cpp,
     // 2026-11-30); an EMPTY value CLEARS the
     // field (zero, its unset sentinel); any other value is judged by THE
     // FIELD'S OWN READER (read_bpm_beats, read_bpm_tempo — warpmarkers.h). A

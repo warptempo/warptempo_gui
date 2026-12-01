@@ -1433,14 +1433,15 @@ void GuiFlagEditor::commit_bpm_field() {
         return;
     const int owner = bpm_owner_index(app.warpmarkers.markers());
     const int field = app.settings_editor.target;
-    // THE BUFFER IS THE FIELD'S VALUE, THE KEY THE ROW'S OWN (architect
-    // 2026-11-19): nothing typed can name another field.
-    const std::string  key   = kBpmFieldKeys[field];
+    // THE BUFFER IS THE FIELD'S VALUE, THE NAME THE ROW'S OWN (architect
+    // 2026-11-19): nothing typed can name another field. The refusal names
+    // the field by that name, Title Case (architect 2026-12-01).
+    const std::string  name  = kBpmFieldNames[field];
     const std::string& value = app.settings_editor.pending;
     auto reject = [&](const std::string& reason) {
         const std::string refusal = "BPM edit rejected: " + reason;
         std::fprintf(stderr, "warptempo_gui: %s: %s=%s\n",
-            refusal.c_str(), key.c_str(), value.c_str());
+            refusal.c_str(), name.c_str(), value.c_str());
         notifications.notify(AppState::NotificationClass::Normal, refusal);
     };
     GuiWarpMarker& m = app.warpmarkers.markers_mut()[owner];
@@ -1448,7 +1449,7 @@ void GuiFlagEditor::commit_bpm_field() {
         case GuiBpmField::Beats: {
             int beats = 0;
             if (!value.empty() && !read_bpm_beats(value, beats)) {
-                reject("beats must be a whole number from 1 to " +
+                reject(name + " must be a whole number from 1 to " +
                        std::to_string(kBpmBeatsMax));
                 return;
             }
@@ -1459,7 +1460,7 @@ void GuiFlagEditor::commit_bpm_field() {
         case GuiBpmField::High: {
             double bpm = 0.0;
             if (!value.empty() && !read_bpm_tempo(value, bpm)) {
-                reject(key + " must be a tempo from " +
+                reject(name + " must be a tempo from " +
                        format_value_double(kBpmMin, 0) + " to " +
                        format_value_double(kBpmMax, 0) +
                        " bpm, with no trailing zeros");

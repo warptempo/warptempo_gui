@@ -664,9 +664,9 @@ EditorSeen g_editor_seen;
 //                      key (GuiSettingsEditor::page_key);
 //   a trim preset's    "Name";
 //   name
-//   a BPM form field   its row's own name on the form, the field's key
-//                      (kBpmFieldKeys, as build_bpm_form_rows lists it),
-//                      the session's target the field;
+//   a BPM form field   its row's own name on the form ("Beats", "Low",
+//                      "High": kBpmFieldNames, as build_bpm_form_rows lists
+//                      it), the session's target the field;
 //   a marker's flag    "Label", the interface's word for the flag's line:
 //                      EDIT's hover name ("Hold to paste the label",
 //                      redesign_button_tooltip) and the help's ("A label
@@ -687,7 +687,7 @@ std::string_view editor_label(const text_editor::State& ed,
         case text_editor::Kind::TrimPresetName:
             return "Name";
         case text_editor::Kind::BpmField:
-            return kBpmFieldKeys[ed.target];
+            return kBpmFieldNames[ed.target];
     }
     return {};
 }

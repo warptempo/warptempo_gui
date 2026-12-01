@@ -58,7 +58,7 @@ import java.util.Map;
  * docs/components/Dialog.md; layout/presets_bpm_form.xml) wearing its
  * headline, the form's name "BPM Iterations" (architect 2026-11-30: titles
  * where Material's own components carry one): its rows as
- * two-line list items, the field's key over its value (each wearing the
+ * two-line list items, the field's name over its value (each wearing the
  * note; A ROW'S TAP its RowTap, which opens the field's editor), and THE
  * MODEL'S BUTTONS AS THE DIALOG'S OWN, BY THEIR PLACE IN THE MODEL'S ORDER:
  * the last the positive (the right end), the one before it the negative on

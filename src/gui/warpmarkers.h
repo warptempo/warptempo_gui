@@ -661,13 +661,18 @@ inline bool bpm_popup_eligible_marker(const GuiWarpMarker& m) {
 // line on the folder overlay's BpmForm content and its own commit on the
 // dialog line editor (text_editor::Kind::BpmField, whose session's `target`
 // is the field's index here; the editor holds the field's value alone,
-// architect 2026-11-19; its label the field's key, editor_label,
-// ui_snapshot.cpp, 2026-11-30). The keys are the rows' spellings and the one
-// table the rows, the field's label and the commit's sentence read.
+// architect 2026-11-19; its label the field's name, editor_label,
+// ui_snapshot.cpp, 2026-11-30). THE NAMES ARE WHAT THE USER READS, IN TITLE
+// CASE (architect 2026-12-01: "the labels, let's follow the spec"; Material's
+// field label, and the TEXT rule's names), and nothing parses them back: the
+// one table the rows' first line, the field's label and the commit's refusal
+// sentence read. A row stands for its field by its index alone, and the
+// line's open reads only its value past the first `=`
+// (GuiInputHandler::bpm_form_commit).
 enum class GuiBpmField { Beats = 0, Low = 1, High = 2 };
 inline constexpr int kBpmFieldCount = 3;
-inline constexpr const char* kBpmFieldKeys[kBpmFieldCount] = {
-    "beats", "low", "high"};
+inline constexpr const char* kBpmFieldNames[kBpmFieldCount] = {
+    "Beats", "Low", "High"};
 
 // THE OWNER'S VALUE FOR ONE FIELD, as its line spells it: EMPTY while the
 // field is unset (zero, the sentinel no reader admits — a fresh form opens

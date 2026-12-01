@@ -2767,8 +2767,8 @@ private:
     //   settings. then we make @ and [] not necessary") — the BPM key and
     //   Ctrl+B, past the sweep's ten-arm ladder and enter_bpm_mode (the
     //   Ctrl+B arm, input_key_dispatch.cpp). THE SETTINGS PAGE'S SHAPE:
-    //   three Plain rows, no title row, `beats=`, `low=` and
-    //   `high=` with the value each holds — BLANK at every open, the mode's
+    //   three Plain rows, no title row, `Beats=`, `Low=` and
+    //   `High=` with the value each holds — BLANK at every open, the mode's
     //   entry and exit wiping the owner. THE BPM MODE IS EXACTLY THE FORM'S
     //   SESSION (AppState::bpm_mode_enabled): the form standing, or the line
     //   editor one of its rows opened.

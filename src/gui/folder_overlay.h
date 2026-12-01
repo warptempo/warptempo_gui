@@ -12,8 +12,9 @@
 // PRESETS LIST (architect 2026-10-28 night), the piece's named trim windows
 // (trim_presets_file.h), a row's tap applying its pair to the active tab's
 // trim, framing it and closing the list (architect 2026-11-19), and THE BPM
-// FORM (architect 2026-10-29), the sweep's three `key=value` lines, a row's
-// tap opening the line editor on it.
+// FORM (architect 2026-10-29), the sweep's three `name=value` lines (the
+// fields' display names, kBpmFieldNames, warpmarkers.h), a row's tap opening
+// the line editor on it.
 // Which one fills it is AppState::FolderOverlay::owner, and that tag IS the
 // standing predicate (folder_overlay_stands, app_state.h; stands() below
 // forwards to it). THE ROW TABLE ITSELF is AppState::folder_overlay
