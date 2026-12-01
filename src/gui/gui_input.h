@@ -452,10 +452,10 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // The four selectors, one axis each: bare 1 is Source, bare 2
         // Target, bare 3 Warp, bare 4 Phase Reset (architect 2026-10-14, the
         // chrome's two view pairs; the key for the value standing
-        // selects its axis's other, 2026-10-23, on_key's arm); bare 5 is Tab
-        // A and bare 6 Tab B (architect 2026-11-24, the tab pair,
-        // is_tab_selector_key; the key for the tab standing selects the
-        // other, handle_tab_switch_keys); 7..9 bind nothing.
+        // does nothing, 2026-12-01, on_key's head); bare 5 is Tab A and bare
+        // 6 Tab B (architect 2026-11-24, the tab pair, is_tab_selector_key;
+        // the key for the tab standing does nothing, on_key's head);
+        // 7..9 bind nothing.
         case GuiKeys::Digit1: case GuiKeys::Digit2:
         case GuiKeys::Digit3: case GuiKeys::Digit4:
         case GuiKeys::Digit5: case GuiKeys::Digit6:
@@ -1103,8 +1103,9 @@ inline constexpr double zoom_step_levels(GuiKey key) {
 // THE TAB PAIR'S TWO KEYS (architect 2026-11-24, the chrome's third
 // radio pair, Tab A / Tab B): BARE 5 IS TAB A AND BARE 6 TAB B, the view
 // selectors' digits continued, BARE EXACTLY; the key for the tab standing
-// selects the other (the selectors' pop, handle_tab_switch_keys, the act's
-// one owner). THE TAB SWITCH'S GATES, NOT THE SELECTORS': navigation, so the
+// does nothing (architect 2026-12-01, the selectors' own rule;
+// selector_names_standing_value at on_key's head; the switch's one owner
+// handle_tab_switch_keys). THE TAB SWITCH'S GATES, NOT THE SELECTORS': navigation, so the
 // read-only allowlist admits both (read_only_key_blocked) and the grid
 // iterations lock inherits the admission IN EVERY STATE — the two tabs share
 // both marker stores, so a bracket is common to both and a switch strands

@@ -52,8 +52,14 @@ std::array<Published, kUiSectionCount> g_published;
 // one), and the tap's gate (ui_snapshot_key_published_live,
 // GuiInputHandler::ui_key_tap) reads these bits, never the live predicates:
 // a key last published dead takes nothing, and a key last published live
-// dispatches, its act answering for itself.
+// dispatches, its act answering for itself. BESIDE IT, each key's `lit` as
+// last published (ui_snapshot_key_published_lit): a pair member shown lit is
+// inert as shown (architect 2026-12-01; the pairs' one statement at
+// redesign_button_enabled's view-pair arm). The KEYS bytes hold both bits,
+// but reading them back would restate the section's layout outside its
+// writer, so the writer hands them out as it writes them.
 std::array<bool, kRedesignButtonCount> g_published_live{};
+std::array<bool, kRedesignButtonCount> g_published_lit{};
 
 // THE NOTICES' EPOCH (ui_snapshot_begin_project); 0 before the first
 // project.
@@ -288,7 +294,8 @@ bool history_badge_shown(const AppState& app,
 //                          view's stand-ins and the keys it hides); a key not
 //                          seated is no part of that view's rows
 // A KEY TAKES A TAP ONLY WHERE present AND enabled ARE BOTH 1 (the gate at
-// GuiInputHandler::ui_key_tap, read off `live` below as last published).
+// GuiInputHandler::ui_key_tap, read off `live` below as last published), and
+// a pair member only where it is not lit (`lit` below, the same gate).
 // EVERY FIELD IS THE LIVE STATE'S (but `enabled` under the open's hold, its
 // line above), the roster's own predicates asked on the
 // tick that builds the section (architect 2026-11-29: the chrome is the
@@ -298,7 +305,8 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
                 const GuiAudio& audio, const GuiPlayback& playback,
                 const GuiTargetRender& target_render,
                 const GuiHistoryPrefetch& history, bool open_held,
-                std::array<bool, kRedesignButtonCount>& live) {
+                std::array<bool, kRedesignButtonCount>& live,
+                std::array<bool, kRedesignButtonCount>& lit) {
     put_u32(out, static_cast<uint32_t>(kRedesignButtonCount));
     const int64_t total_frames = audio.total_frames();
     for (int i = 0; i < kRedesignButtonCount; ++i) {
@@ -310,7 +318,8 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
             redesign_button_tooltip(app, audio, total_frames, id);
         put_bool(out, present);
         put_bool(out, enabled);
-        put_bool(out, redesign_button_selected(app, total_frames, id));
+        const bool selected = redesign_button_selected(app, total_frames, id);
+        put_bool(out, selected);
         put_u8(out, static_cast<uint8_t>(redesign_button_glyph(app, id)));
         put_bool(out, redesign_button_hold_published(app, id));
         put_cstr(out, icons::kIconNames[static_cast<int>(
@@ -324,6 +333,7 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
         put_bool(out, badge);
         put_bool(out, roster_key_seated(id, app.history_mode.active));
         live[static_cast<size_t>(i)] = present && enabled;
+        lit[static_cast<size_t>(i)]  = selected;
     }
 }
 
@@ -955,6 +965,11 @@ bool ui_snapshot_key_published_live(int index) {
     return g_published_live[static_cast<size_t>(index)];
 }
 
+bool ui_snapshot_key_published_lit(int index) {
+    if (index < 0 || index >= kRedesignButtonCount) return false;
+    return g_published_lit[static_cast<size_t>(index)];
+}
+
 uint32_t ui_overlay_button_act(const AppState& app,
                                const AppState::ModalDialogButton& button) {
     return overlay_button_id(app, button).act;
@@ -994,10 +1009,12 @@ void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
 
     bytes.clear();
     std::array<bool, kRedesignButtonCount> live{};
+    std::array<bool, kRedesignButtonCount> lit{};
     write_keys(bytes, app, audio, playback, target_render, history,
-               gui.presentation_held(), live);
+               gui.presentation_held(), live, lit);
     if (publish_if_changed(gui, kUiSectionKeys, bytes)) {
         g_published_live = live;
+        g_published_lit  = lit;
         sent = true;
     }
 

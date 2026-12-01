@@ -53,6 +53,33 @@ static void card_op_refusal(GuiNotifications& notifications,
                              std::move(*reason));
 }
 
+// THE PAIRS' LIT MEMBER IS INERT (architect 2026-12-01: "The view pairs pop,
+// let's follow the spec"; the pairs' one statement at redesign_button_enabled's
+// view-pair arm, app_state.h). THIS SEAT answers a member the tap's gate let
+// through because it was shown unlit, whose value has come to stand
+// meanwhile; the gate (GuiInputHandler::ui_key_tap) answers the member shown
+// lit. The bare selector whose value already stands —
+// 1 / 2 the audio view, 3 / 4 the markers view, 5 / 6 the tab — is no act at
+// all, so on_key returns on it AHEAD OF EVERYTHING: no switch, no stop of
+// play, a standing A/B audition goes on and a double-tap candidate stays.
+// Its one road is the pairs' tap (run_roster_key), and every state where a
+// gate below would answer the chord otherwise drops that tap first at
+// ui_key_tap: a veil, a modal page, an editor, and the grid iterations lamp,
+// under which the view pairs are published greyed whole.
+static bool selector_names_standing_value(const AppState& app, GuiKey key,
+                                          GuiInputState mods) {
+    if (mods.ctrl || mods.shift || mods.alt) return false;
+    switch (key) {
+        case GuiKeys::Digit1: return app.active_audio_view   == 'S';
+        case GuiKeys::Digit2: return app.active_audio_view   == 'T';
+        case GuiKeys::Digit3: return app.active_markers_view == 'W';
+        case GuiKeys::Digit4: return app.active_markers_view == 'P';
+        case GuiKeys::Digit5: return app.active_tab_view     == 'A';
+        case GuiKeys::Digit6: return app.active_tab_view     == 'B';
+        default:              return false;
+    }
+}
+
 // THE HANDS-OFF END (the rule and its entries at the declaration): one enum
 // compare when no act stands, which is nearly every press.
 void GuiInputHandler::end_audition_for_press() {
@@ -61,6 +88,9 @@ void GuiInputHandler::end_audition_for_press() {
 }
 
 void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
+    // A PAIR'S LIT MEMBER: nothing, not even the two entries below
+    // (selector_names_standing_value).
+    if (selector_names_standing_value(app, key, mods)) return;
     // The double tap's lifecycle, KEY half (the family at DoubleClickSurface,
     // app_state.h): any chord between two taps (a key's tap, an editor's
     // command) breaks EVERY pending candidate (Marker, EmptyLane and
@@ -71,7 +101,10 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // the keyboard path reads the candidate). The pointer-side
     // per-branch clears (the on_button_press top-of-frame clear, the moved-drag
     // clears, the force-end finalizer's clear) stay: they own the pointer half of the
-    // lifetime; this owns the keyboard half.
+    // lifetime; this owns the keyboard half. THE ONE EXCEPTION: a pair
+    // member's selector whose value stands is no act and returned above,
+    // clearing nothing (a tap on a member shown lit never arrives:
+    // ui_key_tap).
     app.double_click = DoubleClickCandidate{};
     // THE A/B AUDITION IS HANDS-OFF (architect 2026-10-28; the rule at
     // end_audition_for_press's declaration): a bound chord ends a standing act
@@ -362,8 +395,9 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     //                              3 / 4 the column entry
     //                              GuiActiveViews::select_active_markers_view
     //   - 5/6 (no mods)          → switch A/B tab (the other escape), the
-    //                              tab pair, the key for the tab standing
-    //                              selecting the other (2026-11-24)
+    //                              tab pair (2026-11-24); the key for the
+    //                              tab standing returns at on_key's head
+    //                              (2026-12-01)
     //   - Tab/Shift+Tab          → cycle marker focus, the landing's camera
     //                              the landing owner's (Viewport::land_subject)
     //   - Ctrl+Tab /             → march paired tabs in lockstep, forward /
@@ -582,22 +616,18 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // Target (the audio view, the markers view untouched), `3` is Warp and
     // `4` Phase Reset (the markers view, the audio view untouched); the view
     // is the product of the two, both columns pairing with both audio views.
-    // Each names a VALUE, and THE KEY FOR THE VALUE ALREADY STANDING SELECTS
-    // ITS AXIS'S OTHER VALUE (architect 2026-10-23 night, "pushing a button
-    // in, I would expect always to cause it to pop out, because that's the
-    // basic mechanism of the button; building a suction on the other one is
-    // the right way to go": bare 3 under Warp selects Phase Reset), so every
-    // press moves its axis. The chrome's pairs dispatch the four
-    // keys in the same order, the lit member's press popping through this same arm — the buttons and the
-    // keys one rule by construction.
+    // Each names a VALUE, and THE KEY FOR THE VALUE ALREADY STANDING NEVER
+    // REACHES THIS ARM (architect 2026-12-01; on_key's head returns on it,
+    // selector_names_standing_value), so every press here moves its axis to
+    // the value it names. The chrome's pairs dispatch the four keys, so the
+    // buttons and the keys are one rule by construction.
     //
     // COMPOSED, NEVER RE-SPELLED: each axis is applied by its own chokepoint —
     // switch_active_audio_view_to for S/T and
     // GuiActiveViews::select_active_markers_view for the column — the press
-    // handing each the value it resolves (the named one, or its axis's other
-    // when the named one stands), so the S/T chokepoint's same-view no-op and
-    // the column's differs-test are guards a press never meets, kept as each
-    // body's own spelling. Every invariant those two
+    // handing each the value it names, which never stands already, so the
+    // S/T chokepoint's same-view no-op and the column's differs-test are
+    // guards a press never meets, kept as each body's own spelling. Every invariant those two
     // own therefore arrives by construction: the target-view entry validation and
     // its error notice, the domain translation of viewport / playhead / zoom,
     // the flag editor teardown and the iter wipe, the selection clear, the
@@ -610,17 +640,10 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
          key == GuiKeys::Digit3 || key == GuiKeys::Digit4) &&
         !ctrl && !shift && !alt) {
         if (key == GuiKeys::Digit1 || key == GuiKeys::Digit2) {
-            const char named = (key == GuiKeys::Digit1) ? 'S' : 'T';
-            const char other = (named == 'S') ? 'T' : 'S';
-            switch_active_audio_view_to(
-                app.active_audio_view == named ? other : named);
+            switch_active_audio_view_to(key == GuiKeys::Digit1 ? 'S' : 'T');
         } else {
-            const char named = (key == GuiKeys::Digit3) ? 'W' : 'P';
-            const char other = (named == 'W') ? 'P' : 'W';
-            const char want_markers =
-                app.active_markers_view == named ? other : named;
-            if (app.active_markers_view != want_markers)
-                active_views.select_active_markers_view(want_markers);
+            active_views.select_active_markers_view(
+                key == GuiKeys::Digit3 ? 'W' : 'P');
         }
         // INSIDE THE `h` VIEW THE SWITCH FLUSHES ITS OWED REBUILD (2026-10-13):
         // the rebuild's history arm replaces app.history_mode.flags with the

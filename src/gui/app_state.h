@@ -1747,7 +1747,9 @@ enum class DoubleClickSurface {
 // Cleared on file load, the moment an act fires, and — the KEYBOARD half
 // of the lifetime — at the TOP of every on_key command: any keyboard command
 // between two taps (a roster key, a chrome command's key) breaks EVERY
-// candidate at that chokepoint, so a seed formed in one context can never
+// candidate at that chokepoint (but a pair member's tap that is no act: one
+// shown lit, which the tap's gate drops, and one whose value stands, on_key's
+// head; architect 2026-12-01), so a seed formed in one context can never
 // consume in another. The pointer half is the on_button_press top-of-frame
 // clear (every press, a veil's swallow included, breaks a candidate), the
 // moved-drag clears (an applied navigation frame, a moved sweep), and the
@@ -2334,13 +2336,13 @@ enum class RedesignButton {
     // absolute key per button: 1 and 2 switch the audio view and leave the
     // markers view alone, 3 and 4 the reverse, so no button shares a chord
     // (never two buttons over ONE toggle chord). EACH PAIR IS A
-    // RADIO THAT POPS: its lit member is that axis's current value, and a
-    // press on it SELECTS THE PAIR'S OTHER MEMBER (architect 2026-10-23,
-    // "pushing a button in, I would expect always to cause it to pop
-    // out") — its bare digit's
-    // own resolution in GuiInputHandler::on_key, so the key and the button
-    // are one rule; never greyed for it, the key staying lit under the
-    // hold. LIVE in the
+    // SINGLE-SELECTION GROUP WHOSE SELECTION IS REQUIRED (architect
+    // 2026-12-01: "The view pairs pop, let's follow the spec"): its lit
+    // member is that axis's current value, and a press on it does nothing —
+    // its bare digit's own resolution in GuiInputHandler::on_key, so the key
+    // and the button are one rule; enabled and checked for all that (the
+    // pairs' one statement at redesign_button_enabled's view-pair arm). LIVE
+    // in the
     // `h` view (the four are on the mode's allowlist) and on a locked tab
     // (navigation); DEAD under the grid iterations lamp
     // (iteration_lock_greys).
@@ -2351,9 +2353,9 @@ enum class RedesignButton {
     // 5 / 6), behind the view pairs, B the row's last key before the
     // three-dot menu: no view axis but the TAB (AppState::active_tab_view), the
     // lit member the active tab. The view pairs' rule exactly: one absolute
-    // key per button, A RADIO THAT POPS (a press on the lit member selects
-    // the other tab, the digit's own resolution in
-    // GuiInputHandler::handle_tab_switch_keys), never greyed for it. ITS GATES
+    // key per button, a single selection required (a press on the lit member
+    // does nothing, the digit's own resolution in
+    // GuiInputHandler::handle_tab_switch_keys), enabled and checked. ITS GATES
     // ARE THE TAB SWITCH'S, NOT THE VIEW SELECTORS': LIVE in the `h` view
     // (both keys on the mode's allowlist), on a locked tab (navigation) AND
     // UNDER THE GRID ITERATIONS LAMP IN EVERY STATE, where 1..4 are dead —
@@ -4949,7 +4951,8 @@ struct AppState {
     // surfaces (the surface tag prevents cross-firing). Seeded by a
     // motionless press-release on all three (the per-surface rule is at
     // DoubleClickSurface); cleared on file load, at every press and every
-    // bound chord, and by the moved-drag and force-end clears.
+    // bound chord but a pair member's inert one (on_key's head), and by the
+    // moved-drag and force-end clears.
     DoubleClickCandidate double_click;
     // THE STANDING PRESS'S STAMP, its DOWN's event time
     // (MotionEvent.getEventTime(), ms; GuiInputCore::ButtonCallback), written
@@ -11221,9 +11224,9 @@ inline bool iteration_lock_greys(const AppState& a, RedesignButton b) {
         // THE VIEW PAIRS' FOUR (architect 2026-09-10): bare 1/2/3/4 run the
         // audio-view and column switches, so the delta blocks all four
         // unconditionally — iteration_lock_key_blocked's first test is a flat
-        // chord list, and every press of the four moves its axis (2026-10-23;
-        // a lit member's selecting the pair's other),
-        // so the lit member refuses under a lit lamp as its partner does.
+        // chord list — and a pair greys as a whole under a lit lamp, its lit
+        // member checked and disabled beside its partner (a disabled group,
+        // the selected view still shown).
         // WHAT MEMBERSHIP BUYS THEM IS THE DEAD PRESS — the key tap's door
         // drops a tap on a key published disabled (ui_key_tap), the road a
         // standing overlay's greys already take, and the KEY carries the
@@ -13528,6 +13531,24 @@ inline bool roster_greyed_whole(const AppState& a) {
     return a.text_editor_session() != 0 || modal_page_stands(a);
 }
 
+// THE SIX MEMBERS OF THE THREE PAIRS (Source / Target, Warp / Phase Reset,
+// A / B): the keys whose lit member is enabled, checked and inert (the
+// pairs' one statement at redesign_button_enabled's view-pair arm). ONE
+// READER: the tap's gate, GuiInputHandler::ui_key_tap.
+inline bool roster_key_is_pair_member(RedesignButton b) {
+    switch (b) {
+        case RedesignButton::ViewSource:
+        case RedesignButton::ViewTarget:
+        case RedesignButton::ViewWarp:
+        case RedesignButton::ViewPhase:
+        case RedesignButton::ViewTabA:
+        case RedesignButton::ViewTabB:
+            return true;
+        default:
+            return false;
+    }
+}
+
 inline bool redesign_button_enabled(const AppState& a,
                                     const GuiAudio& audio,
                                     int64_t total_frames,
@@ -13777,8 +13798,8 @@ inline bool redesign_button_enabled(const AppState& a,
         // roster is live in — the grid iterations lamp admits both keys in
         // every state (the tabs share both marker stores), the `h` view's
         // allowlist names them and a locked tab admits them as navigation —
-        // so neither member ever greys, the lit one's press the switch to the
-        // other (the view pairs' popping radio).
+        // so neither member ever greys, the lit one enabled and inert by the
+        // pairs' one statement (the view pairs' arm below).
         case RedesignButton::ViewTabA:
         case RedesignButton::ViewTabB:
             return true;
@@ -14240,6 +14261,29 @@ inline bool redesign_button_enabled(const AppState& a,
         // THIS ARM: bare 1/2/3/4 are on the mode's allowlist,
         // so the derived partition above answers LIVE for all four and the two
         // modes' greys never meet on this row.
+        //
+        // THE THREE PAIRS' LIT MEMBER IS ENABLED, CHECKED AND INERT — THE ONE
+        // DEPARTURE FROM "TRUTHFUL" HERE (architect 2026-12-01: "The view
+        // pairs pop, let's follow the spec"). Source / Target, Warp / Phase
+        // Reset and A / B are each a single-selection group whose selection
+        // is required, and a press on its checked member DOES NOTHING: no
+        // switch, no stop of play, a standing A/B audition goes on. TWO SEATS
+        // answer it: the tap's gate drops a tap on a member LAST PUBLISHED
+        // LIT (GuiInputHandler::ui_key_tap, ON SCREEN IS AS PUBLISHED), and
+        // on_key's head returns on a member shown unlit whose value has come
+        // to stand meanwhile (selector_names_standing_value,
+        // input_handler.cpp). By
+        // the truthful rule a key whose press is a no-op greys; Material's
+        // selected segment is enabled and checked, its press inert (Material
+        // Components 1.14.0, MaterialButtonToggleGroup.checkInternal: with
+        // selectionRequired the last checked button is not unchecked, and
+        // updateCheckedIds re-checks it), so the pairs take the component's
+        // look and the lit member stays enabled. (The layout's group is the
+        // plain connected MaterialButtonGroup, which holds no selection of its
+        // own: the members' checked state is the KEYS model's alone,
+        // toggleCheckedStateOnClick off, MainPageSurface.) The pair still greys as a
+        // whole where its chords are refused (the grid iterations lamp, this
+        // arm; the tab pair never, its arm above).
         case RedesignButton::ViewSource:
         case RedesignButton::ViewTarget:
         case RedesignButton::ViewWarp:
@@ -15585,8 +15629,7 @@ inline bool redesign_button_hold_published(const AppState& a,
 // its press undoes. Toggle inherit's own shape, worn by every
 // lamp-carried toggle here (the arms whose line 1 begins "Toggle " and
 // which redesign_button_selected lights) and by the render player's Repeat
-// one. A RADIO's halves each name their own value, lit or not, a press on
-// the lit half popping it to the other (2026-10-23).
+// one. A RADIO's halves each name their own value, lit or not.
 struct RedesignTooltipText {
     const char* line1;   // nullptr -> no tooltip at all
     const char* line2;   // nullptr -> the one-line form
@@ -15787,15 +15830,13 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // THE VIEW PAIRS (architect 2026-10-14): each hint is its axis value's
         // name, the acts' own names in Title Case. A
         // pair's lit member keeps its name too — the button names the value
-        // its lamp shows, and a press there pops it, selecting the pair's
-        // other member (2026-10-23).
+        // its lamp shows.
         case RedesignButton::ViewSource: return {"Source", nullptr};
         case RedesignButton::ViewTarget: return {"Target", nullptr};
         case RedesignButton::ViewWarp:   return {"Warp", nullptr};
         case RedesignButton::ViewPhase:  return {"Phase Reset", nullptr};
         // THE TAB PAIR (architect 2026-11-24): each hint the tab's name, one
-        // line — the view pairs' shape, the lit member keeping its name, a
-        // press there popping it to the other tab.
+        // line — the view pairs' shape, the lit member keeping its name.
         case RedesignButton::ViewTabA:   return {"Tab A", nullptr};
         case RedesignButton::ViewTabB:   return {"Tab B", nullptr};
         // THE BOTTOM ROW. A modifier line names the act and the

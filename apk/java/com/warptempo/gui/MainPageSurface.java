@@ -65,8 +65,9 @@ import java.util.Set;
  * <p>THE PAIRS stay pairs, both members shown (architect 2026-11-29: "I
  * prefer the pairs"): each a connected button group whose two members are
  * two roster keys, their checked state their lit bit, so the group shows
- * what KEYS says and decides nothing (a press on the lit member selects the
- * other, the native side's pop). Every key's and member's hover is
+ * what KEYS says and decides nothing (a press on the lit member sends its
+ * tap, which the native side answers with nothing: a single selection
+ * required, architect 2026-12-01). Every key's and member's hover is
  * HoverLayer's, seated once at the attach.
  *
  * <p>THE TWO DIRTY DOTS: Material's badge with no number on SAVE and on

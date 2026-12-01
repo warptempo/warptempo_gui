@@ -103,6 +103,12 @@ void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
 // the first KEYS publish and outside the roster.
 bool ui_snapshot_key_published_live(int index);
 
+// WAS THE ROSTER KEY AT `index` LAST PUBLISHED LIT (the KEYS section's
+// `lit`)? The same gate's second read: a pair member shown lit takes no tap
+// (GuiInputHandler::ui_key_tap). False before the first KEYS publish and
+// outside the roster.
+bool ui_snapshot_key_published_lit(int index);
+
 // AN OVERLAY BUTTON'S ACT CODE, the OVERLAY section's per-button `act` and
 // the OverlayAct command's `a`: a button of the standing overlay's live plan
 // (overlay_buttons.h) named by its act and the word it wears now, never by

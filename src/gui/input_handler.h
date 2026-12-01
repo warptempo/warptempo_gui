@@ -895,7 +895,11 @@ struct GuiInputHandler {
     //     guard (on_key's play/pause arm) is a launch gate and yields to a
     //     standing act, and Shift+Space meets no gate ahead of start's stop.
     //     The roster's
-    //     synthesized chords (a key's tap) pass here too.
+    //     synthesized chords (a key's tap) pass here too — BUT A PAIR
+    //     MEMBER'S TAP THAT IS NO ACT (architect 2026-12-01): one shown lit
+    //     is dropped at the tap's gate (ui_key_tap) and one whose value
+    //     stands returns at on_key's head, ahead of this call, so the
+    //     audition goes on.
     //   * on_button_press, above every claim (the caught fling's swallow,
     //     the veils, the lanes') — every press on the canvas surface. The PLAY
     //     key is the chrome's: its tap reaches on_key as bare Space, or
@@ -2334,7 +2338,7 @@ private:
     bool card_phase_reset_paste_refusal();
 
     // The tab family (architect 2026-11-24): bare 5 / 6, the tab pair,
-    // switch A/B tabs (the key for the tab standing selecting the other);
+    // switch A/B tabs (the key for the tab standing doing nothing);
     // Ctrl+Tab and Ctrl+Shift+Tab are the two paired marches, forward and
     // back, each a round trip through the other tab that steps and centres
     // both (bare `c`'s act) and ends on the tab it started, run only where

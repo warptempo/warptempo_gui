@@ -61,14 +61,13 @@ struct ToolbarChord {
     // where a held press does something — a static_assert beside that
     // table enforces it. One fact, two readers.)
     //
-    // (NO RADIO COLUMN (architect 2026-10-23 night: "pushing a button in, I
-    // would expect always to cause it to pop out … building a suction on the
-    // other one is the right way to go"): the tap dispatches the member's own
-    // bare digit like every
-    // roster button, and the selector's arm in GuiInputHandler::on_key
-    // resolves a press on the standing value to its axis's other value, so
-    // the button and its key are one rule with no flag here. A hold on the
-    // lit member keeps it lit.)
+    // (NO RADIO COLUMN: the tap dispatches a pair member's own bare digit
+    // like every roster button, and GuiInputHandler::on_key's head answers a
+    // press on the standing value with nothing at all
+    // (selector_names_standing_value; architect 2026-12-01, a single
+    // selection required; the pairs' one statement at
+    // redesign_button_enabled's view-pair arm), so the button and its key are
+    // one rule with no flag here.)
 };
 
 // THE TAP'S HALF OF THE BUTTON ROSTER — every roster key, on the chrome's
@@ -330,9 +329,9 @@ constexpr ToolbarChord kToolbarChords[] = {
     // the selectors own arrives by construction through on_key's own handler —
     // each key's one axis, the refused target entry, the coincidence
     // auto-select, the read-only admission (they are navigation), the modal
-    // swallow, and THE POP (2026-10-23 night): a press on the lit member
-    // selects its pair's other member, the key's own resolution. There is no
-    // second route to keep in step. No flag.
+    // swallow, and THE LIT MEMBER'S INERT PRESS (architect 2026-12-01): a
+    // press on the lit member does nothing, on_key's head. There
+    // is no second route to keep in step. No flag.
     {RedesignButton::ViewSource, GuiKeys::Digit1, false, false, false}, // bare 1
     {RedesignButton::ViewTarget, GuiKeys::Digit2, false, false, false}, // bare 2
     {RedesignButton::ViewWarp,   GuiKeys::Digit3, false, false, false}, // bare 3
@@ -340,8 +339,8 @@ constexpr ToolbarChord kToolbarChords[] = {
     // THE TAB PAIR (architect 2026-11-24), behind the view pairs, the row's
     // last: Tab A and Tab B on bare 5 / 6, the selectors' digits continued,
     // the A/B tab switch through on_key's tab family
-    // (handle_tab_switch_keys) — THE POP, the key for the tab standing
-    // selecting the other, the key's own resolution. ITS GATES ARE THE TAB
+    // (handle_tab_switch_keys) — the key for the tab standing doing
+    // nothing, on_key's head. ITS GATES ARE THE TAB
     // SWITCH'S (is_tab_selector_key, gui_input.h): admitted on a locked tab,
     // in the `h` view and under the grid iterations lamp in every state. No
     // modifier.
@@ -4812,7 +4811,13 @@ void GuiInputHandler::run_roster_key(int index, int glyph, bool held) {
 //     the canvas (motion-event splitting off on its root), and this keeps at
 //     the door;
 //   * THE VEILS: a question, and the key's veil (roster_arm_veiled) — a
-//     surface raised while the tap was in flight.
+//     surface raised while the tap was in flight;
+//   * A PAIR MEMBER SHOWN LIT (architect 2026-12-01; the pairs' one
+//     statement at redesign_button_enabled's view-pair arm): this seat
+//     answers the member the user saw checked, whatever stands now — the
+//     tab an A/B audition's natural end switches after the tick published
+//     it; on_key's head (selector_names_standing_value) answers the other
+//     case, a member shown unlit whose value has come to stand meanwhile.
 // THE HOLD IS THE SYSTEM'S (`held`): the chrome's long click, sent while the
 // pointer is still down. NO KEY REPEATS (architect 2026-11-30: "There's no
 // need for key repeats because I can drag markers. And for nudge, I don't do
@@ -4824,6 +4829,9 @@ void GuiInputHandler::ui_key_tap(int index, bool held, int glyph) {
         return;
     if (gui.touch_contact_active()) return;
     if (app.prompt.active || roster_arm_veiled(index)) return;
+    if (roster_key_is_pair_member(static_cast<RedesignButton>(index)) &&
+        ui_snapshot_key_published_lit(index))
+        return;
     run_roster_key(index, glyph, held);
 }
 

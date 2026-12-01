@@ -638,7 +638,7 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
 // Up/Down pair and the EDIT key on a PAYLOAD axis, Left/Right in the marker
 // lane, THE VIEW PAIRS' FOUR SELECTORS (two radio pairs, 2026-10-14: bare
 // 1 / 2 the audio view, bare 3 / 4 the column switch, a press on the lit
-// member selecting the other), THE PADLOCK, delta (a)'s third member, and
+// member doing nothing), THE PADLOCK, delta (a)'s third member, and
 // BPM ITERATIONS (2026-09-10). The members whose chords the base admits or
 // never sees compose no
 // read-only half (the padlock forks on the active tab's bit for its lock
@@ -665,8 +665,8 @@ bool iteration_lock_key_blocked(const AppState& app, GuiKey key,
     const bool alt   = mods.alt;
     // DELTA (a), ahead of every admission: the view selectors (bare 1/2/3/4,
     // two radio pairs — 1 / 2 the audio view, 3 / 4 the
-    // column switch, every press moving its axis, the key for the standing
-    // value selecting the other; the column switch's only road), BARE `o` ON A
+    // column switch, the key for the standing value doing nothing; the
+    // column switch's only road), BARE `o` ON A
     // WRITABLE TAB (the lock direction alone, the
     // header; on a locked tab it falls through to the base, which admits the
     // unlock) and the two marches. Bare-exact on the selectors and `o`, and
@@ -8254,9 +8254,10 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
 
     // BARE 5 / 6, THE TAB PAIR (architect 2026-11-24: the chrome's
     // third radio pair, Tab A / Tab B): each names a tab, and THE KEY FOR THE
-    // TAB ALREADY STANDING SELECTS THE OTHER (the view selectors' pop,
-    // architect 2026-10-23, on_key's digit arm), so every press switches.
-    // The act is the A/B switch: stops playback, saves the current
+    // TAB ALREADY STANDING NEVER REACHES HERE (architect 2026-12-01; on_key's
+    // head returns on it, selector_names_standing_value, input_handler.cpp),
+    // so every press switches to the tab it names. The act is the A/B
+    // switch: stops playback, saves the current
     // viewport / zoom / playhead to the leaving tab, restores the target
     // tab, and re-dispatches the preview for the entering tab's trim. Does
     // not mark the document dirty. Bare-exact through the shared predicate
@@ -8271,10 +8272,8 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
     // authoring, its sentence first, and bare `i` still puts the lamp out
     // (authoring_locked, app_state.h).
     if (is_tab_selector_key(key, mods)) {
-        const char named = (key == GuiKeys::Digit5) ? 'A' : 'B';
-        const char other = (named == 'A') ? 'B' : 'A';
         active_views.switch_active_tab_view_to(
-            app.active_tab_view == named ? other : named);
+            key == GuiKeys::Digit5 ? 'A' : 'B');
         target_render.trigger();
         return true;
     }
