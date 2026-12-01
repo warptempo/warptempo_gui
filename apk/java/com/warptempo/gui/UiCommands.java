@@ -115,7 +115,8 @@ final class UiCommands {
     /**
      * AN EDITOR'S COMMIT: UiModels.Editor.session and the field's whole
      * text. A refused commit leaves the editor standing (the EDITOR section
-     * still active) and raises its card.
+     * still active) and says why: on a form editor's own error line
+     * (Editor.refusal), over the marker's row a timed notice.
      */
     static void editorCommit(long session, CharSequence text) {
         nativeCommand(KIND_EDITOR_COMMIT, session, 0L, 0L, 0, utf8(text));

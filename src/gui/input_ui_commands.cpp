@@ -35,6 +35,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -166,19 +167,44 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
     // cancel, Up / Down / the pass key / Tab for the extra keys, each under
     // the keyboard-modal gate and the extra keys' live predicate
     // (step_keys_live, pass_key_live, tab_key_live; flag_editor.h). A REFUSED
-    // COMMIT LEAVES THE EDITOR STANDING, its owner's card raised, and the
+    // COMMIT LEAVES THE EDITOR STANDING, its owner's sentence raised, and the
     // EDITOR section says the text it holds.
+    //
+    // THE REFUSAL'S ROAD IS DECIDED HERE ALONE (architect 2026-12-01: "we
+    // follow the spec unless there's a reason to discuss it"; Material's
+    // text field shows a refused input on its own error line under the
+    // field, TextInputLayout.setError). The refusing owners raise their
+    // sentences as cards, as everywhere (notifications.notify; the
+    // inventory's EVERY REFUSED FIELD'S REASON, notifications.h), and every
+    // commit reaches them through this door, so the fork stands where they
+    // meet: OVER A ONE-FIELD DIALOG EDITOR'S COMMIT (a settings value, a
+    // trim preset's name, a BPM form field: dialog_editor_session) the
+    // normal cards raised are HELD (GuiNotifications::hold_normal_cards),
+    // the cap's own kFieldFullCard among them; then, where the same session
+    // still stands, the commit was refused and the newest held sentence is
+    // THE FIELD'S ERROR LINE (text_editor::State::refusal, its count moved so
+    // the same sentence twice crosses twice), and no timed notice is raised
+    // for it; every other held card (a commit that closed the editor and
+    // carded on its way, the device config's write failure or the projects
+    // path's applies card) is pushed as raised. THE MARKER'S ROW (a flag's,
+    // an iteration bound's editor) has no room under its field and keeps the
+    // timed notice; an extra key's refusal is no commit and stays a timed
+    // notice on either shape. THE LINE ENDS AT THE SESSION'S NEXT ACT: every
+    // editor command clears it before it runs (the chrome clears its own
+    // copy at the user's next change of the text, EditorSurface).
     case Kind::EditorCommit:
     case Kind::EditorCancel:
     case Kind::EditorKey: {
         text_editor::State* ed = standing_editor(app);
         if (ed == nullptr || ed->session != cmd.session) return;
         if (app.prompt.active || app.batch_progress.active) return;
+        ed->refusal.clear();
         if (cmd.kind == Kind::EditorCancel) {
             on_key(GuiKeys::Escape, GuiInputState{});
             return;
         }
-        if (ed->pending != cmd.text) {
+        const auto take_text = [&]() {
+            if (ed->pending == cmd.text) return true;
             const text_editor::State before = *ed;
             if (ed->pending.empty()) {
                 ed->selection_anchor = -1;
@@ -191,9 +217,28 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
                 *ed = before;
                 notifications.notify(AppState::NotificationClass::Normal,
                                      kFieldFullCard);
-                return;
+                return false;
             }
+            return true;
+        };
+        if (cmd.kind == Kind::EditorCommit && app.dialog_editor_session() != 0) {
+            std::vector<std::string> held;
+            notifications.hold_normal_cards(&held);
+            if (take_text()) on_key(GuiKeys::Return, GuiInputState{});
+            notifications.hold_normal_cards(nullptr);
+            text_editor::State* still = standing_editor(app);
+            if (!held.empty() && still != nullptr &&
+                still->session == cmd.session) {
+                still->refusal = std::move(held.back());
+                ++still->refusals;
+                held.pop_back();
+            }
+            for (std::string& card : held)
+                notifications.notify(AppState::NotificationClass::Normal,
+                                     std::move(card));
+            return;
         }
+        if (!take_text()) return;
         if (cmd.kind == Kind::EditorCommit) {
             on_key(GuiKeys::Return, GuiInputState{});
             return;

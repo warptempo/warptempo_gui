@@ -167,9 +167,16 @@
 //     Material field's door, GuiInputHandler::on_ui_command — the settings
 //     recall's own replace_selection call staying silent, that text being the
 //     product's). The card drops the offending text, which stands on screen
-//     in the refused field as it was (architect 2026-11-27; the field
-//     changes no colour, architect 2026-10-03, so the card is the refusal's
-//     one statement).
+//     in the refused field as it was (architect 2026-11-27). A REFUSED
+//     COMMIT OF A ONE-FIELD DIALOG EDITOR (a settings value, a trim preset's
+//     name with its "Preset name rejected: …", a BPM form field) IS NO
+//     TIMED NOTICE: its sentence stands on the field's own error line,
+//     Material's text field error (architect 2026-12-01: "we follow the spec
+//     unless there's a reason to discuss it"), the road decided at the one
+//     door every commit passes (GuiInputHandler::on_ui_command's editor arm,
+//     through hold_normal_cards below); the marker's row and every extra
+//     key's refusal stay timed notices, the card the refusal's one
+//     statement.
 //   * THE PROPAGATE REPORTS: the phase-reset pastes' "Stopped at …",
 //     kNothingMatched (propagate_blocks.h, two readers) and the two
 //     "nothing changed" sentences (architect 2026-11-18, "E. Agree."):
@@ -546,6 +553,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <vector>
 
 class GuiAudio;
 
@@ -845,6 +853,16 @@ struct GuiNotifications {
     // at the head of this file.
     void notify(AppState::NotificationClass cls, std::string text);
 
+    // THE HOLD (architect 2026-12-01, a refused edit on the field's own
+    // error line): while `into` is non-null every NORMAL card notify is
+    // handed is appended to it, in raise order, instead of being pushed; a
+    // critical card is pushed as ever. null ends the hold. Its one holder is
+    // the editor door (GuiInputHandler::on_ui_command's editor arm), which
+    // holds over a one-field dialog editor's commit and decides each held
+    // sentence's road there: the field's error line where the commit was
+    // refused, else the stack through notify.
+    void hold_normal_cards(std::vector<std::string>* into) { held_ = into; }
+
     // THE CARD'S DISMISSAL (architect 2026-10-01), the CardDismiss door's
     // (GuiInputHandler::on_ui_command): remove the named card whatever its
     // class, where the live test below still finds it.
@@ -881,6 +899,7 @@ struct GuiNotifications {
     void sync_github_card();
 
 private:
+    std::vector<std::string>* held_ = nullptr;  // THE HOLD's sink, null with none
     AppState::Notification* find(uint64_t id);
     // THE GITHUB CARD'S TWO STEPS (the one critical card a state takes
     // down): RETIRE card `id` from the stack; RE-WORD a standing card in

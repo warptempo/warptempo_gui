@@ -24,7 +24,7 @@ import java.util.List;
  * user is looking at; UiHub.noticeParent, the registry's owner): a dialog's
  * or a page's content frame where one stands, at that window's foot, above
  * the page's foot row of keys where it has one (the render player, the trim
- * presets, the BPM form; UiHub.inFront's foot), so a refused commit's reason or a list's
+ * presets, the BPM form; UiHub.inFront's foot), so an editor's extra key's refusal or a list's
  * "No render is selected" shows over the window that raised it and leaves
  * the page's own controls clear; else the activity's content frame,
  * anchored above the marker's editor row where it stands (over the system

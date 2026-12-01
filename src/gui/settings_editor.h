@@ -286,7 +286,9 @@ struct GuiSettingsEditor {
     GuiTargetRender&   target_render;
     GuiPlaybackLifecycle& playback_lifecycle;
     // The card surface for the refusals this unit answers with a sentence:
-    // every refused commit says its reason on a card, and the read-only lock
+    // every refused commit says its reason on a card (which the editor door
+    // seats on the field's own error line, GuiInputHandler::on_ui_command),
+    // and the read-only lock
     // says its own at the engine-key commit arm (the lock governs the keys,
     // not the opener; the settings page's opener is admitted by the lock).
     GuiNotifications&     notifications;

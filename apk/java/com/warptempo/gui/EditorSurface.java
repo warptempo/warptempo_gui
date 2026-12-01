@@ -3,6 +3,7 @@ package com.warptempo.gui;
 import android.content.DialogInterface;
 import android.text.Editable;
 import android.text.InputFilter;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -10,6 +11,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
@@ -63,11 +65,16 @@ import com.google.android.material.textfield.TextInputLayout;
  * SECTION'S REVISION MOVES (Editor.revision: a new editor, opening with its
  * text selected whole; an extra key's rewrite), and keeps its own typing
  * otherwise. A COMMIT THE NATIVE SIDE REFUSES LEAVES THE FIELD AS IT STANDS
- * (the refusal's card says why; the editor doors in input_ui_commands.cpp
- * own the rule): the
+ * (the editor doors in input_ui_commands.cpp own the rule): the
  * section stays active, and the revision that moves because the native side
  * took the committed text in is passed over where that text is the field's,
- * so the caret and the selection stay the field's own. The field closes when
+ * so the caret and the selection stay the field's own. THE REFUSAL'S
+ * SENTENCE (architect 2026-12-01: "we follow the spec unless there's a
+ * reason to discuss it") stands ON A FORM EDITOR'S OWN ERROR LINE, Material's
+ * TextInputLayout.setError at the library's defaults (seatRefusal), and a
+ * timed notice over the marker's row, which has no room under its field;
+ * the native side decides the road and publishes the line (Editor.refusal,
+ * Editor.refusals). The field closes when
  * the section goes inactive or a new editor's session replaces it, never by
  * this class's own decision: the commands are sent and the next model closes
  * it (UiHub's listener rules), but for a dialog the system dismisses itself
@@ -87,6 +94,7 @@ final class EditorSurface implements UiSurface {
     private long session;
     private boolean rowShape;
     private int takenRevision;
+    private int takenRefusals;
     private boolean commitSent;
     private TextInputEditText field;
     private TextInputLayout fieldLayout;
@@ -127,6 +135,7 @@ final class EditorSurface implements UiSurface {
         rowShape = model.which == UiModels.Editor.WHICH_FLAG
                 || model.which == UiModels.Editor.WHICH_BOUND;
         commitSent = false;
+        takenRefusals = model.refusals;
         if (rowShape) {
             openRow();
         } else {
@@ -167,6 +176,7 @@ final class EditorSurface implements UiSurface {
         fieldLayout = content.findViewById(R.id.editor_surface_dialog_layout);
         field = content.findViewById(R.id.editor_surface_dialog_field);
         bindField();
+        clearRefusalOnEdit(fieldLayout);
         final long shown = session;
         dialog = builder.setView(content)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -348,7 +358,53 @@ final class EditorSurface implements UiSurface {
             tab.setEnabled(model.tabLive);
         } else {
             seatCompletion(model.tabLive);
+            seatRefusal(model);
         }
+    }
+
+    // THE REFUSAL ON THE FORM EDITOR'S ERROR LINE (Editor.refusal; the road
+    // is the native editor door's, input_ui_commands.cpp): a moved count with
+    // a sentence shows it, so the same refusal twice shows twice; an empty
+    // line clears it. TextInputLayout.setError at the library's defaults
+    // (Material Components 1.14.0, TextInputLayout / IndicatorViewController
+    // / EndCompoundLayout): errorEnabled is false until the first sentence,
+    // which enables it and adds the error line under the box, so the dialog
+    // grows by that line once and keeps its room while it stands (hideError
+    // leaves the line INVISIBLE, errorEnabled true); the box's stroke, the
+    // label and the line wear colorError; the error icon (mtrl_ic_error)
+    // takes the end's place while the line shows, the completion's end icon
+    // coming back as the line clears (EndCompoundLayout.
+    // updateEndLayoutVisibility), which every edit does; the line is a polite
+    // accessibility live region (errorAccessibilityLiveRegion) with no
+    // content description of its own, so the sentence itself is read.
+    private void seatRefusal(UiModels.Editor model) {
+        if (model.refusal.isEmpty()) {
+            if (fieldLayout.getError() != null) fieldLayout.setError(null);
+        } else if (model.refusals != takenRefusals) {
+            fieldLayout.setError(model.refusal);
+        }
+        takenRefusals = model.refusals;
+    }
+
+    // THE LINE GOES AT THE USER'S NEXT CHANGE OF THE TEXT, as a stock form's
+    // does: the typing is the field's and the native side does not see it,
+    // so the field clears its own line, and the native side's copy ends at
+    // the editor's next command.
+    private static void clearRefusalOnEdit(TextInputLayout layout) {
+        final EditText edit = layout.getEditText();
+        if (edit == null) return;
+        edit.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (layout.getError() != null) layout.setError(null);
+            }
+        });
     }
 
     // THE MODEL'S TEXT AND SELECTION INTO THE FIELD, the selection's fixed

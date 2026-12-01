@@ -29,6 +29,12 @@ AppState::Notification* GuiNotifications::find(uint64_t id) {
 
 void GuiNotifications::notify(AppState::NotificationClass cls,
                               std::string text) {
+    // THE HOLD (the declaration's contract): a normal card raised under it
+    // goes to its holder, who decides its road.
+    if (held_ != nullptr && cls == AppState::NotificationClass::Normal) {
+        held_->push_back(std::move(text));
+        return;
+    }
     std::vector<AppState::Notification>& cards = app.notifications.cards;
     const int64_t now = monotonic_ms();
     // EVERY PRESS STACKS ITS DUPLICATE (architect 2026-09-01): a press

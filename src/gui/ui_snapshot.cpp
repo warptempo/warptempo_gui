@@ -718,6 +718,17 @@ std::string_view editor_label(const text_editor::State& ed,
 //   str label        the field's label, the words editor_label composes: the
 //                    chrome sets it as the text field's label (Material's
 //                    floating hint) and decides nothing
+//   str refusal      the field's error line (text_editor::State::refusal):
+//                    the sentence of the commit last refused under a
+//                    one-field dialog editor, empty with none — the editor
+//                    door's road (GuiInputHandler::on_ui_command); always
+//                    empty on the marker's row, whose refusals stay timed
+//                    notices, and at an editor's open
+//   u32 refusals     the count of those refusals in this session
+//                    (text_editor::State::refusals): the chrome shows the
+//                    line where the count has moved and the line is not
+//                    empty, so the same sentence refused twice shows twice,
+//                    and clears it where the line is empty
 void write_editor(std::vector<std::byte>& out, const AppState& app,
                   const GuiInputHandler& input) {
     const text_editor::State* ed = nullptr;
@@ -763,6 +774,8 @@ void write_editor(std::vector<std::byte>& out, const AppState& app,
     put_bool(out, tab_key_live(app));
     put_u32(out, static_cast<uint32_t>(text_editor::pending_cap(*ed)));
     put_str(out, editor_label(*ed, input));
+    put_str(out, ed->refusal);
+    put_u32(out, ed->refusals);
 }
 
 // SECTION 6, NOTICES. THE LAYOUT:

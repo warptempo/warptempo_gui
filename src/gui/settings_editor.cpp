@@ -313,7 +313,9 @@ bool GuiSettingsEditor::commit_gui_setting(const std::string& key,
                                            const std::string& value) {
     // ONE COMPOSER, TWO READERS (architect 2026-08-30): the refusal sentence
     // is built once and read by the stderr line and by the card, the refused
-    // field saying nothing of why (it stands as it was, nothing more).
+    // field standing as it was; the card stands on the field's own error line
+    // (the editor door's road, GuiInputHandler::on_ui_command; architect
+    // 2026-12-01).
     auto reject = [&](const std::string& reason) {
         const std::string refusal = "Settings edit rejected: " + reason;
         std::fprintf(stderr, "warptempo_gui: %s\n", refusal.c_str());
@@ -663,7 +665,9 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
     // `score_path` arm's sentence exactly (the reason after the tag and no key
     // name, the field on screen — or the list's row — already showing which
     // key): the refusal sentence is built once and read by the stderr line
-    // and by the card, the refused field saying nothing of why.
+    // and by the card, the refused field standing as it was (the card's
+    // road, the field's error line under the line editor, is the editor
+    // door's: GuiInputHandler::on_ui_command).
     auto reject = [&](const char* reason) {
         const std::string refusal =
             std::string("Settings edit rejected: ") + reason;

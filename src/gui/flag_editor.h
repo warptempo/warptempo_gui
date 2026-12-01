@@ -33,9 +33,11 @@ struct GuiFlagEditor {
     // THE REFUSAL'S REASON (architect 2026-08-30, the strictness ruling;
     // 2026-10-03, no red frame): every commit refusal in this cluster
     // composes ONE sentence and feeds it to the stderr line AND to a normal
-    // card, because the refused field itself stands as it was and says
-    // nothing of why — the card is the
-    // refusal's one statement. The reference sits here rather than
+    // card, because the refused field itself stands as it was — the card is
+    // the refusal's one statement, a timed notice over the marker's row and
+    // the field's own error line for the BPM form's field (the road is the
+    // editor door's, GuiInputHandler::on_ui_command; architect 2026-12-01).
+    // The reference sits here rather than
     // in the dispatcher because the reason is composed where the fact lives —
     // the settings editor's own arrangement, and the mirror image of the
     // freeze-adjacent ops clusters, which return their sentences instead

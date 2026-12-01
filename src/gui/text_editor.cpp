@@ -161,6 +161,8 @@ void deactivate(State& s) {
     s.pending.clear();
     s.cursor_pos        = 0;
     s.selection_anchor  = -1;
+    s.refusal.clear();
+    s.refusals          = 0;
 }
 
 // The modal session id source (contract at the declaration, text_editor.h).
@@ -188,6 +190,8 @@ void enter(State& s, int target,
     s.pending           = std::move(initial_pending);
     s.cursor_pos        = static_cast<int>(s.pending.size());
     s.selection_anchor  = -1;
+    s.refusal.clear();
+    s.refusals          = 0;
 }
 
 KeyClass classify_key(GuiKey key, GuiInputState mods) {

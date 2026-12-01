@@ -402,6 +402,13 @@ final class UiModels {
          * sets it as the text field's label, Material's floating hint.
          */
         final String label;
+        /**
+         * THE FIELD'S ERROR LINE (text_editor::State::refusal): a one-field
+         * dialog editor's last refused commit's sentence, empty with none.
+         */
+        final String refusal;
+        /** The count of those refusals in this session: a moved count is a new refusal. */
+        final int refusals;
 
         Editor(ByteBuffer b) {
             active = flag(b);
@@ -413,6 +420,8 @@ final class UiModels {
                 stepLive = inheritLive = tabLive = false;
                 cap = 0;
                 label = "";
+                refusal = "";
+                refusals = 0;
                 return;
             }
             session = b.getLong();
@@ -427,6 +436,8 @@ final class UiModels {
             tabLive     = flag(b);
             cap         = b.getInt();
             label       = string(b);
+            refusal     = string(b);
+            refusals    = b.getInt();
         }
 
         /** A byte offset into the text's UTF-8 as a Java index into it. */

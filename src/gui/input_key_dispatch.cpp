@@ -6472,7 +6472,9 @@ void GuiInputHandler::open_trim_preset_name_editor(bool rename) {
 
 // THE NAME EDITOR'S COMMIT (the declaration's contract). The refusal is the
 // editors' own shape and the settings editor's words' shape — the editor
-// standing as it was, one composed sentence on stderr and the card.
+// standing as it was, one composed sentence on stderr and the card, which
+// the editor door seats on the field's own error line
+// (GuiInputHandler::on_ui_command).
 void GuiInputHandler::commit_trim_preset_name() {
     if (!text_editor::is_active(app.settings_editor) ||
         app.settings_editor.kind != text_editor::Kind::TrimPresetName)

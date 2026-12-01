@@ -45,7 +45,10 @@
 //     GuiFlagEditor's step_editor_text and toggle_inherit_editor_text. A
 //     REFUSED COMMIT LEAVES THE FIELD AS IT STANDS (architect 2026-11-27:
 //     "Follow GTK."): the text, the caret and the selection untouched, the
-//     refusing owner's card its whole visible statement.
+//     refusing owner's sentence its whole visible statement — on the field's
+//     error line in a one-field dialog, a timed notice over the marker's row
+//     (State::refusal; the road is the editor door's,
+//     GuiInputHandler::on_ui_command).
 //   - GRAPHEME CLUSTERS ARE OUT OF SCOPE, deliberately and in the same class as
 //     the no-bidi and no-font-fallback exclusions: a combining mark is its own
 //     codepoint, so it carets and deletes separately from the base character it
@@ -376,6 +379,19 @@ struct State {
     // seat the caret at the text's end), and by enter/deactivate. A refused
     // commit leaves it as it stands.
     int selection_anchor = -1;
+
+    // THE FIELD'S ERROR LINE (architect 2026-12-01: "we follow the spec
+    // unless there's a reason to discuss it"; Material's TextInputLayout.
+    // setError): the sentence of the last commit refused while a one-field
+    // dialog editor stood, and the count of such refusals in this session,
+    // which makes the same sentence twice in a row cross to the chrome
+    // twice. Both are written by the editor door alone, which decides the
+    // refusal's road (GuiInputHandler::on_ui_command's editor arm); the text
+    // ends at the session's next act and with the session (enter and
+    // deactivate reset both). Published at the EDITOR section's end
+    // (ui_snapshot.cpp's write_editor).
+    std::string refusal;
+    uint32_t    refusals = 0;
 };
 
 inline bool is_active(const State& s) { return s.target >= 0; }
