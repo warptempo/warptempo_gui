@@ -216,6 +216,8 @@ final class PresetsBpmSurface implements UiSurface {
             rows = isForm ? PresetsBpmRows.form(this::row)
                           : PresetsBpmRows.presets(R.drawable.ic_bookmark, this::row);
             list.setAdapter(rows);
+            // The top bar follows the list (PageBarLift).
+            PageBarLift.follow(list);
             buttonRow = dialog.findViewById(R.id.presets_bpm_page_buttons);
             dialog.setOnCancelListener(d -> {
                 if (!act(leaveName, false)) return;

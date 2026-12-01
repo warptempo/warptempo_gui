@@ -274,6 +274,8 @@ final class PickerSettingsSurface implements UiSurface {
         pageList.setLayoutManager(new LinearLayoutManager(page.getContext()));
         pageAdapter = new PageAdapter(name -> tappedName = name);
         pageList.setAdapter(pageAdapter);
+        // The top bar follows the list (PageBarLift).
+        PageBarLift.follow(pageList);
         pageListing = 0;
         page.setOnCancelListener(dialog -> leavePage());
     }

@@ -8,6 +8,10 @@
      (docs/components/TopAppBar.md lays it at ?attr/actionBarSize), the page's
      title, "Renders", as a stock top app bar carries one (app:title;
      architect 2026-11-30), its navigation the back arrow that leaves.
+     THE TOP BAR TINTS ON SCROLL AS MATERIAL'S DOES, the bar and the list in
+     the library's documented arrangement, a CoordinatorLayout over the room
+     the foot row leaves: the settings page's (layout/picker_settings_page.xml
+     says the arrangement, its defaults and when the bar lifts).
      THE LIST is a stock RecyclerView (its own scroll and fling), rows from
      layout/player_surface_row.xml.
      THE FOOT ROW IS MATERIAL'S DOCKED TOOLBAR'S HEIGHT, 64 dp (architect
@@ -26,18 +30,29 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/player_toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        app:navigationIcon="@drawable/ic_arrow_back"
-        app:title="@string/player_surface_title" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/player_list"
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_weight="1">
+
+        <com.google.android.material.appbar.AppBarLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@+id/player_toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="?attr/actionBarSize"
+                app:navigationIcon="@drawable/ic_arrow_back"
+                app:title="@string/player_surface_title" />
+        </com.google.android.material.appbar.AppBarLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/player_list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
     <LinearLayout
         android:id="@+id/player_foot"

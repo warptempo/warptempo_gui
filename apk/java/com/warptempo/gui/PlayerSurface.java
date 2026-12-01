@@ -195,6 +195,8 @@ final class PlayerSurface implements UiSurface {
         layout = new LinearLayoutManager(list.getContext());
         list.setLayoutManager(layout);
         list.setAdapter(rows);
+        // The top bar follows the list (PageBarLift).
+        PageBarLift.follow(list);
 
         keysLeft = dialog.findViewById(R.id.player_keys_left);
         keysRight = dialog.findViewById(R.id.player_keys_right);
