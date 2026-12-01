@@ -1130,12 +1130,14 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         }
         window_up = true;
         // THE DISPLAY KEEP-ALIVE'S NUMBERS, announced once per process so a
-        // build carrying the brief window is confirmable in logcat (the
-        // ruling at kDisplayKeepAliveFastStopMs, playback_lifecycle.h). No
-        // line at an arming: it would print on every fast tap.
+        // build carrying the brief window and the pointer's road is
+        // confirmable in logcat (the ruling at kDisplayKeepAliveFastStopMs,
+        // playback_lifecycle.h). No line at an arming: it would print on
+        // every fast tap.
         std::fprintf(stderr,
                      "warptempo_gui: display keep-alive: a Stop within %lld ms "
                      "of its Play keeps the panel awake for %lld ms past it, "
+                     "and the pen or a contact at the canvas while there, "
                      "one frame after %lld ms without a present\n",
                      static_cast<long long>(kDisplayKeepAliveFastStopMs),
                      static_cast<long long>(kDisplayKeepAliveWindowMs),
@@ -1820,24 +1822,33 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // declares the damage that invites each frame. One bool at rest.
         input_handler.tick_canvas_scroll();
 
-        // THE DISPLAY KEEP-ALIVE (architect 2026-11-13; the
-        // facts and the ruling — a brief window after a fast Stop — at
-        // kDisplayKeepAliveFastStopMs, playback_lifecycle.h): ONLY INSIDE
-        // THE WINDOW the one stop body opened
-        // (GuiPlaybackLifecycle::display_keep_alive_wanted) is the platform
-        // asked whether a frame is due (GuiPlatform::display_keep_alive_due:
-        // focused, no hold, no damage waiting, kDisplayKeepAliveMs since the
-        // last present), and a yes damages THE KEEPERS' ONE CELL
-        // (Viewport::invalidate_keep_alive_cell, the audition rest's own road
-        // below, "A REST KEEPS THE PAINT CLOCK RUNNING", its reasoning): a
-        // cell whose repaint changes no pixel — one per kDisplayKeepAliveMs.
-        // Past the window nothing is asked and nothing presents at
-        // rest. HERE, AT THE HEAD, ahead of every early return, so every mode
-        // reaches it — the render player, the score viewer, the blank
-        // surface, a modal, an overlay (the open's hold answers no: it
+        // THE DISPLAY KEEP-ALIVE (architect 2026-11-13 / 2026-12-01; the
+        // facts and the ruling — a brief window after a fast Stop, and the
+        // pointer at the canvas — at kDisplayKeepAliveFastStopMs,
+        // playback_lifecycle.h): ONLY INSIDE THE WINDOW the one stop body
+        // opened (GuiPlaybackLifecycle::display_keep_alive_wanted) OR WHILE
+        // THE POINTER IS AT THE CANVAS — a contact on it
+        // (GuiPlatform::touch_contact_active) or the pen in range over it
+        // (AppState::pointer_in_window, the hover gate's own bit) — is the
+        // platform asked whether a frame is due
+        // (GuiPlatform::display_keep_alive_due: focused, no hold, no damage
+        // waiting, kDisplayKeepAliveMs since the last present), and a yes
+        // damages THE KEEPERS' ONE CELL (Viewport::invalidate_keep_alive_cell,
+        // the audition rest's own road below, "A REST KEEPS THE PAINT CLOCK
+        // RUNNING", its reasoning): a cell whose repaint changes no pixel —
+        // one per kDisplayKeepAliveMs. Its frame is the standing picture
+        // drawn again, so under a contact it moves no gesture: a gesture's
+        // own change declares its own damage, and damage waiting answers no.
+        // Past the window, with the pointer away, nothing is asked and nothing
+        // presents at rest. HERE, AT THE HEAD, ahead of every early return,
+        // so every mode reaches it — the render player, the score viewer, the
+        // blank surface, a modal, an overlay (the open's hold answers no: it
         // withholds every paint). The cell is on the surface, so the present
         // follows from the damage alone, whatever the forks below paint.
-        if (playback_lifecycle.display_keep_alive_wanted(monotonic_ms()) &&
+        const bool pointer_at_canvas =
+            gui.touch_contact_active() || app.pointer_in_window;
+        if ((playback_lifecycle.display_keep_alive_wanted(monotonic_ms()) ||
+             pointer_at_canvas) &&
             gui.display_keep_alive_due())
             viewport.invalidate_keep_alive_cell();
 

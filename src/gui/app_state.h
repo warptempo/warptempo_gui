@@ -6535,7 +6535,10 @@ struct AppState {
     // down, back on the next tick). The hovers' gate carries it inside its OWN
     // body rather than at the walk's wiring (pen_hovers,
     // hover_admitted): the tick keeps running after a leave, and may not
-    // resurrect what the pointer-leave hook just dropped.
+    // resurrect what the pointer-leave hook just dropped. The display
+    // keep-alive's pointer road reads it too, as the pen in range over the
+    // canvas (main.cpp's tick head; the ruling at
+    // kDisplayKeepAliveFastStopMs, playback_lifecycle.h).
     // Written at exactly two edges: true in on_motion, false in the
     // pointer-leave hook beside the hover and press clears.
     // Re-entry delivers a synthesized motion, which sets it back.

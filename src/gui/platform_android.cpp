@@ -457,14 +457,18 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 // has presented for 250 ms (measured 2026-11-13 under the 90 Hz pin, 90 ->
 // 30, the vote not holding it), and the first frames after a rest land at
 // that rate until it climbs back, so the first frame after a rest may land
-// late. TWO ROADS KEEP IT AWAKE WHERE THE SCANNER IS ABOUT TO RUN
-// (architect 2026-11-16, the owner kDisplayKeepAliveFastStopMs,
-// playback_lifecycle.h): the brief window after a fast Stop, one frame of
-// the keepers' one cell (Viewport::invalidate_keep_alive_cell) per
+// late, a contact resting still on the glass included (measured 2026-12-01:
+// about 245 ms after the last present). THREE ROADS KEEP IT AWAKE (the
+// owner kDisplayKeepAliveFastStopMs, playback_lifecycle.h): two where the
+// scanner is about to run (architect 2026-11-16) — the brief window after a
+// fast Stop, one frame of the keepers' one cell
+// (Viewport::invalidate_keep_alive_cell) per
 // GuiPlatform::kDisplayKeepAliveMs, and the A/B audition's rests, that cell
-// at every tick (main.cpp's tick) — frames on the beat like
-// any other. Everywhere else at rest nothing presents and the late first
-// frame is accepted.
+// at every tick (main.cpp's tick) — and the third while the pen or a
+// contact is at the canvas (architect 2026-12-01), that cell per
+// kDisplayKeepAliveMs as in the window — frames on the beat like any other.
+// Everywhere else at rest nothing presents and the late first frame is
+// accepted.
 //
 // THE TOLERANCE, 4 ms, ONE NUMBER FOR EVERY PANEL RATE: the threshold
 // kFrameBeat · T − 4 ms = 18.22 ms (T the PINNED rate's period, 11.11 ms,
@@ -1725,8 +1729,8 @@ GuiPlatform::PresentOutcome GuiPlatform::present() {
 // frame presents), and NO DAMAGE WAITING — a frame already owed presents by
 // itself, so a play, a pan or the audition rest's every-tick cell damage is
 // never doubled. Asked by the GUI's tick at its head (main.cpp) and only
-// inside the brief window; the damage it owes posts the vsync callback at
-// the pass's tail like any other.
+// inside the brief window or while the pointer is at the canvas; the damage
+// it owes posts the vsync callback at the pass's tail like any other.
 bool GuiPlatform::display_keep_alive_due() const {
     if (!window_ || !window_activated_ || !has_initial_configure_) return false;
     if (presentation_held_ || !damage_.empty()) return false;

@@ -567,8 +567,9 @@ struct Viewport {
     // ITS CALLERS are main.cpp's tick: the playing heartbeat's OFFSCREEN
     // FALLBACK (the scanner's line yielding no damage), the A/B audition's
     // REST (every tick while a rest stands, so the display's idle timer
-    // never fires inside the act) and the display keep-alive's brief window
-    // after a fast Stop (the tick's head, one damage per
+    // never fires inside the act) and the display keep-alive's two timed
+    // roads, the brief window after a fast Stop and the pen or a contact at
+    // the canvas (the tick's head, one damage per
     // GuiPlatform::kDisplayKeepAliveMs). (The timestamp is the chrome's, the
     // TIMESTAMP section, ui_snapshot.cpp: it owes the canvas no damage.)
     void invalidate_keep_alive_cell();

@@ -493,9 +493,11 @@ public:
     // TRUE WHILE ANY CONTACT IS ON THE GLASS, a finger or the pen's tip —
     // the phase machine simply not Idle. The full rationale (and why Drain's
     // inclusion is harmless) is at the touch state block below, beside the
-    // phases it reads. ONE CONSUMER OUTSIDE THE INPUT ROAD: main.cpp's
-    // pre-paint follow chase, which must not page the song out from under a
-    // contact that is aiming or gesturing.
+    // phases it reads. READ OUTSIDE THE INPUT ROAD through GuiPlatform's
+    // re-export, each reader saying why at its site: main.cpp's pre-paint
+    // follow chase, which must not page the song out from under a contact
+    // that is aiming or gesturing, and the tick head's display keep-alive,
+    // which keeps the panel awake under a contact, among them.
     bool touch_contact_active() const {
         return touch_phase_ != TouchPhase::Idle;
     }

@@ -149,10 +149,12 @@ public:
     void release_presentation();
 
     // THE DISPLAY KEEP-ALIVE'S PERIOD (architect 2026-11-13;
-    // the facts and the ruling — the brief window after a fast Stop — at
-    // kDisplayKeepAliveFastStopMs, playback_lifecycle.h): 200 ms, under THIS
-    // PANEL'S 250 ms IDLE TIMER, so a window kept awake presents one frame
-    // after this long without a present and the panel never drops to 30 Hz.
+    // the facts and the ruling — the brief window after a fast Stop, and the
+    // pointer at the canvas — at kDisplayKeepAliveFastStopMs,
+    // playback_lifecycle.h): 200 ms, under THIS PANEL'S IDLE TIMER (250 ms
+    // measured 2026-11-13, about 245 ms 2026-12-01), so a window kept awake
+    // presents one frame after this long without a present and the panel
+    // never drops to 30 Hz.
     static constexpr int64_t kDisplayKeepAliveMs = 200;
 
     // IS A KEEP-ALIVE FRAME DUE NOW (architect 2026-11-13):
@@ -161,7 +163,8 @@ public:
     // the paint, no damage already waits for its frame, and no frame has
     // presented for kDisplayKeepAliveMs. The platform answers WHEN; the GUI
     // decides WHETHER a keep-alive is wanted (it asks only inside the brief
-    // window, GuiPlaybackLifecycle::display_keep_alive_wanted) and owns WHAT
+    // window, GuiPlaybackLifecycle::display_keep_alive_wanted, or while the
+    // pen or a contact is at the canvas, main.cpp's tick head) and owns WHAT
     // is damaged (main.cpp's tick head, the keepers' one cell,
     // Viewport::invalidate_keep_alive_cell), so a true answer
     // owes one damage that changes no pixel, and the vsync gate presents it,

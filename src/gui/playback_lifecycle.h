@@ -101,6 +101,34 @@ inline constexpr const char* kPlaybackDeviceUnavailableCard =
 // tick head. The A/B audition's own rest keep-alive (main.cpp's "A REST
 // KEEPS THE PAINT CLOCK RUNNING") is another road, standing under the same
 // ruling.
+// THE THIRD ROAD, THE POINTER AT THE CANVAS (architect 2026-12-01, on the
+// pan's hitches on his glass: "even dragging against wall might not keep
+// refresh at 45 if paused long enough. also the hitches happen often at turn
+// arounds on the wall"; then "make rulings as needed to fix, ok to use more
+// bttery/cpu/gpu for smoother experience"; the ruling under that word: THE
+// PANEL IS KEPT AWAKE WHILE THE PEN OR A FINGER IS AT THE CANVAS). MEASURED
+// on the tablet 2026-12-01 (his own pen, SurfaceFlinger's per-frame stamps
+// and logcat): the panel drops to 30 Hz about 245 ms after the last
+// presented frame ALSO WHILE A CONTACT RESTS ON THE GLASS — a pen held still
+// presents nothing (one capture: the mode at 30 Hz 344 ms into a still
+// contact, back at 90 Hz 650 ms later, the frames around it one 1063 ms
+// step) — and the first frames after any rest wait on the switch back (33
+// and 44 ms steps, 65 to 275 ms after the next down, in injected runs). SO
+// WHILE A CONTACT IS ON THE CANVAS (a finger's or the pen's tip, whatever
+// the gesture: a pan, a stretch held at a wall, a marker's drag, a sweep, a
+// still press; GuiPlatform::touch_contact_active) OR THE PEN IS IN RANGE
+// OVER IT (the platform's hover, HOVER_ENTER to HOVER_EXIT, the pointer's
+// in-window bit the canvas's hover gate reads, AppState::pointer_in_window),
+// the tick head asks the same question and damages the same cell: one small
+// frame per GuiPlatform::kDisplayKeepAliveMs only where nothing else
+// presented, on the beat like any frame. IT ENDS WITH ITS CONDITION — the
+// last contact's lift with the pen out of range, the hover's exit, the
+// activity's pause (a hard end for touch and hover) — WITH NO TAIL WINDOW
+// after it (the smaller choice). Not under a page of the chrome: every page
+// and question is a window of its own over the activity's, which takes the
+// pen, and the canvas is sent its hover's exit. A PERMANENT KEEP-ALIVE STAYS
+// CLOSED (the forms not taken, above): this road is bounded by the pointer's
+// presence at the canvas.
 inline constexpr int64_t kDisplayKeepAliveFastStopMs = 1000;
 inline constexpr int64_t kDisplayKeepAliveWindowMs   = 1500;
 
@@ -173,13 +201,15 @@ struct GuiPlaybackLifecycle {
     // project play crosses: there a stop landing within
     // kDisplayKeepAliveFastStopMs of the stamp sets
     // `display_keep_alive_until_ms` to that stop + kDisplayKeepAliveWindowMs.
-    // NOTHING ELSE WRITES THE DEADLINE, so once it passes the tick asks the
-    // platform nothing and the app presents nothing at rest. Per project
+    // NOTHING ELSE WRITES THE DEADLINE, so once it passes this road asks the
+    // platform nothing (the pointer's road is the tick head's own term,
+    // main.cpp). Per project
     // session, as this cluster is: a reopen starts with neither standing.
     int64_t user_play_launched_ms       = -1;
     int64_t display_keep_alive_until_ms = 0;
-    // IS THE BRIEF WINDOW OPEN AT `now_ms` (monotonic_ms())? The tick head's
-    // one question before it asks the platform's (main.cpp).
+    // IS THE BRIEF WINDOW OPEN AT `now_ms` (monotonic_ms())? The window's
+    // term of the tick head's question before it asks the platform's
+    // (main.cpp), the pointer at the canvas its other.
     bool display_keep_alive_wanted(int64_t now_ms) const {
         return now_ms < display_keep_alive_until_ms;
     }

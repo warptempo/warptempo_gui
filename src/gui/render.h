@@ -3158,9 +3158,10 @@ void render_playhead(GuiCanvasSink& sink,
 //     it stands, so the barrel's Tap <-> Anchor edge at one x, and the pen
 //     crossing the midline at one x, damage the triangle alone — both
 //     compares run at every walk, a vertical move included) — so a pen
-//     resting or out of range costs
-//     nothing and the app presents nothing; while the pen moves in hover
-//     range nearly every report that moves its real x moves the line (the
+//     resting or out of range costs the line nothing (a pen resting in
+//     range presents only the display keep-alive's frames, its pointer
+//     road at kDisplayKeepAliveFastStopMs, playback_lifecycle.h); while
+//     the pen moves in hover range nearly every report that moves its real x moves the line (the
 //     Tap place where the x crosses a frame's edge, a frame being 1/20 px
 //     at most; the Anchor place with the x itself) and costs a frame at the
 //     beat (the cost accepted: architect 2026-11-21, "Cost is
