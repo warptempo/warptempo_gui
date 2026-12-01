@@ -41,6 +41,46 @@ bool camera_at_end(const AppState& app, const GuiAudio& audio) {
     return app.viewport_start_sample >= max_viewport_start_grid(app, audio);
 }
 
+// THE ZOOM AT ITS LIMITS (the barrel's walls, architect 2026-12-01): the
+// level on the live floor, the deepest zoom-in (effective_min_zoom_level),
+// or on the per-file ceiling, the whole song (effective_max_zoom_level), the
+// one owner of each bound, read as nav_drag_zoom_level reads them.
+bool zoom_at_in_limit(const AppState& app, const GuiAudio& audio) {
+    return app.zoom_level <= effective_min_zoom_level(audio.working_column());
+}
+bool zoom_at_out_limit(const AppState& app, const GuiAudio& audio) {
+    return app.zoom_level >=
+           effective_max_zoom_level(waveform_area(app).w,
+                                    live_total_frames(app, audio),
+                                    audio.working_column());
+}
+
+// AN EDGE AT ITS WALL (canvas_scroll.h's THE WALLS: an edge knows what fed
+// it): the start's edge stands at the camera on frame 0 where a pan fed it,
+// at the zoom on its floor where the barrel's zoom fed it; the end's at the
+// camera on the right wall, or at the zoom on its ceiling. RecyclerView's
+// canScrollHorizontally term, asked of whichever travel made the stretch.
+bool start_edge_at_wall(const GuiCanvasScroll& cs, const AppState& app,
+                        const GuiAudio& audio) {
+    return cs.start_fed_by_zoom ? zoom_at_in_limit(app, audio)
+                                : camera_at_start(app);
+}
+bool end_edge_at_wall(const GuiCanvasScroll& cs, const AppState& app,
+                      const GuiAudio& audio) {
+    return cs.end_fed_by_zoom ? zoom_at_out_limit(app, audio)
+                              : camera_at_end(app, audio);
+}
+
+// WHAT FEEDS AN EDGE IS SEATED WHERE IT LEAVES REST (every pull and absorb
+// that can start a finished edge calls this first): `by_zoom` true for the
+// barrel's zoom, false for a pan or its fling. An edge already in motion
+// keeps the feed that started it; the flag is read only while the edge is
+// not finished.
+void seat_edge_feed(const GuiEdgeStretch& edge, bool& fed_by_zoom,
+                    bool by_zoom) {
+    if (edge.finished()) fed_by_zoom = by_zoom;
+}
+
 // THE TRAVEL A WALL REFUSED, in device px: after a placement that asked for
 // the song frame `anchor_sample` at the column `anchor_col`, how far the
 // settled camera stands from the start that placement asked for — POSITIVE
@@ -135,7 +175,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 }
 
 // THE OFFER, STORED (the platform's hook; canvas_scroll.h's THE OFFER): it
-// stands until the pan's end takes it or the next first down discards it.
+// stands until the navigation's end takes it (a pan's, or the barrel
+// zoom's) or the next first down discards it.
 void GuiInputHandler::note_fling_offer(const GuiFlingOffer& offer) {
     app.canvas_scroll.offered = true;
     app.canvas_scroll.offer   = offer;
@@ -143,7 +184,8 @@ void GuiInputHandler::note_fling_offer(const GuiFlingOffer& offer) {
 
 // EVERY FIRST CONTACT'S DOWN, at `at`, ahead of anything that down delivers
 // (the pan-zone query's hook, main.cpp: the platform's one call at each
-// first down). An offer no pan took dies here. A LIVE FLING ENDS, wherever
+// first down). An offer no navigation took dies here. A LIVE FLING ENDS,
+// the pan's or the zoom's, wherever
 // on the surface the contact landed, where its last frame put it (ON SCREEN
 // IS AS PAINTED): the camera never moves under a contact, the rule the
 // follow scroll's pause keeps (main.cpp's pre_paint_advance). AND A CONTACT
@@ -155,7 +197,8 @@ void GuiInputHandler::note_fling_offer(const GuiFlingOffer& offer) {
 // is swallowed (swallow_caught_press). THE SWALLOW TESTS WHAT IS SHOWN
 // (canvas_scroll.h's INPUT DURING A STRETCH): an edge whose wall the camera
 // has left since the last frame (a key's camera move over a stretch going
-// back) is not held, RecyclerView's canScrollHorizontally term, and the next
+// back; its wall the one that fed it, start_edge_at_wall / end_edge_at_wall)
+// is not held, RecyclerView's canScrollHorizontally term, and the next
 // frame's step finishes it; but the picture under the contact is still
 // stretched, so the contact aims at nothing either. THOSE ROWS ARE THE WHOLE
 // CANVAS COLUMN, THE TRIM BAR AMONG THEM (canvas_scroll_rect): a caught
@@ -172,9 +215,11 @@ void GuiInputHandler::catch_canvas_scroll(const GuiPointerPlace& at) {
     const bool on_lanes = rect_contains(canvas_scroll_rect(app), at.x, at.y);
     const bool shows =
         cs.at_start.distance != 0.0 || cs.at_end.distance != 0.0;
-    if (on_lanes && cs.at_start.distance != 0.0 && camera_at_start(app))
+    if (on_lanes && cs.at_start.distance != 0.0 &&
+        start_edge_at_wall(cs, app, audio))
         (void)cs.at_start.pull_by(0.0);
-    if (on_lanes && cs.at_end.distance != 0.0 && camera_at_end(app, audio))
+    if (on_lanes && cs.at_end.distance != 0.0 &&
+        end_edge_at_wall(cs, app, audio))
         (void)cs.at_end.pull_by(0.0);
     cs.caught = on_lanes && (cs.fling.live || shows);
     end_canvas_fling(cs, playback);
@@ -191,15 +236,17 @@ bool GuiInputHandler::swallow_caught_press() {
 }
 
 // A DRAG OVER A STRETCH THAT SHOWS GOES TO THE STRETCH FIRST
-// (RecyclerView.releaseHorizontalGlow; the pan arm's call, ahead of its
-// placement): `dx` the contact's travel this frame in device px, positive
-// rightward; returns the part left for the pan to scroll, `dx` itself where
-// no stretch shows. A rightward drag runs into the start edge's wall (the
-// camera on frame 0), a leftward one into the end edge's; an edge whose wall
-// the camera no longer stands on is released instead and takes nothing. The
-// edge's change is the picture's, so it declares the lanes' damage (the
-// pan's own placement may be a no-op at the wall).
-double GuiInputHandler::stretch_takes_pan_travel(double dx) {
+// (RecyclerView.releaseHorizontalGlow; the pan arm's call and the barrel
+// zoom's, ahead of the placement: one rule for a one-contact drag, pan or
+// zoom, whichever made the stretch, architect 2026-12-01): `dx` the
+// contact's travel this frame in device px, positive rightward; returns the
+// part left for the pan to scroll or the zoom to spend, `dx` itself where no
+// stretch shows. A rightward drag runs into the start edge's wall, a
+// leftward one into the end edge's (the wall the one that fed the edge,
+// start_edge_at_wall / end_edge_at_wall); an edge not standing at its wall is
+// released instead and takes nothing. The edge's change is the picture's, so
+// it declares the lanes' damage (the placement may be a no-op at the wall).
+double GuiInputHandler::stretch_takes_drag_travel(double dx) {
     GuiCanvasScroll& cs = app.canvas_scroll;
     if (cs.at_start.distance == 0.0 && cs.at_end.distance == 0.0) return dx;
     const double size = static_cast<double>(canvas_scroll_rect(app).w);
@@ -207,10 +254,10 @@ double GuiInputHandler::stretch_takes_pan_travel(double dx) {
     const int64_t now = scroll_now_ns();
     double left = dx;
     if (cs.at_start.distance != 0.0) {
-        if (!camera_at_start(app)) cs.at_start.release(now);
+        if (!start_edge_at_wall(cs, app, audio)) cs.at_start.release(now);
         else left = edge_takes_drag(cs.at_start, dx, size, now);
     } else {
-        if (!camera_at_end(app, audio)) cs.at_end.release(now);
+        if (!end_edge_at_wall(cs, app, audio)) cs.at_end.release(now);
         else left = -edge_takes_drag(cs.at_end, -dx, size, now);
     }
     viewport.invalidate_waveform_area();
@@ -230,25 +277,57 @@ void GuiInputHandler::pull_canvas_stretch(double anchor_sample,
     const double size = static_cast<double>(canvas_scroll_rect(app).w);
     if (!(size > 0.0)) return;
     GuiCanvasScroll& cs = app.canvas_scroll;
-    if (over > 0.0) (void)cs.at_start.pull_by(over / size);
-    else            (void)cs.at_end.pull_by(-over / size);
+    if (over > 0.0) {
+        seat_edge_feed(cs.at_start, cs.start_fed_by_zoom, false);
+        (void)cs.at_start.pull_by(over / size);
+    } else {
+        seat_edge_feed(cs.at_end, cs.end_fed_by_zoom, false);
+        (void)cs.at_end.pull_by(-over / size);
+    }
+    viewport.invalidate_waveform_area();
+}
+
+// A ZOOM PAST ITS LIMIT PULLS (architect 2026-12-01; RecyclerView.pullGlows
+// re-axised: the barrel zoom's call, after its placement): the travel the
+// zoom's limit refused (NavZoomStep::over_px, device px signed as the pen's
+// travel) goes to the edge THE SAME PEN DIRECTION FEEDS IN A PAN — rightward,
+// past the deepest zoom-in, the start's; leftward, past the whole song, the
+// end's — as a fraction of the lanes' width, and that edge's wall is the
+// zoom's limit while it shows (seat_edge_feed).
+void GuiInputHandler::pull_zoom_stretch(double over_px) {
+    if (over_px == 0.0) return;
+    const double size = static_cast<double>(canvas_scroll_rect(app).w);
+    if (!(size > 0.0)) return;
+    GuiCanvasScroll& cs = app.canvas_scroll;
+    if (over_px > 0.0) {
+        seat_edge_feed(cs.at_start, cs.start_fed_by_zoom, true);
+        (void)cs.at_start.pull_by(over_px / size);
+    } else {
+        seat_edge_feed(cs.at_end, cs.end_fed_by_zoom, true);
+        (void)cs.at_end.pull_by(-over_px / size);
+    }
     viewport.invalidate_waveform_area();
 }
 
 // A ZOOM FRAME (apply_touch_nav_update's every-zoom-frame call, a pinch's or
-// the barrel's, refused or applied): the stream is marked zoomed, so its lift
-// flings nothing (GuiCanvasScroll::zoomed), and BOTH EDGES ARE FINISHED
-// (canvas_scroll.h's THE WALLS: a zoom is no scroll). FINISHED, NOT RELEASED:
-// a released spring would run back over the zoom's frames, distorting the
-// picture about the zoom's held anchor and its stem while they must stand
-// still, and a list has no zoom whose stock answer could say otherwise; the
-// framework's own immediate end is EdgeEffect.finish. A stretch that showed
-// owes the lanes' damage, so the next frame is drawn plain even where this
-// frame's zoom was refused and placed nothing. A fling needs no end here:
-// the contact's down ended it.
-void GuiInputHandler::zoom_canvas_scroll() {
+// the barrel's, refused or applied): the stream is marked zoomed, so a pan
+// that follows the zoom in the stream flings nothing
+// (GuiCanvasScroll::zoomed). UNDER THE PINCH BOTH EDGES ARE FINISHED
+// (canvas_scroll.h's THE WALLS: the pinch takes none of the pan's kit,
+// architect 2026-12-01). FINISHED, NOT RELEASED: a released spring would run
+// back over the pinch's frames, distorting the picture about its held
+// anchor and its stem while they must stand still, and a stock pinch has no
+// stretch whose answer could say otherwise (ScaleGestureDetector keeps no
+// velocity and no edge); the framework's own immediate end is
+// EdgeEffect.finish. A stretch that showed owes the lanes' damage, so the
+// next frame is drawn plain even where this frame's zoom was refused and
+// placed nothing. The barrel's zoom finishes nothing here: a stretch that
+// shows takes its travel first (stretch_takes_drag_travel). A fling needs no
+// end here: the contact's down ended it.
+void GuiInputHandler::zoom_canvas_scroll(bool pinch) {
     GuiCanvasScroll& cs = app.canvas_scroll;
     cs.zoomed = true;
+    if (!pinch) return;
     if (cs.at_start.finished() && cs.at_end.finished()) return;
     cs.at_start.finish();
     cs.at_end.finish();
@@ -256,23 +335,29 @@ void GuiInputHandler::zoom_canvas_scroll() {
 }
 
 // THE NAVIGATION'S END (end_touch_nav's call, every end: a lift, a cancel,
-// focus loss). THE FLING'S FORK FIRST, only where a pan stood at the end
-// (`pan_live`, the pan's seat) and its lift brought an offer, AND NO FRAME OF
-// THIS CONTACT STREAM ZOOMED (GuiCanvasScroll::zoomed: a zoom never ends in a
-// fling, the pan that follows it in the same stream included; the stream's
-// mark is lowered here)
+// focus loss). THE FLING'S FORK FIRST, where the lift brought an offer and
+// either A PAN stood at the end (`pan_live`, the pan's seat) AND NO FRAME OF
+// THIS CONTACT STREAM ZOOMED (GuiCanvasScroll::zoomed: the pan that follows
+// a zoom in the same stream flings nothing; the stream's mark is lowered
+// here), or THE BARREL'S ZOOM stood at it (`zoom_live`: the pen lifting with
+// the barrel held, its seat kept as the retained anchor, end_touch_nav)
 // (RecyclerView.fling: "Flinging while the edge effect is active should
 // affect the edge effect, not scrolling"): over an edge whose stretch shows,
 // a lift the edge absorbs (gui_stretch_absorbs_lift) goes to its spring and
 // nothing flings; every other lift FLINGS — the curve from the platform's
 // distance and duration, started now (the lift's delivery on the loop, not
 // the event's own time), carrying the pan's held frame from the column it
-// stands at (projected through the camera the pan's last frame settled).
+// stands at (projected through the camera the pan's last frame settled), or
+// the zoom's held frame at its held column and the level of the lift, from
+// which the curve's travel counts levels (step_canvas_scroll). The fork is
+// one for both: the zoom's velocity is the pen's along x, signed as a pan's,
+// so it runs into the edge the same direction feeds.
 // THEN BOTH EDGES ARE RELEASED (releaseGlows): a stretch still
 // held starts back from rest; one just absorbed, or one a fling will take
 // down, is left to its own road. Under a page no fling starts.
 void GuiInputHandler::lift_canvas_scroll(bool pan_live,
-                                         double pan_anchor_sample) {
+                                         double pan_anchor_sample,
+                                         bool zoom_live) {
     GuiCanvasScroll& cs = app.canvas_scroll;
     const bool          offered = cs.offered;
     const GuiFlingOffer offer   = cs.offer;
@@ -283,7 +368,8 @@ void GuiInputHandler::lift_canvas_scroll(bool pan_live,
     const double  size = static_cast<double>(canvas_scroll_rect(app).w);
     const double  q    = painter_samples_per_pixel(app, audio,
                                                    waveform_area(app));
-    if (pan_live && offered && !zoomed && offer.duration_ms > 0 &&
+    const bool pan_flings = pan_live && !zoomed;
+    if ((pan_flings || zoom_live) && offered && offer.duration_ms > 0 &&
         size > 0.0 &&
         q > 0.0 &&
         !canvas_scroll_veiled(app, audio, keyboard_modal_editor_active())) {
@@ -311,10 +397,19 @@ void GuiInputHandler::lift_canvas_scroll(bool pan_live,
                 static_cast<double>(offer.duration_ms) / 1000.0};
             f.start_ns      = now;
             f.last_position = 0.0;
-            f.anchor_sample = pan_anchor_sample;
-            f.anchor_col    =
-                (pan_anchor_sample -
-                 static_cast<double>(app.viewport_start_sample)) / q;
+            f.zoom          = !pan_flings;
+            if (f.zoom) {
+                const TouchNavZoomState& z = app.touch_nav_zoom;
+                f.anchor_sample = z.anchor_sample;
+                f.anchor_col    = z.anchor_col;
+                f.zoom_level0   = app.zoom_level;
+                f.zoom_travel   = 0.0;
+            } else {
+                f.anchor_sample = pan_anchor_sample;
+                f.anchor_col    =
+                    (pan_anchor_sample -
+                     static_cast<double>(app.viewport_start_sample)) / q;
+            }
             record_fling_camera(f, app);
         }
     }
@@ -326,12 +421,13 @@ void GuiInputHandler::lift_canvas_scroll(bool pan_live,
 // THE TICK'S HALF, one bool on a still canvas. (1) A PAGE OVER THE LANES ends
 // it all at once (canvas_scroll_veiled): the fling ends, both edges are
 // finished, and the lanes' damage brings the unstretched frame. (2) A HELD
-// STRETCH NO PAN HOLDS IS RELEASED: no contact is down — the catching
+// STRETCH NO DRAG HOLDS IS RELEASED: no contact is down — the catching
 // contact that lifted as a tap ran no navigation end, and a fling another
 // camera move ended may leave the edge it was taking down held — or the
-// contact that is down drives a pointer gesture, which is no pan (a sweep
-// the catching contact began under TRIM or ADD SEL, whose bound the
-// unstretched arithmetic places). A live pan is never such a gesture (its
+// contact that is down drives a pointer gesture, which is no navigation (a
+// sweep the catching contact began under TRIM or ADD SEL, whose bound the
+// unstretched arithmetic places). A live pan or barrel zoom is never such a
+// gesture (its
 // frames are refused while one is live, apply_touch_nav_update's state
 // refusal), and a catching contact's own press arms nothing
 // (swallow_caught_press), so a stretch held still under it stays held. The
@@ -379,14 +475,17 @@ void GuiInputHandler::tick_canvas_scroll() {
 //     away from), and what is left scrolls: the held frame placed at its
 //     column plus that travel, through the pan's own placement at the
 //     standing level, the lattice kept (Viewport::apply_strip_drag_zoom,
-//     never final);
+//     never final) — or, for the barrel zoom's fling, zooms: the travel so
+//     far turned into the level off the lift's, the held frame placed at
+//     its held column (the step's own block below);
 //   * A WALL THAT REFUSED THE PLACEMENT ABSORBS THE FLING AND ENDS IT
 //     (absorbGlows: the edge takes the curve's speed at this frame's time,
 //     where it is at rest; the scroller is stopped where the list can scroll
-//     no further);
+//     no further), and for the zoom a limit that refused the level;
 //   * else the camera is recorded, and the fling ends at its duration.
 // THEN AN EDGE WHOSE WALL THE CAMERA HAS LEFT IS FINISHED (canvas_scroll.h's
-// THE WALLS; the walls camera_at_start / camera_at_end, the catch's own),
+// THE WALLS; the walls start_edge_at_wall / end_edge_at_wall, the catch's
+// own),
 // whatever moved the camera since the last frame — a key's zoom, fit or
 // framing over a stretch going back, a held edge under a contact whose camera
 // another writer moved — and the lanes' damage declared, so THIS frame is
@@ -430,7 +529,56 @@ void GuiInputHandler::step_canvas_scroll(int64_t frame_ns) {
             else if (travel > 0.0)
                 travel = gui_fling_destretch(cs.at_end, travel, size);
             bool walled = false;
-            if (travel != 0.0) {
+            if (travel != 0.0 && f.zoom) {
+                // THE BARREL ZOOM'S STEP (architect 2026-12-01): the travel
+                // scrolled so far, counted from the lift, turned into the
+                // level by the drag's own rule off the lift's level
+                // (nav_drag_zoom_level, absolute so nothing accumulates),
+                // and placed as a zoom frame places: the held frame at the
+                // held column, Exact where the level moves, the walls'
+                // refusal re-seating the column (the drag's re-seat (A)).
+                f.zoom_travel += travel;
+                const NavZoomStep step =
+                    nav_drag_zoom_level(f.zoom_level0, f.zoom_travel);
+                const ViewportLattice lattice =
+                    (step.level != app.zoom_level) ? ViewportLattice::Exact
+                                                   : ViewportLattice::Keep;
+                viewport.apply_strip_drag_zoom(step.level, f.anchor_sample,
+                                               f.anchor_col, /*final=*/false,
+                                               lattice);
+                reseat_zoom_pivot_after_placement(f.anchor_sample,
+                                                  f.anchor_col);
+                // THE RETAINED SEAT FOLLOWS (TouchNavZoomState's retained
+                // anchor): its stem stands over the fling at the frame it
+                // turns about, and the camera it compares at the next
+                // barrel landing is the one this frame settled. A seat the
+                // platform released meanwhile (the barrel let go in the
+                // pen's hover) is gone with its stem, and the fling turns on
+                // about its own copy.
+                TouchNavZoomState& z = app.touch_nav_zoom;
+                if (z.seated && z.one_finger && z.retained) {
+                    z.anchor_sample = f.anchor_sample;
+                    z.anchor_col    = f.anchor_col;
+                    z.zoom_vp       = app.viewport_start_sample;
+                    z.zoom_origin   = app.viewport_lattice_origin;
+                    z.zoom_level    = app.zoom_level;
+                }
+                // A LIMIT THAT REFUSED THE TRAVEL ABSORBS THE FLING AND ENDS
+                // IT, the pan's wall in the zoom's form: the edge the same
+                // pen direction feeds, its wall the zoom's limit.
+                if (step.over_px != 0.0) {
+                    const bool start = step.over_px > 0.0;
+                    GuiEdgeStretch& edge = start ? cs.at_start : cs.at_end;
+                    if (edge.finished()) {
+                        seat_edge_feed(edge,
+                                       start ? cs.start_fed_by_zoom
+                                             : cs.end_fed_by_zoom,
+                                       true);
+                        edge.absorb(std::fabs(f.curve.velocity_at(t)), now);
+                    }
+                    walled = true;
+                }
+            } else if (travel != 0.0) {
                 f.anchor_col += travel;
                 viewport.apply_strip_drag_zoom(app.zoom_level, f.anchor_sample,
                                                f.anchor_col, /*final=*/false,
@@ -440,8 +588,13 @@ void GuiInputHandler::step_canvas_scroll(int64_t frame_ns) {
                 if (over != 0.0) {
                     GuiEdgeStretch& edge =
                         over > 0.0 ? cs.at_start : cs.at_end;
-                    if (edge.finished())
+                    if (edge.finished()) {
+                        seat_edge_feed(edge,
+                                       over > 0.0 ? cs.start_fed_by_zoom
+                                                  : cs.end_fed_by_zoom,
+                                       false);
                         edge.absorb(std::fabs(f.curve.velocity_at(t)), now);
+                    }
                     walled = true;
                 }
             }
@@ -451,11 +604,11 @@ void GuiInputHandler::step_canvas_scroll(int64_t frame_ns) {
                 record_fling_camera(f, app);
         }
     }
-    if (!cs.at_start.finished() && !camera_at_start(app)) {
+    if (!cs.at_start.finished() && !start_edge_at_wall(cs, app, audio)) {
         cs.at_start.finish();
         viewport.invalidate_waveform_area();
     }
-    if (!cs.at_end.finished() && !camera_at_end(app, audio)) {
+    if (!cs.at_end.finished() && !end_edge_at_wall(cs, app, audio)) {
         cs.at_end.finish();
         viewport.invalidate_waveform_area();
     }

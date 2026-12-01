@@ -1494,9 +1494,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         [&]() { input_handler.release_pen_zoom_anchor(); });
     // THE LIFT'S FLING, AS ANDROID ANSWERED IT (architect 2026-11-29;
     // canvas_scroll.h's THE OFFER): the platform passes the bridge's message
-    // through, immediately ahead of the lift's own event, and the pan's end
-    // inside that lift takes it (GuiInputHandler::note_fling_offer,
-    // end_touch_nav).
+    // through, immediately ahead of the lift's own event, and the
+    // navigation's end inside that lift takes it, a pan's or the barrel
+    // zoom's (GuiInputHandler::note_fling_offer, end_touch_nav).
     gui.set_fling_offer_hook([&](int velocity_px_s, int distance_px,
                                  int duration_ms) {
         input_handler.note_fling_offer(
@@ -2624,10 +2624,11 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // (the render player never reaches here, its return above). Those
         // terms are THE FOLLOWING PLAY's (following_play above, the one
         // predicate); the pause terms beside it are this scroll's own.
-        // AND A LIVE FLING IS THE PAN CONTINUED (architect 2026-11-29;
-        // canvas_scroll.h): the third pause term, so the scroll never fights
-        // the fling's own placement; the fling's camera changes have
-        // suspended this play's follow as a pan's do.
+        // AND A LIVE FLING IS THE PAN, OR THE BARREL'S ZOOM, CONTINUED
+        // (architect 2026-11-29 / 2026-12-01; canvas_scroll.h): the third
+        // pause term, so the scroll never fights the fling's own placement;
+        // the fling's camera changes have suspended this play's follow as a
+        // pan's or a zoom's do.
         if (following_play() &&
             !any_pointer_gesture_active(app) && !gui.touch_contact_active() &&
             !app.canvas_scroll.fling.live)

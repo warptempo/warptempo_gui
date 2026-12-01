@@ -1086,17 +1086,21 @@ struct GuiInputHandler {
     //   * catch_canvas_scroll — every first contact's down (asked through
     //     the pan-zone query's hook, main.cpp): a live fling stopped, and on
     //     the rows that scroll with the song a showing stretch caught and
-    //     the contact marked; an offer no pan took discarded;
+    //     the contact marked; an offer no navigation took discarded;
     //   * swallow_caught_press — on_button_press's arm: whether this press
     //     is the catching contact's, and so no act;
-    //   * stretch_takes_pan_travel / pull_canvas_stretch — the pan arm's two
-    //     calls (apply_touch_nav_update): the travel a showing stretch takes
-    //     ahead of the scroll, and the travel a wall refused of the
-    //     placement just made (the held frame and the column asked for);
+    //   * stretch_takes_drag_travel — the pan arm's and the barrel zoom's
+    //     call (apply_touch_nav_update): the travel a showing stretch takes
+    //     ahead of the scroll or the zoom;
+    //   * pull_canvas_stretch — the pan arm's: the travel a wall refused of
+    //     the placement just made (the held frame and the column asked for);
+    //   * pull_zoom_stretch — the barrel zoom's: the travel the zoom's limit
+    //     refused (NavZoomStep::over_px);
     //   * zoom_canvas_scroll — the zoom arm's call (apply_touch_nav_update,
-    //     every zoom frame): the stream marked zoomed, both edges finished;
-    //   * lift_canvas_scroll — end_touch_nav's call: the fling's fork and
-    //     the release;
+    //     every zoom frame): the stream marked zoomed, and under the pinch
+    //     both edges finished;
+    //   * lift_canvas_scroll — end_touch_nav's call: the fling's fork (the
+    //     pan's, or the barrel zoom's) and the release;
     //   * tick_canvas_scroll — the tick's: the veil, a held stretch no
     //     contact holds, and the damage that invites the next frame;
     //   * step_canvas_scroll — the pre-paint hook's: the fling and the
@@ -1104,10 +1108,12 @@ struct GuiInputHandler {
     void note_fling_offer(const GuiFlingOffer& offer);
     void catch_canvas_scroll(const GuiPointerPlace& at);
     bool swallow_caught_press();
-    double stretch_takes_pan_travel(double dx);
+    double stretch_takes_drag_travel(double dx);
     void pull_canvas_stretch(double anchor_sample, double anchor_col);
-    void zoom_canvas_scroll();
-    void lift_canvas_scroll(bool pan_live, double pan_anchor_sample);
+    void pull_zoom_stretch(double over_px);
+    void zoom_canvas_scroll(bool pinch);
+    void lift_canvas_scroll(bool pan_live, double pan_anchor_sample,
+                            bool zoom_live);
     void tick_canvas_scroll();
     void step_canvas_scroll(int64_t frame_ns);
     // THE PEN'S RETAINED ANCHOR RELEASED — the platform's release hook
@@ -1869,12 +1875,32 @@ struct GuiInputHandler {
     void arm_placement_press(const GuiPointerPlace& at, bool history,
                              bool seed_empty_lane, bool head_drag = false);
 
-    // THE ONE-FINGER ZOOM'S LEVEL RULE — `zoom_level - dx/rate` at the
+    // THE ONE-FINGER ZOOM'S LEVEL RULE — `base_level - dx/rate` at the
     // scale-resolved rate (nav_zoom_px_per_level(), whose scaling argument
     // is at that accessor; RIGHT zooming in — the pinch's own sign, at
-    // ScrollDragState's head), pre-clamped into the chokepoint's window — read
-    // by apply_touch_nav_update under ctrl. Defined in input_pointer.cpp.
-    double nav_drag_zoom_level(double dx) const;
+    // ScrollDragState's head), pre-clamped into the chokepoint's window, and
+    // the travel the clamp refused (`over_px`, device px signed as `dx`:
+    // positive where the zoom-in limit refused rightward travel, negative
+    // where the zoom-out limit refused leftward; 0 inside the window) — read
+    // by apply_touch_nav_update under ctrl off the live level, and by the
+    // barrel zoom's fling off the lift's level (step_canvas_scroll), so the
+    // drag and its fling turn travel into levels by one rule. Defined in
+    // input_pointer.cpp.
+    struct NavZoomStep {
+        double level   = 0.0;
+        double over_px = 0.0;
+    };
+    NavZoomStep nav_drag_zoom_level(double base_level, double dx) const;
+    // THE ZOOM PIVOT'S RE-SEAT (A), A PLACEMENT THE WALLS REFUSED — after a
+    // zoom placement of `anchor_sample` at `anchor_col`: a settled start
+    // other than the lattice point nearest the requested one is the
+    // chokepoint's wall, and the held column follows the frame through
+    // rebind_zoom_pivot_into_waveform (below), the stem's damage owed where
+    // the rebind moved the frame. One owner for the touch zoom's frames and
+    // the barrel zoom's fling; the rule's record is at apply_touch_nav_update's
+    // zoom arm (input_pointer.cpp).
+    void reseat_zoom_pivot_after_placement(double& anchor_sample,
+                                           double& anchor_col);
     // THE ZOOM PIVOT'S RE-SEAT AND EDGE TRICK — a song-frame pivot's column
     // under the live viewport, clamped into the waveform with the pivot
     // REBOUND to the edge pixel's content when it clamps; returns the column,

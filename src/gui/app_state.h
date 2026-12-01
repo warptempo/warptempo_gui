@@ -1329,7 +1329,8 @@ struct TrimDragState {
 //     every motion past the slop places the playhead.
 // THE ONE-FINGER ZOOM'S LEVEL RULE, nav_drag_zoom_level (input_pointer.cpp),
 // keeps the drag's sign — RIGHT ZOOMS IN, LEFT ZOOMS OUT (`new_level =
-// zoom_level - dx/nav_zoom_px_per_level()`, a smaller level being deeper in),
+// base_level - dx/nav_zoom_px_per_level()`, the base the live level for the
+// drag and the lift's for its fling, a smaller level being deeper in),
 // THE DERIVATION BEING THE PINCH (architect 2026-08-14, on the dominant hand's
 // own evidence: "on the touch screen, for zoom, if I move my fingers apart,
 // the right finger is moving to the right, and that zooms in") — and its rate,
@@ -1474,7 +1475,12 @@ struct ScrollDragState {
 //     kind, so they continue about the SAME anchor_sample and anchor_col (no
 //     seat; a camera a following play scrolled meanwhile is re-seat (B) below,
 //     the column re-read from the live view), and the first such frame drops
-//     `retained` — the seat is a live gesture's again. The platform owns the
+//     `retained` — the seat is a live gesture's again. WHERE THAT LIFT FLINGS
+//     THE ZOOM (architect 2026-12-01; canvas_scroll.h) the fling turns about
+//     this seat's frame and column and writes back what each of its frames
+//     settles (the frame and column a wall re-seat rebinds, the camera
+//     re-seat (B) compares), so the stem stands over the fling and the next
+//     landing zooms on about the same place. The platform owns the
 //     pen facts and end_touch_nav asks it (GuiPlatform::
 //     pen_lift_keeps_zoom_anchor, true only inside the pen's own lift). A
 //     RETAINED SEAT DIES

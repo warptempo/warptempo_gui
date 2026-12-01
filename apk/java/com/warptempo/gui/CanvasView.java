@@ -74,7 +74,8 @@ import android.widget.Scroller;
  * (src/gui/scroll_physics.h) reads as one. Each scroller is finished at once
  * after it is read: it only answered a question, and a scroller left running
  * would fold its velocity into the next fling it is asked (its flywheel;
- * the native side ends a fling at every down). Whether a pan
+ * the native side ends a fling at every down). Whether a pan, or the pen
+ * barrel's zoom (architect 2026-12-01: its lift takes the same offer),
  * ended at that lift, and so whether anything flings, is the native side's
  * to know.
  */

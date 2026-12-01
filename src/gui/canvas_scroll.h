@@ -32,18 +32,37 @@
 // placement
 // (Viewport::apply_strip_drag_zoom at the standing level, the lattice kept),
 // so the lattice, the walls and the follow's suspension are the live pan's.
-// NOTHING ELSE HAS INERTIA: the barrel's zoom and the pinch (a stock pinch
-// has none, and the pen's retained anchor needs the zoom to stand still), the
-// trim sweep, a marker drag, the scrubs.
+//
+// AND THE BARREL'S ZOOM IS ITS COMPANION (architect 2026-12-01: "it should
+// really feel like a companion to the pan"; "We want to mimic the pan as
+// much as we can"). THE CANVAS IS OURS, AND THIS IS A BORROWING RE-AXISED,
+// NO STOCK BEHAVIOR: Android's fling and edge stretch are a list's, and its
+// zoom gesture, ScaleGestureDetector, keeps no velocity and feeds no edge,
+// so the list's kit is fed the zoom's travel. A lift
+// that ends a live one-contact zoom — the pen lifting with its barrel still
+// held, its seat kept as the retained anchor (TouchNavZoomState) — takes
+// the very offer a pan's lift takes (the platform's velocity along x, its
+// minimum-fling gate, the OverScroller's distance, the Scroller's duration),
+// and the curve's travel is turned into levels at the drag's standing rate
+// by the drag's own rule (nav_drag_zoom_level off the lift's level: "a flick
+// that throws a list 2,000 pixels throws a zoom about 4.6 doublings ... that
+// sounds about right", 2,000 device px over the tablet's 436 a level), each
+// frame placed as a zoom frame places, the held song frame at its held
+// column, so the fling turns about the anchor the drag zoomed about and its
+// stem stands over it. A barrel let go before the tip lifts flings nothing
+// (GuiCanvasScroll::zoomed). NOTHING ELSE HAS INERTIA: the pinch (a stock
+// pinch has none: ScaleGestureDetector keeps no velocity; "I don't use the
+// fingers at all"), the trim sweep, a marker drag, the scrubs.
 //
 // THE OFFER (GuiFlingOffer below): CanvasView sends the lift's numbers as
 // one message placed immediately before the lift's own event in the bridge's
 // ordered queue, and only where the velocity passes the platform's minimum
-// fling velocity. It stands in AppState until the pan's end takes it
-// (GuiInputHandler::end_touch_nav, inside that lift's delivery) and no
-// longer than the next first contact's down, which discards one no pan took
-// (a tap's, a sweep's): no end of a pan runs between a last lift and the next
-// first down, so an offer is only ever taken by the lift it was read at.
+// fling velocity. It stands in AppState until the navigation's end takes it
+// (GuiInputHandler::end_touch_nav, inside that lift's delivery: a pan's or
+// the barrel zoom's) and no longer than the next first contact's down, which
+// discards one no navigation took (a tap's, a sweep's): no navigation's end
+// runs between a last lift and the next first down, so an offer is only ever
+// taken by the lift it was read at.
 //
 // AT ITS FRAME'S OWN TIME. The fling and the springs are state on the loop
 // thread, evaluated in the pre-paint hook at the time of the vsync whose
@@ -57,11 +76,13 @@
 // second where a stock list runs at the panel's 90; accepted (architect
 // 2026-11-29).
 //
-// WHAT ENDS A FLING: its duration; a wall (below); A TOUCH — any contact on
+// WHAT ENDS A FLING, the pan's and the zoom's alike: its duration; a wall,
+// or the zoom's limit (below); A TOUCH — any contact on
 // the canvas's surface stops it at the down (the camera never moves under a
 // contact), and a contact on the rows that scroll with the song is THE
 // CATCH: its lift is no tap (a stock list swallows the click that stops a
-// fling; a contact that moves is a new pan), and those rows are the whole
+// fling; a contact that moves is a new pan, or with the barrel held a new
+// zoom about the retained anchor), and those rows are the whole
 // canvas, the trim trough among them, its pill placed in the song's time
 // and panning with the lanes under it (catch_canvas_scroll). The Material
 // chrome's rows are views of their own: their touches never reach the
@@ -79,13 +100,25 @@
 // THE WALLS ARE STOCK'S STRETCH (Android 12 and later). Each end of the song
 // holds one edge effect (GuiEdgeStretch), `at_start` the left wall's (the
 // camera at frame 0) and `at_end` the right's (the camera on
-// max_viewport_start_grid), fed as RecyclerView feeds its two:
+// max_viewport_start_grid), fed as RecyclerView feeds its two.
+// THE BARREL'S ZOOM FEEDS THE SAME TWO (architect 2026-12-01), each by the
+// pen direction that feeds it in a pan: a rightward pan past the wall pulls
+// `at_start`, so the zoom's rightward travel past the deepest zoom-in
+// (effective_min_zoom_level) pulls `at_start` too, and its leftward travel
+// past the whole song (effective_max_zoom_level) pulls `at_end`. AN EDGE
+// KNOWS WHAT FED IT: the feed is seated where the edge leaves rest (a pull
+// or an absorb on a finished edge, GuiCanvasScroll::start_fed_by_zoom /
+// end_fed_by_zoom), and while the edge shows ITS WALL is the camera's wall
+// where a pan fed it and the zoom's limit where the zoom did; every rule
+// below that says "its wall" reads that one test. The pinch feeds neither.
 //   * A DRAG PAST A WALL PULLS (pullGlows): the travel the wall refused, as
-//     a fraction of the waveform's width;
+//     a fraction of the waveform's width; A ZOOM PAST ITS LIMIT PULLS the
+//     same way, the travel the limit refused (NavZoomStep::over_px);
 //   * A DRAG OVER A STRETCH THAT SHOWS GOES TO THE STRETCH FIRST
-//     (releaseHorizontalGlow): the edge takes the travel, either way, and
-//     only what it leaves scrolls; a stretch dragged back to 0 is released,
-//     and so is one whose wall the camera has left;
+//     (releaseHorizontalGlow), the pan's and the barrel zoom's alike, one
+//     rule whichever made the stretch: the edge takes the travel, either
+//     way, and only what it leaves scrolls or zooms; a stretch dragged back
+//     to 0 is released, and so is one whose wall the camera has left;
 //   * THE LIFT RELEASES both edges (releaseGlows), after the fling's fork:
 //     over a stretch that shows, a lift whose velocity runs into the wall,
 //     or whose fling would be shorter than the stretch, is ABSORBED and
@@ -94,19 +127,21 @@
 //     travels (consumeFlingInStretch);
 //   * A FLING THAT REACHES A WALL IS ABSORBED at the curve's velocity there
 //     and ends (absorbGlows; RecyclerView's ViewFlinger stops its scroller
-//     where the list can scroll no further);
+//     where the list can scroll no further); a zoom's fling that reaches a
+//     limit, the same, by the edge its direction feeds;
 //   * A TOUCH CATCHES a stretch in flight (stopGlowAnimations): it holds
 //     where it stands under the contact and goes back at the lift;
-//   * A ZOOM FRAME FINISHES BOTH EDGES (GuiInputHandler::zoom_canvas_scroll,
-//     every zoom frame of a contact stream, the pinch's and the barrel's): a
-//     zoom is no scroll, and nothing of a list's stretch survives into it —
-//     the stretch is gone at once (EdgeEffect.finish), not run back, so the
-//     zoom's held anchor stands on an undistorted picture from its first
+//   * A PINCH FRAME FINISHES BOTH EDGES (GuiInputHandler::zoom_canvas_scroll,
+//     every pinch frame of a contact stream): the pinch takes none of the
+//     pan's kit, and nothing of a list's stretch survives into it — the
+//     stretch is gone at once (EdgeEffect.finish), not run back, so the
+//     pinch's held anchor stands on an undistorted picture from its first
 //     frame;
 //   * AN EDGE WHOSE WALL THE CAMERA HAS LEFT IS FINISHED, whatever moved the
-//     camera (a key's zoom, fit or framing over a stretch going back): the
-//     frame's step finishes it before the springs are stepped, so that frame
-//     is drawn plain (step_canvas_scroll). A stretch shows only at its wall.
+//     camera (a key's zoom, fit or framing over a stretch going back; for an
+//     edge the zoom fed, any move of the level off its limit): the frame's
+//     step finishes it before the springs are stepped, so that frame is
+//     drawn plain (step_canvas_scroll). A stretch shows only at its wall.
 // WITH THE WHOLE SONG IN VIEW (the camera parked at 0, on both walls) every
 // drag and every fling is refused whole and goes to an edge, the start's for
 // rightward travel and the end's for leftward: RecyclerView stretches a list
@@ -115,8 +150,9 @@
 // WITH THE SYSTEM'S ANIMATIONS OFF ("Remove animations"; architect
 // 2026-11-30) no edge stretches: a pull takes nothing, a wall absorbs
 // nothing and a fling stops at it, EdgeEffect's own rule
-// (gui_set_animators_enabled, scroll_physics.h). The fling itself still
-// runs, as a stock list's scroller does.
+// (gui_set_animators_enabled, scroll_physics.h); the zoom's fling stops at
+// its limit the same way. The fling itself still runs, the pan's and the
+// zoom's, as a stock list's scroller does.
 // THE PICTURE is the frame the app draws at the wall shown through HWUI's
 // mapping over the rows that scroll with the song — the trim bar, the
 // ruler, the marker lane and the canvas as one picture (canvas_scroll_rect;
@@ -130,8 +166,9 @@
 // INPUT DURING A STRETCH IS THE CATCH, stock's answer for a list: a contact
 // landing on the stretched rows holds the stretch and acts on nothing under
 // it — its lift is no tap, so none is aimed through a picture the catch
-// holds stretched; a contact that moves pans, the stretch taking its travel
-// first. THE CATCH TESTS WHAT IS SHOWN: any edge whose stretch shows makes
+// holds stretched; a contact that moves pans (or with the barrel held
+// zooms), the stretch taking its travel first. THE CATCH TESTS WHAT IS
+// SHOWN: any edge whose stretch shows makes
 // the contact the catch, wall or no wall — the picture last painted is
 // stretched until the next frame's step finishes an edge whose wall the
 // camera left, and a contact can land in between (catch_canvas_scroll).
@@ -170,18 +207,24 @@ void canvas_fling_offer(GuiPlatform& gui, const GuiFlingOffer& offer);
 
 // THE STATE (AppState::canvas_scroll), the loop thread's alone.
 struct GuiCanvasScroll {
-    // THE OFFER, standing from its message until the pan's end takes it or
-    // the next first contact's down discards it.
+    // THE OFFER, standing from its message until the navigation's end (a
+    // pan's or the barrel zoom's) takes it or the next first contact's down
+    // discards it.
     bool          offered = false;
     GuiFlingOffer offer{};
 
     // THE FLING: the curve and its start, the monotonic time at which the
     // loop delivered the lift (CLOCK_MONOTONIC ns, the vsync times' clock;
-    // lift_canvas_scroll); the curve's travel as of the last frame; the
-    // pan's seat it carries on — the held song frame (active domain) and its
-    // column, the frame projected through the camera the pan's last frame
-    // settled plus the travel scrolled so far, absolute like the pan's own
-    // seat so the lattice's snap never accumulates; and the camera its last frame
+    // lift_canvas_scroll); the curve's travel as of the last frame; WHICH
+    // NAVIGATION IT CONTINUES (`zoom`: the barrel's zoom, else the pan); the
+    // seat it carries on — for the pan the held song frame (active domain)
+    // and its column, the frame projected through the camera the pan's last
+    // frame settled plus the travel scrolled so far, absolute like the pan's
+    // own seat so the lattice's snap never accumulates; for the zoom the held
+    // song frame and its held column (the retained anchor's, re-seated only
+    // where the walls refuse a placement), the level of the lift
+    // (`zoom_level0`) and the travel scrolled so far (`zoom_travel`), from
+    // which each frame's level is counted afresh; and the camera its last frame
     // settled, which another writer's move is told by: the pan's own five
     // (TouchNavZoomState::pan_vp .. pan_audio_view) and the two view
     // switches that keep all five, Warp / Phase (AppState::active_markers_view)
@@ -194,8 +237,11 @@ struct GuiCanvasScroll {
         GuiFlingCurve curve{};
         int64_t       start_ns      = 0;
         double        last_position = 0.0;
+        bool          zoom          = false;
         double        anchor_sample = 0.0;
         double        anchor_col    = 0.0;
+        double        zoom_level0   = 0.0;
+        double        zoom_travel   = 0.0;
         int64_t       vp     = 0;
         int64_t       origin = 0;
         double        level  = 0.0;
@@ -205,9 +251,16 @@ struct GuiCanvasScroll {
         bool          history      = false;
     } fling;
 
-    // THE SONG'S TWO ENDS.
+    // THE SONG'S TWO ENDS, and WHAT FED EACH (the head's THE WALLS: an edge
+    // knows what fed it): true where the barrel's zoom started the edge from
+    // rest, so its wall is the zoom's limit (the floor for the start's, the
+    // ceiling for the end's); false where a pan or its fling did, the
+    // camera's wall. Seated where the edge leaves rest, read only while it
+    // is not finished.
     GuiEdgeStretch at_start{};
     GuiEdgeStretch at_end{};
+    bool           start_fed_by_zoom = false;
+    bool           end_fed_by_zoom   = false;
 
     // THE CATCH: the contact now on the glass landed on the scrolling rows
     // over a live fling or a showing stretch, so the press its lift (or its
@@ -218,11 +271,13 @@ struct GuiCanvasScroll {
     // THE CONTACT STREAM ZOOMED: raised by every zoom frame of the stream
     // (GuiInputHandler::zoom_canvas_scroll, apply_touch_nav_update's
     // every-zoom-frame call: a pinch's, the barrel's), lowered at every
-    // first contact's down and at the stream's end. A ZOOM NEVER ENDS IN A FLING (the rule above, NOTHING ELSE HAS
-    // INERTIA): the stream's own pan after its zoom — the barrel let go a
-    // moment before the tip lifts, a pinch's survivor — seats a pan whose
-    // lift carries the zoom drag's velocity, and the lift's fork refuses it
-    // here (lift_canvas_scroll).
+    // first contact's down and at the stream's end. A PAN AFTER A ZOOM IN ONE
+    // STREAM FLINGS NOTHING: the stream's own pan after its zoom — the barrel
+    // let go a moment before the tip lifts, a pinch's survivor — seats a pan
+    // whose lift carries the zoom drag's velocity, and the lift's fork
+    // refuses the pan's fling here (lift_canvas_scroll). The barrel zoom's
+    // own fling is no pan's: it asks the zoom's seat at the lift, which the
+    // barrel's release before the lift has already cleared.
     bool zoomed = false;
 
     // Whether any of it is in motion or showing: the one test every tick

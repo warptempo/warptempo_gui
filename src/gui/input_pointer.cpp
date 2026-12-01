@@ -1364,23 +1364,41 @@ ZoomAnchorSeat zoom_anchor_seat_at(const AppState& app, const GuiAudio& audio,
 
 // THE ONE-FINGER ZOOM'S LEVEL RULE — read by apply_touch_nav_update's ctrl
 // arm (the S Pen's button, 2026-09-25: "port the fork, reuse the applier, no
-// second zoom rule"). dx zooms plain linear off the LIVE level, RIGHT zooming
-// in (`zoom_level - dx/rate` — the sign's derivation from the pinch is at
+// second zoom rule") off the LIVE level, and by the barrel zoom's fling
+// (step_canvas_scroll, architect 2026-12-01) off the level of the lift,
+// absolute in the fling's travel so nothing accumulates. dx zooms plain
+// linear off `base_level`, RIGHT zooming
+// in (`base_level - dx/rate` — the sign's derivation from the pinch is at
 // ScrollDragState's head, app_state.h), pre-clamped
 // into the chokepoint's own [effective floor, effective ceiling] window exactly as
 // every apply_strip_drag_zoom caller pre-clamps. The divisor is the RESOLVED
 // rate — device px per level at the live scale — and never the authored
 // constant; why the rate scales is at nav_zoom_px_per_level(), app_state.h.
-double GuiInputHandler::nav_drag_zoom_level(double dx) const {
+// THE TRAVEL THE CLAMP REFUSED (`over_px`) is the part of dx the clamped
+// level did not spend, in the same device px and sign: the floor (the
+// deepest zoom-in) refuses rightward travel, the ceiling (the whole song)
+// leftward. It is what feeds the zoom's edge stretch (canvas_scroll.h's
+// THE WALLS).
+GuiInputHandler::NavZoomStep
+GuiInputHandler::nav_drag_zoom_level(double base_level, double dx) const {
     const GuiRect wf_area = waveform_area(app);
     const int64_t total = live_total_frames(app, audio);
-    double new_level = app.zoom_level - dx / nav_zoom_px_per_level();
+    const double rate = nav_zoom_px_per_level();
+    const double asked = base_level - dx / rate;
     const int64_t column = audio.working_column();
     const double min_l = effective_min_zoom_level(column);
     const double max_l = effective_max_zoom_level(wf_area.w, total, column);
-    if (new_level < min_l) new_level = min_l;
-    if (new_level > max_l) new_level = max_l;
-    return new_level;
+    NavZoomStep step;
+    step.level = asked;
+    if (asked < min_l) {
+        step.level   = min_l;
+        step.over_px = (min_l - asked) * rate;
+    }
+    if (asked > max_l) {
+        step.level   = max_l;
+        step.over_px = (max_l - asked) * rate;
+    }
+    return step;
 }
 
 // THE ZOOM PIVOT'S RE-SEAT: its column under the LIVE viewport, with the
@@ -1435,6 +1453,31 @@ double GuiInputHandler::rebind_zoom_pivot_into_waveform(
         anchor_col    = clamped_col;
     }
     return anchor_col;
+}
+
+// RE-SEAT (A), A ZOOM PLACEMENT THE WALLS REFUSED (the declaration,
+// input_handler.h; the rule's record at apply_touch_nav_update's zoom arm,
+// below): the same test as the pan's re-seat (3), on the lattice the
+// placement settled on (the live origin, through the one snap owner; under
+// Exact the requested start itself, architect 2026-10-31). Every read is
+// valid after any placement: apply_strip_drag_zoom assigns the level and the
+// clamped start before its mid-gesture true-no-op return.
+void GuiInputHandler::reseat_zoom_pivot_after_placement(double& anchor_sample,
+                                                        double& anchor_col) {
+    const double spp_now =
+        painter_samples_per_pixel(app, audio, waveform_area(app));
+    if (!(spp_now > 0.0)) return;
+    const int64_t requested = static_cast<int64_t>(
+        std::nearbyint(anchor_sample - anchor_col * spp_now));
+    if (nearest_viewport_grid_point(requested, spp_now,
+                                    app.viewport_lattice_origin) ==
+        app.viewport_start_sample)
+        return;
+    // The stem's damage where the rebind moved the anchor's frame, re-seat
+    // (B)'s rule at apply_touch_nav_update's zoom arm.
+    const double held = anchor_sample;
+    anchor_col = rebind_zoom_pivot_into_waveform(anchor_sample);
+    if (anchor_sample != held) viewport.invalidate_waveform_area();
 }
 
 
@@ -1512,10 +1555,11 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
     // finger gap away — so the pan's seat goes here, above the refusal like
     // the clears above, and the survivor's first motion seats afresh.
     if (f.rebased) app.touch_nav_zoom.pan_seated = false;
-    // AND THE STREAM IS MARKED ZOOMED, so its lift flings nothing, and a
-    // stretch that shows is finished: a zoom is no scroll (architect
-    // 2026-11-29; GuiInputHandler::zoom_canvas_scroll, canvas_scroll.h).
-    if (f.two_finger || one_finger_zoom) zoom_canvas_scroll();
+    // AND THE STREAM IS MARKED ZOOMED, so a pan that follows the zoom in it
+    // flings nothing, and under the pinch a stretch that shows is finished
+    // (architect 2026-11-29 / 2026-12-01; GuiInputHandler::zoom_canvas_scroll,
+    // canvas_scroll.h).
+    if (f.two_finger || one_finger_zoom) zoom_canvas_scroll(f.two_finger);
 
     // THE GESTURE'S SURFACE IS DECIDED AT ITS START (architect 2026-10-16:
     // "all gestures that start on waveform can continue on chrome"). Every
@@ -1575,7 +1619,7 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
     // modifier deciding what it MEANS.
     const double eff_dx    = (f.two_finger || one_finger_zoom) ? 0.0 : f.dx;
     const double eff_ratio = f.two_finger ? dist_ratio : 1.0;
-    const double zoom_dx   = one_finger_zoom ? f.dx : 0.0;
+    double       zoom_dx   = one_finger_zoom ? f.dx : 0.0;
 
     // The geometry the pivot is measured in, HOISTED ABOVE THE NO-OP RETURN
     // for the seat below: cheap reads, and the guard is a validity gate (there
@@ -1756,7 +1800,7 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
         // remaining travel brings under the finger; where it took all of it,
         // that is the content under the finger now, and the placement below
         // asks for the camera as it stands.
-        if (const double scrolls = stretch_takes_pan_travel(eff_dx);
+        if (const double scrolls = stretch_takes_drag_travel(eff_dx);
             scrolls != eff_dx)
             z.pan_anchor_sample = vp + (pan_col - scrolls) * spp_old;
         anchor_sample = z.pan_anchor_sample;
@@ -1799,6 +1843,12 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
         }
         anchor_col    = z.anchor_col;
         anchor_sample = z.anchor_sample;
+        // THE BARREL'S ZOOM: A STRETCH THAT SHOWS TAKES THE TRAVEL FIRST
+        // (architect 2026-12-01, "We want to mimic the pan as much as we
+        // can"; canvas_scroll.h's THE WALLS): the pan's own call, the same
+        // pen direction feeding the same edge, so only what the edge leaves
+        // zooms. The pinch takes none of it.
+        if (one_finger_zoom) zoom_dx = stretch_takes_drag_travel(zoom_dx);
     }
 
     // The distance ratio maps to the level LOGARITHMICALLY — spreading the
@@ -1810,10 +1860,14 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
     // callers).
     // THE ONE-FINGER ZOOM TAKES ITS OWN LEVEL RULE instead
     // (nav_drag_zoom_level — linear in travel at the scale-resolved rate,
-    // RIGHT zooming in).
-    double new_level = 0.0;
+    // RIGHT zooming in, off the live level), which also answers the travel
+    // the zoom's limit refused (`zoom_over_px`, the stretch's pull below).
+    double new_level    = 0.0;
+    double zoom_over_px = 0.0;
     if (one_finger_zoom) {
-        new_level = nav_drag_zoom_level(zoom_dx);
+        const NavZoomStep step = nav_drag_zoom_level(app.zoom_level, zoom_dx);
+        new_level    = step.level;
+        zoom_over_px = step.over_px;
     } else {
         new_level = app.zoom_level - std::log2(eff_ratio);
         const int64_t column = audio.working_column();
@@ -1887,33 +1941,24 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
         // RE-SEAT (A), A PLACEMENT THE WALLS REFUSED — the pan's re-seat (3)
         // in the zoom's form, the same test: a settled start other than the
         // point nearest the requested one ON THE LATTICE THE FRAME SETTLED ON
-        // (the live origin, through the one snap owner; under Exact the
-        // requested start itself, architect 2026-10-31) is the chokepoint's
-        // wall (or the whole-song park at 0). The viewport is pinned, so the held frame
+        // is the chokepoint's wall (or the whole-song park at 0). The
+        // viewport is pinned, so the held frame
         // slides across the glass with the content and THE HELD COLUMN
         // FOLLOWS IT, re-read from the settled viewport through the edge
         // trick's one owner, which pins a frame pushed off the waveform at
         // the edge pixel and rebinds both — the reversibility paragraph at
         // TouchNavZoomState: at a saturated wall the focus survives. Off the
-        // walls nothing here fires and the column stays held. Every read is
-        // valid on every frame: apply_strip_drag_zoom assigns the level and
-        // the clamped start before its mid-gesture true-no-op return.
+        // walls nothing here fires and the column stays held. One owner,
+        // reseat_zoom_pivot_after_placement, which the barrel zoom's fling
+        // runs too.
         TouchNavZoomState& z = app.touch_nav_zoom;
-        const double spp_now = painter_samples_per_pixel(app, audio, wf_area);
-        if (spp_now > 0.0) {
-            const int64_t requested = static_cast<int64_t>(
-                std::nearbyint(anchor_sample - anchor_col * spp_now));
-            if (nearest_viewport_grid_point(requested, spp_now,
-                                            app.viewport_lattice_origin) !=
-                app.viewport_start_sample) {
-                // The stem's damage where the rebind moved the anchor's
-                // frame, re-seat (B)'s rule above.
-                const double held = z.anchor_sample;
-                z.anchor_col = rebind_zoom_pivot_into_waveform(z.anchor_sample);
-                if (z.anchor_sample != held)
-                    viewport.invalidate_waveform_area();
-            }
-        }
+        reseat_zoom_pivot_after_placement(z.anchor_sample, z.anchor_col);
+        // THE TRAVEL THE ZOOM'S LIMIT REFUSED PULLS THE STRETCH (architect
+        // 2026-12-01; canvas_scroll.h's THE WALLS): the barrel's alone, the
+        // pan's pull in the zoom's form — rightward travel past the deepest
+        // zoom-in pulls the start's edge, leftward past the whole song the
+        // end's, as the same pen direction pulls them in a pan.
+        if (zoom_over_px != 0.0) pull_zoom_stretch(zoom_over_px);
         // The camera this frame settled, which re-seat (B) compares.
         z.zoom_vp     = app.viewport_start_sample;
         z.zoom_origin = app.viewport_lattice_origin;
@@ -1950,19 +1995,31 @@ void GuiInputHandler::end_touch_nav() {
     // platform's and it answers them here, true only inside the pen's own
     // lift (GuiPlatform::pen_lift_keeps_zoom_anchor), so every other end
     // clears. Nothing on screen changes at a retention, so it owes
-    // no damage; the stem the seat gates simply stays.
+    // no damage; the stem the seat gates simply stays, and where the lift
+    // flings the zoom it stands over the fling's frames, the fling turning
+    // about the anchor it holds (architect 2026-12-01; step_canvas_scroll).
     // THE PAN'S SEAT DIES AT EVERY END, the pen's retained lift included
     // (2026-10-22; its record at apply_touch_nav_update's one-finger arm): a
     // fresh landing grabs fresh content.
     TouchNavZoomState& z = app.touch_nav_zoom;
-    // THE PAN'S END IS WHERE THE FLING STARTS AND THE STRETCH IS RELEASED
-    // (architect 2026-11-29; canvas_scroll.h, lift_canvas_scroll): asked
-    // while the pan's seat still says whether a pan stood at this end and
-    // which song frame it held. A zoom's end, an end under a page and a
+    // THE RETAINED ANCHOR'S QUESTION FIRST: a one-finger seat at the pen's
+    // lift with the barrel still held. The seat is a live gesture's here:
+    // this end follows a delivered frame, and every frame drops `retained`
+    // (apply_touch_nav_update).
+    const bool keeps_seat = z.seated && z.one_finger &&
+                            gui.pen_lift_keeps_zoom_anchor();
+    // THE END IS WHERE THE FLING STARTS AND THE STRETCH IS RELEASED
+    // (architect 2026-11-29 / 2026-12-01; canvas_scroll.h, lift_canvas_scroll):
+    // asked while the pan's seat still says whether a pan stood at this end
+    // and which song frame it held, and where the barrel's zoom stood at it
+    // (the seat it keeps, whose anchor the zoom's fling turns about). The
+    // pinch's end, a zoom whose barrel was let go before the lift (the
+    // ctrl edge cleared its seat, and the pan that followed in the stream
+    // is refused by GuiCanvasScroll::zoomed), an end under a page and a
     // cancel fling nothing (no seat, or no offer).
-    lift_canvas_scroll(z.pan_seated, z.pan_anchor_sample);
+    lift_canvas_scroll(z.pan_seated, z.pan_anchor_sample, keeps_seat);
     z.pan_seated = false;
-    if (z.seated && z.one_finger && gui.pen_lift_keeps_zoom_anchor())
+    if (keeps_seat)
         z.retained = true;
     else
         clear_touch_zoom_seat(app, viewport);

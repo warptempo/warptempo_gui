@@ -841,9 +841,10 @@ void Viewport::apply_strip_drag_zoom(double new_zoom_level, double anchor_sample
     // has no exemption here, so it suspends the following play's scroll, and
     // the follow scroll itself restores the suspension behind its call
     // (follow_scanner). `level_changed` reports a real move, not a request:
-    // the two zooming callers — the
+    // the three zooming callers — the
     // touch-nav body (apply_touch_nav_update, the pinch and the one-finger
-    // ctrl zoom) and the zoom step (zoom_step) — pre-clamp
+    // ctrl zoom), the barrel zoom's fling (step_canvas_scroll, through the
+    // drag's own nav_drag_zoom_level) and the zoom step (zoom_step) — pre-clamp
     // new_level into the same [effective_min_zoom_level, effective_max_zoom_level]
     // window clamp_viewport_start re-applies, so the pre-assignment compare
     // cannot read a wall-saturated no-op as movement.
