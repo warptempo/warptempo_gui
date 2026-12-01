@@ -1608,25 +1608,25 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // buffer: that is the frame the app would have drawn at the wall, HWUI's
 // layer. Then ONE MORE FULL-VIEWPORT TRIANGLE draws the window's buffer from
 // it (kStretchFragmentShader, stretch_mapping.h): outside the stretch's rect
-// each pixel is the target's own texel, placed, so the rows that do not
-// scroll with the song are the frame's bytes; inside it each pixel reads its
-// own row at the place HWUI's mapping answers for it, linear between two
-// texels. THE ONE DEPARTURE FROM THE NO-GRID RULE (render.h's `hull`: what is
-// painted stands where its arithmetic puts it), ruled for the stretch's own
-// frames alone: inside the rect a mark stands where the mapping puts it, up
-// to about 3 percent of the rect's width from its place. AND THE ONE
-// OFFSCREEN FRAME, for those frames alone, against the paragraph above: a
-// blended pixel of a stretched frame rounds as the target rounds it, inside
-// the rect, where the mapping resamples it anyway; outside the rect every
-// pixel is an opaque texel of the backbuffer, which a GL_RGBA8 target holds
-// exactly. WHAT STANDS IN THE BACKBUFFER OVER THE RECT'S ROWS STRETCHES WITH
-// THEM: it is part of the frame, not of a layer above it. A FRAME WITH NO
-// STRETCH TAKES NONE OF
-// THIS: one float compare, then the draw above into the window's buffer.
-// THE COST OF A STRETCHED FRAME over an unstretched one: the target's bind
-// and one full-viewport pass of two fetches a pixel in the rect and one
-// outside it; the target's 4 bytes a pixel of storage stand from the first
-// stretched frame on.
+// each pixel is the target's own texel, placed, so a row that does not
+// scroll with the song is the frame's bytes (the rect is the whole canvas
+// column today, the trim bar's rows included: canvas_scroll_rect); inside it
+// each pixel reads its own row at the place HWUI's mapping answers for it,
+// linear between two texels. THE ONE DEPARTURE FROM THE NO-GRID RULE
+// (render.h's `hull`: what is painted stands where its arithmetic puts it),
+// ruled for the stretch's own frames alone: inside the rect a mark stands
+// where the mapping puts it, up to about 3 percent of the rect's width from
+// its place. AND THE ONE OFFSCREEN FRAME, for those frames alone, against the
+// paragraph above: a blended pixel of a stretched frame rounds as the target
+// rounds it, inside the rect, where the mapping resamples it anyway; outside
+// the rect every pixel is an opaque texel of the backbuffer, which a GL_RGBA8
+// target holds exactly. WHAT STANDS IN THE BACKBUFFER OVER THE RECT'S ROWS
+// STRETCHES WITH THEM: it is part of the frame, not of a layer above it. A
+// FRAME WITH NO STRETCH TAKES NONE OF THIS: one float compare, then the draw
+// above into the window's buffer. THE COST OF A STRETCHED FRAME over an
+// unstretched one: the target's bind and one full-viewport pass of two fetches
+// a pixel in the rect and one outside it; the target's 4 bytes a pixel of
+// storage stand from the first stretched frame on.
 // THE FRAME'S CANVAS in surface px (the SurfaceView's own, the canvas
 // column): the clip is the canvas paint area, or the score viewer's box
 // interior while its page stands (on_redraw's canvas block,

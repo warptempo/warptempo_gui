@@ -57,8 +57,9 @@
 // the canvas's surface stops it at the down (the camera never moves under a
 // contact), and a contact on the rows that scroll with the song is THE
 // CATCH: its lift is no tap (a stock list swallows the click that stops a
-// fling; a contact that moves is a new pan), where a contact on the trim
-// trough is that surface's own and acts (catch_canvas_scroll). The Material
+// fling; a contact that moves is a new pan), and those rows are the whole
+// canvas, the trim trough among them, its pill placed in the song's time
+// and panning with the lanes under it (catch_canvas_scroll). The Material
 // chrome's rows are views of their own: their touches never reach the
 // canvas, so a key's tap neither stops nor catches a fling; ANOTHER CAMERA MOVE — a zoom, a fit, a framing, a
 // switch of the tab, of Source / Target, of Warp / Phase, or into or out of
@@ -113,9 +114,12 @@
 // (gui_set_animators_enabled, scroll_physics.h). The fling itself still
 // runs, as a stock list's scroller does.
 // THE PICTURE is the frame the app draws at the wall shown through HWUI's
-// mapping over the rows that scroll with the song — the ruler, the marker
-// lane and the canvas as one picture (canvas_scroll_rect); the trim trough
-// and the Material chrome do not scroll and do not stretch
+// mapping over the rows that scroll with the song — the trim bar, the
+// ruler, the marker lane and the canvas as one picture (canvas_scroll_rect;
+// architect 2026-12-01, of the trim bar at the walls: "the trim doesn't
+// follow it. It probably should, right? Otherwise, that's the one part
+// that's untruthful": its pill stands in the song's time and pans with the
+// lanes under it); the Material chrome does not scroll and does not stretch
 // (GuiGlCanvas::present_frame's THE STRETCH PASS, the departure from the
 // no-grid rule recorded there).
 //
@@ -127,8 +131,9 @@
 // the contact the catch, wall or no wall — the picture last painted is
 // stretched until the next frame's step finishes an edge whose wall the
 // camera left, and a contact can land in between (catch_canvas_scroll).
-// The hovering pen acts on nothing, and its line stands where the
-// unstretched arithmetic puts it.
+// The hovering pen acts on nothing, and its line, a marker's hover and the
+// trim bar's hovered part answer where the unstretched arithmetic puts
+// them (the zones the last paint published).
 
 #include "scroll_physics.h"
 
@@ -238,10 +243,12 @@ struct GuiCanvasScroll {
 // (GuiPlaybackLifecycle::toggle_follow).
 void end_canvas_fling(GuiCanvasScroll& cs, GuiPlayback& playback);
 
-// THE ROWS THAT SCROLL WITH THE SONG, in surface px: from the ruler's first
-// row through the canvas's last, on the waveform area's columns (the panel's
-// whole width) — the stretch's rect and the size its edges measure pulls
-// against (its width). Empty where the canvas has no room.
+// THE ROWS THAT SCROLL WITH THE SONG, in surface px: from the trim lane's
+// first row, the surface's first, through the canvas's last, on the
+// waveform area's columns (the panel's whole width) — the whole canvas
+// column, the stretch's rect, the rect a contact catches on and the size its
+// edges measure pulls against (its width). Empty where the canvas has no
+// room.
 GuiRect canvas_scroll_rect(const AppState& app);
 
 // A PAGE STANDS OVER THOSE ROWS, or there is nothing to scroll: the states in

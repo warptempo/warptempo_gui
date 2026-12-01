@@ -120,11 +120,11 @@ void canvas_fling_offer(GuiPlatform& gui, const GuiFlingOffer& offer) {
 }
 
 GuiRect canvas_scroll_rect(const AppState& app) {
-    const GuiRect wf    = waveform_area(app);
-    const GuiRect ruler = top_ruler_row_area(app);
-    if (wf.w <= 0 || wf.h <= 0 || ruler.y >= wf.y + wf.h)
+    const GuiRect wf   = waveform_area(app);
+    const GuiRect trim = top_trim_row_area(app);
+    if (wf.w <= 0 || wf.h <= 0 || trim.y >= wf.y + wf.h)
         return GuiRect{0, 0, 0, 0};
-    return GuiRect{wf.x, ruler.y, wf.w, wf.y + wf.h - ruler.y};
+    return GuiRect{wf.x, trim.y, wf.w, wf.y + wf.h - trim.y};
 }
 
 bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
@@ -157,11 +157,12 @@ void GuiInputHandler::note_fling_offer(const GuiFlingOffer& offer) {
 // has left since the last frame (a key's camera move over a stretch going
 // back) is not held, RecyclerView's canScrollHorizontally term, and the next
 // frame's step finishes it; but the picture under the contact is still
-// stretched, so the contact aims at nothing either. A CONTACT OFF THOSE ROWS,
-// ON THE TRIM TROUGH, is another surface's, as a toolbar is beside a stock
-// list: its press acts, and a stretch in flight runs on (the Material
-// chrome's touches never reach here at all). Nothing on screen changes at the catch,
-// so it declares no damage: a held spring simply stops being stepped.
+// stretched, so the contact aims at nothing either. THOSE ROWS ARE THE WHOLE
+// CANVAS COLUMN, THE TRIM BAR AMONG THEM (canvas_scroll_rect): a caught
+// press on the bar arms no grab and seeds no double tap, as a caught press
+// on the ruler places no playhead (the Material chrome's touches never
+// reach here at all). Nothing on screen changes at the catch, so it
+// declares no damage: a held spring simply stops being stepped.
 void GuiInputHandler::catch_canvas_scroll(const GuiPointerPlace& at) {
     GuiCanvasScroll& cs = app.canvas_scroll;
     cs.offered = false;
@@ -330,8 +331,7 @@ void GuiInputHandler::lift_canvas_scroll(bool pan_live,
 // camera move ended may leave the edge it was taking down held — or the
 // contact that is down drives a pointer gesture, which is no pan (a sweep
 // the catching contact began under TRIM or ADD SEL, whose bound the
-// unstretched arithmetic places; a press on the trim trough during a fling
-// that was taking a stretch down). A live pan is never such a gesture (its
+// unstretched arithmetic places). A live pan is never such a gesture (its
 // frames are refused while one is live, apply_touch_nav_update's state
 // refusal), and a catching contact's own press arms nothing
 // (swallow_caught_press), so a stretch held still under it stays held. The
