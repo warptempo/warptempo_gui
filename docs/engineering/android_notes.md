@@ -2140,7 +2140,8 @@ record of what the port replaced.
 ### 17.4 The fling and the stretch
 
 The waveform's fling takes its numbers from the platform in Java (the velocity tracker, the minimum fling
-velocity, one `Scroller`'s distance and duration, offered just ahead of the lift's event) and runs natively:
+velocity, an `OverScroller`'s distance, as a stock list's fling has it, and a `Scroller`'s duration, the same
+formula, `OverScroller`'s own not being public; offered just ahead of the lift's event) and runs natively:
 `src/gui/scroll_physics.{h,cpp}` and `src/gui/stretch_mapping.h` are ports of the Android Open Source
 Project's spline, edge effect and stretch shader (`android-15.0.0_r1`; THIRD_PARTY.md), stepped at each
 frame's own time at the app's 45 frames a second. A stretched frame is drawn into a second target and mapped in
