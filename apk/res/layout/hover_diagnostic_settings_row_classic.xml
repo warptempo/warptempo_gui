@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DIAGNOSTIC: variant F of the settings page's rows (values/hover_diagnostic.xml's
+     head): A CLASSIC ROW, no card and no ListItemLayout: the two lines of
+     layout/picker_settings_row.xml in their own text styles, inside the list
+     item card's own content paddings (Widget.Material3.ListItemCardView's
+     contentPadding*, m3_comp_list_list_item_*_space: 16 dp at the sides, 10 dp
+     above and below; the card sets no minimum height, so neither does this),
+     clickable and focusable on THE FRAMEWORK'S
+     ?android:attr/selectableItemBackground (the theme replaces the AppCompat
+     attribute, not this one). The root carries the card's id, so the row's
+     tap binds as the card's. -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/picker_settings_row_card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?android:attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/m3_comp_list_list_item_leading_space"
+    android:paddingTop="@dimen/m3_comp_list_list_item_top_space"
+    android:paddingEnd="@dimen/m3_comp_list_list_item_trailing_space"
+    android:paddingBottom="@dimen/m3_comp_list_list_item_bottom_space">
+
+    <TextView
+        android:id="@+id/picker_settings_row_name"
+        style="@style/Widget.Material3.TextView.ListItem.LabelText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1" />
+
+    <TextView
+        android:id="@+id/picker_settings_row_value"
+        style="@style/Widget.Material3.TextView.ListItem.SupportingText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1" />
+</LinearLayout>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DIAGNOSTIC: the trim presets page's "Save As" (values/hover_diagnostic.xml's
+     head, B3): layout/presets_bpm_word.xml with the text button the theme's
+     borderlessButtonStyle stands in for, Material 3 Expressive's own
+     Widget.Material3Expressive.Button.TextButton (Base.Theme.Material3Expressive's
+     value), with no hover fill; the same touch-padding overrides. -->
+<com.google.android.material.button.MaterialButton
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.Material3Expressive.Button.TextButton"
+    android:layout_width="wrap_content"
+    android:layout_height="40dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+    android:minHeight="0dp" />
