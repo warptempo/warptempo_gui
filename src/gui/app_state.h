@@ -248,80 +248,137 @@ inline int64_t viewport_edge_margin_samples(int64_t visible) {
 // exactly, and cross during gestures; ordering degeneracy collapses at the
 // render boundary, not at authoring time.)
 
-// THE ONE-FINGER ZOOM'S RATE, on its HORIZONTAL axis (architect 2026-08-14,
-// the rotation — the sign's derivation is at ScrollDragState below):
-// horizontal drag distance (px) that moves the one-finger ctrl zoom (the S
-// Pen's barrel held) by one continuous level. THE PRODUCT'S ONLY DRAG-ZOOM
-// RATE.
-//
-// THE PINCH IS THE DERIVATION, which is what matters and not the ladder of
-// numbers behind it (architect 2026-08-14: "the touch screen
-// rate of motion is very natural"): a pinch's level is log2 of the
-// FINGER-GAP RATIO, so its px-per-level is not a constant at all — it depends
-// where the gap starts — but at a comfortable gap one level costs roughly
-// 150-250 px of single-finger travel, and this rate sits inside that band, so
-// the pinch and the one-finger zoom move the view at about the same rate for
-// the same hand motion; the rate is the architect's landing point inside
-// that band.
-//
-// THIS IS THE AUTHORED 100 % RATE, NOT A DEVICE COUNT: the resolved rate is
-// nav_zoom_px_per_level() below and the one reader divides by that accessor,
-// never by this constant. The scaling rule and its rationale are stated there.
-//
-// Architect-tunable. 218 U, A WHOLE U BY HIS RULING OF 2026-11-05 ("round
-// each up"), as every authored number is: a level costs 436 device px of
-// travel on the tablet.
-constexpr double kNavZoomPxPerLevel = 218.0;
+// THE BARREL'S ZOOM IS ANDROID'S STYLUS-BUTTON SCALE (architect 2026-12-01:
+// "The barrel zoom, let's do it. I'll try it. I think I can get used to it,
+// especially since, as you said, it's faster at the start and slower far from
+// it. I think that's often what I need."): the platform's own gesture for a
+// pen dragged with its button held (level 3 of the order of authority), a
+// port of ScaleGestureDetector's anchored stylus mode as android-15.0.0_r1
+// writes it — onTouchEvent's "Start of a button scale gesture" arm, its span
+// and begin tests, and getScaleFactor's inAnchoredScaleMode arm — with the
+// span slop its public constructor takes, ViewConfiguration
+// .getScaledTouchSlop() * 2, the platform's touch slop as
+// platform_gestures.h hands it down (device px; nothing scales it again).
+// THE RULE, as the detector's members state it:
+//   * THE ANCHOR is the place of the first event of the stream carrying the
+//     button while no scale is in progress (mAnchoredScaleStartY), the focal
+//     point for the whole gesture; here the first barrel frame's previous
+//     place, cy - dy (stylus_scale_seat's caller, apply_touch_nav_update):
+//     the down point for a button held at the down, as stock's; for one
+//     pressed mid-stroke the place of the edge's own frame, which
+//     GuiInputCore::set_ctrl announces before the reporting event's motion
+//     is applied, so the anchor stands one event short of stock's; and for
+//     one pressed inside the touch window, before the drag began, the down
+//     point (the window delivers no frame), within the slop of stock's.
+//   * THE SPAN is twice the pen's vertical distance from the anchor (spanY,
+//     the anchored mode's whole span): x is read nowhere.
+//   * THE BEGIN (mInProgress): the span at least the span slop and changed
+//     from mInitialSpan, 0 in the anchored mode, by more than it — the pen's
+//     vertical distance from the anchor strictly past the touch slop, the
+//     test made as the detector makes it, on the span against twice the
+//     slop. At the begin the previous span is the current one (factor 1).
+//     The anchored mode has no minimum-span end; the scale ends with the
+//     stream alone (the button released, anchoredScaleCancelled, the lift,
+//     a cancel), none of which is a sample (the detector returns at UP and
+//     CANCEL before it reads a span), and nothing coasts after it (a zoom
+//     never ends in a fling, GuiInputHandler::zoom_canvas_scroll).
+//   * THE FACTOR of each event, while in progress: 1 while the PREVIOUS span
+//     is within the span slop (mPrevSpan <= mSpanSlop) — the band of the
+//     touch slop either side of the anchor's row is tested on where the
+//     step STARTS: a step from inside it zooms nothing, a step from outside
+//     it zooms even where it ends inside; else half the relative change of
+//     the span (|1 - curr / prev| times SCALE_FACTOR, kStylusScaleFactor),
+//     UP when the CURRENT sample is above the anchor and the span shrank, or
+//     not above it and the span grew, else down. While the samples stay on
+//     one side of the anchor's row (the ordinary case) a drag DOWN ZOOMS IN
+//     AND UP ZOOMS OUT, and a step is a share of the pen's distance from the
+//     anchor: fast near it, slow far from it. One event that crosses the row
+//     is judged by the side it lands on, so it can zoom against that rule
+//     (from well below to just above, an upward move whose span shrank,
+//     reads up). The previous span becomes the current one after every event
+//     (a listener whose onScale returns true).
+//   * THE LEVEL: a stock listener multiplies its scale by each factor and
+//     clamps it into its range at every event; the zoom level is log2 of the
+//     inverse scale (a smaller level deeper in), so each factor moves the
+//     level by -log2(factor), clamped into the chokepoint's window at every
+//     frame as the pinch's ratio is (apply_touch_nav_update). A FACTOR AT OR
+//     UNDER ZERO — a scale down whose span reached three times the previous
+//     one in one event, 1 - spanDiff with spanDiff >= 1 — lands a stock
+//     listener's clamp on its smallest scale, so the level lands on the
+//     zoomed-out bound; there is no log2 of it.
+// FED AS THE DETECTOR IS FED: a step is one barrel frame the body receives,
+// each a MotionEvent's current sample (getY(): one touch frame an event,
+// GuiInputCore::touch_frame, and no batched history walked,
+// platform_android.cpp's MOVE arm; under the barrel a frame moved on y alone
+// is delivered, deliver_touch_nav_frame) — every move, and the button
+// edge's exempt frame, a second frame from the reporting event at the old
+// place, which seats the scale with factor 1 (GuiInputCore::set_ctrl); the
+// lift's frame is not delivered under the barrel and a cancel drops its
+// frame (GuiInputCore::end_touch_nav_gesture). The steps run above the
+// body's state refusal, and a refused frame's factor is dropped, so a zoom
+// never catches up with travel a refusal swallowed (the pan's rule at the
+// same refusal). Doubles where the detector has floats.
+// Read by apply_touch_nav_update's one-finger arm; the pinch keeps its own
+// ratio (the detector's other mode, deliver_touch_nav_frame).
+constexpr double kStylusScaleFactor = 0.5;  // ScaleGestureDetector.SCALE_FACTOR
 
-// The rate in DEVICE pixels per zoom level at the live scale (the display's
-// density, render.h) — the ONE READER's divisor (nav_drag_zoom_level,
-// input_pointer.cpp).
-//
-// A RATE IS A LENGTH AND RIDES THE SCALE (architect 2026-08-27, on glass:
-// "it is zooming a little fast"). The band the rate was landed inside is a
-// PHYSICAL one — the millimetres of hand travel a pinch spends on one level
-// (the derivation above) — so a level has to cost the same distance across
-// the panel at every scale, not the same count of device pixels: 200 raw
-// device px is only ~20 mm on the tablet's 249 PPI
-// panel, which is exactly the "too fast" the architect drove. At the tablet's
-// own 200 % a level costs 436 device px (218 U, kNavZoomPxPerLevel; a
-// double, never rounded at the read — below)
-// — ~44 mm on that panel. Durations never scale; lengths do. (The press
-// road's thresholds are lengths the platform scales itself: the touch slop
-// and the double-tap slop arrive as device px, platform_gestures.h.)
-// NO PLATFORM VALUE IS ITS TWIN (architect 2026-11-30, stock where Android
-// has a value): ViewConfiguration has no rate of zoom per distance travelled,
-// so the rate stays ours.
-//
-// THE PINCH NEEDS NO SUCH TERM AND MUST NOT GET ONE: its level is log2 of the
-// FINGER-GAP RATIO (input_pointer.cpp's touch nav frame), and a ratio of two
-// distances on the same panel is dimensionless — the same spread of the hand
-// is the same number of levels at any PPI or scale. That invariance is what
-// the rate's derivation borrowed in the first place, so scaling this rate is
-// what keeps the two surfaces on the band they were tuned to share, not a
-// divergence from it.
-//
-// IT DOES NOT COME THROUGH scaled_px: this is a DOUBLE-domain quantity, a
-// divisor rather than a painted dimension, and rounding it to an int would
-// quantize the feel for no gain (render.h's conversion pair states that the
-// double-domain readers deliberately stay out of it). At 100 % the
-// rate is the authored 218 U exactly; the tablet's 200 % gives 436.
-// The floor keeps the divisor away from zero at any factor; at ldpi's 75 %,
-// the lowest density bucket Android names, the value is 163.5 and the floor
-// cannot fire.
-inline double nav_zoom_px_per_level() {
-    const double rate = kNavZoomPxPerLevel * gui_scale_factor();
-    return rate < 1.0 ? 1.0 : rate;
+// THE DETECTOR'S STATE FOR ONE STREAM (the rule above). Seated at the first
+// barrel frame, reset by any frame of another meaning — the button up's
+// frame, a pan, a pair — and at every end of the gesture
+// (GuiInputHandler::end_touch_nav), the pen's retained zoom anchor included:
+// what that keeps is the zoom's pivot on the song (TouchNavZoomState), while
+// the scale itself starts afresh at the next stroke, as the detector's does
+// at each DOWN.
+struct StylusScaleState {
+    bool   anchored    = false;  // mAnchoredScaleMode == ANCHORED_SCALE_MODE_STYLUS
+    double anchor_y    = 0.0;    // mAnchoredScaleStartY (window px)
+    bool   in_progress = false;  // mInProgress
+    double prev_span   = 0.0;    // mPrevSpan
+};
+
+inline void stylus_scale_seat(StylusScaleState& s, double anchor_y) {
+    s = StylusScaleState{true, anchor_y, false, 0.0};
+}
+
+// One event at the pen's real window y: the factor the listener's onScale
+// would read (1 before the begin, where stock calls no onScale), the state
+// stepped. The caller has seated the state.
+inline double stylus_scale_step(StylusScaleState& s, double y) {
+    const double span_slop =
+        2.0 * static_cast<double>(platform_gestures().touch_slop_px);
+    const double span = 2.0 * std::abs(y - s.anchor_y);
+    if (!s.in_progress) {
+        // span >= mSpanSlop && |span - mInitialSpan| > mSpanSlop, the
+        // initial span 0: the two tests are the second alone.
+        if (!(span > span_slop)) {
+            s.prev_span = span;
+            return 1.0;
+        }
+        s.in_progress = true;
+        s.prev_span   = span;
+    }
+    double factor = 1.0;
+    if (s.prev_span > span_slop) {
+        const bool above    = y < s.anchor_y;
+        const bool scale_up = (above && span < s.prev_span) ||
+                              (!above && span > s.prev_span);
+        const double diff =
+            std::abs(1.0 - span / s.prev_span) * kStylusScaleFactor;
+        factor = scale_up ? 1.0 + diff : 1.0 - diff;
+    }
+    s.prev_span = span;
+    return factor;
 }
 
 // NO AXIS CLASSIFICATION (architect 2026-08-14, the one-model ruling: PAN BY
 // DEFAULT, ADD THE ZOOM MODIFIER AT ANY TIME, DROP IT AT ANY TIME — the zoom
 // modifier being a SECOND FINGER or the S Pen's barrel, live MID-GESTURE in
-// both directions): the modifier answers which axis a drag means, directly
-// and reversibly, so the ctrl phase of the one navigation drag is ZOOM ONLY
-// and the plain phase is PAN ONLY, each axis exact by construction (the
+// both directions): the modifier answers what a drag means, directly and
+// reversibly, so the barrel's phase of the one navigation drag is ZOOM ONLY
+// (its vertical travel, the stylus scale above; x read nowhere) and the plain
+// phase is PAN ONLY (its horizontal travel), each exact by construction (the
 // drag's contract is at ScrollDragState below). No off-axis curve, damping,
-// hysteresis, segment lock or dy reservoir stands: a wrist arc is ONE
+// hysteresis, segment lock or reservoir stands: a wrist arc is ONE
 // sign-persistent sweep, not an oscillation, so no threshold separates it
 // from a deliberate pull. NOT TO BE RE-PROPOSED WITHOUT NEW MEASURED DATA;
 // DUAL-AXIS STAYS OFF BUT NOT CLOSED, a new mechanism being a new design
@@ -1327,14 +1384,10 @@ struct TrimDragState {
 //     `moved` marks that the release runs no act, and the held button
 //     stays this pending's until the release — but for the head drag, whose
 //     every motion past the slop places the playhead.
-// THE ONE-FINGER ZOOM'S LEVEL RULE, nav_drag_zoom_level (input_pointer.cpp),
-// keeps the drag's sign — RIGHT ZOOMS IN, LEFT ZOOMS OUT (`new_level =
-// zoom_level - dx/nav_zoom_px_per_level()`, a smaller level being deeper in),
-// THE DERIVATION BEING THE PINCH (architect 2026-08-14, on the dominant hand's
-// own evidence: "on the touch screen, for zoom, if I move my fingers apart,
-// the right finger is moving to the right, and that zooms in") — and its rate,
-// kNavZoomPxPerLevel above, the AUTHORED 100 % rate divided through the
-// resolved nav_zoom_px_per_level(), which rides the scale.
+// THE BARREL'S DRAG ZOOMS AS ANDROID'S STYLUS-BUTTON SCALE (architect
+// 2026-12-01; the rule at kStylusScaleFactor above): a drag down zooms in and
+// up zooms out, past a dead band of the touch slop about the row where the
+// scale began.
 // THE ACT IS PRESS-TIME: a plain-armed press runs its click act even if ctrl
 // is down at the release — press-time modifiers arm the ACT, the barrel
 // the pointer's one press-time bit (architect 2026-10-30); a continuous
@@ -4926,6 +4979,13 @@ struct AppState {
     // seat stays RETAINED until the platform's release hook
     // (release_pen_zoom_anchor) or a view-state clear takes it.
     TouchNavZoomState touch_nav_zoom;
+
+    // THE BARREL'S ZOOM AS ANDROID'S STYLUS-BUTTON SCALE: the detector's state
+    // for the live stroke (StylusScaleState, the rule at kStylusScaleFactor).
+    // Beside the pivot and not in it: a view-state clear of the pivot
+    // (clear_touch_zoom_seat) leaves the stroke's scale as it stands, as
+    // the platform's detector knows nothing of it.
+    StylusScaleState stylus_scale;
 
     // THE WAVEFORM'S FLING AND ITS STRETCH AT THE SONG'S ENDS (architect
     // 2026-11-29; the rule, the state's members and its lifetime at

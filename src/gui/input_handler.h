@@ -936,22 +936,28 @@ struct GuiInputHandler {
     // PAN — a one-finger drag whose down point lay on the waveform
     // (touch_point_in_pan_zone below), whose frames carry the finger as the
     // centroid and dist_ratio pinned at 1.0. The payload is a
-    // GuiTouchNavFrame (gui_input.h): the CURRENT centroid's real x, the centroid's
-    // horizontal delta and the finger-distance ratio against the previous
-    // delivered frame, the finger count, and the live ctrl bit.
+    // GuiTouchNavFrame (gui_input.h): the CURRENT centroid's real x and y,
+    // the centroid's deltas and the finger-distance ratio against the
+    // previous delivered frame, the finger count, and the live ctrl bit.
     //
     // ONE FINGER UNDER CTRL ZOOMS (architect 2026-09-25, the S Pen: "the
     // ctrl-zoom is the only thing I want from pointer"). The pen's side button
     // is the Ctrl bit on the tablet (GuiInputCore::set_ctrl's one producer),
-    // and a single-finger frame carrying it runs the drag's level rule
-    // (nav_drag_zoom_level) about a pivot SEATED at the finger's point when
+    // and a single-finger frame carrying it zooms by ANDROID'S STYLUS-BUTTON
+    // SCALE (architect 2026-12-01: the pen's vertical travel from where the
+    // scale began, down zooming in; the rule at kStylusScaleFactor,
+    // app_state.h) about a pivot SEATED at the finger's point when
     // the zoom began and edge-rebound through the one owner
     // (rebind_zoom_pivot_into_waveform) — the pinch's seat record,
     // TouchNavZoomState, carrying which zoom took it. The fork is LIVE, both
     // ways, mid-drag: the platform announces each ctrl edge with an exempt
     // frame, so the stem appears at a button-down and vanishes at a
     // button-up, and a button held from the down makes the slop crossing the
-    // zoom from its first frame.
+    // zoom's from its first frame (its seat and stem; the level moves once
+    // the pen's vertical distance from the down passes the touch slop, the
+    // scale's begin). A barrel drag that never travels that far vertically
+    // zooms nothing and, past the slop on the straight line, is no tap
+    // either (the window's crossing, input_core.cpp).
     //
     // ONE FINGER PANS, TWO FINGERS ZOOM — AND THE TWO-FINGER GESTURE NEVER
     // PANS (architect 2026-08-14: "on the touch panel, two
@@ -1021,7 +1027,8 @@ struct GuiInputHandler {
     // the old unrestricted zoom motion... during the drag it squeezes in and
     // out"). A per-segment pan / zoom classifier on the two fingers' travel
     // answers the accordion too, but zoom-only makes it unnecessary.
-    // Damping is closed (the record below kNavZoomPxPerLevel, app_state.h)
+    // Damping is closed (NO AXIS CLASSIFICATION, below kStylusScaleFactor,
+    // app_state.h)
     // and is not re-proposed here.
     //
     // IT DRIVES THE ZOOM FAMILY'S OWN APPLICATION CHOKEPOINT,
@@ -1865,12 +1872,6 @@ struct GuiInputHandler {
     void arm_placement_press(const GuiPointerPlace& at, bool history,
                              bool seed_empty_lane, bool head_drag = false);
 
-    // THE ONE-FINGER ZOOM'S LEVEL RULE — `zoom_level - dx/rate` at the
-    // scale-resolved rate (nav_zoom_px_per_level(), whose scaling argument
-    // is at that accessor; RIGHT zooming in — the pinch's own sign, at
-    // ScrollDragState's head), pre-clamped into the chokepoint's window — read
-    // by apply_touch_nav_update under ctrl. Defined in input_pointer.cpp.
-    double nav_drag_zoom_level(double dx) const;
     // THE ZOOM PIVOT'S RE-SEAT AND EDGE TRICK — a song-frame pivot's column
     // under the live viewport, clamped into the waveform with the pivot
     // REBOUND to the edge pixel's content when it clamps; returns the column,

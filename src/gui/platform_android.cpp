@@ -2397,9 +2397,10 @@ void GuiPlatform::on_motion_event(AInputEvent* event) {
     // at a first down, and that down drops the hover's Ctrl before its own
     // delivery (the DOWN arm below); every later pen event under that finger
     // passes "released". Two actions are NOT sampled: the pen's OWN lift,
-    // whose final leg runs under the Ctrl bit the stroke last had and whose
-    // clear follows the lift (so a firmware reporting buttons=0 on the up
-    // cannot flip the last leg from zoom to pan), and a cancel, which clears
+    // whose final leg is read under the Ctrl bit the stroke last had (under
+    // the barrel it is no zoom step, GuiInputCore::end_touch_nav_gesture)
+    // and whose clear follows the lift (so a firmware reporting buttons=0 on
+    // the up cannot turn the last leg into a pan), and a cancel, which clears
     // unconditionally. The bit is otherwise dropped at a hover exit and focus
     // loss.
     //
