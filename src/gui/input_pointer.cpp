@@ -4405,11 +4405,32 @@ TrimBarPart GuiInputHandler::trim_bar_part_under_pointer() const {
 // head: every edge of the bar's state is one lane damage); the same part
 // again damages nothing, so a pen resting in one part costs nothing. Every
 // write answers the part afresh, so it ends a leave's held clear (`leave_ms`)
-// whatever it writes.
+// whatever it writes. THE STRENGTH'S TURNS (AppState::TrimBarHover's
+// `shown` and `fade`), at the input's own instant: from no part to one, an
+// entry (from nothing, toward Hover); from one to none, an exit (the drop,
+// toward Rest), the picture staying on the part left while it fades; from
+// one part to another, the picture moves to the new part, the strength
+// kept. AN ENTRY THAT FOLLOWS THE BAR'S OWN PRESS OR SWEEP keeps the caps
+// whole, an exit lets them go with the layer (AppState::TrimBarHover's
+// `caps_whole`). The fade's steps are the clock's (tick_face_fades).
 void GuiInputHandler::set_trim_bar_hover(TrimBarPart part) {
-    app.trim_bar_hover.leave_ms.reset();
-    if (app.trim_bar_hover.part == part) return;
-    app.trim_bar_hover.part = part;
+    AppState::TrimBarHover& h = app.trim_bar_hover;
+    h.leave_ms.reset();
+    if (h.part == part) return;
+    const int64_t now = monotonic_ms();
+    if (part == TrimBarPart::None) {
+        h.fade.retarget(FaceLook::Rest, now);
+        h.caps_whole = false;
+    } else {
+        if (h.part == TrimBarPart::None) {
+            h.fade.retarget(FaceLook::Hover, now);
+            h.caps_whole = h.after_press;
+        }
+        h.shown = part;
+    }
+    if (!h.fade.fading && h.fade.target == FaceLook::Rest)
+        h.shown = TrimBarPart::None;
+    h.part = part;
     viewport.invalidate_rect(top_trim_row_area(app));
 }
 
@@ -4437,6 +4458,10 @@ void GuiInputHandler::walk_trim_bar_hover() {
     set_trim_bar_hover(hover_admitted_on_main_page() && trim_bar_takes_grab()
                            ? trim_bar_part_under_pointer()
                            : TrimBarPart::None);
+    // THE PRESS'S MARK LIVES TO THE FIRST WALK WITH NO CONTACT, the lift's
+    // (AppState::TrimBarHover's `caps_whole`): over the bar it has just
+    // served the entry above, off it there is no entry to serve.
+    if (!app.pointer_button_held) app.trim_bar_hover.after_press = false;
 }
 
 // THE SETTLE (the declaration): a standing part over a bar no press would
@@ -4624,6 +4649,20 @@ void GuiInputHandler::tick_face_fades() {
         if (now - r.start_ms >= FaceFades::kFadeMs) r.fading = false;
     }
     paint_handler.damage_lane_hovers();
+    // THE TRIM BAR'S STRENGTH (AppState::TrimBarHover's `fade`), on the same
+    // curve and clock: each step stored, the trim lane damaged once where it
+    // moved; an exit landed takes the picture off its part.
+    AppState::TrimBarHover& bar = app.trim_bar_hover;
+    if (bar.fade.fading) {
+        const FaceMix before = bar.fade.mix;
+        bar.fade.mix = bar.fade.value_at(now);
+        if (now - bar.fade.start_ms >= FaceFades::kFadeMs) {
+            bar.fade.fading = false;
+            if (bar.fade.target == FaceLook::Rest) bar.shown = TrimBarPart::None;
+        }
+        if (!(bar.fade.mix == before))
+            viewport.invalidate_rect(top_trim_row_area(app));
+    }
 }
 
 // THE ROSTER KEY'S VEIL (the declaration): a tap is dropped under an editor,
@@ -5339,6 +5378,9 @@ void GuiInputHandler::apply_region_drag_motion(const GuiPointerPlace& at) {
     const int64_t moving_source = sweep_trim_frame_at_x(rel);
     if (write_trim_from_sweep(anchor_source, moving_source)) {
         app.region_drag.wrote_trim = true;
+        // The sweep's mark for the hover's entry at its lift
+        // (AppState::TrimBarHover's `caps_whole`).
+        app.trim_bar_hover.after_press = true;
         // THE MOVING BOUND, by the write's own order (RegionDragState's
         // `moving_begin`): the pen sets the begin left of the anchor, the
         // end right of it, and an equal pair keeps the side. The lane

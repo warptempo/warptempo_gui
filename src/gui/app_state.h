@@ -19,6 +19,7 @@
 #include "score_audio.h"     // the score's soundtrack (AppState::score_audio)
 #include "score_page_worker.h"  // the page decoder (ScoreViewer::decoder)
 #include "score_pages.h"     // the score folder's table (AppState::score)
+#include "scroll_physics.h"  // gui_animators_enabled (FaceFades::Record::retarget)
 #include "trim_presets_file.h"  // the trim presets list (AppState::FolderOverlay)
 #include "warp_frame_map_view.h"
 #include "warpmarkers.h"
@@ -5282,14 +5283,18 @@ struct AppState {
     // accepted. I keep the pen away when I don't need it."): A MARKER'S CUE
     // (its chip and its label) is a face of TWO LOOKS, Rest and Hover
     // (FaceLook, above AppState), its picture AS PAINTED a FaceMix, the
-    // weight of each look in it, FADING BETWEEN THEM ON THE PLATFORM'S OWN
-    // HOVER TIMING, 80 ms EACH WAY, LINEAR (kFadeMs; architect 2026-11-30,
-    // stock's timing: RippleDrawable's hover background,
-    // BACKGROUND_OPACITY_DURATION and LINEAR_INTERPOLATOR), a reversal from
-    // the value reached running the whole duration. The keys'
+    // weight of each look in it, FADING BETWEEN THEM IN THE CHROME'S OWN
+    // MOTION (architect 2026-12-01, of the canvas's hovers: "they should
+    // move like the other parts"; the chrome's is HoverLayer.java's, a port
+    // of RippleDrawable's hover background): AN ENTRY ALWAYS FROM NOTHING,
+    // the Hover weight 0 to 1 over 80 ms on a straight line, a re-entry
+    // during an exit dropping to 0 first; AN EXIT AN INSTANT DROP TO THE
+    // RESTING SHARE OF THE WEIGHT IT STANDS AT (kRestShare), then a straight
+    // 80 ms to 0 (kFadeMs; Record::retarget, the one statement). The keys'
     // hover is the Material chrome's own (HoverLayer.java); the trim bar's
-    // is one value of its own with no fade (AppState::TrimBarHover, below),
-    // and the waveform's hover line another (AppState::HoverLine).
+    // fades on this same curve with a record of its own
+    // (AppState::TrimBarHover, below); the waveform's hover line has no fade
+    // (AppState::HoverLine).
     // THIS STRUCT IS THE STATE; its bodies are GuiInputHandler's
     // (input_pointer.cpp): THE WALK (walk_hover_face: which cue the pen is
     // on, under the gate), THE HOVER'S SETTER (set_hover_face, every fade's
@@ -5350,7 +5355,7 @@ struct AppState {
     //   the fade out running from there; a cue still under the pen keeps the
     //   hover. Under a contact the hover ends (the leave's fade out; no
     //   press look), so a pressed, dragged marker wears its resting look,
-    //   fading to it over 80 ms from the touch.
+    //   the exit's drop at the touch and its fade landing 80 ms later.
     //   THE PAINT AND THE FRAMES — NOTHING IS DAMAGED AT REST: the cues are
     //   the flag cache's (paint_cues, the rebuild reading each cue's weight
     //   through GuiPaintHandler::cue_hover_of); WHEREVER A WEIGHT AS SHOWN
@@ -5399,10 +5404,21 @@ struct AppState {
         // THE DURATION, both ways, AND THE CURVE (the head), stock's hover
         // background: RippleDrawable.BACKGROUND_OPACITY_DURATION, 80 ms,
         // through RippleDrawable.LINEAR_INTERPOLATOR (startBackgroundAnimation,
-        // run on the hover's entry and on its exit alike;
-        // RippleBackground.OPACITY_DURATION is the same 80 ms, linear). The
-        // progress is the elapsed fraction itself.
+        // run on the hover's entry and on its exit alike). The progress is
+        // the elapsed fraction itself.
         static constexpr int64_t kFadeMs = 80;
+        // THE RESTING SHARE: the Hover weight an exit drops to at once, of
+        // the weight it stands at. The chrome's layer is one opacity times
+        // the color its ripple list gives the state now: at the exit the
+        // state's color turns from the hovered item's to the resting item's
+        // while the opacity runs on from where it stood
+        // (RippleDrawable.exitPatternedBackgroundAnimation,
+        // updateRipplePaint), so the layer drops at once by the ratio of the
+        // two alphas. The canvas has no ripple list, so the ratio is the
+        // chrome's lists' own (Material Components 1.14.0, on this link the
+        // res/values-v28 numbers): m3_ripple_default_alpha 0.16 over
+        // m3_ripple_hovered_alpha 0.40.
+        static constexpr double kRestShare = 0.16 / 0.40;
         // ONE HOVERING OR FADING FACE'S RECORD: its TARGET (the look the
         // hover's setter last turned it to), its `mix` (the picture the
         // clock last stored — what the painters read) and, while it fades,
@@ -5414,18 +5430,42 @@ struct AppState {
             int64_t  start_ms = 0;
             FaceMix  from{};
             FaceMix  mix{};
-            // THE RETARGET, every fade's one start: from the stored mix
-            // toward `look` from `start` — nothing where the target stands
-            // already, and a landing at once where the stored mix is the
-            // look's own picture.
+            // THE RETARGET, every fade's one start, THE CHROME'S MOTION (the
+            // head): toward Hover always FROM REST (an entry starts from
+            // nothing, a running exit dropped at once), toward Rest FROM
+            // kRestShare OF THE HOVER WEIGHT STORED (the exit's drop) — the
+            // start stored at once as the mix, so the drop is the picture
+            // from this instant; nothing where the target stands already,
+            // and a landing at once where the start is the look's own
+            // picture (an exit from a weight of 0). WITH THE SYSTEM'S
+            // ANIMATIONS OFF ("Remove animations"; the answer arrives
+            // through gui_set_animators_enabled, scroll_physics.h) EVERY
+            // TURN LANDS AT ONCE, an entry at Hover and an exit at Rest, no
+            // drop and no ramp: the chrome's layer is a ValueAnimator, which
+            // under a zero duration scale ends at once (the canvas's hovers
+            // "should move like the other parts", architect 2026-12-01).
+            // Either way the turn's change is stored here, for the clock's
+            // compare to damage.
             void retarget(FaceLook look, int64_t start) {
                 if (look == target) return;
                 target = look;
+                if (!gui_animators_enabled()) {
+                    mix    = FaceMix::of(look);
+                    fading = false;
+                    return;
+                }
+                if (look == FaceLook::Hover) {
+                    from = FaceMix::of(FaceLook::Rest);
+                } else {
+                    const double h = mix[FaceLook::Hover] * kRestShare;
+                    from.w[static_cast<std::size_t>(FaceLook::Rest)]  = 1.0 - h;
+                    from.w[static_cast<std::size_t>(FaceLook::Hover)] = h;
+                }
+                mix = from;
                 if (mix == FaceMix::of(look)) {
                     fading = false;
                     return;
                 }
-                from     = mix;
                 start_ms = start;
                 fading   = true;
             }
@@ -5482,14 +5522,20 @@ struct AppState {
     // (architect 2026-11-19 / 2026-11-20: "The end caps would appear
     // when hovering the body ... when you're hovering the end caps, the body
     // loses the hover"; the look and the one table at render.h's
-    // trim_bar_tones). NOT ONE OF FaceFades' FACES: the bar does not fade
-    // (render.h's NO FADE at the trim bar's look), so it needs no
-    // clock, no mix and no list — its state is this one value, beside the
-    // faces' and under the same gate. Its bodies are GuiInputHandler's
+    // trim_bar_tones). NOT ONE OF FaceFades' FACES (those are the markers'
+    // cues, keyed, listed and repainted into the flag cache), BUT ON THEIR
+    // CURVE (architect 2026-12-01: the canvas's hovers "should move like
+    // the other parts"): ONE HOVER STRENGTH, `fade`, a FaceFades record of
+    // its own (its retarget and its value are the curve's one statement,
+    // FaceFades' head; its face none), drives the bar's whole hover picture
+    // — the caps' presence and the hover layer on the part under the pen
+    // (render.h's trim_bar_tones). Its bodies are GuiInputHandler's
     // (input_pointer.cpp): THE WALK, walk_trim_bar_hover — run inside
     // walk_hover_face, so it has the faces' four callers (on_motion's head,
-    // on_button_press's walk, the tick, the pointer-leave hook) — and its
-    // settle beside settle_face_fades, ahead of every frame.
+    // on_button_press's walk, the tick, the pointer-leave hook) — its
+    // settle beside settle_face_fades, ahead of every frame, and ITS CLOCK
+    // in the faces' (tick_face_fades: the fade's value stored at each tick,
+    // the painter reading the stored strength, never a clock).
     //   `part` the part under the pen as the press reads it (an end's grab
     //     zone or the bridge, TrimBarHit), under the gate
     //     hover_admitted_on_main_page — the pen in range, no contact, no
@@ -5501,6 +5547,31 @@ struct AppState {
     //     not with the barrel held, whose press there is the bound-set click.
     //     EVERY CHANGE DAMAGES THE TRIM LANE, once (set_trim_bar_hover;
     //     trim_bar_look's head).
+    //   `shown` the part the hover picture stands on: `part` while one
+    //     stands; the part just left while the exit's fade runs, none once it
+    //     has landed. `fade` THE STRENGTH: the bar's arrival from no part
+    //     turns it toward Hover (an entry from nothing), its leave to no part
+    //     toward Rest (the exit's drop, then the fade); A MOVE BETWEEN PARTS
+    //     keeps the strength and moves the layer to the new part at once,
+    //     the caps standing (the bar is one hover; the parts are where its
+    //     layer stands). Every stored step of the strength damages the trim
+    //     lane, once (the clock).
+    //   `caps_whole` THE CAPS ACROSS THE BAR'S OWN PRESS (architect
+    //     2026-12-01): the caps belong to the press's picture as well as the
+    //     hover's, so across a press and its lift their presence is
+    //     continuous, as the chrome's hovered shape is (only its state layer
+    //     restarts). AN ENTRY THAT FOLLOWS THE BAR'S OWN PRESS OR SWEEP —
+    //     `after_press`, set where the held or swept look is installed
+    //     (arm_pending_trim_drag, the sweep's first accepted trim write) and
+    //     dropped by the first walk with no contact, the lift's — KEEPS BOTH
+    //     CAPS STANDING WHOLE in their resting cap tone while the hover layer
+    //     on the part under the pen runs from nothing (render.h's
+    //     trim_bar_tones); every other entry, the pen arriving over the bar,
+    //     fades the caps in with the layer. An exit clears it: the caps go
+    //     with the layer from where it stands. So a tap on the bar shows the
+    //     held look, then at the lift the caps whole and the layer ramping
+    //     in, no frame without caps (the press, the lift and the walk run in
+    //     one delivery each, the held look standing until the lift's).
     //   AT THE LIFT OF THE BAR'S OWN GRAB THE WALK ANSWERS ON THE ZONES LAST
     //     PAINTED, as every hover does (ON SCREEN IS AS PAINTED; architect
     //     2026-11-30: the canvas's hover follows the platform's hover alone,
@@ -5518,29 +5589,30 @@ struct AppState {
     //     hover report's, answers (one more lane damage where it differs),
     //     so the frame after it shows the truth.
     //   `leave_ms` THE LEAVE'S HELD CLEAR (the 10 ms hold, architect
-    //     2026-11-20): the pen's HOVER_EXIT comes about a millisecond
-    //     ahead of its tip DOWN, in a delivery of its own (input_core.h's
-    //     THE POINTER LEAVE'S THREE FIRES), and a part cleared at that leave
-    //     would let a frame painted in the gap show the bare pill between
-    //     the hover look and the held look — the markers' faces hide the
-    //     same gap behind their 80 ms fade, the bar has none. So a POINTER LEAVE
-    //     (the hook's one road, the HOVER_EXIT and every other leave alike:
-    //     it carries no reason) does not clear a standing part: it stamps
-    //     monotonic_ms() here (stamp_trim_bar_leave), the hover's own clock,
-    //     and the walk keeps the part, damaging nothing, while the stamp is
-    //     younger than kTrimBarLeaveHoldMs, the pointer still out, no
-    //     contact down and the terms a press there needed still holding
-    //     (the main page taking a press at the place, the bar's own). THE STAMP GOES ON EVERY ROAD, by whichever comes
-    //     first: the first TICK that finds it that old (the walk drops the
-    //     part, one lane damage); a press (its walk under the held bit
-    //     answers none, and the bar's own arm installs the held look in the
-    //     same delivery); a motion (the pointer back in: the walk answers
-    //     the truth, the same part again costing nothing); any write of the
-    //     part (set_trim_bar_hover clears it: the settle's veil, `h`
+    //     2026-11-20): the pen's HOVER_EXIT comes about a millisecond ahead of
+    //     its tip DOWN, in a delivery of its own (input_core.h's THE POINTER
+    //     LEAVE'S THREE FIRES), and a part cleared at that leave would let a
+    //     frame painted in the gap show the bare pill between the hover look
+    //     and the held look: an exit begun at the leave would show its drop in
+    //     that frame (a marker's face takes the same exit at the leave as at
+    //     the contact, so it needs no hold). So a POINTER LEAVE (the hook's
+    //     one road, the HOVER_EXIT and every other leave alike: it carries no
+    //     reason) does not clear a standing part: it stamps monotonic_ms()
+    //     here (stamp_trim_bar_leave), the hover's own clock, and the walk
+    //     keeps the part, damaging nothing, while the stamp is younger than
+    //     kTrimBarLeaveHoldMs, the pointer still out, no contact down and the
+    //     terms a press there needed still holding (the main page taking a
+    //     press at the place, the bar's own). THE STAMP GOES ON EVERY ROAD, by
+    //     whichever comes first: the first TICK that finds it that old (the
+    //     walk drops the part, one lane damage); a press (its walk under the
+    //     held bit answers none, and the bar's own arm installs the held look
+    //     in the same delivery); a motion (the pointer back in: the walk
+    //     answers the truth, the same part again costing nothing); any write
+    //     of the part (set_trim_bar_hover clears it: the settle's veil, `h`
     //     view, cold stash, load or live drag, all at once as ever). While it
-    //     stands the pen is OUT, so no press can land without a new motion
-    //     or a DOWN, which resolve it: the part painted is the one a press
-    //     there would have taken a moment ago.
+    //     stands the pen is OUT, so no press can land without a new motion or
+    //     a DOWN, which resolve it: the part painted is the one a press there
+    //     would have taken a moment ago.
     struct TrimBarHover {
         // Two of the platform's 5 ms ticks, under half a 22.2 ms beat
         // (kFrameBeat): the DOWN that follows a HOVER_EXIT lands about 1 ms
@@ -5554,6 +5626,17 @@ struct AppState {
         static constexpr int64_t kTrimBarLeaveHoldMs = 10;
         TrimBarPart part = TrimBarPart::None;
         std::optional<int64_t> leave_ms;
+        TrimBarPart shown = TrimBarPart::None;
+        bool after_press = false;
+        bool caps_whole  = false;
+        FaceFades::Record fade{.face     = FaceFades::Face{},
+                               .target   = FaceLook::Rest,
+                               .fading   = false,
+                               .start_ms = 0,
+                               .from     = FaceMix::of(FaceLook::Rest),
+                               .mix      = FaceMix::of(FaceLook::Rest)};
+        // The strength the painter reads: the fade's stored Hover weight.
+        double strength() const { return fade.mix[FaceLook::Hover]; }
     };
     TrimBarHover trim_bar_hover;
 
@@ -5574,14 +5657,13 @@ struct AppState {
     // render_hover_line (render.h), the one owner of the line and its
     // triangle; this record is their state alone. NOT ONE OF
     // FaceFades' FACES and NO FADE: it appears, moves and leaves at once,
-    // as the scanner does, so it needs no clock, no mix and no list — like
-    // TrimBarHover, one value under the hover's gate, written by ONE WALK
-    // (GuiInputHandler::walk_hover_line, run inside walk_hover_face, so it
-    // has that walk's every caller — on_motion's head, on_button_press's
-    // walk, the tick, the pointer-leave hook — and
-    // again AHEAD OF EVERY FRAME from settle_face_fades, so a veil, a load
-    // or the zoom's seat that comes with no pointer event takes it away in
-    // the very frame that paints them).
+    // as the scanner does, so it needs no clock, no mix and no list — one
+    // value under the hover's gate, as TrimBarHover's part is, written by ONE
+    // WALK (GuiInputHandler::walk_hover_line, run inside walk_hover_face, so
+    // it has that walk's every caller — on_motion's head, on_button_press's
+    // walk, the tick, the pointer-leave hook — and again AHEAD OF EVERY FRAME
+    // from settle_face_fades, so a veil, a load or the zoom's seat that comes
+    // with no pointer event takes it away in the very frame that paints them).
     //   `place` THE STORED GATE ANSWER — what a press at the pen's place
     //     would do with the playhead, as the walk last answered it: None;
     //     Tap — a plain press there arms the pending click whose motionless
@@ -16995,9 +17077,11 @@ SweepHighlightChange sweep_highlight_change(
 // HELD (architect 2026-11-20: "it should look like the end endcap
 // is being dragged b/c effectively that is what it is"), at the lift the
 // bar back to the hover's answer (the pen over the waveform: the pill
-// alone) — and `hovered` the part under the hovering pen
-// (AppState::TrimBarHover). The barrel's bound-set press is a click until
-// its crossing, which arms the pending, so a barrel click lights nothing.
+// alone) — and `hovered` the part the hover picture stands on and `hover`
+// its strength, 0 to 1 on the canvas's hover curve
+// (AppState::TrimBarHover's `shown` and `fade`). The barrel's bound-set press
+// is a click until its crossing, which arms the pending, so a barrel click
+// lights nothing.
 // Read off those records, no flag of its own. EVERY EDGE OF IT DAMAGES THE
 // TRIM LANE (top_trim_row_area), ONE LANE DAMAGE AN EDGE: the held edges —
 // the arm and the pending's disarm (arm_pending_trim_drag /
@@ -17013,10 +17097,12 @@ SweepHighlightChange sweep_highlight_change(
 // dropping the part on the first tick 10 ms after the pen's leave
 // (AppState::TrimBarHover's `leave_ms`; a press, a motion or
 // a veil inside those 10 ms resolving it first), and the settle (a veil, a
-// card, the `h` view, a cold stash, a load, a live drag); nothing at rest,
-// nothing while the pen rests in one part, nothing while the leave's clear
-// is held. THE COST OF ONE: the lane's rect across the panel, redrawn by
-// on_redraw under that clip —
+// card, the `h` view, a cold stash, a load, a live drag) — AND EVERY STORED
+// STEP OF THE HOVER'S STRENGTH (the clock, tick_face_fades: an entry's or an
+// exit's 80 ms, a step a tick); nothing at rest, nothing while the pen
+// rests in one part with the strength landed, nothing while the leave's
+// clear is held but the entry's own steps. THE COST OF ONE: the lane's rect
+// across the panel, redrawn by on_redraw under that clip —
 // render_background's erase, paint_trim (the lane's ground and lines, the
 // trough, the pill and the caps, and the hit stash republished, the clip
 // covering the lane), the other top-strip passes finding nothing of theirs
@@ -17038,7 +17124,9 @@ inline TrimBarLook trim_bar_look(const AppState& app) {
         app.region_drag.wrote_trim)
         look.swept = app.region_drag.moving_begin ? TrimBarPart::Begin
                                                   : TrimBarPart::End;
-    look.hovered = app.trim_bar_hover.part;
+    look.hovered    = app.trim_bar_hover.shown;
+    look.hover      = app.trim_bar_hover.strength();
+    look.caps_whole = app.trim_bar_hover.caps_whole;
     return look;
 }
 

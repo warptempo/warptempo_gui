@@ -77,16 +77,16 @@
 //     92524919, 92528433 → 92528434), the exit's leave running before the
 //     DOWN's own motion and press, so a frame can paint between the two.
 //     The leave is read like every other and needs no reason: it starts the
-//     hovered marker's 80 ms fade-out (AppState::FaceFades), a millisecond
-//     of which is under one painted level, and the DOWN's contact keeps the
-//     hover off from there (no press look), so the fade runs on with no
-//     dip. Everything else the leave does it does here too: the in-window
-//     bit drops and the hover line goes.
+//     hovered marker's exit (AppState::FaceFades), the same exit the DOWN's
+//     contact would start (no press look), so a frame between the two shows
+//     nothing the DOWN's own would not. Everything else the leave does it
+//     does here too: the in-window bit drops and the hover line goes.
 // Every clear the hook performs (main.cpp's body) is unconditional, save
-// the trim bar's hovered part, which has no fade to hide that gap behind:
-// the leave stamps it and the tick drops it 10 ms on, unless a press, a
-// motion or a veil resolves it first (AppState::TrimBarHover's `leave_ms`;
-// the 10 ms hold, architect 2026-11-20).
+// the trim bar's hovered part, whose press shows its held look: an exit
+// begun at the leave would show its drop in a frame between, so the leave
+// stamps it and the tick drops it 10 ms on, unless a press, a motion or a
+// veil resolves it first (AppState::TrimBarHover's `leave_ms`; the 10 ms
+// hold, architect 2026-11-20).
 
 // THE PRODUCT'S ONE FRACTIONAL COORDINATE -> PIXEL CONVERSION (architect
 // 2026-08-25). A SCREEN PIXEL x COVERS [x, x+1), so a surface coordinate names

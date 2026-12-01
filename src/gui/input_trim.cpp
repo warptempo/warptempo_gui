@@ -1596,6 +1596,9 @@ void GuiInputHandler::arm_pending_trim_drag(bool is_begin, bool both,
     // never crossed. The lane is the damage rect at both edges: it holds the
     // pill whatever the drag did to the bounds meanwhile.
     viewport.invalidate_rect(top_trim_row_area(app));
+    // The press's mark for the hover's entry at its lift
+    // (AppState::TrimBarHover's `caps_whole`).
+    app.trim_bar_hover.after_press = true;
     // Five fields, no captures: pointer gestures have no cancel
     // (2026-07-29 — the rule at the drag-modal gate, input_handler.cpp). The drag
     // this may become deselects at its first published bound and keeps that

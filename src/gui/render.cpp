@@ -914,7 +914,10 @@ TrimBarTones trim_bar_tones(const TrimBarLook& look) {
     // moving end is an end held (architect 2026-11-20).
     const GuiPalette& p = palette();
     TrimBarTones t;
-    t.body = p.trim_span_face;
+    t.body       = p.trim_span_face;
+    t.body_rest  = p.trim_span_face;
+    t.begin_rest = p.trim_span_face;
+    t.end_rest   = p.trim_span_face;
     const auto with_caps = [&](TrimBarPart part, GuiColor tone) {
         t.caps      = true;
         t.begin_cap = p.trim_cap_face;
@@ -927,8 +930,18 @@ TrimBarTones trim_bar_tones(const TrimBarLook& look) {
         look.held != TrimBarPart::None ? look.held : look.swept;
     if (held != TrimBarPart::None) {
         with_caps(held, p.selected_fill);
-    } else if (look.hovered != TrimBarPart::None) {
+    } else if (look.hovered != TrimBarPart::None &&
+               (look.hover > 0.0 || look.caps_whole)) {
+        // THE HOVER'S STRENGTH (the declaration): the whole hover picture,
+        // laid at `look.hover` over each region's tone with no hover at the
+        // stamp — the pill at rest, or across the bar's own press the
+        // resting caps standing whole.
         with_caps(look.hovered, p.trim_span_hover_face);
+        t.strength = look.hover;
+        if (look.caps_whole) {
+            t.begin_rest = p.trim_cap_face;
+            t.end_rest   = p.trim_cap_face;
+        }
     }
     return t;
 }
@@ -1129,11 +1142,20 @@ void render_trim_flags(cairo_t* cr,
         if (tones.caps) {
             const double end_lo = std::max(core_lo, core_hi - cap_w);
             const double begin_hi = std::min(core_lo + cap_w, end_lo);
+            // Each region `strength` of its tone over its own tone with no
+            // hover (trim_bar_tones): at full strength the tone alone, and a
+            // region whose two tones are one color that color (StampTone
+            // drops a weight of 0 and merges a color it holds), byte for
+            // byte the plain tone's stamp.
+            const auto at = [&](GuiColor rest, GuiColor tone) {
+                return StampTone(rest, tone, tones.strength);
+            };
             stamp.rounded_rect_bands(lx + draw_lo, y0, lx + draw_hi,
                                      y0 + pill_h, radius, radius,
                                      lx + begin_hi, lx + end_lo,
-                                     tones.begin_cap, tones.body,
-                                     tones.end_cap);
+                                     at(tones.begin_rest, tones.begin_cap),
+                                     at(tones.body_rest, tones.body),
+                                     at(tones.end_rest, tones.end_cap));
         } else {
             stamp.rounded_rect(lx + draw_lo, y0, lx + draw_hi, y0 + pill_h,
                                radius, radius, tones.body);
@@ -1559,7 +1581,7 @@ struct FlagFace {
 // on it, the faces' gate (AppState::FaceFades' THE MARKER'S FACE, which
 // owns the gate, the fade, the key and the damage) — wears, on its CHIP,
 // THE MIX OF ITS REST AND ITS HOVER BY ITS FACE'S STORED WEIGHT (StampTone,
-// materials.h; 80 ms both ways, a reversal from the value reached):
+// materials.h; on the canvas's hover curve, AppState::FaceFades' head):
 //   `cue_fill`     -> `cue_hover`          — every row whose fill is the
 //                                            accent;
 //   `inactive_cue` -> `inactive_cue_hover` — every row whose fill is the

@@ -183,9 +183,10 @@ struct TrimRange {
 // the one accessor palette() (the text tones, the well's tones — the trim
 // bar, the ruler, its ticks, the marker lane — the score's pane and the
 // selection's fill). THE TRIM BAR'S PART under the pen — the pill's body or
-// an end's cap — wears `trim_span_hover_face` at once, with no fade, and
-// both caps show (trim_bar_tones; AppState::TrimBarHover; architect
-// 2026-11-20). EVERY MARK PLACED BY TIME stands at exact coverage (THE
+// an end's cap — wears `trim_span_hover_face` and both caps show, the
+// whole hover picture fading in and out on the canvas's hover curve
+// (trim_bar_tones; AppState::TrimBarHover; architect 2026-11-20 /
+// 2026-12-01). EVERY MARK PLACED BY TIME stands at exact coverage (THE
 // COVERAGE STAMP, cool_edit_paint.h), and THE WAVEFORM PLATE'S EDGE is
 // antialiased and blended on the GPU (2026-10-30, render_waveform_columns'
 // head). NOTHING ASSUMES A DARK GROUND: every antialiased edge, line, tint
@@ -3505,8 +3506,12 @@ struct TrimBarHit {
 // what it is"). A PART of the bar is an end (its grab zone, the cap's) or
 // the body (the bridge), as the press reads them (TrimBarHit). THE LOOK the
 // painter reads (trim_bar_look, app_state.h, fills it):
-//   `hovered` the part under the hovering pen (AppState::TrimBarHover, the
-//     walk GuiInputHandler::walk_trim_bar_hover), none under a contact;
+//   `hovered` the part the hover picture stands on (AppState::TrimBarHover's
+//     `shown`: the part under the hovering pen, from the walk
+//     GuiInputHandler::walk_trim_bar_hover, none under a contact; the part
+//     just left while the exit fades) and `hover` the picture's strength,
+//     0 to 1 (its `fade`, on the canvas's hover curve: AppState::FaceFades'
+//     head);
 //   `held` the part the bar's own press holds, from the arm to the lift
 //     (pending_trim_drag / trim_drag: an end, or the pair's body), a pen
 //     or a finger alike — a finger has no hover, so its caps show from the
@@ -3528,25 +3533,47 @@ struct TrimBarHit {
 //                      the other cap `trim_cap_face`
 //   none ............. the body at rest (`trim_span_face`), NO CAPS — the
 //                      bar as a scrollbar's slider stands at rest.
+// THE HOVER'S STRENGTH (architect 2026-12-01, the canvas's hovers "should
+// move like the other parts"): a hovered row's tones are its whole hover
+// picture at full strength; at a strength t below 1 every region wears
+// `t` of its hovered tone over the tone it wears with no hover — the pill
+// at rest, `trim_span_face`, so the caps' presence and the hover layer on
+// the part under the pen run on one curve; BUT ACROSS THE BAR'S OWN PRESS
+// (the look's `caps_whole`, AppState::TrimBarHover) the caps' own tone with
+// no hover is the resting cap's, `trim_cap_face`, so they stand whole from
+// the lift while the layer runs (TrimBarTones' rest tones, a StampTone mix
+// at the stamp); a held or swept row is drawn whole whatever the hover's
+// strength.
 // WHEREVER CAPS SHOW, BOTH STAND, AT EVERY LENGTH OF THE PILL, the end's
 // over the begin's (THE TRIM BAR'S CAPS AND GRABS; architect 2026-11-20):
 // the table is of the look alone.
-// NO FADE: Arc's `scrollbar slider` carries no transition (arc-theme's
-// `gtk-3.0/gtk-dark.css` as built, its `scrollbar slider` rules, lines
-// 956 .. 960; the 300 ms transition at line 934 is the `scrollbar` trough
-// node's and is not inherited), so every state changes AT ONCE, the caps
-// with it; every edge damages the trim lane (trim_bar_look's head).
+// THE HOVER FADES, THE PRESS DOES NOT: the hover's picture enters and
+// leaves on the canvas's hover curve (AppState::FaceFades' head, the chrome's
+// motion: in from nothing over 80 ms, out an instant drop to the resting
+// share then 80 ms to nothing), the held and swept looks change at once, as
+// the chrome's press shows at once; every edge and every stored step of the
+// strength damages the trim lane (trim_bar_look's head).
 enum class TrimBarPart : uint8_t { None, Begin, End, Body };
 struct TrimBarLook {
     TrimBarPart hovered = TrimBarPart::None;
+    double      hover   = 0.0;                 // the hover's strength, 0 to 1
+    // The caps standing whole across the bar's press (AppState::TrimBarHover).
+    bool        caps_whole = false;
     TrimBarPart held    = TrimBarPart::None;
     TrimBarPart swept   = TrimBarPart::None;   // Begin or End, or None
 };
+// Each region's tone at full strength, the tone each region wears with no
+// hover and the strength (1 for a held or swept row and at rest): the stamp
+// lays `strength` of each region's tone over its own rest tone.
 struct TrimBarTones {
     GuiColor body{};
     bool     caps = false;   // both caps drawn, or neither
     GuiColor begin_cap{};
     GuiColor end_cap{};
+    GuiColor body_rest{};
+    GuiColor begin_rest{};
+    GuiColor end_rest{};
+    double   strength = 1.0;
 };
 TrimBarTones trim_bar_tones(const TrimBarLook& look);
 

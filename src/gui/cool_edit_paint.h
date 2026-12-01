@@ -152,20 +152,21 @@ public:
     // trim bar's pill and its two caps, THE TRIM BAR'S CAPS AND GRABS,
     // render.h): rounded_rect's shape STAMPED ONCE, its columns cut by two
     // vertical lines `c0` <= `c1` into three regions — [x0, c0] in `t0`,
-    // [c0, c1] in `t1`, [c1, x1] in `t2` (a line outside the shape empties
-    // its region). A pixel one region alone reaches takes rounded_rect's own
-    // stamp in that region's tone, byte for byte; a pixel a line crosses
-    // takes each region's tone weighed by THE SHAPE'S EXACT AREA in that
-    // region's part of the pixel (area_of_rounded_rect_in_rect), laid and
-    // rounded once (blend_word_bands, coverage_stamp.h) — EXACT in real
-    // arithmetic wherever the line falls, a round end included, so no pixel
-    // is laid twice and no seam shows at a line. THE CAIRO ROAD, where the
-    // target is refused, fills the shape once per region under the region's
-    // rect as a clip, at cairo's own coverage: a pixel a line crosses is laid
-    // by two fills there, source-over, a seam the direct road has not.
+    // [c0, c1] in `t1`, [c1, x1] in `t2` (each a plain color or a mix as
+    // painted, StampTone; a line outside the shape empties its region). A
+    // pixel one region alone reaches takes rounded_rect's own stamp in that
+    // region's tone, byte for byte; a pixel a line crosses takes each region's
+    // tone weighed by THE SHAPE'S EXACT AREA in that region's part of the
+    // pixel (area_of_rounded_rect_in_rect), laid and rounded once
+    // (blend_word_bands, coverage_stamp.h) — EXACT in real arithmetic wherever
+    // the line falls, a round end included, so no pixel is laid twice and no
+    // seam shows at a line. THE CAIRO ROAD, where the target is refused, fills
+    // the shape once per region under the region's rect as a clip, at cairo's
+    // own coverage: a pixel a line crosses is laid by two fills there,
+    // source-over, a seam the direct road has not.
     void rounded_rect_bands(double x0, double y0, double x1, double y1,
                             double rl, double rr, double c0, double c1,
-                            GuiColor t0, GuiColor t1, GuiColor t2);
+                            StampTone t0, StampTone t1, StampTone t2);
     // THE DOWN-POINTING 45° TRIANGLE of apex (ax, ay) and height `h` in the
     // context's user space (coverage_of_triangle's shape, coverage_stamp.h),
     // in `tone` (a plain color, or a hovered chip's mix as painted):

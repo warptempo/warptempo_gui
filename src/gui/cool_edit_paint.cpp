@@ -307,12 +307,12 @@ void rounded_rect_path(cairo_t* cr, double x0, double y0, double x1,
 
 void CoverageStampPass::rounded_rect_bands(double x0, double y0, double x1,
                                            double y1, double rl, double rr,
-                                           double c0, double c1, GuiColor t0,
-                                           GuiColor t1, GuiColor t2) {
+                                           double c0, double c1, StampTone t0,
+                                           StampTone t1, StampTone t2) {
     if (x1 <= x0 || y1 <= y0) return;
     const double k0 = std::clamp(c0, x0, x1);
     const double k1 = std::clamp(c1, k0, x1);
-    const GuiColor tones[3] = {t0, t1, t2};
+    const StampTone tones[3] = {t0, t1, t2};
     if (!direct_) {
         // CAIRO'S ROAD: the shape's path once per region, under the
         // region's rect as a clip.
@@ -327,7 +327,7 @@ void CoverageStampPass::rounded_rect_bands(double x0, double y0, double x1,
             cairo_clip(cr_);
             cairo_new_path(cr_);
             rounded_rect_path(cr_, x0, y0, x1, y1, rl, rr);
-            set_palette_source(cr_, tones[i]);
+            set_tone_source(tones[i]);
             cairo_fill(cr_);
             cairo_restore(cr_);
         }

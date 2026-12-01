@@ -1389,21 +1389,24 @@ struct GuiInputHandler {
     //     selected or not, struck or not, a live column's marker or an `h`
     //     view item — its chip toward its hover tone, the label keeping its
     //     ink (resolve_flag_face's table: a disabled marker its own pair),
-    //     80 ms both ways, the walk's one hit for it and for the hover line
+    //     on the canvas's hover curve (in from nothing over 80 ms, out a drop
+    //     to the resting share then 80 ms; FaceFades' head), the walk's one
+    //     hit for it and for the hover line
     //     (plain_lane_press_at). The main page's gate
     //     (hover_admitted_on_main_page); no marker hovers under the barrel.
     //     THE PLAYHEAD'S TRIANGLE IS NO FACE (architect 2026-11-21: "very
     //     hard to see ... very hard to stably trigger"): over it the hover
     //     line stands, as a tap there places the playhead.
-    //   THE TRIM BAR hovers too, NOT A FADING FACE: its own
-    //   walk and its own one-value state (walk_trim_bar_hover, run inside
-    //   walk_hover_face; AppState::TrimBarHover, which states what a frame
-    //   shows at the lift of the bar's own grab; architect 2026-11-20), on
-    //   the main page's form of the same gate
-    //   (hover_admitted_on_main_page) plus the bar's own terms (its stash,
-    //   not the `h` view, not the barrel), AT ONCE, WITH NO FADE: the
+    //   THE TRIM BAR hovers too, NOT ONE OF THE FACES BUT ON THEIR CURVE:
+    //   its own walk and its own state, a part and one strength
+    //   (walk_trim_bar_hover, run inside walk_hover_face; AppState::
+    //   TrimBarHover, which states what a frame shows at the lift of the
+    //   bar's own grab; architect 2026-11-20 / 2026-12-01), on the main
+    //   page's form of the same gate (hover_admitted_on_main_page) plus the
+    //   bar's own terms (its stash, not the `h` view, not the barrel): the
     //   part under the pen — an end's grab zone or the body between them —
-    //   and both caps change (render.h's trim_bar_tones).
+    //   takes the hover layer and both caps show, the whole picture on the
+    //   strength (render.h's trim_bar_tones).
     //   THE WAVEFORM'S HOVER LINE shows too, NOT A FACE EITHER (architect
     //   2026-11-21: "the waveform itself could ... show where the
     //   cursor would be if I tapped or if I zoomed"): its own walk and its
@@ -1432,11 +1435,13 @@ struct GuiInputHandler {
     // millisecond of the DOWN on his glass (traced 2026-10-10, six taps; the
     // figures at THE POINTER LEAVE'S THREE FIRES, input_core.h), so a frame
     // may paint between the two. That leave starts the hovered marker's
-    // fade-out as every leave does, and a millisecond of its 80 ms is
-    // under one painted level; the DOWN ends the hover as every contact
-    // does (no press look), so the fade runs on with no dip. The trim
-    // bar, with no fade, holds its hovered part across that leave instead
-    // (AppState::TrimBarHover's `leave_ms`).
+    // exit as every leave does, and the DOWN ends the hover as every
+    // contact does (no press look), so the marker's exit is the same
+    // whichever comes first and a frame between them shows nothing the
+    // DOWN's own would not. The trim bar holds its hovered part across that
+    // leave instead (AppState::TrimBarHover's `leave_ms`): its press shows
+    // its held look, and an exit begun at the leave would show its drop in
+    // a frame between.
     bool hover_admitted() const;
     // THE SAME HALF LESS THE BARREL TERM — the pen in range, no contact
     // down: hover_admitted is this and the barrel not held; the waveform's

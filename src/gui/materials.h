@@ -59,8 +59,9 @@
 // pill), the part the bar's own press holds and the end a TRIM sweep is
 // moving `selected_fill` (the accent; the sweep an end held, architect
 // 2026-11-20), and every cap neither hovered, held nor moved by a sweep
-// `trim_cap_face` (his "the default text": content on surface). No fade:
-// they change at once.
+// `trim_cap_face` (his "the default text": content on surface). The
+// hover's tones enter and leave on the canvas's hover curve (the strength
+// at trim_bar_tones); the held and swept ones change at once.
 //
 // THE SELECTION'S FILL (architect 2026-11-01, 2026-11-06): the accent,
 // colorPrimary (`selected_fill`): the trim bar's held part.
