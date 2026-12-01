@@ -32,8 +32,9 @@ import java.util.Set;
  * Fit, Magnify, the PLAY MODE family; Trim, Presets, the ITERATIONS family;
  * Play Renders, Read-Only, Release; History; the three PAIRS, Source /
  * Target, Warp / Phase Reset and A / B; the THREE-DOT menu. THE BOTTOM ROW:
- * the timestamp at the left (the TIMESTAMP section), then flush right, group
- * by group: the PHASE RESET CLIPBOARD family; Go to Start, Go to End; the
+ * the timestamp at the left (the TIMESTAMP section), then flush right, one
+ * run of keys with no gap between its groups (res/layout/main.xml's head):
+ * the PHASE RESET CLIPBOARD family; Go to Start, Go to End; the
  * eight marker verbs; Down, Up, Previous Marker, Next Marker;
  * Center, Left, Right, Play.
  *

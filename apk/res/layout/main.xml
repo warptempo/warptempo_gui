@@ -16,21 +16,28 @@
      soft keyboard is the manifest's adjustNothing).
 
      THE KEYS wear Widget.Warptempo.Key (values/styles.xml: the 40 dp small
-     icon button with the touch padding off; its hover HoverLayer's); a key that can stand lit is checkable, its checked
-     state set from the model alone (toggleCheckedStateOnClick false), and
-     wears its glyph's toggle selector (drawable/ic_<glyph>_toggle.xml: the
-     filled glyph while checked). THE THREE PAIRS are Material's connected
-     button groups (Widget.Material3Expressive.MaterialButtonGroup.Connected)
-     of two members each, Widget.Warptempo.Pair (the source / target and warp
-     / phase reset glyphs) and Widget.Warptempo.Pair.Letter (A and B). THE
-     GROUPS stand as the approved picture spaces them (architect 2026-11-29,
-     "the mocks you open in the Finder look good"): 4 dp at each row's ends,
-     8 dp between groups, the name 16 dp after Open and the timestamp 16 dp
-     in. THE PIECE'S NAME is TitleLarge, the stock top app bar's title face,
-     on one line ended by the stock ellipsis; THE TIMESTAMP BodyLarge. THE
-     HISTORY VIEW'S SIX STAND-INS start gone, the main page being every
-     open's view; from the first KEYS section on, the model's seats decide
-     every key's place (MainPageSurface).
+     icon button with the touch padding off; its hover HoverLayer's); a key
+     that can stand lit is checkable, its checked state set from the model
+     alone (toggleCheckedStateOnClick false), and wears its glyph's toggle
+     selector (drawable/ic_<glyph>_toggle.xml: the filled glyph while
+     checked). THE THREE PAIRS are Material's connected button groups
+     (Widget.Material3Expressive.MaterialButtonGroup.Connected) of two members
+     each, Widget.Warptempo.Pair (the source / target and warp / phase reset
+     glyphs) and Widget.Warptempo.Pair.Letter (A and B). THE PLAIN KEYS OF
+     EACH ROW STAND AS ONE RUN, cell against cell, no gap between their
+     groups (architect 2026-12-01: "there should be no spacing between button
+     sections ... They should all just go into one grouping with, of course,
+     the top right ones keeping their current look"): a group stays a view
+     only so that MainPageSurface hides a group with no member showing. THE
+     THREE PAIRS keep 8 dp before each, and the three-dot group 8 dp before
+     it, so the pairs' containers read as three pairs. 4 dp at each row's
+     ends, the name 16 dp after Open and the timestamp 16 dp in; the name and
+     the timestamp take the rest of their rows (weight 1). THE PIECE'S NAME
+     is TitleLarge, the stock top app bar's title face, on one line ended by
+     the stock ellipsis; THE TIMESTAMP BodyLarge. THE HISTORY VIEW'S SIX
+     STAND-INS start gone, the main page being every open's view; from the
+     first KEYS section on, the model's seats decide every key's place
+     (MainPageSurface).
 
      THE CANVAS'S HOST (canvas_overlay_host): a FrameLayout that takes the
      room between the rows and holds the canvas, which fills it. IT IS WHERE A
@@ -144,7 +151,6 @@
             android:id="@+id/group_zoom"
             android:layout_width="wrap_content"
             android:layout_height="40dp"
-            android:layout_marginStart="8dp"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
@@ -191,7 +197,6 @@
             android:id="@+id/group_trim"
             android:layout_width="wrap_content"
             android:layout_height="40dp"
-            android:layout_marginStart="8dp"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
@@ -246,7 +251,6 @@
             android:id="@+id/group_player"
             android:layout_width="wrap_content"
             android:layout_height="40dp"
-            android:layout_marginStart="8dp"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
@@ -281,7 +285,6 @@
             android:id="@+id/group_history"
             android:layout_width="wrap_content"
             android:layout_height="40dp"
-            android:layout_marginStart="8dp"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
@@ -443,7 +446,6 @@
                 android:id="@+id/group_skips"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
-                android:layout_marginStart="8dp"
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
@@ -465,7 +467,6 @@
                 android:id="@+id/group_verbs"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
-                android:layout_marginStart="8dp"
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
@@ -533,7 +534,6 @@
                 android:id="@+id/group_walk"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
-                android:layout_marginStart="8dp"
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
@@ -569,7 +569,6 @@
                 android:id="@+id/group_nudge"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
-                android:layout_marginStart="8dp"
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
