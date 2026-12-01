@@ -33,8 +33,12 @@ void GuiNotifications::notify(AppState::NotificationClass cls,
     const int64_t now = monotonic_ms();
     // EVERY PRESS STACKS ITS DUPLICATE (architect 2026-09-01): a press
     // pushes its own card whatever stands, so hitting a wall three times
-    // shows three cards — "I am very deliberate with my presses", and the
-    // count IS the confirmation that each press was seen.
+    // puts three cards in the stack — "I am very deliberate with my
+    // presses", and each press's own card IS the confirmation that it was
+    // seen. ON THE SCREEN the stack shows as ONE snackbar at a time
+    // (NoticeSurface.showTimed): each press's card is new and shows anew,
+    // replacing the snackbar standing (the library's SnackbarManager), so
+    // the three presses are three snackbars in turn, never three at once.
     AppState::Notification card;
     card.id   = app.notifications.next_id++;
     card.cls  = cls;

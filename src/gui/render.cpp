@@ -1102,9 +1102,12 @@ void render_trim_flags(cairo_t* cr,
     // zone can stand up to a px left of the slider's box and its cap, whose
     // places are unclamped (`x_raw`), and a begin on the named start a
     // fraction of a px left of the strip's left edge has its bound at 0.
-    // PUBLISHED BEFORE THE LOOK IS ASKED (the declaration's `look`): the
-    // zones depend on no tone, and a look decided on the picture this pass
-    // paints (a lift's pending answer, AppState::TrimBarHover) reads them.
+    // THE ZONES DEPEND ON NO TONE, so they are published before the tones
+    // are read. The look itself is decided before this pass, off the bar's
+    // records (the declaration's `look`, trim_bar_look): the hovered part in
+    // it is the walk's answer on the zones last published, and the zones
+    // this pass publishes are what the next walk reads (ON SCREEN IS AS
+    // PAINTED; AppState::TrimBarHover's lift paragraph).
     const GuiRectF begin_r = trim_endcap_rect(true, lane_x, bc, ec, trim_bar);
     const GuiRectF end_r = trim_endcap_rect(false, lane_x, bc, ec, trim_bar);
     const TrimBridgeGap gap = trim_bridge_gap(bc, ec, trim_grab_inside_px());

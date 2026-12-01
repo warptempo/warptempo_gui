@@ -1711,15 +1711,17 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // THE HOVERS (AppState::FaceFades): a pointer that has left — or a
         // finger that has lifted, or a pen whose hover has ended — is on no
         // marker, so the walk answers none (its gate reads the in-window bit
-        // dropped above) and THE HOVERED MARKER FADES OUT over its 80 ms
-        // from the value it had reached, every fire alike. THE TRIM BAR'S
-        // HOVERED PART, which has no fade, is NOT cleared here: the leave
-        // stamps it (stamp_trim_bar_leave) and the walk keeps it, damaging
-        // nothing, until the tick drops it kTrimBarLeaveHoldMs on or a
-        // press, a motion or a veil resolves it first (AppState::
+        // dropped above) and THE HOVERED MARKER TAKES THE EXIT, every fire
+        // alike: an instant drop to the resting share of the weight it stood
+        // at, then 80 ms to nothing (AppState::FaceFades' curve,
+        // Record::retarget). THE TRIM BAR'S HOVERED PART is NOT cleared here:
+        // the leave stamps it (stamp_trim_bar_leave) and the walk keeps it,
+        // damaging nothing, until the tick drops it kTrimBarLeaveHoldMs on or
+        // a press, a motion or a veil resolves it first (AppState::
         // TrimBarHover's `leave_ms`; the hold kept, architect 2026-11-20),
-        // so the HOVER_EXIT before a DOWN on the bar shows no
-        // bare pill between the hover look and the held look. THE
+        // so the HOVER_EXIT before a DOWN on the bar shows no bare pill
+        // between the hover look and the held look; the part's drop then
+        // starts the bar's exit on that same curve (TrimBarHover's `fade`). THE
         // WAVEFORM'S HOVER LINE, no face and no hold (AppState::HoverLine),
         // goes at this walk, its last painted cells damaged: a tap's line
         // leaves at the tap.

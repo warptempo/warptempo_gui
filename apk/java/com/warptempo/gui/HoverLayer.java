@@ -389,9 +389,27 @@ final class HoverLayer {
         final Core[] core = new Core[1];
         core[0] = new Core(card.getRippleColor(), () -> card.setCardForegroundColor(
                 ColorStateList.valueOf(core[0].color())));
-        final RippleWithoutHover wrapper = new RippleWithoutHover(
-                (RippleDrawable) layers.getDrawable(CARD_RIPPLE_LAYER), core[0]);
+        final RippleDrawable ripple = (RippleDrawable) layers.getDrawable(CARD_RIPPLE_LAYER);
+        // THE RIPPLE'S BOUNDS, read before the wrap: DrawableWrapper's
+        // constructor (setDrawable) hands the ripple the new wrapper's own
+        // empty bounds, and LayerDrawable.setDrawable(int, Drawable) then
+        // gives the wrapper the displaced child's bounds, which are those
+        // empty ones.
+        final Rect bounds = ripple.copyBounds();
+        final RippleWithoutHover wrapper = new RippleWithoutHover(ripple, core[0]);
         layers.setDrawable(CARD_RIPPLE_LAYER, wrapper);
+        // THE RIPPLE'S CALLBACK IS THE WRAPPER AGAIN: the constructor made it
+        // so, and LayerDrawable.setDrawable(int, Drawable) then clears the
+        // displaced child's callback, which is this same ripple; without it
+        // the wave's own invalidateSelf would reach nobody.
+        ripple.setCallback(wrapper);
+        // What the constructor set on the ripple from the wrapper's defaults,
+        // each brought back to the layers' own, the wrapper handing each on
+        // (DrawableWrapper.onBoundsChange, onLevelChange,
+        // onLayoutDirectionChanged, setVisible, and onStateChange above);
+        // its hotspot it never touches.
+        wrapper.setBounds(bounds);
+        wrapper.setLevel(layers.getLevel());
         wrapper.setLayoutDirection(layers.getLayoutDirection());
         wrapper.setVisible(layers.isVisible(), false);
         wrapper.setState(layers.getState());
@@ -549,7 +567,19 @@ final class HoverLayer {
         final Drawable stock = view.getBackground();
         if (stock instanceof Grounded) return;
         final float radius = ((RippleDrawable) stock).getRadius();
-        view.setBackground(new Grounded(new Ground(iconButtonList(view), radius), stock));
+        final Grounded grounded =
+                new Grounded(new Ground(iconButtonList(view), radius), stock);
+        view.setBackground(grounded);
+        // THE STOCK RIPPLE'S CALLBACK IS THE LAYER AGAIN: the LayerDrawable's
+        // constructor made it so, and View.setBackgroundDrawable then clears
+        // the old background's callback, which is this same ripple; without
+        // it the wave's own invalidateSelf would reach nobody. ITS VISIBILITY
+        // COMES BACK BY ITSELF: the same call hides the old background where
+        // the view is attached and then sets the new one's, and
+        // LayerDrawable.setVisible hands the visibility to every layer
+        // whether or not its own changed; where the view is not attached
+        // neither is touched, and the attach sets the new background's.
+        stock.setCallback(grounded);
     }
 
     // The standard icon button's ripple list as the keys' resolves it: the
