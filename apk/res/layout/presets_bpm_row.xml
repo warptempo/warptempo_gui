@@ -18,8 +18,11 @@
      THE SIZES ARE THE LIBRARY'S: the 8 dp side padding is the catalog's
      viewholder's; the card's content padding is its style's
      (m3_comp_list_list_item_leading / trailing / top / bottom space); the
-     leading drawing is Material 3's 24 dp list icon, the Material Symbols'
-     own size; the 12 dp from the drawing to the words is the catalog's.
+     leading drawing is 20 dp, the size List.md's M3 Expressive example (its
+     swipe-to-reveal ViewHolder) and the catalog's cat_list_item_viewholder.xml
+     give Widget.Material3.ImageView.ListItem.LeadingIcon, as the render
+     player's row (layout/player_surface_row.xml); the 12 dp from the drawing
+     to the words is the same examples'.
 
      THE SUPPORTING LINE is the BPM form's value under its key (a two-line
      item); the trim presets' rows are one line and leave it gone. -->
@@ -48,8 +51,8 @@
             <ImageView
                 android:id="@+id/presets_bpm_row_icon"
                 style="@style/Widget.Material3.ImageView.ListItem.LeadingIcon"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:duplicateParentState="true" />
 
             <LinearLayout
