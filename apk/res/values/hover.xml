@@ -55,7 +55,8 @@
         sets the card's foreground fill (cardForegroundColor, a
         MaterialShapeDrawable in the card's shape that MaterialCardView draws
         over its container) to color/list_item_fill.xml, so a checked row's
-        hover composes over its selected container.
+        hover composes over its selected container; the same style takes the
+        card's hover lift off, as Material's list item has none.
      4. A LISTVIEW ROW (the popup menus' rows, the alert dialog's single-choice
         rows: the project picker, the value list): its background is
         color/list_item_fill.xml, through the theme's listMenuViewStyle and
@@ -109,7 +110,8 @@
          - listMenuViewStyle: the stock Widget.AppCompat.ListMenuView (a popup
            menu's row) with the row's fill as its item background.
          - listItemCardViewStyle: the stock Widget.Material3.ListItemCardView
-           with the card's foreground fill. -->
+           with the card's foreground fill and the card's lift off (the
+           style's own comment says why). -->
     <style name="Base.Theme.Warptempo" parent="Theme.Material3Expressive.DayNight.NoActionBar">
         <item name="selectableItemBackground">@drawable/item_background</item>
         <item name="selectableItemBackgroundBorderless">@drawable/item_background_borderless</item>
@@ -159,8 +161,26 @@
         <item name="android:itemBackground">@color/list_item_fill</item>
     </style>
 
-    <!-- THE LIST ITEM CARD (road 3). -->
+    <!-- THE LIST ITEM CARD (road 3), AND NO LIFT (architect 2026-12-01: what
+         Material intends, "what is it going to look like if and when it gets
+         fixed"). Material's list item stands at elevation 0 and has no hovered
+         elevation (Material Components 1.14.0's list tokens,
+         m3_comp_list_list_item_container_elevation, level 0); the lift is the
+         card's own: Base.Widget.Material3.CardView's android:stateListAnimator,
+         m3_card_state_list_anim (translationZ to m3_card_hovered_z under the
+         hover, back to 0 after it), which Widget.Material3.ListItemCardView
+         inherits through Widget.Material3.CardView.Filled and never sets
+         aside. @null here leaves the card with no animator at all: the
+         resolver turns a style's reference to 0 back into a null value and
+         lists no index for it (libs/androidfw AttributeResolution.cpp's
+         ApplyStyle), so View's constructor, the one reader of the attribute
+         (its View_stateListAnimator case), never calls setStateListAnimator;
+         no class of the card or the list item (MaterialCardView,
+         MaterialCardViewHelper, ListItemCardView, ListItemLayout, androidx
+         CardView) touches the animator or translationZ afterwards. The card's
+         own cardElevation stays the list item style's 0 dp. -->
     <style name="Widget.Warptempo.ListItemCardView" parent="Widget.Material3.ListItemCardView">
         <item name="cardForegroundColor">@color/list_item_fill</item>
+        <item name="android:stateListAnimator">@null</item>
     </style>
 </resources>
