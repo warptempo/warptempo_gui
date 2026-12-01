@@ -82,8 +82,8 @@ import java.util.List;
  *   surface's own (a question, an editor, a page): THE FRONT
  *   WINDOW's registry, which NoticeSurface raises a timed card in (the
  *   registry's comment below); hub.inFront(dialog, foot) for a page with
- *   keys at its foot (the render player, the trim presets), whose timed
- *   cards stand above that foot. hub.anchorNotices(view) seats the timed cards
+ *   keys at its foot (the render player, the trim presets, the BPM form),
+ *   whose timed cards stand above that foot. hub.anchorNotices(view) seats the timed cards
  *   above a view that floats over the canvas (the marker's editor row, the
  *   score viewer's row over the page's foot), and
  *   hub.anchorNotices(null) when it goes (the notices then let go of a timed

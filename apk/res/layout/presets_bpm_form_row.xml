@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ONE ROW OF THE BPM FORM'S PAGE (PresetsBpmSurface, PresetsBpmRows;
+     architect 2026-12-01: the form a full-screen page, its rows as the
+     settings page's): THE SETTINGS PAGE'S ROW (layout/picker_settings_row.xml
+     says whose shape: Material 3 Expressive's two-line list item, Material
+     Components 1.14.0, List.md), the field's name in the label text over its
+     value in the supporting text, each one line, cut with an ellipsis, NO
+     LEADING DRAWING, the swipe off. ONE ADDITION, THE LIT ROW: the form lights
+     the field just edited (folder_overlay.h's head), so the card is checkable
+     and its inner views duplicate its state, as the trim presets' row does
+     (layout/presets_bpm_row.xml: List.md, a child that should follow the
+     card's checked state duplicates it), the lit row the checked card. The
+     ids are the presets row's, so one holder reads either layout. -->
+<com.google.android.material.listitem.ListItemLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <com.google.android.material.listitem.ListItemCardView
+        android:id="@+id/presets_bpm_row_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:checkable="true"
+        android:clickable="true"
+        android:focusable="true"
+        app:swipeEnabled="false">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:duplicateParentState="true"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/presets_bpm_row_label"
+                style="@style/Widget.Material3.TextView.ListItem.LabelText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:duplicateParentState="true"
+                android:ellipsize="end"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/presets_bpm_row_supporting"
+                style="@style/Widget.Material3.TextView.ListItem.SupportingText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:duplicateParentState="true"
+                android:ellipsize="end"
+                android:maxLines="1" />
+        </LinearLayout>
+    </com.google.android.material.listitem.ListItemCardView>
+</com.google.android.material.listitem.ListItemLayout>

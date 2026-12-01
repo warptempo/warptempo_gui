@@ -88,7 +88,8 @@ import com.google.android.material.textfield.TextInputLayout;
  * it in the control's own shape ({@link #seat}, the one walk):
  * <ul>
  * <li>A MATERIALBUTTON (every key of every row and page, the three pairs'
- *     members, the text buttons of the dialogs and the trim presets' words):
+ *     members, the text buttons of the dialogs and the trim presets' and the
+ *     BPM form's words):
  *     the button's own ripple list (MaterialButton.getRippleColor, the
  *     styles' m3_button_ripple_color_selector), the layer composited over
  *     the button's stock container list as its tint ({@link #button}).

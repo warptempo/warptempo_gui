@@ -13,17 +13,25 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * THE ROWS OF THE TRIM PRESETS PAGE AND OF THE BPM FORM (PresetsBpmSurface,
- * architect 2026-11-29, the port to real Material 3 components): a
- * RecyclerView adapter of Material's expressive list items
- * (layout/presets_bpm_row.xml), the rows and the lit row exactly the OVERLAY
- * section's (UiModels.Overlay.rows and highlight). Each row wears its list's
- * one leading drawing; THE LIT ROW IS THE CHECKED CARD; a disabled row
- * (Row.KIND_DISABLED) is a disabled card, which takes no tap; A TAP ON A ROW
- * IS HANDED TO THE PAGE, which sends it with the listing it showed. The
- * words are the row's own, whole (a trim preset's name), or, where the list
- * SPLITS (the BPM form's `name=value` lines), the field's name on the first
- * line and the value under it, cut at the first `=`.
+ * THE ROWS OF THE TRIM PRESETS PAGE AND OF THE BPM FORM'S PAGE
+ * (PresetsBpmSurface, architect 2026-11-29, the port to real Material 3
+ * components): a RecyclerView adapter of Material's expressive list items,
+ * the rows and the lit row exactly the OVERLAY section's
+ * (UiModels.Overlay.rows and highlight). THE LIT ROW IS THE CHECKED CARD; a
+ * disabled row (Row.KIND_DISABLED) is a disabled card, which takes no tap; A
+ * TAP ON A ROW IS HANDED TO THE PAGE, which sends it with the listing it
+ * showed. Two shapes, one a list:
+ * <ul>
+ * <li>A PRESET'S ROW ({@link #presets}; layout/presets_bpm_row.xml): one
+ *   line, the row's own words whole (the preset's name), wearing the list's
+ *   one leading drawing.
+ * <li>A FIELD'S ROW ({@link #form}; layout/presets_bpm_form_row.xml, the
+ *   settings page's two-line row, no leading drawing; architect 2026-12-01):
+ *   the BPM form's `name=value` line SPLIT at the first `=`, the field's name
+ *   over its value; AN EMPTY VALUE READS "Not set", androidx preference's
+ *   word for a text preference holding none (values/presets_bpm_strings.xml
+ *   cites it), the model's value staying empty.
+ * </ul>
  *
  * <p>A LIT ROW THAT MOVES IS SCROLLED INTO VIEW by the least scroll
  * (LinearLayoutManager.scrollToPosition: none where the row is in view
@@ -41,6 +49,9 @@ final class PresetsBpmRows extends RecyclerView.Adapter<PresetsBpmRows.Holder> {
     // its view and sets its card's checked state, no crossfade.
     private static final Object LIT = new Object();
 
+    private final int layout;
+    // The leading drawing of a preset's row; 0 on a field's row, which has
+    // none.
     private final int drawable;
     private final boolean split;
     private final Tap tap;
@@ -48,10 +59,21 @@ final class PresetsBpmRows extends RecyclerView.Adapter<PresetsBpmRows.Holder> {
     private List<UiModels.Row> rows = Collections.emptyList();
     private int highlight = -1;
 
-    PresetsBpmRows(int drawable, boolean split, Tap tap) {
+    private PresetsBpmRows(int layout, int drawable, boolean split, Tap tap) {
+        this.layout = layout;
         this.drawable = drawable;
         this.split = split;
         this.tap = tap;
+    }
+
+    /** The trim presets' rows, each wearing `drawable` (the class comment). */
+    static PresetsBpmRows presets(int drawable, Tap tap) {
+        return new PresetsBpmRows(R.layout.presets_bpm_row, drawable, false, tap);
+    }
+
+    /** The BPM form's rows, the name over the value (the class comment). */
+    static PresetsBpmRows form(Tap tap) {
+        return new PresetsBpmRows(R.layout.presets_bpm_form_row, 0, true, tap);
     }
 
     /** Show `rows` with `highlight` lit (-1 for none): the model's two. */
@@ -104,9 +126,9 @@ final class PresetsBpmRows extends RecyclerView.Adapter<PresetsBpmRows.Holder> {
     @Override
     public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         final View view = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.presets_bpm_row, parent, false);
+                .inflate(layout, parent, false);
         final Holder holder = new Holder(view);
-        holder.icon.setImageResource(drawable);
+        if (holder.icon != null) holder.icon.setImageResource(drawable);
         holder.card.setOnClickListener(v -> {
             final int row = holder.getBindingAdapterPosition();
             if (row != RecyclerView.NO_POSITION) tap.onRow(row);
@@ -128,23 +150,26 @@ final class PresetsBpmRows extends RecyclerView.Adapter<PresetsBpmRows.Holder> {
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         final UiModels.Row row = rows.get(position);
         holder.bind(position, getItemCount());
-        final int eq = split ? row.name.indexOf('=') : -1;
         if (split) {
+            final int eq = row.name.indexOf('=');
+            final String value = eq < 0 ? "" : row.name.substring(eq + 1);
             holder.label.setText(eq < 0 ? row.name : row.name.substring(0, eq));
-            holder.supporting.setText(eq < 0 ? "" : row.name.substring(eq + 1));
-            holder.supporting.setVisibility(View.VISIBLE);
+            if (value.isEmpty()) {
+                holder.supporting.setText(R.string.presets_bpm_form_not_set);
+            } else {
+                holder.supporting.setText(value);
+            }
         } else {
             holder.label.setText(row.name);
-            holder.supporting.setVisibility(View.GONE);
         }
         holder.lit(position == highlight, row);
     }
 
     static final class Holder extends ListItemViewHolder {
         final ListItemCardView card;
-        final ImageView icon;
+        final ImageView icon;          // null on a field's row
         final TextView label;
-        final TextView supporting;
+        final TextView supporting;     // null on a preset's row
 
         Holder(View view) {
             super(view);

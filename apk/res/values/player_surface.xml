@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- THE WINDOW OF THE RENDER PLAYER'S PAGE AND OF THE TRIM PRESETS' PAGE
-     (PlayerSurface's and PresetsBpmSurface's class comments own the pages;
-     architect 2026-11-29, the port to real Material 3 components).
+<!-- THE WINDOW OF THE RENDER PLAYER'S PAGE, THE TRIM PRESETS' PAGE AND THE
+     BPM FORM'S PAGE (PlayerSurface's and PresetsBpmSurface's class comments
+     own the pages; architect 2026-11-29, the port to real Material 3
+     components).
 
      A FULL-SCREEN DIALOG. Material Components 1.14.0 ships no full-screen
      dialog of its own (docs/components/Dialog.md: "There is no specific
@@ -20,10 +21,11 @@
        md.sys.color.surface);
      - backgroundDimEnabled false: nothing shows under the page to dim.
 
-     THE TRIM PRESETS' PAGE WEARS THIS OVERLAY TOO (PresetsBpmSurface;
-     architect 2026-11-30: "make preset full page"), the other page whose foot
-     row holds the model's buttons: the overlay brings the window's items
-     alone, so those buttons take nothing of a dialog's theme. The settings
+     THE TRIM PRESETS' PAGE AND THE BPM FORM'S PAGE WEAR THIS OVERLAY TOO
+     (PresetsBpmSurface; architect 2026-11-30: "make preset full page", and
+     2026-12-01 the BPM form), the other pages whose foot row holds the
+     model's buttons: the overlay brings the window's items alone, so those
+     buttons take nothing of a dialog's theme. The settings
      page's overlay (values/picker_settings.xml) stands on the library's
      dialog overlay, whose materialButtonStyle (the flush dialog text button)
      is the default style of every MaterialButton (its two-argument

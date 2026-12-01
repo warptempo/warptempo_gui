@@ -137,7 +137,6 @@ arrow_back                  outlined  The settings page's top bar: Close
 folder                     outlined  Project picker and player folder rows
 audio_file                  outlined  Player render rows
 bookmark                    outlined  Trim preset rows
-music_note                  outlined  BPM form rows
 
 ## The launcher icon
 music_note                  launcher  The launcher icon's foreground and monochrome layers

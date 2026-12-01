@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A WORD BUTTON OF THE TRIM PRESETS PAGE'S FOOT ROW (PresetsBpmSurface):
-     THE THEME'S TEXT BUTTON, ?attr/borderlessButtonStyle (Material 3
+<!-- A WORD BUTTON OF THE TRIM PRESETS' OR THE BPM FORM'S PAGE'S FOOT ROW
+     (PresetsBpmSurface): THE THEME'S TEXT BUTTON, ?attr/borderlessButtonStyle (Material 3
      Expressive's text button, Widget.Material3Expressive.Button.TextButton,
      as Base.Theme.Material3Expressive sets it; its hover HoverLayer's;
      Material Components 1.14.0, docs/components/Button.md),

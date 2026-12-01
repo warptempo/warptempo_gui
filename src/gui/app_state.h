@@ -5212,16 +5212,16 @@ struct AppState {
         Close
     };
     // THE BPM FORM'S BUTTONS (architect 2026-10-29), its dispatch
-    // vocabulary, in the row's order, ONE ABUTTING CLUSTER FLUSH RIGHT as
-    // the trim presets list's:
+    // vocabulary, in the plan's order:
     // CANCEL, which closes the form and the mode with it (close_bpm_form) —
     // the Cancel word kModalCancelLabel's rule, the form asking for a
     // choice — and then RENDER, a text button, which renders the sweep and
-    // closes the form (GuiInputHandler::bpm_form_render): the affirmative at
-    // the right end and Cancel on its left, as a question's answers stand
-    // (PromptState's fact (i); architect 2026-11-27, on the BPM form
-    // Cancel · Render: "agree"). No OK: a row's tap is the edit and RENDER
-    // the answer. The faces are bpm_form_button_enabled's.
+    // closes the form (GuiInputHandler::bpm_form_render). The form is a
+    // full-screen page as the trim presets list is (architect 2026-12-01;
+    // PresetsBpmSurface.java): CANCEL IS ITS TOP BAR'S BACK ARROW, the
+    // system's Back sending it too, and RENDER the one word at its foot,
+    // flush right. No OK: a row's tap is the edit and RENDER the answer.
+    // The faces are bpm_form_button_enabled's.
     enum class BpmFormButtonAct { None, Cancel, Render };
     struct ModalDialogButton {
         PlayerButtonAct player_act = PlayerButtonAct::None;  // the player's
@@ -7263,7 +7263,8 @@ struct AppState {
     // opener's; architect 2026-11-22), PLAIN ITS
     // LISTING'S OPENER KEY'S DRAWING (architect 2026-11-22: the
     // settings page's and the value lists' rows SETUP's gear, the trim
-    // presets' PRESETS' bookmark, the BPM form's BPM's note; architect
+    // presets' PRESETS' bookmark; the BPM form's rows, the settings page's
+    // two-line items, wear none, architect 2026-12-01; architect
     // 2026-10-28: a settings page row is
     // the line the editor opens with, `waveform_grow=1`, and a value list's
     // rows the value as the config spells it, `-9`, `4`), and DISABLED the
@@ -7780,7 +7781,9 @@ inline bool is_overlay_opener(const AppState& a, RedesignButton b) {
 // (TrimPresetsButtonAct::Close), each shown as its page's back arrow, the
 // system's Back sending it too (PickerSettingsSurface.java,
 // PresetsBpmSurface.java); the project picker, the value list and the
-// BPM form keep their Cancel. Every overlay's lit opener says its word too,
+// BPM form keep their Cancel, the form's shown as its page's back arrow as
+// the other two pages' Close (architect 2026-12-01, PresetsBpmSurface.java),
+// the picker's and the list's as their dialog's one button. Every overlay's lit opener says its word too,
 // as THAT KEY'S HOVER NAME under its overlay (overlay_leave_word below),
 // whether or not the page also carries the button. ONE OWNER FOR BOTH WORDS
 // AND THIS RULE, here, where the hover name's arm (app_state.h) and the

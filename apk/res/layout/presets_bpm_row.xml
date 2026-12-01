@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ONE ROW OF THE TRIM PRESETS PAGE OR THE BPM FORM (PresetsBpmSurface,
-     architect 2026-11-29, the port to real Material 3 components): MATERIAL 3
+<!-- ONE ROW OF THE TRIM PRESETS PAGE (PresetsBpmSurface, architect
+     2026-11-29, the port to real Material 3 components): MATERIAL 3
      EXPRESSIVE'S STANDARD LIST ITEM, AS ITS OWN CATALOG BUILDS IT (Material
      Components 1.14.0, docs/components/List.md and the catalog's
      cat_list_item_viewholder.xml): a ListItemLayout (the row's place in the
@@ -22,10 +22,8 @@
      swipe-to-reveal ViewHolder) and the catalog's cat_list_item_viewholder.xml
      give Widget.Material3.ImageView.ListItem.LeadingIcon, as the render
      player's row (layout/player_surface_row.xml); the 12 dp from the drawing
-     to the words is the same examples'.
-
-     THE SUPPORTING LINE is the BPM form's value under its key (a two-line
-     item); the trim presets' rows are one line and leave it gone. -->
+     to the words is the same examples'. A preset's row is one line, its
+     name (the BPM form's two-line row is layout/presets_bpm_form_row.xml). -->
 <com.google.android.material.listitem.ListItemLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -69,14 +67,6 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:duplicateParentState="true" />
-
-                <TextView
-                    android:id="@+id/presets_bpm_row_supporting"
-                    style="@style/Widget.Material3.TextView.ListItem.SupportingText"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:duplicateParentState="true"
-                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
     </com.google.android.material.listitem.ListItemCardView>

@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- THE TRIM PRESETS' PAGE TITLE AND THE BPM FORM'S HEADLINE
-     (PresetsBpmSurface; architect 2026-11-30: titles where Material's own
-     components carry one): the page's top app bar title, "Presets", and the
-     form's dialog headline, the name the interface already gives the form
-     (its opener's, Title Case). -->
+<!-- THE TRIM PRESETS' AND THE BPM FORM'S PAGE TITLES AND THE FORM'S EMPTY
+     VALUE (PresetsBpmSurface, PresetsBpmRows; architect 2026-11-30: titles
+     where Material's own components carry one; 2026-12-01: the form a
+     full-screen page): each page's top app bar title, "Presets" and the name
+     the interface already gives the form (its opener's, Title Case); and the
+     words a field's row shows under its name while the field holds no value,
+     androidx preference's own (EditTextPreference.SimpleSummaryProvider
+     .provideSummary returns R.string.not_set for an empty text; its string,
+     preference/preference/src/main/res/values/strings.xml: "Not set"). The
+     app does not link that library, so the word is a string of its own; the
+     model's value stays empty. -->
 <resources>
     <string name="presets_bpm_page_title">Presets</string>
     <string name="presets_bpm_form_title">BPM Iterations</string>
+    <string name="presets_bpm_form_not_set">Not set</string>
 </resources>
