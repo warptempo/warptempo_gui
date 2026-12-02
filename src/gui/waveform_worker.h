@@ -69,9 +69,9 @@ struct WaveformJob {
     bool      target           = false;
     uint64_t  warp_frame_map_hash     = 0;
 
-    // (The plate's two INKS ride the cache's fingerprint and its publication,
-    // not the job: the bounds the worker computes do not depend on them, the
-    // sink reading the published inks, GuiCanvasSink::plate.)
+    // (The plate's INK rides the cache's fingerprint and its publication,
+    // not the job: the bounds the worker computes do not depend on it, the
+    // sink reading the published ink, GuiCanvasSink::plate.)
 
     // THE WAVEFORM'S GAIN FIELD (waveform_gain_fingerprint,
     // warp_frame_map_view.h, which owns the gate): the derivation's version
@@ -204,8 +204,8 @@ private:
 // same step and the working column) each band holds the
 // fine rung's own uniform row beside the main one, unmixed (the two-picture
 // blend, architect 2026-11-15), its geometry and the band's weight
-// riding `dest` with the transform. The inks ride the paint instead (the
-// published fingerprint's, GuiCanvasSink::plate), so none is taken here.
+// riding `dest` with the transform. The ink rides the paint instead (the
+// published fingerprint's, GuiCanvasSink::plate), so it is not taken here.
 // Thread-agnostic: it runs either on the waveform worker thread (the async
 // dispatch) or synchronously on the GUI thread
 // (force_synchronous_waveform_rebuild), touching only the supplied dest

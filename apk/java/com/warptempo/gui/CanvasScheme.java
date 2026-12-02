@@ -30,7 +30,6 @@ final class CanvasScheme {
         com.google.android.material.R.attr.colorPrimary,
         com.google.android.material.R.attr.colorOnPrimary,
         com.google.android.material.R.attr.colorSecondary,
-        com.google.android.material.R.attr.colorOnSecondary,
     };
 
     // Reads every role off the themed context `themed` (the activity) and the

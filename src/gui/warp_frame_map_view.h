@@ -191,8 +191,7 @@ const WarpRedFlagCache& warp_red_flag_set_cached(
 
 // WHETHER THE WAVEFORM PICTURE IS MAGNIFIED, AND THE ONE GAIN GATE. The gain
 // itself is the continuous curve derived from the source at load — the
-// short-term loudness leveler, the downward expander and the inner bar's
-// compressor (GuiAudio::gain_curve,
+// short-term loudness leveler and the downward expander (GuiAudio::gain_curve,
 // derive_waveform_gain in waveform_gain.h, which owns the rule); this answers
 // only whether a plate applies it, one term (architect 2026-09-24):
 //
@@ -214,8 +213,8 @@ const WarpRedFlagCache& warp_red_flag_set_cached(
 // the curve being a function of the one source. The drawing excluded is a
 // plotted curve, a tint over the picture or a colour read from the gain: the
 // lit plate wears no per-column shade (architect 2026-09-25,
-// render_waveform_columns) — the inner bar is a solid fill in the core over
-// the outer's ink, no outline (render.h's THE CORE).
+// render_waveform_columns) — it is the levelled bar alone in the plate's one
+// ink (render.h's THE VISUAL MAGNIFICATION).
 //
 // NO MODE TERM — the `h` view follows the lamp as it stood when the view was
 // entered (the lamp is dead there by its allowlist), its plate being the live

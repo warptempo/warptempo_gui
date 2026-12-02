@@ -400,12 +400,11 @@ bool render_waveform_columns(GuiRect area,
     const double half_h   = area.h * 0.5;
 
     // THE VISUAL MAGNIFICATION, a function of source time, its scale
-    // constant over a WORKING COLUMN: the column's OUTER scale is the derived
-    // curve's gain at the column's centre frame, its INNER scale the
-    // compressor's scale times the foreground gain's half at the same frame
-    // (folded together at the derivation), both times the column's own
-    // expander multiplier (waveform_column_scales). The contract (the two
-    // bars' order and inks, THE EXACT FORM: a bar the hull of its working
+    // constant over a WORKING COLUMN: the column's scale is the derived
+    // curve's gain at the column's centre frame times the column's own
+    // expander multiplier (waveform_column_scale): g x E is formed first and
+    // the raw tip is multiplied by it, raw x (g x E). The contract (the lit
+    // bar and its one ink, THE EXACT FORM: a bar the hull of its working
     // columns' magnified samples) is at this function's declaration; the
     // arithmetic is one multiply and ONE clamp per tip a piece.
     // IT SCALES PIXELS ONLY — nothing this function touches is audio.
@@ -417,13 +416,14 @@ bool render_waveform_columns(GuiRect area,
     };
 
     // A column is ITS TWO TIPS IN QUARTER ROWS (architect 2026-10-30; the
-    // rule is at this function's declaration): its own raw min/max interval
-    // quantized to the 4x grid, the bar the subrows [T, B − 1], which the
+    // rule is at this function's declaration): its tips quantized to the 4x
+    // grid — dark, its own raw min/max interval; lit, the hull of the
+    // magnified samples over its span (THE EXACT FORM) — the bar the
+    // subrows [T, B − 1], which the
     // GPU fills in full ink as the shape's core, joins to its neighbors by
     // the contour through the column centers, grows by the `waveform_grow`
-    // key and rasterizes at exact coverage (with the lamp lit, the inner bar
-    // stands over the outer's ink, the grown inner filled solid in the core,
-    // on the GPU). This
+    // key and rasterizes at exact coverage, on the GPU, the lit bar as the
+    // dark one. This
     // function reads no neighbor and holds no interior: every column is its
     // own tips, so a column's tips are a pure function of its own span and
     // the picture a pure function of the plate's tips.
@@ -514,18 +514,18 @@ bool render_waveform_columns(GuiRect area,
     // the band; the GPU's grow then makes a line of it (1 + 2 · GROW
     // subrows at any tip phase; the numbers at kWaveformFloorSubcells,
     // render.h).
-    // Nothing can fade out or vanish, and it holds for both bars AT BOTH LANE
+    // Nothing can fade out or vanish, and it holds for every bar AT BOTH LANE
     // EDGES: a bar clamped whole to the top edge is the band's first subrow,
     // one clamped whole to the bottom edge (both tips at -1) its last. The
     // floor is needed because an interval under a quarter row holds no
     // subrow center and would otherwise rasterize to nothing; the contour
     // needs none, since it only ever joins two bars that exist. The bar
-    // is never empty: the column's minimum is at most its maximum and a
-    // tip's scale is positive, so yt <= yb, nearbyint is monotone, and the
-    // floor keeps B >= T + kWaveformFloorSubcells. One owner for both bars
-    // and both lamps, so the
-    // outer and the inner cannot disagree about the geometry; a present
-    // inner is told from the absent one by B > T alone (WaveformColumnRows).
+    // is never empty: the column's minimum is at most its maximum and the
+    // scale is nonnegative (zero for a silent column, whose tips are then
+    // both 0 and take the floor alone: a height independent of the gain), so
+    // tip_min <= tip_max, yt <= yb, the clamps and nearbyint are
+    // nondecreasing, and the floor keeps B >= T + kWaveformFloorSubcells. One owner for both lamps,
+    // so the lit bar and the dark one cannot disagree about the geometry.
     struct BarTips {
         int top;
         int bot;   // exclusive: the bar's subrows are [top, bot − 1]
@@ -556,12 +556,12 @@ bool render_waveform_columns(GuiRect area,
     };
 
     // THE BARS' TIPS, one per column of this call: the dark bar or the lit
-    // (levelled) bar in `outer_tips`. The one caller
+    // (levelled) bar. The one caller
     // renders a whole row of bars on its basis — the plate's, or with the
     // kept bars the bars a kept row lacks (WaveformKeptBars, render.h;
     // architect 2026-11-15) — so this call's columns ARE its row;
     // the neighbors a column's picture reads are the GPU's business.
-    std::vector<BarTips> outer_tips(static_cast<size_t>(area.w));
+    std::vector<BarTips> col_tips(static_cast<size_t>(area.w));
 
     for (int i = 0; i < area.w; i++) {
         const long long c  = static_cast<long long>(col0) + i;
@@ -576,10 +576,10 @@ bool render_waveform_columns(GuiRect area,
         // LIT: THE EXACT FORM (architect 2026-11-15; the definition
         // and the pieces at this function's declaration): the bar's tips are
         // the least and the greatest magnified sample over [s0, s1) clamped
-        // to the source, each working column at its outer scale
-        // (waveform_column_scales' `outer`: the gain at the column's centre
-        // times its expander multiplier; the lit picture is this levelled
-        // bar alone, architect 2026-12-02: "no inner core ever"). A bar
+        // to the source, each working column at its scale
+        // (waveform_column_scale: the gain at the column's centre times its
+        // expander multiplier; the lit picture is this levelled bar alone,
+        // render.h's THE VISUAL MAGNIFICATION). A bar
         // inside one working column is the
         // full span's one read times that column's scale; across several, a
         // partial column at either end is a piece read directly (at the level
@@ -603,26 +603,26 @@ bool render_waveform_columns(GuiRect area,
             assert(col >= 1);
             const int64_t a = std::max<int64_t>(s0, 0);
             const int64_t b = std::min<int64_t>(s1, total);
-            double olo = 0.0, ohi = 0.0;
+            double tip_lo = 0.0, tip_hi = 0.0;
             if (a < b) {
                 const int64_t ka = a / col;
                 const int64_t kb = (b - 1) / col;
                 if (ka == kb) {
                     const int  level = level_for_column(g1 - g0);
                     const auto mm = audio.get_peak_range(channel, level, s0, s1);
-                    const WaveformColumnScales sc = waveform_column_scales(curve, ka);
-                    olo = magnified_tip(mm.first,  sc.outer);
-                    ohi = magnified_tip(mm.second, sc.outer);
+                    const double sc = waveform_column_scale(curve, ka);
+                    tip_lo = magnified_tip(mm.first,  sc);
+                    tip_hi = magnified_tip(mm.second, sc);
                 } else {
-                    olo =  std::numeric_limits<double>::infinity();
-                    ohi = -std::numeric_limits<double>::infinity();
+                    tip_lo =  std::numeric_limits<double>::infinity();
+                    tip_hi = -std::numeric_limits<double>::infinity();
                     const auto piece = [&](int64_t p0, int64_t p1, int64_t k) {
                         const auto pm = audio.get_peak_range(
                             channel, audio.level_for_span(static_cast<double>(p1 - p0)),
                             p0, p1);
-                        const WaveformColumnScales sc = waveform_column_scales(curve, k);
-                        olo = std::min(olo, magnified_tip(pm.first,  sc.outer));
-                        ohi = std::max(ohi, magnified_tip(pm.second, sc.outer));
+                        const double sc = waveform_column_scale(curve, k);
+                        tip_lo = std::min(tip_lo, magnified_tip(pm.first,  sc));
+                        tip_hi = std::max(tip_hi, magnified_tip(pm.second, sc));
                     };
                     int64_t wa = ka;
                     int64_t wb = kb;
@@ -637,16 +637,16 @@ bool render_waveform_columns(GuiRect area,
                     if (wa <= wb) {
                         const WaveformLitHull h =
                             waveform_lit_summary_hull(curve, channel, wa, wb);
-                        olo = std::min(olo, h.outer_min);
-                        ohi = std::max(ohi, h.outer_max);
+                        tip_lo = std::min(tip_lo, h.lo);
+                        tip_hi = std::max(tip_hi, h.hi);
                     }
                 }
             }
-            outer_tips[static_cast<size_t>(i)] = bar_tips(olo, ohi);
+            col_tips[static_cast<size_t>(i)] = bar_tips(tip_lo, tip_hi);
         } else {
             const int  level = level_for_column(g1 - g0);
             const auto mm = audio.get_peak_range(channel, level, s0, s1);
-            outer_tips[static_cast<size_t>(i)] =
+            col_tips[static_cast<size_t>(i)] =
                 bar_tips(magnified_tip(mm.first, 1.0),
                          magnified_tip(mm.second, 1.0));
         }
@@ -655,10 +655,8 @@ bool render_waveform_columns(GuiRect area,
     }
 
     // EACH OWNED COLUMN'S TIPS (WaveformColumnRows, render.h): the bar's
-    // [o_top, o_bot) in quarter rows and the absent inner 0, 0, lamp lit or
-    // dark — the lit picture is the levelled bar alone (architect 2026-12-02:
-    // "no inner core ever"), so the GL canvas's plate rasterizes one family
-    // of bars on either lamp.
+    // [top, bot) in quarter rows, lamp lit or dark — the bounds the GL
+    // canvas's plate rasterizes.
     const int ncols = col_hi - col_lo;
     out.y_lo   = y_lo;
     out.y_hi   = y_hi;
@@ -669,12 +667,10 @@ bool render_waveform_columns(GuiRect area,
     out.cols.resize(static_cast<size_t>(ncols));
     for (int x = col_lo; x < col_hi; ++x) {
         const int i = x - area.x;
-        const BarTips& o = outer_tips[static_cast<size_t>(i)];
+        const BarTips& tp = col_tips[static_cast<size_t>(i)];
         WaveformColumnRows& cw = out.cols[static_cast<size_t>(x - col_lo)];
-        cw.o_top = o.top;
-        cw.o_bot = o.bot;
-        cw.i_top = 0;
-        cw.i_bot = 0;
+        cw.top = tp.top;
+        cw.bot = tp.bot;
     }
     return true;
 }
@@ -2733,9 +2729,9 @@ const GuiPalette& palette() { return g_palette; }
 const GuiThemeTones& canvas_tones() { return g_tones; }
 
 uint64_t palette_generation() { return g_palette_generation; }
-WaveformPlateInks waveform_plate_inks() {
-    // The row's two tones (the struct's declaration, render.h).
-    return WaveformPlateInks{g_tones.waveform_ink, g_tones.waveform_core};
+uint32_t waveform_plate_ink() {
+    // The role's authored word (GuiThemeTones::waveform_ink, gui_theme.h).
+    return g_tones.waveform_ink;
 }
 
 void install_palette() {

@@ -830,9 +830,9 @@ void GuiPaintHandler::paint_waveform_plate(GuiCanvasSink& sink,
     //
     // THROUGH THE CANVAS SINK (2026-10-13, canvas_sink.h): the list takes
     // the live COLUMN BOUNDS (WaveformCache::columns) and the published
-    // inks, the GPU rasterizing the antialiased plate from them
+    // ink, the GPU rasterizing the antialiased plate from them
     // (GuiCanvasSink::plate; kListFragmentShader, gl_canvas.cpp).
-    sink.plate(area, wf_cache.columns, wf_cache.fp_inks);
+    sink.plate(area, wf_cache.columns, wf_cache.fp_ink);
 }
 
 // -- GuiPaintHandler::plate_viewport_basis ------------------------------
@@ -1885,8 +1885,8 @@ void GuiPaintHandler::paint_strip_drag_anchor(GuiCanvasSink& sink,
 // THE BLEND IS THE TINT'S (gl_canvas.cpp's head): G · (1 − a) + C · a per
 // channel in float over the pixel G actually beneath, a = percent / 100 on
 // a whole cell, rounded once to the byte — so it reads on a light and a dark
-// ground alike, and every tone under it (the ground, the plate's ink and
-// core, the center lines, the stereo divider, the stems, the lead-in ring,
+// ground alike, and every tone under it (the ground, the plate's ink, the
+// center lines, the stereo divider, the stems, the lead-in ring,
 // the playhead's line and the scanner) steps toward the content color.
 // THE HOVER LINE NEVER STANDS UNDER A SWEEP: the sweep's pointer is down,
 // and the line's gate wants no press held (pen_hovers). A TRIM
@@ -1896,7 +1896,7 @@ void GuiPaintHandler::paint_strip_drag_anchor(GuiCanvasSink& sink,
 // layer, may stand under it unchanged.
 // THE LIST'S LAST RECORD (build_canvas_list): it blends over everything the
 // canvas list draws in the waveform area — the ground, the
-// plate's ink and magnify core, the center lines, the stereo divider, the
+// plate's ink, the center lines, the stereo divider, the
 // hover line, the lead-in ring, the playhead's line, the selection stems,
 // the scanner and the zoom anchor's stem — so every line under it is
 // tinted with the

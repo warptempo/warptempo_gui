@@ -19,7 +19,7 @@
 // canvas_tones_from_scheme below, makes the canvas's row of tones off them;
 // render.cpp's install_palette makes it at the launch and fills every
 // GuiPalette member off it (palette_file.h's fill table); the readers that
-// need a word itself (the plate's two inks, waveform_plate_inks; the sweep
+// need a word itself (the plate's ink, waveform_plate_ink; the sweep
 // highlight's percent) read the same row (canvas_tones, render.h). NO TONE
 // IS HAND-SET and nothing assumes a dark ground. Nothing is sent after the
 // start, so after a light / dark switch of the system the canvas keeps the
@@ -38,7 +38,6 @@ enum class GuiSchemeRole : int {
     Primary,          // colorPrimary
     OnPrimary,        // colorOnPrimary
     Secondary,        // colorSecondary
-    OnSecondary,      // colorOnSecondary
     Count
 };
 inline constexpr std::size_t kGuiSchemeRoleCount =
@@ -84,7 +83,6 @@ struct GuiThemeTones {
     uint32_t score_pane_face;
     uint32_t waveform_canvas;
     uint32_t waveform_ink;
-    uint32_t waveform_core;
     uint32_t center;
     uint32_t cue_fill;
     uint32_t cue_hover;
@@ -187,13 +185,9 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // THE WAVEFORM'S GROUND: colorSurface (architect 2026-11-29: the
         // dark panel is the waveform).
         .waveform_canvas = s[R::Surface],
-        // THE WAVEFORM'S BARS, the plate's outer ink (waveform_plate_inks):
-        // colorSecondary, the mock's default.
+        // THE WAVEFORM'S BARS, the plate's one ink, lamp lit or dark
+        // (waveform_plate_ink): colorSecondary, the mock's default.
         .waveform_ink = s[R::Secondary],
-        // MAGNIFY'S INNER BAR (waveform_plate_inks): colorOnSecondary — it
-        // is always drawn on the outer bar, which is secondary, and
-        // onSecondary is the role Material gives a mark on secondary.
-        .waveform_core = s[R::OnSecondary],
         // EACH CHANNEL'S ZERO LINE: colorOutlineVariant, a divider.
         .center = s[R::OutlineVariant],
         // AN ENABLED MARKER'S CHIP, and the history view's added and changed

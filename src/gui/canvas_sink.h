@@ -41,7 +41,7 @@
 // span's real edges, so the
 // sink's vocabulary is three
 // records: a RECT, THE PLATE (the per-bar quarter-row tips,
-// GuiPlateColumns, with its draw transform and weight, its two inks and the
+// GuiPlateColumns, with its draw transform and weight, its ink and the
 // grow) and
 // THE TINT (a rect with real edges
 // blended toward a color at a whole-percent alpha times each cell's exact
@@ -67,7 +67,7 @@
 // cairo source stores for that opaque color (an authored color's channels are
 // n/255, and cairo stores the byte n; cue_fill_pixel, cool_edit_paint.cpp,
 // spells the identity), so a canvas record and a lane pixel of the same
-// color carry the same bytes — the plate's two words its published inks'.
+// color carry the same bytes — the plate's word its published ink's.
 // The platform draws the list under a scissor to the list's clip
 // (GuiPlatform::set_canvas_frame; gl_canvas.cpp's GuiGlCanvas::present_frame);
 // the CPU never paints these pixels at all. THE GPU DRAWS EVERY FRAME
@@ -107,10 +107,8 @@
 //
 // WHAT EACH RECORD WRITES, the rules the GPU's draw keeps: a rect writes its
 // word on its cells; the plate writes, per cell, the
-// premultiplied source of its two coverages — the ink at the union's
-// coverage less the grown inner's, the core at the inner's, the alpha the
-// union's (2026-11-04; area-correct, 2026-11-07, kListFragmentShader's
-// head the rule) —
+// premultiplied source of the ink at its grown bars' coverage, the alpha
+// that coverage (kListFragmentShader's head the rule) —
 // rasterized from render_waveform_columns' tips (render.h, the plate's one
 // producer: one pair of tips a BAR, the bars anchored to the audio and drawn
 // stretched by the record's draw transform, architect 2026-11-14 —
@@ -118,7 +116,7 @@
 // drawn so and their two pictures mixed by the weight, the two-picture
 // blend, architect 2026-11-15;
 // the algorithm kListFragmentShader's) and blended source-over
-// under the GL blend, exactly the word in the core and nothing where no bar
+// under the GL blend, exactly the word inside the bars and nothing where no bar
 // covers and the canvas shows; THE TINT writes, per cell of its rect, the
 // premultiplied source of its word at its alpha a — word2 / 100 times the
 // exact area of the cell its real edges cover, 1 on a cell inside them —
@@ -154,8 +152,8 @@
 // floats (GuiPlateColumns' fine_x0 and fine_pitch, each its own double's
 // rounding), the pixel the main row's picture mixed toward the fine row's
 // by the weight — the four fine members 0 on every other record — `origin`
-// the plate's row 0 (the canvas's first row), `word` the ink and `word2`
-// the core, nothing where no bar covers. A PLATE WHOSE TRANSFORM ALONE
+// the plate's row 0 (the canvas's first row), `word` the ink and `word2` 0
+// (a plate reads no second word), nothing where no bar covers. A PLATE WHOSE TRANSFORM ALONE
 // MOVED changes nearly every pixel it draws, so it owes the canvas's
 // damage like any other change of the plate — every publication of a plate
 // declares it (waveform_cache.cpp's two publication roads), and the
@@ -337,7 +335,8 @@ GuiCanvasDrawList& gui_canvas_frame();
 // payload). rects append in `color` (an authored color, its word as it
 // stands); plate the cache's
 // published plate at `area` from its `columns` (not rendered: nothing),
-// `inks` the published inks, the grow the seat's (plate_grow);
+// `ink_rgb` the published ink's sRGB word (waveform_plate_ink), the grow
+// the seat's (plate_grow);
 // blended_rect one Tint record blending THE REAL RECT [x0, x1) x [y0, y1)
 // (surface px, doubles) toward `toward` (an authored color, the rects'
 // word) at `percent` whole percent (at most 100)
@@ -350,7 +349,7 @@ public:
     explicit GuiCanvasSink(GuiCanvasDrawList& list);
     void rects(std::span<const GuiRect> rs, GuiColor color);
     void plate(const GuiRect& area, const GuiPlateColumns& columns,
-               WaveformPlateInks inks);
+               uint32_t ink_rgb);
     void blended_rect(double x0, double y0, double x1, double y1,
                       GuiColor toward, int percent);
 

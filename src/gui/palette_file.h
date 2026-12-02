@@ -27,8 +27,8 @@
 // reads palette(). (The keys', the rows' and the pages' colors are the
 // Material chrome's own, architect 2026-11-29.)
 //
-// A ROLE STANDS IFF A PAINTER READS IT (the plate's two inks are no
-// GuiColor at all — the plate takes the row's words, waveform_plate_inks,
+// A ROLE STANDS IFF A PAINTER READS IT (the plate's ink is no
+// GuiColor at all — the plate takes the row's word, waveform_plate_ink,
 // render.h). TWO ROLES MAY SHARE A TONE: a role is what it paints, not its
 // value (every ground is colorSurface). THE INERT MARKER (architect
 // 2026-10-10: "The arrow needs to be legible for me, but the text doesn't …

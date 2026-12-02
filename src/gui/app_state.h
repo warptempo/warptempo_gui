@@ -4214,16 +4214,13 @@ struct AppState {
     // in no sidecar, never in the undo domain,
     // not carried by `'`, and touched by no restore, view switch or lock.
     // LIT, the magnified picture — the continuous gain derived from the
-    // source (GuiAudio::gain_curve: the leveler, the expander and the
-    // compressor) — is two flat bars per column, in both audio views: the
-    // levelled, expanded OUTER and the compressed, expanded INNER over it,
-    // the outer in the plate's ink and the inner a solid fill in the core
-    // over it (architect 2026-11-04, render.h's THE CORE; antialiased with
-    // its shape on the GPU, kListFragmentShader,
-    // gl_canvas.cpp; the inks the row's `waveform_ink` and
-    // `waveform_core`, gui_theme.h — the rule is at render_waveform_columns'
-    // declaration); DARK,
-    // the raw picture alone. THE BIT IS THE ANSWER, read by waveform_magnified
+    // source (GuiAudio::gain_curve: the leveler and the expander) — is one
+    // flat bar per column, on both channels, in both audio views: the
+    // levelled, expanded bar in the plate's one ink (antialiased with its
+    // shape on the GPU, kListFragmentShader, gl_canvas.cpp; the ink the
+    // row's `waveform_ink`, gui_theme.h — the rule and its reason are at
+    // render_waveform_columns' declaration, THE VISUAL MAGNIFICATION); DARK,
+    // the raw picture. THE BIT IS THE ANSWER, read by waveform_magnified
     // (warp_frame_map_view.h) and by the lamp's face, and by nothing else —
     // it reaches no authoring, no red cue, no render and no sidecar. Its one
     // writer is GuiInputHandler::set_show_waveform_magnification.

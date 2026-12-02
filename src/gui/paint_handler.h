@@ -99,9 +99,9 @@ struct WaveformCache {
     // compare in waveform_cache.cpp walks exactly these, and the dispatch,
     // completion-swap and synchronous-publish sites copy exactly these):
     // vp_start, the LATTICE ORIGIN (fp_lattice_origin below, 2026-10-31),
-    // vp_end, area_w, area_h, divider_px, the plate's two
-    // INKS, the GAIN field, target, and the warp_frame_map hash. Every one is
-    // an input the plate's PIXELS depend on (the inks through its
+    // vp_end, area_w, area_h, divider_px, the plate's
+    // INK, the GAIN field, target, and the warp_frame_map hash. Every one is
+    // an input the plate's PIXELS depend on (the ink through its
     // publication), and each is keyed BY FIELD rather than through whatever else happens
     // to move with it. THE AREA'S TWO DIMENSIONS AND THE STEREO DIVIDER'S
     // HEIGHT ARE THE PLATE'S WHOLE LAYOUT (no inset, 2026-10-09; the
@@ -147,12 +147,11 @@ struct WaveformCache {
     // fingerprint field exists iff it is a render input (the type rule's
     // shape).
     int       fp_divider_px  = -1;
-    // THE TWO INKS the live plate is published with (the `waveform_ink` and
-    // `waveform_core` tones, waveform_plate_inks, render.h): the sink
-    // writes their words (GuiCanvasSink::plate), so they ride the plate
-    // BY FIELD, keyed directly like the divider's height (architect
-    // 2026-10-03).
-    WaveformPlateInks fp_inks{};
+    // THE INK the live plate is published with (the `waveform_ink` tone,
+    // waveform_plate_ink, render.h): the sink writes its word
+    // (GuiCanvasSink::plate), so it rides the plate BY FIELD, keyed directly
+    // like the divider's height (architect 2026-10-03).
+    uint32_t fp_ink = 0;
     // THE GAIN FIELD the live pixels were rendered under — the derived
     // curve's version where the picture is magnified, 0 where the gate answers
     // flat (waveform_gain_fingerprint, warp_frame_map_view.h, which owns that
@@ -195,7 +194,7 @@ struct WaveformCache {
     int       pending_fp_area_w      = 0;
     int       pending_fp_area_h      = 0;
     int       pending_fp_divider_px  = -1;
-    WaveformPlateInks pending_fp_inks{};
+    uint32_t pending_fp_ink = 0;
     uint64_t  pending_fp_gain_hash = 0;
     bool      pending_fp_target      = false;
     uint64_t  pending_fp_warp_frame_map_hash = 0;
@@ -219,7 +218,7 @@ struct WaveformCache {
     int       supersede_area_w      = 0;
     int       supersede_area_h      = 0;
     int       supersede_divider_px  = 0;   // GUI-captured divider height
-    WaveformPlateInks supersede_inks{};    // GUI-captured plate inks
+    uint32_t supersede_ink = 0;    // GUI-captured plate ink
     uint64_t  supersede_gain_hash   = 0;   // GUI-captured gain field
     bool      supersede_target      = false;
     uint64_t  supersede_warp_frame_map_hash = 0;
@@ -983,10 +982,10 @@ private:
         // render input and a fingerprint field; the area's dimensions and
         // divider_px are the plate's whole layout.
         int      divider_px    = 0;
-        // The plate's two INKS (waveform_plate_inks), captured the same way
-        // and for the same reason: the plate bakes their words, so they are
-        // both render inputs and a fingerprint field.
-        WaveformPlateInks inks{};
+        // The plate's INK (waveform_plate_ink), captured the same way and
+        // for the same reason: the plate bakes its word, so it is both a
+        // render input and a fingerprint field.
+        uint32_t ink = 0;
         // The waveform PICTURE's gain field (waveform_gain_fingerprint): nonzero
         // means apply the audio's derived curve. It is both the render input
         // and the fingerprint field, exactly like divider_px above: it feeds the
