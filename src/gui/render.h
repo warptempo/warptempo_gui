@@ -167,8 +167,8 @@ struct TrimRange {
 // canvas column draws (the lanes' tones, the waveform's canvas, the
 // canvas's center lines, the markers' chips and stem, the playhead, the
 // scanner and the sweep highlight) — ONE PALETTE, its tones the canvas's
-// row (GuiThemeTones, gui_theme.h), made at the launch from the system
-// palette's roles by the one mapping there (canvas_tones_from_scheme;
+// row (GuiThemeTones, gui_theme.h), made at the launch from the theme's
+// color roles by the one mapping there (canvas_tones_from_scheme;
 // architect 2026-11-29). The keys', the rows' and the pages' colors are the
 // Material chrome's own and no field here (architect 2026-11-29). Every
 // member and the row's tone that fills it are the fill table
@@ -268,7 +268,7 @@ void set_waveform_source(cairo_t* cr, GuiColor c);
 // The resolved colors, ONE STRUCT (2026-10-07): the lanes' tones and the
 // program's, one field each, and the panel's `face` — every field filled
 // off the canvas's row of tones (GuiThemeTones, gui_theme.h, made from the
-// system palette's roles) by the fill table, in this struct's order
+// theme's color roles) by the fill table, in this struct's order
 // (kGuiPaletteFill, palette_file.h, whose static_asserts prove it covers the
 // struct exactly); the mapping above says what each paints. Every field is
 // a solid byte triple, so the table covers the struct in GuiColors alone.
@@ -317,7 +317,7 @@ struct GuiPalette {
 // construction state (black), never painted.
 const GuiPalette& palette();
 
-// Make THE CANVAS'S ROW OF TONES from the system palette's roles the
+// Make THE CANVAS'S ROW OF TONES from the theme's color roles the
 // activity sent (set_canvas_scheme, gui_theme.h; the one mapping
 // canvas_tones_from_scheme there) and install every color off it: every
 // member of the palette, the lanes', the program's and the panel's `face`

@@ -2849,7 +2849,7 @@ int gui_main() {
     // its value list's tap (GuiInputHandler::apply_waveform_grow).
     set_waveform_grow_quarters(device_config.waveform_grow_quarters);
     // THE PALETTE, ONCE PER PROCESS (architect 2026-11-29: the canvas
-    // follows the system palette's roles, sent by the activity before this
+    // wears the theme's color roles, sent by the activity before this
     // thread existed; gui_theme.h): the row made and every member installed
     // off it before there is a window (install_palette, render.h). Every
     // painter reads the palette through palette() (render.h's palette block).

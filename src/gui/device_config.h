@@ -234,8 +234,8 @@ struct DeviceLitLamps {
 // only an empty VALUE.
 //
 // The members are in the writer's order. (No key names a color: every
-// canvas color is a role of the system palette, gui_theme.h; architect
-// 2026-11-29.)
+// canvas color is a role of the theme's scheme, gui_theme.h; architect
+// 2026-11-29 / 2026-12-02.)
 struct DeviceConfig {
     std::string projects_repo;
     std::string projects_path;

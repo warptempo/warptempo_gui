@@ -8,7 +8,7 @@
 // THE MATERIALS — THE FLAT LOOK OF THE CANVAS COLUMN (architect 2026-11-01:
 // "whatever ruling it needs to, we need to reverse to go flat"). This header
 // is the one owner of the well's tones' and the text tones' RULES; THEIR
-// COLORS ARE THE SYSTEM PALETTE'S ROLES (architect 2026-11-29: the row
+// COLORS ARE THE THEME'S COLOR ROLES (architect 2026-11-29: the row
 // canvas_tones_from_scheme makes, gui_theme.h, each line its role and why;
 // palette_file.h's head) — every painter reads palette()'s member for the
 // role (render.h's GuiPalette; the fill table kGuiPaletteFill,

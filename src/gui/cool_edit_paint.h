@@ -13,7 +13,7 @@
 // coverage stamp (the well's regions — the trim bar, the ruler, the marker
 // lane — are painted by render_trim_flags, paint_ruler_row and the flag
 // pass). The lengths are program_spec.h's and render.h's (each a rounded
-// part); the colors the system palette's roles (the row of
+// part); the colors the theme's color roles (the row of
 // canvas_tones_from_scheme, gui_theme.h) — the flat look's tones
 // (materials.h's THE WELL) and the palette's, every one read from palette(). THE PLAYHEAD'S OWN COLORS are the palette's
 // `playhead_head` — the head in the ruler, the stem's role

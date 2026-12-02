@@ -7,8 +7,9 @@ import com.google.android.material.color.MaterialColors;
  * THE CANVAS'S COLORS, READ ONCE (2026-11-30; the rule's owner is
  * src/gui/gui_theme.h's head, the mapping of each role to what the canvas
  * paints is its canvas_tones_from_scheme): the activity's theme roles the
- * canvas paints in, read with the library's own reader once the theme is
- * applied (Material dynamic color and super.onCreate, MainActivity.onCreate),
+ * canvas paints in, read with the library's own reader from the activity's
+ * theme (the manifest's, carrying the seed's scheme: res/values/themes.xml's
+ * head),
  * and the two state-layer opacities the canvas uses, handed down in one call
  * to MainActivity.nativeCanvasScheme before nativeCreate (the JNI contract,
  * src/gui/android_bridge_glue.cpp's head). Nothing is sent after the start,

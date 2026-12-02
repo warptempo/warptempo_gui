@@ -1,51 +1,134 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE APP'S THEME, LIGHT (the system's light mode; values-night/themes.xml is
-     the dark twin, the same items item for item): Material 3 Expressive, no
-     action bar (the layout carries its own two rows of keys), through
-     Base.Theme.Warptempo, the base both twins stand on, which takes the list
-     item card's lift off (values/hover.xml).
+     the dark twin, the same items item for item on the dark scheme): Material
+     3 Expressive, no action bar (the layout carries its own two rows of keys),
+     through Base.Theme.Warptempo, the base both twins stand on, which takes the
+     list item card's lift off (values/hover.xml).
 
-     THE COLORS ARE THE TABLET'S OWN SYSTEM PALETTE (architect 2026-11-29,
-     "follow": the app takes Material dynamic color, as Brave does by default;
-     MainActivity.onCreate applies it and owns the ruling). THIS THEME SETS NO
-     COLOR ROLE. Where each visible tone comes from:
-     - DynamicColors applies the theme's dynamicColorThemeOverlay,
-       ThemeOverlay.Material3Expressive.DynamicColors.Light (dark:
-       ThemeOverlay.Material3Expressive.DynamicColors.Dark), whose parent
-       ThemeOverlay.Material3.DynamicColors.Light (Material Components 1.14.0,
-       values-v31) replaces every color role, android:colorBackground and the
-       text colors by the library's m3_sys_color_dynamic_light_* resources; at
-       API 34 and up (the tablet) those are the device's own
-       @android:color/system_*_light (values-v34:
-       colorSurfaceContainerHighest is system_surface_container_highest_light,
-       colorOnSurface system_on_surface_light, and so on).
+     THE COLORS ARE MATERIAL'S OWN SCHEME FROM THE SEED, SET BY THIS THEME
+     (architect 2026-12-02: "The colors, I think, like hover, is something
+     that we should hardcode Google's rule instead of allowing Samsung's to
+     override it"; "I do like the seed system"). The tablet's dynamic palette
+     is its own build's and differs from what Google's rule gives (its accent a
+     darker blue than the seed's), so the app wears what Google intends, the
+     order of authority's fourth level, as the hover does. No dynamic color is
+     applied anywhere: the library applies a dynamic overlay only when the app
+     calls DynamicColors (DynamicColors.applyToActivityIfAvailable and its
+     kin; no class of the library outside DynamicColors references it, and its
+     manifest declares no initializer), and the app makes no such call. Light
+     and dark still follow the system: this file holds the light scheme, the
+     night twin the dark one.
+     - THE ROLES: values/scheme_colors.xml, written by
+       tools/scheme/SchemeColors.java (its head holds the seed and the rule,
+       Material Components 1.14.0's SchemeTonalSpot at contrast 0.0 with
+       MaterialDynamicColors' default roles), scheme_light_* here and
+       scheme_dark_* in the twin.
+     - THE ITEMS ARE ThemeOverlay.Material3.DynamicColors.Light's (the
+       library's values-v31), ITEM FOR ITEM, the list a full replacement of
+       the palette sets: the 46 color roles, android:colorBackground among
+       them, and the 13 text colors, each text color one of apk/res/color's
+       scheme_*_text_* lists, the library's m3_dynamic_* list of the same item
+       on the seed's roles (the inverse ones the other mode's, as the
+       overlay's are). The overlay's one other item,
+       isMaterial3DynamicColorApplied, is not set: it only says that dynamic
+       color was applied, and no resource or class of the library reads it.
+       The parent's own text colors are not left standing because they read
+       the library's baseline roles by name (m3_default_color_primary_text is
+       m3_sys_color_light_on_surface, not ?attr/colorOnSurface). Everything
+       else of the parent that wears a color reads these items through ?attr
+       (colorPrimaryDark, colorPrimaryVariant, colorSecondaryVariant,
+       elevationOverlayColor, textColorLink; the components' styles, color
+       lists, drawables and macros, none of which names a baseline role), so
+       it needs no item of ours. The one place the library names the
+       baseline outside its themes is actionBarPopupTheme
+       (ThemeOverlay.Material3.Light), the popup of an action bar's menu,
+       which the app never shows.
      - So on screen: the window, the system's bars and the two key rows'
-       ground are colorSurfaceContainerHighest (the items below; the rows
+       ground are colorSurfaceContainerHighest (the items at the end; the rows
        paint no background, so they show the window); the piece's name and
-       the timestamp colorOnSurface (textColorPrimary, the overlay's
-       on-surface list); a key's icon colorOnSurfaceVariant, colorPrimary
-       when lit, and its hover layer and press ripple those same roles at
-       Material's state-layer opacities (the hover HoverLayer's; the press
-       the stock ripple).
-     - Where dynamic color is not available (below API 31, which only the
-       manifest's floor of 30 admits; never on the tablet) the parent's own
-       stock baseline roles stand.
-     The parent's other attributes (shapes, type, the legacy M2 color names)
-     stay stock, the list item card's style aside (values/hover.xml). -->
+       the timestamp colorOnSurface (textColorPrimary); a key's icon
+       colorOnSurfaceVariant, colorPrimary when lit, and its hover layer and
+       press ripple those same roles at Material's state-layer opacities (the
+       hover HoverLayer's; the press the stock ripple). The dialogs, the
+       menus and the full-screen pages are themed from this theme (their
+       overlays set no color role) and wear the same scheme; the canvas reads
+       the same roles (CanvasScheme.java).
+     The parent's other attributes (shapes, type) stay stock, the list item
+     card's style aside (values/hover.xml). -->
 <resources>
     <style name="Theme.Warptempo" parent="Base.Theme.Warptempo">
+        <!-- THE SEED'S LIGHT SCHEME (the head says what each item is). -->
+        <item name="colorPrimary">@color/scheme_light_primary</item>
+        <item name="colorOnPrimary">@color/scheme_light_on_primary</item>
+        <item name="colorPrimaryInverse">@color/scheme_light_inverse_primary</item>
+        <item name="colorPrimaryContainer">@color/scheme_light_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/scheme_light_on_primary_container</item>
+        <item name="colorPrimaryFixed">@color/scheme_light_primary_fixed</item>
+        <item name="colorPrimaryFixedDim">@color/scheme_light_primary_fixed_dim</item>
+        <item name="colorOnPrimaryFixed">@color/scheme_light_on_primary_fixed</item>
+        <item name="colorOnPrimaryFixedVariant">@color/scheme_light_on_primary_fixed_variant</item>
+        <item name="colorSecondary">@color/scheme_light_secondary</item>
+        <item name="colorOnSecondary">@color/scheme_light_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/scheme_light_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/scheme_light_on_secondary_container</item>
+        <item name="colorSecondaryFixed">@color/scheme_light_secondary_fixed</item>
+        <item name="colorSecondaryFixedDim">@color/scheme_light_secondary_fixed_dim</item>
+        <item name="colorOnSecondaryFixed">@color/scheme_light_on_secondary_fixed</item>
+        <item name="colorOnSecondaryFixedVariant">@color/scheme_light_on_secondary_fixed_variant</item>
+        <item name="colorTertiary">@color/scheme_light_tertiary</item>
+        <item name="colorOnTertiary">@color/scheme_light_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/scheme_light_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/scheme_light_on_tertiary_container</item>
+        <item name="colorTertiaryFixed">@color/scheme_light_tertiary_fixed</item>
+        <item name="colorTertiaryFixedDim">@color/scheme_light_tertiary_fixed_dim</item>
+        <item name="colorOnTertiaryFixed">@color/scheme_light_on_tertiary_fixed</item>
+        <item name="colorOnTertiaryFixedVariant">@color/scheme_light_on_tertiary_fixed_variant</item>
+        <item name="android:colorBackground">@color/scheme_light_background</item>
+        <item name="colorOnBackground">@color/scheme_light_on_background</item>
+        <item name="colorSurface">@color/scheme_light_surface</item>
+        <item name="colorOnSurface">@color/scheme_light_on_surface</item>
+        <item name="colorSurfaceVariant">@color/scheme_light_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/scheme_light_on_surface_variant</item>
+        <item name="colorSurfaceInverse">@color/scheme_light_inverse_surface</item>
+        <item name="colorOnSurfaceInverse">@color/scheme_light_inverse_on_surface</item>
+        <item name="colorSurfaceBright">@color/scheme_light_surface_bright</item>
+        <item name="colorSurfaceDim">@color/scheme_light_surface_dim</item>
+        <item name="colorSurfaceContainer">@color/scheme_light_surface_container</item>
+        <item name="colorSurfaceContainerLow">@color/scheme_light_surface_container_low</item>
+        <item name="colorSurfaceContainerHigh">@color/scheme_light_surface_container_high</item>
+        <item name="colorSurfaceContainerLowest">@color/scheme_light_surface_container_lowest</item>
+        <item name="colorSurfaceContainerHighest">@color/scheme_light_surface_container_highest</item>
+        <item name="colorOutline">@color/scheme_light_outline</item>
+        <item name="colorOutlineVariant">@color/scheme_light_outline_variant</item>
+        <item name="colorError">@color/scheme_light_error</item>
+        <item name="colorOnError">@color/scheme_light_on_error</item>
+        <item name="colorErrorContainer">@color/scheme_light_error_container</item>
+        <item name="colorOnErrorContainer">@color/scheme_light_on_error_container</item>
+
+        <item name="android:textColorPrimary">@color/scheme_light_text_primary</item>
+        <item name="android:textColorPrimaryInverse">@color/scheme_dark_text_primary</item>
+        <item name="android:textColorSecondary">@color/scheme_light_text_secondary</item>
+        <item name="android:textColorSecondaryInverse">@color/scheme_dark_text_secondary</item>
+        <item name="android:textColorTertiary">@color/scheme_light_text_secondary</item>
+        <item name="android:textColorTertiaryInverse">@color/scheme_dark_text_secondary</item>
+        <item name="android:textColorPrimaryDisableOnly">@color/scheme_light_text_primary_disable_only</item>
+        <item name="android:textColorPrimaryInverseDisableOnly">@color/scheme_dark_text_primary_disable_only</item>
+        <item name="android:textColorHint">@color/scheme_light_text_hint</item>
+        <item name="android:textColorHintInverse">@color/scheme_dark_text_hint</item>
+        <item name="android:textColorHighlight">@color/scheme_light_text_highlight</item>
+        <item name="android:textColorHighlightInverse">@color/scheme_dark_text_highlight</item>
+        <item name="android:textColorAlertDialogListItem">@color/scheme_light_text_primary</item>
+
         <!-- THE CHROME'S GROUND AND THE SYSTEM'S BARS:
-             colorSurfaceContainerHighest, THE ROLE THAT HOLDS THE TABLET'S SLATE
-             (architect 2026-11-29: "the ground for the majority of the app, at
-             least the title bar, the top icon row, the bottom row was the slate
-             of Brave", 24262E measured on the tablet in dark). The tablet's own
-             palette, read 2026-11-29: system_surface_container_highest_dark is
-             23262E (the slate), system_surface_container_high_dark 4D4D52 (a
-             mid-gray), system_surface_dark 17171A. Light mode takes the same
-             role, so the two modes stay one rule. These are read from the
-             theme when the window's decor is made (setContentView), after
-             DynamicColors has overlaid the activity's theme, so the ?attr
-             resolves to the system's role. The window background replaces the
+             colorSurfaceContainerHighest (architect 2026-11-29: "the ground
+             for the majority of the app, at least the title bar, the top icon
+             row, the bottom row was the slate"), the highest of the surface
+             containers, so the rows stand a step off the canvas's colorSurface.
+             Light mode takes the same role, so the two modes stay one rule.
+             The ?attr resolves against this very theme, whose items above set
+             the role, when the window's decor is made (setContentView): no
+             overlay is applied to the theme first, so nothing depends on the
+             order of the activity's start. The window background replaces the
              parent's ?android:attr/colorBackground; the bars replace the
              framework's default (the status bar takes colorPrimaryDark, which
              the parent sets to colorPrimary; the navigation bar black). -->

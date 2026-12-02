@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dark scheme's text color of its kind: the library's m3_dynamic_dark_hint_foreground
+     (Material Components 1.14.0, color-v31) item for item, on the seed's
+     roles (values/scheme_colors.xml). values/themes.xml's head says which
+     theme item wears it. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="true" android:state_pressed="true" android:alpha="@dimen/material_emphasis_high_type" android:color="@color/scheme_dark_on_background" />
+    <item android:alpha="@dimen/material_emphasis_medium" android:color="@color/scheme_dark_on_background" />
+</selector>

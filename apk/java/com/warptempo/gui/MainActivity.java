@@ -25,7 +25,6 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import androidx.appcompat.app.AppCompatActivity;
-import com.google.android.material.color.DynamicColors;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -51,8 +50,8 @@ import java.nio.charset.StandardCharsets;
  * inside the status bar and the taskbar (targetSdk 34; deps/toolchain/00_env.sh
  * owns the number and says why it stays), the bars wearing the chrome's ground
  * by the theme's own items (res/values/themes.xml). Nothing here hides, sizes
- * or colors a bar; onCreate applies dynamic color, which the theme's bar items
- * then read.
+ * or colors a bar, and nothing here sets a color: the theme carries the whole
+ * scheme (its head).
  *
  * <p>THE CLASSES BESIDE THIS ONE: CanvasView, the surface's view, whose head
  * says what it forwards; CanvasScheme, the canvas's colors' one sender; and
@@ -309,19 +308,6 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // THE APP FOLLOWS THE TABLET'S SYSTEM PALETTE (architect 2026-11-29:
-        // "Number 1, follow"; "yes, Brave does look better"): Material dynamic
-        // color, what Brave applies by default. The call
-        // overlays the activity's theme with the theme's
-        // dynamicColorThemeOverlay (res/values/themes.xml's head says what that
-        // replaces and where each tone then comes from); it is a no-op below
-        // API 31 (DynamicColors.isDynamicColorAvailable; from API 33 it is
-        // always available, so always on the tablet). BEFORE super.onCreate, as
-        // Chromium's ChromeBaseAppCompatActivity does: the overlay must be on the
-        // theme before setContentView makes the window's decor, which is when
-        // the theme's window background and bar colors are read, so their
-        // ?attr roles resolve to the system's.
-        DynamicColors.applyToActivityIfAvailable(this);
         super.onCreate(savedInstanceState);
         // THE SCREEN STAYS ON while this window is shown: a window flag, the
         // activity's to set (the native side has no window of its own to flag;
@@ -335,8 +321,9 @@ public class MainActivity extends AppCompatActivity {
         for (UiSurface surface : surfaces()) surface.attach(hub);
 
         // THE CANVAS'S COLORS CROSS BEFORE THE LOOP EXISTS (the contract's
-        // nativeCanvasScheme): the theme is applied by now (dynamic color,
-        // super.onCreate), and the loop's thread, created below, reads them.
+        // nativeCanvasScheme): the activity's theme, the manifest's, carries
+        // the whole scheme from the start (res/values/themes.xml's head), and
+        // the loop's thread, created below, reads them.
         CanvasScheme.send(this);
         // THE GUI'S SCALE CROSSES THE SAME WAY (the contract's
         // nativeDisplayDensity): the density as the resources state it now;

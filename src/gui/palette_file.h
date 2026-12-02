@@ -7,10 +7,10 @@
 #include <cstdint>
 #include <iterator>
 
-// THE PALETTE IS THE CANVAS'S ROW OF TONES, MADE FROM THE SYSTEM PALETTE'S
-// ROLES (architect 2026-11-29: the app follows the tablet's system palette;
-// gui_theme.h's canvas_tones_from_scheme, the one mapping, each line its
-// role and why). No per-color key, no Settings row for a color, nothing read
+// THE PALETTE IS THE CANVAS'S ROW OF TONES, MADE FROM THE THEME'S COLOR
+// ROLES (architect 2026-11-29 / 2026-12-02: Material's own scheme from one
+// seed, gui_theme.h's head; canvas_tones_from_scheme, the one mapping,
+// each line its role and why). No per-color key, no Settings row for a color, nothing read
 // from a file. Cool Edit Pro 2.1 (architect 2026-11-01: "We keep the canvas
 // grammar" — "We've taken the design, the layout from CoolEdit, and I think
 // that's enough") keeps THE CANVAS GRAMMAR — the trim bar, the ruler, the

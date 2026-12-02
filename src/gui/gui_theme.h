@@ -5,16 +5,16 @@
 #include <cstddef>
 #include <cstdint>
 
-// THE CANVAS'S TONES ARE THE SYSTEM PALETTE'S ROLES (architect 2026-11-29:
-// the app follows the tablet's system palette, Material dynamic color, light
-// and dark by the system; the slate `colorSurfaceContainerHighest` is the
-// chrome's ground, and the dark panel `colorSurface` "could go for the
-// waveform itself" — "the slate is sort of like the setting, and then the
-// black is the foreground"). The canvas column (the trim trough, the ruler,
-// the marker lane, the waveform, the score viewer's page) paints in the
-// roles of the activity's theme, read once by Java when the theme is applied
-// (apk/java/com/warptempo/gui/CanvasScheme.java) and handed down before the
-// loop thread exists (android_bridge_glue.cpp's JNI CONTRACT,
+// THE CANVAS'S TONES ARE THE THEME'S COLOR ROLES (architect 2026-11-29 /
+// 2026-12-02: the roles are Material's own scheme from one seed, set by the
+// app's theme, light and dark by the system; apk/res/values/themes.xml's head
+// owns the scheme. `colorSurfaceContainerHighest` is the chrome's ground, and
+// the panel `colorSurface` "could go for the waveform itself" — "the slate
+// is sort of like the setting, and then the black is the foreground"). The
+// canvas column (the trim trough, the ruler, the marker lane, the waveform,
+// the score viewer's page) paints in the roles of the activity's theme, read
+// once by Java at the start (apk/java/com/warptempo/gui/CanvasScheme.java)
+// and handed down before the loop thread exists (android_bridge_glue.cpp's JNI CONTRACT,
 // nativeCanvasScheme), with Material's state-layer opacities. ONE MAPPING,
 // canvas_tones_from_scheme below, makes the canvas's row of tones off them;
 // render.cpp's install_palette makes it at the launch and fills every
@@ -219,9 +219,10 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // THE WAVEFORM'S HOVER LINE AND ITS TRIANGLE IN THE RULER:
         // colorOutline — one step under the playhead on the emphasis ladder
         // ("an even more dark and faint version of the playhead stem",
-        // architect 2026-11-21); a system palette may give onSurfaceVariant
-        // the very tone of onSurface, so the step under the playhead that
-        // always shows is outline.
+        // architect 2026-11-21); onSurfaceVariant stands only one step of
+        // ten tones under onSurface (dark 80 against 90 in the scheme,
+        // MaterialDynamicColors), outline three (60), so the step under the
+        // playhead that reads is outline.
         .hover_line = s[R::Outline],
         // THE SCANNER AND THE ZOOM ANCHOR'S STEM: colorOnSurface — a mark
         // that must read on a light and a dark ground takes an "on" role.

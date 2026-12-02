@@ -5,7 +5,7 @@
 // program is Cool Edit"): the program's lanes keep COOL EDIT PRO 2.1'S
 // EDIT VIEW's grammar on the surface — the lane order, the center
 // lines, the triangles, the playhead, the stereo divider — worn in the
-// system palette's roles (gui_theme.h). NO GRID LINES (architect
+// theme's color roles (gui_theme.h). NO GRID LINES (architect
 // 2026-11-29). This header holds no field: it records where the program's
 // lengths went — render.h's blocks, each a whole U through scaled_px, read
 // by the lane table (main.cpp) and the painters (cool_edit_paint.h). It

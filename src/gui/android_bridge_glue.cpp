@@ -35,8 +35,8 @@
 //   static native void nativeCanvasScheme(int[] roles, float hoverOpacity,
 //                                         float pressedOpacity);
 //       THE CANVAS'S COLORS (2026-11-30; gui_theme.h's head owns the rule):
-//       CanvasScheme.send, from onCreate ONCE, after dynamic color and
-//       super.onCreate have themed the activity and BEFORE nativeCreate, so
+//       CanvasScheme.send, from onCreate ONCE, after super.onCreate, the
+//       activity themed by its manifest theme, and BEFORE nativeCreate, so
 //       the values are written before the loop thread exists (its creation
 //       is the happens-before; no lock, no queue). `roles` is the theme's
 //       color roles as ARGB ints, one per GuiSchemeRole in that enum's order
