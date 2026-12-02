@@ -55,9 +55,14 @@
         <!-- Dark icons on the light bars (light mode). -->
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
-        <!-- No scrim of the system's over the bars: their color is the chrome's
-             own and its icons follow the two items above. -->
+        <!-- No scrim of the system's over the status bar: its color is the
+             chrome's own and its icons follow the two items above. The
+             navigation bar's contrast switch stays the platform's default:
+             it acts only on a transparent bar, or on an opaque one while the
+             window is edge-to-edge enforced, which targetSdk 34 is not
+             (DecorView.calculateBarColor, PhoneWindow.isEdgeToEdgeEnforced,
+             AOSP android-14 to android-16), so on this opaque bar it changes
+             nothing. -->
         <item name="android:enforceStatusBarContrast">false</item>
-        <item name="android:enforceNavigationBarContrast">false</item>
     </style>
 </resources>
