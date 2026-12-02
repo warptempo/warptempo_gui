@@ -55,7 +55,15 @@ import java.util.function.Consumer;
  * (layout/picker_settings_page.xml), over a list of TWO-LINE ITEMS
  * (layout/picker_settings_row.xml): the key's name in words over its value,
  * the two fields the native side publishes apart (settings_key_name,
- * src/gui/settings_editor.h). A disabled row (the BPM key's two) is a
+ * src/gui/settings_editor.h). AN EMPTY VALUE READS "Not set" (agreed
+ * 2026-12-01, as the BPM form's rows read; androidx preference's word for a
+ * text preference holding none, values/picker_settings_strings.xml cites
+ * it): the words are the row's alone, the model's value stays empty and the
+ * value's editor opens on the empty text (its prefill is the native side's
+ * recall, GuiSettingsEditor::open). The rows that can be empty are the free
+ * texts notes, url, cover, score_path (no score) and projects_repo, and the
+ * disabled bpm (no BPM render); title, scale, projects_path and the value
+ * list's waveform_grow never are. A disabled row (the BPM key's two) is a
  * disabled item and takes no tap. A row's tap is RowTap: the native side
  * opens that key's value list, which stands over the page, or its line
  * editor, which is the editors' surface: THE PAGE STAYS UNDER BOTH (the
@@ -326,7 +334,12 @@ final class PickerSettingsSurface implements UiSurface {
             final UiModels.Row row = rows.get(position);
             final boolean live = row.kind != UiModels.Row.KIND_DISABLED;
             holder.name.setText(row.name);
-            holder.value.setText(row.value);
+            // AN EMPTY VALUE READS "Not set" (the class comment).
+            if (row.value.isEmpty()) {
+                holder.value.setText(R.string.picker_settings_not_set);
+            } else {
+                holder.value.setText(row.value);
+            }
             holder.itemView.setEnabled(live);
             holder.card.setEnabled(live);
             holder.name.setEnabled(live);
