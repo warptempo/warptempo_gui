@@ -50,10 +50,8 @@ struct GuiTargetRender;
 //
 // The zoom level is a real-valued exponent resting anywhere in the ONE
 // continuous domain [kMinZoom, kMaxZoom] (a free rest). The level
-// moves under the continuous zoom gestures (below), the two absolute commands
-// `0` and `c`, and THE ZOOM STEP on `=` / `-` (architect 2026-10-27: one
-// whole level from the current, possibly fractional, level, about the
-// viewport's centre, Viewport::zoom_step), and every
+// moves under the continuous zoom gestures (below) and the two absolute
+// commands `0` and `c`, and every
 // write saturates
 // at the per-file effective ceiling (effective_max_zoom_level), where full
 // zoom-out rests at whole-song-visible. There is no fit-file mode and no
@@ -76,7 +74,7 @@ struct GuiTargetRender;
 // is effective_min_zoom_level (main.cpp): kMinZoom, one step finer than
 // kWorkingZoomLevel, the fine-tuning rest point `c` lands on, unless this
 // device's column would paint finer than kDeepestZoomMinFramesPerPx there
-// (below); the zoom step saturates there too. A continuous zoom gesture
+// (below). A continuous zoom gesture
 // rests where it ends.
 //
 // THE ZOOM MAP IS DEVICE-RELATIVE (architect 2026-09-27: "level 2 is the
@@ -1792,7 +1790,7 @@ struct TrimBarPressSeed {
 // row's TWENTY: the transport's one, the two skips, the eight marker verbs,
 // the COPY / PASTE duo (Copy Phase Resets and Paste Phase Resets), the
 // marker-walk three (Previous Marker, Next Marker and Center) and the four
-// cardinal arrows (34 + 20 = 54 = kRedesignButtonCount, the count's own
+// cardinal arrows (32 + 20 = 52 = kRedesignButtonCount, the count's own
 // statement below). WHERE EACH KEY STANDS IS THE CHROME'S: the rows' order
 // and groups, the families' menus and the history view's swaps are laid by
 // MainPageSurface.java (its KEY_NAMES, GROUPS, PAIRS and families), which
@@ -1807,7 +1805,7 @@ struct TrimBarPressSeed {
 //
 // WHICH FACES EACH KEY TAKES is stated at each face's site rather than
 // modelled here (the disabled verdict's one owner is redesign_button_enabled
-// below). EVERY ROSTER KEY CARRIES A CHORD (54 chord rows = 54 =
+// below). EVERY ROSTER KEY CARRIES A CHORD (52 chord rows = 52 =
 // kRedesignButtonCount, the chord table's own static_assert).
 //
 // redesign_button_index depends on the values staying
@@ -1818,7 +1816,7 @@ struct TrimBarPressSeed {
 enum class RedesignButton {
     // THE TOP ROW'S KEYS: OPEN PROJECT (architect 2026-10-07, below), then
     // Save / Undo / Redo / Render (their names living on as the hover
-    // names), THE VIEWPORT-CLASS KEYS — ZOOM IN, ZOOM OUT, ZOOM TO FIT, the
+    // names), THE VIEWPORT-CLASS KEYS — ZOOM TO FIT, the
     // lamps, THE TRIM ARM LAMP and THE PRESETS KEY (2026-11-07) — THE
     // ITERATION KEYS (the BPM opener and grid iterations, FLATTEN joining
     // them 2026-09-19), the render-entry keys — Play renders, THE READ-ONLY
@@ -1859,36 +1857,17 @@ enum class RedesignButton {
     // (kIconRowHistoryStandIns), so Save stays outside the swap.
     OpenProject, Save, Undo, Redo,
     Render,
-    // ZOOM IN AND ZOOM OUT, IN and OUT (architect 2026-10-27: "the zoom in
-    // and out to the left of FIT ... basically as they used to be, including
-    // the position in the toolbar") — THE ZOOM STEP:
-    // bare `=` and bare `-`, ONE LEVEL deeper or shallower (×2, the map's
-    // own step; is_zoom_step_key, gui_input.h), each
-    // ABOUT THE VIEWPORT'S CENTRE (Viewport::zoom_step) and saturating at the
-    // map's live bounds — Zoom In at the floor, Zoom Out at the fit. THEY
-    // ADMIT NOTHING (architect 2026-11-08). THEY
-    // STAND BEFORE ZOOM TO FIT. Zoom
-    // stays on every surface beside them (the two-finger pinch, the S Pen's
-    // barrel-held drag), and the step is a zoom
-    // like those in every effect: it puts the camera hold out and drops Zoom
-    // to Fit's recall where it moves the level (the rule at the act). No
-    // key repeats (TransportPlayStop's NO KEY REPEATS). Both are
-    // momentary navigation acts, LIVE on a locked tab, under the
-    // grid-iterations lock and in the `h` view (both chords on both
-    // allowlists, so the derived partition answers live with nothing
-    // hand-listed). EACH GREYS WHERE ITS STEP WOULD NOT MOVE THE LEVEL
-    // (zoom_step_actionable; redesign_button_enabled's arms), and with no
-    // piece both grey on the roster's no-piece head term.
-    // No lamp: an act.
-    IconZoomIn, IconZoomOut,
     // ZOOM TO FIT, FIT (architect 2026-10-24): bare `0`, whose second press
-    // restores the view the first left.
+    // restores the view the first left. IT IS THE ROSTER'S ONE ZOOM KEY
+    // (architect 2026-12-02: "I hardly use those ... the new fling and
+    // stretch are so pleasant"): the zoom itself is the S Pen's barrel-held
+    // drag, with its fling and its limits' stretch, and the two-finger pinch,
+    // and no key steps the level.
     // ITS LONG PRESS IS SHIFT+0, FRAME THE TRIM — the trim
     // bar's double tap exactly (run_span_framing_command): `0` is the whole
     // song for the camera, shifted the trim's span for the camera. (RESET
     // TRIM is the PRESETS key's hold, Shift+T, architect 2026-11-08; Ctrl+0
-    // and Ctrl+Shift+0 bind nothing.) The step pair stands in front of it
-    // (above). It is a momentary
+    // and Ctrl+Shift+0 bind nothing.) It is a momentary
     // navigation act and LIVE in the `h` view (`0` and Shift+0 are on the
     // mode's allowlist, so the derived partition answers live with nothing
     // hand-listed). It GREYS ONLY WHERE NEITHER OF ITS TWO PRESSES WOULD
@@ -2706,15 +2685,15 @@ enum class RedesignButton {
     TransportDown, TransportUp, TransportLeft, TransportRight
 };
 // THE ROSTER, re-derived by counting the enumerators above:
-// THIRTY-FOUR in the top row's enum block and TWENTY in the bottom
-// row's — 54.
-// STANDING, the split is 32 + 22: HistoryOlder and HistoryNewer, enumerated
+// THIRTY-TWO in the top row's enum block and TWENTY in the bottom
+// row's — 52.
+// STANDING, the split is 30 + 22: HistoryOlder and HistoryNewer, enumerated
 // in the top row's block, stand on the bottom row
 // (kTransportHistoryStandIns). THE CHORDS: every key has its row in
 // kToolbarChords; the table's own static_assert checks it
 // (input_pointer.cpp).
 // Adding or deleting a key restates these numbers and nothing else here.
-inline constexpr int kRedesignButtonCount = 54;
+inline constexpr int kRedesignButtonCount = 52;
 inline constexpr int redesign_button_index(RedesignButton b) {
     const int i = static_cast<int>(b);
     // STATE THE INVARIANT THE ENUM ALREADY CARRIES, don't add an arm. A scoped
@@ -3717,8 +3696,8 @@ struct AppState {
     //     seat, the restore, bare 0 and FIT's recall, follow's page-in, the
     //     keep-visible edge-align, the playhead step's page, the held place,
     //     End / Home, the tab switch, the S/T flip, the loads, the undo
-    //     restore, the trim bar's and the presets' framing, the settings
-    //     editor's start and the zoom STEP keys (Viewport::zoom_step) — AND
+    //     restore, the trim bar's and the presets' framing and the settings
+    //     editor's start — AND
     //     THE GESTURE'S ZOOM FRAMES (the pinch and the pen's one-finger zoom:
     //     apply_touch_nav_update's level-changing frames).
     //     The requested start s IS
@@ -3948,9 +3927,8 @@ struct AppState {
     //     above), where the walk does not center and the exemption is
     //     unchanged. A dark bit there is not re-armed.
     //   * CLEARED by every other camera change (the chokepoint above: the
-    //     pans, the drags, the pointer zooms and the zoom step (`=` / `-`,
-    //     Zoom In / Zoom Out, 2026-10-27 — every zoom clears the hold, the
-    //     step with no exemption), `0`'s both presses (the second
+    //     pans, the drags and the pointer zooms (every zoom clears the
+    //     hold), `0`'s both presses (the second
     //     also through move_playhead_to when it moves the playhead), follow's
     //     page-in — a camera move not on the subject — the landing owner's
     //     page-in, the span framer, the tab switch at the chokepoint, which
@@ -4154,55 +4132,6 @@ struct AppState {
         bool operator==(const CameraPostureIdentity&) const = default;
     };
     CameraPostureIdentity camera_posture_identity;
-
-    // THE ZOOM STEP'S HELD PIVOT (architect 2026-10-28) — Viewport::zoom_step
-    // its ONE reader and ONE writer (the rule's consequences are at its
-    // definition, viewport.cpp). The step zooms about the song frame at the
-    // waveform's centre column; that frame is SEATED AT THE FIRST PRESS OF A
-    // RUN and REUSED while the live camera still rests exactly where the
-    // step's applier left it and the waveform area keeps its width,
-    // re-seated otherwise. WHY: a press rests at the start that puts the
-    // pivot at the centre (resting_viewport_start under Exact; the step is a
-    // landing, AppState::viewport_lattice_origin), a whole frame, so it
-    // lands its pivot to one frame of the centre; re-read from that rest at
-    // each press, every earlier press's rounding would ride along, and IN
-    // then OUT would not be held to the very start it left. Held, every press
-    // of the run places the one frame. A run of presses is one gesture, as
-    // the pinch and the
-    // Ctrl+drag hold one song frame for theirs (TouchNavZoomState,
-    // ScrollDragState's anchor), its lift any other camera move. `frame` is
-    // the pivot song frame (start + centre column × the painted grid's
-    // samples per pixel, fractional by nature); `left` the five camera fields
-    // AS THE APPLIER LEFT THEM, post-clamp — the step's OWN copy, compared
-    // against the live viewport_start_sample, zoom_level, active_tab_view,
-    // active_audio_view and viewport_lattice_origin (the origin the press's
-    // own start derived, the step being an exact landing, architect
-    // 2026-11-15);
-    // camera_posture_identity above stays the chokepoint's
-    // alone. Any other camera writer between presses (a pan, Center, FIT, a
-    // tab switch, an S/T flip, a pinch) moves those fields and so ends the
-    // run, with no hook at the chokepoint. The test is POSTURE IDENTITY, so a
-    // detour that returns the five fields to exactly the step's own copy — a tab switch to
-    // the other tab and back, which restores that tab's saved start and level
-    // (GuiActiveViews::switch_active_tab_view_to), or FIT followed by its
-    // recall — is indistinguishable from the run and continues it: the held
-    // frame still sits within half a column of the centre column, the rest
-    // the detour returned to, so the reuse costs nothing and keeps IN then
-    // OUT reversible across the detour (the planner's reading 2026-10-28).
-    // `width` is the waveform area's width the step
-    // read: a window resize moves the centre column itself, so it ends the
-    // run too and the next press zooms about the frame centred now. Per
-    // project, invalid at every project open
-    // (run_project builds this AppState fresh, so the default IS the reset —
-    // a held frame belongs to the song it was seated in); in no settings
-    // vocabulary, never serialized, never in the undo domain.
-    struct ZoomStepPivot {
-        bool                  valid = false;
-        double                frame = 0.0;
-        CameraPostureIdentity left;
-        int                   width = 0;
-    };
-    ZoomStepPivot zoom_step_pivot;
 
     // WAVEFORM MAGNIFICATION — the lamp on the bare backtick (architect
     // 2026-09-24), the only exceptions road to the derived gain. A STICKY
@@ -10844,32 +10773,6 @@ double  fit_zoom_level(double span_frames, int width_px, int64_t column_frames);
 // mid-assignment.
 double  clamp_zoom_level(const AppState& a, const GuiAudio& audio, double level);
 
-// THE ZOOM STEP'S LANDING (architect 2026-10-27): `levels`
-// whole levels from the current (possibly fractional) one, negative deeper,
-// SATURATED by the one owner of the level-bounds pair — the live floor
-// (effective_min_zoom_level) and the per-file ceiling, the fit — never a
-// restated number. Read by the act (Viewport::zoom_step), by
-// zoom_step_actionable below, and by the Zoom In / Zoom Out tooltips, whose
-// modifier line drops where the two sizes land on one level.
-inline double zoom_step_level(const AppState& a, const GuiAudio& audio,
-                              double levels) {
-    return clamp_zoom_level(a, audio, a.zoom_level + levels);
-}
-// WOULD THE STEP MOVE THE LEVEL — false exactly where the saturation hands
-// the current level back (Zoom In at the floor, Zoom Out at the fit). The
-// live-frames term is clamp_zoom_level's own no-op branch made explicit:
-// with no live frames it returns the level untouched, and a step on a blank
-// piece is the consumed no-op on_key's loading guard already makes it. TWO
-// READERS: the act's leading return (Viewport::zoom_step) and the two keys'
-// faces (redesign_button_enabled), each key asking both of its sizes under
-// the twin rule. THE TWO KEYS ARE MIRRORS (architect 2026-10-27: the step is
-// a zoom and nothing else).
-inline bool zoom_step_actionable(const AppState& a, const GuiAudio& audio,
-                                 double levels) {
-    return live_total_frames(a, audio) > 0 &&
-           zoom_step_level(a, audio, levels) != a.zoom_level;
-}
-
 // IS THERE A VIEW FOR BARE `0` TO RETURN TO — THE ONE OWNER of "restorable"
 // (architect 2026-09-23): the active tab's whole-song state stands
 // (ViewState::whole_song_visible) AND its stamp was taken in the live audio
@@ -13036,10 +12939,8 @@ inline bool playback_launch_playable(const AppState& a,
 // on that effect. The effect this rule was written for is the undo-coalescing
 // stamp, and the three wall-refusing acts run their wall test ahead of it
 // (the rule and its discriminator — the face, not the card — are at
-// Undo::coalesce_gesture). Of the zoom buttons, the step pair grey at their
-// walls — Zoom In at the floor and Zoom Out at the fit, where the step would
-// not move the level (zoom_step_actionable) — `c` stays lit because it always
-// acts, and `0` greys only where it has nothing to return to and its shifted
+// Undo::coalesce_gesture). Of the zoom buttons, `c` stays lit because it
+// always acts, and `0` greys only where it has nothing to return to and its shifted
 // twin (the frame) would not act (the twin rule below).
 //
 // THE TWIN RULE (architect 2026-08-30 — the tablet relies on buttons): a
@@ -13144,7 +13045,7 @@ inline bool playback_launch_playable(const AppState& a,
 //     mirror is a membership, never an equivalence, in both directions.
 //   * THE READ-ONLY-LEGAL BUTTONS ARE DELIBERATELY NOT GREYED — Save, Render,
 //     the VIEW PAIRS' FOUR
-//     (bare 1/2/3/4), Zoom In and Zoom Out (2026-10-27), Zoom to Fit and
+//     (bare 1/2/3/4), Zoom to Fit and
 //     Center, follow and the
 //     read-only toggle among them, each one an allowlist entry in
 //     read_only_key_blocked. Greying them would make
@@ -13756,18 +13657,6 @@ inline bool redesign_button_enabled(const AppState& a,
             return overview_command_target(a, audio).arm !=
                        OverviewCommandTarget::Arm::NoOp ||
                    span_framing_would_act(a, audio);
-        // ZOOM IN AND ZOOM OUT GREY WHERE THEIR ONE-LEVEL STEP WOULD NOT MOVE
-        // THE LEVEL (architect 2026-10-27; one level a press, 2026-11-08):
-        // the act's own leading return
-        // (zoom_step_actionable over the map's live bounds) — Zoom In at the
-        // floor, Zoom Out at the fit, Zoom to Fit's standing whole-song state
-        // included (its level is the ceiling). With no piece both grey on the
-        // head term above. Both are admitted in the `h` view and under both
-        // locks, so no other term greys them.
-        case RedesignButton::IconZoomIn:
-            return zoom_step_actionable(a, audio, -kZoomStepLevels);
-        case RedesignButton::IconZoomOut:
-            return zoom_step_actionable(a, audio, kZoomStepLevels);
         case RedesignButton::IconZoomOriginal:
             return true;
         // THE WAVEFORM MAGNIFICATION LAMP IS LIVE IN BOTH AUDIO VIEWS
@@ -15062,8 +14951,6 @@ inline bool redesign_button_selected(const AppState& a, int64_t total_frames,
         // carries no lamp either: it acts on the
         // SELECTION, whose members' own flags show the state per marker,
         // and a single lamp could not say which.
-        case RedesignButton::IconZoomIn:
-        case RedesignButton::IconZoomOut:
         case RedesignButton::IconZoomFitBest:
         case RedesignButton::IconZoomOriginal:
         case RedesignButton::IconMarkerDrop:
@@ -15391,7 +15278,6 @@ inline bool redesign_button_glyph_swapped(const AppState& a, RedesignButton b) {
 //     hold has no act (no key repeats, architect 2026-11-30); Left / Right
 //     carry no ladder on any column (placement is graphical, the tempo
 //     numeric);
-//   * ZOOM IN AND ZOOM OUT (architect 2026-11-08): one level a press;
 //   * COPY (2026-11-08): the duo's other key, PASTE, carries the state paste.
 // A SHIFT- OR CTRL-MODIFIED CHORD MAY ALSO HAVE ITS OWN DEDICATED BUTTON
 // (architect 2026-09-29: "an artificial constraint; the tablet is the only
@@ -15462,10 +15348,6 @@ static_assert(redesign_button_shift_admits(RedesignButton::IconZoomFitBest) &&
     "Zoom to Fit (bare 0) admits Shift, reaching Shift+0, Frame the Trim; "
     "PRESETS (bare t) admits Shift, reaching Shift+T, Reset Trim (architect "
     "2026-11-08)");
-static_assert(!redesign_button_shift_admits(RedesignButton::IconZoomIn) &&
-                  !redesign_button_shift_admits(RedesignButton::IconZoomOut),
-    "Zoom In / Zoom Out (bare = / -) admit nothing: one level a press, "
-    "Shift+= / Shift+- binding nothing (architect 2026-11-08)");
 static_assert(redesign_button_shift_admits(RedesignButton::TransportSkipBack) &&
                   redesign_button_shift_admits(RedesignButton::TransportSkipForward),
     "Go to Start / Go to End (Home / End) admit Shift, reaching the whole "
@@ -15607,12 +15489,6 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // TRIM (the reset is PRESETS' hold, 2026-11-08). The overload drops
         // it where the frame would not act.
         // CENTER CARRIES NONE: it admits no modifier (2026-10-14).
-        // ZOOM IN AND ZOOM OUT (architect 2026-10-27; their names
-        // 2026-09-22): each a NAME, one line (2026-11-08).
-        case RedesignButton::IconZoomIn:
-            return {"Zoom In", nullptr};
-        case RedesignButton::IconZoomOut:
-            return {"Zoom Out", nullptr};
         case RedesignButton::IconZoomFitBest:
             return {"Zoom to Fit", "Hold to frame the trim"};
         case RedesignButton::IconZoomOriginal:
@@ -15981,8 +15857,6 @@ inline constexpr icons::Icon redesign_button_icon(RedesignButton b) {
         case RedesignButton::Undo:                      return Icon::EditUndo;
         case RedesignButton::Redo:                      return Icon::EditRedo;
         case RedesignButton::Render:                    return Icon::MediaRecord;
-        case RedesignButton::IconZoomIn:                return Icon::ZoomIn;
-        case RedesignButton::IconZoomOut:               return Icon::ZoomOut;
         case RedesignButton::IconZoomFitBest:           return Icon::ZoomFitBest;
         case RedesignButton::IconWaveformMagnification: return Icon::ZoomInY;
         case RedesignButton::IconFollow:                return Icon::GoJump;

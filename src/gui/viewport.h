@@ -418,9 +418,9 @@ struct Viewport {
     // THREE callers: the touch-nav body
     // apply_touch_nav_update (which folds its pan into the placement itself —
     // the anchor is the song frame the pan seated, placed at the current
-    // fractional finger centroid), the zoom step zoom_step
-    // (the viewport's centre frame held at the centre column, one final
-    // event per press) and the follow scroll (follow_scanner, architect
+    // fractional finger centroid), the canvas scroll's step
+    // (step_canvas_scroll: the pan's fling and the barrel zoom's, never
+    // final) and the follow scroll (follow_scanner, architect
     // 2026-11-15: the scanner held at the centre at the standing level, a pan
     // frame the play makes, never final). All pre-clamp the level; this
     // places the anchor at
@@ -436,26 +436,11 @@ struct Viewport {
     // 2026-10-31; the rules at AppState::viewport_lattice_origin): the
     // touch-nav body passes Exact on a frame that changes the level (the
     // pivot's frame then sits at its column to one frame) and Keep on a pan
-    // frame; the zoom step passes Exact, a landing; the follow scroll Keep.
+    // frame; the canvas scroll's step the same per frame; the follow scroll
+    // Keep.
     void apply_strip_drag_zoom(double new_zoom_level, double anchor_sample,
                                double anchor_x, bool final,
                                ViewportLattice lattice);
-    // THE ZOOM STEP (architect 2026-10-27, 2026-11-08: bare `=` / `-` and
-    // the chrome's Zoom In / Zoom Out keys one level, the only step):
-    // `levels` whole levels from the current
-    // one (negative deeper — zoom_step_levels, gui_input.h), saturating at
-    // the map's live bounds (zoom_step_level, app_state.h), ZOOMING ABOUT THE
-    // VIEWPORT'S CENTRE — the frame at the waveform's centre column stays
-    // there, SEATED ONCE PER RUN OF PRESSES and held while the camera rests
-    // where the last press left it (architect 2026-10-28,
-    // AppState::zoom_step_pivot), so the run accumulates no grid error and IN
-    // then OUT is a round trip off the walls and the level bounds; any other
-    // camera move ends the run. A
-    // silent no-op where the step would move nothing
-    // (zoom_step_actionable, whose verdict the keys' faces read too). In
-    // every effect a zoom like the Ctrl+drag and the pinch, whose applier it
-    // runs (contract at the definition, viewport.cpp).
-    void zoom_step(double levels);
     // Zoom-to-span apply: set the level AND the viewport start EXPLICITLY (the
     // start is a framed span's left edge, NOT a playhead recenter — the sole
     // difference from apply_zoom_change), then funnel both through the clamp

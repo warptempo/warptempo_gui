@@ -181,20 +181,6 @@
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/key_zoom_in"
-                style="@style/Widget.Warptempo.Key"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                app:icon="@drawable/ic_zoom_in" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/key_zoom_out"
-                style="@style/Widget.Warptempo.Key"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                app:icon="@drawable/ic_zoom_out" />
-
-            <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_fit"
                 style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"

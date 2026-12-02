@@ -1020,21 +1020,6 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         return;
     }
 
-    // THE ZOOM STEP ON `=` AND `-` (architect 2026-10-27): `=` steps the horizontal ZOOM in and `-` out, ONE LEVEL,
-    // bare only (is_zoom_step_key / zoom_step_levels, gui_input.h; no
-    // shifted step, architect 2026-11-08),
-    // ABOUT THE VIEWPORT'S CENTRE (Viewport::zoom_step, whose head owns what
-    // the step does to the hold, follow and Zoom to Fit's recall). No
-    // modifier binds, one spelling per act. Each is a SILENT consumed no-op at its wall — `=` at the floor,
-    // `-` at the fit, the benign one-dimensional refusal — and its key greys
-    // there (zoom_step_actionable, the act's own leading return). A pure
-    // viewport move: it stops nothing, writes no selection and puts out no
-    // lamp (architect 2026-11-25; darken_sweep_lamps). One-shot.
-    if (is_zoom_step_key(key, mods)) {
-        viewport.zoom_step(zoom_step_levels(key));
-        return;
-    }
-
     // Bare 0 is A TOGGLE (run_overview_command — architect 2026-09-23): full
     // zoom out stamping the view it leaves, then the restore of that zoom
     // level, playhead and viewport start, no centring, in the audio view the

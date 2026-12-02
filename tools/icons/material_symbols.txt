@@ -31,8 +31,6 @@ undo                        outlined  Undo
 redo                        outlined  Redo
 fiber_manual_record         outlined  Render
 cancel                      outlined  Render, face while rendering: Cancel
-zoom_in                     outlined  Zoom In
-zoom_out                    outlined  Zoom Out
 fit_screen                  outlined  Zoom to Fit
 zoom_in_map                 outlined  Zoom to Fit, recall face
 expand                      lit       Magnify (nearest)

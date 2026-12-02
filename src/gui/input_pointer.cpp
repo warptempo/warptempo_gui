@@ -104,17 +104,6 @@ constexpr ToolbarChord kToolbarChords[] = {
     // rows' order so nobody reads a mismatch here as the layout's truth;
     // that truth is the chrome's (res/layout/main.xml and MainPageSurface,
     // the rows' keys and the families' menus).
-    // ZOOM IN AND ZOOM OUT (architect 2026-10-27, the pair's return in
-    // front of Zoom to Fit): bare `=` and bare `-`, the zoom step one level
-    // about the viewport's centre (Viewport::zoom_step), two momentary
-    // navigation chords. NEITHER ADMITS A MODIFIER (architect 2026-11-08).
-    // Both stay LIVE in the `h` view and under
-    // both locks — the chords are on all three allowlists (is_zoom_step_key)
-    // — so the derived partition answers live with nothing hand-listed.
-    {RedesignButton::IconZoomIn,
-     GuiKeys::Equal,  false, false, false},                             // bare =
-    {RedesignButton::IconZoomOut,
-     GuiKeys::Minus,  false, false, false},                             // bare -
     // ZOOM TO FIT (2026-08-12): a momentary
     // navigation chord, the command's pointer home. It stays LIVE in the `h` view — `0` and Shift+0
     // are on the mode's allowlist — which the derived partition answers with nothing
@@ -805,8 +794,7 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 //   Commit, the checkpoint act, its hover name "Force Save and Commit", its own arm in
 //   redesign_button_enabled greying it on the GitHub status or a checkpoint
 //   in flight (history_checkpoint_actionable), greyed rather than
-//   relabelled); ZOOM IN AND ZOOM OUT (2026-10-27; `=` / `-` on the
-//   allowlist through is_zoom_step_key); ZOOM TO FIT (bare
+//   relabelled); ZOOM TO FIT (bare
 //   `0` is the allowlist's own zoom admission, Shift+0's frame beside it);
 //   the load-in-place opener (bare `'`, which in this mode loads THE VIEWED
 //   WALK'S MEMBER in place — the commit's sidecars on the Remote tab, the

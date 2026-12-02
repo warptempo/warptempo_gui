@@ -230,11 +230,6 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
     const bool is_zero =
         (key == GuiKeys::Digit0 && !ctrl && !shift && !alt) ||
         is_trim_frame_key(key, mods);
-    // THE ZOOM STEP, `=` / `-` bare (architect 2026-10-27,
-    // through the shared predicate the dispatch reads): the camera about the
-    // viewport's centre, writing no store, so it is admitted here and under
-    // the grid-iterations lock, whose gate falls through to this list.
-    const bool is_zoom_step = is_zoom_step_key(key, mods);
     // WAVEFORM MAGNIFICATION, the bare backtick (architect 2026-09-22): a
     // display
     // posture about the picture, authoring nothing the lock protects, so it
@@ -466,7 +461,7 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
              is_play_pause || is_ab_audition ||
              is_playhead_step ||
              is_home_end ||
-             is_zoom_step || is_zero ||
+             is_zero ||
              is_waveform_magnification ||
              is_center || is_follow || is_restrict ||
              is_view_selector || is_tab_selector ||
@@ -2538,10 +2533,6 @@ static bool history_mode_allowlist_refuses(GuiKey key, GuiInputState mods,
     // trim write.)
     const bool is_zero  = (key == GuiKeys::Digit0 && bare) ||
                           is_trim_frame_key(key, mods);
-    // THE ZOOM STEP (`=` / `-`, bare only; architect 2026-10-27): the
-    // camera, as the Ctrl+drag zoom the view already admits is — so the Zoom
-    // In and Zoom Out keys stand live in the view by the derived partition.
-    const bool is_zoom_step = is_zoom_step_key(key, mods);
     // THE LOAD-IN-PLACE IS EITHER WALK'S ACT (architect 2026-08-08: a local
     // member is a STATE of
     // this session's timeline, and loading a state in place is exactly what the
@@ -2685,7 +2676,7 @@ static bool history_mode_allowlist_refuses(GuiKey key, GuiInputState mods,
     // so the view admits it and the key stands live in here by the derived
     // partition.
     const bool is_release_lamp = is_release_lamp_key(key, mods);
-    return !(is_zoom_step || is_zero || is_play_renders ||
+    return !(is_zero || is_play_renders ||
              is_view_selector || is_add_to_selection || is_tab_selector ||
              is_load_in_place || is_revert_act ||
              is_save || is_publish || is_open_project ||

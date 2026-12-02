@@ -111,7 +111,6 @@ const char* roster_key_name(RedesignButton b) {
         case RedesignButton::name: return #name;
         WT_ROSTER_NAME(OpenProject) WT_ROSTER_NAME(Save)
         WT_ROSTER_NAME(Undo) WT_ROSTER_NAME(Redo) WT_ROSTER_NAME(Render)
-        WT_ROSTER_NAME(IconZoomIn) WT_ROSTER_NAME(IconZoomOut)
         WT_ROSTER_NAME(IconZoomFitBest)
         WT_ROSTER_NAME(IconWaveformMagnification)
         WT_ROSTER_NAME(IconFollow) WT_ROSTER_NAME(IconRestrict)
