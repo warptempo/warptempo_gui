@@ -2087,7 +2087,7 @@ record of what the port replaced.
 ### 17.1 The shape
 
 - **The activity.** `MainActivity` is an `AppCompatActivity` under `Theme.Warptempo` (Material 3 Expressive,
-  day / night, the system's palette through `DynamicColors`). Its layout, `apk/res/layout/main.xml`, is a top
+  day / night, the theme's own color scheme from one seed, `apk/res/values/themes.xml`'s head, no dynamic color). Its layout, `apk/res/layout/main.xml`, is a top
   row of keys, the canvas's host, a bottom row of keys; the system's status and navigation bars are shown and the
   window is laid inside them (targetSdk 34 earns its first reason again: §1's note on Android 15's edge-to-edge enforcement). The library is
   Material Components for Android 1.14.0 over AppCompat, the Views library, in Java.
@@ -2321,6 +2321,10 @@ His glass, row 7: "Looks smooth, totally smooth ... It's not the fling and it wa
   (`kFrameBeat` 3) were cut as one-line tests while the cause was thought to be on the display's side. Neither
   was run. A flat 30 would hold a 24 to 26 ms frame by arithmetic; it is not needed if the lit frame comes in
   under the beat, and it is NOT closed: it was never tested.
+- **The dark picture skips the color arithmetic** (architect 2026-12-02: "I felt no cost but I think we should do it
+  on principle"; Round 5, built and NOT YET MEASURED): a per-plate switch in the shader, a dark plate's covered
+  pixel taking the ink's own word with no center placement, no share fetch and no mix, byte for byte the picture the
+  arithmetic gave (`kListFragmentShader`'s head, gl_canvas.cpp). The capture's number below stays owed.
 - **His glass, Round 3 installed (2026-12-02):** "I felt no cost". No capture of the round has reached the
   planner.
 - **The proof owed** now that the core is out and the ink follows the gain: Magnify lit AND dark, under his pen,

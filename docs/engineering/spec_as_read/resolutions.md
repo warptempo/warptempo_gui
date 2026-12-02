@@ -97,6 +97,8 @@ and is kept as a recorded departure. The few points only he can close are in the
 | The three-answer question | the spec: two actions (Discard, Save; the save-failed rung Discard, Retry), Cancel by Back or a tap outside ("Take the spec"). |
 | The history dot | ONE PLACE: the Commit key, Save's face in the history view ("one place only for a dot. The commit key"). The History key wears none. Save's own dot on the main page (unsaved against the last save) is a different dot and stays: the planner's reading. |
 
+BUILT ON THE PORT, 2026-12-02 (Round 5; compiled and packaged on a machine with no tablet, not yet on his glass). Standing as rulings built: the plain keys' filled faces (lamps outlined unlit, filled and accent lit); a timed notice's 4 s; every page foot 64 dp (the render player's, the presets' and the BPM page's); the color, the scheme of Material's rule from the seed `6076AC`, set by the theme in dynamic color's place; the family keys, their own drawing lit as a lamp while a member of the menu is lit; the two-action question, Cancel by Back or a tap outside; and one dot, on Save (unsaved changes on the main page, uncommitted changes in the history view), none on the History key. LET BE BY HIS WORD, not built: the menus' Expressive look and the hover names' 12 sp, which the library cannot reach without a component of our own. STILL TO CHECK: a dialog sized by its content (the spec 280 to 560 dp; the library has no attribute for a maximum).
+
 ## Open with the architect
 
 1. THE CANVAS'S MARKS: triangles as now, or the classic line and round thumb scaled down (dots on the markers and the

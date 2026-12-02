@@ -39,12 +39,15 @@ HOW TO READ THEM NOW.
   exception; where the spec could only be reached by working against the library, the library's stands and keeps
   its line in `../stock_deviations.md`. So a row of these files is a candidate, not an instruction: each is looked at
   for which side it falls on before anything is built.
-- `resolutions.md`'s LAST SECTIONS ARE HIS RULINGS, made for the rebuild. They carry to the port as a backlog under
-  the rule above (CLAUDE.md, Next), not as built facts; its "Open with the architect" item (the canvas's marks as
-  dots) went with the rebuild.
+- `resolutions.md`'s LAST SECTIONS ARE HIS RULINGS, made for the rebuild. They were built on the port on
+  2026-12-02 (the filled faces, a timed notice's 4 s, every page foot 64 dp, the seed, the family keys, the two-action
+  question, one dot on Save), the three the library cannot reach let be (the menus' look, the hover names' 12 sp, the
+  slider's value label) and a dialog's width still to check; its "Open with the architect" item (the canvas's marks
+  as dots) went with the rebuild.
 - THE SEED. Section 1 of the foundations and `ledger/roles/` describe a palette computed from a seed color of the
-  app's own. The port wears the system's palette (Material dynamic color) and sets no role; a seed is a backlog
-  item, deferred with every color decision.
+  app's own. The port has worn the seed's scheme since 2026-12-02, set by its theme with no dynamic color; the
+  product's generator is `tools/scheme/SchemeColors.java` (both modes), and `ledger/roles/` stays the dark reference
+  its table was checked against.
 - KNOWN WRONG OR STALE: a table that stands on the library's tokens where the page was not yet in hand (the
   foundations' section 5 names them) is to be re-read against the page first. The audit of 2026-12-01 took the list
   rows' 56 / 72 dp from Compose's tokens and was wrong against the page's own figure; read the figure of the variant
