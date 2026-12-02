@@ -2901,6 +2901,10 @@ struct WaveformKeptBars {
 // size the band is clamped to (plate_w columns — the stored bars' count —
 // by plate_h device rows). The core's
 // color is no input: it rides the plate's publication (THE INKS above).
+// EVERY COLUMN'S INNER IS WRITTEN ABSENT (i_top = i_bot = 0), LAMP LIT OR
+// DARK: the lit picture is the levelled outer bar alone, in the ink
+// (architect 2026-12-02: "no inner core ever"), so where THE PLATE'S RENDER
+// above speaks of a lit inner bar, this producer writes none.
 // False where it refuses — a degenerate area, basis
 // or pyramid, or a band that misses the plate — `out` then unspecified.
 // Thread-agnostic: the waveform worker or the synchronous rebuild
