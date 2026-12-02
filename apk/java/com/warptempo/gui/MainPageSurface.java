@@ -51,14 +51,14 @@ import java.util.Set;
  * where a member is lit, the family's own icon otherwise: PLAY MODE (Normal, Follow,
  * Restrict: a radio, Normal neither lamp lit), ITERATIONS (BPM Iterations,
  * Grid Iterations, Flatten, Flatten into One) and PHASE RESET CLIPBOARD
- * (Copy, Paste, Paste Their State). AN
+ * (Copy, Paste, Paste State). AN
  * ITEM IS ITS ROSTER KEY'S TAP (UiCommands.keyTap with the glyph the key
  * wears), enabled where the key is live and checked where it is lit, as
  * the KEYS model stood when the menu opened. A KEY'S TWIN LIVES ON ITS HOLD
  * ALONE (architect 2026-11-29: "the hover pop-up will tell about the long
  * press, in which case we don't need a doubled entry in the menu"), so only
  * a twin whose key is itself a menu item is an item, sent held and enabled
- * where the key's hold line stands: Flatten into One, Paste Their State. A
+ * where the key's hold line stands: Flatten into One, Paste State. A
  * family key is live where any of its items is, and stands where any of its
  * members stands. Its hover name is the family's (main_page_strings.xml).
  *
@@ -583,7 +583,7 @@ final class MainPageSurface implements UiSurface {
                 .add(new Item("IconPastePhaseResets", false,
                         R.string.main_page_clipboard_paste, R.drawable.ic_content_paste, PLAIN))
                 .add(new Item("IconPastePhaseResets", true,
-                        R.string.main_page_clipboard_paste_their_state,
+                        R.string.main_page_clipboard_paste_state,
                         R.drawable.ic_content_paste_go, PLAIN)));
     }
 

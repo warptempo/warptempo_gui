@@ -383,7 +383,7 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         case GuiKeys::O: return bare || cl || ca;
         // THE PHASE-RESET PROPAGATE, ONE LETTER (architect 2026-10-24): bare
         // `p` COPIES the selected run's phase resets (the COPY key), CTRL+P
-        // PASTES them and CTRL+SHIFT+P PASTES THEIR STATE (the PASTE key's
+        // PASTES them and CTRL+SHIFT+P PASTES THE STATE (the PASTE key's
         // tap and hold, 2026-11-08; is_phase_reset_copy_key and its two
         // siblings below). Shift+P and
         // every alt spelling bind nothing.
@@ -801,7 +801,7 @@ consteval bool letter_p_binds_the_propagate() {
 }
 static_assert(letter_p_binds_the_propagate(),
               "the letter P binds bare (copy phase resets), Ctrl (paste them) "
-              "and Ctrl+Shift (paste their state); Shift+P and the alt "
+              "and Ctrl+Shift (paste state); Shift+P and the alt "
               "spellings bind nothing");
 // RETURN BINDS BARE AND SHIFT (2026-11-10): the editor's open and the label
 // paste, the Open Text Editor key's press and hold; its ctrl forms bind
@@ -1118,7 +1118,7 @@ inline bool is_jump_to_value_source_key(GuiKey key, GuiInputState mods) {
 // Phase Resets key): BARE P COPIES the phase resets of the selected run of
 // warp markers into the session clipboard, CTRL+P PASTES them onto the one
 // selected warp marker behind the paste's confirmation, and CTRL+SHIFT+P
-// PASTES THEIR STATE — the clipboard's enabled / disabled bits onto the
+// PASTES THE STATE — the clipboard's enabled / disabled bits onto the
 // matching destination resets in lockstep, positions untouched, no prompt
 // (PhaseResetPropagate::paste_state_apply). THE COPY / PASTE DUO carries the
 // three (architect 2026-11-08): COPY is bare P; PASTE's row is Ctrl+P, its

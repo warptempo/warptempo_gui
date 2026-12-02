@@ -67,7 +67,7 @@ check                       outlined  Load in Place
 ## The bottom row
 content_copy                outlined  Copy Phase Resets
 content_paste               outlined  Paste Phase Resets
-content_paste_go            outlined  Clipboard menu item: Paste Their State
+content_paste_go            outlined  Clipboard menu item: Paste State
 skip_previous               outlined  Go to Start
 skip_next                   outlined  Go to End
 add                         outlined  Drop Marker

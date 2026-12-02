@@ -476,7 +476,7 @@ constexpr ToolbarChord kToolbarChords[] = {
     // PASTE PHASE RESETS, its row carrying the ctrl (Jump to Defining Marker's
     // shape), and
     // IT ADMITS SHIFT (redesign_button_shift_admits): the held press (the
-    // menu's Paste Their State item, sent held) ORs the shift into the row's
+    // menu's Paste State item, sent held) ORs the shift into the row's
     // ctrl and dispatches CTRL+SHIFT+P, PASTE PHASE RESET STATE, through the
     // propagate's own arms with their gates and cards. No lamp. THEIR GATES ARE THE CHORDS': both lock
     // allowlists admit the copy alone (architect 2026-11-17; PASTE
@@ -2203,7 +2203,7 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
         // consumed, so what passes is live and DISPATCHES. The act's own
         // body still answers for itself: carding where it cards (the load in
         // place's three refusals), silent where the silence is ruled (the
-        // folder walks' and the seeks' benign refusals at their state,
+        // folder walks' and the seeks' benign refusals where nothing moves,
         // 2026-08-31). THE CAR never comes through here: on_media_command runs the
         // player's bodies DIRECT, so a head unit's button reaches neither this
         // line nor a button's face.

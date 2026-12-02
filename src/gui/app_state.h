@@ -5576,7 +5576,7 @@ struct AppState {
     // whose tap auditions and places nothing). The look, its tone,
     // its order in the canvas list and in the ruler and its place rule at
     // render_hover_line (render.h), the one owner of the line and its
-    // triangle; this record is their state alone. NOT ONE OF
+    // triangle; this record is the line's state alone. NOT ONE OF
     // FaceFades' FACES and NO FADE: it appears, moves and leaves at once,
     // as the scanner does, so it needs no clock, no mix and no list — one
     // value under the hover's gate, as TrimBarHover's part is, written by ONE
@@ -15789,7 +15789,8 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // RESET CLIPBOARD family (its menu, MainPageSurface.java). COPY, the
         // act's name, ONE LINE: it admits nothing.
         // PASTE, its base chord Ctrl+P's name, its second line the hold's
-        // Ctrl+Shift+P, the state paste ("their state", the resets'). The
+        // Ctrl+Shift+P, the state paste (architect 2026-12-02: "Paste State",
+        // dry, no "their"). The
         // two pastes share one ladder (phase_reset_paste_actionable), so where
         // the plain paste acts the state paste does too and the overload has
         // no arm: the line drops nowhere, and stays on a greyed key, where
@@ -15797,7 +15798,7 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         case RedesignButton::IconCopyPhaseResets:
             return {"Copy Phase Resets", nullptr};
         case RedesignButton::IconPastePhaseResets:
-            return {"Paste Phase Resets", "Hold to paste their state"};
+            return {"Paste Phase Resets", "Hold to paste state"};
         // TOGGLE VALUE DRAG (architect 2026-10-11), the verb group's EIGHTH
         // and last (after Add to Selection), a lamp — the hint NAMES THE
         // TOGGLE, Add to Selection's shape. ONE LINE: it admits no modifier.
