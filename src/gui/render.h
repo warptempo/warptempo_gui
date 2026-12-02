@@ -2558,7 +2558,7 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // leaves a gap transparent, so the canvas's fill shows through it and the cold
 // frame before the first plate shows the same ground; the plate's own use of
 // the ground is its blend target alone (word2, GuiCanvasSink::plate), the lit
-// ink's, and it paints no gap with it. The one record that
+// ink's (a dark plate's records carry none), and it paints no gap with it. The one record that
 // recolors a plate pixel after the plate's is THE SWEEP HIGHLIGHT, the
 // list's last, while a sweep's pointer is down (paint_sweep_highlight,
 // architect 2026-11-12): a state layer over the gaps and the set
@@ -2590,7 +2590,8 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // family of bars in the plate's shader did not finish on the GPU inside the
 // 22.2 ms beat (kFrameBeat, platform_android.cpp), where the one family the
 // dark picture draws does; the lit picture runs the dark one's shader
-// path to the letter.
+// path to the letter, the color's work alone added (the dark plate skips it,
+// kListFragmentShader's head, THE DARK ARM).
 // NULL (the dark lamp) draws the raw bar in the ink at scale 1, its tips the
 // raw interval's least and greatest (get_peak_range's), under the same
 // contour, grow and coverage.
@@ -2639,8 +2640,10 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // widest ink-to-ground distance. THE BAR STAYS OPAQUE: the tint is the color
 // word alone, the coverage and the alpha the shape's as before, so nothing
 // under the plate shows through a quiet bar. DARK carries share 0 on every
-// bar: the full ink, the picture the untinted one byte for byte (the shader's
-// mix is exact at 0, kListFragmentShader's head). What stays out: a shade by
+// bar and its records carry no ground (GuiCanvasSink::plate): the shader
+// takes the ink's word with none of the color's work, the picture the
+// untinted one byte for byte (architect 2026-12-02, "on principle";
+// kListFragmentShader's head, THE DARK ARM, which owns the proof). What stays out: a shade by
 // any other reading, a tint color of its own or a hue mapping, a plotted
 // curve, a stepped tone (waveform_gain.h's ruled-out list).
 //
@@ -2654,7 +2657,8 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // and a rounding), and, outside the one-working-column arm that reuses the
 // scale's g, one more gain lookup (waveform_gain_at at the bar's center
 // source frame, the curve's interpolation, no peak data); dark adds
-// nothing. No second plate. The share rides the kept store's entries and is
+// nothing, and on the GPU a dark plate does none of the color's work (THE
+// DARK ARM, kListFragmentShader's head). No second plate. The share rides the kept store's entries and is
 // keyed by the gain fingerprint (waveform_gain_fingerprint flips with the
 // lamp and the derivation's version), the ground by its own field of the
 // publication's fingerprints, live, pending and supersede (WaveformCache

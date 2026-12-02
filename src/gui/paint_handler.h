@@ -154,15 +154,18 @@ struct WaveformCache {
     uint32_t fp_ink = 0;
     // THE GROUND the live plate's lit ink is blended toward (the
     // `waveform_canvas` tone, waveform_plate_ground, render.h's THE VISUAL
-    // MAGNIFICATION): the sink writes its word beside the ink's, so it rides
-    // the plate BY FIELD the same way.
+    // MAGNIFICATION): the sink writes its word beside the ink's on a lit
+    // plate's records (a dark plate's carry 0, GuiCanvasSink::plate), so it
+    // rides the plate BY FIELD the same way.
     uint32_t fp_ground = 0;
     // THE GAIN FIELD the live pixels were rendered under — the derived
     // curve's version where the picture is magnified, 0 where the gate answers
     // flat (waveform_gain_fingerprint, warp_frame_map_view.h, which owns that
     // rule). A FINGERPRINT FIELD in its own right, keyed directly like the
     // divider's height: the gain is an input to the tip mapping and the lit
-    // ink's share alone, so nothing else
+    // ink's share alone (and, read at the draw, whether the plate's records
+    // carry the ground or take the shader's dark arm, GuiCanvasSink::plate),
+    // so nothing else
     // about the plate would move if it changed by itself (the magnification
     // lamp moves no map), and without it a plate rendered at one gain could go
     // on being drawn after the gain changed. The field alone is enough to
@@ -996,13 +999,15 @@ private:
         // renders tips and shares without it.
         uint32_t ink = 0;
         // The plate's GROUND (waveform_plate_ground), likewise a publication
-        // input: the word the shader blends a lit bar's ink toward.
+        // input: the word the shader blends a lit bar's ink toward (a dark
+        // plate's records carry none, GuiCanvasSink::plate).
         uint32_t ground = 0;
         // The waveform PICTURE's gain field (waveform_gain_fingerprint): nonzero
         // means apply the audio's derived curve. It is both the render input
         // and the fingerprint field, exactly like divider_px above: it feeds the
-        // tip mapping and the lit ink's share and nothing else, so nothing else would move if it
-        // changed alone.
+        // tip mapping and the lit ink's share and, once published, the draw's
+        // dark arm (WaveformCache::fp_gain_hash) and nothing else, so nothing
+        // else would move if it changed alone.
         uint64_t gain_hash = 0;
         bool     is_target     = false;
         uint64_t warp_frame_map_hash  = 0;

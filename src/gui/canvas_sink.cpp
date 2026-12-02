@@ -102,13 +102,17 @@ void GuiCanvasSink::blended_rect(double x0, double y0, double x1, double y1,
 // list order (a band's main row, then in the fade band its fine row),
 // either way, the offsets the copy made.
 void GuiCanvasSink::plate(const GuiRect& area, const GuiPlateColumns& columns,
-                          uint32_t ink_rgb, uint32_t ground_rgb) {
+                          uint32_t ink_rgb, uint32_t ground_rgb, bool lit) {
     if (!columns.rendered) return;
     assert(columns.revision != 0);
     const bool copy = columns.revision != list_.plate_revision;
     if (copy) list_.columns.clear();
     const uint32_t ink     = argb32_opaque_word(hex(ink_rgb));
-    const uint32_t ground  = argb32_opaque_word(hex(ground_rgb));
+    // THE LAMP RIDES THE GROUND'S WORD (the record's `word2`, canvas_sink.h):
+    // a lit plate's ground, an opaque word and so never 0; a dark plate's 0,
+    // the shader's dark arm (kListFragmentShader's head).
+    const uint32_t ground  = lit ? argb32_opaque_word(hex(ground_rgb)) : 0u;
+    assert(!lit || ground != 0u);
     const bool     in_band = columns.bar_weight != 1.0f;
     std::size_t offset = 0;
     for (const GuiPlateColumns::Band& b : columns.band) {

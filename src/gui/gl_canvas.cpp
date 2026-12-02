@@ -315,7 +315,24 @@ constexpr const char* kCanvasFragmentShader =
 //     the dilation reads it. AT s = 0 C IS THE INK'S OWN BITS ((ground − ink)
 //     · 0 is ±0, and ink + ±0 is ink for ink >= 0; contracted to fma(ground −
 //     ink, 0, ink) it is ink too; a compiler's mix form ink · 1 + ground · 0
-//     is ink), so a dark plate, every share 0, writes the untinted bytes.
+//     is ink). It is computed ON A LIT PLATE ALONE (THE DARK ARM, next).
+//   * THE DARK ARM (architect 2026-12-02, "I felt no cost but I think we
+//     should do it on principle": a per-plate switch, exact): the record's
+//     second word is the plate's lamp and its ground at once — a lit plate's
+//     the ground's opaque word, never 0 (its alpha byte 255,
+//     argb32_opaque_word), a dark plate's 0 (GuiCanvasSink::plate, from the
+//     published plate's gain field) — and where it is 0 THE COLOR IS THE INK'S
+//     WORD, word_rgb(v_words.x), with none of the color's work: no center
+//     placed (px_u), no bracket selected, no share fetched or mixed. EXACT,
+//     THE DARK PICTURE BYTE FOR BYTE THE ONE bar_rgb GAVE: a dark plate's
+//     every share is 0 (the producer writes none, render.h's
+//     WaveformColumnRows::tint), so bar_rgb's s was +0 there ((0 + 0 · f) /
+//     16384 with f finite) and C the ink's own bits (above); the arm puts
+//     that same word, by the same word_rgb, where the computation put it, and
+//     the coverage, the certificates and the composite read nothing of
+//     either. A FLAT VALUE OF THE RECORD, so the branch is uniform across an
+//     instance; ONE WORD A RECORD, so a fade band's two rows (rung_px twice)
+//     take the same arm. The lit plate runs every operation as before.
 //   * THE COLOR'S SELECTS (px_u, ec; the proof of their range, stated once
 //     here): the color reads the own bars through ec = floor(px_u) − jF,
 //     two selects among them (own0 .. own2 in the uniform arm, own0 .. own3
@@ -353,7 +370,7 @@ constexpr const char* kCanvasFragmentShader =
 //     alone, its ink tinted by its share (architect 2026-12-02, "no inner
 //     core ever"; render.h's THE VISUAL MAGNIFICATION owns the rule and its
 //     measured reason), so the lit plate runs every path of this rule as the
-//     dark one does.
+//     dark one does, the color's work alone added (THE DARK ARM).
 //   * THE EXACT FAST PATHS (2026-10-31: smooth coarse zoom and pan
 //     outranks everything but the picture's bytes, which these paths leave untouched — each is a SUFFICIENT
 //     certificate, a provable subset of the rule above, every pixel's word
@@ -438,9 +455,11 @@ constexpr const char* kCanvasFragmentShader =
 //   2026-11-15): AT THE DISCARD, the support's bars — NU fetches in the one
 //   branch-free loop, the hull, the three own bars and the walk's two seeds
 //   out of it — and 3 places (jA, jB and jF); AT THE OPAQUE INTERSECTION,
-//   beside those, THE COLOR — the pixel center's place (one more divide),
-//   its floor, two selects among the own bars, the share's mix and the
-//   color's (no fetch but at the row's two ends), 4 places; AT AN OPAQUE
+//   beside those, THE COLOR — on a lit plate the pixel center's place (one
+//   more divide), its floor, two selects among the own bars, the share's mix
+//   and the color's (no fetch but at the row's two ends), 4 places; on a dark
+//   plate the ink's word alone (THE DARK ARM), 3 places, and every count
+//   below one fewer; AT AN OPAQUE
 //   WORD BY THE CERTIFICATES, the four own subcolumns' places beside, 8 in
 //   all, and the gated sub_fulls; ON THE ROAD, past the fast paths, the
 //   walk's NO places beside the 8, in
@@ -454,7 +473,7 @@ constexpr const char* kCanvasFragmentShader =
 //   fetches a fragment, and on the road the steps of j0 across the support
 //   more, floor((NO − 1) / (4p)) or one over it — then the dilation. No
 //   erosion. At GROW 4 (NO 12): 3, 4, 8 and
-//   20 places, NU 5.
+//   20 places lit, 3, 3, 7 and 19 dark, NU 5.
 //   Whether a plate frame holds the beat — two refreshes of the pinned
 //   90 Hz panel, 22.2 ms (kFrameBeat, platform_android.cpp, its
 //   measurement of 2026-11-16 there) — on the tablet is measured there
@@ -503,7 +522,8 @@ constexpr const char* kCanvasFragmentShader =
 //       5. A discard returns vec4(0.0) and a word written and returned is
 //          returned; `bases` stays the global, the two calls run one after
 //          the other, and each writes every slot it reads.
-//       6. THE COLOR is the row's own: bar_rgb over its own bars' shares,
+//       6. THE COLOR is the row's own on a lit plate (a dark plate's is the
+//          ink's word in both rows, THE DARK ARM): bar_rgb over its own bars' shares,
 //          the center's lower bracket jF + ec with ec in 0 .. eL (px_u's
 //          numerator lies between the pixel's first and last subcolumns'),
 //          so each row's picture wears its own bars' tint and the weight
@@ -548,8 +568,9 @@ constexpr const char* kCanvasFragmentShader =
 //     §18: under his pen on 2026-12-02, the lamp dark — the one family of
 //     bars this rule draws on either lamp — 15.2 and 14.4 ms a frame mean,
 //     98.8 % and more of frames on their stamp; both runs are the dark
-//     picture of builds that wrote no ink share, a baseline for the lit
-//     plate's frames with the share, which are unmeasured).
+//     picture of builds that wrote no ink share and did no color work, as
+//     THE DARK ARM does none, a baseline for the lit plate's frames with the
+//     share, which are unmeasured).
 //   * WHAT IS PROMISED (architect 2026-11-15: the per-pixel divide with
 //     the blend's shader work, "I agree to both your points there").
 //     NOTHING OF THE TRUTH IS SPENT IN THIS SHADER: every
@@ -576,15 +597,17 @@ constexpr const char* kCanvasFragmentShader =
 //     SLOWER on the tablet's compiler (the lit fade pan 10.2 ms against
 //     9.3 ms a frame, post-to-acquire, 2026-11-14), so each bracket is
 //     located where it is needed.
-// A word is cairo's 0xAARRGGBB with A = 255, written as (R, G, B, 1) at
+// A word is cairo's 0xAARRGGBB with A = 255 (but a dark plate's second word,
+// 0, THE DARK ARM, and the tint's, its percent), written as (R, G, B, 1) at
 // k / 255 per channel for every record but the plate and the tint, which the
 // RGBA8 framebuffer stores as k — the texture triangle's own channel order.
-// THE PLATE writes the pixel's computed color, the mix of its ink's and its
-// ground's words by the pixel's share (RGB mixing, the head's THE BAR'S
-// COLOR AT THE PIXEL), at alpha 1 where its coverage is full and that color
-// scaled by the coverage with the coverage as alpha on the fringe (coverage
-// mixing, the composite); at share 0, every dark pixel, the color is the ink
-// word itself. THE TINT writes its word at its percent alone.
+// THE PLATE writes the pixel's computed color — on a lit plate the mix of its
+// ink's and its ground's words by the pixel's share (RGB mixing, the head's
+// THE BAR'S COLOR AT THE PIXEL), the ink word itself at share 0; on a dark
+// plate the ink word itself (THE DARK ARM) — at alpha 1 where its coverage is
+// full and that color scaled by the coverage with the coverage as alpha on
+// the fringe (coverage mixing, the composite). THE TINT writes its word at
+// its percent alone.
 // Primitives write in instance order (GL's primitive order
 // within a draw), so a later record overwrites an earlier one, or blends
 // over it (the plate's fringe, the tint), the paint order; under the blend
@@ -689,7 +712,9 @@ constexpr const char* kListFragmentShader =
     "    return ((float(i) + 0.5) - x0) / p;\n"
     "}\n"
     // THE BAR'S COLOR AT THE PIXEL (the head's composite; render.h's THE
-    // VISUAL MAGNIFICATION): the share the linear mix of the two bars whose
+    // VISUAL MAGNIFICATION), ASKED ON A LIT PLATE ALONE (the ground's word
+    // nonzero; a dark plate takes the head's THE DARK ARM and never calls
+    // it): the share the linear mix of the two bars whose
     // centers bracket the pixel's center, a and b at f between them (j a's
     // index); an absent bracket takes its neighbor's share, and with both
     // absent the nearer end bar's share is fetched: a color rule, the end
@@ -698,7 +723,7 @@ constexpr const char* kListFragmentShader =
     // bracket exists, base_bits; farther out there is none). The color is
     // the ink plus (the ground less the ink) times the share: at share 0 the
     // ink's own bits (x · 0 is ±0 and ink + ±0 is ink; contracted, fma(d, 0,
-    // ink) is ink too).
+    // ink) is ink too), so a lit bar at x1 wears the dark arm's very word.
     "vec3 bar_rgb(ivec4 a, ivec4 b, float f, int j, int n, int row) {\n"
     "    float sa = float(a.z);\n"
     "    float sb = float(b.z);\n"
@@ -859,16 +884,23 @@ constexpr const char* kListFragmentShader =
     "    }\n"
     "    bool reach = yhi >= tmin - GROW && ylo <= bmax - 1 + GROW;\n"
     "    if (!reach) return vec4(0.0);\n"
-    // THE BAR'S COLOR AT THE PIXEL (bar_rgb), past the discard: the
+    // THE BAR'S COLOR AT THE PIXEL, past the discard: on a dark plate (the
+    // ground's word 0, one word for both rows of the record) the ink's word,
+    // no color work (the head's THE DARK ARM); on a lit one bar_rgb, the
     // center's lower bracket jF + ec, ec in 0 .. eL, both brackets own bars
     // the support's loop wrote (the head's THE COLOR'S SELECTS owns the
     // proof).
-    "    float uc = px_u(i, x0, p);\n"
-    "    float flc = floor(uc);\n"
-    "    int ec = int(flc) - jF;\n"
-    "    vec3 rgb = bar_rgb((ec == 0) ? own0 : ((ec == 1) ? own1 : own2),\n"
-    "                       (ec == 0) ? own1 : ((ec == 1) ? own2 : own3),\n"
-    "                       uc - flc, int(flc), n, row);\n"
+    "    vec3 rgb;\n"
+    "    if (v_words.y == 0u) {\n"
+    "        rgb = word_rgb(v_words.x);\n"
+    "    } else {\n"
+    "        float uc = px_u(i, x0, p);\n"
+    "        float flc = floor(uc);\n"
+    "        int ec = int(flc) - jF;\n"
+    "        rgb = bar_rgb((ec == 0) ? own0 : ((ec == 1) ? own1 : own2),\n"
+    "                      (ec == 0) ? own1 : ((ec == 1) ? own2 : own3),\n"
+    "                      uc - flc, int(flc), n, row);\n"
+    "    }\n"
     // THE OPAQUE INTERSECTION over the bars jF .. jF + eL + 1, eL the last
     // own subcolumn's e (0, 1 or 2), by `holds`; the proof is the head's
     // (the arm's order, (b), and the blend arm's item 3).
@@ -990,15 +1022,21 @@ constexpr const char* kListFragmentShader =
     // intersection, by the own bars alone; then (c) the full pixel by the own
     // subcolumns, the ink opaque.
     "        if (!reach) discard;\n"
-    // THE BAR'S COLOR AT THE PIXEL (bar_rgb), past the discard: the
-    // center's lower bracket jF + ec, ec 0 or 1 at a px or more a bar, both
-    // brackets own bars the support's loop wrote (the head's THE COLOR'S
-    // SELECTS owns the proof).
-    "        float uc = px_u(i, v_bars.x, v_bars.y);\n"
-    "        float flc = floor(uc);\n"
-    "        int ec = int(flc) - jF;\n"
-    "        vec3 rgb = bar_rgb((ec == 0) ? own0 : own1, (ec == 0) ? own1 : own2,\n"
-    "                           uc - flc, int(flc), n, row);\n"
+    // THE BAR'S COLOR AT THE PIXEL, past the discard: on a dark plate (the
+    // ground's word 0) the ink's word, no color work (the head's THE DARK
+    // ARM); on a lit one bar_rgb, the center's lower bracket jF + ec, ec 0
+    // or 1 at a px or more a bar, both brackets own bars the support's loop
+    // wrote (the head's THE COLOR'S SELECTS owns the proof).
+    "        vec3 rgb;\n"
+    "        if (v_words.y == 0u) {\n"
+    "            rgb = word_rgb(v_words.x);\n"
+    "        } else {\n"
+    "            float uc = px_u(i, v_bars.x, v_bars.y);\n"
+    "            float flc = floor(uc);\n"
+    "            int ec = int(flc) - jF;\n"
+    "            rgb = bar_rgb((ec == 0) ? own0 : own1, (ec == 0) ? own1 : own2,\n"
+    "                          uc - flc, int(flc), n, row);\n"
+    "        }\n"
     // THE OPAQUE INTERSECTION (architect 2026-11-14), by `holds`, over the
     // three bars from jF, before any own subcolumn is placed; the proof is
     // the head's (the arm's order, (b)).

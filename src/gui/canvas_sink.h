@@ -109,7 +109,8 @@
 // WHAT EACH RECORD WRITES, the rules the GPU's draw keeps: a rect writes its
 // word on its cells; the plate writes, per cell, the
 // premultiplied source of its color — the ink blended toward the ground by
-// the cell's share of the bars' tint, the ink itself where the share is 0 —
+// the cell's share of the bars' tint on a lit plate, the ink itself where the
+// share is 0 and on every cell of a dark plate —
 // at its grown bars' coverage, the alpha that coverage (kListFragmentShader's
 // head the rule) — rasterized from render_waveform_columns' tips (render.h,
 // the plate's one producer: one pair of tips and one share a BAR, the bars anchored to the audio and drawn
@@ -119,7 +120,8 @@
 // blend, architect 2026-11-15;
 // the algorithm kListFragmentShader's) and blended source-over
 // under the GL blend: where the coverage is full the computed color at alpha 1
-// (the ink's word itself where the cell's share is 0, else the per-pixel mix
+// (the ink's word itself on a dark plate and where the cell's share is 0,
+// else the per-pixel mix
 // of the two words, which may differ from either), and nothing where no bar
 // covers and the canvas shows; THE TINT writes, per cell of its rect, the
 // premultiplied source of its word at its alpha a — word2 / 100 times the
@@ -157,8 +159,13 @@
 // rounding), the pixel the main row's picture mixed toward the fine row's
 // by the weight — the four fine members 0 on every other record — `origin`
 // the plate's row 0 (the canvas's first row), `word` the ink and `word2`
-// THE GROUND the lit ink is blended toward (render.h's THE VISUAL
-// MAGNIFICATION; waveform_plate_ground), nothing where no bar covers. A PLATE WHOSE TRANSFORM ALONE
+// THE PLATE'S LAMP AND GROUND IN ONE WORD (architect 2026-12-02, "on
+// principle": the dark picture skips the color's arithmetic): on a plate
+// rendered LIT, THE GROUND the lit ink is blended toward (render.h's THE
+// VISUAL MAGNIFICATION; waveform_plate_ground), an opaque word, never 0; on
+// a plate rendered DARK, 0, which no opaque word is, and the shader takes
+// the ink's word with no color work (kListFragmentShader's head, THE DARK
+// ARM); nothing where no bar covers. A PLATE WHOSE TRANSFORM ALONE
 // MOVED changes nearly every pixel it draws, so it owes the canvas's
 // damage like any other change of the plate — every publication of a plate
 // declares it (waveform_cache.cpp's two publication roads), and the
@@ -341,8 +348,11 @@ GuiCanvasDrawList& gui_canvas_frame();
 // stands); plate the cache's
 // published plate at `area` from its `columns` (not rendered: nothing),
 // `ink_rgb` and `ground_rgb` the published ink's and ground's sRGB words
-// (waveform_plate_ink, waveform_plate_ground), the grow the seat's
-// (plate_grow);
+// (waveform_plate_ink, waveform_plate_ground) and `lit` whether the published
+// plate was rendered magnified (its gain field nonzero, WaveformCache::
+// fp_gain_hash: a fact of the plate last published, not of the live lamp),
+// the ground's word written only on a lit plate's records (`word2` above),
+// the grow the seat's (plate_grow);
 // blended_rect one Tint record blending THE REAL RECT [x0, x1) x [y0, y1)
 // (surface px, doubles) toward `toward` (an authored color, the rects'
 // word) at `percent` whole percent (at most 100)
@@ -355,7 +365,7 @@ public:
     explicit GuiCanvasSink(GuiCanvasDrawList& list);
     void rects(std::span<const GuiRect> rs, GuiColor color);
     void plate(const GuiRect& area, const GuiPlateColumns& columns,
-               uint32_t ink_rgb, uint32_t ground_rgb);
+               uint32_t ink_rgb, uint32_t ground_rgb, bool lit);
     void blended_rect(double x0, double y0, double x1, double y1,
                       GuiColor toward, int percent);
 
