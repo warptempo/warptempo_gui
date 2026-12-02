@@ -332,6 +332,7 @@ bool render_waveform_columns(GuiRect area,
                              int channel,
                              const WaveformBasis& basis,
                              const WaveformGainCurve* gain_or_null,
+                             int dim_percent,
                              int plate_w,
                              int plate_h,
                              const std::vector<WarpFrameMapSegment>* warp_frame_map,
@@ -567,13 +568,13 @@ bool render_waveform_columns(GuiRect area,
     // the neighbors a column's picture reads are the GPU's business.
     std::vector<BarTips> col_tips(static_cast<size_t>(area.w));
     // THE LIT INK'S SHARE of each bar (render.h's THE VISUAL MAGNIFICATION:
-    // the leveler's gain alone, its lift times kWaveformLitTintPercent, in
+    // the leveler's gain alone, its lift times the dim's percent, in
     // kWaveformTintUnit), 0 on every dark bar.
     std::vector<int> col_tint(static_cast<size_t>(area.w), 0);
-    const auto tint_of = [](double gain) {
+    const auto tint_of = [dim_percent](double gain) {
         return static_cast<int>(std::nearbyint(
             waveform_gain_lift(gain) *
-            static_cast<double>(kWaveformLitTintPercent * kWaveformTintUnit) /
+            static_cast<double>(dim_percent * kWaveformTintUnit) /
             100.0));
     };
 
@@ -2670,9 +2671,9 @@ namespace {
     // render.h: written on the UI thread before the loop thread exists, read
     // on it after); 0 until it is sent.
     int    g_display_density_percent = 0;
-    // THE SEAT BELOW STARTS AT CONSTRUCTION STATE (its k…Default constant,
-    // device_config.h), which gui_main's startup seeding overwrites from the
-    // read config before the first layout; it is no first-run value — the
+    // THE TWO SEATS BELOW START AT CONSTRUCTION STATE (each its k…Default
+    // constant, device_config.h), which gui_main's startup seeding overwrites from the
+    // read config before the first layout; neither is a first-run value — the
     // shipped first-run value is the defaults file's (device_config.h's THE
     // FIRST-RUN VALUES, 2026-11-09).
     // THE WAVEFORM PLATE'S GROW in quarters of a device px (render.h's
@@ -2680,7 +2681,15 @@ namespace {
     // set_waveform_grow_quarters from gui_main's start (the device config)
     // and the settings editor's `waveform_grow=` commit.
     int    g_waveform_grow_quarters = kWaveformGrowDefaultQuarters;
+    // THE LIT INK'S DIM, a whole percent (render.h's `waveform_dim` seat, a
+    // tuning key), set by set_waveform_dim_percent from gui_main's start
+    // (the device config) and the settings editor's `waveform_dim=` commit.
+    int    g_waveform_dim_percent = kWaveformDimDefaultPercent;
 } // namespace
+// THE DIM'S TOP KEEPS A SHARE INSIDE ITS UNIT (render.h's kWaveformTintUnit:
+// a share at most the unit fits the bounds texture's 16-bit component).
+static_assert(kWaveformDimMinPercent >= 0 && kWaveformDimMaxPercent <= 100,
+              "the waveform_dim key's share stays within its unit");
 // A QUARTER OF A DEVICE PX IS ONE SUBCELL: the key's lattice is the grid's,
 // so the seat's number is the plate shader's GROW with no conversion.
 static_assert(kWaveformGrowQuartersPerPx == kWaveformSubcells,
@@ -2713,6 +2722,10 @@ void   set_waveform_grow_quarters(int quarters) {
     g_waveform_grow_quarters = quarters;
 }
 int    waveform_grow_quarters() { return g_waveform_grow_quarters; }
+void   set_waveform_dim_percent(int percent) {
+    g_waveform_dim_percent = percent;
+}
+int    waveform_dim_percent() { return g_waveform_dim_percent; }
 
 int    gui_scale_percent() { return g_gui_scale_percent; }
 double gui_scale_factor()  {

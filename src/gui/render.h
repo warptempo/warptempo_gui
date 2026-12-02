@@ -854,6 +854,28 @@ double gui_scale_factor();
 void set_waveform_grow_quarters(int quarters);
 int  waveform_grow_quarters();
 
+// THE LIT INK'S DIM, THE `waveform_dim` KEY'S SEAT (architect 2026-12-02:
+// "just build a key, config key, and let me tune the dimness"; the grammar
+// device_config.h's parse_waveform_dim, the rule at THE LIT INK FOLLOWS THE
+// MAGNIFICATION below): the live share at the gain's ceiling, A WHOLE
+// PERCENT of the way from the plate's ink toward the canvas's ground, in
+// [kWaveformDimMinPercent, kWaveformDimMaxPercent]. READ ON THE GUI THREAD
+// ALONE, by the plate's gain field (waveform_gain_fingerprint,
+// warp_frame_map_view.h), which carries it while MAGNIFY is lit: the field
+// is the plate's render input and its fingerprint field at once, so the
+// percent reaches the producer (render_waveform_columns' `dim_percent`)
+// through the job's snapshot of the field on either route, and a plate or a
+// kept bar made at another percent is never shown under this one. The scale
+// seat's shape — file-scope state in render.cpp, pushed by gui_main's
+// startup read of the device config before the window exists and by the
+// settings editor's `waveform_dim=` value list's tap
+// (GuiInputHandler::apply_waveform_dim, which re-renders a lit plate at
+// once). The construction state is 40 (kWaveformDimDefaultPercent), the
+// first-run value the shipped defaults file's. A TUNING KEY: when the
+// number settles, this pair becomes a constexpr again.
+void set_waveform_dim_percent(int percent);
+int  waveform_dim_percent();
+
 // THE PLATE'S FADE START (architect 2026-11-14; THE FLOOR, THE WHOLE
 // DOUBLING: "Wouldn't it be better to have a continuous fade motion"; THE
 // NUMBER, architect 2026-11-22: "one is the ideal and it works well"): F,
@@ -2605,11 +2627,14 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // leveler's gain g ALONE (waveform_gain_at, the slow curve: a centered 3 s
 // window on 0.1 s hops; the expander's multiplier E is the picture's
 // sharpening and plays no part), its lift waveform_gain_lift(g) (the gain's
-// dB over the ceiling's, 0 at x1, 1 at the cap), times
-// kWaveformLitTintPercent. THE INK AT A PIXEL IS THE PLATE'S INK BLENDED
+// dB over the ceiling's, 0 at x1, 1 at the cap), times THE DIM, the
+// `waveform_dim` key's whole percent (waveform_dim_percent above, handed to
+// the producer as `dim_percent`; architect 2026-12-02, his to tune on the
+// glass). THE INK AT A PIXEL IS THE PLATE'S INK BLENDED
 // TOWARD THE CANVAS'S GROUND by that share, mix(ink, ground, share): a loud
-// passage (x1) wears the full ink, the quietest (the cap)
-// kWaveformLitTintPercent of the way toward the ground. TOWARD THE GROUND
+// passage (x1) wears the full ink, the quietest (the cap) the dim's percent
+// of the way toward the ground, at most kWaveformDimMaxPercent so the
+// quietest bar never takes the ground's own color. TOWARD THE GROUND
 // AND NOT TOWARD A HUE (his words: "yes, we could have the ink blended
 // towards the canvas. Not an M3 rule, but the canvas is ours"): the dim is
 // the same ink's contrast against the ground it stands on, so the picture
@@ -2660,7 +2685,7 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // nothing, and on the GPU a dark plate does none of the color's work (THE
 // DARK ARM, kListFragmentShader's head). No second plate. The share rides the kept store's entries and is
 // keyed by the gain fingerprint (waveform_gain_fingerprint flips with the
-// lamp and the derivation's version), the ground by its own field of the
+// lamp, the derivation's version and, lit, the dim's percent), the ground by its own field of the
 // publication's fingerprints, live, pending and supersede (WaveformCache
 // fp_ground), never of the kept store's key, the producer not reading it.
 //
@@ -2796,23 +2821,22 @@ struct WaveformColumnRows {
     int top, bot;
     int tint = 0;   // THE LIT INK'S SHARE in kWaveformTintUnit (THE VISUAL MAGNIFICATION above); 0 dark
 };
-// THE LIT INK'S SHARE AT THE GAIN'S CAP, a whole percent (architect
-// 2026-12-02; THE VISUAL MAGNIFICATION above owns the rule). WHY 40: his
-// reference piece's magnification falls in two clusters, about half within
-// 6 dB of none and about a third at 12 to 18 dB; at 40 the clusters stand
-// about 5 % and 25 % of the way toward the ground, a difference his eye
-// separates at a glance, while the quietest bar keeps 60 % of the ink's
-// contrast against the ground ("It really could be quite subtle"). UNDER
-// TUNING ON HIS GLASS, no key for now ("let's not even bother with that
-// right now").
-inline constexpr int kWaveformLitTintPercent = 40;
+// THE LIT INK'S SHARE AT THE GAIN'S CAP is the `waveform_dim` key's whole
+// percent (waveform_dim_percent above; the domain and its top at
+// device_config.h's parse_waveform_dim; THE VISUAL MAGNIFICATION above owns
+// the rule). WHAT A PERCENT DOES: his reference piece's magnification falls
+// in two clusters, about half within 6 dB of none and about a third at 12
+// to 18 dB, so at the default 40 the clusters stand about 5 % and 25 % of
+// the way toward the ground while the quietest bar keeps 60 % of the ink's
+// contrast against the ground; a larger percent spreads them in proportion.
 // THE SHARE'S FIXED-POINT UNIT, 1 / kWaveformTintUnit of the way from the
 // ink to the ground (its reason stated once, at the bounds texture's texel
 // layout, GuiGlCanvas::upload_list; the shader spells it as a literal,
-// gl_canvas.cpp's static_assert).
+// gl_canvas.cpp's static_assert). A share is at most the unit itself (a
+// percent at most 100, render.cpp's assert on the key's top), so it fits
+// the texture's 16-bit component.
 inline constexpr int kWaveformTintUnit = 16384;
-static_assert(kWaveformLitTintPercent >= 0 && kWaveformLitTintPercent <= 100 &&
-                  kWaveformTintUnit <= 32767,
+static_assert(kWaveformTintUnit <= 32767,
               "a share fits the bounds texture's 16-bit component");
 // ONE CHANNEL BAND'S COLUMNS as render_waveform_columns produced them: the
 // region the bounds cover, the plate's device rows [y_lo, y_hi) and THE
@@ -2941,12 +2965,14 @@ struct WaveformKeptBars {
     }
 };
 // THE COLUMN BOUNDS' ONE PRODUCER (2026-10-13; the contract is THE PLATE'S
-// RENDER above): `area`, `col0`, the basis, the gain and the map, and the
-// size the band is clamped to (plate_w columns — the stored bars' count —
-// by plate_h device rows). The ink and the ground are no input: they ride the
+// RENDER above): `area`, `col0`, the basis, the gain, the dim and the map,
+// and the size the band is clamped to (plate_w columns — the stored bars'
+// count — by plate_h device rows). The ink and the ground are no input: they ride the
 // plate's publication (THE INK above). EVERY COLUMN IS ONE BAR, LAMP LIT OR DARK:
-// lit, the leveled bar alone, its ink's share written beside its tips;
-// dark, share 0 (THE VISUAL MAGNIFICATION above owns the rule and its
+// lit, the leveled bar alone, its ink's share written beside its tips, the
+// lift times `dim_percent` (the `waveform_dim` key's percent as the job's
+// gain field carries it, waveform_gain_field_dim_percent); dark, share 0 and
+// `dim_percent` unread (THE VISUAL MAGNIFICATION above owns the rule and its
 // reason).
 // False where it refuses — a degenerate area, basis
 // or pyramid, or a band that misses the plate — `out` then unspecified.
@@ -2959,6 +2985,7 @@ bool render_waveform_columns(GuiRect area,
                              int channel,
                              const WaveformBasis& basis,
                              const WaveformGainCurve* gain_or_null,
+                             int dim_percent,
                              int plate_w,
                              int plate_h,
                              const std::vector<WarpFrameMapSegment>* warp_frame_map,

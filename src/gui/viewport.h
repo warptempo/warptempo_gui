@@ -165,10 +165,12 @@ struct Viewport {
     //    total change (a preview completion) live here.
     //  - THE PLATE'S OWN GAIN. The gain is the continuous curve derived from
     //    the source at load (GuiAudio::gain_curve), and the plate's gain
-    //    field (waveform_gain_fingerprint, warp_frame_map_view.h) has ONE
-    //    LIVE INPUT, the MAGNIFICATION LAMP, whose one
-    //    setter (GuiInputHandler::set_show_waveform_magnification, the one
-    //    caller of kick_waveform_sync_if_gain_changed) takes the before/after
+    //    field (waveform_gain_fingerprint, warp_frame_map_view.h) has TWO
+    //    LIVE INPUTS, the MAGNIFICATION LAMP and, while it is lit, THE LIT
+    //    INK'S DIM (the `waveform_dim` key, 2026-12-02), whose one setters
+    //    (GuiInputHandler::set_show_waveform_magnification and
+    //    GuiInputHandler::apply_waveform_dim, the two callers of
+    //    kick_waveform_sync_if_gain_changed) take the before/after
     //    kick below. The S/T flip leaves the gain field as it stands (the
     //    lamp governs both audio views); its plate re-renders through the
     //    fingerprint's target bit and warp-map hash and its own unconditional
@@ -176,8 +178,8 @@ struct Viewport {
     //    a marker gesture owes the plate nothing on the gain's account.
     //    A gain change dirties the plate fingerprint
     //    BY FIELD — the tick's async backstop would repaint it a frame
-    //    late with no kick of its own, and the lamp takes the kick so the
-    //    new gain lands in the frame its press does. A gain-only change is a
+    //    late with no kick of its own, and the lamp and the dim take the
+    //    kick so the new gain lands in the frame their press does. A gain-only change is a
     //    plate CONTENT change with no geometry behind it, so the reclamp below
     //    is a pure no-op for it. It touches no audio: the gain is the
     //    picture's.

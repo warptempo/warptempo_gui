@@ -272,14 +272,15 @@ std::string GuiSettingsEditor::setting_value(const std::string& key) const {
 }
 
 // THE VALUE LISTS' ROWS (the domains at the declaration). Each arm is
-// its key's own domain owner read whole — the grow's quarters — with every
+// its key's own domain owner read whole — the grow's quarters, the dim's
+// steps — with every
 // value in the writer's spelling, so
 // the row the tap commits is a value the key's grammar takes byte for byte
 // and the live value's row is found by a byte compare. A
 // row's text carries NO UNIT (architect 2026-10-28 night: "the units are not
 // present in the setup main page, so let's remove it from the lists.
 // consistent with linux unitless values (ffmpeg, etc)"): it is the value as
-// the config and the page's own `key=value` row spell it, `1.25`, the unit
+// the config and the page's own `key=value` row spell it, `1.25`, `40`, the unit
 // living in the key's name and its grammar alone.
 std::vector<std::string> GuiSettingsEditor::value_choices(
         const std::string& key) const {
@@ -287,6 +288,10 @@ std::vector<std::string> GuiSettingsEditor::value_choices(
     if (key == "waveform_grow") {
         for (int n = kWaveformGrowMinQuarters; n <= kWaveformGrowMaxQuarters; ++n)
             out.push_back(format_waveform_grow(n));
+    } else if (key == "waveform_dim") {
+        for (int n = kWaveformDimMinPercent; n <= kWaveformDimMaxPercent;
+             n += kWaveformDimStepPercent)
+            out.push_back(format_waveform_dim(n));
     } else {
         assert(false && "a key with no value list");
     }
@@ -630,10 +635,11 @@ void GuiSettingsEditor::commit() {
 // (open_project_commit), so a folder under the new path carrying the open
 // project's own name reads as "already open" until a relaunch or a different
 // project is opened first — a rename-by-hand case, accepted.
-// `waveform_grow` (2026-10-31): AT ONCE, live, no card — its arm below.
+// `waveform_grow` (2026-10-31) and `waveform_dim` (2026-12-02): AT ONCE,
+// live, no card — their arms below.
 // The
 // commit is the line editor's commit for the keys whose row opens it,
-// and a list row's tap for the key with a value list
+// and a list row's tap for the keys with a value list
 // (kSettingsValueListKeys, settings_editor.h), whose rows open the list and
 // never the line editor — ONE BODY BEHIND BOTH DOORS (apply_device_setting
 // below).
@@ -641,8 +647,8 @@ void GuiSettingsEditor::commit() {
 // THE LINE'S DOOR (the contract at the declaration): the one body decides,
 // and this door does to the field what the outcome says — the refused field
 // standing as it was, or the editor closed. The key is the open's, one
-// of the line editor's rows (architect 2026-11-19), so the listed key's
-// arm below is reached through the list's door alone.
+// of the line editor's rows (architect 2026-11-19), so the listed keys'
+// arms below are reached through their lists' doors alone.
 bool GuiSettingsEditor::commit_device_setting(const std::string& key,
                                               const std::string& value) {
     switch (apply_device_setting(key, value)) {
@@ -708,6 +714,26 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
             return unchanged();
         app.device_config->waveform_grow_quarters = *quarters;
         input->apply_waveform_grow(*quarters);
+        (void)persist();
+        return applied();
+    }
+
+    // THE LIT INK'S DIM (architect 2026-12-02, a tuning key; render.h's
+    // `waveform_dim` seat): a whole percent in its steps under its one
+    // grammar owner (parse_waveform_dim, device_config.h), APPLIED LIVE AT
+    // THE COMMIT — the live struct, then the one live act
+    // (GuiInputHandler::apply_waveform_dim: the renderer's seat, the lit
+    // plate re-rendered, nothing while Magnify is dark) — and persisted, so
+    // NO CARD: the waveform is the answer. The page opens its VALUE LIST
+    // (19 values, kSettingsValueListKeys), its one door
+    // (recall_gui_setting_value the list's seat).
+    if (key == "waveform_dim") {
+        const std::optional<int> percent = parse_waveform_dim(value);
+        if (!percent) return reject(kWaveformDimGrammarReason);
+        if (*percent == app.device_config->waveform_dim_percent)
+            return unchanged();
+        app.device_config->waveform_dim_percent = *percent;
+        input->apply_waveform_dim(*percent);
         (void)persist();
         return applied();
     }

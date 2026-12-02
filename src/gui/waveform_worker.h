@@ -74,14 +74,17 @@ struct WaveformJob {
     // sink reading the published ink, GuiCanvasSink::plate.)
 
     // THE WAVEFORM'S GAIN FIELD (waveform_gain_fingerprint,
-    // warp_frame_map_view.h, which owns the gate): the derivation's version
-    // while the picture is magnified, 0 while it is flat. It is the job's
+    // warp_frame_map_view.h, which owns the gate and the packing): the
+    // derivation's version and the lit ink's dim while the picture is
+    // magnified, 0 while it is flat. It is the job's
     // WHOLE gain input — the curve itself lives on the audio object beside the
     // peaks pyramid (GuiAudio::gain_curve), immutable once its derivation is
     // ready, so the worker reads it through `audio` below with no owned
     // snapshot; nonzero means apply it, which only a lit lamp does, and the
     // lamp cannot be lit before the curve is ready (the chain is at
-    // GuiAudio::GainDerivation). It is also the FINGERPRINT field
+    // GuiAudio::GainDerivation); the dim's percent the bars' shares are made
+    // at is read out of it (waveform_gain_field_dim_percent), so the worker
+    // reads no GUI-thread seat. It is also the FINGERPRINT field
     // (WaveformCache::fp_gain_hash), which is what keeps a plate from being
     // shown at a gain that is not the live one. PIXELS ONLY: this job
     // produces a picture, and the gain reaches no sample anywhere.
@@ -214,8 +217,10 @@ private:
 // (area_w/area_h/divider_px) and, on the GUI thread's synchronous route
 // alone, the kept bars it is handed (below) — no other shared or
 // main-thread state.
-// The divider's height and the MAGNIFICATION are passed in rather than read off
-// live state so the render touches no scale and no settings state: ALL
+// The divider's height and the MAGNIFICATION — the gain field, lamp and dim
+// at once (`gain_field`, waveform_gain_fingerprint) — are passed in rather
+// than read off live state so the render touches no scale and no settings
+// state: ALL
 // scale-dependent geometry is snapshotted on the GUI thread at dispatch, so
 // the render reads no GUI-thread state. Such a job
 // COMPLETES from its coherent old-geometry snapshot on either reachable
@@ -246,7 +251,7 @@ void render_waveform_to_plate_columns(
     int64_t lattice_origin,
     double  painter_spp,
     int64_t working_column,
-    bool    magnified,
+    uint64_t gain_field,
     const std::vector<WarpFrameMapSegment>* warp_frame_map_or_null,
     WaveformKeptBars* kept_or_null,
     bool     kept_is_target,

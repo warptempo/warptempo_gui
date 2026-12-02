@@ -67,7 +67,7 @@ uint64_t next_plate_revision() {
 const std::vector<WaveformColumnRows>* kept_row(
     WaveformKeptBars& kept, const GuiAudio& audio, int channel, double b,
     long long k, int n, int y, int h, int plate_h, double keep_b,
-    const WaveformGainCurve* gain,
+    const WaveformGainCurve* gain, int dim_percent,
     const std::vector<WarpFrameMapSegment>* warp_frame_map) {
     if (n <= 0) return nullptr;
     const auto keyed_as = [&](const WaveformKeptRow& r, double rung) {
@@ -106,7 +106,8 @@ const std::vector<WaveformColumnRows>* kept_row(
         g.n       = static_cast<int>(count);
         return render_waveform_columns(
                    GuiRect{0, y, g.n, h}, /*col0=*/0, audio, channel,
-                   waveform_bar_basis(g), gain, /*plate_w=*/g.n, plate_h,
+                   waveform_bar_basis(g), gain, dim_percent,
+                   /*plate_w=*/g.n, plate_h,
                    warp_frame_map, kept.scratch) &&
                kept.scratch.whole;
     };
@@ -194,7 +195,7 @@ void render_waveform_to_plate_columns(
     int64_t lattice_origin,
     double  painter_spp,
     int64_t working_column,
-    bool    magnified,
+    uint64_t gain_field,
     const std::vector<WarpFrameMapSegment>* warp_frame_map_or_null,
     WaveformKeptBars* kept_or_null,
     bool     kept_is_target,
@@ -272,17 +273,23 @@ void render_waveform_to_plate_columns(
         dest.fine_x0        = fine.x0;
         dest.fine_pitch     = fine.p;
     }
-    // THE GAIN rides in as one bit from the job snapshot beside the geometry,
-    // for the same reason the divider's height does: the worker must read no live
-    // GUI state. The curve it names is the audio object's own, immutable once
+    // THE GAIN rides in as the job snapshot's gain field beside the geometry
+    // (waveform_gain_fingerprint owns it: the lamp, and lit the dim), for the
+    // same reason the divider's height does: the worker must read no live
+    // GUI state. Nonzero names the curve, the audio object's own, immutable once
     // ready (GuiAudio::gain_curve; a magnified job exists only after the lamp
-    // was lit, which requires the curve to be ready). Both channels take the
-    // one curve. It scales the PICTURE only. With the lamp dark each column is
-    // the raw bar, lit the levelled, expanded bar — the rule is at
+    // was lit, which requires the curve to be ready), and carries the lit
+    // ink's dim (waveform_gain_field_dim_percent), the percent every lit
+    // bar's share is made at. Both channels take the
+    // one curve and the one dim. It scales and tints the PICTURE only. With the lamp dark each column is
+    // the raw bar at share 0, lit the levelled, expanded bar — the rule is at
     // render_waveform_columns' declaration. (The ink and the ground ride the
     // plate's publication, waveform_plate_ink and waveform_plate_ground: no
     // input of the producer.)
-    const WaveformGainCurve* gain = magnified ? &audio.gain_curve() : nullptr;
+    const WaveformGainCurve* gain =
+        gain_field != 0 ? &audio.gain_curve() : nullptr;
+    const int dim_percent =
+        gain_field != 0 ? waveform_gain_field_dim_percent(gain_field) : 0;
     // Each band's area is its row of bars by its own device rows: x and w
     // count BARS (0 .. bars.n, the clamp `plate_w` the same count; the fine
     // row's 0 .. fine.n likewise), y and h the plate's rows.
@@ -327,12 +334,12 @@ void render_waveform_to_plate_columns(
             const std::vector<WaveformColumnRows>* row = kept_row(
                 kept, audio, c, bars.b, bars.k_first, bars.n, ch[c].y,
                 ch[c].h, area_h, /*keep_b=*/fade.in_band ? fine.b : 0.0, gain,
-                warp_frame_map_or_null);
+                dim_percent, warp_frame_map_or_null);
             const std::vector<WaveformColumnRows>* fine_row =
                 row && fade.in_band
                     ? kept_row(kept, audio, c, fine.b, fine.k_first, fine.n,
                                ch[c].y, ch[c].h, area_h, /*keep_b=*/bars.b,
-                               gain, warp_frame_map_or_null)
+                               gain, dim_percent, warp_frame_map_or_null)
                     : nullptr;
             band.stored = row != nullptr &&
                           (!fade.in_band || fine_row != nullptr);
@@ -350,7 +357,8 @@ void render_waveform_to_plate_columns(
         GuiPlateColumns::Band& band = dest.band[c];
         band.stored =
             render_waveform_columns(ch[c], /*col0=*/0, audio, c, basis,
-                                    gain, /*plate_w=*/bars.n, area_h,
+                                    gain, dim_percent, /*plate_w=*/bars.n,
+                                    area_h,
                                     warp_frame_map_or_null,
                                     band.columns) &&
             band.columns.whole;
@@ -358,7 +366,8 @@ void render_waveform_to_plate_columns(
         const GuiRect fine_area{0, ch[c].y, fine.n, ch[c].h};
         band.stored =
             render_waveform_columns(fine_area, /*col0=*/0, audio, c,
-                                    fine_basis, gain, /*plate_w=*/fine.n,
+                                    fine_basis, gain, dim_percent,
+                                    /*plate_w=*/fine.n,
                                     area_h, warp_frame_map_or_null,
                                     band.fine) &&
             band.fine.whole;
@@ -423,7 +432,7 @@ GuiPaintHandler::compute_waveform_render_inputs() const {
     in.ink          = waveform_plate_ink();
     in.ground       = waveform_plate_ground();
     // The waveform PICTURE's gain field — the gate's whole answer off the
-    // magnification lamp (waveform_gain_fingerprint,
+    // magnification lamp and, lit, the dim (waveform_gain_fingerprint,
     // which owns the rule; the `h` view's plate included, it being the live
     // plate) — captured here with the geometry, so the worker reads no live
     // state. It is the fingerprint field, which is what keeps a plate from
@@ -995,7 +1004,7 @@ void GuiPaintHandler::force_synchronous_waveform_rebuild() {
         in.area_w, in.area_h, in.divider_px,
         *in.audio,
         in.vp_start, in.lattice_origin, in.painter_spp,
-        in.working_column, in.gain_hash != 0,
+        in.working_column, in.gain_hash,
         in.warp_frame_map.empty() ? nullptr : &in.warp_frame_map,
         &wf_cache.kept_bars, in.is_target, in.warp_frame_map_hash,
         in.gain_hash);

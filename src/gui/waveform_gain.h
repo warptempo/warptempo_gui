@@ -302,10 +302,12 @@ WaveformLitHull waveform_lit_summary_hull(const WaveformGainCurve& curve, int ch
 // The derivation's identity for the plate fingerprint: bump on any change to
 // the rule above (the lit rule's exact form, architect 2026-11-15: every
 // working column at its own scale, a bar the hull of its columns' magnified
-// samples — THE PAINTER'S RULE; and the lit ink's tint, architect
-// 2026-12-02: waveform_gain_lift and render.h's kWaveformLitTintPercent,
-// whose bars the plate cache holds as it holds their tips). The fingerprint
-// is the version alone: the
+// samples — THE PAINTER'S RULE; and the lit ink's tint's rule, architect
+// 2026-12-02: waveform_gain_lift, whose shares the plate cache holds as it
+// holds their tips). The fingerprint's gain field is the version and, lit,
+// the `waveform_dim` key's live percent beside it (waveform_gain_fingerprint,
+// warp_frame_map_view.h, owns the packing), the percent being the one live
+// number of the rule; nothing else rides with the version: the
 // analysis column, the device's working column handed in by the load, is no
 // fingerprint term, since the plates live in memory, the cache is per
 // project and the column is fixed for its lifetime. The seven

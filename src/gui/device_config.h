@@ -11,7 +11,7 @@
 #include <system_error>
 
 // THE DEVICE CONFIG — the preferences that describe the MACHINE rather than the
-// piece (architect 2026-08-27). Five keys live here and nowhere else,
+// piece (architect 2026-08-27). Six keys live here and nowhere else,
 // EVERY ONE REQUIRED (architect 2026-10-12, his "yes" 2026-10-14; the
 // strictness paragraph below). (No key sizes the GUI: the scale is the
 // display's density, render.h's set_display_density; architect
@@ -51,14 +51,33 @@
 //                            quarter-row tips are device px, while its
 //                            lines are one U (the
 //                            unit, render.h's waveform_line_px) — so the
-//                            waveform needs one key of its own, and the grow
+//                            waveform needs one permanent key of its own,
+//                            and the grow
 //                            is the appropriate one, kept for good because a
 //                            replacement panel may not come at this density
 //                            (the grow is the device-px number whose right
 //                            value depends most on it). The first-run value
 //                            the defaults file's (1 there, his ruling of
 //                            2026-11-04 night at parse_waveform_grow)
-//   lit_lamps=<words>        THE STICKY LAMPS STANDING LIT (architect
+//   waveform_dim=<percent>   THE LIT INK'S DIM AT THE GAIN'S CEILING
+//                            (architect 2026-12-02: "just build a key,
+//                            config key, and let me tune the dimness"; the
+//                            rule at render.h's THE LIT INK FOLLOWS THE
+//                            MAGNIFICATION): how far toward the canvas's
+//                            ground the most-magnified bar's ink is blended
+//                            while MAGNIFY is lit, a WHOLE PERCENT in
+//                            [0, 90] in steps of 5, the bare integer
+//                            (parse_waveform_dim below: `0`, `5`, ...
+//                            `90`); live at the settings editor's commit
+//                            from the settings page's value list's tap
+//                            (GuiInputHandler::apply_waveform_dim, the lit
+//                            plate re-rendered; dark, nothing moves).
+//                            A TUNING KEY: a number still under tuning on
+//                            his glass has a key and a Settings row until
+//                            it settles, then becomes a constexpr of the
+//                            program again. REQUIRED; the first-run value
+//                            the defaults file's (40 there)
+//   lit_lamps=<words>       THE STICKY LAMPS STANDING LIT (architect
 //                            2026-11-24: the lamps "constant when opening a
 //                            project or opening the program", "the modals
 //                            and overlays would be session only"): the words
@@ -91,7 +110,8 @@
 //
 // THAT IS THE WRITER'S ORDER and it is the architect's own (2026-08-30):
 // the three of the projects first (projects_repo, projects_path,
-// last_project), then the display key (`waveform_grow`),
+// last_project), then the two display keys (`waveform_grow`, then
+// `waveform_dim`, 2026-12-02),
 // then the sticky lamps (`lit_lamps`, 2026-11-24), the last. The list above is
 // this file's telling of it and
 // kDeviceConfigKeys (device_config.cpp) is the one the program emits from.
@@ -124,7 +144,7 @@
 // (architect 2026-11-08: "there should be a pipeline in place
 // that snapshots it each time we do an arc … so my settings are durable and
 // git-historied"; the design the planner's on his "I defer to you"): THIS
-// FILE'S OWN GRAMMAR AND KEY ORDER, all five lines, last_project and
+// FILE'S OWN GRAMMAR AND KEY ORDER, all six lines, last_project and
 // projects_path included, its values the tablet's own config as
 // snapshotted — tools/snapshot_device_defaults.sh refreshes it from the
 // tablet at every arc's last commit, and a changed file rides that commit.
@@ -149,7 +169,7 @@
 // CANONICAL REWRITE, load_device_config below, 2026-11-24) and every later
 // commit rewrites it — so any violation is a hand edit, which the
 // two-category rule makes ADVERSARIAL: whole-file schema, EXACTLY the
-// five keys and each at most once, EVERY KEY REQUIRED (architect
+// six keys and each at most once, EVERY KEY REQUIRED (architect
 // 2026-10-12, deferred, his "yes" 2026-10-14: "if one of these lines is not
 // in place, it means something's wrong with the config or the setup" — the
 // writer emits every line and the defaults file spells every key, so an absent
@@ -183,8 +203,8 @@
 // EVERY EDITABLE KEY HAS AN IN-APP ROAD (architect 2026-09-02): THE
 // SETTINGS PAGE's row (settings_editor.h) — its value list, or the line
 // editor holding the value alone (architect 2026-11-19) — for
-// `projects_repo`, `projects_path` and
-// `waveform_grow` (kSettingsEditorKeys) — Tab recalling a key's current value and
+// `projects_repo`, `projects_path`, `waveform_grow` and
+// `waveform_dim` (kSettingsEditorKeys) — Tab recalling a key's current value and
 // completing the path key's folders, each committed through this file's
 // writer under the key's own grammar below. ONE KEY IS EDITED ON THE
 // MAIN PAGE ALONE (architect 2026-11-05 night: a key shown and edited on
@@ -244,6 +264,10 @@ struct DeviceConfig {
     // head's list; a permanent key): required; the construction state is
     // 1 px (kWaveformGrowDefaultQuarters below).
     int         waveform_grow_quarters = 4;
+    // THE LIT INK'S DIM AT THE GAIN'S CEILING, a whole percent (2026-12-02,
+    // the head's list; a tuning key): required; the construction state is
+    // 40 (kWaveformDimDefaultPercent below).
+    int         waveform_dim_percent = 40;
     // THE STICKY LAMPS STANDING LIT (2026-11-24, the head's list): required;
     // the construction state is every lamp dark.
     DeviceLitLamps lit_lamps;
@@ -421,6 +445,49 @@ inline std::optional<int> parse_waveform_grow(std::string_view v) {
     return std::nullopt;
 }
 
+// THE waveform_dim GRAMMAR (architect 2026-12-02; the rule at render.h's THE
+// LIT INK FOLLOWS THE MAGNIFICATION) — A WHOLE PERCENT, A MULTIPLE OF
+// kWaveformDimStepPercent IN [kWaveformDimMinPercent, kWaveformDimMaxPercent],
+// written as the bare decimal integer with no sign, no leading zero and no
+// unit (`0`, `5`, `10`, ... `90`), the one owner the reader, the writer, the
+// settings editor's commit and its recall read, and the settings page's
+// value list (format_waveform_dim, parse_waveform_dim; the list's 19 rows are
+// this domain in its steps). The reader admits exactly the strings the writer
+// spells (it formats each step and compares), so `05`, `+5`, `41`, `95`,
+// `100` and anything off the lattice are the launch's hard fail, as every
+// other key's off-spelling is. THE DOMAIN IS THE VALUE LIST'S, AND ITS TOP IS
+// 90 (A DOMAIN CLAMP, stated here once): at 100 the most-magnified bar's ink
+// would be the ground's own color, a bar that stands and is not seen; at 90
+// every bar keeps a tenth of the ink's contrast against the ground. The step
+// of 5 is the list's grain, fine enough to tune by and short enough to show
+// whole. kWaveformDimDefaultPercent IS CONSTRUCTION STATE ALONE — render.cpp's
+// seat's initializer, overwritten by gui_main's startup seeding before the
+// window exists; THE FIRST-RUN VALUE IS THE DEFAULTS FILE'S (THE FIRST-RUN
+// VALUES above). Its 40 is the planner's tuning (architect 2026-12-02: "It
+// really could be quite subtle"; on his glass it reads too subtle zoomed in,
+// and the key is his to tune it).
+inline constexpr int kWaveformDimMinPercent     = 0;
+inline constexpr int kWaveformDimMaxPercent     = 90;
+inline constexpr int kWaveformDimStepPercent    = 5;
+inline constexpr int kWaveformDimDefaultPercent = 40;
+static_assert(kWaveformDimMinPercent >= 0 &&
+                  kWaveformDimMaxPercent < 100 &&
+                  (kWaveformDimMaxPercent - kWaveformDimMinPercent) %
+                          kWaveformDimStepPercent == 0 &&
+                  kWaveformDimDefaultPercent % kWaveformDimStepPercent == 0 &&
+                  kWaveformDimDefaultPercent >= kWaveformDimMinPercent &&
+                  kWaveformDimDefaultPercent <= kWaveformDimMaxPercent,
+              "the waveform_dim domain: whole steps under 100, the default on it");
+inline constexpr const char* kWaveformDimGrammarReason =
+    "must be a multiple of 5 in [0, 90] (0, 5, 10, ... 90)";
+std::string format_waveform_dim(int percent);
+inline std::optional<int> parse_waveform_dim(std::string_view v) {
+    for (int n = kWaveformDimMinPercent; n <= kWaveformDimMaxPercent;
+         n += kWaveformDimStepPercent)
+        if (format_waveform_dim(n) == v) return n;
+    return std::nullopt;
+}
+
 // HOW A PATH UNDER THE PROJECTS PATH IS NAMED IN A SENTENCE — the basename
 // rule's composer for everything the project model and the loaders say
 // (failure.h). A sentence that carries a path names THE PROJECT FOLDER
@@ -538,9 +605,10 @@ std::expected<DeviceConfig, std::string> parse_device_config_text(
 // TWO CALL SITES CARRY THE KEY COMMITS, and this is their inventory:
 // the settings editor's ONE persist (GuiSettingsEditor::persist_device_config),
 // which serves two committers, its ONE device-key body (GuiSettingsEditor::
-// apply_device_setting, settings_editor.cpp) — three keys, `projects_repo=`,
-// `projects_path=` and `waveform_grow=` (its live act
-// GuiInputHandler::apply_waveform_grow) — and the sticky lamps' comparator
+// apply_device_setting, settings_editor.cpp) — four keys, `projects_repo=`,
+// `projects_path=`, `waveform_grow=` (its live act
+// GuiInputHandler::apply_waveform_grow) and `waveform_dim=` (its live act
+// GuiInputHandler::apply_waveform_dim) — and the sticky lamps' comparator
 // (main.cpp's refresh_lit_lamps: `lit_lamps=`, the tick's one
 // writer of the lamps' edges, 2026-11-24); and gui_main's `last_project` write on the success path
 // of every open (main.cpp). A same-value commit never reaches any of them —

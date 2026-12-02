@@ -159,7 +159,8 @@ struct WaveformCache {
     // rides the plate BY FIELD the same way.
     uint32_t fp_ground = 0;
     // THE GAIN FIELD the live pixels were rendered under — the derived
-    // curve's version where the picture is magnified, 0 where the gate answers
+    // curve's version and the lit ink's dim where the picture is magnified,
+    // 0 where the gate answers
     // flat (waveform_gain_fingerprint, warp_frame_map_view.h, which owns that
     // rule). A FINGERPRINT FIELD in its own right, keyed directly like the
     // divider's height: the gain is an input to the tip mapping and the lit
@@ -1003,7 +1004,7 @@ private:
         // plate's records carry none, GuiCanvasSink::plate).
         uint32_t ground = 0;
         // The waveform PICTURE's gain field (waveform_gain_fingerprint): nonzero
-        // means apply the audio's derived curve. It is both the render input
+        // means apply the audio's derived curve at the dim it carries. It is both the render input
         // and the fingerprint field, exactly like divider_px above: it feeds the
         // tip mapping and the lit ink's share and, once published, the draw's
         // dark arm (WaveformCache::fp_gain_hash) and nothing else, so nothing

@@ -6636,7 +6636,7 @@ struct AppState {
     // (2026-11-19), once
     // the page has closed — or, on the row of a key with a value list, that
     // list swapped in under the same session); and the VALUE LIST
-    // (2026-10-31, `waveform_grow`'s;
+    // (2026-10-31, `waveform_grow`'s; 2026-12-02, `waveform_dim`'s;
     // reached through the page's row for its key alone; the key's values as
     // rows, the open act
     // the value's commit through the typed line's own body, then the return
@@ -7112,7 +7112,8 @@ struct AppState {
     // VALUE LIST, one listed key's values (architect 2026-10-25: "maybe a
     // drop down would make it quicker, because I don't like having to type
     // it in every time" — "brief it as a scrolling list", "Yes"):
-    // the grow's nine quarters — the page's row for that key's content; THE
+    // the grow's nine quarters, the dim's nineteen steps — the page's row for
+    // that key's content; THE
     // TRIM PRESETS LIST (2026-10-28), the piece's named
     // trim windows (`trim/presets.txt`, trim_presets_file.h), the PRESETS
     // key's; and THE BPM FORM (2026-10-29), the sweep's three values as
