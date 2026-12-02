@@ -8,7 +8,6 @@ import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
-import java.util.List;
 
 /**
  * THE QUESTIONS AND THE PROGRESS PAGE AS MATERIAL DIALOGS (architect
@@ -21,15 +20,21 @@ import java.util.List;
  * <p>A QUESTION is Material's alert dialog (MaterialAlertDialogBuilder, at
  * its defaults): the question its message, no title, its answers the
  * dialog's buttons, every word C++'s (the answer tables, app_state.h's
- * PromptAnswer). THE ORDER OF ANSWERS IS MATERIAL'S OWN: the affirmative the
- * positive button at the right end, Cancel the negative on its left, a third
- * answer the neutral at the far left ([Discard] [Cancel] [Save]). The model
- * lists them in that order already, the affirmative last and Cancel second to
- * last on every table (prompt_answers_valid, static_asserted over every
- * table), so the last is the positive, the one before it the negative and a
- * third the neutral. THE STOCK DISMISSAL ANSWERS CANCEL: Back and a tap
- * outside cancel the dialog (an alert dialog's defaults), and the cancel
- * sends Cancel's answer, which every question has.
+ * PromptAnswer). TWO ACTIONS, MATERIAL'S OWN ORDER (architect 2026-12-01,
+ * "Take the spec"; the Dialogs guidelines, Buttons: "Dialogs should contain a
+ * maximum of two actions."; "Don't place dismissive actions to the right of
+ * confirming actions."): the affirmative the positive button at the right
+ * end, the dismissing action the negative on its left ([Cancel] [Delete],
+ * [Discard] [Save]). The model lists them in that order already, two on every
+ * table and the affirmative last (prompt_answers_valid, static_asserted over
+ * every table), so the first is the negative and the last the positive; the
+ * library's button bar (mtrl_alert_dialog_actions.xml) seats the negative,
+ * button2, beside the positive, button1, at the trailing end. THE STOCK
+ * DISMISSAL ANSWERS CANCEL: Back and a tap outside cancel the dialog (an
+ * alert dialog's defaults: Dialog.onBackPressed cancels a cancelable dialog,
+ * and AlertController.AlertParams.mCancelable starts true), and the cancel
+ * sends Cancel's answer, every question's dismissal, a button or not
+ * (app_state.h, PromptState's fact (ii)).
  *
  * <p>THE PROGRESS PAGE is the same alert dialog with the batch's sentence as
  * its message, a determinate LinearProgressIndicator on the model's fraction
@@ -81,25 +86,21 @@ final class ModalSurface implements UiSurface {
 
     private void showQuestion(UiModels.Modal modal) {
         final long session = modal.session;
-        final List<UiModels.Answer> answers = modal.answers;
-        final int n = answers.size();
+        final UiModels.Answer dismissing = modal.answers.get(0);
+        final UiModels.Answer affirmative = modal.answers.get(1);
         final MaterialAlertDialogBuilder builder =
                 new MaterialAlertDialogBuilder(hub.activity())
                         .setMessage(modal.text)
-                        .setPositiveButton(answers.get(n - 1).word, null)
-                        .setNegativeButton(answers.get(n - 2).word, null)
+                        .setPositiveButton(affirmative.word, null)
+                        .setNegativeButton(dismissing.word, null)
                         .setOnCancelListener(d -> {
                             forget(d);
                             UiCommands.answer(session,
                                     UiModels.Answer.KEY_CANCEL);
                         });
-        if (n >= 3) builder.setNeutralButton(answers.get(n - 3).word, null);
         show(builder, modal);
-        answerOn(DialogInterface.BUTTON_POSITIVE, session, answers.get(n - 1));
-        answerOn(DialogInterface.BUTTON_NEGATIVE, session, answers.get(n - 2));
-        if (n >= 3) {
-            answerOn(DialogInterface.BUTTON_NEUTRAL, session, answers.get(n - 3));
-        }
+        answerOn(DialogInterface.BUTTON_POSITIVE, session, affirmative);
+        answerOn(DialogInterface.BUTTON_NEGATIVE, session, dismissing);
     }
 
     private void showProgress(UiModels.Modal modal) {

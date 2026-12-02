@@ -308,7 +308,8 @@ final class UiModels {
     /**
      * SECTION 4, MODAL (write_modal): the question or the progress page that
      * stands, KIND_NONE with neither. A question's answers stand in their
-     * table's order: the affirmative LAST, Cancel beside it.
+     * table's order, the dialog's buttons left to right: two, the
+     * affirmative LAST.
      */
     static final class Modal {
         static final int KIND_NONE     = 0;

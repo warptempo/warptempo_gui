@@ -31,14 +31,14 @@
 // platform close's (Back): the run loop stops and the process ends. REOPEN is
 // Open Project's: the run loop stops and gui_main's loop builds the next
 // object set around the project the prompt chose (AppState::reopen_project,
-// already seated by the commit). The unsaved-work question, its three answers,
+// already seated by the commit). The unsaved-work question, its answers,
 // its Save-failed rung and its session's rule for an answer are IDENTICAL for
 // those two — only the act the answer completes differs, which is why the
 // target is an enum on the request and not a second prompt.
 // REVERT is Revert's (Ctrl+Alt+O): it COMPLETES AS A REOPEN, naming the
 // project already open, and differs in the QUESTION alone — a revert never
 // saves, so a dirty session is asked "Discard unsaved changes and reload?"
-// with Cancel / Reload (REVERT_CONFIRM) instead of Discard / Cancel / Save,
+// with Cancel / Reload (REVERT_CONFIRM) instead of Discard / Save,
 // and a clean one reopens with no question at all.
 enum class GuiCloseTarget { Exit, Reopen, Revert };
 

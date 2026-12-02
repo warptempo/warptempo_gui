@@ -43,20 +43,21 @@ void GuiPrompt::open_unsaved(DialogTrigger t) {
     // whatever the store holds (inverted bounds reload intact), and
     // settings persist the committed state — the honest invariant is that
     // the GUI never writes a LOAD-invalid state. Discard
-    // (discard-and-proceed) / Cancel / Save; the buttons wear their plain
-    // words, the prompt's one road (PromptState's declaration owns the rule).
+    // (discard-and-proceed) / Save, Cancel by Back or a tap outside; the
+    // buttons wear their plain words, the prompt's one road (PromptState's
+    // declaration owns the rule).
     // Through `present`, the state's one raise route: it takes a new session,
     // so an answer is the answer to the question the chrome showed (the
     // Answer door; the rule is at PromptState).
     app.prompt.present("Save unsaved changes?",
-                       kPromptDiscardCancelSave,
+                       kPromptDiscardSave,
                        t);
     viewport.invalidate_all();
 }
 
 // THE REVERT CONFIRMATION (architect 2026-09-13): a dirty session's Revert
 // (Open Project's long press) asks one question, and it is a discard-only one because a revert
-// never saves — Discard / Cancel / Save would offer an answer the act does not
+// never saves — Discard / Save would offer an answer the act does not
 // have. Cancel / Reload, the affirmative last as on every prompt; Reload's
 // `r` is its dispatch char alone, its press the answer (no key reaches a
 // prompt, architect 2026-10-30). The stop below is every prompt's own
@@ -85,8 +86,10 @@ void GuiPrompt::open_revert_confirm() {
 // Single-key response dispatch. The trigger captured at prompt-open
 // time selects which response set is in play; the key picks the
 // response. On a Save failure, the prompt mutates in place to a
-// discard/cancel/retry state — same trigger, new text and response
-// set — rather than dismissing.
+// Discard / Retry state — same trigger, new text and response set —
+// rather than dismissing. '\x1b' reaches every arm from the dialog's
+// dismissal, Back or a tap outside, whether or not its table shows a Cancel
+// button (PromptState's fact (ii)).
 void GuiPrompt::activate_response(char k) {
     if (!app.prompt.active) return;
     const DialogTrigger trigger = app.prompt.trigger;
@@ -265,7 +268,7 @@ void GuiPrompt::activate_response(char k) {
                 // (kCheckpointPublishing) — so this rung inherits whichever
                 // sentence and asks the one thing only it knows to ask.
                 app.prompt.present("Retry the failed save?",
-                                   kPromptDiscardCancelRetry,
+                                   kPromptDiscardRetry,
                                    trigger);
                 viewport.invalidate_all();
                 return;

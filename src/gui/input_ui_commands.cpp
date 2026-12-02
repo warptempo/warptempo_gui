@@ -74,13 +74,20 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
                    static_cast<int>(cmd.b));
         return;
 
-    // A QUESTION'S ANSWER: the live question's session, and a key of its
+    // A QUESTION'S ANSWER: the live question's session, and Cancel's '\x1b'
+    // (every question's dismissal, Back or a tap outside, whether or not its
+    // table shows a Cancel button: PromptState's fact (ii)) or a key of its
     // live answers (PromptState::answers), then the prompt's one answer
     // road (GuiPrompt::activate_response). The answer names its question by
     // session, so it cannot answer one the user has not seen (a question
     // replacing a question, the save-failed rung, takes a new session).
     case Kind::Answer: {
         if (!app.prompt.active || app.prompt.session != cmd.session) return;
+        if (cmd.a == static_cast<int64_t>(
+                         static_cast<unsigned char>('\x1b'))) {
+            prompt.activate_response('\x1b');
+            return;
+        }
         for (const PromptAnswer& live : app.prompt.answers) {
             if (static_cast<int64_t>(static_cast<unsigned char>(live.key)) ==
                 cmd.a) {

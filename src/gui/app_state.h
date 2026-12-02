@@ -2895,8 +2895,9 @@ inline int drag_moved_threshold_px() {
 
 
 // What action triggered the modal prompt; the activate-response dispatch
-// switches on this together with the response key. Discard / Cancel / Save
-// applies to the unsaved-work prompt (CLOSE_WINDOW, the quit gesture).
+// switches on this together with the response key. Discard / Save, Cancel
+// by Back or a tap outside, applies to the unsaved-work prompt (CLOSE_WINDOW,
+// the quit gesture).
 //
 // EVERY TRIGGER IS A QUESTION (architect 2026-08-30): no trigger only
 // dismisses an error — the messaging split (notifications.h) sends a refusal
@@ -2988,32 +2989,39 @@ enum class DialogTrigger {
 // dispatch char (`key`, what activate_response forks on) and its button's
 // PLAIN WORD (`word` — "Save", "Discard", "Cancel", "Retry", "Reload",
 // "Pull", "Load", "Reset", "Paste", "Delete": the act's own verb, the answer
-// tables' head). One fact shapes the table:
-//   (i)  THE AFFIRMATIVE STANDS LAST, CANCEL BESIDE IT — GtkDialog's order
-//        (gtk-alternative-button-order FALSE; the GNOME HIG, Mousepad's
-//        unsaved-changes dialog; architect 2026-11-27: "Put the affirmative
-//        action on the right and the cancel on the left. Reasoning is bottom
-//        right is my resting position, and at dialog boxes I generally want
-//        to confirm. That's by far the more common case."); a third answer,
-//        the alternative, first (on three answers [Discard] [Cancel]
-//        [Save]: "agree"), the Material dialog seating the three as its
-//        positive, negative and neutral buttons. Every answer table below
-//        puts the affirmative last and Cancel's '\x1b' second to last
-//        (kPromptAnswerTablesValid asserts it): the unsaved-work prompt
-//        (Discard / Cancel / SAVE), its save-failed restatement (Discard /
-//        Cancel / RETRY), THE PHASE RESET PASTE'S CONFIRMATION (Cancel /
+// tables' head). Two facts shape the table:
+//   (i)  TWO ACTIONS, THE DISMISSING ONE LEFT, THE AFFIRMATIVE AT THE RIGHT
+//        END (architect 2026-12-01, "Take the spec"; Material's Dialogs
+//        guidelines, Buttons: "Dialogs should contain a maximum of two
+//        actions."; "If two actions are provided, one must be a confirming
+//        action, and the other a dismissing action"; "Don't place dismissive
+//        actions to the right of confirming actions."): a table is the
+//        dialog's buttons, left to right, exactly two, the Material dialog
+//        seating the first as its negative button and the last as its
+//        positive. Every answer table below holds two answers and puts the
+//        affirmative last (kPromptAnswerTablesValid asserts it): the
+//        unsaved-work prompt (Discard / SAVE), its save-failed restatement
+//        (Discard / RETRY), THE PHASE RESET PASTE'S CONFIRMATION (Cancel /
 //        PASTE), THE LOAD CONFIRMATION (Cancel / LOAD — one prompt body, two
 //        subjects: the render player's highlighted entry and the `h` view's
 //        viewed walk member), the revert confirmation (Cancel / RELOAD), the
 //        pull's (Cancel / PULL), the score viewer's reset (Cancel / RESET) and
 //        the deletes and the trim preset's save (Cancel / DELETE or SAVE).
+//   (ii) CANCEL IS EVERY QUESTION'S DISMISSAL, a button only where its table
+//        lists it: Back and a tap outside cancel the dialog (an alert
+//        dialog's defaults, ModalSurface) and send Cancel's '\x1b', which the
+//        Answer door admits on every question (GuiInputHandler::
+//        on_ui_command) and every activate_response arm forks on. On the
+//        unsaved-work prompt and its save-failed rung Cancel is that
+//        dismissal alone, no button.
 // A PROMPT REPLACING A PROMPT (the save-failed rung) is a new raise with a
 // new session, so an answer sent from the question it replaced is dropped
 // at the door.
 
 // ONE ANSWER OF A PROMPT: `key` the char activate_response forks on (a
 // lowercase letter, or '\x1b' for Cancel, the one answer every prompt
-// shares), and `word` the button's plain word, in Title Case. The char is
+// shares: PromptState's fact (ii)), and `word` the button's plain word, in
+// Title Case. The char is
 // the answer's dispatch identity alone, carried by the Answer command,
 // never typed (architect 2026-10-30: no key reaches a prompt).
 struct PromptAnswer {
@@ -3022,12 +3030,15 @@ struct PromptAnswer {
 };
 // THE ANSWER TABLES, one per answer set, each named for its words in
 // shown order, left to right; the raises pass one to PromptState::present.
-// The affirmative LAST and Cancel beside it on every one (PromptState's fact
-// (i)).
-inline constexpr PromptAnswer kPromptDiscardCancelSave[] = {
-    {'d', "Discard"}, {'\x1b', "Cancel"}, {'s', "Save"}};
-inline constexpr PromptAnswer kPromptDiscardCancelRetry[] = {
-    {'d', "Discard"}, {'\x1b', "Cancel"}, {'r', "Retry"}};
+// Two answers, the affirmative LAST, on every one (PromptState's fact (i)).
+// THE UNSAVED-WORK PROMPT AND ITS SAVE-FAILED RUNG: Discard the dismissing
+// action, the affirmative at the right end, and Cancel no button, Back's and
+// the outside tap's alone (architect 2026-12-01, "Take the spec";
+// PromptState's fact (ii)).
+inline constexpr PromptAnswer kPromptDiscardSave[] = {
+    {'d', "Discard"}, {'s', "Save"}};
+inline constexpr PromptAnswer kPromptDiscardRetry[] = {
+    {'d', "Discard"}, {'r', "Retry"}};
 // THE AFFIRMATIVE IS THE ACT'S OWN VERB, never "OK" or "Yes" (architect
 // 2026-11-27, "agree": those are MessageBox's MB_OKCANCEL / MB_YESNO; the
 // GNOME HIG asks for the verb, as Save, Discard, Delete and Retry already
@@ -3053,22 +3064,16 @@ inline constexpr PromptAnswer kPromptCancelSave[] = {
 // EVERY ANSWER TABLE, THE ONE LIST OF THEM: the well-formedness check below
 // walks it. A table a raise passes must be listed here.
 inline constexpr std::span<const PromptAnswer> kPromptAnswerTables[] = {
-    kPromptDiscardCancelSave, kPromptDiscardCancelRetry, kPromptCancelReload,
+    kPromptDiscardSave, kPromptDiscardRetry, kPromptCancelReload,
     kPromptCancelPull, kPromptCancelLoad, kPromptCancelReset,
     kPromptCancelPaste, kPromptCancelDelete, kPromptCancelSave};
-// A TABLE IS WELL FORMED when every dispatch char is distinct, it holds at
-// least Cancel and an affirmative, and the second-to-last answer is Cancel's,
-// the '\x1b' its button carries and every activate_response arm forks on (the
-// buttons are a prompt's one road, architect 2026-10-30) — the affirmative
-// last, at the row's right end (PromptState's fact (i)).
+// A TABLE IS WELL FORMED when it holds exactly two answers, the dismissing
+// action first and the affirmative last, at the row's right end
+// (PromptState's fact (i)): their dispatch chars distinct, and the last not
+// Cancel's '\x1b' — Cancel, every question's dismissal (fact (ii)), is at
+// most the first, the button on the affirmative's left.
 inline constexpr bool prompt_answers_valid(std::span<const PromptAnswer> t) {
-    const std::size_t N = t.size();
-    if (N < 2 || t[N - 2].key != '\x1b') return false;
-    for (std::size_t i = 0; i < N; ++i) {
-        for (std::size_t j = 0; j < i; ++j)
-            if (t[j].key == t[i].key) return false;
-    }
-    return true;
+    return t.size() == 2 && t[0].key != t[1].key && t[1].key != '\x1b';
 }
 inline constexpr bool kPromptAnswerTablesValid = [] {
     for (const std::span<const PromptAnswer> t : kPromptAnswerTables)
@@ -3076,8 +3081,8 @@ inline constexpr bool kPromptAnswerTablesValid = [] {
     return true;
 }();
 static_assert(kPromptAnswerTablesValid,
-              "a prompt's dispatch chars must be unique, and Cancel ('\\x1b') "
-              "must stand second to last, the affirmative last");
+              "a prompt holds two answers with distinct dispatch chars, the "
+              "affirmative last and never Cancel ('\\x1b')");
 
 struct PromptState {
     bool                     active = false;

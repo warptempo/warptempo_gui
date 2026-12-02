@@ -626,10 +626,11 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
 //   a question then carries:
 //     str text       the question, one line
 //     u32 answer_count
-//     then per answer, in its table's order (the affirmative last, Cancel
-//     beside it: AppState::PromptState's fact (i)):
+//     then per answer, in its table's order, the dialog's buttons left to
+//     right (two, the affirmative last: AppState::PromptState's fact (i)):
 //       u32 key      the answer's dispatch char (PromptAnswer::key; 27 is
-//                    Cancel's): Answer's `a`
+//                    Cancel's, every question's dismissal whether or not a
+//                    button carries it: fact (ii)): Answer's `a`
 //       str word     the answer's word, the act's own verb
 //   the progress page carries:
 //     str sentence   BatchProgress::sentence
