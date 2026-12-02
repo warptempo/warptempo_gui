@@ -202,8 +202,8 @@ constexpr ToolbarChord kToolbarChords[] = {
     // its chord with no exception (the roster record is at
     // RedesignButton::IconReadOnly).
     {RedesignButton::IconReadOnly, GuiKeys::O, false, false, false},   // bare o
-    // THE SCORE (architect 2026-10-26), an item of the three-dot menu
-    // (MainPageSurface): bare `m`,
+    // THE SCORE (architect 2026-10-26), a key of the top row after
+    // Read-Only (architect 2026-12-02; MainPageSurface): bare `m`,
     // the score viewer's opener through on_key like every row, so the `h`
     // view refuses the tap as it refuses the key (the key unseated there by
     // the derived partition, Settings' own answer) while a locked tab and
@@ -211,8 +211,8 @@ constexpr ToolbarChord kToolbarChords[] = {
     // viewer the key is lit and its tap is the viewer's own router's close
     // (route_score_viewer_key). No modifier.
     {RedesignButton::IconScore, GuiKeys::M, false, false, false},      // bare m
-    // SETTINGS (architect 2026-09-29), the three-dot menu's other item: bare
-    // `;`, the settings page (2026-10-28), through on_key like every row, so
+    // SETTINGS (architect 2026-09-29), a key of the top row after Score
+    // (architect 2026-12-02): bare `;`, the settings page (2026-10-28), through on_key like every row, so
     // the `h` view refuses the tap exactly as it refuses the key, the key
     // greying there first (redesign_button_enabled); a locked tab and grid
     // iterations admit both (the lock governs the keys, not
@@ -835,8 +835,8 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 //   rest: this walk asks about a chord, never about a row) — ADD TO
 //   SELECTION, the verb group's seventh, is NOT here: bare `k` is on the
 //   view's allowlist (2026-09-17), the lamp producing the view's own
-//   multi-selection, so it answers LIVE; and the three-dot menu's SETTINGS
-//   AND SCORE (bare `;` and `m`, off the mode's allowlist).
+//   multi-selection, so it answers LIVE; and SCORE AND SETTINGS (bare `m`
+//   and `;`, off the mode's allowlist).
 //
 // TWO THINGS IT DELIBERATELY DOES NOT SAY. (1) The base chord decides the
 // face, and nothing is left for it to arbitrate: Render is dead on both

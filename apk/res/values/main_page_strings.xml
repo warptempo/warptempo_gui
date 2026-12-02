@@ -18,6 +18,4 @@
     <string name="main_page_clipboard_copy">Copy</string>
     <string name="main_page_clipboard_paste">Paste</string>
     <string name="main_page_clipboard_paste_their_state">Paste Their State</string>
-    <string name="main_page_more_settings">Settings</string>
-    <string name="main_page_more_score">Score</string>
 </resources>

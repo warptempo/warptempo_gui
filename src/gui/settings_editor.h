@@ -18,7 +18,7 @@ struct GuiInputHandler;
 
 // THE SETTINGS EDITOR — THE LINE EDITOR OF THE SETTINGS PAGE'S ROWS. IT
 // OPENS FROM THE SETTINGS PAGE (architect 2026-10-28): the Settings key
-// (the chrome's three-dot menu, MainPageSurface.java) and its chord, bare
+// (the chrome's top row, MainPageSurface.java) and its chord, bare
 // `;`, raise the page, the folder
 // overlay's list of kSettingsEditorKeys below, one `key=value` row each,
 // `scale` and `bpm` shown beside them as disabled rows

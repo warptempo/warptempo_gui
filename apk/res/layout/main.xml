@@ -32,8 +32,8 @@
      sections ... They should all just go into one grouping with, of course,
      the top right ones keeping their current look"): a group stays a view
      only so that MainPageSurface hides a group with no member showing. THE
-     THREE PAIRS keep 8 dp before each, and the three-dot group 8 dp before
-     it, so the pairs' containers read as three pairs. 4 dp at each row's
+     THREE PAIRS keep 8 dp before each, so their containers read as three
+     pairs; the A / B pair ends the top row. 4 dp at each row's
      ends, the name 16 dp after Open and the timestamp 16 dp in; the name and
      the timestamp take the rest of their rows (weight 1). THE PIECE'S NAME
      is TitleLarge, the stock top app bar's title face, on one line ended by
@@ -285,6 +285,24 @@
                 app:toggleCheckedStateOnClick="false" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/key_score"
+                style="@style/Widget.Warptempo.Key"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:checkable="true"
+                app:icon="@drawable/ic_menu_book_toggle"
+                app:toggleCheckedStateOnClick="false" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/key_settings"
+                style="@style/Widget.Warptempo.Key"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:checkable="true"
+                app:icon="@drawable/ic_settings_toggle"
+                app:toggleCheckedStateOnClick="false" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_release"
                 style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
@@ -387,23 +405,6 @@
                 android:text="B"
                 app:toggleCheckedStateOnClick="false" />
         </com.google.android.material.button.MaterialButtonGroup>
-
-        <LinearLayout
-            android:id="@+id/group_more"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:layout_marginStart="8dp"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/key_overflow"
-                style="@style/Widget.Warptempo.Key"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:checkable="true"
-                app:icon="@drawable/ic_more_vert"
-                app:toggleCheckedStateOnClick="false" />
-        </LinearLayout>
     </LinearLayout>
 
     <FrameLayout

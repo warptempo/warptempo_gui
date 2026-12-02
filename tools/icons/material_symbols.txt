@@ -89,9 +89,6 @@ arrow_forward               outlined  Right
 play_arrow                  outlined  Play
 stop                        outlined  Play, face while playing: Stop
 
-## The menus
-more_vert                   outlined  The three-dot menu's key
-
 ## Render player
 repeat_one                  lit       Repeat One
 drive_folder_upload         outlined  Up a Folder

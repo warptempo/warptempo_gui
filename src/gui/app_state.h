@@ -2090,8 +2090,8 @@ enum class RedesignButton {
     IconFlatten,
     // THE RENDER-ENTRY KEYS (architect 2026-08-14): Play renders (bare `l`)
     // and THE READ-ONLY TOGGLE, then the Score, Settings and the release
-    // lamp (the Score and Settings items of the chrome's three-dot menu,
-    // MainPageSurface.java).
+    // lamp, five keys of the top row in that order (architect 2026-12-02;
+    // IconRelease's run, MainPageSurface.java).
     //
     // PLAY RENDERS IS THE ROW'S ONE POINTER HOME FOR THE RENDER PLAYER: the
     // LOAD IN PLACE key is the `h` VIEW'S load, among the history keys
@@ -2119,12 +2119,13 @@ enum class RedesignButton {
     // toggle a tab that is not active — an act no chord in the product
     // expresses, a second writer of read_only beside the key.
     IconReadOnly,
-    // THE SCORE (architect 2026-10-26), an item of the chrome's three-dot
-    // menu with Settings (MainPageSurface.java):
+    // THE SCORE (architect 2026-10-26), a key of the top row between
+    // Read-Only and Settings (architect 2026-12-02: "Score should get its old
+    // place back between read-only and lock"; MainPageSurface.java):
     // BARE `m` opens THE SCORE VIEWER
     // (score_viewer.h) — the movement's sheet music one page at a time on
     // the canvas, its controls the bottom row's while it stands. IT IS AN
-    // OVERLAY'S OPENER: lit (its item checked) while the viewer
+    // OVERLAY'S OPENER: lit (its key checked) while the viewer
     // stands and its press then CLOSES it (is_overlay_opener, the folder
     // overlay's openers' family), the viewer leaving it the one live key
     // (overlay_admits_button).
@@ -2134,7 +2135,9 @@ enum class RedesignButton {
     // grid iterations — viewing authors nothing; the viewer's range keys
     // carry the locks themselves. No modifier, no repeat.
     IconScore,
-    // SETTINGS (architect 2026-09-29), the three-dot menu's other item:
+    // SETTINGS (architect 2026-09-29), a key of the top row between Score
+    // and Release (architect 2026-12-02: "we would get rid of the 3 dots and
+    // just move settings to its own place"):
     // bare `;`, THE SETTINGS PAGE (architect 2026-10-28: the editor's keys
     // as `key=value` rows in the folder overlay, a row opening the settings
     // editor on its key, prefilled with its value — open_settings_page).
@@ -2153,9 +2156,9 @@ enum class RedesignButton {
     // RELEASE SOUND DEVICE, RELEASE (architect 2026-11-26: "The mode would
     // then be a suppress the Keep Alive rather than a car mode"), RELEASE
     // after SETUP (architect 2026-11-26 and 2026-11-30: the run reads PLAYER
-    // LOCK SCORE SETUP RELEASE); on the chrome Score and Settings are the
-    // three-dot menu's items, so the top row reads Play Renders, Read-Only,
-    // Release (MainPageSurface.java). A LAMP
+    // LOCK SCORE SETUP RELEASE), so the top row reads Play Renders,
+    // Read-Only, Score, Settings, Release (architect 2026-12-02;
+    // MainPageSurface.java). A LAMP
     // over the device's own fact, GuiPlayback::device_released (the rule,
     // his reason and the three ends at playback_aaudio.cpp's lifecycle
     // block): DARK, the press stops whatever plays through the one stop
@@ -2282,8 +2285,7 @@ enum class RedesignButton {
     // THE TAB PAIR (architect 2026-11-24: "My hands are at the bottom, but
     // the eyes are at the top ... not at the bottom left-hand corner"; his
     // pick off mock sheet 9, P1) — A THIRD RADIO PAIR, Tab A / Tab B (bare
-    // 5 / 6), behind the view pairs, B the row's last key before the
-    // three-dot menu: no view axis but the TAB (AppState::active_tab_view), the
+    // 5 / 6), behind the view pairs, B the row's last key: no view axis but the TAB (AppState::active_tab_view), the
     // lit member the active tab. The view pairs' rule exactly: one absolute
     // key per button, a single selection required (a press on the lit member
     // does nothing, the digit's own resolution in
@@ -5088,8 +5090,8 @@ struct AppState {
     // score_button_shift_admits) (score_viewer.h owns each act;
     // run_overlay_button reads it under the score viewer). NO
     // CLOSE (architect 2026-11-11, the player's ruling above):
-    // the lit SCORE key is the way out — the three-dot menu's Score item,
-    // checked while the viewer stands — its tap bare `m`
+    // the lit SCORE key is the way out — the top row's Score key, checked
+    // while the viewer stands — its tap bare `m`
     // (route_score_viewer_key), its hover name Close there.
     enum class ScoreButtonAct {
         None, PrevPage, NextPage, SkipBack, PlayPause, SkipForward, Reset,

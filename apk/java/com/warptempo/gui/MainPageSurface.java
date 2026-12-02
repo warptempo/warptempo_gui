@@ -30,8 +30,9 @@ import java.util.Set;
  * section's `title`: "550 - 1"; a name too long for the room ends in the
  * stock single-line ellipsis); Save, Undo, Redo, Render; Fit, Magnify, the
  * PLAY MODE family; Trim, Presets, the ITERATIONS family;
- * Play Renders, Read-Only, Release; History; the three PAIRS, Source /
- * Target, Warp / Phase Reset and A / B; the THREE-DOT menu. THE BOTTOM ROW:
+ * Play Renders, Read-Only, Score, Settings, Release (architect 2026-12-02);
+ * History; the three PAIRS, Source / Target, Warp / Phase Reset and A / B,
+ * the row's last. THE BOTTOM ROW:
  * the timestamp at the left (the TIMESTAMP section), then flush right, one
  * run of keys with no gap between its groups (res/layout/main.xml's head):
  * the PHASE RESET CLIPBOARD family; Go to Start, Go to End; the
@@ -43,14 +44,14 @@ import java.util.Set;
  * is an item of a family's menu. The system's hover names are always on, so
  * the roster has no tooltip lamp (architect 2026-11-29).
  *
- * <p>THE FAMILIES (architect 2026-11-29: "Number 4, agree"): ONE KEY EACH
+ * <p>THE THREE FAMILIES (architect 2026-11-29: "Number 4, agree"): ONE KEY EACH
  * that opens a stock popup menu (AppCompat's PopupMenu as it composes
  * itself, the Material 3 menu under the theme, its icons shown; Family.show
  * says why from its two parts) and WEARS THE CHOSEN MEMBER'S ICON, lit,
  * where a member is lit, the family's own icon otherwise: PLAY MODE (Normal, Follow,
  * Restrict: a radio, Normal neither lamp lit), ITERATIONS (BPM Iterations,
- * Grid Iterations, Flatten, Flatten into One), PHASE RESET CLIPBOARD (Copy,
- * Paste, Paste Their State) and THE THREE-DOT MENU (Settings, Score). AN
+ * Grid Iterations, Flatten, Flatten into One) and PHASE RESET CLIPBOARD
+ * (Copy, Paste, Paste Their State). AN
  * ITEM IS ITS ROSTER KEY'S TAP (UiCommands.keyTap with the glyph the key
  * wears), enabled where the key is live and checked where it is lit, as
  * the KEYS model stood when the menu opened. A KEY'S TWIN LIVES ON ITS HOLD
@@ -59,8 +60,7 @@ import java.util.Set;
  * a twin whose key is itself a menu item is an item, sent held and enabled
  * where the key's hold line stands: Flatten into One, Paste Their State. A
  * family key is live where any of its items is, and stands where any of its
- * members stands. Its hover name is the family's (main_page_strings.xml);
- * the three-dot key's is the stock overflow's.
+ * members stands. Its hover name is the family's (main_page_strings.xml).
  *
  * <p>THE PAIRS stay pairs, both members shown (architect 2026-11-29: "I
  * prefer the pairs"): each a connected button group whose two members are
@@ -129,6 +129,8 @@ final class MainPageSurface implements UiSurface {
             .put("DeepHistory", R.drawable.ic_manage_history_toggle)
             .put("AudioHeadphones", R.drawable.ic_headphones_toggle)
             .put("Lock", R.drawable.ic_lock_toggle)
+            .put("ViewMediaLyrics", R.drawable.ic_menu_book_toggle)
+            .put("SettingsConfigure", R.drawable.ic_settings_toggle)
             .put("BluetoothPaired", R.drawable.ic_bluetooth_connected_toggle)
             .put("ShallowHistory", R.drawable.ic_history_toggle)
             .put("ViewMediaTrack", R.drawable.ic_input_toggle)
@@ -164,7 +166,8 @@ final class MainPageSurface implements UiSurface {
         R.id.key_render, R.id.key_revert, R.id.key_load_in_place,
         R.id.key_fit, R.id.key_magnify,
         R.id.key_trim, R.id.key_presets, R.id.key_cumulative, R.id.key_session,
-        R.id.key_player, R.id.key_read_only, R.id.key_release,
+        R.id.key_player, R.id.key_read_only, R.id.key_score,
+        R.id.key_settings, R.id.key_release,
         R.id.key_history, R.id.key_source, R.id.key_target, R.id.key_warp,
         R.id.key_phase, R.id.key_tab_a, R.id.key_tab_b,
         R.id.key_skip_back, R.id.key_skip_forward, R.id.key_drop,
@@ -179,7 +182,8 @@ final class MainPageSurface implements UiSurface {
         "Render", "HistoryRevert", "IconLoadInPlace",
         "IconZoomFitBest", "IconWaveformMagnification",
         "IconTrimArm", "IconTrimPresets", "HistoryCumulative", "SessionHistory",
-        "IconListen", "IconReadOnly", "IconRelease",
+        "IconListen", "IconReadOnly", "IconScore",
+        "IconSettings", "IconRelease",
         "IconHistory", "ViewSource", "ViewTarget", "ViewWarp",
         "ViewPhase", "ViewTabA", "ViewTabB",
         "TransportSkipBack", "TransportSkipForward", "IconMarkerDrop",
@@ -197,7 +201,7 @@ final class MainPageSurface implements UiSurface {
     private static final int[] GROUPS = {
         R.id.group_file, R.id.group_zoom, R.id.group_trim, R.id.group_player,
         R.id.group_history, R.id.pair_audio, R.id.pair_markers, R.id.pair_tab,
-        R.id.group_more, R.id.group_clipboard, R.id.group_skips,
+        R.id.group_clipboard, R.id.group_skips,
         R.id.group_verbs, R.id.group_walk, R.id.group_nudge,
     };
 
@@ -549,8 +553,6 @@ final class MainPageSurface implements UiSurface {
         if (icon == R.drawable.ic_arrow_range) return R.drawable.ic_arrow_range_toggle;
         if (icon == R.drawable.ic_music_note) return R.drawable.ic_music_note_toggle;
         if (icon == R.drawable.ic_grid_on) return R.drawable.ic_grid_on_toggle;
-        if (icon == R.drawable.ic_settings) return R.drawable.ic_settings_toggle;
-        if (icon == R.drawable.ic_menu_book) return R.drawable.ic_menu_book_toggle;
         return icon;
     }
 
@@ -583,13 +585,6 @@ final class MainPageSurface implements UiSurface {
                 .add(new Item("IconPastePhaseResets", true,
                         R.string.main_page_clipboard_paste_their_state,
                         R.drawable.ic_content_paste_go, PLAIN)));
-        families.add(new Family(root.findViewById(R.id.key_overflow),
-                R.drawable.ic_more_vert,
-                root.getContext().getString(R.string.abc_action_menu_overflow_description), false)
-                .add(new Item("IconSettings", false,
-                        R.string.main_page_more_settings, R.drawable.ic_settings, OPENER))
-                .add(new Item("IconScore", false,
-                        R.string.main_page_more_score, R.drawable.ic_menu_book, OPENER)));
     }
 
     // ---- THE SCORE VIEWER'S ROW -------------------------------------------
