@@ -7872,9 +7872,12 @@ PlayerPlayFace render_player_play_face(const AppState& a);
 //                   named question the plain one asks, "all" of one folder
 //                   being that folder; in a render list with one render it
 //                   asks the folder's own question and deletes the folder,
-//                   while the tap asks the render's and its delete takes the
-//                   emptied folder with it (render_player_delete;
-//                   GuiRenderPlayer::delete_render). WITH NO ROW LIT the
+//                   while the tap asks with the render's name and its
+//                   answered act removes the whole folder through the same
+//                   body the hold's answer runs (render_player_delete;
+//                   GuiRenderPlayer::delete_render, which with one render
+//                   listed delegates to delete_batch_folders before any
+//                   per-file work). WITH NO ROW LIT the
 //                   plain press only cards (architect 2026-11-27,
 //                   render_player_delete_actionable's declaration).
 struct RenderPlayerHintState {
@@ -7990,8 +7993,11 @@ inline constexpr bool player_button_shift_admits(AppState::PlayerButtonAct act) 
 // exactly the buttons player_button_shift_admits names, which the assert below
 // holds. It is the hover name's own shortcut line, exactly as the roster's is
 // (2026-09-01): a tooltip that names the gesture reaching its button's second
-// act is a tooltip doing its job, not a gesture hint. THE LINE GOES
-// EMPTY WHERE THE SHIFTED PRESS WOULD LAND WHERE THE PLAIN ONE DOES
+// act is a tooltip doing its job, not a gesture hint. FOR THE TWO POSITION
+// HOLDS, HOME AND NEXT TRACK, THE LINE GOES EMPTY WHERE THE SHIFTED PRESS
+// WOULD LAND WHERE THE PLAIN ONE DOES; Delete's line follows the one rule at
+// RenderPlayerHintState::delete_shift_differs (the hold stands wherever it
+// acts, one row or many)
 // (architect 2026-09-01, the truthful-tooltips ruling): the twins walk the
 // TRANSPORT ITEM'S folder (first_in_item_folder /
 // last_in_item_folder — not the listed folder the band stands in, which is
@@ -8377,8 +8383,9 @@ int render_player_root_folder_count(const AppState& a);
 // THE LISTED FOLDER'S RENDERS (architect 2026-11-25, the one render's
 // delete): how many Wav rows the listing shows while it stands inside a batch
 // folder, and 0 at the root. THE ACT'S OWN COUNT, READ BY TWO: the
-// render's delete, where a count of one is the folder's delete (the last
-// render takes the emptied folder with it, GuiRenderPlayer::delete_render);
+// render's delete, where a count of one is the folder's delete (the answered
+// tap delegates to delete_batch_folders before any per-file work, removing the
+// whole folder, GuiRenderPlayer::delete_render);
 // and the long press's question inside a folder
 // (render_player_delete_all_actionable: more than none), which is also THE
 // RENDER LIST'S HOLD LINE, one render or many, lit row or none

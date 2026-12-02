@@ -3546,12 +3546,14 @@ private:
     // moves, so the kick owes the synchronous rebuild (its damage declared
     // at once, GuiPaintHandler::owe_waveform_rebuild), the kept bars keyed
     // by the field are dropped and every bar is produced afresh at the new
-    // share; DARK, the field is 0 before and after, so nothing is kicked,
-    // nothing re-rendered and nothing damaged (the dark picture carries no
-    // share), the seat alone moving for the lamp's next lit edge. The
-    // settings editor's value list's tap (one body, apply_device_setting)
-    // is the sole caller; it gates the no-op, assigns the live config and
-    // persists it; the launch seeds the percent before the window exists
+    // share; DARK, the field is 0 before and after, so this act kicks
+    // nothing, re-renders nothing and damages nothing (the dark picture
+    // carries no share), the seat alone moving for the lamp's next lit edge.
+    // The settings editor's value list's tap (one body,
+    // apply_device_setting) is the sole caller; it gates the no-op, assigns
+    // the live config and persists it, and the list's return to the settings
+    // page (return_to_settings_page) repaints the window as every list's
+    // return does; the launch seeds the percent before the window exists
     // (main.cpp).
     void apply_waveform_dim(int percent);
 

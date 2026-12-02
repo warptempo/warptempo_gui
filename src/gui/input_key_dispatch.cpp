@@ -8129,8 +8129,10 @@ void GuiInputHandler::render_player_delete(bool all) {
     // listed one, lit or not — and asks the named question, "all" of one
     // folder being that folder; a held press in a one-render list parks the
     // listed folder and asks the folder's own question, lit row or none,
-    // while the tap there asks the render's, whose delete takes the emptied
-    // folder with it (GuiRenderPlayer::delete_render).
+    // while the tap there asks with the render's name and its answered act
+    // removes the whole folder through the same body the hold's answer runs
+    // (GuiRenderPlayer::delete_render: with one render listed it delegates to
+    // delete_batch_folders before any per-file work).
     const std::string question =
         render
             ? "Delete '" + render_entry_id(*render) + "'?"

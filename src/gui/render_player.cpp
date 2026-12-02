@@ -369,8 +369,10 @@ void GuiRenderPlayer::delete_render(const AppState::RenderEntry& entry) {
     AppState::RenderPlayer& rp = app.render_player;
     if (!rp.active) return;
     // THE FOLDER'S LAST RENDER IS THE FOLDER'S DELETE (architect 2026-11-25):
-    // the emptied folder goes with it and the player goes up, through the one
-    // folder delete, which unloads a bound item first.
+    // with one render listed the answered tap hands straight to the one
+    // folder delete, before any per-file work, so the whole folder is removed
+    // through the body the hold's answer runs and the player goes up; that
+    // delete unloads a bound item first.
     if (render_player_batch_render_count(app) <= 1) {
         delete_batch_folders({entry.batch_folder});
         return;

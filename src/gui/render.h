@@ -2561,9 +2561,12 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 //
 // The ink's and the ground's words are PREMULTIPLIED ARGB32
 // (argb32_opaque_word), built by the sink from the published ink and ground
-// (GuiCanvasSink::plate); the shader mixes them by the pixel's share and
-// scales the color by the pixel's coverage (kListFragmentShader's head), so
-// there are two words and no table.
+// (GuiCanvasSink::plate). A LIT plate's record carries both words and the
+// shader mixes them by the pixel's share; a DARK plate's record carries the
+// ink's word alone, its second word 0, and the shader takes the ink's word
+// with no mix (kListFragmentShader's head, THE DARK ARM). Either way the
+// shader scales the color by the pixel's coverage, so there are two words
+// and no table.
 //
 // THE INK (the `waveform_ink` role's authored word, waveform_plate_ink) and
 // THE GROUND (the `waveform_canvas` role's, waveform_plate_ground) ride the
@@ -2643,7 +2646,8 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // the two roles' words (the hue it lands on is wherever those two put it,
 // and follows the palette). THE GROUND is
 // the `waveform_canvas` tone, the color render_canvas lays under the plate
-// (waveform_plate_ground), riding the plate's record beside the ink.
+// (waveform_plate_ground); it rides a LIT plate's record beside the ink, and a
+// dark plate's record carries none (kListFragmentShader's head, THE DARK ARM).
 // CONTINUOUS ("Continuous or stepped? Continuous."): the share is read at
 // ONE SOURCE FRAME A BAR, the ink share's own read (the scale's g is formed
 // from the same curve and is a different quantity): where the bar's span

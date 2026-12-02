@@ -322,15 +322,18 @@ constexpr const char* kCanvasFragmentShader =
 //     the ground's opaque word, never 0 (its alpha byte 255,
 //     argb32_opaque_word), a dark plate's 0 (GuiCanvasSink::plate, from the
 //     published plate's gain field) — and where it is 0 THE COLOR IS THE INK'S
-//     WORD, word_rgb(v_words.x), with none of the color's work: no center
-//     placed (px_u), no bracket selected, no share fetched or mixed. EXACT,
-//     THE DARK PICTURE BYTE FOR BYTE THE ONE bar_rgb GAVE: a dark plate's
-//     every share is 0 (the producer writes none, render.h's
-//     WaveformColumnRows::tint), so bar_rgb's s was +0 there ((0 + 0 · f) /
-//     16384 with f finite) and C the ink's own bits (above); the arm puts
-//     that same word, by the same word_rgb, where the computation put it, and
-//     the coverage, the certificates and the composite read nothing of
-//     either. A FLAT VALUE OF THE RECORD, so the branch is uniform across an
+//     WORD, word_rgb(v_words.x), with none of the color-only work: no center
+//     placed (px_u), no bracket selected, no mix, and the share's lane of
+//     the fetched texels left unread. The geometry still fetches each bar's
+//     whole bounds texel through bar_at, the share's lane included, on
+//     either lamp. EXACT, THE DARK PICTURE BYTE FOR BYTE THE ONE bar_rgb
+//     GAVE: a dark plate's every share is 0 (the producer writes none,
+//     render.h's WaveformColumnRows::tint), so bar_rgb's s was +0 there ((0
+//     + 0 · f) / 16384 with f finite) and C the ink's own bits (above); the
+//     arm puts that same word, by the same word_rgb, where the computation
+//     put it, and hands it to the same composite, which reads the selected
+//     rgb on either arm. The coverage and the certificates read neither
+//     color. A FLAT VALUE OF THE RECORD, so the branch is uniform across an
 //     instance; ONE WORD A RECORD, so a fade band's two rows (rung_px twice)
 //     take the same arm. The lit plate runs every operation as before.
 //   * THE COLOR'S SELECTS (px_u, ec; the proof of their range, stated once
