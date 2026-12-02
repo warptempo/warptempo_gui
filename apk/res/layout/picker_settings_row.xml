@@ -8,9 +8,7 @@
      (the key's name in words) over the supporting text (the key's value), each
      in the library's own list-item text style and ONE LINE, a longer text cut
      with an ellipsis (a two-line item holds two lines of text at most,
-     List.md's sizes of list items). THE ROW IS AT LEAST 72 dp TALL, a
-     two-line item's height, its two lines centered in it (values/
-     list_item.xml says whose number and how). THE CARD TAKES THE TAP. THE
+     List.md's sizes of list items). THE CARD TAKES THE TAP. THE
      SWIPE IS OFF: the row has no action to reveal (a swipe is ListItemLayout's
      road to a RevealableListItem sibling, and this row has none). -->
 <com.google.android.material.listitem.ListItemLayout
@@ -23,7 +21,6 @@
         android:id="@+id/picker_settings_row_card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="@dimen/list_item_two_line_min_height"
         android:clickable="true"
         android:focusable="true"
         app:swipeEnabled="false">
@@ -31,7 +28,6 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
             android:orientation="vertical">
 
             <TextView
