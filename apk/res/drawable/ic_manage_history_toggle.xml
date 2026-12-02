@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A lit key's drawing: the outlined manage_history at rest and the FILLED one
-     while the key is checked, the key lit, as Material 3 marks a selected
-     toggle icon button (architect 2026-11-29: a lit key is "the filled glyph
-     in the accent, no container"). Both drawings are Material Symbols' own,
-     ic_manage_history.xml and ic_manage_history_filled.xml beside this file; written by
+<!-- A lit key's drawing: the outlined manage_history at rest and the SEMIBOLD one
+     (weight 600) while the key is checked, the key lit. The glyph has no
+     filled face of its own (its FILL 1 drawing is its outlined one), so it
+     follows Material 3's Icon buttons guidelines: "If a filled version of the
+     icon doesn't exist, use semibold weight instead." (architect 2026-12-02:
+     "just follow the spec"). Both drawings are Material Symbols' own,
+     ic_manage_history.xml and ic_manage_history_semibold.xml beside this file; written by
      tools/icons/import_material_symbols.py. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_checked="true" android:drawable="@drawable/ic_manage_history_filled" />
+    <item android:state_checked="true" android:drawable="@drawable/ic_manage_history_semibold" />
     <item android:drawable="@drawable/ic_manage_history" />
 </selector>

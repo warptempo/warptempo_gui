@@ -17,12 +17,26 @@ apk/res/drawable/ each face any of the glyph's lines takes:
   - ic_<glyph>.xml, the outlined face (FILL 0), for an `outlined` or `lit`
     line, symbols/android/<glyph>/materialsymbolsoutlined/<glyph>_24px.xml;
   - ic_<glyph>_filled.xml, the filled face (FILL 1, the same weight, grade
-    and optical size), for a `filled` or `lit` line, the same folder's
-    <glyph>_fill1_24px.xml (the tree's own name for it);
+    and optical size), for a `filled` line, and for a `lit` line whose glyph
+    has a filled face of its own, the same folder's <glyph>_fill1_24px.xml
+    (the tree's own name for it);
+  - ic_<glyph>_semibold.xml, the semibold face (weight 600, FILL 0, the same
+    grade and optical size), for a `lit` line whose glyph HAS NO FILLED FACE
+    OF ITS OWN, the same folder's <glyph>_wght600_24px.xml (the tree's own
+    name; its FILL 1 twin, <glyph>_wght600fill1_24px.xml, holds the same
+    drawing for such a glyph);
   - ic_<glyph>_toggle.xml, for a `lit` line, the selector a lit key wears:
-    the filled face while the view is checked, the outlined one otherwise
-    (architect 2026-11-29: a lit key is "the filled glyph in the accent, no
-    container"; Material 3's rule for a selected toggle icon button).
+    the outlined face at rest and, while the view is checked, the filled
+    face, or the semibold one where the glyph has no filled face (Material 3's
+    Icon buttons guidelines: "The icon should become filled to represent
+    selection. If a filled version of the icon doesn't exist, use semibold
+    weight instead."; architect 2026-11-29: a lit key is "the filled glyph in
+    the accent, no container"; architect 2026-12-02: "just follow the spec").
+
+A GLYPH HAS NO FILLED FACE OF ITS OWN where its fetched FILL 1 drawing draws
+what its outlined one draws: the android:pathData of every <path> element,
+in order, the same (no_filled_face below). The run decides it from the
+drawings alone; the list names nothing.
 
 For the list's one `launcher` line it writes apk/res/drawable/
 ic_launcher_foreground.xml, THE LAUNCHER ICON'S FOREGROUND AND MONOCHROME
@@ -38,11 +52,13 @@ A WRITTEN KEY DRAWING IS THE SOURCE FILE UNCHANGED under an XML declaration
 and one head comment naming its source (HEAD below): the path data, the 960 box,
 the tint attribute and any autoMirrored flag are the set's. A fetched file
 that is not one <vector> element fails the run, naming it; so does a glyph
-the pinned tree does not hold (the fetch's 404).
+or a face the pinned tree does not hold (the fetch's 404), a semibold face
+included.
 
 IT WRITES ONLY THE LIST'S FILES and removes nothing: the folder's other
-drawables are never opened, and a glyph or a face dropped from the list
-leaves its files behind, to be deleted by hand with their readers. A rerun against the
+drawables are never opened, and a glyph or a face dropped from the list (a
+lit glyph's filled face where its semibold one stands among them) leaves
+its files behind, to be deleted by hand with their readers. A rerun against the
 same list reproduces every file byte for byte.
 
     python3 -I tools/icons/import_material_symbols.py
@@ -91,13 +107,31 @@ TOGGLE = """<?xml version="1.0" encoding="utf-8"?>
 </selector>
 """
 
+# A lit key's drawing where the glyph has no filled face of its own (its
+# FILL 1 drawing the outlined one's): the semibold face marks it lit.
+TOGGLE_SEMIBOLD = """<?xml version="1.0" encoding="utf-8"?>
+<!-- A lit key's drawing: the outlined {glyph} at rest and the SEMIBOLD one
+     (weight 600) while the key is checked, the key lit. The glyph has no
+     filled face of its own (its FILL 1 drawing is its outlined one), so it
+     follows Material 3's Icon buttons guidelines: "If a filled version of the
+     icon doesn't exist, use semibold weight instead." (architect 2026-12-02:
+     "just follow the spec"). Both drawings are Material Symbols' own,
+     ic_{glyph}.xml and ic_{glyph}_semibold.xml beside this file; written by
+     tools/icons/import_material_symbols.py. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true" android:drawable="@drawable/ic_{glyph}_semibold" />
+    <item android:drawable="@drawable/ic_{glyph}" />
+</selector>
+"""
+
 
 def read_list(path):
     """The list's key glyphs in order of first appearance, each with the set
-    of files it takes ('outlined', 'filled', 'toggle': a `lit` line takes
-    all three), and the glyph of its one `launcher` line."""
+    of faces its lines ask ('outlined', 'filled', 'toggle': a `lit` line asks
+    the outlined face and the toggle, whose checked face the drawings decide,
+    main), and the glyph of its one `launcher` line."""
     takes = {'outlined': {'outlined'}, 'filled': {'filled'},
-             'lit': {'outlined', 'filled', 'toggle'}}
+             'lit': {'outlined', 'toggle'}}
     glyphs = {}
     launcher = None
     with open(path, encoding='utf-8') as f:
@@ -290,6 +324,18 @@ def launcher_layer(glyph, source, body):
     return XML_DECL + head + '\n'.join(lines) + '\n'
 
 
+def path_data(body):
+    """The android:pathData of a drawing's <path> elements, in order."""
+    return [re.search(r'android:pathData="([^"]*)"', path).group(1)
+            for path in re.findall(r'<path\b.*?/>', body, re.DOTALL)]
+
+
+def no_filled_face(outlined, filled):
+    """True where the FILL 1 drawing draws what the outlined one draws: the
+    glyph is a line drawing with no filled face of its own."""
+    return path_data(outlined) == path_data(filled)
+
+
 def write(name, text):
     with open(os.path.join(OUT, name), 'w', encoding='utf-8', newline='\n') as f:
         f.write(text)
@@ -299,25 +345,38 @@ def main():
     if len(sys.argv) != 1:
         sys.exit(__doc__)
     glyphs, launcher = read_list(LIST)
-    for glyph, files in glyphs.items():
+    semibold_glyphs = []
+    for glyph, asked in glyphs.items():
         folder = f'symbols/android/{glyph}/materialsymbolsoutlined/'
+        outlined = folder + f'{glyph}_24px.xml'
+        filled = folder + f'{glyph}_fill1_24px.xml'
+        semibold = ('toggle' in asked
+                    and no_filled_face(fetch(outlined), fetch(filled)))
         faces = []
-        if 'outlined' in files:
-            faces.append(('', '', f'{glyph}_24px.xml'))
-        if 'filled' in files:
-            faces.append(('_filled', ', filled (FILL 1)', f'{glyph}_fill1_24px.xml'))
-        for suffix, kind, file in faces:
-            source = folder + file
+        if 'outlined' in asked:
+            faces.append(('', '', outlined))
+        if 'filled' in asked or ('toggle' in asked and not semibold):
+            faces.append(('_filled', ', filled (FILL 1)', filled))
+        if semibold:
+            faces.append(('_semibold', ', semibold (weight 600)',
+                          folder + f'{glyph}_wght600_24px.xml'))
+            semibold_glyphs.append(glyph)
+        for suffix, kind, source in faces:
             head = HEAD.format(kind=kind, glyph=glyph, commit=COMMIT, source=source)
             write(f'ic_{glyph}{suffix}.xml', XML_DECL + head + fetch(source))
-        if 'toggle' in files:
-            write(f'ic_{glyph}_toggle.xml', TOGGLE.format(glyph=glyph))
-        print(f'{glyph:28} {" ".join(sorted(files))}')
+        written = [suffix[1:] or 'outlined' for suffix, _, _ in faces]
+        if 'toggle' in asked:
+            toggle = TOGGLE_SEMIBOLD if semibold else TOGGLE
+            write(f'ic_{glyph}_toggle.xml', toggle.format(glyph=glyph))
+            written.append('toggle')
+        print(f'{glyph:28} {" ".join(written)}')
     source = f'symbols/android/{launcher}/materialsymbolsoutlined/{launcher}_24px.xml'
     write('ic_launcher_foreground.xml', launcher_layer(launcher, source, fetch(source)))
     print(f'{launcher:28} launcher')
-    lit = sum('toggle' in files for files in glyphs.values())
+    lit = sum('toggle' in asked for asked in glyphs.values())
     print(f'{len(glyphs)} glyphs, {lit} lit, the launcher {launcher}')
+    print(f'{len(semibold_glyphs)} lit with no filled face, semibold: '
+          f'{" ".join(semibold_glyphs)}')
 
 
 if __name__ == '__main__':

@@ -93,7 +93,8 @@ final class PlayerSurface implements UiSurface {
     /** The transport, flush right of the scrub (the class comment). */
     private static final Set<String> TRANSPORT = Set.of("Home", "PlayPause", "NextTrack");
 
-    /** The one lamp of the row: a checkable key, its lit face the filled glyph. */
+    /** The one lamp of the row: a checkable key, its lit face its toggle's
+     *  checked drawing (MainPageSurface's THE DRAWINGS). */
     private static final String LAMP = "RepeatOne";
 
     /** The list's payload for a row whose lit state alone moved. */

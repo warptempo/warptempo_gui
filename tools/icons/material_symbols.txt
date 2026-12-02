@@ -17,7 +17,12 @@
 #     redesign_button_selected in app_state.h,
 #     AppState::RenderPlayer::repeat_one and MainPageSurface.Family
 #     (architect 2026-11-29: a lit key is "the filled glyph in the accent, no
-#     container");
+#     container"); WHERE THE GLYPH HAS NO FILLED FACE OF ITS OWN, its FILL 1
+#     drawing its outlined one, the semibold face (weight 600) stands in the
+#     filled one's place (the same guidelines: "If a filled version of the
+#     icon doesn't exist, use semibold weight instead."; architect
+#     2026-12-02: "just follow the spec"): the importer decides it by
+#     comparing the drawings, and a line names nothing of it;
 #   `outlined`, the outlined face alone, for an icon that is no icon button:
 #     a menu item (its check the menu's own), a list row's leading icon, a
 #     text field's end icon;

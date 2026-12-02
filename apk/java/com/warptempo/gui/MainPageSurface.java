@@ -124,7 +124,9 @@ final class MainPageSurface implements UiSurface {
     // names what each serves, and its head the faces' rule, Material 3's
     // Icon buttons guidelines; architect 2026-12-01, "Accept all"): a key
     // that can stand lit, a toggle, wears its glyph's toggle selector, the
-    // outlined face unchecked and the filled one checked; every other key, a
+    // outlined face unchecked and the filled one checked, or the semibold one
+    // where the glyph has no filled face of its own (the list's head says
+    // which rule and why; architect 2026-12-02); every other key, a
     // default icon button, wears the filled face alone. THE TAB PAIR'S
     // TWO ARE LETTERS (its members' labels), so TabA and TabB have no row:
     // their keys are bound with no table (LETTERED, UiKeys.bind's null).

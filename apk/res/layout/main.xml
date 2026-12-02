@@ -23,7 +23,8 @@
      that can stand lit is checkable, its checked state set from the model
      alone (toggleCheckedStateOnClick false), and wears its glyph's toggle
      selector (drawable/ic_<glyph>_toggle.xml: the outlined glyph unchecked,
-     the filled one while checked); every other key wears its glyph's filled
+     the filled one while checked, the semibold one where the glyph has no
+     filled face of its own); every other key wears its glyph's filled
      face alone (drawable/ic_<glyph>_filled.xml), Material 3's default icon
      button (MainPageSurface's THE DRAWINGS). THE THREE PAIRS are Material's connected button groups
      (Widget.Material3Expressive.MaterialButtonGroup.Connected) of two members

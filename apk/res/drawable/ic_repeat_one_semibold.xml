@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols, Outlined, filled (FILL 1): functions, copied unchanged from
+<!-- Material Symbols, Outlined, semibold (weight 600): repeat_one, copied unchanged from
      github.com/google/material-design-icons at commit
      10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7,
-     symbols/android/functions/materialsymbolsoutlined/functions_fill1_24px.xml (Apache License 2.0).
+     symbols/android/repeat_one/materialsymbolsoutlined/repeat_one_wght600_24px.xml (Apache License 2.0).
      Written by tools/icons/import_material_symbols.py from its list,
      material_symbols.txt beside it, which names what the glyph serves; its
      tint is its view's where the view sets one (a button's iconTint), which
@@ -15,5 +15,5 @@
     android:tint="?attr/colorControlNormal">
   <path
       android:fillColor="@android:color/white"
-      android:pathData="M240,800L240,720L500,480L240,240L240,160L720,160L720,280L431,280L646,480L431,680L720,680L720,800L240,800Z"/>
+      android:pathData="M454.91,604.52L454.91,424.52L398.3,424.52L398.3,355.48L523.39,355.48L523.39,604.52L454.91,604.52ZM274.91,899.78L100.78,725.65L274.91,551.52L345.04,623.65L292.65,675.48L678.87,675.48L678.87,515.48L779.22,515.48L779.22,775.83L292.65,775.83L345.04,827.65L274.91,899.78ZM180.78,450.17L180.78,189.83L667.91,189.83L615.52,138L685.65,65.87L859.78,240L685.65,414.13L615.52,342L667.91,290.17L281.13,290.17L281.13,450.17L180.78,450.17Z"/>
 </vector>
