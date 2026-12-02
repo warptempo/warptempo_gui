@@ -34,7 +34,10 @@
      only so that MainPageSurface hides a group with no member showing. THE
      THREE PAIRS keep 8 dp before each, so their containers read as three
      pairs; the A / B pair ends the top row. 4 dp at each row's
-     ends, the name 16 dp after Open and the timestamp 16 dp in; the name and
+     ends, the name 4 dp after Open (architect 2026-12-02: "12 dp can go, it
+     should"; Material's small app bar, its Specs page's figure: the edge, 4
+     dp, the leading button, 4 dp, the title in Title Large) and the timestamp
+     16 dp in; the name and
      the timestamp take the rest of their rows (weight 1). THE PIECE'S NAME
      is TitleLarge, the stock top app bar's title face, on one line ended by
      the stock ellipsis; THE TIMESTAMP BodyLarge. THE HISTORY VIEW'S SIX
@@ -118,7 +121,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="4dp"
             android:ellipsize="end"
             android:maxLines="1"
             android:textAppearance="?attr/textAppearanceTitleLarge" />
