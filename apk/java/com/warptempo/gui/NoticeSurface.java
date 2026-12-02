@@ -37,10 +37,9 @@ import java.util.List;
  * the list surfaces settle their own windows by a reconcile posted from the
  * same pass, and a window that pass takes down is never the one a card is
  * raised in. A snackbar whose window goes while it shows goes with it, and
- * its card is left to the native side's clock. AT THE STOCK
- * DURATION, Snackbar.LENGTH_LONG (architect 2026-11-30: stock wherever
- * Google's design has an answer; the library's SnackbarManager times it,
- * lengthened where the system's accessibility timeout asks). WHEN THE
+ * its card is left to the native side's clock. AT THE SPEC'S DURATION,
+ * TIMED_CARD_MS (its comment holds the number, the spec's sentence and the
+ * ruling). WHEN THE
  * SNACKBAR LEAVES BY ITS OWN TIMEOUT THE SURFACE DISMISSES ITS CARD
  * (UiCommands.cardDismiss), so the model follows the component. IT ALSO
  * GOES WHEN ITS CARD LEAVES THE SECTION FIRST (a dismissal, the native bump,
@@ -91,6 +90,20 @@ import java.util.List;
  * epoch of the model its dialog showed.
  */
 final class NoticeSurface implements UiSurface {
+
+    // A TIMED CARD STANDS 4 s, THE SPEC'S (architect 2026-12-01, "Accept
+    // all"): Material's snackbar guidelines, Behavior, "Snackbars without
+    // actions can auto-dismiss after 4–10 seconds, depending on platform";
+    // the range's first value. Set by the library's own means, a duration in
+    // milliseconds (BaseTransientBottomBar.setDuration; SnackbarManager
+    // .scheduleTimeoutLocked times any positive duration as given, where
+    // LENGTH_LONG is its LONG_DURATION_MS, 2750). The system's accessibility
+    // timeout still applies on top: Snackbar.getDuration hands the duration
+    // to AccessibilityManager.getRecommendedTimeoutMillis, which returns the
+    // larger of it and the user's timeout for content without controls.
+    // The native side's own clock is longer (kNotificationMs, gui_input.h),
+    // so the snackbar's timeout is the card's ordinary end.
+    private static final int TIMED_CARD_MS = 4000;
 
     private UiHub hub;
     private long epoch;
@@ -166,7 +179,7 @@ final class NoticeSurface implements UiSurface {
                 snackbarId = fresh.id;
                 return;
             }
-            snackbar = Snackbar.make(hub.noticeParent(), fresh.text, Snackbar.LENGTH_LONG);
+            snackbar = Snackbar.make(hub.noticeParent(), fresh.text, TIMED_CARD_MS);
             snackbar.setAnchorView(hub.noticeAnchor());
             snackbar.addCallback(new Snackbar.Callback() {
                 @Override
