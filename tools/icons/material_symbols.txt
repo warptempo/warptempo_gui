@@ -7,8 +7,10 @@
 # name, then `outlined` (the outlined face alone) or `lit` (the outlined face,
 # the filled one and the toggle selector between them, for a glyph a key wears
 # while it can stand LIT: the lamps, the radio pairs' members, the overlays'
-# openers and the player's Repeat One, redesign_button_selected in
-# app_state.h and AppState::RenderPlayer::repeat_one; architect 2026-11-29: a
+# openers, the player's Repeat One and a menu's key while a member of its
+# menu is lit, redesign_button_selected in app_state.h,
+# AppState::RenderPlayer::repeat_one and MainPageSurface.Family; a menu item
+# wears the outlined face alone, its check the menu's own; architect 2026-11-29: a
 # lit key is "the filled glyph in the accent, no container"), then free words
 # naming the key, face, menu item or row it serves. A glyph serving several
 # has a line for each; it is imported once, `lit` where any of its lines says
@@ -34,13 +36,15 @@ cancel                      outlined  Render, face while rendering: Cancel
 fit_screen                  outlined  Zoom to Fit
 zoom_in_map                 outlined  Zoom to Fit, recall face
 expand                      lit       Magnify (nearest)
+trending_flat               lit       Play Mode (the menu's key, lit while Follow or Restrict is; nearest)
 trending_flat               outlined  Play Mode menu item: Normal (nearest)
-my_location                 lit       Play Mode menu item: Follow (nearest)
-arrow_range                 lit       Play Mode menu item: Restrict (nearest)
+my_location                 outlined  Play Mode menu item: Follow (nearest)
+arrow_range                 outlined  Play Mode menu item: Restrict (nearest)
 content_cut                 lit       Trim
 bookmarks                   lit       Presets (door)
-music_note                  lit       Iterations menu item: BPM Iterations (door)
-grid_on                     lit       Iterations menu item: Grid Iterations (nearest; the Iterations menu's key wears it)
+music_note                  outlined  Iterations menu item: BPM Iterations (door)
+grid_on                     lit       Iterations (the menu's key, lit while Grid Iterations or BPM Iterations is; nearest)
+grid_on                     outlined  Iterations menu item: Grid Iterations (nearest)
 merge                       outlined  Iterations menu item: Flatten
 compress                    outlined  Iterations menu item: Flatten into One
 headphones                  lit       Play Renders (door)

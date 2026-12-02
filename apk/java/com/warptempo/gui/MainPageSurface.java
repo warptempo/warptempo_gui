@@ -47,11 +47,21 @@ import java.util.Set;
  * <p>THE THREE FAMILIES (architect 2026-11-29: "Number 4, agree"): ONE KEY EACH
  * that opens a stock popup menu (AppCompat's PopupMenu as it composes
  * itself, the Material 3 menu under the theme, its icons shown; Family.show
- * says why from its two parts) and WEARS THE CHOSEN MEMBER'S ICON, lit,
- * where a member is lit, the family's own icon otherwise: PLAY MODE (Normal, Follow,
+ * says why from its two parts): PLAY MODE (Normal, Follow,
  * Restrict: a radio, Normal neither lamp lit), ITERATIONS (BPM Iterations,
  * Grid Iterations, Flatten, Flatten into One) and PHASE RESET CLIPBOARD
- * (Copy, Paste, Paste State). AN
+ * (Copy, Paste, Paste State). A FAMILY KEY ALWAYS WEARS ITS OWN DRAWING AND
+ * IS LIT AS A LAMP WHILE A MEMBER OF ITS MENU IS LIT (architect 2026-12-01:
+ * "just light it as a lamp if either follow or restrict is on"; confirmed
+ * 2026-12-02): checked, its own glyph's toggle (res/layout/main.xml), as
+ * every lit key of the rows. Material's Menus guidelines: "Choosing a menu
+ * option doesn't change the icon generating the menu"; its Icon buttons
+ * guidelines: "Use toggle icon buttons when the icon can be selected", and
+ * not "for actions that don't have a selected state, such as an icon button
+ * for an overflow menu": a family with a lit member has one. So PLAY MODE is
+ * lit while Follow or Restrict is, ITERATIONS while Grid Iterations is (or
+ * BPM Iterations' opener, under its own page), and PHASE RESET CLIPBOARD,
+ * whose members never stand lit, never is. AN
  * ITEM IS ITS ROSTER KEY'S TAP (UiCommands.keyTap with the glyph the key
  * wears), enabled where the key is live and checked where it is lit, as
  * the KEYS model stood when the menu opened. A KEY'S TWIN LIVES ON ITS HOLD
@@ -424,18 +434,15 @@ final class MainPageSurface implements UiSurface {
         }
     }
 
-    /** One family: its key, its items, its icons. */
+    /** One family: its key, its items. The key's drawing is its own,
+     *  set once in res/layout/main.xml. */
     private final class Family {
         final MaterialButton button;
         final List<Item> items = new ArrayList<>();
-        final int restIcon;           // worn where no member is lit
         final boolean normalItem;     // PLAY MODE's Normal heads the menu
-        int worn;                     // the drawable set last, 0 before
 
-        Family(MaterialButton button, int restIcon, CharSequence name,
-               boolean normalItem) {
+        Family(MaterialButton button, CharSequence name, boolean normalItem) {
             this.button = button;
-            this.restIcon = restIcon;
             this.normalItem = normalItem;
             button.setEnabled(false);
             button.setTooltipText(name);
@@ -455,26 +462,17 @@ final class MainPageSurface implements UiSurface {
         void apply(UiModels.Keys keys) {
             boolean enabled = false;
             boolean seated = false;
-            int icon = restIcon;
             boolean lit = false;
             for (Item item : items) {
                 final UiModels.Key k = key(keys, item.key);
                 if (k == null) continue;
                 enabled |= live(k, item);
                 seated |= k.seated;
-                if (!item.held && k.lit && !lit) {
-                    lit = true;
-                    icon = item.icon;
-                }
+                lit |= k.lit;
             }
             button.setEnabled(enabled);
             setShown(button, seated);
             button.setChecked(lit);
-            final int drawing = lit ? toggleOf(icon) : icon;
-            if (drawing != worn) {
-                button.setIconResource(drawing);
-                worn = drawing;
-            }
         }
 
         void show() {
@@ -544,25 +542,14 @@ final class MainPageSurface implements UiSurface {
         }
     }
 
-    // The filled-while-checked selector of a glyph a family wears lit.
-    private static int toggleOf(int icon) {
-        if (icon == R.drawable.ic_my_location) return R.drawable.ic_my_location_toggle;
-        if (icon == R.drawable.ic_arrow_range) return R.drawable.ic_arrow_range_toggle;
-        if (icon == R.drawable.ic_music_note) return R.drawable.ic_music_note_toggle;
-        if (icon == R.drawable.ic_grid_on) return R.drawable.ic_grid_on_toggle;
-        return icon;
-    }
-
     private void buildFamilies(ViewGroup root) {
         families.add(new Family(root.findViewById(R.id.key_play_mode),
-                R.drawable.ic_trending_flat,
                 root.getContext().getString(R.string.main_page_play_mode), true)
                 .add(new Item("IconFollow", false,
                         R.string.main_page_play_mode_follow, R.drawable.ic_my_location, RADIO))
                 .add(new Item("IconRestrict", false,
                         R.string.main_page_play_mode_restrict, R.drawable.ic_arrow_range, RADIO)));
         families.add(new Family(root.findViewById(R.id.key_iterations),
-                R.drawable.ic_grid_on,
                 root.getContext().getString(R.string.main_page_iterations), false)
                 .add(new Item("IconBpm", false,
                         R.string.main_page_iterations_bpm, R.drawable.ic_music_note, OPENER))
@@ -573,7 +560,6 @@ final class MainPageSurface implements UiSurface {
                 .add(new Item("IconFlatten", true,
                         R.string.main_page_iterations_flatten_into_one, R.drawable.ic_compress, PLAIN)));
         families.add(new Family(root.findViewById(R.id.key_clipboard),
-                R.drawable.ic_content_copy,
                 root.getContext().getString(R.string.main_page_clipboard), false)
                 .add(new Item("IconCopyPhaseResets", false,
                         R.string.main_page_clipboard_copy, R.drawable.ic_content_copy, PLAIN))

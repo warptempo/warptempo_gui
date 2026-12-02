@@ -205,7 +205,7 @@
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:checkable="true"
-                app:icon="@drawable/ic_trending_flat"
+                app:icon="@drawable/ic_trending_flat_toggle"
                 app:toggleCheckedStateOnClick="false" />
         </LinearLayout>
 
