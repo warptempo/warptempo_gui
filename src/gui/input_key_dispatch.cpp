@@ -8123,11 +8123,14 @@ void GuiInputHandler::render_player_delete(bool all) {
     // rows the press parked. Cancel / Delete, the affirmative last: nothing
     // takes a deletion back, so only the Delete answer's own press confirms.
     // Through PromptState::present, the one raise route, so its new session
-    // names this question at the Answer door. A held press over a one-folder
-    // root parks that one folder — the sole listed one, lit or not — and asks
-    // the named question, "all" of one folder being that folder; the hold
-    // stands there lit row or none (architect 2026-12-02;
-    // RenderPlayerHintState::delete_shift_differs, app_state.h).
+    // names this question at the Answer door. ONE ITEM IS ALL (architect
+    // 2026-12-02; RenderPlayerHintState::delete_shift_differs, app_state.h):
+    // a held press over a one-folder root parks that one folder — the sole
+    // listed one, lit or not — and asks the named question, "all" of one
+    // folder being that folder; a held press in a one-render list parks the
+    // listed folder and asks the folder's own question, lit row or none,
+    // while the tap there asks the render's, whose delete takes the emptied
+    // folder with it (GuiRenderPlayer::delete_render).
     const std::string question =
         render
             ? "Delete '" + render_entry_id(*render) + "'?"
