@@ -375,12 +375,20 @@ double waveform_gain_at(const WaveformGainCurve& curve, int64_t frame) {
     return per_hop_at(curve.gain, curve.hop_frames, frame);
 }
 
-double waveform_column_scale(const WaveformGainCurve& curve, int64_t k) {
+double waveform_column_scale(const WaveformGainCurve& curve, int64_t k,
+                             double* gain_at_centre) {
     assert(k >= 0 && k < static_cast<int64_t>(curve.expander_multiplier.size()));
     const int64_t col    = curve.column_frames;
     const int64_t centre = k * col + col / 2;
     const double  e      = static_cast<double>(curve.expander_multiplier[static_cast<size_t>(k)]);
-    return waveform_gain_at(curve, centre) * e;
+    const double  g      = waveform_gain_at(curve, centre);
+    if (gain_at_centre) *gain_at_centre = g;
+    return g * e;
+}
+
+double waveform_gain_lift(double gain) {
+    static_assert(kGainMax > 1.0, "the lift's range is the gain's dB above x1");
+    return std::clamp(std::log10(gain) / std::log10(kGainMax), 0.0, 1.0);
 }
 
 WaveformLitHull waveform_lit_summary_hull(const WaveformGainCurve& curve, int channel,

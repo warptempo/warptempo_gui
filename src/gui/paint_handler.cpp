@@ -819,7 +819,7 @@ void GuiPaintHandler::paint_waveform_plate(GuiCanvasSink& sink,
     // plate as the renderer produced it, drawn once over the plain
     // `waveform_canvas` ground render_canvas laid — the plate's transparent
     // gaps show that ground, the canvas having that one painter. No pass
-    // recolours the waveform at rest (no out-of-trim dim: the trim bar is
+    // recolors the waveform at rest (no out-of-trim dim: the trim bar is
     // the window's picture, 2026-07-26); WHILE A SWEEP'S
     // POINTER IS DOWN the sweep highlight lays its state layer over its span,
     // the plate and every line after it (paint_sweep_highlight, the list's
@@ -830,9 +830,9 @@ void GuiPaintHandler::paint_waveform_plate(GuiCanvasSink& sink,
     //
     // THROUGH THE CANVAS SINK (2026-10-13, canvas_sink.h): the list takes
     // the live COLUMN BOUNDS (WaveformCache::columns) and the published
-    // ink, the GPU rasterizing the antialiased plate from them
+    // ink and ground, the GPU rasterizing the antialiased plate from them
     // (GuiCanvasSink::plate; kListFragmentShader, gl_canvas.cpp).
-    sink.plate(area, wf_cache.columns, wf_cache.fp_ink);
+    sink.plate(area, wf_cache.columns, wf_cache.fp_ink, wf_cache.fp_ground);
 }
 
 // -- GuiPaintHandler::plate_viewport_basis ------------------------------
@@ -2491,7 +2491,7 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //     SWEEP HIGHLIGHT (architect 2026-11-12: "an alpha overlay"),
         //     Material's pressed state layer, which washes the swept span
         //     over every canvas pass while the sweep's pointer is down
-        //     (step 10); no other pass recolours the waveform. The phase-reset
+        //     (step 10); no other pass recolors the waveform. The phase-reset
         //     overlay contributes no ground (architect 2026-07-27): its
         //     RING is its whole visual — four solid one-U lines in the
         //     `cue_outline` (2026-11-04) — painted AFTER the plate, over the

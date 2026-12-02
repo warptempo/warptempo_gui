@@ -4146,8 +4146,9 @@ struct AppState {
     // not carried by `'`, and touched by no restore, view switch or lock.
     // LIT, the magnified picture — the continuous gain derived from the
     // source (GuiAudio::gain_curve: the leveler and the expander) — is one
-    // flat bar per column, on both channels, in both audio views: the
-    // levelled, expanded bar in the plate's one ink (antialiased with its
+    // bar per column, on both channels, in both audio views: the leveled,
+    // expanded bar in the plate's one ink, blended toward the canvas's
+    // ground by how far the leveler lifted it (antialiased with its
     // shape on the GPU, kListFragmentShader, gl_canvas.cpp; the ink the
     // row's `waveform_ink`, gui_theme.h — the rule and its reason are at
     // render_waveform_columns' declaration, THE VISUAL MAGNIFICATION); DARK,
@@ -4569,7 +4570,7 @@ struct AppState {
     // Warp / Phase Reset selectors, bare 3 / 4 and the top row's Warp /
     // Phase reset pair (one of the two view pairs, 2026-10-14).
     // Determines which marker
-    // collection is visible / edited / hit-tested and which colour set its
+    // collection is visible / edited / hit-tested and which color set its
     // flags wear. BOTH LETTERS PAIR WITH BOTH AUDIO VIEWS (architect
     // 2026-10-12: the phase-reset column authors in source view
     // for transcription, with the lead-in at the drop and no lead-in overlay),
@@ -5854,7 +5855,7 @@ struct AppState {
     // OWN UNDO/REDO TIMELINE read through the identical delta machinery — every
     // state Ctrl+Z and Ctrl+Shift+Z can reach plus the live one, newest first
     // (GuiHistoryLocalWalk, history_diff.h, owns the model and
-    // the pairing derivation). The lane, the flags, the colours,
+    // the pairing derivation). The lane, the flags, the colors,
     // the walk's `,` / `.` and the diff-flag cycle are
     // all SOURCE-AGNOSTIC — they read the displayed delta and
     // the active walk's position, never a named walk. (The trim bar and its
@@ -16548,7 +16549,7 @@ SettingsSnapshot capture_current_settings(const AppState& app);
 // drag grab, the double-click editor). THE POINT IS THE POINTER'S REAL PLACE
 // (architect 2026-11-15, the no-grid rule), tested half-open against rects
 // that stand on their marks' exact x. Selection does not lift a box: it is a
-// colour swap, so there is no second pass. Works in both 'W' and 'P'
+// color swap, so there is no second pass. Works in both 'W' and 'P'
 // authoring views — the stash holds the ACTIVE column's boxes only, because
 // that is the column the painter drew.
 int hit_test_flag(const AppState& app, const GuiAudio& audio,

@@ -207,14 +207,16 @@ const WarpRedFlagCache& warp_red_flag_set_cached(
 // shows the gain and the expander of the source audio it draws.
 //
 // THE MAGNIFICATION LAMP IS THE ONLY EXCEPTIONS ROAD (architect 2026-09-23): no
-// per-passage override, no third state and no drawing of the gain. A passage
+// per-passage override, no third state and no plotted gain. A passage
 // the derived gain serves badly is looked at flat, and the dynamics are what
 // the audio and the A/B tabs carry — both tabs always show the same picture,
 // the curve being a function of the one source. The drawing excluded is a
-// plotted curve, a tint over the picture or a colour read from the gain: the
-// lit plate wears no per-column shade (architect 2026-09-25,
-// render_waveform_columns) — it is the levelled bar alone in the plate's one
-// ink (render.h's THE VISUAL MAGNIFICATION).
+// plotted curve, a tint color of its own, a hue mapping or a layer over the
+// picture: the lit plate is the
+// leveled bar alone, and the gain's one other reading on it is its ink's
+// strength, the ink blended toward the canvas's ground by how far the
+// leveler lifted the bar (architect 2026-12-02; render.h's THE VISUAL
+// MAGNIFICATION).
 //
 // NO MODE TERM — the `h` view follows the lamp as it stood when the view was
 // entered (the lamp is dead there by its allowlist), its plate being the live

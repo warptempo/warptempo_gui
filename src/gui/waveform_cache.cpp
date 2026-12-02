@@ -167,8 +167,9 @@ const std::vector<WaveformColumnRows>* kept_row(
 // band whole — a refused or partial call is a band the plate leaves
 // transparent — and every row outside both bands is transparent too: THE
 // PLATE IS TRANSPARENT where no bar covers, the canvas ground render_canvas
-// lays under it showing through, so no ground color is ever carried by the
-// plate and the canvas has one painter (the record is at
+// lays under it showing through, so the plate never paints the ground
+// itself (its ground word only tints a lit bar's ink, render.h's THE VISUAL
+// MAGNIFICATION) and the canvas has one painter (the record is at
 // render_waveform_columns, render.h).
 // WITH THE KEPT BARS (architect 2026-11-15; WaveformKeptBars,
 // render.h): the synchronous route hands its store, and each band's rows —
@@ -278,8 +279,9 @@ void render_waveform_to_plate_columns(
     // was lit, which requires the curve to be ready). Both channels take the
     // one curve. It scales the PICTURE only. With the lamp dark each column is
     // the raw bar, lit the levelled, expanded bar — the rule is at
-    // render_waveform_columns' declaration. (The ink rides the plate's
-    // publication, waveform_plate_ink: no input of the producer.)
+    // render_waveform_columns' declaration. (The ink and the ground ride the
+    // plate's publication, waveform_plate_ink and waveform_plate_ground: no
+    // input of the producer.)
     const WaveformGainCurve* gain = magnified ? &audio.gain_curve() : nullptr;
     // Each band's area is its row of bars by its own device rows: x and w
     // count BARS (0 .. bars.n, the clamp `plate_w` the same count; the fine
@@ -419,6 +421,7 @@ GuiPaintHandler::compute_waveform_render_inputs() const {
     in.area_h        = area.h;
     in.divider_px    = waveform_divider_px();
     in.ink          = waveform_plate_ink();
+    in.ground       = waveform_plate_ground();
     // The waveform PICTURE's gain field — the gate's whole answer off the
     // magnification lamp (waveform_gain_fingerprint,
     // which owns the rule; the `h` view's plate included, it being the live
@@ -501,6 +504,7 @@ void GuiPaintHandler::maybe_enqueue_waveform_render() {
         int     fp_aw,   int     fp_ah,
         int     fp_div,
         uint32_t fp_ink,
+        uint32_t fp_ground,
         uint64_t fp_gain,
         bool    fp_t,
         uint64_t fp_h) -> bool {
@@ -511,6 +515,7 @@ void GuiPaintHandler::maybe_enqueue_waveform_render() {
         if (fp_ah   != in.area_h)          return true;
         if (fp_div  != in.divider_px)      return true;
         if (fp_ink   != in.ink)           return true;
+        if (fp_ground != in.ground)       return true;
         if (fp_gain != in.gain_hash) return true;
         if (fp_t    != in.is_target)       return true;
         if (fp_h    != in.warp_frame_map_hash) return true;
@@ -525,6 +530,7 @@ void GuiPaintHandler::maybe_enqueue_waveform_render() {
         wf_cache.pending_fp_area_h,
         wf_cache.pending_fp_divider_px,
         wf_cache.pending_fp_ink,
+        wf_cache.pending_fp_ground,
         wf_cache.pending_fp_gain_hash,
         wf_cache.pending_fp_target,
         wf_cache.pending_fp_warp_frame_map_hash);
@@ -545,6 +551,7 @@ void GuiPaintHandler::maybe_enqueue_waveform_render() {
         wf_cache.supersede_area_h      = in.area_h;
         wf_cache.supersede_divider_px  = in.divider_px;
         wf_cache.supersede_ink        = in.ink;
+        wf_cache.supersede_ground     = in.ground;
         wf_cache.supersede_gain_hash = in.gain_hash;
         wf_cache.supersede_target      = in.is_target;
         wf_cache.supersede_warp_frame_map_hash = in.warp_frame_map_hash;
@@ -586,6 +593,7 @@ void GuiPaintHandler::maybe_enqueue_waveform_render() {
     wf_cache.pending_fp_area_h      = in.area_h;
     wf_cache.pending_fp_divider_px  = in.divider_px;
     wf_cache.pending_fp_ink     = in.ink;
+    wf_cache.pending_fp_ground  = in.ground;
     wf_cache.pending_fp_gain_hash = in.gain_hash;
     wf_cache.pending_fp_target      = in.is_target;
     wf_cache.pending_fp_warp_frame_map_hash = in.warp_frame_map_hash;
@@ -644,6 +652,7 @@ void GuiPaintHandler::on_waveform_render_done(bool ok) {
         wf_cache.pending_fp_area_h              = wf_cache.fp_area_h;
         wf_cache.pending_fp_divider_px          = wf_cache.fp_divider_px;
         wf_cache.pending_fp_ink                = wf_cache.fp_ink;
+        wf_cache.pending_fp_ground             = wf_cache.fp_ground;
         wf_cache.pending_fp_gain_hash   = wf_cache.fp_gain_hash;
         wf_cache.pending_fp_target              = wf_cache.fp_target;
         wf_cache.pending_fp_warp_frame_map_hash = wf_cache.fp_warp_frame_map_hash;
@@ -712,6 +721,7 @@ void GuiPaintHandler::on_waveform_render_done(bool ok) {
         wf_cache.pending_fp_area_h      = sh;
         wf_cache.pending_fp_divider_px  = wf_cache.supersede_divider_px;
         wf_cache.pending_fp_ink     = wf_cache.supersede_ink;
+        wf_cache.pending_fp_ground  = wf_cache.supersede_ground;
         wf_cache.pending_fp_gain_hash = wf_cache.supersede_gain_hash;
         wf_cache.pending_fp_target      = wf_cache.supersede_target;
         wf_cache.pending_fp_warp_frame_map_hash = wf_cache.supersede_warp_frame_map_hash;
@@ -741,6 +751,7 @@ void GuiPaintHandler::on_waveform_render_done(bool ok) {
     wf_cache.fp_area_h       = wf_cache.pending_fp_area_h;
     wf_cache.fp_divider_px   = wf_cache.pending_fp_divider_px;
     wf_cache.fp_ink     = wf_cache.pending_fp_ink;
+    wf_cache.fp_ground  = wf_cache.pending_fp_ground;
     wf_cache.fp_gain_hash = wf_cache.pending_fp_gain_hash;
     wf_cache.fp_rendered     = true;
     wf_cache.fp_target       = wf_cache.pending_fp_target;
@@ -809,6 +820,7 @@ bool GuiPaintHandler::live_plate_published() const {
            wf_cache.fp_area_h              == in.area_h &&
            wf_cache.fp_divider_px          == in.divider_px &&
            wf_cache.fp_ink                == in.ink &&
+           wf_cache.fp_ground             == in.ground &&
            wf_cache.fp_gain_hash           == in.gain_hash &&
            wf_cache.fp_target              == in.is_target &&
            wf_cache.fp_warp_frame_map_hash == in.warp_frame_map_hash;
@@ -1004,6 +1016,7 @@ void GuiPaintHandler::force_synchronous_waveform_rebuild() {
     wf_cache.fp_area_h       = in.area_h;
     wf_cache.fp_divider_px   = in.divider_px;
     wf_cache.fp_ink     = in.ink;
+    wf_cache.fp_ground  = in.ground;
     wf_cache.fp_gain_hash = in.gain_hash;
     wf_cache.fp_rendered     = true;
     wf_cache.fp_target       = in.is_target;
@@ -1016,6 +1029,7 @@ void GuiPaintHandler::force_synchronous_waveform_rebuild() {
     wf_cache.pending_fp_area_h       = in.area_h;
     wf_cache.pending_fp_divider_px   = in.divider_px;
     wf_cache.pending_fp_ink     = in.ink;
+    wf_cache.pending_fp_ground  = in.ground;
     wf_cache.pending_fp_gain_hash = in.gain_hash;
     wf_cache.pending_fp_target       = in.is_target;
     wf_cache.pending_fp_warp_frame_map_hash = in.warp_frame_map_hash;
