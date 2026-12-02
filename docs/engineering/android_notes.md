@@ -2321,6 +2321,8 @@ His glass, row 7: "Looks smooth, totally smooth ... It's not the fling and it wa
   (`kFrameBeat` 3) were cut as one-line tests while the cause was thought to be on the display's side. Neither
   was run. A flat 30 would hold a 24 to 26 ms frame by arithmetic; it is not needed if the lit frame comes in
   under the beat, and it is NOT closed: it was never tested.
+- **His glass, Round 3 installed (2026-12-02):** "I felt no cost". No capture of the round has reached the
+  planner.
 - **The proof owed** now that the core is out and the ink follows the gain: Magnify lit AND dark, under his pen,
   `post2acquire`
   tight and under 22 ms as rows 7 and 11 are. adb can pre-check the GPU's ms per frame at a set zoom first.
