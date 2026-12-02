@@ -2061,8 +2061,8 @@ write pass). The design record's §3.3–3.7.
   moved, and at a remade texture's first walk; the frame is cleared; the list
   is drawn as one instanced draw under a scissor to the clip (rects, dotted
   runs by an integer modulo, the plate by `texelFetch` on a `GL_RGBA16I`
-  bounds texture — one row per plate record, each texel a column's four
-  quarter-row tips, the absent inner 0, 0; signed because the shader's
+  bounds texture — one row per plate record, each texel a bar's two
+  quarter-row tips, its ink's share toward the ground and a spare; signed because the shader's
   arithmetic on them is signed int — rasterized antialiased by
   `kListFragmentShader`, the list's one blend); then the texture triangle,
   its shader discarding alpha-0 texels.
@@ -2292,8 +2292,9 @@ His glass, row 7: "Looks smooth, totally smooth ... It's not the fling and it wa
   from the swap to the fence, the chrome painted by the app (rows 5, 8, 9, 10) and the chrome Android's own
   (rows 3, 4, 6) alike. Dark: 15.2 and 14.4 ms, 99.9 % and 98.8 % of frames on their stamp (rows 7 and 11). So
   the hitch was not Android's Material chrome, not the system bars, not the fling and not the stretch.
-- **By the code's reading the cost is the lit picture's second bar, the core.** With the lamp dark the plate
-  draws one family of bars and no inner (`n_i = 0`); lit it draws two, the outer in the ink and the inner as the
+- **By the code's reading the cost was the lit picture's second bar, the core** (the picture of these captures; it left
+  the code on 2026-12-02). With the lamp dark the plate
+  drew one family of bars and no inner (`n_i = 0`); lit it drew two, the outer in the ink and the inner as the
   core over it, and the core's edges fall inside the outer's solid interior, where the fast paths would
   otherwise end the pixel (`gl_canvas.cpp`'s head: THE COMPOSITE, THE EXACT FAST PATHS). The plate's own note
   of 2026-11-16 measured a lit pan between levels at GPU p50 / max 20 / 21 ms, one ms under the beat. NOT
@@ -2311,12 +2312,15 @@ His glass, row 7: "Looks smooth, totally smooth ... It's not the fling and it wa
   to this to the port". Main went back to `ae03f145`; the round is kept nowhere. The rebuild's reading of
   Material's pages is kept as a reference, `spec_as_read/`.
 - **The ruling on the picture** (architect 2026-12-02): MAGNIFY LOSES ITS CORE, FOR GOOD ("no inner core ever"),
-  and gains modes in its place (each channel magnified; one channel magnified beside the other raw; the mono sum
-  magnified over the mono sum raw), a raw picture beside a magnified one doing the core's job of telling loud
-  from merely magnified. Ruled, not built (CLAUDE.md, Next).
+  and no second bar is drawn in its place: one on / off lamp on both channels ("Only on both and off on both"), lit the
+  levelled bar alone, the very shader path the dark picture runs, its ink blended toward the canvas's ground by the
+  leveler's gain (his idea the same day: CLAUDE.md, The waveform). The modes ruled that
+  morning (a raw picture beside a magnified one) and a readout of the level were dropped the same day
+  (closed_questions.md, "The port adopted"). BUILT: the producer hands no inner, and the inner's code is gone.
 - **The two cadence tests are dropped.** A stamp for the system's own expected refresh and a flat 30
   (`kFrameBeat` 3) were cut as one-line tests while the cause was thought to be on the display's side. Neither
   was run. A flat 30 would hold a 24 to 26 ms frame by arithmetic; it is not needed if the lit frame comes in
   under the beat, and it is NOT closed: it was never tested.
-- **The proof owed** once the core is out: Magnify lit, each mode, under his pen on the port, `post2acquire`
+- **The proof owed** now that the core is out and the ink follows the gain: Magnify lit AND dark, under his pen,
+  `post2acquire`
   tight and under 22 ms as rows 7 and 11 are. adb can pre-check the GPU's ms per frame at a set zoom first.
