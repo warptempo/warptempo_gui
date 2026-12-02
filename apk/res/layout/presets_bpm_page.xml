@@ -21,7 +21,16 @@
        order, flush right (the end), each inflated from presets_bpm_key.xml
        (a glyph) or presets_bpm_word.xml (a word), at the foot of the page as
        the render player's keys stand at its foot (layout/player_surface.xml),
-       with no padding of its own, as the player's has none.
+       with no padding of its own, as the player's has none. THE FOOT ROW IS
+       MATERIAL'S DOCKED TOOLBAR'S HEIGHT, 64 dp, the render player's foot's
+       (architect 2026-12-01; Material's toolbars specs: "By default all
+       toolbars are 64dp high"): taken by reference,
+       m3_comp_toolbar_docked_container_height, the minHeight of Material
+       Components 1.14.0's Base.Widget.Material3.DockedToolbar. The keys and
+       the words keep their own 40 dp, centered in it. A timed notice stands
+       above the row's top (UiHub.inFront's foot: the snackbar's anchor is
+       this row itself, BaseTransientBottomBar.calculateBottomMarginForAnchorView
+       reading its top at the show).
      THE TOP BAR TINTS ON SCROLL AS MATERIAL'S DOES, the bar and the rows in
      the library's documented arrangement, a CoordinatorLayout over the room
      the foot row leaves: the settings page's (layout/picker_settings_page.xml
@@ -59,7 +68,7 @@
     <LinearLayout
         android:id="@+id/presets_bpm_page_buttons"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="@dimen/m3_comp_toolbar_docked_container_height"
         android:gravity="end|center_vertical"
         android:orientation="horizontal" />
 </LinearLayout>
