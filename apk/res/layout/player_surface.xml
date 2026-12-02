@@ -43,7 +43,7 @@
                 android:id="@+id/player_toolbar"
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
-                app:navigationIcon="@drawable/ic_arrow_back"
+                app:navigationIcon="@drawable/ic_arrow_back_filled"
                 app:title="@string/player_surface_title" />
         </com.google.android.material.appbar.AppBarLayout>
 

@@ -418,8 +418,9 @@ final class EditorSurface implements UiSurface {
     }
 
     // THE COMPLETION ON A FORM EDITOR: the field's end icon where it acts
-    // (Material's custom end icon), none elsewhere. Its hover name is the
-    // system's tooltip on the icon's own view.
+    // (Material's custom end icon, the glyph's outlined face: an end icon is
+    // no icon button, tools/icons/material_symbols.txt's head), none
+    // elsewhere. Its hover name is the system's tooltip on the icon's own view.
     private void seatCompletion(boolean live) {
         final boolean shown =
                 fieldLayout.getEndIconMode() == TextInputLayout.END_ICON_CUSTOM;

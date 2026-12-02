@@ -1,40 +1,49 @@
 # THE MATERIAL SYMBOLS LIST: every glyph the chrome wears (architect
 # 2026-11-29: "we use material icons for everything"), read by
 # import_material_symbols.py beside this file, which writes each one's
-# apk/res/drawable/ic_<glyph>.xml.
+# apk/res/drawable/ic_<glyph>*.xml.
 #
 # A LINE IS `<glyph> <faces> <what it serves>`: the glyph's Material Symbols
-# name, then `outlined` (the outlined face alone) or `lit` (the outlined face,
-# the filled one and the toggle selector between them, for a glyph a key wears
-# while it can stand LIT: the lamps, the radio pairs' members, the overlays'
-# openers, the player's Repeat One and a menu's key while a member of its
-# menu is lit, redesign_button_selected in app_state.h,
-# AppState::RenderPlayer::repeat_one and MainPageSurface.Family; a menu item
-# wears the outlined face alone, its check the menu's own; architect 2026-11-29: a
-# lit key is "the filled glyph in the accent, no container"), then free words
-# naming the key, face, menu item or row it serves. A glyph serving several
-# has a line for each; it is imported once, `lit` where any of its lines says
-# so. ONE LINE says `launcher` in place of the faces: its glyph is the
-# launcher icon's, written as apk/res/drawable/ic_launcher_foreground.xml
-# (the importer's launcher_layer) and nothing else. A `##` line names the
-# group the lines under it belong to. Blank lines and other `#` lines are
-# comments.
+# name, then the faces its wearer takes by Material 3's Icon buttons
+# guidelines ("Default icon buttons should use filled icons. Toggle buttons
+# should use an outlined icon when unselected, and a filled version of the
+# icon when selected."; architect 2026-12-01, "Accept all"):
+#   `filled`, the filled face alone, for an icon button that never stands
+#     lit, a default icon button: a key's door or verb, a page's back arrow;
+#   `lit`, the outlined face, the filled one and the toggle selector between
+#     them, for a key that can stand LIT, a toggle icon button: the lamps,
+#     the radio pairs' members, the overlays' openers, the player's Repeat
+#     One and a menu's key while a member of its menu is lit,
+#     redesign_button_selected in app_state.h,
+#     AppState::RenderPlayer::repeat_one and MainPageSurface.Family
+#     (architect 2026-11-29: a lit key is "the filled glyph in the accent, no
+#     container");
+#   `outlined`, the outlined face alone, for an icon that is no icon button:
+#     a menu item (its check the menu's own), a list row's leading icon, a
+#     text field's end icon;
+# then free words naming the key, face, menu item or row it serves. A glyph
+# serving several has a line for each; it is imported once, with every face
+# any of its lines takes. ONE LINE says `launcher` in place of the faces: its
+# glyph is the launcher icon's, written as
+# apk/res/drawable/ic_launcher_foreground.xml (the importer's launcher_layer)
+# and nothing else. A `##` line names the group the lines under it belong
+# to. Blank lines and other `#` lines are comments.
 #
 # A PICK MARKED `nearest` is the closest glyph the set holds by its name, not
 # its own drawing; the architect re-picks by editing a line and rerunning.
 
 ## The top row
 folder_open                 lit       Open Project (door)
-save                        outlined  Save
-commit                      outlined  Save, history view face: Force Save and Commit
-cloud_download              outlined  Save, history view face: Pull
-cloud_sync                  outlined  Save, history view face: Check GitHub
-undo                        outlined  Undo
-redo                        outlined  Redo
-fiber_manual_record         outlined  Render
-cancel                      outlined  Render, face while rendering: Cancel
-fit_screen                  outlined  Zoom to Fit
-zoom_in_map                 outlined  Zoom to Fit, recall face
+save                        filled    Save
+commit                      filled    Save, history view face: Force Save and Commit
+cloud_download              filled    Save, history view face: Pull
+cloud_sync                  filled    Save, history view face: Check GitHub
+undo                        filled    Undo
+redo                        filled    Redo
+fiber_manual_record         filled    Render
+cancel                      filled    Render, face while rendering: Cancel
+fit_screen                  filled    Zoom to Fit
+zoom_in_map                 filled    Zoom to Fit, recall face
 expand                      lit       Magnify (nearest)
 trending_flat               lit       Play Mode (the menu's key, lit while Follow or Restrict is; nearest)
 trending_flat               outlined  Play Mode menu item: Normal (nearest)
@@ -63,77 +72,80 @@ restart_alt                 lit       Phase Reset
 ## History view
 manage_history              lit       Session History
 functions                   lit       Cumulative
-restore_page                outlined  Revert
-navigate_before             outlined  Older
-navigate_next               outlined  Newer
-check                       outlined  Load in Place
+restore_page                filled    Revert
+navigate_before             filled    Older
+navigate_next               filled    Newer
+check                       filled    Load in Place
 
 ## The bottom row
-content_copy                outlined  Copy Phase Resets
-content_paste               outlined  Paste Phase Resets
+content_copy                filled    Phase Reset Clipboard (the menu's key)
+content_copy                outlined  Clipboard menu item: Copy
+content_paste               outlined  Clipboard menu item: Paste
 content_paste_go            outlined  Clipboard menu item: Paste State
-skip_previous               outlined  Go to Start
-skip_next                   outlined  Go to End
-add                         outlined  Drop Marker
-delete                      outlined  Delete Markers
-visibility_off              outlined  Toggle Disabled
-link                        outlined  Toggle Inherit
-add_link                    outlined  Toggle Inherit, grid iterations face: Tie
-jump_to_element             outlined  Jump to Defining Marker (nearest)
-edit                        outlined  Open Text Editor
+skip_previous               filled    Go to Start
+skip_next                   filled    Go to End
+add                         filled    Drop Marker
+delete                      filled    Delete Markers
+visibility_off              filled    Toggle Disabled
+link                        filled    Toggle Inherit
+add_link                    filled    Toggle Inherit, grid iterations face: Tie
+jump_to_element             filled    Jump to Defining Marker (nearest)
+edit                        filled    Open Text Editor
 library_add_check           lit       Add to Selection (nearest)
 swap_vert                   lit       Value Drag
-keyboard_arrow_down         outlined  Down
-keyboard_arrow_up           outlined  Up
-keyboard_tab_rtl            outlined  Previous Marker
-keyboard_tab                outlined  Next Marker
-center_focus_strong         outlined  Center
-arrow_back                  outlined  Left
-arrow_forward               outlined  Right
-play_arrow                  outlined  Play
-stop                        outlined  Play, face while playing: Stop
+keyboard_arrow_down         filled    Down
+keyboard_arrow_up           filled    Up
+keyboard_tab_rtl            filled    Previous Marker
+keyboard_tab                filled    Next Marker
+center_focus_strong         filled    Center
+arrow_back                  filled    Left
+arrow_forward               filled    Right
+play_arrow                  filled    Play
+stop                        filled    Play, face while playing: Stop
 
 ## Render player
+arrow_back                  filled    The page's top bar: the player's lit opener
 repeat_one                  lit       Repeat One
-drive_folder_upload         outlined  Up a Folder
-check                       outlined  Load in Place
-delete                      outlined  Delete
-skip_previous               outlined  Go to Start
-play_arrow                  outlined  Play
-pause                       outlined  Play, face while playing: Pause
-skip_next                   outlined  Next Track
+keyboard_arrow_down         filled    Highlight Next
+keyboard_arrow_up           filled    Highlight Previous
+drive_folder_upload         filled    Up a Folder
+check                       filled    Load in Place
+delete                      filled    Delete
+skip_previous               filled    Go to Start
+play_arrow                  filled    Play
+pause                       filled    Play, face while playing: Pause
+folder_open                 filled    Play, face on a folder row: Open Folder
+skip_next                   filled    Next Track
 
 ## Score viewer
-settings_backup_restore     outlined  Reset Range (nearest)
-bookmark_add                outlined  Set as Start
-bookmark_remove             outlined  Set as End
-fast_rewind                 outlined  Skip Back
-fast_forward                outlined  Skip Forward
-play_arrow                  outlined  Play
-pause                       outlined  Play, face while playing: Pause
-navigate_before             outlined  Previous Page
-navigate_next               outlined  Next Page
+settings_backup_restore     filled    Reset Range (nearest)
+bookmark_add                filled    Set as Start
+bookmark_remove             filled    Set as End
+fast_rewind                 filled    Skip Back
+fast_forward                filled    Skip Forward
+play_arrow                  filled    Play
+pause                       filled    Play, face while playing: Pause
+navigate_before             filled    Previous Page
+navigate_next               filled    Next Page
 
-## Trim presets
-keyboard_arrow_down         outlined  Highlight Next
-keyboard_arrow_up           outlined  Highlight Previous
-save                        outlined  Save
-delete                      outlined  Delete
-fiber_manual_record         outlined  Render
+## Trim presets and the BPM form
+arrow_back                  filled    The page's top bar: Close (the presets), Cancel (the form)
+keyboard_arrow_down         filled    Highlight Next
+keyboard_arrow_up           filled    Highlight Previous
 
-## The editor row
-keyboard_arrow_down         outlined  Step Down
-keyboard_arrow_up           outlined  Step Up
-link                        outlined  Toggle Inherit
-keyboard_tab                outlined  Complete
-close                       outlined  Cancel
-check                       outlined  Commit
+## The editors
+keyboard_arrow_down         filled    The marker's row: Step Down
+keyboard_arrow_up           filled    The marker's row: Step Up
+link                        filled    The marker's row: Toggle Inherit
+keyboard_tab                filled    The marker's row: Complete
+close                       filled    The marker's row: Cancel
+keyboard_tab                outlined  A one-field editor's end icon: Complete
 
 ## Settings page
-arrow_back                  outlined  The settings page's top bar: Close
+arrow_back                  filled    The page's top bar: Close
 
 ## List rows
-folder                     outlined  Project picker and player folder rows
+folder                      outlined  Project picker and player folder rows
 audio_file                  outlined  Player render rows
 bookmark                    outlined  Trim preset rows
 

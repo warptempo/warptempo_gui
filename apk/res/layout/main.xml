@@ -22,8 +22,10 @@
      icon button with the touch padding off; its hover HoverLayer's); a key
      that can stand lit is checkable, its checked state set from the model
      alone (toggleCheckedStateOnClick false), and wears its glyph's toggle
-     selector (drawable/ic_<glyph>_toggle.xml: the filled glyph while
-     checked). THE THREE PAIRS are Material's connected button groups
+     selector (drawable/ic_<glyph>_toggle.xml: the outlined glyph unchecked,
+     the filled one while checked); every other key wears its glyph's filled
+     face alone (drawable/ic_<glyph>_filled.xml), Material 3's default icon
+     button (MainPageSurface's THE DRAWINGS). THE THREE PAIRS are Material's connected button groups
      (Widget.Material3Expressive.MaterialButtonGroup.Connected) of two members
      each, Widget.Warptempo.Pair (the source / target and warp / phase reset
      glyphs) and Widget.Warptempo.Pair.Letter (A and B). THE PLAIN KEYS OF
@@ -137,28 +139,28 @@
                 style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                app:icon="@drawable/ic_save" />
+                app:icon="@drawable/ic_save_filled" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_undo"
                 style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                app:icon="@drawable/ic_undo" />
+                app:icon="@drawable/ic_undo_filled" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_redo"
                 style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                app:icon="@drawable/ic_redo" />
+                app:icon="@drawable/ic_redo_filled" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_render"
                 style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                app:icon="@drawable/ic_fiber_manual_record" />
+                app:icon="@drawable/ic_fiber_manual_record_filled" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_revert"
@@ -166,7 +168,7 @@
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:visibility="gone"
-                app:icon="@drawable/ic_restore_page" />
+                app:icon="@drawable/ic_restore_page_filled" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_load_in_place"
@@ -174,7 +176,7 @@
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:visibility="gone"
-                app:icon="@drawable/ic_check" />
+                app:icon="@drawable/ic_check_filled" />
         </LinearLayout>
 
         <LinearLayout
@@ -188,7 +190,7 @@
                 style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                app:icon="@drawable/ic_fit_screen" />
+                app:icon="@drawable/ic_fit_screen_filled" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_magnify"
@@ -456,7 +458,7 @@
                     style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    app:icon="@drawable/ic_content_copy" />
+                    app:icon="@drawable/ic_content_copy_filled" />
             </LinearLayout>
 
             <LinearLayout
@@ -470,14 +472,14 @@
                     style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    app:icon="@drawable/ic_skip_previous" />
+                    app:icon="@drawable/ic_skip_previous_filled" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_skip_forward"
                     style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    app:icon="@drawable/ic_skip_next" />
+                    app:icon="@drawable/ic_skip_next_filled" />
             </LinearLayout>
 
             <LinearLayout
@@ -491,42 +493,42 @@
                     style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    app:icon="@drawable/ic_add" />
+                    app:icon="@drawable/ic_add_filled" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_delete"
                     style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    app:icon="@drawable/ic_delete" />
+                    app:icon="@drawable/ic_delete_filled" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_disable"
                     style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    app:icon="@drawable/ic_visibility_off" />
+                    app:icon="@drawable/ic_visibility_off_filled" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_inherit"
                     style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    app:icon="@drawable/ic_link" />
+                    app:icon="@drawable/ic_link_filled" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_jump"
                     style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    app:icon="@drawable/ic_jump_to_element" />
+                    app:icon="@drawable/ic_jump_to_element_filled" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_edit"
                     style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    app:icon="@drawable/ic_edit" />
+                    app:icon="@drawable/ic_edit_filled" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_add_sel"
@@ -558,28 +560,28 @@
                     style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    app:icon="@drawable/ic_keyboard_arrow_down" />
+                    app:icon="@drawable/ic_keyboard_arrow_down_filled" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_up"
                     style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    app:icon="@drawable/ic_keyboard_arrow_up" />
+                    app:icon="@drawable/ic_keyboard_arrow_up_filled" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_walk_previous"
                     style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    app:icon="@drawable/ic_keyboard_tab_rtl" />
+                    app:icon="@drawable/ic_keyboard_tab_rtl_filled" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_walk_next"
                     style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    app:icon="@drawable/ic_keyboard_tab" />
+                    app:icon="@drawable/ic_keyboard_tab_filled" />
             </LinearLayout>
 
             <LinearLayout
@@ -593,14 +595,14 @@
                     style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    app:icon="@drawable/ic_center_focus_strong" />
+                    app:icon="@drawable/ic_center_focus_strong_filled" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_left"
                     style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    app:icon="@drawable/ic_arrow_back" />
+                    app:icon="@drawable/ic_arrow_back_filled" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_older"
@@ -608,14 +610,14 @@
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:visibility="gone"
-                    app:icon="@drawable/ic_navigate_before" />
+                    app:icon="@drawable/ic_navigate_before_filled" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_right"
                     style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    app:icon="@drawable/ic_arrow_forward" />
+                    app:icon="@drawable/ic_arrow_forward_filled" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_newer"
@@ -623,14 +625,14 @@
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:visibility="gone"
-                    app:icon="@drawable/ic_navigate_next" />
+                    app:icon="@drawable/ic_navigate_next_filled" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_play"
                     style="@style/Widget.Warptempo.Key"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    app:icon="@drawable/ic_play_arrow" />
+                    app:icon="@drawable/ic_play_arrow_filled" />
             </LinearLayout>
         </LinearLayout>
     </FrameLayout>

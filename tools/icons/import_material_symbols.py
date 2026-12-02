@@ -5,21 +5,23 @@ logo").
 
 A standalone tool, stdlib only, with no link path from any product target.
 Its ONE LIST is material_symbols.txt beside it (its head states the
-grammar): each glyph the chrome wears and whether it wants the faces of a
-key that can stand lit, and the one glyph the launcher icon wears. For every
-key glyph of the list, in the list's order of first appearance, it fetches
-Material Symbols' own Android vector drawable from
-github.com/google/material-design-icons AT THE PINNED COMMIT (COMMIT
-below; the set's style is Outlined at weight 400, optical size 24, the
-library's default face), and writes into apk/res/drawable/:
+grammar): each glyph the chrome wears and the faces its wearers take, and
+the one glyph the launcher icon wears. For every key glyph of the list, in
+the list's order of first appearance, it fetches Material Symbols' own
+Android vector drawables from github.com/google/material-design-icons AT
+THE PINNED COMMIT (COMMIT below; the set's style is Outlined, its file
+names' unnamed axes the defaults, weight 400 and grade 0, and `_24px` the
+optical size 24, the library's default face), and writes into
+apk/res/drawable/ each face any of the glyph's lines takes:
 
-  - ic_<glyph>.xml, the outlined face,
-    symbols/android/<glyph>/materialsymbolsoutlined/<glyph>_24px.xml;
-  - for a `lit` glyph, also ic_<glyph>_filled.xml, the filled face (FILL 1),
-    the same folder's <glyph>_fill1_24px.xml (the tree's own name for it),
-    and ic_<glyph>_toggle.xml, the selector a lit key wears: the filled face
-    while the view is checked, the outlined one otherwise (architect
-    2026-11-29: a lit key is "the filled glyph in the accent, no
+  - ic_<glyph>.xml, the outlined face (FILL 0), for an `outlined` or `lit`
+    line, symbols/android/<glyph>/materialsymbolsoutlined/<glyph>_24px.xml;
+  - ic_<glyph>_filled.xml, the filled face (FILL 1, the same weight, grade
+    and optical size), for a `filled` or `lit` line, the same folder's
+    <glyph>_fill1_24px.xml (the tree's own name for it);
+  - ic_<glyph>_toggle.xml, for a `lit` line, the selector a lit key wears:
+    the filled face while the view is checked, the outlined one otherwise
+    (architect 2026-11-29: a lit key is "the filled glyph in the accent, no
     container"; Material 3's rule for a selected toggle icon button).
 
 For the list's one `launcher` line it writes apk/res/drawable/
@@ -39,8 +41,8 @@ that is not one <vector> element fails the run, naming it; so does a glyph
 the pinned tree does not hold (the fetch's 404).
 
 IT WRITES ONLY THE LIST'S FILES and removes nothing: the folder's other
-drawables are never opened, and a glyph dropped from the list leaves its
-files behind, to be deleted by hand with their readers. A rerun against the
+drawables are never opened, and a glyph or a face dropped from the list
+leaves its files behind, to be deleted by hand with their readers. A rerun against the
 same list reproduces every file byte for byte.
 
     python3 -I tools/icons/import_material_symbols.py
@@ -59,7 +61,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 LIST = os.path.join(HERE, 'material_symbols.txt')
 OUT = os.path.join(REPO, 'apk', 'res', 'drawable')
-FACES = ('outlined', 'lit', 'launcher')
+FACES = ('outlined', 'filled', 'lit', 'launcher')
 
 XML_DECL = '<?xml version="1.0" encoding="utf-8"?>\n'
 
@@ -91,9 +93,11 @@ TOGGLE = """<?xml version="1.0" encoding="utf-8"?>
 
 
 def read_list(path):
-    """The list's key glyphs in order of first appearance, each with True
-    where any of its lines says `lit`, and the glyph of its one `launcher`
-    line."""
+    """The list's key glyphs in order of first appearance, each with the set
+    of files it takes ('outlined', 'filled', 'toggle': a `lit` line takes
+    all three), and the glyph of its one `launcher` line."""
+    takes = {'outlined': {'outlined'}, 'filled': {'filled'},
+             'lit': {'outlined', 'filled', 'toggle'}}
     glyphs = {}
     launcher = None
     with open(path, encoding='utf-8') as f:
@@ -103,7 +107,7 @@ def read_list(path):
                 continue
             fields = line.split(None, 2)
             if len(fields) < 3 or fields[1] not in FACES:
-                sys.exit(f'{path}:{number}: want <glyph> outlined|lit|launcher <serves>')
+                sys.exit(f'{path}:{number}: want <glyph> outlined|filled|lit|launcher <serves>')
             glyph, faces = fields[0], fields[1]
             if not all(c.islower() or c.isdigit() or c == '_' for c in glyph):
                 sys.exit(f'{path}:{number}: not a glyph name: {glyph}')
@@ -112,7 +116,7 @@ def read_list(path):
                     sys.exit(f'{path}:{number}: a second launcher line')
                 launcher = glyph
                 continue
-            glyphs[glyph] = glyphs.get(glyph, False) or faces == 'lit'
+            glyphs.setdefault(glyph, set()).update(takes[faces])
     if launcher is None:
         sys.exit(f'{path}: no launcher line')
     return glyphs, launcher
@@ -295,22 +299,25 @@ def main():
     if len(sys.argv) != 1:
         sys.exit(__doc__)
     glyphs, launcher = read_list(LIST)
-    for glyph, lit in glyphs.items():
+    for glyph, files in glyphs.items():
         folder = f'symbols/android/{glyph}/materialsymbolsoutlined/'
-        faces = [('', '', f'{glyph}_24px.xml')]
-        if lit:
+        faces = []
+        if 'outlined' in files:
+            faces.append(('', '', f'{glyph}_24px.xml'))
+        if 'filled' in files:
             faces.append(('_filled', ', filled (FILL 1)', f'{glyph}_fill1_24px.xml'))
         for suffix, kind, file in faces:
             source = folder + file
             head = HEAD.format(kind=kind, glyph=glyph, commit=COMMIT, source=source)
             write(f'ic_{glyph}{suffix}.xml', XML_DECL + head + fetch(source))
-        if lit:
+        if 'toggle' in files:
             write(f'ic_{glyph}_toggle.xml', TOGGLE.format(glyph=glyph))
-        print(f'{glyph:28} {"lit" if lit else "outlined"}')
+        print(f'{glyph:28} {" ".join(sorted(files))}')
     source = f'symbols/android/{launcher}/materialsymbolsoutlined/{launcher}_24px.xml'
     write('ic_launcher_foreground.xml', launcher_layer(launcher, source, fetch(source)))
     print(f'{launcher:28} launcher')
-    print(f'{len(glyphs)} glyphs, {sum(glyphs.values())} lit, the launcher {launcher}')
+    lit = sum('toggle' in files for files in glyphs.values())
+    print(f'{len(glyphs)} glyphs, {lit} lit, the launcher {launcher}')
 
 
 if __name__ == '__main__':

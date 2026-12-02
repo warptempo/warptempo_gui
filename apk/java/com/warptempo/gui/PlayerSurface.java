@@ -493,22 +493,24 @@ final class PlayerSurface implements UiSurface {
     // (tools/icons/material_symbols.txt, "Render player"; the highlight pair
     // wears the main page's Down and Up), by the button's name, and
     // Play's by its word, the face its press runs (render_player_play_face:
-    // Play, Pause, or Open Folder on a folder row).
+    // Play, Pause, or Open Folder on a folder row). Repeat One, the row's
+    // lamp, wears its toggle selector; every other key its filled face alone
+    // (MainPageSurface's THE DRAWINGS states the rule).
     private static int drawing(UiModels.Button b) {
         switch (b.name) {
             case "RepeatOne":     return R.drawable.ic_repeat_one_toggle;
-            case "HighlightDown": return R.drawable.ic_keyboard_arrow_down;
-            case "HighlightUp":   return R.drawable.ic_keyboard_arrow_up;
-            case "Up":            return R.drawable.ic_drive_folder_upload;
-            case "LoadInPlace":   return R.drawable.ic_check;
-            case "Delete":        return R.drawable.ic_delete;
-            case "Home":          return R.drawable.ic_skip_previous;
-            case "NextTrack":     return R.drawable.ic_skip_next;
+            case "HighlightDown": return R.drawable.ic_keyboard_arrow_down_filled;
+            case "HighlightUp":   return R.drawable.ic_keyboard_arrow_up_filled;
+            case "Up":            return R.drawable.ic_drive_folder_upload_filled;
+            case "LoadInPlace":   return R.drawable.ic_check_filled;
+            case "Delete":        return R.drawable.ic_delete_filled;
+            case "Home":          return R.drawable.ic_skip_previous_filled;
+            case "NextTrack":     return R.drawable.ic_skip_next_filled;
             case "PlayPause":
                 switch (b.word) {
-                    case "Pause":       return R.drawable.ic_pause;
-                    case "Open Folder": return R.drawable.ic_folder_open;
-                    default:            return R.drawable.ic_play_arrow;
+                    case "Pause":       return R.drawable.ic_pause_filled;
+                    case "Open Folder": return R.drawable.ic_folder_open_filled;
+                    default:            return R.drawable.ic_play_arrow_filled;
                 }
             default:
                 return 0;

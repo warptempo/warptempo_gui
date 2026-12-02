@@ -56,7 +56,7 @@
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:tooltipText="@string/editor_surface_step_down"
-        app:icon="@drawable/ic_keyboard_arrow_down" />
+        app:icon="@drawable/ic_keyboard_arrow_down_filled" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/editor_surface_row_up"
@@ -64,7 +64,7 @@
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:tooltipText="@string/editor_surface_step_up"
-        app:icon="@drawable/ic_keyboard_arrow_up" />
+        app:icon="@drawable/ic_keyboard_arrow_up_filled" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/editor_surface_row_inherit"
@@ -72,7 +72,7 @@
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:tooltipText="@string/editor_surface_toggle_inherit"
-        app:icon="@drawable/ic_link" />
+        app:icon="@drawable/ic_link_filled" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/editor_surface_row_tab"
@@ -80,7 +80,7 @@
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:tooltipText="@string/editor_surface_complete"
-        app:icon="@drawable/ic_keyboard_tab" />
+        app:icon="@drawable/ic_keyboard_tab_filled" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/editor_surface_row_cancel"
@@ -88,5 +88,5 @@
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:tooltipText="@android:string/cancel"
-        app:icon="@drawable/ic_close" />
+        app:icon="@drawable/ic_close_filled" />
 </LinearLayout>

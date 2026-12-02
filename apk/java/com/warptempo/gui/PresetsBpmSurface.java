@@ -113,11 +113,12 @@ final class PresetsBpmSurface implements UiSurface {
      */
     private static final String FORM_LEAVE = "Cancel";
 
-    /** The glyph buttons' drawings, by the overlay button's name. */
+    /** The glyph buttons' drawings, by the overlay button's name: each a
+     *  default icon button's filled face (MainPageSurface's THE DRAWINGS). */
     private static final Map<String, Integer> GLYPHS = new HashMap<>();
     static {
-        GLYPHS.put("HighlightDown", R.drawable.ic_keyboard_arrow_down);
-        GLYPHS.put("HighlightUp", R.drawable.ic_keyboard_arrow_up);
+        GLYPHS.put("HighlightDown", R.drawable.ic_keyboard_arrow_down_filled);
+        GLYPHS.put("HighlightUp", R.drawable.ic_keyboard_arrow_up_filled);
     }
 
     private UiHub hub;

@@ -61,7 +61,8 @@ import java.util.Set;
  * for an overflow menu": a family with a lit member has one. So PLAY MODE is
  * lit while Follow or Restrict is, ITERATIONS while Grid Iterations is (or
  * BPM Iterations' opener, under its own page), and PHASE RESET CLIPBOARD,
- * whose members never stand lit, never is. AN
+ * whose members never stand lit, never is: it is a default icon button and
+ * wears its glyph's filled face alone (THE DRAWINGS, below). AN
  * ITEM IS ITS ROSTER KEY'S TAP (UiCommands.keyTap with the glyph the key
  * wears), enabled where the key is live and checked where it is lit, as
  * the KEYS model stood when the menu opened. A KEY'S TWIN LIVES ON ITS HOLD
@@ -115,24 +116,27 @@ final class MainPageSurface implements UiSurface {
 
     // THE DRAWINGS: the native drawings' names (src/gui/icons.h) the bound
     // keys wear, to their Material Symbols (tools/icons/material_symbols.txt
-    // names what each serves). A glyph a key wears while it can stand lit is
-    // its toggle selector, the filled face while checked. THE TAB PAIR'S
+    // names what each serves, and its head the faces' rule, Material 3's
+    // Icon buttons guidelines; architect 2026-12-01, "Accept all"): a key
+    // that can stand lit, a toggle, wears its glyph's toggle selector, the
+    // outlined face unchecked and the filled one checked; every other key, a
+    // default icon button, wears the filled face alone. THE TAB PAIR'S
     // TWO ARE LETTERS (its members' labels), so TabA and TabB have no row:
     // their keys are bound with no table (LETTERED, UiKeys.bind's null).
     private static final UiKeys.Icons ICONS = new UiKeys.Icons()
             .put("DocumentOpen", R.drawable.ic_folder_open_toggle)
-            .put("DocumentSave", R.drawable.ic_save)
-            .put("VcsPull", R.drawable.ic_cloud_download)
-            .put("NetworkConnect", R.drawable.ic_cloud_sync)
-            .put("VcsCommit", R.drawable.ic_commit)
-            .put("EditUndo", R.drawable.ic_undo)
-            .put("EditRedo", R.drawable.ic_redo)
-            .put("MediaRecord", R.drawable.ic_fiber_manual_record)
-            .put("DialogCancel", R.drawable.ic_cancel)
-            .put("DocumentRevert", R.drawable.ic_restore_page)
-            .put("DialogOkApply", R.drawable.ic_check)
-            .put("ZoomFitBest", R.drawable.ic_fit_screen)
-            .put("ZoomPrevious", R.drawable.ic_zoom_in_map)
+            .put("DocumentSave", R.drawable.ic_save_filled)
+            .put("VcsPull", R.drawable.ic_cloud_download_filled)
+            .put("NetworkConnect", R.drawable.ic_cloud_sync_filled)
+            .put("VcsCommit", R.drawable.ic_commit_filled)
+            .put("EditUndo", R.drawable.ic_undo_filled)
+            .put("EditRedo", R.drawable.ic_redo_filled)
+            .put("MediaRecord", R.drawable.ic_fiber_manual_record_filled)
+            .put("DialogCancel", R.drawable.ic_cancel_filled)
+            .put("DocumentRevert", R.drawable.ic_restore_page_filled)
+            .put("DialogOkApply", R.drawable.ic_check_filled)
+            .put("ZoomFitBest", R.drawable.ic_fit_screen_filled)
+            .put("ZoomPrevious", R.drawable.ic_zoom_in_map_filled)
             .put("ZoomInY", R.drawable.ic_expand_toggle)
             .put("EditCut", R.drawable.ic_content_cut_toggle)
             .put("Bookmarks", R.drawable.ic_bookmarks_toggle)
@@ -148,28 +152,28 @@ final class MainPageSurface implements UiSurface {
             .put("ViewMediaVisualization", R.drawable.ic_output_toggle)
             .put("Speedometer", R.drawable.ic_speed_toggle)
             .put("ChronometerStart", R.drawable.ic_restart_alt_toggle)
-            .put("MediaSkipBackward", R.drawable.ic_skip_previous)
-            .put("MediaSkipForward", R.drawable.ic_skip_next)
-            .put("ListAdd", R.drawable.ic_add)
-            .put("ListRemove", R.drawable.ic_delete)
-            .put("ViewHidden", R.drawable.ic_visibility_off)
-            .put("InsertLink", R.drawable.ic_link)
-            .put("Link", R.drawable.ic_add_link)
-            .put("GoJumpDeclaration", R.drawable.ic_jump_to_element)
-            .put("DocumentEdit", R.drawable.ic_edit)
+            .put("MediaSkipBackward", R.drawable.ic_skip_previous_filled)
+            .put("MediaSkipForward", R.drawable.ic_skip_next_filled)
+            .put("ListAdd", R.drawable.ic_add_filled)
+            .put("ListRemove", R.drawable.ic_delete_filled)
+            .put("ViewHidden", R.drawable.ic_visibility_off_filled)
+            .put("InsertLink", R.drawable.ic_link_filled)
+            .put("Link", R.drawable.ic_add_link_filled)
+            .put("GoJumpDeclaration", R.drawable.ic_jump_to_element_filled)
+            .put("DocumentEdit", R.drawable.ic_edit_filled)
             .put("EditSelect", R.drawable.ic_library_add_check_toggle)
             .put("TransformMoveVertical", R.drawable.ic_swap_vert_toggle)
-            .put("GoDown", R.drawable.ic_keyboard_arrow_down)
-            .put("GoUp", R.drawable.ic_keyboard_arrow_up)
-            .put("BboxPrev", R.drawable.ic_keyboard_tab_rtl)
-            .put("BboxNext", R.drawable.ic_keyboard_tab)
-            .put("ZoomOriginal", R.drawable.ic_center_focus_strong)
-            .put("GoPrevious", R.drawable.ic_arrow_back)
-            .put("GoNext", R.drawable.ic_arrow_forward)
-            .put("GoPreviousViewPage", R.drawable.ic_navigate_before)
-            .put("GoNextViewPage", R.drawable.ic_navigate_next)
-            .put("MediaPlaybackStart", R.drawable.ic_play_arrow)
-            .put("MediaPlaybackStop", R.drawable.ic_stop);
+            .put("GoDown", R.drawable.ic_keyboard_arrow_down_filled)
+            .put("GoUp", R.drawable.ic_keyboard_arrow_up_filled)
+            .put("BboxPrev", R.drawable.ic_keyboard_tab_rtl_filled)
+            .put("BboxNext", R.drawable.ic_keyboard_tab_filled)
+            .put("ZoomOriginal", R.drawable.ic_center_focus_strong_filled)
+            .put("GoPrevious", R.drawable.ic_arrow_back_filled)
+            .put("GoNext", R.drawable.ic_arrow_forward_filled)
+            .put("GoPreviousViewPage", R.drawable.ic_navigate_before_filled)
+            .put("GoNextViewPage", R.drawable.ic_navigate_next_filled)
+            .put("MediaPlaybackStart", R.drawable.ic_play_arrow_filled)
+            .put("MediaPlaybackStop", R.drawable.ic_stop_filled);
 
     // THE BOUND KEYS: each row key's view and its roster key, by name.
     private static final int[] KEY_VIEWS = {
@@ -693,17 +697,17 @@ final class MainPageSurface implements UiSurface {
     // play key's off the word its next press says.
     private static int scoreIcon(UiModels.Button b) {
         switch (b.name) {
-            case "PrevPage":    return R.drawable.ic_navigate_before;
-            case "NextPage":    return R.drawable.ic_navigate_next;
-            case "SkipBack":    return R.drawable.ic_fast_rewind;
-            case "SkipForward": return R.drawable.ic_fast_forward;
-            case "Reset":       return R.drawable.ic_settings_backup_restore;
-            case "SetStart":    return R.drawable.ic_bookmark_add;
-            case "SetEnd":      return R.drawable.ic_bookmark_remove;
+            case "PrevPage":    return R.drawable.ic_navigate_before_filled;
+            case "NextPage":    return R.drawable.ic_navigate_next_filled;
+            case "SkipBack":    return R.drawable.ic_fast_rewind_filled;
+            case "SkipForward": return R.drawable.ic_fast_forward_filled;
+            case "Reset":       return R.drawable.ic_settings_backup_restore_filled;
+            case "SetStart":    return R.drawable.ic_bookmark_add_filled;
+            case "SetEnd":      return R.drawable.ic_bookmark_remove_filled;
             case "PlayPause":
-                return "Pause".equals(b.word) ? R.drawable.ic_pause
-                                              : R.drawable.ic_play_arrow;
-            default:            return R.drawable.ic_play_arrow;
+                return "Pause".equals(b.word) ? R.drawable.ic_pause_filled
+                                              : R.drawable.ic_play_arrow_filled;
+            default:            return R.drawable.ic_play_arrow_filled;
         }
     }
 
