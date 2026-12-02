@@ -7853,17 +7853,25 @@ PlayerPlayFace render_player_play_face(const AppState& a);
 //                   false in the folder list, where they delete the
 //                   highlighted folder and every folder.
 //   delete_shift_differs
-//                   DOES DELETE'S SHIFTED PRESS REACH MORE THAN ITS PLAIN ONE:
-//                   in the folder list while it shows more than one batch
-//                   folder (architect 2026-09-29) — with one, "all" is the
-//                   highlighted folder (render_player_root_folder_count, the
-//                   act's own count); in a render list while the folder lists
-//                   more than one render (architect 2026-11-25) — the delete
-//                   of a folder's one render takes the folder with it
-//                   (render_player_batch_render_count, the act's own count);
-//                   and WITH NO ROW LIT wherever the long press acts at all,
-//                   the plain press then only carding (architect 2026-11-27,
-//                   render_player_delete_actionable's declaration).
+//                   DOES DELETE'S HOLD STAND — its hover line, and with it
+//                   the long click that sends the press held. THE TWO LISTS
+//                   KEEP TWO RULES, ON PURPOSE:
+//                   IN THE FOLDER LIST wherever the long press acts at all
+//                   (render_player_delete_all_actionable: a batch folder
+//                   listed), one folder or many, lit row or none (architect
+//                   2026-12-02: "otherwise it makes it seem like there are no
+//                   folders if it's refusing to delete all"); with one folder
+//                   the held press asks the named question the plain one
+//                   asks, "all" of one folder being that folder
+//                   (render_player_delete).
+//                   IN A RENDER LIST while the folder lists more than one
+//                   render (architect 2026-11-25) — the delete of a folder's
+//                   one render takes the folder with it, so there the hold
+//                   reaches what the tap does (render_player_batch_render_
+//                   count, the act's own count) — and WITH NO ROW LIT wherever
+//                   the long press acts, the plain press then only carding
+//                   (architect 2026-11-27, render_player_delete_actionable's
+//                   declaration).
 struct RenderPlayerHintState {
     PlayerPlayFace play_face            = PlayerPlayFace::Play;
     bool           home_previous        = false;
@@ -8003,12 +8011,11 @@ inline std::string render_player_button_shift_hint(
             return s.end_shift_differs
                        ? "Hold for the last file of the playing folder"
                        : std::string();
-        // DELETE'S LINE stands only where the long press reaches more than
-        // the plain one: a folder list of two or more batch folders
-        // (architect 2026-09-29), a render list of two or more renders
-        // (architect 2026-11-25; a folder's one render takes the folder with
-        // it), and with no row lit any list the long press acts on (the
-        // plain press carding, architect 2026-11-27).
+        // DELETE'S LINE: in the folder list wherever the long press acts,
+        // one folder or many (architect 2026-12-02); in a render list where
+        // it reaches more than the plain press, two or more renders or no row
+        // lit (architect 2026-11-25 / 11-27). The two rules and their
+        // reasons: RenderPlayerHintState::delete_shift_differs.
         case AppState::PlayerButtonAct::Delete:
             if (!s.delete_shift_differs) return std::string();
             return s.delete_names_render ? "Hold to delete the folder"
@@ -8355,14 +8362,13 @@ bool render_player_up_actionable(const AppState& a);
 
 // THE ROOT'S BATCH FOLDERS (architect 2026-09-29, the player's Delete): how
 // many Folder rows the listing shows while it stands at the root — `tmp/`'s
-// own batch folders, the enumeration's — and 0 inside a batch folder. TWO
-// READERS: the long press's question at the root
-// (render_player_delete_all_actionable: more than none), that press parking
-// exactly these rows' paths (render_player_delete), and THE FOLDER
-// LIST'S SHIFT LINE with a folder lit (RenderPlayerHintState::
-// delete_shift_differs: more than one; with no row lit the line follows the
-// long press's question instead). Defined in render_player.cpp beside
-// the listing it counts.
+// own batch folders, the enumeration's — and 0 inside a batch folder. ONE
+// READER: the long press's question at the root
+// (render_player_delete_all_actionable: more than none), which is also THE
+// FOLDER LIST'S HOLD LINE, one folder or many (RenderPlayerHintState::
+// delete_shift_differs, architect 2026-12-02); that press parks exactly
+// these rows' paths (render_player_delete). Defined in render_player.cpp
+// beside the listing it counts.
 int render_player_root_folder_count(const AppState& a);
 // THE LISTED FOLDER'S RENDERS (architect 2026-11-25, the one render's
 // delete): how many Wav rows the listing shows while it stands inside a batch
@@ -8373,7 +8379,8 @@ int render_player_root_folder_count(const AppState& a);
 // (render_player_delete_all_actionable: more than none); and the render
 // list's shift line with a render lit (RenderPlayerHintState::
 // delete_shift_differs: more than one — with one, the long press reaches
-// what the plain press does). WITH NO ROW LIT the tap only cards and the
+// what the plain press does; the folder list keeps another rule, both stated
+// at delete_shift_differs). WITH NO ROW LIT the tap only cards and the
 // long press asks to delete the folder, so the line stands wherever the long
 // press acts (architect 2026-11-27). Defined
 // in render_player.cpp beside the listing it counts.

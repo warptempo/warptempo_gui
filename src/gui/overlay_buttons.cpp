@@ -29,11 +29,11 @@ using Button = AppState::ModalDialogButton;
 //     folder's last; each wall asked of the twin's own owner;
 //   DELETE'S LINE names its list's subjects (in a folder's render list the
 //     highlighted render, held the folder, the line standing where the
-//     folder lists more than one render; in the folder list the highlighted
-//     folder, held every folder, where "all" is more than the highlighted
-//     one; architect 2026-09-29), and WITH NO ROW LIT wherever the hold acts
-//     at all (render_player_delete_actionable's declaration, architect
-//     2026-11-27).
+//     folder lists more than one render or no row is lit; in the folder list
+//     the highlighted folder, held every folder, the line standing wherever
+//     the hold acts, one folder or many, lit row or none). The two lists'
+//     rules differ on purpose, stated once with both reasons at
+//     RenderPlayerHintState::delete_shift_differs (app_state.h).
 void player_buttons(std::vector<Button>& out, const AppState& app,
                     const GuiAudio& audio, const GuiPlayback& playback) {
     using Act = AppState::PlayerButtonAct;
@@ -54,10 +54,9 @@ void player_buttons(std::vector<Button>& out, const AppState& app,
     const bool in_folder = rp.folder == AppState::RenderPlayer::Folder::Batch;
     hint.delete_names_render  = in_folder;
     hint.delete_shift_differs =
-        !render_player_delete_actionable(app)
+        !in_folder || !render_player_delete_actionable(app)
             ? render_player_delete_all_actionable(app)
-            : in_folder ? render_player_batch_render_count(app) > 1
-                        : render_player_root_folder_count(app) > 1;
+            : render_player_batch_render_count(app) > 1;
     const auto key = [&](Act act, bool lit = false) {
         Button b;
         b.player_act = act;
