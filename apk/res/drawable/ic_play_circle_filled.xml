@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols, Outlined, filled (FILL 1): content_copy, copied unchanged from
+<!-- Material Symbols, Outlined, filled (FILL 1): play_circle, copied unchanged from
      github.com/google/material-design-icons at commit
      10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7,
-     symbols/android/content_copy/materialsymbolsoutlined/content_copy_fill1_24px.xml (Apache License 2.0).
+     symbols/android/play_circle/materialsymbolsoutlined/play_circle_fill1_24px.xml (Apache License 2.0).
      Written by tools/icons/import_material_symbols.py from its list,
      material_symbols.txt beside it, which names what the glyph serves; its
      tint is its view's where the view sets one (a button's iconTint), which
@@ -12,9 +12,8 @@
     android:height="24dp"
     android:viewportWidth="960"
     android:viewportHeight="960"
-    android:tint="?attr/colorControlNormal"
-    android:autoMirrored="true">
+    android:tint="?attr/colorControlNormal">
   <path
       android:fillColor="@android:color/white"
-      android:pathData="M360,720Q327,720 303.5,696.5Q280,673 280,640L280,160Q280,127 303.5,103.5Q327,80 360,80L720,80Q753,80 776.5,103.5Q800,127 800,160L800,640Q800,673 776.5,696.5Q753,720 720,720L360,720ZM200,880Q167,880 143.5,856.5Q120,833 120,800L120,240L200,240L200,800Q200,800 200,800Q200,800 200,800L640,800L640,880L200,880Z"/>
+      android:pathData="M380,660L660,480L380,300L380,660ZM480,880Q397,880 324,848.5Q251,817 197,763Q143,709 111.5,636Q80,563 80,480Q80,397 111.5,324Q143,251 197,197Q251,143 324,111.5Q397,80 480,80Q563,80 636,111.5Q709,143 763,197Q817,251 848.5,324Q880,397 880,480Q880,563 848.5,636Q817,709 763,763Q709,817 636,848.5Q563,880 480,880Z"/>
 </vector>

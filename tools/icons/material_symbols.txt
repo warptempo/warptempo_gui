@@ -29,6 +29,12 @@
 # and nothing else. A `##` line names the group the lines under it belong
 # to. Blank lines and other `#` lines are comments.
 #
+# A MENU'S KEY WEARS A GLYPH OF ITS OWN, ONE NO ITEM OF ITS MENU WEARS
+# (architect 2026-12-02: the key "that sits on the top row, that should have a
+# different face from all the others"; MainPageSurface's THE THREE FAMILIES):
+# the lines of Play Mode, Iterations and Phase Reset Clipboard name glyphs
+# that no line of their menu's items names.
+#
 # A PICK MARKED `nearest` is the closest glyph the set holds by its name, not
 # its own drawing; the architect re-picks by editing a line and rerunning.
 
@@ -45,14 +51,14 @@ cancel                      filled    Render, face while rendering: Cancel
 fit_screen                  filled    Zoom to Fit
 zoom_in_map                 filled    Zoom to Fit, recall face
 expand                      lit       Magnify (nearest)
-trending_flat               lit       Play Mode (the menu's key, lit while Follow or Restrict is; nearest)
+play_circle                 lit       Play Mode (the menu's key, lit while Follow or Restrict is; nearest)
 trending_flat               outlined  Play Mode menu item: Normal (nearest)
 my_location                 outlined  Play Mode menu item: Follow (nearest)
 arrow_range                 outlined  Play Mode menu item: Restrict (nearest)
 content_cut                 lit       Trim
 bookmarks                   lit       Presets (door)
 music_note                  outlined  Iterations menu item: BPM Iterations (door)
-grid_on                     lit       Iterations (the menu's key, lit while Grid Iterations or BPM Iterations is; nearest)
+layers                      lit       Iterations (the menu's key, lit while Grid Iterations or BPM Iterations is; nearest)
 grid_on                     outlined  Iterations menu item: Grid Iterations (nearest)
 merge                       outlined  Iterations menu item: Flatten
 compress                    outlined  Iterations menu item: Flatten into One
@@ -78,7 +84,7 @@ navigate_next               filled    Newer
 check                       filled    Load in Place
 
 ## The bottom row
-content_copy                filled    Phase Reset Clipboard (the menu's key)
+assignment                  filled    Phase Reset Clipboard (the menu's key; nearest)
 content_copy                outlined  Clipboard menu item: Copy
 content_paste               outlined  Clipboard menu item: Paste
 content_paste_go            outlined  Clipboard menu item: Paste State

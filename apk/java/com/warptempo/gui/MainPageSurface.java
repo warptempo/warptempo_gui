@@ -50,7 +50,12 @@ import java.util.Set;
  * says why from its two parts): PLAY MODE (Normal, Follow,
  * Restrict: a radio, Normal neither lamp lit), ITERATIONS (BPM Iterations,
  * Grid Iterations, Flatten, Flatten into One) and PHASE RESET CLIPBOARD
- * (Copy, Paste, Paste State). A FAMILY KEY ALWAYS WEARS ITS OWN DRAWING AND
+ * (Copy, Paste, Paste State). A FAMILY KEY WEARS A GLYPH OF ITS OWN, ONE NO
+ * ITEM OF ITS MENU WEARS (architect 2026-12-02: the key "that sits on the top
+ * row, that should have a different face from all the others"): PLAY MODE
+ * play_circle, ITERATIONS layers, PHASE RESET CLIPBOARD assignment
+ * (res/layout/main.xml; tools/icons/material_symbols.txt), so the key never
+ * reads as one of its items. IT ALWAYS WEARS THAT DRAWING AND
  * IS LIT AS A LAMP WHILE A MEMBER OF ITS MENU IS LIT (architect 2026-12-01:
  * "just light it as a lamp if either follow or restrict is on"; confirmed
  * 2026-12-02): checked, its own glyph's toggle (res/layout/main.xml), as
