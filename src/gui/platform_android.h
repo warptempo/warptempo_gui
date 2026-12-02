@@ -109,8 +109,8 @@ public:
     // paints nothing. It stays on the API because the GUI
     // calls it from its load path unconditionally, with the project's name
     // (file_loader.cpp). THE DIRTY
-    // INDICATOR IS THE SAVE KEY'S DOT (architect 2026-11-29,
-    // save_badge_shown), the product's one.
+    // INDICATOR IS THE SAVE KEY'S DOT (architect 2026-11-29 and 2026-12-02;
+    // its composer write_keys, ui_snapshot.cpp), the product's one.
     void set_project_title(std::string project_name);
 
     void shutdown();

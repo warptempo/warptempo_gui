@@ -23,7 +23,7 @@
 //   ROSTER   every RedesignButton by index and NAME, so the chrome binds a
 //            key by name and mirrors no table;
 //   KEYS     every roster key's face (present, enabled, lit, drawing, glyph,
-//            hold), its hover name's words, its dirty dot and its seat in
+//            hold), its hover name's words, Save's dirty dot and its seat in
 //            the view that stands;
 //   BAR      the piece's name and the page (main or the history view);
 //   OVERLAY  the standing overlay: its rows, its highlight and its buttons;
@@ -87,8 +87,8 @@ uint64_t ui_snapshot_notices_epoch();
 // frame beat (THE MOVING SECTIONS at the definition), then the burst's end
 // (kUiBurstEnd) where any section went. `playback` and `target_render` are
 // the keys' enabled predicate's (redesign_button_enabled); `history` is the
-// history walk's prefetch store, which the History key's dirty dot reads
-// (write_keys); `input` carries a scrub drag's knob (write_scrub); `gui`'s
+// history walk's prefetch store, which Save's dirty dot reads in the history
+// view (write_keys); `input` carries a scrub drag's knob (write_scrub); `gui`'s
 // presentation_held() greys every key under the open's hold (write_keys's
 // `enabled` line). Loop thread only.
 void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,

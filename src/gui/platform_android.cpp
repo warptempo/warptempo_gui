@@ -1358,8 +1358,9 @@ int GuiPlatform::display_width_px() const { return width_; }
 // snapshot's BAR section (ui_snapshot.cpp's write_bar), so a window title
 // set from here has nothing to show. The setter is therefore a silent
 // no-op, kept because the GUI calls it unconditionally from the load path.
-// UNSAVED MARKERS ARE SHOWN by the SAVE KEY'S DOT (architect 2026-11-29,
-// save_badge_shown), the product's one dirty indicator.
+// UNSAVED MARKERS ARE SHOWN by the SAVE KEY'S DOT (architect 2026-11-29 and
+// 2026-12-02; its composer write_keys, ui_snapshot.cpp), the product's one
+// dirty indicator.
 void GuiPlatform::set_project_title(std::string /*project_name*/) {}
 
 

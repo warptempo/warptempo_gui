@@ -8658,10 +8658,10 @@ inline int64_t snap_authored_frame(double frame) {
 //     query, the Pending window arming nothing this predicate can see;
 //   * tick_canvas_scroll's edge stretch (canvas_scroll.cpp) — the stretch at
 //     the song's walls is released while a gesture stands, as at a lift;
-//   * THE HISTORY KEY'S DIRTY DOT (ui_snapshot.cpp's history_badge_shown,
-//     through the publish's gesture bit) — the answer last kept stands until
-//     the gesture ends, since a drag moves a store's generation on every
-//     event.
+//   * SAVE'S DOT IN THE HISTORY VIEW (ui_snapshot.cpp's
+//     markers_differ_from_last_commit, through the publish's gesture bit) —
+//     the answer last kept stands until the gesture ends, since a drag moves
+//     a store's generation on every event.
 // Nothing ASYNCHRONOUS asks this question.
 // THE FORCE-END FINALIZER IS NOT A CONSUMER EITHER — it asks this question
 // nowhere — but it is the one body whose MEMBERSHIP must equal this one:
@@ -12263,15 +12263,17 @@ inline bool plain_save_actionable(const AppState& a) {
     return a.dirty || settings_text_unsaved(a);
 }
 
-// SAVE'S DIRTY DOT (architect 2026-11-29: Save "should also use a dirty dot
-// ... trim and other non-destructive changes can be saved, but they don't
-// count as a dirty dot"): Material's badge on the Save key (the KEYS
-// section's `badge`, ui_snapshot.cpp) while THE MARKERS DIFFER FROM THE LAST
-// SAVE — A COMPARISON (2026-11-30, the ruling's words): either store's text,
-// as the save would write it, against the text the last save or the open
-// left (AppState::saved_warpmarkers_text / saved_phaseresetmarkers_text), so
-// a marker dropped and then deleted by hand shows no dot, as History's dot
-// shows none. Memoized on the two stores' generations and the baseline, so a
+// SAVE'S DIRTY DOT ON THE MAIN PAGE (architect 2026-11-29: Save "should also
+// use a dirty dot ... trim and other non-destructive changes can be saved,
+// but they don't count as a dirty dot"): Material's badge on the Save key
+// (the KEYS section's `badge`, write_keys, ui_snapshot.cpp, the one dot's
+// composer; in the history view the same dot reads the last commit instead,
+// markers_differ_from_last_commit there) while THE MARKERS DIFFER FROM THE
+// LAST SAVE — A COMPARISON (2026-11-30, the ruling's words): either store's
+// text, as the save would write it, against the text the last save or the
+// open left (AppState::saved_warpmarkers_text / saved_phaseresetmarkers_text),
+// so a marker dropped and then deleted by hand shows no dot, as the history
+// view's reading shows none. Memoized on the two stores' generations and the baseline, so a
 // tick at rest compares nothing. The engine keys keep SAVE live and show no
 // dot; so does every change plain_save_actionable reads beyond the markers.
 // Defined in save_ops.cpp beside the baseline's writer.

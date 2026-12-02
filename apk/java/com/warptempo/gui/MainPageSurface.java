@@ -70,10 +70,11 @@ import java.util.Set;
  * required, architect 2026-12-01). Every key's and member's hover is
  * HoverLayer's, seated once at the attach.
  *
- * <p>THE TWO DIRTY DOTS: Material's badge with no number on SAVE and on
- * HISTORY (the KEYS section's `badge`: the markers against the last save,
- * and against the last commit; write_keys and the two predicates it names
- * say what each compares).
+ * <p>THE ONE DIRTY DOT: Material's badge with no number on SAVE alone (the
+ * KEYS section's `badge`; architect 2026-12-02: the History key, a view
+ * toggle, wears none): the markers against the last save on the main page,
+ * and against the last commit in the history view (write_keys and the two
+ * predicates it names say what each compares).
  *
  * <p>THE HISTORY VIEW KEEPS ITS WHOLE WALK (architect 2026-11-29): a key
  * stands on its row exactly while the KEYS section says it is seated in the
@@ -215,7 +216,6 @@ final class MainPageSurface implements UiSurface {
     private final Map<Integer, String> keyNames = new HashMap<>();
     private final List<Family> families = new ArrayList<>();
     private BadgeDrawable saveBadge;
-    private BadgeDrawable historyBadge;
 
     // THE SCORE ROW, built from the session and the button names of the
     // OVERLAY model it shows; `scoreTracking` while the slider is held, when
@@ -267,7 +267,6 @@ final class MainPageSurface implements UiSurface {
         // (HoverLayer.seat; the score row's keys as it lays them out).
         HoverLayer.seat(root);
         saveBadge = badge(root.findViewById(R.id.key_save));
-        historyBadge = badge(root.findViewById(R.id.key_history));
 
         hub.subscribe(UiModels.Roster.class, r -> {
             roster = r;
@@ -343,7 +342,7 @@ final class MainPageSurface implements UiSurface {
         if (back.isEnabled() != enabled) back.setEnabled(enabled);
     }
 
-    // ---- THE KEYS: seats, families, dots --------------------------------
+    // ---- THE KEYS: seats, families, the dot -----------------------------
 
     /** The face of the roster key named `name`, null before it is known. */
     private UiModels.Key key(UiModels.Keys keys, String name) {
@@ -361,9 +360,7 @@ final class MainPageSurface implements UiSurface {
         }
         for (Family f : families) f.apply(keys);
         final UiModels.Key save = key(keys, "Save");
-        final UiModels.Key history = key(keys, "IconHistory");
         saveBadge.setVisible(save != null && save.badge);
-        historyBadge.setVisible(history != null && history.badge);
         for (int id : GROUPS) {
             final ViewGroup g = root.findViewById(id);
             boolean any = false;
@@ -380,7 +377,7 @@ final class MainPageSurface implements UiSurface {
         if (v.getVisibility() != want) v.setVisibility(want);
     }
 
-    // A KEY'S DOT: Material's badge with no number (a 6 dp dot at the
+    // SAVE'S DOT: Material's badge with no number (a 6 dp dot at the
     // anchor's top end, Widget.Material3.Badge), attached to the key once
     // it is laid out and re-placed whenever it is laid out again.
     private static BadgeDrawable badge(MaterialButton key) {

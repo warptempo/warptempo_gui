@@ -5,7 +5,7 @@
 #include "flag_editor.h"        // the editor's extra keys' live bits
 #include "folder_overlay.h"
 #include "gui_input.h"
-#include "history_diff.h"       // compute_commit_delta, the History key's dot
+#include "history_diff.h"       // compute_commit_delta, Save's dot in the history view
 #include "history_prefetch.h"
 #include "icons.h"
 #include "input_handler.h"      // ui_scrub_carried, a scrub drag's knob
@@ -158,33 +158,41 @@ void write_roster(std::vector<std::byte>& out) {
         put_cstr(out, roster_key_name(static_cast<RedesignButton>(i)));
 }
 
-// THE HISTORY KEY'S DIRTY DOT (architect 2026-11-29: "it's against the last
-// commit ... The dot should not carry the count"; his sanity check "that what
-// I'm working on now, I haven't accidentally messed something up"): shown
-// while THE WORKING MARKERS DIFFER FROM THE LAST COMMIT — the history view's
-// own answer at its newest index, where both readings are the newest
-// checkpoint against the live state (history_diff.h's THE TWO COMPARE
-// MODES): the newest member of the walk's prefetch store (the newest commit
-// of the local branch that carries this piece's sidecars and passes the
-// load gate, GuiHistoryPrefetch, kicked at every project open, after every
-// checkpoint that may have committed and after every pull) against the
-// live stores spelled by the save's own writers, typed by the walk's one
-// diff (compute_commit_delta): the dot stands where any of its six marker
-// lists, added, removed or changed, warp or phase reset, is not empty — the
-// count the walk line prints, never shown. THE SCALE AND EVERY OTHER
-// SETTINGS KEY ARE NO PART OF IT (the markers alone, as Save's dot). NO DOT
-// where the store holds no member for this piece: before its first member
-// arrives, a walk that could not be read, a piece never committed — there
-// is no last commit to differ from. THE ANSWER IS KEPT until one of its
-// inputs moves (the store's run, either marker store's generation), so a
-// tick at rest formats nothing; the byte compare first, the typed diff only
-// where the bytes differ. AND NOTHING IS RECOMPUTED INSIDE A POINTER GESTURE
-// where an answer for this piece is kept (g_gesture_live): a value drag or a
-// marker drag moves a store's generation on every event, so the answer last
-// kept for this piece stands until the gesture ends and settles at the first
-// tick after it; with none kept for this piece (a first member newly
-// arrived, a piece just opened) the answer is computed even then.
-struct HistoryBadgeSeen {
+// THE WORKING MARKERS DIFFER FROM THE LAST COMMIT (architect 2026-11-29:
+// "it's against the last commit ... The dot should not carry the count"; his
+// sanity check "that what I'm working on now, I haven't accidentally messed
+// something up"): the answer SAVE'S DOT wears in the history view (write_keys's
+// `badge` line, the one dot's composer). True while the working markers
+// differ from the last commit — the history view's own answer at its newest
+// index, where both readings are the newest checkpoint against the live state
+// (history_diff.h's THE TWO COMPARE MODES): the newest member of the walk's
+// prefetch store (the newest commit of the local branch that carries this
+// piece's sidecars and passes the load gate, GuiHistoryPrefetch, kicked at
+// every project open, after every checkpoint that may have committed and
+// after every pull) against the live stores spelled by the save's own
+// writers, typed by the walk's one diff (compute_commit_delta): true where any
+// of its six marker lists, added, removed or changed, warp or phase reset, is
+// not empty — the count the walk line prints, never shown. THE SCALE AND EVERY
+// OTHER SETTINGS KEY ARE NO PART OF IT (the markers alone, as save_badge_shown
+// on the main page). FALSE where the store holds no member for this piece:
+// before its first member arrives, a walk that could not be read, a piece
+// never committed — there is no last commit to differ from. THE ANSWER IS
+// KEPT until one of its inputs moves (the store's run, either marker store's
+// generation), so a tick at rest formats nothing; the byte compare first, the
+// typed diff only where the bytes differ. IT IS ASKED AT EVERY TICK, IN EITHER
+// VIEW (write_keys), though only the history view shows it, so its memo
+// stands exactly as it would with the view always shown: the prefetch store
+// and both marker stores are a project's own and their generations start
+// again at every open (run_project, main.cpp), and an answer kept at one
+// visit and compared only at a later one could meet a reopened piece's
+// repeated generations with another piece state's answer. AND NOTHING IS
+// RECOMPUTED INSIDE A POINTER
+// GESTURE where an answer for this piece is kept (g_gesture_live): a value
+// drag or a marker drag moves a store's generation on every event, so the
+// answer last kept for this piece stands until the gesture ends and settles
+// at the first tick after it; with none kept for this piece (a first member
+// newly arrived, a piece just opened) the answer is computed even then.
+struct UncommittedMarkersSeen {
     bool               valid            = false;
     unsigned long long store_generation = 0;
     std::string        sha;
@@ -193,20 +201,20 @@ struct HistoryBadgeSeen {
     long long          phase_generation = 0;
     bool               shown            = false;
 };
-HistoryBadgeSeen g_history_badge;
+UncommittedMarkersSeen g_uncommitted_markers;
 
 // A POINTER GESTURE IS LIVE this tick (ui_snapshot_publish writes it at the
 // burst's head): any pointer act armed (any_pointer_gesture_active) or a
 // contact on the canvas (GuiPlatform::touch_contact_active).
 bool g_gesture_live = false;
 
-bool history_badge_shown(const AppState& app,
-                         const GuiHistoryPrefetch& history) {
+bool markers_differ_from_last_commit(const AppState& app,
+                                     const GuiHistoryPrefetch& history) {
     if (history.subject_source_path() != app.source_audio_path ||
         history.members().empty())
         return false;
     const GuiHistoryCommitSidecars& last = history.members().front();
-    HistoryBadgeSeen& seen = g_history_badge;
+    UncommittedMarkersSeen& seen = g_uncommitted_markers;
     if (g_gesture_live && seen.valid && seen.source == app.source_audio_path)
         return seen.shown;
     if (seen.valid && seen.store_generation == history.generation() &&
@@ -229,10 +237,10 @@ bool history_badge_shown(const AppState& app,
                 !d.phase_reset_removed.empty() ||
                 !d.phase_reset_changed.empty();
     }
-    seen = HistoryBadgeSeen{true, history.generation(), last.sha,
-                            app.source_audio_path,
-                            app.warpmarkers.generation(),
-                            app.phaseresetmarkers.generation(), shown};
+    seen = UncommittedMarkersSeen{true, history.generation(), last.sha,
+                                  app.source_audio_path,
+                                  app.warpmarkers.generation(),
+                                  app.phaseresetmarkers.generation(), shown};
     return shown;
 }
 
@@ -282,11 +290,23 @@ bool history_badge_shown(const AppState& app,
 //     str tooltip_hold     the hover name's second line, what the hold does;
 //                          empty where the key has no hold or its hold would
 //                          do nothing different now
-//     u8  badge            1 while the key wears its dirty dot (architect
-//                          2026-11-29): Save while the markers differ from
-//                          the last save (save_badge_shown, save_ops.cpp),
-//                          History while they differ from the last commit
-//                          (history_badge_shown above); 0 on every other key
+//     u8  badge            1 while the key wears THE ONE DIRTY DOT, which
+//                          only Save wears (architect 2026-12-02: "the dot
+//                          really needs to be on save. And so it takes the
+//                          meaning of unsaved changes, which translates to
+//                          uncommitted changes for the history view"; the
+//                          History key, a view toggle, wears none, since a
+//                          dot "implies clicking on that item, which would
+//                          perform an action"). ON THE MAIN PAGE, while the
+//                          markers differ from the last save
+//                          (save_badge_shown, save_ops.cpp); IN THE HISTORY
+//                          VIEW, whatever face the GitHub status gives the
+//                          key, while they differ from the last commit
+//                          (markers_differ_from_last_commit above). BOTH
+//                          PREDICATES ARE ASKED AT EVERY TICK, the standing
+//                          view's answer published (the second one's head
+//                          says why its memo needs every tick). 0 on every
+//                          other key
 //     u8  seated           1 when the key stands on its row in the view that
 //                          stands, the main page or the history view
 //                          (roster_key_seated, app_state.h: the history
@@ -325,10 +345,13 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
                           redesign_button_icon(app, audio, id))]);
         put_cstr(out, tip.line1);
         put_cstr(out, tip.line2);
-        const bool badge =
-            id == RedesignButton::Save          ? save_badge_shown(app)
-            : id == RedesignButton::IconHistory ? history_badge_shown(app, history)
-                                                : false;
+        bool badge = false;
+        if (id == RedesignButton::Save) {
+            const bool unsaved = save_badge_shown(app);
+            const bool uncommitted =
+                markers_differ_from_last_commit(app, history);
+            badge = app.history_mode.active ? uncommitted : unsaved;
+        }
         put_bool(out, badge);
         put_bool(out, roster_key_seated(id, app.history_mode.active));
         live[static_cast<size_t>(i)] = present && enabled;

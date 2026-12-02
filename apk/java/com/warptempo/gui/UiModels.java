@@ -133,7 +133,7 @@ final class UiModels {
         final String tooltip;
         /** What its hold does; empty where it has none or none that differs. */
         final String tooltipHold;
-        /** It wears its dirty dot (Save's, History's). */
+        /** It wears the one dirty dot (Save alone; write_keys says which). */
         final boolean badge;
         /** It stands on its row in the view that stands (main or history). */
         final boolean seated;
