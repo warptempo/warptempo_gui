@@ -1,0 +1,60 @@
+# seed 6076AC (HCT hue 268.801 chroma 35.955 tone 50.004); SchemeTonalSpot, dark, contrast 0.0; material-1.14.0
+# role = RRGGBB  palette  tone (the tone the library's DynamicColor resolved, before rounding to sRGB)
+primary                     = B0C6FF  primary         tone  80.00
+on-primary                  = 152E60  primary         tone  20.00
+primary-container           = 2E4578  primary         tone  30.00
+on-primary-container        = D9E2FF  primary         tone  90.00
+inverse-primary             = 475D92  primary         tone  40.00
+secondary                   = C0C6DC  secondary       tone  80.00
+on-secondary                = 293042  secondary       tone  20.00
+secondary-container         = 404659  secondary       tone  30.00
+on-secondary-container      = DCE2F9  secondary       tone  90.00
+tertiary                    = E0BBDD  tertiary        tone  80.00
+on-tertiary                 = 412742  tertiary        tone  20.00
+tertiary-container          = 593D5A  tertiary        tone  30.00
+on-tertiary-container       = FDD7FA  tertiary        tone  90.00
+error                       = FFB4AB  error           tone  80.00
+on-error                    = 690005  error           tone  20.00
+error-container             = 93000A  error           tone  30.00
+on-error-container          = FFDAD6  error           tone  90.00
+surface                     = 121318  neutral         tone   6.00
+surface-dim                 = 121318  neutral         tone   6.00
+surface-bright              = 38393F  neutral         tone  24.00
+surface-container-lowest    = 0C0E13  neutral         tone   4.00
+surface-container-low       = 1A1B20  neutral         tone  10.00
+surface-container           = 1E1F25  neutral         tone  12.00
+surface-container-high      = 282A2F  neutral         tone  17.00
+surface-container-highest   = 33343A  neutral         tone  22.00
+on-surface                  = E2E2E9  neutral         tone  90.00
+surface-variant             = 44464F  neutral-variant tone  30.00
+on-surface-variant          = C5C6D0  neutral-variant tone  80.00
+inverse-surface             = E2E2E9  neutral         tone  90.00
+inverse-on-surface          = 2F3036  neutral         tone  20.00
+outline                     = 8F9099  neutral-variant tone  60.00
+outline-variant             = 44464F  neutral-variant tone  30.00
+background                  = 121318  neutral         tone   6.00
+on-background               = E2E2E9  neutral         tone  90.00
+scrim                       = 000000  neutral         tone   0.00
+shadow                      = 000000  neutral         tone   0.00
+surface-tint                = B0C6FF  primary         tone  80.00
+primary-fixed               = D9E2FF  primary         tone  90.00
+primary-fixed-dim           = B0C6FF  primary         tone  80.00
+on-primary-fixed            = 001945  primary         tone  10.00
+on-primary-fixed-variant    = 2E4578  primary         tone  30.00
+secondary-fixed             = DCE2F9  secondary       tone  90.00
+secondary-fixed-dim         = C0C6DC  secondary       tone  80.00
+on-secondary-fixed          = 141B2C  secondary       tone  10.00
+on-secondary-fixed-variant  = 404659  secondary       tone  30.00
+tertiary-fixed              = FDD7FA  tertiary        tone  90.00
+tertiary-fixed-dim          = E0BBDD  tertiary        tone  80.00
+on-tertiary-fixed           = 2A132C  tertiary        tone  10.00
+on-tertiary-fixed-variant   = 593D5A  tertiary        tone  30.00
+
+# The six palettes (hue, chroma as TonalPalette holds them) at the tones 0..100 used by any role
+palette (hue, chroma)             0      4      5      6     10     12     15     17     20     22     24     25     30     35     40     50     60     70     80     87     90     92     94     95     96     98     99    100
+primary (268.801, 36.0)      000000 000C2A 000F30 001135 001945 001D4D 062355 0C2859 152E60 1A3365 20376A 223A6C 2E4578 3B5185 475D92 6076AC 7A90C8 94AAE4 B0C6FF CDD9FF D9E2FF E1E7FF EAEDFF EEF0FF F2F3FF FAF8FF FEFBFF FFFFFF
+secondary (268.801, 16.0)    000000 070E1E 0A1021 0C1323 141B2C 191F30 1F2536 232A3B 293042 2E3446 32394B 343B4D 404659 4B5265 575E71 70778B 8A90A5 A4ABC0 C0C6DC D3D9F0 DCE2F9 E1E7FF EAEDFF EEF0FF F2F3FF FAF8FF FEFBFF FFFFFF
+tertiary (328.801, 24.0)     000000 1B051E 1E0821 210A23 2A132C 2F1730 351D37 3A213B 412742 462C47 4A304B 4D324E 593D5A 654966 725572 8C6D8C A786A6 C3A0C1 E0BBDD F4CEF1 FDD7FA FFDEFB FFE7FB FFEBFB FFEFFA FFF7FA FFFBFF FFFFFF
+neutral (268.801, 6.0)       000000 0C0E13 0F1116 121318 1A1B20 1E1F25 24262B 282A2F 2F3036 33343A 38393F 3A3B41 45464C 515258 5D5E64 76777D 909097 ABABB1 C6C6CD DAD9E0 E2E2E9 E8E7EF EEEDF4 F1F0F7 F4F3FA FAF8FF FEFBFF FFFFFF
+neutral-variant (268.801, 8.0) 000000 0C0E15 0E1118 11131A 191B23 1D1F27 23262D 272A31 2E3038 32353C 373941 393B43 44464F 50525A 5C5E67 757780 8F9099 A9ABB4 C5C6D0 D9D9E3 E1E2EC E7E7F2 EDEDF7 EFF0FA F2F3FD FAF8FF FEFBFF FFFFFF
+error (25.000, 84.0)         000000 280001 2D0001 310001 410002 490002 540003 5C0004 690005 710005 790006 7E0007 93000A A80710 BA1A1A DE3730 FF5449 FF897D FFB4AB FFCFC9 FFDAD6 FFE2DE FFE9E6 FFEDEA FFF0EE FFF8F7 FFFBFF FFFFFF

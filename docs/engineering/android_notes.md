@@ -2176,3 +2176,147 @@ no tablet. Before the port's arc the spike (the activity, the bridge, the
 `SurfaceView`, six keys) ran on the tablet and held the beat (599 frames in 12 s, 45.6 a second, none dropped).
 The first glass of the whole port is the architect's: the launch and the canvas's first frame, the keys, each
 surface, the hover, the editor's row above the system's keyboard, the fling at the walls.
+
+## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02)
+
+The pan hitched under the architect's pen, and for a day the planner read the cause off the wrong instrument and
+asserted three mechanisms that the next capture refuted (per-event work on the loop thread; the system bars'
+GPU composition; "inside the tablet's framework"). The cause was in four lines of a dump already in hand. This
+section records which instrument says what on this tablet, what an on-time and a late run look like, the eleven
+captures, and the ruling they led to. The live rule of the beat is at `kFrameBeat`'s block and
+`presentation_stamp_ns` (`platform_android.cpp`).
+
+### 18.1 One frame's road
+
+The app draws a frame and swaps it, stamped with the time it should show (`presentation_stamp_ns`). The swap
+only queues the buffer: THE GPU FINISHES IT LATER, and says so by a fence. SurfaceFlinger takes ("latches") a
+buffer at a refresh once its fence has signaled and its stamp has come, and the display shows it at the next
+flip. The beat is two refreshes of the pinned 90 Hz panel, 22.2 ms: A FRAME WHOSE GPU WORK TAKES LONGER THAN
+THE BEAT QUEUES BEHIND THE ONE BEFORE IT, and from then on every frame shows a refresh or two after its stamp
+until the app skips a beat. The app's own loop stays on the beat throughout, which is why its frame times showed
+nothing.
+
+### 18.2 The instrument: timestats' per-layer block
+
+```bash
+adb shell dumpsys SurfaceFlinger --timestats -disable -clear
+adb shell dumpsys SurfaceFlinger --timestats -enable
+# ... the run ...
+adb shell dumpsys SurfaceFlinger --timestats -dump > timestats_dump.txt
+adb shell dumpsys SurfaceFlinger --timestats -disable
+```
+
+The dump's head holds SurfaceFlinger's global counters; after it comes one block per layer, display rate and
+render rate. THE BLOCK TO READ: split the dump at each `displayRefreshRate = ` line and take the block whose
+`layerName` holds `warptempo`, at 90 fps, with the most `totalFrames`. The port's layer is
+`<hex> SurfaceView[com.warptempo.gui/com.warptempo.gui.MainActivity]@0(BLAST)#<id>` (the name has a space);
+the build before the port drew the whole window, `com.warptempo.gui/com.warptempo.gui.MainActivity$_<pid>#<id>`.
+Each block ends in six histograms, in whole ms. As AOSP's `TimeStats` defines them (level 3, read 2026-12-02;
+the tablet's own build is closed), and as they read here:
+
+| Histogram | From, to | On time | Late |
+|---|---|---|---|
+| `post2acquire` | the app's swap to the GPU's fence: THE GPU'S TIME FOR THE FRAME, plus its wait behind the frame before it | tight, 13 to 19 ms, under the beat | 30 to 42 ms mean, spread from 22 to 50 |
+| `acquire2present` | the fence to the glass | one hump, around 9 to 14 ms | flat from 0 to 11 ms: the display flips at the first refresh after the fence |
+| `latch2present` | SurfaceFlinger's latch to the glass | 10 ms | 21 and 32 ms: latched on time, the flip one or two refreshes later |
+| `desired2present` | the app's stamp to the glass | 5 ms: shown on the refresh it asked for | 16 ms, 27 ms: one, two refreshes after it |
+| `present2present` | one shown frame to the next | 22 ms | 22 ms and 33 ms mixed |
+| `post2present` | the swap to the glass | 25 to 31 ms | 38 to 54 ms |
+
+READ `post2acquire` FIRST. Under the beat and tight, the GPU keeps up and anything late has another cause. Over
+the beat, the run is GPU-bound and every other number of the dump follows from that. The shown rate of a
+saturated run is the GPU's ms per frame: 2.15 refreshes a frame is 24 ms, 2.33 is 26 ms.
+
+### 18.3 The traps
+
+- **`--latency`'s third column is not the GPU's finish on this tablet.** `dumpsys SurfaceFlinger --latency
+  '<layer>'` gives three stamps a frame: desired present, actual present, frame ready. By AOSP's source the
+  third is the same fence as timestats' acquire. HERE IT IS NOT: in every late run it says each frame was ready
+  22 to 28 ms BEFORE its stamp, while the per-layer histograms of the same run put the fence 30 to 42 ms after
+  the swap and the frame on the glass one or two refreshes late. It behaves as the time of the swap. "Ready
+  early, shown late" was read off this column, and it sent the search into the display side for a day. The first
+  two columns are sound (the stamp, and when the frame showed).
+- **The global counters move with the cause and do not name it.** `missedFrames` and `clientCompositionFrames`
+  rose with the late runs on the port (408 and 496 under the pen, against 20 and 31 by adb), which pointed at
+  the system bars' GPU composition. Hiding both bars took `clientCompositionFrames` to 0 and the pan did not
+  improve (row 6 below); the build before the port, which never had a GPU-composed layer, was late the same way
+  (rows 5 and 9).
+- **"adb against his pen" was never the pen.** The injected swipes of rows 1 and 2 held the beat where his pen
+  did not, and that was read as a property of pen input. It was the picture each run stood on: the GPU's ms per
+  frame at that zoom. SO AN INJECTED SWIPE IS A VALID INSTRUMENT FOR THE GPU'S MS PER FRAME: set the Magnify
+  lamp and the zoom, swipe, read `post2acquire`. It still proves nothing about the feel under his pen (`input
+  swipe` is a finger and waits on each event): the last proof of a cadence change is his own pan.
+- **The zoom map's whole levels are not the plate's rungs.** A whole zoom level (Center's zoom is level 2.0) sits
+  at the same middle place of the plate's doubling as any other, so "a whole level is cheap, between levels is
+  dear" does not follow; the plate's blend arm draws there too (`gl_canvas.cpp`'s fade-band paragraph). What
+  moves the GPU's ms beyond the Magnify lamp is not known.
+- **A capture taken while `screenrecord` runs is not clean** (row 4): every frame is composited a second time
+  into the encoder's display.
+- **The panel idles to 30 Hz 245 ms into any rest**, a contact held still included; the 30 Hz blocks of a dump
+  are those rests, and the keep-alive's third road (the pen or a contact at the canvas) is what holds 90 Hz
+  under the pen since 2026-12-01.
+
+### 18.4 The eleven captures
+
+All on the Galaxy Tab S10 FE, piece `550 - 1`, the panel pinned at 90 Hz, the beat 22.2 ms; 60 to 75 s of his
+own panning and barrel zooming at the zoom he works at, except rows 1 and 2 (scripted `input swipe` pans and
+flings, about 34 s each, at the zoom three Zoom In taps reached, about 36 s of song across the screen). Read
+with the rule of §18.2 from each run's own dump. "On stamp" is the share of frames shown on the refresh their
+stamp asked for (`desired2present` at 4 or 5 ms); "33 ms" the share of shown steps one refresh long of the beat.
+
+| # | Build | Driven by | Magnify | Frames | `post2acquire` mean (5 % .. 95 %) | On stamp | 33 ms steps |
+|---|---|---|---|---|---|---|---|
+| 1 | the port, `7d820959` | adb | lit | 1441 | 18.3 ms (17 .. 19) | 98.8 % | 0.3 % |
+| 2 | the port, `7d820959` | adb | lit | 1422 | 18.2 ms (17 .. 19) | 98.7 % | 0.6 % |
+| 3 | the port, `7d820959` | his pen | lit | 3229 | 34.5 ms (23 .. 44) | 16.7 % | 13.7 % |
+| 4 | the port, `b53bf442`, `screenrecord` running | his pen | lit | 2320 | 41.7 ms (31 .. 50) | 2.9 % | 36.6 % |
+| 5 | before the port, `f5481a41` | his pen | lit | 1920 | 31.5 ms (23 .. 42) | 31.1 % | 13.6 % |
+| 6 | the port, `b53bf442`, both system bars hidden (a test patch) | his pen | lit | 1751 | 40.7 ms (26 .. 54) | 5.4 % | 37.0 % |
+| 7 | before the port plus the fling and the stretch (the rebuild's Round 1) | his pen | DARK | 3258 | 15.2 ms (13 .. 17) | 99.9 % | 0.7 % |
+| 8 | the same build as 7 | his pen | lit | 2853 | 39.9 ms (30 .. 48) | 2.3 % | 28.3 % |
+| 9 | before the port, `f5481a41` | his pen | lit | 2666 | 30.2 ms (20 .. 42) | 44.6 % | 10.4 % |
+| 10 | the same build as 7 | his pen | lit | 2821 | 39.9 ms (26 .. 48) | 5.9 % | 31.2 % |
+| 11 | the port, `ae03f145` | his pen | DARK | 3206 | 14.4 ms (13 .. 16) | 98.8 % | 1.0 % |
+
+The Magnify lamp: rows 1 to 3 name it in their report; rows 5 and 6 by the tablet's config saved in that sitting
+(`lit_lamps=magnify,restrict`); row 4's was not written down and is taken as the same standing lamp; rows 7 to 11
+were set for the run. The build of rows 7, 8 and 10 is not in this repository's history (the custom rebuild's one
+round, on `f5481a41`; §18.5).
+
+His glass, row 7: "Looks smooth, totally smooth ... It's not the fling and it was not the stretch." Row 11:
+"Yes, it was very smooth just now. Not perfect, but something like 96.5% to 99.8%."
+
+### 18.5 What the captures say, and what was ruled
+
+- **Every lit run under his pen is GPU-bound, on both engines; both dark runs are on time.** Lit: 30 to 42 ms
+  from the swap to the fence, the chrome painted by the app (rows 5, 8, 9, 10) and the chrome Android's own
+  (rows 3, 4, 6) alike. Dark: 15.2 and 14.4 ms, 99.9 % and 98.8 % of frames on their stamp (rows 7 and 11). So
+  the hitch was not Android's Material chrome, not the system bars, not the fling and not the stretch.
+- **By the code's reading the cost is the lit picture's second bar, the core.** With the lamp dark the plate
+  draws one family of bars and no inner (`n_i = 0`); lit it draws two, the outer in the ink and the inner as the
+  core over it, and the core's edges fall inside the outer's solid interior, where the fast paths would
+  otherwise end the pixel (`gl_canvas.cpp`'s head: THE COMPOSITE, THE EXACT FAST PATHS). The plate's own note
+  of 2026-11-16 measured a lit pan between levels at GPU p50 / max 20 / 21 ms, one ms under the beat. NOT
+  MEASURED ALONE: no run of the lit picture without its core has been made, and the dark and the lit runs were
+  at his own zooms in different sittings.
+- **Not separated.** The lit runs group by build: 30 to 35 ms where the barrel's zoom has no fling (rows 3, 5,
+  9), 40 to 42 ms where it has one (rows 4, 6, 8, 10). One capture each, natural pans; no mechanism is claimed,
+  and with the lamp dark the same builds are on time (rows 7 and 11). Whether the GPU runs at its full clock
+  under the pen is not known either.
+- **The custom rebuild.** On 2026-12-01, with the cause not yet found and his feel that the build before the
+  port was "more stable and sturdy", a rebuild was planned: the chrome painted by the app again, in Material 3
+  Expressive's look, on `f5481a41`. Its first round (the fling and the stretch on that base) landed on his host
+  and gave rows 7, 8 and 10, which with row 11 showed the engine was not the difference. He ruled on 2026-12-02:
+  "Keep the port, dump round 1, adopt the port, reinstate the port as round 2"; "We're committing
+  to this to the port". Main went back to `ae03f145`; the round is kept nowhere. The rebuild's reading of
+  Material's pages is kept as a reference, `spec_as_read/`.
+- **The ruling on the picture** (architect 2026-12-02): MAGNIFY LOSES ITS CORE, FOR GOOD ("no inner core ever"),
+  and gains modes in its place (each channel magnified; one channel magnified beside the other raw; the mono sum
+  magnified over the mono sum raw), a raw picture beside a magnified one doing the core's job of telling loud
+  from merely magnified. Ruled, not built (CLAUDE.md, Next).
+- **The two cadence tests are dropped.** A stamp for the system's own expected refresh and a flat 30
+  (`kFrameBeat` 3) were cut as one-line tests while the cause was thought to be on the display's side. Neither
+  was run. A flat 30 would hold a 24 to 26 ms frame by arithmetic; it is not needed if the lit frame comes in
+  under the beat, and it is NOT closed: it was never tested.
+- **The proof owed** once the core is out: Magnify lit, each mode, under his pen on the port, `post2acquire`
+  tight and under 22 ms as rows 7 and 11 are. adb can pre-check the GPU's ms per frame at a set zoom first.
