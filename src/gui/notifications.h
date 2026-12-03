@@ -150,12 +150,7 @@
 //     the device config's write failure (write_device_config, device_config.h)
 //     and kProjectsPathAppliesCard below on a successful persist.
 //   * EVERY REFUSED FIELD'S REASON (2026-08-30): the flag-editor cluster's
-//     "Edit rejected: …", "Range bound rejected: …", the flag editor's
-//     extra keys' "The flag is not well formed: …" / "The bound is not well
-//     formed: …" (UP, DOWN and the pass key on a text the commit's parse
-//     refuses, architect 2026-11-20 / 21; their kind refusals the
-//     main page's step's own sentences, GuiFlagEditor::step_editor_text),
-//     and the BPM form's
+//     "Edit rejected: …", "Range bound rejected: …", and the BPM form's
 //     "BPM edit rejected: …" — its line's three (the row's name, the beats
 //     grammar, the low / high grammar: commit_bpm_field) and RENDER's two
 //     bracket walls (bpm_sweep_bracket_admits), flag_editor.cpp; the settings editor's
@@ -165,18 +160,17 @@
 //     capacity refusals (kPasteTooLongCard at the EDIT key's hold,
 //     GuiFlagEditor::paste_payload_onto_selection, and kFieldFullCard at the
 //     Material field's door, GuiInputHandler::on_ui_command — the settings
-//     recall's own replace_selection call staying silent, that text being the
+//     editor's prefill staying silent, that text being the
 //     product's). The card drops the offending text, which stands on screen
 //     in the refused field as it was (architect 2026-11-27). A REFUSED
-//     COMMIT OF A ONE-FIELD DIALOG EDITOR (a settings value, a trim preset's
-//     name with its "Preset name rejected: …", a BPM form field) IS NO
-//     TIMED NOTICE: its sentence stands on the field's own error line,
+//     COMMIT OF AN EDITOR (a marker's flag or iteration bound, a settings
+//     value, a trim preset's name with its "Preset name rejected: …", a BPM
+//     form field: every editor the one-field dialog, architect 2026-12-03)
+//     IS NO TIMED NOTICE: its sentence stands on the field's own error line,
 //     Material's text field error (architect 2026-12-01: "we follow the spec
 //     unless there's a reason to discuss it"), the road decided at the one
 //     door every commit passes (GuiInputHandler::on_ui_command's editor arm,
-//     through hold_normal_cards below); the marker's row and every extra
-//     key's refusal stay timed notices, the card the refusal's one
-//     statement.
+//     through hold_normal_cards below).
 //   * THE PROPAGATE REPORTS: the phase-reset pastes' "Stopped at …",
 //     kNothingMatched (propagate_blocks.h, two readers) and the two
 //     "nothing changed" sentences (architect 2026-11-18, "E. Agree."):
@@ -856,7 +850,7 @@ struct GuiNotifications {
     // handed is appended to it, in raise order, instead of being pushed; a
     // critical card is pushed as ever. null ends the hold. Its one holder is
     // the editor door (GuiInputHandler::on_ui_command's editor arm), which
-    // holds over a one-field dialog editor's commit and decides each held
+    // holds over every editor's commit and decides each held
     // sentence's road there: the field's error line where the commit was
     // refused, else the stack through notify.
     void hold_normal_cards(std::vector<std::string>* into) { held_ = into; }

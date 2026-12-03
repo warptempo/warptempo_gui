@@ -360,7 +360,7 @@ final class UiModels {
      * SECTION 5, EDITOR (write_editor): the editor that stands. The native
      * side counts the selection in UTF-8 bytes; `anchor` and `caret` here are
      * JAVA INDICES into `text`, converted once, so a field takes them as they
-     * are (and UiCommands.editorKey converts a field's indices back).
+     * are.
      */
     static final class Editor {
         static final int WHICH_FLAG          = 0;
@@ -381,17 +381,11 @@ final class UiModels {
         final int caret;
         /**
          * THE TEXT REVISION: it moves when the native side's text or
-         * selection has moved (a rewrite by an extra key, a new editor). A
+         * selection has moved (a commit's text taken in, a new editor). A
          * field takes `text`, `anchor` and `caret` when this has changed
          * since it last did, and keeps its own typing otherwise.
          */
         final int revision;
-        /** The step keys act (UiCommands.EDITOR_KEY_UP / _DOWN). */
-        final boolean stepLive;
-        /** Toggle Inherit acts (EDITOR_KEY_INHERIT). */
-        final boolean inheritLive;
-        /** The completion acts (EDITOR_KEY_TAB). */
-        final boolean tabLive;
         /**
          * THE TEXT'S CAP IN UTF-8 BYTES (text_editor::pending_cap): the
          * commit refuses a longer text. EditorSurface limits the field's
@@ -404,8 +398,8 @@ final class UiModels {
          */
         final String label;
         /**
-         * THE FIELD'S ERROR LINE (text_editor::State::refusal): a one-field
-         * dialog editor's last refused commit's sentence, empty with none.
+         * THE FIELD'S ERROR LINE (text_editor::State::refusal): the editor's
+         * last refused commit's sentence, empty with none.
          */
         final String refusal;
         /** The count of those refusals in this session: a moved count is a new refusal. */
@@ -418,7 +412,6 @@ final class UiModels {
                 which = WHICH_FLAG;
                 text = "";
                 anchor = caret = revision = 0;
-                stepLive = inheritLive = tabLive = false;
                 cap = 0;
                 label = "";
                 refusal = "";
@@ -432,9 +425,6 @@ final class UiModels {
             anchor  = javaIndex(utf8, b.getInt());
             caret   = javaIndex(utf8, b.getInt());
             revision    = b.getInt();
-            stepLive    = flag(b);
-            inheritLive = flag(b);
-            tabLive     = flag(b);
             cap         = b.getInt();
             label       = string(b);
             refusal     = string(b);

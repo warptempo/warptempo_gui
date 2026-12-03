@@ -243,8 +243,8 @@ public:
     void set_on_motion(MotionCallback cb);
     // THE CLOSE HOOK'S PRODUCER HERE IS STOCK BACK'S FINISH (architect
     // 2026-08-29; 2026-11-30, "stock back"): a Back nothing in front takes
-    // (a window of its own, the editor's row and the score viewer or the
-    // history view each leave first; MainPageSurface's THE SYSTEM'S BACK) is
+    // (a window of its own, the score viewer or the history view each leave
+    // first; MainPageSurface's THE SYSTEM'S BACK) is
     // the framework's, which on a launch from the home screen moves the task
     // to the back, the app running on behind as after Home and this hook
     // never fired, and on any other launch asks the activity to finish;

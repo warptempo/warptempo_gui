@@ -307,8 +307,8 @@ final class MainPageSurface implements UiSurface {
     // BACK LEAVES THE PAGE IN FRONT; ON THE BARE MAIN PAGE IT IS THE
     // PLATFORM'S (architect 2026-11-30: stock Android as Google writes it;
     // "stock back"). Every surface that is
-    // a window of its own takes Back in that window (the dialogs, the pages,
-    // the menus, the keyboard), and the editor's row adds its own callback;
+    // a window of its own takes Back in that window (the dialogs, the editors
+    // among them, the pages, the menus, the keyboard);
     // THE TWO STANDING PAGES THAT ARE NO WINDOW, the score viewer (its page
     // the canvas's, its keys its own row) and the history view (these
     // rows with their stand-ins), take it here: while one stands Back sends
@@ -339,13 +339,10 @@ final class MainPageSurface implements UiSurface {
     // to the activity's lifecycle (addCallback with the activity as its
     // owner) is added anew, at the end, at every start, in the order those
     // callbacks were registered, while one added with no owner keeps its
-    // place and so falls behind them after a stop and a start. EVERY
-    // CALLBACK ON IT IS THEREFORE TIED TO THE ACTIVITY'S LIFECYCLE, and the
-    // later one registered is the one asked first: this page's, registered
-    // at its attach from onCreate, then the editor's row while it stands
-    // (EditorSurface.openRow, registered at its open and removed at its
-    // close). The activity registers none of its own (MainActivity.
-    // finishAfterTransition).
+    // place and so falls behind them after a stop and a start. THE ONE
+    // CALLBACK ON IT IS THEREFORE TIED TO THE ACTIVITY'S LIFECYCLE: this
+    // page's, registered at its attach from onCreate. The activity registers
+    // none of its own (MainActivity.finishAfterTransition).
     private void attachBack() {
         final AppCompatActivity activity = hub.activity();
         activity.getOnBackPressedDispatcher().addCallback(activity, back);
@@ -642,9 +639,7 @@ final class MainPageSurface implements UiSurface {
         setShown(root.findViewById(R.id.bottom_main), !score);
         setShown(root.findViewById(R.id.bottom_score), score);
         // The timed cards above the row while it stands, at its coming and
-        // its going alone (UiHub.anchorNotices; the marker's editor row, the
-        // hub's other floating view, never stands with it: the score viewer's
-        // page covers the lanes and the whole roster greys under an editor).
+        // its going alone (UiHub.anchorNotices).
         if (score != scoreStands) {
             hub.anchorNotices(score ? root.findViewById(R.id.bottom_score) : null);
         }

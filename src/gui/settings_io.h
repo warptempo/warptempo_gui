@@ -86,7 +86,7 @@ std::string format_default_settings_template(const std::string& stem,
 // serializes, gathered into one snapshot. Constructed at each call site and
 // consumed within the call: the reference members borrow the caller's
 // storage (the two tabs' view states), the scalars are copied. One struct so the
-// writer and the autocomplete recall (format_nonengine_value in
+// writer and the settings editor's recall (format_nonengine_value in
 // settings_io.cpp) take the identical value set without a positional parameter
 // list.
 struct NonEngineSettingsSnapshot {

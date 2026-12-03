@@ -197,14 +197,10 @@ void enter(State& s, int target,
 KeyClass classify_key(GuiKey key, GuiInputState mods) {
     // THE EDITOR'S OWN KEYS ARE ITS SESSION'S TWO (architect 2026-11-29, the
     // port to real Material 3 components): the chrome's field owns the typing
-    // and hands its text whole (the EditorCommit / EditorKey commands,
+    // and hands its text whole (the EditorCommit command,
     // input_ui_commands.cpp, through replace_selection), so the keys that
     // reach an editor are bare Return, the commit, and bare Escape, the
-    // cancel. The pass key, UP, DOWN and Tab are NOT this module's (architect
-    // 2026-11-20 / 21: they rewrite the marker lane editor's whole text, its
-    // own acts, handle_top_flag_editor_key; Tab the route's completion), so
-    // they classify NotEditorKey and the keyboard-modal gate admits them on
-    // its own terms. Session keys are BARE-EXACT (the strict-modifier rule):
+    // cancel. Session keys are BARE-EXACT (the strict-modifier rule):
     // a modified Escape / Return has no binding, so it must not cancel or
     // commit an edit.
     if ((key == GuiKeys::Escape || key == GuiKeys::Return) &&

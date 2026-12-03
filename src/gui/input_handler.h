@@ -815,7 +815,7 @@ struct GuiInputHandler {
     // chord reachable iff a roster row spells its key and its admissions
     // grant the modifier (the long press Shift alone; the S Pen's barrel is
     // no modifier on any key, 2026-11-08); and THE CHROME'S EDITOR
-    // COMMANDS (input_ui_commands.cpp), whose Enter, Esc and extra keys
+    // COMMANDS (input_ui_commands.cpp), whose Enter and Esc
     // reach the same body (a question's Answer goes to
     // GuiPrompt::activate_response and never here). Its boundaries each
     // live at their own homes: the editors' modality
@@ -2449,21 +2449,12 @@ private:
     // editor's buffer), and the marker lane's flag editor (architect
     // 2026-07-28) and iteration bound editor. The modal contract is stated once
     // at the definition; it returns true for every key — NO HATCH:
-    // the on_key gate admits the editor's own keys and the
-    // completion's Tab alone, so nothing reaches it to fall through.
-    // `autocomplete` is the bare-Tab hook, passed by the SETTINGS editor and
-    // the FLAG editor and returning whether it ADVANCED the buffer; the Tab is
-    // consumed either way, one that completes nothing silent (THE ONE
-    // AUTOCOMPLETE MODEL, architect 2026-08-13 / 2026-11-20, stated in full at
-    // the definition). The BPM field, the trim preset's name and the
-    // iteration bound editor have nothing to complete and pass an empty hook;
-    // under them bare Tab never arrives at all, the chrome's Tab greyed and
-    // the on_key gate dropping it (tab_key_live, architect
-    // 2026-11-21), so the route calls the hook with no null check. The other
-    // hooks are called unmodified: commit and cancel are the per-editor
-    // bodies; the route carries no null check for any hook deliberately (a
-    // hook missing where its key arrives is a program bug, not a runtime
-    // condition to guard). NO TEXT CHANGE IS DAMAGED: the field is the
+    // the on_key gate admits the editor's own keys alone, Esc and Enter, so
+    // nothing reaches it to fall through. Nothing completes (architect
+    // 2026-12-03, stated at the definition). The hooks are called unmodified:
+    // commit and cancel are the per-editor bodies; the route carries no null
+    // check for either deliberately (a hook missing where its key arrives is
+    // a program bug, not a runtime condition to guard). NO TEXT CHANGE IS DAMAGED: the field is the
     // Material chrome's, republished through the EDITOR section
     // (ui_snapshot.cpp).
     // NO CLOSE HOOK: the window manager's close is the quit road under an
@@ -2472,7 +2463,6 @@ private:
     // before the quit question.
     bool route_modal_editor_key(text_editor::State& ed, GuiKey key,
                                 GuiInputState mods,
-                                const std::function<bool()>& autocomplete,
                                 const std::function<void()>& commit,
                                 const std::function<void()>& cancel);
 
@@ -2480,23 +2470,13 @@ private:
     // (on_key then returns): NO HATCH, nothing reaching
     // it to fall through. BOTH kinds this editor state carries take
     // route_modal_editor_key: the FlagPayload flag editor and the IterBound
-    // editor — they
-    // differ only in their commit/cancel bodies and the flag editor's Tab
-    // completion. AHEAD OF THE ROUTE it answers THE EDITOR'S EXTRA KEYS
-    // (architect 2026-11-20 / 21): bare Up / Down step the text,
-    // the bare pass key toggles the flag editor's text between owner and
-    // pass, each rewriting the text and committing nothing (GuiFlagEditor's
-    // step_editor_text / toggle_inherit_editor_text). No tail cancels an
-    // edit to let an
-    // unmatched key through: the gate means no unmatched key arrives.
+    // editor — they differ only in their commit/cancel bodies. No tail
+    // cancels an edit to let an unmatched key through: the gate means no
+    // unmatched key arrives.
     bool handle_top_flag_editor_key(GuiKey key, GuiInputState mods);
 
     // Routes a key to the active settings-prompt editor through
-    // route_modal_editor_key, passing GuiSettingsEditor::autocomplete_value as
-    // the bare-Tab hook: the value completion is Tab's under the one
-    // autocomplete model (architect 2026-08-13; a Tab that did not advance
-    // is silent, 2026-11-20). It is also THE
-    // EDITOR'S ONE
+    // route_modal_editor_key. It is also THE EDITOR'S ONE
     // RETURN HOOK (architect 2026-10-28): an editor the key closed —
     // Enter applied or unchanged, Esc — reopens the settings page seated
     // on the key the editor was opened from (open_settings_page with
@@ -2903,7 +2883,7 @@ private:
     // its one act (no Enter reaches a row).
     // THE VALUE LIST IS A SECOND ROAD ONTO ITS KEY BY RULING (architect
     // 2026-10-25, 2026-10-28 for its keys): the typed `key=`
-    // line and its Tab completion stand unchanged, and both roads commit
+    // line stands unchanged, and both roads commit
     // through the one body (GuiSettingsEditor::apply_device_setting), so
     // they cannot drift. THE SETTINGS PAGE IS NO SECOND ROAD: its rows open
     // the one editor or a value list.
@@ -3690,11 +3670,10 @@ private:
     // BPM form's line), the flag editor and the iteration bound editor
     // (AppState::text_editor_session, the one membership;
     // any_text_editor_active is the same expression under its other name),
-    // each the chrome's own text field (architect 2026-11-29). Such a modal
-    // ADMITS ITS OWN VOCABULARY ALONE: Esc and Enter, a line editor's and
-    // the flag editor's Tab, the flag editor's live extra keys (UP, DOWN, the
-    // pass key; architect 2026-11-20 / 21) — every other key, press and
-    // touch gesture on the canvas is consumed, silently, and the editor
+    // each the chrome's own text field (architect 2026-11-29), in the one
+    // one-field dialog (2026-12-03). Such a modal
+    // ADMITS ITS OWN VOCABULARY ALONE: Esc and Enter — every other key, press
+    // and touch gesture on the canvas is consumed, silently, and the editor
     // greys the whole roster behind it, a lit key lit and inert — the main
     // page's, or under a line editor the opener of the list it was opened
     // from
@@ -3742,10 +3721,7 @@ private:
     // shape and input routing like it (it judges no data): true when
     // key+mods should be dropped while a keyboard-modal editor stands. It
     // admits only the keys the active editor consumes (text_editor::Kind, the
-    // five kinds), a line editor's and the flag editor's Tab, and the flag
-    // editor's extra keys where the chrome shows them live (bare Up / Down,
-    // the bare pass key; step_keys_live / pass_key_live, flag_editor.h,
-    // architect 2026-11-20 / 21) — NO HATCH, Ctrl+S
+    // five kinds: bare Esc and Enter) — NO HATCH, Ctrl+S
     // consumed like every other chord. ONE CONSEQUENCE, ACCEPTED:
     // Ctrl+Z is not admitted, so typing inside an editor has NO UNDO — the
     // gap these editors have always had.

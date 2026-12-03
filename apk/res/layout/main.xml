@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE MAIN PAGE (architect 2026-11-29, the port to real Material 3
      components; "I like layout 2"): ONE TOP ROW OF KEYS, CanvasView (the
-     SurfaceView on which the painted canvas stands and takes its touches)
-     inside its host, and ONE BOTTOM ROW, under the system's own bars. No
+     SurfaceView on which the painted canvas stands and takes its touches),
+     and ONE BOTTOM ROW, under the system's own bars. No
      toolbar, no state line, no title bar. MainPageSurface binds every key and
      owns the rows' behavior; its class comment is the rows' statement (which
      key stands where, the families' menus, the dots, the history view's
@@ -13,12 +13,11 @@
      architect 2026-11-29), so the canvas is never relaid whatever the rows
      show or hide inside themselves (a resize would show one frame of the old
      buffer scaled; snackbars float over the page in the content frame, the
-     score viewer's row over the page's foot, the soft keyboard is the
-     manifest's adjustNothing, the marker's editor row floats over the
-     canvas, lifted by the keyboard's inset: EditorSurface.seatRow). THE
+     score viewer's row over the page's foot, the editors are dialogs of
+     their own, and the soft keyboard is the manifest's adjustNothing). THE
      ROOT IS A FRAME around the page (main_page, the two rows and the
-     canvas's host, top to bottom) so that the score viewer's row can stand
-     over the page's foot.
+     canvas, top to bottom) so that the score viewer's row can stand over
+     the page's foot.
 
      THE KEYS wear Widget.Warptempo.Key (values/styles.xml: the 40 dp small
      icon button with the touch padding off; its hover HoverLayer's); a key
@@ -50,18 +49,13 @@
      first KEYS section on, the model's seats decide every key's place
      (MainPageSurface).
 
-     THE CANVAS'S HOST (canvas_overlay_host): a FrameLayout that takes the
-     room between the rows and holds the canvas, which fills it. IT IS WHERE A
-     SURFACE FLOATS A VIEW OVER THE CANVAS (UiHub.canvasOverlayHost; the
-     hub's class comment says how): a child added after the canvas draws
-     above it, the canvas's surface standing behind the window, and neither
-     the host's size nor the canvas's moves for it, the host's being the
-     layout's and the canvas's the host's whole. It holds the canvas alone
-     here.
+     THE CANVAS takes the room between the rows (weight 1), so its size is
+     the layout's alone.
 
      THE BOTTOM ROW (bottom_row), 40 dp, holds the main page's row
      (bottom_main). It is the snackbar's anchor while the activity's window
-     is in front and no row floats over the canvas (UiHub.noticeAnchor).
+     is in front and the score viewer's row does not stand
+     (UiHub.noticeAnchor).
 
      THE SCORE VIEWER'S ROW (bottom_score; architect 2026-12-01, the scrubs
      get their room), shown in the main page's row's stead while the score
@@ -84,11 +78,11 @@
      above it while it shows (MainPageSurface hands it to
      UiHub.anchorNotices).
 
-     MOTION-EVENT SPLITTING IS OFF ON THE ROOT, ON THE PAGE AND ON THE HOST
+     MOTION-EVENT SPLITTING IS OFF ON THE ROOT AND ON THE PAGE
      (splitMotionEvents): every further pointer of a gesture goes to the view
-     that took its first, so a finger cannot tap a key, or a view floating
-     over the canvas, while the pen holds the canvas; the touch window keeps
-     one owner, as the key tap's door also keeps (GuiInputHandler::ui_key_tap). -->
+     that took its first, so a finger cannot tap a key while the pen holds
+     the canvas; the touch window keeps one owner, as the key tap's door also
+     keeps (GuiInputHandler::ui_key_tap). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
@@ -406,18 +400,11 @@
         </com.google.android.material.button.MaterialButtonGroup>
     </LinearLayout>
 
-    <FrameLayout
-        android:id="@+id/canvas_overlay_host"
+    <com.warptempo.gui.CanvasView
+        android:id="@+id/canvas"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:splitMotionEvents="false">
-
-        <com.warptempo.gui.CanvasView
-            android:id="@+id/canvas"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-    </FrameLayout>
+        android:layout_weight="1" />
 
     <FrameLayout
         android:id="@+id/bottom_row"

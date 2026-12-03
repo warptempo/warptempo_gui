@@ -185,8 +185,7 @@
 // SETTINGS PAGE's row (settings_editor.h) — its value list, or the line
 // editor holding the value alone (architect 2026-11-19) — for
 // `projects_repo`, `projects_path` and
-// `waveform_grow` (kSettingsEditorKeys) — Tab recalling a key's current value and
-// completing the path key's folders, each committed through this file's
+// `waveform_grow` (kSettingsEditorKeys) — each committed through this file's
 // writer under the key's own grammar below. ONE KEY IS EDITED ON THE
 // MAIN PAGE ALONE (architect 2026-11-05 night: a key shown and edited on
 // the main page gets no Settings row, kSettingsEditorKeys): THE STICKY

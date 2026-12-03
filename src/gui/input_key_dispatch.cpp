@@ -3894,20 +3894,6 @@ bool GuiInputHandler::keyboard_modal_editor_active() const {
     return any_text_editor_active();
 }
 
-namespace {
-
-// A LINE EDITOR'S COMPLETION KEY — the ONE predicate its two sites read (the
-// keyboard-modal gate's admission and the completion arm,
-// route_modal_editor_key), so the spelling cannot drift apart. BARE TAB
-// EXACTLY (architect 2026-10-30: the editor's Tab key, its one producer,
-// carries no shift; Ctrl+Tab and Ctrl+Shift+Tab are the marches, the tab family's,
-// never an editor's).
-bool modal_editor_tab(GuiKey key, GuiInputState mods) {
-    return key == GuiKeys::Tab && !mods.ctrl && !mods.shift && !mods.alt;
-}
-
-}  // namespace
-
 // The KEYBOARD-MODAL editor key gate, the sibling of read_only_key_blocked's
 // allowlist shape. True when key+mods is not on the allowlist and should be
 // dropped. It serves EVERY editor kind (text_editor::Kind is the list) — the
@@ -3929,55 +3915,19 @@ bool modal_editor_tab(GuiKey key, GuiInputState mods) {
 // modifier its arm does not bind (Ctrl+Enter, Ctrl+Shift+V, Ctrl+BackSpace —
 // none has a producer) is NotEditorKey like any
 // other unbound chord and drops right here, so it cannot cancel, commit,
-// paste or erase. The gate-level
-// carve-outs below are NOT editor consumption — they are gate policy layered
-// on top: bare Tab under an editor whose kind has a completer, the SETTINGS
-// line editor and the FLAG editor (tab_key_live, the
-// chrome's own grey, architect 2026-11-21; the completion itself is
-// route_modal_editor_key's), the key one predicate, modal_editor_tab above,
-// read here and by that route alike; and THE FLAG
-// EDITOR'S EXTRA KEYS, bare Up / Down and the bare pass key, wherever the
-// chrome shows them live (step_keys_live / pass_key_live, flag_editor.h;
-// architect 2026-11-20 / 21), their acts the marker lane
-// editor's own (handle_top_flag_editor_key). Admitted keys
-// flow into the editor routing unchanged; no chord outside the editor's
-// keys and those carve-outs reaches the editors' routes at all.
+// paste or erase. Admitted keys flow into the editor routing unchanged; no
+// chord outside the editor's keys reaches the editors' routes at all.
 bool GuiInputHandler::modal_editor_key_blocked(GuiKey key,
                                                GuiInputState mods) {
     // NO HATCH (architect 2026-10-25: "we can even block Ctrl+Q — we are
     // letting the window manager handle everything now … block all gestures
-    // except the one escape, or anything that closes the modal"): the editor's
-    // own keys — typing, its motion keys, Esc and Enter — the completion's
-    // Tab (the settings editor's and the flag editor's) and the flag
-    // editor's live extra keys (UP, DOWN, the pass key) are the whole
-    // admitted set; every other chord is consumed, silently (on_key's gate).
-    // The platform's close — Back — is the quit road under every modal
+    // except the one escape, or anything that closes the modal"): the
+    // editor's own keys, Esc and Enter, are the whole admitted set; every
+    // other chord is consumed, silently (on_key's gate). The platform's
+    // close — Back — is the quit road under every modal
     // (GuiPrompt::request_close).
-    const bool is_editor_key =
-        (text_editor::classify_key(key, mods) !=
-         text_editor::KeyClass::NotEditorKey);
-    // THE COMPLETION'S TAB, admitted exactly where the chrome shows its Tab
-    // live (tab_key_live, architect
-    // 2026-11-21): under an editor whose kind has a completer — the
-    // SETTINGS line editor (its value recall, the path; 2026-08-13) and THE
-    // FLAG EDITOR (a label reference, GuiFlagEditor::
-    // complete_label_reference; architect 2026-11-20 / 21: "a" then Tab
-    // gives "a.0"). Under the iteration bound editor, the trim preset's
-    // name and the BPM form's line, which have none, the key is greyed and
-    // its Tab drops here. An admitted Tab that completes nothing is silent
-    // (route_modal_editor_key, architect 2026-11-20).
-    const bool is_completion_tab =
-        modal_editor_tab(key, mods) && tab_key_live(app);
-    // THE FLAG EDITOR'S EXTRA KEYS (the head's carve-outs): bare, and live
-    // exactly where the chrome shows them live — so a greyed key's act
-    // has no road even in principle.
-    const bool bare = !mods.ctrl && !mods.shift && !mods.alt;
-    const bool is_lane_editor_extra_key =
-        bare &&
-        (((key == GuiKeys::Up || key == GuiKeys::Down) &&
-          step_keys_live(app)) ||
-         (key == GuiKeys::Pass && pass_key_live(app)));
-    return !(is_editor_key || is_completion_tab || is_lane_editor_extra_key);
+    return text_editor::classify_key(key, mods) ==
+           text_editor::KeyClass::NotEditorKey;
 }
 
 // The render cancel as a callable body, the RENDER key's Cancel face's act
@@ -5566,61 +5516,24 @@ bool GuiInputHandler::load_history_local_entry_in_place(std::size_t member) {
 // and the BPM form's line editor (all three on the settings editor's buffer),
 // and the marker lane's flag editor and iteration bound editor.
 // All spell ONE modal contract: the on_key gate (modal_editor_key_blocked)
-// admits only the editor's own keys, the settings editor's Tab and the flag
-// editor's Tab (and the flag editor's live extra keys, which are answered
-// ahead of this route, handle_top_flag_editor_key) — NO HATCH
-// (2026-10-25), every other chord consumed at the gate — so a NotConsumed key
-// here is swallowed and this route answers true for every key. The
-// platform's close (Back) still tears the editor down uncommitted on the close
-// road's own step (close_modal_editors_no_commit). Every editor's veil
-// swallows every roster press, so the editor's own commands
-// (input_ui_commands.cpp) are the one producer of the keys this route sees.
-// `autocomplete` is the bare-Tab hook, PASSED BY THE SETTINGS EDITOR AND THE
-// FLAG EDITOR (the trim preset's name, the BPM field and the iteration bound
-// editor have no vocabulary to complete and pass an empty hook, which no Tab
-// reaches: the chrome greys its Tab there, and the gate admits a Tab only
-// where tab_key_live answers live, modal_editor_key_blocked —
-// so the hook is called with no emptiness test).
+// admits only the editor's own keys, Esc and Enter — NO HATCH (2026-10-25),
+// every other chord consumed at the gate — so a NotConsumed key here is
+// swallowed and this route answers true for every key. The platform's close
+// (Back) still tears the editor down uncommitted on the close road's own step
+// (close_modal_editors_no_commit). Every editor's veil swallows every roster
+// press, so the editor's own commands (input_ui_commands.cpp) are the one
+// producer of the keys this route sees.
 //
-// THE ONE AUTOCOMPLETE MODEL — the authoritative statement: BARE TAB OFFERS
-// THE COMPLETION, AND A TAB THAT COMPLETES NOTHING IS SILENT (architect
-// 2026-11-20: a line editor has no button but its Enter and Esc — so a
-// Tab has nowhere to walk). The completion reports whether it ADVANCED THE BUFFER; either way
-// the key is consumed here and never reaches the editor's keymap. THERE IS
-// NO PRESS COUNTER, NO TIMER AND NO "last key was Tab" BIT anywhere in this
-// model: after a successful completion the next Tab cannot advance (the
-// settings editor's entry is no longer empty; a path stands at its common
-// prefix), and does nothing.
-//   * Tab under the SETTINGS editor offers its completion
-//     (GuiSettingsEditor::autocomplete_value: the held value onto an empty
-//     entry, a folder in `projects_path`).
-//   * Tab under the FLAG editor completes a label reference against the
-//     defined labels (GuiFlagEditor::complete_label_reference; architect
-//     2026-11-20 / 21).
-//   * Tab under an editor with NO hook (the iteration bound editor, the
-//     trim preset's name, the BPM field) is greyed on the chrome and
-//     drops at the gate before this route sees it (tab_key_live,
-//     flag_editor.h, architect 2026-11-21).
-// The key is one predicate, modal_editor_tab, read by this arm and by
-// modal_editor_key_blocked's admission alike: bare Tab, the editor's Tab
-// key (architect 2026-10-30).
+// NO KEY COMPLETES ANYTHING (architect 2026-12-03: "remove all autocomplete
+// from text input"): the field is the system's, its keyboard the system's,
+// and Cancel is the road back to the value the editor opened on.
 //
-// EVERY OTHER KEY IS THE EDITOR'S OWN (text_editor::handle_key): Enter the
-// commit, Esc the cancel, the rest the buffer's. Commit and cancel own their
-// own invalidations.
+// EVERY KEY IS THE EDITOR'S OWN (text_editor::handle_key): Enter the
+// commit, Esc the cancel. Commit and cancel own their own invalidations.
 bool GuiInputHandler::route_modal_editor_key(
         text_editor::State& ed, GuiKey key, GuiInputState mods,
-        const std::function<bool()>& autocomplete,
         const std::function<void()>& commit,
         const std::function<void()>& cancel) {
-    // THE TAB (the one autocomplete model above): it reaches only an editor
-    // with a completer (the gate, tab_key_live), and the key is consumed
-    // whether or not it advanced the buffer — a Tab that completes nothing is
-    // silent.
-    if (modal_editor_tab(key, mods)) {
-        (void)autocomplete();
-        return true;
-    }
     const auto action = text_editor::handle_key(ed, key, mods);
     if (action == text_editor::KeyAction::CommitRequested) {
         commit();
@@ -8707,59 +8620,27 @@ void GuiInputHandler::handle_plain_bare_keys(GuiKey key) {
 // Top-flag editor key routing. See the declaration for the consumed/command
 // contract. BOTH kinds take the shared modal route (architect 2026-07-28)
 // and differ only in their commit / cancel bodies: the FlagPayload editor
-// commits the flag's own payload and the IterBound editor commits its bound,
-// both drawing in the TOP strip. Esc / Enter are the session's only exits:
-// NO HATCH (2026-10-25), every other chord consumed at the gate.
-//
-// THE EDITOR'S EXTRA KEYS ARE ANSWERED HERE, AHEAD OF THE ROUTE (architect
-// 2026-11-20 / 21; flag_editor.h's step_keys_live and its siblings):
-// bare UP / DOWN step the text — the tempo step on the flag editor's, the
-// bound step on the bound editor's (GuiFlagEditor::step_editor_text) — and
-// the bare pass key toggles the flag editor's text between owner and pass
-// (toggle_inherit_editor_text); each rewrites the text and commits nothing.
-// The gate admits each only where the chrome shows it live, so no other
-// kind sees one. TAB is the route's own completion hook: the flag editor
-// passes its label reference's completion (complete_label_reference), the
-// bound editor no hook (its Tab drops at the gate).
+// commits the flag's own payload and the IterBound editor commits its bound.
+// Esc / Enter are the session's only exits: NO HATCH (2026-10-25), every
+// other chord consumed at the gate.
 bool GuiInputHandler::handle_top_flag_editor_key(GuiKey key,
                                                  GuiInputState mods) {
-    const bool bare = !mods.ctrl && !mods.shift && !mods.alt;
-    if (bare && (key == GuiKeys::Up || key == GuiKeys::Down)) {
-        flag_editor.step_editor_text(key == GuiKeys::Up ? +1 : -1);
-        return true;
-    }
-    if (bare && key == GuiKeys::Pass &&
-        app.top_flag_editor.kind == text_editor::Kind::FlagPayload) {
-        flag_editor.toggle_inherit_editor_text();
-        return true;
-    }
     if (app.top_flag_editor.kind == text_editor::Kind::IterBound) {
         // The ITERATION BOUND editor: the payload editor's route — the same
         // modal route.
         return route_modal_editor_key(
             app.top_flag_editor, key, mods,
-            /*autocomplete=*/nullptr,
             [this] { flag_editor.commit_iter_bound_edit(); },
             [this] { flag_editor.exit_top_flag_edit_no_commit(); });
     }
     // FlagPayload: the same modal route.
     return route_modal_editor_key(
         app.top_flag_editor, key, mods,
-        [this] { return flag_editor.complete_label_reference(); },
         [this] { flag_editor.commit_top_flag_edit(); },
         [this] { flag_editor.exit_top_flag_edit_no_commit(); });
 }
 
 // Settings-prompt editor key routing, through the shared modal route.
-//
-// THE VALUE COMPLETION IS BARE TAB'S, under the one autocomplete model stated
-// at route_modal_editor_key (architect 2026-08-13: "we should use one model for
-// all autocompletes"). An `=` is an ordinary character, and this route says
-// nothing about it. Tab offers the completion and is silent when it did not
-// advance the buffer, so the completion's own refusals (the head of
-// settings_editor.h: a non-empty entry on any key but the path key, a path
-// prefix with no match or already at its common prefix, an empty value
-// recalled onto an empty entry) are exactly the Tabs that do nothing.
 //
 // THE EDITOR'S CLOSE RETURNS TO THE SETTINGS PAGE (architect 2026-10-28:
 // "otherwise it's assumed I am editing one key only" — the
@@ -8782,16 +8663,14 @@ bool GuiInputHandler::handle_top_flag_editor_key(GuiKey key,
 // (Kind::TrimPresetName, AppState::settings_editor), so the same roads reach
 // here — the editor's Enter and Esc —
 // and the KIND, read before the route (a close resets it), forks the route
-// and the return: no completion (Tab greyed, tab_key_live), the name's
-// commit (commit_trim_preset_name), and on the close THE TRIM PRESETS LIST
+// and the return: the name's commit (commit_trim_preset_name), and on the close THE TRIM PRESETS LIST
 // REOPENS (open_trim_presets) seated on the name the commit or the name
 // editor's open left (trim_name_seat_; empty for a list that stood with no
 // row lit, which comes back with none), the settings page's return one content over; a refused
 // name leaves the editor standing and reopens nothing.
 // THE BPM FORM'S LINE EDITOR RIDES IT THE SAME WAY (architect 2026-10-29):
 // Kind::BpmField, read before the route like the name's, forks the route
-// and the return — no completion (Tab greyed, tab_key_live), the field's
-// commit (GuiFlagEditor::commit_bpm_field), and on the close THE BPM FORM
+// and the return — the field's commit (GuiFlagEditor::commit_bpm_field), and on the close THE BPM FORM
 // REOPENS (open_bpm_form) seated on the field's row, the session's target,
 // read before the close resets it; a refused field leaves the editor
 // standing and reopens nothing. The BPM mode stands across the edit: the form's
@@ -8806,19 +8685,16 @@ bool GuiInputHandler::handle_settings_editor_key(GuiKey key,
             case text_editor::Kind::TrimPresetName:
                 return route_modal_editor_key(
                     app.settings_editor, key, mods,
-                    /*autocomplete=*/nullptr,
                     [this] { commit_trim_preset_name(); },
                     [this] { settings_editor.exit_no_commit(); });
             case text_editor::Kind::BpmField:
                 return route_modal_editor_key(
                     app.settings_editor, key, mods,
-                    /*autocomplete=*/nullptr,
                     [this] { flag_editor.commit_bpm_field(); },
                     [this] { settings_editor.exit_no_commit(); });
             default:
                 return route_modal_editor_key(
                     app.settings_editor, key, mods,
-                    [this] { return settings_editor.autocomplete_value(); },
                     [this] { settings_editor.commit(); },
                     [this] { settings_editor.exit_no_commit(); });
         }

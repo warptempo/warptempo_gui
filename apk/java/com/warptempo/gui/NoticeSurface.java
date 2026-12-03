@@ -24,12 +24,12 @@ import java.util.List;
  * user is looking at; UiHub.noticeParent, the registry's owner): a dialog's
  * or a page's content frame where one stands, at that window's foot, above
  * the page's foot row of keys where it has one (the render player, the trim
- * presets, the BPM form; UiHub.inFront's foot), so an editor's extra key's refusal or a list's
+ * presets, the BPM form; UiHub.inFront's foot), so a list's
  * "No render is selected" shows over the window that raised it and leaves
  * the page's own controls clear; else the activity's content frame,
- * anchored above the marker's editor row where it stands (over the system
- * keyboard) or the score viewer's row (over the page's foot), a snackbar
- * seated there going when the row goes (anchorGone), and above the main
+ * anchored above the score viewer's row where it stands (over the page's
+ * foot), a snackbar seated there going when the row goes (anchorGone), and
+ * above the main
  * page's bottom row otherwise
  * (UiHub.noticeAnchor; setAnchorView). Snackbar.make seats it in the content
  * frame it is handed. A NOTICE IS RAISED AFTER THE PASS THAT BROUGHT IT
@@ -133,7 +133,7 @@ final class NoticeSurface implements UiSurface {
         hub.onNoticeAnchorGone(this::anchorGone);
     }
 
-    // A SNACKBAR SEATED ABOVE A FLOATING VIEW GOES WITH THAT VIEW: the library
+    // A SNACKBAR SEATED ABOVE THE SCORE VIEWER'S ROW GOES WITH THE ROW: the library
     // computes its height above the anchor once, at its show (BaseTransient
     // BottomBar's anchor margin; its layout listener is off by default), so
     // a row's leaving would strand it at the row's old height. It is

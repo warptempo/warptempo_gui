@@ -101,9 +101,19 @@
          reads the roles once).
 
          windowSoftInputMode="adjustNothing": the soft keyboard never resizes
-         the window, so the canvas's surface keeps its size. The keyboard's
-         inset still reaches the window, and the marker's editor row stands
-         on it (EditorSurface.seatRow states the platform's road).
+         or pans the window, so the canvas's surface keeps its size. The
+         keyboard rises for an editor's dialog, a window of its own above
+         this one, and its inset still reaches this window (AOSP
+         android-15.0.0_r1: the server hands a window the sources of the
+         windows above it, WindowState.updateAboveInsetsState), where this
+         mode keeps it out of the insets the content is laid in
+         (InsetsState.calculateInsets: the ime joins the
+         legacy insets under SOFT_INPUT_ADJUST_RESIZE alone) and out of the
+         visible insets a pan reads (calculateVisibleInsets: none under
+         SOFT_INPUT_ADJUST_NOTHING). Left unspecified, the platform would
+         pick pan or resize for the window itself (ViewRootImpl's
+         SOFT_INPUT_ADJUST_UNSPECIFIED arm, by its shown scroll
+         containers).
 
          autoRemoveFromRecents="true": A CLOSED PROGRAM LEAVES THE TASKBAR
          (architect 2026-10-11): the task's Recents card goes when the activity

@@ -60,27 +60,13 @@ struct GuiInputHandler;
 // GuiInputHandler::handle_settings_editor_key, the one return hook); a
 // refused commit leaves the editor standing as it was and reopens nothing.
 //
-// TAB COMPLETES, IN TWO STAGES, on the open's key — the field's end icon,
-// the EditorKey command's completion (EditorSurface.java) — under the ONE
-// AUTOCOMPLETE MODEL (route_modal_editor_key, input_key_dispatch.cpp: a Tab
-// that advanced the buffer and one that did not are both consumed — a
-// second Tab, or a Tab that completes nothing, is silent, the editor
-// having no button to walk to; Tab shows no list — THE LISTS
-// are the settings page's keys and THE VALUE LISTS, a listed key's values in
-// the folder overlay (kSettingsValueListKeys below), opened by the page's
-// row for that key, never by Tab, a pick committing through this editor's
-// own body, apply_device_setting):
-//   1. THE KEY'S CURRENT VALUE. On an EMPTY entry (whitespace alone counts
-//      as empty) Tab fills THE VALUE THE KEY HOLDS (the 2026-08-13 recall,
-//      the open's own prefill), so a value cleared by hand comes back and is
-//      edited, never retyped. The value is what the writer writes, byte for
-//      byte (setting_value: format_engine_setting_value,
-//      recall_gui_setting_value, recall_score_viewer_value).
-//   2. THE PATH. On a non-empty entry, `projects_path`'s value is a path
-//      prefix and completes against the filesystem (complete_path_value,
-//      2026-09-02); every other key's non-empty entry advances nothing.
-// Every advance lands through text_editor::replace_selection, the one
-// incoming filter.
+// NOTHING COMPLETES (architect 2026-12-03: "remove all autocomplete from
+// text input"): the field is the system's, and a value cleared by hand comes
+// back by Cancel, which reopens the page on the value the key holds. THE
+// LISTS are the settings page's keys and THE VALUE LISTS, a listed key's
+// values in the folder overlay (kSettingsValueListKeys below), opened by the
+// page's row for that key, a pick committing through this editor's own body,
+// apply_device_setting.
 //
 // The editor is the line front-end to THE EDITABLE KEYS THE SETTINGS PAGE
 // LISTS whose domain is no short list: the piece's `title`, `notes`, `url`
@@ -323,8 +309,8 @@ struct GuiSettingsEditor {
     // opens no value list (GuiInputHandler::settings_page_commit, its one
     // caller, after the page's close; asserted), its entry prefilled with
     // THE VALUE THE KEY HOLDS (setting_value, the writer's spelling), landed
-    // as every Tab advance lands — through text_editor::replace_selection,
-    // the one incoming filter — then SELECTED WHOLE, the caret at the
+    // through text_editor::replace_selection, the one incoming filter — then
+    // SELECTED WHOLE, the caret at the
     // VALUE'S END (text_editor::select_whole_text, every editor's open). It
     // RECORDS THE KEY (page_key, below).
     void open(const std::string& key);
@@ -345,7 +331,7 @@ struct GuiSettingsEditor {
     // THE KEY'S CURRENT VALUE as the recall gives it, the writer's spelling
     // (recall_setting_value, settings_editor.cpp, this its one reader) —
     // setting_line's value side, the value list's seat (the row whose value
-    // is this), the line editor's prefill at the open and Tab's stage 1.
+    // is this) and the line editor's prefill at the open.
     // Asserts for a key that recalls nothing, as setting_line does.
     std::string setting_value(const std::string& key) const;
     // THE VALUE LIST'S VALUES for `key`, one of kSettingsValueListKeys, in
@@ -359,23 +345,6 @@ struct GuiSettingsEditor {
     std::vector<std::string> value_choices(const std::string& key) const;
     void exit_no_commit();
     void commit();
-    // THE COMPLETION, run on BARE TAB with the focus in the field — the head's
-    // two stages, on the open's key (page_key): on an EMPTY entry the value
-    // the key holds (setting_value, the open's own prefill); on a non-empty
-    // one the path key's filesystem (complete_path_value) and nothing for
-    // every other key. The value recalled is byte-identical to what a Ctrl+S
-    // (or, for a device key, the config's writer) would write, UTF-8
-    // provenance text included (2026-08-02; the remaining edge is stated at
-    // the definition).
-    //
-    // IT RETURNS WHETHER THE BUFFER CHANGED, which is the ONE AUTOCOMPLETE
-    // MODEL's whole question (architect 2026-08-13: "we should use one model
-    // for all autocompletes" — Tab offers the completion and is silent when
-    // it did not advance, architect 2026-11-20; the rule is stated once at
-    // route_modal_editor_key's Tab arm, input_key_dispatch.cpp). Every no-op answers false, so each is a Tab that
-    // does nothing.
-    bool autocomplete_value();
-
     // THE DEVICE KEYS' COMMIT — ONE BODY, TWO DOORS (architect 2026-10-25,
     // 2026-10-28 for the value lists' keys): the line editor's commit
     // (commit_device_setting, below, the editor's door) for `projects_repo`
@@ -415,20 +384,6 @@ private:
     // commit_gui_setting and the engine arm.
     bool commit_device_setting(const std::string& key,
                                const std::string& value);
-    // THE PATH COMPLETER (2026-09-02), autocomplete_value's arm for the path
-    // key — `projects_path` — when the entry is NON-EMPTY: the value is split
-    // at its last `/`, the directory the head names is listed afresh
-    // (absolute only, the grammar's own rule; a
-    // relative head completes nothing, and so does a listing error), the
-    // DIRECTORIES whose names start with the tail (byte compare — the key
-    // names a folder) are the matches, and the buffer advances by their longest
-    // common prefix past the tail, a single match taking a trailing `/`.
-    // Nothing is cached. The append rides text_editor::replace_selection — the
-    // one incoming filter — so the bytes are UTF-8-transparent exactly as a
-    // paste is. Returns whether the buffer advanced, the one autocomplete
-    // model's question; `value` is the entry less its leading whitespace
-    // (ltrim_ws's reasons, settings_editor.cpp).
-    bool complete_path_value(const std::string& value);
     // THE ONE KEY OF ITS OWN (the head's item 2): `score_path`. Returns true
     // for it, the commit then fully handled inside (applied + deactivated, or
     // refused with a card); false for any other key, so commit() goes on to

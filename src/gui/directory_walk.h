@@ -49,15 +49,11 @@
 //     project_model.cpp        enumerate_project_names — the projects list
 //     render_cache.cpp         RenderCache::sweep_orphans — the stale PID dirs
 //
-//   THEIR OWN, EACH FOR A REASON
+//   ITS OWN, FOR A REASON
 //     project_model.cpp        resolve_project — refuses MID-WALK with the
 //                              offending entry's own sentence ("Cannot read
 //                              '<name>' in '<folder>'"), which a void callback
 //                              cannot return.
-//     settings_editor.cpp      complete_path_value — the path completer, which
-//                              completes nothing on any fault (a Tab that
-//                              completes nothing is silent) and so has no
-//                              fault to report.
 //
 // No backend walks a directory.
 //

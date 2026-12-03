@@ -77,18 +77,15 @@ bool parse_signed_hops(const std::string& v, int& out) {
     return true;
 }
 
-// THE TWO BOUND GRAMMARS' SENTENCES, each one composer for two readers: the
-// bound commit's refusal ("Range bound rejected: …") and the bound editor's
-// UP / DOWN on a text the grammar refuses ("The bound is not well formed:
-// …", step_editor_text; architect 2026-11-20 / 21).
+// THE TWO BOUND GRAMMARS' SENTENCES, the bound commit's refusal's reason
+// ("Range bound rejected: …"), one for each column's commit.
 constexpr const char* kCentBoundGrammar =
     "a bound is a sign, one digit and two decimals, as +0.00";
 constexpr const char* kHopBoundGrammar =
     "a hop bound is a sign and one digit, as +0";
 
-// THE BOUND COMMIT'S REFUSAL SENTENCE, one composer for its three readers:
-// both columns' commits and the bound editor's UP / DOWN from an empty text
-// (step_editor_text), which is refused as the commit it stands for.
+// THE BOUND COMMIT'S REFUSAL SENTENCE, one composer for both columns'
+// commits.
 std::string range_bound_rejected(const std::string& why) {
     return "Range bound rejected: " + why;
 }
@@ -97,12 +94,10 @@ std::string range_bound_rejected(const std::string& why) {
 // hops, each exact in int64_t): the lower never rises above the upper, the
 // upper never falls below the lower, the partner the STORED other bound (0
 // for a blank bracket). Null where the bound stands, else the refusal's
-// reason. THREE READERS (architect 2026-11-21: "erased bound should not
-// affect the other one. card should disallow the erase if it would make it
-// invalid"): the two commits, a typed bound and an EMPTY TEXT alike — an
-// erased bound is judged as the number zero, the value it commits — and the
-// bound editor's UP / DOWN from an empty text, where a zero this refuses is a
-// refused commit with no start to step from (step_editor_text).
+// reason. ITS READERS ARE THE TWO COMMITS (architect 2026-11-21: "erased
+// bound should not affect the other one. card should disallow the erase if
+// it would make it invalid"), a typed bound and an EMPTY TEXT alike — an
+// erased bound is judged as the number zero, the value it commits.
 const char* iter_bound_partner_refusal(MarkerCell side, int64_t value,
                                        int64_t partner) {
     if (side == MarkerCell::Lower && value > partner)
@@ -606,13 +601,10 @@ struct PayloadCommit {
     std::string                new_def;
 };
 
-// THE COMMIT'S PARSE, ONE BODY FOR ITS THREE READERS: the payload commit's
-// judgment below, and the flag editor's extra keys (architect 2026-11-20 /
-// 21), whose "well-formed string" is exactly the line this parse
-// admits — step_editor_text and toggle_inherit_editor_text, which card its
-// reason when it refuses. `row` is the marker the editor stands on (its
-// position and its disabled bit, the two fields the payload does not carry);
-// the answer is the parsed marker, the reason on failure.
+// THE COMMIT'S PARSE, the payload commit's judgment below. `row` is the
+// marker the editor stands on (its position and its disabled bit, the two
+// fields the payload does not carry); the answer is the parsed marker, the
+// reason on failure.
 std::expected<GuiWarpMarker, std::string> parse_payload_line(
         const GuiWarpMarker& row, const std::string& payload) {
     // The buffer is the plain payload: no bracket rides in it (the bounds
@@ -636,37 +628,6 @@ std::expected<GuiWarpMarker, std::string> parse_payload_line(
     GuiWarpMarker parsed;
     static_cast<WarpMarker&>(parsed) = std::move(*result);
     return parsed;
-}
-
-// THE STORE AS IF THE TEXT WERE COMMITTED (architect 2026-11-20 / 21: "a
-// true toggle inherit that works just like the one in the main window
-// does"): the extra keys' one answer to "the tempo this marker sounds at" —
-// the store sliced (slice_to_warp_markers), the row under edit REPLACED BY
-// THE PARSED TEXT `parsed` (parse_payload_line's answer on that row), so a
-// `pass` text sounds at what a pass at this place inherits whatever the row
-// committed holds. A LOCAL COPY, NEVER A WRITE: nothing commits, no undo, no
-// damage. Its cost is the slice's one copy of the store per key press (a
-// press, not a frame). PRECONDITION: `idx` names a row of `mv`.
-//
-// WHY THE ROW ALONE AND NOT THE COMMIT'S WHOLE PROPOSAL (propose_payload_
-// commit's rename cascade and duplicate refusal): its one reader is
-// marker_effective on THIS row, and only when the row is a pass (an owner
-// answers its own fields, a reference is refused or toggled without a
-// tempo). A pass's answer is the projection's backward walk to the nearest
-// prior surviving owner (resolve_inherited_tempo, warp_frame_map_build.h),
-// which SKIPS every label reference and runs before the references are
-// normalized (the resolver's stage 4 ahead of its stage 5), so no label
-// binding — the text's definition, a rename's cascade, a duplicate — moves
-// it; the row's frame and disabled bit are the committed ones (the parse
-// carries them over), so the coincidence (a fact of frames) is the
-// committed store's. The row alone is therefore the commit's answer for
-// this marker, byte for byte.
-std::vector<WarpMarker> resolved_as_if_committed(
-        const std::vector<GuiWarpMarker>& mv, int idx,
-        const GuiWarpMarker& parsed) {
-    std::vector<WarpMarker> resolved = slice_to_warp_markers(mv);
-    resolved[static_cast<size_t>(idx)] = static_cast<const WarpMarker&>(parsed);
-    return resolved;
 }
 
 std::expected<PayloadCommit, std::string> propose_payload_commit(
@@ -1043,264 +1004,6 @@ void GuiFlagEditor::paste_payload_onto_selection(
         std::fprintf(stderr, "warptempo_gui: %s\n", line.c_str());
     undo.push_undo_warp(std::move(pre_state));
     payload_commit_tail(app.last_selected_marker);
-}
-
-// -- THE EDITOR'S EXTRA KEYS (architect 2026-11-20 / 21) -------------------
-//
-// The three acts' contract, his words and the rules each follows are at the
-// declarations (flag_editor.h); the keys' grey at step_keys_live /
-// pass_key_live / tab_key_live (flag_editor.h), which the EDITOR section
-// hands the chrome; the router handle_top_flag_editor_key
-// (input_key_dispatch.cpp).
-
-// THE NOT-WELL-FORMED CARD: one sentence on the card, in words that say the
-// text was judged, not committed. NO STDERR LINE, as the keys' other refusal
-// cards write none (the label reference's, the coincidence's).
-void GuiFlagEditor::card_unparsed_editor_text(const std::string& sentence) {
-    notifications.notify(AppState::NotificationClass::Normal, sentence);
-}
-
-// THE WHOLE-TEXT REWRITE: the whole text selected and replaced through THE
-// ONE INCOMING FILTER (text_editor::replace_selection), so the caret lands at
-// the new text's end with no selection (an empty text has no selection to
-// replace, so the caret seats at 0 first and the insertion carries it to the
-// end). ITS CAP REFUSAL HAS NO PRODUCER: every text these acts write is the
-// canonical spelling of a line the commit's parse admits — the flag's
-// through flag_text, inside kMaxPendingChars, a tight bound on every
-// well-formed line (text_editor.h), a bound's through its own formatter,
-// the field's exact width — so the answer is not asked. The lane's damage is
-// the box's (the strip, as every keystroke's).
-void GuiFlagEditor::rewrite_editor_text(const std::string& text) {
-    text_editor::State& ed = app.top_flag_editor;
-    if (ed.pending.empty()) {
-        ed.selection_anchor = -1;
-        ed.cursor_pos       = 0;
-    } else {
-        ed.selection_anchor = 0;
-        ed.cursor_pos       = static_cast<int>(ed.pending.size());
-    }
-    (void)text_editor::replace_selection(ed, text);
-    viewport.invalidate_top_strip();
-}
-
-void GuiFlagEditor::step_editor_text(int delta) {
-    const text_editor::State& ed = app.top_flag_editor;
-    if (!text_editor::is_active(ed)) return;
-    const int idx = ed.target;
-
-    if (ed.kind == text_editor::Kind::IterBound) {
-        // THE BOUND STEP ON THE TEXT'S BOUND (the declaration). The column is
-        // the live one, which is the open's (commit_iter_bound_edit's own
-        // reading). An empty text is the blank, whose cells read zero, the
-        // main page's step's start from a blank bracket; any other text must
-        // be the bound commit's grammar. The tie follower and the ineligible
-        // marker, the main page's two other refusals, cannot stand under
-        // this editor (enter_iter_bound_edit refuses to open on either).
-        //
-        // AN EMPTY TEXT STEPS ONLY WHERE IT WOULD COMMIT (architect
-        // 2026-11-21): read as if committed, an erased bound is the
-        // number zero and the other bound stays as stored
-        // (commit_iter_bound_edit), so where zero falls on the wrong side of
-        // the stored other bound the empty text is a refused commit with no
-        // start to step from — the step cards the commit's own sentence
-        // (iter_bound_partner_refusal, the one judge; the card alone, no
-        // stderr line, card_unparsed_editor_text's reason) and the text stays
-        // empty. Everywhere else the step starts from zero and walls at the
-        // stored partner as a step from any text does.
-        const MarkerCell side = iter_bound_editor_side(ed);
-        auto empty_text_refused = [&](int64_t partner) {
-            if (!ed.pending.empty()) return false;
-            const char* why = iter_bound_partner_refusal(side, 0, partner);
-            if (why == nullptr) return false;
-            notifications.notify(AppState::NotificationClass::Normal,
-                                 range_bound_rejected(why));
-            return true;
-        };
-        if (app.active_markers_view == 'P') {
-            const std::vector<GuiPhaseResetMarker>& pv =
-                app.phaseresetmarkers.markers();
-            if (idx < 0 || idx >= static_cast<int>(pv.size())) return;
-            int start = 0;
-            if (!ed.pending.empty() && !parse_signed_hops(ed.pending, start)) {
-                card_unparsed_editor_text(
-                    std::string("The bound is not well formed: ") +
-                    kHopBoundGrammar);
-                return;
-            }
-            const GuiPhaseResetMarker& p = pv[static_cast<size_t>(idx)];
-            if (empty_text_refused(side == MarkerCell::Upper
-                                       ? p.iter_start_hops.value_or(0)
-                                       : p.iter_end_hops.value_or(0)))
-                return;
-            const int landing = phase_iter_bound_step_landing_from(
-                app, audio, idx, side, start, delta);
-            if (landing == start) return;   // the wall, silent
-            rewrite_editor_text(format_signed_hops(landing));
-            return;
-        }
-        const std::vector<GuiWarpMarker>& mv = app.warpmarkers.markers();
-        if (idx < 0 || idx >= static_cast<int>(mv.size())) return;
-        int64_t start = 0;
-        if (!ed.pending.empty() && !parse_signed_2dp_cents(ed.pending, start)) {
-            card_unparsed_editor_text(
-                std::string("The bound is not well formed: ") +
-                kCentBoundGrammar);
-            return;
-        }
-        const GuiWarpMarker& w = mv[static_cast<size_t>(idx)];
-        if (empty_text_refused(side == MarkerCell::Upper
-                                   ? w.iter_start_cents.value_or(0)
-                                   : w.iter_end_cents.value_or(0)))
-            return;
-        const int64_t landing =
-            iter_bound_step_landing_from(mv, idx, side, start, delta);
-        if (landing == start) return;   // the wall, silent
-        rewrite_editor_text(format_signed_delta_cents(landing));
-        return;
-    }
-
-    if (ed.kind != text_editor::Kind::FlagPayload) return;
-    const std::vector<GuiWarpMarker>& mv = app.warpmarkers.markers();
-    if (idx < 0 || idx >= static_cast<int>(mv.size())) return;
-    std::expected<GuiWarpMarker, std::string> line =
-        parse_payload_line(mv[static_cast<size_t>(idx)], ed.pending);
-    if (!line) {
-        card_unparsed_editor_text("The flag is not well formed: " +
-                                  line.error());
-        return;
-    }
-    GuiWarpMarker m = std::move(*line);
-    // THE KIND REFUSAL, the singleton arm's, in its order: the reference
-    // asked of the TEXT (it is the text that would be stepped), the
-    // coincidence of the store's row (tempo_cent_step_kind_refusal_for's two
-    // tests; the coincident one shared, tempo_cent_step_coincident_refusal_
-    // for). Both card, as the main page's key does.
-    if (!m.label_ref.empty()) {
-        notifications.notify(AppState::NotificationClass::Normal,
-                             kLabelRefHasNoTempoCard);
-        return;
-    }
-    if (const char* refusal =
-            tempo_cent_step_coincident_refusal_for(app, audio, idx)) {
-        notifications.notify(AppState::NotificationClass::Normal, refusal);
-        return;
-    }
-    // THE SINGLETON ARM'S LOOP BODY on the parsed flag (adjust_tempo_cents,
-    // warpmarkers_ops.cpp): the start through the one seed body (a pass
-    // resolved through the projection of THE STORE AS IF THE TEXT WERE
-    // COMMITTED, resolved_as_if_committed — so a `pass` text freezes at what
-    // a pass here inherits, whatever the committed row holds; an owner text
-    // answers its own fields and reads no store), the move through the one
-    // landing owner (the chain's last term riding the step), the write
-    // through the one write site, the start's scale written beside.
-    const std::vector<WarpMarker> resolved =
-        resolved_as_if_committed(mv, idx, m);
-    const WarpTempoStart start = warp_tempo_step_start(
-        m, resolved, idx, audio.sample_rate(), audio.total_frames());
-    const WarpTempoStepMove move = warp_tempo_step_move(
-        start.cents, m.tempo_deviation_cents, static_cast<int64_t>(delta));
-    // THE BRACKET'S END (or the last term's wall) IS THE SILENT WALL: an
-    // owner whose landing is its own value. A pass always freezes, so it
-    // always changes.
-    if (!m.tempo_inherits && move.cents == m.tempo_cents) return;
-    m.tempo_inherits = false;
-    warp_tempo_step_write(m, move);
-    m.tempo_scale = start.scale;
-    // SPELLED BACK BY THE FLAG'S OWN FORMATTER (flag_text, the editor's
-    // seed's composer), the label definition and the scale with it.
-    rewrite_editor_text(flag_text(std::vector<GuiWarpMarker>{m}, 0));
-}
-
-void GuiFlagEditor::toggle_inherit_editor_text() {
-    const text_editor::State& ed = app.top_flag_editor;
-    if (!text_editor::is_active(ed) ||
-        ed.kind != text_editor::Kind::FlagPayload)
-        return;
-    const int idx = ed.target;
-    const std::vector<GuiWarpMarker>& mv = app.warpmarkers.markers();
-    if (idx < 0 || idx >= static_cast<int>(mv.size())) return;
-    std::expected<GuiWarpMarker, std::string> line =
-        parse_payload_line(mv[static_cast<size_t>(idx)], ed.pending);
-    if (!line) {
-        card_unparsed_editor_text("The flag is not well formed: " +
-                                  line.error());
-        return;
-    }
-    GuiWarpMarker m = std::move(*line);
-    // THE VERB'S THREE ARMS (GuiWarpMarkersOps::toggle_inherits,
-    // warpmarkers_ops.cpp), on the parsed flag, in its order. The bracket
-    // and tie clears of its two carrier-loss arms have nothing to clear
-    // here: the flag editor cannot open while grid iterations stands
-    // (authoring_locked), and the commit's own belt clears them anyway.
-    if (!m.label_ref.empty()) {
-        m.label_ref.clear();
-        m.tempo_inherits = true;
-        m.tempo_cents    = 100;
-        m.tempo_scale.reset();
-        m.tempo_deviation_cents.clear();
-    } else if (m.tempo_inherits) {
-        // THE FREEZE: the tempo this marker would sound at with the text
-        // committed, marker_effective over THE STORE AS IF THE TEXT WERE
-        // COMMITTED (resolved_as_if_committed: the row the parsed `pass`, so
-        // the answer is what a pass here inherits, never the committed
-        // row's own number; the verb's projection-aware walk; a coincident
-        // member its 1.00), the plain base it lands as — no chain, the verb's
-        // own rule. base_cents 0 ("could not resolve") is the verb's
-        // unreachable fallback, mirrored.
-        const MarkerEffective eff =
-            marker_effective(resolved_as_if_committed(mv, idx, m), idx,
-                             audio.sample_rate(), audio.total_frames());
-        m.tempo_inherits = false;
-        if (eff.base_cents != 0) {
-            m.tempo_cents = eff.base_cents;
-            m.tempo_scale = eff.scale;
-        } else {
-            m.tempo_cents = 100;
-            m.tempo_scale.reset();
-        }
-        m.tempo_deviation_cents.clear();
-    } else {
-        m.tempo_inherits = true;
-        m.tempo_cents    = 100;
-        m.tempo_scale.reset();
-        m.tempo_deviation_cents.clear();
-    }
-    rewrite_editor_text(flag_text(std::vector<GuiWarpMarker>{m}, 0));
-}
-
-bool GuiFlagEditor::complete_label_reference() {
-    const text_editor::State& ed = app.top_flag_editor;
-    if (!text_editor::is_active(ed) ||
-        ed.kind != text_editor::Kind::FlagPayload)
-        return false;
-    const std::string& text = ed.pending;
-    if (text.empty()) return false;
-    const std::vector<GuiWarpMarker>& mv = app.warpmarkers.markers();
-    // THE CANDIDATES: every distinct defined label the whole text is a
-    // proper prefix of, the row under edit's own definition excluded (the
-    // declaration). A label is the grammar's four bytes, so a text of four
-    // or more has nothing to extend, and a text no label starts with —
-    // garbage, an owner, a definition — has no candidate.
-    std::string run;
-    bool any = false;
-    for (int i = 0; i < static_cast<int>(mv.size()); ++i) {
-        if (i == ed.target) continue;
-        const std::string& label = mv[static_cast<size_t>(i)].label_def;
-        if (label.size() <= text.size() || !label.starts_with(text)) continue;
-        if (!any) {
-            run = label;
-            any = true;
-            continue;
-        }
-        // THE LONGEST RUN EVERY CANDIDATE SHARES, narrowed one label at a
-        // time (never below the text, which every candidate starts with).
-        std::size_t k = 0;
-        while (k < run.size() && k < label.size() && run[k] == label[k]) ++k;
-        run.resize(k);
-    }
-    if (!any || run.size() <= text.size()) return false;
-    rewrite_editor_text(run);
-    return true;
 }
 
 // Wipe BOTH STORES' session-only iter brackets (2026-09-09, with the mode's

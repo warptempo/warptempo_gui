@@ -19,15 +19,13 @@
 #include <filesystem>
 #include <optional>
 #include <string>
-#include <system_error>
 #include <utility>
 #include <vector>
 
 namespace {
 
 // The commit's interactive latitude: strip surrounding whitespace from the
-// entry's value (the FILE boundary is byte-exact and trims nothing); the
-// empty-entry test of the Tab's recall reads it too.
+// entry's value (the FILE boundary is byte-exact and trims nothing).
 //
 // IT CANNOT SPLIT A MULTI-BYTE CHARACTER, which matters now that values carry
 // UTF-8. `std::isspace` is consulted in the "C" locale — nothing in this
@@ -45,145 +43,13 @@ std::string trim_ws(const std::string& s) {
     return s.substr(a, b - a);
 }
 
-// The leading half of the trim above, for the path completer alone: commit()
-// trims both sides, so a value typed with a leading space is a path prefix
-// like any other and Tab should complete it. The trailing side is deliberately
-// left on, because the completer appends at the ENTRY'S end — a value that does
-// not end where the buffer ends has nothing to append to, and letting the
-// trailing bytes stay in the tail is what makes such a Tab match no name and
-// do nothing instead of writing the completion past the gap.
-std::string ltrim_ws(const std::string& s) {
-    size_t a = 0;
-    while (a < s.size() &&
-           std::isspace(static_cast<unsigned char>(s[a]))) ++a;
-    return s.substr(a);
-}
-
-// THE PATH KEY — the device config's `projects_path`, the one key whose Tab
-// completion is the filesystem's (complete_path_value). `projects_repo` is
-// deliberately not one: a host/path, not a folder here.
-bool is_path_completed_key(const std::string& key) {
-    return key == "projects_path";
-}
-
-
-// The longest common prefix of the matches, cut back to a CODEPOINT BOUNDARY:
-// two names sharing only the lead byte of different multi-byte characters
-// would otherwise yield a lone lead byte, which the editor's incoming filter
-// drops as malformed — the answer would be right (no advance) but by
-// accident. The cut makes it right by construction: a UTF-8 lead byte says
-// how many bytes its sequence has, and a prefix that ends inside one is
-// shortened to the byte before it.
-std::string common_prefix_on_codepoint_boundary(
-        const std::vector<std::string>& names) {
-    if (names.empty()) return {};
-    std::string lcp = names.front();
-    for (size_t i = 1; i < names.size(); ++i) {
-        const std::string& n = names[i];
-        size_t k = 0;
-        while (k < lcp.size() && k < n.size() && lcp[k] == n[k]) ++k;
-        lcp.resize(k);
-    }
-    // Walk back to the last lead byte (any byte that is not a continuation
-    // byte) and drop the sequence it starts if that sequence is incomplete.
-    size_t lead = lcp.size();
-    while (lead > 0 &&
-           (static_cast<unsigned char>(lcp[lead - 1]) & 0xc0) == 0x80) {
-        --lead;
-    }
-    if (lead == 0) return {};
-    const unsigned char b = static_cast<unsigned char>(lcp[lead - 1]);
-    size_t expected = 1;
-    if      ((b & 0xe0) == 0xc0) expected = 2;
-    else if ((b & 0xf0) == 0xe0) expected = 3;
-    else if ((b & 0xf8) == 0xf0) expected = 4;
-    if (lcp.size() - (lead - 1) < expected) lcp.resize(lead - 1);
-    return lcp;
-}
-
-// THE FOLDER-NAME LISTING — the path completer's listing body (the rules at
-// its declaration): `dir` LISTED AFRESH
-// AT EVERY CALL, with an error_code, so a directory that is not there, not
-// readable or not a directory — or a listing error midway — lists nothing.
-// The names are the DIRECTORIES whose names start with `tail` (byte compare
-// — the key names a folder), in the listing's own order.
-std::vector<std::string> folder_names(const std::filesystem::path& dir,
-                                      const std::string& tail) {
-    std::error_code ec;
-    std::filesystem::directory_iterator it(dir, ec);
-    if (ec) return {};
-    std::vector<std::string> matches;
-    for (; it != std::filesystem::directory_iterator(); it.increment(ec)) {
-        if (ec) return {};
-        const std::filesystem::directory_entry& e = *it;
-        // DIRECTORIES ONLY — the key names a folder. Through the link: a
-        // symlinked folder is a folder to name, and the grammar follows
-        // nothing either way.
-        std::error_code dec;
-        if (!e.is_directory(dec) || dec) continue;
-        const std::string name = e.path().filename().string();
-        // Dot-directories are offered only when they are asked for, the
-        // shell's own convention: nearly every home directory holds a
-        // `.config` and a `.cache`, and with an empty tail those join the
-        // match set and drag the common prefix to nothing, so the Tab that
-        // most naturally asks "what is here" would advance by zero characters
-        // and do nothing. A tail beginning with `.` says the
-        // hidden names are the ones wanted and lets them all through.
-        if (!name.empty() && name[0] == '.' &&
-            (tail.empty() || tail[0] != '.')) continue;
-        if (name.size() < tail.size() ||
-            name.compare(0, tail.size(), tail) != 0) continue;
-        matches.push_back(name);
-    }
-    return matches;
-}
-
-// THE FOLDER-NAME MATCH — the path completer's advance over that listing:
-// a Tab that completes nothing is silent (the one autocomplete model).
-// The answer is the matches' count and the ADVANCE past `tail`, their longest
-// common prefix on a codepoint boundary less the tail (empty when the
-// boundary cut took it to the tail or below: the matches diverge inside one
-// character, or a single match is the tail already). The caller decides what
-// a single match takes after it (a path's `/`).
-struct FolderNameAdvance {
-    std::size_t count = 0;
-    std::string append;
-};
-FolderNameAdvance folder_name_advance(const std::filesystem::path& dir,
-                                      const std::string& tail) {
-    const std::vector<std::string> matches = folder_names(dir, tail);
-    if (matches.empty()) return {};
-    FolderNameAdvance out;
-    out.count = matches.size();
-    const std::string lcp = common_prefix_on_codepoint_boundary(matches);
-    // The tail is a prefix of every match, so it is a prefix of the common
-    // prefix — unless the boundary cut took it below the tail, in which case
-    // the matches diverge inside one character and there is nothing to add.
-    if (lcp.size() > tail.size()) out.append = lcp.substr(tail.size());
-    return out;
-}
-
-// THE BUFFER'S ADVANCE, the path completer's tail: `append` lands at the
-// ENTRY'S END whatever the caret was doing, through the one incoming filter,
-// as the recall's does; its over-capacity refusal is silent for the recall's
-// reason (the text is the product's own, not the user's), and answers false
-// because the buffer stood still.
-bool append_at_line_end(AppState& app, const std::string& append) {
-    const std::string before = app.settings_editor.pending;
-    app.settings_editor.cursor_pos       =
-        static_cast<int>(app.settings_editor.pending.size());
-    app.settings_editor.selection_anchor = -1;
-    (void)text_editor::replace_selection(app.settings_editor, append);
-    return app.settings_editor.pending != before;
-}
-
 // THE RECALL — `key`'s current value as the writer writes it (the engine
 // key's through format_engine_setting_value, the device keys' through
 // recall_gui_setting_value, `score_path` through recall_score_viewer_value),
 // or nothing for a key none of them writes. Its one reader is
 // GuiSettingsEditor::setting_value, which asserts the answer: the page's
 // rows and its disabled `scale` / `bpm` (setting_line), the value list's
-// seat, the open's prefill and the empty entry's Tab.
+// seat and the open's prefill.
 std::optional<std::string> recall_setting_value(const AppState& app,
                                                 const std::string& key) {
     std::optional<std::string> cur =
@@ -245,11 +111,14 @@ void GuiSettingsEditor::open(const std::string& key) {
                        /*initial_pending=*/"",
                        text_editor::Kind::SettingsAssignment);
     // THE PREFILL IS THE VALUE THE KEY HOLDS (setting_value, the writer's
-    // spelling) and it lands as every Tab advance lands (the head): through
-    // the one incoming filter into the empty entry. Its over-capacity
-    // refusal is silent for the recall's reason (the text is the product's
-    // own recall, autocomplete_value's account; kMaxPendingCharsSettings
-    // says what it leaves). THEN THE OPEN SELECTS IT WHOLE, the caret at its
+    // spelling) and it lands through the one incoming filter into the empty
+    // entry, which passes well-formed UTF-8 verbatim, so a value carrying
+    // non-ASCII text opens unchanged and commits back unchanged (architect
+    // 2026-08-02, the UTF-8 relaxation). ITS OVER-CAPACITY REFUSAL IS SILENT
+    // (2026-08-30): the strictness ruling's two capacity sentences answer
+    // what the USER just supplied, and this text is the product's own recall
+    // of a value it already holds (kMaxPendingCharsSettings says what it
+    // leaves). THEN THE OPEN SELECTS IT WHOLE, the caret at its
     // end (text_editor::select_whole_text, every editor's open; architect
     // 2026-11-27), so the first keystroke replaces it.
     (void)text_editor::replace_selection(app.settings_editor,
@@ -757,90 +626,4 @@ bool GuiSettingsEditor::persist_device_config() {
                              failure->display);
     }
     return !failure;
-}
-
-bool GuiSettingsEditor::complete_path_value(const std::string& value) {
-    // Split at the last `/`: the HEAD names the directory to list (the
-    // separator kept, so `/` alone lists the root), the TAIL is what a name
-    // must start with. A value with no `/` at all has no head, and a relative
-    // head completes nothing — the grammar's own rule (is_config_path_value:
-    // the key takes an absolute path), so the completer never offers a value
-    // the commit would refuse.
-    const size_t slash = value.rfind('/');
-    if (slash == std::string::npos) return false;
-    const std::string head = value.substr(0, slash + 1);
-    const std::string tail = value.substr(slash + 1);
-    const std::filesystem::path dir(head);
-    if (!dir.is_absolute()) return false;
-
-    // The listing, the directories-only and hidden rules and the prefix
-    // (folder_name_advance, the shared body); a single match here takes a
-    // trailing `/`, the value being a path that may go on.
-    const FolderNameAdvance found = folder_name_advance(dir, tail);
-    if (found.count == 0) return false;
-    std::string append = found.append;
-    if (found.count == 1) append += '/';
-    if (append.empty()) return false;
-
-    // The append lands at the LINE'S END (append_at_line_end, the
-    // completers' shared tail).
-    return append_at_line_end(app, append);
-}
-
-// Returns whether the buffer CHANGED — the one autocomplete model's question
-// (the rule is stated at route_modal_editor_key's Tab arm,
-// input_key_dispatch.cpp): the Tab that ran it is consumed either way, a
-// false answer a Tab that did nothing. Every refusal below answers false.
-bool GuiSettingsEditor::autocomplete_value() {
-    if (!text_editor::is_active(app.settings_editor)) return false;
-    const std::string pending = app.settings_editor.pending;
-
-    // A NON-EMPTY ENTRY (the head's stage 2): the path key's value is a path
-    // PREFIX, completed against the filesystem (complete_path_value, its
-    // no-advance cases silent Tabs); every other key's typed value
-    // advances nothing. Leading whitespace off, trailing whitespace kept —
-    // the reasons are at ltrim_ws (commit() trims both sides, so a
-    // `  /home` completes as the value it commits as).
-    if (!trim_ws(pending).empty()) {
-        if (is_path_completed_key(page_key_))
-            return complete_path_value(ltrim_ws(pending));
-        return false;
-    }
-
-    // AN EMPTY ENTRY (the head's stage 1; whitespace-only counts as empty):
-    // THE VALUE THE KEY HOLDS (setting_value, the open's own prefill), so a
-    // value cleared by hand comes back with one Tab. THIS is what makes a
-    // SECOND Tab silent with no state to remember the first: the recall just
-    // written is a non-empty entry, and a non-path key's non-empty entry
-    // advances nothing.
-    //
-    // THE RECALL PRESERVES EVERY BYTE OF A VALUE, NO UTF-8 EXCEPTION (architect
-    // 2026-08-02, the UTF-8 relaxation). The seed below lands through
-    // text_editor::replace_selection, whose filter passes well-formed UTF-8
-    // verbatim — and the free-text provenance values (title/notes/url/cover)
-    // are exactly what the strict load takes verbatim (engine_settings_io.cpp),
-    // so a value carrying non-ASCII text recalls unchanged and commits back
-    // unchanged. What the filter drops is ASCII control bytes and malformed
-    // byte sequences: not text, authorable by nothing in the product (the typed
-    // path encodes real codepoints and the file writer writes what it held),
-    // and reachable only by hand-editing a value into a state the GUI cannot
-    // express.
-    app.settings_editor.pending.clear();
-    app.settings_editor.cursor_pos       = 0;
-    app.settings_editor.selection_anchor = -1;
-    // THE RECALL'S OWN OVER-CAPACITY REFUSAL IS SILENT, and it is one of the
-    // replace_selection callers that say nothing (2026-08-30; the open's
-    // prefill the other). The strictness ruling's two capacity sentences
-    // answer what the USER just supplied — a typed character, a pasted
-    // clipboard — while this text is the product's own recall of a value it
-    // already holds (kMaxPendingCharsSettings says what it leaves).
-    (void)text_editor::replace_selection(app.settings_editor,
-                                         setting_value(page_key_));
-
-    // The literal answer, compared against the buffer this call started from:
-    // recalling an EMPTY value (a blank free-text key such as an empty `url`
-    // or `projects_repo`) onto an empty entry writes nothing and is honestly
-    // no advance, a silent Tab; a whitespace-only entry recalled empty is
-    // a change (the blanks cleared), an advance.
-    return app.settings_editor.pending != pending;
 }

@@ -27,7 +27,6 @@ import androidx.appcompat.widget.Toolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.listitem.ListItemCardView;
-import com.google.android.material.textfield.TextInputLayout;
 
 /**
  * THE HOVER, THE RULE'S ONE STATEMENT (architect 2026-11-30: every
@@ -103,29 +102,26 @@ import com.google.android.material.textfield.TextInputLayout;
  *     terms: the list item's list, m3_list_item_ripple_color_selector
  *     (colorOnSurface; the library has no ripple list of its own for a
  *     menu's row), drawn as the row's background ({@link #rows}).
- * <li>A TOOLBAR'S BACK ARROW and THE TEXT FIELD'S END ICON, each an icon
- *     button in Material's terms: the standard icon button's list, the one
+ * <li>A TOOLBAR'S BACK ARROW, an icon button in Material's terms: the standard icon button's list, the one
  *     the keys wear, m3_button_ripple_color_selector under the standard icon
  *     button's theme overlay
  *     (ThemeOverlay.Material3Expressive.Button.IconButton.Standard: its
  *     colorOnContainer m3_comp_icon_button_standard_icon_color,
  *     colorOnSurfaceVariant), a circle of the stock ground's own ripple
- *     radius under it ({@link #toolbar}, {@link #endIcon}). The library's
+ *     radius under it ({@link #toolbar}). The library's
  *     own Material 3 ground for such a role, m3_selectable_item_background
  *     and its borderless twin, wears m3_control_ripple_color_selector, whose
  *     alphas on this tablet (its res/values-v34: hovered 0.1, default 0.2,
  *     pressed 0.12) are not Material's state layers, so it is not taken.
  * </ul>
- * THE THREE LAST KINDS DEPART FROM THEIR STOCK GROUND'S COLOR (architect
+ * THE TWO LAST KINDS DEPART FROM THEIR STOCK GROUND'S COLOR (architect
  * 2026-12-01: hover on every control "at Material's 8 %"; "what do you think
  * material design is intended to do ... that's what ours should look like"):
  * the list's selector is the framework's list_choice_background_material
  * (list_highlight_material), the back arrow's ground
  * toolbarNavigationButtonBackground the library's
- * m3_default_control_background (AppCompat's abc_color_highlight_material),
- * the end icon's ground actionBarItemBackground, which AppCompat's
- * Base.V23.Theme.AppCompat hands to the framework's
- * action_bar_item_background_material; each ripple wears AppCompat's
+ * m3_default_control_background (AppCompat's abc_color_highlight_material);
+ * each ripple wears AppCompat's
  * pre-Material-3 colorControlHighlight, one color for every state, standing
  * there only because the library gives these roles no Material 3 ground.
  * Material gives a menu's list item and an icon button the hover state layer
@@ -183,8 +179,6 @@ final class HoverLayer {
             return;
         } else if (root instanceof Toolbar) {
             toolbar((Toolbar) root);
-        } else if (root instanceof TextInputLayout) {
-            endIcon((TextInputLayout) root);
         }
         if (root instanceof ViewGroup) {
             final ViewGroup group = (ViewGroup) root;
@@ -543,20 +537,6 @@ final class HoverLayer {
                 underGround(child);
             }
         }
-    }
-
-    /**
-     * The text field's end icon (Material Components 1.14.0 makes it once,
-     * EndCompoundLayout's createIconView, on ?attr/actionBarItemBackground,
-     * and leaves that ground as it is from API 23 on,
-     * IconHelper.setCompatRippleBackgroundIfNeeded): the layer, fed the
-     * standard icon button's list (the class head), as a circle of that
-     * ripple's radius under the stock ground.
-     */
-    static void endIcon(TextInputLayout layout) {
-        final View icon =
-                layout.findViewById(com.google.android.material.R.id.text_input_end_icon);
-        underGround(icon);
     }
 
     // The layer under a view's stock ripple ground, a circle of the ripple's

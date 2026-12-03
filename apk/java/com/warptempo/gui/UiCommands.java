@@ -46,8 +46,7 @@ final class UiCommands {
     private static final int KIND_PROGRESS_CANCEL = 5;
     private static final int KIND_EDITOR_COMMIT   = 6;
     private static final int KIND_EDITOR_CANCEL   = 7;
-    private static final int KIND_EDITOR_KEY      = 8;
-    private static final int KIND_SCRUB           = 9;
+    private static final int KIND_SCRUB           = 8;
 
     // GuiUiCommand's flag bit and values.
     private static final int FLAG_HELD    = 1;
@@ -55,15 +54,6 @@ final class UiCommands {
     private static final int SCRUB_MOVE   = 1;
     private static final int SCRUB_END    = 2;
     private static final int SCRUB_CANCEL = 3;
-
-    /** editorKey's `which`: the tempo (or bound) step up. */
-    static final int EDITOR_KEY_UP      = 0;
-    /** The step down. */
-    static final int EDITOR_KEY_DOWN    = 1;
-    /** Toggle Inherit on the text. */
-    static final int EDITOR_KEY_INHERIT = 2;
-    /** The completion. */
-    static final int EDITOR_KEY_TAB     = 3;
 
     // THE ONE ROAD DOWN (Java_com_warptempo_gui_UiCommands_nativeCommand,
     // src/gui/android_bridge_glue.cpp, bound by name: MainActivity's static
@@ -115,8 +105,8 @@ final class UiCommands {
     /**
      * AN EDITOR'S COMMIT: UiModels.Editor.session and the field's whole
      * text. A refused commit leaves the editor standing (the EDITOR section
-     * still active) and says why: on a form editor's own error line
-     * (Editor.refusal), over the marker's row a timed notice.
+     * still active) and says why on the field's own error line
+     * (Editor.refusal).
      */
     static void editorCommit(long session, CharSequence text) {
         nativeCommand(KIND_EDITOR_COMMIT, session, 0L, 0L, 0, utf8(text));
@@ -125,20 +115,6 @@ final class UiCommands {
     /** AN EDITOR'S CANCEL: nothing is committed and the editor closes. */
     static void editorCancel(long session) {
         nativeCommand(KIND_EDITOR_CANCEL, session, 0L, 0L, 0, null);
-    }
-
-    /**
-     * ONE OF THE EDITOR'S EXTRA KEYS (`which` an EDITOR_KEY_*), on the
-     * field's text as it stands: the whole text and the field's selection,
-     * JAVA INDICES into it (Selection.getSelectionStart / End; equal for a
-     * caret alone). The native side rewrites the text and commits nothing;
-     * the new text comes back in the EDITOR section under a new revision.
-     */
-    static void editorKey(long session, CharSequence text, int selectionStart,
-                          int selectionEnd, int which) {
-        final String s = text.toString();
-        nativeCommand(KIND_EDITOR_KEY, session, byteOffset(s, selectionStart),
-                      byteOffset(s, selectionEnd), which, utf8(s));
     }
 
     /**
@@ -166,13 +142,8 @@ final class UiCommands {
     }
 
     // TEXT CROSSES AS UTF-8 BYTES, never a jstring (the rule recorded at
-    // MainActivity.clipboardGet), and a selection as byte offsets into them.
+    // MainActivity.clipboardGet).
     private static byte[] utf8(CharSequence text) {
         return text.toString().getBytes(StandardCharsets.UTF_8);
-    }
-
-    private static long byteOffset(String text, int javaIndex) {
-        final int n = Math.max(0, Math.min(javaIndex, text.length()));
-        return text.substring(0, n).getBytes(StandardCharsets.UTF_8).length;
     }
 }

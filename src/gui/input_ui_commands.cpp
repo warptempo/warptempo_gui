@@ -49,20 +49,6 @@ text_editor::State* standing_editor(AppState& app) {
     return nullptr;
 }
 
-// A BYTE OFFSET INTO `text`, clamped into it and stepped back onto a UTF-8
-// codepoint boundary (the editors' invariant, text_editor.h's head): the
-// sender converts whole Java characters, so a well-formed offset is
-// untouched.
-int editor_offset(const std::string& text, int64_t offset) {
-    int at = static_cast<int>(
-        std::clamp<int64_t>(offset, 0, static_cast<int64_t>(text.size())));
-    while (at > 0 && at < static_cast<int>(text.size()) &&
-           (static_cast<unsigned char>(text[static_cast<size_t>(at)]) &
-            0xC0u) == 0x80u)
-        --at;
-    return at;
-}
-
 } // namespace
 
 void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
@@ -165,44 +151,39 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
         cancel_batch_progress();
         return;
 
-    // THE EDITOR'S THREE. The chrome's field owns the typing, so each
-    // command that reads the text BRINGS IT: the field's whole text replaces
-    // the editor's through THE ONE INCOMING FILTER (text_editor::
-    // replace_selection, the whole text selected first, as the extra keys'
-    // rewrite does), a text past the editor's cap refused whole with the
-    // field's own card (kFieldFullCard) and nothing run. Then THE EDITOR'S
-    // OWN KEY goes through on_key: Return for the commit, Escape for the
-    // cancel, Up / Down / the pass key / Tab for the extra keys, each under
-    // the keyboard-modal gate and the extra keys' live predicate
-    // (step_keys_live, pass_key_live, tab_key_live; flag_editor.h). A REFUSED
-    // COMMIT LEAVES THE EDITOR STANDING, its owner's sentence raised, and the
-    // EDITOR section says the text it holds.
+    // THE EDITOR'S TWO, ITS COMMIT AND ITS CANCEL, ONE RULE FOR EVERY
+    // EDITOR (each the one-field dialog, EditorSurface). The chrome's field
+    // owns the typing, so the commit BRINGS THE TEXT: the field's whole text
+    // replaces the editor's through THE ONE INCOMING FILTER (text_editor::
+    // replace_selection, the whole text selected first), a text past the
+    // editor's cap refused whole with the field's own card (kFieldFullCard)
+    // and nothing run. Then THE EDITOR'S OWN KEY goes through on_key: Return
+    // for the commit, Escape for the cancel, under the keyboard-modal gate. A
+    // REFUSED COMMIT LEAVES THE EDITOR STANDING, its owner's sentence raised,
+    // and the EDITOR section says the text it holds.
     //
     // THE REFUSAL'S ROAD IS DECIDED HERE ALONE (architect 2026-12-01: "we
-    // follow the spec unless there's a reason to discuss it"; Material's
-    // text field shows a refused input on its own error line under the
-    // field, TextInputLayout.setError). The refusing owners raise their
-    // sentences as cards, as everywhere (notifications.notify; the
-    // inventory's EVERY REFUSED FIELD'S REASON, notifications.h), and every
-    // commit reaches them through this door, so the fork stands where they
-    // meet: OVER A ONE-FIELD DIALOG EDITOR'S COMMIT (a settings value, a
-    // trim preset's name, a BPM form field: dialog_editor_session) the
-    // normal cards raised are HELD (GuiNotifications::hold_normal_cards),
-    // the cap's own kFieldFullCard among them; then, where the same session
-    // still stands, the commit was refused and the newest held sentence is
-    // THE FIELD'S ERROR LINE (text_editor::State::refusal, its count moved so
-    // the same sentence twice crosses twice), and no timed notice is raised
-    // for it; every other held card (a commit that closed the editor and
-    // carded on its way, the device config's write failure or the projects
-    // path's applies card) is pushed as raised. THE MARKER'S ROW (a flag's,
-    // an iteration bound's editor) has no room under its field and keeps the
-    // timed notice; an extra key's refusal is no commit and stays a timed
-    // notice on either shape. THE LINE ENDS AT THE SESSION'S NEXT ACT: every
-    // editor command clears it before it runs (the chrome clears its own
-    // copy at the user's next change of the text, EditorSurface).
+    // follow the spec unless there's a reason to discuss it"; 2026-12-03, the
+    // marker's editor the same dialog as the others: "make the flag editor a
+    // regular osk like the settings osks"; Material's text field shows a
+    // refused input on its own error line under the field,
+    // TextInputLayout.setError). The refusing owners raise their sentences as
+    // cards, as everywhere (notifications.notify; the inventory's EVERY
+    // REFUSED FIELD'S REASON, notifications.h), and every commit reaches them
+    // through this door, so the fork stands where they meet: OVER EVERY
+    // EDITOR'S COMMIT the normal cards raised are HELD
+    // (GuiNotifications::hold_normal_cards), the cap's own kFieldFullCard
+    // among them; then, where the same session still stands, the commit was
+    // refused and the newest held sentence is THE FIELD'S ERROR LINE
+    // (text_editor::State::refusal, its count moved so the same sentence
+    // twice crosses twice), and no timed notice is raised for it; every other
+    // held card (a commit that closed the editor and carded on its way, the
+    // device config's write failure or the projects path's applies card) is
+    // pushed as raised. THE LINE ENDS AT THE SESSION'S NEXT ACT: every editor
+    // command clears it before it runs (the chrome clears its own copy at the
+    // user's next change of the text, EditorSurface).
     case Kind::EditorCommit:
-    case Kind::EditorCancel:
-    case Kind::EditorKey: {
+    case Kind::EditorCancel: {
         text_editor::State* ed = standing_editor(app);
         if (ed == nullptr || ed->session != cmd.session) return;
         if (app.prompt.active || app.batch_progress.active) return;
@@ -229,48 +210,20 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
             }
             return true;
         };
-        if (cmd.kind == Kind::EditorCommit && app.dialog_editor_session() != 0) {
-            std::vector<std::string> held;
-            notifications.hold_normal_cards(&held);
-            if (take_text()) on_key(GuiKeys::Return, GuiInputState{});
-            notifications.hold_normal_cards(nullptr);
-            text_editor::State* still = standing_editor(app);
-            if (!held.empty() && still != nullptr &&
-                still->session == cmd.session) {
-                still->refusal = std::move(held.back());
-                ++still->refusals;
-                held.pop_back();
-            }
-            for (std::string& card : held)
-                notifications.notify(AppState::NotificationClass::Normal,
-                                     std::move(card));
-            return;
+        std::vector<std::string> held;
+        notifications.hold_normal_cards(&held);
+        if (take_text()) on_key(GuiKeys::Return, GuiInputState{});
+        notifications.hold_normal_cards(nullptr);
+        text_editor::State* still = standing_editor(app);
+        if (!held.empty() && still != nullptr &&
+            still->session == cmd.session) {
+            still->refusal = std::move(held.back());
+            ++still->refusals;
+            held.pop_back();
         }
-        if (!take_text()) return;
-        if (cmd.kind == Kind::EditorCommit) {
-            on_key(GuiKeys::Return, GuiInputState{});
-            return;
-        }
-        // THE EXTRA KEY ACTS ON THE TEXT WHERE THE FIELD'S SELECTION STANDS:
-        // the anchor and the caret as the field has them, byte offsets
-        // seated on codepoint boundaries (a caret alone where they meet).
-        const int anchor = editor_offset(ed->pending, cmd.a);
-        const int caret  = editor_offset(ed->pending, cmd.b);
-        if (ed->cursor_pos != caret ||
-            (text_editor::has_selection(*ed) ? ed->selection_anchor
-                                             : ed->cursor_pos) != anchor) {
-            ed->cursor_pos       = caret;
-            ed->selection_anchor = anchor != caret ? anchor : -1;
-        }
-        GuiKey key = 0;
-        switch (cmd.flags) {
-            case GuiUiCommand::kEditorKeyUp:      key = GuiKeys::Up; break;
-            case GuiUiCommand::kEditorKeyDown:    key = GuiKeys::Down; break;
-            case GuiUiCommand::kEditorKeyInherit: key = GuiKeys::Pass; break;
-            case GuiUiCommand::kEditorKeyTab:     key = GuiKeys::Tab; break;
-            default: return;
-        }
-        on_key(key, GuiInputState{});
+        for (std::string& card : held)
+            notifications.notify(AppState::NotificationClass::Normal,
+                                 std::move(card));
         return;
     }
 

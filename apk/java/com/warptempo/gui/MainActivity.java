@@ -57,8 +57,8 @@ import java.nio.charset.StandardCharsets;
  * where). THE DECOR FITS THE SYSTEM WINDOWS, the platform's
  * default (setDecorFitsSystemWindows is never called): the window's own
  * content root takes the bars' insets and consumes them, so no view of the
- * layout hears an inset dispatch, and the one surface that needs the
- * keyboard's inset hears it on the decor view (EditorSurface.seatRow).
+ * layout hears an inset dispatch, and none needs one (the editors are
+ * dialogs, each a window of its own).
  *
  * <p>THE CLASSES BESIDE THIS ONE: CanvasView, the surface's view, whose head
  * says what it forwards; CanvasScheme, the canvas's colors' one sender; and
@@ -493,8 +493,8 @@ public class MainActivity extends AppCompatActivity {
     // BACK ON THE BARE MAIN PAGE IS THE PLATFORM'S (architect 2026-11-30:
     // "stock back"). A Back that no window in front takes (a dialog, a
     // page, a menu, the keyboard) and no callback takes (MainPageSurface's
-    // while the score viewer or the history view stands, the marker editor's
-    // row's) reaches androidx.activity's ComponentActivity.onBackPressed,
+    // while the score viewer or the history view stands) reaches
+    // androidx.activity's ComponentActivity.onBackPressed,
     // whose OnBackPressedDispatcher.onBackPressed, finding no enabled
     // callback, runs its fallback, the framework's Activity.onBackPressed
     // (activity 1.8.0, read from its classes). That is onBackInvoked: it asks

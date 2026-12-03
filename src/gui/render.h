@@ -674,9 +674,10 @@ uint64_t palette_generation();
 // EDITING: THE EDITORS ARE THE MATERIAL CHROME'S (architect 2026-11-29,
 // the port to real Material 3 components; the EDITOR section,
 // ui_snapshot.cpp's write_editor): the lane paints nothing of an open
-// editor, the edited marker standing in its resting look under it. A
-// refused Enter leaves the editor's text as it stands and the refusing
-// owner's card says why.
+// editor, the edited marker standing in its resting look under the
+// editor's dialog. A refused commit leaves the editor's text as it stands
+// and the refusing owner's sentence stands on the field's own error line
+// (GuiInputHandler::on_ui_command's editor arm).
 //
 // THE HISTORY VIEW'S DIFF FLAGS are cues of their own three kinds, ONE CUE AN
 // ITEM (architect 2026-11-11; HistoryDiffFlag,
@@ -3827,9 +3828,7 @@ void cue_pass_sync_hover(cairo_surface_t* surface, int origin_y,
 // seeds its field from it (enter_top_flag_edit, flag_editor.cpp; its paste
 // onto the selection the same), so what the field opens with is what the
 // store holds — a cut seed would let a commit throw away a scale's digits or
-// a chain's terms the user never touched; the editor's step and toggle
-// rewrite their text from it too (step_editor_text,
-// toggle_inherit_editor_text, flag_editor.cpp). (The `j`
+// a chain's terms the user never touched. (The `j`
 // copy's payload is composed in the parser instead, off the RESOLVED value
 // and never off this string: resolved_marker_payload, warp_frame_map_build.h.)
 // The iteration bounds are the two cells beside the flag

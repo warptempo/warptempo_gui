@@ -20,8 +20,7 @@
 // the typing, the caret and the selection, and each command that reads the
 // text brings it whole through the one incoming filter (replace_selection;
 // GuiInputHandler::on_ui_command's editor doors), the keys of this module's
-// keymap below arriving from those doors alone (Return, Escape and the
-// extra keys).
+// keymap below arriving from those doors alone (Return and Escape).
 //
 // Reuse: the several editor surfaces supply different
 // validators and writers but reuse this state shape and key routing.
@@ -32,23 +31,19 @@
 // module's. Three properties make it work:
 //
 //   - INDICES STAY BYTE INDICES. `pending` and the selection address by
-//     byte (the chrome's commands convert its field's indices,
-//     ui_snapshot.cpp's EDITOR section and the editor doors), so there is
-//     exactly one coordinate on this side.
+//     byte (the chrome converts them into its field's indices once,
+//     ui_snapshot.cpp's EDITOR section), so there is exactly one coordinate
+//     on this side.
 //   - EVERY STEP MOVES A WHOLE CODEPOINT. Every caret and selection seat
 //     lands on a codepoint boundary, so `cursor_pos` and `selection_anchor`
 //     are boundaries by construction and no operation can split a
 //     character.
-//   - THE EXTRA KEYS (the step keys, Toggle Inherit, the completion; the
-//     marker lane editor's own whole-text acts, architect 2026-11-20 / 21)
-//     go through this module's incoming filter but not its keymap —
-//     GuiFlagEditor's step_editor_text and toggle_inherit_editor_text. A
-//     REFUSED COMMIT LEAVES THE FIELD AS IT STANDS (architect 2026-11-27:
+//   - A REFUSED COMMIT LEAVES THE FIELD AS IT STANDS (architect 2026-11-27:
 //     "Follow GTK."): the text, the caret and the selection untouched, the
-//     refusing owner's sentence its whole visible statement — on the field's
-//     error line in a one-field dialog, a timed notice over the marker's row
-//     (State::refusal; the road is the editor door's,
-//     GuiInputHandler::on_ui_command).
+//     refusing owner's sentence its whole visible statement, on the field's
+//     own error line (State::refusal; the road is the editor door's,
+//     GuiInputHandler::on_ui_command; every editor the one-field dialog,
+//     architect 2026-12-03).
 //   - GRAPHEME CLUSTERS ARE OUT OF SCOPE, deliberately and in the same class as
 //     the no-bidi and no-font-fallback exclusions: a combining mark is its own
 //     codepoint, so it carets and deletes separately from the base character it
@@ -372,11 +367,9 @@ struct State {
 
     // -1 means no selection. When >= 0, the selected range is
     // [min(selection_anchor, cursor_pos), max(...)). Set by a shifted LEFT /
-    // RIGHT (the anchor where the caret stood, the free end cursor_pos), and
-    // by the chrome's field as an extra key brings it (the editor doors);
+    // RIGHT (the anchor where the caret stood, the free end cursor_pos);
     // cleared by an unshifted LEFT / RIGHT, any printable insertion, any
-    // backspace, a whole-text rewrite (the flag editor's extra keys, which
-    // seat the caret at the text's end), and by enter/deactivate. A refused
+    // backspace, and by enter/deactivate. A refused
     // commit leaves it as it stands.
     int selection_anchor = -1;
 
@@ -451,7 +444,7 @@ enum class KeyAction {
 // The editor's key-classification owner: the single truth of which keys the
 // editor consumes. Side-effect-free (no State). Two consumers share it:
 // handle_key gates membership on it, and modal_editor_key_blocked admits
-// exactly the non-NotEditorKey set plus its gate-level carve-outs.
+// exactly the non-NotEditorKey set.
 enum class KeyClass {
     NotEditorKey,   // not the editor's — the keyboard-modal gate drops it
     SessionKey,     // BARE Escape, Return — end the session
@@ -462,15 +455,13 @@ KeyAction handle_key(State& s, GuiKey key, GuiInputState mods);
 
 // replace_selection is THE ONE INCOMING-TEXT FILTER and THE ONE OWNER OF THE
 // PER-KIND BYTE CAP — every route that grows a pending buffer comes through
-// it: THE CHROME'S FIELD, whose text every editor command brings whole (the
+// it: THE CHROME'S FIELD, whose text every editor commit brings whole (the
 // editor doors, input_ui_commands.cpp); the opens' prefills (a settings
-// value's recall and completion append, settings_editor.cpp; a trim preset's
+// value's recall, settings_editor.cpp; a trim preset's
 // Rename and the BPM form's field, input_key_dispatch.cpp); EDIT's hold, the
 // text clipboard pasted onto the selection's flag lines
-// (GuiFlagEditor::paste_payload_onto_selection); THE FLAG EDITOR'S EXTRA
-// KEYS' WHOLE-TEXT REWRITES (the tempo step, the Toggle Inherit and the
-// label reference's completion, architect 2026-11-20 / 21; GuiFlagEditor,
-// flag_editor.cpp); and the trim preset name grammar's reader, which asks
+// (GuiFlagEditor::paste_payload_onto_selection); and the trim preset name
+// grammar's reader, which asks
 // the same filter of a name on disk (trim_preset_name_refusal). Its
 // acceptance rule:
 //   - PRINTABLE ASCII (0x20..0x7e) passes.

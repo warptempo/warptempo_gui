@@ -55,17 +55,6 @@ namespace GuiKeys {
     constexpr GuiKey Down       = 0xff54;
     constexpr GuiKey End        = 0xff57;
     constexpr GuiKey Delete     = 0xffff;
-    // THE EDITOR'S PASS KEY (architect 2026-11-08; the EditorKey command's
-    // kEditorKeyInherit, input_ui_commands.cpp): no physical
-    // key, so no X11 name; it rides XK_Insert's code, the
-    // editing block's one keysym nothing else here names. Its one meaning is
-    // THE FLAG EDITOR'S TOGGLE INHERIT ON ITS TEXT (architect 2026-11-20 /
-    // 21: "a true toggle inherit"; handle_top_flag_editor_key,
-    // GuiFlagEditor::toggle_inherit_editor_text, which rewrites the text and
-    // commits nothing); nothing in the main dispatch binds it, so outside
-    // that editor it would be an unbound key — and the chrome greys it
-    // everywhere else (pass_key_live, flag_editor.h).
-    constexpr GuiKey Pass       = 0xff63;
     // THE RELEASE LAMP'S INTERNAL CHORD (architect 2026-11-26; the key
     // RedesignButton::IconRelease): no physical key and no editor key, so
     // no X11 name; it rides XK_Pause's code, a keysym
@@ -249,13 +238,13 @@ inline constexpr size_t kClipboardMaxBytes = 1024u * 1024u;
 // and the editors' keys are the two producers of every key; the ruling at
 // platform_android.cpp's key arm). The roster spells only chords its rows
 // and their admissions reach, every one of them on this list; the editors'
-// keys (the chrome's EditorKey, EditorCommit and EditorCancel commands,
+// keys (the chrome's EditorCommit and EditorCancel commands,
 // input_ui_commands.cpp) arrive only under an editor, whose own route takes
 // them above every reader — so the unbound-key silence covers what a roster
-// row never spells. ESCAPE, RETURN AND TAB STAY ON IT for the editors' sake:
-// their Esc, Enter and Tab arrive under an editor (and Return is the Open
-// Text Editor key's chord), and they must be what they are, bound keys,
-// wherever a reader asks.
+// row never spells. ESCAPE AND RETURN STAY ON IT for the editors' sake:
+// their Esc and Enter arrive under an editor (and Return is the Open Text
+// Editor key's chord), and they must be what they are, bound keys, wherever
+// a reader asks.
 //
 // WHAT COUNTS AS BOUND IS WHAT THE MAIN DISPATCH CLAIMS IN THE STANDING MODE —
 // every chord on_key's own road would claim in the state the press arrived in,

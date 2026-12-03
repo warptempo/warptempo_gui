@@ -24,8 +24,7 @@
 #     2026-12-02: "just follow the spec"): the importer decides it by
 #     comparing the drawings, and a line names nothing of it;
 #   `outlined`, the outlined face alone, for an icon that is no icon button:
-#     a menu item (its check the menu's own), a list row's leading icon, a
-#     text field's end icon;
+#     a menu item (its check the menu's own), a list row's leading icon;
 # then free words naming the key, face, menu item or row it serves. A glyph
 # serving several has a line for each; it is imported once, with every face
 # any of its lines takes. ONE LINE says `launcher` in place of the faces: its
@@ -143,14 +142,6 @@ navigate_next               filled    Next Page
 arrow_back                  filled    The page's top bar: Close (the presets), Cancel (the form)
 keyboard_arrow_down         filled    Highlight Next
 keyboard_arrow_up           filled    Highlight Previous
-
-## The editors
-keyboard_arrow_down         filled    The marker's row: Step Down
-keyboard_arrow_up           filled    The marker's row: Step Up
-link                        filled    The marker's row: Toggle Inherit
-keyboard_tab                filled    The marker's row: Complete
-close                       filled    The marker's row: Cancel
-keyboard_tab                outlined  A one-field editor's end icon: Complete
 
 ## Settings page
 arrow_back                  filled    The page's top bar: Close

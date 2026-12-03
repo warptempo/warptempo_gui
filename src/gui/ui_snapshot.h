@@ -28,7 +28,7 @@
 //   BAR      the piece's name and the page (main or the history view);
 //   OVERLAY  the standing overlay: its rows, its highlight and its buttons;
 //   MODAL    the question or the progress page that stands;
-//   EDITOR   the editor that stands: its text, selection and extra keys;
+//   EDITOR   the editor that stands: its text, selection, label and refusal;
 //   NOTICES  every card, newest first;
 //   SCRUB    the standing overlay's scrub: position, length, playing. It is
 //            a section of its own because its position moves on every tick

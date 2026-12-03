@@ -193,10 +193,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // single-State one (the settings line, the trim preset's name and the
     // BPM form's line) and the top-strip flag editor
     // (architect 2026-07-28) — only the keys
-    // the editor itself consumes (typing, its motion keys, Esc and Enter),
-    // the settings editor's and the flag editor's Tab and the flag editor's
-    // live extra keys (UP, DOWN, the pass key; architect 2026-11-20 / 21)
-    // get through (modal_editor_key_blocked); everything
+    // the editor itself consumes (Esc and Enter) get through
+    // (modal_editor_key_blocked); everything
     // else — playback, navigation, zoom, mode toggles, tab switches,
     // undo/redo, marker / trim chords, the Ctrl+Alt render chords, and
     // Ctrl+S (NO HATCH, 2026-10-25) — drops HERE, SILENTLY, so no

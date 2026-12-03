@@ -141,7 +141,7 @@
 //       commands' one statement: the kinds by number and what each kind's
 //       fields carry): a key's tap, a question's answer, an overlay button's
 //       act, a row's tap, a card's dismissal, the progress page's cancel, an
-//       editor's commit, cancel or extra key, a scrub's gesture. `text` is
+//       editor's commit or cancel, a scrub's gesture. `text` is
 //       UTF-8 bytes or null (bytes, never a jstring). The SAME QUEUE as the
 //       events; a kind outside the list is dropped.
 //   static native void nativeActivityResumed(boolean resumed);

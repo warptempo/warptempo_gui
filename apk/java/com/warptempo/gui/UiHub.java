@@ -6,7 +6,6 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
 import androidx.appcompat.app.AppCompatActivity;
 import java.util.ArrayList;
 import java.util.List;
@@ -60,7 +59,7 @@ import java.util.List;
  *
  * <p>THE WAY BACK is UiCommands, one static typed method per command, called
  * on the UI thread: keyTap, answer, overlayAct, rowTap, cardDismiss,
- * progressCancel, editorCommit, editorCancel, editorKey, scrubBegin /
+ * progressCancel, editorCommit, editorCancel, scrubBegin /
  * scrubMove / scrubEnd / scrubCancel. EVERY COMMAND OF A PAGE CARRIES THE
  * SESSION OF THE MODEL THE VIEW WAS BUILT FROM (UiCommands' class comment
  * says which field); the native side drops a command sent from a page that
@@ -84,23 +83,14 @@ import java.util.List;
  *   registry's comment below); hub.inFront(dialog, foot) for a page with
  *   keys at its foot (the render player, the trim presets, the BPM form),
  *   whose timed cards stand above that foot. hub.anchorNotices(view) seats the timed cards
- *   above a view that floats over the canvas (the marker's editor row, the
- *   score viewer's row over the page's foot), and
+ *   above a view of the activity's window that stands over the page's foot
+ *   (the score viewer's row), and
  *   hub.anchorNotices(null) when it goes (the notices then let go of a timed
  *   card seated above it: hub.onNoticeAnchorGone, NoticeSurface's).
- * <li>hub.canvasOverlayHost(): the FrameLayout that holds the canvas, for a
- *   view that FLOATS OVER THE CANVAS (the marker's editor row pinned to its
- *   foot). A surface adds its own child there with its own
- *   FrameLayout.LayoutParams (a gravity, margins) and removes it when its
- *   model says so. THE CANVAS IS NEVER RELAID: the host's size is fixed by
- *   the layout, the canvas fills it, and a floating child changes neither.
- *   Nothing may be added under the canvas (index 0 is the canvas's), and
- *   nothing may resize, hide or reorder the layout's fixed parts
- *   (main.xml's head says why).
  * </ul>
- * A pointer that goes down on the canvas belongs to the canvas until it
- * lifts, wherever it travels; a view floating over the canvas takes the
- * pointers that go down on it.
+ * Nothing may resize, hide or reorder the layout's fixed parts (main.xml's
+ * head says why). A pointer that goes down on the canvas belongs to the
+ * canvas until it lifts, wherever it travels.
  *
  * <p>THE THREADS. publish is the native loop's upcall, on the loop's thread:
  * it keeps the newest bytes of the section, and at the burst's end posts ONE
@@ -120,7 +110,6 @@ final class UiHub {
 
     private final AppCompatActivity activity;
     private final ViewGroup root;
-    private final FrameLayout canvasOverlayHost;
 
     // THE BURST'S END, publish's section number for the signal that closes a
     // tick's sections (src/gui/ui_snapshot.h's kUiBurstEnd: one number,
@@ -152,7 +141,6 @@ final class UiHub {
     UiHub(AppCompatActivity activity) {
         this.activity = activity;
         this.root = activity.findViewById(R.id.root);
-        this.canvasOverlayHost = activity.findViewById(R.id.canvas_overlay_host);
         for (int s = 0; s < UiModels.SECTION_COUNT; ++s) {
             listeners.add(new ArrayList<>());
         }
@@ -166,17 +154,13 @@ final class UiHub {
         return root;
     }
 
-    FrameLayout canvasOverlayHost() {
-        return canvasOverlayHost;
-    }
-
     // THE FRONT WINDOW (architect 2026-11-30: a notice is raised in the
     // window the user is looking at; stock makes a snackbar on a view of the
     // window in front): every dialog a surface showed, newest last (a later
     // window stands over an earlier one, and a dialog shown again comes to
     // the top), each with the foot its timed cards stand above (null: the
     // window's own foot), and the view the cards stand above in the
-    // activity's own window while one floats over the canvas. A DIALOG
+    // activity's own window while one stands over the page's foot. A DIALOG
     // LEAVES THE FRONT BY ITS DISMISSAL ITSELF, whoever made it (the model,
     // Back, a tap outside): Dialog.isShowing turns false at once,
     // front()'s walk passes over it, and every entry no longer showing is
@@ -218,8 +202,8 @@ final class UiHub {
 
     /**
      * The view the timed cards stand above in the activity's window, a view
-     * floating over the canvas (the marker's editor row, the score viewer's
-     * row); null when it goes (the bottom row then). The view it replaces is
+     * standing over the page's foot (the score viewer's row); null when it
+     * goes (the bottom row then). The view it replaces is
      * handed to the listener onNoticeAnchorGone set.
      */
     void anchorNotices(View anchor) {
@@ -231,7 +215,7 @@ final class UiHub {
     }
 
     /**
-     * `listener` is handed every floating view anchorNotices ceases to name,
+     * `listener` is handed every view anchorNotices ceases to name,
      * at once (the one listener: NoticeSurface's).
      */
     void onNoticeAnchorGone(Listener<View> listener) {
@@ -263,7 +247,7 @@ final class UiHub {
      * window noticeParent names (the library measures the anchor's top
      * against its parent's bottom on the screen, BaseTransientBottomBar
      * .calculateBottomMarginForAnchorView): in the activity's window the
-     * floating view anchorNotices named, else the main page's bottom row; in
+     * view anchorNotices named, else the main page's bottom row; in
      * a dialog's window the foot its inFront named, else none, the window's
      * foot.
      */

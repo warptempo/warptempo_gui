@@ -66,15 +66,10 @@ struct GuiUiCommand {
         EditorCommit = 6,
         // AN EDITOR'S CANCEL. `session` the editor's.
         EditorCancel = 7,
-        // ONE OF THE EDITOR'S EXTRA KEYS. `session` the editor's, `text` the
-        // field's whole text as it stands, `a` and `b` its selection as BYTE
-        // offsets into that UTF-8 text, anchor then caret (equal: a caret
-        // alone), `flags` which key (kEditorKey*).
-        EditorKey = 8,
         // A SCRUB'S GESTURE. `session` the scrub's (the SCRUB section's),
         // `flags` the phase (kScrub*), `a` the knob's position in the
         // section's own units on Move and End.
-        Scrub = 9,
+        Scrub = 8,
     };
     Kind        kind    = Kind::KeyTap;
     uint64_t    session = 0;
@@ -85,12 +80,6 @@ struct GuiUiCommand {
 
     // KeyTap's and OverlayAct's flag bit.
     static constexpr uint32_t kHeld   = 1u << 0;
-    // EditorKey's `flags`: the tempo (or bound) step up and down, Toggle
-    // Inherit, the completion.
-    static constexpr uint32_t kEditorKeyUp      = 0;
-    static constexpr uint32_t kEditorKeyDown    = 1;
-    static constexpr uint32_t kEditorKeyInherit = 2;
-    static constexpr uint32_t kEditorKeyTab     = 3;
     // Scrub's `flags`: the knob taken, moved, dropped, and the gesture lost
     // (a cancel commits nothing).
     static constexpr uint32_t kScrubBegin  = 0;
@@ -98,7 +87,7 @@ struct GuiUiCommand {
     static constexpr uint32_t kScrubEnd    = 2;
     static constexpr uint32_t kScrubCancel = 3;
 };
-inline constexpr int32_t kGuiUiCommandKindCount = 10;
+inline constexpr int32_t kGuiUiCommandKindCount = 9;
 
 class GuiPlatform;
 // THE DELIVERY, on the loop thread, of one command taken off the ordered

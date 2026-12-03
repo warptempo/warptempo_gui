@@ -2,7 +2,6 @@
 
 #include "app_state.h"
 #include "audio.h"
-#include "flag_editor.h"        // the editor's extra keys' live bits
 #include "folder_overlay.h"
 #include "gui_input.h"
 #include "history_diff.h"       // compute_commit_delta, Save's dot in the history view
@@ -664,11 +663,10 @@ void write_modal(std::vector<std::byte>& out, const AppState& app) {
 }
 
 // THE EDITOR'S TEXT REVISION: a count that moves whenever the standing
-// editor's text or selection moves on this side (an extra key's rewrite, a
-// commit's text taken in), and with every new session. The chrome's own
-// field owns the typing between two commands, so it takes the section's text
-// only when this count has moved, never on a change of the section's other
-// bytes (an extra key's live bit).
+// editor's text or selection moves on this side (a commit's text taken in),
+// and with every new session. The chrome's own field owns the typing between
+// two commands, so it takes the section's text only when this count has
+// moved, never on a change of the section's other bytes (a refusal's line).
 struct EditorSeen {
     uint64_t    session  = 0;
     std::string text;
@@ -729,12 +727,6 @@ std::string_view editor_label(const text_editor::State& ed,
 //                    anchor where nothing is selected (an editor opens with
 //                    its text selected whole, text_editor::select_whole_text)
 //   u32 revision     the text revision (EditorSeen above)
-//   u8  step_live    1 where the step keys act (EditorKey up and down)
-//   u8  inherit_live 1 where Toggle Inherit acts
-//   u8  tab_live     1 where the completion acts
-//                    (the three: step_keys_live, pass_key_live and
-//                    tab_key_live, flag_editor.h, the extra keys' one
-//                    predicate)
 //   u32 cap          the editor's text cap in BYTES (text_editor::pending_cap):
 //                    the chrome's field limits its typing by it where the
 //                    kind's grammar is ASCII (EditorSurface)
@@ -742,11 +734,10 @@ std::string_view editor_label(const text_editor::State& ed,
 //                    chrome sets it as the text field's label (Material's
 //                    floating hint) and decides nothing
 //   str refusal      the field's error line (text_editor::State::refusal):
-//                    the sentence of the commit last refused under a
-//                    one-field dialog editor, empty with none — the editor
-//                    door's road (GuiInputHandler::on_ui_command); always
-//                    empty on the marker's row, whose refusals stay timed
-//                    notices, and at an editor's open
+//                    the sentence of the commit last refused, empty with
+//                    none — the editor door's road
+//                    (GuiInputHandler::on_ui_command); empty at an
+//                    editor's open
 //   u32 refusals     the count of those refusals in this session
 //                    (text_editor::State::refusals): the chrome shows the
 //                    line where the count has moved and the line is not
@@ -792,9 +783,6 @@ void write_editor(std::vector<std::byte>& out, const AppState& app,
     put_u32(out, static_cast<uint32_t>(anchor));
     put_u32(out, static_cast<uint32_t>(caret));
     put_u32(out, seen.revision);
-    put_bool(out, step_keys_live(app));
-    put_bool(out, pass_key_live(app));
-    put_bool(out, tab_key_live(app));
     put_u32(out, static_cast<uint32_t>(text_editor::pending_cap(*ed)));
     put_str(out, editor_label(*ed, input));
     put_str(out, ed->refusal);

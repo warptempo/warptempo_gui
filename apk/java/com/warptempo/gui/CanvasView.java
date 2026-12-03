@@ -41,9 +41,7 @@ import android.widget.Scroller;
  * Focusable, in touch mode too, so the window's focus may rest on it (where
  * the framework seats a focus in touch mode, it takes a view focusable in
  * touch mode). A TAP TAKES NO FOCUS: onTouchEvent never runs View's own,
- * which is where a touch asks for focus, so a tap on the canvas leaves the
- * focus, and the system keyboard, on the marker's editor field floating over
- * it (EditorSurface's row), which that row needs.
+ * which is where a touch asks for focus.
  *
  * <p>THE LIFT'S FLING (architect 2026-11-29: the waveform flings like a stock
  * Android list; the rule's owner is src/gui/canvas_scroll.h). The velocity

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- THE FORM EDITORS' FIELD (EditorSurface; architect 2026-11-29: "Just do
-     whatever is normal with Android"): the custom view of the platform's
-     one-field dialog, a settings value, a trim preset's name or a BPM form
-     field. The text field is the theme's stock one (textInputStyle, the
+<!-- THE EDITORS' FIELD (EditorSurface; architect 2026-11-29: "Just do
+     whatever is normal with Android"; 2026-12-03, every editor the same
+     dialog): the custom view of the platform's one-field dialog, a marker's
+     flag, an iteration bound, a settings value, a trim preset's name or a
+     BPM form field. The text field is the theme's stock one (textInputStyle, the
      outlined box under Material 3), one line, CARRYING MATERIAL'S LABEL
      (architect 2026-11-30: "now we have a rule. ok to add label"): the
      layout's hint at the library's defaults, its words set from the model by
@@ -14,8 +15,8 @@
      the Material 3 alert dialog's title panel takes:
      MaterialAlertDialog.Material3.Title.Panel), on the top too since the
      dialog carries no title above it (the label is the field's, inside its
-     layout); the button bar below brings its own. The end icon (the
-     completion) is set from the model by EditorSurface. -->
+     layout); the button bar below brings its own. No end icon: nothing
+     completes (architect 2026-12-03). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
