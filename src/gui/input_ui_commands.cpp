@@ -129,7 +129,8 @@ void GuiInputHandler::on_ui_command(const GuiUiCommand& cmd) {
     // A LIST ROW'S TAP: the listing must be the one the row was shown in
     // (FolderOverlay::listing) and no question or progress page may stand
     // over it; then the row's tap, both halves (an inert row is no choice,
-    // the highlight seats on the row, the row opens).
+    // the highlight seats on the row where its owner seats one — never under
+    // the project picker, folder_overlay_highlight_row — the row opens).
     case Kind::RowTap: {
         if (!folder_overlay::stands(app) ||
             app.folder_overlay.listing != cmd.session)

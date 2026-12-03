@@ -26,8 +26,8 @@
 // the surfaces that show them (PlayerSurface.java, PickerSettingsSurface.java,
 // PresetsBpmSurface.java), and a row's tap comes back as the RowTap command
 // (GuiInputHandler::on_ui_command), whose two halves are the highlight's
-// seat on the row and the row's open (folder_overlay_highlight_row,
-// folder_overlay_open_row). Nothing of a list is painted on the canvas and
+// seat on the row (under every owner but the project picker) and the row's
+// open (folder_overlay_highlight_row, folder_overlay_open_row). Nothing of a list is painted on the canvas and
 // no press in the canvas reaches one. This header owns what is not pixels:
 // the highlight, its seat and its walk, which every content drives.
 //
@@ -67,7 +67,9 @@
 // folder just left by Up (GuiRenderPlayer::up), the preset whose pair is the
 // trim or the one just saved or named (open_trim_presets and its re-lists),
 // the settings row or BPM field just edited (the editor's return onto its
-// row), and the row the user tapped or walked to; every other open seats
+// row), and the row the user tapped or walked to — save under the project
+// picker, where the lit row is the open project and a tap never moves it
+// (architect 2026-12-02; folder_overlay_highlight_row); every other open seats
 // NONE (-1, highlight_row's own value of "none" on a non-empty listing as on
 // an empty one: set_highlight(-1)), and AFTER EVERY DELETE NO ROW IS LIT
 // (architect 2026-11-27: "None"; GuiRenderPlayer::delete_render,
@@ -80,7 +82,7 @@
 // THE CAR'S OWN ACTS, architect 2026-11-27).
 //
 // WHAT THE OPEN ACT MEANS IS THE OWNER'S (a tap highlights under every
-// owner): under the PLAYER an open enters a folder or plays a wav; under
+// owner but the project picker): under the PLAYER an open enters a folder or plays a wav; under
 // the PROJECT PICKER it reopens the row's project; under the SETTINGS PAGE
 // it closes the page and opens the settings editor on the row's key, its
 // text the key's value alone (architect 2026-11-19), whose commit and

@@ -5863,7 +5863,10 @@ void GuiInputHandler::open_project_commit(int index) {
     // redesign_button_enabled's head): the question stands over the list
     // and owns the keys and the pointer ahead of the picker's router and
     // veil, and its Cancel finds the picker as it stood, its highlight
-    // untouched. THE
+    // untouched: the lit row is still the open project's, since the tap
+    // that reached here seated nothing (folder_overlay_highlight_row's
+    // project picker arm, architect 2026-12-02), as every refusal above
+    // leaves the picker standing on the open project's row. THE
     // PICKER ENDS WITH ITS SESSION
     // WHEN THE REOPEN IS CERTAIN: a clean tab's immediate completion or the
     // question's Save / Discard asks the platform to stop run(), and the

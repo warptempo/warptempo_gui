@@ -1,11 +1,13 @@
 package com.warptempo.gui;
 
 import android.content.DialogInterface;
+import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.Button;
+import android.widget.Checkable;
 import android.widget.ListView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -44,9 +46,14 @@ import java.util.function.Consumer;
  * value; none where none is lit), its one button the overlay's Leave button,
  * whose word the model gives (Cancel). A row's tap is RowTap: the picker
  * reopens that project (or closes, on the open one), the value list commits
- * the value at once and the settings page comes back. The radio moves at the
- * tap, as a stock single-choice list's does, and the model's next lit row
- * then stands. A row hovers as a list's row (HoverLayer.rows).
+ * the value at once and the settings page comes back. THE CHECKED ROW IS THE
+ * MODEL'S, as a key's lamp is (UiHub's class comment): under the PICKER the
+ * radio stays on the open project at a tap (keepModelCheck: the brain's tap
+ * seats nothing there, GuiInputHandler::folder_overlay_highlight_row), and
+ * under a VALUE LIST the radio moves at the tap as a stock single-choice
+ * list's does, which is the model's row there too: the brain lights the
+ * tapped row and commits its value in the same act, and the next model
+ * closes the dialog. A row hovers as a list's row (HoverLayer.rows).
  *
  * <p>THE SETTINGS PAGE (OWNER_SETTINGS_PAGE) is a FULL-SCREEN DIALOG
  * (values/picker_settings.xml says whose recipe) holding a Material top bar
@@ -97,6 +104,8 @@ final class PickerSettingsSurface implements UiSurface {
     private int choiceOwner;
     private long choiceSession;
     private long choiceListing;
+    // The lit row of the model the dialog shows now (-1 for none).
+    private int choiceHighlight = -1;
 
     // THE SETTINGS PAGE's dialog and the session and Leave button of the
     // page model it shows now.
@@ -186,15 +195,8 @@ final class PickerSettingsSurface implements UiSurface {
             buildChoice(model, leave);
             return;
         }
-        final ListView list = choice.getListView();
-        final int checked = list.getCheckedItemPosition();
-        if (model.highlight != checked) {
-            if (model.highlight >= 0) {
-                list.setItemChecked(model.highlight, true);
-            } else if (checked >= 0) {
-                list.setItemChecked(checked, false);
-            }
-        }
+        choiceHighlight = model.highlight;
+        seatCheck(choice.getListView(), choiceHighlight);
         if (leave != null) {
             final Button button = choice.getButton(DialogInterface.BUTTON_NEGATIVE);
             button.setText(leave.word);
@@ -216,10 +218,18 @@ final class PickerSettingsSurface implements UiSurface {
                 model.owner == UiModels.Overlay.OWNER_PROJECT_PICKER
                         ? hub.activity().getString(R.string.picker_settings_picker_title)
                         : tappedName;
+        final boolean picker =
+                model.owner == UiModels.Overlay.OWNER_PROJECT_PICKER;
+        choiceHighlight = model.highlight;
         choice = new MaterialAlertDialogBuilder(hub.activity())
                 .setTitle(headline)
                 .setSingleChoiceItems(names, model.highlight,
-                        (dialog, row) -> UiCommands.rowTap(listing, row))
+                        (dialog, row) -> {
+                            UiCommands.rowTap(listing, row);
+                            if (picker) {
+                                keepModelCheck(((AlertDialog) dialog).getListView());
+                            }
+                        })
                 .setNegativeButton(leave.word, null)
                 .setOnCancelListener(
                         dialog -> UiCommands.overlayAct(session, act, false))
@@ -242,6 +252,63 @@ final class PickerSettingsSurface implements UiSurface {
         if (choice == null) return;
         choice.dismiss();
         choice = null;
+    }
+
+    // The list's check onto the model's lit row, or onto none. A change goes
+    // through AbsListView.setItemChecked, which asks a layout, where
+    // ListView.setupChild sets each row's Checkable from the list's states
+    // (clearChoices alone asks none).
+    private static void seatCheck(ListView list, int highlight) {
+        final int checked = list.getCheckedItemPosition();
+        if (highlight == checked) return;
+        if (highlight >= 0) {
+            list.setItemChecked(highlight, true);
+        } else {
+            list.setItemChecked(checked, false);
+        }
+    }
+
+    // THE PICKER'S CHECK STAYS THE MODEL'S AT A TAP (architect 2026-12-02:
+    // "Fix anything that's an out and out bug"; the lit row is the open
+    // project, folder_overlay.h's head, and the model is the whole truth of
+    // the check as it is of a key's lamp, UiHub's class comment). The stock
+    // list checks the tapped row BEFORE this listener runs
+    // (AbsListView.performItemClick, CHOICE_MODE_SINGLE: its check states,
+    // then updateOnScreenCheckedViews, then AdapterView.performItemClick,
+    // which reaches AppCompat's AlertController list listener and so this
+    // one), so the check goes back to the model's row in the same pass: the
+    // list's states (seatCheck), then the visible rows at once
+    // (Checkable.setChecked; the layout seatCheck asks would set them only
+    // after the radios began to move). THE ROWS' RADIOS ARE LANDED, NOT
+    // ANIMATED: the row's radio is the platform's animated selector
+    // (android:listChoiceIndicatorSingle, btn_radio_material_anim, the
+    // single-choice row's drawableStartCompat), whose
+    // AnimatedStateListDrawable.selectTransition starts a transition at the
+    // tap's check and, its transitions not reversible, answers the reseat by
+    // a second transition from the checked picture, so the tapped radio would
+    // paint filled; Drawable.jumpToCurrentState lands each radio on its state.
+    // Only the rows' compound drawables are jumped: the list-wide
+    // View.jumpDrawablesToCurrentState would also end the row's press ripple,
+    // and the press wave stays the stock one, whole.
+    private void keepModelCheck(ListView list) {
+        seatCheck(list, choiceHighlight);
+        final int first = list.getFirstVisiblePosition();
+        for (int i = 0; i < list.getChildCount(); ++i) {
+            final View child = list.getChildAt(i);
+            if (!(child instanceof Checkable)) continue;
+            ((Checkable) child).setChecked(list.isItemChecked(first + i));
+            if (child instanceof TextView) {
+                final TextView row = (TextView) child;
+                jump(row.getCompoundDrawables());
+                jump(row.getCompoundDrawablesRelative());
+            }
+        }
+    }
+
+    private static void jump(Drawable[] drawables) {
+        for (Drawable d : drawables) {
+            if (d != null) d.jumpToCurrentState();
+        }
     }
 
     // -- The settings page --------------------------------------------------

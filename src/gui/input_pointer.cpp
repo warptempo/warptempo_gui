@@ -2767,7 +2767,17 @@ void GuiInputHandler::run_pending_click_act(PendingClickAct press) {
 }
 
 // THE ROW TAP'S FIRST HALF: the highlight seats on the tapped row, the
-// list's own seat per content (the RowTap door, input_ui_commands.cpp).
+// list's own seat per content (the RowTap door, input_ui_commands.cpp) —
+// UNDER EVERY OWNER BUT THE PROJECT PICKER. THE PICKER'S LIT ROW IS THE OPEN
+// PROJECT AND A TAP NEVER MOVES IT (architect 2026-12-02: "Fix anything
+// that's an out and out bug"; a row is lit only where it reflects
+// something, folder_overlay.h's head): the picker's open seats it
+// (open_project_picker), and the tap's every outcome leaves the open project
+// the open one until the session ends — the open project's own row closes
+// the picker, a refusal cards with the picker standing, a reopen asks the
+// unsaved-work question whose Cancel finds the picker as it stood, and a
+// certain reopen ends the session with the picker in it (open_project_commit,
+// which takes the row's index and reads no seat).
 void GuiInputHandler::folder_overlay_highlight_row(int index) {
     switch (app.folder_overlay.owner) {
         case AppState::FolderOverlay::Owner::None:
@@ -2776,6 +2786,7 @@ void GuiInputHandler::folder_overlay_highlight_row(int index) {
             render_player.set_highlight(index);
             return;
         case AppState::FolderOverlay::Owner::ProjectPicker:
+            return;
         case AppState::FolderOverlay::Owner::SettingsPage:
         case AppState::FolderOverlay::Owner::ValueList:
         case AppState::FolderOverlay::Owner::TrimPresets:

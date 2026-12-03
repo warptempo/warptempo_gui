@@ -2832,8 +2832,10 @@ private:
     //   THE PICKER'S SHARED MACHINERY:
     //     picker_set_highlight / picker_move_highlight: the widget's two
     //       highlight mechanics (folder_overlay.h) with the picker's damage —
-    //       the row click's first half (folder_overlay_highlight_row's picker
-    //       arm) and the trim presets list's highlight pair's walk.
+    //       the row click's first half (folder_overlay_highlight_row's arm
+    //       for the settings page, the value list, the trim presets list and
+    //       the BPM form; the project picker's tap seats nothing) and the
+    //       trim presets list's highlight pair's walk.
     //     close_picker: THE ONE CLOSE BODY — the one button
     //       under the project picker (Cancel) and the settings page (Close;
     //       under a value list Cancel returns to the page,
@@ -3799,9 +3801,10 @@ private:
 
     // THE TWO HALVES OF A ROW'S TAP (the RowTap door, input_ui_commands.cpp),
     // FORKED ON THE OWNER and nowhere else: the highlight (under every owner
-    // — the picker has no field beside it) and the open act (the player
-    // enters a folder or plays a wav; the project picker reopens the row's
-    // project).
+    // but the project picker, whose lit row is the open project and which a
+    // tap never moves, the reason at the definition, input_pointer.cpp) and
+    // the open act (the player enters a folder or plays a wav; the project
+    // picker reopens the row's project).
     void folder_overlay_highlight_row(int index);
     void folder_overlay_open_row(int index);
 
