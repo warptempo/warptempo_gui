@@ -783,6 +783,7 @@ GuiCameraAct GuiInputHandler::begin_camera_act() {
     f.at_once_write  = false;
     GuiCameraAct a = seat_camera_landing(/*owe=*/true);
     a.picture = camera_picture(app, audio);
+    f.in_act  = true;
     return a;
 }
 
@@ -793,6 +794,7 @@ GuiCameraAct GuiInputHandler::begin_camera_act() {
 // stands at once and a flight standing has LANDED (the entry's seat).
 void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
     GuiCameraFlight& f = app.camera_flight;
+    f.in_act = false;
     const GuiCameraPose after = camera_pose(app);
     const bool moved = after != a.before;
     if (!a.flying && !moved) return;
@@ -818,6 +820,7 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
         // at-once move made of it) stands, and the frame owes its picture.
         f.live = false;
         f.spring.land(1.0);
+        f.landing_unpainted = true;
         viewport.owe_camera_frame();
         if (playback.is_playing()) playback.resync_predictor();
     }
@@ -905,17 +908,44 @@ void GuiInputHandler::place_camera_frame(double share) {
     viewport.owe_camera_frame();
 }
 
-// THE REST, OR A LANDING AT ONCE (the rule's 5): the landing written back
-// whole with its memory and its whole-song state, the frame's picture owed,
-// and the predictor re-anchored once during a play, as a fling's end does.
-void GuiInputHandler::land_camera_flight() {
-    GuiCameraFlight& f = app.camera_flight;
+// THE REST, OR A LANDING AT ONCE (the declaration, canvas_scroll.h): the
+// landing written back whole with its memory and its whole-song state, the
+// frame's picture owed, and the predictor re-anchored once during a play, as
+// a fling's end does.
+void land_camera_flight_now(Viewport& viewport) {
+    AppState&        app = viewport.app;
+    GuiCameraFlight& f   = app.camera_flight;
     f.live = false;
     f.spring.land(1.0);
     seat_camera_pose(app, f.to);
     active_view_state(app).whole_song_visible = f.whole_song;
+    f.landing_unpainted = true;
     viewport.owe_camera_frame();
-    if (playback.is_playing()) playback.resync_predictor();
+    if (viewport.playback.is_playing()) viewport.playback.resync_predictor();
+}
+
+// AN AT-ONCE MOVE OUTSIDE AN ACT LANDS THE FLIGHT FIRST (the declaration,
+// canvas_scroll.h; its seats named there).
+void land_camera_flight_ahead(Viewport& viewport) {
+    const GuiCameraFlight& f = viewport.app.camera_flight;
+    if (!f.live || f.in_act) return;
+    land_camera_flight_now(viewport);
+}
+
+// THE CAMERA A RIGHT-EDGE DECISION READS (the declaration, canvas_scroll.h).
+std::optional<GuiCameraBasis> camera_flight_deciding_basis(
+        const AppState& app, const GuiAudio& audio) {
+    const GuiCameraFlight& f = app.camera_flight;
+    if (!f.live && !(f.landing_unpainted && camera_pose(app) == f.to))
+        return std::nullopt;
+    const int w = waveform_area(app).w;
+    if (w <= 0) return std::nullopt;
+    const int64_t end = viewport_end_sample(
+        f.to.start,
+        samples_per_pixel_at(f.to.zoom_level, audio.working_column()), w);
+    return GuiCameraBasis{static_cast<double>(f.to.start),
+                          recovered_painter_spp(end - f.to.start, w),
+                          f.to.origin};
 }
 
 // STOPPED WHERE IT STANDS (the rule's 5; catch_canvas_scroll's call, every
@@ -942,21 +972,20 @@ bool GuiInputHandler::stop_camera_flight() {
 }
 
 // A WRITER OUTSIDE AN ACT MOVED THE CAMERA OR CHANGED THE PICTURE since the
-// last frame (the rule's 5: the A/B audition's legs, run from the tick, a
-// worker's completion): a camera moved ends the flight where that writer left
-// it, placing nothing, as a fling ends at another camera move; a picture
-// changed under the camera shown lands the flight, the landing being the
-// brain's camera (the tick's live-total backstop then re-validates it against
-// a domain the change moved). Returns whether it ended.
+// last frame, no seat having landed the flight first. NO ROAD OF GUI USE
+// REACHES IT: every camera or picture change is an act's (landed at its
+// entry, ended at its end) but the A/B audition's tick-driven legs, whose tab
+// switch and launch land the flight first (land_camera_flight_ahead's two
+// seats), and no worker's completion writes the camera or the live map. Were
+// one to, the flight ends where that writer left the camera, placing nothing
+// and seating no landing (a landing is its own picture's, and a changed
+// picture is not it), as a fling ends at another camera move. Returns whether
+// it ended.
 bool GuiInputHandler::camera_flight_overtaken() {
     GuiCameraFlight& f = app.camera_flight;
-    const bool camera_stands = camera_pose(app) == f.placed;
-    if (camera_stands && camera_picture(app, audio) == f.picture)
+    if (camera_pose(app) == f.placed &&
+        camera_picture(app, audio) == f.picture)
         return false;
-    if (camera_stands) {
-        land_camera_flight();
-        return true;
-    }
     f.live = false;
     f.spring.land(1.0);
     if (playback.is_playing()) playback.resync_predictor();
@@ -970,7 +999,7 @@ void GuiInputHandler::tick_camera_flight() {
     if (!app.camera_flight.live) return;
     if (camera_flight_overtaken()) return;
     if (canvas_scroll_veiled(app, audio, keyboard_modal_editor_active())) {
-        land_camera_flight();
+        land_camera_flight_now(viewport);
         return;
     }
     viewport.invalidate_waveform_area();
@@ -988,7 +1017,7 @@ void GuiInputHandler::step_camera_flight(int64_t frame_ns) {
     if (app.loading || audio.total_frames() <= 0 ||
         canvas_scroll_veiled(app, audio, keyboard_modal_editor_active()) ||
         !gui_animators_enabled()) {
-        land_camera_flight();
+        land_camera_flight_now(viewport);
         return;
     }
     const GuiCanvasScheme& theme = canvas_scheme();
@@ -997,7 +1026,7 @@ void GuiInputHandler::step_camera_flight(int64_t frame_ns) {
                                            theme.default_spatial_stiffness}))
         return;
     if (!f.spring.running) {
-        land_camera_flight();
+        land_camera_flight_now(viewport);
         return;
     }
     place_camera_frame(f.spring.value);

@@ -165,8 +165,10 @@
 //   R dB PER dB OF INPUT — at 2:1 every dB under the threshold becomes two —
 //   so Ratio 1 would be the identity. UNCAPPED: there is no floor, so a
 //   truly quiet column is drawn quiet, and a zero peak reads minus infinity,
-//   takes multiplier 0 and its column paints nothing (the painter's >=1px
-//   floor leaves it the centre row every silent column keeps). The
+//   takes multiplier 0 and its column paints nothing (the painter's floor,
+//   one subrow, a quarter of a device row before the grow,
+//   kWaveformFloorSubcells, render.h, leaves it the line every silent column
+//   keeps). The
 //   multiplier is 10^(-reduction / 20), stored as a float in [0, 1], so
 //   THE PAINTER DOES NO POW.
 //
@@ -214,7 +216,8 @@
 //   with THE FOREGROUND GAIN below folded in), linear IN SCALE between hops
 //   (waveform_inner_scale_at, the sibling of waveform_gain_at). THE
 //   PAINTER'S INNER BAR is raw x c x 1/2 x the expander's multiplier, the
-//   one clamp, the >=1px floor; with the expander on BOTH bars the gap
+//   one clamp, the one-subrow floor (kWaveformFloorSubcells); with the
+//   expander on BOTH bars the gap
 //   between them is g / (c x 1/2), a pure function of L, and since
 //   c x 1/2 <= 1/2 < 1 <= g the inner cannot exceed the outer in
 //   height about the centre row (a column wholly on one side of zero has its

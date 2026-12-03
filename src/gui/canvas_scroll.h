@@ -179,8 +179,10 @@
 #include "spring_physics.h"   // GuiSpring (GuiCameraFlight)
 
 #include <cstdint>
+#include <optional>
 
 struct AppState;
+struct Viewport;
 class GuiAudio;
 class GuiPlatform;
 class GuiPlayback;
@@ -383,7 +385,7 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // lattice, the chokepoint's compare, the hold it arms — so the landing is
 // byte for byte today's, and the act's end puts THE CAMERA SHOWN back into
 // the fields and holds the landing here (`to`). THE PROOF THAT EVERY DECISION
-// READS THE LANDING: the brain decides on the camera at three seats only —
+// READS THE LANDING: the brain decides on the camera at four seats only —
 //   (a) INSIDE AN ACT (the three hooks above): its entry SEATS THE LANDING
 //       (seat_camera_landing, canvas_scroll.cpp) — the live zoom_level,
 //       viewport_start_sample and viewport_lattice_origin, the chokepoint's
@@ -392,8 +394,10 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //       viewport mirror made cold (displayed_area_w 0, so item_viewport_basis
 //       reads the live fields, the landing; only a frame's promote warms the
 //       mirror, and no frame paints inside an act) — and owes the plate's
-//       rebuild, so the one reader that flushes it before a plate-basis read
-//       (run_waveform_lane_playhead_step) reads the landing's plate. The hold
+//       rebuild, so every in-act flush of it (Viewport::kick_waveform_sync's
+//       THE FLUSH: the playhead step's plate-basis read, the history lane's
+//       republish and the history view's selector arm) publishes the landing's
+//       plate to the reader after it. The hold
 //       posture, follow's suspension and FIT's stamp are the brain's own and
 //       stand as the acts leave them; no frame of the flight writes them. So
 //       an act pressed mid-flight decides as if the move had landed, and its
@@ -402,7 +406,15 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //       liveness through the settings text, PLAY's start gate under
 //       RESTRICT), under the same seat without the rebuild
 //       (land_camera_for_reading) and put back after;
-//   (c) NEVER IN THE CANVAS'S INPUT, which acts on the picture as painted:
+//   (c) IN A FRAME'S OWN DECISION, RESTRICT's stop at the window's right
+//       edge (main.cpp's pre_paint_advance): its edge is the landing's while
+//       the flight stands, and on the frames after a landing written back
+//       until the hook's flush has published the landing's plate
+//       (camera_flight_deciding_basis), the plate's basis otherwise — so on
+//       the flight's last frame it reads the landing, and on the frame after a
+//       contact stopped it, the plate last painted, which is the camera the
+//       contact left standing;
+//   (d) NEVER IN THE CANVAS'S INPUT, which acts on the picture as painted:
 //       its first contact stops the flight (5 below), and the brain then takes
 //       the camera shown.
 //
@@ -431,8 +443,12 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // The clamp is ours: a line of stock_deviations.md.)
 //
 // 4. IN FLIGHT. Stepped at each painting frame's own time in the pre-paint
-// hook with the canvas's other springs (step_camera_flight, after the fling's
-// step), its first frame recording the time and moving nothing (androidx's
+// hook with the canvas's other springs (step_camera_flight, AHEAD OF THE
+// FLING'S STEP, so that step's edge check finishes on the very frame an edge
+// whose wall this frame's camera has left, THE WALLS' rule above; with no
+// flight the step returns at its first test and the fling's and the stretch's
+// frames are their own), its first frame recording the time and moving
+// nothing (androidx's
 // doAnimationFrame); while it lives the tick declares the scrolling rows'
 // damage (tick_camera_flight), which invites each frame. Every moving frame
 // is placed as a fling's is: the chokepoint, the plate's synchronous rebuild
@@ -461,19 +477,24 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // never moves under a contact and the brain's camera becomes the one shown:
 // the chokepoint's rule for a changed camera then puts the hold out and
 // suspends follow, and a whole-song state stands only where the level shown is
-// the landing's (catch_canvas_scroll). A WRITER OUTSIDE AN ACT (the A/B
-// audition's tick-driven legs, a worker's completion) moving the camera ends
-// it where that writer leaves it, a fling's rule, and one changing the
-// picture under the camera shown lands it (camera_flight_overtaken). AN ACT
+// the landing's (catch_canvas_scroll). AN AT-ONCE MOVE OUTSIDE AN ACT LANDS IT
+// FIRST: the A/B audition's legs, run from the tick, take their camera
+// through the tab's stash (its switch-back) and the launch's page-in (its
+// bounded plays), and each lands a standing flight before it reads or parks
+// a camera (land_camera_flight_ahead, its two seats); no other road outside
+// the three hooks writes the camera or the picture while a flight can stand
+// (a worker's completion writes neither; FOLLOW's scroll is paused), and a
+// writer that did would end it where it left the camera
+// (camera_flight_overtaken, no landing seated over another picture). AN ACT
 // MID-FLIGHT decides on the landing (1), then: a move that flies RETARGETS
 // from the picture as shown toward its own landing — carrying the motion's
 // velocity, in frames a second, where both moves are scrolls at one level,
 // and from rest where either zooms —; a move at once LANDS THE FLIGHT FIRST
 // (the entry's seat) and does what it does today; an act that moves no
-// camera leaves the flight running. A FLING
-// LIVE AT A KEY'S MOVE ENDS (another camera move ends a fling) and the spring
-// starts from the camera it left; a stretch then follows its own rule, gone
-// at the frame whose camera leaves its wall.
+// camera leaves the flight running. A FLING LIVE AT A KEY'S MOVE ENDS
+// (another camera move ends a fling) and the spring starts from the camera
+// it left; a stretch then follows its own rule, gone on the frame whose
+// camera leaves its wall (4).
 // THE PLAYHEAD, THE SELECTION AND EVERY MARK MOVE AT ONCE: the act's state
 // lands at its instant, a play it starts starts at once, and the marks stand
 // at their exact places on the moving picture.
@@ -509,6 +530,15 @@ struct GuiCameraFlight {
     // (the rule's WHICH MOVES); a writer outside an act raises them unread.
     bool          animated_write = false;
     bool          at_once_write  = false;
+    // INSIDE AN ACT (begin_camera_act to end_camera_act): the landing is
+    // seated, so an at-once writer's landing ahead (land_camera_flight_ahead)
+    // has nothing to do.
+    bool          in_act = false;
+    // THE LANDING WRITTEN BACK AND NOT YET PAINTED (land_camera_flight_now),
+    // lowered by the pre-paint hook once its flush has published the landing's
+    // plate: until then the plate's basis is a camera the brain has left
+    // (camera_flight_deciding_basis).
+    bool          landing_unpainted = false;
 };
 
 // WHAT AN ACT'S ENTRY KEPT (begin_camera_act, read by end_camera_act): the
@@ -524,3 +554,36 @@ struct GuiCameraAct {
     int              displayed_area_w   = 0;
     int64_t          displayed_origin   = 0;
 };
+
+// THE LANDING WRITTEN BACK AT ONCE (the rule's 5): the landing and its memory
+// into the live fields, its whole-song state on the tab, the frame's picture
+// owed and the predictor re-anchored during a play — the flight's rest, a page
+// over the lanes, and an at-once move arriving outside an act. Defined in
+// canvas_scroll.cpp.
+void land_camera_flight_now(Viewport& viewport);
+
+// AN AT-ONCE MOVE OUTSIDE AN ACT LANDS THE FLIGHT FIRST (the rule's 5): with a
+// flight standing and no act's seat over it, the landing written back
+// (land_camera_flight_now) before the caller reads or parks a camera; nothing
+// otherwise. Its two seats are the roads such a move can take outside the
+// three hooks: the tab's stash (GuiActiveViews::refresh_active_tab_view_from_app,
+// every tab switch's first step — the A/B audition's switch-back from the tick)
+// and the launch's page-in (Viewport::follow_scroll_if_needed — the
+// audition's bounded launch from the tick).
+void land_camera_flight_ahead(Viewport& viewport);
+
+// THE CAMERA A RIGHT-EDGE DECISION OF A FRAME READS (the rule's 1 (c)): the
+// landing's basis — its start, the painted step the plate would carry at its
+// level (recovered_painter_spp over viewport_end_sample, the plate's own
+// arithmetic) and its lattice origin — while a flight stands, and on the
+// frames after its landing until the pre-paint hook's flush has published
+// the landing's plate, so long as the live camera is still that landing;
+// nothing otherwise, the caller then reading the plate's basis as it always
+// has. Its one reader is RESTRICT's stop (main.cpp's pre_paint_advance).
+struct GuiCameraBasis {
+    double  vp_start       = 0.0;
+    double  spp            = 0.0;
+    int64_t lattice_origin = 0;
+};
+std::optional<GuiCameraBasis> camera_flight_deciding_basis(
+    const AppState& app, const GuiAudio& audio);

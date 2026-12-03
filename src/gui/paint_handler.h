@@ -517,11 +517,16 @@ struct FlagCache {
     //     every list build, not from anything this rebuild stages, so a
     //     frame can draw a geometry no rebuild has compared — a frame served
     //     between a write and the tick's rebuild, or the frame that promotes
-    //     a changed item map — over part of the canvas only;
-    //     `band_drawn_undeclared` is raised by the list build that does
+    //     a changed item map. Every frame is drawn whole and swapped plain
+    //     (GuiGlCanvas::present_frame), so the screen never holds two
+    //     geometries; what such a frame leaves is a picture neither record
+    //     names, and a rebuild whose two records agree would then declare
+    //     nothing and invite no frame to replace it.
+    //     `band_drawn_undeclared` is raised by the list build that drew it
     //     (paint_phase_reset_lead_in_band; build_canvas_list's arm without
-    //     audio), and while it stands the screen may hold two geometries, so
-    //     the next rebuild declares the whole area and puts it out.
+    //     audio), and while it stands the next rebuild that runs declares the
+    //     whole area — conservative wide damage, which invites the frame that
+    //     draws the newest band — and puts it out.
     //   `damage_scratch` — the rects a rebuild is about to declare, kept
     //     across rebuilds for its capacity; `hover_damage_scratch` the
     //     lanes' comparator's two roads' (GuiPaintHandler::damage_lane_hovers,

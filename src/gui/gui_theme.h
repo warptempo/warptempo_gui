@@ -255,9 +255,12 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         .waveform_ink = s[R::Secondary],
         // MAGNIFY'S INNER BAR, THE CORE (waveform_plate_inks; architect
         // 2026-11-04, again 2026-12-03, render.h's THE CORE):
-        // colorOnSecondary — it is always drawn on the outer bar, which is
+        // colorOnSecondary — it is drawn over the outer bar, which is
         // secondary, and onSecondary is the role Material gives a mark on
-        // secondary.
+        // secondary; where a column stands wholly on one side of the channel's
+        // zero the core can reach past the outer onto the ground (the one-sided
+        // column, render_waveform_columns' declaration; the core program
+        // draws the union, kListCoreFragmentShader).
         .waveform_core = s[R::OnSecondary],
         // A MARKER IS A FLAG, ITS SELECTION MATERIAL'S FILLED TOGGLE BY THE
         // SPEC'S OWN ROLES (architect 2026-12-03: "just use the spec and let

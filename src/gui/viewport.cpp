@@ -1252,6 +1252,11 @@ void Viewport::hold_subject_column_after_nudge(double prior_x) {
 // (AppState::follow_suspended). The HOLD posture stays out — a page is a
 // camera move not on the subject a centring asked to keep.
 void Viewport::follow_scroll_if_needed() {
+    // THE PAGE-IN READS THE BRAIN'S CAMERA: a key's camera in flight outside
+    // an act (the A/B audition's bounded launch, run from the tick) is landed
+    // first (land_camera_flight_ahead, canvas_scroll.h; inside an act the
+    // landing is already seated and this does nothing).
+    land_camera_flight_ahead(*this);
     const int64_t visible = samples_visible(app, audio);
     if (visible <= 0) return;
     const GuiRect area = waveform_area(app);

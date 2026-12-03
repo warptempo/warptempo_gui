@@ -26,6 +26,12 @@
 // zoom / playhead. Shared by the tab switch (pre-flip) and Ctrl+S (pre-write)
 // so "remembered spot" semantics stay consistent between the two paths.
 void GuiActiveViews::refresh_active_tab_view_from_app() {
+    // THE STASH PARKS THE BRAIN'S CAMERA: a key's camera in flight outside an
+    // act (the A/B audition's switch-back, run from the tick) is landed first,
+    // so the tab keeps the landing and its whole-song state, never a frame of
+    // the flight (land_camera_flight_ahead, canvas_scroll.h; inside an act the
+    // landing is already seated and this does nothing).
+    land_camera_flight_ahead(viewport);
     ViewState& t = (app.active_tab_view == 'B') ? app.tab_b : app.tab_a;
     t.viewport_start_sample = app.viewport_start_sample;
     // The camera's lattice origin parks beside its start, with the start and

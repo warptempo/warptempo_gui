@@ -527,8 +527,10 @@ void release_surface(Bridge& b) {
 // ARGB int to its sRGB word (the alpha byte is dropped: a scheme role is
 // opaque, and the scrim's and the text highlight's strengths cross as their
 // own opacities), the
-// opacities and the spring's two numbers as sent, stored once
-// on this thread before the loop thread is created.
+// opacities, the two springs' four numbers (the fast spatial pair, then the
+// default spatial pair, each its damping and its stiffness) and the text
+// highlight's opacity as sent, stored once on this thread before the loop
+// thread is created.
 extern "C" JNIEXPORT void JNICALL
 Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
                                                        jclass /*clazz*/,

@@ -156,8 +156,8 @@ static_assert(kCompressorRatio >= 1.0, "the compressor never expands");
 // THE FOREGROUND GAIN (waveform_gain.h owns the stage), architect 2026-09-27,
 // settled by eye on the laptop at the close of the inner bar's second tuning
 // phase: a FLAT LINEAR multiplier on the inner bar alone, folded into every
-// hop's inner scale. Drawn as an outline over the outer's own ink, the inner
-// at unit gain sat too close to the lane top in the tuttis; the architect
+// hop's inner scale. Drawn then as an outline over the outer's own ink, the
+// inner at unit gain sat too close to the lane top in the tuttis; the architect
 // picked -6.02 dB by eye and asked for the "actual half", so it is written as
 // exactly 0.5 and never as a decibel power — the multiply below is exact.
 // Under 1, so the inner's scale (c x 1/2 <= 1/2 < 1 <= g) never exceeds the
@@ -165,8 +165,8 @@ static_assert(kCompressorRatio >= 1.0, "the compressor never expands");
 // centre row (render_waveform_columns' declaration records the one-sided column) —
 // and, the raw peaks being at most 1 and the compressor's scale and the
 // expander's multiplier at most 1, no inner tip reaches full scale: the inner
-// bar is never clipped at the lane's edge, which is why its outline has no
-// open end (render_waveform_columns).
+// bar, the core's solid fill (kListCoreFragmentShader, gl_canvas.cpp), is
+// never clipped at the channel band's edge (render_waveform_columns).
 constexpr double kForegroundGain = 0.5;
 static_assert(kForegroundGain > 0.0 && kForegroundGain < 1.0 &&
                   kForegroundGain <= kGainMin,

@@ -1148,8 +1148,8 @@ struct GuiInputHandler {
     //     veil lands it, and while it flies the damage that invites the next
     //     frame;
     //   * step_camera_flight — the pre-paint hook's, at the frame's own time
-    //     `frame_ns` (0: now), after the fling's step: the share stepped and
-    //     the camera placed, or landed.
+    //     `frame_ns` (0: now), ahead of the fling's step: the share stepped
+    //     and the camera placed, or landed.
     GuiCameraAct begin_camera_act();
     void         end_camera_act(const GuiCameraAct& act);
     GuiCameraAct land_camera_for_reading();
@@ -2040,14 +2040,15 @@ private:
     // THE CAMERA IN FLIGHT'S OWN STEPS (canvas_scroll.h's THE CAMERA IN
     // FLIGHT; the bodies in canvas_scroll.cpp, each stating its own part):
     // the landing seated for a decision (`owe` the plate's rebuild beside it,
-    // an act's), a flight begun or retargeted, one frame placed, the landing
-    // written back, the flight stopped where it stands under a contact, and
-    // the test for a writer outside an act having moved the camera.
+    // an act's), a flight begun or retargeted, one frame placed, the flight
+    // stopped where it stands under a contact, and the test for a writer
+    // outside an act having moved the camera (the landing written back is a
+    // free function, land_camera_flight_now, for the seats outside this
+    // class).
     GuiCameraAct seat_camera_landing(bool owe);
     void         fly_camera(const GuiCameraPose& shown,
                             const GuiCameraPose& landing, bool was_flying);
     void         place_camera_frame(double share);
-    void         land_camera_flight();
     bool         stop_camera_flight();
     bool         camera_flight_overtaken();
 

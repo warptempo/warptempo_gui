@@ -2225,8 +2225,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // PLATE basis, not live: the scanner's pixels are plate-registered
             // (paint_scanner), so its damage resolves there too — the rule and
             // the per-site shape table live at playhead_pixel_x, app_state.h.
-            // NARROW is mandatory here (this fires about four times per
-            // painted frame while playing),
+            // NARROW is mandatory here (this fires about six to seven times
+            // per painted frame while playing, a 5 ms tick at the 33.3 ms
+            // beat),
             // and this lambda's scope reaches paint_handler, so the site takes
             // the narrow-on-plate shape rather than widening: THE SCANNER'S
             // OWN RECT (architect 2026-11-16, the beats;
@@ -2408,24 +2409,28 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         const bool seek_frame = playback_lifecycle.seek_frame_owed;
         playback_lifecycle.seek_frame_owed = false;
 
+        // A KEY'S CAMERA IN FLIGHT AT THIS FRAME'S OWN TIME (architect
+        // 2026-12-03; GuiInputHandler::step_camera_flight, canvas_scroll.h's
+        // THE CAMERA IN FLIGHT): the share stepped to the vsync's time of the
+        // frame this hook precedes and the camera placed, ahead of every
+        // return below and of the scanner's advance and the follow scroll,
+        // which read the camera it leaves — AND AHEAD OF THE FLING'S STEP, so
+        // that step's edge check finishes, on this very frame, an edge whose
+        // wall this frame's camera has left (canvas_scroll.h's THE WALLS). A
+        // flight and a fling never stand together (the flight's start ends a
+        // fling, a contact's down ends both), and with no flight standing the
+        // step returns at its first test, so the fling's and the stretch's
+        // own frames are what they are without it.
+        input_handler.step_camera_flight(gui.painting_vsync_frame_ns());
         // THE WAVEFORM'S FLING AND STRETCH AT THIS FRAME'S OWN TIME
         // (architect 2026-11-29; GuiInputHandler::step_canvas_scroll,
         // canvas_scroll.h): the fling's place and the edges' springs at the
-        // time of the vsync whose frame this hook precedes (the scanner's
-        // rule, below), and the frame's stretch for the GL canvas — ahead of
-        // every return below (a fling runs with or without a play, and a
-        // still canvas still owes the frame a stretch of 0) and ahead of the
-        // scanner's advance and the follow scroll, which read the camera it
-        // leaves.
+        // same vsync's time (the scanner's rule, below), and the frame's
+        // stretch for the GL canvas — ahead of every return below (a fling
+        // runs with or without a play, and a still canvas still owes the
+        // frame a stretch of 0) and ahead of the scanner's advance and the
+        // follow scroll, which read the camera it leaves.
         input_handler.step_canvas_scroll(gui.painting_vsync_frame_ns());
-        // A KEY'S CAMERA IN FLIGHT AT THIS FRAME'S OWN TIME (architect
-        // 2026-12-03; GuiInputHandler::step_camera_flight, canvas_scroll.h's
-        // THE CAMERA IN FLIGHT): the share stepped to the same vsync's time
-        // and the camera placed, ahead of every return below and of the
-        // scanner's advance and the follow scroll, which read the camera it
-        // leaves; a flight and a fling never stand together (the flight's
-        // start ends a fling, a contact's down ends both).
-        input_handler.step_camera_flight(gui.painting_vsync_frame_ns());
         // THE MAGNIFICATION'S SPRING AT THIS FRAME'S OWN TIME (architect
         // 2026-12-02; GuiInputHandler::step_magnify_spring, AppState::
         // magnify_spring): the share stepped to the same vsync's time, and
@@ -2527,25 +2532,30 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         const GuiPaintHandler::PlateViewportBasis pb =
             paint_handler.plate_viewport_basis();
         const int64_t pb_vp = static_cast<int64_t>(pb.vp_start);
-        // OLD PLACE, DERIVED — never stashed. The plate basis IS the answer by construction: paint_scanner
-        // draws the scanner through this same basis, so scanner_exact_x against it,
-        // read with the still-current playhead_scanner_precise (the last painted
-        // continuous position), names exactly the place the last paint put the
-        // line at — the very double the painter spanned, so the rect is the
-        // painted line's own cells. A stash could only be WORSE — captured on
-        // the LIVE viewport, which parts company with the plate during every
-        // async publish window (resize, load, preview-driven total drift).
-        // Nor is a stash needed: every viewport mutator that could reflow the
-        // scanner's place pairs its write with full waveform-area damage AND a
-        // synchronous plate rebuild (kick_waveform_sync, which damages the
-        // viewport's lanes through the waveform's bottom itself), and a
-        // plate's publication — the one writer of this basis — damages them
-        // too, so the old
-        // line is erased wholesale in the
-        // mutating frame and this narrow pair only ever has to cover the ordinary
-        // per-frame advance (the launch's seed and the stop's teardown, the
-        // scanner's two other place changes, declare their own places,
-        // Viewport::invalidate_standing_scanner).
+        // OLD PLACE, DERIVED — never stashed. The plate basis is the one
+        // paint_scanner draws the scanner through, and THE PLATE READ HERE IS
+        // THE ONE PUBLISHED LAST — by the last frame's flush, or by a flush an
+        // event of this pass ran (an act's plate-basis reader, which then owes
+        // the frame nothing more) — so on a frame whose camera stands,
+        // scanner_exact_x against it, read with the still-current
+        // playhead_scanner_precise (the last painted continuous position),
+        // names exactly the place the last paint put the line at, and the
+        // rect is the painted line's own cells. ON A FRAME WHOSE CAMERA
+        // MOVES — a key's camera in flight or a fling placed in the steps
+        // above, FOLLOW's scroll below, an act's write — the mover has
+        // written the live camera and OWED the rebuild that this hook's flush
+        // pays after the advance: the basis here is then the plate the frame
+        // replaces, this narrow pair a place on it, and the mover's own full
+        // waveform-area damage (invalidate_waveform_area beside every owed
+        // rebuild, kick_waveform_sync's and owe_camera_frame's, and a plate's
+        // publication damaging the same) covers the line's old place and its
+        // new one on the rebuilt plate. A stash could only be WORSE —
+        // captured on the LIVE viewport, which parts company with the plate
+        // during every async publish window (resize, load, preview-driven
+        // total drift). So this narrow pair only ever has to cover the
+        // ordinary per-frame advance (the launch's seed and the stop's
+        // teardown, the scanner's two other place changes, declare their own
+        // places, Viewport::invalidate_standing_scanner).
         const double old_x = scanner_exact_x(app, pb_vp, pb.spp,
                                              pb.lattice_origin);
         // Advance both fields: the integer sample (domain / change-detection)
@@ -2571,7 +2581,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // (kViewportEdgeMarginFraction). ON SCREEN IS AS PAINTED: the column
         // is displayed_column_at's one rounding of the continuous position
         // the line is drawn from (scanner_pixel_x), on the PLATE basis and
-        // its lattice origin it is drawn through (the lattice's own index,
+        // its lattice origin it is drawn through (the landing's while a key's
+        // camera flies, below) (the lattice's own index,
         // the line's column), against the waveform area's width the line is
         // clipped to — so the play stops at the first frame whose line would
         // no longer show, the scanner then up to one frame's advance past the
@@ -2589,15 +2600,29 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // stretch again unless the camera has moved. The return skips the
         // follow scroll below, which the radio has put out anyway (follow
         // dark while RESTRICT is lit).
+        // THE EDGE IS THE BRAIN'S CAMERA (canvas_scroll.h's THE CAMERA IN
+        // FLIGHT, 1 (c)): while a key's camera flies, and on the frames after
+        // its landing until this hook's flush publishes the landing's plate,
+        // the landing's (camera_flight_deciding_basis) — the window the act
+        // that moved it decided on, so a play stops at the edge the landing
+        // has, never at a frame of the flight's; with no flight, the plate's
+        // basis above, as painted.
+        GuiPaintHandler::PlateViewportBasis edge = pb;
+        if (const std::optional<GuiCameraBasis> landing =
+                camera_flight_deciding_basis(app, audio)) {
+            edge.vp_start       = landing->vp_start;
+            edge.spp            = landing->spp;
+            edge.lattice_origin = landing->lattice_origin;
+        }
         if (app.restrict && playback_lifecycle.restrictable_play &&
-            pb.spp > 0.0) {
+            edge.spp > 0.0) {
             const int    w    = waveform_area(app).w;
             const double scan = app.playhead_scanner_precise;
             if (w > 0 &&
-                !displayed_frame_on_screen(scan, pb.vp_start, pb.spp,
-                                           pb.lattice_origin, w) &&
-                displayed_column_at(scan, pb.vp_start, pb.spp,
-                                    pb.lattice_origin) >= w) {
+                !displayed_frame_on_screen(scan, edge.vp_start, edge.spp,
+                                           edge.lattice_origin, w) &&
+                displayed_column_at(scan, edge.vp_start, edge.spp,
+                                    edge.lattice_origin) >= w) {
                 playback_lifecycle.stop_playback_if_playing();
                 return;
             }
@@ -2668,6 +2693,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // scanner's narrow damage above resolved on the plate it replaces,
         // and the rebuild's full rect covers both of its places.
         paint_handler.flush_owed_waveform_rebuild();
+        // THE LANDING IS PAINTED NOW (GuiCameraFlight::landing_unpainted,
+        // canvas_scroll.h): a landing written back owed the rebuild just
+        // paid, so the plate's basis is the landing's from here on.
+        app.camera_flight.landing_unpainted = false;
         // THE FLAG CACHE'S CHECK, ONCE A FRAME, AFTER THE OWED REBUILD
         // (architect 2026-12-03, the playhead's flag): a cursor written by
         // an event of this pass (a select's land, a tap's placement, the
