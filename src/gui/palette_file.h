@@ -22,7 +22,8 @@
 // LANE'S first (the body tone, the ruler's dots and digits, the lane's
 // ground, the score's pane; materials.h's head), THE PROGRAM'S after them
 // (the canvas, the markers' flags in their three looks — each its fill, its
-// hover and its text, a stem wearing its flag's fill — the lead-in ring,
+// hovered, pressed and dragged fills and its text, a stem wearing its flag's
+// fill — the lead-in ring,
 // the playhead's head and stem, the hover line, the scanner, the sweep
 // highlight, the trim's scrim), and the erase's `face` —
 // so every painter
@@ -60,15 +61,25 @@ inline constexpr GuiPaletteFill kGuiPaletteFill[] = {
     {&GuiPalette::waveform_canvas, &GuiThemeTones::waveform_canvas},
     {&GuiPalette::flag_fill,       &GuiThemeTones::flag_fill},
     {&GuiPalette::flag_hover,      &GuiThemeTones::flag_hover},
+    {&GuiPalette::flag_pressed,    &GuiThemeTones::flag_pressed},
+    {&GuiPalette::flag_dragged,    &GuiThemeTones::flag_dragged},
     {&GuiPalette::flag_text,       &GuiThemeTones::flag_text},
     {&GuiPalette::flag_text_inert, &GuiThemeTones::flag_text_inert},
     {&GuiPalette::flag_selected_fill,  &GuiThemeTones::flag_selected_fill},
     {&GuiPalette::flag_selected_hover, &GuiThemeTones::flag_selected_hover},
+    {&GuiPalette::flag_selected_pressed,
+     &GuiThemeTones::flag_selected_pressed},
+    {&GuiPalette::flag_selected_dragged,
+     &GuiThemeTones::flag_selected_dragged},
     {&GuiPalette::flag_selected_text,  &GuiThemeTones::flag_selected_text},
     {&GuiPalette::flag_selected_text_inert,
      &GuiThemeTones::flag_selected_text_inert},
     {&GuiPalette::flag_disabled_fill,  &GuiThemeTones::flag_disabled_fill},
     {&GuiPalette::flag_disabled_hover, &GuiThemeTones::flag_disabled_hover},
+    {&GuiPalette::flag_disabled_pressed,
+     &GuiThemeTones::flag_disabled_pressed},
+    {&GuiPalette::flag_disabled_dragged,
+     &GuiThemeTones::flag_disabled_dragged},
     {&GuiPalette::flag_disabled_text,  &GuiThemeTones::flag_disabled_text},
     {&GuiPalette::lead_in_ring,    &GuiThemeTones::lead_in_ring},
     {&GuiPalette::playhead_head,   &GuiThemeTones::playhead_head},

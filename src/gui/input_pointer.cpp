@@ -2548,6 +2548,9 @@ void GuiInputHandler::run_marker_click_act(int hit, const GuiPointerPlace& at,
     // plain press falls straight through, so a cell keeps its select, its
     // address and its land.
     if (toggle && cell != MarkerCell::Payload) return;
+    // THE FLAG SHOWS PRESSED from here, every arm of the press that acts
+    // (AppState::FaceFades' THE HELD FLAG; architect 2026-12-03).
+    hold_flag_at(at);
     // THE PLAIN ARM IS ITS OWN BODY (run_marker_plain_select, 2026-09-14,
     // above — the stop, the single-select, the land and the addressed cell);
     // the toggle arm keeps the same four clauses here.
@@ -3834,6 +3837,10 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
     // release (the release reads up), so the hovers' gate may admit again
     // (AppState::pointer_button_held).
     app.pointer_button_held = mods.primary_button_held;
+    // THE HELD FLAG LETS GO AT THE LIFT (AppState::FaceFades' THE HELD
+    // FLAG), ahead of every act the lift runs, so a rebuild the lift
+    // kicks paints the flag at rest.
+    settle_held_flag();
     // THE MODALS' VEIL, the press's mirror: under a question or the
     // progress page every lift is consumed.
     if (app.prompt.active || app.batch_progress.active) return;
@@ -4262,9 +4269,37 @@ void GuiInputHandler::set_hover_line(AppState::HoverLine::Place place) {
 // no cue the cache shows (the rebuild that took the cue away painted the
 // whole surface without it), and the lanes' at-rest exit cannot skip a cue
 // still painted lit, its count (cue_pass_hovered_cues) holding it.
+// THE HELD FLAG'S PRESS (the declaration; AppState::FaceFades' THE HELD
+// FLAG): the flag the press's own walk finds at the pointer's real place,
+// held PRESSED at once — a press that reached here acts on that flag.
+void GuiInputHandler::hold_flag_at(const GuiPointerPlace& at) {
+    const FlagHitRect* r = hit_test_flag_rect(app, at.rx, at.ry);
+    if (r == nullptr || r->marker_index < 0) return;
+    app.face_fades.held      = AppState::FaceFades::Face::marker(r->key);
+    app.face_fades.held_look = FlagHold::Pressed;
+}
+
+// THE HELD FLAG'S SETTLE (the declaration): gone once no contact is held
+// (the lift, or a hard end of the touch stream, writes the held bit), else
+// DRAGGED while the marker drag or the value drag stands (each begins on
+// the held flag's own marker, the press's), else as it stands. Stored
+// state alone; the lanes' comparator damages its change.
+void GuiInputHandler::settle_held_flag() {
+    AppState::FaceFades& h = app.face_fades;
+    if (h.held.none()) return;
+    if (!app.pointer_button_held) {
+        h.held      = AppState::FaceFades::Face{};
+        h.held_look = FlagHold::None;
+        return;
+    }
+    if (app.drag.active || app.value_drag.active)
+        h.held_look = FlagHold::Dragged;
+}
+
 void GuiInputHandler::settle_face_fades() {
     using FaceFades = AppState::FaceFades;
     FaceFades& h = app.face_fades;
+    settle_held_flag();
     std::erase_if(h.records, [&](const FaceFades::Record& r) {
         // AT REST (landed there and not the hovered face: a resting marker
         // holds no record), or a marker whose cue the lane no longer lays
@@ -4671,7 +4706,9 @@ bool GuiInputHandler::handle_history_mode_press(
                 // become — nothing in this mode drags a marker and the flag
                 // box claims the press whole — so its identity is certain):
                 // the toggle, the focus move and the land run HERE, on the
-                // live hit.
+                // live hit, the item showing pressed (AppState::FaceFades'
+                // THE HELD FLAG).
+                hold_flag_at(at);
                 select_history_diff_flags_modified(hit);
             }
         }
@@ -4741,6 +4778,8 @@ bool GuiInputHandler::handle_history_mode_press(
             // here. THE EMPTY-LANE STRETCH IS UNTOUCHED, the lamp governing
             // FLAG presses alone as it does on the live lane
             // (AppState::add_to_selection's scope rule).
+            // THE ITEM SHOWS PRESSED (AppState::FaceFades' THE HELD FLAG).
+            hold_flag_at(at);
             if (app.add_to_selection)
                 select_history_diff_flags_modified(hit);
             else

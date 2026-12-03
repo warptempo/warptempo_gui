@@ -1138,14 +1138,16 @@ static double flag_label_advance(const double (&w)[3],
 enum class GuiFlagSide { Live, Added, Removed, Changed };
 
 // The resolved paint of ONE flag (the palette block's marker-lane paragraph,
-// render.h, owns the look): ITS FILL and the fill's hovered tone (the far end
-// of its mix under the hovering pen, StampTone), its text's ink and an INERT
-// segment's, whether it is SELECTED — its three round corners squared and
+// render.h, owns the look): ITS FILL, the fill's hovered tone (the far end
+// of its mix under the hovering pen, StampTone) and its pressed and dragged
+// tones (a contact's hold, FlagHold), its text's ink and an INERT segment's, whether it is SELECTED — its three round corners squared and
 // its stem published (MarkerStem: the stem is the selection's) — and
 // whether its label is STRUCK (show_flag_label's bar).
 struct FlagFace {
     GuiColor fill;
     GuiColor hover_fill;
+    GuiColor pressed_fill;
+    GuiColor dragged_fill;
     GuiColor ink;
     GuiColor inert_ink;
     bool     selected;
@@ -1157,8 +1159,8 @@ struct FlagFace {
 // FLAG, ITS SELECTION MATERIAL'S FILLED TOGGLE BY THE SPEC'S OWN ROLES —
 // "just use the spec and let samsung fill in their palette"; the roles and
 // the spec's tokens at canvas_tones_from_scheme, gui_theme.h).
-// THE TABLE (the look's fill, its hovered fill and its ink in the palette's
-// three looks; "stem" the publication of the flag's stem entry, MarkerStem,
+// THE TABLE (the look's fill, its hovered, pressed and dragged fills and its
+// ink in the palette's three looks; "stem" the publication of the flag's stem entry, MarkerStem,
 // with its selected shape; "strike" the label's bar):
 //   side      flag        look      stem      strike
 //   LIVE      ENABLED     plain     -         `strike`
@@ -1230,15 +1232,27 @@ struct FlagFace {
 // layer acts on a container, and text keeps its color. A DISABLED MARKER
 // HOVERS TOO (architect 2026-11-21: "our disabled marker means that it's
 // ignored by the parser, but otherwise fully clickable and actionable").
+// PRESSED AND DRAGGED ARE MATERIAL'S STATE LAYERS TOO (architect 2026-12-03:
+// "hover, pressed, dragged are Material's state layers (8, 10, 16 % of the
+// content's color over the container); pressed and dragged also square the
+// corners"; AppState::FaceFades' THE HELD FLAG): every look's pressed and
+// dragged fills are its content's color at the press's and the drag's
+// opacity over its fill (gui_theme.h), on the whole flag and its stem, the
+// label keeping its ink; they land AT ONCE, no fade, and a held flag's three
+// round corners take the PRESSED SHAPE whatever its selection (render.h's
+// kFlagPressedCornerU; flag_radii).
 FlagFace resolve_flag_face(GuiFlagSide side, bool disabled, bool strike,
                            bool selected) {
     const GuiPalette& p = palette();
-    const FlagFace plain{p.flag_fill, p.flag_hover, p.flag_text,
-                         p.flag_text_inert, false, false};
+    const FlagFace plain{p.flag_fill, p.flag_hover, p.flag_pressed,
+                         p.flag_dragged, p.flag_text, p.flag_text_inert,
+                         false, false};
     const FlagFace chosen{p.flag_selected_fill, p.flag_selected_hover,
+                          p.flag_selected_pressed, p.flag_selected_dragged,
                           p.flag_selected_text, p.flag_selected_text_inert,
                           true, false};
     const FlagFace off{p.flag_disabled_fill, p.flag_disabled_hover,
+                       p.flag_disabled_pressed, p.flag_disabled_dragged,
                        p.flag_disabled_text, p.flag_disabled_text, selected,
                        false};
     const auto with_strike = [](FlagFace f, bool struck) {
@@ -1343,6 +1357,9 @@ struct CueDraw {
     // what the flag cache's surface shows of this flag.
     CueKey                    key{};
     double                    hover = 0.0;
+    // THE HOLD IT IS PAINTED AT (CueLaneHover's hold_of, or as
+    // cue_pass_sync_hover repainted it since).
+    FlagHold                  hold  = FlagHold::None;
     // Whether segments 1 and 2 are the marker's bound cells (the live lanes)
     // or plain halves of one item (the `h` view's changed item, its older
     // and newer texts, architect 2026-11-11), whose label
@@ -1381,7 +1398,8 @@ struct CueDraw {
 // lanes' at-rest exit, GuiPaintHandler::lane_cues_rest): counted by
 // paint_cues over the layout it paints, 0 at cue_pass_keep_previous (`cues`
 // emptied), kept by cue_pass_sync_hover at each weight it writes — always
-// the number of flags the surface shows lit, read without a walk.
+// the number of flags the surface shows lit, read without a walk; and
+// `held`, the same for the flags painted held.
 struct CuePassScratch {
     std::vector<CueDraw>             cues;
     std::vector<CueDraw>             previous;
@@ -1393,6 +1411,7 @@ struct CuePassScratch {
     std::vector<std::pair<int, int>> regions;
     std::vector<CueKey>              hover_changed;
     int                              hovered = 0;
+    int                              held    = 0;
 };
 static CuePassScratch g_cue_pass_scratch;
 
@@ -1442,17 +1461,43 @@ static void lay_flag_label(CueDraw& c, const GuiFont& font, double pen,
     }
 }
 
+// A FLAG'S FOUR RADII (render.h's A MARKER IS A FLAG, THE CORNERS): the
+// bottom-left square; the other three its look's — the PRESSED SHAPE while a
+// contact holds it (kFlagPressedCornerU, whatever its selection), else the
+// selected shape where selected, else fully round (half the box's height);
+// a cut flag's two right ones the connected group's inner corner. Each is
+// held to half the box's shorter side by the round box itself. ONE BODY for
+// the layout (lay_flags) and the hold's repaint (cue_hover_regions), so a
+// flag's corners follow its hold in place.
+static RoundBoxRadii flag_radii(const CueDraw& c) {
+    const double look =
+        c.hold != FlagHold::None
+            ? static_cast<double>(flag_pressed_corner_px())
+        : c.face.selected ? static_cast<double>(flag_selected_corner_px())
+                          : static_cast<double>(marker_lane_h_px()) / 2.0;
+    const double right =
+        c.cut ? static_cast<double>(flag_cut_corner_px()) : look;
+    return RoundBoxRadii{look, right, right, 0.0};
+}
+
+// A FLAG'S FILL AS PAINTED: its pressed or dragged fill while held, landing
+// at once; else its fill mixed toward its hovered fill by its hover weight
+// (StampTone; plain at rest). The stem's tone is the same rule
+// (GuiPaintHandler::stem_tone_word).
+static StampTone flag_tone(const CueDraw& c) {
+    if (c.hold == FlagHold::Pressed) return StampTone(c.face.pressed_fill);
+    if (c.hold == FlagHold::Dragged) return StampTone(c.face.dragged_fill);
+    return StampTone(c.face.fill, c.face.hover_fill, c.hover);
+}
+
 // THE FLAGS' BOXES, LEFT TO RIGHT (render.h's A MARKER IS A FLAG, the
 // lengths and THE CROWDING): each flag's left edge its marker's exact place
 // less half the stem, its full right edge the left edge, the pad, its
 // label's advance and the pad; where that passes kFlagCrowdGapU short of THE
 // NEXT FLAG'S LEFT EDGE it ends there, never narrower than the stub (the
 // stem's width) — a coincident pair's first member a stub under the second,
-// which paints over it. The corners: the bottom-left square; the other
-// three its look's (half the box's height, or the selected shape); a cut
-// flag's two right ones the connected group's inner corner; every radius
-// held to half the box's shorter side by the round box itself. Then its
-// label (lay_flag_label). `cues` ordered by place; `x0` the waveform's first
+// which paints over it. The corners flag_radii's. Then its label
+// (lay_flag_label). `cues` ordered by place; `x0` the waveform's first
 // column in window x; `right_wall_x` the exact place of the nearest marker
 // the iterator did not lay out past the right edge, the last flag's next
 // neighbor (+infinity where none stands).
@@ -1462,9 +1507,6 @@ static void lay_flags(std::vector<CueDraw>& cues, int x0,
     const double gap   = static_cast<double>(flag_crowd_gap_px());
     const double stub  = static_cast<double>(flag_stub_px());
     const double back  = flag_left_of_mark_px();
-    const double round = static_cast<double>(marker_lane_h_px()) / 2.0;
-    const double sel   = static_cast<double>(flag_selected_corner_px());
-    const double inner = static_cast<double>(flag_cut_corner_px());
     const std::size_t n = cues.size();
     for (std::size_t i = 0; i < n; ++i) {
         CueDraw& c = cues[i];
@@ -1479,9 +1521,7 @@ static void lay_flags(std::vector<CueDraw>& cues, int x0,
         c.box_x0 = left;
         c.box_x1 = right;
         c.cut    = right < full;
-        const double look = c.face.selected ? sel : round;
-        c.radii = RoundBoxRadii{look, c.cut ? inner : look,
-                                c.cut ? inner : look, 0.0};
+        c.radii  = flag_radii(c);
         lay_flag_label(c, font, left + pad, right - pad);
     }
 }
@@ -1491,8 +1531,8 @@ static void lay_flags(std::vector<CueDraw>& cues, int x0,
 // strip's rows over the pass's columns; cue_pass_sync_hover: a region of
 // them). THE BOXES IN ONE COVERAGE STAMP PASS (CoverageStampPass::round_box,
 // cool_edit_paint.h: no cairo path per mark, a gesture frame lays hundreds),
-// each over the strip's rows, its fill the mix of its rest and hover by the
-// flag's hover weight (StampTone; plain at rest); then THE LABELS in their
+// each over the strip's rows in its fill as painted (flag_tone); then THE
+// LABELS in their
 // inks. One pass of boxes before any text is the picture flag by flag:
 // flags do not overlap but for a stub under its coincident neighbor, which
 // carries no text, and a label stands inside its own box's pads. This is the
@@ -1511,8 +1551,7 @@ static void paint_cue_ink(cairo_t* cr, const GuiRect& lane,
     for (int i = 0; i < n; ++i) {
         if (!paints(i)) continue;
         const CueDraw& c = cues[static_cast<std::size_t>(i)];
-        boxes.round_box(c.box_x0, y0, c.box_x1, y1, c.radii,
-                        StampTone(c.face.fill, c.face.hover_fill, c.hover));
+        boxes.round_box(c.box_x0, y0, c.box_x1, y1, c.radii, flag_tone(c));
     }
     boxes.end();
     for (int i = 0; i < n; ++i) {
@@ -1557,6 +1596,10 @@ static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
     g_cue_pass_scratch.hovered = static_cast<int>(
         std::count_if(cues.begin(), cues.end(),
                       [](const CueDraw& c) { return c.hover != 0.0; }));
+    g_cue_pass_scratch.held = static_cast<int>(
+        std::count_if(cues.begin(), cues.end(), [](const CueDraw& c) {
+            return c.hold != FlagHold::None;
+        }));
 
     // ONE CLIP FOR THE WHOLE PASS, THE FLAGS' STRIP'S ROWS over the
     // waveform's columns (the caller's columns, so the clip only gains its
@@ -1605,7 +1648,9 @@ static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
         // flag's two tones (MarkerStem, render.h).
         if (out_stems && c.face.selected && stem_meets_waveform(c.x, w))
             out_stems->push_back(MarkerStem{c.index, c.x, c.key, c.face.fill,
-                                            c.face.hover_fill});
+                                            c.face.hover_fill,
+                                            c.face.pressed_fill,
+                                            c.face.dragged_fill});
     }
 }
 
@@ -1709,6 +1754,7 @@ void render_flag_boxes_impl(
                              markers[static_cast<std::size_t>(i)].time_frame,
                              cue_rank_on_frame(markers, i)};
             c.hover = hover.weight_of ? hover.weight_of(c.key) : 0.0;
+            c.hold  = hover.hold_of(c.key);
             const IterCellText cells = cells_of(i);
             const bool dis = disabled_of(i);
             const bool red = red_set.count(i) > 0;
@@ -1951,6 +1997,7 @@ void render_history_diff_flags(
             c.key   = CueKey{hover.listing, f.time_frame,
                              cue_rank_on_frame(flags, i)};
             c.hover = hover.weight_of ? hover.weight_of(c.key) : 0.0;
+            c.hold  = hover.hold_of(c.key);
             c.face  = resolve_flag_face(side, /*disabled=*/false,
                                         /*strike=*/false, selected_item);
             c.segments_are_cells = false;
@@ -1998,8 +2045,8 @@ namespace {
 
 // Whether two laid-out flags PAINT ALIKE: every input paint_cue_ink reads
 // of a flag but its place in the order — its box's two edges and its four
-// radii, its fill and hovered fill, its inks, its hover weight (the fill's
-// mix), and each segment's presence, run, pen, shown part, look and strike;
+// radii, its fill and its hovered, pressed and dragged fills, its inks,
+// its hover weight and its hold (the fill as painted), and each segment's presence, run, pen, shown part, look and strike;
 // `segments_are_cells` beside them, which no pixel reads but the published
 // hit rect does (FlagHitRect's two boundaries), so that "no flag differs"
 // also says "no published rect differs". THE RUN IS COMPARED BY HANDLE: a
@@ -2021,6 +2068,9 @@ bool cue_paints_alike(const CueDraw& a, const CueDraw& b) {
         a.segments_are_cells != b.segments_are_cells ||
         !same_color(a.face.fill, b.face.fill) ||
         !same_color(a.face.hover_fill, b.face.hover_fill) ||
+        !same_color(a.face.pressed_fill, b.face.pressed_fill) ||
+        !same_color(a.face.dragged_fill, b.face.dragged_fill) ||
+        a.hold != b.hold ||
         !same_color(a.face.ink, b.face.ink) ||
         !same_color(a.face.inert_ink, b.face.inert_ink) ||
         a.hover != b.hover)
@@ -2053,6 +2103,7 @@ void cue_pass_keep_previous() {
     std::swap(g_cue_pass_scratch.cues, g_cue_pass_scratch.previous);
     g_cue_pass_scratch.cues.clear();
     g_cue_pass_scratch.hovered = 0;
+    g_cue_pass_scratch.held    = 0;
 }
 
 void cue_pass_changed_rects(FlagLaneRects lanes, int waveform_width,
@@ -2132,6 +2183,14 @@ bool cue_pass_holds(const CueKey& key) {
 
 int cue_pass_hovered_cues() { return g_cue_pass_scratch.hovered; }
 
+int cue_pass_held_cues() { return g_cue_pass_scratch.held; }
+
+FlagHold cue_pass_painted_hold(const CueKey& key) {
+    for (const CueDraw& c : g_cue_pass_scratch.cues)
+        if (c.key == key) return c.hold;
+    return FlagHold::None;
+}
+
 double cue_pass_painted_hover(const CueKey& key) {
     for (const CueDraw& c : g_cue_pass_scratch.cues)
         if (c.key == key) return c.hover;
@@ -2144,7 +2203,7 @@ const std::vector<CueKey>& cue_pass_hover_changed() {
 
 namespace {
 
-// THE REGIONS OF THE FLAGS WHOSE WEIGHT AS PAINTED IS NOT `weight_of`'s
+// THE REGIONS OF THE FLAGS WHOSE WEIGHT OR HOLD AS PAINTED IS NOT `hover`'s
 // NOW, into the scratch's `regions` as whole columns cut to the pass's,
 // those that meet merged into one: each such flag's OWN BOX. A flag's box
 // is its layout's alone (its place, its neighbor's, its label), never its
@@ -2164,8 +2223,7 @@ namespace {
 // and the clock would walk the lane on every tick, never reaching the
 // at-rest exit (GuiPaintHandler::lane_cues_rest). A flag with any pixel
 // there is the repaint's alone. False where no region is declared.
-bool cue_hover_regions(
-        const std::function<double(const CueKey&)>& weight_of, bool write) {
+bool cue_hover_regions(const CueLaneHover& hover, bool write) {
     CuePassScratch& sc = g_cue_pass_scratch;
     std::vector<CueDraw>& cues = sc.cues;
     std::vector<std::pair<int, int>>& regions = sc.regions;
@@ -2177,8 +2235,10 @@ bool cue_hover_regions(
     const int w  = sc.w;
     for (int i = 0; i < n; ++i) {
         CueDraw& c = cues[static_cast<std::size_t>(i)];
-        const double now = weight_of ? weight_of(c.key) : 0.0;
-        if (now == c.hover) continue;
+        const double   now      = hover.weight_of ? hover.weight_of(c.key)
+                                                  : 0.0;
+        const FlagHold now_hold = hover.hold_of(c.key);
+        if (now == c.hover && now_hold == c.hold) continue;
         if (c.face.selected) sc.hover_changed.push_back(c.key);
         const int c0 = std::max(x0, static_cast<int>(std::floor(c.box_x0)));
         const int c1 = std::min(x0 + w, static_cast<int>(std::ceil(c.box_x1)));
@@ -2189,7 +2249,11 @@ bool cue_hover_regions(
         // pass's columns: no pixel of the cache depends on that weight.
         if (write || !pixels) {
             sc.hovered += (now != 0.0 ? 1 : 0) - (c.hover != 0.0 ? 1 : 0);
+            sc.held += (now_hold != FlagHold::None ? 1 : 0) -
+                       (c.hold != FlagHold::None ? 1 : 0);
             c.hover = now;
+            c.hold  = now_hold;
+            c.radii = flag_radii(c);
         }
     }
     if (regions.empty()) return false;
@@ -2209,20 +2273,19 @@ bool cue_hover_regions(
 
 }  // namespace
 
-void cue_pass_hover_damage(
-        const std::function<double(const CueKey&)>& weight_of,
-        std::vector<GuiRect>& damage) {
-    if (!cue_hover_regions(weight_of, /*write=*/false)) return;
+void cue_pass_hover_damage(const CueLaneHover& hover,
+                           std::vector<GuiRect>& damage) {
+    if (!cue_hover_regions(hover, /*write=*/false)) return;
     const GuiRect lane = g_cue_pass_scratch.lane;
     for (const std::pair<int, int>& r : g_cue_pass_scratch.regions)
         damage.push_back(GuiRect{r.first, lane.y, r.second - r.first, lane.h});
 }
 
 void cue_pass_sync_hover(cairo_surface_t* surface, int origin_y,
-                         const std::function<double(const CueKey&)>& weight_of,
+                         const CueLaneHover& hover,
                          std::vector<GuiRect>& damage) {
     if (surface == nullptr) return;
-    if (!cue_hover_regions(weight_of, /*write=*/true)) return;
+    if (!cue_hover_regions(hover, /*write=*/true)) return;
     CuePassScratch& sc = g_cue_pass_scratch;
     const std::vector<CueDraw>& cues = sc.cues;
     const GuiRect lane  = sc.lane;

@@ -5172,9 +5172,9 @@ struct AppState {
     //   on every tick against the picture as painted, takes the hover off it
     //   the tick after the frame that showed it moved from under the pen,
     //   the fade out running from there; a cue still under the pen keeps the
-    //   hover. Under a contact the hover ends (the leave's fade out; no
-    //   press look), so a pressed, dragged marker wears its resting look,
-    //   the exit's drop at the touch and its fade landing 80 ms later.
+    //   hover. Under a contact the hover ends (the leave's fade out), and
+    //   the flag the contact holds wears THE HELD FLAG's look (below), which
+    //   lands at once over the fading hover.
     //   THE PAINT AND THE FRAMES — NOTHING IS DAMAGED AT REST: the cues are
     //   the flag cache's (paint_cues, the rebuild reading each cue's weight
     //   through GuiPaintHandler::cue_hover_of); WHEREVER A WEIGHT AS SHOWN
@@ -5308,6 +5308,31 @@ struct AppState {
         FaceFades() { records.reserve(kCapacity); }
         // The face the pen is on (none: no face hovers).
         Face                hovered;
+        // THE HELD FLAG (architect 2026-12-03: "STATES: hover, pressed,
+        // dragged are Material's state layers (8, 10, 16 % of the content's
+        // color over the container); pressed and dragged also square the
+        // corners"; "We do want different so we can animate, even if the
+        // difference is subtle"): the flag a contact holds and how — PRESSED
+        // from a contact's press on it that acts (the marker's click, a
+        // toggle under ADD SEL or the barrel, an `h` item's focus click;
+        // GuiInputHandler::hold_flag_at, at the press) until the contact
+        // lifts or the press becomes a drag, DRAGGED from the moment a
+        // marker drag or a value drag begins on it until the lift
+        // (GuiInputHandler::settle_held_flag, the settle's, from the drags'
+        // own states and the pointer's held bit: no clock). Keyed by the
+        // flag's CueKey, which neither drag moves while it runs (a drag
+        // paints through its overlay and writes the frame at the lift). IT
+        // LANDS AT ONCE, both ways — the chrome's own press shows at the
+        // touch — and at the lift the flag returns to its rest, or, where the
+        // pen still hovers it, to its hover on the hover's own entry (the
+        // gate's rule: hover returns at once after a lift). Nothing of it is
+        // a fade: the painters read it as stored (GuiPaintHandler::
+        // cue_hover_of), and its change owes the flag's and its stem's damage
+        // through the lanes' one comparator, the hover's (damage_lane_hovers,
+        // sync_lane_hovers: the flag repainted in place, its corners with
+        // it).
+        Face                held;
+        FlagHold            held_look = FlagHold::None;
         // Every hovering or fading face's record (the head's THE BOUND).
         std::vector<Record> records;
         Record* find(const Face& face) {

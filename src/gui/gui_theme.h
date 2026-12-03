@@ -56,7 +56,8 @@ inline constexpr std::size_t kGuiSchemeRoleCount =
 // state opacities the canvas uses, as their one owner,
 // apk/res/values/canvas.xml, writes them — the hover's
 // `hover_state_layer_opacity`, the press's `pressed_state_layer_opacity`,
-// and THE DISABLED STATE'S TWO (architect 2026-12-03, a disabled marker's
+// the drag's `dragged_state_layer_opacity` (architect 2026-12-03, a dragged
+// marker's flag), and THE DISABLED STATE'S TWO (architect 2026-12-03, a disabled marker's
 // flag): `disabled_container_opacity` and `disabled_content_opacity` —
 // THE SCRIM'S OPACITY (architect 2026-12-03, the trim's scrim): the library's
 // token m3_comp_scrim_container_opacity, 0.32, read as it stands
@@ -75,6 +76,7 @@ struct GuiCanvasScheme {
     std::array<uint32_t, kGuiSchemeRoleCount> rgb{};
     double hover_opacity   = 0.0;
     double pressed_opacity = 0.0;
+    double dragged_opacity = 0.0;
     double disabled_container_opacity = 0.0;
     double disabled_content_opacity   = 0.0;
     double scrim_opacity   = 0.0;
@@ -109,14 +111,20 @@ struct GuiThemeTones {
     uint32_t waveform_ink;
     uint32_t flag_fill;
     uint32_t flag_hover;
+    uint32_t flag_pressed;
+    uint32_t flag_dragged;
     uint32_t flag_text;
     uint32_t flag_text_inert;
     uint32_t flag_selected_fill;
     uint32_t flag_selected_hover;
+    uint32_t flag_selected_pressed;
+    uint32_t flag_selected_dragged;
     uint32_t flag_selected_text;
     uint32_t flag_selected_text_inert;
     uint32_t flag_disabled_fill;
     uint32_t flag_disabled_hover;
+    uint32_t flag_disabled_pressed;
+    uint32_t flag_disabled_dragged;
     uint32_t flag_disabled_text;
     uint32_t lead_in_ring;
     uint32_t playhead_head;
@@ -171,6 +179,8 @@ inline uint32_t layer_over(uint32_t x, uint32_t alpha_byte, uint32_t y) {
 inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
     using R = GuiSchemeRole;
     const uint32_t hover = state_layer_alpha_byte(s.hover_opacity);
+    const uint32_t pressed = state_layer_alpha_byte(s.pressed_opacity);
+    const uint32_t dragged = state_layer_alpha_byte(s.dragged_opacity);
     const uint32_t disabled_container =
         state_layer_alpha_byte(s.disabled_container_opacity);
     const uint32_t disabled_content =
@@ -225,7 +235,13 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // at 0.38, onSurface both). Each hovered tone is the flag's content
         // color at the hover opacity over its fill, Material's hovered state
         // layer; a flag's stem wears its fill (render.cpp's
-        // resolve_flag_face). An INERT segment (a tie follower's bound
+        // resolve_flag_face). THE PRESSED AND THE DRAGGED FILLS (architect
+        // 2026-12-03: "hover, pressed, dragged are Material's state layers
+        // (8, 10, 16 % of the content's color over the container)"; the
+        // spec's States, state layers, read: "Hover +8% opacity", "Press +10%
+        // opacity", "Drag +16% opacity"): each look's content color at the
+        // press's and the drag's opacity over its fill, the same rule as the
+        // hover's. An INERT segment (a tie follower's bound
         // cells, architect 2026-09-19) wears its flag's text at the disabled
         // content's opacity over the flag's fill, Material's disabled
         // content on that container.
@@ -234,6 +250,10 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         .flag_fill = s[R::SurfaceContainer],
         .flag_hover = layer_over(s[R::OnSurfaceVariant], hover,
                                  s[R::SurfaceContainer]),
+        .flag_pressed = layer_over(s[R::OnSurfaceVariant], pressed,
+                                   s[R::SurfaceContainer]),
+        .flag_dragged = layer_over(s[R::OnSurfaceVariant], dragged,
+                                   s[R::SurfaceContainer]),
         .flag_text = s[R::OnSurfaceVariant],
         .flag_text_inert = layer_over(s[R::OnSurfaceVariant],
                                       disabled_content,
@@ -242,6 +262,10 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         .flag_selected_fill = s[R::Primary],
         .flag_selected_hover =
             layer_over(s[R::OnPrimary], hover, s[R::Primary]),
+        .flag_selected_pressed =
+            layer_over(s[R::OnPrimary], pressed, s[R::Primary]),
+        .flag_selected_dragged =
+            layer_over(s[R::OnPrimary], dragged, s[R::Primary]),
         .flag_selected_text = s[R::OnPrimary],
         .flag_selected_text_inert =
             layer_over(s[R::OnPrimary], disabled_content, s[R::Primary]),
@@ -251,11 +275,16 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // consistent, if perhaps at a stretch"), colorOnSurface at the
         // disabled container's opacity over the lane's tone (`disabled_fill`
         // above), its text colorOnSurface at the disabled content's opacity
-        // over that fill. It is operable, so it hovers as the others do:
-        // its content's color at the hover opacity over its fill.
+        // over that fill. It is operable, so it hovers, is pressed and is
+        // dragged as the others are: its content's color at each state's
+        // opacity over its fill.
         .flag_disabled_fill = disabled_fill,
         .flag_disabled_hover =
             layer_over(s[R::OnSurface], hover, disabled_fill),
+        .flag_disabled_pressed =
+            layer_over(s[R::OnSurface], pressed, disabled_fill),
+        .flag_disabled_dragged =
+            layer_over(s[R::OnSurface], dragged, disabled_fill),
         .flag_disabled_text =
             layer_over(s[R::OnSurface], disabled_content, disabled_fill),
         // THE PHASE-RESET LEAD-IN RING (paint_phase_reset_overlay_ring):

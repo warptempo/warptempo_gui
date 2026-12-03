@@ -14,9 +14,9 @@ import com.google.android.material.motion.MotionUtils;
  * MainActivity.onCreate), so on the tablet they are its own palette's and
  * the seed's scheme only where the platform has no dynamic color
  * (res/values/themes.xml's head),
- * the four state opacities the canvas uses (the hover's and the press's
- * layers, and the disabled state's container and content, architect
- * 2026-12-03: a disabled marker's flag), the scrim's opacity
+ * the five state opacities the canvas uses (the hover's, the press's and the
+ * drag's layers, and the disabled state's container and content, architect
+ * 2026-12-03: a marker's flag), the scrim's opacity
  * (architect 2026-12-03: the trim shows as Material's scrim over the waveform
  * outside it, src/gui/paint_handler.cpp's paint_trim_scrim), and the theme's
  * fast spatial
@@ -63,7 +63,7 @@ final class CanvasScheme {
     };
 
     // Reads every role off the themed context `themed` (the activity), the
-    // four state opacities off their owner, res/values/canvas.xml, the
+    // five state opacities off their owner, res/values/canvas.xml, the
     // scrim's opacity off the library, and the spring off the theme, and
     // sends them down.
     // THE SCRIM'S OPACITY IS THE LIBRARY'S TOKEN, read as it stands:
@@ -90,6 +90,8 @@ final class CanvasScheme {
                 themed.getResources().getFloat(R.dimen.hover_state_layer_opacity);
         final float pressed =
                 themed.getResources().getFloat(R.dimen.pressed_state_layer_opacity);
+        final float dragged =
+                themed.getResources().getFloat(R.dimen.dragged_state_layer_opacity);
         final float disabledContainer =
                 themed.getResources().getFloat(R.dimen.disabled_container_opacity);
         final float disabledContent =
@@ -101,7 +103,7 @@ final class CanvasScheme {
                 com.google.android.material.R.attr.motionSpringFastSpatial,
                 com.google.android.material.R.style
                         .Motion_Material3_Spring_Standard_Fast_Spatial);
-        MainActivity.nativeCanvasScheme(argb, hover, pressed,
+        MainActivity.nativeCanvasScheme(argb, hover, pressed, dragged,
                 disabledContainer, disabledContent, scrim,
                 spring.getDampingRatio(), spring.getStiffness());
     }

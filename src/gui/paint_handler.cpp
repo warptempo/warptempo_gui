@@ -842,7 +842,8 @@ std::optional<double> GuiPaintHandler::hover_triangle_x() const {
 // at rest — every record's stored Hover weight, and the hovered marker's
 // look at once where it has no record (a face's two answers,
 // AppState::FaceFades) — and a lookup over it; every other cue 0. A few
-// entries: the hovered marker and those still fading out.
+// entries: the hovered marker and those still fading out. And THE HELD
+// FLAG, its key and its hold as stored.
 CueLaneHover GuiPaintHandler::cue_hover_of() {
     using FaceFades = AppState::FaceFades;
     const FaceFades& h = app.face_fades;
@@ -855,6 +856,11 @@ CueLaneHover GuiPaintHandler::cue_hover_of() {
         lane_hover_weights_.emplace_back(h.hovered.cue_key(), 1.0);
     CueLaneHover out;
     out.listing = marker_lane_listing(app);
+    // THE HELD FLAG (AppState::FaceFades' THE HELD FLAG), at once.
+    if (!h.held.none()) {
+        out.held_key = h.held.cue_key();
+        out.held     = h.held_look;
+    }
     if (!lane_hover_weights_.empty())
         out.weight_of = [this](const CueKey& k) {
             for (const std::pair<CueKey, double>& e : lane_hover_weights_)
@@ -865,11 +871,11 @@ CueLaneHover GuiPaintHandler::cue_hover_of() {
 }
 
 // THE CUES' REST IN ONE WALK OF THE RECORDS (the declaration): no record,
-// no hovered marker and no laid-out cue painted lit.
+// no hovered marker, no held flag and no laid-out flag painted lit or held.
 bool GuiPaintHandler::lane_cues_rest() const {
     const AppState::FaceFades& h = app.face_fades;
-    return h.records.empty() && h.hovered.none() &&
-           cue_pass_hovered_cues() == 0;
+    return h.records.empty() && h.hovered.none() && h.held.none() &&
+           cue_pass_hovered_cues() == 0 && cue_pass_held_cues() == 0;
 }
 
 // THE STEMS OF THE FLAGS WHOSE WEIGHT MOVED (architect 2026-12-03: a stem
@@ -900,7 +906,7 @@ void GuiPaintHandler::damage_lane_hovers() {
     const CueLaneHover hover = cue_hover_of();
     std::vector<GuiRect>& rects = flag_cache.hover_damage_scratch;
     rects.clear();
-    cue_pass_hover_damage(hover.weight_of, rects);
+    cue_pass_hover_damage(hover, rects);
     for (const GuiRect& r : rects)
         gui.invalidate_region(r.x, r.y, r.w, r.h);
     damage_hover_changed_stems();
@@ -917,8 +923,8 @@ void GuiPaintHandler::sync_lane_hovers() {
     const CueLaneHover hover = cue_hover_of();
     std::vector<GuiRect>& rects = flag_cache.hover_damage_scratch;
     rects.clear();
-    cue_pass_sync_hover(flag_cache.surface, flag_cache.origin_y,
-                        hover.weight_of, rects);
+    cue_pass_sync_hover(flag_cache.surface, flag_cache.origin_y, hover,
+                        rects);
     for (const GuiRect& r : rects)
         gui.invalidate_region(r.x, r.y, r.w, r.h);
     damage_hover_changed_stems();
@@ -1494,10 +1500,16 @@ GuiPaintHandler::standing_stem_spans(const GuiRect& area) const {
     return spans;
 }
 
-// A STEM'S TONE AS PAINTED (the declaration): its flag's StampTone at the
-// weight its flag is painted at, as the flag's own box takes it
-// (paint_cue_ink, render.cpp).
+// A STEM'S TONE AS PAINTED (the declaration): its flag's fill as painted,
+// by the flag's own rule (render.cpp's flag_tone) — the pressed or dragged
+// fill while its flag is painted held, else the mix of its fill toward its
+// hovered fill at the weight its flag is painted at.
 uint32_t GuiPaintHandler::stem_tone_word(const MarkerStem& stem) {
+    switch (cue_pass_painted_hold(stem.key)) {
+        case FlagHold::Pressed: return stamp_tone_word(stem.pressed_fill);
+        case FlagHold::Dragged: return stamp_tone_word(stem.dragged_fill);
+        case FlagHold::None:    break;
+    }
     return stamp_tone_word(StampTone(stem.fill, stem.hover_fill,
                                      cue_pass_painted_hover(stem.key)));
 }

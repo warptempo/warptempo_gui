@@ -902,13 +902,14 @@ struct GuiPaintHandler {
     //   Both only on a cache whose layout stands (the rebuild's record): a
     //   cache that does not is rebuilt whole, reading the weights, by the
     //   next rebuild. BOTH RETURN AT ONCE AT REST (lane_cues_rest): no
-    //   Marker record, no hovered marker and no laid-out cue painted lit
-    //   (cue_pass_hovered_cues) — every weight is then 0 and every cue
-    //   painted at 0 — so a resting app walks neither the laid-out cues nor
+    //   Marker record, no hovered marker, no held flag and no laid-out flag
+    //   painted lit or held (cue_pass_hovered_cues, cue_pass_held_cues) —
+    //   every weight is then 0, every hold none and every flag painted so —
+    //   so a resting app walks neither the laid-out cues nor
     //   the records past that one walk.
     //   lane_cues_rest — that one walk of the records.
     //   damage_hover_changed_stems — both roads' last step: the stem of
-    //     every SELECTED flag whose weight the walk found moved damaged
+    //     every SELECTED flag whose weight or hold the walk found moved damaged
     //     whole (a stem wears its flag's fill as painted, stem_tone_word;
     //     architect 2026-12-03), so the frame that shows a flag's new mix
     //     draws its stem's.
@@ -1128,10 +1129,11 @@ private:
     };
     std::vector<StandingStem> standing_stem_spans(const GuiRect& area) const;
     // A STEM'S TONE AS PAINTED (architect 2026-12-03: a stem wears its
-    // flag's fill as painted): its flag's fill mixed toward its hovered
-    // fill by the weight the flag is painted at (cue_pass_painted_hover,
-    // render.h), the word StampTone's rule makes of them — the one tone the
-    // stem's painter and the rebuild's stem record read.
+    // flag's fill as painted): its flag's pressed or dragged fill while the
+    // flag is painted held (cue_pass_painted_hold, render.h), else its fill
+    // mixed toward its hovered fill by the weight the flag is painted at
+    // (cue_pass_painted_hover), the word StampTone's rule makes of them — the
+    // one tone the stem's painter and the rebuild's stem record read.
     static uint32_t stem_tone_word(const MarkerStem& stem);
     // THE COINCIDENT LINES' TEST (architect 2026-11-14; the rule at
     // paint_playheads): whether a stem standing_stem_spans paints stands on

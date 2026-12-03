@@ -13,7 +13,14 @@
      THE PRESS, pressed_state_layer_opacity below: 0.10, Material Components
      1.14.0's m3_sys_state_pressed_state_layer_opacity as its res/values
      writes it: the sweep highlight, the swept span of the waveform under a
-     held pointer (src/gui/paint_handler.cpp's paint_sweep_highlight).
+     held pointer (src/gui/paint_handler.cpp's paint_sweep_highlight), and
+     a pressed marker's flag (src/gui/render.cpp's resolve_flag_face).
+
+     THE DRAG, dragged_state_layer_opacity below: 0.16, Material Components
+     1.14.0's m3_sys_state_dragged_state_layer_opacity as its res/values
+     writes it, the spec's "Drag +16% opacity" (States, state layers, read
+     in the spec's pages in hand): a dragged marker's flag (architect
+     2026-12-03, src/gui/render.cpp's resolve_flag_face).
 
      THE DISABLED STATE (architect 2026-12-03: a disabled marker's flag,
      src/gui/gui_theme.h's canvas_tones_from_scheme),
@@ -28,10 +35,11 @@
      they differ.
 
      The library's state dimens are not read: values-v21 and values-v28 set
-     the hover's and the press's again for RippleDrawable, which draws a state at a fraction of its
-     color's alpha (hover 0.16 and 0.40, press 0.2 and 0.10), and at the
-     manifest's floor of 30 the link keeps the v28 ones, whose hover 0.40 is
-     no direct layer's number; so each direct layer writes its own.
+     the hover's, the press's and the drag's again for RippleDrawable, which
+     draws a state at a fraction of its color's alpha (hover 0.16 and 0.40,
+     press 0.2 and 0.10, drag 0.32 and 0.16), and at the manifest's floor of
+     30 the link keeps the v28 ones, whose hover 0.40 is no direct layer's
+     number; so each direct layer writes its own.
 
      THE SCRIM'S OPACITY is no state layer and does not live here: the trim's
      scrim (paint_trim_scrim) reads the library's
@@ -40,6 +48,7 @@
 <resources>
     <item name="hover_state_layer_opacity" format="float" type="dimen">0.08</item>
     <item name="pressed_state_layer_opacity" format="float" type="dimen">0.10</item>
+    <item name="dragged_state_layer_opacity" format="float" type="dimen">0.16</item>
     <item name="disabled_container_opacity" format="float" type="dimen">0.10</item>
     <item name="disabled_content_opacity" format="float" type="dimen">0.38</item>
 </resources>

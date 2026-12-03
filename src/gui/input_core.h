@@ -78,8 +78,9 @@
 //     DOWN's own motion and press, so a frame can paint between the two.
 //     The leave is read like every other and needs no reason: it starts the
 //     hovered marker's exit (AppState::FaceFades), the same exit the DOWN's
-//     contact would start (no press look), so a frame between the two shows
-//     nothing the DOWN's own would not. Everything else the leave does it
+//     contact would start (the DOWN's press on a flag then holds it, its
+//     pressed look at once over the exit), so a frame between the two shows
+//     nothing the DOWN's own would not but the press itself. Everything else the leave does it
 //     does here too: the in-window bit drops and the hover line goes.
 // Every clear the hook performs (main.cpp's body) is unconditional.
 

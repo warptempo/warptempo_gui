@@ -266,18 +266,24 @@ struct GuiPalette {
     // (waveform_plate_ink below).
     GuiColor waveform_canvas;
     // THE MARKER'S FLAG, its three looks (render.cpp's resolve_flag_face):
-    // each look's fill, its hovered fill and its text (an inert segment's
-    // text beside the plain and the selected).
+    // each look's fill, its hovered, pressed and dragged fills and its text
+    // (an inert segment's text beside the plain and the selected).
     GuiColor flag_fill;
     GuiColor flag_hover;
+    GuiColor flag_pressed;
+    GuiColor flag_dragged;
     GuiColor flag_text;
     GuiColor flag_text_inert;
     GuiColor flag_selected_fill;
     GuiColor flag_selected_hover;
+    GuiColor flag_selected_pressed;
+    GuiColor flag_selected_dragged;
     GuiColor flag_selected_text;
     GuiColor flag_selected_text_inert;
     GuiColor flag_disabled_fill;
     GuiColor flag_disabled_hover;
+    GuiColor flag_disabled_pressed;
+    GuiColor flag_disabled_dragged;
     GuiColor flag_disabled_text;
     GuiColor lead_in_ring;    // the phase-reset lead-in ring
     GuiColor playhead_head;
@@ -558,8 +564,16 @@ uint64_t palette_generation();
 // A FLAG'S HOVER IS MATERIAL'S STATE LAYER (architect 2026-11-21; 2026-12-03):
 // under the hovering pen, where a tap would act on it, the whole flag and
 // its stem go toward its look's hovered fill over 80 ms and back —
-// resolve_flag_face's table; the label keeps its ink. A FLAG HAS NO PRESS
-// FACE in this lane: under a contact its hover fades out.
+// resolve_flag_face's table; the label keeps its ink. UNDER A CONTACT ITS
+// HOVER FADES OUT, AND THE FLAG THE CONTACT HOLDS IS PRESSED, THEN DRAGGED
+// (architect 2026-12-03: "hover, pressed, dragged are Material's state
+// layers (8, 10, 16 % of the content's color over the container); pressed
+// and dragged also square the corners"): its look's pressed fill from the
+// press on it that acts until the lift or its drag, its dragged fill from
+// the drag's start until the lift, both landing at once, on the whole flag
+// and its stem, its three round corners the pressed shape (kFlagPressedCornerU)
+// whatever its selection; the label keeps its ink (AppState::FaceFades' THE
+// HELD FLAG, resolve_flag_face's table).
 //
 // THE PHASE-RESET LEAD-IN RING on the waveform is FOUR SOLID ONE-U LINES in
 // the `lead_in_ring` (colorPrimary; architect 2026-11-04;
@@ -1054,8 +1068,11 @@ inline int head_hit_right_px() {
 //   THE CORNERS (the round box's four radii, CoverageStampPass::round_box):
 //     the bottom-left, on the marker's place, SQUARE; the other three FULLY
 //     ROUND unselected (half the box's height, 14 U), the SELECTED SHAPE
-//     selected (kFlagSelectedCornerU); each held to half the box's shorter
-//     side.
+//     selected (kFlagSelectedCornerU), and THE PRESSED SHAPE while a contact
+//     holds the flag, pressed or dragged, whatever its selection
+//     (kFlagPressedCornerU; architect 2026-12-03: "pressed and dragged also
+//     square the corners"); each held to half the box's shorter side. The
+//     corners switch at once.
 //   THE LABEL: its segments (the payload, then the lower and upper bound
 //     cells while grid iterations paint them; a history item's one or two
 //     texts) in the Label face (GuiFace::Label, Material's Label Medium),
@@ -1090,6 +1107,13 @@ inline int head_hit_right_px() {
 //     radius table, read; the library's m3_comp_icon_button_xsmall and
 //     _small_selected_container_shape_round, shapeAppearanceCornerMedium,
 //     12dp, read in Material Components 1.14.0);
+//   kFlagPressedCornerU 8 U — THE ICON BUTTON'S PRESSED SHAPE: "While
+//     pressed, icon buttons can morph to become more square", the pressed
+//     state's corner 8 dp at the extra small and small sizes (the same
+//     table, read; the library's m3_comp_icon_button_xsmall and
+//     _small_pressed_container_shape, shapeAppearanceCornerSmall,
+//     m3_sys_shape_corner_value_small 8dp, read in Material Components
+//     1.14.0), here the shape of a pressed and of a dragged flag;
 //   kFlagCrowdGapU 2 U and kFlagCutCornerU 8 U — THE CONNECTED BUTTON
 //     GROUP'S space between buttons, 2 dp at every size, and its inner corner
 //     at the extra small size (Button groups, tokens, read: "Button group
@@ -1100,6 +1124,7 @@ inline int head_hit_right_px() {
 //   kFlagSegmentGapU 8 U — the label's segments' text-to-text distance.
 inline constexpr double kFlagPadU            = 12.0;
 inline constexpr double kFlagSelectedCornerU = 12.0;
+inline constexpr double kFlagPressedCornerU  = 8.0;
 inline constexpr double kFlagCrowdGapU       = 2.0;
 inline constexpr double kFlagCutCornerU      = 8.0;
 inline constexpr double kFlagStubU           = 4.0;
@@ -1107,6 +1132,9 @@ inline constexpr double kFlagSegmentGapU     = 8.0;
 inline int flag_pad_px() { return scaled_px(kFlagPadU, 1); }
 inline int flag_selected_corner_px() {
     return scaled_px(kFlagSelectedCornerU, 1);
+}
+inline int flag_pressed_corner_px() {
+    return scaled_px(kFlagPressedCornerU, 1);
 }
 inline int flag_crowd_gap_px() { return scaled_px(kFlagCrowdGapU, 1); }
 inline int flag_cut_corner_px() { return scaled_px(kFlagCutCornerU, 1); }
@@ -1482,15 +1510,28 @@ struct CueKey {
     int      ordinal = 0;
     bool operator==(const CueKey&) const = default;
 };
+// A FLAG HELD BY A CONTACT (architect 2026-12-03: "hover, pressed, dragged
+// are Material's state layers ... pressed and dragged also square the
+// corners"; AppState::FaceFades' THE HELD FLAG): none, PRESSED from a
+// contact's press on it until the lift or the press's drag, DRAGGED from
+// the drag's start until the lift.
+enum class FlagHold : uint8_t { None, Pressed, Dragged };
 // THE LANE'S HOVER AS A PASS READS IT (AppState::FaceFades' THE MARKER'S
-// FACE): the listing the pass's cues are keyed in, and each cue's HOVER
+// FACE): the listing the pass's cues are keyed in, each cue's HOVER
 // WEIGHT — the Hover look's weight in its face's stored mix, 0 at rest, 1
 // hovered, between them while it fades — answered by the one reader of the
-// faces' records (GuiPaintHandler::cue_hover_of), never a clock. An empty
-// `weight_of` paints every cue at rest.
+// faces' records (GuiPaintHandler::cue_hover_of), never a clock, and THE
+// HELD FLAG, its key and its hold (`held_key`, `held`; hold_of answers a
+// cue's). An empty `weight_of` paints every cue at rest.
 struct CueLaneHover {
     uint64_t                              listing = 0;
     std::function<double(const CueKey&)> weight_of;
+    CueKey                                held_key{};
+    FlagHold                              held = FlagHold::None;
+    FlagHold hold_of(const CueKey& k) const {
+        return held != FlagHold::None && k == held_key ? held
+                                                       : FlagHold::None;
+    }
 };
 struct FlagHitRect {
     int    marker_index = -1;
@@ -2951,11 +2992,13 @@ struct FlagLaneRects {
 // column, a drag's moving place included — where the stem's line is
 // painted, the playhead's line and the lead-in ring's left side yielding to
 // a stem on their own exact x, GuiPaintHandler::stem_stands_at), ITS FLAG'S
-// KEY (CueKey) AND ITS FLAG'S TWO TONES, its fill and hovered fill: A STEM
-// WEARS ITS FLAG'S FILL AS PAINTED (architect 2026-12-03: "Markers should
-// always have the same color stem as their head"), the mix of the two by
+// KEY (CueKey) AND ITS FLAG'S TONES, its fill, hovered, pressed and dragged
+// fills: A STEM WEARS ITS FLAG'S FILL AS PAINTED (architect 2026-12-03:
+// "Markers should always have the same color stem as their head"): the
+// pressed or dragged fill while its flag is painted held
+// (cue_pass_painted_hold), else the mix of the fill and the hovered fill by
 // the weight its flag is painted at (cue_pass_painted_hover), so the stem
-// and the flag stay one color through a fade.
+// and the flag stay one color through a fade and a press.
 // The painters publish one for EVERY SELECTED LIVE FLAG AND DIFF
 // FLAG, ENABLED OR DISABLED (architect 2026-11-11), they walk
 // WHOSE LINE REACHES THE WAVEFORM'S COLUMNS — any of the 4-U line's real
@@ -2980,6 +3023,8 @@ struct MarkerStem {
     CueKey   key;
     GuiColor fill;
     GuiColor hover_fill;
+    GuiColor pressed_fill;
+    GuiColor dragged_fill;
 };
 
 // Draws the marker lane's FLAGS in `top_strip_area` for the visible markers
@@ -3264,13 +3309,16 @@ void cue_pass_changed_rects(FlagLaneRects lanes, int waveform_width,
 //   cue_pass_hovered_cues — how many laid-out flags the surface shows at a
 //     weight other than 0, kept beside the layout (no walk): the lanes'
 //     at-rest exit reads it (GuiPaintHandler::lane_cues_rest).
-//   cue_pass_painted_hover — the weight the flag of key `key` is painted
-//     at (0 where the last pass laid out none): THE STEM'S MIX, its flag's
-//     own as painted (paint_marker_stems; architect 2026-12-03: "Markers
-//     should always have the same color stem as their head").
+//   cue_pass_painted_hover and cue_pass_painted_hold — the weight and the
+//     hold the flag of key `key` is painted at (0 and none where the last
+//     pass laid out none): THE STEM'S TONE, its flag's own as painted
+//     (paint_marker_stems; architect 2026-12-03: "Markers should always have
+//     the same color stem as their head").
+//   cue_pass_held_cues — how many laid-out flags the surface shows held,
+//     beside the lit count (the at-rest exit reads both).
 //   cue_pass_hover_damage — THE COMPARE, the clock's (run on every 5 ms
-//     tick): every laid-out flag whose weight as painted is not
-//     `weight_of`'s now has its BOX appended to `damage` — the region
+//     tick): every laid-out flag whose weight or hold as painted is not
+//     `hover`'s now has its BOX appended to `damage` — the region
 //     cue_pass_sync_hover below would repaint for it, found the same way —
 //     and NOTHING IS PAINTED: the flag's weight as painted stays the
 //     surface's, so the damage invites the frame whose repaint, ahead of
@@ -3282,7 +3330,8 @@ void cue_pass_changed_rects(FlagLaneRects lanes, int waveform_width,
 //     (cue_hover_regions, render.cpp; architect 2026-11-21).
 //   cue_pass_sync_hover — THE REPAINT, the frame's (run once ahead of each
 //     frame, after the owed plate rebuild): EVERY LAID-OUT FLAG WHOSE WEIGHT
-//     AS PAINTED IS NOT `weight_of`'s NOW IS REPAINTED INTO `surface` IN
+//     OR HOLD AS PAINTED IS NOT `hover`'s NOW IS REPAINTED, its corners with
+//     its hold (a held flag's are the pressed shape), INTO `surface` IN
 //     PLACE, and nothing else: each such flag's BOX is united with any such
 //     neighbor's it meets, each union's whole columns over the strip's rows
 //     are cleared, and every laid-out flag whose box meets them is painted
@@ -3291,13 +3340,13 @@ void cue_pass_changed_rects(FlagLaneRects lanes, int waveform_width,
 //     REBUILD AT THOSE WEIGHTS LEAVES (a flag outside it lays no pixel
 //     there: its ink stays inside its own box, the pass's own rule at
 //     cue_pass_changed_rects); each repainted flag's weight as painted is
-//     then its weight now. `surface` is the flag cache's, its row 0 client
+//     then its weight and its hold now. `surface` is the flag cache's, its row 0 client
 //     row `origin_y` (FlagCache's head, paint_handler.h). Each region is
 //     appended to `damage` in client coordinates — the strip's rows, the
 //     region's whole columns cut to the pass's: the marker's own painted
 //     box and nothing else of the lane.
-//   cue_pass_hover_changed — the keys of the SELECTED flags whose weight the
-//     last of those two walks found moved, so the caller damages their
+//   cue_pass_hover_changed — the keys of the SELECTED flags whose weight or
+//     hold the last of those two walks found moved, so the caller damages their
 //     stems, which wear their flag's mix (GuiPaintHandler::sync_lane_hovers
 //     and damage_lane_hovers).
 // A FLAG'S BOX IS ITS LAYOUT'S, NEVER ITS WEIGHT'S, so the compare's
@@ -3308,11 +3357,12 @@ void cue_pass_changed_rects(FlagLaneRects lanes, int waveform_width,
 bool cue_pass_holds(const CueKey& key);
 int  cue_pass_hovered_cues();
 double cue_pass_painted_hover(const CueKey& key);
-void cue_pass_hover_damage(
-        const std::function<double(const CueKey&)>& weight_of,
-        std::vector<GuiRect>& damage);
+FlagHold cue_pass_painted_hold(const CueKey& key);
+int  cue_pass_held_cues();
+void cue_pass_hover_damage(const CueLaneHover& hover,
+                           std::vector<GuiRect>& damage);
 void cue_pass_sync_hover(cairo_surface_t* surface, int origin_y,
-                         const std::function<double(const CueKey&)>& weight_of,
+                         const CueLaneHover& hover,
                          std::vector<GuiRect>& damage);
 const std::vector<CueKey>& cue_pass_hover_changed();
 

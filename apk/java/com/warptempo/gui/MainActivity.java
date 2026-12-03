@@ -169,12 +169,13 @@ public class MainActivity extends AppCompatActivity {
 
     // THE CANVAS'S COLORS (CanvasScheme.send, from onCreate ONCE, before
     // nativeCreate): the theme's color roles in src/gui/gui_theme.h's
-    // GuiSchemeRole order, the hover's and the press's state-layer
-    // opacities, the disabled state's container and content opacities, the
+    // GuiSchemeRole order, the hover's, the press's and the drag's
+    // state-layer opacities, the disabled state's container and content opacities, the
     // scrim's opacity, and the theme's fast spatial spring,
     // its damping ratio and its stiffness.
     static native void nativeCanvasScheme(int[] roles, float hoverOpacity,
                                           float pressedOpacity,
+                                          float draggedOpacity,
                                           float disabledContainerOpacity,
                                           float disabledContentOpacity,
                                           float scrimOpacity,

@@ -1458,9 +1458,10 @@ struct GuiInputHandler {
     // figures at THE POINTER LEAVE'S THREE FIRES, input_core.h), so a frame
     // may paint between the two. That leave starts the hovered marker's
     // exit as every leave does, and the DOWN ends the hover as every
-    // contact does (no press look), so the marker's exit is the same
+    // contact does (its press on a flag then holds it pressed,
+    // AppState::FaceFades' THE HELD FLAG), so the marker's exit is the same
     // whichever comes first and a frame between them shows nothing the
-    // DOWN's own would not.
+    // DOWN's own would not but the press.
     bool hover_admitted() const;
     // THE SAME HALF LESS THE BARREL TERM — the pen in range, no contact
     // down: hover_admitted is this and the barrel not held; the waveform's
@@ -1543,8 +1544,17 @@ struct GuiInputHandler {
     // cache's one repaint a frame): that is the pre-paint hook's own step,
     // after the owed plate rebuild (architect 2026-11-21). A
     // marker's weight as painted is never this body's: the lane's painter
-    // reads the stored mix (GuiPaintHandler::cue_hover_of).
+    // reads the stored mix (GuiPaintHandler::cue_hover_of). AND THE HELD
+    // FLAG'S SETTLE (settle_held_flag) at its head.
     void settle_face_fades();
+    // THE HELD FLAG (AppState::FaceFades' THE HELD FLAG): hold_flag_at, at a
+    // press on a flag that acts, holds the flag the press's own walk finds
+    // at the pointer's real place (hit_test_flag_rect's key) PRESSED;
+    // settle_held_flag turns it DRAGGED while a marker drag or a value drag
+    // stands and lets it go once no contact is held
+    // (AppState::pointer_button_held).
+    void hold_flag_at(const GuiPointerPlace& at);
+    void settle_held_flag();
     // THE WALK'S PARTS (each rule at its definition): the hover's setter,
     // which turns the marker the pen left and the one it reached at one
     // instant; the face's half of the gate, "would a press on this marker
