@@ -235,10 +235,12 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         if (handle_settings_editor_key(key, mods)) return;
     }
 
-    // (THE EDITORS' OWN ctrl-exact Ctrl+C / Ctrl+V are handled in the
-    // editor blocks above. Past them Ctrl+C binds nothing (2026-10-14):
-    // the resolved value's copy is Ctrl+Shift+J, beside Ctrl+J's jump in the
-    // ordinary dispatch below — is_copy_value_key, gui_input.h.)
+    // (THE EDITOR BLOCKS ABOVE OWN BARE RETURN AND ESCAPE ALONE
+    // (text_editor::classify_key): the field's copy and paste are the
+    // system's own text controls, which send no key here. Ctrl+C binds
+    // nothing (2026-10-14): the resolved value's copy is Ctrl+Shift+J,
+    // beside Ctrl+J's jump in the ordinary dispatch below —
+    // is_copy_value_key, gui_input.h.)
 
     // THE DRAG-MODAL STATEMENT. NO KEY ARRIVES DURING A POINTER GESTURE, and
     // so this dispatch keeps no drag gate (architect 2026-10-30: the roster

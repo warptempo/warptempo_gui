@@ -1780,22 +1780,27 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 // THE TRIM IS MATERIAL'S SCRIM ALONE (architect 2026-12-03, on the
 // full-page mocks: "I do like the dim"; "Perhaps just the scrim itself would
 // be enough. Yes, that seems to be the material way. The minimum amount
-// needed, plus some style"): over the waveform's rows, the two spans OUTSIDE
-// the trim — the area's left edge to the trim's begin and the trim's end to
-// the area's right edge — each ONE TINT RECORD (GuiCanvasSink::blended_rect)
-// toward the palette's `trim_scrim` (the theme's scrim role) at the scrim's
-// percent (the row's `trim_scrim_percent`, the library's
-// m3_comp_scrim_container_opacity, 32; gui_theme.h says how both cross), its
-// inner edge at the SHOWN bound's EXACT PLACE (`lo`, `hi`:
-// trim_scrim_columns on the shown pair, AppState::trim_scrim, which slides
-// to every new trim on the theme's spring; the trim's one chain, real edges, each cell an edge crosses tinted by its
-// coverage's share of the percent — the tint's own rule). A span with no
-// width is no record: at the full window (Reset Trim) the edges stand on the
-// song's walls, which are the area's own edges at the camera's walls, so
-// neither record has width (at the right wall the area's edge can stand up
-// to 1/q px past the end bound's place plus one px, q at least 20 frames a
-// px, kDeepestZoomMinFramesPerPx: a sliver of a twentieth of a px at most,
-// whose 32 % times its coverage moves no byte a glance can see).
+// needed, plus some style"): over the waveform's rows, the AUDIO OUTSIDE
+// the trim — the song's start to the trim's begin, [wall_lo, lo), and the
+// trim's end to the song's end, [hi, wall_hi) — each ONE TINT RECORD
+// (GuiCanvasSink::blended_rect) toward the palette's `trim_scrim` (the
+// theme's scrim role) at the scrim's percent (the row's
+// `trim_scrim_percent`, the library's m3_comp_scrim_container_opacity, 32;
+// gui_theme.h says how both cross), its inner edge at the SHOWN bound's
+// EXACT PLACE (`lo`, `hi`: trim_scrim_columns on the shown pair,
+// AppState::trim_scrim, which slides to every new trim on the theme's
+// spring) and its OUTER EDGE AT THE SONG'S WALL (`wall_lo`, `wall_hi`, the
+// same chain), each held to the area, real edges, each cell an edge crosses
+// tinted by its coverage's share of the percent — the tint's own rule. THE
+// EMPTY CANVAS PAST THE SONG'S ENDS IS NEVER DIMMED (a short piece, the
+// framer's margin after Fit, a pan or a stretch showing past a wall). A
+// span with no width is no record: AT THE FULL WINDOW (Reset Trim) the
+// shown pair is [0, total − 1] at rest, and each bound's edge and its
+// wall's are one expression on one frame (trim_scrim_columns), so both
+// records are empty at every zoom, pan and stretch (the stretch remaps the
+// drawn frame and draws nothing new). AN EDGE OVERSHOOTING PAST ITS WALL on
+// the spring passes its record's outer edge, and the record is empty for
+// those frames: that side shows undimmed until the edge comes back inside.
 // No trim bar, no flags, no stems: zoomed inside the trim nothing shows it.
 // A BORROWING (THE CANVAS IS OURS AND BORROWS): Material's scrim stands
 // beneath modals ("Use the scrim beneath elements like modals and expanded
@@ -1819,14 +1824,13 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 // places move otherwise only with the camera or the map, whose own damage
 // holds the waveform's area.
 void GuiPaintHandler::paint_trim_scrim(GuiCanvasSink& sink,
-                                       const GuiRect& area, double lo,
-                                       double hi) {
+                                       const GuiRect& area, double wall_lo,
+                                       double lo, double hi,
+                                       double wall_hi) {
     if (!trim_stands_in_view(app)) return;
     if (area.w <= 0 || area.h <= 0) return;
     const double y0 = static_cast<double>(area.y);
     const double y1 = static_cast<double>(area.y + area.h);
-    const double x0 = static_cast<double>(area.x);
-    const double x1 = static_cast<double>(area.x + area.w);
     // NO CROSSED SPAN (AppState::trim_scrim's overshoot): where a sliding
     // edge has run past the other, the two records meet at the midpoint of
     // the two edges, so no pixel is dimmed twice and the trim's span is
@@ -1835,8 +1839,8 @@ void GuiPaintHandler::paint_trim_scrim(GuiCanvasSink& sink,
     if (lo > hi) lo = hi = 0.5 * (lo + hi);
     const GuiColor tone = palette().trim_scrim;
     const int percent = canvas_tones().trim_scrim_percent;
-    sink.blended_rect(x0, y0, std::min(lo, x1), y1, tone, percent);
-    sink.blended_rect(std::max(hi, x0), y0, x1, y1, tone, percent);
+    sink.blended_rect(wall_lo, y0, lo, y1, tone, percent);
+    sink.blended_rect(hi, y0, wall_hi, y1, tone, percent);
 }
 
 // -- GuiPaintHandler::paint_hover_line -----------------------------------
@@ -2264,10 +2268,9 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     // GPU's (the block above): its `waveform_canvas` ground (render_canvas,
     // render.h's THE WAVEFORM block's canvas paragraph) is the list's first
     // record, so a cold frame (loading, no audio, or no plate before the
-    // first worker publish) shows canvas where the waveform will be. THE
-    // CENTER LINES PAINT WHENEVER THE CANVAS DOES and THE STEREO DIVIDER
-    // LIKEWISE (build_canvas_list's
-    // `plate_branch`, the same paragraph). One CLEAR empties the canvas's
+    // first worker publish) shows canvas where the waveform will be; no
+    // horizontal line stands on it, neither a channel's center line nor a
+    // divider (render.h's NO HORIZONTAL LINE ON THE WAVEFORM). One CLEAR empties the canvas's
     // paint area, so its pixels are alpha 0 (canvas_sink.h's transparency
     // invariant).
     //
@@ -2519,7 +2522,7 @@ void GuiPaintHandler::build_canvas_list(GuiCanvasDrawList& frame,
             app, audio, app.trim_scrim.begin.value,
             app.trim_scrim.end.value);
         t.valid)
-        paint_trim_scrim(sink, area, t.lo, t.hi);
+        paint_trim_scrim(sink, area, t.wall_lo, t.lo, t.hi, t.wall_hi);
     paint_hover_line(sink, area);
     paint_phase_reset_overlay_ring(sink, area);
     paint_playheads(sink, area);

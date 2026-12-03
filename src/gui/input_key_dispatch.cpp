@@ -5513,9 +5513,12 @@ bool GuiInputHandler::load_history_local_entry_in_place(std::size_t member) {
 // All spell ONE modal contract: the on_key gate (modal_editor_key_blocked)
 // admits only the editor's own keys, Esc and Enter — NO HATCH (2026-10-25),
 // every other chord consumed at the gate — so a NotConsumed key here is
-// swallowed and this route answers true for every key. The platform's close
-// (Back) still tears the editor down uncommitted on the close road's own step
-// (close_modal_editors_no_commit). Every editor's veil swallows every roster
+// swallowed and this route answers true for every key. A DIALOG'S BACK (or a
+// tap outside it) is the dialog's own dismissal: EditorSurface's cancel
+// listener sends EditorCancel with the dialog's session, whose door reaches
+// this route as Escape, the cancel. THE ACTIVITY'S CLOSE (on_window_close,
+// the platform's finish) is another road, which tears a standing editor down
+// uncommitted on its own step (close_modal_editors_no_commit). Every editor's veil swallows every roster
 // press, so the editor's own commands (input_ui_commands.cpp) are the one
 // producer of the keys this route sees.
 //
@@ -5538,7 +5541,7 @@ bool GuiInputHandler::route_modal_editor_key(
         cancel();
         return true;
     }
-    // (The platform's close over a standing editor tears it down
+    // (The activity's close over a standing editor tears it down
     // uncommitted on the close road itself — GuiPrompt::request_close,
     // through close_modal_editors_no_commit — and asks the unsaved-work
     // question.)

@@ -327,10 +327,12 @@ void GuiFlagEditor::enter_iter_bound_edit(char column, int idx,
     viewport.invalidate_top_strip();
 }
 
-// The contract is at the declaration. THE REFUSAL IS THE TOP-STRIP FAMILY'S
-// OWN SHAPE: `red = true`, a top-strip repaint, one stderr line, a normal
-// card carrying the same composed sentence, and the session left standing
-// with the offending text in place. TYPED INPUT GATES LOUD: a bound typed
+// The contract is at the declaration. THE REFUSAL: a top-strip repaint, one
+// stderr line, a normal notice carrying the same composed sentence — which
+// the editor door holds and shows on the dialog's own field as its error
+// line (the editor door of on_ui_command, GuiNotifications::
+// hold_normal_cards) — and the session left standing with the offending
+// text in place. TYPED INPUT GATES LOUD: a bound typed
 // here is authored input arriving at its own surface, so the walls the
 // arrows' step clamps at silently (iter_bound_step_landing) are refusals
 // here, each named — the grammar, the partner bound, the tempo window.

@@ -3983,7 +3983,7 @@ struct AppState {
     //   band — each frame's one rebuild taking them all: nothing stops it but
     //   its own rest, and it stops nothing. ONE HOLD, ON THE PLATE ALONE:
     //   while the displayed basis is frozen (displayed_basis_frozen: a
-    //   marker, trim or value drag, or a press aimed at a painted subject)
+    //   marker or value drag, or a press aimed at a painted subject)
     //   the step kicks no rebuild, since a synchronous rebuild there would
     //   publish what the freeze holds back (the value drag's live map); the
     //   spring runs on, and the first frame after the freeze republishes at
@@ -4651,7 +4651,8 @@ struct AppState {
     // area_w the LAST COMMITTED frame's flag cache was built against, promoted
     // in LOCKSTEP with displayed_target_warp_frame_map at the frame that blits
     // that cache, so the TRIM'S SCRIM (GuiPaintHandler::paint_trim_scrim,
-    // through sweep_highlight_columns' chain) and the GESTURE MECHANICS
+    // through trim_scrim_columns, as the sweep highlight does) and the
+    // GESTURE MECHANICS
     // (2026-09-24; the consumer list is at item_viewport_basis) ride the same
     // basis the flags do. (The selection stem paints off the flag stash,
     // keyed with the chips.)
@@ -16598,17 +16599,32 @@ ItemViewportBasis item_viewport_basis(const AppState& app,
 // (trim_span_columns, render.h): `lo` the begin bound's exact place, `hi`
 // the end bound's plus one px, in window px, each held to the waveform
 // area's columns [area.x, area.x + area.w]. ON SCREEN IS AS PAINTED: the
-// item basis and the displayed map are the pair the flags and the plate
-// were laid out on, so the scrim's edges stand on the frames painted under
-// them, in source view (the identity map) and target view, and in the
-// history view, which shows app.trim unchanged. `valid` false where there is
+// item basis and the displayed map are the promoted item basis, the flags' own pair at every committed frame,
+// save THE ONE ACCEPTED SEAM: while a promote is deferred under the
+// displayed-basis freeze (a press aimed at a marker as a new pair stands
+// staged) the plate and the flags show the newer epoch and the scrim the
+// promoted one, until the gesture ends and the promote repaints (on_redraw's
+// THE DEFERRAL'S ONE ACCEPTED SEAM, paint_handler.cpp) — so the scrim's edges stand on the frames painted
+// under them, in target view and in the history view over it, which shows
+// app.trim unchanged. `valid` false where there is
 // no basis (no area, a cold zero span): nothing stands. A bound past an edge
-// holds its edge there, so a trim wholly off the left gives lo = hi = the
-// area's left edge, and the scrim covers the whole area.
+// holds its edge there.
+// THE SONG'S TWO WALLS COME WITH THEM, by the same chain and the same
+// expression (architect 2026-12-03, of the scrim: "over the waveform OUTSIDE
+// the trim"; under the full window nothing is drawn): `wall_lo` the place of
+// frame 0 and `wall_hi` the place of the last frame (total − 1) plus one px —
+// the span trim_span_columns cuts for the pair [0, total − 1], each held to
+// the area as `lo` and `hi` are — so the scrim dims the audio outside the
+// trim and never the empty canvas past the song's ends (a short piece, the
+// framer's margin, a pan or a stretch past a wall). A bound standing on its
+// wall's frame gives that wall's edge to the bit: the full window [0,
+// total − 1] gives lo == wall_lo and hi == wall_hi at every zoom and pan.
 struct TrimScrimColumns {
-    bool   valid = false;
-    double lo    = 0.0;
-    double hi    = 0.0;
+    bool   valid   = false;
+    double lo      = 0.0;
+    double hi      = 0.0;
+    double wall_lo = 0.0;
+    double wall_hi = 0.0;
 };
 // `begin` and `end` are SOURCE FRAMES AS REAL NUMBERS: the store's pair for
 // the sweep highlight, the shown pair (AppState::trim_scrim) for the scrim.

@@ -189,12 +189,21 @@ TrimScrimColumns trim_scrim_columns(const AppState& app,
     const TrimSpanColumns s = trim_span_columns(bound_column(begin),
                                                 bound_column(end),
                                                 basis.area_w);
+    // THE SONG'S WALLS through the very same expression, the pair
+    // [0, total − 1] (the declaration): a bound on its wall's frame gives the
+    // same double.
+    const TrimSpanColumns walls = trim_span_columns(
+        bound_column(0.0),
+        bound_column(static_cast<double>(std::max<int64_t>(total - 1, 0))),
+        basis.area_w);
     const double w = static_cast<double>(basis.area_w);
     const double x0 = static_cast<double>(area.x);
     TrimScrimColumns out;
-    out.valid = true;
-    out.lo = x0 + std::clamp(s.lo, 0.0, w);
-    out.hi = x0 + std::clamp(s.hi, 0.0, w);
+    out.valid   = true;
+    out.lo      = x0 + std::clamp(s.lo, 0.0, w);
+    out.hi      = x0 + std::clamp(s.hi, 0.0, w);
+    out.wall_lo = x0 + std::clamp(walls.lo, 0.0, w);
+    out.wall_hi = x0 + std::clamp(walls.hi, 0.0, w);
     return out;
 }
 

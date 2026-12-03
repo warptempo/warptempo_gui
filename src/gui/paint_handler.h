@@ -1172,12 +1172,13 @@ private:
     // rule at the definition.
     void paint_sweep_highlight(GuiCanvasSink& sink, const GuiRect& area);
     // THE TRIM'S SCRIM (architect 2026-12-03) — Material's scrim over the
-    // waveform OUTSIDE the trim, in target view alone: two tint records, the
-    // area's left edge to `lo` and `hi` to the area's right edge, right
-    // after the plate and before every line. The rule and the view's gate
-    // at the definition; `lo` and `hi` the shown trim's two edges in window
-    // px (trim_scrim_columns on AppState::trim_scrim's pair, app_state.h),
-    // the painter's whole input beside the area.
+    // waveform's audio OUTSIDE the trim, in target view alone: two tint
+    // records, the song's start `wall_lo` to `lo` and `hi` to the song's end
+    // `wall_hi`, right after the plate and before every line. The rule and
+    // the view's gate at the definition; the four edges in window px
+    // (trim_scrim_columns on AppState::trim_scrim's pair, app_state.h), the
+    // painter's whole input beside the area.
     void paint_trim_scrim(GuiCanvasSink& sink, const GuiRect& area,
-                          double lo, double hi);
+                          double wall_lo, double lo, double hi,
+                          double wall_hi);
 };

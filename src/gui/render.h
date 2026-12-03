@@ -197,9 +197,8 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 // THE MAPPING (architect 2026-10-03), field -> what it paints:
 //   THE PROGRAM'S the waveform's canvas (THE WAVEFORM, below; the plate's
 //                 ink is no palette field, the plate taking the row's word,
-//                 waveform_plate_ink); THE CENTER LINES,
-//                 Cool Edit's grammar — `center` on each channel's zero, over
-//                 the waveform (THE WAVEFORM);
+//                 waveform_plate_ink) — no line of its own on it (render.h's
+//                 NO HORIZONTAL LINE ON THE WAVEFORM);
 //                 THE MARKER'S CHIP (architect 2026-11-04; 2026-11-05) —
 //                 `cue_fill` every enabled fill (the accent, 2026-11-13) —
 //                 NO OUTLINE (2026-11-19) — `cue_outline` the selected
@@ -2978,7 +2977,8 @@ void render_strip_anchor_stem(GuiCanvasSink& sink,
 // through displayed_or_live_target_map by displayed_trim_ms (the
 // event-synchronized geometry doctrine: ON SCREEN IS AS PAINTED, so the
 // scrim's edges stand on the frames the flags and the plate were laid out
-// on). (The LIVE viewport would split the edges from the picture during an
+// on, save the one seam trim_scrim_columns' declaration names, a promote
+// deferred under the displayed-basis freeze). (The LIVE viewport would split the edges from the picture during an
 // async plate-publish window; the promoted mirror closes that window.)
 //
 // The place's denominator is the PAINTERS' q, given back by the span

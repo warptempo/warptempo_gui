@@ -2611,7 +2611,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         //   * the pending nav-surface click (ScrollDragState) converts its
         //     remembered press_x at the RELEASE, so a scroll in between would
         //     place the playhead on whatever frame had slid under that column;
-        //   * a live marker / trim / region / strip drag converts each motion's
+        //   * a live marker / region / strip drag converts each motion's
         //     window x the same way, so a scroll mid-drag would teleport the
         //     dragged subject under a motionless pointer;
         //   * on glass the conversion is deferred by design — a tap delivers its
