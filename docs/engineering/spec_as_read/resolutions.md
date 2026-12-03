@@ -76,7 +76,7 @@ and is kept as a recorded departure. The few points only he can close are in the
 | The page feet, the score row, the editor row | docked toolbars, all: 64 dp, surface-container, 16 dp at the ends, 8 dp between groups. The presets' and the BPM form's feet rise from 40 to 64 dp (symmetry). |
 | The two time labels | one role: Body Large, the bottom row's timestamp's. |
 | The scrub | the XS slider by the spec: 16 dp track, 4 x 44 dp handle narrowing to 2 dp when held, 6 dp gap beside the handle, the stop dot 4 dp from the end; the value label the spec's (14 sp, 44 dp tall); no extra inset inside its room. |
-| The marker's editor row | a docked toolbar holding the outlined field and the five keys, the keys centered on the field; pinned above the keyboard (the port never lifted it: a defect, not a design). |
+| The marker's editor row | a docked toolbar holding the outlined field and the five keys, the keys centered on the field; pinned above the keyboard (the port did not lift it at first: a defect, not a design; fixed since 2026-12-02 by hearing the keyboard's inset on the decor view, unproven on the tablet). |
 
 ## Ruled by the architect, 2026-12-01
 

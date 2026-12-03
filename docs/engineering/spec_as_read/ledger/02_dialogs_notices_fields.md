@@ -388,8 +388,9 @@ tap is the row's act at once (RowTap); no OK. Port: `PickerSettingsSurface.build
     one line, ellipsis "..." at the end (OPEN Q10: glass sets marquee, which truncates without an ellipsis);
   - hover: the whole row rectangle (no rounding) takes an on-surface layer by the hover motion (8 %) (the port's
     `HoverLayer.rows`, ruled 2026-12-01);
-  - press: on-surface 10 % over the row plus the ripple wave; the act (RowTap) fires at the click; the radio moves to
-    the tapped row at once, then the model's next lit row stands.
+  - press: on-surface 10 % over the row plus the ripple wave; the act (RowTap) fires at the click; under a value list
+    the radio moves to the tapped row at once (the row the tap commits); under the project picker it stays on the
+    open project's row, the model's (`PickerSettingsSurface.keepModelCheck`).
 - List height = rows x 48, capped by the dialog's max height (section 1); when capped, the list scrolls between the
   pinned title and the pinned button row, opens scrolled to show the checked row, and a 1 dp outline divider stands at
   the list's top while rows lie above and at its bottom while rows lie below. A pointer's tap on a row never scrolls

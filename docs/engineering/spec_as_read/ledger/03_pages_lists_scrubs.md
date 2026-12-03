@@ -521,7 +521,7 @@ Toggle Inherit, Complete, Cancel; pinned above the system keyboard, floating ove
 relaid). Captures: 13 (keyboard up; the row is NOT visible: it sat under the keyboard, NOTES item 13; its dump has
 the bounds) and 13b (the architect's hand screenshot with the keyboard put down, no dump: the row visible at the
 canvas's foot, field empty and focused, label "Label"). Port: `apk/res/layout/editor_surface_row.xml`,
-`EditorSurface.java` (`seatRow`: a translation by the IME inset's overlap; on this window the inset arrives as 0).
+`EditorSurface.java` (`seatRow`: a translation by the IME inset's overlap). THE CAUSE OF CAPTURE 13, AS READ IN AOSP: the inset is not 0 (the keyboard's inset reaches a window under `adjustNothing`), but the window's content root consumes the dispatch, so no view under it, the row among them, heard one: the row's own listener never ran. The listener now sits on the activity's decor view, calls the decor's own handling first and then seats the row; unproven on the tablet.
 
 ### Spec
 
@@ -545,7 +545,7 @@ text_fields_specs, INDEX.md's summary).
 | Floating label | | "Label", Body Small-sized glyphs (cap ink y 567.5..576.5) centered on the top stroke's center line (y 572); THE NOTCH: the top stroke stops at x = 16 dp and resumes at x = 57.5 dp; the label's ink spans x 21..52.5 dp: about 4 to 5 dp clear either side of the word; the stroke runs from the corner (x 4) to the notch | text-field ledger owns the notch's padding |
 | Keys | 5 × 40 dp cells, x 948..1148, y 576.5..616.5, cell against cell, 4 dp end padding; centered on the ROW's middle (596.5), 3 dp above the box's middle (599.5) | 24 dp glyphs centered in the cells: `keyboard_arrow_down`, `keyboard_arrow_up`, `link`, `keyboard_tab`, `close` | Step Down, Step Up, Toggle Inherit, Complete, Cancel; each greyed where the model says it means nothing |
 | Field width | 944 dp = 1152 − 4 − 4 − 5 × 40 | | the field takes all the width the keys leave |
-| With the keyboard up | the row stays at y 561..632, under the IME (13): `EditorSurface.seatRow`'s lift never happened (the window's IME inset reads 0 under `adjustNothing`) | | a port defect, not a design |
+| With the keyboard up | the row stays at y 561..632, under the IME (13): `EditorSurface.seatRow`'s lift never happened (the row's own inset listener never ran: the content root consumed the dispatch; the inset itself is not 0) | | a port defect, not a design; fixed since 2026-12-02 by the listener on the decor view, pending the glass |
 
 13b SETTLES: the row's height (71 dp), its place when the keyboard is down (bottom on the bottom row's top edge),
 its padding (4 dp), the field's box (944 x 57 dp, 4 dp corners, 2 dp focused stroke), the label's notch, the keys'

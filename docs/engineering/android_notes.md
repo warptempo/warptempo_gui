@@ -2087,7 +2087,7 @@ record of what the port replaced.
 ### 17.1 The shape
 
 - **The activity.** `MainActivity` is an `AppCompatActivity` under `Theme.Warptempo` (Material 3 Expressive,
-  day / night, the theme's own color scheme from one seed, `apk/res/values/themes.xml`'s head, no dynamic color). Its layout, `apk/res/layout/main.xml`, is a top
+  day / night, the tablet's own palette through Material's dynamic color, applied by `MainActivity.onCreate` before the decor is made; the theme's own scheme from one seed stands beneath it, `apk/res/values/themes.xml`'s head, worn only where the platform has no dynamic color; a change of the tablet's palette while the app is open ends it). Its layout, `apk/res/layout/main.xml`, is a top
   row of keys, the canvas's host, a bottom row of keys; the system's status and navigation bars are shown and the
   window is laid inside them (targetSdk 34 earns its first reason again: §1's note on Android 15's edge-to-edge enforcement). The library is
   Material Components for Android 1.14.0 over AppCompat, the Views library, in Java.
@@ -2154,7 +2154,8 @@ one more pass (`gpu_canvas_2026_10.md`'s record gains the fourth program).
 
 Three natives run on the UI thread before `nativeCreate` makes the loop thread, so no read of them needs a lock:
 `nativeCanvasScheme` (the color roles of the activity's theme that the canvas paints in, with Material's hover
-and pressed state-layer opacities; `CanvasScheme.java`, `canvas_tones_from_scheme` in `src/gui/gui_theme.h`),
+and pressed state-layer opacities and the damping and stiffness of the theme's fast spatial spring, which the
+waveform's grow and shrink at MAGNIFY's edge run on; `CanvasScheme.java`, `canvas_tones_from_scheme` in `src/gui/gui_theme.h`),
 `nativeDisplayDensity` (the display's density, the app's one scale since `gui_scale` left: `set_display_density`,
 render.h) and `nativeViewConfiguration` (the platform's touch slop, double-tap slop and double-tap timeout:
 `src/gui/platform_gestures.h`). A start that lacks one of the three is a program bug and aborts with one FATAL
@@ -2256,7 +2257,7 @@ saturated run is the GPU's ms per frame: 2.15 refreshes a frame is 24 ms, 2.33 i
   are those rests, and the keep-alive's third road (the pen or a contact at the canvas) is what holds 90 Hz
   under the pen since 2026-12-01.
 
-### 18.4 The eleven captures
+### 18.4 The twelve captures
 
 All on the Galaxy Tab S10 FE, piece `550 - 1`, the panel pinned at 90 Hz, the beat 22.2 ms; 60 to 75 s of his
 own panning and barrel zooming at the zoom he works at, except rows 1 and 2 (scripted `input swipe` pans and
@@ -2277,10 +2278,11 @@ stamp asked for (`desired2present` at 4 or 5 ms); "33 ms" the share of shown ste
 | 9 | before the port, `f5481a41` | his pen | lit | 2666 | 30.2 ms (20 .. 42) | 44.6 % | 10.4 % |
 | 10 | the same build as 7 | his pen | lit | 2821 | 39.9 ms (26 .. 48) | 5.9 % | 31.2 % |
 | 11 | the port, `ae03f145` | his pen | DARK | 3206 | 14.4 ms (13 .. 16) | 98.8 % | 1.0 % |
+| 12 | the port with no core, `66f148cb` (the lit ink's dim at 60) | his pen | lit | 3249 | 14.4 ms (13 .. 16) | 99.3 % | 0.7 % |
 
 The Magnify lamp: rows 1 to 3 name it in their report; rows 5 and 6 by the tablet's config saved in that sitting
 (`lit_lamps=magnify,restrict`); row 4's was not written down and is taken as the same standing lamp; rows 7 to 11
-were set for the run. The build of rows 7, 8 and 10 is not in this repository's history (the custom rebuild's one
+were set for the run, as row 12 was (`lit_lamps=magnify`). The build of rows 7, 8 and 10 is not in this repository's history (the custom rebuild's one
 round, on `f5481a41`; §18.5).
 
 His glass, row 7: "Looks smooth, totally smooth ... It's not the fling and it was not the stretch." Row 11:
@@ -2297,9 +2299,10 @@ His glass, row 7: "Looks smooth, totally smooth ... It's not the fling and it wa
   drew one family of bars and no inner (`n_i = 0`); lit it drew two, the outer in the ink and the inner as the
   core over it, and the core's edges fall inside the outer's solid interior, where the fast paths would
   otherwise end the pixel (`gl_canvas.cpp`'s head: THE COMPOSITE, THE EXACT FAST PATHS). The plate's own note
-  of 2026-11-16 measured a lit pan between levels at GPU p50 / max 20 / 21 ms, one ms under the beat. NOT
-  MEASURED ALONE: no run of the lit picture without its core has been made, and the dark and the lit runs were
-  at his own zooms in different sittings.
+  of 2026-11-16 measured a lit pan between levels at GPU p50 / max 20 / 21 ms, one ms under the beat. MEASURED ALONE ON 2026-12-02 (row 12): the lit picture without its core, under his pen, is 14.4 ms from the
+  swap to the fence with 99.3 % of frames on their stamp, the dark picture's own cost (row 11), the lit ink's
+  dim included; from the same run's `--latency` and getevent, 815 of 836 moving steps under the pen at two
+  refreshes and 21 at three. The dark and the lit runs were at his own zooms in different sittings.
 - **Not separated.** The lit runs group by build: 30 to 35 ms where the barrel's zoom has no fling (rows 3, 5,
   9), 40 to 42 ms where it has one (rows 4, 6, 8, 10). One capture each, natural pans; no mechanism is claimed,
   and with the lamp dark the same builds are on time (rows 7 and 11). Whether the GPU runs at its full clock
