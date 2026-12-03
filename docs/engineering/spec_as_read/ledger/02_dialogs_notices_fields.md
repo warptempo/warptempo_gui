@@ -481,6 +481,8 @@ no close icon; no swipe. Port: `NoticeSurface.showTimed`, `UiHub.noticeParent` /
 
 ## 6. The outlined text field in the one-field dialog
 
+(2026-12-03: EVERY EDITOR IS THIS DIALOG, a marker's flag and an iteration bound's included, and THE END ICON LEFT WITH COMPLETE: no field completes, and the error icon alone takes the end slot while the error line shows. The rows below on the end icon and Complete are the record. CLAUDE.md, Surfaces, THE EDITORS.)
+
 ### Where the app uses it
 CLAUDE.md "Surfaces" THE EDITORS: a settings value, a preset's name and a BPM field are a one-field dialog with the
 platform's Cancel and OK; every field carries Material's label (the model's word: the row's name, "Name", "Beats",
@@ -613,6 +615,8 @@ Motion
 
 ## 7. The marker's editor field in its row (covered by the pages agent; what it shares)
 
+(2026-12-03: THE ROW LEFT; the marker's field is the one-field dialog of section 6, its error line included. What follows is the record.)
+
 The row (port: `editor_surface_row.xml`) uses the same outlined text field (section 6): the 56 dp box, 4 dp corner,
 the focused outline (3 dp primary by the spec, 2 dp on glass), the floating label in its notch ("Label", "Lower
 Bound", "Upper Bound"), Body Large input in on-surface, the caret, the 60 % primary selection with the text opened
@@ -671,7 +675,7 @@ the spec puts snackbars at the bottom of the UI and says dialogs should not be o
 app window's bottom anchor (above the bottom row or the page's foot), drawn above the scrim; where it would overlap
 the dialog's container, the snackbar stands below the container's bottom edge by 8 dp if there is room, else the
 planner rules (a one-field dialog's own refusals already go to its error line, so the case is an extra key's card
-from a dialog: the Complete end icon's).
+from a dialog: the Complete end icon's; 2026-12-03: the end icon left, so no extra key cards from a dialog).
 
 Q14. (Planner.) The one-field dialog's width: glass 532 dp (bound by the field's 488 dp library maximum). Recommend a
 fixed 560 dp (the spec's maximum) for every one-field editor, so typing never resizes it.

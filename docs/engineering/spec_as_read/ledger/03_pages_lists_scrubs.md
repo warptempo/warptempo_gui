@@ -514,6 +514,8 @@ between items, surface container, square); its slider is section 4's.
 
 ## 6. The marker's editor row
 
+(2026-12-03: THE ROW LEFT. Every editor, a marker's and a bound's included, is the one-field dialog of section 6 of `02_dialogs_notices_fields.md`, its refusal on the field's error line; no field has an end icon and nothing completes (CLAUDE.md, Surfaces, THE EDITORS; `../closed_questions.md`, The canvas redrawn). What follows is the record of the row.)
+
 ### Where the app uses it
 
 A marker's flag editor or an iteration bound's editor (CLAUDE.md "THE EDITORS": the field, then Step Down, Step Up,

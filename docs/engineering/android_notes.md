@@ -2176,7 +2176,7 @@ Mac that wrote the port compiles and links the native half and assembles the Jav
 no tablet. Before the port's arc the spike (the activity, the bridge, the
 `SurfaceView`, six keys) ran on the tablet and held the beat (599 frames in 12 s, 45.6 a second, none dropped).
 The first glass of the whole port is the architect's: the launch and the canvas's first frame, the keys, each
-surface, the hover, the editor's row above the system's keyboard, the fling at the walls.
+surface, the hover, the editor's row above the system's keyboard (since 2026-12-03 every editor is a dialog, and the row is gone), the fling at the walls.
 
 ## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02)
 
