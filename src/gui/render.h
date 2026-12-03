@@ -208,11 +208,12 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 //                 FILL — warp and phase reset alike (the strike, the warp
 //                 column's alone, is the invalid mark, THE MARKER LANE
 //                 below); `lead_in_ring` the phase-reset lead-in ring; the
-//                 playhead's two tones, `playhead_head` — its triangle in
-//                 the ruler — and `playhead_line` — its stem's one static
-//                 tone in the canvas (2026-11-21; THE PLAYHEAD, below); THE
+//                 playhead's two tones, `playhead_handle` — its bar in the
+//                 lane — and `playhead_line` — its line's one static tone
+//                 in the canvas (2026-11-21; THE PLAYHEAD, below), and the
+//                 playhead's flag, `flag_playhead_*` (2026-12-03); THE
 //                 WAVEFORM'S HOVER (2026-11-21) — `hover_line` the waveform's
-//                 hover line and its triangle in the ruler (a flag's own
+//                 hover line and its bar in the lane (a flag's own
 //                 hover its look's hovered fill; a label keeps its ink under
 //                 the pen); the `scanner` —
 //                 the playback line AND THE ZOOM ANCHOR'S STEM, the stems
@@ -285,8 +286,14 @@ struct GuiPalette {
     GuiColor flag_disabled_pressed;
     GuiColor flag_disabled_dragged;
     GuiColor flag_disabled_text;
+    GuiColor flag_playhead_fill;      // the playhead's flag (white)
+    GuiColor flag_playhead_hover;
+    GuiColor flag_playhead_pressed;
+    GuiColor flag_playhead_dragged;
+    GuiColor flag_playhead_text;
+    GuiColor flag_playhead_text_inert;
     GuiColor lead_in_ring;    // the phase-reset lead-in ring
-    GuiColor playhead_head;
+    GuiColor playhead_handle;
     GuiColor playhead_line;
     GuiColor hover_line;
     GuiColor scanner;
@@ -378,67 +385,59 @@ uint64_t palette_generation();
 // the dots the minors ("It really just depends on what material would do").
 // Nothing of the ruler stands on the lane's foot.
 
-// THE PLAYHEAD IS COOL EDIT'S CURSOR (architect 2026-10-09):
-// ITS HEAD THE RULER HEADS' TRIANGLE (architect 2026-11-04, "4 accept
-// overlap") — A SMOOTH-EDGED TRIANGLE AT THE PLAYHEAD'S EXACT
-// PLACE, its apex on the line's center (architect 2026-11-14;
-// cool_edit_paint.h's THE RULER HEADS' TRIANGLE, its lengths render.h's
-// block of that name below),
-// NO OUTLINE (2026-11-19; 16 x 8 at 200 %), the whole triangle
-// THE PALETTE'S `playhead_head` (THE PLAYHEAD WEARS ITS TWO COLORS,
-// below), NO SHADOW
-// (2026-11-02), ON THE RULER STRIP'S LAST head_triangle_h_px DEVICE ROWS, its
-// apex on the bottom edge of the strip's foot row, over the digits and the
-// dots — it covers what stands
-// under it (2026-10-09 ~21:00), the digits included where it stands under a
+// THE PLAYHEAD IS THE SLIDER'S HANDLE RUN ON AS ONE BAR (architect
+// 2026-12-03; the geometry and the borrowing at render.h's THE PLAYHEAD IS
+// THE SLIDER'S HANDLE, below): IN THE LANE a round-topped bar 4 U wide from
+// 2 U under the lane's top to its foot, BEHIND THE FLAGS (paint_ruler_row,
+// before the flag blit), in THE PALETTE'S `playhead_handle` (THE PLAYHEAD
+// WEARS ITS TWO COLORS, below), over the ruler's digits and dots — it
+// covers what stands under it, the digits included where it stands under a
 // label (ACCEPTED, architect 2026-11-04: "timestamp not really important
-// for fine tune, just ballpark") (paint_ruler_row; its painted reach the
-// cull's and the move's damage box's, head_paint_reach_px, its hit the
-// triangle's hit extent); IN THE
-// CANVAS A SOLID LINE, 4 U (waveform_line_px, architect 2026-12-03), AT
-// ITS FRAME'S EXACT PLACE (architect 2026-11-04; the exact place architect
-// 2026-11-14, waveform_line_span;
-// canvas_line, the scanner's form) in
-// THE PALETTE'S `playhead_line` (colorOnSurface), down
-// the area's whole height — ONE STATIC
-// TONE, opaque on the pixels it covers whole and the same over the ink and
-// over the canvas, blended over them by its coverage on the pixels its
-// edges cross (architect 2026-11-04, after the measured cost of a fading
-// line; render_playhead; paint_playheads); nothing of it is
-// damaged at rest. Across the flags' strip it draws nothing. IT MAY STAND
-// ON A MARKER — NO SNAP, NO AVOIDANCE
-// (architect 2026-10-09): the head and a marker's flag stand in different
-// strips, and ON A SELECTED MARKER, enabled or disabled, the marker's stem
-// stands in the line's place (the paint order playhead, stems, scanner; THE
-// MARKER LANE's selection stem, below; the line under a stem on its own
-// exact place is not drawn, paint_playheads' THE COINCIDENT LINES), so the
-// selection's stem is what shows there and the ruler's head marks the
-// playhead; on
-// any other marker the line shows as it stands.
-// THE HEAD IS GRABBED AND DRAGGED, as Cool Edit's is (architect 2026-10-09
-// ~17:40): its HIT is the head at its exact place, the triangle's hit extent
-// (head_hit_left_px, cut to the waveform's columns) over its device
-// rows of the ruler strip's, real edges tested with the pointer's real place
-// (architect 2026-11-15, the no-grid arc), the painted head within a px
-// of it and no box beyond — published by paint_ruler_row
-// (AppState::playhead_head_hit) and read by point_on_playhead_head
-// (input_pointer.cpp), a flag ranking first; a plain press
-// there drags the playhead, every motion past the slop the ruler's
-// placement act at the pointer's place (ScrollDragState::head_drag).
-// THE HEAD HAS NO HOVER (architect 2026-11-21, of a lit triangle: "very
-// hard to see ... very hard to stably trigger"): it paints
-// `playhead_head` flat and nothing else, and nothing of it is damaged at
-// rest or under the pen. A motionless tap on it places the playhead as any
-// ruler tap does, so the waveform's hover line stands over it as over the
-// rest of the ruler, its triangle under this head (render_hover_line).
-// NO HOLD LAMP (architect 2026-10-05): the head paints the same whether or
+// for fine tune, just ballpark"); IN THE CANVAS A SOLID LINE, 4 U
+// (waveform_line_px, architect 2026-12-03), AT ITS FRAME'S EXACT PLACE
+// (architect 2026-11-04; the exact place architect 2026-11-14,
+// waveform_line_span; canvas_line, the scanner's form) in THE PALETTE'S
+// `playhead_line` (colorOnSurface), down the area's whole height — ONE
+// STATIC TONE, opaque on the pixels it covers whole and the same over the
+// ink and over the canvas, blended over them by its coverage on the pixels
+// its edges cross (architect 2026-11-04, after the measured cost of a
+// fading line; render_playhead; paint_playheads); nothing of it is damaged
+// at rest. The bar's lane part and the line meet on the lane's last row's
+// bottom edge at the same real x edges. Its painted reach in the lane
+// (handle_paint_reach_px) is the cull's and the move's damage box's. IT MAY
+// STAND ON A MARKER — NO SNAP, NO AVOIDANCE (architect 2026-10-09): ON A
+// MARKER THAT IS NOT SELECTED the bar stands behind its flag and rises
+// above it; ON A SELECTED MARKER, enabled or disabled, THE MARKER'S FLAG IS
+// THE PLAYHEAD'S (architect 2026-12-03: "that marker's flag turns the
+// playhead's white and squares its corners, and its white stem is the
+// playhead"; app_state.h's playhead_rests_on_flag, the one predicate): no
+// bar in the lane, the flag in the playhead's white (resolve_flag_face's
+// playhead row), and the line down the waveform its stem — that marker
+// publishes no stem, so the line is drawn (paint_playheads' THE COINCIDENT
+// LINES).
+// THE BAR IS GRABBED AND DRAGGED, as Cool Edit's head is (architect
+// 2026-10-09 ~17:40; the bar 2026-12-03): ITS PART IN THE RULER'S STRIP,
+// the bar's real interval as painted, published by paint_ruler_row
+// (AppState::playhead_handle_hit) and widened kHandleGrabU each side by
+// point_on_playhead_handle (input_pointer.cpp), real edges tested with the
+// pointer's real place (architect 2026-11-15, the no-grid arc), a flag
+// ranking first; a plain press there drags the playhead, every motion past
+// the slop the ruler's placement act at the pointer's place
+// (ScrollDragState::head_drag). Its rows in the flags' strip are the lane's.
+// THE BAR HAS NO HOVER (architect 2026-11-21, of the head it is: "very hard
+// to see ... very hard to stably trigger"): it paints `playhead_handle`
+// flat and nothing else, and nothing of it is damaged at rest or under the
+// pen. A motionless tap on it places the playhead as any ruler tap does;
+// the waveform's hover line yields to the playhead's at its place
+// (render_hover_line).
+// NO HOLD LAMP (architect 2026-10-05): the bar paints the same whether or
 // not AppState::camera_hold stands.
-// THE PLAYHEAD WEARS ITS TWO COLORS: `playhead_head` is its head, the
-// stem's own role ("the triangle for the playhead should probably become
-// the same color as the stem", architect 2026-11-21), and `playhead_line`
-// its line, both colorOnSurface (gui_theme.h); neither is
-// lent to a marker (the selection is the
-// flag's, THE MARKER LANE below). THE STEMS THAT BELONG TO THE
+// THE PLAYHEAD WEARS ITS TWO COLORS: `playhead_handle` is its bar in the
+// lane, the line's own role (architect 2026-11-21, of the head it is: "the
+// triangle for the playhead should probably become the same color as the
+// stem"), and `playhead_line` its line, both colorOnSurface (gui_theme.h);
+// the one marker that wears them is the playhead's flag (above; the
+// selection is otherwise the flag's, THE MARKER LANE below). THE STEMS THAT BELONG TO THE
 // CONTROLS ARE ONE TONE, `scanner` (architect 2026-10-09: "the zoom
 // stem and the scanner are both white, which unifies them: the non-playhead
 // stems that are related to the controls should be white, and then the
@@ -530,15 +529,20 @@ uint64_t palette_generation();
 //   SELECTED  a member of the selection set, enabled or disabled: the
 //             selected look (a disabled one keeps the disabled tones),
 //             squared, AND A SOLID 4-U STEM IN ITS FLAG'S FILL at its exact
-//             place, from the flag's foot TO THE CANVAS'S LAST ROW, whether
-//             or not the playhead stands on it (architect 2026-11-05;
-//             MarkerStem, paint_marker_stems — THE RESOLVER NEVER SEES THE
-//             PLAYHEAD). THE STEM STANDS IN THE PLAYHEAD'S LINE'S PLACE (the
-//             paint order playhead, stems, scanner): both are 4 U on one
-//             exact place, so the line under the stem is not drawn
-//             (paint_playheads' THE COINCIDENT LINES, architect 2026-11-14);
-//             while the playhead rests on a selected marker the stem is what
-//             shows and the ruler's head marks the playhead. THE WHOLE FLAG
+//             place, from the flag's foot TO THE CANVAS'S LAST ROW
+//             (architect 2026-11-05; MarkerStem, paint_marker_stems) — SAVE
+//             WHERE THE PLAYHEAD RESTS ON IT: there the flag is THE
+//             PLAYHEAD'S (architect 2026-12-03; the playhead's row of
+//             resolve_flag_face's table, render.cpp; app_state.h's
+//             playhead_rests_on_flag, the one predicate, handed in by the
+//             caller), in the playhead's white, and it publishes no stem:
+//             the playhead's line down the waveform is its stem and no bar
+//             stands in the lane (render.h's THE PLAYHEAD IS THE SLIDER'S
+//             HANDLE). Every selected marker on the playhead's place is the
+//             playhead's (a coincident stack's members alike), so where the
+//             line stands no stem does, and two lines on one place are
+//             otherwise one rule (paint_playheads' THE COINCIDENT LINES,
+//             architect 2026-11-14). THE WHOLE FLAG
 //             AS PAINTED IS ITS MARKER'S PRESS (architect 2026-12-03), at
 //             rest and selected alike (an open editor is the chrome's:
 //             EDITING, below). A history item is one flag and stands one
@@ -653,8 +657,8 @@ uint64_t palette_generation();
 // floored, channel 0 from the canvas's first row and channel 1 directly
 // under it (an odd remainder the canvas's last row, below channel 1, no ink
 // reaching it), with NO INSET above or
-// below — the playhead's head and the markers' flags stand above the
-// canvas, so nothing needs one; the stem, the playhead, the lead-in ring and the
+// below — the playhead's bar and the markers' flags stand in the lane above
+// the canvas, so nothing needs one; the stem, the playhead, the lead-in ring and the
 // scanner paint over
 // the ink there as they do everywhere on the canvas. The leveler's headroom
 // (waveform_gain.h's constants: its target) is the only thing keeping the
@@ -884,7 +888,7 @@ constexpr int kMinWindowHeightPx = 480;
 // and no line crosses the lane or stands between it and the canvas
 // (architect 2026-12-03; THE CANVAS COLUMN's paragraph above).
 // Everything else keeps scaled_px, AREAS:
-// the lane's strips, the ruler's dots, the heads' triangles and the flags.
+// the lane's strips, the ruler's dots, the bars and the flags.
 // A LINE PLACED BY TIME IS CENTERED ON ITS EXACT PLACE at each pixel's
 // exact coverage (architect 2026-11-14): on its frame, the pixel boundary
 // (architect 2026-11-06) — the rule's one statement at waveform_line_px
@@ -903,8 +907,10 @@ inline int hairline_px() { return scaled_px(1.0, 1); }
 // for the text's line boxes). IN U FROM THE SURFACE'S TOP, the device rows
 // the tablet's at 200 %:
 //   THE RULER'S STRIP  20 U (ruler_h_px: kRulerU, the digits' line box
-//              and the dots centered in it, the playhead's head on its
-//              last rows): U 0..19, device rows 0..39.
+//              and the dots centered in it): U 0..19, device rows 0..39.
+//              The playhead's bar stands from U 2 through the flags'
+//              strip's foot, behind the flags (render.h's THE PLAYHEAD IS
+//              THE SLIDER'S HANDLE).
 //   THE FLAGS' STRIP   the marker lane of the code's names (top_marker_row_area),
 //              28 U (marker_lane_h_px: kMarkerLaneU, every flag its
 //              rows whole): U 20..47, device rows 40..95.
@@ -935,8 +941,7 @@ double line_box_baseline(const GuiFont& font, double box_y, int box_w);
 // the system's face at Material's Label Small). THE BASELINE by the
 // line-box rule (line_box_baseline): the face's line box centered in the
 // 20 U, the baseline the ascent under its top. The dots stand on the
-// strip's center row (the dots' block below), the playhead's head on its
-// last rows.
+// strip's center row (the dots' block below).
 inline constexpr double kRulerU = 20.0;
 inline int ruler_baseline_px() {
     return static_cast<int>(line_box_baseline(gui_font(GuiFace::Small), 0.0,
@@ -975,74 +980,66 @@ inline int ruler_dot_px() {
 inline int ruler_dot_clear_px() {
     return scaled_px(kRulerDotClearU, 1);
 }
-// THE RULER HEADS' TRIANGLE (architect 2026-11-14: the ruler's head A
-// SMOOTH-EDGED TRIANGLE AT EVERY POSITION, its apex exactly on the mark's
-// exact x — "I think the chips should also go anti-aliased", "Agree on
-// both."; the drawing and its rule at cool_edit_paint.h's THE RULER HEADS'
-// TRIANGLE): the playhead's head and the hover line's triangle, the bare
-// triangle of the nominal rows, NO OUTLINE (architect 2026-11-19).
-//
-// THE TRIANGLE'S NOMINAL ROWS: 4 U through scaled_px (8
-// device px on the tablet at 200 %), rounded at the element like every
-// length off the canvas (architect 2026-10-26 ~13:40, on the row count as a
-// per-device number: "why density? why not just simple scale? tablet is
-// only real surface. later tablets may have higher dpi, but not lower" —
-// "yes" to the planner's proposal). 4 U (architect 2026-11-12: "shorter
-// triangles, yes"). 8 at 200 %, 4 at 100 %, 3 at ldpi's 75 %, the lowest
-// density bucket Android names — no floor, no clamp.
-inline constexpr double kHeadTriangleRowsU = 4.0;
-inline int head_triangle_rows() {
-    return scaled_px(kHeadTriangleRowsU);
+// THE PLAYHEAD IS THE SLIDER'S HANDLE (architect 2026-12-03, his pick on a
+// full-page mock: "The playhead is from the spec. That's good"). A
+// BORROWING FROM MATERIAL'S SLIDER (the Sliders tokens, read in the spec's
+// pages in hand: the handle 4dp wide and 44dp tall, its ends round, in the
+// primary role): ITS WIDTH AND ITS ROUND END, in the playhead's own
+// colorOnSurface (`playhead_handle` in the lane, `playhead_line` down the
+// waveform), RUN ON DOWN THE CANVAS AS ONE BAR. ONE BAR, 4 U WIDE
+// (waveform_line_px, the canvas's lines' width), CENTERED ON THE PLAYHEAD'S
+// EXACT PLACE, from kHandleTopGapU under the lane's top to the canvas's
+// foot, ITS TOP END FULLY ROUND (both top corners half its width, 2 U) and
+// no break at the lane's foot: the lane's rows are the CPU's (a round box of
+// the coverage stamp, its top radii half the width and its bottom ones 0,
+// paint_ruler_row) and the waveform's rows the GPU's line (render_playhead),
+// the two meeting on the lane's last row's bottom edge at the same real x
+// edges (waveform_line_span's). The slider's handle stands 44 dp in a taller
+// track; the lane is 48 U, and the bar takes the handle's width and its end
+// and stands kHandleTopGapU clear of the lane's top, so it rises above every
+// flag (the flags' strip is the lane's lower 28 U) and reads as the handle.
+// IT ALWAYS STANDS BEHIND THE FLAGS (architect 2026-12-03: "the playhead
+// always goes behind. And the fact that it rises above the markers means it
+// can safely go behind and not get lost"): painted in the ruler's pass,
+// before the flag blit (GuiPaintHandler::on_redraw's paint order), so a flag
+// over it covers it — no cut, no ring. RESTING ON A SELECTED MARKER THERE IS
+// NO BAR IN THE LANE: that marker's flag is the playhead's (app_state.h's
+// playhead_rests_on_flag, render.cpp's resolve_flag_face) and the line down
+// the waveform its stem. THE HOVER'S BAR is the same shape in the hover
+// line's tone (render_hover_line).
+inline int waveform_line_px();   // the canvas's lines' width, below
+inline constexpr double kHandleTopGapU = 2.0;
+inline int handle_top_gap_px() {
+    return scaled_px(kHandleTopGapU);
 }
-// THE TRIANGLE'S HEIGHT H, its height and half-base in device px: THE
-// NOMINAL ROWS ALONE, 8 on the tablet at 200 %, 4 at 100 %; its sides at
-// 45°. ITS APEX STANDS ON THE BOTTOM EDGE OF THE RULER STRIP'S LAST ROW
-// (200 %: the strip's rows 0 .. 39, the triangle's rows 32 .. 39), so its
-// top can reach into the ruler's digits where it stands under a label —
-// ACCEPTED ("timestamp not really important for fine tune, just ballpark"):
-// it paints over them (paint_ruler_row). ONE SIZE, AND ITS WHOLE HULL
-// DERIVED HERE: head_triangle_h_px is ceil(H), the rows and half-columns
-// that hold it — what every WHOLE reader takes: the two extents below and
-// so every cull, damage box and published rect. The painter alone reads the
-// exact H (paint_head_triangle, cool_edit_paint.h).
-inline double head_triangle_h_exact_px() {
-    return static_cast<double>(head_triangle_rows());
+// THE BAR'S ROUND END, the radius of both its top corners: half its width,
+// a real length.
+inline double handle_end_radius_px() {
+    return static_cast<double>(waveform_line_px()) / 2.0;
 }
-inline int head_triangle_h_px() {
-    return static_cast<int>(std::ceil(head_triangle_h_exact_px()));
+// THE BAR'S PAINTED REACH IN THE LANE, ceil(t / 2) + 1 EACH SIDE of its
+// column, t its width (waveform_line_px): the bar stands on the real interval
+// [x − t / 2, x + t / 2] with x within half a px of its column `col`, so the
+// pixels it can touch are the columns [col − ceil(t / 2) − 1, col + ceil(t /
+// 2) + 1) — 5 each side on the tablet. ITS READERS, every CULL AND DAMAGE
+// BOX OF THE BAR: the lane's one box (GuiPaintHandler::lane_handle_box, the
+// playhead's bar's cull and the hover's bar's cull, record and damage),
+// the playhead's line's cull (render_playhead) and its damage box
+// (playhead_invalidate_rect, main.cpp), so no repaint is narrower than what
+// the bar painted.
+inline int handle_paint_reach_px() {
+    return (waveform_line_px() + 1) / 2 + 1;
 }
-// THE TRIANGLE'S TWO EXTENTS (architect 2026-11-14), H its height's whole
-// hull (head_triangle_h_px):
-//   THE PAINTED REACH, head_paint_reach_px = H + 1 EACH SIDE: the triangle
-//     is painted at its mark's exact x, the real interval [x − H, x + H]
-//     with x within half a px of col, so the pixels it can touch are the
-//     columns [col − H − 1, col + H + 1) — 9 each side on the tablet. ITS
-//     READERS, every CULL and DAMAGE BOX: the ruler heads' one box
-//     (GuiPaintHandler::ruler_head_box: the playhead's head's cull and the
-//     hover line's triangle's cull, record and damage, paint_ruler_row and
-//     GuiInputHandler::set_hover_line; architect 2026-11-21), the
-//     playhead's cull (render_playhead) and its damage box
-//     (playhead_invalidate_rect, main.cpp), so no repaint can be narrower
-//     than what a head painted.
-//   THE HIT EXTENT, head_hit_left_px = H − 1 left and head_hit_right_px = H
-//     right of the mark, 7 and 8 device px on the tablet at 200 %, 3 and 4
-//     at 100 %: THE PLAYHEAD HEAD'S published hit, off the playhead's exact
-//     x (paint_ruler_row, AppState::playhead_head_hit), TESTED WITH THE
-//     POINTER'S REAL PLACE, half-open ("yes, I'd like to move to fractional
-//     hitboxes."): point_on_playhead_head reads the place the panel
-//     reported, never the pixel that holds it. The head's drag takes the
-//     same hit: no floor (the pen makes a target's size nearly irrelevant;
-//     reach speed is what counts).
-// The triangle's rows are [yb − H, yb), yb the bottom edge of the row its
-// apex stands on.
-inline int head_paint_reach_px() {
-    return head_triangle_h_px() + 1;
-}
-inline int head_hit_left_px() {
-    return head_triangle_h_px() - 1;
-}
-inline int head_hit_right_px() {
-    return head_triangle_h_px();
+// THE BAR'S GRAB, its part in THE RULER'S STRIP ALONE (architect
+// 2026-12-03; the head's drag, point_on_playhead_handle): the bar's real
+// interval widened kHandleGrabU each side, over the bar's rows of the ruler
+// strip, tested with the pointer's real place. 2 U each side and no more:
+// the pen needs no more (its target's size is nearly irrelevant; reach speed
+// counts), and the bar's rows in the flags' strip are the lane's (a flag
+// over it takes its own press; the empty lane places the playhead).
+inline constexpr double kHandleGrabU = 2.0;
+inline int handle_grab_px() {
+    return scaled_px(kHandleGrabU);
 }
 
 // A MARKER IS A FLAG (architect 2026-12-03, each line his pick on a
@@ -1211,10 +1208,9 @@ WellColumns well_columns(const AppState& a);
 // of the boundary and the four right of it, each whole. Nothing moves in
 // the lattice, the camera, the landings or the plate: the line's paint
 // alone.
-// THE RULER HEADS' TRIANGLES STAND ON THE LINE'S EXACT PLACE, their apex on
-// the line's center (architect 2026-11-14: "Agree on both."; the block at
-// head_triangle_h_px), and A FLAG'S LEFT EDGE ON ITS STEM'S
-// (flag_left_of_mark_px). THE PLATE DRAWS NO LINE (its bars
+// THE PLAYHEAD'S AND THE HOVER'S BARS IN THE LANE STAND ON THE LINE'S OWN
+// REAL INTERVAL (render.h's THE PLAYHEAD IS THE SLIDER'S HANDLE), and A
+// FLAG'S LEFT EDGE ON ITS STEM'S (flag_left_of_mark_px). THE PLATE DRAWS NO LINE (its bars
 // are filled shapes, lit or dark).
 // EVERYTHING ELSE OFF THE
 // CANVAS keeps its areas scaled (scaled_px).
@@ -1323,9 +1319,9 @@ static_assert(kWaveformSubcells % 4 == 0,
 // ring's left side (paint_phase_reset_overlay_ring), the last passing the
 // one-U width. CULLS STAY
 // CULLS, on whole columns, and each is wider than the line it could cut
-// (render_playhead's: the head's reach, H + 1 device px each side with H =
-// scaled_px(4 U), the 4-U line's own rounded width, where the line reaches
-// t / 2 past a place within half a px of the column; the flag iterator's:
+// (render_playhead's: the bar's reach, ceil(t / 2) + 1 device px each side,
+// handle_paint_reach_px, where the line reaches t / 2 past a place within
+// half a px of the column; the flag iterator's:
 // half the line and more, iterate_visible_flags_impl).
 struct WaveformLineSpan {
     double x0 = 0.0;
@@ -1520,17 +1516,26 @@ enum class FlagHold : uint8_t { None, Pressed, Dragged };
 // FACE): the listing the pass's cues are keyed in, each cue's HOVER
 // WEIGHT — the Hover look's weight in its face's stored mix, 0 at rest, 1
 // hovered, between them while it fades — answered by the one reader of the
-// faces' records (GuiPaintHandler::cue_hover_of), never a clock, and THE
+// faces' records (GuiPaintHandler::cue_hover_of), never a clock, THE
 // HELD FLAG, its key and its hold (`held_key`, `held`; hold_of answers a
-// cue's). An empty `weight_of` paints every cue at rest.
+// cue's), and THE PLAYHEAD'S FLAGS, the listing's indexes the playhead
+// turns white (`playhead`, playhead_flags, app_state.h; is_playhead answers
+// an index), read by the rebuild alone. An empty `weight_of` paints every
+// cue at rest.
 struct CueLaneHover {
     uint64_t                              listing = 0;
     std::function<double(const CueKey&)> weight_of;
     CueKey                                held_key{};
     FlagHold                              held = FlagHold::None;
+    std::vector<int>                      playhead;
     FlagHold hold_of(const CueKey& k) const {
         return held != FlagHold::None && k == held_key ? held
                                                        : FlagHold::None;
+    }
+    bool is_playhead(int index) const {
+        for (const int i : playhead)
+            if (i == index) return true;
+        return false;
     }
 };
 struct FlagHitRect {
@@ -1667,8 +1672,8 @@ inline WaveformChannelBand waveform_channel_band(int area_h, int channel) {
 // audition scrub, which places no playhead. Everything else about the two
 // halves is identical. TWO READERS: the live press (on_button_press,
 // input_pointer.cpp), which reads it once and stashes it on the pending
-// (ScrollDragState::scrub_release); and the hover line's triangle
-// (GuiPaintHandler::hover_triangle_x, architect 2026-11-24), which stands
+// (ScrollDragState::scrub_release); and the hover's bar in the lane
+// (GuiPaintHandler::hover_handle_x, architect 2026-11-24), which stands
 // nowhere over the lower half, the tap there placing no playhead. The `h`
 // view has no halves (its press, handle_history_mode_press, takes the
 // placement on the whole waveform), so neither reader asks this there.
@@ -2699,13 +2704,13 @@ struct GuiPlateColumns {
 // canvas_tones_from_scheme, gui_theme.h), over the waveform's hover line,
 // his brightness order (told once at render_hover_line below) — its own
 // pixel the same over the ink and over the canvas,
-// stopped or playing; the ruler's head keeps its own `playhead_head`, the
+// stopped or playing; the lane's bar keeps its own `playhead_handle`, the
 // scanner its `scanner`. NOTHING IS DAMAGED AT REST: the line moves only with the cursor,
 // whose writers own the damage (playhead_invalidate_rect, main.cpp).
 //
-// THE LINE IS THE WHOLE FUNCTION (2026-08-02): the cursor's head is
-// paint_ruler_row's (the `playhead_head` triangle in the ruler), and
-// no strip lane is reachable from here.
+// THE LINE IS THE WHOLE FUNCTION (2026-08-02): the bar's lane part is
+// paint_ruler_row's (the `playhead_handle` round box, architect 2026-12-03),
+// and no strip lane is reachable from here.
 // Through the canvas sink (2026-10-13, canvas_sink.h), as is the anchor stem
 // below.
 void render_playhead(GuiCanvasSink& sink,
@@ -2720,26 +2725,27 @@ void render_playhead(GuiCanvasSink& sink,
 // stem would be. And this would be ... a not as bright stem as the playhead
 // or the scanner" — "I would want it to be an even more dark and faint
 // version of the playhead stem." — "Cost is accepted. I keep the pen away
-// when I don't need it."; AND ITS TRIANGLE, architect 2026-11-21:
+// when I don't need it."; AND ITS MARK IN THE LANE, architect 2026-11-21:
 // "also i think we should give the hover stem a triangle, same color as the
 // hover stem. for symmetry" — "i agree on no triangle hover while barrel is
-// held"; and architect 2026-11-24: "hover should lose the playhead triangle
-// below the midline"; every other site points here).
+// held"; architect 2026-11-24: "hover should lose the playhead triangle
+// below the midline"; the mark the playhead's own bar, architect
+// 2026-12-03; every other site points here).
 //   WHAT IT IS: where a tap at the hovering pen's place would put the
 //     playhead, shown WHEREVER SUCH A TAP WOULD MOVE IT — the pen over the
 //     waveform (both halves: the lower half's tap auditions from the place,
-//     it moves where play starts — THE LINE ALONE there, NO TRIANGLE, the
-//     tap placing no playhead), over the ruler — THE PLAYHEAD'S TRIANGLE
-//     INCLUDED: a motionless tap on it places the playhead as any ruler tap
-//     does (the head drag only adds the drag), and the triangle has no hover
-//     of its own (architect 2026-11-21) — over the flags' strip
+//     it moves where play starts — THE LINE ALONE there, NO BAR, the tap
+//     placing no playhead), over the ruler — THE PLAYHEAD'S BAR INCLUDED: a
+//     motionless tap on it places the playhead as any ruler tap does (the
+//     head drag only adds the drag), and the bar has no hover of its own
+//     (architect 2026-11-21) — over the flags' strip
 //     where no marker is hit; never over a marker (it hovers on its own
 //     terms, AppState::FaceFades' THE MARKER'S FACE — the walk's one hit,
 //     GuiInputHandler::plain_lane_press_at, answers both) or a point the
 //     press router refuses. WITH THE BARREL
 //     HELD, over the waveform alone, where a tip-down would anchor the zoom
 //     (pointer_barrel_held_'s one exception, input_handler.h), WITH NO
-//     TRIANGLE (the anchor's stem it previews has no head); once the zoom
+//     BAR (the anchor's stem it previews has none); once the zoom
 //     seats, the anchor stem is the mark and no hover line is drawn.
 //     The gate — the pen in range with no contact, the main page taking a
 //     press there, no seat — is the walk's
@@ -2747,41 +2753,40 @@ void render_playhead(GuiCanvasSink& sink,
 //     finger never hovers, and nothing shows under an overlay, a question
 //     or an editor. During play it shows as at rest,
 //     the scanner over it. The `h` view's lanes answer as the live ones
-//     (plain_lane_press_at serves both), so the line and its triangle show
+//     (plain_lane_press_at serves both), so the line and its bar show
 //     there too — and its waveform has no halves (every tap there places
-//     the playhead), so its triangle stands over the whole waveform.
-//   WHERE THE TRIANGLE STANDS: wherever the line is a tap's THAT PLACES THE
-//     PLAYHEAD — the ruler (the playhead's triangle included), the empty
-//     flags' strip and, on the main page, the waveform's upper half; not over
-//     the main page's waveform's lower half (the press's own half test,
+//     the playhead), so its bar stands over the whole waveform.
+//   WHERE THE BAR STANDS: wherever the line is a tap's THAT PLACES THE
+//     PLAYHEAD — the ruler (the playhead's bar included), the empty flags'
+//     strip and, on the main page, the waveform's upper half; not over the
+//     main page's waveform's lower half (the press's own half test,
 //     waveform_lower_half above, architect 2026-11-24), not with the barrel
-//     held.
+//     held, and NOT WHERE THE PLACE IS THE PLAYHEAD'S OWN (the hover draws
+//     nothing there: under the playhead's bar it would show nothing, and
+//     over the playhead's flag it would stand above a flag that is the
+//     playhead; GuiPaintHandler::hover_handle_x).
 //   ITS TONE, THE EMPHASIS ORDER ON THE WAVEFORM (his words above): the
 //     scanner and the zoom anchor's stem ("The scanner should be this
 //     brightest one. And I guess the zoom stem should also be quite bright.
 //     Same color as the scanner") and the playhead's line `playhead_line`
 //     colorOnSurface, and this line `hover_line` colorOutline ("an even more
 //     dark and faint version of the playhead stem"), one step down
-//     Material's emphasis ladder, ITS TRIANGLE THE SAME TONE ("same color as
-//     the hover stem"). The roles are canvas_tones_from_scheme's
+//     Material's emphasis ladder, ITS BAR THE SAME TONE ("same color as the
+//     hover stem"). The roles are canvas_tones_from_scheme's
 //     (gui_theme.h).
 //   ITS FORM: the playhead's line's — a 4-U line (waveform_line_px)
 //     centered on its exact place `x` (device px from area.x), drawn wherever
 //     any of its real interval lies inside the strip and cut at both edges
 //     (waveform_line_span), at exact coverage, down THE CANVAS'S WHOLE
-//     HEIGHT and no line above it — not through the lane. ITS TRIANGLE,
-//     THE PLAYHEAD'S HEAD'S OWN DRAWING (architect 2026-11-21): the
-//     ruler heads' triangle on the ruler strip's last head_triangle_h_px rows, its apex on
-//     the line's center on the strip's foot,
-//     AT THE LINE'S EXACT PLACE — ONE PLACE for both
-//     (GuiPaintHandler::hover_triangle_x: the line's place where the line
-//     is a tap's that places the playhead) — in `hover_line`, flat, cut to
-//     the waveform's columns
-//     and painted where any part of its reach overlaps them (the head's
-//     half-head rule; paint_ruler_row). NO FADE: the line and its triangle
-//     appear, move and leave at once, as the scanner does; no gate, hold,
-//     fade or clock of the triangle's own — every edge that removes the
-//     line removes it.
+//     HEIGHT, and in the lane ITS BAR, THE PLAYHEAD'S BAR'S OWN SHAPE
+//     (architect 2026-12-03; render.h's THE PLAYHEAD IS THE SLIDER'S
+//     HANDLE): the round-topped box on the line's real interval from 2 U
+//     under the lane's top to its foot, AT THE LINE'S EXACT PLACE — ONE
+//     PLACE for both (GuiPaintHandler::hover_handle_x) — in `hover_line`,
+//     flat, behind the flags, cut to the waveform's columns (paint_ruler_row).
+//     NO FADE: the line and its bar appear, move and leave at once, as the
+//     scanner does; no gate, hold, fade or clock of the bar's own — every
+//     edge that removes the line removes it.
 //   ITS ORDER: the canvas list's FIRST LINE, after the plate and under
 //     every other line — the lead-in
 //     ring, the playhead's line, the selection stems, the scanner, the zoom
@@ -2790,12 +2795,11 @@ void render_playhead(GuiCanvasSink& sink,
 //     drawn where a later line of the same width stands on its exact x
 //     (THE COINCIDENT LINES, paint_playheads' paragraph): the playhead's
 //     line — the pen back over the place it just tapped — a selection stem,
-//     the running scanner. ITS TRIANGLE, IN THE RULER: over the dots and
-//     digits and UNDER THE PLAYHEAD'S HEAD, painted immediately before it
-//     (paint_ruler_row), so where the two overlap the playhead's shows. A
-//     YIELDED LINE STILL HAS ITS TRIANGLE (the rule): at the playhead's own
-//     x it lies under the playhead's head and shows nothing; at a selection
-//     stem or the running scanner, which have no head in the ruler, it
+//     the running scanner. ITS BAR, IN THE LANE: over the dots and digits,
+//     UNDER THE PLAYHEAD'S BAR, painted immediately before it
+//     (paint_ruler_row), so where the two overlap the playhead's shows, and
+//     under every flag. A YIELDED LINE STILL HAS ITS BAR where a selection
+//     stem or the running scanner stands, which have none in the lane: it
 //     marks the place there.
 //   ITS PLACE, THE TRUTHFUL ONE, derived at the paint
 //     (GuiPaintHandler::hover_line_x) from the stored gate answer, the pen's
@@ -2836,18 +2840,18 @@ void render_playhead(GuiCanvasSink& sink,
 //   ITS DAMAGE (canvas_sink.h's contract; the scanner's shape): the line's
 //     cells as last painted and its new cells, each the hull of its span over
 //     the canvas's rows (scanner_invalidate_rect through
-//     Viewport::invalidate_hover_line), and ITS TRIANGLE'S box as last
-//     painted in the ruler and its box at the new place, each the ruler
-//     head's painted box (GuiPaintHandler::ruler_head_box through
-//     Viewport::invalidate_hover_triangle: the head's painted reach over
-//     the ruler's last rows, 18 x 8 device px on the tablet) — a pen move
-//     repaints those two small boxes of the ruler beside the line's
-//     cells (architect 2026-11-21), the ruler's painter redrawing under their clip
-//     alone (paint_ruler_row) — each only where its own place changed
-//     (GuiInputHandler::set_hover_line, two compares against the places
-//     last declared: the line's, and the triangle's, which carries whether
+//     Viewport::invalidate_hover_line), and ITS BAR'S box as last painted
+//     in the lane and its box at the new place, each the bar's box
+//     (GuiPaintHandler::lane_handle_box through
+//     Viewport::invalidate_hover_handle: the bar's painted reach over its
+//     lane rows, 10 x 92 device px on the tablet) — a pen move repaints
+//     those two small boxes of the lane beside the line's cells (architect
+//     2026-11-21), the ruler's painter and the flag blit redrawing under
+//     their clip alone (paint_ruler_row) — each only where its own place
+//     changed (GuiInputHandler::set_hover_line, two compares against the
+//     places last declared: the line's, and the bar's, which carries whether
 //     it stands, so the barrel's Tap <-> Anchor edge at one x, and the pen
-//     crossing the midline at one x, damage the triangle alone — both
+//     crossing the midline at one x, damage the bar alone — both
 //     compares run at every walk, a vertical move included) — so a pen
 //     resting or out of range costs the line nothing (a pen resting in
 //     range presents only the display keep-alive's frames, its pointer
@@ -2859,17 +2863,19 @@ void render_playhead(GuiCanvasSink& sink,
 //     accepted"). Every edge that removes it (the leave, a contact, a veil,
 //     a load, a drag gone live, the zoom's seat, the
 //     pen onto a marker) damages its last painted
-//     cells and its triangle's the same way. THE OLD CELLS ARE AS PAINTED
+//     cells and its bar's the same way. THE OLD CELLS ARE AS PAINTED
 //     (AppState::HoverLine's `painted_x`, written by the painter at every
-//     list build; the triangle's `triangle_painted_x`, written by the
-//     ruler's painter by the head hit's publishing rule), so no ghost can
+//     list build; the bar's `handle_painted_x`, written by the ruler's
+//     painter by the playhead bar's publishing rule), so no ghost can
 //     stand: the cells erased are always the ones on the glass; and THE
-//     PLACE COMPARED IS THE GLASS'S (`declared_x` and `triangle_declared_x`,
+//     PLACE COMPARED IS THE GLASS'S (`declared_x` and `handle_declared_x`,
 //     written by those painters too), so a picture that moved under a still
 //     pen invites no frame after the one that drew it — a camera move or a
 //     plate's publication damaging the viewport's lanes whole from their
-//     top row, the ruler among them, so the triangle is redrawn at its new
-//     place by that very repaint (AppState::HoverLine's WHY NO GHOST).
+//     top row, the lane among them, so the bar is redrawn at its new place
+//     by that very repaint (AppState::HoverLine's WHY NO GHOST); a playhead
+//     that moves onto or off the place damages its own box there
+//     (playhead_invalidate_rect), which holds the hover's bar's.
 void render_hover_line(GuiCanvasSink& sink,
                        GuiRect area,
                        double  x,
@@ -3345,9 +3351,10 @@ void cue_pass_changed_rects(FlagLaneRects lanes, int waveform_width,
 //     appended to `damage` in client coordinates — the strip's rows, the
 //     region's whole columns cut to the pass's: the marker's own painted
 //     box and nothing else of the lane.
-//   cue_pass_hover_changed — the keys of the SELECTED flags whose weight or
-//     hold the last of those two walks found moved, so the caller damages their
-//     stems, which wear their flag's mix (GuiPaintHandler::sync_lane_hovers
+//   cue_pass_hover_changed — the keys of the SELECTED flags with a stem
+//     (the playhead's flag has none) whose weight or hold the last of those
+//     two walks found moved, so the caller damages their stems, which wear
+//     their flag's mix (GuiPaintHandler::sync_lane_hovers
 //     and damage_lane_hovers).
 // A FLAG'S BOX IS ITS LAYOUT'S, NEVER ITS WEIGHT'S, so the compare's
 // rects are the repaint's on the same weights. THE PREMISE: the surface

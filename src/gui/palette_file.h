@@ -24,7 +24,7 @@
 // (the canvas, the markers' flags in their three looks — each its fill, its
 // hovered, pressed and dragged fills and its text, a stem wearing its flag's
 // fill — the lead-in ring,
-// the playhead's head and stem, the hover line, the scanner, the sweep
+// the playhead's bar, line and flag, the hover line, the scanner, the sweep
 // highlight, the trim's scrim), and the erase's `face` —
 // so every painter
 // reads palette(). (The keys', the rows' and the pages' colors are the
@@ -81,8 +81,17 @@ inline constexpr GuiPaletteFill kGuiPaletteFill[] = {
     {&GuiPalette::flag_disabled_dragged,
      &GuiThemeTones::flag_disabled_dragged},
     {&GuiPalette::flag_disabled_text,  &GuiThemeTones::flag_disabled_text},
+    {&GuiPalette::flag_playhead_fill,  &GuiThemeTones::flag_playhead_fill},
+    {&GuiPalette::flag_playhead_hover, &GuiThemeTones::flag_playhead_hover},
+    {&GuiPalette::flag_playhead_pressed,
+     &GuiThemeTones::flag_playhead_pressed},
+    {&GuiPalette::flag_playhead_dragged,
+     &GuiThemeTones::flag_playhead_dragged},
+    {&GuiPalette::flag_playhead_text,  &GuiThemeTones::flag_playhead_text},
+    {&GuiPalette::flag_playhead_text_inert,
+     &GuiThemeTones::flag_playhead_text_inert},
     {&GuiPalette::lead_in_ring,    &GuiThemeTones::lead_in_ring},
-    {&GuiPalette::playhead_head,   &GuiThemeTones::playhead_head},
+    {&GuiPalette::playhead_handle,   &GuiThemeTones::playhead_handle},
     {&GuiPalette::playhead_line,   &GuiThemeTones::playhead_line},
     {&GuiPalette::hover_line,      &GuiThemeTones::hover_line},
     {&GuiPalette::scanner,         &GuiThemeTones::scanner},

@@ -214,9 +214,9 @@ void render_waveform_to_plate_columns(
     dest.band[1].stored = false;
     if (area_w <= 0 || area_h <= 0) return;
     // THE CHANNELS FILL THE PLATE, WHICH IS THE CANVAS (architect 2026-10-09,
-    // "remove": no vertical inset — the playhead's head and the cues'
-    // triangles stand above the canvas, in the ruler and the marker lane, so
-    // nothing over the samples needs room).
+    // "remove": no vertical inset — the playhead's bar and the markers'
+    // flags stand above the canvas, in the lane, so nothing over the samples
+    // needs room).
     // The plate is area_w x area_h, drawn at the area's origin; the two
     // channels fill its two bands, and the leveler's headroom
     // (waveform_gain.h) is the only thing keeping peaks off their edge rows.
@@ -1438,6 +1438,13 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     const uint64_t  sel_hash   = hash_selection(
                                      app.selected_markers,
                                      app.last_selected_marker);
+    // THE PLAYHEAD'S FLAGS (FlagCache::fp_playhead_flags): the one
+    // predicate's walk over the listing as it stands — a set lookup a
+    // marker where the playhead rests on no selected one, the cost of every
+    // check, a playhead drag's every frame included. (The `h` view's items
+    // are this rebuild's own product; its arm below asks again after
+    // building them.)
+    playhead_flags(app, audio, flag_cache.playhead_scratch);
     const char      mv         = app.active_markers_view;
     // The flags carry TEXT, and grid iterations change what an
     // eligible flag shows (the two bound cells beside it) ON THE COLUMN THE
@@ -1528,9 +1535,11 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
 
     // THE FINGERPRINT IN TWO PARTS (architect 2026-11-16, the beats; the
     // split is the tail's, where the rebuild's damage is decided): THE
-    // MARKER-DRIVEN CONTENT — the four fields that change what cues, stems
+    // MARKER-DRIVEN CONTENT — the five fields that change what cues, stems
     // and ring show on a surface that otherwise stands: both stores'
-    // generations, the drag overlay and the selection (a marker's motion, an edit, a select) — and
+    // generations, the drag overlay, the selection and the playhead's flags
+    // (a marker's motion, an edit, a select, the playhead coming to rest on
+    // or leaving a selected marker) — and
     // THE FRAME, every other field: the surface itself, the basis it is laid
     // out on (the displayed span, the plate's width, the lattice origin, the
     // target bit, the map), the surface's size and origin, the scale,
@@ -1565,7 +1574,8 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
         flag_cache.fp_warp_generation   == warp_gen &&
         flag_cache.fp_phase_reset_generation  == phase_gen &&
         flag_cache.fp_drag_overlay_hash       == drag_hash &&
-        flag_cache.fp_selection_hash          == sel_hash;
+        flag_cache.fp_selection_hash          == sel_hash &&
+        flag_cache.fp_playhead_flags          == flag_cache.playhead_scratch;
 
     // THE ORIGIN IS KEYED (FlagCache::fp_origin_y): the rows above the
     // ruler move it, keyed by its own field rather than through the scale
@@ -1586,7 +1596,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     }
     flag_cache.origin_y = origin_y;
 
-    // THE FLAG/TRIANGLE LANE rects the shapes occupy, straight from the lane
+    // THE FLAGS' LANE rects the shapes occupy, straight from the lane
     // accessors — the same rects the empty-lane press gate and the hit rects
     // read, in CLIENT coordinates: the context below is translated so that
     // client row origin_y is the surface's row 0, and the painters never see
@@ -1668,7 +1678,8 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // records (cue_hover_of) — so a rebuild paints every cue at the weight
     // the lanes' comparator would, and its tail's comparison of the two
     // layouts declares a cue whose weight moved since the last pass.
-    const CueLaneHover lane_hover = cue_hover_of();
+    CueLaneHover lane_hover = cue_hover_of();
+    lane_hover.playhead = flag_cache.playhead_scratch;
     if (history_active) {
         // THE HISTORY MODE OWNS THE LANE WHOLE (AppState::HistoryMode): no live
         // marker paints. (The lane is not the whole of that suppression — the
@@ -1680,6 +1691,8 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
         // store, which is what lets hit_test_flag serve the mode's focus click
         // unchanged.
         rebuild_history_diff_flags();
+        playhead_flags(app, audio, flag_cache.playhead_scratch);
+        lane_hover.playhead = flag_cache.playhead_scratch;
         render_history_diff_flags(
             ccr, local_top_strip, flag_lanes, wave_w,
             app.history_mode.flags,
@@ -1818,7 +1831,8 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     //
     // WHERE THE MISS IS THE MARKER-DRIVEN CONTENT ALONE (content_matches
     // false over a frame that matches — a marker drag's motion, a value
-    // drag's step, a nudge, an edit, a selection change)
+    // drag's step, a nudge, an edit, a selection change, the playhead's
+    // flags changing)
     // AND THE RECORD STANDS, the damage is exactly:
     //   * EVERY FLAG THAT DIFFERS from the pass before — one rect a flag,
     //     its previous and present boxes together over the strip's rows
@@ -1836,7 +1850,10 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     //   * THE RING'S SIDES, where its geometry now differs from the one the
     //     last rebuild compared (FlagCache::ring_declared): the four it had
     //     and the four it has, each side its own rect
-    //     (phase_reset_ring_damage).
+    //     (phase_reset_ring_damage);
+    //   * THE PLAYHEAD'S BAR IN THE LANE, where the playhead's flags changed
+    //     (FlagCache::fp_playhead_flags): its box at the playhead's column
+    //     (lane_handle_box), the bar rising or going with them.
     // OLD IS WHAT THE LAST REBUILD LEFT, not what the screen shows, and that
     // is enough: cues and stems reach the screen only as a rebuild leaves
     // them (the surface blitted, the stash promoted by the frame that blits
@@ -1845,9 +1862,10 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // consecutive rebuilds, united, cover the screen's state through to the
     // newest. (The ring is the one thing a frame can draw ahead of a
     // rebuild; FlagCache's `ring_drawn_undeclared` is its answer.)
-    // NOTHING ELSE READS THOSE FIVE FIELDS AT PAINT TIME (re-derived by grep
-    // 2026-11-16 over the painters' reads of the two stores, the selection
-    // and the drag): the keys' faces are the KEYS section's
+    // NOTHING ELSE READS THOSE FIELDS AT PAINT TIME but the ruler's pass,
+    // which reads the playhead's flags for its bar (re-derived by grep
+    // 2026-12-03 over the painters' reads of the two stores, the selection,
+    // the drag and the playhead's flags): the keys' faces are the KEYS section's
     // (ui_snapshot.cpp), the chrome's, and owe the canvas nothing.
     //
     // THE WHOLE AREA STAYS — the top strip plus the waveform, on
@@ -1911,6 +1929,17 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
         }
         if (!(ring == flag_cache.ring_declared))
             phase_reset_ring_damage(flag_cache.ring_declared, ring, rects);
+        // THE PLAYHEAD'S BAR IN THE LANE, where the playhead's flags changed:
+        // it rises or goes with them (paint_ruler_row reads the field this
+        // tail swaps in), so its box at the playhead's column is declared —
+        // the flag's own change and its stem's are the two walks above.
+        if (flag_cache.playhead_scratch != flag_cache.fp_playhead_flags) {
+            const PlateViewportBasis basis = plate_viewport_basis();
+            const GuiRect r = lane_handle_box(playhead_pixel_x(
+                app, static_cast<int64_t>(basis.vp_start), basis.spp,
+                basis.lattice_origin));
+            if (r.w > 0 && r.h > 0) rects.push_back(r);
+        }
         narrow = rects.size() <= kFlagRebuildNarrowRects;
     }
     if (narrow) {
@@ -1923,6 +1952,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // RECORD): this pass's stems, the ring as compared here, and — all of
     // it now declared — no ring drawn ahead.
     flag_cache.stem_marks.swap(stems);
+    flag_cache.fp_playhead_flags.swap(flag_cache.playhead_scratch);
     flag_cache.ring_declared         = ring;
     flag_cache.ring_drawn_undeclared = false;
     flag_cache.layout_stands         = true;

@@ -1097,7 +1097,7 @@ struct PendingMarkerPress {
 // on both devices"). The two lanes are PLACEMENT SURFACES: a press there
 // arms this same pending (arm_placement_press), so a motionless release runs
 // the placement click act and a crossed one runs nothing, as everywhere on
-// this pending — but on the playhead's head, whose drag places the playhead
+// this pending — but on the playhead's bar, whose drag places the playhead
 // under the pointer (`head_drag`, 2026-10-09; its contract below). THE LOWER
 // HALF IS ON IT because the audition scrub runs at the lift (architect
 // 2026-08-13:
@@ -1174,8 +1174,9 @@ struct ScrollDragState {
     // view, which has no scrub half.
     bool   scrub_release = false;
     // THE HEAD DRAG — THE PLACEMENT LANES' ONE DRAG (architect 2026-10-09,
-    // Cool Edit's cursor grabbed by its head): the plain press landed
-    // on the PLAYHEAD'S HEAD as painted (point_on_playhead_head,
+    // Cool Edit's cursor grabbed by its head; the bar 2026-12-03): the
+    // plain press landed on the PLAYHEAD'S BAR's grab in the ruler's strip
+    // as painted (point_on_playhead_handle,
     // input_pointer.cpp — no flag over it, the flags' claim ranking first),
     // set only by the two ruler bands' arm_placement_press. A placement lane's
     // press is otherwise this same pending whole (architect 2026-09-25, the
@@ -3511,8 +3512,8 @@ struct AppState {
     // seated from the device key `lit_lamps` at every open and stored there
     // at every edge (architect 2026-11-24; GuiInputHandler::seat_lit_lamps and
     // refresh_lit_lamps). THE HOLD HAS NO LAMP
-    // (architect 2026-10-05): the playhead head's glyph (the ruler's
-    // triangle, render.h) paints one face whether or not the bit stands, and
+    // (architect 2026-10-05): the playhead's bar (render.h's THE PLAYHEAD IS
+    // THE SLIDER'S HANDLE) paints one face whether or not the bit stands, and
     // nothing else shows it — no icon, no card when it is armed or cleared;
     // a visible hold cue is a later discussion. Follow wears its lamp (the
     // PLAY MODE family's checked item on the chrome).
@@ -4847,20 +4848,21 @@ struct AppState {
     std::vector<MarkerStem>  staged_marker_stems;
     bool                     flag_stash_staged = false;
 
-    // THE PLAYHEAD HEAD'S PAINTER STASH (architect 2026-10-09 ~17:40, the
-    // head drag — ScrollDragState::head_drag), the flag stash's doctrine
-    // carried to the ruler: GuiPaintHandler::paint_ruler_row publishes the
-    // rect it last DREW the head in — the triangle's hit extent off the head's
-    // EXACT PLACE (architect 2026-11-15, the no-grid arc), cut to the
-    // waveform's columns, over the head's device rows of the
-    // ruler's, in SCREEN pixels, real edges, no tolerance — and
-    // point_on_playhead_head (input_pointer.cpp) reads this and nothing
-    // else, with the pointer's real place, so the press answers the head on
-    // screen.
+    // THE PLAYHEAD'S BAR'S PAINTER STASH (architect 2026-10-09 ~17:40, the
+    // head drag — ScrollDragState::head_drag; the bar 2026-12-03), the flag
+    // stash's doctrine carried to the lane: GuiPaintHandler::paint_ruler_row
+    // publishes the rect it last DREW the bar's part in the ruler's strip in
+    // — the bar's real interval off the playhead's EXACT PLACE (architect
+    // 2026-11-15, the no-grid arc), cut to the waveform's columns, over the
+    // bar's rows of the ruler strip, in SCREEN pixels, real edges — and
+    // point_on_playhead_handle (input_pointer.cpp) reads this and nothing
+    // else, widened by the grab (render.h's kHandleGrabU), with the
+    // pointer's real place, so the press answers the bar on screen.
     // Written only by a run whose damage clip redrew it (the pass's
-    // publish_head rule). Empty — a head off the waveform's columns, or
-    // nothing painted yet — nothing to grab.
-    GuiRectF                 playhead_head_hit{0.0, 0.0, 0.0, 0.0};
+    // publish_handle rule). Empty — a bar off the waveform's columns, the
+    // playhead's flag standing in its place, or nothing painted yet —
+    // nothing to grab.
+    GuiRectF                 playhead_handle_hit{0.0, 0.0, 0.0, 0.0};
 
     // THE OVERLAYS' BUTTONS (architect 2026-11-29, the port to real Material
     // 3 components): every overlay's keys are the Material chrome's, built
@@ -5120,10 +5122,13 @@ struct AppState {
     // the run loop's tick, its first half — the settle, settle_face_fades —
     // run alone ahead of every frame too, the pre-paint hook's, whose lanes'
     // repaint comes after its owed plate rebuild:
-    // GuiPaintHandler::sync_lane_hovers). THE PLAYHEAD'S TRIANGLE IS NO FACE
+    // GuiPaintHandler::sync_lane_hovers). THE PLAYHEAD'S BAR IS NO FACE
     // (architect 2026-11-21, of its hover: "very hard to see ... very hard
     // to stably trigger"): a tap on it places the playhead as any ruler tap
-    // does, so the waveform's hover line and its triangle stand there. THE
+    // does, so the waveform's hover line stands there (its bar yields at the
+    // playhead's own place, render_hover_line). THE PLAYHEAD'S FLAG IS A
+    // FACE as every flag is: its hover, pressed and dragged looks are its
+    // row's (resolve_flag_face). THE
     // TONES are resolve_flag_face's (render.cpp: each look's hovered fill,
     // on the whole flag and its stem, a disabled marker's look its own; the
     // label keeps its ink, 2026-11-30); the painter takes the Hover
@@ -5367,17 +5372,18 @@ struct AppState {
     // could ... show where the cursor would be if I tapped or if I zoomed,
     // where ... the playhead or the zoom stem would be"; "an even more dark
     // and faint version of the playhead stem"; "Cost is accepted. I keep the
-    // pen away when I don't need it."), AND ITS TRIANGLE IN THE RULER — the
-    // playhead head's drawing in the line's tone at the line's place
-    // (architect 2026-11-21: "give the hover stem a triangle, same
-    // color as the hover stem. for symmetry"), standing iff the line is a
-    // Tap's that places the playhead ("no triangle hover while barrel is
-    // held"; architect 2026-11-24, "hover should lose the playhead triangle
-    // below the midline": none over the main page's waveform's lower half,
-    // whose tap auditions and places nothing). The look, its tone,
-    // its order in the canvas list and in the ruler and its place rule at
-    // render_hover_line (render.h), the one owner of the line and its
-    // triangle; this record is the line's state alone. NOT ONE OF
+    // pen away when I don't need it."), AND ITS BAR IN THE LANE — the
+    // playhead's bar's shape in the line's tone at the line's place
+    // (architect 2026-11-21: "give the hover stem a triangle, same color as
+    // the hover stem. for symmetry"; the bar 2026-12-03), standing iff the
+    // line is a Tap's that places the playhead elsewhere ("no triangle hover
+    // while barrel is held"; architect 2026-11-24, "hover should lose the
+    // playhead triangle below the midline": none over the main page's
+    // waveform's lower half, whose tap auditions and places nothing; none
+    // at the playhead's own place). The look, its tone, its order in the
+    // canvas list and in the lane and its place rule at render_hover_line
+    // (render.h), the one owner of the line and its bar; this record is the
+    // line's state alone. NOT ONE OF
     // FaceFades' FACES and NO FADE: it appears, moves and leaves at once,
     // as the scanner does, so it needs no clock, no mix and no list — one
     // value under the hover's gate, written by ONE
@@ -5412,7 +5418,7 @@ struct AppState {
     //     DAMAGE ERASES ARE THESE, so a picture that moved between two pen
     //     events can leave no ghost: the cells the list on the glass holds
     //     are always the ones declared. The line's alone: the canvas list
-    //     holds no triangle.
+    //     holds no bar.
     //   `declared_x` THE PLACE THE GLASS IS OWED: written by BOTH its
     //     writers — the walk's setter (set_hover_line), where the place it
     //     derives now differs from this one, damaging the old cells as
@@ -5447,52 +5453,54 @@ struct AppState {
     //     same exact x), and the next build draws this one. A STILL PEN
     //     UNDER A STILL PICTURE derives the place both fields hold: nothing
     //     is damaged.
-    //   THE TRIANGLE'S TWO FIELDS, ITS OWN PAIR (architect 2026-11-21),
-    //     because the ruler is not the canvas list: cairo paints it into
-    //     the persistent backbuffer under each damage rect's clip, at its own
+    //   THE BAR'S TWO FIELDS, ITS OWN PAIR (architect 2026-11-21), because
+    //     the lane is not the canvas list: cairo paints it into the
+    //     persistent backbuffer under each damage rect's clip, at its own
     //     times, and a list build (which rewrites `declared_x`) repaints no
-    //     ruler cell — so the line's pair cannot speak for the triangle.
-    //   `triangle_painted_x` THE TRIANGLE AS LAST PAINTED IN THE RULER: its
-    //     exact place (the line's units) or none, written by paint_ruler_row
-    //     BY THE HEAD'S HIT'S PUBLISHING RULE (publish_head; its paragraph
-    //     there, record_hover_triangle): a run records only what its damage
-    //     clip redrew — a triangle painted, where the clip covers its box; a
-    //     triangle painted nowhere (none, or off the waveform's columns), as
-    //     none, where the clip covers the box last recorded. THE OLD CELLS
-    //     EVERY DAMAGE OF THE TRIANGLE ERASES ARE THESE (its box at that
-    //     place, GuiPaintHandler::ruler_head_box).
-    //   `triangle_declared_x` THE PLACE THE RULER IS OWED: the triangle's
-    //     derived place (GuiPaintHandler::hover_triangle_x — the line's place
-    //     where `place` is Tap and the pen is not over the main page's
-    //     waveform's lower half, else none: THE DECLARED THING CARRIES WHETHER
-    //     THE TRIANGLE STANDS, so the barrel pressed or released over the
+    //     lane cell — so the line's pair cannot speak for the bar.
+    //   `handle_painted_x` THE BAR AS LAST PAINTED IN THE LANE: its exact
+    //     place (the line's units) or none, written by paint_ruler_row BY
+    //     THE PLAYHEAD'S BAR'S PUBLISHING RULE (publish_handle; its paragraph
+    //     there, record_hover_handle): a run records only what its damage
+    //     clip redrew — a bar painted, where the clip covers its box; a bar
+    //     painted nowhere (none, or off the waveform's columns), as none,
+    //     where the clip covers the box last recorded. THE OLD CELLS EVERY
+    //     DAMAGE OF THE BAR ERASES ARE THESE (its box at that place,
+    //     GuiPaintHandler::lane_handle_box).
+    //   `handle_declared_x` THE PLACE THE LANE IS OWED: the bar's derived
+    //     place (GuiPaintHandler::hover_handle_x — the line's place where
+    //     `place` is Tap, the pen is not over the main page's waveform's
+    //     lower half and the place is not the playhead's, else none: THE
+    //     DECLARED THING CARRIES WHETHER THE BAR STANDS, so the barrel
+    //     pressed or released over the
     //     waveform under a still pen, Tap <-> Anchor at one x, and the pen
     //     crossing between the halves at one x, are edges here though not
     //     the line's), written by BOTH writers as the line's
     //     pair is — the setter, where the place it derives differs, damaging
     //     the box as last painted and the box at the new place
-    //     (Viewport::invalidate_hover_triangle), and paint_ruler_row
+    //     (Viewport::invalidate_hover_handle), and paint_ruler_row
     //     wherever it records (the place it derived). WHY NO GHOST: every
     //     change of the derived place is either the setter's (a pen report,
     //     a vertical one with no x change included — the setter runs the
-    //     triangle's compare at every walk, whatever the line's did — a
+    //     bar's compare at every walk, whatever the line's did — a
     //     gate edge — the walk runs at every pointer event, every tick and
     //     ahead of every frame), which damages both boxes, or the picture's
     //     (a camera move, a plate's publication, FOLLOW's scroll), whose
     //     damage is the viewport's lanes whole from the lanes' top row
-    //     (damage_window_top_rows), the ruler among them, so the frame
-    //     repaints the ruler whole, erases the old triangle and records the
-    //     new; a picture change whose damage missed the ruler (none known) is
-    //     caught by the next walk's compare, the setter's damage, one frame
-    //     later. NOTHING AT REST: a still pen under a still picture derives
+    //     (damage_window_top_rows), the lane among them, so the frame
+    //     repaints the lane whole, erases the old bar and records the new,
+    //     or the playhead's move onto or off the place, whose own box there
+    //     (playhead_invalidate_rect) holds the bar's pixels; a change whose
+    //     damage missed the record's whole box is caught by the next walk's
+    //     compare, the setter's damage, one frame later. NOTHING AT REST: a still pen under a still picture derives
     //     the place both fields hold, and a pen away holds none.
     struct HoverLine {
         enum class Place : uint8_t { None, Tap, Anchor };
         Place                 place = Place::None;
         std::optional<double> painted_x;
         std::optional<double> declared_x;
-        std::optional<double> triangle_painted_x;
-        std::optional<double> triangle_declared_x;
+        std::optional<double> handle_painted_x;
+        std::optional<double> handle_declared_x;
     };
     HoverLine hover_line;
 
@@ -8416,7 +8424,7 @@ GuiRect top_ruler_row_area(const AppState& a);
 // the RULER is a PLACEMENT LANE (2026-09-25; the PLACEMENT LANES block,
 // input_pointer.cpp) — a plain press arms the placement pending
 // (arm_placement_press), a motionless click places the playhead, every drag
-// but the playhead head's does nothing and a ctrl press is a consumed
+// but the playhead bar's does nothing and a ctrl press is a consumed
 // nothing (the placement lanes lie off the pan zone, ScrollDragState's head
 // drag) — while the MARKER LANE takes a cue's press, and off a cue the same
 // placement and the empty lane's double tap.
@@ -10198,7 +10206,7 @@ bool zoom_to_start_would_move(const AppState& a, const GuiAudio& audio,
 // Returns the PAINTED pixel column (offset from waveform_area.x) for the
 // cursor: displayed_column_at (warp_frame_map_view.h) of the resting cursor's
 // frame — THE NEAREST LATTICE POINT ON THE BASIS'S OWN LATTICE INDEX
-// (architect 2026-11-06), so the line, the ruler's head, their
+// (architect 2026-11-06), so the line, the lane's bar, their
 // damage and every column test over them is one column and the mark
 // translates rigidly with the plate under a pan; -1 (no column of the
 // waveform's) on a degenerate spp.
@@ -10256,7 +10264,7 @@ bool zoom_to_start_would_move(const AppState& a, const GuiAudio& audio,
 //    publish over the live session, its old place then its new), through
 //    Viewport::invalidate_standing_scanner; and THE TWO CURSOR WRITES THAT
 //    RIDE A GESTURE'S EVERY MOTION (architect 2026-11-16, the beats): THE
-//    MARKER DRAG'S TOW (Viewport::tow_playhead_to) and THE RULER HEAD'S DRAG
+//    MARKER DRAG'S TOW (Viewport::tow_playhead_to) and THE BAR'S DRAG
 //    (Viewport::drag_playhead_to, the movement owner's act with the reseat's
 //    no-scroll branch narrowed). The per-frame scanner sites pass
 //    plate_viewport_basis() through the explicit-basis overloads and the three
@@ -10288,7 +10296,7 @@ bool zoom_to_start_would_move(const AppState& a, const GuiAudio& audio,
 //    (land_playhead_on_marker — through
 //    which the Tab/`c` jump takes this shape too), the reseat's no-scroll
 //    branch
-//    under move_playhead_to and reseat_playhead_to (the ruler head's drag
+//    under move_playhead_to and reseat_playhead_to (the bar's drag
 //    takes the narrow shape there, above),
 //    the undo / redo restore's re-land (Viewport::translate_playhead_to),
 //    and the live-domain cursor repair (clamp_display_state_to_live_domain). A
@@ -11180,6 +11188,32 @@ int marker_walk_current_stop(const AppState& a, const GuiAudio& audio,
 // the entry's auto-select will seat. Defined in app_state.cpp.
 int coincident_marker_at(const AppState& a, const GuiAudio& audio,
                          int64_t playhead);
+
+// THE PLAYHEAD'S FLAG — THE ONE PREDICATE (architect 2026-12-03: "resting on
+// a selected marker it has no handle: that marker's flag turns the
+// playhead's white and squares its corners, and its white stem is the
+// playhead"; resting on an UNSELECTED marker the handle stands behind that
+// flag as behind any, the flag keeping its own look — the planner's pick,
+// agreed by the architect the same day): a marker (or an `h` view item)
+// whose authored SOURCE frame is `source_frame` and whose selection is
+// `selected` is the playhead's iff it is selected AND its landed image —
+// clamp_playhead_to_live_domain(source_frame_to_active_domain(frame)), the
+// coincidence scan's own exact compare (coincident_marker_at) — IS the
+// resting playhead. TURNING THE RULE is this body's one line. Defined in
+// app_state.cpp.
+bool playhead_rests_on_flag(const AppState& a, const GuiAudio& audio,
+                            int64_t source_frame, bool selected);
+// THE LANE'S PLAYHEAD FLAGS, by that predicate alone: the indexes into the
+// lane's listing — the active store's markers (a dragged one at its dragged
+// place), or the `h` view's items with the view's own selection (its focus
+// and its set) — whose flag the playhead turns, into `out` in ascending
+// order (more than one only on a coincident stack). Every item is put to
+// the predicate, so the rule turns there alone; its selection term stands
+// first and is the cheap one, so a playhead resting on no selected marker's
+// place costs a set lookup a marker (the flag cache's fingerprint reads
+// this at every check, GuiPaintHandler::maybe_rebuild_flag_cache).
+void playhead_flags(const AppState& a, const GuiAudio& audio,
+                    std::vector<int>& out);
 
 // WHERE A WALK STEP WOULD LAND RIGHT AFTER A TAB IS ENTERED (architect
 // 2026-11-24: a march runs only where both tabs can step) — the landing a

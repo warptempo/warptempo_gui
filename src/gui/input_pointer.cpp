@@ -586,7 +586,7 @@ static_assert(std::size(kToolbarChords) ==
 // THE WAVEFORM'S HALF SPLIT is waveform_lower_half (render.h, beside the
 // channels' bands), its rule there: read once at the live press below and
 // stashed on the pending (ScrollDragState::scrub_release), and asked by the
-// hover line's triangle (GuiPaintHandler::hover_triangle_x).
+// hover's bar in the lane (GuiPaintHandler::hover_handle_x).
 
 // THE PLACEMENT LANES block — THE TOP STRIP'S TWO PLACEMENT LANES, the RULER
 // and the MARKER lane, each claimed by the press router's own rect test (a
@@ -600,29 +600,36 @@ static_assert(std::size(kToolbarChords) ==
 // devices"): off a flag, a motionless click or tap there places the playhead
 // and the marker lane's empty-stretch double-click creates, and EVERY DRAG
 // DOES NOTHING — no pan, no zoom, no sweep — WITH ONE
-// EXCEPTION, THE PLAYHEAD'S HEAD (architect 2026-10-09 ~17:40, Cool Edit's
-// cursor grabbed by its head): a plain press on the head as painted
-// (point_on_playhead_head, below) is the HEAD DRAG, every motion past the
-// slop the placement act at the pointer's place (ScrollDragState::head_drag). The
-// press's order: a flag first (a cue's triangle or label over the head is
-// a flag act, hit_test_flag), then the head, then the lane's placement. The FLAG BOXES
+// EXCEPTION, THE PLAYHEAD'S BAR (architect 2026-10-09 ~17:40, Cool Edit's
+// cursor grabbed by its head; the bar 2026-12-03): a plain press on the
+// bar's grab in the ruler's strip as painted (point_on_playhead_handle,
+// below) is the HEAD DRAG, every motion past the slop the placement act at
+// the pointer's place (ScrollDragState::head_drag). The press's order: a
+// flag first (a flag over the bar is a flag act, hit_test_flag), then the
+// bar, then the lane's placement. The FLAG BOXES
 // carve themselves out (the press router's own flag claims); the two strips
 // are the lane's whole rows (architect 2026-12-03).
 
-// THE PLAYHEAD'S HEAD AS PAINTED (architect 2026-10-09 ~17:40, the head drag;
-// the lanes' one drag, above): the head's box at its exact place — the
-// triangle's hit extent, cut to the waveform's columns — over its device
-// rows of the ruler strip's, tested half-open with THE POINTER'S REAL PLACE (architect
-// 2026-11-15, the no-grid arc), NO INVISIBLE HIT BOX beyond them ("I don't think we should
-// get in the habit of making invisible hitboxes"), read from the ruler
-// pass's own publication (AppState::playhead_head_hit, paint_ruler_row) as
-// every flag rect is (ON SCREEN IS AS PAINTED). Its callers ask the flags
-// first, so a cue standing over the head keeps the press. TWO READERS: the
-// plain press's ruler claim in on_button_press and in
-// handle_history_mode_press (each arming arm_placement_press with the head
-// drag).
-bool point_on_playhead_head(const AppState& app, double x, double y) {
-    return rect_contains(app.playhead_head_hit, x, y);
+// THE PLAYHEAD'S BAR AS PAINTED, ITS GRAB (architect 2026-10-09 ~17:40, the
+// head drag; the bar 2026-12-03; the lanes' one drag, above): the bar's part
+// in THE RULER'S STRIP alone — its real interval as the ruler pass painted it
+// and published it (AppState::playhead_handle_hit, paint_ruler_row; ON
+// SCREEN IS AS PAINTED), widened handle_grab_px each side (render.h's
+// kHandleGrabU, the width's one statement and its reason) — tested
+// half-open with THE POINTER'S REAL PLACE (architect 2026-11-15, the no-grid
+// arc). The bar's rows in the flags' strip are the lane's: a flag over it
+// takes its own press, the empty lane places the playhead. None where no
+// bar stands (the playhead's flag stands in its place). Its callers ask the
+// flags first. TWO READERS: the plain press's ruler claim in
+// on_button_press and in handle_history_mode_press (each arming
+// arm_placement_press with the head drag).
+bool point_on_playhead_handle(const AppState& app, double x, double y) {
+    const GuiRectF bar = app.playhead_handle_hit;
+    if (bar.w <= 0.0 || bar.h <= 0.0) return false;
+    const double grab = static_cast<double>(handle_grab_px());
+    return rect_contains(GuiRectF{bar.x - grab, bar.y, bar.w + 2.0 * grab,
+                                  bar.h},
+                         x, y);
 }
 
 // THE NAVIGATION SURFACE, THE ONE OWNER OF ITS GEOMETRY: THE WHOLE WAVEFORM
@@ -693,7 +700,7 @@ bool point_on_nav_surface(const AppState& app, int x, int y) {
 // click) has already moved ahead of the pixels. Cold, the basis is the live
 // viewport by its own contract. This is
 // the whole click-placement family's one conversion — the nav click act
-// (place_playhead_at_click_column, run_nav_click_act), the ruler head's drag
+// (place_playhead_at_click_column, run_nav_click_act), the bar's drag
 // through it, the
 // scrub click (scrub_press_at), the empty-lane double-click create and the
 // waveform's hover line; ONE ROAD reads it, playhead_landing_at_click_x
@@ -3148,7 +3155,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
             // (arm_placement_press) and does NOTHING ELSE; a motionless
             // release runs the deferred click act (deselect + playhead to the
             // column), and a drag that crosses the slop does nothing at all —
-            // no pan, no zoom — but the head drag on the playhead's head.
+            // no pan, no zoom — but the head drag on the playhead's bar.
             // No double-tap surface here: the marker-create one lives on the
             // MARKER lane's empty stretches — the ruler seeds nothing.
             //
@@ -3157,11 +3164,11 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
             // AXES: the lane's rows on the waveform area's columns (the
             // panel's whole width, 2026-11-19); anything beside them
             // would fall to the empty spot's consumed nothing below (the PLACEMENT LANES block, above
-            // point_on_playhead_head). The `h` VIEW never reaches this arm —
+            // point_on_playhead_handle). The `h` VIEW never reaches this arm —
             // its own gate armed the same pending with the mode's deferred
             // land far above.
-            // ON THE PLAYHEAD'S HEAD AS PAINTED the same pending is THE HEAD
-            // DRAG (architect 2026-10-09; point_on_playhead_head,
+            // ON THE PLAYHEAD'S BAR AS PAINTED the same pending is THE HEAD
+            // DRAG (architect 2026-10-09; point_on_playhead_handle,
             // ScrollDragState::head_drag): past the slop every motion places
             // the playhead at the pointer's place. The flags rank first
             // (mh_index, the one hit above — a cue never stands in the ruler,
@@ -3172,7 +3179,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
                     arm_placement_press(
                         at, /*history=*/false, /*seed_empty_lane=*/false,
                         /*head_drag=*/mh_index < 0 &&
-                            point_on_playhead_head(app, at.rx, at.ry));
+                            point_on_playhead_handle(app, at.rx, at.ry));
                     return;
                 }
             }
@@ -3314,11 +3321,11 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
 //   the top strip alone (hit_test_flag's walk at the pointer's real place,
 //   hit_test_flag_rect, whose rect carries the cue's key); in the top strip,
 //   THE RULER BAND (ruler_press_area) arms the placement pending — on the
-//   playhead's head as painted (point_on_playhead_head) the head drag
+//   playhead's bar as painted (point_on_playhead_handle) the head drag
 //   besides, whose motionless release is the same placement, so the whole
-//   band is Places (architect 2026-11-21: the triangle has no
-//   hover of its own, and the hover line and its triangle stand over the
-//   head as over the rest of the ruler; a cue never stands in the ruler) —
+//   band is Places (architect 2026-11-21: the bar has no hover of its own,
+//   and the hover line and its bar stand over it as over the rest of the
+//   ruler; a cue never stands in the ruler) —
 //   A FLAG (mh_index >= 0) its click at the press: Marker, THE EMPTY MARKER
 //   LANE (marker_lane_press_area) the placement pending, every other
 //   top-strip spot nothing (none on a full window: the two strips are the
@@ -3645,7 +3652,7 @@ void GuiInputHandler::arm_nav_press(const GuiPointerPlace& at, bool history,
 // and its empty marker-lane stretch (the one that seeds), and the `h` view's
 // router's ruler and empty lane stretch. `head_drag` (architect 2026-10-09)
 // is the two rulers' alone, true where the plain press landed on
-// the playhead's head as painted (point_on_playhead_head): the lanes' one
+// the playhead's bar as painted (point_on_playhead_handle): the lanes' one
 // drag, the playhead riding the pointer past the slop
 // (ScrollDragState::head_drag).
 void GuiInputHandler::arm_placement_press(const GuiPointerPlace& at,
@@ -3747,7 +3754,7 @@ void GuiInputHandler::place_playhead_at_click_column(double click_rel_x,
     playback_lifecycle.stop_playback_if_playing();
     // THE MOVEMENT OWNER, IN THE SHAPE THE ACT'S CADENCE ASKS (architect
     // 2026-11-16, the beats): a click is discrete and takes move_playhead_to
-    // and its whole-area damage; THE RULER HEAD'S DRAG runs this act at
+    // and its whole-area damage; THE BAR'S DRAG runs this act at
     // every motion (`head_drag`; ScrollDragState::head_drag) and takes the
     // owner's drag entry — the same movement, the playhead's own narrow
     // damage where the camera stood (Viewport::drag_playhead_to).
@@ -4159,9 +4166,9 @@ void GuiInputHandler::walk_hover_face() {
 //     page's waveform's lower half audition and place none
 //     (plain_lane_press_at's Places, the routers' own tests: the whole
 //     navigation surface, both halves): Tap. The line stands over both
-//     halves; ITS TRIANGLE IN THE RULER IS THE PLACEMENT'S ALONE, so none
-//     stands over the audition half (GuiPaintHandler::hover_triangle_x; in
-//     the `h` view both halves land the playhead and the triangle stands);
+//     halves; ITS BAR IN THE LANE IS THE PLACEMENT'S ALONE, so none stands
+//     over the audition half (GuiPaintHandler::hover_handle_x; in the `h`
+//     view both halves land the playhead and the bar stands);
 //   HELD — "the hover with the barrel would only work in the place where the
 //     barrel works": over the waveform, the navigation surface
 //     (point_on_nav_surface, the pan zone's own surface — a barrel tip-down
@@ -4202,17 +4209,16 @@ void GuiInputHandler::walk_hover_line() {
 // differs from the place the last damage declared, the line's cells AS LAST
 // PAINTED (`painted_x`) and its new cells are damaged — the canvas's rows
 // alone (Viewport::invalidate_hover_line) — and the new place is declared.
-// AND ITS TRIANGLE'S, BY ITS OWN PAIR (`triangle_declared_x`; architect
-// 2026-11-21): the triangle's place derived
-// (GuiPaintHandler::hover_triangle_x, none where no triangle stands), where
-// it differs from the one declared, the triangle's box AS LAST PAINTED IN
-// THE RULER (`triangle_painted_x`) and its box at the new place damaged —
-// the ruler's last rows over the head's painted reach
-// (GuiPaintHandler::ruler_head_box through Viewport::invalidate_hover_triangle)
-// — and the new place declared. Two compares, not one: the line's
-// declaration is rewritten by every canvas list build, which repaints no
-// ruler cell, and the triangle's edge Tap <-> Anchor at one x is no edge of
-// the line's.
+// AND ITS BAR'S, BY ITS OWN PAIR (`handle_declared_x`; architect
+// 2026-11-21, the bar 2026-12-03): the bar's place derived
+// (GuiPaintHandler::hover_handle_x, none where no bar stands), where it
+// differs from the one declared, the bar's box AS LAST PAINTED IN THE LANE
+// (`handle_painted_x`) and its box at the new place damaged — the bar's
+// lane rows over its painted reach (GuiPaintHandler::lane_handle_box
+// through Viewport::invalidate_hover_handle) — and the new place declared.
+// Two compares, not one: the line's declaration is rewritten by every
+// canvas list build, which repaints no lane cell, and the bar's edge
+// Tap <-> Anchor at one x is no edge of the line's.
 // The painter declares too, at every list build, the place it drew
 // (paint_hover_line), so this compare is against the glass even where the
 // picture moved under a still pen since this setter's last write.
@@ -4230,14 +4236,14 @@ void GuiInputHandler::set_hover_line(AppState::HoverLine::Place place) {
         h.declared_x = x;
         viewport.invalidate_hover_line(h.painted_x, x);
     }
-    const std::optional<double> tri = paint_handler.hover_triangle_x();
-    if (tri != h.triangle_declared_x) {
-        h.triangle_declared_x = tri;
+    const std::optional<double> tri = paint_handler.hover_handle_x();
+    if (tri != h.handle_declared_x) {
+        h.handle_declared_x = tri;
         const auto box_at = [&](const std::optional<double>& at) {
-            return at ? paint_handler.ruler_head_box(containing_pixel(*at))
+            return at ? paint_handler.lane_handle_box(containing_pixel(*at))
                       : GuiRect{0, 0, 0, 0};
         };
-        viewport.invalidate_hover_triangle(box_at(h.triangle_painted_x),
+        viewport.invalidate_hover_handle(box_at(h.handle_painted_x),
                                            box_at(tri));
     }
 }
@@ -4623,7 +4629,7 @@ void GuiInputHandler::n2_play_key_dispatch(int tapped_glyph, GuiKey key,
 //     architect 2026-10-30). The ruler and the empty lane stretches
 //     take the same pending as PLACEMENT SURFACES (arm_placement_press,
 //     2026-09-25), so their motionless clicks land the playhead and a drag
-//     there does nothing but the ruler's head drag.
+//     there does nothing but the bar's head drag.
 //   * a press on a DIFF FLAG in the MARKER LANE takes the mode's focus (at most
 //     one, painted in its class's selected pair) and LANDS THE PLAYHEAD on that
 //     flag's authored frame, through the same owner every marker land uses —
@@ -4717,21 +4723,21 @@ bool GuiInputHandler::handle_history_mode_press(
 
     // PLAIN FROM HERE. The lane walk mirrors the live press router's: the
     // ruler is a placement lane (arm_placement_press, 2026-09-25) whose
-    // playhead head is the head drag in here as outside (2026-10-09,
+    // playhead's bar is the head drag in here as outside (2026-10-09,
     // the mode's land at every placement; the diff flags rank first), the
     // marker lane splits flag-vs-stretch, and the waveform is the navigation
     // surface. Each strip
     // is its PRESS RECT on both axes, the live walk's (main.cpp's
     // well_lane_press_rect: anything beside the lanes falls to the tail's
     // consumed nothing — the PLACEMENT LANES
-    // block, above point_on_playhead_head).
+    // block, above point_on_playhead_handle).
     {
         const GuiRect ruler = ruler_press_area(app);
         if (rect_contains(ruler, x, y)) {
             arm_placement_press(
                 at, /*history=*/true, /*seed_empty_lane=*/false,
                 /*head_drag=*/hit_test_flag(app, audio, at.rx, at.ry) < 0 &&
-                    point_on_playhead_head(app, at.rx, at.ry));
+                    point_on_playhead_handle(app, at.rx, at.ry));
             return true;
         }
     }

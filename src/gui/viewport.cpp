@@ -198,11 +198,10 @@ void Viewport::invalidate_hover_line(std::optional<double> old_x,
     else if (new_x)     invalidate_scanner_line(*new_x, *new_x);
 }
 
-// The hover line's triangle's old box as painted and its new one (the rule
-// at the declaration), united where they touch: both stand on the ruler's
-// same rows, so they touch exactly when their column intervals overlap or
-// abut.
-void Viewport::invalidate_hover_triangle(const GuiRect& old_box,
+// The hover's bar's old box as painted and its new one (the rule at the
+// declaration), united where they touch: both stand on the lane's same
+// rows, so they touch exactly when their column intervals overlap or abut.
+void Viewport::invalidate_hover_handle(const GuiRect& old_box,
                                          const GuiRect& new_box) {
     const bool has_old = old_box.w > 0 && old_box.h > 0;
     const bool has_new = new_box.w > 0 && new_box.h > 0;
@@ -267,8 +266,8 @@ void Viewport::move_playhead_to(int64_t new_sample) {
     reseat_playhead_to(new_sample);
 }
 
-// drag_playhead_to: THE MOVEMENT OWNER'S ACT AT A DRAG'S CADENCE — THE RULER
-// HEAD'S DRAG (architect 2026-11-16, the beats: a motion's frame repaints
+// drag_playhead_to: THE MOVEMENT OWNER'S ACT AT A DRAG'S CADENCE — THE
+// BAR'S DRAG, the head drag (architect 2026-11-16, the beats: a motion's frame repaints
 // what it moved and nothing else, so it is a small repaint, less of the
 // lanes redrawn and uploaded; the GPU draws every frame whole,
 // GuiPlatform::present). ONE CALLER, the
@@ -416,8 +415,8 @@ int64_t edge_aligned_viewport_start(int64_t subject, double q, int w,
 //   * THE TRIM FAMILY is NOT here: no trim writer writes the cursor
 //     (architect 2026-11-07, the rule at the head of input_trim.cpp), so the
 //     trim's surfaces do not pass through here.
-// EVERY OTHER CALLER GOES THROUGH move_playhead_to — or, the ruler head's
-// drag, its twin drag_playhead_to — and inherits the audition end.
+// EVERY OTHER CALLER GOES THROUGH move_playhead_to — or, the bar's drag,
+// its twin drag_playhead_to — and inherits the audition end.
 //
 // The [0, total - 1] live-domain clamp is the shared ruling spelled at
 // clamp_playhead_to_live_domain (app_state.h) — this gesture route funnels
@@ -429,7 +428,7 @@ void Viewport::reseat_playhead_to(int64_t new_sample) {
 
 // THE RESEAT'S ONE BODY (the contract above), for its two entries:
 // reseat_playhead_to, every reseat and — through move_playhead_to — every
-// discrete movement, and drag_playhead_to, the ruler head's drag.
+// discrete movement, and drag_playhead_to, the bar's drag.
 // `own_columns` chooses THE NO-SCROLL BRANCH'S DAMAGE and nothing else: the
 // whole waveform area, or the playhead's own columns (the branch's comment).
 void Viewport::reseat_playhead(int64_t new_sample, bool own_columns) {
@@ -504,7 +503,7 @@ void Viewport::reseat_playhead(int64_t new_sample, bool own_columns) {
         // compositor-throttled arrow step, and the moved branch above already
         // pays a full synchronous plate RENDER at that same cadence. Rule and
         // per-site shape table at playhead_pixel_x (app_state.h).
-        // THE RULER HEAD'S DRAG TAKES THE NARROW SHAPE INSTEAD (architect
+        // THE BAR'S DRAG TAKES THE NARROW SHAPE INSTEAD (architect
         // 2026-11-16, the beats; drag_playhead_to): the playhead's own rect
         // at the old and the new column, BOTH ON THE PLATE BASIS, which
         // answers that paragraph's objection — the columns are the plate's,
@@ -585,9 +584,9 @@ void Viewport::translate_playhead_to(int64_t new_sample) {
 //
 // ITS DAMAGE IS THE PLAYHEAD'S OWN (architect 2026-11-16, the beats: a
 // marker drag's frame repaints what moved and nothing else): the playhead's
-// narrow rect (playhead_invalidate_rect, main.cpp — the head's painted reach
-// from the viewport's lanes' top row through the waveform's foot, which
-// holds the head in the ruler and the line on the canvas) at the cursor's
+// narrow rect (playhead_invalidate_rect, main.cpp — the bar's painted reach
+// from the surface's first row through the waveform's foot, which holds the
+// bar in the lane and the line on the canvas) at the cursor's
 // OLD COLUMN AND ITS
 // NEW ONE, BOTH ON THE PLATE BASIS (the playheads' damage rule,
 // playhead_pixel_x, app_state.h: the cursor's pixels are plate-registered) —

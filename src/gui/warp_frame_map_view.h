@@ -523,7 +523,7 @@ inline double lattice_index_ties_right(double x) {
 // THE CAMERAS' TESTS — the flag iterator's right cull
 // (iterate_visible_flags_impl, render.cpp), the playheads' and the
 // scanner's column (playhead_pixel_x / scanner_pixel_x, main.cpp — the
-// ruler's head's cull, the playhead's damage box and RESTRICT's stop), the cameras'
+// lane bar's cull, the playhead's damage box and RESTRICT's stop), the cameras'
 // visibility test (displayed_frame_on_screen below; follow's off-screen-left
 // test beside it, viewport.cpp) and
 // painted_column_of_source_frame_on_basis's tail (the off-edge authoring
@@ -587,7 +587,7 @@ inline int displayed_column_at(double displayed, double vp_start, double spp,
 // edge — and THE HIT BOXES STAND ON IT ("yes, I'd like to move to
 // fractional hitboxes."): the cues' published rects (paint_cues,
 // render.cpp: the flag's box and the label's pens off the marker's exact
-// x), the ruler head's (paint_ruler_row) and the ADD SEL
+// x), the playhead's bar's (paint_ruler_row) and the ADD SEL
 // sweep's membership (GuiInputHandler::apply_selection_sweep_to), each
 // asked with THE POINTER'S REAL PLACE (GuiPointerPlace, input_core.h),
 // never the pixel that holds it; this answer feeds paint, the gates, those
@@ -647,7 +647,7 @@ inline double displayed_x_at(double displayed, double vp_start, double spp,
 // and the nearest whole frame to it otherwise.
 // ITS READERS, the one list: the click family's owner
 // (playhead_frame_at_click_x — the tap's playhead, the scrub click, the
-// ruler head's drag, the empty-lane double-click's seat, the waveform's
+// bar's drag, the empty-lane double-click's seat, the waveform's
 // hover line, and through the playhead every drop) and
 // authored_frame_at_x_on_basis (the trim's bound landing,
 // trim_bound_frame_at_x: the TRIM sweep). The marker
@@ -722,7 +722,7 @@ inline double strip_anchor_stem_x(double displayed, double vp_start,
 // item basis IS
 // the live viewport by its own contract, so nothing here forks on warmth.
 // The click-placement family (the nav click, the scrub click, the
-// ruler head's drag, the empty-lane double-click create) lands
+// bar's drag, the empty-lane double-click create) lands
 // active-domain playhead frames through playhead_frame_at_click_x
 // (input_pointer.cpp), on the same item basis (architect 2026-09-24,
 // strictly as painted — the drops at the playhead author at the playhead's

@@ -60,7 +60,7 @@ void remap_marker_indices_after_reorder(AppState& app,
 }
 
 // The hit tests, `app` and `audio` explicit arguments. There is no grab
-// tolerance: the marker surfaces (the cues' triangles and labels) hit on
+// tolerance: the marker surfaces (the flags, each its whole box) hit on
 // their painted rects, with no halo, read off the flag lane's PAINTER'S
 // STASH (AppState::flag_hit_rects). The trim has no hit at all (architect
 // 2026-12-03: it shows as the scrim alone, set by the sweep).
@@ -392,6 +392,51 @@ int coincident_marker_at(const AppState& a, const GuiAudio& audio,
         if (sample == playhead) return i;
     }
     return -1;
+}
+
+// THE PLAYHEAD'S FLAG — contract at the declaration (app_state.h).
+bool playhead_rests_on_flag(const AppState& a, const GuiAudio& audio,
+                            int64_t source_frame, bool selected) {
+    return selected &&
+           clamp_playhead_to_live_domain(
+               source_frame_to_active_domain(a, audio, source_frame), a,
+               audio) == a.playhead_cursor_sample;
+}
+
+void playhead_flags(const AppState& a, const GuiAudio& audio,
+                    std::vector<int>& out) {
+    out.clear();
+    if (a.history_mode.active) {
+        // The view's own selected items, its focus among them (the history
+        // lane's selected-item rule, render_history_diff_flags).
+        const AppState::HistoryMode& h = a.history_mode;
+        for (std::size_t i = 0; i < h.flags.size(); ++i) {
+            const int k = static_cast<int>(i);
+            if (playhead_rests_on_flag(
+                    a, audio, h.flags[i].time_frame,
+                    k == h.focus || h.selection.count(k) != 0))
+                out.push_back(k);
+        }
+        return;
+    }
+    // A marker under a drag at its DRAGGED place: the overlay's proposal at
+    // its nearest whole frame, the frame the tow seats the playhead on
+    // (MarkerDragOps::apply_drag_motion), so the flag the playhead rides
+    // stays the playhead's through the drag.
+    const int n = active_marker_count(a);
+    for (int i = 0; i < n; ++i) {
+        int64_t frame = active_marker_time_frame(a, i);
+        if (a.drag.active) {
+            const std::vector<int>& idx = a.drag.dragging_markers;
+            for (std::size_t k = 0; k < idx.size(); ++k)
+                if (idx[k] == i && k < a.drag.moveable_times.size())
+                    frame = static_cast<int64_t>(
+                        std::nearbyint(a.drag.moveable_times[k]));
+        }
+        if (playhead_rests_on_flag(a, audio, frame,
+                                   a.selected_markers.count(i) != 0))
+            out.push_back(i);
+    }
 }
 
 // THE LIVE TAB'S LANDING — contract at the declaration (app_state.h).

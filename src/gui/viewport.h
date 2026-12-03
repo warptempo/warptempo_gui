@@ -358,7 +358,7 @@ struct Viewport {
     // THE PLAYHEAD'S COLUMN ON THE PLATE BASIS (architect 2026-11-16):
     // playhead_pixel_x of the cursor as it stands, on
     // GuiPaintHandler::plate_viewport_basis — the column the cursor's line
-    // and its ruler head are PAINTED on, which this struct cannot compute
+    // and its bar in the lane are PAINTED on, which this struct cannot compute
     // (it sees no paint handler; the playheads' damage rule,
     // playhead_pixel_x, app_state.h). Wired in main.cpp beside the hook
     // above; TWO READERS, the two narrow playhead writes below —
@@ -387,7 +387,7 @@ struct Viewport {
     // THE MOVEMENT OWNER AT A DRAG'S CADENCE (architect 2026-11-16):
     // move_playhead_to's act whole — the audition's end, the hold
     // put out, the reseat — with the playhead's own narrow damage where the
-    // move scrolled nothing. ONE CALLER, the ruler head's drag
+    // move scrolled nothing. ONE CALLER, the bar's drag
     // (GuiInputHandler::place_playhead_at_click_column); the contract is at
     // the definition (viewport.cpp).
     void drag_playhead_to(int64_t new_sample);
@@ -586,7 +586,7 @@ struct Viewport {
     // app_state.h). TWO CALLERS, the two
     // per-motion cursor writes, each reaching the plate's column through
     // plate_playhead_column_: the marker drag's tow (tow_playhead_to above)
-    // and the ruler head's drag (drag_playhead_to, in reseat_playhead's
+    // and the bar's drag (drag_playhead_to, in reseat_playhead's
     // no-scroll branch); the
     // scanner's sites — the per-frame advance, the launch and the stop —
     // take the scanner's own rect below, and every other playhead write is
@@ -617,11 +617,11 @@ struct Viewport {
     // a move of the scanner's place by a move of the viewport or of the
     // plate's basis carries that mover's own full-area damage — AND THE ONE
     // OTHER CANVAS LINE THAT MOVES BY ITSELF, the waveform's hover line
-    // (invalidate_hover_line below, its one road here; its triangle in the
-    // ruler, a separate box with a separate compare, takes its own road,
-    // invalidate_hover_triangle). A playhead
-    // write is no caller of this: the cursor has a head, and its narrow
-    // shape is invalidate_playhead_columns above.
+    // (invalidate_hover_line below, its one road here; its bar in the lane,
+    // a separate box with a separate compare, takes its own road,
+    // invalidate_hover_handle). A playhead write is no caller of this: the
+    // cursor has a bar in the lane, and its narrow shape is
+    // invalidate_playhead_columns above.
     void invalidate_scanner_line(double old_x, double new_x);
     // THE WAVEFORM'S HOVER LINE'S DAMAGE (architect 2026-11-21;
     // AppState::HoverLine, the state): the line's cells as last painted and
@@ -632,34 +632,34 @@ struct Viewport {
     // that is none declares nothing (the line not painted, or gone). The
     // rows are the area's whole.
     // ONE CALLER, GuiInputHandler::set_hover_line, which calls it only where
-    // the line's place changed. The line's cells alone: its triangle in the
-    // ruler is invalidate_hover_triangle's (below).
+    // the line's place changed. The line's cells alone: its bar in the lane
+    // is invalidate_hover_handle's (below).
     void invalidate_hover_line(std::optional<double> old_x,
                                std::optional<double> new_x);
-    // THE HOVER LINE'S TRIANGLE'S DAMAGE (architect 2026-11-21;
-    // AppState::HoverLine's triangle pair, the state; render.h's
-    // render_hover_line, the rule): the triangle's box as last painted in
-    // the ruler and its box at its new place, each the ruler head's painted
-    // box (GuiPaintHandler::ruler_head_box: the head's painted reach round
-    // the place's column, cut to the waveform's columns, over the ruler
-    // strip's last head_triangle_h_px rows — 18 x 8 device px on the tablet) — united
-    // where they touch, an empty side declaring nothing. THE RULER'S ROWS
-    // ALONE, nothing of the canvas or the flags' strip: the
-    // ruler's painter redraws under that clip alone (paint_ruler_row). A
-    // SIBLING of invalidate_hover_line, not an extension of it: the line's
-    // rect is the scanner's (scanner_invalidate_rect, the canvas's rows, its
-    // callers an enumerated list) and its compare the canvas list's, while
-    // the triangle's box is the ruler painter's, on the plate's published
-    // width, and its compare its own pair's. ONE CALLER,
-    // GuiInputHandler::set_hover_line, where the triangle's place changed.
-    void invalidate_hover_triangle(const GuiRect& old_box,
+    // THE HOVER'S BAR'S DAMAGE (architect 2026-11-21, the bar 2026-12-03;
+    // AppState::HoverLine's bar pair, the state; render.h's
+    // render_hover_line, the rule): the bar's box as last painted in the
+    // lane and its box at its new place, each the bar's box
+    // (GuiPaintHandler::lane_handle_box: the bar's painted reach round the
+    // place's column, cut to the waveform's columns, over its lane rows —
+    // 10 x 92 device px on the tablet) — united where they touch, an empty
+    // side declaring nothing. THE LANE'S ROWS ALONE, nothing of the canvas:
+    // the ruler's painter and the flag blit redraw under that clip alone
+    // (paint_ruler_row, paint_flag_annotations). A SIBLING of
+    // invalidate_hover_line, not an extension of it: the line's rect is the
+    // scanner's (scanner_invalidate_rect, the canvas's rows, its callers an
+    // enumerated list) and its compare the canvas list's, while the bar's
+    // box is the ruler painter's, on the plate's published width, and its
+    // compare its own pair's. ONE CALLER, GuiInputHandler::set_hover_line,
+    // where the bar's place changed.
+    void invalidate_hover_handle(const GuiRect& old_box,
                                    const GuiRect& new_box);
     // THE STANDING SCANNER'S DAMAGE (architect 2026-11-16: "number
     // 3, narrowing agree"): the scanner's own rect at its place as it stands
     // — invalidate_scanner_line(x, x), x from plate_scanner_x_, the place the
     // last paint drew it at (the seed's place right after a launch's seed) —
     // and, with the hook unwired, the whole waveform area (the tow's and the
-    // ruler head's drag's fallback shape). PRECONDITION: the scanner is
+    // bar's drag's fallback shape). PRECONDITION: the scanner is
     // active; the caller checks (scanner_exact_x's contract). THREE
     // CALLERS, GuiPlaybackLifecycle's three
     // discrete scanner edges: the stop body's teardown (the place before the

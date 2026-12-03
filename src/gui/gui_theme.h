@@ -126,8 +126,14 @@ struct GuiThemeTones {
     uint32_t flag_disabled_pressed;
     uint32_t flag_disabled_dragged;
     uint32_t flag_disabled_text;
+    uint32_t flag_playhead_fill;
+    uint32_t flag_playhead_hover;
+    uint32_t flag_playhead_pressed;
+    uint32_t flag_playhead_dragged;
+    uint32_t flag_playhead_text;
+    uint32_t flag_playhead_text_inert;
     uint32_t lead_in_ring;
-    uint32_t playhead_head;
+    uint32_t playhead_handle;
     uint32_t playhead_line;
     uint32_t hover_line;
     uint32_t scanner;
@@ -287,15 +293,33 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
             layer_over(s[R::OnSurface], dragged, disabled_fill),
         .flag_disabled_text =
             layer_over(s[R::OnSurface], disabled_content, disabled_fill),
+        // THE PLAYHEAD'S FLAG — a selected marker the playhead rests on,
+        // enabled or disabled (architect 2026-12-03: "that marker's flag
+        // turns the playhead's white"; app_state.h's playhead_rests_on_flag):
+        // the playhead's own role, colorOnSurface, its text colorSurface —
+        // on-surface is surface's content role, so the pair read the other
+        // way keeps the pair's own contrast — and its hovered, pressed and
+        // dragged fills and its inert text by the table's one rule, the
+        // text's color at each opacity over the fill.
+        .flag_playhead_fill = s[R::OnSurface],
+        .flag_playhead_hover =
+            layer_over(s[R::Surface], hover, s[R::OnSurface]),
+        .flag_playhead_pressed =
+            layer_over(s[R::Surface], pressed, s[R::OnSurface]),
+        .flag_playhead_dragged =
+            layer_over(s[R::Surface], dragged, s[R::OnSurface]),
+        .flag_playhead_text = s[R::Surface],
+        .flag_playhead_text_inert =
+            layer_over(s[R::Surface], disabled_content, s[R::OnSurface]),
         // THE PHASE-RESET LEAD-IN RING (paint_phase_reset_overlay_ring):
         // colorPrimary, the accent.
         .lead_in_ring = s[R::Primary],
-        // THE PLAYHEAD'S HEAD IN THE RULER: colorOnSurface, the stem's role.
-        .playhead_head = s[R::OnSurface],
+        // THE PLAYHEAD'S BAR IN THE LANE: colorOnSurface, the line's role.
+        .playhead_handle = s[R::OnSurface],
         // THE PLAYHEAD'S STEM ON THE WAVEFORM: colorOnSurface, the mock's
         // default.
         .playhead_line = s[R::OnSurface],
-        // THE WAVEFORM'S HOVER LINE AND ITS TRIANGLE IN THE RULER:
+        // THE WAVEFORM'S HOVER LINE AND ITS BAR IN THE LANE:
         // colorOutline — one step under the playhead on the emphasis ladder
         // ("an even more dark and faint version of the playhead stem",
         // architect 2026-11-21); onSurfaceVariant stands only one step of

@@ -133,11 +133,11 @@ namespace {
 // (GuiPaintHandler::on_resize), the backbuffer's own. ONE LANE, TWO STRIPS
 // (architect 2026-12-03), from the surface's first row down: THE RULER'S
 // STRIP (ruler_h_px(), 20 U — the Small face's timestamps on their line-box
-// baseline, the stop dots between them and the PLAYHEAD'S HEAD on its foot
-// rows; a PLACEMENT LANE: a motionless click places the playhead and every
-// drag there does nothing but the head's, which drags the playhead
-// (2026-10-09), the navigation surface being the waveform alone
-// (plain_lane_press_at and point_on_playhead_head, input_pointer.cpp)) and
+// baseline, the stop dots between them and the PLAYHEAD'S BAR, rising from
+// it through the flags' strip behind the flags; a PLACEMENT LANE: a
+// motionless click places the playhead and every drag there does nothing
+// but the bar's, which drags the playhead (2026-10-09; the bar 2026-12-03), the navigation surface being the waveform alone
+// (plain_lane_press_at and point_on_playhead_handle, input_pointer.cpp)) and
 // THE FLAGS' STRIP, the marker lane (marker_lane_h_px(), 28 U, the
 // markers' flags its rows whole), whose bottom edge is the waveform top. NO LINE
 // stands above, between or under them (render.h's canvas-column paragraph:
@@ -171,9 +171,12 @@ namespace {
 // painted flags and flag hit rects move with the strip by construction and
 // cannot drift from each other.
 //
-// NO ASSET SPANS A SEAM (2026-10-09): a marker's flag — its box and its
-// label — stands inside the flags' strip, and the playhead's head on the
-// ruler strip's own bottom rows. The seam ruler|flags and both outer
+// NO ASSET SPANS A SEAM BUT THE PLAYHEAD'S BAR (2026-10-09; the bar
+// 2026-12-03): a marker's flag — its box and its label — stands inside the
+// flags' strip; the playhead's bar crosses the seam ruler|flags behind the
+// flags and stops at the lane's foot, where its line in the canvas takes it
+// on (render.h's THE PLAYHEAD IS THE SLIDER'S HANDLE). The seam ruler|flags
+// and both outer
 // kFlagBottomLiftPx gaps are honored structurally by the loop below and by
 // every consumer. (A selected flag's stem and the playhead's line are the
 // canvas's, below the lane's foot.) ONE shared helper — strip_row_rect — is
@@ -305,7 +308,7 @@ GuiRect strip_row_rect(const AppState& a, int lane) {
 } // namespace
 
 // The strips, counted down from the surface's top. Lane 0 is THE RULER'S
-// STRIP (the timestamp ladder, its dots and the playhead's head; a
+// STRIP (the timestamp ladder, its dots and the playhead's bar's grab; a
 // placement lane); lane 1 is THE FLAGS' STRIP, the marker lane (the markers'
 // flags), whose bottom edge is flush with the waveform area top. Every
 // strip spans the surface (strip_row_rect, 2026-10-21).
@@ -580,7 +583,7 @@ int64_t max_viewport_start_grid(const AppState& a, const GuiAudio& audio) {
     // in [total, total + q), so the song's last frame stands at a place
     // under w, inside the strip, and a frame in the strip's last half-column
     // rounds to grid point w, one past the last column, so it is off the
-    // edge: the playhead shows only its ruler head's left half there (the
+    // edge: the playhead shows only its bar's left half there (the
     // half-head rule, paint_ruler_row), a marker only its flag's left border
     // (the flag iterator's cull, render.cpp), and no position nudge or drop
     // at the playhead authors a marker there (source_frame_off_right_edge,
@@ -891,44 +894,35 @@ bool rects_intersect(GuiRect a, GuiRect b) {
 }
 
 // The narrow playhead-damage rect: THE PLAYHEAD'S SHAPE, the cursor's line
-// with its head in the ruler. ONE CONSUMER, Viewport::invalidate_playhead_columns,
+// with its bar in the lane. ONE CONSUMER, Viewport::invalidate_playhead_columns,
 // which builds one per column (old and new), unions them when they are close
 // and invalidates what comes out — the narrow-on-plate shape of a playhead
 // move (the rule and the per-site table are at playhead_pixel_x,
-// app_state.h), WHICH TWO SITES TAKE: the marker drag's tow and the ruler
-// head's drag (Viewport::tow_playhead_to, Viewport::drag_playhead_to;
+// app_state.h), WHICH TWO SITES TAKE: the marker drag's tow and the bar's
+// drag (Viewport::tow_playhead_to, Viewport::drag_playhead_to;
 // architect 2026-11-16, the beats), the cursor writes that run at a
 // motion's cadence. Every other cursor write is
 // discrete and takes the full-area shape, and the scanner — a line with no
-// head — has its own rect (scanner_invalidate_rect below). THE BOX
-// IS THE HEAD'S PAINTED REACH
-// (2026-10-09, ON SCREEN IS AS PAINTED; the reach architect 2026-11-14):
-// the head is the ruler heads' triangle at the playhead's exact x, so the
-// columns it can touch are [col − H − 1, col + H + 1), H the triangle's height
-// (head_paint_reach_px, render.h: 9 each side, 18 device px on the
-// tablet at 200 %, 5 each side at 100 %) — its rows the envelope's, below —
-// which also holds the 4-U line of
-// the cursor at its exact place (architect 2026-12-03): the line's x lies
-// within half a px of `col`, so the cells its real interval
-// [x − t / 2, x + t / 2] touches lie in [col − ceil(t / 2) − 1,
-// col + ceil(t / 2) + 1), t waveform_line_px — [col − 5, col + 5) on the
-// tablet (t = 8), inside the box's [col − 9, col + 9) — and inside the box
-// at every scale: H is the triangle's rows, head_triangle_h_px, the ceiling of
-// scaled_px(4 U), and t is scaled_px(4 U) itself, so H = t >= ceil(t / 2)
-// and the box's H + 1 holds the line's ceil(t / 2) + 1 each side — so a
-// move repaints every column the head and the line stood on.
+// bar in the lane — has its own rect (scanner_invalidate_rect below). THE
+// BOX IS THE BAR'S PAINTED REACH (2026-10-09, ON SCREEN IS AS PAINTED; the
+// bar architect 2026-12-03): the bar stands on the real interval
+// [x − t / 2, x + t / 2] at the playhead's exact x, t waveform_line_px, in
+// the lane and as the line down the canvas alike, x within half a px of
+// `col`, so the columns it can touch are [col − ceil(t / 2) − 1,
+// col + ceil(t / 2) + 1) (handle_paint_reach_px, render.h: 5 each side, 10
+// device px on the tablet at 200 %) — its rows the envelope's, below — so a
+// move repaints every column the bar and the line stood on.
 // `col` is the waveform's own column (offset from area.x, as every
 // playhead pixel is) — THE PAINTED COLUMN, playhead_pixel_x's on the plate
-// basis, the same number render_playhead
-// culls the line by and the ruler's head stands on (the nearest lattice
-// point on the lattice's own index, displayed_column_at), so the damage is
-// built on the column the paint uses — and the box is placed at
-// area.x + col, the canvas's own origin (0: the canvas stands edge to
-// edge, 2026-11-19).
+// basis, the same number render_playhead culls the line by and the lane's
+// bar is culled on (the nearest lattice point on the lattice's own index,
+// displayed_column_at), so the damage is built on the column the paint
+// uses — and the box is placed at area.x + col, the canvas's own origin
+// (0: the canvas stands edge to edge, 2026-11-19).
 GuiRect playhead_invalidate_rect(const GuiRect& area,
                                  int px_col) {
     const int col = area.x + px_col;
-    const int reach = head_paint_reach_px();
+    const int reach = handle_paint_reach_px();
     const int x0 = std::max(area.x, col - reach);
     const int x1 = std::min(area.x + area.w, col + reach);
     if (x1 <= x0) return GuiRect{area.x, 0, 0, 0};
@@ -937,14 +931,14 @@ GuiRect playhead_invalidate_rect(const GuiRect& area,
     // the discrete moves' damage starts at (damage_window_top_rows,
     // Viewport::invalidate_waveform_area), so the boundary is one fact. THE
     // PLAYHEAD'S PIXELS ARE ALL INSIDE IT:
-    // its head on the ruler strip's last rows (paint_ruler_row,
-    // 2026-10-09) and its line on the canvas's rows (paint_playheads). The
-    // flags' strip between them holds nothing of the playhead; it is inside because the rect is ONE rect, the head and
-    // the line whole in one clip, and they repaint as they stand (each
-    // lane's painter is clip-driven; a stash a narrow clip does not cover is
-    // not republished — the ruler head's own as-painted hit, whose hull is
-    // the head's rows inside these columns, is): the surface's first row through the waveform's foot. A layout
-    // with no such row gives an empty rect.
+    // its bar in the lane from 2 U under its top, behind the flags
+    // (paint_ruler_row, the flag blit over it under the same clip), and its
+    // line on the canvas's rows (paint_playheads), ONE rect, the bar and the
+    // line whole in one clip, and they repaint as they stand (each lane's
+    // painter is clip-driven; a stash a narrow clip does not cover is not
+    // republished — the bar's own as-painted rect, whose hull is the bar's
+    // ruler rows inside these columns, is): the surface's first row through
+    // the waveform's foot. A layout with no such row gives an empty rect.
     const int y0 = 0;
     const int y1 = area.y + area.h;
     if (y1 <= y0) return GuiRect{area.x, 0, 0, 0};
@@ -966,8 +960,8 @@ GuiRect playhead_invalidate_rect(const GuiRect& area,
 // no more: the record's cells are the floor of the span's left edge through
 // the ceil of its right (GuiCanvasSink::blended_rect), the hull's own, and
 // render_playhead's cull, on the whole column, drops only a line whose span
-// is empty (its reach is wider than the line: the head's, H + 1 with H the
-// line's own rounded width, more than its half width and half a px). The list's clip (the waveform's painted rect,
+// is empty (its reach is wider than the line: the bar's, ceil(t / 2) + 1,
+// more than its half width and half a px). The list's clip (the waveform's painted rect,
 // waveform_paint_area) only cuts the line shorter. THE SPAN'S EMPTINESS IS THE RECT'S: a
 // line with no part inside the strip — the scanner off screen — is an
 // empty rect (w 0), and so is an area with no rows.
@@ -1344,7 +1338,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // The marker drag's tow's seam (architect 2026-11-16, the beats; the
     // contract at its Viewport declaration and Viewport::tow_playhead_to):
     // the cursor's column on the PLATE basis, the basis paint_playheads and
-    // the ruler's head draw it through — the same three fields, read the
+    // the lane's bar draw it through — the same three fields, read the
     // way the pre-paint hook's scanner advance reads them.
     viewport.plate_playhead_column_ = [&]() {
         const GuiPaintHandler::PlateViewportBasis pb =
@@ -2631,6 +2625,15 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // scanner's narrow damage above resolved on the plate it replaces,
         // and the rebuild's full rect covers both of its places.
         paint_handler.flush_owed_waveform_rebuild();
+        // THE FLAG CACHE'S CHECK, ONCE A FRAME, AFTER THE OWED REBUILD
+        // (architect 2026-12-03, the playhead's flag): a cursor written by
+        // an event of this pass (a select's land, a tap's placement, the
+        // head's drag) reaches the frame that shows it with the flags it
+        // turns — the playhead's flag white and its bar gone, or back —
+        // rather than one frame later at the next tick (FlagCache::
+        // fp_playhead_flags). Fingerprint-guarded: a frame whose inputs
+        // moved nothing costs the compare.
+        paint_handler.maybe_rebuild_flag_cache();
         // THE LANES' CUES ARE REPAINTED INTO THE FLAG CACHE HERE, once a
         // frame, at the weights of this moment, their extents damaged
         // (GuiPaintHandler::sync_lane_hovers; the tick only compares and

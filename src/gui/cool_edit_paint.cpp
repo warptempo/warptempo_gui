@@ -208,79 +208,6 @@ void CoverageStampPass::rect(double x0, double y0, double x1, double y1,
     }
 }
 
-void CoverageStampPass::triangle(double ax, double ay, double h,
-                                 StampTone tone) {
-    if (h <= 0.0) return;
-    if (!direct_) {
-        // CAIRO'S ROAD: the same triangle as a path, at cairo's default
-        // antialiasing.
-        cairo_save(cr_);
-        cairo_set_antialias(cr_, CAIRO_ANTIALIAS_DEFAULT);
-        cairo_new_path(cr_);
-        cairo_move_to(cr_, ax - h, ay - h);
-        cairo_line_to(cr_, ax + h, ay - h);
-        cairo_line_to(cr_, ax, ay);
-        cairo_close_path(cr_);
-        set_tone_source(tone);
-        cairo_fill(cr_);
-        cairo_restore(cr_);
-        return;
-    }
-    // THE STAMP: the triangle in device px, its rows from its top edge's
-    // row through the apex's. ON EACH ROW the pixels it can touch are those
-    // within the half-width of the row's upper edge (the wider), cut at the
-    // triangle's top, and the pixels it covers whole those within the
-    // half-width of the row's lower edge (the narrower) on a row wholly
-    // under the top edge: the whole run takes the word by a store, the
-    // pixels beside it — the two slanted edges', and every pixel of the top
-    // edge's and the apex's rows — their exact coverage
-    // (coverage_of_triangle). A pixel the run's bounds misjudge by a
-    // rounding is covered whole to that rounding, and takes the same bytes
-    // either way.
-    const double dax = ax + static_cast<double>(target_.dx);
-    const double day = ay + static_cast<double>(target_.dy);
-    const int by0 = static_cast<int>(std::floor(day - h));
-    const int by1 = static_cast<int>(std::ceil(day));
-    const int bx0 = static_cast<int>(std::floor(dax - h));
-    const int bx1 = static_cast<int>(std::ceil(dax + h));
-    const uint32_t word = word_of(tone);
-    for (const GuiRect& r : target_.clip) {
-        const int cx0 = std::max(bx0, r.x);
-        const int cx1 = std::min(bx1, r.x + r.w);
-        const int cy0 = std::max(by0, r.y);
-        const int cy1 = std::min(by1, r.y + r.h);
-        if (cx1 <= cx0 || cy1 <= cy0) continue;
-        for (int yy = cy0; yy < cy1; ++yy) {
-            // The row's two edges' heights above the apex.
-            const double upper = day - static_cast<double>(yy);
-            const double lower = upper - 1.0;
-            const double reach = std::min(upper, h);
-            const int tx0 = std::clamp(
-                static_cast<int>(std::floor(dax - reach)), cx0, cx1);
-            const int tx1 = std::clamp(
-                static_cast<int>(std::ceil(dax + reach)), tx0, cx1);
-            int wx0 = tx0;
-            int wx1 = tx0;
-            if (upper <= h && lower > 0.0) {
-                wx0 = std::clamp(static_cast<int>(std::ceil(dax - lower)),
-                                 tx0, tx1);
-                wx1 = std::clamp(static_cast<int>(std::floor(dax + lower)),
-                                 wx0, tx1);
-            }
-            uint32_t* const row = reinterpret_cast<uint32_t*>(
-                target_.data + static_cast<std::size_t>(yy) * target_.stride);
-            for (int xx = tx0; xx < wx0; ++xx)
-                stamp_pixel(row + xx, word,
-                            coverage_of_triangle(xx, yy, dax, day, h));
-            std::fill(row + wx0, row + wx1, word);
-            for (int xx = wx1; xx < tx1; ++xx)
-                stamp_pixel(row + xx, word,
-                            coverage_of_triangle(xx, yy, dax, day, h));
-        }
-        grow_dirty(GuiRect{cx0, cy0, cx1 - cx0, cy1 - cy0});
-    }
-}
-
 // THE ROUND BOX (the rule at the declaration, cool_edit_paint.h; the
 // arithmetic coverage_of_round_box's, coverage_stamp.h).
 void CoverageStampPass::round_box(double x0, double y0, double x1, double y1,
@@ -478,13 +405,4 @@ void CoverageStampPass::end() {
         cairo_surface_mark_dirty_rectangle(target_.surface, dirty_.x, dirty_.y,
                                            dirty_.w, dirty_.h);
     dirty_any_ = false;
-}
-
-// THE RULER HEADS' TRIANGLE (the rule at the declaration, cool_edit_paint.h;
-// the height render.h's head_triangle_h_exact_px): one triangle a pass.
-void paint_head_triangle(cairo_t* cr, double x, double yb, StampTone fill) {
-    CoverageStampPass pass;
-    pass.begin(cr);
-    pass.triangle(x, yb, head_triangle_h_exact_px(), fill);
-    pass.end();
 }

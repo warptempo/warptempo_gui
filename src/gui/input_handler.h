@@ -1426,27 +1426,27 @@ struct GuiInputHandler {
     //     (plain_lane_press_at). The main page's gate (hover_admitted and
     //     main_page_takes_press_at_pointer); no marker hovers under the
     //     barrel.
-    //     THE PLAYHEAD'S TRIANGLE IS NO FACE (architect 2026-11-21: "very
-    //     hard to see ... very hard to stably trigger"): over it the hover
-    //     line stands, as a tap there places the playhead.
+    //     THE PLAYHEAD'S BAR IS NO FACE (architect 2026-11-21: "very hard
+    //     to see ... very hard to stably trigger"): over it the hover line
+    //     stands, as a tap there places the playhead.
     //   THE WAVEFORM'S HOVER LINE shows too, NOT A FACE EITHER (architect
     //   2026-11-21: "the waveform itself could ... show where the
     //   cursor would be if I tapped or if I zoomed"): its own walk and its
     //   own one-value state (walk_hover_line, run inside walk_hover_face and
     //   again ahead of every frame; AppState::HoverLine), the look, the place
     //   rule and the damage at render.h's render_hover_line. A 4-U line
-    //   down the canvas alone, WITH ITS TRIANGLE IN THE RULER
-    //   (the playhead head's drawing in the line's tone; architect
-    //   2026-11-21: "for symmetry"), at the exact place the
+    //   down the canvas alone, WITH ITS BAR IN THE LANE (the playhead's
+    //   bar's shape in the line's tone; architect 2026-11-21: "for
+    //   symmetry"; the bar 2026-12-03), at the exact place the
     //   playhead would land WHEREVER A TAP AT THE PEN'S PLACE WOULD MOVE THE
     //   PLAYHEAD — the pen over the waveform, over the ruler (the
-    //   playhead's triangle included), over the marker lane where no marker
+    //   playhead's bar included), over the marker lane where no marker
     //   is hit (the marker's face's one hit: where a marker hovers no line
     //   stands) — AT ONCE, WITH NO FADE, under the pointer's half of the
     //   gate LESS THE BARREL (pen_hovers), the main page taking a press
     //   there and the zoom's seat not standing; THE BARREL'S ONE EXCEPTION
     //   (pointer_barrel_held_): with it held the line shows over the
-    //   waveform alone, where the zoom would anchor, with no triangle
+    //   waveform alone, where the zoom would anchor, with no bar
     //   (architect 2026-11-21: "no triangle hover while barrel is held").
     //   NOTHING ELSE ON THE CANVAS LIGHTS BY HOVER: a marker's stem, the
     //   ruler, the waveform itself.
@@ -1494,16 +1494,16 @@ struct GuiInputHandler {
     //     too); walk_hover_line asks it itself.
     //   set_hover_line — THE ONE SETTER: the place stored; where the line's
     //     derived place (GuiPaintHandler::hover_line_x) or whether its
-    //     triangle stands differs from the one last declared, the line's
+    //     bar stands differs from the one last declared, the line's
     //     cells as last painted and its new cells damaged
-    //     (Viewport::invalidate_hover_line), and its triangle's painted box
-    //     in the ruler as last painted and as it now stands
-    //     (Viewport::invalidate_hover_triangle; architect 2026-11-21),
+    //     (Viewport::invalidate_hover_line), and its bar's painted box
+    //     in the lane as last painted and as it now stands
+    //     (Viewport::invalidate_hover_handle; architect 2026-11-21),
     //     nothing else.
     //   plain_lane_press_at — "what would a plain press here do in the
     //     lanes?" past the main page's refusals: place the playhead (Places:
-    //     the line's Tap — the whole ruler band, the playhead's triangle
-    //     among it, whose head drag's motionless release is that placement,
+    //     the line's Tap — the whole ruler band, the playhead's bar among
+    //     it, whose head drag's motionless release is that placement,
     //     architect 2026-11-21), run a flag's click (Marker, with
     //     its cue's key: the marker's hover), or nothing — the two press
     //     routers' own tests mirrored beside on_button_press (the lines it
@@ -1827,7 +1827,7 @@ struct GuiInputHandler {
     // the strip, waveform-relative, handed on to the family's one
     // conversion (playhead_frame_at_click_x, input_pointer.cpp).
     // `head_drag` (architect 2026-11-16, the beats) says the act is the
-    // ruler head's drag's step, which runs it at every motion: the movement
+    // bar's drag's step, which runs it at every motion: the movement
     // then goes through the owner's drag entry (Viewport::drag_playhead_to
     // — the same movement, the playhead's own narrow damage); false, the
     // click's move_playhead_to.
@@ -1894,7 +1894,7 @@ struct GuiInputHandler {
     // the placement above at the press's place, playback state
     // read at the act. The full contract is at the definition
     // (input_pointer.cpp). `head_drag` is handed on to the placement (above):
-    // true from the ruler head's drag's step alone.
+    // true from the bar's drag's step alone.
     void run_nav_click_act(double press_x, bool history, bool scrub_release,
                            bool head_drag);
 

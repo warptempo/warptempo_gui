@@ -33,8 +33,8 @@
 // main.cpp and the stem blit in paint_handler.cpp reference the same value.
 
 // The playhead's reach — its cull here and main.cpp's damage box — is the
-// head's painted reach, head_paint_reach_px (render.h, the ruler heads'
-// triangle's), the one extent both read.
+// bar's painted reach, handle_paint_reach_px (render.h's THE PLAYHEAD IS
+// THE SLIDER'S HANDLE), the one extent both read.
 
 // THE NUMERIC RUN — the derived base and its whole deviation chain — is
 // warp_tempo_run (warpmarkers.h), which both flag composers below and the
@@ -693,19 +693,17 @@ void render_playhead(GuiCanvasSink& sink,
     // span below decides whether any pixel lands. This keeps the playhead's
     // visual center aligned with its true frame position rather than
     // snapping it inward at the rightmost samples. THE CULL, on the whole
-    // column: the bound is the head's painted reach
-    // (head_paint_reach_px, render.h), stated in the same columns the
-    // playhead's damage box takes (playhead_invalidate_rect, main.cpp) — wider than
-    // the line by construction (the reach is the triangle's height and one,
-    // the line reaches t / 2 from a place within half a px of the column, t
-    // the 4-U line's scaled_px(4 U) and the triangle's height the same
-    // rounded length),
-    // so it never drops a line whose real interval reaches the area — which
+    // column: the bound is the bar's painted reach
+    // (handle_paint_reach_px, render.h), stated in the same columns the
+    // playhead's damage box takes (playhead_invalidate_rect, main.cpp) —
+    // the line's own by construction (the reach is ceil(t / 2) and one, the
+    // line reaching t / 2 from a place within half a px of the column, t
+    // the 4-U line's scaled_px(4 U)), so it never drops a line whose real interval reaches the area — which
     // the scanner's damage stands on: its rect is the hull of the span below
     // (scanner_invalidate_rect, main.cpp), every pixel this function can
     // touch at that x.
-    if (col + head_paint_reach_px() <= 0) return;
-    if (col - head_paint_reach_px() >= area.w) return;
+    if (col + handle_paint_reach_px() <= 0) return;
+    if (col - handle_paint_reach_px() >= area.w) return;
 
     // THE LINE STANDS AT THE FRAME'S EXACT PLACE (architect 2026-11-14):
     // `x` is the caller's playhead_exact_x / scanner_exact_x,
@@ -721,8 +719,8 @@ void render_playhead(GuiCanvasSink& sink,
     // `col` is the caller's playhead_pixel_x / scanner_pixel_x,
     // displayed_column_at's K − m on the same basis (architect 2026-11-06,
     // a tie TO THE RIGHT: index K owns [K − 0.5,
-    // K + 0.5), the reason at displayed_column_at) — the column the ruler's
-    // head's cull and hit and the playhead's damage box are built on
+    // K + 0.5), the reason at displayed_column_at) — the column the lane's
+    // bar's cull and the playhead's damage box are built on
     // (playhead_invalidate_rect), within half a px of x; the scanner's
     // damage is built on x itself (scanner_invalidate_rect).
     // THE POINT MODEL STAYS LOAD-BEARING FOR EVERY LANDING: every
@@ -1152,6 +1150,9 @@ struct FlagFace {
     GuiColor inert_ink;
     bool     selected;
     bool     struck;
+    // THE PLAYHEAD'S FLAG (app_state.h's playhead_rests_on_flag): its stem
+    // is the playhead's line, so it publishes none.
+    bool     playhead = false;
 };
 
 // THE ONE RESOLVER for every flag — both marker columns and the `h` view's
@@ -1170,7 +1171,18 @@ struct FlagFace {
 //   ADDED     any         plain or selected, by the view's selection; never
 //   CHANGED   any         plain or selected, by the view's selection; per
 //                         segment
-// — warp or phase reset alike. THE THREE LOOKS:
+//   ANY SIDE  THE PLAYHEAD'S  playhead  selected  as its side gives it
+// — warp or phase reset alike. THE PLAYHEAD'S ROW STANDS AHEAD OF EVERY
+// OTHER (architect 2026-12-03: "resting on a selected marker it has no
+// handle: that marker's flag turns the playhead's white and squares its
+// corners, and its white stem is the playhead"; `playhead`, the one
+// predicate's answer, app_state.h's playhead_rests_on_flag): the fill the
+// playhead's own role (`flag_playhead_fill`, colorOnSurface), its text
+// colorSurface, the selected shape, its hover, pressed and dragged fills by
+// the table's one rule, enabled and disabled alike, and NO STEM ENTRY — the
+// playhead's own line down the waveform is that flag's stem
+// (paint_playheads' THE COINCIDENT LINES, which no stem then turns). THE
+// THREE LOOKS:
 //   plain     `flag_fill` (colorSurfaceContainer), its text `flag_text`
 //             (colorOnSurfaceVariant), the filled toggle unselected;
 //   selected  `flag_selected_fill` (colorPrimary), its text
@@ -1194,7 +1206,8 @@ struct FlagFace {
 // FLAG CARRIES THE SELECTION, THE PLAYHEAD THE FOCUS (architect 2026-11-05:
 // "only 1 playhead onscreen ever"): the focused member has no paint of its
 // own — every click and toggle lands the playhead on it
-// (land_playhead_on_marker) — and THE RESOLVER NEVER SEES THE PLAYHEAD.
+// (land_playhead_on_marker) — and THE RESOLVER SEES THE PLAYHEAD ONLY AS
+// THE ONE PREDICATE'S ANSWER, `playhead` (the playhead's row above).
 // A LIVE FLAG'S STRIKE: `strike` is the warp column's red set
 // (warp_red_flag_set_cached — the coincident run, the same frame or under one
 // millisecond, disabled rows counted, 2026-11-17; a label ref the render falls
@@ -1242,8 +1255,20 @@ struct FlagFace {
 // round corners take the PRESSED SHAPE whatever its selection (render.h's
 // kFlagPressedCornerU; flag_radii).
 FlagFace resolve_flag_face(GuiFlagSide side, bool disabled, bool strike,
-                           bool selected) {
+                           bool selected, bool playhead) {
     const GuiPalette& p = palette();
+    if (playhead) {
+        // THE PLAYHEAD'S ROW, ahead of the side and the disabled axis: the
+        // playhead's white whatever the look under it, the selected shape,
+        // the strike as the side gives it (a removed item's always).
+        const bool struck =
+            side == GuiFlagSide::Removed ||
+            (side == GuiFlagSide::Live && strike);
+        return FlagFace{p.flag_playhead_fill, p.flag_playhead_hover,
+                        p.flag_playhead_pressed, p.flag_playhead_dragged,
+                        p.flag_playhead_text, p.flag_playhead_text_inert,
+                        true, struck, true};
+    }
     const FlagFace plain{p.flag_fill, p.flag_hover, p.flag_pressed,
                          p.flag_dragged, p.flag_text, p.flag_text_inert,
                          false, false};
@@ -1646,7 +1671,8 @@ static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
         // The stem's entry, where its line reaches the waveform's columns
         // (stem_meets_waveform): its exact place, its flag's key and its
         // flag's two tones (MarkerStem, render.h).
-        if (out_stems && c.face.selected && stem_meets_waveform(c.x, w))
+        if (out_stems && c.face.selected && !c.face.playhead &&
+            stem_meets_waveform(c.x, w))
             out_stems->push_back(MarkerStem{c.index, c.x, c.key, c.face.fill,
                                             c.face.hover_fill,
                                             c.face.pressed_fill,
@@ -1763,7 +1789,8 @@ void render_flag_boxes_impl(
             // STEM (resolve_flag_face's table): every selected marker,
             // enabled or disabled (2026-11-11), publishes its stem entry
             // (MarkerStem).
-            c.face = resolve_flag_face(GuiFlagSide::Live, dis, red, sel);
+            c.face = resolve_flag_face(GuiFlagSide::Live, dis, red, sel,
+                                       hover.is_playhead(i));
 
             // THE SEGMENTS: the payload label (the column's composer, the cut
             // inside it), then the two bound cells where they paint — each
@@ -1999,7 +2026,8 @@ void render_history_diff_flags(
             c.hover = hover.weight_of ? hover.weight_of(c.key) : 0.0;
             c.hold  = hover.hold_of(c.key);
             c.face  = resolve_flag_face(side, /*disabled=*/false,
-                                        /*strike=*/false, selected_item);
+                                        /*strike=*/false, selected_item,
+                                        hover.is_playhead(i));
             c.segments_are_cells = false;
             struct SideText {
                 const std::string* text;
@@ -2027,7 +2055,8 @@ void render_history_diff_flags(
                 seg.struck  = resolve_flag_face(texts[s].side,
                                                 /*disabled=*/false,
                                                 /*strike=*/false,
-                                                selected_item)
+                                                selected_item,
+                                                /*playhead=*/false)
                                   .struck;
             }
             cues.push_back(std::move(c));
@@ -2070,7 +2099,7 @@ bool cue_paints_alike(const CueDraw& a, const CueDraw& b) {
         !same_color(a.face.hover_fill, b.face.hover_fill) ||
         !same_color(a.face.pressed_fill, b.face.pressed_fill) ||
         !same_color(a.face.dragged_fill, b.face.dragged_fill) ||
-        a.hold != b.hold ||
+        a.hold != b.hold || a.face.playhead != b.face.playhead ||
         !same_color(a.face.ink, b.face.ink) ||
         !same_color(a.face.inert_ink, b.face.inert_ink) ||
         a.hover != b.hover)
@@ -2239,7 +2268,8 @@ bool cue_hover_regions(const CueLaneHover& hover, bool write) {
                                                   : 0.0;
         const FlagHold now_hold = hover.hold_of(c.key);
         if (now == c.hover && now_hold == c.hold) continue;
-        if (c.face.selected) sc.hover_changed.push_back(c.key);
+        if (c.face.selected && !c.face.playhead)
+            sc.hover_changed.push_back(c.key);
         const int c0 = std::max(x0, static_cast<int>(std::floor(c.box_x0)));
         const int c1 = std::min(x0 + w, static_cast<int>(std::ceil(c.box_x1)));
         const bool pixels = c1 > c0;

@@ -30,7 +30,7 @@
 // `flag_selected_text_inert`), hovered or not, and the ruler's digits
 // `ruler_text`. NO PRINT
 // WEARS A SHADOW (2026-11-01, "no shadow anywhere"): every word, digit,
-// dot, flag and triangle is ink alone.
+// dot, flag and bar is ink alone.
 //
 // THE WELL (architect 2026-11-01, "THE MAIN PAGE IS SETTLED"; EDGE TO EDGE
 // 2026-11-19; ONE LANE SET OFF BY ITS TONE, architect 2026-12-03): FLAT

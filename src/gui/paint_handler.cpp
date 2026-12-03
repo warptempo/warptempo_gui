@@ -93,8 +93,8 @@ void GuiPaintHandler::paint_flag_annotations(cairo_t* cr,
 }
 
 // THE ONE AS-PAINTED COVERAGE TEST (architect 2026-09-24), read by every
-// publisher of an as-painted record (the playhead head's hit, the hover
-// line's triangle): a record may be refreshed only on a
+// publisher of an as-painted record (the playhead's bar, the hover's bar):
+// a record may be refreshed only on a
 // frame whose clip repaints every pixel it describes, and THOSE PIXELS ARE
 // THE RECT'S DRAWABLE PART, the rect intersected with the surface — never
 // the logical rect whole: cairo bounds every clip by the surface, so a rect
@@ -280,72 +280,74 @@ std::string ruler_label_text(int64_t ms, int64_t step_ms) {
 void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     const GuiRect lane   = top_ruler_row_area(app);
     const GuiRect ground = top_strip_area(app);
-    // THE HEAD'S HIT IS PUBLISHED AS PAINTED (AppState::playhead_head_hit;
-    // architect 2026-10-09, the head drag): `head` the rect this run
-    // paints the head in (the head block below), empty where none paints.
-    // A run republishes only what its damage clip redrew (the as-painted
-    // coverage test, clip_covers_drawable), for its reason: on_redraw runs once per damage
-    // rect, and a run under a rect that missed the head would stamp the
-    // stash with a head it never drew. A head this run paints is published
-    // when the clip covers it; a head that paints nowhere is published (cold,
-    // nothing to grab) when the clip covers the head last published, whose
-    // pixels this run erased. Every move of the playhead damages the head's
-    // old and new columns from the viewport's lanes' top row
-    // (playhead_invalidate_rect, main.cpp: the head's rows are inside it)
-    // or the viewport's lanes whole (the discrete moves'
-    // Viewport::invalidate_waveform_area), so the frame that shows a moved
-    // head is always a publishing one.
-    // THE HIT IS REAL, THE COVERAGE TEST ITS HULL (architect 2026-11-15, the
-    // no-grid arc): the published rect stands on the head's exact place;
+    // THE BAR'S PART IN THE RULER'S STRIP IS PUBLISHED AS PAINTED
+    // (AppState::playhead_handle_hit; architect 2026-10-09, the head drag,
+    // carried to the bar 2026-12-03): `head` the rect this run paints it in
+    // (the bars' block below), empty where none paints. A run republishes
+    // only what its damage clip redrew (the as-painted coverage test,
+    // clip_covers_drawable), for its reason: on_redraw runs once per damage
+    // rect, and a run under a rect that missed the bar would stamp the stash
+    // with a bar it never drew. A bar this run paints is published when the
+    // clip covers it; a bar that paints nowhere is published (cold, nothing
+    // to grab) when the clip covers the rect last published, whose pixels
+    // this run erased. Every move of the playhead damages the bar's old and
+    // new columns from the surface's first row (playhead_invalidate_rect,
+    // main.cpp: the bar's rows are inside it) or the viewport's lanes whole
+    // (the discrete moves' Viewport::invalidate_waveform_area), and a change
+    // of the playhead's flags damages the bar's box (maybe_rebuild_flag_
+    // cache's tail), so the frame that shows a moved, risen or gone bar is
+    // always a publishing one.
+    // THE RECT IS REAL, THE COVERAGE TEST ITS HULL (architect 2026-11-15, the
+    // no-grid arc): the published rect stands on the bar's exact place;
     // "did this run's clip redraw it" names pixels, so it asks the rect's
     // whole pixels (render.h's hull).
-    const auto publish_head = [&](const GuiRectF& head) {
-        const GuiRectF last = app.playhead_head_hit;
+    const auto publish_handle = [&](const GuiRectF& head) {
+        const GuiRectF last = app.playhead_handle_hit;
         if (head.w > 0.0 && head.h > 0.0) {
             if (clip_covers_drawable(cr, app, hull(head)))
-                app.playhead_head_hit = head;
+                app.playhead_handle_hit = head;
         } else if (last.w <= 0.0 || last.h <= 0.0 ||
                    clip_covers_drawable(cr, app, hull(last))) {
-            app.playhead_head_hit = GuiRectF{0.0, 0.0, 0.0, 0.0};
+            app.playhead_handle_hit = GuiRectF{0.0, 0.0, 0.0, 0.0};
         }
     };
-    // THE HOVER LINE'S TRIANGLE IS RECORDED AS PAINTED BY THE SAME RULE
-    // (AppState::HoverLine's `triangle_painted_x`; architect 2026-11-21),
-    // for the same reason — but what it records is the cells the
-    // NEXT damage must erase, not a hit: `box` the triangle's painted box at
-    // the place this run derived (ruler_head_box at its containing column),
-    // empty where it paints nowhere. A triangle this run paints is recorded
-    // when the clip covers its box; a triangle that paints nowhere is
+    // THE HOVER'S BAR IS RECORDED AS PAINTED BY THE SAME RULE
+    // (AppState::HoverLine's `handle_painted_x`; architect 2026-11-21, the
+    // bar 2026-12-03), for the same reason — but what it records is the
+    // cells the NEXT damage must erase, not a hit: `box` the bar's painted
+    // box at the place this run derived (lane_handle_box at its containing
+    // column), empty where it paints nowhere. A bar this run paints is
+    // recorded when the clip covers its box; a bar that paints nowhere is
     // recorded as none when the clip covers the box last recorded, whose
     // pixels this run erased; a run under a rect that missed the box records
-    // nothing. Where it records, it declares the same (`triangle_declared_x`,
+    // nothing. Where it records, it declares the same (`handle_declared_x`,
     // the place derived, so the setter's next compare is against the place
     // on the glass — none painted, the place derived all the same where it
-    // paints nowhere, so a place the ruler cannot paint asks for no frame
+    // paints nowhere, so a place the lane cannot paint asks for no frame
     // again and again).
-    const auto record_hover_triangle = [&](std::optional<double> tri,
+    const auto record_hover_handle = [&](std::optional<double> tri,
                                            const GuiRect& box) {
         AppState::HoverLine& h = app.hover_line;
         if (box.w > 0 && box.h > 0) {
             if (clip_covers_drawable(cr, app, box)) {
-                h.triangle_painted_x  = tri;
-                h.triangle_declared_x = tri;
+                h.handle_painted_x  = tri;
+                h.handle_declared_x = tri;
             }
             return;
         }
         const GuiRect last =
-            h.triangle_painted_x
-                ? ruler_head_box(containing_pixel(*h.triangle_painted_x))
+            h.handle_painted_x
+                ? lane_handle_box(containing_pixel(*h.handle_painted_x))
                 : GuiRect{0, 0, 0, 0};
         if (last.w <= 0 || last.h <= 0 ||
             clip_covers_drawable(cr, app, last)) {
-            h.triangle_painted_x.reset();
-            h.triangle_declared_x = tri;
+            h.handle_painted_x.reset();
+            h.handle_declared_x = tri;
         }
     };
     if (lane.w <= 0 || lane.h <= 0) {
-        publish_head(GuiRectF{0.0, 0.0, 0.0, 0.0});
-        record_hover_triangle(hover_triangle_x(), GuiRect{0, 0, 0, 0});
+        publish_handle(GuiRectF{0.0, 0.0, 0.0, 0.0});
+        record_hover_handle(hover_handle_x(), GuiRect{0, 0, 0, 0});
         return;
     }
 
@@ -364,19 +366,19 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // on_redraw calls this pass on a frame
     // with no audio too (no source, or a load running: its `plate_branch`
     // false), with `content` false — this step alone, then the cold
-    // publish below: no digit, dot, head or hover triangle, nothing to
+    // publish below: no digit, dot or bar, nothing to
     // grab; the cues are the flag blit's, which runs on a frame with a piece
     // alone. A cold basis on a frame with a piece leaves the same empty
     // lane. So the frame at the load's end changes only the content.
     const GuiPalette& pal = palette();
     paint_cell_rect(cr, ground, pal.lane_face);
-    // THE NO-AUDIO FRAME'S PUBLISH: no head painted, none to grab; no
-    // triangle painted, and the place derived is none (hover_triangle_x:
+    // THE NO-AUDIO FRAME'S PUBLISH: no bar painted, none to grab; no
+    // hover bar painted, and the place derived is none (hover_handle_x:
     // the hover line's walk sets no place with no audio or a load running,
     // main_page_takes_press_at_pointer's refusal).
     if (!content) {
-        publish_head(GuiRectF{0.0, 0.0, 0.0, 0.0});
-        record_hover_triangle(hover_triangle_x(), GuiRect{0, 0, 0, 0});
+        publish_handle(GuiRectF{0.0, 0.0, 0.0, 0.0});
+        record_hover_handle(hover_handle_x(), GuiRect{0, 0, 0, 0});
         cairo_restore(cr);
         return;
     }
@@ -389,13 +391,13 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     const PlateViewportBasis basis = plate_viewport_basis();
     const int sr = audio.sample_rate();
     if (basis.spp <= 0.0 || sr <= 0) {
-        publish_head(GuiRect{0, 0, 0, 0});
-        record_hover_triangle(hover_triangle_x(), GuiRect{0, 0, 0, 0});
+        publish_handle(GuiRect{0, 0, 0, 0});
+        record_hover_handle(hover_handle_x(), GuiRect{0, 0, 0, 0});
         cairo_restore(cr);
         return;
     }
     // THE RULER'S COLUMNS ARE THE CANVAS'S (2026-10-09): every dot, digit
-    // and the head from the waveform area's x (the surface's first column,
+    // and bar from the waveform area's x (the surface's first column,
     // 2026-11-19).
     const GuiRect area = waveform_area(app);
     const int cx = area.x;
@@ -403,7 +405,7 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // THE WALK WIDTH IS THE PLATE'S OWN, NOT THE LIVE ONE — the same
     // published-width rule the flag cache spells at its wave_w read
     // (waveform_cache.cpp). The spp above comes from the published fingerprint,
-    // so the width bounding the walk, the label span and the head's
+    // so the width bounding the walk, the label span and the bars'
     // cull must be the width that spp was published AGAINST:
     // during the async resize window (on_resize stores new dimensions while the
     // OLD plate stays drawn until the worker publishes) a grown live width
@@ -416,15 +418,16 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     const RulerComb comb = ruler_comb(basis.spp, basis.vp_start,
                                       basis.lattice_origin, sr, wave_w);
     if (!comb.valid) {
-        publish_head(GuiRect{0, 0, 0, 0});
-        record_hover_triangle(hover_triangle_x(), GuiRect{0, 0, 0, 0});
+        publish_handle(GuiRect{0, 0, 0, 0});
+        record_hover_handle(hover_handle_x(), GuiRect{0, 0, 0, 0});
         cairo_restore(cr);
         return;
     }
     const int64_t step   = comb.step;
     const double  end_ms = comb.end_ms();
 
-    // THE STRIP'S FOOT, one past its last row: the heads' apex row edge.
+    // THE RULER STRIP'S FOOT, one past its last row: the foot of the bar's
+    // grab.
     const int ruler_bottom = lane.y + lane.h;
 
     // THE DIGITS — THE
@@ -563,143 +566,104 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     }
     cairo_restore(cr);
 
-    // -- THE HOVER LINE'S TRIANGLE ---------------------------------------------
+    // -- THE BARS IN THE LANE: THE HOVER'S, THEN THE PLAYHEAD'S ---------------
     //
-    // THE WAVEFORM'S HOVER LINE HAS A HEAD IN THE RULER, AS THE PLAYHEAD DOES
-    // (architect 2026-11-21: "give the hover stem a triangle, same
-    // color as the hover stem. for symmetry"; render.h's render_hover_line,
-    // the rule): THE PLAYHEAD HEAD'S OWN DRAWING — the ruler heads' triangle
-    // on the ruler strip's last head_triangle_h_px rows, its apex on the line's center on
-    // the strip's foot, the same clip to the waveform's columns and the same
-    // half-head rule (the head block below) — in the palette's `hover_line`,
-    // FLAT (no fade), AT THE LINE'S EXACT PLACE (hover_triangle_x: the
-    // line's place where it is a tap's that places the playhead; none with
-    // the barrel held, the anchor's stem having no head, and none over the
-    // main page's waveform's lower half, architect 2026-11-24). Painted
-    // HERE, after the digits and the
-    // dots and IMMEDIATELY BEFORE THE PLAYHEAD'S HEAD, so where the two
-    // overlap the playhead's head shows. Painted whether or not the line
-    // itself yields to a coincident line on the canvas (paint_hover_line):
-    // at the playhead's own x it lies under the playhead's head and shows
-    // nothing; at a selection stem or the running scanner, which have no
-    // head in the ruler, it marks the place. Its cull and its record are
-    // ruler_head_box's at its containing column (record_hover_triangle,
-    // above).
+    // THE PLAYHEAD IS THE SLIDER'S HANDLE, ONE BAR (architect 2026-12-03;
+    // render.h's THE PLAYHEAD IS THE SLIDER'S HANDLE, the geometry): its lane
+    // part HERE, a round box of the coverage stamp on the real interval
+    // [x − t / 2, x + t / 2] (waveform_line_span's, t waveform_line_px) from
+    // handle_top_gap_px under the lane's top to the lane's foot, its top
+    // corners half its width and its bottom ones square, so it meets the
+    // line render_playhead draws down the waveform on the lane's last row's
+    // bottom edge at the same real x edges. Painted IN THIS PASS, over the
+    // ruler's numbers and stop dots and BEFORE THE FLAG BLIT (on_redraw's
+    // paint order), so every flag stands over it: no cut, no ring. Cut to the
+    // canvas's columns [0, wave_w) as every mark of the lane is (the
+    // half-head rule: a playhead just past an edge shows the bar's nearer
+    // part there). In `playhead_handle` (colorOnSurface), flat: NO HOVER ON
+    // THE BAR (architect 2026-11-21, of the head it is: "very hard to see
+    // ... very hard to stably trigger"). THE WHOLE BAR IS THE RESTING
+    // CURSOR'S: the history view, the render player and the audition reach
+    // it through this one block; the scanner and the zoom anchor's stem are
+    // lines in the waveform alone (paint_scanner, the anchor's pass).
+    // NO BAR WHERE THE PLAYHEAD'S FLAG STANDS (architect 2026-12-03:
+    // "resting on a selected marker it has no handle"): the flag cache's
+    // playhead flags as its last rebuild laid them out (FlagCache::
+    // fp_playhead_flags; app_state.h's playhead_rests_on_flag), the very
+    // flags this frame blits, so the bar and the white flag never stand
+    // together; that rebuild declares the bar's box where the set changes
+    // (maybe_rebuild_flag_cache's tail).
+    //
+    // THE HOVER'S BAR (architect 2026-11-21, of the mark it is: "same color
+    // as the hover stem. for symmetry"; the bar 2026-12-03; render.h's
+    // render_hover_line, the rule): THE SAME SHAPE AT THE HOVER LINE'S
+    // EXACT PLACE in the palette's `hover_line`, flat, where a tap there
+    // would place the playhead (hover_handle_x: none over the main page's
+    // waveform's lower half, none with the barrel held, none over a marker,
+    // none where the place is the playhead's own), painted first, the
+    // playhead's bar over it. Its cull and its record are lane_handle_box's
+    // at its containing column (record_hover_handle, above).
     {
-        const std::optional<double> tri = hover_triangle_x();
-        const GuiRect box = tri ? ruler_head_box(containing_pixel(*tri))
-                                : GuiRect{0, 0, 0, 0};
-        if (box.w > 0 && box.h > 0) {
-            const int rows = head_triangle_h_px();
-            cairo_save(cr);
-            cairo_rectangle(cr, cx, ruler_bottom - rows, wave_w, rows);
-            cairo_clip(cr);
-            paint_head_triangle(cr, static_cast<double>(cx) + *tri,
-                              static_cast<double>(ruler_bottom),
-                              palette().hover_line);
-            cairo_restore(cr);
-        }
-        record_hover_triangle(tri, box);
-    }
-
-    // -- THE PLAYHEAD'S HEAD ---------------------------------------------------
-    //
-    // THE HEAD IS COOL EDIT'S CURSOR TRIANGLE IN THE RULER (architect
-    // 2026-10-09; render.h's playhead paragraph) — THE RULER HEADS' TRIANGLE
-    // (architect 2026-11-04: "4 accept overlap"): A
-    // SMOOTH-EDGED TRIANGLE WITH NO OUTLINE (architect 2026-11-19; the bare
-    // triangle of the nominal 4 U rows, head_triangle_h_px, 8 device px on the
-    // tablet), AT THE PLAYHEAD'S EXACT x, ITS APEX ON THE PLAYHEAD LINE'S
-    // CENTER (architect 2026-11-14: "I think the chips should also go
-    // anti-aliased", "Agree on both."; cool_edit_paint.h's THE RULER HEADS'
-    // TRIANGLE owns the drawing, render.h's block of that name its lengths)
-    // — its fill the
-    // palette's `playhead_head` (colorOnSurface, the stem's role,
-    // architect 2026-11-21), NO SHADOW (2026-11-02), the head's own tone
-    // beside the line's static `playhead_line` (render_playhead), THE
-    // TRIANGLE ON THE RULER STRIP'S LAST head_triangle_h_px DEVICE ROWS (200 %:
-    // the surface's rows 32 .. 39), its apex on THE BOTTOM EDGE OF THE
-    // STRIP'S FOOT ROW (2026-10-09). It stands over the
-    // dots and digits the walk above laid down, covering whatever lies
-    // under its whole-covered pixels and blending its edge over them — ITS
-    // TOP REACHES INTO THE DIGITS where it stands under a label, ACCEPTED
-    // (architect 2026-11-04: "timestamp not really important for fine tune,
-    // just ballpark"): no clipping, no avoidance. NO SNAP, NO AVOIDANCE: it
-    // may stand on a marker's column, the marker's flag being in the flags'
-    // strip below (render.h's playhead
-    // paragraph). It draws NOTHING across the flags' strip; its canvas line
-    // is paint_playheads'.
-    //
-    // The whole head is the RESTING CURSOR'S: the history view, the render
-    // player and the audition reach it through this one block, and the scanner keeps
-    // its bare waveform line (paint_scanner). THE HEAD HAS NO HOVER
-    // (architect 2026-11-21: "very hard to see ... very hard to
-    // stably trigger"): `playhead_head` flat, the hover line's triangle under
-    // it where the pen stands on it (the block above).
-    //
-    // THE HALF-HEAD RULE (architect 2026-09-26):
-    // the head paints whenever any part of it overlaps the waveform's columns
-    // [0, wave_w), CLIPPED to them, so a playhead whose column lies just past
-    // either edge shows the head's nearer half there — a frame in the song's
-    // last half-column rounds to grid point wave_w, one past the last column
-    // (End's landing at the whole-song zoom), and the head's left half at the
-    // edge keeps that playhead on screen at its true point.
-    {
-        // The line's own column (playhead_pixel_x on the plate basis and
-        // its lattice origin) — the cull's, the hit's and the damage box's —
-        // and its exact place (playhead_exact_x on the same), where the head
-        // is painted, its apex on the line's center.
-        const int col   = playhead_pixel_x(
+        const std::optional<double> hover_x = hover_handle_x();
+        const GuiRect hover_box =
+            hover_x ? lane_handle_box(containing_pixel(*hover_x))
+                    : GuiRect{0, 0, 0, 0};
+        // The playhead's column (playhead_pixel_x on the plate basis and its
+        // lattice origin: the cull's, the grab's and the damage box's) and
+        // its exact place (playhead_exact_x on the same), where the bar is
+        // painted.
+        const int col = playhead_pixel_x(
             app, static_cast<int64_t>(basis.vp_start), basis.spp,
             basis.lattice_origin);
-        const double x  = playhead_exact_x(
+        const double x = playhead_exact_x(
             app, static_cast<int64_t>(basis.vp_start), basis.spp,
             basis.lattice_origin);
-        // The head's rows, the triangle's height (render.h's head_triangle_h_px).
-        const int rows  = head_triangle_h_px();
-        // THE TWO EXTENTS (render.h's ruler heads' block): the painted reach, the
-        // columns [col − reach, col + reach) the head can touch, cut to the
-        // waveform's columns — the cull here, ruler_head_box's, the one box
-        // of both ruler heads — and the hit extent [x − left, x + right) off
-        // the head's exact place, the published hit's.
-        const GuiRect head_box = ruler_head_box(col);
-        const int left  = head_hit_left_px();
-        const int right = head_hit_right_px();
-        GuiRectF head_hit{0.0, 0.0, 0.0, 0.0};
-        if (head_box.w > 0 && head_box.h > 0) {
-            const int head_top = ruler_bottom - rows;
-            // THE HEAD'S CLIP: the waveform's columns over the head's own
-            // rows, the ruler strip's last `rows` — whole pixels, the stamp's clip
-            // box. The apex on the foot row's bottom edge, `ruler_bottom`.
+        const GuiRect bar_box = flag_cache.fp_playhead_flags.empty()
+                                    ? lane_handle_box(col)
+                                    : GuiRect{0, 0, 0, 0};
+        const int lane_foot = top_marker_row_area(app).y +
+                              top_marker_row_area(app).h;
+        const double top =
+            static_cast<double>(lane.y + handle_top_gap_px());
+        const double half = handle_end_radius_px();
+        const RoundBoxRadii ends{half, half, 0.0, 0.0};
+        const bool hover_paints = hover_box.w > 0 && hover_box.h > 0;
+        const bool bar_paints   = bar_box.w > 0 && bar_box.h > 0;
+        if (hover_paints || bar_paints) {
             cairo_save(cr);
-            cairo_rectangle(cr, cx, head_top, wave_w, rows);
+            cairo_rectangle(cr, cx, lane.y, wave_w, lane_foot - lane.y);
             cairo_clip(cr);
-            paint_head_triangle(cr, static_cast<double>(cx) + x,
-                              static_cast<double>(ruler_bottom),
-                              palette().playhead_head);
+            CoverageStampPass pass;
+            pass.begin(cr);
+            const auto paint_bar = [&](double at, const GuiColor& tone) {
+                if (waveform_line_span(cx, wave_w, at).empty()) return;
+                const double X = static_cast<double>(cx) + at;
+                pass.round_box(X - half, top, X + half,
+                               static_cast<double>(lane_foot), ends, tone);
+            };
+            if (hover_paints) paint_bar(*hover_x, palette().hover_line);
+            if (bar_paints)   paint_bar(x, palette().playhead_handle);
+            pass.end();
             cairo_restore(cr);
-            // THE HEAD'S HIT (architect 2026-10-09, the head drag;
-            // point_on_playhead_head, input_pointer.cpp): THE HEAD AT ITS
-            // EXACT PLACE (architect 2026-11-15, the no-grid arc: "yes, I'd
-            // like to move to fractional hitboxes.") — the real interval
-            // [x − left, x + right) cut to the waveform's columns as the
-            // clip above cuts them, over the head's `rows` device rows of
-            // the ruler strip's (render.h's THE TRIANGLE'S TWO EXTENTS), the
-            // painted head within a px of it
-            // and nothing beyond ("I don't think we should get in the habit
-            // of making invisible hitboxes"), published by the pass's rule
-            // (publish_head, the pass's head); none where the cut leaves
-            // nothing (a head showing only its painted reach's last pixels
-            // at an edge).
-            const double x0 = std::max(0.0, x - static_cast<double>(left));
-            const double x1 = std::min(static_cast<double>(wave_w),
-                                       x + static_cast<double>(right));
-            if (x1 > x0)
-                head_hit = GuiRectF{static_cast<double>(cx) + x0,
-                                    static_cast<double>(head_top), x1 - x0,
-                                    static_cast<double>(rows)};
         }
-        publish_head(head_hit);
+        record_hover_handle(hover_x, hover_box);
+        // THE BAR AS PAINTED IN THE RULER'S STRIP, published for its grab
+        // (architect 2026-10-09, the head drag, carried to the bar
+        // 2026-12-03; AppState::playhead_handle_hit; point_on_playhead_handle,
+        // input_pointer.cpp, widens it by the grab): the bar's real interval
+        // cut to the canvas's columns as the clip above cuts it, over the
+        // bar's rows of the ruler strip, published by the pass's rule
+        // (publish_handle, the pass's head); none where no bar paints.
+        GuiRectF grab{0.0, 0.0, 0.0, 0.0};
+        if (bar_paints) {
+            const double x0 = std::max(0.0, x - half);
+            const double x1 = std::min(static_cast<double>(wave_w), x + half);
+            const double y1 = static_cast<double>(ruler_bottom);
+            if (x1 > x0 && y1 > top)
+                grab = GuiRectF{static_cast<double>(cx) + x0, top, x1 - x0,
+                                y1 - top};
+        }
+        publish_handle(grab);
     }
 
     cairo_restore(cr);
@@ -818,20 +782,30 @@ std::optional<double> GuiPaintHandler::hover_line_x() const {
                                 basis.lattice_origin);
 }
 
-// THE HOVER LINE'S TRIANGLE'S PLACE (the declaration): the line's own place
-// where it is a tap's that would place the playhead, none with the barrel
-// held, no line, or the pen over the main page's waveform's lower half
-// (architect 2026-11-24), by the press's own half test (waveform_lower_half,
-// render.h) on the pen's containing pixel, the row the press reads
-// (GuiPointerPlace's invariant). A Tap place below the waveform does not
-// exist, so the test needs no foot.
-std::optional<double> GuiPaintHandler::hover_triangle_x() const {
+// THE HOVER'S BAR'S PLACE (the declaration): the line's own place where it
+// is a tap's that would place the playhead, none with the barrel held, no
+// line, the pen over the main page's waveform's lower half (architect
+// 2026-11-24), by the press's own half test (waveform_lower_half, render.h)
+// on the pen's containing pixel, the row the press reads (GuiPointerPlace's
+// invariant), or THE PLACE THE PLAYHEAD'S OWN: the tap's landing and the
+// cursor are one frame through one expression on one basis and so one
+// double (paint_playheads' THE COINCIDENT LINES), and there the hover draws
+// nothing — under the bar it would show nothing, and over the playhead's
+// flag it would stand above a flag that is the playhead. A Tap place below
+// the waveform does not exist, so the test needs no foot.
+std::optional<double> GuiPaintHandler::hover_handle_x() const {
     if (app.hover_line.place != AppState::HoverLine::Place::Tap)
         return std::nullopt;
     if (!app.history_mode.active &&
         waveform_lower_half(waveform_area(app), app.last_mouse_y))
         return std::nullopt;
-    return hover_line_x();
+    const std::optional<double> x = hover_line_x();
+    if (!x) return std::nullopt;
+    const PlateViewportBasis basis = plate_viewport_basis();
+    if (*x == playhead_exact_x(app, wf_cache.fp_vp_start, basis.spp,
+                               basis.lattice_origin))
+        return std::nullopt;
+    return x;
 }
 
 // -- THE MARKER'S FACE AS PAINTED (the contracts at the declarations,
@@ -930,21 +904,22 @@ void GuiPaintHandler::sync_lane_hovers() {
     damage_hover_changed_stems();
 }
 
-// THE RULER HEAD'S PAINTED BOX (the declaration): paint_ruler_row's head
-// block's own numbers — the live ruler strip and area, the plate's published width
+// THE BAR'S BOX IN THE LANE (the declaration): paint_ruler_row's bars'
+// block's own numbers — the live lane and area, the plate's published width
 // the walk reads.
-GuiRect GuiPaintHandler::ruler_head_box(int col) const {
-    const GuiRect lane = top_ruler_row_area(app);
-    const GuiRect area = waveform_area(app);
-    if (lane.w <= 0 || lane.h <= 0 || area.w <= 0) return GuiRect{0, 0, 0, 0};
+GuiRect GuiPaintHandler::lane_handle_box(int col) const {
+    const GuiRect ruler  = top_ruler_row_area(app);
+    const GuiRect flags  = top_marker_row_area(app);
+    const GuiRect area   = waveform_area(app);
+    if (ruler.w <= 0 || ruler.h <= 0 || area.w <= 0) return GuiRect{0, 0, 0, 0};
     const int wave_w = wf_cache.fp_area_w > 0 ? wf_cache.fp_area_w : area.w;
-    const int reach = head_paint_reach_px();
-    const int rows  = head_triangle_h_px();
-    const int ruler_bottom = lane.y + lane.h;
+    const int reach = handle_paint_reach_px();
+    const int y0 = ruler.y + handle_top_gap_px();
+    const int y1 = flags.y + flags.h;
     const int x0 = std::max(area.x, area.x + col - reach);
     const int x1 = std::min(area.x + wave_w, area.x + col + reach);
-    if (x1 <= x0 || rows <= 0) return GuiRect{0, 0, 0, 0};
-    return GuiRect{x0, ruler_bottom - rows, x1 - x0, rows};
+    if (x1 <= x0 || y1 <= y0) return GuiRect{0, 0, 0, 0};
+    return GuiRect{x0, y0, x1 - x0, y1 - y0};
 }
 
 // -- GuiPaintHandler::phase_reset_overlay_band / its ring pass ------------
@@ -1276,9 +1251,15 @@ void GuiPaintHandler::paint_phase_reset_overlay_ring(
     sink.blended_rect(run_lo, y0, xr, ya, ink, 100);
     sink.blended_rect(run_lo, yb, xr, y1, ink, 100);
     // THE LEFT SIDE, the line's own span (drawn where any of it is inside,
-    // cut at the edges) — unless its reset's stem stands on it (the
-    // coincident lines).
-    if (!stem_stands_at(area, band.left_x)) {
+    // cut at the edges) — unless its reset's stem stands on it, or the
+    // playhead's line in that stem's place where the reset is the playhead's
+    // flag (the coincident lines, paint_playheads; architect 2026-12-03).
+    const PlateViewportBasis pb = plate_viewport_basis();
+    const bool playhead_on_left =
+        pb.spp > 0.0 &&
+        playhead_exact_x(app, wf_cache.fp_vp_start, pb.spp,
+                         pb.lattice_origin) == band.left_x;
+    if (!stem_stands_at(area, band.left_x) && !playhead_on_left) {
         const WaveformLineSpan left =
             waveform_line_span(area.x, area.w, band.left_x, t);
         sink.blended_rect(left.x0, ya, left.x1, yb, ink, 100);
@@ -1376,7 +1357,8 @@ void GuiPaintHandler::phase_reset_ring_damage(
 // the canvas's whole height (THE STEM RUNS DOWN FROM ITS FLAG, below), AT
 // ITS EXACT PLACE (architect 2026-11-14: the entry's
 // x, drawn wherever any of the line is inside the area and cut at its
-// edges, waveform_line_span), the playhead on it or not.
+// edges, waveform_line_span). The playhead's flag publishes no entry: its
+// stem is the playhead's line (render.h's A MARKER IS A FLAG, SELECTED).
 //
 // It reads the marker painter's stash (app.marker_stems) instead of walking a
 // store: the stem stands UNDER ITS FLAG, on the marker's exact place, and
@@ -1387,12 +1369,12 @@ void GuiPaintHandler::phase_reset_ring_damage(
 // exactly once, in the painter, and a stem can never part from
 // its own flag (MarkerStem, render.h).
 //
-// Z-ORDER (architect 2026-11-04): THE STEM STANDS IN THE PLAYHEAD'S LINE'S
-// PLACE, which precedes this pass: both are 4 U on one place, so while
-// the playhead rests on a
-// selected marker the stem is what shows and the ruler's head marks
-// the playhead — the line under it is not drawn at all (THE COINCIDENT
-// LINES, paint_playheads). The scanner follows. The full sequence is the
+// Z-ORDER (architect 2026-11-04): the stems follow the playhead's line, and
+// a line under a stem on its own exact place is not drawn (THE COINCIDENT
+// LINES, paint_playheads); while the playhead rests on a selected marker
+// that marker is the playhead's flag and publishes no stem, so the
+// playhead's line is its stem there (architect 2026-12-03). The scanner
+// follows. The full sequence is the
 // paint-order block in on_redraw (build_canvas_list).
 // THE ONE-STATE RULE (architect 2026-11-04, after the drag's stutter on his
 // glass; the selection's half 2026-11-05, after his blink, "saw the blink
@@ -1416,8 +1398,13 @@ void GuiPaintHandler::phase_reset_ring_damage(
 // (marker_drag.cpp's apply), its release (commit_drag), the position
 // nudge's tail (position_nudge.cpp), and every write that kicks the
 // synchronous plate rebuild, whose tail rebuilds the flags
-// (kick_waveform_sync). A cursor move alone changes no stem. Nothing is
-// debounced or deferred; the tick's rebuild stays as the belt.
+// (kick_waveform_sync). A CURSOR MOVE CHANGES A STEM ONLY WHERE IT TURNS
+// THE PLAYHEAD'S FLAG (architect 2026-12-03: the playhead coming to rest on
+// or leaving a selected marker; FlagCache::fp_playhead_flags), and the
+// pre-paint hook runs the rebuild's check ahead of every frame (main.cpp),
+// so the cursor's line and the stems it replaces are one state at every
+// paint. Nothing is debounced or deferred; the tick's rebuild stays as the
+// belt.
 // DAMAGE: no site of its own but its tone's. The stash changes only with
 // the flag cache's rebuild — the selection is a field of its fingerprint
 // (FlagCache::fp_selection_hash, the `h` view's focus and selection beside
@@ -1796,7 +1783,7 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     // THE LINE'S COLOR IS THE PALETTE'S `playhead_line`, ONE STATIC TONE
     // (architect 2026-11-04; the rule at render_playhead's paragraph):
     // no clock, no stored color, nothing damaged at rest. The head in the
-    // ruler wears its own `playhead_head`.
+    // ruler wears its own `playhead_handle`.
     // Use the displayed viewport AND its samples-per-pixel
     // (wf_cache.fp_vp_start, derived spp) so the cursor stays in
     // lockstep with the cached waveform / stem / flag layers during
@@ -1810,18 +1797,17 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     // span is gated on, the column above its cull's and its damage's.
     const double x = playhead_exact_x(app, wf_cache.fp_vp_start, basis.spp,
                                       basis.lattice_origin);
-    // THIS PASS IS THE CURSOR'S CANVAS LINE, nothing else: its HEAD is the
-    // triangle in the ruler (paint_ruler_row); across the flags' strip the
-    // playhead draws nothing (architect 2026-10-09).
+    // THIS PASS IS THE CURSOR'S CANVAS LINE, nothing else: its bar in the
+    // lane is the ruler pass's (paint_ruler_row; render.h's THE PLAYHEAD IS
+    // THE SLIDER'S HANDLE), the two meeting on the lane's foot.
     //
     // THE CURSOR PLAYHEAD ALWAYS PAINTS (architect 2026-07-30): ONE playhead
     // form at the resting cursor column whatever the selection is doing — a
     // SOLID 4-U LINE in the palette's `playhead_line` (colorOnSurface,
     // gui_theme.h; render.h's playhead paragraph), opaque
     // on every pixel it covers whole. It paints
-    // BEFORE paint_marker_stems, whose selection stem stands over it
-    // (architect 2026-11-04; the stem the selection's, 2026-11-05),
-    // and before the scanner.
+    // BEFORE paint_marker_stems (architect 2026-11-04; the stem the
+    // selection's, 2026-11-05) and before the scanner.
     //
     // THE COINCIDENT LINES (architect 2026-11-14, "Agree to all
     // decisions." — the one rule about lines that overlap): A LINE IS NOT
@@ -1831,7 +1817,8 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     // it whole and hiding it never uncovers a cell that would have shown
     // beside the later one; no line yields to a narrower one. The waveform's
     // lines are all 4 U (waveform_line_px) and the lead-in ring's left side
-    // one U, the one narrower line, which only yields. FOUR CASES EXIST:
+    // one U, the one narrower line, which only yields. FOUR CASES EXIST, ONE
+    // OF THEM TURNED BY THE PLAYHEAD'S FLAG (architect 2026-12-03):
     // THE WAVEFORM'S HOVER LINE, the list's first line (paint_hover_line; architect
     // 2026-11-21), under the playhead's line — the common case, the
     // pen back over the place it just tapped, the tap's landing and the
@@ -1839,11 +1826,16 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     // double — or a selection stem standing there (stem_stands_at; either
     // way a later line stands on the playhead's place) or the running
     // scanner (scanner_exact_x on the same basis); THIS line, the
-    // playhead's, under a selection stem — the common state, every select landing the
-    // playhead on its marker, the marker and the playhead parked on it one
-    // whole displayed frame and so one double through displayed_x_at — the
-    // lead-in ring's left side under its reset's stem
-    // (paint_phase_reset_overlay_ring), and a selection stem under another
+    // playhead's, and a selection stem on its place — TURNED: a selected
+    // marker the playhead rests on is the playhead's flag (app_state.h's
+    // playhead_rests_on_flag) and publishes no stem, so THE LINE IS DRAWN
+    // AND IS THAT MARKER'S STEM, every select landing the playhead on its
+    // marker; a stem on the line's place remains only for a frame served
+    // between a cursor write and the flag cache's next check, the stash as
+    // last built, and the test below keeps that frame free of a halo; the
+    // lead-in ring's left side under its reset's stem, or under THIS line
+    // where its reset is the playhead's flag
+    // (paint_phase_reset_overlay_ring); and a selection stem under another
     // on the same frame, two selected markers coincident
     // (standing_stem_spans, which answers one span a distinct x). WHY: each line is blended over what
     // lies beneath by its coverage, so two lines on one fractional place
@@ -1896,7 +1888,7 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
 // playback cursor is a solid line, measured 2026-10-09), and NEVER BLINKING
 // (the resting cursor's line is a static tone of its own, 2026-11-04).
 //
-// It stays WAVEFORM-ONLY: no head, no lane presence, nothing in the top strip
+// It stays WAVEFORM-ONLY: no bar, no lane presence, nothing in the top strip
 // (render_playhead is shared with the cursor and cannot reach a strip lane at
 // all: it draws inside `area`'s canvas and nothing else).
 // Same displayed-plate basis the cursor uses, so both ride the blitted pixels
@@ -2266,15 +2258,16 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //   6. the SCANNER (waveform), solid.
         //   7. THE LANE (architect 2026-12-03): its one ground over both
         //      strips, then the RULER — its digits and stop dots — AND, in
-        //      the same pass, the HOVER LINE'S TRIANGLE (`hover_line`, over
-        //      the dots and digits, under the head; render.h's
-        //      render_hover_line, architect 2026-11-21), then the cursor's
-        //      HEAD (`playhead_head`, the triangle on the ruler strip's
-        //      bottom rows, over the dots, the digits and the hover line's
-        //      triangle, its edge blended over them) — on a frame with no
-        //      audio the lane's ground alone (this branch's `else`).
+        //      the same pass, THE HOVER'S BAR (`hover_line`, over the dots and
+        //      digits; render.h's render_hover_line, architect 2026-11-21),
+        //      then THE CURSOR'S BAR (`playhead_handle`, the round-topped bar
+        //      from 2 U under the lane's top to its foot, over the dots, the
+        //      digits and the hover's bar, its edges blended over them;
+        //      architect 2026-12-03) — on a frame with no audio the lane's
+        //      ground alone (this branch's `else`).
         //   8. the FLAG BLIT — the cues, on the lane's ground in the flags'
-        //      strip.
+        //      strip, OVER BOTH BARS (architect 2026-12-03: "the playhead
+        //      always goes behind").
         //   9. the strip-drag anchor stem (waveform, mid-gesture only), then
         //      THE SWEEP HIGHLIGHT (paint_sweep_highlight, architect
         //      2026-11-12; while a TRIM or ADD SEL sweep's pointer is down
@@ -2288,8 +2281,8 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      the page reduces to a ZERO-HEIGHT rect. THE LANE IS NOT
         //      SPARED THAT WAY and deliberately so: its passes paint their
         //      exposure and the clear then empties them, because their
-        //      painters publish as-painted records (the playhead head's
-        //      hit) that a skipped run would strand.
+        //      painters publish as-painted records (the playhead's bar)
+        //      that a skipped run would strand.
         // Two structural rulings live in this sequence:
         //   THE RECOLOR MODEL (architect 2026-07-26) — a highlight REPLACES
         //     colors, it never washes over them — WITH TWO EXCEPTIONS, THE
@@ -2307,11 +2300,11 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //   THE COLUMN IS SHARED, NOT CONTESTED (architect 2026-10-09, the
         //     program is Cool Edit): a SELECTION's mark is its members'
         //     stems (architect 2026-11-05), with the landed cursor on the
-        //     focus; a selected marker the cursor stands on shows its solid
-        //     stem in the cursor's line's place (2026-11-04; the line under
-        //     it not drawn, 2026-11-14), the ruler's
-        //     head marking the playhead; its head in the ruler and the
-        //     marker's flag in the flags' strip never meet. (The SCANNER paints above
+        //     focus; a selected marker the cursor stands on is the
+        //     playhead's flag, white, the cursor's line its stem and no bar
+        //     in the lane (architect 2026-12-03); on any other marker the
+        //     cursor's bar stands behind the flag and rises above it. (The
+        //     SCANNER paints above
         //     the stems (2026-08-01), so the moving line does not blink out
         //     at every marker it crosses.)
 
@@ -2340,7 +2333,7 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         // open hold's one frame, a fresh project set's (main.cpp) — the lane
         // wears THE GROUND ITS OWN PAINTER LAYS, EMPTY: the ruler's pass runs
         // its ground step alone (`content` false) and publishes cold (no
-        // head, no hover triangle), on the same columns and rows as the
+        // bar), on the same columns and rows as the
         // plate branch's, so the frame at the load's end changes only the
         // content. No flag blit: no cue stands. Gated on the strip's
         // exposure as the plate branch's ruler is (the lane stands in the
