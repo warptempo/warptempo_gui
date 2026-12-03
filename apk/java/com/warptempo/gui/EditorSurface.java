@@ -18,11 +18,16 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsAnimationCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Set;
 
 /**
  * THE EDITORS (architect 2026-11-29, the port to real Material 3 components:
@@ -55,10 +60,15 @@ import com.google.android.material.textfield.TextInputLayout;
  *   model says it means nothing, then Cancel; the keyboard's Done commits and
  *   Back cancels. THE WINDOW IS adjustNothing AND THE CANVAS IS NEVER RELAID:
  *   the row stands at the host's foot and is lifted by the keyboard's
- *   overlap of the host, a translation, no layout, re-seated at every inset
- *   dispatch the window's decor view hears (seatRow, where the platform's
- *   road for the keyboard's inset is stated), so it rises with the keyboard
- *   and comes back down when the keyboard goes.
+ *   overlap of the host, a translation, no layout. THE ROW RIDES THE
+ *   KEYBOARD'S SLIDE (architect 2026-12-02: the row follows the keyboard's
+ *   slide, no motion of its own): while the keyboard slides, every frame
+ *   seats it from the slide's own animated inset, the platform's insets
+ *   animation callback on the window's decor view (slideFollower); at rest
+ *   every inset dispatch the decor view hears re-seats it (seatRow, where
+ *   the platform's road for the keyboard's inset and for its slide is
+ *   stated), so its foot stands on the keyboard's top edge as the keyboard
+ *   rises and as it goes back down.
  * </ul>
  *
  * <p>THE TEXT IS JAVA'S WHILE IT IS TYPED AND THE NATIVE SIDE'S AT EVERY ACT:
@@ -113,6 +123,46 @@ final class EditorSurface implements UiSurface {
     private MaterialButton inherit;
     private MaterialButton tab;
     private OnBackPressedCallback back;
+
+    // THE KEYBOARD'S SLIDES UNDER WAY: each ime animation whose prepare the
+    // follower heard and whose end it has not, by identity (the compat
+    // wrapper the proxy keeps for the platform's animation from its prepare
+    // to its end, WindowInsetsAnimationCompat.Impl30.ProxyCallback's
+    // mAnimations). While one stands the slide seats the row and the decor's
+    // inset dispatch does not (seatRow says why).
+    private final Set<WindowInsetsAnimationCompat> slides =
+            Collections.newSetFromMap(new IdentityHashMap<>());
+
+    // THE ROW RIDES THE KEYBOARD'S SLIDE (seatRow holds the proof): on the
+    // decor view while the row stands, DISPATCH_MODE_CONTINUE_ON_SUBTREE so
+    // the walk goes on under the decor as it would with no callback there.
+    private final WindowInsetsAnimationCompat.Callback slideFollower =
+            new WindowInsetsAnimationCompat.Callback(
+                    WindowInsetsAnimationCompat.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                @Override
+                public void onPrepare(WindowInsetsAnimationCompat animation) {
+                    if ((animation.getTypeMask() & WindowInsetsCompat.Type.ime()) != 0) {
+                        slides.add(animation);
+                    }
+                }
+
+                @Override
+                public WindowInsetsCompat onProgress(WindowInsetsCompat insets,
+                        List<WindowInsetsAnimationCompat> running) {
+                    for (WindowInsetsAnimationCompat a : running) {
+                        if (slides.contains(a)) {
+                            seatRowAt(insets.getInsets(WindowInsetsCompat.Type.ime()).bottom);
+                            break;
+                        }
+                    }
+                    return insets;
+                }
+
+                @Override
+                public void onEnd(WindowInsetsAnimationCompat animation) {
+                    if (slides.remove(animation) && slides.isEmpty()) seatRow();
+                }
+            };
 
     @Override
     public void attach(UiHub hub) {
@@ -233,22 +283,32 @@ final class EditorSurface implements UiSurface {
         cancel.setOnClickListener(v -> UiCommands.editorCancel(shown));
 
         // AT THE HOST'S FOOT, over the canvas, lifted by the keyboard
-        // (seatRow) at every inset dispatch the window makes. THE DISPATCH
+        // (seatRow): at rest at every inset dispatch the window makes, while
+        // the keyboard slides at every frame of the slide. THE DISPATCH
         // IS HEARD ON THE WINDOW'S DECOR VIEW, the one view of the window
         // every dispatch reaches (seatRow says why no view of the layout
         // hears one): its listener runs the decor's own policy first and
         // hands on what that policy returns, the listener pattern
         // View.onApplyWindowInsets' documentation gives, so the decor and
-        // everything under it receive what they receive with no listener;
-        // close takes it off.
+        // everything under it receive what they receive with no listener.
+        // THE SLIDE IS HEARD ON THE SAME VIEW (slideFollower), seated before
+        // the keyboard is asked for below: the platform reads whether the
+        // window has a callback when a show or a hide is asked
+        // (InsetsController.applyAnimation's hasAnimationCallbacks, kept in
+        // the PendingControlRequest the keyboard's answer runs), and only
+        // with one does the slide run where its frames are dispatched. While
+        // a slide runs the decor's dispatch leaves the row to it. close takes
+        // both off.
         host.addView(row, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         HoverLayer.seat(row);
         final View decor = hub.activity().getWindow().getDecorView();
+        slides.clear();
+        ViewCompat.setWindowInsetsAnimationCallback(decor, slideFollower);
         decor.setOnApplyWindowInsetsListener((v, insets) -> {
             final WindowInsets out = v.onApplyWindowInsets(insets);
-            seatRow();
+            if (slides.isEmpty()) seatRow();
             return out;
         });
         decor.requestApplyInsets();
@@ -309,21 +369,74 @@ final class EditorSurface implements UiSurface {
     //   goes no further. Only the decor view (ViewRootImpl.dispatchApplyInsets'
     //   host) and that root hear one, at every change of the window's insets
     //   (InsetsController.onStateChanged and notifyVisibilityChanged, then
-    //   ViewRootImpl.notifyInsetsChanged): the keyboard's coming and its
-    //   going each land as its slide starts (InsetsSourceConsumer.
-    //   onAnimationStateChanged applies the source's requested visibility
-    //   once the animation runs): the row rises at once and the keyboard
-    //   slides up to it, and the row drops at once and the keyboard, whose
-    //   window stands above the app's, slides down off it; no follower of
-    //   the slide is built. So the row is seated from the decor's dispatch
-    //   (openRow), and the inset is read off the root's insets
-    //   (View.getRootWindowInsets: ViewRootImpl.getWindowInsets, recomputed
-    //   by that same dispatch before the decor hears it).
+    //   ViewRootImpl.notifyInsetsChanged). So at rest the row is seated from
+    //   the decor's dispatch (openRow), and the inset is read off the root's
+    //   insets (View.getRootWindowInsets: ViewRootImpl.getWindowInsets,
+    //   recomputed by that same dispatch before the decor hears it).
+    // - THE KEYBOARD'S SLIDE IS THE APP WINDOW'S OWN ANIMATION, AND ITS FRAMES
+    //   REACH THE DECOR'S CALLBACK. The server makes the focused full-screen
+    //   app window the keyboard's control target (DisplayContent.
+    //   computeImeControlTarget: the ime input target wherever
+    //   WindowState.shouldControlIme, !inMultiWindowMode; the soft input mode
+    //   is read nowhere on that road). The keyboard's show and hide, the
+    //   app's own (openRow, close) and the keyboard's (its Back: ViewRootImpl's
+    //   MSG_HIDE_INSETS), each run InsetsController.show or hide, then
+    //   applyAnimation, a client animation; with a callback on the decor
+    //   (ViewRootInsetsControllerHost.hasAnimationCallbacks, the decor's
+    //   hasWindowInsetsAnimationCallback) it is an InsetsAnimationControlImpl
+    //   on this thread, without one the insets animation thread, which
+    //   dispatches nothing. The adjustResize the documentation names is the
+    //   compat library's road below API 30 (WindowInsetsAnimationCompat.
+    //   Impl21 builds the slide from inset dispatches); the platform's has no
+    //   such gate. The callback stands on the decor because the content root
+    //   stops the walk (ViewGroup.dispatchWindowInsetsAnimationPrepare and
+    //   hasWindowInsetsAnimationCallback: a framework-optional root with the
+    //   content insets listener and no callback of its own counts as having
+    //   none and sets DISPATCH_MODE_STOP), so no view of the layout could
+    //   hear the slide; the decor is ViewRootInsetsControllerHost's
+    //   mViewRoot.mView, the walk's first view. Under it nothing hears more
+    //   or less than with no callback: the content root stops the walk as
+    //   before, and the decor's other children, the bars' backgrounds, carry
+    //   no callback.
+    // - THE ORDER (InsetsController.controlAnimationUncheckedInner and
+    //   startAnimation, ViewRootImpl.performTraversals): the runner's
+    //   constructor dispatches onPrepare; then onAnimationStateChanged applies
+    //   the source's requested visibility and asks for an inset dispatch,
+    //   which the next traversal makes with the END state (the shown
+    //   keyboard's whole height, or zero for a hide:
+    //   LAYOUT_INSETS_DURING_ANIMATION_SHOWN / HIDDEN), before that
+    //   traversal's pre-draw dispatches onStart and starts the slide, whose
+    //   first onProgress (the animator's frame at zero, applied at once while
+    //   the start is being dispatched: InsetsController.
+    //   scheduleApplyChangeInsets) comes before that frame is drawn; then one
+    //   onProgress per frame (Choreographer.CALLBACK_INSETS_ANIMATION), and
+    //   onEnd after the last, or at a cancel (InsetsController.cancelAnimation,
+    //   onEnd dispatched whether or not the start was). So from onPrepare to
+    //   onEnd the decor's dispatch, which carries the end, does not seat the
+    //   row (openRow's listener), and each onProgress seats it from the
+    //   insets it hands over: the window's insets of that frame, the ime
+    //   source's frame moved by the slide's offset (InsetsAnimationControlImpl.
+    //   updateLeashesForSide) and measured against the same window frame by
+    //   the same InsetsState.calculateInsets as the root's insets, so the
+    //   same window pixels seatRowAt's room below is reckoned in. At onEnd
+    //   the root's insets hold the end state and seatRow seats the row there;
+    //   a frame the server changes during the slide reaches the window after
+    //   it (InsetsSourceConsumer.onAnimationStateChanged's pending frame) by
+    //   a dispatch the decor hears with no slide standing. A window that
+    //   dispatches no slide seats the row from the decor's dispatch alone,
+    //   at once, as at rest.
     private void seatRow() {
         if (row == null) return;
         final FrameLayout host = hub.canvasOverlayHost();
         final WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(host);
-        final int ime = insets == null ? 0 : insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+        seatRowAt(insets == null ? 0 : insets.getInsets(WindowInsetsCompat.Type.ime()).bottom);
+    }
+
+    // The row's foot on the keyboard's top edge, `ime` the keyboard's inset
+    // over the window (seatRow).
+    private void seatRowAt(int ime) {
+        if (row == null) return;
+        final FrameLayout host = hub.canvasOverlayHost();
         final int[] at = new int[2];
         host.getLocationInWindow(at);
         final int below = host.getRootView().getHeight() - (at[1] + host.getHeight());
@@ -337,11 +450,17 @@ final class EditorSurface implements UiSurface {
             going.dismiss();
         }
         if (row != null) {
+            // The follower comes off before the keyboard is sent down, so
+            // the keyboard's slide after the row's close runs as it runs with
+            // no follower (seatRow: the insets animation thread).
+            final View decor = hub.activity().getWindow().getDecorView();
+            ViewCompat.setWindowInsetsAnimationCallback(decor, null);
+            slides.clear();
             if (field != null) {
                 WindowCompat.getInsetsController(hub.activity().getWindow(), field)
                         .hide(WindowInsetsCompat.Type.ime());
             }
-            hub.activity().getWindow().getDecorView().setOnApplyWindowInsetsListener(null);
+            decor.setOnApplyWindowInsetsListener(null);
             hub.anchorNotices(null);
             hub.canvasOverlayHost().removeView(row);
             row = null;
