@@ -19,8 +19,8 @@
 // (apk/java/com/warptempo/gui/CanvasScheme.java)
 // and handed down before the loop thread exists (android_bridge_glue.cpp's JNI CONTRACT,
 // nativeCanvasScheme), with Material's state-layer opacities (and, in the
-// same call, the scrim's opacity and the theme's fast spatial spring,
-// GuiCanvasScheme). ONE MAPPING,
+// same call, the scrim's opacity and the theme's two spatial springs, the
+// fast and the default, GuiCanvasScheme). ONE MAPPING,
 // canvas_tones_from_scheme below, makes the canvas's row of tones off them;
 // render.cpp's install_palette makes it at the launch and fills every
 // GuiPalette member off it (palette_file.h's fill table); the readers that
@@ -69,10 +69,14 @@ inline constexpr std::size_t kGuiSchemeRoleCount =
 // strength is stated once (the spec's "the scrim color role at an opacity
 // of 32%", Elevation, Applying elevation, read); the alpha the library
 // writes into the color is that same 32 %, round(255 · 0.32) = 82 — and
-// THE THEME'S FAST SPATIAL SPRING (architect 2026-12-02; the waveform's
-// growth at MAGNIFY's edge, AppState::magnify_spring): the damping ratio and
-// the stiffness the theme's `motionSpringFastSpatial` style holds, read with
-// the library's own reader (CanvasScheme.java), the canvas restating neither.
+// THE THEME'S TWO SPATIAL SPRINGS, each its damping ratio and its stiffness
+// as the theme's style holds them, read with the library's own reader
+// (CanvasScheme.java), the canvas restating none: THE FAST,
+// `motionSpringFastSpatial` (a small component's: a flag's corners, and the
+// trim's scrim), and THE DEFAULT, `motionSpringDefaultSpatial` (architect
+// 2026-12-03, "use material specs for the animation overshoot": the
+// waveform's growth at MAGNIFY's edge, an animation that partially covers
+// the screen; AppState::magnify_spring owns why).
 struct GuiCanvasScheme {
     std::array<uint32_t, kGuiSchemeRoleCount> rgb{};
     double hover_opacity   = 0.0;
@@ -83,6 +87,8 @@ struct GuiCanvasScheme {
     double scrim_opacity   = 0.0;
     double fast_spatial_damping   = 0.0;
     double fast_spatial_stiffness = 0.0;
+    double default_spatial_damping   = 0.0;
+    double default_spatial_stiffness = 0.0;
     uint32_t operator[](GuiSchemeRole r) const {
         return rgb[static_cast<std::size_t>(r)];
     }
@@ -95,10 +101,10 @@ struct GuiCanvasScheme {
 // program bug, its one tripwire there.
 void set_canvas_scheme(const GuiCanvasScheme& scheme);
 // The scheme as sent, read on the loop thread (the write's happens-before
-// above): the spring's two numbers' three readers are the magnification's
-// step (GuiInputHandler::step_magnify_spring), the trim's scrim's
-// (GuiInputHandler::step_trim_scrim) and a flag's corners'
-// (GuiInputHandler::step_flag_corners).
+// above): THE DEFAULT SPATIAL PAIR'S ONE READER is the magnification's step
+// (GuiInputHandler::step_magnify_spring); THE FAST PAIR'S TWO are a flag's
+// corners' (GuiInputHandler::step_flag_corners) and the trim's scrim's
+// (GuiInputHandler::step_trim_scrim).
 const GuiCanvasScheme& canvas_scheme();
 
 // The canvas's row of tones: every sRGB word the canvas paints (0xRRGGBB),

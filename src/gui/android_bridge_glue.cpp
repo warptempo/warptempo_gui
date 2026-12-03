@@ -39,7 +39,9 @@
 //                                         float disabledContentOpacity,
 //                                         float scrimOpacity,
 //                                         float springDamping,
-//                                         float springStiffness);
+//                                         float springStiffness,
+//                                         float defaultSpringDamping,
+//                                         float defaultSpringStiffness);
 //       THE CANVAS'S COLORS (2026-11-30; gui_theme.h's head owns the rule):
 //       CanvasScheme.send, from onCreate ONCE, after Material dynamic color
 //       and super.onCreate have made the activity's theme final, and BEFORE
@@ -57,12 +59,15 @@
 //       (apk/res/values/canvas.xml, all five; architect 2026-12-03, a
 //       marker's flag), the sixth the scrim's opacity
 //       (the library's m3_comp_scrim_container_opacity, architect
-//       2026-12-03: the trim's scrim, paint_trim_scrim), the last two the theme's fast
-//       spatial spring, its damping ratio and its stiffness (the
-//       library's SpringForce off motionSpringFastSpatial, architect
-//       2026-12-02; AppState::magnify_spring): a ratio outside (0, 1) or a
-//       stiffness not over 0 is a hard fail, the canvas's spring being
-//       the underdamped arm alone (spring_physics.h). Stored by
+//       2026-12-03: the trim's scrim, paint_trim_scrim), the next two the
+//       theme's fast spatial spring, its damping ratio and its stiffness (the
+//       library's SpringForce off motionSpringFastSpatial: a flag's corners,
+//       FlagCornerMorphs, and the trim's scrim, AppState::trim_scrim), the
+//       last two the theme's default spatial spring, the same pair off
+//       motionSpringDefaultSpatial (architect 2026-12-03: the waveform's
+//       grow at MAGNIFY's edge, AppState::magnify_spring): for either pair a
+//       ratio outside (0, 1) or a stiffness not over 0 is a hard fail, the
+//       canvas's spring being the underdamped arm alone (spring_physics.h). Stored by
 //       set_canvas_scheme; nothing is
 //       sent after the start, so after a light / dark switch the canvas
 //       keeps the launch's tones until the next launch, and the mixed modes
@@ -528,13 +533,19 @@ Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
                                                        jfloat disabled_content_opacity,
                                                        jfloat scrim_opacity,
                                                        jfloat spring_damping,
-                                                       jfloat spring_stiffness) {
+                                                       jfloat spring_stiffness,
+                                                       jfloat default_spring_damping,
+                                                       jfloat default_spring_stiffness) {
     if (!roles || env->GetArrayLength(roles) !=
                       static_cast<jsize>(kGuiSchemeRoleCount))
         bridge_fatal("nativeCanvasScheme: the roles do not match GuiSchemeRole");
     if (!(spring_damping > 0.0f && spring_damping < 1.0f) ||
         !(spring_stiffness > 0.0f))
         bridge_fatal("nativeCanvasScheme: the fast spatial spring is not "
+                     "underdamped");
+    if (!(default_spring_damping > 0.0f && default_spring_damping < 1.0f) ||
+        !(default_spring_stiffness > 0.0f))
+        bridge_fatal("nativeCanvasScheme: the default spatial spring is not "
                      "underdamped");
     jint argb[kGuiSchemeRoleCount];
     env->GetIntArrayRegion(roles, 0, static_cast<jsize>(kGuiSchemeRoleCount),
@@ -552,6 +563,10 @@ Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
     scheme.scrim_opacity   = static_cast<double>(scrim_opacity);
     scheme.fast_spatial_damping   = static_cast<double>(spring_damping);
     scheme.fast_spatial_stiffness = static_cast<double>(spring_stiffness);
+    scheme.default_spatial_damping   =
+        static_cast<double>(default_spring_damping);
+    scheme.default_spatial_stiffness =
+        static_cast<double>(default_spring_stiffness);
     set_canvas_scheme(scheme);
 }
 

@@ -3230,8 +3230,9 @@ void GuiInputHandler::step_magnify_spring(int64_t frame_ns) {
                     : std::chrono::duration_cast<std::chrono::nanoseconds>(
                           std::chrono::steady_clock::now().time_since_epoch())
                           .count();
-            spring.do_frame(now, GuiSpringParams{theme.fast_spatial_damping,
-                                                 theme.fast_spatial_stiffness});
+            spring.do_frame(now,
+                            GuiSpringParams{theme.default_spatial_damping,
+                                            theme.default_spatial_stiffness});
         }
     }
     if (displayed_basis_frozen(app)) return;

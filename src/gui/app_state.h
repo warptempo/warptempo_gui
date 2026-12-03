@@ -3907,13 +3907,14 @@ struct AppState {
     // THE MAGNIFICATION'S SPRING — THE WAVEFORM GROWS OR SHRINKS AT MAGNIFY'S
     // EDGE (architect 2026-12-02: "just add an animation, something like a
     // something expressive style, where the waveform would grow or shrink
-    // with a little bit of an overshoot"; "I think fast"; "if the waveform is
-    // in motion, it can also sustain a grow or a shrink"; "The waveform is
-    // the big one, and everything relating to it should be given priority as
-    // far as making it fit expressive"). THE RULE'S ONE STATEMENT. THE CANVAS
-    // IS OURS AND BORROWS: Material 3 Expressive moves a size on its fast
-    // spatial spring, and the waveform's bars are sizes Material has no
-    // component for.
+    // with a little bit of an overshoot"; "if the waveform is in motion, it
+    // can also sustain a grow or a shrink"; "The waveform is the big one, and
+    // everything relating to it should be given priority as far as making it
+    // fit expressive"; and 2026-12-03, of its overshoot: "use material specs
+    // for the animation overshoot", "we should try the 1.5% that material 3
+    // suggests"). THE RULE'S ONE STATEMENT. THE CANVAS IS OURS AND BORROWS:
+    // Material 3 Expressive moves a size on a spatial spring, and the
+    // waveform's bars are sizes Material has no component for.
     //   THE SHARE s, the magnification the picture is drawn at: 0 the raw
     //   picture, 1 the lit one; while the spring runs its stored value, at
     //   rest the lamp's end (waveform_magnify_share). EACH BAR AT s IS ITS
@@ -3936,14 +3937,26 @@ struct AppState {
     //   over 0 is drawn by the core program, every other by the list program
     //   (GuiPlateColumns::core; THE TWO PROGRAMS, gl_canvas.cpp).
     //   THE SPRING is androidx's SpringAnimation (spring_physics.h, the
-    //   port) on the theme's motionSpringFastSpatial (canvas_scheme(),
-    //   gui_theme.h; read by CanvasScheme.java with the library's own
-    //   reader): Material 3 Expressive's fast spatial spring, the Motion
-    //   token table's damping 0.6 and stiffness 800 (read 2026-12-02; the
-    //   library's m3_sys_motion_expressive_spring_fast_spatial_damping and
-    //   _stiffness), the spring the keys' press morph beside the canvas runs
-    //   on. Lighting, s runs 0 to 1, about 9.5 % past 1 at its first crest
-    //   (139 ms in) and settles; darkening, 1 to 0, as far under 0. A TAP
+    //   port) on THE THEME'S DEFAULT SPATIAL SPRING, motionSpringDefaultSpatial
+    //   (canvas_scheme()'s default pair, gui_theme.h; read by CanvasScheme.java
+    //   with the library's own reader): Material 3 Expressive's default
+    //   spatial spring, the Motion token table's damping 0.8 and stiffness 380
+    //   (the Expressive, Android table, read 2026-12-03; the library's
+    //   m3_sys_motion_expressive_spring_default_spatial_damping and
+    //   _stiffness). WHY THE DEFAULT, BY THE SPEC'S OWN TABLE (the Motion
+    //   physics system page, "Speed", read 2026-12-03: "Most motion should
+    //   use the default speed, while smaller elements may use fast and larger
+    //   elements may use slow"; default spatial, "Animations that partially
+    //   cover the screen, such as bottom sheet and expanded navigation rail";
+    //   fast, "Small components, such as switches and buttons"; slow,
+    //   "Full-screen animations"): the waveform partially covers the screen.
+    //   A flag's corners, a small component's, keep the fast spring
+    //   (FlagCornerMorphs, render.h). THE ARITHMETIC, mass 1: ω0 = √380 =
+    //   19.49 rad/s, ωd = ω0 √(1 − 0.8²) = 11.70 rad/s; the first crest at
+    //   π / ωd = 269 ms, exp(−π · 0.8 / 0.6) = 1.52 % past the end — the
+    //   spec's "1.5 %" — and the envelope exp(−0.8 · ω0 · t) halving every
+    //   44 ms. Lighting, s runs 0 to 1, 1.5 % past 1 at its first crest and
+    //   settles; darkening, 1 to 0, as far under 0. A TAP
     //   MID-FLIGHT TURNS THE SAME SPRING ROUND from the value and the
     //   velocity it has (GuiSpring::animate_to, animateToFinalPosition's
     //   pending position), never restarted from rest.
@@ -3966,9 +3979,11 @@ struct AppState {
     //   stored subrow on such a change, and the landing on the end puts it
     //   where the rest picture has it. On the tablet's band
     //   (about 262 px half height) the edge rests 14 beats after its first
-    //   frame, about 467 ms (spring_physics.h's step at the 33.3 ms beat:
-    //   the test is read at each frame's time, so the beat sets the frame
-    //   it lands on).
+    //   frame, about 467 ms (spring_physics.h's step at the 33.3 ms beat,
+    //   computed: the value threshold 0.75 × 0.25 / 262 and its velocity
+    //   threshold 62.5 times it are first both met on the 14th step; the
+    //   test is read at each frame's time, so the beat sets the frame it
+    //   lands on).
     //   THE STEP AND ITS FRAMES (the fling's pattern, canvas_scroll.h): the
     //   spring is STORED and stepped at each painting frame's own time in the
     //   pre-paint hook (GuiInputHandler::step_magnify_spring), never read
@@ -4008,13 +4023,13 @@ struct AppState {
 
     // THE TRIM'S SCRIM IN MOTION — THE SHOWN TRIM (architect 2026-12-03: "at
     // every change of the trim the scrim's two edges slide to the new ends on
-    // the theme's fast spatial spring", Magnify's; "In general, we want to
+    // the theme's fast spatial spring"; "In general, we want to
     // animate because that's what Expressive Material 3 does. We only don't
     // animate where Material 3 would also not animate"). THE SCRIM DRAWS THE
     // SHOWN TRIM, two stored values, `begin` and `end`, each on its own
     // GuiSpring (spring_physics.h, the port; the theme's two numbers,
-    // canvas_scheme()'s fast_spatial_damping and _stiffness, Magnify's
-    // spring's own), each running to the store's bound (AppState::trim).
+    // canvas_scheme()'s fast_spatial_damping and _stiffness, a flag's
+    // corners' spring's own), each running to the store's bound (AppState::trim).
     // THE VALUES ARE SOURCE FRAMES, real numbers in the store's own domain,
     // so a zoom, a pan, a fling, a view switch and a target map's change move
     // the edges with the picture and spring nothing; the painter maps each to

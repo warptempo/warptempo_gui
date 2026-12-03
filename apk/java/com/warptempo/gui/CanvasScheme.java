@@ -19,8 +19,8 @@ import com.google.android.material.motion.MotionUtils;
  * 2026-12-03: a marker's flag), the scrim's opacity
  * (architect 2026-12-03: the trim shows as Material's scrim over the waveform
  * outside it, src/gui/paint_handler.cpp's paint_trim_scrim), and the theme's
- * fast spatial
- * spring (architect 2026-12-02: the waveform grows or shrinks on it at
+ * two spatial springs, the fast (a flag's corners and the trim's scrim) and
+ * the default (architect 2026-12-03: the waveform grows or shrinks on it at
  * MAGNIFY's edge, src/gui/app_state.h's AppState::magnify_spring), handed
  * down in one call to MainActivity.nativeCanvasScheme before nativeCreate
  * (the JNI contract, src/gui/android_bridge_glue.cpp's head). Nothing is
@@ -86,6 +86,15 @@ final class CanvasScheme {
     // motionSpringFastSpatial is Motion.Material3.Spring.Expressive.Fast.Spatial:
     // damping m3_sys_motion_expressive_spring_fast_spatial_damping 0.6,
     // stiffness m3_sys_motion_expressive_spring_fast_spatial_stiffness 800.
+    // THE DEFAULT SPATIAL SPRING IS READ THE SAME WAY, on the theme's
+    // motionSpringDefaultSpatial (Material Components 1.14.0, res/values: an
+    // attribute of the library's, which the Expressive base themes, light and
+    // dark, set to Motion.Material3.Spring.Expressive.Default.Spatial:
+    // damping m3_sys_motion_expressive_spring_default_spatial_damping 0.8,
+    // stiffness m3_sys_motion_expressive_spring_default_spatial_stiffness
+    // 380). No class of the library reads that attribute in 1.14.0, so the
+    // fallback style is ours, the fast call's pattern: the Standard scheme's
+    // Default Spatial, worn only by a theme that lacks the attribute.
     static void send(Context themed) {
         final int[] argb = new int[ROLES.length];
         for (int i = 0; i < ROLES.length; ++i) {
@@ -108,8 +117,14 @@ final class CanvasScheme {
                 com.google.android.material.R.attr.motionSpringFastSpatial,
                 com.google.android.material.R.style
                         .Motion_Material3_Spring_Standard_Fast_Spatial);
+        final SpringForce defaultSpring = MotionUtils.resolveThemeSpringForce(
+                themed,
+                com.google.android.material.R.attr.motionSpringDefaultSpatial,
+                com.google.android.material.R.style
+                        .Motion_Material3_Spring_Standard_Default_Spatial);
         MainActivity.nativeCanvasScheme(argb, hover, pressed, dragged,
                 disabledContainer, disabledContent, scrim,
-                spring.getDampingRatio(), spring.getStiffness());
+                spring.getDampingRatio(), spring.getStiffness(),
+                defaultSpring.getDampingRatio(), defaultSpring.getStiffness());
     }
 }
