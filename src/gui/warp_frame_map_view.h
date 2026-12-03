@@ -607,10 +607,10 @@ inline int displayed_column_at(double displayed, double vp_start, double spp,
 //     (GuiPaintHandler::phase_reset_overlay_band), and the trim's scrim and
 //     the TRIM sweep's highlight (trim_bound_column's x through
 //     trim_span_columns, trim_scrim_columns);
-//   IN THE CHROME'S LANES, the coverage stamp (CoverageStampPass,
-//     cool_edit_paint.h) — the cues' chips and the stems' head segments
-//     (the same exact_x), the ruler's ticks (RulerComb::tick_x,
-//     paint_handler.cpp) and its head (playhead_exact_x);
+//   IN THE LANE, the coverage stamp (CoverageStampPass,
+//     cool_edit_paint.h) — the cues' chips (exact_x), the ruler's dots
+//     (RulerComb::mark_x, paint_handler.cpp) and its head
+//     (playhead_exact_x);
 //   AND THE TEXT THAT STANDS WITH ITS MARK (architect 2026-11-15, the
 //     no-grid arc: the glide's trial of 2026-11-14 is the rule) — a cue's
 //     label, its pen the cue's x plus the label's lead (paint_cues,

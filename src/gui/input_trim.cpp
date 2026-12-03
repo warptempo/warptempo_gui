@@ -35,8 +35,8 @@
 // THE TRIM SHOWS AS THE SCRIM ALONE (architect 2026-12-03: "Perhaps just
 // the scrim itself would be enough. Yes, that seems to be the material
 // way"; keeping one end and dragging the other is given up, "a fair price to
-// pay for no trim on the flag lane"): no bar, no handle, no press on the
-// trim lane; its one pointer road is the sweep (the membership below), and
+// pay for no trim on the flag lane"): no bar, no handle, nothing of it in
+// the lane; its one pointer road is the sweep (the membership below), and
 // the scrim's showing is paint_trim_scrim's.
 //
 // PARTNER WALLS ARE PER-ROUTE (architect 2026-08-02). What holds

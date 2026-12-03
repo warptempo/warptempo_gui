@@ -22,9 +22,8 @@
 // (worker-rendered or synchronously rebuilt), which the frame's draw list
 // carries to the GPU, and the flag-rect cache's off-screen surface, which
 // on_redraw blits, are produced here, away from the on-screen paint path in
-// paint_handler.cpp. (Trim is a LIVE paint pass —
-// GuiPaintHandler::paint_trim — so no trim pixel is
-// cached.) These are GuiPaintHandler
+// paint_handler.cpp. (The trim's scrim is a record of the frame's list,
+// paint_trim_scrim, so no trim pixel is cached.) These are GuiPaintHandler
 // members defined
 // in a second translation unit; the class declaration and the on-screen
 // paint passes live in paint_handler.{h,cpp}. Nothing here reaches the
@@ -1406,7 +1405,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     }
 
     // THE SURFACE'S ROWS (2026-10-13, FlagCache's head): the surface's width,
-    // the client rows from the ruler lane's top through the top strip's
+    // the client rows from the ruler strip's top through the lane's
     // bottom — the rows the cues' ink can reach, by the painters' own clips
     // (FlagCache's head).
     const GuiRect top_strip = top_strip_area(app);
@@ -1804,8 +1803,8 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // whole, GuiPlatform::present).
     //
     // WHAT THIS REBUILD PUTS ON THE SCREEN: the surface's CUES, blitted over
-    // the marker lane; the STEM STASH it stages, painted live in both halves
-    // (paint_marker_stems, paint_marker_stem_heads) — the damage reaches the
+    // the flags' strip; the STEM STASH it stages, painted live
+    // (paint_marker_stems) — the damage reaches the
     // waveform for them, and it is declared HERE, at the one producer,
     // because the stash is both the stems' paint source and the hit
     // geometry, staged here and promoted by the frame this damage schedules,
@@ -1829,7 +1828,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     //   * EVERY PLACE A STEM LEFT OR ARRIVED ON — the exact places of the
     //     staged entries against the last rebuild's (FlagCache::stem_xs),
     //     the stem's own rect at each place in one list and not the other
-    //     (marker_stem_damage_rect: both halves, one rect), which also
+    //     (marker_stem_damage_rect), which also
     //     repaints the line a stem hides or uncovers there (the coincident
     //     lines: the playhead's, the ring's left side);
     //   * THE RING'S SIDES, where its geometry now differs from the one the

@@ -96,7 +96,7 @@
 // field ground and the page, GuiCanvasPage below) and which on_redraw's
 // page hole CLEARS at every rect that meets it, after every pass that
 // paints under the box (the lanes paint their exposure under it and the
-// clear empties them, on_redraw's paint-order block step 11). The invariant
+// clear empties them, on_redraw's paint-order block step 10). The invariant
 // is the same inside it: alpha 0 (a question over the viewer is the
 // chrome's own dialog, the page standing under it). The two
 // tenants never stand together, so the scissor and the rect every upload
@@ -308,7 +308,7 @@ struct GuiCanvasDrawList {
     // the song's ends like a stock Android list; the physics
     // scroll_physics.h's, the state and its feed canvas_scroll.h's, the
     // mapping stretch_mapping.h's): `rect` the rows that scroll with the
-    // song — the trim lane, the ruler, the marker lane and the canvas, the
+    // song — the lane, its ruler and its flags, and the canvas, the
     // surface's whole width, in surface px (canvas_scroll_rect) — and `vector`
     // the stretch vector, positive pinning the rect's left edge, negative its
     // right, 0 on every frame with no stretch. WRITTEN BY THE PRE-PAINT HOOK

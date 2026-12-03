@@ -332,7 +332,7 @@ DIFF_W, DIFF_H = 480, 270
 # THE DEFAULT FIT BOX (--fit's default): the score viewer's fit box on the Galaxy Tab S10 FE (2304 x 1440 px at its
 # density 2.0) as the viewer printed it under the tablet's earlier, painted layout. THE TABLET'S BOX AS IT STANDS is the
 # canvas surface's less the overhang of the viewer's own row (modal_box_rect, src/gui/modal_box.h: the panel's width,
-# from the trim lane's first row to the row above the viewer's row), which the Material chrome's rows and the system's
+# from the lane's first row, the surface's first, to the row above the viewer's row), which the Material chrome's rows and the system's
 # bars size; no tool recomputes it, and the
 # viewer prints it at its open (score_viewer.cpp's feed_decoder, `warptempo_gui: score page box WxH`), the pair --fit
 # takes. The viewer fits a page to its live box whatever box the pages on file were fitted to (score_viewer.h), so a

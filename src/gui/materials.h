@@ -16,13 +16,11 @@
 // page are the Material chrome's, architect 2026-11-29: no key, hover or
 // group is painted here.)
 //
-// THE GROUND UNDER THE LANES is THE BODY TONE `body_face` — colorSurface,
-// the canvas's one ground — the erase (render_background), which every
-// lane's own fill covers. The well's lines — under the trough, the ruler and the marker
-// lane — are `well_border`, each one U (render.h's
-// hairline_px). FLAT, NO GRADIENT, NO SHADOW: every pixel is a solid fill
-// through the palette's chokepoint (set_palette_source, render.h), with no
-// cache of its own. The palette's `face` IS THE BODY TONE (palette_file.h's
+// THE GROUND UNDER THE LANE is THE BODY TONE `body_face` — colorSurface,
+// the canvas's ground — the erase (render_background), which the lane's own
+// fill covers. FLAT, NO GRADIENT, NO SHADOW, NO LINE: every pixel is a solid
+// fill through the palette's chokepoint (set_palette_source, render.h), with
+// no cache of its own. The palette's `face` IS THE BODY TONE (palette_file.h's
 // fill table).
 //
 // THE TEXT TONES (architect 2026-11-02, 2026-11-19; every role at its
@@ -30,20 +28,19 @@
 // `sidebar_text`, hovered or not, and the ruler's digits `ruler_text`;
 // `text_dim` is an inert marker's label. NO PRINT
 // WEARS A SHADOW (2026-11-01, "no shadow anywhere"): every word, digit,
-// tick and triangle is ink alone.
+// dot and triangle is ink alone.
 //
-// THE WELL (architect 2026-11-01, "THE MAIN PAGE IS SETTLED"; THE TROUGH
-// architect 2026-11-17; EDGE TO EDGE 2026-11-19): FLAT REGIONS ACROSS THE
-// SURFACE'S WHOLE WIDTH, no ring, no frame (render.h's well_columns). THE
-// LINES, `well_border` (colorOutlineVariant, Material's divider): one U
-// between the lanes (render.h's THE WELL'S EDGES). Top to bottom — THE TRIM
-// LANE, empty, the body tone `face` alone (the trim shows as the scrim over
-// the waveform, paint_trim_scrim; architect 2026-12-03); the line;
-// THE RULER `ruler_face`, with the `ruler_text` digits and the
-// `ruler_tick` ticks; the line; THE MARKER LANE `lane_face`; the line; THE
-// CANVAS (the palette's `waveform_canvas`), no line on it (render.h's NO
-// HORIZONTAL LINE ON THE WAVEFORM). EVERY GROUND IS ONE ROLE, colorSurface (architect 2026-11-29: the
-// dark panel is the canvas); every role at its line of
+// THE WELL (architect 2026-11-01, "THE MAIN PAGE IS SETTLED"; EDGE TO EDGE
+// 2026-11-19; ONE LANE SET OFF BY ITS TONE, architect 2026-12-03): FLAT
+// REGIONS ACROSS THE SURFACE'S WHOLE WIDTH, no ring, no frame and NO LINE
+// (render.h's well_columns; "No border lines, that's good"). Top to bottom —
+// THE LANE, one tone, `lane_face` (colorSurfaceContainerHighest, THE ICON
+// ROWS' TONE): THE RULER'S STRIP, with the `ruler_text` digits and the
+// `ruler_dot` dots, over THE FLAGS' STRIP, the cues on its foot; then THE
+// CANVAS (the palette's `waveform_canvas`, colorSurface), no line on it
+// (render.h's NO HORIZONTAL LINE ON THE WAVEFORM). TWO GROUNDS, the lane's
+// and the canvas's: Material's tonal difference parts them (render.h's
+// canvas-column paragraph); every role at its line of
 // canvas_tones_from_scheme (gui_theme.h).
 //
 

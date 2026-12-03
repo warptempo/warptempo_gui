@@ -261,9 +261,8 @@ struct WaveformCache {
 
 // -- Off-screen pixel cache for the top-strip flag rects ----------------
 //
-// (The trim lane's ground and line paint live per frame in
-// GuiPaintHandler::paint_trim, and the trim's scrim is a record of the
-// canvas list, paint_trim_scrim. This flag cache is the one item cache.)
+// (The trim's scrim is a record of the canvas list, paint_trim_scrim. This
+// flag cache is the one item cache.)
 //
 // Synchronous main-thread rebuild; the fingerprint's full field list is the
 // ONE authoritative copy at maybe_rebuild_flag_cache's declaration below — do
@@ -273,20 +272,19 @@ struct WaveformCache {
 // lane paints every cue as at rest under it.
 //
 // THE SURFACE HOLDS THE ROWS ITS INK CAN REACH (2026-10-13): the surface's
-// width, and the client rows from THE RULER LANE'S TOP (top_ruler_row_area's
-// y, `origin_y`) through the top strip's bottom (the lane's foot line's
-// foot) — the ruler lane, the marker lane and the foot line, 34 + 32 + 2 =
-// 68 device rows on the tablet at 200 %, the surface's rows 26 .. 93, under
-// the trim lane's 26 (main.cpp's lane table).
+// width, and the client rows from THE RULER STRIP'S TOP (top_ruler_row_area's
+// y, `origin_y`, the surface's first row) through the lane's foot — the
+// ruler's strip and the flags' strip, 40 + 56 = 96 device rows on the tablet
+// at 200 %, the surface's rows 0 .. 95 (main.cpp's lane table).
 // Every cue pixel is
 // inside the marker lane's rows BY THE PAINTER'S OWN CLIP, not by a bound on
 // the font: paint_cues (render.cpp) paints every label's text and strike
 // and every chip under ONE clip of the lane's rows over the waveform's
 // columns — a whole rectangle, the lane's top row and its height — so no
 // cached cue pixel leaves those rows however far a glyph overshoots (the
-// chip's stamp, CoverageStampPass::chip, cool_edit_paint.h). The ruler lane above
-// is in the surface as its clean upper boundary, with margin, not because
-// anything there is inked by a cue; the foot line is the strip's own foot.
+// chip's stamp, CoverageStampPass::chip, cool_edit_paint.h). The ruler's strip
+// above is in the surface as its clean upper boundary, with margin, not
+// because anything there is inked by a cue.
 // THE PAINTERS WORK IN CLIENT COORDINATES: the rebuild translates its
 // context by -origin_y and hands each pass the rows the surface holds as its
 // `top_strip_area`, so every published hit rect and stem is client-coordinate,
@@ -294,8 +292,8 @@ struct WaveformCache {
 // rows) bounds its ink to the surface. The blit
 // (paint_flag_annotations) lands the surface at (top_strip.x, origin_y),
 // clipped to the top strip — AND ONLY WHILE ITS ROWS ARE THE LIVE ROWS
-// (2026-10-14): origin_y and height equal to the ruler lane's live top and
-// the rows from it through the strip's bottom. An act that moved
+// (2026-10-14): origin_y and height equal to the ruler strip's live top and
+// the rows from it through the lane's bottom. An act that moved
 // those rows before the next tick rebuilt the surface (none runs today: the
 // rows ride the scale, applied once at the start) would leave a
 // surface blitted at its old origin to stamp the old layout's cues into
@@ -342,12 +340,12 @@ struct FlagCache {
     int              width   = 0;
     int              height  = 0;
     // THE SURFACE'S ORIGIN (2026-10-13): the first client row it holds, the
-    // ruler lane's top — row 0 of the surface is this client row. Written at
-    // every rebuild with the surface it describes; read by the blit, which
-    // refuses a surface whose origin or height is not the live strip's. KEYED
-    // BY ITS OWN FIELD, fp_origin_y below: the rows above the ruler are the
-    // trim lane's, a length of the scale, so the ruler's top is keyed
-    // directly rather than through whatever moves it.
+    // ruler strip's top — row 0 of the surface is this client row (the
+    // surface's first, the lane standing from it). Written at every rebuild
+    // with the surface it describes; read by the blit, which refuses a
+    // surface whose origin or height is not the live lane's. KEYED BY ITS OWN
+    // FIELD, fp_origin_y below, so the ruler's top is keyed directly rather
+    // than through whatever would move it.
     int              origin_y = 0;
 
     int64_t   fp_vp_start            = 0;
@@ -661,7 +659,7 @@ struct GuiPaintHandler {
     //   - GEOMETRY, three fields off the LIVE surface (not the plate —
     //     this surface holds strip rows, not the waveform): fp_area_w the
     //     surface's width (top_strip_area's), fp_area_h the surface's height,
-    //     the ruler lane's top through the top strip's bottom (2026-10-13,
+    //     the ruler strip's top through the lane's bottom (2026-10-13,
     //     FlagCache's head), and fp_origin_y that top's client row, keyed
     //     by its own field (2026-11-02);
     //   - THE SCALE, one field read live off render.h: fp_gui_scale_percent —
@@ -774,7 +772,7 @@ struct GuiPaintHandler {
     // viewport. This is the ONE authoritative enumeration of the
     // PLATE-REGISTERED overlays (derived by grep over this accessor's
     // callers): the phase-reset ring (through
-    // phase_reset_overlay_band), the ruler pass (its ticks, its digits, the
+    // phase_reset_overlay_band), the ruler pass (its dots, its digits, the
     // playhead head and the hover line's triangle, paint_ruler_row), the
     // cursor playhead, the scanner — plus its two per-frame narrow damage sites in
     // main.cpp and the two seams wired there (plate_playhead_column_,
@@ -850,7 +848,7 @@ struct GuiPaintHandler {
     // THE CHIP'S TWO EXTENTS): the columns [col − reach, col + reach) of the
     // painted reach (cue_chip_paint_reach_px) cut to the waveform's columns
     // on the plate's published width (the ruler walk's wave_w), over the
-    // ruler's last cue_chip_h_px rows; empty where no head can paint. The
+    // ruler strip's last cue_chip_h_px rows; empty where no head can paint. The
     // head's cull in paint_ruler_row, the triangle's cull and record there,
     // and the triangle's damage (GuiInputHandler::set_hover_line). The
     // column is the containing pixel of the place's exact x for the
@@ -914,6 +912,10 @@ struct GuiPaintHandler {
 private:
     bool lane_cues_rest() const;
     std::vector<std::pair<CueKey, double>> lane_hover_weights_;
+    // THE RULER WALK'S PAINTED RUNS, window x [x0, x1) — each number's
+    // advance box, which the dots' clearance reads (paint_ruler_row): kept
+    // scratch, refilled at each walk.
+    std::vector<std::pair<double, double>> ruler_runs_;
     // THE DEBT (2026-10-13): set by owe_waveform_rebuild, cleared at the head
     // of force_synchronous_waveform_rebuild by whichever road runs it. While it
     // stands the worker's dirty-detect stands down (maybe_enqueue_waveform_render's
@@ -1050,15 +1052,15 @@ private:
     // on_redraw paint passes. Each renders one strip/layer; on_redraw keeps
     // the rects_intersect gates and calls these in place.
     void paint_flag_annotations(cairo_t* cr, const GuiRect& top_strip);
-    // THE RULER LANE (top lane 2): Cool Edit's flipped ruler — its ground and
-    // bottom line, the timestamp ladder's ticks and digits, the hover line's
-    // triangle (the `hover_line` tone, architect 2026-11-21) and
-    // over it the playhead's head (the `playhead_head` tone) — and the
-    // MARKER LANE'S panel face under the cues the flag
-    // blit lays over it. Reads the DISPLAYED plate basis, so it re-derives on
-    // every pan/zoom along with the strip content it is painted beside; the
-    // ticks, the head and the digits stand at their exact places (architect
-    // 2026-11-14; the rules at the definition).
+    // THE LANE'S GROUND AND THE RULER'S STRIP (architect 2026-12-03): the
+    // lane's one ground across both strips — the flags' strip's under the
+    // cues the flag blit lays over it — then the timestamp ladder's numbers
+    // and stop dots, the hover line's triangle (the `hover_line` tone,
+    // architect 2026-11-21) and over it the playhead's head (the
+    // `playhead_head` tone). Reads the DISPLAYED plate basis, so it
+    // re-derives on every pan/zoom along with the strip content it is
+    // painted beside; the dots, the head and the digits stand at their exact
+    // places (architect 2026-11-14; the rules at the definition).
     // PUBLISHES the head's hit at its exact place (AppState::playhead_head_hit,
     // the head drag's target, 2026-10-09), and RECORDS the hover line's
     // triangle as painted (AppState::HoverLine's triangle pair), each by the
@@ -1066,8 +1068,7 @@ private:
     // redrew).
     // `content` false — a frame with no audio, on_redraw's `plate_branch`
     // false (architect 2026-11-21) — paints the GROUND STEP alone
-    // (the two lanes' faces and their lines) and publishes cold: no head,
-    // no triangle.
+    // (the lane's ground) and publishes cold: no head, no triangle.
     void paint_ruler_row(cairo_t* cr, bool content);
     // THE CANVAS PASSES PAINT THROUGH THE CANVAS SINK (2026-10-13,
     // canvas_sink.h): the plate, the ring, the stems and their runs, the
@@ -1081,16 +1082,6 @@ private:
     // the stems, over the ink like every line on the canvas.
     void paint_phase_reset_overlay_ring(GuiCanvasSink& sink,
                                         const GuiRect& area);
-    // THE TRIM LANE'S PASS: the lane's ground and its line, EMPTY on every
-    // frame class (architect 2026-12-03: no trim bar; the trim shows as the
-    // scrim over the waveform, paint_trim_scrim), entirely inside its
-    // lane. Its slot is in THE AUTHORITATIVE PAINT-ORDER BLOCK IN on_redraw;
-    // this states only this pass's own place in it. Invoked whenever the
-    // exposed rect intersects the top strip OR the waveform area —
-    // render_background erases every exposed top-strip pixel, so a
-    // strip-only damage must repaint the lane's ground too; the outer Cairo
-    // damage clip bounds the actual work.
-    void paint_trim(cairo_t* cr);
     // THE SELECTION STEM (architect 2026-11-05) — the per-frame waveform
     // overlay: on every published entry, a SOLID 4-U `cue_outline` line
     // down the canvas's whole height at the entry's exact place (render.h's
@@ -1114,19 +1105,15 @@ private:
     // stash is the whole answer; an open editor's refusal recolors
     // nothing.
     void paint_marker_stems(GuiCanvasSink& sink, const GuiRect& area);
-    // THE STEM'S HEAD SEGMENT (2026-11-04): the marker lane's last
-    // row and the foot line under it on the standing stems' real spans of
-    // columns, the backbuffer's half of the same stem, stamped after the
-    // flag blit.
-    void paint_marker_stem_heads(cairo_t* cr);
-    // THE ONE GEOMETRY both stem painters read (architect 2026-11-14): one
+    // THE ONE GEOMETRY the stem's painter and its damage read (architect
+    // 2026-11-14): one
     // real span of window columns per DISTINCT EXACT PLACE among the
     // stash's entries — the 4-U line centered on that place, drawn where
     // any of it is inside `area`'s columns and cut to them
     // (waveform_line_span, render.h; the rule at paint_marker_stems), two
     // entries on one exact x
-    // one span (the coincident lines) — so the stem's two halves paint one
-    // interval, once.
+    // one span (the coincident lines) — so a stem paints one interval,
+    // once.
     std::vector<WaveformLineSpan> standing_stem_spans(
         const GuiRect& area) const;
     // THE COINCIDENT LINES' TEST (architect 2026-11-14; the rule at
@@ -1136,14 +1123,13 @@ private:
     // and the lead-in ring's left side.
     bool stem_stands_at(const GuiRect& area, double x) const;
     // ONE STEM'S DAMAGE RECT (architect 2026-11-16, the beats): every cell a
-    // stem standing at the exact place `x` touches, both halves in one rect
-    // — empty where its line has no part inside `area`'s columns (the rule
+    // stem standing at the exact place `x` touches — empty where its line has no part inside `area`'s columns (the rule
     // at the definition, beside the painters; its one caller the flag
     // cache's rebuild, for each place a stem left or arrived on).
     GuiRect marker_stem_damage_rect(const GuiRect& area, double x) const;
 
     // THE RESTING CURSOR's canvas line (its head is paint_ruler_row's;
-    // nothing over the trim lane, architect 2026-10-09): a solid 4-U
+    // nothing over the lane, architect 2026-10-09): a solid 4-U
     // line at the cursor's exact place in the palette's static
     // `playhead_line` (render_playhead's paragraph, 2026-11-12) — before
     // the selection stems, and not drawn where one

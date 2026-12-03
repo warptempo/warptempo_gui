@@ -83,7 +83,7 @@
 // CATCH: its lift is no tap (a stock list swallows the click that stops a
 // fling; a contact that moves is a new pan, or with the barrel held a new
 // zoom about the retained anchor), and those rows are the whole
-// canvas, the trim lane among them (catch_canvas_scroll). The Material
+// canvas column, the lane among them (catch_canvas_scroll). The Material
 // chrome's rows are views of their own: their touches never reach the
 // canvas, so a key's tap neither stops nor catches a fling; ANOTHER CAMERA MOVE — a zoom, a fit, a framing, a
 // switch of the tab, of Source / Target, of Warp / Phase, or into or out of
@@ -153,9 +153,8 @@
 // its limit the same way. The fling itself still runs, the pan's and the
 // zoom's, as a stock list's scroller does.
 // THE PICTURE is the frame the app draws at the wall shown through HWUI's
-// mapping over the rows that scroll with the song — the trim lane, the
-// ruler, the marker lane and the canvas, the trim's scrim on it, as one
-// picture (canvas_scroll_rect; architect 2026-12-01, of the trim at the
+// mapping over the rows that scroll with the song — the lane, its ruler and
+// its flags, and the canvas, the trim's scrim on it, as one picture (canvas_scroll_rect; architect 2026-12-01, of the trim at the
 // walls: "the trim doesn't follow it. It probably should, right? Otherwise,
 // that's the one part that's untruthful": it stands in the song's time and
 // pans with the lanes); the Material chrome does not scroll and does not stretch
@@ -301,7 +300,7 @@ struct GuiCanvasScroll {
 // (GuiPlaybackLifecycle::toggle_follow).
 void end_canvas_fling(GuiCanvasScroll& cs, GuiPlayback& playback);
 
-// THE ROWS THAT SCROLL WITH THE SONG, in surface px: from the trim lane's
+// THE ROWS THAT SCROLL WITH THE SONG, in surface px: from the lane's
 // first row, the surface's first, through the canvas's last, on the
 // waveform area's columns (the panel's whole width) — the whole canvas
 // column, the stretch's rect, the rect a contact catches on and the size its

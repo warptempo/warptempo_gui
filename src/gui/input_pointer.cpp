@@ -606,8 +606,8 @@ static_assert(std::size(kToolbarChords) ==
 // slop the placement act at the pointer's place (ScrollDragState::head_drag). The
 // press's order: a flag first (a cue's triangle or label over the head is
 // a flag act, hit_test_flag), then the head, then the lane's placement. The FLAG BOXES
-// carve themselves out (the press router's own flag claims), and the TRIM
-// LANE is a disjoint row that never answers true here (it takes no press).
+// carve themselves out (the press router's own flag claims); the two strips
+// are the lane's whole rows (architect 2026-12-03).
 
 // THE PLAYHEAD'S HEAD AS PAINTED (architect 2026-10-09 ~17:40, the head drag;
 // the lanes' one drag, above): the head's box at its exact place — the
@@ -636,8 +636,8 @@ bool point_on_playhead_head(const AppState& app, double x, double y) {
 //
 // The waveform is THE CANVAS'S INTERIOR, waveform_area exactly
 // (2026-10-09): the panel's whole width (architect 2026-11-19, edge to
-// edge); the well's lines above and below answer nothing. The TRIM
-// LANE and the other lanes are outside it.
+// edge), every row under the lane's foot (no line stands between the lane
+// and it, architect 2026-12-03). The lane's two strips are outside it.
 //
 // EVERY ROW OF IT (architect 2026-12-03): no line stands between the
 // channels (render.h's NO HORIZONTAL LINE ON THE WAVEFORM), so no row of the
@@ -3037,8 +3037,8 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
         // INSIDE the refusal gate, at the latest point before the mutation, so
         // a claimed-but-refused press
         // is as playback-inert as an unclaimed one. That covers a ctrl press
-        // off a flag, any press on the trim lane and the inter-lane gaps —
-        // all of which end at an inert return below.
+        // off a flag and any press beside the two strips' press rects (none
+        // on a full window) — all of which end at an inert return below.
         // The plain presses on the EMPTY MARKER LANE, the ruler and the waveform
         // are PLACEMENT presses that stop nothing AT THE PRESS: each arms a
         // pending whose DEFERRED CLICK ACT (arm_placement_press for the
@@ -3059,7 +3059,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
         // splits by surface. On a top-strip MARKER it is the individual
         // membership toggle + land on the resulting focus (the marker claim
         // below). EVERYWHERE ELSE IT IS A CONSUMED NOTHING, stopping no
-        // playback: the trim lane, the ruler, the marker lane's empty
+        // playback: the ruler, the marker lane's empty
         // stretches and THE WAVEFORM (architect
         // 2026-10-30: the barrel tap there arms nothing — the one-finger ctrl
         // zoom is the touch road's, GuiTouchNavFrame::ctrl, and a motionless
@@ -3111,8 +3111,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
         // PLACEMENT LANES — the RULER and the MARKER lane's empty stretches,
         // off the surface (2026-09-25) — a plain press is the PLACEMENT
         // PENDING (arm_placement_press): the motionless release places, a drag
-        // does nothing. Neither ever SELECTS a marker. In the top strip a
-        // plain press on the TRIM LANE claims nothing (architect 2026-12-03);
+        // does nothing. Neither ever SELECTS a marker. In the top strip
         // a marker click — its FLAG BOX, the marker's
         // one pointer item — is the whole selection interface, BOTH views:
         // plain click: single-select and LAND the playhead
@@ -3134,13 +3133,11 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
             // through to the waveform block below and is the placement press
             // there).
             //
-            // THE TRIM LANE CLAIMS NOTHING (architect 2026-12-03: no trim
-            // bar; the trim shows as the scrim and is set by the sweep):
-            // a press on its rows lies in neither press rect below and falls
-            // to the empty spot's consumed nothing. The canvas column's
-            // lanes — the ruler (ruler_press_area) and the marker lane
-            // (marker_lane_press_area), main.cpp's lane table, each pressed
-            // on the waveform area's columns alone — are disjoint y-bands.
+            // THE LANE IS TWO STRIPS (architect 2026-12-03) — the ruler
+            // (ruler_press_area) and the marker lane (marker_lane_press_area),
+            // main.cpp's lane table, each pressed on the waveform area's
+            // columns alone — disjoint y-bands that together are the lane's
+            // whole rows, so no row of it presses nothing but by their rules.
             // THE RULER BAND'S PLAIN PRESS IS THE PLACEMENT PENDING
             // (architect 2026-09-25: the ruler and the marker lane are off the
             // navigation surface — "out of both — we want
@@ -3250,13 +3247,10 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
                 // stops all live at the claims; a standing A/B audition still
                 // ends, as at every press, before any claim
                 // (end_audition_for_press, the global A/B rule). That covers
-                // THE TRIM LANE'S WHOLE ROWS (architect 2026-12-03), any
-                // ground beside the ruler and the marker lane in their rows
-                // (off the two press rects, main.cpp's well_lane_press_rect;
-                // none on a full window, 2026-11-19),
-                // the inter-lane gaps, and FLEXIBLE GAP 1 (the centering
-                // rule's remainder, main.cpp's vertical rule; zero on every
-                // window): inside top_strip_area but in no lane, so it falls
+                // any ground beside the ruler and the marker lane in their
+                // rows (off the two press rects, main.cpp's
+                // well_lane_press_rect; none on a full window, 2026-11-19):
+                // inside top_strip_area but in no press rect, so it falls
                 // to exactly this return with no code of its own. A box under
                 // the point is a marker hit and never reaches this branch.
                 return;
@@ -3324,9 +3318,9 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
 //   head as over the rest of the ruler; a cue never stands in the ruler) —
 //   A FLAG (mh_index >= 0) its click at the press: Marker, THE EMPTY MARKER
 //   LANE (marker_lane_press_area) the placement pending, every other
-//   top-strip spot nothing — THE TRIM LANE'S ROWS among them (architect
-//   2026-12-03: no press, no hover, no double tap there; a cue's rects
-//   stand on the marker lane's rows alone); below the top strip THE
+//   top-strip spot nothing (none on a full window: the two strips are the
+//   lane's whole rows, architect 2026-12-03; a cue's rects stand on the
+//   marker lane's rows alone); below the top strip THE
 //   WAVEFORM (inside_waveform) arms arm_nav_press, both halves, and any
 //   other place nothing;
 //   handle_history_mode_press, the `h` view's — the ruler band the same arm
@@ -4641,9 +4635,8 @@ void GuiInputHandler::n2_play_key_dispatch(int tapped_glyph, GuiKey key,
 // this router's, which seeds nothing, so no editor opens in here), the
 // empty-lane marker-CREATE double tap (the EmptyLane candidate is never
 // seeded in here — the mode's pending never sets seed_empty_lane — so the
-// create cannot fire; authoring), every press on the TRIM LANE (no press
-// there anywhere, architect 2026-12-03), and every ctrl press that is not
-// the claim above.
+// create cannot fire; authoring), and every ctrl press that is not the
+// claim above.
 bool GuiInputHandler::handle_history_mode_press(
         const GuiPointerPlace& at, GuiInputState mods) {
     const int x = at.x;
@@ -4690,7 +4683,7 @@ bool GuiInputHandler::handle_history_mode_press(
     // playhead head is the head drag in here as outside (2026-10-09,
     // the mode's land at every placement; the diff flags rank first), the
     // marker lane splits flag-vs-stretch, and the waveform is the navigation
-    // surface; the trim lane takes nothing. Each lane
+    // surface. Each strip
     // is its PRESS RECT on both axes, the live walk's (main.cpp's
     // well_lane_press_rect: anything beside the lanes falls to the tail's
     // consumed nothing — the PLACEMENT LANES

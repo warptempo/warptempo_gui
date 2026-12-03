@@ -14,8 +14,8 @@ import android.widget.Scroller;
 /**
  * THE CANVAS'S VIEW (architect 2026-11-29, the port to real Material 3
  * components): the SurfaceView on which the native
- * library paints the canvas with EGL (the trim trough, the ruler, the marker
- * lane, the waveform, the score viewer's page; the Material chrome around it
+ * library paints the canvas with EGL (the lane, its ruler and its flags, the
+ * waveform, the score viewer's page; the Material chrome around it
  * is views of its own), and the view that hands the native side every pointer
  * event this view receives. Its two halves of the JNI contract
  * (src/gui/android_bridge_glue.cpp's head) are called through MainActivity,

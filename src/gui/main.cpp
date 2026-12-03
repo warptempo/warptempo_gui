@@ -130,62 +130,55 @@ namespace {
 // Material 3 components; render.h's THE SURFACE IS THE CANVAS COLUMN): the
 // SurfaceView stands between the Material chrome's top row and its bottom
 // row (MainPageSurface.java), and `AppState::width` / `height` are ITS size
-// (GuiPaintHandler::on_resize), the backbuffer's own. ONE LANE STACK, from
-// the surface's first row down: THE TRIM lane (trim_lane_h_px(): the 12-U
-// trough, empty, and the line under it, 13 U),
-// the RULER lane (ruler_lane_h_px(), 16 U — the
-// Small face's timestamps on their line-box baseline, the ticks and the
-// PLAYHEAD'S HEAD on its foot rows — and its line; a PLACEMENT LANE: a
-// motionless click places the playhead and every drag there does nothing
-// but the head's, which drags the playhead (2026-10-09), the navigation
-// surface being the waveform alone (plain_lane_press_at and
-// point_on_playhead_head, input_pointer.cpp)), the MARKER lane
-// (marker_lane_h_px(), 16 U, the ruler's height, Cool Edit's cues) and THE
-// LANE'S FOOT LINE (lane_foot_line_h_px(), one hairline), whose bottom edge
-// is the waveform top. EVERY LANE rides the scale axis, its lines one U
-// rounded at the element (render.h's line rule). THE WAVEFORM IS THE LANES'
+// (GuiPaintHandler::on_resize), the backbuffer's own. ONE LANE, TWO STRIPS
+// (architect 2026-12-03), from the surface's first row down: THE RULER'S
+// STRIP (ruler_h_px(), 20 U — the Small face's timestamps on their line-box
+// baseline, the stop dots between them and the PLAYHEAD'S HEAD on its foot
+// rows; a PLACEMENT LANE: a motionless click places the playhead and every
+// drag there does nothing but the head's, which drags the playhead
+// (2026-10-09), the navigation surface being the waveform alone
+// (plain_lane_press_at and point_on_playhead_head, input_pointer.cpp)) and
+// THE FLAGS' STRIP, the marker lane (marker_lane_h_px(), 28 U, Cool Edit's
+// cues on its last 16 U), whose bottom edge is the waveform top. NO LINE
+// stands above, between or under them (render.h's canvas-column paragraph:
+// the lane is set off by its tone). EVERY STRIP rides the scale axis, a
+// length rounded at the element (scaled_px). THE WAVEFORM IS THE LANE'S
 // LEFTOVER, NOTHING ELSE (architect 2026-10-07: no maximum height): every
-// row under the foot line to the surface's foot, across the surface's whole
-// width (waveform_area's x 0). NO TENANT MOVES A LANE: the score viewer's
+// row under the lane to the surface's foot, across the surface's whole
+// width (waveform_area's x 0). NO TENANT MOVES A STRIP: the score viewer's
 // page stands over the surface, its row over the surface's foot
-// (modal_box.h), and every lane here keeps its rows under them.
+// (modal_box.h), and every strip here keeps its rows under them.
 //
-// THE STACK, THE ONE RECORD (read off the lane table; every line one U, 2
-// device px on the tablet; the ruler's text 10 U; the device rows the
-// tablet's at 200 %). Every lane is its own composite of rounded parts
-// (scaled_px's rule), so the device rows below are read off the lane
-// accessors, never off a total times the factor:
-//   U 0..11    THE TROUGH        device rows 0..23
-//   U 12       its line          24..25
-//   U 13..28   THE RULER         26..57
-//   U 29       its line          58..59
-//   U 30..45   THE MARKER LANE   60..91
-//   U 46       THE FOOT LINE     92..93
-//   U 47..     THE WAVEFORM      94 to the surface's last row
-// 47 U above the waveform, 94 device rows. The surface's own height is the
+// THE STACK, THE ONE RECORD (read off the lane table; the device rows the
+// tablet's at 200 %). Every strip is its own rounded length (scaled_px's
+// rule), so the device rows below are read off the lane accessors, never
+// off a total times the factor:
+//   U 0..19    THE RULER'S STRIP   device rows 0..39
+//   U 20..47   THE FLAGS' STRIP    40..95
+//   U 48..     THE WAVEFORM        96 to the surface's last row
+// 48 U above the waveform, 96 device rows. The surface's own height is the
 // chrome's to decide (the window less the system's bars and the two rows
 // of keys).
 //
-// The lanes pack tight — the inter-lane gaps kRowGapPx and the outer and
+// The strips pack tight — the inter-lane gap kRowGapPx and the outer and
 // waveform-side gaps kFlagBottomLiftPx are all 0 — and the derivation below
 // keeps them explicit so the stack reappears correct if either constant is
 // ever un-zeroed. That property has NO EXCEPTION LIST among the consumers:
-// every lane-anchored pixel reaches its lane through a lane rect computed
+// every lane-anchored pixel reaches its strip through a lane rect computed
 // here. The render.cpp sites that stack marker geometry take their LANE
 // RECT as a parameter, resolved by their callers from top_marker_row_area —
 // whose rows the empty-lane press gate tests (marker_lane_press_area) — so
-// painted flags and flag hit rects move with the lane by construction and
+// painted flags and flag hit rects move with the strip by construction and
 // cannot drift from each other.
 //
 // NO ASSET SPANS A SEAM (2026-10-09): a marker's cue — its triangle and its
-// label — stands inside the marker lane, and the playhead's head on the
-// ruler's own bottom rows. Every seam — trim|ruler, ruler|marker,
-// marker|foot line and both outer kFlagBottomLiftPx gaps — is honored
-// structurally by the loop below and by every consumer. (The focused cue's
-// stem and the playhead's line are the canvas's, below the lane's foot
-// line.) ONE shared helper — strip_row_rect — is the single
-// geometry owner; every named accessor delegates to it, so a lane is a pure
-// index from the surface's top.
+// label — stands inside the flags' strip, and the playhead's head on the
+// ruler strip's own bottom rows. The seam ruler|flags and both outer
+// kFlagBottomLiftPx gaps are honored structurally by the loop below and by
+// every consumer. (A selected cue's stem and the playhead's line are the
+// canvas's, below the lane's foot.) ONE shared helper — strip_row_rect — is
+// the single geometry owner; every named accessor delegates to it, so a
+// strip is a pure index from the surface's top.
 
 // Defensive backstop only: floor the surface dims to the 640x480 minimum
 // before any geometry arithmetic so no code path can compute a negative or
@@ -196,30 +189,20 @@ static void clamp_dims(int& w, int& h) {
 }
 
 namespace {
-// Per-lane pixel heights, indexed from the surface's top down. THE THREE
-// LANES are authored lengths on the GUI-SCALE axis, each a composite of its
-// rounded parts (trim_lane_h_px(), ruler_lane_h_px(), marker_lane_h_px());
-// THE FOOT LINE (lane_foot_line_h_px()) is ONE U, the hairline itself
-// (hairline_px: 2 device rows on the tablet at 200 %, 1 at 100 % and
-// below, the unit of 2026-11-04). The lanes' rulings are at those
-// accessors' declarations in render.h. THE CSS BOX MODEL: a lane owns every
-// pixel it paints, its line among them.
-constexpr int kLaneCount       = 4;
-constexpr int kTrimLane        = 0;
-constexpr int kRulerLane       = 1;
-constexpr int kMarkerLane      = 2;
-constexpr int kLaneFootLane    = 3;
+// Per-strip pixel heights, indexed from the surface's top down: THE TWO
+// STRIPS are authored lengths on the GUI-SCALE axis (ruler_h_px(),
+// marker_lane_h_px()); their rulings are at those accessors' declarations
+// in render.h. THE CSS BOX MODEL: a strip owns every pixel it paints.
+constexpr int kLaneCount       = 2;
+constexpr int kRulerLane       = 0;
+constexpr int kMarkerLane      = 1;
 int lane_height(int lane) {
     switch (lane) {
-        // THE WELL'S THREE (architect 2026-10-09: Cool Edit's lane order;
-        // flat, 2026-11-01; render.h's THE WELL'S LANES the accessors): the
-        // trim lane, the flipped ruler and the cues' marker lane.
-        case kTrimLane:    return trim_lane_h_px();      // the trim lane, empty
-        case kRulerLane:   return ruler_lane_h_px();     // ruler / placement
+        // THE LANE'S TWO STRIPS (architect 2026-12-03; render.h's THE
+        // SURFACE IS THE CANVAS COLUMN): the ruler's on top, the flags' on
+        // the lane's foot.
+        case kRulerLane:   return ruler_h_px();          // ruler / placement
         case kMarkerLane:  return marker_lane_h_px();    // the cues
-        // THE LANE'S FOOT LINE, one of the well's lines; bottom edge =
-        // waveform top.
-        case kLaneFootLane: return lane_foot_line_h_px();
         default: return 0;
     }
 }
@@ -233,8 +216,10 @@ int lanes_total_h() {
 }
 } // namespace
 
-// The top strip's height: the distance from the surface's top to the
-// WAVEFORM top, which is what every consumer asks of it.
+// The top strip's height — THE LANE WHOLE, its two strips (architect
+// 2026-12-03): the distance from the surface's top to the WAVEFORM top,
+// which is what every consumer asks of it. top_strip_area is the lane's
+// rect, the one ground its painter lays (paint_ruler_row).
 int top_strip_h(const AppState&) {
     return lanes_total_h();
 }
@@ -295,17 +280,17 @@ GuiRect waveform_area(const AppState& a) {
 // 0, and each successive lane is one prior-lane height + one inter-lane gap
 // kRowGapPx further down.
 //
-// ACROSS, EVERY LANE SPANS THE SURFACE (architect 2026-10-21). Every damage
-// rect and painter reads its lane here, and every hit rect its rows: the
-// three upper lanes are pressed on the waveform area's columns alone (their
+// ACROSS, EVERY STRIP SPANS THE SURFACE (architect 2026-10-21). Every
+// damage rect and painter reads its strip here, and every hit rect its rows:
+// the two strips are pressed on the waveform area's columns alone (their
 // press rects, below top_marker_row_area) — the surface's whole width
 // (2026-11-19, edge to edge).
 //
-// Paint/hit agreement invariant: the TRIM lane is lane 0 (the ruler lane 1,
-// the marker lane 2 and the lane's foot line 3), and every painter and
-// every press rect reaches its lane through this one helper instead of
-// re-deriving a lane y from the row heights above it, so paint and hit
-// cannot drift when a lane changes height, is removed, or gains a gap.
+// Paint/hit agreement invariant: the RULER'S STRIP is lane 0 and the FLAGS'
+// STRIP lane 1, and every painter and every press rect reaches its strip
+// through this one helper instead of re-deriving a y from the heights above
+// it, so paint and hit cannot drift when a strip changes height, is removed,
+// or gains a gap.
 namespace {
 GuiRect strip_row_rect(const AppState& a, int lane) {
     int w = a.width, h = a.height;
@@ -319,18 +304,11 @@ GuiRect strip_row_rect(const AppState& a, int lane) {
 }
 } // namespace
 
-// The lanes, counted down from the surface's top. Lane 0 is the TRIM lane
-// (empty: its ground and its line, no press and no hover, architect
-// 2026-12-03; the trim shows as the scrim over the waveform); lane 1 is the
-// RULER lane (the timestamp ladder
-// and the playhead's head; a placement lane); lane 2 is the MARKER lane
-// (the cues); lane 3 is THE LANE'S FOOT LINE, one of the well's lines,
-// whose bottom edge is flush with the waveform area top. Every lane spans
-// the surface (strip_row_rect, 2026-10-21).
-GuiRect top_trim_row_area(const AppState& a) {
-    return strip_row_rect(a, kTrimLane);
-}
-
+// The strips, counted down from the surface's top. Lane 0 is THE RULER'S
+// STRIP (the timestamp ladder, its dots and the playhead's head; a
+// placement lane); lane 1 is THE FLAGS' STRIP, the marker lane (the cues on
+// its foot), whose bottom edge is flush with the waveform area top. Every
+// strip spans the surface (strip_row_rect, 2026-10-21).
 GuiRect top_ruler_row_area(const AppState& a) {
     return strip_row_rect(a, kRulerLane);
 }
@@ -339,16 +317,15 @@ GuiRect top_marker_row_area(const AppState& a) {
     return strip_row_rect(a, kMarkerLane);
 }
 
-// THE WELL'S LANES' PRESS RECTS — what a press on the ruler or the marker
-// lane claims: THE LANE'S WHOLE ROWS ON THE WAVEFORM AREA'S
-// COLUMNS, where each lane paints its face (the ruler's face, the marker
-// lane's cues) — the surface's whole width
-// (2026-11-19, edge to edge), so the lane rects and the press rects
-// coincide; anything a narrower area left beside it would be ground,
-// "ground is not a button" (architect 2026-11-02). The trim lane has no
-// press rect: a press there claims nothing (architect 2026-12-03). A gesture begun
-// inside one runs on until the lift: the drags' motions and releases never
-// re-test these.
+// THE STRIPS' PRESS RECTS — what a press on the ruler or the marker lane
+// claims: THE STRIP'S WHOLE ROWS ON THE WAVEFORM AREA'S COLUMNS, where each
+// strip paints (the ruler's numbers and dots, the marker lane's cues) — the
+// surface's whole width (2026-11-19, edge to edge), so the strip rects and
+// the press rects coincide and the two together are the whole lane: no row
+// of it presses nothing but by their rules (architect 2026-12-03); anything
+// a narrower area left beside them would be ground, "ground is not a button"
+// (architect 2026-11-02). A gesture begun inside one runs on until the
+// lift: the drags' motions and releases never re-test these.
 namespace {
 GuiRect well_lane_press_rect(const AppState& a, const GuiRect& lane) {
     const GuiRect area = waveform_area(a);
@@ -364,17 +341,12 @@ GuiRect marker_lane_press_area(const AppState& a) {
     return well_lane_press_rect(a, top_marker_row_area(a));
 }
 
-// THE WELL'S COLUMNS and THE LANE'S FOOT LINE (lane 3) — render.h's
-// well-edge accessors; the lines' one painter is paint_well_frame_rows
-// (paint_handler.cpp). THE WELL'S COLUMNS ARE THE SURFACE'S (architect
-// 2026-11-19: edge to edge): the waveform area's own.
+// THE WELL'S COLUMNS — render.h's well_columns. THE WELL'S COLUMNS ARE
+// THE SURFACE'S (architect 2026-11-19: edge to edge): the waveform area's
+// own.
 WellColumns well_columns(const AppState& a) {
     const GuiRect area = waveform_area(a);
     return WellColumns{area.x, area.x + area.w};
-}
-
-GuiRect lane_foot_line_area(const AppState& a) {
-    return strip_row_rect(a, kLaneFootLane);
 }
 
 // Resolve the trim's pair in SOURCE frames, an exclusive end. ITS ONE READER
@@ -965,11 +937,9 @@ GuiRect playhead_invalidate_rect(const GuiRect& area,
     // the discrete moves' damage starts at (damage_window_top_rows,
     // Viewport::invalidate_waveform_area), so the boundary is one fact. THE
     // PLAYHEAD'S PIXELS ARE ALL INSIDE IT:
-    // its head on the ruler's last rows (paint_ruler_row, 2026-10-09; the
-    // trim lane carries no mark) and its line on the canvas's rows
-    // (paint_playheads). The lanes between and above them — the trim
-    // lane, the marker lane, their lines — hold nothing of the
-    // playhead; they are inside because the rect is ONE rect, the head and
+    // its head on the ruler strip's last rows (paint_ruler_row,
+    // 2026-10-09) and its line on the canvas's rows (paint_playheads). The
+    // flags' strip between them holds nothing of the playhead; it is inside because the rect is ONE rect, the head and
     // the line whole in one clip, and they repaint as they stand (each
     // lane's painter is clip-driven; a stash a narrow clip does not cover is
     // not republished — the ruler head's own as-painted hit, whose hull is
@@ -1094,10 +1064,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // Top-strip flag rects live on their own surface, rebuilt
     // synchronously from on_tick. Constructed alongside wf_cache so they share
     // the same lifetime; passed by reference into GuiPaintHandler. (Trim has no
-    // cache — the trim lane paints live per frame in GuiPaintHandler::
-    // paint_trim and the scrim is a canvas record, paint_trim_scrim; marker
-    // stems are the
-    // live overlay paint_marker_stems, off this cache's own published stash.)
+    // cache — its scrim is a canvas record, paint_trim_scrim; marker stems
+    // are the live overlay paint_marker_stems, off this cache's own
+    // published stash.)
     FlagCache     flag_cache;
 
     // THE DEVICE CONFIG'S LIVE VALUES, mirrored into this project's AppState
@@ -1862,12 +1831,11 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // `plate_branch`, on_redraw). WHAT IT CARRIES, read off on_redraw:
             //   * THE CANVAS: its ground (render_canvas — the GL canvas's
             //     list, build_canvas_list's arm without audio).
-            //   * THE TOP STRIP — the trim lane, the ruler, the marker lane —
-            //     IN THEIR OWN GROUNDS, EMPTY (architect 2026-11-21):
-            //     paint_trim and paint_ruler_row run their ground steps
-            //     alone (on_redraw's !plate_branch arm) — the trim lane's
-            //     ground, the ruler's face, the marker lane's face,
-            //     their lines — with no digit, tick, head or cue
+            //   * THE LANE — the ruler's strip and the flags' — IN ITS OWN
+            //     GROUND, EMPTY (architect 2026-11-21, carried to the one
+            //     lane 2026-12-03): paint_ruler_row runs its ground step
+            //     alone (on_redraw's !plate_branch arm) — the lane's ground —
+            //     with no digit, dot, head or cue
             //     (the flag blit is the plate branch's), and nothing published
             //     to grab.
             // THE MATERIAL CHROME TAKES THE SAME EMPTY STATE FIRST

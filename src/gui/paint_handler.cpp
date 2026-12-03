@@ -40,8 +40,8 @@
 // On-screen paint handler: on_redraw and its per-strip paint passes, and
 // on_resize. The waveform plate's column bounds (the draw list's) and the
 // flag-rect cache's off-screen surface (these passes blit it) are produced in
-// waveform_cache.cpp. Trim paints live per frame
-// (paint_trim), out of any cache.
+// waveform_cache.cpp. The trim's scrim is a canvas record
+// (paint_trim_scrim), out of any cache.
 
 // -- GuiPaintHandler::paint_flag_annotations -----------------------------
 
@@ -49,21 +49,20 @@ void GuiPaintHandler::paint_flag_annotations(cairo_t* cr,
                                              const GuiRect& top_strip) {
     // Flag annotations in the top strip. The marker/phase-reset flag BOXES live
     // on flag_cache.surface (rebuilt from on_tick via maybe_rebuild_flag_cache);
-    // this pass is a pure blit. (The trim lane is the live paint_trim pass's,
-    // outside this cache.) The boxes CARRY THEIR TEXT; an open editor is the
+    // this pass is a pure blit. The boxes CARRY THEIR TEXT; an open editor is the
     // chrome's (render.h's EDITING), so the lane stands as at rest under it.
     // Like the other
     // caches, the surface may be null on the very first paint after a load
     // (before the first rebuild fires); the blit is skipped and the background
     // shows through for that one frame.
-    // THE SURFACE HOLDS THE RULER LANE'S TOP THROUGH THE STRIP'S BOTTOM
+    // THE SURFACE HOLDS THE RULER STRIP'S TOP THROUGH THE LANE'S BOTTOM
     // (2026-10-13, FlagCache's head), so it lands at its own origin row,
     // flag_cache.origin_y, clipped as ever to the top strip: the clip's rows
     // above the origin take no source, and the rows it holds are the bytes
     // the whole-strip surface put there.
     // ONLY ONTO THE ROWS IT WAS LAID OUT FOR (2026-10-14, ON SCREEN IS AS
     // PAINTED): a surface whose rows — its origin row and its height — are
-    // not the live rows (top_ruler_row_area's top through the strip's
+    // not the live rows (top_ruler_row_area's top through the lane's
     // bottom) is not blitted. The rows ride the scale alone, applied once
     // at the start (render.h's GUI scale block), so no act at run time moves
     // them; the guard keeps the rule for whatever would: an act that moved
@@ -73,7 +72,7 @@ void GuiPaintHandler::paint_flag_annotations(cairo_t* cr,
     // at the old origin, in rows the rebuild's narrow cue damage never
     // reaches (the marker lane's rows), so the old text could stand there
     // until some whole-surface damage repainted them.
-    // Refused, that frame shows the marker lane's face without cues, and the
+    // Refused, that frame shows the lane's ground without cues, and the
     // rebuild's own damage covers the lane on the frame that lands the new
     // surface. A WIDTH alone is not refused: a resize keeps the rows, the
     // surface stays inside the lanes that damage repaints, and the flags
@@ -130,28 +129,28 @@ double line_box_baseline(const GuiFont& font, double box_y, int box_w) {
     return box_y + static_cast<double>(scaled_px(top_u + lb.ascent));
 }
 
-// -- THE RULER LANE -----------------------------------------------------------
+// -- THE RULER'S STRIP --------------------------------------------------------
 //
-// A LOOK/MODEL SPLIT, and it is deliberate: the ruler takes COOL EDIT'S LOOK
-// and REAPER'S GEOMETRY MODEL.
-//   LOOK, Cool Edit's FLIPPED RULER (architect 2026-10-09, the program is
-//     Cool Edit; flat 2026-11-01; render.h's well paragraph and its ruler
-//     block): flat `ruler_face` under the trim lane, no line on its top, the
-//     ticks `ruler_tick` one U wide, each centered on its own exact time's
-//     place (architect 2026-11-14; the line rule at its exact place),
-//     STANDING ON ITS FOOT — majors 2 U, minors 1 U (4 and 2 device rows on
-//     the tablet), overlaying the ruler's bottom pad — and the digits the
-//     Small face in `ruler_text`, bare, on the line-box baseline; then the
-//     well's line.
-//   MODEL, from Reaper (architect 2026-08-01): WHERE the ticks go. A round
+// A LOOK/MODEL SPLIT, and it is deliberate: the ruler takes MATERIAL'S
+// SLIDER'S LOOK and REAPER'S GEOMETRY MODEL.
+//   LOOK (architect 2026-12-03, on the full-page mocks; render.h's
+//     canvas-column paragraph and its ruler and dots blocks): in the lane's
+//     top strip, on the lane's one ground `lane_face`, THE NUMBERS — the
+//     Small face in `ruler_text`, bare, centered on each major's exact place,
+//     on the line-box baseline — and between them THE SLIDER'S STOP DOTS,
+//     round, 4 U, in `ruler_dot`, one at each minor's exact place on the
+//     strip's center row, none at a major and none within the clearance of a
+//     number; no tick and no line.
+//   MODEL, from Reaper (architect 2026-08-01): WHERE the marks go. A round
 //     ladder of labeled steps, the smallest rung whose label pitch clears the
 //     minimum, each step halved three times into eight parts (its major and
-//     seven interior minors); the labels' text.
+//     seven interior minors): the numbers at the majors, the dots at the
+//     minors; the labels' text.
 //
 // PAINT-ONLY. Nothing here snaps, authors, or hit-tests: the ladder decides
-// pixels and nothing else. (The lane keeps its PLACEMENT-LANE role for the
+// pixels and nothing else. (The strip keeps its PLACEMENT-LANE role for the
 // pointer, ruler_press_area (main.cpp) — a press on the ruler places the
-// playhead — which reads the lane's rect, never this ladder; the playhead's
+// playhead — which reads the strip's rect, never this ladder; the playhead's
 // head, which the ruler pass paints after the ladder, publishes its own hit
 // for the head drag, paint_ruler_row's head block.)
 namespace {
@@ -163,9 +162,9 @@ constexpr int64_t kRulerLadderMs[] = {
     125, 250, 500, 1000, 2000, 5000, 10000, 30000,
     60000, 120000, 300000, 600000, 1800000, 3600000,
 };
-// Eight binary parts to each labeled step, the comb's eight ticks a step (the
-// major and seven interior minors): the step halves three times, so a minor
-// is always a musically-round fraction of its label.
+// Eight binary parts to each labeled step, the comb's eight marks a step (the
+// major's number and seven interior minors' dots): the step halves three
+// times, so a minor is always a musically-round fraction of its label.
 constexpr int  kRulerMinorsPerStep = 8;
 // The pitch rule, stated on the MINOR because that is the crowding that matters:
 // a rung is admissible while its minors stay at least this far apart, which puts
@@ -179,7 +178,7 @@ constexpr double kRulerMinMinorPitchPx = 14.0;
 
 // The smallest ladder rung whose minors clear the minimum pitch. Falls back to
 // the coarsest rung when even that crowds (an absurd zoom-out), which is the
-// honest answer: keep the topmost rung rather than draw a solid band of ticks.
+// honest answer: keep the topmost rung rather than draw a solid band of dots.
 int64_t ruler_step_ms(double ms_per_px) {
     if (ms_per_px <= 0.0) return kRulerLadderMs[0];
     for (int64_t step : kRulerLadderMs) {
@@ -191,12 +190,12 @@ int64_t ruler_step_ms(double ms_per_px) {
 }
 
 // THE COMB — the ladder's step on a displayed basis and the one expression
-// that places a tick, the ruler's walk's (paint_ruler_row; the canvas draws
+// that places a mark, the ruler's walk's (paint_ruler_row; the canvas draws
 // no vertical grid on them, render.h's THE WAVEFORM block's canvas
 // paragraph, 2026-10-09).
 // `vp_ms` and `ms_per_px` the basis in milliseconds (the ladder's and the
 // walk's bounds), `vp_start`, `spp`, `origin` and `sr` the same basis in
-// frames (the ticks' placement), `wave_w` the columns the walk spans;
+// frames (the marks' placement), `wave_w` the columns the walk spans;
 // `valid` false on a basis with no span.
 struct RulerComb {
     bool    valid     = false;
@@ -208,28 +207,27 @@ struct RulerComb {
     int     sr        = 0;
     int64_t step      = 0;
     int     wave_w    = 0;
-    // EVERY TICK AT ITS OWN EXACT TIME (architect 2026-11-14: "I
+    // EVERY MARK AT ITS OWN EXACT TIME (architect 2026-11-14: "I
     // would expect snapping nothing to integers and leaving them rounding to
     // yield decent results"): step k's major at k · step ms and its minors
     // at (k + i / 8) · step, i = 1 .. 7 (kRulerMinorsPerStep) — the time in
     // the displayed domain's frames, · sr / 1000, PLACED AS EVERY FRAME IS
     // (architect 2026-11-06), on the basis's lattice: its EXACT
-    // PLACE through displayed_x_at — where the tick is painted, the place
-    // its line's own span is gated on, and a major's label's center (no
-    // column is read, architect 2026-11-15, the no-grid arc). Exact
-    // places are a function of the time and the lattice alone, so under a
-    // pan the whole comb translates rigidly with the plate by itself, and
-    // under a zoom every tick stays on its time. (i / 8 and the product by
+    // PLACE through displayed_x_at — a minor's dot's center and a major's
+    // label's center (no column is read, architect 2026-11-15, the no-grid
+    // arc). Exact places are a function of the time and the lattice alone,
+    // so under a pan the whole comb translates rigidly with the plate by
+    // itself, and under a zoom every mark stays on its time. (i / 8 and the product by
     // the step are exact in doubles; the major's time is k · step itself.)
-    double tick_frames(int64_t k, int i) const {
+    double mark_frames(int64_t k, int i) const {
         const double t_ms =
             (static_cast<double>(k) +
              static_cast<double>(i) / kRulerMinorsPerStep) *
             static_cast<double>(step);
         return t_ms * static_cast<double>(sr) / 1000.0;
     }
-    double tick_x(int64_t k, int i) const {
-        return displayed_x_at(tick_frames(k, i), vp_start, spp, origin);
+    double mark_x(int64_t k, int i) const {
+        return displayed_x_at(mark_frames(k, i), vp_start, spp, origin);
     }
     // The walk's first step, whose major stands at or left of column 0.
     int64_t first_step() const {
@@ -279,55 +277,9 @@ std::string ruler_label_text(int64_t ms, int64_t step_ms) {
 
 } // namespace
 
-// -- THE WELL'S LINES ---------------------------------------------------------
-//
-// THE WELL'S LINES' ONE PAINTER (render.h's THE WELL'S EDGES, the rule and
-// its rows; the tone architect 2026-11-17; edge to edge 2026-11-19): every
-// line inside the rows [y0, y1) — the line under the trough (the trim
-// lane's last row), the line under the ruler (the ruler lane's last) and
-// the lane's foot line, each across the surface's whole width
-// (well_columns) — all flat `well_border`, whole cells; no side lines. Each
-// painter that owns rows of the well calls it over its own rows after its
-// fills (paint_trim, paint_ruler_row and on_redraw for the foot line — the
-// first two on every frame class, their ground steps alone on a frame with
-// no audio), so a line's cells in a lane's rows are repainted wherever that
-// lane's damage reaches. The caller's clip holds.
-namespace {
-void paint_well_frame_rows(cairo_t* cr, const AppState& app, int y0, int y1) {
-    const WellColumns well = well_columns(app);
-    const GuiRect trim = top_trim_row_area(app);
-    const GuiRect ruler = top_ruler_row_area(app);
-    const GuiRect foot_line = lane_foot_line_area(app);
-    const int lw = hairline_px();
-    const int top = trim.y;
-    const int bot = foot_line.y + foot_line.h;
-    const int lo = std::max(y0, top);
-    const int hi = std::min(y1, bot);
-    const int fw = well.end - well.x;
-    if (fw <= 0 || hi <= lo) return;
-    const GuiColor tone = palette().well_border;
-    cairo_save(cr);
-    cairo_set_antialias(cr, CAIRO_ANTIALIAS_NONE);
-    // One part, its rows cut to the rows asked.
-    const auto part = [&](int x, int y, int w, int h) {
-        const int ry0 = std::max(y, lo);
-        const int ry1 = std::min(y + h, hi);
-        if (w <= 0 || ry1 <= ry0) return;
-        paint_cell_rect(cr, GuiRect{x, ry0, w, ry1 - ry0}, tone);
-    };
-    // THE LINES, across the surface's whole width.
-    part(well.x, trim.y + trim.h - std::min(lw, trim.h), fw,
-         std::min(lw, trim.h));
-    part(well.x, ruler.y + ruler.h - std::min(lw, ruler.h), fw,
-         std::min(lw, ruler.h));
-    part(well.x, foot_line.y, fw, foot_line.h);
-    cairo_restore(cr);
-}
-} // namespace
-
 void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     const GuiRect lane   = top_ruler_row_area(app);
-    const GuiRect marker = top_marker_row_area(app);
+    const GuiRect ground = top_strip_area(app);
     // THE HEAD'S HIT IS PUBLISHED AS PAINTED (AppState::playhead_head_hit;
     // architect 2026-10-09, the head drag): `head` the rect this run
     // paints the head in (the head block below), empty where none paints.
@@ -398,54 +350,26 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     }
 
     cairo_save(cr);
-    // THE GROUND STEP — THE LANES (architect 2026-11-01, the flat well;
-    // render.h's well paragraph): the ruler FLAT `ruler_face` across the
-    // waveform area's columns over the ruler's rows — the surface's whole
-    // width (2026-11-19, edge to edge), so the body tone `face`
-    // laid first shows nowhere on a full window; the marker lane FLAT
-    // `lane_face` across them; then THE WELL'S LINE under the ruler, the
-    // ruler lane's last row (paint_well_frame_rows). The faces read the LIVE
-    // area, as the lines do; the walk below reads the plate's width.
+    // THE GROUND STEP — THE LANE (architect 2026-12-03, one lane in the icon
+    // rows' tone; render.h's canvas-column paragraph): `lane_face` FLAT over
+    // the lane's whole rows, both strips — the ruler's and the flags', which
+    // the flag blit's cues stand on — across the surface's whole width
+    // (top_strip_area; 2026-11-19, edge to edge), so the body tone `face`
+    // laid first shows nowhere in it; no line. The ground reads the LIVE
+    // area; the walk below reads the plate's width.
     // ON EVERY FRAME CLASS, BEFORE EVERY EARLY RETURN (architect 2026-11-21:
     // "on loading a project, the trim/ruler/marker lane don't use
     // their own bg but a different color. all of them should be empty but
-    // have their actual bg color"): on_redraw calls this pass on a frame
+    // have their actual bg color"; the one lane the same, 2026-12-03):
+    // on_redraw calls this pass on a frame
     // with no audio too (no source, or a load running: its `plate_branch`
     // false), with `content` false — this step alone, then the cold
-    // publish below: no digit, tick, head or hover triangle, nothing to
+    // publish below: no digit, dot, head or hover triangle, nothing to
     // grab; the cues are the flag blit's, which runs on a frame with a piece
     // alone. A cold basis on a frame with a piece leaves the same empty
-    // lanes. So the frame at the load's end changes only the content.
+    // lane. So the frame at the load's end changes only the content.
     const GuiPalette& pal = palette();
-    const int ruler_h = ruler_h_px();
-    const GuiRect lanes_area = waveform_area(app);
-    const int well_x0 = lanes_area.x;
-    const int well_x1 = lanes_area.x + lanes_area.w;
-    paint_cell_rect(cr, lane, pal.face);
-    if (marker.w > 0 && marker.h > 0) {
-        const int in0 = std::clamp(well_x0, marker.x, marker.x + marker.w);
-        const int in1 = std::clamp(well_x1, in0, marker.x + marker.w);
-        if (in0 > marker.x)
-            paint_cell_rect(cr, GuiRect{marker.x, marker.y, in0 - marker.x,
-                                        marker.h},
-                            pal.face);
-        if (marker.x + marker.w > in1)
-            paint_cell_rect(cr, GuiRect{in1, marker.y,
-                                        marker.x + marker.w - in1, marker.h},
-                            pal.face);
-        if (in1 > in0)
-            paint_cell_rect(cr, GuiRect{in0, marker.y, in1 - in0, marker.h},
-                            palette().lane_face);
-    }
-    paint_cell_rect(cr, GuiRect{well_x0, lane.y, well_x1 - well_x0,
-                                std::min(ruler_h, lane.h)},
-                    pal.ruler_face);
-    // THE FRAME over the two lanes' rows (the head of this block).
-    {
-        const int rows_end =
-            marker.h > 0 ? marker.y + marker.h : lane.y + lane.h;
-        paint_well_frame_rows(cr, app, lane.y, rows_end);
-    }
+    paint_cell_rect(cr, ground, pal.lane_face);
     // THE NO-AUDIO FRAME'S PUBLISH: no head painted, none to grab; no
     // triangle painted, and the place derived is none (hover_triangle_x:
     // the hover line's walk sets no place with no audio or a load running,
@@ -470,7 +394,7 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
         cairo_restore(cr);
         return;
     }
-    // THE RULER'S COLUMNS ARE THE CANVAS'S (2026-10-09): every tick, digit
+    // THE RULER'S COLUMNS ARE THE CANVAS'S (2026-10-09): every dot, digit
     // and the head from the waveform area's x (the surface's first column,
     // 2026-11-19).
     const GuiRect area = waveform_area(app);
@@ -479,12 +403,12 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // THE WALK WIDTH IS THE PLATE'S OWN, NOT THE LIVE ONE — the same
     // published-width rule the flag cache spells at its wave_w read
     // (waveform_cache.cpp). The spp above comes from the published fingerprint,
-    // so the width bounding the tick walk, the label span and the head's
+    // so the width bounding the walk, the label span and the head's
     // cull must be the width that spp was published AGAINST:
     // during the async resize window (on_resize stores new dimensions while the
     // OLD plate stays drawn until the worker publishes) a grown live width
-    // would walk ticks across the newly exposed right-hand area at the old
-    // plate's scale — ticks disagreeing with the ink they sit over. The
+    // would walk marks across the newly exposed right-hand area at the old
+    // plate's scale — marks disagreeing with the ink they sit over. The
     // live-width fallback mirrors plate_viewport_basis's own cold arm (no plate
     // published yet, spp already live).
     const int wave_w = wf_cache.fp_area_w > 0 ? wf_cache.fp_area_w
@@ -500,16 +424,8 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     const int64_t step   = comb.step;
     const double  end_ms = comb.end_ms();
 
-    // THE TICKS STAND ON THE RULER'S FOOT (the flipped ruler; render.h's
-    // ruler block): each ONE U wide (hairline_px, 2026-11-04, the unit),
-    // centered on its time's exact place (the line
-    // rule at its exact place, render.h's waveform_line_span), in
-    // `ruler_tick`, rising the major's 2 U or the minor's 1 U (4 and 2 device
-    // rows on the tablet; scaled_px) from the foot into the ruler's bottom
-    // pad, NO SHADOW.
-    const int ruler_bottom = lane.y + std::min(ruler_h, lane.h);   // one past
-    const int major_top = ruler_bottom - ruler_major_tick_h_px();
-    const int minor_top = ruler_bottom - ruler_minor_tick_h_px();
+    // THE STRIP'S FOOT, one past its last row: the heads' apex row edge.
+    const int ruler_bottom = lane.y + lane.h;
 
     // THE DIGITS — THE
     // RULER FACE (gui_font.h's table, `Small`: the system's face at
@@ -522,9 +438,9 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
         static_cast<double>(lane.y + ruler_baseline_px());
 
     // THE COMB IS RIGID UNDER PAN BY ITSELF (architect 2026-11-14; the rule
-    // at RulerComb::tick_frames): every tick is painted at its own time's
-    // exact place at its exact coverage, so no tick rounds against the
-    // screen and a pan moves every one by the same real amount — ticks
+    // at RulerComb::mark_frames): every mark is painted at its own time's
+    // exact place at its exact coverage, so no mark rounds against the
+    // screen and a pan moves every one by the same real amount — marks
     // rounded one by one would step at different moments and shimmer under
     // a grab-pan (architect 2026-08-01: "the ticks are purely informative —
     // I'd rather have smoothness than total precision").
@@ -546,20 +462,20 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // the label's width is the system's face's at the system's font scale,
     // which only a scale far past stock brings near a step),
     // so one step each side is all there is.
-    // THE TICK'S WIDTH IS ONE U (hairline_px, the line rule; architect
-    // 2026-11-04, the unit), CENTERED ON ITS TIME'S EXACT
-    // PLACE (architect 2026-11-14; waveform_line_span).
-    const int t = hairline_px();
     // ONE MAJOR'S LABEL at its major's exact place `mark_x` (device px
-    // from the waveform's first column, RulerComb::tick_x) and its step
+    // from the waveform's first column, RulerComb::mark_x) and its step
     // time `step_ms`, CENTERED ON THE MAJOR'S EXACT PLACE (architect
-    // 2026-11-15, the no-grid arc: the digits stand with their tick): the
+    // 2026-11-15, the no-grid arc: the digits stand with their time): the
     // run's pen is
     // the place less half the run's own width, a real x, no half rounded
-    // and no column asked, so the number is centered on the tick painted
-    // at that place and moves with it by the same real amount;
+    // and no column asked, so the number is centered on its major's place
+    // and moves with it by the same real amount;
     // text_shape's placement is untouched. The label's TIME is the exact
-    // step time.
+    // step time. Each painted run's ADVANCE BOX, [x, x + width), window x,
+    // joins `runs` (the pass's kept scratch, ruler_runs_), the dots'
+    // clearance below reading every one.
+    std::vector<std::pair<double, double>>& runs = ruler_runs_;
+    runs.clear();
     const auto paint_major_label = [&](double mark_x, double step_ms) {
         // step_ms is INTEGRAL BY CONSTRUCTION (k * step, both int64, the
         // product exact in double at any ruler magnitude), so this is a
@@ -585,55 +501,65 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
             static_cast<double>(cx) + mark_x - run.width_px / 2.0;
         set_palette_source(cr, palette().ruler_text);
         text_shape::show_shaped_run(cr, run, x, baseline);
+        runs.emplace_back(x, x + run.width_px);
     };
     // THE WALK'S CLIP: the waveform's columns [0, wave_w) over the ruler's
-    // rows, so a tick past the last column carries nothing beside wave_w.
+    // strip, so a mark past the last column carries nothing beside wave_w.
     cairo_save(cr);
     cairo_rectangle(cr, cx, lane.y, wave_w, ruler_bottom - lane.y);
     cairo_clip(cr);
     // THE WALK'S STEPS: from first_step through ONE STEP PAST THE END (the
     // clip rule above): the major right of the last column is walked for
-    // its label, its tick drawn only where its line reaches the columns.
+    // its label, and its minors for their dots where they reach the columns.
     const auto step_walked = [&](int64_t k) {
         return static_cast<double>(k) * static_cast<double>(step) <=
                end_ms + static_cast<double>(step);
     };
-    // THE LABELS, EVERY WALKED MAJOR'S, BEFORE ANY TICK: a label paints
-    // whether or not its major's tick is on the lane (the walk's start
-    // above), the clip cutting it, and the ticks then stand over whatever
-    // of a label's ink could reach their rows (render.h's THE RULER'S
-    // TICKS). Cairo's pass whole, ahead of the stamp's (its
+    // THE LABELS, EVERY WALKED MAJOR'S, BEFORE ANY DOT: a label paints
+    // whether or not its major is on the lane (the walk's start above), the
+    // clip cutting it, and every painted run is known before the first dot
+    // asks its clearance. Cairo's pass whole, ahead of the stamp's (its
     // contract: no cairo drawing between its shapes).
     for (int64_t k = first_step; step_walked(k); ++k)
         paint_major_label(
-            comb.tick_x(k, 0),
+            comb.mark_x(k, 0),
             static_cast<double>(k) * static_cast<double>(step));
-    // THE TICKS, THROUGH THE COVERAGE STAMP (architect 2026-11-14:
-    // stamped directly at exact coverage, no cairo path per tick — the
-    // ruling at CoverageStampPass, cool_edit_paint.h): each tick
-    // one rect with real column edges — the one-U line centered on its own
-    // exact place, DRAWN WHEREVER ANY OF IT IS INSIDE THE LANE'S COLUMNS and
-    // cut at both edges (waveform_line_span, whose emptiness is the only
-    // test there is; architect 2026-11-15, the no-grid arc) — on its whole
-    // rows from its top to the ruler's foot, in `ruler_tick` over the
-    // ruler's face.
+    // THE DOTS, THROUGH THE COVERAGE STAMP (architect 2026-11-14: stamped
+    // directly at exact coverage, no cairo path per mark — the ruling at
+    // CoverageStampPass, cool_edit_paint.h; the dots architect 2026-12-03,
+    // render.h's kRulerDotU): at each MINOR's exact place (i = 1 .. 7; none
+    // at the major, i = 0, where the number stands), ONE ROUND BOX 4 U
+    // across, every corner's radius half of it — a disc, its center on the
+    // place and on THE STRIP'S CENTER ROW — in `ruler_dot` over the lane's
+    // ground, each pixel at its exact coverage, cut at the canvas's columns
+    // by the walk's clip. NONE UNDER A NUMBER: a dot stands only where its
+    // whole disc keeps the clearance (ruler_dot_clear_px, the slider's own
+    // space round its handle) from EVERY painted run's advance box — a test
+    // over the few runs of one walk.
     {
-        const GuiColor ink = palette().ruler_tick;
-        const double foot = static_cast<double>(ruler_bottom);
-        CoverageStampPass ticks;
-        ticks.begin(cr);
+        const GuiColor ink = palette().ruler_dot;
+        const double d  = static_cast<double>(ruler_dot_px());
+        const double r  = d / 2.0;
+        const double gap = static_cast<double>(ruler_dot_clear_px());
+        const double y0 = static_cast<double>(lane.y) +
+                          (static_cast<double>(lane.h) - d) / 2.0;
+        const RoundBoxRadii disc{r, r, r, r};
+        const auto clear_of_numbers = [&](double x) {
+            for (const std::pair<double, double>& run : runs)
+                if (x + r + gap > run.first && x - r - gap < run.second)
+                    return false;
+            return true;
+        };
+        CoverageStampPass dots;
+        dots.begin(cr);
         for (int64_t k = first_step; step_walked(k); ++k) {
-            for (int i = 0; i < kRulerMinorsPerStep; ++i) {
-                const WaveformLineSpan span =
-                    waveform_line_span(cx, wave_w, comb.tick_x(k, i), t);
-                if (span.empty()) continue;
-                ticks.rect(span.x0,
-                           static_cast<double>(i == 0 ? major_top
-                                                      : minor_top),
-                           span.x1, foot, ink);
+            for (int i = 1; i < kRulerMinorsPerStep; ++i) {
+                const double x = static_cast<double>(cx) + comb.mark_x(k, i);
+                if (!clear_of_numbers(x)) continue;
+                dots.round_box(x - r, y0, x + r, y0 + d, disc, ink);
             }
         }
-        ticks.end();
+        dots.end();
     }
     cairo_restore(cr);
 
@@ -643,15 +569,15 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // (architect 2026-11-21: "give the hover stem a triangle, same
     // color as the hover stem. for symmetry"; render.h's render_hover_line,
     // the rule): THE PLAYHEAD HEAD'S OWN DRAWING — the chip's triangle on the
-    // ruler's last cue_chip_h_px rows, its apex on the line's center on the
-    // ruler's foot, the same clip to the waveform's columns and the same
+    // ruler strip's last cue_chip_h_px rows, its apex on the line's center on
+    // the strip's foot, the same clip to the waveform's columns and the same
     // half-head rule (the head block below) — in the palette's `hover_line`,
     // FLAT (no fade), AT THE LINE'S EXACT PLACE (hover_triangle_x: the
     // line's place where it is a tap's that places the playhead; none with
     // the barrel held, the anchor's stem having no head, and none over the
     // main page's waveform's lower half, architect 2026-11-24). Painted
     // HERE, after the digits and the
-    // ticks and IMMEDIATELY BEFORE THE PLAYHEAD'S HEAD, so where the two
+    // dots and IMMEDIATELY BEFORE THE PLAYHEAD'S HEAD, so where the two
     // overlap the playhead's head shows. Painted whether or not the line
     // itself yields to a coincident line on the canvas (paint_hover_line):
     // at the playhead's own x it lies under the playhead's head and shows
@@ -690,18 +616,18 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // palette's `playhead_head` (colorOnSurface, the stem's role,
     // architect 2026-11-21), NO SHADOW (2026-11-02), the head's own tone
     // beside the line's static `playhead_line` (render_playhead), THE
-    // TRIANGLE ON THE RULER'S LAST cue_chip_h_px DEVICE ROWS (200 %: the
-    // surface's rows 50 .. 57), its apex on THE BOTTOM EDGE OF THE RULER'S FOOT ROW, over
-    // the ticks' feet (2026-10-09). It stands over the
-    // ticks and digits the walk above laid down, covering whatever lies
+    // TRIANGLE ON THE RULER STRIP'S LAST cue_chip_h_px DEVICE ROWS (200 %:
+    // the surface's rows 32 .. 39), its apex on THE BOTTOM EDGE OF THE
+    // STRIP'S FOOT ROW (2026-10-09). It stands over the
+    // dots and digits the walk above laid down, covering whatever lies
     // under its whole-covered pixels and blending its edge over them — ITS
     // TOP REACHES INTO THE DIGITS where it stands under a label, ACCEPTED
     // (architect 2026-11-04: "timestamp not really important for fine tune,
     // just ballpark"): no clipping, no avoidance, as a chip paints over a
     // label. NO SNAP, NO AVOIDANCE: it may stand on a marker's column, the
-    // cue's chip being in the marker lane below (render.h's playhead
-    // paragraph). It draws NOTHING across the trim lane, the marker lane and
-    // the lines between the lanes; its canvas line is paint_playheads'.
+    // cue's chip being in the flags' strip below (render.h's playhead
+    // paragraph). It draws NOTHING across the flags' strip; its canvas line
+    // is paint_playheads'.
     //
     // The whole head is the RESTING CURSOR'S: the history view, the render
     // player and the audition reach it through this one block, and the scanner keeps
@@ -742,7 +668,7 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
         if (head_box.w > 0 && head_box.h > 0) {
             const int head_top = ruler_bottom - rows;
             // THE HEAD'S CLIP: the waveform's columns over the head's own
-            // rows, the ruler's last `rows` — whole pixels, the stamp's clip
+            // rows, the ruler strip's last `rows` — whole pixels, the stamp's clip
             // box. The apex on the foot row's bottom edge, `ruler_bottom`.
             cairo_save(cr);
             cairo_rectangle(cr, cx, head_top, wave_w, rows);
@@ -979,7 +905,7 @@ void GuiPaintHandler::sync_lane_hovers() {
 }
 
 // THE RULER HEAD'S PAINTED BOX (the declaration): paint_ruler_row's head
-// block's own numbers — the live lane and area, the plate's published width
+// block's own numbers — the live ruler strip and area, the plate's published width
 // the walk reads.
 GuiRect GuiPaintHandler::ruler_head_box(int col) const {
     const GuiRect lane = top_ruler_row_area(app);
@@ -988,7 +914,7 @@ GuiRect GuiPaintHandler::ruler_head_box(int col) const {
     const int wave_w = wf_cache.fp_area_w > 0 ? wf_cache.fp_area_w : area.w;
     const int reach = cue_chip_paint_reach_px();
     const int rows  = cue_chip_h_px();
-    const int ruler_bottom = lane.y + std::min(ruler_h_px(), lane.h);
+    const int ruler_bottom = lane.y + lane.h;
     const int x0 = std::max(area.x, area.x + col - reach);
     const int x1 = std::min(area.x + wave_w, area.x + col + reach);
     if (x1 <= x0 || rows <= 0) return GuiRect{0, 0, 0, 0};
@@ -1410,29 +1336,6 @@ void GuiPaintHandler::phase_reset_ring_damage(
     }
 }
 
-// -- GuiPaintHandler::paint_trim -----------------------------------------
-
-// THE TRIM LANE, EMPTY (architect 2026-12-03: "Perhaps just the scrim itself
-// would be enough. Yes, that seems to be the material way"; the trim shows
-// as the scrim over the waveform, paint_trim_scrim, and nothing of it stands
-// in the lane): the lane's own ground (the palette's `face`, the body tone
-// `body_face`) across the surface's whole width and the well's line under
-// it on the lane's last row (paint_well_frame_rows; edge to edge,
-// 2026-11-19), entirely inside its lane, which no later pass paints on; its
-// slot is in the paint-order block in on_redraw (the one authoritative
-// sequence). THE SAME ON EVERY FRAME CLASS (architect 2026-11-21: "on
-// loading a project, the trim/ruler/marker lane don't use their own bg but a
-// different color. all of them should be empty but have their actual bg
-// color"): on_redraw calls it on a frame with no audio too, so the frame at
-// the load's end changes nothing here. A press or a hover on these rows
-// answers nothing (plain_lane_press_at's None).
-void GuiPaintHandler::paint_trim(cairo_t* cr) {
-    const GuiRect trim_row = top_trim_row_area(app);
-    if (trim_row.w <= 0 || trim_row.h <= 0) return;
-    paint_cell_rect(cr, trim_row, palette().face);
-    paint_well_frame_rows(cr, app, trim_row.y, trim_row.y + trim_row.h);
-}
-
 // -- GuiPaintHandler::paint_marker_stems ---------------------------------
 
 // THE SELECTION STEM (architect 2026-11-05, of the coincidence stem it
@@ -1442,8 +1345,8 @@ void GuiPaintHandler::paint_trim(cairo_t* cr) {
 // selected cue, enabled or disabled (2026-11-11), whose line reaches the
 // waveform's columns (MarkerStem, render.h) — a
 // SOLID 4-U line in the `cue_outline` (waveform_line_px, architect
-// 2026-12-03) from the chip's apex row down the
-// canvas's whole height (the head segment, below), AT ITS EXACT PLACE (architect 2026-11-14: the entry's
+// 2026-12-03) from the chip's apex, the canvas's top edge, down the
+// canvas's whole height (THE STEM RISES TO THE CHIP'S APEX, below), AT ITS EXACT PLACE (architect 2026-11-14: the entry's
 // x, drawn wherever any of the line is inside the area and cut at its
 // edges, waveform_line_span), the playhead on it or not.
 //
@@ -1495,8 +1398,7 @@ void GuiPaintHandler::paint_trim(cairo_t* cr) {
 // (architect 2026-11-16, the beats; maybe_rebuild_flag_cache,
 // waveform_cache.cpp): for every exact place a stem left or arrived on, the
 // stem's own rect (marker_stem_damage_rect below — every cell its line
-// touches, the canvas's rows with the lane's last row and the frame's line
-// above them, in one rect), and the window's rows from the viewport's lanes
+// touches on the canvas's rows), and the window's rows from the viewport's lanes
 // through the waveform area's foot wherever the rebuild's miss is more than
 // the marker-driven content (its tail's list). THE COINCIDENT LINES RIDE
 // THE SAME RECT: a line that yields to a stem on its own exact place — the
@@ -1506,22 +1408,15 @@ void GuiPaintHandler::paint_trim(cairo_t* cr) {
 // the line it hides or uncovers. The GL canvas's list is rebuilt whole at
 // every frame that meets the canvas paint area.
 //
-// THE STEM RISES TO THE CHIP'S APEX (architect 2026-11-04, "3 yes"): its
-// rect runs FROM THE MARKER LANE'S LAST ROW — the chip's apex
-// row — THROUGH THE ONE-U LINE under the lane (the lane's foot line, one of
-// the well's lines) TO THE CANVAS'S LAST ROW (200 %: the surface's rows 91
-// to its last; on the line's real span of columns: at a whole place the
-// column left of the marker's and the marker's own), so no gap stands
-// between the apex and the stem (his "small gap": the rows under the lane,
-// 92 .. 93, which a canvas-only stem would leave). TWO PAINTERS, ONE
-// DECISION: the canvas's rows are the GPU's (this pass, through the sink,
-// whose list is scissored to the canvas paint area), the lane's last row
-// and the foot line the backbuffer's (paint_marker_stem_heads, after the
-// flag blit), and BOTH take THE SAME REAL SPAN OF COLUMNS from
-// standing_stem_spans, off the one stash — each pixel at its exact
-// coverage by that span, the sink's blended rect on the canvas and the
-// coverage stamp on the backbuffer — so the two halves of one stem can
-// never disagree. The playhead's own line stays on the canvas's rows alone.
+// THE STEM RISES TO THE CHIP'S APEX (architect 2026-11-04, "3 yes"): the
+// chip's apex stands on the lane's foot, which is the canvas's top edge (one
+// lane set off by its tone, no line under it, architect 2026-12-03), so the
+// stem FROM THE CANVAS'S FIRST ROW TO ITS LAST meets the apex with no gap
+// and no row of the lane to cross — ONE PAINTER, the canvas's rows the GPU's
+// (this pass, through the sink, whose list is scissored to the canvas paint
+// area), on the real span of columns standing_stem_spans gives, each pixel
+// at its exact coverage by that span (the sink's blended rect). The
+// playhead's own line stands on the same rows.
 //
 // ONE SPAN PER DISTINCT EXACT x (architect 2026-11-14 — THE
 // COINCIDENT LINES' third case, paint_playheads' paragraph the rule): two
@@ -1531,8 +1426,7 @@ void GuiPaintHandler::paint_trim(cairo_t* cr) {
 // publishes two entries whose x are the same double — and two lines blended
 // on one fractional place would darken its fringe (1 − (1 − a)² where one
 // line gives a). So of the gated entries on one exact x ONLY THE LAST
-// stands, the list's later line as the rule words it, here and so in both
-// halves of the stem; the stash and every publication keep every entry.
+// stands, the list's later line as the rule words it; the stash and every publication keep every entry.
 // NOTHING LEANS ON THE STASH'S ORDER: equal x are found by sorting the
 // gated places (the cues arrive ordered by column, and nothing promises
 // that equal places are neighbors there — a drag's overlay and the `h`
@@ -1592,54 +1486,18 @@ void GuiPaintHandler::paint_marker_stems(GuiCanvasSink& sink,
                           static_cast<double>(area.y + area.h), ink, 100);
 }
 
-// THE STEM'S HEAD SEGMENT, the backbuffer's half of the selection stem
-// (paint_marker_stems' head, the rule): the marker lane's last row and the
-// frame's line under the lane, on the standing stems' real spans of
-// columns, in the `cue_outline` — painted after the flag blit, so it stands
-// over the chip's apex, which is on its center (the triangle's tip, the
-// chip's fill the stem covers there) and over the frame's line,
-// and under every later
-// surface (the score viewer's box).
-// THROUGH THE COVERAGE STAMP (architect 2026-11-14;
-// CoverageStampPass, cool_edit_paint.h): each stem one rect with real
-// column edges — the very span its canvas half hands the sink — on these
-// whole rows, each pixel the outline's word blended over what the lane and
-// the frame's line hold there by the pixel's exact coverage; a span on whole
-// columns writes the word itself on its cells.
-void GuiPaintHandler::paint_marker_stem_heads(cairo_t* cr) {
-    if (app.marker_stems.empty()) return;
-    const GuiRect area = waveform_area(app);
-    const GuiRect lane = top_marker_row_area(app);
-    if (lane.h <= 0) return;
-    const double y0 = static_cast<double>(lane.y + lane.h - 1);
-    const double y1 = static_cast<double>(area.y);
-    if (y1 <= y0) return;
-    const std::vector<WaveformLineSpan> spans = standing_stem_spans(area);
-    if (spans.empty()) return;
-    const GuiColor ink = palette().cue_outline;
-    CoverageStampPass stamp;
-    stamp.begin(cr);
-    for (const WaveformLineSpan& span : spans)
-        stamp.rect(span.x0, y0, span.x1, y1, ink);
-    stamp.end();
-}
-
 // ONE STEM'S DAMAGE RECT (architect 2026-11-16, the beats): every cell a
 // stem standing at the exact place `x` (MarkerStem::x, device px from
-// `area`'s left edge) touches, BOTH HALVES IN ONE RECT, so the rect holds
-// the line whole — the columns its real span touches, the span's floor
-// through its ceiling (waveform_line_span, the very span
-// standing_stem_spans hands both painters: the sink's blended rect and the
-// coverage stamp each cover exactly those cells), over the rows from the
-// marker lane's last row (paint_marker_stem_heads' first) through the
-// canvas's last (paint_marker_stems'). Empty (w 0) where the span is — the
-// painters' own gate — or where there are no rows.
+// `area`'s left edge) touches, so the rect holds the line whole — the
+// columns its real span touches, the span's floor through its ceiling
+// (waveform_line_span, the very span standing_stem_spans hands the painter:
+// the sink's blended rect covers exactly those cells), over the canvas's
+// rows (paint_marker_stems'). Empty (w 0) where the span is — the painter's
+// own gate — or where there are no rows.
 GuiRect GuiPaintHandler::marker_stem_damage_rect(const GuiRect& area,
                                                  double x) const {
     const WaveformLineSpan span = waveform_line_span(area.x, area.w, x);
-    const GuiRect lane = top_marker_row_area(app);
-    const int y0 = lane.h > 0 ? std::min(lane.y + lane.h - 1, area.y)
-                              : area.y;
+    const int y0 = area.y;
     const int y1 = area.y + std::max(area.h, 0);
     if (span.empty() || y1 <= y0) return GuiRect{area.x, area.y, 0, 0};
     const int x0 = static_cast<int>(std::floor(span.x0));
@@ -1904,9 +1762,8 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     const double x = playhead_exact_x(app, wf_cache.fp_vp_start, basis.spp,
                                       basis.lattice_origin);
     // THIS PASS IS THE CURSOR'S CANVAS LINE, nothing else: its HEAD is the
-    // triangle in the ruler (paint_ruler_row); across the trim lane
-    // (architect 2026-10-09) and the marker lane the playhead draws
-    // nothing.
+    // triangle in the ruler (paint_ruler_row); across the flags' strip the
+    // playhead draws nothing (architect 2026-10-09).
     //
     // THE CURSOR PLAYHEAD ALWAYS PAINTS (architect 2026-07-30): ONE playhead
     // form at the resting cursor column whatever the selection is doing — a
@@ -2263,8 +2120,8 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
                                                 part.h);
                           });
     // THE GROUND SPLIT: the erase above covers the exposed rect less the
-    // canvas's paint area — the rows of the three lanes and the foot line,
-    // each repainted by its own painter below — and the waveform area is the
+    // canvas's paint area — the lane's rows, repainted by its own painter
+    // below — and the waveform area is the
     // GPU's (the block above): its `waveform_canvas` ground (render_canvas,
     // render.h's THE WAVEFORM block's canvas paragraph) is the list's first
     // record, so a cold frame (loading, no audio, or no plate before the
@@ -2283,9 +2140,9 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     //     a rect of it covered the area whole (its clear left every pixel
     //     0), or the frame skipped (it began known so). NOTHING ELSE IN A
     //     FRAME WRITES INSIDE THE AREA, re-derived from the passes below
-    //     (2026-11-29): the erase and the foot line skip it or lie outside
-    //     it, and every other pass keeps to its own lane (paint_trim, the
-    //     ruler and the flag blit in the top strip); the score viewer's page
+    //     (2026-11-29): the erase skips it, and every other pass keeps to
+    //     the lane (the ruler's pass and the flag blit, both in the top
+    //     strip); the score viewer's page
     //     empties the area (nothing is cleared or skipped under it). Nothing
     //     writes the backbuffer between frames (the platform paints only
     //     through this pass).
@@ -2312,13 +2169,6 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
             canvas_clear_covered = true;
     }
 
-    // THE LANE'S FOOT LINE, the well's line between the marker lane and the
-    // canvas (render.h's THE WELL'S EDGES), on every frame class.
-    {
-        const GuiRect foot = lane_foot_line_area(app);
-        paint_well_frame_rows(cr, app, foot.y, foot.y + foot.h);
-    }
-
     if (plate_branch) {
         const GuiRect top_strip  = top_strip_area(app);
         const GuiRect exposed{x, y, w, h};
@@ -2335,21 +2185,20 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         // own pass's class plus a pointer here — and it is derived from the
         // call sequence below plus the unconditional passes above this
         // branch. THE CANVAS INTERIOR'S SHARE of it (2026-10-13,
-        // canvas_sink.h) — step 2's canvas, step 3, steps 5 to 7 and
-        // step 10 — is the
+        // canvas_sink.h) — steps 2 to 6 and step 9 — is the
         // frame's draw list in this same order, drawn by the GPU
         // (build_canvas_list); the CPU's share leaves that interior alpha 0:
         //   1. render_background — the erase over the exposed rect less the
         //      canvas's paint area (above, unconditional).
-        //   2. the lane's foot line (above, unconditional), then
-        //      render_canvas — the waveform area's ground (no grid lines,
+        //   2. render_canvas — the waveform area's ground (no grid lines,
         //      architect 2026-11-29; render.h's THE WAVEFORM block's canvas
         //      paragraph), the whole of the canvas's interior on a frame
         //      with no audio loaded (no source, or a load running:
         //      !plate_branch). NO HORIZONTAL LINE stands on the waveform,
         //      neither a channel's center line nor a line between the
-        //      channels (architect 2026-12-03; render.h's NO HORIZONTAL
-        //      LINE ON THE WAVEFORM).
+        //      channels, and none between it and the lane (architect
+        //      2026-12-03; render.h's NO HORIZONTAL LINE ON THE WAVEFORM and
+        //      its canvas-column paragraph).
         //   3. waveform plate -> THE TRIM'S SCRIM (paint_trim_scrim,
         //      architect 2026-12-03: target view alone, the waveform outside
         //      the trim, under every line) -> THE WAVEFORM'S HOVER LINE
@@ -2358,40 +2207,37 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      OTHER LINE — the ring, the cursor's, the stems, the scanner,
         //      the anchor stem, then the sweep highlight over it;
         //      render.h's render_hover_line) -> phase-reset overlay ring.
-        //   4. THE TRIM LANE, one pass, entirely inside the lane: its
-        //      ground and its line, empty on every frame class (paint_trim;
-        //      architect 2026-12-03), the frame with no audio's too (this
-        //      branch's `else`, architect 2026-11-21).
-        //   5. the CURSOR's CANVAS LINE (paint_playheads, solid, the
+        //   4. the CURSOR's CANVAS LINE (paint_playheads, solid, the
         //      palette's static `playhead_line` — the head is the ruler
-        //      pass's, step 8).
-        //   6. the MARKER STEMS (waveform): the selection stems, over the
+        //      pass's, step 7).
+        //   5. the MARKER STEMS (waveform): the selection stems, over the
         //      cursor's line (2026-11-05) — which is not drawn under a stem
         //      on its own exact place (paint_playheads' THE COINCIDENT
         //      LINES, architect 2026-11-14).
-        //   7. the SCANNER (waveform), solid.
-        //   8. the RULER lane — Cool Edit's flipped ruler, its ticks and
-        //      digits — AND, in the same pass, the HOVER LINE'S TRIANGLE
-        //      (`hover_line`, over the ticks and digits, under the head;
-        //      render.h's render_hover_line, architect 2026-11-21),
-        //      then the cursor's HEAD (`playhead_head`, the triangle on the
-        //      ruler's bottom rows, over the ticks, the digits and the hover
-        //      line's triangle, its edge blended over them) and the MARKER
-        //      LANE'S panel face under the cues — on a frame with no audio the
-        //      two lanes' faces and lines alone (this branch's `else`).
-        //   9. the FLAG BLIT — the cues.
-        //  10. the strip-drag anchor stem (waveform, mid-gesture only), then
+        //   6. the SCANNER (waveform), solid.
+        //   7. THE LANE (architect 2026-12-03): its one ground over both
+        //      strips, then the RULER — its digits and stop dots — AND, in
+        //      the same pass, the HOVER LINE'S TRIANGLE (`hover_line`, over
+        //      the dots and digits, under the head; render.h's
+        //      render_hover_line, architect 2026-11-21), then the cursor's
+        //      HEAD (`playhead_head`, the triangle on the ruler strip's
+        //      bottom rows, over the dots, the digits and the hover line's
+        //      triangle, its edge blended over them) — on a frame with no
+        //      audio the lane's ground alone (this branch's `else`).
+        //   8. the FLAG BLIT — the cues, on the lane's ground in the flags'
+        //      strip.
+        //   9. the strip-drag anchor stem (waveform, mid-gesture only), then
         //      THE SWEEP HIGHLIGHT (paint_sweep_highlight, architect
         //      2026-11-12; while a TRIM or ADD SEL sweep's pointer is down
         //      only), the canvas list's LAST record: a state layer over
-        //      everything steps 2 through 10 put in the waveform area.
-        //  11. THE SCORE VIEWER'S PAGE HOLE (below): while the page stands
+        //      everything steps 2 through 9 put in the waveform area.
+        //  10. THE SCORE VIEWER'S PAGE HOLE (below): while the page stands
         //      its box (modal_box_rect) is CLEARED, and the GPU draws
         //      the page's field and the page there (2026-10-27). The
         //      waveform passes do not paint under it at all: the list's clip
         //      is the waveform's PAINTED rect (waveform_paint_area), which
-        //      the page reduces to a ZERO-HEIGHT rect. THE LANES ARE NOT
-        //      SPARED THAT WAY and deliberately so: they paint their
+        //      the page reduces to a ZERO-HEIGHT rect. THE LANE IS NOT
+        //      SPARED THAT WAY and deliberately so: its passes paint their
         //      exposure and the clear then empties them, because their
         //      painters publish as-painted records (the playhead head's
         //      hit) that a skipped run would strand.
@@ -2401,7 +2247,7 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //     SWEEP HIGHLIGHT (architect 2026-11-12: "an alpha overlay"),
         //     Material's pressed state layer, which washes the swept span
         //     over every canvas pass while the sweep's pointer is down
-        //     (step 10), and THE TRIM'S SCRIM (architect 2026-12-03),
+        //     (step 9), and THE TRIM'S SCRIM (architect 2026-12-03),
         //     Material's scrim, which washes the plate outside the trim in
         //     target view under every line (step 3); no other pass recolors
         //     the waveform. The phase-reset
@@ -2416,7 +2262,7 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //     stem in the cursor's line's place (2026-11-04; the line under
         //     it not drawn, 2026-11-14), the ruler's
         //     head marking the playhead; its head in the ruler and the cue's
-        //     chip in the marker lane never meet. (The SCANNER paints above
+        //     chip in the flags' strip never meet. (The SCANNER paints above
         //     the stems (2026-08-01), so the moving line does not blink out
         //     at every marker it crosses.)
 
@@ -2427,40 +2273,33 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         // the sweep highlight.
 
         if (rects_intersect(exposed, top_strip)) {
-            // THE TRIM LANE (step 4): render_background erased every exposed
-            // top-strip pixel above, so the lane's ground and line repaint
-            // under the outer Cairo damage clip, which bounds the work.
-            paint_trim(cr);
-            // The ruler paints BEFORE the flags: it lays the marker lane's
-            // panel face, which the flag blit's cues stand on.
+            // THE LANE (step 7): render_background erased every exposed
+            // top-strip pixel above, so the lane's ground repaints under the
+            // outer Cairo damage clip, which bounds the work. The ruler's
+            // pass paints BEFORE the flags: it lays the lane's ground, which
+            // the flag blit's cues stand on.
             paint_ruler_row(cr, /*content=*/true);
             paint_flag_annotations(cr, top_strip);
-            // The selection stem's head segment, over the blitted chips
-            // (paint_marker_stem_heads; the rule at paint_marker_stems).
-            paint_marker_stem_heads(cr);
         }
     } else if (const GuiRect top_strip = top_strip_area(app);
                rects_intersect(exposed_rect, top_strip)) {
-        // THE LANES' OWN GROUNDS ON A FRAME WITH NO AUDIO (architect
+        // THE LANE'S OWN GROUND ON A FRAME WITH NO AUDIO (architect
         // 2026-11-21: "on loading a project, the trim/ruler/marker
         // lane don't use their own bg but a different color. all of them
-        // should be empty but have their actual bg color"): no source, or a
-        // load running — in practice the open hold's one frame, a fresh
-        // project set's (main.cpp) — the trim lane, the ruler and the marker
-        // lane wear THE GROUNDS THEIR OWN PAINTERS LAY, EMPTY: the same two
-        // passes run their ground steps alone (the trim lane's ground and
-        // its line, the same on every frame class; the ruler's face, the
-        // marker lane's face and their lines, `content` false) and publish
-        // cold (no head, no hover triangle), on the same columns and rows as the
+        // should be empty but have their actual bg color"; the one lane the
+        // same, 2026-12-03): no source, or a load running — in practice the
+        // open hold's one frame, a fresh project set's (main.cpp) — the lane
+        // wears THE GROUND ITS OWN PAINTER LAYS, EMPTY: the ruler's pass runs
+        // its ground step alone (`content` false) and publishes cold (no
+        // head, no hover triangle), on the same columns and rows as the
         // plate branch's, so the frame at the load's end changes only the
-        // content. No flag blit and no stem head: no cue stands. Gated on
-        // the strip's exposure as the plate branch's ruler is (the lanes
-        // stand in the strip alone).
-        paint_trim(cr);
+        // content. No flag blit: no cue stands. Gated on the strip's
+        // exposure as the plate branch's ruler is (the lane stands in the
+        // strip alone).
         paint_ruler_row(cr, /*content=*/false);
     }
 
-    // THE SCORE VIEWER'S PAGE HOLE (step 11 of the paint order above;
+    // THE SCORE VIEWER'S PAGE HOLE (step 10 of the paint order above;
     // canvas_sink.h's TRANSPARENCY INVARIANT): while the page stands the
     // frame's clip is its box, and every CPU pixel inside it is CLEARED to
     // alpha 0, erasing what the lanes painted there, so the GPU's field and

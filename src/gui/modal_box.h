@@ -12,7 +12,7 @@
 // 2026-10-14: "overlays/modals can take over the area from the trim bar on
 // down"; the surface is the canvas column, render.h's THE SURFACE IS THE
 // CANVAS COLUMN; architect 2026-12-01, the scrubs get their room): its first
-// row the trim lane's, its last the row above the score viewer's row, which
+// row the lane's, the surface's first, its last the row above the score viewer's row, which
 // stands over the surface's foot (modal_box_rect), across the surface's
 // columns (render.h's well_columns, edge to edge, architect 2026-11-19); no
 // frame, no ring, no line of its own. The page's field round the page is the GPU's,
@@ -59,16 +59,16 @@ inline int score_row_overhang_px() {
     return scaled_px(kScoreRowU) - scaled_px(kBottomRowU);
 }
 
-// THE BOX: the trim lane's first row through the row above the score
+// THE BOX: the lane's first row, the surface's first, through the row above the score
 // viewer's row (score_row_overhang_px), on the well's columns, so nothing of
 // the page stands under the row. Its size follows the surface's alone, so it
 // never changes while the viewer stands. A zero rect on a degenerate stack.
 inline GuiRect modal_box_rect(const AppState& a) {
     const WellColumns well = well_columns(a);
-    const GuiRect trim = top_trim_row_area(a);
+    const GuiRect lane = top_strip_area(a);
     const GuiRect area = waveform_area(a);
-    const GuiRect box{well.x, trim.y, well.end - well.x,
-                      area.y + area.h - trim.y - score_row_overhang_px()};
+    const GuiRect box{well.x, lane.y, well.end - well.x,
+                      area.y + area.h - lane.y - score_row_overhang_px()};
     if (box.w <= 0 || box.h <= 0) return GuiRect{0, 0, 0, 0};
     return box;
 }
@@ -89,8 +89,7 @@ inline GuiRect modal_box_rect(const AppState& a) {
 // THE BOX swallows the waveform whole and answers a ZERO-HEIGHT rect (the
 // waveform's last rows, under the score viewer's row, are covered by the
 // chrome: score_row_overhang_px). The
-// LANES it also covers (the trim lane, the ruler, the marker lane and the
-// well's lines) are not spared this way — their painters run and the page's
+// LANE it also covers (the ruler's strip and the flags') is not spared this way — their painters run and the page's
 // hole is cleared over them, because they publish as-painted records (the
 // record is at the paint-order block, paint_handler.cpp). With no box the
 // area comes back uncut.

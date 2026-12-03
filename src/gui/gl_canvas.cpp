@@ -1455,7 +1455,7 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // it (kStretchFragmentShader, stretch_mapping.h): outside the stretch's rect
 // each pixel is the target's own texel, placed, so a row that does not
 // scroll with the song is the frame's bytes (the rect is the whole canvas
-// column today, the trim lane's rows included: canvas_scroll_rect); inside it
+// column today, the lane's rows included: canvas_scroll_rect); inside it
 // each pixel reads its own row at the place HWUI's mapping answers for it,
 // linear between two texels. THE ONE DEPARTURE FROM THE NO-GRID RULE
 // (render.h's `hull`: what is painted stands where its arithmetic puts it),

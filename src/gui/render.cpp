@@ -1598,10 +1598,12 @@ static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
     // COVERS IT (architect 2026-10-12 for the text, the marker slowdown at
     // coarse zoom; 2026-10-13 for the box, the flag cache's solid fills
     // measuring 12.8 % of the CPU; exact by the no-grid rule, 2026-11-15):
-    // the box is the lane's own flat face (`lane_face`, colorSurface,
-    // gui_theme.h) — the one color of every pixel under the
-    // cues, which the lane's painter lays before this cache is blitted over
-    // it — so all a box would do is hide an earlier label's ink, and a
+    // the box is the lane's own flat face (`lane_face`,
+    // colorSurfaceContainerHighest, gui_theme.h) — the one color of every
+    // pixel under the cues, which the lane's painter lays before this cache
+    // is blitted over it; the cache itself is clear under the ink and its
+    // hover repaint clears to nothing (cue_pass_sync_hover), so no cue pixel
+    // carries a ground of its own — so all a box would do is hide an earlier label's ink, and a
     // label whose ink is laid only where it shows needs no box at all. The
     // VISIBLE INTERVALS of [a, b) less every later non-empty box
     // (cue_label_spans) are the whole of what this label shows: its text and
@@ -1615,7 +1617,7 @@ static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
     // translation). A long label before a short one keeps its interval past
     // the short one's end; a label with no interval paints nothing.
     //
-    // ONE CLIP FOR THE WHOLE PASS, THE LANE'S ROWS over the waveform's
+    // ONE CLIP FOR THE WHOLE PASS, THE FLAGS' STRIP'S ROWS over the waveform's
     // columns (the caller's columns, so the clip only gains its rows) — a
     // whole rectangle, the stamp's clip box: the labels' text and strikes
     // and the chips all stand under it, so no cue pixel leaves the lane's
@@ -1657,12 +1659,13 @@ static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
             FlagHitRect r;
             r.marker_index = c.index;
             r.key          = c.key;
-            // The label's box; each boundary its segment's box
-            // start, collapsing onto the box's right edge where the segment
+            // The label's box, on the cue's rows (cue_fill_top_px,
+            // cue_fill_h_px: the flags' strip's last 16 U); each boundary its
+            // segment's box start, collapsing onto the box's right edge where the segment
             // did not paint.
             FlagHitRect label;
             label.x = a;
-            label.y = static_cast<double>(lane.y);
+            label.y = static_cast<double>(lane.y + cue_fill_top_px());
             label.w = std::max(0.0, b - a);
             label.h = static_cast<double>(fill_h);
             const bool label_on =

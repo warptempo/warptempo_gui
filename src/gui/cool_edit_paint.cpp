@@ -282,6 +282,125 @@ void CoverageStampPass::triangle(double ax, double ay, double h,
     }
 }
 
+// THE ROUND BOX (the rule at the declaration, cool_edit_paint.h; the
+// arithmetic coverage_of_round_box's, coverage_stamp.h).
+void CoverageStampPass::round_box(double x0, double y0, double x1, double y1,
+                                  const RoundBoxRadii& radii,
+                                  StampTone tone) {
+    if (x1 <= x0 || y1 <= y0) return;
+    const RoundBoxRadii r = round_box_radii_held(radii, x1 - x0, y1 - y0);
+    if (!direct_) {
+        // CAIRO'S ROAD: the same shape as a path — its four sides and each
+        // rounded corner's quarter arc — at cairo's default antialiasing.
+        constexpr double kPi = 3.14159265358979323846;
+        cairo_save(cr_);
+        cairo_set_antialias(cr_, CAIRO_ANTIALIAS_DEFAULT);
+        cairo_new_path(cr_);
+        cairo_move_to(cr_, x0 + r.top_left, y0);
+        cairo_line_to(cr_, x1 - r.top_right, y0);
+        if (r.top_right > 0.0)
+            cairo_arc(cr_, x1 - r.top_right, y0 + r.top_right, r.top_right,
+                      -kPi / 2.0, 0.0);
+        cairo_line_to(cr_, x1, y1 - r.bottom_right);
+        if (r.bottom_right > 0.0)
+            cairo_arc(cr_, x1 - r.bottom_right, y1 - r.bottom_right,
+                      r.bottom_right, 0.0, kPi / 2.0);
+        cairo_line_to(cr_, x0 + r.bottom_left, y1);
+        if (r.bottom_left > 0.0)
+            cairo_arc(cr_, x0 + r.bottom_left, y1 - r.bottom_left,
+                      r.bottom_left, kPi / 2.0, kPi);
+        cairo_line_to(cr_, x0, y0 + r.top_left);
+        if (r.top_left > 0.0)
+            cairo_arc(cr_, x0 + r.top_left, y0 + r.top_left, r.top_left, kPi,
+                      1.5 * kPi);
+        cairo_close_path(cr_);
+        set_tone_source(tone);
+        cairo_fill(cr_);
+        cairo_restore(cr_);
+        return;
+    }
+    // THE STAMP: the box in device px (the target's integral translation),
+    // the cells it touches its floor through its ceiling, cut to each clip
+    // box. ON EACH ROW the corners whose squares the row's band meets are
+    // found (a top corner's square holds the rows [y0, y0 + r), a bottom
+    // one's [y1 − r, y1]), and the columns those squares can reach — from
+    // the box's left edge through ceil(x0 + the left corners' larger radius),
+    // from floor(x1 − the right corners' larger radius) through the right
+    // edge — take coverage_of_round_box whole; every other pixel of the row
+    // has no notch part (its cell misses every corner's square), so its
+    // coverage is the rect's product, taken as rect() takes it: the whole
+    // columns of a row covered whole by a store, the rest by the blend.
+    const double dx0 = x0 + static_cast<double>(target_.dx);
+    const double dx1 = x1 + static_cast<double>(target_.dx);
+    const double dy0 = y0 + static_cast<double>(target_.dy);
+    const double dy1 = y1 + static_cast<double>(target_.dy);
+    const int bx0 = static_cast<int>(std::floor(dx0));
+    const int bx1 = static_cast<int>(std::ceil(dx1));
+    const int by0 = static_cast<int>(std::floor(dy0));
+    const int by1 = static_cast<int>(std::ceil(dy1));
+    const int fx0 = static_cast<int>(std::ceil(dx0));
+    const int fx1 = static_cast<int>(std::floor(dx1));
+    const uint32_t word = word_of(tone);
+    for (const GuiRect& c : target_.clip) {
+        const int cx0 = std::max(bx0, c.x);
+        const int cx1 = std::min(bx1, c.x + c.w);
+        const int cy0 = std::max(by0, c.y);
+        const int cy1 = std::min(by1, c.y + c.h);
+        if (cx1 <= cx0 || cy1 <= cy0) continue;
+        for (int yy = cy0; yy < cy1; ++yy) {
+            const double top = static_cast<double>(yy);
+            const double bot = top + 1.0;
+            // The corners whose squares this row's band meets: their radii,
+            // 0 where the corner is square or the band misses it.
+            const double tl = top < dy0 + r.top_left ? r.top_left : 0.0;
+            const double tr = top < dy0 + r.top_right ? r.top_right : 0.0;
+            const double br = bot > dy1 - r.bottom_right ? r.bottom_right : 0.0;
+            const double bl = bot > dy1 - r.bottom_left ? r.bottom_left : 0.0;
+            const double left_r  = std::max(tl, bl);
+            const double right_r = std::max(tr, br);
+            const int lend =
+                left_r > 0.0
+                    ? std::clamp(static_cast<int>(std::ceil(dx0 + left_r)),
+                                 cx0, cx1)
+                    : cx0;
+            const int rbeg0 =
+                right_r > 0.0
+                    ? std::clamp(static_cast<int>(std::floor(dx1 - right_r)),
+                                 cx0, cx1)
+                    : cx1;
+            const int rbeg = std::max(rbeg0, lend);
+            uint32_t* const row = reinterpret_cast<uint32_t*>(
+                target_.data + static_cast<std::size_t>(yy) * target_.stride);
+            for (int xx = cx0; xx < lend; ++xx)
+                stamp_pixel(row + xx, word,
+                            coverage_of_round_box(xx, yy, dx0, dy0, dx1, dy1,
+                                                  r));
+            // THE RECT'S COLUMNS [lend, rbeg): rect()'s row.
+            const double ay = coverage_of_span(yy, dy0, dy1);
+            if (ay >= 1.0) {
+                const int wx0 = std::clamp(fx0, lend, rbeg);
+                const int wx1 = std::clamp(fx1, wx0, rbeg);
+                for (int xx = lend; xx < wx0; ++xx)
+                    stamp_pixel(row + xx, word,
+                                coverage_of_span(xx, dx0, dx1) * ay);
+                std::fill(row + wx0, row + wx1, word);
+                for (int xx = wx1; xx < rbeg; ++xx)
+                    stamp_pixel(row + xx, word,
+                                coverage_of_span(xx, dx0, dx1) * ay);
+            } else {
+                for (int xx = lend; xx < rbeg; ++xx)
+                    stamp_pixel(row + xx, word,
+                                coverage_of_span(xx, dx0, dx1) * ay);
+            }
+            for (int xx = rbeg; xx < cx1; ++xx)
+                stamp_pixel(row + xx, word,
+                            coverage_of_round_box(xx, yy, dx0, dy0, dx1, dy1,
+                                                  r));
+        }
+        grow_dirty(GuiRect{cx0, cy0, cx1 - cx0, cy1 - cy0});
+    }
+}
+
 // THE CHIP (the rule at THE CUE'S CHIP, cool_edit_paint.h; the height
 // render.h's cue block, read at the pass's first chip): the one triangle of
 // height H with its apex at (x, yb), in the fill.

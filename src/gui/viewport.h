@@ -559,10 +559,10 @@ struct Viewport {
     // THE VIEWPORT'S LANES (ON SCREEN IS AS PAINTED): the rect runs, at the
     // surface's whole width, from its first row through the waveform's
     // bottom — the surface whole — and holds every lane that DRAWS the
-    // viewport, the zoom or the cursor: the trim lane (paint_trim, empty), the
-    // ruler (its ticks and digits, the cursor's head), the marker lane (the
-    // cues and their labels), the lane's foot line, and the canvas (the
-    // plate, the trim's scrim, the stems, the playheads, the overlays).
+    // viewport, the zoom or the cursor: the lane — the ruler's strip (its
+    // dots and digits, the cursor's head) and the flags' strip (the cues and
+    // their labels) — and the canvas (the plate, the trim's scrim, the stems,
+    // the playheads, the overlays).
     void invalidate_waveform_area();
     // THE PAINT-CLOCK KEEPERS' DAMAGE: ONE CELL OF THE WAVEFORM AREA, its
     // first, which changes no pixel and invites a frame (a frame is
@@ -641,10 +641,10 @@ struct Viewport {
     // render_hover_line, the rule): the triangle's box as last painted in
     // the ruler and its box at its new place, each the ruler head's painted
     // box (GuiPaintHandler::ruler_head_box: the head's painted reach round
-    // the place's column, cut to the waveform's columns, over the ruler's
-    // last cue_chip_h_px rows — 18 x 8 device px on the tablet) — united
+    // the place's column, cut to the waveform's columns, over the ruler
+    // strip's last cue_chip_h_px rows — 18 x 8 device px on the tablet) — united
     // where they touch, an empty side declaring nothing. THE RULER'S ROWS
-    // ALONE, nothing of the canvas, the marker lane or the trim lane: the
+    // ALONE, nothing of the canvas or the flags' strip: the
     // ruler's painter redraws under that clip alone (paint_ruler_row). A
     // SIBLING of invalidate_hover_line, not an extension of it: the line's
     // rect is the scanner's (scanner_invalidate_rect, the canvas's rows, its

@@ -1436,9 +1436,9 @@ enum class DoubleClickSurface {
 //       PendingMarkerPress arm, the editor opened or refused;
 //   (2) EmptyLane (on_button_press's empty marker-lane arm) — creates and
 //       returns ahead of arm_placement_press.
-// THE TRIM LANE HAS NO DOUBLE TAP (architect 2026-12-03: the trim shows as
-// the scrim alone and the lane above the ruler holds nothing to press;
-// FIT's long press frames the trim). Surfaces, and what each tap leaves:
+// THE TRIM HAS NO DOUBLE TAP (architect 2026-12-03: the trim shows as the
+// scrim alone and nothing of it stands in the lane; FIT's long press frames
+// the trim). Surfaces, and what each tap leaves:
 //   Marker     -> opens the ADDRESSED CELL'S EDITOR on the marker (target =
 //                 marker index) — EDIT's open (bare Return): the payload
 //                 editor on the flag box, a bound cell's editor on a bound
@@ -4821,7 +4821,7 @@ struct AppState {
     // paints every entry (2026-11-05). `marker_stems` is PAINT-ONLY, the
     // stems inert (architect 2026-08-12): its readers are the per-frame stem
     // painter's geometry
-    // (GuiPaintHandler::standing_stem_spans, both halves of the stem) and
+    // (GuiPaintHandler::standing_stem_spans) and
     // the coincident-lines test the playhead's line and the lead-in ring ask
     // (stem_stands_at, architect 2026-11-14); the pointer never reads it,
     // and only `flag_hit_rects` answers clicks.
@@ -8382,23 +8382,24 @@ GuiRect top_strip_area(const AppState& a);
 // (Every lane rect comes from ONE file-local helper in main.cpp,
 // strip_row_rect, whose layout contract stands at its definition; the named
 // lane accessors below delegate to it, and no lane index leaves that file.)
-// THE THREE LANES OVER THE CANVAS — the trim lane, the ruler and the marker
-// lane (top_marker_row_area below).
-GuiRect top_trim_row_area(const AppState& a);
+// THE LANE OVER THE CANVAS IS TWO STRIPS (architect 2026-12-03; render.h's
+// THE SURFACE IS THE CANVAS COLUMN) — the ruler's on top, the flags' (the
+// marker lane, top_marker_row_area below) on its foot; top_strip_area above
+// is the two together.
 GuiRect top_ruler_row_area(const AppState& a);
-// THE TWO LANES ARE SEPARATE INPUT SURFACES, and they answer differently: the
-// TRIM LANE takes no press at all (architect 2026-12-03: the trim shows as
-// the scrim and is set by the sweep), while the RULER
-// is a PLACEMENT LANE (2026-09-25; the PLACEMENT LANES block,
+// THE TWO STRIPS ARE SEPARATE INPUT SURFACES, and they answer differently:
+// the RULER is a PLACEMENT LANE (2026-09-25; the PLACEMENT LANES block,
 // input_pointer.cpp) — a plain press arms the placement pending
 // (arm_placement_press), a motionless click places the playhead, every drag
-// does nothing and a ctrl press is a consumed nothing (the placement lanes
-// lie off the pan zone, ScrollDragState's head drag).
+// but the playhead head's does nothing and a ctrl press is a consumed
+// nothing (the placement lanes lie off the pan zone, ScrollDragState's head
+// drag) — while the MARKER LANE takes a cue's press, and off a cue the same
+// placement and the empty lane's double tap.
 GuiRect top_marker_row_area(const AppState& a);
-// THE PRESS RECTS OF THE TWO PRESSABLE LANES — each lane's rows on the
-// waveform area's columns, the panel's whole width (the rule at their
-// definitions, main.cpp). Every press gate on these lanes
-// reads these; paint and damage read the lane rects above.
+// THE PRESS RECTS OF THE TWO STRIPS — each strip's rows on the waveform
+// area's columns, the panel's whole width (the rule at their definitions,
+// main.cpp). Every press gate on these strips reads these; paint and damage
+// read the strip rects above.
 GuiRect ruler_press_area(const AppState& a);
 GuiRect marker_lane_press_area(const AppState& a);
 

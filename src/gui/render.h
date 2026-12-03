@@ -168,8 +168,8 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 // highlight's state layer (paint_sweep_highlight) and the trim's scrim
 // (paint_trim_scrim).
 // EVERY COLOR A PAINTER HANDS CAIRO is one of GuiPalette's fields through
-// the one accessor palette() (the text tones, the well's tones — the trim
-// lane, the ruler, its ticks, the marker lane — and the score's pane).
+// the one accessor palette() (the text tones, the lane's tones — its
+// ground, the ruler's digits and dots — and the score's pane).
 // EVERY MARK PLACED BY TIME stands at exact
 // coverage (THE COVERAGE STAMP, cool_edit_paint.h), and THE WAVEFORM
 // PLATE'S EDGE is
@@ -190,9 +190,9 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 // Display-P3 tag (measured 2026-11-29; tools/mockup/README.md).
 //
 // NO RELIEF (the flat look, architect 2026-11-01): no edge on the surface
-// is raised, sunken or two-toned. THE LANES' LINES are flat ONE-U lines
-// (hairline_px, below, the line rule of 2026-11-04) in `well_border` (THE
-// WELL'S EDGES).
+// is raised, sunken or two-toned, and NO LINE STANDS BETWEEN THE LANE AND
+// THE CANVAS (architect 2026-12-03: "No border lines, that's good"): their
+// two tones part them (THE LANE, below).
 //
 // THE MAPPING (architect 2026-10-03), field -> what it paints:
 //   THE PROGRAM'S the waveform's canvas (THE WAVEFORM, below; the plate's
@@ -219,10 +219,10 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 //                 (paint_sweep_highlight); and `trim_scrim`, the scrim
 //                 over the waveform outside the trim in target view
 //                 (paint_trim_scrim, architect 2026-12-03). THE ERASE'S
-//                 `face` is the row's body tone `body_face`; the trim lane
-//                 wears it alone.
+//                 `face` is the row's body tone `body_face`, the canvas's
+//                 ground, laid under the lane's and the canvas's own fills.
 // THE CANVAS RUNS THE SURFACE'S WHOLE WIDTH (architect 2026-11-19, edge to
-// edge; THE WELL'S EDGES): its two channels' bands meet with no line
+// edge; THE WELL'S COLUMNS): its two channels' bands meet with no line
 // between them (NO HORIZONTAL LINE ON THE WAVEFORM, below), its edges the
 // surface's columns.
 //
@@ -260,11 +260,9 @@ struct GuiPalette {
     GuiColor body_face;       // THE BODY TONE (`face` below is this tone)
     GuiColor sidebar_text;    // the marker labels' ink
     GuiColor text_dim;        // a disabled marker's label
-    GuiColor ruler_face;      // the ruler
-    GuiColor ruler_tick;      // the ruler's ticks
+    GuiColor ruler_dot;       // the ruler's dots
     GuiColor ruler_text;      // the ruler's digits
-    GuiColor lane_face;       // the marker lane
-    GuiColor well_border;     // THE WELL'S LINES (paint_well_frame_rows)
+    GuiColor lane_face;       // THE LANE'S GROUND, both its strips
     GuiColor score_pane_face; // the score viewer's pane, the page's mat
     // THE PROGRAM'S OWN ELEMENTS — THE PALETTE (palette_file.h's rule). The
     // plate's ink is no field: the plate takes the row's word
@@ -322,56 +320,50 @@ const GuiThemeTones& canvas_tones();
 // (waveform_plate_ink).
 uint64_t palette_generation();
 
-// -- THE CANVAS COLUMN: THE TRIM LANE, THE RULER, THE PLAYHEAD ------------------
+// -- THE CANVAS COLUMN: THE LANE, THE RULER, THE PLAYHEAD -----------------------
 //
-// THE WELL — THE CANVAS COLUMN, COOL EDIT'S GRAMMAR IN A FLAT LOOK
-// (architect 2026-10-09, the program is Cool Edit; 2026-11-01, "THE MAIN
-// PAGE IS SETTLED", the text tones 2026-11-02, and the text round's
-// lengths 2026-11-03; the lanes' numbers 2026-11-19): THE TRIM LANE, THE
-// RULER FLIPPED and THE MARKER LANE OF CUES from the surface's first row
-// (THE SURFACE IS THE CANVAS COLUMN, below), THE CANVAS under them (THE WAVEFORM block's canvas paragraph) — FLAT REGIONS,
-// NO RING, NO SHADOW, PARTED BY LINES of one U in `well_border` (architect
-// 2026-11-17; THE WELL'S EDGES at the well-edge accessors below;
-// materials.h's THE WELL, every tone's owner), EDGE TO EDGE (architect
-// 2026-11-19: no side margin): THE LANES, THEIR LINES AND THE CANVAS STAND ON THE
-// SURFACE'S COLUMNS, 0 .. 2303 on the tablet's 2304 — the waveform area every
-// painter and hit test reads (THE EDGE RULE at well_columns below). Every
-// line in the well is ONE U, rounded at the
-// element (hairline_px, the line rule; architect 2026-11-04, the unit; one
-// U = 2 device px on the tablet at 200 %; the ruler's ticks and the
-// lead-in ring the same U; the waveform's vertical
-// lines 4 U, waveform_line_px). THE SURFACE'S ROWS ON THE
-// TABLET (200 %; main.cpp's lane table the record): the trough 0 .. 23,
-// rows 24 .. 25 its line, the ruler 26 .. 57, rows 58 .. 59 its line, the
-// marker lane 60 .. 91, rows 92 .. 93 its line, the canvas 94 to the
-// surface's last row (architect: "waveform height ok to take from"; "it's
-// okay if it takes away from the waveform height", 2026-11-18).
+// THE CANVAS COLUMN, ONE LANE OVER THE CANVAS (architect 2026-12-03, on the
+// full-page mocks: one lane of 48 dp above the waveform, "Yes, that's a good
+// use of space"): THE LANE from the surface's first row — THE RULER'S
+// STRIP on top, THE FLAGS' STRIP on its foot (THE SURFACE IS THE CANVAS
+// COLUMN, below) — and THE CANVAS under it (THE WAVEFORM block's canvas
+// paragraph); FLAT REGIONS, NO RING, NO SHADOW, AND NO LINE IN OR UNDER THE
+// LANE: THE LANE IS SET OFF FROM THE CANVAS BY ITS TONE ALONE (architect 2026-12-03: "No border lines, that's good"; the spec,
+// Elevation, Applying elevation, read: "By default, Material 3's surfaces use
+// tonal difference to indicate separation"): the lane wears THE ICON ROWS'
+// TONE, the palette's `lane_face` (colorSurfaceContainerHighest, the
+// chrome's ground, Theme.Warptempo's window), the canvas its own ground
+// (colorSurface; gui_theme.h's canvas_tones_from_scheme, materials.h's THE
+// WELL), EDGE TO EDGE (architect 2026-11-19: no side margin): THE LANE AND
+// THE CANVAS STAND ON THE SURFACE'S COLUMNS, 0 .. 2303 on the tablet's 2304
+// — the waveform area every painter and hit test reads (THE EDGE RULE at
+// well_columns below). The canvas's lines are the waveform's vertical
+// 4 U (waveform_line_px) and the lead-in ring's one-U sides (hairline_px);
+// no line crosses the lane or parts it from the canvas. THE SURFACE'S ROWS
+// ON THE TABLET (200 %; main.cpp's lane table the record): the ruler's strip 0 .. 39, the flags' strip 40 .. 95,
+// the canvas 96 to the surface's last row (architect: "waveform height ok to
+// take from"; "it's okay if it takes away from the waveform height",
+// 2026-11-18).
 //
-// THE TRIM LANE IS EMPTY (architect 2026-12-03: "Perhaps just the scrim
-// itself would be enough. Yes, that seems to be the material way. The
-// minimum amount needed, plus some style"): on the surface's first rows,
-// THE TROUGH (trim_trough_h_px, 12 U, 24 device rows at 200 %) in the
-// lane's own ground (the palette's `face`, colorSurface) with nothing in
-// it, then the well's line under it, across the surface's width
-// (paint_trim). THE TRIM SHOWS AS MATERIAL'S SCRIM over the waveform
-// outside it, in target view alone (paint_trim_scrim, paint_handler.cpp),
-// and is set by the TRIM lamp's sweep, the trim presets and Reset Trim; no
-// press, no hover and no double tap answers on the lane.
+// THE TRIM SHOWS AS MATERIAL'S SCRIM over the waveform outside it, in
+// target view alone (architect 2026-12-03: "Perhaps just the scrim itself
+// would be enough. Yes, that seems to be the material way. The minimum
+// amount needed, plus some style"; paint_trim_scrim, paint_handler.cpp), and
+// is set by the TRIM lamp's sweep, the trim presets and Reset Trim; nothing
+// of it stands in the lane.
 //
-// THE RULER IS COOL EDIT'S, FLIPPED (paint_ruler_row):
-// FLAT `ruler_face`, THE CANVAS'S TONE (architect 2026-11-17) directly
-// under the trough's line, on the waveform area's columns, NO LINE OF ITS
-// OWN ON ITS TOP; THE TICKS `ruler_tick`, ONE U WIDE (hairline_px,
-// 2026-11-04), EACH CENTERED ON ITS OWN EXACT TIME'S
-// PLACE at its exact coverage (architect 2026-11-14; the line rule,
-// waveform_line_span), STANDING ON THE
-// RULER'S FOOT, the major 2 U and the minor 1 U (4 and 2 device rows at
-// 200 %, scaled_px), overlaying its bottom pad, NO SHADOW; THE DIGITS the
-// ruler face (GuiFace::Small, the system's face at Material's Label Small,
-// gui_font.h's kGuiFaceRoles) in `ruler_text` (colorOnSurfaceVariant, Material's
-// lower-emphasis content on surface; gui_theme.h), bare, ON THE
-// LINE-BOX BASELINE (ruler_baseline_px, the ruler block below); then THE
-// WELL'S LINE, one U, the ruler lane's last (ruler_lane_h_px).
+// THE RULER, IN THE LANE'S TOP STRIP (paint_ruler_row; architect
+// 2026-12-03): THE NUMBERS, the digits of the ruler face (GuiFace::Small,
+// the system's face at Material's Label Small, gui_font.h's kGuiFaceRoles)
+// in `ruler_text` (colorOnSurfaceVariant, Material's lower-emphasis content;
+// gui_theme.h), bare, centered on each major's exact place, ON THE LINE-BOX
+// BASELINE (ruler_baseline_px, the ruler block below); and BETWEEN THEM THE
+// SLIDER'S STOP DOTS, one at each minor's exact place, round, 4 U, in
+// `ruler_dot` (colorOutline), their centers on the strip's center row, none
+// at a major and none within the clearance of a number (kRulerDotU,
+// kRulerDotClearU, the ruler block below); the numbers are the majors and
+// the dots the minors ("It really just depends on what material would do").
+// Nothing of the ruler stands on the lane's foot.
 
 // THE PLAYHEAD IS COOL EDIT'S CURSOR (architect 2026-10-09):
 // ITS HEAD the cue's chip, THE SAME DRAWING (architect 2026-11-04,
@@ -381,9 +373,9 @@ uint64_t palette_generation();
 // NO OUTLINE (2026-11-19; 16 x 8 at 200 %), the whole triangle
 // THE PALETTE'S `playhead_head` (THE PLAYHEAD WEARS ITS TWO COLORS,
 // below), NO SHADOW
-// (2026-11-02), ON THE RULER'S LAST cue_chip_h_px DEVICE ROWS, its apex on
-// the bottom
-// edge of the ruler's foot row over the ticks' feet — it covers what stands
+// (2026-11-02), ON THE RULER STRIP'S LAST cue_chip_h_px DEVICE ROWS, its
+// apex on the bottom edge of the strip's foot row, over the digits and the
+// dots — it covers what stands
 // under it (2026-10-09 ~21:00), the digits included where it stands under a
 // label (ACCEPTED, architect 2026-11-04: "timestamp not really important
 // for fine tune, just ballpark") (paint_ruler_row; its painted reach the
@@ -399,11 +391,10 @@ uint64_t palette_generation();
 // over the canvas, blended over them by its coverage on the pixels its
 // edges cross (architect 2026-11-04, after the measured cost of a fading
 // line; render_playhead; paint_playheads); nothing of it is
-// damaged at rest. Across the trim lane (architect 2026-10-09 ~14:30, "no
-// dots on the trim bar"), the marker lane and the well's line under it it
-// draws nothing. IT MAY STAND ON A MARKER — NO SNAP, NO AVOIDANCE
+// damaged at rest. Across the flags' strip it draws nothing. IT MAY STAND
+// ON A MARKER — NO SNAP, NO AVOIDANCE
 // (architect 2026-10-09): the head and a cue's chip stand in different
-// lanes, and ON A SELECTED MARKER, enabled or disabled, the marker's
+// strips, and ON A SELECTED MARKER, enabled or disabled, the marker's
 // `cue_outline` stem
 // stands in the line's place (the paint order playhead, stems, scanner; THE
 // MARKER LANE's selection stem, below; the line under a stem on its own
@@ -414,7 +405,7 @@ uint64_t palette_generation();
 // THE HEAD IS GRABBED AND DRAGGED, as Cool Edit's is (architect 2026-10-09
 // ~17:40): its HIT is the head at its exact place, the chip's hit extent
 // (cue_chip_hit_left_px, cut to the waveform's columns) over its device
-// rows of the ruler's, real edges tested with the pointer's real place
+// rows of the ruler strip's, real edges tested with the pointer's real place
 // (architect 2026-11-15, the no-grid arc), the painted head within a px
 // of it and no box beyond — published by paint_ruler_row
 // (AppState::playhead_head_hit) and read by point_on_playhead_head
@@ -450,8 +441,9 @@ uint64_t palette_generation();
 // -- THE MARKER LANE: COOL EDIT'S CUES ---------------------------------------------
 //
 // THE FLAG IS COOL EDIT'S CUE (architect 2026-10-09; the lengths program_spec.h's,
-// the drawing render_flag_boxes_impl's): on the lane's FLAT `lane_face`
-// (materials.h),
+// the drawing render_flag_boxes_impl's): IN THE FLAGS' STRIP, the lane's
+// foot, on the lane's FLAT `lane_face` (materials.h), THE CUE'S ROWS its last
+// 16 U (cue_fill_h_px; the strip's rows above them empty lane),
 // THE CHIP — COOL EDIT'S TRIANGLE, NO OUTLINE (architect 2026-11-19: "the
 // smaller version without the outline"), A SMOOTH-EDGED TRIANGLE AT THE
 // MARKER'S EXACT PLACE (architect 2026-11-14: "I think the chips should
@@ -460,8 +452,8 @@ uint64_t palette_generation();
 // its lengths: its rows scaled, cue_triangle_rows, 4 U, 8 at 200 %, 4 at
 // 100 %; Cool Edit's own 9 by 5): the triangle of the nominal rows (16 x 8
 // at 200 %), on the lane's last rows, its apex ON THE STEM'S CENTER on the
-// bottom edge of the lane's last row, directly above the well's line
-// under the lane, NO SHADOW (2026-11-02);
+// bottom edge of the lane's last row, directly above the canvas, NO SHADOW
+// (2026-11-02);
 // THE LABEL — the marker's one label, in `sidebar_text` (colorOnSurface; an
 // inert label `text_dim`; architect 2026-11-19; resolve_flag_face's
 // table), NO SHADOW (2026-11-02), in
@@ -473,9 +465,9 @@ uint64_t palette_generation();
 // lead, a real x (architect 2026-11-15, the no-grid arc: "looks better
 // because it just feels more cohesive now. The whole thing is just one
 // unit"; show_cue_label's head, paint_cues) — ON
-// THE LANE'S ONE BASELINE
-// at rest and in the editor (cue_baseline_px, the line-box rule at
-// marker_lane_h_px: the face's own line box centered in the lane's 16 U) —
+// THE CUES' ONE BASELINE
+// (cue_baseline_px, the line-box rule at cue_fill_h_px: the face's own line
+// box centered in the cue's 16 U rows) —
 // `show_cue_label`,
 // render.cpp,
 // the one painter of every label look on the face; and THE STEM, ON EVERY
@@ -484,10 +476,8 @@ uint64_t palette_generation();
 // 2026-12-03), centered on
 // the marker's frame at its exact place (architect 2026-11-14, the
 // line rule at waveform_line_span),
-// FROM THE CHIP'S APEX ROW (the
-// lane's last) through the well's line under the lane down the canvas's
-// whole height (waveform_line_px;
-// paint_marker_stems and its head segment, paint_marker_stem_heads;
+// FROM THE CHIP'S APEX, THE LANE'S FOOT AND THE CANVAS'S TOP EDGE, down
+// the canvas's whole height (waveform_line_px; paint_marker_stems;
 // architect 2026-11-04, "3 yes"): THE SELECTION STEM (architect
 // 2026-11-05). NO OTHER STEM (any other "dropped, along with the rest of
 // cool edit stuff except a few details like the triangle playhead"). No box
@@ -542,9 +532,9 @@ uint64_t palette_generation();
 // labels paint LEFT TO RIGHT, each OWNING AN OPAQUE BOX of the lane's own
 // `lane_face` from ITS OWN
 // CHIP'S LEFT HIT EDGE (the cue's exact place less cue_chip_hit_left_px) to
-// one fill pad past its last segment's text, on THE WHOLE LANE'S ROWS (the
-// press target's rows, so the label is one geometry at rest and selected,
-// 2026-10-09 ~21:00), so
+// one fill pad past its last segment's text, on THE CUE'S WHOLE ROWS
+// (cue_fill_h_px; the press target's rows, so the label is one geometry at
+// rest and selected, 2026-10-09 ~21:00), so
 // a later cue hides an earlier label's text only across its own
 // chip-to-end extent and an earlier long label's text resumes past a
 // short later one — THE BOX'S EDGES REAL, the earlier text cut on them at
@@ -566,8 +556,7 @@ uint64_t palette_generation();
 //   SELECTED  a member of the selection set, enabled or disabled: its own
 //             chip as at rest (the `cue_fill` fill, or the disabled grey), and A SOLID
 //             4-U `cue_outline` STEM at its exact place, under the
-//             chip's apex, FROM THE CHIP'S APEX
-//             ROW (the lane's last) THROUGH THE LINE UNDER THE LANE
+//             chip's apex, FROM THE CHIP'S APEX, THE LANE'S FOOT,
 //             TO THE CANVAS'S LAST ROW (2026-11-04: no gap under
 //             the apex), whether or not the playhead stands on it (architect
 //             2026-11-05; MarkerStem, paint_marker_stems — THE RESOLVER
@@ -580,7 +569,7 @@ uint64_t palette_generation();
 //             playhead.
 //             THE LABEL CHANGES NOTHING: it paints as at rest, no fill, its
 //             box the resting one. THE PRESS TARGET STAYS
-//             THE WHOLE LANE (architect 2026-10-09 ~21:00, "the text box
+//             THE CUE'S WHOLE ROWS (architect 2026-10-09 ~21:00, "the text box
 //             should take up the whole marker lane … right now it's too
 //             small to click"): the box is geometry, not paint (an open
 //             editor is the chrome's: EDITING, below). A history item is
@@ -663,7 +652,7 @@ uint64_t palette_generation();
 //
 // THE CANVAS IS COOL EDIT'S (architect 2026-10-09):
 // THE WAVEFORM AREA IS THE CANVAS'S INTERIOR AND THE WELL'S COLUMNS (the
-// well's paragraph above; waveform_area, main.cpp; architect 2026-11-03), so
+// canvas-column paragraph above; waveform_area, main.cpp; architect 2026-11-03), so
 // every column mapping, hit test and damage box reads the interior and the
 // canvas reads the well's whole width with the ground directly beside it.
 // THE ORDER, bottom to top: UNDER THE WAVEFORM, render_canvas's
@@ -918,14 +907,15 @@ constexpr int kMinWindowHeightPx = 480;
 // THE LINE RULE (architect 2026-11-04, the unit): THE HAIRLINE IS ONE U,
 // ROUNDED AT THE ELEMENT, FLOORED AT ONE DEVICE PX — 2 on the tablet at
 // 200 %, 1 at 100 % — the chokepoint beside scaled_px for every one-U LINE
-// the canvas column draws: THE WELL'S LINES (the lines under the trough,
-// the ruler and the marker lane; THE WELL'S EDGES below), the ruler's
-// ticks and the lead-in ring's four sides. THE
+// the canvas column draws: the lead-in ring's four sides. THE
 // WAVEFORM'S VERTICAL LINES — the playhead's line, the scanner, the hover
 // line, the zoom anchor's stem and a selected marker's stem — are FOUR U,
-// waveform_line_px below (architect 2026-12-03). The plate draws no line.
+// waveform_line_px below (architect 2026-12-03). The plate draws no line,
+// and no line crosses the lane or stands between it and the canvas
+// (architect 2026-12-03; THE CANVAS COLUMN's paragraph above).
 // Everything else keeps scaled_px, AREAS:
-// the lanes' heights, the flags' triangles and the cue boxes.
+// the lane's strips, the ruler's dots, the flags' triangles and the cue
+// boxes.
 // A LINE PLACED BY TIME IS CENTERED ON ITS EXACT PLACE at each pixel's
 // exact coverage (architect 2026-11-14): on its frame, the pixel boundary
 // (architect 2026-11-06) — the rule's one statement at waveform_line_px
@@ -935,68 +925,30 @@ inline int hairline_px() { return scaled_px(1.0, 1); }
 // THE SURFACE IS THE CANVAS COLUMN (architect 2026-11-29, the port to real
 // Material 3 components: the chrome's two rows of keys are Material views
 // above and below it, MainPageSurface.java, and the window's surface holds
-// what C++ paints): THE WELL'S LANES — the TRIM lane, the RULER lane, the
-// MARKER lane and THE LINE UNDER IT — stacked in that order FROM THE
-// SURFACE'S FIRST ROW (main.cpp's lane table), the last one's bottom edge
-// the waveform's top with no gap, THE WAVEFORM taking every row under them
-// to the surface's foot (the palette block's well paragraph owns the look;
-// every length is derived here at the element: scaled_px for a length
-// authored in U, hairline_px for a line — one U, rounded at the element
-// (architect 2026-11-04, the unit) — the faces' own metrics for the text's
-// bands). IN U FROM THE SURFACE'S TOP, the device rows the tablet's at
-// 200 %:
-//   THE TRIM   THE TROUGH and the line under it (trim_lane_h_px): U 0..11
-//              and U 12, 13 U, device rows 0..23 and 24..25.
-//   THE RULER  the ruler (ruler_h_px: kRulerU, the digits' line box
-//              centered in it; the ticks overlay its foot) and its line
-//              (ruler_lane_h_px): U 13..28 and U 29, device rows 26..57 and
-//              58..59.
-//   THE MARKER 16 U (marker_lane_h_px: the label's line box centered in
-//              it, the line-box rule): U 30..45, device rows
-//              60..91; the cue's chip its last rows (cue_chip_h_px, 8).
-//   THE LINE   the line between the lane and the canvas, one hairline
-//              (lane_foot_line_h_px, below): U 46, device rows 92..93.
-//   THE CANVAS the waveform, from U 47 (device row 94) to the surface's
+// what C++ paints; ONE LANE, architect 2026-12-03): THE LANE — THE RULER'S
+// STRIP over THE FLAGS' STRIP, no row between or around them — FROM THE
+// SURFACE'S FIRST ROW (main.cpp's lane table), its foot the waveform's top
+// with no gap, THE WAVEFORM taking every row under it to the surface's foot
+// (the palette block's canvas-column paragraph owns the look; every length
+// is derived here at the element through scaled_px — the faces' own metrics
+// for the text's line boxes). IN U FROM THE SURFACE'S TOP, the device rows
+// the tablet's at 200 %:
+//   THE RULER'S STRIP  20 U (ruler_h_px: kRulerU, the digits' line box
+//              and the dots centered in it, the playhead's head on its
+//              last rows): U 0..19, device rows 0..39.
+//   THE FLAGS' STRIP   the marker lane of the code's names (top_marker_row_area),
+//              28 U (marker_lane_h_px: kMarkerLaneU, the cues on
+//              its last 16 U, cue_fill_h_px): U 20..47, device rows
+//              40..95; the cue's chip its last rows (cue_chip_h_px, 8).
+//   THE CANVAS the waveform, from U 48 (device row 96) to the surface's
 //              foot.
-// Every one-U line of the well is `well_border` (THE WELL'S EDGES, below;
-// architect 2026-11-17), across the surface's whole width, the
-// lanes' own fills on the same columns (edge to edge, 2026-11-19). NO LINE
-// STANDS ON THE SURFACE'S FIRST ROW OR ITS LAST: the column's outer edges
-// are the chrome's rows'.
+// 48 U above the waveform (architect 2026-12-03: "Yes, that's a good use of
+// space"). The lane wears one tone, `lane_face`, across the surface's
+// whole width (edge to edge, 2026-11-19), and NO LINE STANDS ON THE
+// SURFACE'S FIRST ROW, ITS LAST, OR BETWEEN THE LANE AND THE CANVAS: the
+// column's outer edges are the chrome's rows', and the lane's own foot is
+// the tone's edge.
 //
-// THE TRIM LANE (architect 2026-12-03: empty, THE TRIM LANE IS EMPTY
-// above): THE TROUGH 12 U, kTrimTroughU (24 device rows on the tablet at
-// 200 %, 12 at 100 %, floor 1), the lane's ground, and the well's line
-// under it: 13 U, 26 device rows on the tablet, the surface's first.
-inline constexpr double kTrimTroughU = 12.0;
-inline int trim_trough_h_px() {
-    return scaled_px(kTrimTroughU, 1);
-}
-inline int trim_lane_h_px() {
-    return trim_trough_h_px() + hairline_px();
-}
-// THE RULER'S TICKS (architect 2026-11-01; the major 2026-11-03; the width
-// one U, the unit, 2026-11-04): ONE U
-// WIDE — hairline_px, the line rule's, 2 device px on the tablet at
-// 200 %, 1 at 100 % — CENTERED ON THE TICK'S OWN EXACT TIME'S PLACE
-// (architect 2026-11-14; waveform_line_span's rule, RulerComb's
-// tick_frames), THE MAJOR 2 U (architect 2026-11-19: "You can make the major 2W. Or you could just have it sit underneath the
-// text") and the minor 1 U tall, 4 and 2 device rows on the tablet
-// (scaled_px, each floored at one row). THEY OVERLAY THE RULER'S FOOT AND ADD
-// NO HEIGHT (architect 2026-11-03: "the ticks can be adjusted later — they
-// don't change height of anything else"): they rise from the ruler's foot
-// whatever the digits' baseline is (ruler_baseline_px, the face's own line
-// box centered in the 16 U): the two are laid independently, and the ticks
-// cross the digits' ink only where the system's font scale brings that
-// baseline down into the ticks' rows.
-inline constexpr double kRulerMajorTickRowsU = 2.0;
-inline constexpr double kRulerMinorTickRowsU = 1.0;
-inline int ruler_major_tick_h_px() {
-    return scaled_px(kRulerMajorTickRowsU, 1);
-}
-inline int ruler_minor_tick_h_px() {
-    return scaled_px(kRulerMinorTickRowsU, 1);
-}
 // THE LINE-BOX RULE (architect 2026-11-19, what the approved pictures
 // show): in a box `box_w` U tall standing at
 // `box_y`, THE FACE'S LINE BOX (gui_font_line_box_u: its ascent and descent
@@ -1009,18 +961,15 @@ inline int ruler_minor_tick_h_px() {
 // device row. Its readers: the ruler's digits
 // (ruler_baseline_px) and the cues' labels (cue_baseline_px).
 double line_box_baseline(const GuiFont& font, double box_y, int box_w);
-// THE RULER, kRulerU = 16 U, AN AUTHORED HEIGHT (architect 2026-11-19: "the
-// markers lane looks like, if this was being designed by whoever designed
-// Arc, it would be smaller in height ... a tighter lane ... And perhaps for
-// the ruler as well ... Maybe the same height, then they both should shrink
-// in sync" — the ruler and the marker lane 16 U each): 16 U through
-// scaled_px, 32 device rows on the tablet at 200 %. Its digits are the
-// Small face (gui_font.h: the system's face at Material's Label Small).
-// THE BASELINE by the line-box rule
-// (line_box_baseline): the face's line box centered in the 16 U, the
-// baseline the ascent under its top. The ticks overlay the ruler's foot
-// (the ticks' block above), the playhead's head its last rows.
-inline constexpr double kRulerU = 16.0;
+// THE RULER'S STRIP, kRulerU = 20 U, AN AUTHORED HEIGHT (architect
+// 2026-12-03: the lane's two strips, the ruler's 20 dp on top): 40 device
+// rows on the tablet at 200 %. Its digits are the Small face (gui_font.h:
+// the system's face at Material's Label Small). THE BASELINE by the
+// line-box rule (line_box_baseline): the face's line box centered in the
+// 20 U, the baseline the ascent under its top. The dots stand on the
+// strip's center row (the dots' block below), the playhead's head on its
+// last rows.
+inline constexpr double kRulerU = 20.0;
 inline int ruler_baseline_px() {
     return static_cast<int>(line_box_baseline(gui_font(GuiFace::Small), 0.0,
                                               static_cast<int>(kRulerU)));
@@ -1028,8 +977,35 @@ inline int ruler_baseline_px() {
 inline int ruler_h_px() {
     return scaled_px(kRulerU, 1);
 }
-inline int ruler_lane_h_px() {
-    return ruler_h_px() + hairline_px();
+// THE RULER'S DOTS (architect 2026-12-03: the numbers are the majors, the
+// dots the minors, "It really just depends on what material would do"). A
+// BORROWING FROM MATERIAL'S SLIDER: its STOP INDICATORS, kRulerDotU = 4 U,
+// ONE SIZE, ROUND (the Sliders specs' tokens, read in the spec's pages in
+// hand: "Slider stop indicator size 4dp"; the library's
+// m3_comp_slider_stop_indicator_size, 4dp, and BaseSlider's stop paint,
+// stroke width that size with a round cap, read in Material Components
+// 1.14.0), here with no slider and no snap — the stops mark the ruler's
+// round times and select nothing (the spec says of stops "Avoid having too
+// many", which the ruler's pitch rule keeps: no two minors closer than
+// kRulerMinMinorPitchPx, paint_handler.cpp). 8 device px on the tablet at
+// 200 %, through scaled_px; THE DOT IS A DISC 4 U ACROSS, every corner's
+// radius half of it (CoverageStampPass::round_box), ITS CENTER AT ITS
+// MINOR'S EXACT PLACE ON THE STRIP'S CENTER ROW, at exact coverage, cut at
+// the canvas's columns as every mark is. NO DOT UNDER A NUMBER:
+// kRulerDotClearU = 6 U, the clearance a dot's whole disc keeps from every
+// number's run (its advance box), A BORROWING FROM THE SAME SLIDER: the
+// space it keeps either side of its handle ("Slider active handle leading
+// space 6dp" and "trailing space 6dp", the same tokens, read; the
+// library's m3_comp_slider_active_handle_leading_space, 6dp, its
+// thumbTrackGapSize) — a dot that would stand nearer is not drawn; and none
+// at a major, where the number stands.
+inline constexpr double kRulerDotU      = 4.0;
+inline constexpr double kRulerDotClearU = 6.0;
+inline int ruler_dot_px() {
+    return scaled_px(kRulerDotU, 1);
+}
+inline int ruler_dot_clear_px() {
+    return scaled_px(kRulerDotClearU, 1);
 }
 // THE CUE'S CHIP'S LENGTHS (architect 2026-11-14: the chip and the ruler's
 // head A SMOOTH-EDGED TRIANGLE AT EVERY POSITION, its apex exactly on the
@@ -1060,11 +1036,12 @@ inline int cue_triangle_rows() {
 // and the ruler's head's: THE NOMINAL ROWS ALONE (architect 2026-11-19,
 // above), cue_chip_h_exact_px, 8 on the tablet at 200 %, 4 at 100 %; its
 // sides at 45°. THE CHIP'S APEX STANDS ON THE BOTTOM EDGE OF THE LANE'S LAST
-// ROW, THE CHIP SITTING ON THE LANE'S FOOT — at 200 %, the surface's lane
-// rows 60 .. 91, its apex on the edge under row 91, its top edge 8 above
-// it, the chip's rows 84 .. 91. THE RULER'S HEAD IS THE SAME CHIP (architect
-// 2026-11-04, "4 accept overlap"), its apex on the bottom edge of the ruler's last row (200 %:
-// ruler rows 26 .. 57, the head's rows 50 .. 57), so its top can reach
+// ROW, THE CHIP SITTING ON THE LANE'S FOOT — at 200 %, the flags' strip's
+// rows 40 .. 95, its apex on the edge under row 95, its top edge 8 above
+// it, the chip's rows 88 .. 95. THE RULER'S HEAD IS THE SAME CHIP (architect
+// 2026-11-04, "4 accept overlap"), its apex on the bottom edge of the ruler
+// strip's last row (200 %: the strip's rows 0 .. 39, the head's rows
+// 32 .. 39), so its top can reach
 // into the ruler's digits where it stands under a label — ACCEPTED
 // ("timestamp not really important for fine tune, just ballpark"): it
 // paints over them as a chip paints over a label (paint_ruler_row).
@@ -1127,18 +1104,19 @@ inline int cue_label_lead_px() {
 inline int cue_fill_lead_px() {
     return cue_label_lead_px() - cue_fill_pad_px();
 }
-// THE MARKER LANE (architect 2026-11-19: "the markers lane looks like, if
-// this was being designed by whoever designed Arc, it would be smaller in
-// height ... a tighter lane"; the ruler and the lane "should shrink in
-// sync"): kMarkerLaneU, 16 U through scaled_px — 32 device rows on the
-// tablet at 200 % — the ruler's height (kRulerU), A STATED NUMBER. THE
-// LABEL'S BASELINE by the line-box rule (line_box_baseline): the Label
-// face's line box (gui_font.h: the system's face at Material's Label
-// Medium) centered in the 16 U, the baseline the ascent under its top
-// (cue_baseline_px). The chip's rows are the lane's bottom rows
-// (cue_above_chip_h_px the remainder above its hull: 32 − 8 = 24 on the
-// tablet).
-inline constexpr double kMarkerLaneU = 16.0;
+// THE FLAGS' STRIP, kMarkerLaneU = 28 U, AN AUTHORED HEIGHT (architect
+// 2026-12-03: the lane's two strips, the flags' 28 dp on the lane's foot):
+// 56 device rows on the tablet at 200 %. THE CUES STAND ON ITS LAST 16 U,
+// THE CUE'S ROWS (kCueRowsU, cue_fill_h_px: 32 device rows on the tablet),
+// the strip's rows above them empty lane: the chip on the strip's last rows
+// (cue_above_chip_h_px the remainder above its hull: 56 − 8 = 48 on the
+// tablet) and the label boxes on the cue's rows (cue_fill_top_px their top
+// under the strip's top, 24 device rows on the tablet). THE LABEL'S
+// BASELINE by the line-box rule (line_box_baseline): the Label face's line
+// box (gui_font.h: the system's face at Material's Label Medium) centered in
+// the cue's 16 U, the baseline the ascent under its top (cue_baseline_px).
+inline constexpr double kMarkerLaneU = 28.0;
+inline constexpr double kCueRowsU    = 16.0;
 inline int marker_lane_h_px() {
     return scaled_px(kMarkerLaneU, 1);
 }
@@ -1146,20 +1124,23 @@ inline int cue_above_chip_h_px() {
     return marker_lane_h_px() - cue_chip_h_px();
 }
 // THE LABEL BOX'S ROWS — the resting face box and the published press
-// target — under the marker
-// lane's top: THE WHOLE LANE (architect 2026-10-09 ~21:00, "the text box
+// target: THE CUE'S WHOLE ROWS (architect 2026-10-09 ~21:00, "the text box
 // should take up the whole marker lane … right now it's too small to
-// click"), the lane's own composite.
+// click"), 16 U on the strip's foot, cue_fill_top_px under the strip's top.
 inline int cue_fill_h_px() {
-    return marker_lane_h_px();
+    return scaled_px(kCueRowsU, 1);
 }
-// THE CUE LABEL'S BASELINE under the marker lane's top (the lane's rule
-// above): the line-box rule's, a whole U under the lane's top. Every label
-// segment — the resting label, the bound cells, the
-// history's two halves — rides it.
+inline int cue_fill_top_px() {
+    return marker_lane_h_px() - cue_fill_h_px();
+}
+// THE CUE LABEL'S BASELINE under the flags' strip's top (the strip's rule
+// above): the line-box rule's in the cue's rows, a whole U under their top.
+// Every label segment — the resting label, the bound cells, the history's
+// two halves — rides it.
 inline double cue_baseline_px() {
-    return line_box_baseline(gui_font(GuiFace::Label), 0.0,
-                             static_cast<int>(kMarkerLaneU));
+    return line_box_baseline(gui_font(GuiFace::Label),
+                             static_cast<double>(cue_fill_top_px()),
+                             static_cast<int>(kCueRowsU));
 }
 // THE CHIP'S TWO EXTENTS (architect 2026-11-14), H the chip's
 // height's whole hull (cue_chip_h_px) — the marker's chip
@@ -1202,33 +1183,11 @@ inline int cue_chip_hit_left_px() {
 inline int cue_chip_hit_right_px() {
     return cue_chip_h_px();
 }
-// THE WELL'S EDGES (architect 2026-11-19, EDGE TO EDGE): under the marker
-// lane THE LINE between the lane and the canvas is a lane of its own, the
-// stack's last, one hairline (lane_foot_line_h_px). ACROSS, THE WELL IS THE
-// SURFACE'S WHOLE WIDTH: no margin and no frame's side (his "the lanes,
-// their lines and the canvas run the panel's whole width"), so the waveform
-// area is x 0 .. the surface's last column.
-//
-// THE WELL'S LINES (the tone `well_border`, colorOutlineVariant, Material's
-// divider; gui_theme.h): ONE U, ACROSS
-// THE SURFACE'S WHOLE WIDTH — the trim lane's last row (under the trough),
-// the ruler lane's last row and the lane's foot line; none on the canvas
-// (NO HORIZONTAL LINE ON THE WAVEFORM). ONE PAINTER for its parts
-// within a band of rows, paint_well_frame_rows (paint_handler.cpp), called
-// by each painter that owns rows of the well — paint_trim (the trim lane),
-// paint_ruler_row (the ruler and marker lanes) and on_redraw for the foot
-// line — after its own fills, on every frame class: on a frame with no
-// audio loaded paint_trim and paint_ruler_row run their ground steps
-// alone, so the three upper lanes wear their own grounds, empty, under
-// their lines (architect 2026-11-21).
-inline int lane_foot_line_h_px() {
-    return hairline_px();
-}
-// The lane (main.cpp, beside the other lane accessors).
-GuiRect lane_foot_line_area(const AppState& a);
 // THE WELL'S COLUMNS (the one owner): its first column and one past its
-// last — THE SURFACE'S, edge to edge (architect 2026-11-19): 0 and 2304 on
-// the tablet. THE LANES, THEIR LINES AND THE CANVAS RUN THESE COLUMNS.
+// last — THE SURFACE'S, edge to edge (architect 2026-11-19: no margin and no
+// frame's side, "the lanes, their lines and the canvas run the panel's whole
+// width"): 0 and 2304 on the tablet. THE LANE AND THE CANVAS RUN THESE
+// COLUMNS, so the waveform area is x 0 .. the surface's last column.
 struct WellColumns {
     int x   = 0;   // the surface's first column (the waveform area's x)
     int end = 0;   // one past its last column (the area's x + w)
@@ -1262,12 +1221,10 @@ WellColumns well_columns(const AppState& a);
 // would like to commit to that as well, the full anti-aliasing"), each in
 // its own tone — the scanner and the resting cursor (render_playhead), the
 // waveform's hover line (render_hover_line), the zoom anchor's stem
-// (render_strip_anchor_stem) and the selection stems, both their halves
-// (paint_marker_stems on the canvas, paint_marker_stem_heads in the
-// lanes). THE ONE-U LINES ARE hairline_px's (the line rule above): the
-// lead-in ring's four sides (paint_phase_reset_overlay_ring) and, off the
-// canvas, THE RULER'S TICKS (paint_ruler_row, the same line rule on the
-// ruler's foot), each passing its width explicitly. THE
+// (render_strip_anchor_stem) and the selection stems (paint_marker_stems).
+// THE ONE-U LINES ARE hairline_px's (the line rule above): the lead-in
+// ring's four sides (paint_phase_reset_overlay_ring), passing its width
+// explicitly. THE
 // LINE RULE'S ONE STATEMENT (architect 2026-11-06, "I like your
 // suggestion"): A FRAME IS A PIXEL BOUNDARY, NOT
 // A PIXEL — device column c of the waveform area spans the lattice points
@@ -1354,7 +1311,7 @@ static_assert(kWaveformSubcells % 4 == 0,
 // full anti-aliasing"; "I would expect snapping nothing to integers and
 // leaving them rounding to yield decent results"): a vertical line of width
 // `t` (a waveform line's 4 U, waveform_line_px, or a one-U line's
-// hairline_px, the ring's side and the ruler's tick) whose frame stands at
+// hairline_px, the ring's side) whose frame stands at
 // the exact place `x` (displayed_x_at, warp_frame_map_view.h: device px
 // from the strip's left edge, the frame a pixel BOUNDARY) is THE REAL
 // INTERVAL [X − t / 2, X + t / 2] in window px, X = area_x + x — centered
@@ -1362,8 +1319,7 @@ static_assert(kWaveformSubcells % 4 == 0,
 // area_x + area_w] as a real interval, and its painter lays the line's
 // color on each pixel at the exact area of the pixel the interval covers:
 // the canvas's lines through the sink's blended rect
-// (GuiCanvasSink::blended_rect, canvas_sink.h), the ruler's ticks through
-// the coverage stamp (CoverageStampPass, cool_edit_paint.h). NOTHING IS
+// (GuiCanvasSink::blended_rect, canvas_sink.h). NOTHING IS
 // SNAPPED: a whole x at an even t (the tablet's 8 and 2) covers t / 2
 // columns either side of the frame's boundary, each whole; AT AN ODD t a whole x
 // covers its two end columns half each, the line centered on the frame's
@@ -1385,9 +1341,9 @@ static_assert(kWaveformSubcells % 4 == 0,
 // THE READERS: canvas_line (render.cpp — the cursor's line, the scanner,
 // the zoom anchor's stem, whose place is clamped into the strip), the
 // selection stems' two halves (GuiPaintHandler::standing_stem_spans) and
-// their producers' stash (stem_meets_waveform, render.cpp), the lead-in
-// ring's left side (paint_phase_reset_overlay_ring) and the ruler's ticks
-// (paint_ruler_row), the last two passing the one-U width. CULLS STAY
+// their producers' stash (stem_meets_waveform, render.cpp) and the lead-in
+// ring's left side (paint_phase_reset_overlay_ring), the last passing the
+// one-U width. CULLS STAY
 // CULLS, on whole columns, and each is wider than the line it could cut
 // (the flag iterator's, render_playhead's: the chip's reach, H + 1 device
 // px each side with H = scaled_px(4 U), the 4-U line's own rounded width,
@@ -1634,14 +1590,14 @@ struct FlagHitRect {
 // 2026-11-29) and NO HORIZONTAL LINE (architect 2026-12-03; THE WAVEFORM
 // block's canvas paragraph owns the order), the plate wearing its ink
 // alone (waveform_plate_ink). No ground stands round the area: the canvas
-// runs the surface's whole width (THE WELL'S EDGES). IT PAINTS THROUGH THE
+// runs the surface's whole width (THE WELL'S COLUMNS). IT PAINTS THROUGH THE
 // CANVAS SINK (2026-10-13, canvas_sink.h): the frame's draw list, the
 // backbuffer's interior cleared and the GPU drawing it.
 void render_background(cairo_t* cr, int x, int y, int w, int h);
 void render_canvas(GuiCanvasSink& sink, const GuiRect& area);
 
-// One cell rect in `c` — a lane's ground, the trough, a well's line
-// (set_palette_source; every surface is flat, materials.h).
+// One cell rect in `c` — a strip's ground (set_palette_source; every
+// surface is flat, materials.h).
 void paint_cell_rect(cairo_t* cr, const GuiRect& r, GuiColor c);
 // THE STRIKE'S BAR OVER ONE STRUCK RUN — THE ONE GEOMETRY (architect
 // 2026-10-26 ~15:10: "just the strike through on the text"): stock
@@ -1701,7 +1657,7 @@ bool direct_pixel_target(cairo_t* cr, DirectPixelTarget& out);
 // between them, the canvas's one ground under both, and EVERY ROW OF THE
 // AREA IS THE WAVEFORM'S TO EVERY GESTURE: it pans, taps and sweeps
 // (point_on_nav_surface, input_pointer.cpp). The canvas's rows are the
-// surface's less the lanes' (94 device rows on the tablet at 200 %;
+// surface's less the lane's (96 device rows on the tablet at 200 %;
 // main.cpp's lane table), the surface's own height the chrome's to decide.
 //
 // ONE CHANNEL'S BAND, area-local rows, THE ONE LAYOUT: the plate's
@@ -2800,11 +2756,11 @@ void render_playhead(GuiCanvasSink& sink,
 //     tap placing no playhead), over the ruler — THE PLAYHEAD'S TRIANGLE
 //     INCLUDED: a motionless tap on it places the playhead as any ruler tap
 //     does (the head drag only adds the drag), and the triangle has no hover
-//     of its own (architect 2026-11-21) — over the marker lane
+//     of its own (architect 2026-11-21) — over the flags' strip
 //     where no marker is hit; never over a marker (it hovers on its own
 //     terms, AppState::FaceFades' THE MARKER'S FACE — the walk's one hit,
-//     GuiInputHandler::plain_lane_press_at, answers both), the trim lane,
-//     or a point the press router refuses. WITH THE BARREL
+//     GuiInputHandler::plain_lane_press_at, answers both) or a point the
+//     press router refuses. WITH THE BARREL
 //     HELD, over the waveform alone, where a tip-down would anchor the zoom
 //     (pointer_barrel_held_'s one exception, input_handler.h), WITH NO
 //     TRIANGLE (the anchor's stem it previews has no head); once the zoom
@@ -2820,7 +2776,7 @@ void render_playhead(GuiCanvasSink& sink,
 //     the playhead), so its triangle stands over the whole waveform.
 //   WHERE THE TRIANGLE STANDS: wherever the line is a tap's THAT PLACES THE
 //     PLAYHEAD — the ruler (the playhead's triangle included), the empty
-//     marker lane and, on the main page, the waveform's upper half; not over
+//     flags' strip and, on the main page, the waveform's upper half; not over
 //     the main page's waveform's lower half (the press's own half test,
 //     waveform_lower_half above, architect 2026-11-24), not with the barrel
 //     held.
@@ -2837,10 +2793,10 @@ void render_playhead(GuiCanvasSink& sink,
 //     centered on its exact place `x` (device px from area.x), drawn wherever
 //     any of its real interval lies inside the strip and cut at both edges
 //     (waveform_line_span), at exact coverage, down THE CANVAS'S WHOLE
-//     HEIGHT and no line above it — not through the ruler or the marker
-//     lane. ITS TRIANGLE, THE PLAYHEAD'S HEAD'S OWN DRAWING (architect
-//     2026-11-21): the chip's triangle on the ruler's last
-//     cue_chip_h_px rows, its apex on the line's center on the ruler's foot,
+//     HEIGHT and no line above it — not through the lane. ITS TRIANGLE,
+//     THE PLAYHEAD'S HEAD'S OWN DRAWING (architect 2026-11-21): the chip's
+//     triangle on the ruler strip's last cue_chip_h_px rows, its apex on
+//     the line's center on the strip's foot,
 //     AT THE LINE'S EXACT PLACE — ONE PLACE for both
 //     (GuiPaintHandler::hover_triangle_x: the line's place where the line
 //     is a tap's that places the playhead) — in `hover_line`, flat, cut to
@@ -2858,7 +2814,7 @@ void render_playhead(GuiCanvasSink& sink,
 //     drawn where a later line of the same width stands on its exact x
 //     (THE COINCIDENT LINES, paint_playheads' paragraph): the playhead's
 //     line — the pen back over the place it just tapped — a selection stem,
-//     the running scanner. ITS TRIANGLE, IN THE RULER: over the ticks and
+//     the running scanner. ITS TRIANGLE, IN THE RULER: over the dots and
 //     digits and UNDER THE PLAYHEAD'S HEAD, painted immediately before it
 //     (paint_ruler_row), so where the two overlap the playhead's shows. A
 //     YIELDED LINE STILL HAS ITS TRIANGLE (the rule): at the playhead's own
@@ -2926,7 +2882,7 @@ void render_playhead(GuiCanvasSink& sink,
 //     beat (the cost accepted: architect 2026-11-21, "Cost is
 //     accepted"). Every edge that removes it (the leave, a contact, a veil,
 //     a load, a drag gone live, the zoom's seat, the
-//     pen onto a marker or the trim lane) damages its last painted
+//     pen onto a marker) damages its last painted
 //     cells and its triangle's the same way. THE OLD CELLS ARE AS PAINTED
 //     (AppState::HoverLine's `painted_x`, written by the painter at every
 //     list build; the triangle's `triangle_painted_x`, written by the
@@ -3089,7 +3045,8 @@ struct MarkerStem {
 // overlap rule at the palette block's marker-lane paragraph, every length
 // program_spec.h's): each marker's TRIANGLE with its apex on the marker's
 // pixel column on the lane's last rows, and its LABEL the label's lead
-// right of the column (cue_label_lead_px) on its box over the lane's whole height — the payload label
+// right of the column (cue_label_lead_px) on its box over the cue's whole rows
+// (cue_fill_h_px) — the payload label
 // (the warp payload's scale truncation at kMarkerFlagScaleGlyphs above) and,
 // where
 // they paint, its two bound cells as further segments — in the label face

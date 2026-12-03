@@ -161,10 +161,10 @@ void canvas_fling_offer(GuiPlatform& gui, const GuiFlingOffer& offer) {
 
 GuiRect canvas_scroll_rect(const AppState& app) {
     const GuiRect wf   = waveform_area(app);
-    const GuiRect trim = top_trim_row_area(app);
-    if (wf.w <= 0 || wf.h <= 0 || trim.y >= wf.y + wf.h)
+    const GuiRect lane = top_strip_area(app);
+    if (wf.w <= 0 || wf.h <= 0 || lane.y >= wf.y + wf.h)
         return GuiRect{0, 0, 0, 0};
-    return GuiRect{wf.x, trim.y, wf.w, wf.y + wf.h - trim.y};
+    return GuiRect{wf.x, lane.y, wf.w, wf.y + wf.h - lane.y};
 }
 
 bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
@@ -201,7 +201,7 @@ void GuiInputHandler::note_fling_offer(const GuiFlingOffer& offer) {
 // is not held, RecyclerView's canScrollHorizontally term, and the next
 // frame's step finishes it; but the picture under the contact is still
 // stretched, so the contact aims at nothing either. THOSE ROWS ARE THE WHOLE
-// CANVAS COLUMN, THE TRIM LANE AMONG THEM (canvas_scroll_rect): a caught
+// CANVAS COLUMN, THE LANE AMONG THEM (canvas_scroll_rect): a caught
 // press there acts on nothing, as a caught press on the ruler places no
 // playhead (the Material chrome's touches never
 // reach here at all). Nothing on screen changes at the catch, so it

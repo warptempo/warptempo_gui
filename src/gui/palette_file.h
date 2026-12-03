@@ -19,8 +19,8 @@
 // and gives no color.
 //
 // GuiPalette (render.h) holds the canvas column's tones in one struct — THE
-// LANES' AND THE LABELS' first (the body tone, the labels' two inks, the
-// ruler, the marker lane, the well's lines, the score's pane; materials.h's
+// LANE'S AND THE LABELS' first (the body tone, the labels' two inks, the
+// ruler's dots and digits, the lane's ground, the score's pane; materials.h's
 // head), THE PROGRAM'S after them (the canvas, the markers' chips,
 // hovers and stem, the playhead's head and stem, the hover line, the
 // scanner, the sweep highlight, the trim's scrim), and the erase's `face` —
@@ -31,7 +31,7 @@
 // A ROLE STANDS IFF A PAINTER READS IT (the plate's ink is no
 // GuiColor at all — the plate takes the row's word, waveform_plate_ink,
 // render.h). TWO ROLES MAY SHARE A TONE: a role is what it paints, not its
-// value (every ground is colorSurface). THE INERT MARKER (architect
+// value (the canvas's grounds are colorSurface). THE INERT MARKER (architect
 // 2026-10-10: "The arrow needs to be legible for me, but the text doesn't …
 // since it's disabled, it's inert"): its chip `inactive_cue`, its label and
 // strike bar the dim print `text_dim` (render.cpp's cue_label_ink,
@@ -50,15 +50,13 @@ struct GuiPaletteFill {
     uint32_t GuiThemeTones::* tone;
 };
 inline constexpr GuiPaletteFill kGuiPaletteFill[] = {
-    // THE LANES AND THE LABELS.
+    // THE LANE AND THE LABELS.
     {&GuiPalette::body_face,       &GuiThemeTones::body_face},
     {&GuiPalette::sidebar_text,    &GuiThemeTones::sidebar_text},
     {&GuiPalette::text_dim,        &GuiThemeTones::text_dim},
-    {&GuiPalette::ruler_face,      &GuiThemeTones::ruler_face},
-    {&GuiPalette::ruler_tick,      &GuiThemeTones::ruler_tick},
+    {&GuiPalette::ruler_dot,       &GuiThemeTones::ruler_dot},
     {&GuiPalette::ruler_text,      &GuiThemeTones::ruler_text},
     {&GuiPalette::lane_face,       &GuiThemeTones::lane_face},
-    {&GuiPalette::well_border,     &GuiThemeTones::well_border},
     {&GuiPalette::score_pane_face, &GuiThemeTones::score_pane_face},
     // THE PROGRAM.
     {&GuiPalette::waveform_canvas, &GuiThemeTones::waveform_canvas},

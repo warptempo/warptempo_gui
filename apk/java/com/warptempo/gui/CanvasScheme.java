@@ -34,10 +34,13 @@ final class CanvasScheme {
     // one owner): the native takes each color by its index there.
     private static final int[] ROLES = {
         com.google.android.material.R.attr.colorSurface,
+        // THE LANE'S GROUND (architect 2026-12-03: the lane wears the icon
+        // rows' tone): the role the window wears under the rows,
+        // res/values/themes.xml's Theme.Warptempo.
+        com.google.android.material.R.attr.colorSurfaceContainerHighest,
         com.google.android.material.R.attr.colorOnSurface,
         com.google.android.material.R.attr.colorOnSurfaceVariant,
         com.google.android.material.R.attr.colorOutline,
-        com.google.android.material.R.attr.colorOutlineVariant,
         com.google.android.material.R.attr.colorPrimary,
         com.google.android.material.R.attr.colorOnPrimary,
         com.google.android.material.R.attr.colorSecondary,

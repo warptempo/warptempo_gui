@@ -1,5 +1,6 @@
 #pragma once
 
+#include "coverage_stamp.h"   // RoundBoxRadii, the round box's corners
 #include "materials.h"   // StampTone, a stamp's tone
 #include "render.h"   // GuiRect, GuiColor, palette(), the program's accessors
 
@@ -10,9 +11,8 @@
 
 // THE PROGRAM'S PAINTERS (architect 2026-10-09, "chrome means chrome, the
 // program is Cool Edit"; program_spec.h's head): the cue's chip and the
-// coverage stamp (the well's regions — the trim lane, the ruler, the marker
-// lane — are painted by paint_trim, paint_ruler_row and the flag
-// pass). The lengths are program_spec.h's and render.h's (each a rounded
+// coverage stamp (the lane — its ground, the ruler's strip and the flags'
+// strip — is painted by paint_ruler_row and the flag pass). The lengths are program_spec.h's and render.h's (each a rounded
 // part); the colors the theme's color roles (the row of
 // canvas_tones_from_scheme, gui_theme.h) — the flat look's tones
 // (materials.h's THE WELL) and the palette's, every one read from palette(). THE PLAYHEAD'S OWN COLORS are the palette's
@@ -77,8 +77,8 @@ void paint_ce_cue_chip(cairo_t* cr, double x, double yb, StampTone fill);
 // their edges are REAL, and each is written STRAIGHT INTO THE CONTEXT'S
 // TARGET under its clip boxes — every pixel the shape touches takes the
 // shape's opaque word blended over the word it holds, at THE EXACT AREA of
-// the pixel the shape covers (coverage_stamp.h owns both arithmetics:
-// coverage_of_rect, blend_word). A pixel covered whole takes the word
+// the pixel the shape covers (coverage_stamp.h owns every arithmetic: each
+// shape's coverage and blend_word). A pixel covered whole takes the word
 // itself, so a shape on whole edges writes what a whole-cell fill writes.
 // NO CAIRO PATH PER MARK (architect 2026-11-14, "Agree to all decisions."):
 // the lanes repaint on every gesture frame with marks by the hundred, and a
@@ -86,7 +86,8 @@ void paint_ce_cue_chip(cairo_t* cr, double x, double yb, StampTone fill);
 // A PIXEL COVERED WHOLE TAKES THE WORD BY A STORE, THE SAME BYTES AS THE
 // BLEND'S (blend_word at a == 1 is the source word, its own identity), so
 // the stamp fills each row's whole-covered run — a rect's interior columns,
-// a triangle's between its two slanted edges — without the blend's
+// a triangle's between its two slanted edges, a round box's rows between
+// its corner bands and its columns between its arcs — without the blend's
 // arithmetic, and blends only the pixels an edge crosses; a pixel the shape
 // does not reach is not touched (the blend at a == 0 is the target's word).
 // WHAT A PASS READS ONCE (the same bytes by construction: each is a pure
@@ -110,11 +111,13 @@ void paint_ce_cue_chip(cairo_t* cr, double x, double yb, StampTone fill);
 // cairo's own coverage steps, NOT BYTE-IDENTICAL to the stamp on a pixel an
 // edge crosses (identical on whole edges). The road's conditions are
 // render.h's THE DIRECT ROAD.
-// THE SHAPES: a rect with real edges — the selection stem's head segment
-// (GuiPaintHandler::paint_marker_stem_heads) and the ruler's ticks
-// (paint_ruler_row); the
-// down-pointing 45° triangle; and THE CHIP, one of them (THE CUE'S CHIP
-// above: the lane's cues, paint_cues, and the ruler's head).
+// THE SHAPES: a rect with real edges (the struck label's bar,
+// show_cue_label); the down-pointing 45° triangle; THE CHIP, one of them
+// (THE CUE'S CHIP above: the lane's cues, paint_cues, and the ruler's head);
+// and THE ROUND BOX, a box on real edges with a radius of its own at each
+// corner (architect 2026-12-03: the ruler's stop dots, paint_ruler_row —
+// render.h's kRulerDotU — and the shape the canvas's flags and the
+// playhead's handle are drawn with).
 
 // (A STAMP'S TONE, StampTone — an authored color or the mix of several as
 // painted — is materials.h's.)
@@ -142,6 +145,21 @@ public:
     // in `tone` (a plain color, or a hovered chip's mix as painted):
     // nothing where h <= 0.
     void triangle(double ax, double ay, double h, StampTone tone);
+    // THE ROUND BOX [x0, x1] x [y0, y1], real edges in the context's user
+    // space, each corner rounded by its own radius in `radii` (device px;
+    // 0 a square corner), each held to half the box's shorter side
+    // (round_box_radii_held, coverage_stamp.h), in `tone`: each pixel at
+    // the exact area the shape covers (coverage_of_round_box, its closed form
+    // and proof there), nothing where x1 <= x0 or y1 <= y0. FOR A LOAD OF
+    // HUNDREDS A FRAME: a row between the corner bands is a rect's row (its
+    // whole columns by a store), and on a band's row only the columns a
+    // corner's square spans ask the closed form — the arc's arithmetic
+    // itself only on a pixel the arc crosses (corner_notch_area's two
+    // early answers) — while the columns between the two corners' squares
+    // are the rect's again. Every road gives the bytes
+    // coverage_of_round_box gives.
+    void round_box(double x0, double y0, double x1, double y1,
+                   const RoundBoxRadii& radii, StampTone tone);
     // THE CHIP at the mark's exact x, its apex on the row edge `yb` (THE
     // CUE'S CHIP above): the one triangle of height H in `fill`.
     void chip(double x, double yb, StampTone fill);

@@ -24,12 +24,12 @@
 // ARE THE SURFACE'S (render.h's THE SURFACE IS THE CANVAS COLUMN; the
 // lanes' numbers 2026-11-19), the Material chrome's rows of keys above and
 // below it: THE WELL, flat regions RUNNING THE SURFACE'S WHOLE WIDTH, EDGE
-// TO EDGE, its lines one U of `well_border` (render.h's THE WELL'S EDGES)
-// — from the surface's first row THE TRIM LANE (a 12-U trough, empty: the
-// trim shows as the scrim over the canvas), its line, THE RULER FLIPPED (16 U), its line, THE
-// MARKER LANE of Cool Edit's cues (16 U, the ruler's height), its line,
-// THE CANVAS — the waveform area, its two channels' bands meeting with no
-// line between them — to the surface's foot.
+// TO EDGE, with NO LINE (architect 2026-12-03) — from the surface's first
+// row ONE LANE, 48 U, in the icon rows' tone: THE RULER'S STRIP (20 U, the
+// numbers and the slider's stop dots), THE FLAGS' STRIP of Cool Edit's cues
+// (28 U, the cues on its last 16 U); then THE CANVAS — the waveform area,
+// its two channels' bands meeting with no line between them, set off from
+// the lane by its tone alone — to the surface's foot.
 //
 // THE CUE AND THE PLAYHEAD'S HEAD ARE DRAWN IN SKIN LENGTHS (render.h's cue
 // block and the label's lengths beside it): THE MARKER'S CHIP IS A
@@ -55,14 +55,14 @@
 // device px on the tablet). Every line down the canvas is
 // solid (2026-11-04), 4 U (render.h's waveform_line_px, architect
 // 2026-12-03), the lead-in ring's sides one U. THE WELL'S
-// ROWS are render.h's (the well's lanes block): skin lengths, hairlines and
+// ROWS are render.h's (THE SURFACE IS THE CANVAS COLUMN): skin lengths and
 // the faces' own metrics, each its own rounded part.
 
 // -- THE WELL (THE CANVAS COLUMN) -----------------------------------------
 // (The well runs the surface's whole width, 2026-11-19.)
-// (THE TRIM LANE'S HEIGHT is render.h's (2026-11-17), the 12-U
-// trough kTrimTroughU in THE SURFACE IS THE CANVAS COLUMN block, which
-// derives every length of the well at the element.)
+// (THE LANE'S HEIGHTS are render.h's (2026-12-03), kRulerU and kMarkerLaneU
+// in THE SURFACE IS THE CANVAS COLUMN block, which derives every length of
+// the well at the element.)
 // (THE CUE'S HORIZONTAL LENGTHS — the fill's pad and the
 // segment gap — are render.h's skin
 // lengths, cue_fill_pad_px and cue_segment_gap_px.)

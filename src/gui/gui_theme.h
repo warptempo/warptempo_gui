@@ -13,8 +13,8 @@
 // applies the palette. `colorSurfaceContainerHighest` is the chrome's ground, and
 // the panel `colorSurface` "could go for the waveform itself" — "the slate
 // is sort of like the setting, and then the black is the foreground"). The
-// canvas column (the trim lane, the ruler, the marker lane, the waveform,
-// the score viewer's page) paints in the roles of the activity's theme, read
+// canvas column (the lane, its ruler and its flags, the waveform, the score
+// viewer's page) paints in the roles of the activity's theme, read
 // once by Java at the start, after the palette is laid over the theme
 // (apk/java/com/warptempo/gui/CanvasScheme.java)
 // and handed down before the loop thread exists (android_bridge_glue.cpp's JNI CONTRACT,
@@ -37,10 +37,10 @@
 // the colors by these indices. Only the roles the mapping reads are sent.
 enum class GuiSchemeRole : int {
     Surface = 0,      // colorSurface
+    SurfaceContainerHighest, // colorSurfaceContainerHighest
     OnSurface,        // colorOnSurface
     OnSurfaceVariant, // colorOnSurfaceVariant
     Outline,          // colorOutline
-    OutlineVariant,   // colorOutlineVariant
     Primary,          // colorPrimary
     OnPrimary,        // colorOnPrimary
     Secondary,        // colorSecondary
@@ -98,11 +98,9 @@ struct GuiThemeTones {
     uint32_t body_face;
     uint32_t sidebar_text;
     uint32_t text_dim;
-    uint32_t ruler_face;
-    uint32_t ruler_tick;
+    uint32_t ruler_dot;
     uint32_t ruler_text;
     uint32_t lane_face;
-    uint32_t well_border;
     uint32_t score_pane_face;
     uint32_t waveform_canvas;
     uint32_t waveform_ink;
@@ -164,27 +162,35 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
     using R = GuiSchemeRole;
     const uint32_t hover = state_layer_alpha_byte(s.hover_opacity);
     return GuiThemeTones{
-        // THE ERASE UNDER THE LANES (render_background) and the palette's
-        // `face`: colorSurface — the canvas is one ground, no second tone
-        // between lanes (architect 2026-11-29).
+        // THE ERASE UNDER THE LANE AND THE CANVAS (render_background) and
+        // the palette's `face`: colorSurface, the canvas's ground (architect
+        // 2026-11-29: the dark panel is the canvas).
         .body_face = s[R::Surface],
         // A LIVE MARKER'S LABEL: colorOnSurface, content on surface.
         .sidebar_text = s[R::OnSurface],
         // A DISABLED MARKER'S LABEL and its strike bar: colorOutline, the
         // ladder's step for a de-emphasized mark that still reads.
         .text_dim = s[R::Outline],
-        // THE RULER'S GROUND: colorSurface, the one ground.
-        .ruler_face = s[R::Surface],
-        // THE RULER'S TICKS: colorOnSurfaceVariant, Material's
-        // lower-emphasis content on surface.
-        .ruler_tick = s[R::OnSurfaceVariant],
-        // THE RULER'S DIGITS: colorOnSurfaceVariant, the same.
+        // THE RULER'S DOTS, the slider's stop indicators borrowed for the
+        // ruler's minors (render.h's kRulerDotU): colorOutline (architect
+        // 2026-12-03), the ladder's step for a mark that reads under the
+        // digits; the slider's own stop on its inactive track wears that
+        // track's content color (the Sliders specs' tokens, read), which the
+        // ruler has no track to carry.
+        .ruler_dot = s[R::Outline],
+        // THE RULER'S DIGITS: colorOnSurfaceVariant, Material's
+        // lower-emphasis content.
         .ruler_text = s[R::OnSurfaceVariant],
-        // THE MARKER LANE'S GROUND: colorSurface, the one ground.
-        .lane_face = s[R::Surface],
-        // THE LANES' LINES: colorOutlineVariant, Material's role for a
-        // divider.
-        .well_border = s[R::OutlineVariant],
+        // THE LANE'S GROUND, both its strips, the ruler's and the flags':
+        // colorSurfaceContainerHighest, THE ICON ROWS' TONE, the chrome's
+        // ground (Theme.Warptempo's window, apk/res/values/themes.xml), so
+        // the lane is SET OFF FROM THE CANVAS BY TONE ALONE (architect
+        // 2026-12-03: "No border lines, that's good"; the spec, Elevation,
+        // Applying elevation, read: "By default, Material 3's surfaces use
+        // tonal difference to indicate separation"). TWO GROUNDS STAND, the
+        // lane's and the canvas's (`waveform_canvas` below), and no line
+        // between them.
+        .lane_face = s[R::SurfaceContainerHighest],
         // THE SCORE VIEWER'S FIELD round the page: colorSurface, the canvas's
         // ground.
         .score_pane_face = s[R::Surface],

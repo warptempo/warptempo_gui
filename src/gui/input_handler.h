@@ -647,9 +647,8 @@ bool authoring_lock_drops_chord(const AppState& app, GuiKey key,
 // tab-band pull) install a trim wholesale. A load in place installs no trim at
 // all, trim having no undo and the act writing only what its undo entry
 // restores.
-// A PRESS ON THE TRIM LANE IS NO TRIM ROUTE AT ALL (architect 2026-12-03):
-// it is a consumed nothing, stopping no audition and destroying no
-// selection.
+// NO PRESS IS A TRIM ROUTE (architect 2026-12-03): nothing of the trim
+// stands in the lane, so no press there sets a bound.
 
 // -- GuiInputHandler ----------------------------------------------------
 //
