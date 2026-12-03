@@ -446,5 +446,11 @@ int64_t GuiInputHandler::sweep_trim_frame_at_x(double x) const {
 // (architect 2026-07-30). In target view the scrim slides off to the walls
 // from the next frame (AppState::trim_scrim).
 void GuiInputHandler::handle_trim_maximize() {
+    // NOT IN SOURCE VIEW, silently (the trim is target view's, whole:
+    // trim_stands_in_view, app_state.h, architect 2026-12-03): PRESETS' hold
+    // shown live in target view can arrive after the switch to source view
+    // and before the next publication (ui_snapshot_key_published_live: the
+    // act answers for itself).
+    if (!trim_stands_in_view(app)) return;
     handle_trim_clear_both();
 }

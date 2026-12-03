@@ -218,9 +218,13 @@ double trim_scrim_min_visible_change(const AppState& app,
     const std::vector<WarpFrameMapSegment>& dmap =
         displayed_or_live_target_map(app, audio);
     if (dmap.empty()) return quarter_px;         // the identity
+    // THE STEEPER OF THE END'S TWO SIDES (the declaration): an edge may come
+    // from either side, and at a tempo's breakpoint the two differ.
     const double q = std::clamp(at, 0.0, static_cast<double>(total - 1));
-    const double slope =
-        map_source_to_target(q + 1.0, dmap) - map_source_to_target(q, dmap);
+    const double here = map_source_to_target(q, dmap);
+    const double ahead = map_source_to_target(q + 1.0, dmap) - here;
+    const double behind = here - map_source_to_target(q - 1.0, dmap);
+    const double slope = std::max(ahead, behind);
     if (!(slope > 0.0)) return 0.0;
     return quarter_px / slope;
 }
@@ -274,8 +278,10 @@ static bool point_on_flag_rect(const FlagHitRect& r, double px, double py) {
 // A FLAG IS ITS BOX AS PAINTED (FlagHitRect, render.h; architect
 // 2026-12-03), and the walk follows the flag painter's own order
 // (render.cpp's paint_cues, left to right): flags share pixels only where a
-// coincident pair's first member stands a stub under the second, which
-// paints over it, so the RIGHTMOST — the later — under the point is on top.
+// flag's next neighbor stands nearer than the stub's width (render.h's
+// kFlagStubU) — a coincident pair, or two places under 4 U apart at an
+// overview zoom — so the earlier is held to the stub under the later, which
+// paints over it, and the RIGHTMOST — the later — under the point is on top.
 //
 // THE POINT IS THE POINTER'S REAL PLACE (architect 2026-11-15, the no-grid
 // arc: "yes, I'd like to move to fractional hitboxes."): the rects stand on

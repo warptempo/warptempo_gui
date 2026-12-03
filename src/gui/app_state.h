@@ -4032,9 +4032,10 @@ struct AppState {
     // position's own retarget) or LANDS it there. THE RULE, in its order:
     //   * IT LANDS BOTH AT ONCE where the scrim does not show or has not been
     //     seated: no audio (a load running, a fresh project set), SOURCE VIEW
-    //     (the trim is target view's, trim_stands_in_view: a change
-    //     made in source view has landed by the time target view shows, and
-    //     a switch of view brings the scrim with the view's whole picture),
+    //     (the trim is target view's, trim_stands_in_view: nothing in source
+    //     view writes it, so the pair waiting at the return is the one target
+    //     view left, and a switch of view brings the scrim with the view's
+    //     whole picture),
     //     the first frame with audio after a piece's open (the shown pair is
     //     unseated in a fresh AppState, as a lamp seated lit at an open has
     //     no motion), and A TAB SWITCH (`tab`, the tab the pair was last
@@ -4042,33 +4043,38 @@ struct AppState {
     //     A load in place writes no trim.
     //   * IT HOLDS DURING A TRIM SWEEP: while the sweep's pointer is down
     //     (region_drag active on its TRIM former) the sweep writes the store
-    //     at every motion (write_trim_from_sweep) and no spring is retargeted,
-    //     so the scrim keeps the trim as it stood at the press — a slide in
-    //     flight at the press running on to that trim — the swept span
+    //     at every motion (write_trim_from_sweep) and no spring is retargeted
+    //     — THE HOLD SUPPRESSES RETARGETS, NOT MOTION (architect 2026-12-03):
+    //     a spring at rest keeps the trim as it stood at the press, and a
+    //     slide still in flight when the sweep begins runs on to its end, the
+    //     store's pair at that press, moving under the pen — the swept span
     //     wearing the pressed layer over it (paint_sweep_highlight). At the
     //     lift the sweep's one end owner commits (commit_region_sweep; every
     //     end of a sweep commits, pointer gestures having no cancel, so the
     //     store holds what the sweep last wrote, the crossed reset after it),
     //     and the next frame's comparator slides both edges to the store.
     //   * ELSE IT SLIDES every edge whose bound changed — a sweep's lift, a
-    //     preset's apply, Reset Trim, the crossed reset — and UNDER THE
+    //     preset's apply, Reset Trim, the crossed reset, every one of them a
+    //     target view act — and UNDER THE
     //     SYSTEM'S "Remove animations" (gui_animators_enabled, scroll_physics.h)
     //     it lands at once, as every animator of the canvas does.
     // THE AT-REST TEST is SpringForce's own (its value threshold, its velocity
     // threshold 62.5 times it), its minimum visible change the canvas's: A
     // QUARTER OF A DEVICE PX, Magnify's test's quarter (the plate's subrow),
     // turned into source frames at the zoom standing — the item basis's
-    // displayed frames per px times a quarter, over the target map's slope
-    // at the spring's end (source per displayed frame,
-    // trim_scrim_min_visible_change) — RE-READ AT EVERY FRAME
+    // displayed frames per px times a quarter, over the target map's
+    // steeper slope at the spring's end, either side
+    // (trim_scrim_min_visible_change) — RE-READ AT EVERY FRAME
     // (GuiSpring::set_min_visible_change, ours, not SpringAnimation's), so a
     // zoom in flight neither strands the spring nor rests it a visible
     // distance short of its end.
     // THE OVERSHOOT IS THE SPRING'S OWN (about 9.5 % of the travel past the
     // end with the theme's numbers): an edge may stand past the song's wall
     // or past the other edge for a few frames; the stored value is never
-    // clamped, and the painter clamps what it draws to the waveform's area
-    // and draws no crossed span (paint_trim_scrim).
+    // clamped, and the painter holds what it draws to the song's walls and
+    // the area: an edge past its wall empties its record, and crossed edges
+    // draw ONE record wall to wall, no audio lying inside a crossed trim
+    // (paint_trim_scrim).
     // FRAMES AND DAMAGE (Magnify's pattern): stepped at each painting frame's
     // own time, never read from a clock by a painter; while either spring
     // runs the tick declares the waveform's area (GuiInputHandler::
@@ -5195,8 +5201,13 @@ struct AppState {
     //   moment (GuiPaintHandler::sync_lane_hovers, cue_pass_sync_hover:
     //   their own extents, under the pass's cuts, never a rebuild) and
     //   damages the same extents, which the frame about to paint reads (the
-    //   hook runs before the damage list is read) — NOTHING ELSE OF THE
-    //   LANES, NOTHING OF THE CANVAS. A rebuild that ran in the same hook (a
+    //   hook runs before the damage list is read), republishing the
+    //   repainted flags' corners for their hits in the same call
+    //   (cue_pass_sync_hover's contract) — NOTHING ELSE OF THE LANES, and
+    //   of the canvas only a SELECTED flag's stem, which wears its flag's
+    //   mix and so is damaged at its own place where that flag's weight or
+    //   hold moved (GuiPaintHandler::damage_hover_changed_stems; architect
+    //   2026-12-03, a stem in its flag's fill as painted). A rebuild that ran in the same hook (a
     //   FOLLOW scroll's, any kick's) painted every cue at these very weights
     //   (cue_hover_of, its count `hovered` recounted), so the repaint after
     //   it finds nothing to repaint: the cache is never repainted into a
@@ -7402,7 +7413,15 @@ struct AppState {
 //     (redesign_button_hold_published);
 //   * THE TRIM LAMP OUT AT EVERY SWITCH INTO SOURCE VIEW
 //     (GuiInputHandler::switch_active_audio_view_to, the view's one switch),
-//     so no TRIM sweep arms there (touch_sweep_armed reads the lamp).
+//     so no TRIM sweep arms there (touch_sweep_armed reads the lamp);
+//   * THE ACTS THEMSELVES, each answering for itself, silently, where a tap
+//     the chrome showed live in target view arrives after the switch and
+//     before the next publication (ui_snapshot_key_published_live: a key
+//     shown live dispatches and its act answers): the TRIM lamp's arm (bare
+//     `w`, input_key_dispatch.cpp), the presets' open (open_trim_presets),
+//     Reset Trim (handle_trim_maximize) and FIT's hold (trim_framing_span).
+//     A preset row's apply needs none: the list cannot stand over a view
+//     that changed, the view pair veiled under it (overlay_admits_button).
 inline bool trim_stands_in_view(const AppState& app) {
     return app.active_audio_view == 'T';
 }
@@ -16703,7 +16722,16 @@ TrimScrimColumns trim_scrim_columns(const AppState& app,
 // displayed frames (the item basis's spp over four) over the target map's
 // unrounded slope there (displayed frames per source frame, `at` held into
 // the song's frames), in source frames; 0 where there is no basis or no
-// slope (the caller lands the spring).
+// slope (the caller lands the spring). THE SLOPE IS THE STEEPER OF THE
+// END'S TWO SIDES, one source frame behind it and one ahead, so the
+// threshold is the smaller of the two: an edge approaching across a tempo's
+// breakpoint from either side never rests a visible distance short of its
+// end. THE BASIS IS THE PROMOTED ONE, read before the frame's own rebuild
+// may promote a zoom: a zoom in the same frame as the step makes the
+// threshold one frame old, the quarter px times one frame's zoom ratio:
+// even a whole doubling in one frame leaves half a device px at most, for
+// that one frame (the next re-reads it), so no landing that shows; it is
+// not corrected.
 double trim_scrim_min_visible_change(const AppState& app,
                                      const GuiAudio& audio, double at);
 

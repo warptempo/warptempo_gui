@@ -3350,7 +3350,14 @@ void cue_pass_changed_rects(FlagLaneRects lanes, int waveform_width,
 //     row `origin_y` (FlagCache's head, paint_handler.h). Each region is
 //     appended to `damage` in client coordinates — the strip's rows, the
 //     region's whole columns cut to the pass's: the marker's own painted
-//     box and nothing else of the lane.
+//     box and nothing else of the lane. AND THE HIT CORNERS GO WITH THE
+//     PAINTED ONES, ONE PUBLICATION, ONE TRUTH: `hit_rects` is the stash
+//     this layout published (the staged one while it waits for its frame's
+//     promote, else the promoted one; GuiPaintHandler::sync_lane_hovers),
+//     and every rect in it takes its flag's corners as painted now
+//     (FlagHitRect::radii, which point_on_flag_rect reads) in the same call
+//     — before the frame that shows the repaint, with no input between —
+//     so the box a press is tested against is the box on the glass.
 //   cue_pass_hover_changed — the keys of the SELECTED flags with a stem
 //     (the playhead's flag has none) whose weight or hold the last of those
 //     two walks found moved, so the caller damages their stems, which wear
@@ -3370,6 +3377,7 @@ void cue_pass_hover_damage(const CueLaneHover& hover,
                            std::vector<GuiRect>& damage);
 void cue_pass_sync_hover(cairo_surface_t* surface, int origin_y,
                          const CueLaneHover& hover,
+                         std::vector<FlagHitRect>& hit_rects,
                          std::vector<GuiRect>& damage);
 const std::vector<CueKey>& cue_pass_hover_changed();
 
@@ -3388,24 +3396,28 @@ const std::vector<CueKey>& cue_pass_hover_changed();
 // no composer splices them anywhere.
 std::string flag_text(const std::vector<GuiWarpMarker>& markers, int idx);
 
-// WHAT THE FLAG BOX ACTUALLY PAINTS (architect 2026-09-19; defined in
+// WHAT THE FLAG BOX IS HANDED TO SHOW (architect 2026-09-19; defined in
 // render.cpp beside the composer above): the same payload with THE SCALE
 // CAPPED to `*N.NN` (kMarkerFlagScaleGlyphs) and the truncation marker
 // appended where that cut anything — more scale digits, or a label
-// definition riding past them. THE BASE AND THE WHOLE CHAIN ALWAYS PAINT IN
-// FULL: a tempo is what the flag is for, and a chain the user authored term
+// definition riding past them. THE COMPOSER NEVER CUTS THE BASE OR THE
+// CHAIN: a tempo is what the flag is for, and a chain the user authored term
 // by term is unreadable as `1.23+0.0...`. With no scale nothing is cut at
-// all and the label definition paints whole.
+// all and the label definition is handed whole. WHAT A FLAG SHOWS OF IT IS
+// THE LAYOUT'S (architect 2026-12-03, the flags' crowding; lay_flag_label,
+// render.cpp): a flag its next neighbor does not cut shows this text whole;
+// a flag the neighbor cuts shows the prefix that fits its room and the
+// truncation marker, or nothing on a stub.
 //
-// SO A FLAG'S WIDTH IS ITS CHAIN'S, AND THAT IS WHAT THE TERM CAP COSTS
-// (stated here because this is where the never-cut rule lives): at
-// kMaxTempoDeviationTerms — sixteen (value_format.h) — the worst box paints
-// about ninety glyphs and paints every one of them. It is a known price and
-// not a surprise. Nothing is laid out against it: marker_flag_max_width_px
-// above is a CULL bound derived from the same constant, and a flag too wide
-// for the window runs off its right edge exactly as any other over-wide flag
-// does. The chains he expects to author are one to four terms long, and the
-// cap is the headroom above that rather than a shape to plan for.
+// SO AN UNCUT FLAG'S WIDTH IS ITS CHAIN'S, AND THAT IS WHAT THE TERM CAP
+// COSTS (stated here because this is where the composer's never-cut rule
+// lives): at kMaxTempoDeviationTerms — sixteen (value_format.h) — the worst
+// text runs to about ninety glyphs. It is a known price and not a surprise.
+// Nothing is laid out against it: marker_flag_max_width_px above is a CULL
+// bound derived from the same constant, and an uncut flag too wide for the
+// window runs off its right edge exactly as any other over-wide flag does.
+// The chains he expects to author are one to four terms long, and the cap is
+// the headroom above that rather than a shape to plan for.
 //
 // ONE READER SHAPES IT: the warp column's flag pass (render_flags' label
 // lambda), whose shaped segments place the bound cells after it, so a cell

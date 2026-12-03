@@ -897,8 +897,14 @@ void GuiPaintHandler::sync_lane_hovers() {
     const CueLaneHover hover = cue_hover_of();
     std::vector<GuiRect>& rects = flag_cache.hover_damage_scratch;
     rects.clear();
+    // THE STASH THIS LAYOUT PUBLISHED takes the repainted corners (the
+    // contract at cue_pass_sync_hover): the staged pair while it waits for
+    // the promote at this frame's top (on_redraw), else the promoted one.
+    std::vector<FlagHitRect>& hit_rects = app.flag_stash_staged
+                                              ? app.staged_flag_hit_rects
+                                              : app.flag_hit_rects;
     cue_pass_sync_hover(flag_cache.surface, flag_cache.origin_y, hover,
-                        rects);
+                        hit_rects, rects);
     for (const GuiRect& r : rects)
         gui.invalidate_region(r.x, r.y, r.w, r.h);
     damage_hover_changed_stems();
@@ -1725,14 +1731,17 @@ void GuiPaintHandler::paint_trim_scrim(GuiCanvasSink& sink,
     if (area.w <= 0 || area.h <= 0) return;
     const double y0 = static_cast<double>(area.y);
     const double y1 = static_cast<double>(area.y + area.h);
-    // NO CROSSED SPAN (AppState::trim_scrim's overshoot): where a sliding
-    // edge has run past the other, the two records meet at the midpoint of
-    // the two edges, so no pixel is dimmed twice and the trim's span is
-    // drawn empty for those frames. At rest lo <= hi always, so nothing
-    // here moves a rest picture.
-    if (lo > hi) lo = hi = 0.5 * (lo + hi);
     const GuiColor tone = palette().trim_scrim;
     const int percent = canvas_tones().trim_scrim_percent;
+    // WHERE THE SHOWN EDGES HAVE CROSSED (begin past end, during a spring's
+    // overshoot alone; AppState::trim_scrim) NO AUDIO LIES INSIDE THE SHOWN
+    // TRIM, so the scrim is ONE RECORD over the song, wall to wall, held to
+    // the area: no seam of two records sharing a column, nothing past a
+    // wall. At rest lo <= hi always, so this moves no rest picture.
+    if (lo > hi) {
+        sink.blended_rect(wall_lo, y0, wall_hi, y1, tone, percent);
+        return;
+    }
     sink.blended_rect(wall_lo, y0, lo, y1, tone, percent);
     sink.blended_rect(hi, y0, wall_hi, y1, tone, percent);
 }

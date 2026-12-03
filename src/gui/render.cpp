@@ -1559,8 +1559,10 @@ static void lay_flags(std::vector<CueDraw>& cues, int x0,
 // each over the strip's rows in its fill as painted (flag_tone); then THE
 // LABELS in their
 // inks. One pass of boxes before any text is the picture flag by flag:
-// flags do not overlap but for a stub under its coincident neighbor, which
-// carries no text, and a label stands inside its own box's pads. This is the
+// flags do not overlap but for a stub under a neighbor nearer than the
+// stub's width (kFlagStubU: a coincident pair, or two places under 4 U apart
+// at an overview zoom), and a stub carries no text, a label standing inside
+// its own box's pads. This is the
 // one body paint_cues and cue_pass_sync_hover paint through, so a flag
 // repainted for its hover is painted by the very code that painted it.
 template <class Paints>
@@ -1603,6 +1605,16 @@ static void paint_cue_ink(cairo_t* cr, const GuiRect& lane,
 // `x0` / `w` the waveform's columns the pass is clipped to, `right_wall_x`
 // the iterator's wall (lay_flags). Flags arrive in store order and are
 // ordered here by place (stable).
+// A FLAG'S PUBLISHED CORNERS, ONE SPELLING: the radii its box is painted
+// with, held to its box as painted (round_box_radii_held over the box's
+// whole width and the strip's rows). The publication below and the
+// in-place repaint's republication (cue_pass_sync_hover) both read it, so a
+// flag's hit corners are always the ones it was last painted with.
+static RoundBoxRadii flag_hit_radii(const CueDraw& c, const GuiRect& lane) {
+    return round_box_radii_held(c.radii, c.box_x1 - c.box_x0,
+                                static_cast<double>(lane.h));
+}
+
 static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
                        std::vector<CueDraw>& cues, double right_wall_x,
                        std::vector<FlagHitRect>* out_hit_rects,
@@ -1656,7 +1668,7 @@ static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
             r.h  = static_cast<double>(lane.h);
             r.box_x0 = c.box_x0;
             r.box_x1 = c.box_x1;
-            r.radii  = round_box_radii_held(c.radii, r.w, r.h);
+            r.radii  = flag_hit_radii(c, lane);
             // EACH CELL'S BOUNDARY, its shown text's pen; one whose text the
             // cut dropped, or that is absent, collapses onto the flag's right
             // edge (FlagHitRect's contract), so it takes no press of its own.
@@ -2313,12 +2325,28 @@ void cue_pass_hover_damage(const CueLaneHover& hover,
 
 void cue_pass_sync_hover(cairo_surface_t* surface, int origin_y,
                          const CueLaneHover& hover,
+                         std::vector<FlagHitRect>& hit_rects,
                          std::vector<GuiRect>& damage) {
     if (surface == nullptr) return;
     if (!cue_hover_regions(hover, /*write=*/true)) return;
     CuePassScratch& sc = g_cue_pass_scratch;
     const std::vector<CueDraw>& cues = sc.cues;
     const GuiRect lane  = sc.lane;
+
+    // THE HIT CORNERS WITH THE PAINTED ONES (the declaration's contract): a
+    // repaint changes a flag's corners with its hold (flag_radii), so every
+    // published rect takes its flag's corners as repainted here, in this
+    // same call, ahead of the frame that shows them. `hit_rects` is the
+    // stash this layout published, in the layout's order, a flag whose box
+    // missed the pass's columns absent (paint_cues' publication), so one
+    // walk pairs them by key.
+    std::size_t k = 0;
+    for (FlagHitRect& r : hit_rects) {
+        while (k < cues.size() && !(cues[k].key == r.key)) ++k;
+        if (k == cues.size()) break;
+        r.radii = flag_hit_radii(cues[k], lane);
+        ++k;
+    }
 
     cairo_t* cr = cairo_create(surface);
     // CLIENT COORDINATES ON THE SURFACE, the rebuild's one translation

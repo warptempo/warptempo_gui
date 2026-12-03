@@ -498,14 +498,15 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     }
 
 
-    // Initial playhead: land at trim-begin if a b= marker was parsed and the
-    // piece opens in target view, otherwise sample 0 (the navigation range
-    // is the whole piece in source view, Viewport::trim_range). Must happen after marker parse so the trim
-    // range reflects the on-disk state. Scroll the viewport so the
-    // playhead is visible rather than lurking off the left edge.
-    // Deliberately unclamped: trim begin walls at total - 1 (load-fatal
-    // past it), so the value is inside the playhead's [0, total - 1]
-    // domain by construction (move_playhead_to holds the ruling).
+    // THE PRELIMINARY CURSOR SEED: the navigation range's begin
+    // (Viewport::trim_range), which here is frame 0 in either view — the
+    // trim is still the full window seeded above, the `.settings` read
+    // below — and the viewport's start with it. THE PARSED TAB'S OWN SAVED
+    // CURSOR, VIEWPORT AND TRIM REPLACE ALL THREE below (the parsed-tab
+    // activation block); where no `.settings` exists the tabs are seeded
+    // from this state just below, so the activation hands it back.
+    // Deliberately unclamped: frame 0 is inside the playhead's
+    // [0, total - 1] domain (move_playhead_to holds the ruling).
     app.playhead_cursor_sample = viewport.trim_begin_sample();
     app.viewport_start_sample = app.playhead_cursor_sample;
     clamp_viewport_start(app, audio, ViewportLattice::Exact);

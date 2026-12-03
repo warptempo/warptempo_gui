@@ -1082,9 +1082,13 @@ void Viewport::kick_waveform_sync_if_gain_changed(uint64_t prior_hash) {
     kick_waveform_sync();
 }
 
+// THE LANE'S ROWS AND NOTHING UNDER THEM (architect 2026-12-03, one lane,
+// no line at its foot): the waveform begins on the row after the lane's
+// last, and a lane-only change owes it nothing — a rect reaching that row
+// would expose the canvas and rebuild its whole list (on_redraw).
 void Viewport::invalidate_top_strip() {
     const GuiRect ts = top_strip_area(app);
-    gui.invalidate_region(ts.x, ts.y, ts.w, ts.h + 1);
+    gui.invalidate_region(ts.x, ts.y, ts.w, ts.h);
 }
 
 void Viewport::invalidate_rect(const GuiRect& r) {

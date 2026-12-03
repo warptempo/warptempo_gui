@@ -6021,6 +6021,16 @@ void GuiInputHandler::value_list_commit(int index) {
 void GuiInputHandler::open_trim_presets(
         std::optional<std::string_view> return_seat) {
     if (app.prompt.active) return;
+    // NOT IN SOURCE VIEW, silently (the trim is target view's, whole:
+    // trim_stands_in_view, app_state.h, architect 2026-12-03): a PRESETS tap
+    // the chrome showed live in target view can arrive after the switch to
+    // source view and before the next publication (ui_snapshot_key_published_
+    // live: the act answers for itself). The list's own return roads (an
+    // editor's close) cannot meet source view: the view pair is veiled
+    // under the list and its editors (overlay_admits_button,
+    // roster_greyed_whole), so a standing list never sees the view change and
+    // a row's apply never runs in source view.
+    if (!trim_stands_in_view(app)) return;
     if (picker_active()) return;
     if (app.loading) return;
 
@@ -8527,6 +8537,13 @@ void GuiInputHandler::handle_plain_bare_keys(GuiKey key) {
         // History-less, legal on a locked tab and under the grid-iterations
         // lock (trim is band); refused in the `h` view at that mode's
         // allowlist. Silent: the lamp's face shows the new state.
+        // IN SOURCE VIEW IT ACTS ON NOTHING, silently (the trim is target
+        // view's, whole: trim_stands_in_view, app_state.h, architect
+        // 2026-12-03): a tap the chrome showed live in target view can arrive
+        // after the switch to source view and before the next publication
+        // (the KEYS are as published, ui_snapshot_key_published_live: the
+        // act answers for itself).
+        if (!trim_stands_in_view(app)) break;
         set_trim_armed(!app.trim_armed);
         break;
     case GuiKeys::Grave:

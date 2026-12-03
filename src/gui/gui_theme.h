@@ -52,7 +52,7 @@ inline constexpr std::size_t kGuiSchemeRoleCount =
     static_cast<std::size_t>(GuiSchemeRole::Count);
 
 // WHAT CROSSES ONCE: each role's sRGB word (0xRRGGBB; a scheme role is
-// opaque, so Java's alpha byte is dropped at the native), the four
+// opaque, so Java's alpha byte is dropped at the native), the five
 // state opacities the canvas uses, as their one owner,
 // apk/res/values/canvas.xml, writes them — the hover's
 // `hover_state_layer_opacity`, the press's `pressed_state_layer_opacity`,
@@ -94,8 +94,9 @@ struct GuiCanvasScheme {
 // program bug, its one tripwire there.
 void set_canvas_scheme(const GuiCanvasScheme& scheme);
 // The scheme as sent, read on the loop thread (the write's happens-before
-// above): the spring's two numbers' one reader is the magnification's step
-// (GuiInputHandler::step_magnify_spring).
+// above): the spring's two numbers' two readers are the magnification's
+// step (GuiInputHandler::step_magnify_spring) and the trim's scrim's
+// (GuiInputHandler::step_trim_scrim).
 const GuiCanvasScheme& canvas_scheme();
 
 // The canvas's row of tones: every sRGB word the canvas paints (0xRRGGBB),
