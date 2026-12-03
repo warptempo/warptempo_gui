@@ -70,9 +70,10 @@
 
          THEME Theme.Warptempo (res/values/themes.xml and values-night/): Material
          3 Expressive with no action bar (the layout carries its own top bar),
-         the colors Material's own scheme from one seed, set by the theme
-         itself (the theme's head says where each tone comes from), light and
-         dark following the system.
+         the colors the tablet's own system palette through Material dynamic
+         color (MainActivity.onCreate), the seed's scheme the theme carries
+         beneath it where the platform has none (the theme's head says who
+         wins where), light and dark following the system.
          THE SYSTEM'S BARS ARE SHOWN (architect 2026-11-29), in the chrome's
          own ground (the theme), and the window is laid inside them, targetSdk
          being 34
@@ -92,7 +93,12 @@
          changes too (a recreation would run onDestroy, which ends the
          process); a change the list does not name (the font scale, the
          system's Bold text) relaunches it, deliberately (MainActivity.spToPx
-         and fontWeightAdjustment read those once).
+         and fontWeightAdjustment read those once), and so does a change of
+         the tablet's palette, which no word of the list can name (the
+         system's resources change under every app, a configuration change
+         carrying ActivityInfo.CONFIG_ASSETS_PATHS, a hidden bit
+         ActivityRecord.shouldRelaunchLocked finds unhandled; CanvasScheme
+         reads the roles once).
 
          windowSoftInputMode="adjustNothing": the soft keyboard never resizes
          the window, so the canvas's surface keeps its size. The keyboard's

@@ -6,14 +6,17 @@
 #include <cstdint>
 
 // THE CANVAS'S TONES ARE THE THEME'S COLOR ROLES (architect 2026-11-29 /
-// 2026-12-02: the roles are Material's own scheme from one seed, set by the
-// app's theme, light and dark by the system; apk/res/values/themes.xml's head
-// owns the scheme. `colorSurfaceContainerHighest` is the chrome's ground, and
+// 2026-12-02: the roles are the tablet's own palette through Material dynamic
+// color, the seed's scheme the theme carries beneath it only where the
+// platform has no dynamic color, light and dark by the system;
+// apk/res/values/themes.xml's head says who wins where, MainActivity.onCreate
+// applies the palette. `colorSurfaceContainerHighest` is the chrome's ground, and
 // the panel `colorSurface` "could go for the waveform itself" — "the slate
 // is sort of like the setting, and then the black is the foreground"). The
 // canvas column (the trim trough, the ruler, the marker lane, the waveform,
 // the score viewer's page) paints in the roles of the activity's theme, read
-// once by Java at the start (apk/java/com/warptempo/gui/CanvasScheme.java)
+// once by Java at the start, after the palette is laid over the theme
+// (apk/java/com/warptempo/gui/CanvasScheme.java)
 // and handed down before the loop thread exists (android_bridge_glue.cpp's JNI CONTRACT,
 // nativeCanvasScheme), with Material's state-layer opacities (and, in the
 // same call, the theme's fast spatial spring, GuiCanvasScheme). ONE MAPPING,
@@ -227,9 +230,10 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // colorOutline — one step under the playhead on the emphasis ladder
         // ("an even more dark and faint version of the playhead stem",
         // architect 2026-11-21); onSurfaceVariant stands only one step of
-        // ten tones under onSurface (dark 80 against 90 in the scheme,
-        // MaterialDynamicColors), outline three (60), so the step under the
-        // playhead that reads is outline.
+        // ten tones under onSurface in Material's own rule (dark 80 against
+        // 90, MaterialDynamicColors) and a system palette may give it the
+        // very tone of onSurface, outline three steps (60), so the step
+        // under the playhead that reads is outline.
         .hover_line = s[R::Outline],
         // THE SCANNER AND THE ZOOM ANCHOR'S STEM: colorOnSurface — a mark
         // that must read on a light and a dark ground takes an "on" role.

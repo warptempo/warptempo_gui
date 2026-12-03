@@ -2,15 +2,20 @@
 <!-- THE APP'S THEME, DARK (the system's dark mode): values/themes.xml's twin,
      the same items item for item on the seed's DARK scheme (scheme_dark_*,
      values/scheme_colors.xml; the inverse text colors the light scheme's, as
-     ThemeOverlay.Material3.DynamicColors.Dark's are); that file's head says
-     what every item is and where it comes from (Material's own scheme from
-     the seed, architect 2026-12-02). Its parent is the light twin's,
-     Base.Theme.Warptempo (values/hover.xml), whose own parent's DayNight name
-     resolves here to the dark Material 3 Expressive theme. -->
+     ThemeOverlay.Material3.DynamicColors.Dark's are). That file's head says
+     what every item is and who wins where: THE TABLET'S OWN PALETTE through
+     Material dynamic color (architect 2026-12-02), here the dark overlay,
+     ThemeOverlay.Material3Expressive.DynamicColors.Dark, every role on the
+     tablet one of the device's @android:color/system_* colors (the dark
+     ones, system_*_dark, and the fixed ones both modes share); the seed's dark scheme
+     below wherever the platform has no dynamic color. Its parent is the light
+     twin's, Base.Theme.Warptempo (values/hover.xml), whose own parent's
+     DayNight name resolves here to the dark Material 3 Expressive theme. -->
 <resources>
     <style name="Theme.Warptempo" parent="Base.Theme.Warptempo">
-        <!-- THE SEED'S DARK SCHEME (values/themes.xml's head says what each
-             item is). -->
+        <!-- THE SEED'S DARK SCHEME, beneath the tablet's palette
+             (values/themes.xml's head says what each item is and who wins
+             where). -->
         <item name="colorPrimary">@color/scheme_dark_primary</item>
         <item name="colorOnPrimary">@color/scheme_dark_on_primary</item>
         <item name="colorPrimaryInverse">@color/scheme_dark_inverse_primary</item>

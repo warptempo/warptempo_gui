@@ -1,48 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE APP'S THEME, LIGHT (the system's light mode; values-night/themes.xml is
-     the dark twin, the same items item for item on the dark scheme): Material
+     the dark twin, the same items item for item on the seed's dark scheme): Material
      3 Expressive, no action bar (the layout carries its own two rows of keys),
      through Base.Theme.Warptempo, the base both twins stand on, which takes the
      list item card's lift off (values/hover.xml).
 
-     THE COLORS ARE MATERIAL'S OWN SCHEME FROM THE SEED, SET BY THIS THEME
-     (architect 2026-12-02: "The colors, I think, like hover, is something
-     that we should hardcode Google's rule instead of allowing Samsung's to
-     override it"; "I do like the seed system"). The tablet's dynamic palette
-     is its own build's and differs from what Google's rule gives (its accent a
-     darker blue than the seed's), so the app wears what Google intends, the
-     order of authority's fourth level, as the hover does. No dynamic color is
-     applied anywhere: the library applies a dynamic overlay only when the app
-     calls DynamicColors (DynamicColors.applyToActivityIfAvailable and its
-     kin; no class of the library outside DynamicColors references it, and its
-     manifest declares no initializer), and the app makes no such call. Light
-     and dark still follow the system: this file holds the light scheme, the
-     night twin the dark one.
-     - THE ROLES: values/scheme_colors.xml, written by
+     THE COLORS ARE THE TABLET'S OWN PALETTE, WHOLE, THROUGH MATERIAL'S
+     DYNAMIC COLOR; THE SEED'S SCHEME WHERE THE PLATFORM HAS NONE (architect
+     2026-12-02: "I think we can just go back to wearing the palette whole";
+     "just revert the palette to accepting whatever Samsung gives it"; on this
+     tablet the palette Brave and Chrome wear, its slate the rows' ground).
+     MainActivity.onCreate applies dynamic color and owns the ruling. WHO WINS
+     WHERE:
+     - WHERE DYNAMIC COLOR IS AVAILABLE (DynamicColors.isDynamicColorAvailable:
+       API 33 and up always, 31 and 32 on a maker the library lists; always on
+       the tablet), THE TABLET'S PALETTE WINS EVERY ITEM IT NAMES.
+       DynamicColors.applyToActivityIfAvailable lays the theme's
+       dynamicColorThemeOverlay over the activity's theme,
+       ThemeOverlay.Material3Expressive.DynamicColors.Light (dark: .Dark,
+       the item of Base.Theme.Material3Expressive.Light / .Dark), whose parent
+       ThemeOverlay.Material3.DynamicColors.Light (Material Components 1.14.0,
+       values-v31) sets the 46 color roles, android:colorBackground among
+       them, to the library's m3_sys_color_dynamic_light_* resources, the 13
+       text colors to its m3_dynamic_* lists over those roles, and
+       isMaterial3DynamicColorApplied; at API 34 and up (the tablet) those
+       resources are the device's own @android:color/system_* colors
+       (values-v34: colorSurfaceContainerHighest is
+       system_surface_container_highest_light, colorPrimary
+       system_primary_light, colorError system_error_light, colorPrimaryFixed
+       system_primary_fixed, and so on). The overlay is applied with
+       Theme.applyStyle(overlay, force true) (ThemeUtils.applyThemeOverlay),
+       so each of its items replaces this theme's item of the same name: the
+       role block and the text colors below are every one replaced, and none
+       of the seed's scheme stays on screen.
+     - WHERE IT IS NOT (below API 31, which the manifest's floor of 30
+       admits, or 31 and 32 on an unlisted maker; never on the tablet), THE
+       SEED'S SCHEME BELOW STANDS: values/scheme_colors.xml, written by
        tools/scheme/SchemeColors.java (its head holds the seed and the rule,
        Material Components 1.14.0's SchemeTonalSpot at contrast 0.0 with
        MaterialDynamicColors' default roles), scheme_light_* here and
-       scheme_dark_* in the twin.
-     - THE ITEMS ARE ThemeOverlay.Material3.DynamicColors.Light's (the
-       library's values-v31), ITEM FOR ITEM, the list a full replacement of
-       the palette sets: the 46 color roles, android:colorBackground among
-       them, and the 13 text colors, each text color one of apk/res/color's
+       scheme_dark_* in the twin. Its items are the overlay's own, ITEM FOR
+       ITEM, so the scheme beneath is whole wherever it stands: the 46 roles
+       and the 13 text colors, each text color one of apk/res/color's
        scheme_*_text_* lists, the library's m3_dynamic_* list of the same item
        on the seed's roles (the inverse ones the other mode's, as the
-       overlay's are). The overlay's one other item,
-       isMaterial3DynamicColorApplied, is not set: it only says that dynamic
-       color was applied, and no resource or class of the library reads it.
-       The parent's own text colors are not left standing because they read
-       the library's baseline roles by name (m3_default_color_primary_text is
-       m3_sys_color_light_on_surface, not ?attr/colorOnSurface). Everything
-       else of the parent that wears a color reads these items through ?attr
+       overlay's are). isMaterial3DynamicColorApplied is not set here: it only
+       says that dynamic color was applied, and no resource or class of the
+       library reads it. The parent's own text colors are not left standing
+       beneath because they read the library's baseline roles by name
+       (m3_default_color_primary_text is m3_sys_color_light_on_surface, not
+       ?attr/colorOnSurface).
+     - EVERY OTHER ITEM IS THIS THEME'S UNDER EITHER: the window background,
+       the bars and their icons' lightness at the end, and Base.Theme.Warptempo's
+       list item card style (values/hover.xml), none of which the overlay
+       names. Those that wear a color read a role through ?attr, which
+       resolves against the theme as it stands when it is read, so they wear
+       the winning role. So does everything of the parent that wears a color
        (colorPrimaryDark, colorPrimaryVariant, colorSecondaryVariant,
        elevationOverlayColor, textColorLink; the components' styles, color
-       lists, drawables and macros, none of which names a baseline role), so
-       it needs no item of ours. The one place the library names the
-       baseline outside its themes is actionBarPopupTheme
-       (ThemeOverlay.Material3.Light), the popup of an action bar's menu,
-       which the app never shows.
+       lists, drawables and macros, none of which names a baseline role). The
+       one place the library names the baseline outside its themes is
+       actionBarPopupTheme (ThemeOverlay.Material3.Light), the popup of an
+       action bar's menu, which the app never shows.
      - So on screen: the window, the system's bars and the two key rows'
        ground are colorSurfaceContainerHighest (the items at the end; the rows
        paint no background, so they show the window); the piece's name and
@@ -50,14 +69,16 @@
        colorOnSurfaceVariant, colorPrimary when lit, and its hover layer and
        press ripple those same roles at Material's state-layer opacities (the
        hover HoverLayer's; the press the stock ripple). The dialogs, the
-       menus and the full-screen pages are themed from this theme (their
-       overlays set no color role) and wear the same scheme; the canvas reads
-       the same roles (CanvasScheme.java).
+       menus and the full-screen pages copy the activity's theme, the overlay
+       already on it, and add overlays that set no color role, so they wear
+       the same palette; the canvas reads the same roles off the activity
+       (CanvasScheme.java).
      The parent's other attributes (shapes, type) stay stock, the list item
      card's style aside (values/hover.xml). -->
 <resources>
     <style name="Theme.Warptempo" parent="Base.Theme.Warptempo">
-        <!-- THE SEED'S LIGHT SCHEME (the head says what each item is). -->
+        <!-- THE SEED'S LIGHT SCHEME, beneath the tablet's palette (the head
+             says what each item is and who wins where). -->
         <item name="colorPrimary">@color/scheme_light_primary</item>
         <item name="colorOnPrimary">@color/scheme_light_on_primary</item>
         <item name="colorPrimaryInverse">@color/scheme_light_inverse_primary</item>
@@ -124,11 +145,14 @@
              for the majority of the app, at least the title bar, the top icon
              row, the bottom row was the slate"), the highest of the surface
              containers, so the rows stand a step off the canvas's colorSurface.
-             Light mode takes the same role, so the two modes stay one rule.
-             The ?attr resolves against this very theme, whose items above set
-             the role, when the window's decor is made (setContentView): no
-             overlay is applied to the theme first, so nothing depends on the
-             order of the activity's start. The window background replaces the
+             On the tablet in dark that role is the tablet's slate, 24262E,
+             the ground Brave and Chrome wear there (measured on captures of
+             2026-12-01 / 02; the canvas's colorSurface 17171A, the accent
+             387AFF). Light mode takes the same role, so the two modes stay one
+             rule. The ?attr is read when the window's decor is made
+             (setContentView), after MainActivity.onCreate has laid the dynamic
+             overlay on the theme, so it resolves to the winning role (the
+             head). The window background replaces the
              parent's ?android:attr/colorBackground; the bars replace the
              framework's default (the status bar takes colorPrimaryDark, which
              the parent sets to colorPrimary; the navigation bar black). -->

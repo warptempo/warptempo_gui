@@ -9,9 +9,11 @@ import com.google.android.material.motion.MotionUtils;
  * THE CANVAS'S COLORS, READ ONCE (2026-11-30; the rule's owner is
  * src/gui/gui_theme.h's head, the mapping of each role to what the canvas
  * paints is its canvas_tones_from_scheme): the activity's theme roles the
- * canvas paints in, read with the library's own reader from the activity's
- * theme (the manifest's, carrying the seed's scheme: res/values/themes.xml's
- * head),
+ * canvas paints in, read with the library's own reader once the theme is
+ * final (Material dynamic color laid over it, then super.onCreate,
+ * MainActivity.onCreate), so on the tablet they are its own palette's and
+ * the seed's scheme only where the platform has no dynamic color
+ * (res/values/themes.xml's head),
  * the two state-layer opacities the canvas uses, and the theme's fast spatial
  * spring (architect 2026-12-02: the waveform grows or shrinks on it at
  * MAGNIFY's edge, src/gui/app_state.h's AppState::magnify_spring), handed

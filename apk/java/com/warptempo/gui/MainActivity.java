@@ -25,6 +25,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import androidx.appcompat.app.AppCompatActivity;
+import com.google.android.material.color.DynamicColors;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -50,8 +51,10 @@ import java.nio.charset.StandardCharsets;
  * inside the status bar and the taskbar (targetSdk 34; deps/toolchain/00_env.sh
  * owns the number and says why it stays), the bars wearing the chrome's ground
  * by the theme's own items (res/values/themes.xml). Nothing here hides, sizes
- * or colors a bar, and nothing here sets a color: the theme carries the whole
- * scheme (its head). THE DECOR FITS THE SYSTEM WINDOWS, the platform's
+ * or colors a bar and nothing here names a color: onCreate applies Material
+ * dynamic color, which lays the tablet's palette over the theme's roles, and
+ * the theme's bar items then read those roles (the theme's head says who wins
+ * where). THE DECOR FITS THE SYSTEM WINDOWS, the platform's
  * default (setDecorFitsSystemWindows is never called): the window's own
  * content root takes the bars' insets and consumes them, so no view of the
  * layout hears an inset dispatch, and the one surface that needs the
@@ -315,6 +318,24 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // THE APP WEARS THE TABLET'S OWN PALETTE, WHOLE (architect 2026-12-02:
+        // "I think we can just go back to wearing the palette whole"; "just
+        // revert the palette to accepting whatever Samsung gives it"; the
+        // palette Brave and Chrome wear on this tablet): Material dynamic
+        // color at the library's defaults. The call lays the theme's
+        // dynamicColorThemeOverlay over the activity's theme, every color
+        // role and text color the system's (res/values/themes.xml's head says
+        // which items it replaces and where the seed's scheme beneath it
+        // still stands); it does nothing where
+        // DynamicColors.isDynamicColorAvailable is false (below API 31, and
+        // at 31 and 32 on a maker the library does not list; from API 33 it
+        // is always available, so always on the tablet). BEFORE
+        // super.onCreate: the overlay must be on the theme before
+        // setContentView makes the window's decor, which is when the theme's
+        // window background and bar colors are read, so their ?attr roles
+        // resolve to the system's; and before CanvasScheme.send below, which
+        // reads the roles off this same theme.
+        DynamicColors.applyToActivityIfAvailable(this);
         super.onCreate(savedInstanceState);
         // THE SCREEN STAYS ON while this window is shown: a window flag, the
         // activity's to set (the native side has no window of its own to flag;
@@ -328,9 +349,9 @@ public class MainActivity extends AppCompatActivity {
         for (UiSurface surface : surfaces()) surface.attach(hub);
 
         // THE CANVAS'S COLORS CROSS BEFORE THE LOOP EXISTS (the contract's
-        // nativeCanvasScheme): the activity's theme, the manifest's, carries
-        // the whole scheme from the start (res/values/themes.xml's head), and
-        // the loop's thread, created below, reads them.
+        // nativeCanvasScheme): the theme's roles are final by now (dynamic
+        // color laid over the manifest's theme, then super.onCreate), and the
+        // loop's thread, created below, reads them.
         CanvasScheme.send(this);
         // THE GUI'S SCALE CROSSES THE SAME WAY (the contract's
         // nativeDisplayDensity): the density as the resources state it now;

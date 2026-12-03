@@ -101,7 +101,8 @@ shopt -s nocaseglob
 # else on the tablet is deleted here: viewer.txt and any stray file stay.
 #
 # NO THEMES AND NO NOISE TRAVEL (architect 2026-11-29 / 2026-12-02: the app's
-# colors are its theme's, Material's scheme from one seed, src/gui/gui_theme.h;
+# colors are the tablet's own palette, read by the app itself through Material
+# dynamic color, src/gui/gui_theme.h;
 # architect 2026-11-29: the app plays no background sound). Nothing on the laptop is
 # read for either, and the tablet's files/warptempo_gui/themes/ and
 # files/warptempo_gui/noise/, where one stands, are left as they are: this
