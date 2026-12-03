@@ -14,9 +14,11 @@
      show or hide inside themselves (a resize would show one frame of the old
      buffer scaled; snackbars float over the page in the content frame, the
      score viewer's row over the page's foot, the soft keyboard is the
-     manifest's adjustNothing). THE ROOT IS A FRAME around the page
-     (main_page, the two rows and the canvas's host, top to bottom) so that
-     the score viewer's row can stand over the page's foot.
+     manifest's adjustNothing, the marker's editor row floats over the
+     canvas, lifted by the keyboard's inset: EditorSurface.seatRow). THE
+     ROOT IS A FRAME around the page (main_page, the two rows and the
+     canvas's host, top to bottom) so that the score viewer's row can stand
+     over the page's foot.
 
      THE KEYS wear Widget.Warptempo.Key (values/styles.xml: the 40 dp small
      icon button with the touch padding off; its hover HoverLayer's); a key

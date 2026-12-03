@@ -51,7 +51,11 @@ import java.nio.charset.StandardCharsets;
  * owns the number and says why it stays), the bars wearing the chrome's ground
  * by the theme's own items (res/values/themes.xml). Nothing here hides, sizes
  * or colors a bar, and nothing here sets a color: the theme carries the whole
- * scheme (its head).
+ * scheme (its head). THE DECOR FITS THE SYSTEM WINDOWS, the platform's
+ * default (setDecorFitsSystemWindows is never called): the window's own
+ * content root takes the bars' insets and consumes them, so no view of the
+ * layout hears an inset dispatch, and the one surface that needs the
+ * keyboard's inset hears it on the decor view (EditorSurface.seatRow).
  *
  * <p>THE CLASSES BESIDE THIS ONE: CanvasView, the surface's view, whose head
  * says what it forwards; CanvasScheme, the canvas's colors' one sender; and

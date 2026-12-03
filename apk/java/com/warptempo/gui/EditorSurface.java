@@ -9,6 +9,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
@@ -54,7 +55,10 @@ import com.google.android.material.textfield.TextInputLayout;
  *   model says it means nothing, then Cancel; the keyboard's Done commits and
  *   Back cancels. THE WINDOW IS adjustNothing AND THE CANVAS IS NEVER RELAID:
  *   the row stands at the host's foot and is lifted by the keyboard's
- *   overlap of the host (seatRow), a translation, no layout.
+ *   overlap of the host, a translation, no layout, re-seated at every inset
+ *   dispatch the window's decor view hears (seatRow, where the platform's
+ *   road for the keyboard's inset is stated), so it rises with the keyboard
+ *   and comes back down when the keyboard goes.
  * </ul>
  *
  * <p>THE TEXT IS JAVA'S WHILE IT IS TYPED AND THE NATIVE SIDE'S AT EVERY ACT:
@@ -229,16 +233,25 @@ final class EditorSurface implements UiSurface {
         cancel.setOnClickListener(v -> UiCommands.editorCancel(shown));
 
         // AT THE HOST'S FOOT, over the canvas, lifted by the keyboard
-        // (seatRow) at every inset the window dispatches.
+        // (seatRow) at every inset dispatch the window makes. THE DISPATCH
+        // IS HEARD ON THE WINDOW'S DECOR VIEW, the one view of the window
+        // every dispatch reaches (seatRow says why no view of the layout
+        // hears one): its listener runs the decor's own policy first and
+        // hands on what that policy returns, the listener pattern
+        // View.onApplyWindowInsets' documentation gives, so the decor and
+        // everything under it receive what they receive with no listener;
+        // close takes it off.
         host.addView(row, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         HoverLayer.seat(row);
-        ViewCompat.setOnApplyWindowInsetsListener(row, (v, insets) -> {
+        final View decor = hub.activity().getWindow().getDecorView();
+        decor.setOnApplyWindowInsetsListener((v, insets) -> {
+            final WindowInsets out = v.onApplyWindowInsets(insets);
             seatRow();
-            return insets;
+            return out;
         });
-        ViewCompat.requestApplyInsets(row);
+        decor.requestApplyInsets();
         // The timed cards stand above the row while it stands
         // (UiHub.noticeAnchor).
         hub.anchorNotices(row);
@@ -266,9 +279,46 @@ final class EditorSurface implements UiSurface {
     }
 
     // THE KEYBOARD'S OVERLAP OF THE HOST LIFTS THE ROW: the window's ime
-    // inset (from the window's foot, read off the root's insets, so no
-    // ancestor's consumption changes it) less the room between the host's
-    // foot and the window's. A translation: nothing is laid out.
+    // inset less the room between the host's foot and the window's, so the
+    // row's foot stands on the keyboard's top edge (and at the host's foot
+    // where the keyboard reports no overlap: down, floating or split). A
+    // translation: nothing is laid out. Where the inset comes from and why
+    // it is heard on the decor view, as read in AOSP android-15.0.0_r1:
+    // - THE KEYBOARD'S INSET REACHES THIS adjustNothing WINDOW. The server
+    //   hands the window the keyboard's source among the sources of the
+    //   windows above it (WindowState.updateAboveInsetsState, getInsetsState;
+    //   InsetsPolicy.enforceInsetsPolicyForTarget strips it from the
+    //   keyboard's own window alone), and the client's
+    //   InsetsState.calculateInsets puts every source into getInsets(type):
+    //   the soft input mode only chooses whether the ime joins the legacy
+    //   system window insets (ime under SOFT_INPUT_ADJUST_RESIZE alone)
+    //   and calculateVisibleInsets' pan. The keyboard's inset is its height
+    //   over the window (InsetsSource.calculateInsets: ime, the bottom), and
+    //   the window is the whole display: an activity's decor sets
+    //   FLAG_LAYOUT_IN_SCREEN and fits no insets (PhoneWindow.generateLayout,
+    //   setFitInsetsTypes(0)), so the keyboard never resizes it and the
+    //   inset is the keyboard's top edge's distance from the display's foot.
+    // - NO VIEW OF THE LAYOUT HEARS AN INSET DISPATCH. The decor fits the
+    //   system windows (setDecorFitsSystemWindows is never called; targetSdk
+    //   34 enforces no edge to edge), so the window's content root (the
+    //   platform's screen_simple, fitsSystemWindows, made framework-optional
+    //   by PhoneWindow.installDecor) takes the bars' insets as its padding
+    //   through PhoneWindow's sDefaultContentInsetsApplier, which returns
+    //   them consumeSystemWindowInsets(): every type's map dropped, so
+    //   WindowInsets.isConsumed, and ViewGroup.dispatchApplyWindowInsets
+    //   goes no further. Only the decor view (ViewRootImpl.dispatchApplyInsets'
+    //   host) and that root hear one, at every change of the window's insets
+    //   (InsetsController.onStateChanged and notifyVisibilityChanged, then
+    //   ViewRootImpl.notifyInsetsChanged): the keyboard's coming and its
+    //   going each land as its slide starts (InsetsSourceConsumer.
+    //   onAnimationStateChanged applies the source's requested visibility
+    //   once the animation runs): the row rises at once and the keyboard
+    //   slides up to it, and the row drops at once and the keyboard, whose
+    //   window stands above the app's, slides down off it; no follower of
+    //   the slide is built. So the row is seated from the decor's dispatch
+    //   (openRow), and the inset is read off the root's insets
+    //   (View.getRootWindowInsets: ViewRootImpl.getWindowInsets, recomputed
+    //   by that same dispatch before the decor hears it).
     private void seatRow() {
         if (row == null) return;
         final FrameLayout host = hub.canvasOverlayHost();
@@ -291,7 +341,7 @@ final class EditorSurface implements UiSurface {
                 WindowCompat.getInsetsController(hub.activity().getWindow(), field)
                         .hide(WindowInsetsCompat.Type.ime());
             }
-            ViewCompat.setOnApplyWindowInsetsListener(row, null);
+            hub.activity().getWindow().getDecorView().setOnApplyWindowInsetsListener(null);
             hub.anchorNotices(null);
             hub.canvasOverlayHost().removeView(row);
             row = null;

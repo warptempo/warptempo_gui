@@ -95,7 +95,9 @@
          and fontWeightAdjustment read those once).
 
          windowSoftInputMode="adjustNothing": the soft keyboard never resizes
-         the window, so the canvas's surface keeps its size.
+         the window, so the canvas's surface keeps its size. The keyboard's
+         inset still reaches the window, and the marker's editor row stands
+         on it (EditorSurface.seatRow states the platform's road).
 
          autoRemoveFromRecents="true": A CLOSED PROGRAM LEAVES THE TASKBAR
          (architect 2026-10-11): the task's Recents card goes when the activity
