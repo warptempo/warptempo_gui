@@ -1522,9 +1522,7 @@ struct DoubleClickCandidate {
 // ITS FOUR COMPANIONS with LOAD IN PLACE at their tail (the walk lamp,
 // Cumulative, Revert and Load in Place standing only in the `h` view,
 // kIconRowHistoryStandIns; the walk's OLDER / NEWER standing on the bottom
-// row though the enum keeps them here, as it keeps the MAGNIFICATION lamp
-// with the viewport-class keys though the key stands on the bottom row,
-// architect 2026-12-02), and THE THREE PAIRS' SIX, the two
+// row though the enum keeps them here), and THE THREE PAIRS' SIX, the two
 // view pairs and the tab pair (architect 2026-11-24) — then the bottom
 // row's TWENTY: the transport's one, the two skips, the eight marker verbs,
 // the COPY / PASTE duo (Copy Phase Resets and Paste Phase Resets), the
@@ -1615,12 +1613,12 @@ enum class RedesignButton {
     // (span_framing_would_act).
     IconZoomFitBest,
     // WAVEFORM MAGNIFICATION (architect 2026-09-24) — the backtick's lamp,
-    // enumerated with the viewport-class keys and STANDING IN THE BOTTOM
-    // ROW, JUST LEFT OF CENTER (architect 2026-12-02: the bottom right is
-    // "where the most used keys go", and "It certainly would be one of the
-    // most used keys"; MainPageSurface.java, Play keeping the corner; so it
-    // is redesign_button_in_transport_row's, yielded with the row while the
-    // score viewer stands), THE ONLY
+    // STANDING IN THE TOP ROW AFTER ZOOM TO FIT (architect 2026-12-03: "mag
+    // icon returned to top row": with the magnification's inner core the
+    // lamp is a display mode he reads with the waveform, and what he reads
+    // stands at the top, what he presses at the bottom; MainPageSurface.java),
+    // so under the score viewer it stands with the top row, greyed as every
+    // key but the viewer's opener (overlay_admits_button), THE ONLY
     // EXCEPTIONS ROAD (architect 2026-09-23). A DISPLAY POSTURE and nothing
     // else: lit, the waveform picture carries the continuous gain derived
     // from the source (GuiAudio::gain_curve, gated by waveform_magnified) in
@@ -1633,8 +1631,8 @@ enum class RedesignButton {
     // tab, under the read-only lock and in the `h` view (architect
     // 2026-10-12: he wants to magnify while walking history), whose
     // allowlist admits the backtick (history_mode_key_blocked), so the derived
-    // partition seats the button there, in its own seat beside Center; Follow
-    // stays refused and hidden in the view.
+    // partition seats the button there, in its own seat after Zoom to Fit;
+    // Follow stays refused and hidden in the view.
     IconWaveformMagnification,
     // FOLLOW (bare `f`) — a VIEWPORT-CLASS act like everything else in this
     // group: the lamp that keeps the playing scanner in view is about where
@@ -2047,8 +2045,7 @@ enum class RedesignButton {
     ViewTabA, ViewTabB,
     // THE BOTTOM ROW'S KEYS (architect 2026-08-11, the touch arc's first
     // surface), the chrome's row directly under the canvas: permanent — no
-    // touch mode, no flag, no detection. TWENTY keys in this block and the
-    // magnification lamp enumerated above, laid by the chrome
+    // touch mode, no flag, no detection. TWENTY keys, laid by the chrome
     // (MainPageSurface.java; architect 2026-11-08: "least used left, most
     // used right"; the timestamp alone at the row's left, architect
     // 2026-11-24; the right-handed tablet's layout, flush right, architect
@@ -2056,9 +2053,7 @@ enum class RedesignButton {
     // COPY / PASTE duo, the PHASE RESET CLIPBOARD family's items, in its
     // place at the left; the skips START | END; the eight verbs (Drop,
     // Delete, Disable, Inherit, Jump, Edit, Add Sel, Drag); then Down, Up,
-    // Previous Marker, Next Marker; then Magnify (the magnification lamp,
-    // enumerated with the viewport-class keys above; architect 2026-12-02),
-    // Center, Left, Right, Play — THE ONE
+    // Previous Marker, Next Marker; then Center, Left, Right, Play — THE ONE
     // PLAY/STOP KEY (bare Space) LAST, at the far right (architect
     // 2026-10-12: Play abuts the right arrow, Shift+Play being the A/B
     // audition). Each entry below names its chord. The
@@ -2374,8 +2369,7 @@ enum class RedesignButton {
     // THE MARKER-WALK THREE (architect 2026-09-29): PREVIOUS MARKER, NEXT
     // MARKER and CENTER, enumerated in that order and standing in
     // the bottom row's groups (architect 2026-10-18) — the walk pair
-    // behind Down / Up, Center ahead of Left, Right and Play, the
-    // magnification lamp just left of it (architect 2026-12-02)
+    // behind Down / Up, Center ahead of Left, Right and Play
     // (MainPageSurface.java's GROUPS, the memberships' owner).
     //
     // A SHIFT- OR CTRL-MODIFIED CHORD MAY HAVE ITS OWN DEDICATED KEY
@@ -2424,9 +2418,8 @@ enum class RedesignButton {
     // consumed as nothing (architect 2026-11-24: no march in the view).
     TransportWalk,
     // CENTER (bare `c`, working-zoom center) — on the bottom row
-    // (architect 2026-09-29), in Left, Right and Play's group ahead of them
-    // (2026-11-24), the magnification lamp before it (architect
-    // 2026-12-02). The id keeps its Icon* name, a roster id
+    // (architect 2026-09-29), the first of Left, Right and Play's group
+    // (2026-11-24). The id keeps its Icon* name, a roster id
     // naming the key and not the row. Its hover name is "Center on Focus",
     // "Center on Playhead" with nothing focused. It NEVER GREYS because `c` always
     // frames; it admits no modifier and does not repeat; it is LIVE in the
@@ -2438,10 +2431,9 @@ enum class RedesignButton {
 // THE ROSTER, re-derived by counting the enumerators above:
 // THIRTY-TWO in the top row's enum block and TWENTY in the bottom
 // row's — 52.
-// STANDING, the split is 29 + 23: HistoryOlder and HistoryNewer, enumerated
+// STANDING, the split is 30 + 22: HistoryOlder and HistoryNewer, enumerated
 // in the top row's block, stand on the bottom row
-// (kTransportHistoryStandIns), and so does IconWaveformMagnification, just
-// left of Center (architect 2026-12-02; its entry above). THE CHORDS: every key has its row in
+// (kTransportHistoryStandIns). THE CHORDS: every key has its row in
 // kToolbarChords; the table's own static_assert checks it
 // (input_pointer.cpp).
 // Adding or deleting a key restates these numbers and nothing else here.
@@ -2466,14 +2458,13 @@ inline constexpr int redesign_button_index(RedesignButton b) {
     return i;
 }
 
-// WHICH KEYS ARE THE BOTTOM ROW'S — TWENTY-THREE: the transport's
+// WHICH KEYS ARE THE BOTTOM ROW'S — TWENTY-TWO: the transport's
 // one (Play / Stop), GO TO START and GO TO END, the FOUR SINGLE-MARKER VERBS
 // (2026-08-18), JUMP TO DEFINING MARKER (2026-09-29), OPEN TEXT EDITOR
 // (2026-10-09), ADD TO SELECTION, TOGGLE VALUE DRAG (2026-10-11), COPY
 // PHASE RESETS (2026-11-07) and PASTE PHASE RESETS (2026-11-08, the duo),
 // the MARKER-WALK GROUP's three (2026-09-29 — Previous Marker, Next Marker
-// and Center; grouped with the arrows 2026-10-18), THE MAGNIFICATION LAMP
-// just left of Center (architect 2026-12-02), the four cardinal
+// and Center; grouped with the arrows 2026-10-18), the four cardinal
 // arrows, and THE WALK'S OLDER / NEWER, standing in the Left / Right seats
 // in the `h` view alone (architect 2026-10-11,
 // kTransportHistoryStandIns). Named once because its one consumer is about
@@ -2501,7 +2492,6 @@ inline constexpr bool redesign_button_in_transport_row(RedesignButton b) {
         case RedesignButton::IconPastePhaseResets:
         case RedesignButton::TransportWalkPrevious:
         case RedesignButton::TransportWalk:
-        case RedesignButton::IconWaveformMagnification:
         case RedesignButton::IconZoomOriginal:
         case RedesignButton::TransportDown:
         case RedesignButton::TransportUp:

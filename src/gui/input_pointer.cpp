@@ -114,9 +114,17 @@ constexpr ToolbarChord kToolbarChords[] = {
     // trim preset's apply). (RESET TRIM is
     // the PRESETS row's Shift+T, below.)
     {RedesignButton::IconZoomFitBest,  GuiKeys::Digit0, false, false, false}, // bare 0 (+Shift: Shift+0)
+    // WAVEFORM MAGNIFICATION (architect 2026-09-22) — the bare
+    // backtick, a TOGGLE with a lamp, its key in the top row after Zoom to
+    // Fit (architect 2026-12-03: "mag icon returned to top row"). Live in
+    // both audio views, on a locked tab and under the read-only lock (a
+    // display posture on that allowlist), and in the `h` view, whose
+    // allowlist admits it (architect 2026-10-12). No modifier.
+    {RedesignButton::IconWaveformMagnification,
+     GuiKeys::Grave, false, false, false},                            // bare `
     // FOLLOW (architect 2026-09-23) — bare `f`, a TOGGLE with a lamp
-    // (AppState::follow), an item of the PLAY MODE family's menu
-    // (MainPageSurface). Live on a locked tab
+    // (AppState::follow), an item of the PLAY MODE family's menu behind the
+    // magnification lamp (MainPageSurface). Live on a locked tab
     // and under the grid-iterations lock (navigation), DEAD in the `h` view,
     // whose allowlist does not name it.
     {RedesignButton::IconFollow, GuiKeys::F,   false, false, false},   // bare f
@@ -329,9 +337,8 @@ constexpr ToolbarChord kToolbarChords[] = {
     // modifier.
     {RedesignButton::ViewTabA,   GuiKeys::Digit5, false, false, false}, // bare 5
     {RedesignButton::ViewTabB,   GuiKeys::Digit6, false, false, false}, // bare 6
-    // THE BOTTOM ROW (architect 2026-08-11). TWENTY-ONE
-    // ordinary keys, the magnification lamp among them (architect
-    // 2026-12-02) (Older / Newer, the history stand-ins, stand apart),
+    // THE BOTTOM ROW (architect 2026-08-11). TWENTY
+    // ordinary keys (Older / Newer, the history stand-ins, stand apart),
     // every chord already bound elsewhere: the row adds no semantics
     // anywhere — each button is its key, through this one table like the rest
     // of the roster, so the keyboard-modal editor gate, the history-mode
@@ -483,11 +490,10 @@ constexpr ToolbarChord kToolbarChords[] = {
     {RedesignButton::IconPastePhaseResets,
      GuiKeys::P,      true,  false, false},                             // Ctrl+P (+Shift: Ctrl+Shift+P)
     // THE MARKER WALK'S THREE (architect 2026-08-15): PREVIOUS MARKER, NEXT
-    // MARKER (the walk) and CENTER, kept near each other here for the
+    // MARKER (the walk) and CENTER, kept together here for the
     // reader though the bottom row seats them in two
-    // groups (the walk pair behind Down / Up, Center ahead of Left / Right
-    // with the magnification lamp before it, whose row stands between them
-    // here as its key does — the chrome's layout; the lookup is by id).
+    // groups (the walk pair behind Down / Up, Center ahead of Left / Right —
+    // the chrome's layout; the lookup is by id).
     //
     // PREVIOUS MARKER'S ROW CARRIES SHIFT+TAB AS ITS OWN BASE CHORD, Redo's
     // shape: a Shift- or Ctrl-modified chord may have its own dedicated
@@ -512,14 +518,6 @@ constexpr ToolbarChord kToolbarChords[] = {
     // both audio views, so one row reaches the walk on glass.
     {RedesignButton::TransportWalk,
      GuiKeys::Tab,    false, false, false},                             // bare Tab (hold: Ctrl+Tab)
-    // WAVEFORM MAGNIFICATION (architect 2026-09-22) — the bare
-    // backtick, a TOGGLE with a lamp, its key just left of Center
-    // (architect 2026-12-02: "It certainly would be one of the most used
-    // keys"). Live in both audio views, on a locked tab and under the
-    // read-only lock (a display posture on that allowlist), and in the `h`
-    // view, whose allowlist admits it (architect 2026-10-12). No modifier.
-    {RedesignButton::IconWaveformMagnification,
-     GuiKeys::Grave, false, false, false},                            // bare `
     // CENTER (bare `c`; the bottom row's, architect 2026-09-29): a
     // momentary navigation
     // chord. LIVE in the `h` view, `c` being that mode's

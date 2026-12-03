@@ -54,6 +54,7 @@ fiber_manual_record         filled    Render
 cancel                      filled    Render, face while rendering: Cancel
 fit_screen                  filled    Zoom to Fit
 zoom_in_map                 filled    Zoom to Fit, recall face
+expand                      lit       Magnify (nearest)
 play_circle                 lit       Play Mode (the menu's key, lit while Follow or Restrict is; nearest)
 trending_flat               outlined  Play Mode menu item: Normal (nearest)
 my_location                 outlined  Play Mode menu item: Follow (nearest)
@@ -106,7 +107,6 @@ keyboard_arrow_down         filled    Down
 keyboard_arrow_up           filled    Up
 keyboard_tab_rtl            filled    Previous Marker
 keyboard_tab                filled    Next Marker
-expand                      lit       Magnify (nearest)
 center_focus_strong         filled    Center
 arrow_back                  filled    Left
 arrow_forward               filled    Right

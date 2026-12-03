@@ -28,7 +28,7 @@ import java.util.Set;
  *
  * <p>THE TOP ROW, left to right: Open; THE PIECE'S NAME ALONE (the BAR
  * section's `title`: "550 - 1"; a name too long for the room ends in the
- * stock single-line ellipsis); Save, Undo, Redo, Render; Fit, the
+ * stock single-line ellipsis); Save, Undo, Redo, Render; Fit, Magnify, the
  * PLAY MODE family; Trim, Presets, the ITERATIONS family;
  * Play Renders, Read-Only, Score, Settings, Release (architect 2026-12-02);
  * History; the three PAIRS, Source / Target, Warp / Phase Reset and A / B,
@@ -37,10 +37,11 @@ import java.util.Set;
  * run of keys with no gap between its groups (res/layout/main.xml's head):
  * the PHASE RESET CLIPBOARD family; Go to Start, Go to End; the
  * eight marker verbs; Down, Up, Previous Marker, Next Marker;
- * Magnify, Center, Left, Right, Play. MAGNIFY SITS JUST LEFT OF CENTER
- * (architect 2026-12-02: the bottom right is "where the most used keys go",
- * and "It certainly would be one of the most used keys"), Play keeping the
- * corner; under the score viewer it is covered with the rest of the row.
+ * Center, Left, Right, Play. MAGNIFY SITS IN THE TOP ROW AFTER FIT
+ * (architect 2026-12-03: "mag icon returned to top row"): with the
+ * magnification's inner core its lamp is a display mode read with the
+ * waveform, and what is read stands at the top, what is pressed at the
+ * bottom.
  *
  * <p>EVERY ROSTER KEY ON A ROW IS BOUND BY NAME (UiKeys.bind, which owns its
  * face, tap, hold and tooltip), through KEYS below; every other roster key
@@ -189,7 +190,7 @@ final class MainPageSurface implements UiSurface {
     private static final int[] KEY_VIEWS = {
         R.id.key_open, R.id.key_save, R.id.key_undo, R.id.key_redo,
         R.id.key_render, R.id.key_revert, R.id.key_load_in_place,
-        R.id.key_fit,
+        R.id.key_fit, R.id.key_magnify,
         R.id.key_trim, R.id.key_presets, R.id.key_cumulative, R.id.key_session,
         R.id.key_player, R.id.key_read_only, R.id.key_score,
         R.id.key_settings, R.id.key_release,
@@ -199,13 +200,13 @@ final class MainPageSurface implements UiSurface {
         R.id.key_delete, R.id.key_disable, R.id.key_inherit, R.id.key_jump,
         R.id.key_edit, R.id.key_add_sel, R.id.key_value_drag, R.id.key_down,
         R.id.key_up, R.id.key_walk_previous, R.id.key_walk_next,
-        R.id.key_magnify, R.id.key_center, R.id.key_left, R.id.key_older,
-        R.id.key_right, R.id.key_newer, R.id.key_play,
+        R.id.key_center, R.id.key_left, R.id.key_older, R.id.key_right,
+        R.id.key_newer, R.id.key_play,
     };
     private static final String[] KEY_NAMES = {
         "OpenProject", "Save", "Undo", "Redo",
         "Render", "HistoryRevert", "IconLoadInPlace",
-        "IconZoomFitBest",
+        "IconZoomFitBest", "IconWaveformMagnification",
         "IconTrimArm", "IconTrimPresets", "HistoryCumulative", "SessionHistory",
         "IconListen", "IconReadOnly", "IconScore",
         "IconSettings", "IconRelease",
@@ -215,8 +216,8 @@ final class MainPageSurface implements UiSurface {
         "IconMarkerDelete", "IconMarkerDisable", "IconMarkerInherit", "IconJumpToDefiningMarker",
         "IconOpenTextEditor", "IconAddToSelection", "IconValueDrag", "TransportDown",
         "TransportUp", "TransportWalkPrevious", "TransportWalk",
-        "IconWaveformMagnification", "IconZoomOriginal", "TransportLeft",
-        "HistoryOlder", "TransportRight", "HistoryNewer", "TransportPlayStop",
+        "IconZoomOriginal", "TransportLeft", "HistoryOlder", "TransportRight",
+        "HistoryNewer", "TransportPlayStop",
     };
 
     // THE KEYS THAT WEAR NO DRAWING, their faces their layout's letters.
