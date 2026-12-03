@@ -322,6 +322,67 @@ void paint_cell_rect(cairo_t* cr, const GuiRect& r, GuiColor c) {
     cairo_fill(cr);
 }
 
+namespace {
+// A BAR'S TIPS AS THE PLATE STORES THEM, FROM ITS TWO TIPS IN SUBROWS (the
+// band's subrows [sub_lo, sub_hi), sub_lo and sub_hi its whole rows times
+// kWaveformSubcells; `yt` <= `yb`): each cut to the band, rounded to the
+// nearest quarter row, and THE NEVER-FADE FLOOR — the rule and its reason at
+// render_waveform_columns' bar_tips below, its two callers that and
+// mix_magnified_rows, so the moving picture and the resting one clip and
+// floor alike.
+WaveformColumnRows bar_subrows(double yt, double yb, int sub_lo, int sub_hi) {
+    const double lo = static_cast<double>(sub_lo);
+    const double hi = static_cast<double>(sub_hi);
+    if (yt < lo) yt = lo;
+    if (yb < lo) yb = lo;
+    if (yt > hi) yt = hi;
+    if (yb > hi) yb = hi;
+    int top = static_cast<int>(std::nearbyint(yt));
+    int bot = static_cast<int>(std::nearbyint(yb));
+    if (bot < top + kWaveformFloorSubcells) {
+        bot = top + kWaveformFloorSubcells;
+        if (bot > sub_hi) {
+            top = sub_hi - kWaveformFloorSubcells;
+            bot = sub_hi;
+        }
+    }
+    assert(sub_lo <= top && top + kWaveformFloorSubcells <= bot &&
+           bot <= sub_hi);
+    return WaveformColumnRows{top, bot};
+}
+} // namespace
+
+// THE PICTURE AT A SHARE (architect 2026-12-02; the rule at the declaration,
+// render.h): per bar, each tip mixed in subrows, kept on the side of the
+// channel's zero its two rest tips stand on, a crossed pair met at its
+// middle, then the plate's own clip, rounding and floor (bar_subrows).
+void mix_magnified_rows(const std::vector<WaveformColumnRows>& raw,
+                        const std::vector<WaveformColumnRows>& lit,
+                        double share, int y, int h,
+                        std::vector<WaveformColumnRows>& out) {
+    assert(raw.size() == lit.size());
+    const int    sub_lo = kWaveformSubcells * y;
+    const int    sub_hi = kWaveformSubcells * (y + h);
+    // The channel's zero in subrows, the producer's y_center (y + h · 0.5)
+    // on the 4x grid: exact (h · 0.5 · 4 is a whole number).
+    const double zero = kWaveformSubcells * (y + h * 0.5);
+    const auto tip = [&](int r, int l) {
+        const double a = static_cast<double>(r);
+        const double b = static_cast<double>(l);
+        const double v = a + (b - a) * share;
+        if (a <= zero && b <= zero) return std::min(v, zero);
+        if (a >= zero && b >= zero) return std::max(v, zero);
+        return v;
+    };
+    out.resize(raw.size());
+    for (std::size_t j = 0; j < raw.size(); ++j) {
+        double yt = tip(raw[j].top, lit[j].top);
+        double yb = tip(raw[j].bot, lit[j].bot);
+        if (yt > yb) yt = yb = 0.5 * (yt + yb);
+        out[j] = bar_subrows(yt, yb, sub_lo, sub_hi);
+    }
+}
+
 // THE COLUMN BOUNDS (2026-10-13; the contract is at the declaration, render.h):
 // the plate's render, its product the quarter-row tips the GL canvas's plate
 // rasterizes (waveform_cache.cpp's render_waveform_to_plate_columns;
@@ -532,27 +593,17 @@ bool render_waveform_columns(GuiRect area,
     };
     const int sub_lo = kWaveformSubcells * y_lo;
     const int sub_hi = kWaveformSubcells * y_hi;   // exclusive
+    // The clip, the rounding and the floor are bar_subrows' (above), the one
+    // body the moving picture's mix shares; the clip to the band's whole
+    // rows is the same cut in subrows (a whole row times kWaveformSubcells
+    // is exact), and the tip's product by kWaveformSubcells, a power of two,
+    // is exact too, so the rows come out as the cut in rows gave them.
     const auto bar_tips = [&](double tip_min, double tip_max) {
-        double yt = y_center - tip_max * half_h;
-        double yb = y_center - tip_min * half_h;
-        const double row_lo = static_cast<double>(y_lo);
-        const double row_hi = static_cast<double>(y_hi);   // exclusive
-        if (yt < row_lo) yt = row_lo;
-        if (yb < row_lo) yb = row_lo;
-        if (yt > row_hi) yt = row_hi;
-        if (yb > row_hi) yb = row_hi;
-        int top = static_cast<int>(std::nearbyint(yt * kWaveformSubcells));
-        int bot = static_cast<int>(std::nearbyint(yb * kWaveformSubcells));
-        if (bot < top + kWaveformFloorSubcells) {
-            bot = top + kWaveformFloorSubcells;
-            if (bot > sub_hi) {
-                top = sub_hi - kWaveformFloorSubcells;
-                bot = sub_hi;
-            }
-        }
-        assert(sub_lo <= top && top + kWaveformFloorSubcells <= bot &&
-               bot <= sub_hi);
-        return BarTips{top, bot};
+        const double yt = y_center - tip_max * half_h;
+        const double yb = y_center - tip_min * half_h;
+        const WaveformColumnRows r = bar_subrows(
+            yt * kWaveformSubcells, yb * kWaveformSubcells, sub_lo, sub_hi);
+        return BarTips{r.top, r.bot};
     };
 
     // THE BARS' TIPS, one per column of this call: the dark bar or the lit
@@ -2723,6 +2774,8 @@ void set_canvas_scheme(const GuiCanvasScheme& scheme) {
     g_scheme      = scheme;
     g_scheme_sent = true;
 }
+
+const GuiCanvasScheme& canvas_scheme() { return g_scheme; }
 
 const GuiPalette& palette() { return g_palette; }
 

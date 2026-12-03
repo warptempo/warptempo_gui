@@ -143,10 +143,10 @@ void GuiWaveformWorker::worker_loop() {
                 job.lattice_origin,
                 job.painter_spp,
                 job.working_column,
-                job.gain_hash != 0,
+                job.gain_hash,
                 job.warp_frame_map.empty() ? nullptr : &job.warp_frame_map,
                 /*kept_or_null=*/nullptr, /*kept_is_target=*/false,
-                /*kept_warp_frame_map_hash=*/0, /*kept_gain_hash=*/0);
+                /*kept_warp_frame_map_hash=*/0);
             ok = !cancel_flag_.load();
         }
         last_ok_ = ok;

@@ -15,7 +15,8 @@
 // the score viewer's page) paints in the roles of the activity's theme, read
 // once by Java at the start (apk/java/com/warptempo/gui/CanvasScheme.java)
 // and handed down before the loop thread exists (android_bridge_glue.cpp's JNI CONTRACT,
-// nativeCanvasScheme), with Material's state-layer opacities. ONE MAPPING,
+// nativeCanvasScheme), with Material's state-layer opacities (and, in the
+// same call, the theme's fast spatial spring, GuiCanvasScheme). ONE MAPPING,
 // canvas_tones_from_scheme below, makes the canvas's row of tones off them;
 // render.cpp's install_palette makes it at the launch and fills every
 // GuiPalette member off it (palette_file.h's fill table); the readers that
@@ -44,14 +45,20 @@ inline constexpr std::size_t kGuiSchemeRoleCount =
     static_cast<std::size_t>(GuiSchemeRole::Count);
 
 // WHAT CROSSES ONCE: each role's sRGB word (0xRRGGBB; a scheme role is
-// opaque, so Java's alpha byte is dropped at the native) and the two
+// opaque, so Java's alpha byte is dropped at the native), the two
 // state-layer opacities the canvas uses, as their one owner,
 // apk/res/values/canvas.xml, writes them — the hover's
-// `hover_state_layer_opacity`, the press's `pressed_state_layer_opacity`.
+// `hover_state_layer_opacity`, the press's `pressed_state_layer_opacity` —
+// and THE THEME'S FAST SPATIAL SPRING (architect 2026-12-02; the waveform's
+// growth at MAGNIFY's edge, AppState::magnify_spring): the damping ratio and
+// the stiffness the theme's `motionSpringFastSpatial` style holds, read with
+// the library's own reader (CanvasScheme.java), the canvas restating neither.
 struct GuiCanvasScheme {
     std::array<uint32_t, kGuiSchemeRoleCount> rgb{};
     double hover_opacity   = 0.0;
     double pressed_opacity = 0.0;
+    double fast_spatial_damping   = 0.0;
+    double fast_spatial_stiffness = 0.0;
     uint32_t operator[](GuiSchemeRole r) const {
         return rgb[static_cast<std::size_t>(r)];
     }
@@ -63,6 +70,10 @@ struct GuiCanvasScheme {
 // read, so no lock and no atomic. install_palette's start without it is a
 // program bug, its one tripwire there.
 void set_canvas_scheme(const GuiCanvasScheme& scheme);
+// The scheme as sent, read on the loop thread (the write's happens-before
+// above): the spring's two numbers' one reader is the magnification's step
+// (GuiInputHandler::step_magnify_spring).
+const GuiCanvasScheme& canvas_scheme();
 
 // The canvas's row of tones: every sRGB word the canvas paints (0xRRGGBB),
 // and the sweep highlight's percent. What reads each member and the role

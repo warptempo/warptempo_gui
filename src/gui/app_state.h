@@ -20,6 +20,7 @@
 #include "score_page_worker.h"  // the page decoder (ScoreViewer::decoder)
 #include "score_pages.h"     // the score folder's table (AppState::score)
 #include "scroll_physics.h"  // gui_animators_enabled (FaceFades::Record::retarget)
+#include "spring_physics.h"  // GuiSpring (AppState::magnify_spring)
 #include "trim_presets_file.h"  // the trim presets list (AppState::FolderOverlay)
 #include "warp_frame_map_view.h"
 #include "warpmarkers.h"
@@ -4175,8 +4176,90 @@ struct AppState {
     // the raw picture. THE BIT IS THE ANSWER, read by waveform_magnified
     // (warp_frame_map_view.h) and by the lamp's face, and by nothing else —
     // it reaches no authoring, no red cue, no render and no sidecar. Its one
-    // writer is GuiInputHandler::set_show_waveform_magnification.
+    // writer is GuiInputHandler::set_show_waveform_magnification. AT ITS EDGE
+    // BY THE KEY THE PICTURE GOES TO ITS NEW END ON A SPRING (magnify_spring
+    // below).
     bool    show_waveform_magnification = false;
+
+    // THE MAGNIFICATION'S SPRING — THE WAVEFORM GROWS OR SHRINKS AT MAGNIFY'S
+    // EDGE (architect 2026-12-02: "just add an animation, something like a
+    // something expressive style, where the waveform would grow or shrink
+    // with a little bit of an overshoot"; "I think fast"; "if the waveform is
+    // in motion, it can also sustain a grow or a shrink"; "The waveform is
+    // the big one, and everything relating to it should be given priority as
+    // far as making it fit expressive"). THE RULE'S ONE STATEMENT. THE CANVAS
+    // IS OURS AND BORROWS: Material 3 Expressive moves a size on its fast
+    // spatial spring, and the waveform's bars are sizes Material has no
+    // component for.
+    //   THE SHARE s, the magnification the picture is drawn at: 0 the raw
+    //   picture, 1 the lit one; while the spring runs its stored value, at
+    //   rest the lamp's end (waveform_magnify_share). EACH BAR AT s IS ITS
+    //   RAW BAR AND ITS LIT BAR MIXED TIP BY TIP, each tip carried by its own
+    //   multiplier 1 + (m - 1) s, m the lit tip over the raw (the picture's
+    //   rule and why tip by tip: mix_magnified_rows, render.h), so s = 0 IS
+    //   THE DARK PICTURE AND s = 1 THE LIT ONE BYTE FOR BYTE (at rest no mix
+    //   is made at all), past 1 a bar overshoots its lit height and under 0
+    //   dips under its raw one, never past the channel's zero, and meets the
+    //   channel's bounds as a lit bar does. One family of bars, the shader
+    //   untouched.
+    //   THE SPRING is androidx's SpringAnimation (spring_physics.h, the
+    //   port) on the theme's motionSpringFastSpatial (canvas_scheme(),
+    //   gui_theme.h; read by CanvasScheme.java with the library's own
+    //   reader): Material 3 Expressive's fast spatial spring, the Motion
+    //   token table's damping 0.6 and stiffness 800 (read 2026-12-02; the
+    //   library's m3_sys_motion_expressive_spring_fast_spatial_damping and
+    //   _stiffness), the spring the keys' press morph beside the canvas runs
+    //   on. Lighting, s runs 0 to 1, about 9.5 % past 1 at its first crest
+    //   (139 ms in) and settles; darkening, 1 to 0, as far under 0. A TAP
+    //   MID-FLIGHT TURNS THE SAME SPRING ROUND from the value and the
+    //   velocity it has (GuiSpring::animate_to, animateToFinalPosition's
+    //   pending position), never restarted from rest.
+    //   WHICH EDGE MOVES: THE KEY'S ALONE (the bare backtick's arm,
+    //   GuiInputHandler::set_show_waveform_magnification's on_spring). The
+    //   open's seat of the sticky lamp (settle_pending_magnification) lands
+    //   the lit picture with no motion — an open is no act of his on the lamp
+    //   — and a piece's open builds this AppState fresh, at rest. The key is
+    //   greyed, and its arm refuses, until the curve is ready
+    //   (waveform_magnification_key_actionable), so the spring starts only
+    //   where the lit picture can be drawn.
+    //   THE AT-REST TEST IS SpringForce's OWN (its value threshold and its
+    //   velocity threshold, 62.5 times it), its minimum visible change the
+    //   canvas's: A QUARTER OF A DEVICE PX (kWaveformSubcells, the plate's
+    //   subrow, the finest step a bar's tip takes) OVER THE CHANNEL BAND'S
+    //   HALF HEIGHT in device px, the travel of a tip for a whole unit of s
+    //   at most (a tip moves |lit - raw| of the half height, at most 1), so a
+    //   change of s under it moves no tip by a subrow. On the tablet's band
+    //   (about 262 px half height) the edge rests 17 beats after its first
+    //   frame, about 378 ms (spring_physics.h's step at the 22.2 ms beat).
+    //   THE STEP AND ITS FRAMES (the fling's pattern, canvas_scroll.h): the
+    //   spring is STORED and stepped at each painting frame's own time in the
+    //   pre-paint hook (GuiInputHandler::step_magnify_spring), never read
+    //   from a clock by a painter; while it runs the tick declares the
+    //   waveform's damage (tick_magnify_spring), which invites each frame,
+    //   and a frame whose step moved s owes the plate's synchronous rebuild,
+    //   its gain field (waveform_gain_fingerprint) the word of the new s: THE
+    //   PLATE REPUBLISHES AT EVERY MOVING FRAME, its rows mixed from the two
+    //   rest pictures' kept bars (WaveformKeptPictures, render.h), nothing of
+    //   a moving frame kept. At rest nothing is damaged and the app presents
+    //   nothing.
+    //   IT RUNS WITH EVERY OTHER MOTION OF THE CANVAS — a fling, FOLLOW's
+    //   scroll, a pan, a pinch, the barrel's zoom, a stretch frame, the fade
+    //   band — each frame's one rebuild taking them all: nothing stops it but
+    //   its own rest, and it stops nothing. ONE HOLD, ON THE PLATE ALONE:
+    //   while the displayed basis is frozen (displayed_basis_frozen: a
+    //   marker, trim or value drag, or a press aimed at a painted subject)
+    //   the step kicks no rebuild, since a synchronous rebuild there would
+    //   publish what the freeze holds back (the value drag's live map); the
+    //   spring runs on, and the first frame after the freeze republishes at
+    //   the share then standing (magnify_kicked_word).
+    //   UNDER THE SYSTEM'S "Remove animations" (gui_animators_enabled,
+    //   scroll_physics.h) the edge lands at once, as every animator of the
+    //   canvas does.
+    GuiSpring magnify_spring;
+    // THE GAIN WORD THE PLATE WAS LAST KICKED TO by the lamp's setter or the
+    // spring's step (waveform_gain_fingerprint's word): the step kicks where
+    // the live word has left it and the freeze does not hold the plate.
+    uint64_t  magnify_kicked_word = 0;
 
     // MAGNIFY'S DEFERRED SEAT (architect 2026-11-24, the sticky lamps): the
     // stored `lit_lamps` names `magnify`, and the lamp above is not lit yet

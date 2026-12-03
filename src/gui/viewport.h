@@ -165,11 +165,17 @@ struct Viewport {
     //    total change (a preview completion) live here.
     //  - THE PLATE'S OWN GAIN. The gain is the continuous curve derived from
     //    the source at load (GuiAudio::gain_curve), and the plate's gain
-    //    field (waveform_gain_fingerprint, warp_frame_map_view.h) has ONE
-    //    LIVE INPUT, the MAGNIFICATION LAMP, whose one
-    //    setter (GuiInputHandler::set_show_waveform_magnification, the one
-    //    caller of kick_waveform_sync_if_gain_changed) takes the before/after
-    //    kick below. The S/T flip leaves the gain field as it stands (the
+    //    field (waveform_gain_fingerprint, warp_frame_map_view.h) has TWO
+    //    LIVE INPUTS, the MAGNIFICATION LAMP and ITS SPRING (architect
+    //    2026-12-02; AppState::magnify_spring), the two callers of
+    //    kick_waveform_sync_if_gain_changed. The lamp's one
+    //    setter (GuiInputHandler::set_show_waveform_magnification) takes the
+    //    before/after kick below; the spring's frame step
+    //    (GuiInputHandler::step_magnify_spring, the pre-paint hook's) kicks
+    //    on every frame whose step moved the field, a sustained mover at
+    //    one rebuild a frame like the follow scroll, and kicks nothing while
+    //    the displayed basis is frozen (displayed_basis_frozen), catching up
+    //    on the first frame after it. The S/T flip leaves the gain field as it stands (the
     //    lamp governs both audio views); its plate re-renders through the
     //    fingerprint's target bit and warp-map hash and its own unconditional
     //    kick_waveform_sync. The markers and the zoom are no inputs: no marker store moves the curve or its fingerprint, so
@@ -317,9 +323,14 @@ struct Viewport {
     // ONLY WHEN THE PLATE'S GAIN FIELD (waveform_gain_fingerprint, which owns
     // the gate that can answer flat) ACTUALLY CHANGED across it. The caller
     // captures `waveform_gain_hash()` BEFORE its write and hands it to
-    // `kick_waveform_sync_if_gain_changed` AFTER; the comparison lives here and
-    // nowhere else. A write the picture cannot see must not drain the worker
-    // and re-render the whole plate.
+    // `kick_waveform_sync_if_gain_changed` AFTER — the magnification
+    // spring's frame step hands the word last kicked
+    // (AppState::magnify_kicked_word), so a frame the freeze held is paid on
+    // the next — and the comparison of a kick lives here and nowhere else
+    // (the spring's tick compares the same two words only to invite the
+    // frame whose step kicks, GuiInputHandler::tick_magnify_spring). A write
+    // the picture cannot see must not drain the worker and re-render the
+    // whole plate.
     uint64_t waveform_gain_hash() const;
     void     kick_waveform_sync_if_gain_changed(uint64_t prior_hash);
 

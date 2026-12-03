@@ -75,11 +75,14 @@ struct WaveformJob {
 
     // THE WAVEFORM'S GAIN FIELD (waveform_gain_fingerprint,
     // warp_frame_map_view.h, which owns the gate): the derivation's version
-    // while the picture is magnified, 0 while it is flat. It is the job's
+    // while the picture is magnified at rest, 0 while it is flat, and while
+    // the lamp's spring runs the word of its share (waveform_gain_word,
+    // waveform_gain.h). It is the job's
     // WHOLE gain input — the curve itself lives on the audio object beside the
     // peaks pyramid (GuiAudio::gain_curve), immutable once its derivation is
     // ready, so the worker reads it through `audio` below with no owned
-    // snapshot; nonzero means apply it, which only a lit lamp does, and the
+    // snapshot; nonzero means apply it, which only a lamp lit (or its spring
+    // from or to a lit lamp) does, and the
     // lamp cannot be lit before the curve is ready (the chain is at
     // GuiAudio::GainDerivation). It is also the FINGERPRINT field
     // (WaveformCache::fp_gain_hash), which is what keeps a plate from being
@@ -225,10 +228,15 @@ private:
 // slot, and the completion handler discards the old bounds and
 // redispatches). When integer waveform geometry changed, dirty-detect drives
 // a replacement either way; otherwise none is needed.
-// THE KEPT BARS (architect 2026-11-15; WaveformKeptBars, render.h,
-// owns the rule): `kept_or_null` is the store or null, and the three after
-// it the store's key — the render inputs' view bit, warp-map hash and gain
-// field. NULL IS THE ROAD ABOVE, every bar of the row asked of the producer:
+// THE GAIN (`gain_word`): the plate fingerprint's gain field, the share of
+// the magnification it names (waveform_gain_word, waveform_gain.h) — the raw
+// picture, the lit one, or in the magnification's spring their mix
+// (mix_magnified_rows, render.h; AppState::magnify_spring owns the rule).
+// THE KEPT BARS (architect 2026-11-15; WaveformKeptBars and
+// WaveformKeptPictures, render.h, own the rule): `kept_or_null` is the two
+// rest pictures' stores or null, and the two after it the stores' key — the
+// render inputs' view bit and warp-map hash; the word chooses the store, or
+// both in flight. NULL IS THE ROAD ABOVE, every bar of the row asked of the producer:
 // the worker's call (waveform_worker.cpp), so no store is ever reachable
 // from the worker thread. A STORE — the synchronous route's, the cache's
 // one, force_synchronous_waveform_rebuild on the GUI thread — has the
@@ -246,9 +254,8 @@ void render_waveform_to_plate_columns(
     int64_t lattice_origin,
     double  painter_spp,
     int64_t working_column,
-    bool    magnified,
+    uint64_t gain_word,
     const std::vector<WarpFrameMapSegment>* warp_frame_map_or_null,
-    WaveformKeptBars* kept_or_null,
+    WaveformKeptPictures* kept_or_null,
     bool     kept_is_target,
-    uint64_t kept_warp_frame_map_hash,
-    uint64_t kept_gain_hash);
+    uint64_t kept_warp_frame_map_hash);

@@ -129,6 +129,10 @@ set(WARPTEMPO_GUI_SOURCES
     # (stretch_mapping.h, a header).
     src/gui/scroll_physics.cpp
     src/gui/canvas_scroll.cpp
+    # THE WAVEFORM'S GROWTH AT MAGNIFY'S EDGE (architect 2026-12-02):
+    # androidx's spring ported (spring_physics.h), on the theme's Expressive
+    # fast spatial numbers.
+    src/gui/spring_physics.cpp
     src/gui/warpmarkers.cpp
     src/gui/text_editor.cpp
     src/gui/phaseresetmarkers.cpp

@@ -5,6 +5,8 @@
 #include "paint_handler.h"
 #include "render.h"
 #include "device_config.h"
+#include "gui_theme.h"       // canvas_scheme (the spring's two numbers)
+#include "scroll_physics.h"  // gui_animators_enabled
 #include "settings_io.h"
 #include "text_editor.h"
 #include "warp_frame_map_view.h"
@@ -12,6 +14,7 @@
 #include "warp_frame_map.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -3151,14 +3154,76 @@ void GuiInputHandler::set_tab_read_only(char tab_view, bool value) {
     if (tab_view == app.active_tab_view) viewport.invalidate_top_strip();
 }
 
-void GuiInputHandler::set_show_waveform_magnification(bool desired) {
-    // The contract — sole writer, sticky, history-less, the gain kick — is
-    // at the declaration (input_handler.h). TWO CALLERS: the bare-backtick
-    // arm, which the chrome's MAGNIFY key reaches through that chord,
-    // and the open's deferred seat (settle_pending_magnification).
+namespace {
+// THE SPRING'S MINIMUM VISIBLE CHANGE, the canvas's (AppState::magnify_spring's
+// AT-REST TEST): a quarter of a device px, the plate's subrow, over the
+// channel band's half height in device px; 0 where no band is drawn.
+double magnify_min_visible_change(const AppState& app) {
+    const GuiRect area = waveform_area(app);
+    if (area.h <= 0) return 0.0;
+    const WaveformChannelBand band =
+        waveform_channel_band(area.h, waveform_divider_px(), 0);
+    const double half = band.h * 0.5;
+    if (!(half > 0.0)) return 0.0;
+    return (1.0 / kWaveformSubcells) / half;
+}
+} // namespace
+
+void GuiInputHandler::set_show_waveform_magnification(bool desired,
+                                                      bool on_spring) {
+    // The contract — sole writer, sticky, history-less, the gain kick, the
+    // spring at the key's edge — is at the declaration (input_handler.h).
+    // TWO CALLERS: the bare-backtick arm, which the chrome's MAGNIFY key
+    // reaches through that chord (on the spring), and the open's deferred
+    // seat (settle_pending_magnification; no motion).
     const uint64_t prior_gain_hash = viewport.waveform_gain_hash();
+    // The share on screen now: the spring's value in flight, else the
+    // lamp's end (SpringAnimation.start reads its property's value).
+    const double from = waveform_magnify_share(app);
     app.show_waveform_magnification = desired;
+    const double to     = desired ? 1.0 : 0.0;
+    const double change = magnify_min_visible_change(app);
+    GuiSpring& spring = app.magnify_spring;
+    if (on_spring && gui_animators_enabled() && change > 0.0)
+        spring.animate_to(to, from, change);
+    else
+        spring.land(to);
     viewport.kick_waveform_sync_if_gain_changed(prior_gain_hash);
+    app.magnify_kicked_word = viewport.waveform_gain_hash();
+}
+
+void GuiInputHandler::tick_magnify_spring() {
+    // The rule is at the declaration (input_handler.h; AppState::
+    // magnify_spring owns the spring's).
+    if (app.magnify_spring.running ||
+        (viewport.waveform_gain_hash() != app.magnify_kicked_word &&
+         !displayed_basis_frozen(app)))
+        viewport.invalidate_waveform_area();
+}
+
+void GuiInputHandler::step_magnify_spring(int64_t frame_ns) {
+    // The rule is at the declaration (input_handler.h; AppState::
+    // magnify_spring owns the spring's).
+    GuiSpring& spring = app.magnify_spring;
+    if (spring.running) {
+        if (!gui_animators_enabled()) {
+            spring.land(spring.pending ? spring.pending_position
+                                       : spring.final_position);
+        } else {
+            const GuiCanvasScheme& theme = canvas_scheme();
+            const int64_t now =
+                frame_ns != 0
+                    ? frame_ns
+                    : std::chrono::duration_cast<std::chrono::nanoseconds>(
+                          std::chrono::steady_clock::now().time_since_epoch())
+                          .count();
+            spring.do_frame(now, GuiSpringParams{theme.fast_spatial_damping,
+                                                 theme.fast_spatial_stiffness});
+        }
+    }
+    if (displayed_basis_frozen(app)) return;
+    viewport.kick_waveform_sync_if_gain_changed(app.magnify_kicked_word);
+    app.magnify_kicked_word = viewport.waveform_gain_hash();
 }
 
 void GuiInputHandler::set_trim_armed(bool desired) {
@@ -3205,5 +3270,5 @@ void GuiInputHandler::settle_pending_magnification() {
     if (!app.magnification_seat_pending) return;
     if (!waveform_magnification_toggle_actionable(audio)) return;
     app.magnification_seat_pending = false;
-    set_show_waveform_magnification(true);
+    set_show_waveform_magnification(true, /*on_spring=*/false);
 }

@@ -1116,6 +1116,21 @@ struct GuiInputHandler {
                             bool zoom_live);
     void tick_canvas_scroll();
     void step_canvas_scroll(int64_t frame_ns);
+    // THE MAGNIFICATION'S SPRING ON THE LOOP (architect 2026-12-02;
+    // AppState::magnify_spring owns the rule), the fling's two halves'
+    // shape (tick_canvas_scroll / step_canvas_scroll):
+    //   * tick_magnify_spring — the tick's, ahead of its early returns:
+    //     while the spring runs, or a word the step could not kick under the
+    //     freeze waits and the freeze has lifted, the waveform's damage that
+    //     invites the next frame; nothing at rest;
+    //   * step_magnify_spring — the pre-paint hook's, at the frame's own
+    //     time `frame_ns` (0: now): the spring stepped (landed at once with
+    //     the system's animations off), and where the gain word has left the
+    //     one last kicked and the displayed basis is not frozen
+    //     (displayed_basis_frozen), the synchronous rebuild owed for this
+    //     frame (Viewport::kick_waveform_sync), paid by the hook's flush.
+    void tick_magnify_spring();
+    void step_magnify_spring(int64_t frame_ns);
     // THE PEN'S RETAINED ANCHOR RELEASED — the platform's release hook
     // (GuiPlatform::set_pen_zoom_anchor_release_hook, whose inventory is the
     // list of what ends it): a
@@ -1259,7 +1274,9 @@ struct GuiInputHandler {
     // sticky lamps' comparator (main.cpp's refresh_lit_lamps). With
     // AppState::magnification_seat_pending standing and the curve ready
     // (waveform_magnification_toggle_actionable) it drops the bit and lights
-    // the lamp through its one setter, set_show_waveform_magnification(true),
+    // the lamp through its one setter, set_show_waveform_magnification(true)
+    // with no spring (the lit picture lands at once: an open is no act on
+    // the lamp, AppState::magnify_spring),
     // which kicks the plate's synchronous rebuild and so owes the picture's
     // damage itself; the key's lit state rides the KEYS section. Otherwise
     // one compare. NO PRESS CAN COME FIRST: while the seat is owed the MAGNIFY
@@ -3616,12 +3633,19 @@ private:
     // the undo domain. LIT, the waveform picture
     // carries the continuous gain derived from the source
     // (GuiAudio::gain_curve) in both audio views; DARK, it is the raw
-    // picture. Writes the field, then kicks the synchronous rebuild iff the
-    // plate's gain field changed across the write
-    // (Viewport::kick_waveform_sync_if_gain_changed), so the picture lands
-    // in the press's own frame. The key's lit state rides the KEYS section.
-    // History-less; display-only; silent.
-    void set_show_waveform_magnification(bool desired);
+    // picture. Writes the field and, `on_spring` (the key's road alone),
+    // sends the picture to its new end on THE MAGNIFICATION'S SPRING
+    // (AppState::magnify_spring owns the rule: from the share on screen, a
+    // spring in flight turned round from its value and velocity), else —
+    // the open's seat, or the system's animations off — lands it there at
+    // once; then kicks the synchronous rebuild iff the plate's gain field
+    // changed across the write (Viewport::kick_waveform_sync_if_gain_changed),
+    // so a landing shows in the press's own frame and a spring's first
+    // moving frame is its step's (step_magnify_spring below), and records
+    // the word it leaves (AppState::magnify_kicked_word). The key's lit
+    // state rides the KEYS section, lit or dark at the tap whatever the
+    // spring. History-less; display-only; silent.
+    void set_show_waveform_magnification(bool desired, bool on_spring);
 
     // THE LANE MODEL (architect 2026-07-30):
     // true when the arrows currently address the MARKER lane. The bare

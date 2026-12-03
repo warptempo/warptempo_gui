@@ -8625,7 +8625,8 @@ void GuiInputHandler::handle_plain_bare_keys(GuiKey key) {
         // (GuiAudio::gain_curve) in both audio views, dark the raw picture.
         // The one bare form reaches here (is_waveform_magnification_key, the
         // caller having gated on no modifiers). Silent: the lamp's face shows
-        // the new state. The setter is
+        // the new state, and the picture goes to it on the magnification's
+        // spring (architect 2026-12-02; AppState::magnify_spring). The setter is
         // GuiInputHandler::set_show_waveform_magnification, shared with the
         // chrome key's chord and with nothing else.
         // History-less, one-shot, legal on a locked tab and under the
@@ -8650,7 +8651,8 @@ void GuiInputHandler::handle_plain_bare_keys(GuiKey key) {
                                  "Magnification is not ready");
             break;
         }
-        set_show_waveform_magnification(!app.show_waveform_magnification);
+        set_show_waveform_magnification(!app.show_waveform_magnification,
+                                        /*on_spring=*/true);
         break;
     case GuiKeys::Release:
         // Toggle the release of the sound device (architect 2026-11-26, the

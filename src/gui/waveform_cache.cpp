@@ -170,12 +170,15 @@ const std::vector<WaveformColumnRows>* kept_row(
 // lays under it showing through, so no ground color is ever carried by the
 // plate and the canvas has one painter (the record is at
 // render_waveform_columns, render.h).
-// WITH THE KEPT BARS (architect 2026-11-15; WaveformKeptBars,
-// render.h): the synchronous route hands its store, and each band's rows —
-// in the fade band its main row and its fine row — come out of the kept
-// rows, the producer asked only for the bars a row lacks (kept_row above);
-// THE CLAIM: `dest` after a call with the store equals `dest` after the
-// same call without it, field for field — `rendered`, the size, the bars'
+// WITH THE KEPT BARS (architect 2026-11-15; WaveformKeptBars and
+// WaveformKeptPictures, render.h): the synchronous route hands its two
+// stores, and each band's rows — in the fade band its main row and its fine
+// row — come out of the kept rows of the picture's store, or in the
+// magnification's flight of both stores, mixed (mix_magnified_rows), the
+// producer asked only for the bars a row lacks (kept_row above);
+// THE CLAIM: `dest` after a call with the stores equals `dest` after the
+// same call without them, field for field (the mix reads the two rows' entries
+// alone, the same on both roads) — `rendered`, the size, the bars'
 // geometry, the weight and in the band the fine row's geometry, each band's
 // `stored`, and a stored band's rows whole, in the band both (an unstored
 // band's rows, and the fine rows out of the band, are read by nobody:
@@ -193,12 +196,11 @@ void render_waveform_to_plate_columns(
     int64_t lattice_origin,
     double  painter_spp,
     int64_t working_column,
-    bool    magnified,
+    uint64_t gain_word,
     const std::vector<WarpFrameMapSegment>* warp_frame_map_or_null,
-    WaveformKeptBars* kept_or_null,
+    WaveformKeptPictures* kept_or_null,
     bool     kept_is_target,
-    uint64_t kept_warp_frame_map_hash,
-    uint64_t kept_gain_hash) {
+    uint64_t kept_warp_frame_map_hash) {
     dest.rendered = true;
     dest.width    = area_w;
     dest.height   = area_h;
@@ -271,46 +273,64 @@ void render_waveform_to_plate_columns(
         dest.fine_x0        = fine.x0;
         dest.fine_pitch     = fine.p;
     }
-    // THE GAIN rides in as one bit from the job snapshot beside the geometry,
-    // for the same reason the divider's height does: the worker must read no live
-    // GUI state. The curve it names is the audio object's own, immutable once
-    // ready (GuiAudio::gain_curve; a magnified job exists only after the lamp
-    // was lit, which requires the curve to be ready). Both channels take the
-    // one curve. It scales the PICTURE only. With the lamp dark each column is
-    // the raw bar, lit the levelled, expanded bar — the rule is at
-    // render_waveform_columns' declaration. (The ink rides the plate's
-    // publication, waveform_plate_ink: no input of the producer.)
-    const WaveformGainCurve* gain = magnified ? &audio.gain_curve() : nullptr;
+    // THE GAIN rides in as one word from the job snapshot beside the
+    // geometry (the plate fingerprint's gain field, waveform_gain_word,
+    // waveform_gain.h), for the same reason the divider's height does: the
+    // worker must read no live GUI state. The word names THE SHARE s of the
+    // magnification the picture is drawn at (AppState::magnify_spring owns
+    // the rule): 0, the raw picture, each column the raw bar; 1, the lit
+    // picture, each column the levelled, expanded bar (the rule at
+    // render_waveform_columns' declaration); any other s, the spring in
+    // flight, THE TWO PICTURES' SAME ROWS MIXED (mix_magnified_rows,
+    // render.h, the in-flight picture's one seat). The curve it names is the
+    // audio object's own, immutable once ready (GuiAudio::gain_curve; a
+    // nonzero word exists only after the lamp was lit, which requires the
+    // curve to be ready). Both channels take the one curve. It scales the
+    // PICTURE only. (The ink rides the plate's publication,
+    // waveform_plate_ink: no input of the producer.)
+    const double share = waveform_gain_word_share(gain_word);
+    const bool   mixed = share != 0.0 && share != 1.0;
+    // The lit picture's curve, read only where the word is nonzero; `gain`
+    // the curve of the one picture a rest render draws.
+    const WaveformGainCurve* const curve =
+        share != 0.0 ? &audio.gain_curve() : nullptr;
+    const WaveformGainCurve* const gain = mixed ? nullptr : curve;
     // Each band's area is its row of bars by its own device rows: x and w
     // count BARS (0 .. bars.n, the clamp `plate_w` the same count; the fine
     // row's 0 .. fine.n likewise), y and h the plate's rows.
     const GuiRect ch[2] = {GuiRect{0, b0.y, bars.n, b0.h},
                            GuiRect{0, b1.y, bars.n, b1.h}};
-    // THE KEPT BARS (architect 2026-11-15; WaveformKeptBars,
-    // render.h, owns the store's rule): with a store — the synchronous
-    // route's, the GUI thread's alone — each band's rows come out of the
-    // kept rows, the producer asked only for the bars a row lacks, and
-    // `dest` is written exactly as the store-less road below writes it, the
-    // geometry above and every field of a stored band: its rows ch.y ..
-    // ch.y + ch.h (a stored band is whole), its bars 0 .. the row's count,
-    // whole, and its entries the producer's (B-EQ: a sub-range's entries
-    // are the whole row's, and its refusal the whole row's). A key that
-    // differs from the store's drops every row first. IN THE FADE BAND the
-    // main row and the fine row are two kept rows, the fine row asked only
-    // where the main row came back, each the other's rung to keep (kept_row's
-    // keep_b). The worker's route passes no store and runs the road below
-    // to the letter.
+    // THE KEPT BARS (architect 2026-11-15; WaveformKeptBars and
+    // WaveformKeptPictures, render.h, own the store's rule): with the
+    // stores — the synchronous route's, the GUI thread's alone — each band's
+    // rows come out of the kept rows of THE REST PICTURE'S OWN STORE (raw at
+    // s = 0, lit at s = 1), the producer asked only for the bars a row
+    // lacks, and `dest` is written exactly as the store-less road below
+    // writes it, the geometry above and every field of a stored band: its
+    // rows ch.y .. ch.y + ch.h (a stored band is whole), its bars 0 .. the
+    // row's count, whole, and its entries the producer's (B-EQ: a
+    // sub-range's entries are the whole row's, and its refusal the whole
+    // row's). A key that differs from a store's drops every row of it
+    // first. IN THE FADE BAND the main row and the fine row are two kept
+    // rows, the fine row asked only where the main row came back, each the
+    // other's rung to keep (kept_row's keep_b). IN FLIGHT both stores are
+    // asked for the same rows and each band's rows are their mix, the stores
+    // keeping their rest rows and nothing of the mix. The worker's route
+    // passes no store and runs the road below to the letter.
     if (kept_or_null) {
-        WaveformKeptBars& kept = *kept_or_null;
-        if (!kept.keyed || kept.is_target != kept_is_target ||
-            kept.warp_frame_map_hash != kept_warp_frame_map_hash ||
-            kept.gain_hash != kept_gain_hash) {
-            kept.clear();
-            kept.keyed               = true;
-            kept.is_target           = kept_is_target;
-            kept.warp_frame_map_hash = kept_warp_frame_map_hash;
-            kept.gain_hash           = kept_gain_hash;
-        }
+        const auto key = [&](WaveformKeptBars& kept) {
+            if (!kept.keyed || kept.is_target != kept_is_target ||
+                kept.warp_frame_map_hash != kept_warp_frame_map_hash) {
+                kept.clear();
+                kept.keyed               = true;
+                kept.is_target           = kept_is_target;
+                kept.warp_frame_map_hash = kept_warp_frame_map_hash;
+            }
+        };
+        WaveformKeptBars& raw_store = kept_or_null->raw;
+        WaveformKeptBars& lit_store = kept_or_null->lit;
+        if (share != 1.0) key(raw_store);
+        if (share != 0.0) key(lit_store);
         const auto store_row = [&](WaveformBandColumns& out, int c,
                                    const std::vector<WaveformColumnRows>& row) {
             out.y_lo   = ch[c].y;
@@ -320,46 +340,89 @@ void render_waveform_to_plate_columns(
             out.whole  = true;
             out.cols.assign(row.begin(), row.end());
         };
+        // One band's main row and, in the fade band, its fine row, out of one
+        // store (`g` its picture's curve, or none for the raw one); null
+        // where the producer refused.
+        struct Rows {
+            const std::vector<WaveformColumnRows>* main = nullptr;
+            const std::vector<WaveformColumnRows>* fine = nullptr;
+            bool stored(bool in_band) const {
+                return main != nullptr && (!in_band || fine != nullptr);
+            }
+        };
+        const auto rows_of = [&](WaveformKeptBars& kept, int c,
+                                 const WaveformGainCurve* g) {
+            Rows r;
+            r.main = kept_row(kept, audio, c, bars.b, bars.k_first, bars.n,
+                              ch[c].y, ch[c].h, area_h,
+                              /*keep_b=*/fade.in_band ? fine.b : 0.0, g,
+                              warp_frame_map_or_null);
+            if (r.main && fade.in_band)
+                r.fine = kept_row(kept, audio, c, fine.b, fine.k_first,
+                                  fine.n, ch[c].y, ch[c].h, area_h,
+                                  /*keep_b=*/bars.b, g,
+                                  warp_frame_map_or_null);
+            return r;
+        };
         for (int c = 0; c < 2; ++c) {
             GuiPlateColumns::Band& band = dest.band[c];
-            const std::vector<WaveformColumnRows>* row = kept_row(
-                kept, audio, c, bars.b, bars.k_first, bars.n, ch[c].y,
-                ch[c].h, area_h, /*keep_b=*/fade.in_band ? fine.b : 0.0, gain,
-                warp_frame_map_or_null);
-            const std::vector<WaveformColumnRows>* fine_row =
-                row && fade.in_band
-                    ? kept_row(kept, audio, c, fine.b, fine.k_first, fine.n,
-                               ch[c].y, ch[c].h, area_h, /*keep_b=*/bars.b,
-                               gain, warp_frame_map_or_null)
-                    : nullptr;
-            band.stored = row != nullptr &&
-                          (!fade.in_band || fine_row != nullptr);
+            if (!mixed) {
+                const Rows r = rows_of(share == 0.0 ? raw_store : lit_store,
+                                       c, gain);
+                band.stored = r.stored(fade.in_band);
+                if (!band.stored) continue;
+                store_row(band.columns, c, *r.main);
+                if (fade.in_band) store_row(band.fine, c, *r.fine);
+                continue;
+            }
+            const Rows r = rows_of(raw_store, c, nullptr);
+            const Rows l = rows_of(lit_store, c, curve);
+            band.stored = r.stored(fade.in_band) && l.stored(fade.in_band);
             if (!band.stored) continue;
-            store_row(band.columns, c, *row);
-            if (fade.in_band) store_row(band.fine, c, *fine_row);
+            store_row(band.columns, c, *r.main);
+            mix_magnified_rows(band.columns.cols, *l.main, share, ch[c].y,
+                               ch[c].h, band.columns.cols);
+            if (!fade.in_band) continue;
+            store_row(band.fine, c, *r.fine);
+            mix_magnified_rows(band.fine.cols, *l.fine, share, ch[c].y,
+                               ch[c].h, band.fine.cols);
         }
         return;
     }
     // THE STORE-LESS ROAD: each band's main row, and in the fade band its
     // fine row on the fine geometry's own bar basis; a band is stored only
-    // where every row it asks came back whole.
+    // where every row it asks came back whole. In flight each row is asked
+    // of the raw picture into the band and of the lit one beside it, and the
+    // band takes their mix.
     const WaveformBasis fine_basis = waveform_bar_basis(fine);
+    WaveformBandColumns lit_row;
+    const auto row = [&](const GuiRect& area, const WaveformBasis& on,
+                         int plate_w, int c, WaveformBandColumns& out) {
+        if (!mixed)
+            return render_waveform_columns(area, /*col0=*/0, audio, c, on,
+                                           gain, plate_w, area_h,
+                                           warp_frame_map_or_null, out) &&
+                   out.whole;
+        if (!(render_waveform_columns(area, /*col0=*/0, audio, c, on,
+                                      nullptr, plate_w, area_h,
+                                      warp_frame_map_or_null, out) &&
+              out.whole))
+            return false;
+        if (!(render_waveform_columns(area, /*col0=*/0, audio, c, on, curve,
+                                      plate_w, area_h,
+                                      warp_frame_map_or_null, lit_row) &&
+              lit_row.whole))
+            return false;
+        mix_magnified_rows(out.cols, lit_row.cols, share, area.y, area.h,
+                           out.cols);
+        return true;
+    };
     for (int c = 0; c < 2; ++c) {
         GuiPlateColumns::Band& band = dest.band[c];
-        band.stored =
-            render_waveform_columns(ch[c], /*col0=*/0, audio, c, basis,
-                                    gain, /*plate_w=*/bars.n, area_h,
-                                    warp_frame_map_or_null,
-                                    band.columns) &&
-            band.columns.whole;
+        band.stored = row(ch[c], basis, bars.n, c, band.columns);
         if (!band.stored || !fade.in_band) continue;
         const GuiRect fine_area{0, ch[c].y, fine.n, ch[c].h};
-        band.stored =
-            render_waveform_columns(fine_area, /*col0=*/0, audio, c,
-                                    fine_basis, gain, /*plate_w=*/fine.n,
-                                    area_h, warp_frame_map_or_null,
-                                    band.fine) &&
-            band.fine.whole;
+        band.stored = row(fine_area, fine_basis, fine.n, c, band.fine);
     }
 }
 
@@ -875,7 +938,9 @@ bool GuiPaintHandler::live_plate_published() const {
 //      toward, a zoom inside a level's change of range at both edges, in
 //      the fade band the same of the main row and the fine row; the
 //      whole row only where nothing is kept — the first render under a key
-//      (a lamp flip, an S/T switch, a map edit in target view), a new rung
+//      (an S/T switch, a map edit in target view; at a lamp's edge, the
+//      first render of the other picture's store where its rows are
+//      stale), a new rung
 //      at a level switch, a jump to a disjoint range (a page turn keeps its
 //      overlap), a moved band height. A FOLLOWING PLAY's scroll frame
 //      (Viewport::follow_scanner, 2026-11-15) is a pan's: the few
@@ -886,7 +951,10 @@ bool GuiPaintHandler::live_plate_published() const {
 //      level, and with the fade at its floor, 1 (kWaveformFadeHundredths,
 //      render.h), every zoom between two whole levels is in it (render.h's THE PLATE'S BARS
 //      and THE FADE BAND) — is the worker's — at every zoom level with the
-//      magnification lamp lit or dark.
+//      magnification lamp lit or dark. IN THE MAGNIFICATION'S FLIGHT
+//      (AppState::magnify_spring, architect 2026-12-02) a frame asks the
+//      same rows of both rest pictures' stores and mixes them: the bars
+//      that enter twice, and one pass over the row's kept bars.
 //
 //      PAN IS ON THIS ROUTE (architect 2026-07-26): "i prefer smooth movement
 //      (ie, no special handling for during movement and at-standstill — ableton
@@ -942,8 +1010,12 @@ bool GuiPaintHandler::live_plate_published() const {
 // (architect 2026-09-24), which scrolls nothing — reseat_playhead_to's
 // keep-visible edge-align would scroll the viewport on a grab whose stem
 // stood left of it and kick this render mid-drag — so the playhead
-// rides offscreen until the release and the displayed basis holds. A new
-// caller that can run inside the freeze answers at its own site, not here.
+// rides offscreen until the release and the displayed basis holds. THE
+// MAGNIFICATION'S SPRING, whose frame step kicks on its own clock while a
+// press can arm (architect 2026-12-02), answers at its site: its step kicks
+// nothing while the basis is frozen (GuiInputHandler::step_magnify_spring).
+// A new caller that can run inside the freeze answers at its own site, not
+// here.
 // THE OWED REBUILD (2026-10-13) CAN BE PAID INSIDE ONE: a kick owed before an
 // aimed press (a pan's motion and the press in one drain) is paid at the
 // pre-paint hook after the press armed. It publishes what the inline render
@@ -975,18 +1047,18 @@ void GuiPaintHandler::force_synchronous_waveform_rebuild() {
 
     // Render into the LIVE slot directly, by the producer the worker runs,
     // WITH THE CACHE'S KEPT BARS (architect 2026-11-15;
-    // WaveformKeptBars, render.h): this route is the GUI thread's, the one
-    // that reads and writes the store, keyed by the render inputs' own view,
-    // map and gain identities.
+    // WaveformKeptBars and WaveformKeptPictures, render.h): this route is
+    // the GUI thread's, the one that reads and writes the stores, keyed by
+    // the render inputs' own view and map identities, the gain word choosing
+    // the store (or both, mixed, in the magnification's flight).
     render_waveform_to_plate_columns(
         wf_cache.columns,
         in.area_w, in.area_h, in.divider_px,
         *in.audio,
         in.vp_start, in.lattice_origin, in.painter_spp,
-        in.working_column, in.gain_hash != 0,
+        in.working_column, in.gain_hash,
         in.warp_frame_map.empty() ? nullptr : &in.warp_frame_map,
-        &wf_cache.kept_bars, in.is_target, in.warp_frame_map_hash,
-        in.gain_hash);
+        &wf_cache.kept_bars, in.is_target, in.warp_frame_map_hash);
     // The live slot rewritten in place is a new plate: a revision of its own
     // (the completion swap's rule).
     wf_cache.columns.revision = next_plate_revision();

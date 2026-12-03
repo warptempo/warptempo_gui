@@ -197,10 +197,17 @@ bool waveform_magnification_key_actionable(const AppState& app,
         && !app.magnification_seat_pending;
 }
 
+double waveform_magnify_share(const AppState& app) {
+    // The rule is at the declaration.
+    const GuiSpring& spring = app.magnify_spring;
+    if (spring.running) return spring.value;
+    return waveform_magnified(app) ? 1.0 : 0.0;
+}
+
 // A lit field is the version, so the field's zero is the dark lamp's alone.
 static_assert(kWaveformGainVersion >= 1, "a lit gain field is never zero");
 uint64_t waveform_gain_fingerprint(const AppState& app) {
-    return waveform_magnified(app) ? kWaveformGainVersion : 0;
+    return waveform_gain_word(waveform_magnify_share(app));
 }
 
 // Definition; the descriptive comment lives at the declaration in

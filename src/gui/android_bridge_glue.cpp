@@ -33,7 +33,9 @@
 //
 // NATIVES (Java -> C++):
 //   static native void nativeCanvasScheme(int[] roles, float hoverOpacity,
-//                                         float pressedOpacity);
+//                                         float pressedOpacity,
+//                                         float springDamping,
+//                                         float springStiffness);
 //       THE CANVAS'S COLORS (2026-11-30; gui_theme.h's head owns the rule):
 //       CanvasScheme.send, from onCreate ONCE, after super.onCreate, the
 //       activity themed by its manifest theme, and BEFORE nativeCreate, so
@@ -41,9 +43,15 @@
 //       is the happens-before; no lock, no queue). `roles` is the theme's
 //       color roles as ARGB ints, one per GuiSchemeRole in that enum's order
 //       (gui_theme.h, the order's one owner; a length other than
-//       kGuiSchemeRoleCount is a hard fail); the two floats are the hover's
-//       and the press's state-layer opacities (apk/res/values/canvas.xml,
-//       both). Stored by set_canvas_scheme; nothing is
+//       kGuiSchemeRoleCount is a hard fail); the first two floats are the
+//       hover's and the press's state-layer opacities
+//       (apk/res/values/canvas.xml, both), the last two the theme's fast
+//       spatial spring, its damping ratio and its stiffness (the
+//       library's SpringForce off motionSpringFastSpatial, architect
+//       2026-12-02; AppState::magnify_spring): a ratio outside (0, 1) or a
+//       stiffness not over 0 is a hard fail, the canvas's spring being
+//       the underdamped arm alone (spring_physics.h). Stored by
+//       set_canvas_scheme; nothing is
 //       sent after the start, so after a light / dark switch the canvas
 //       keeps the launch's tones until the next launch, and the mixed modes
 //       are accepted (architect 2026-11-30).
@@ -494,17 +502,23 @@ void release_surface(Bridge& b) {
 
 // THE CANVAS'S COLORS (the contract's nativeCanvasScheme): each role's
 // ARGB int to its sRGB word (a scheme role is opaque, so the alpha byte is
-// dropped), the opacities as sent, stored once on this thread before the
-// loop thread is created.
+// dropped), the opacities and the spring's two numbers as sent, stored once
+// on this thread before the loop thread is created.
 extern "C" JNIEXPORT void JNICALL
 Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
                                                        jclass /*clazz*/,
                                                        jintArray roles,
                                                        jfloat hover_opacity,
-                                                       jfloat pressed_opacity) {
+                                                       jfloat pressed_opacity,
+                                                       jfloat spring_damping,
+                                                       jfloat spring_stiffness) {
     if (!roles || env->GetArrayLength(roles) !=
                       static_cast<jsize>(kGuiSchemeRoleCount))
         bridge_fatal("nativeCanvasScheme: the roles do not match GuiSchemeRole");
+    if (!(spring_damping > 0.0f && spring_damping < 1.0f) ||
+        !(spring_stiffness > 0.0f))
+        bridge_fatal("nativeCanvasScheme: the fast spatial spring is not "
+                     "underdamped");
     jint argb[kGuiSchemeRoleCount];
     env->GetIntArrayRegion(roles, 0, static_cast<jsize>(kGuiSchemeRoleCount),
                            argb);
@@ -513,6 +527,8 @@ Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
         scheme.rgb[i] = static_cast<uint32_t>(argb[i]) & 0xFFFFFFu;
     scheme.hover_opacity   = static_cast<double>(hover_opacity);
     scheme.pressed_opacity = static_cast<double>(pressed_opacity);
+    scheme.fast_spatial_damping   = static_cast<double>(spring_damping);
+    scheme.fast_spatial_stiffness = static_cast<double>(spring_stiffness);
     set_canvas_scheme(scheme);
 }
 

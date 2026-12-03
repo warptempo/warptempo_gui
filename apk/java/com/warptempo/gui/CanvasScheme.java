@@ -1,7 +1,9 @@
 package com.warptempo.gui;
 
 import android.content.Context;
+import androidx.dynamicanimation.animation.SpringForce;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.motion.MotionUtils;
 
 /**
  * THE CANVAS'S COLORS, READ ONCE (2026-11-30; the rule's owner is
@@ -10,9 +12,12 @@ import com.google.android.material.color.MaterialColors;
  * canvas paints in, read with the library's own reader from the activity's
  * theme (the manifest's, carrying the seed's scheme: res/values/themes.xml's
  * head),
- * and the two state-layer opacities the canvas uses, handed down in one call
- * to MainActivity.nativeCanvasScheme before nativeCreate (the JNI contract,
- * src/gui/android_bridge_glue.cpp's head). Nothing is sent after the start,
+ * the two state-layer opacities the canvas uses, and the theme's fast spatial
+ * spring (architect 2026-12-02: the waveform grows or shrinks on it at
+ * MAGNIFY's edge, src/gui/app_state.h's AppState::magnify_spring), handed
+ * down in one call to MainActivity.nativeCanvasScheme before nativeCreate
+ * (the JNI contract, src/gui/android_bridge_glue.cpp's head). Nothing is
+ * sent after the start,
  * so after a light / dark switch of the system the canvas keeps the
  * launch's tones until the next launch, and the mixed modes are accepted
  * (architect 2026-11-30).
@@ -33,9 +38,18 @@ final class CanvasScheme {
         com.google.android.material.R.attr.colorSecondary,
     };
 
-    // Reads every role off the themed context `themed` (the activity) and the
-    // two opacities off their owner, res/values/canvas.xml, and sends them
-    // down.
+    // Reads every role off the themed context `themed` (the activity), the
+    // two opacities off their owner, res/values/canvas.xml, and the spring
+    // off the theme, and sends them down.
+    // THE SPRING IS READ AS MaterialButton READS ITS PRESS MORPH'S
+    // (MaterialButton.createSpringForce, Material Components 1.14.0): the
+    // library's MotionUtils.resolveThemeSpringForce on the theme's
+    // motionSpringFastSpatial, with that call's own fallback style, so the
+    // canvas restates neither number. The app's theme is the library's
+    // Expressive one (res/values/hover.xml's Base.Theme.Warptempo), whose
+    // motionSpringFastSpatial is Motion.Material3.Spring.Expressive.Fast.Spatial:
+    // damping m3_sys_motion_expressive_spring_fast_spatial_damping 0.6,
+    // stiffness m3_sys_motion_expressive_spring_fast_spatial_stiffness 800.
     static void send(Context themed) {
         final int[] argb = new int[ROLES.length];
         for (int i = 0; i < ROLES.length; ++i) {
@@ -45,6 +59,12 @@ final class CanvasScheme {
                 themed.getResources().getFloat(R.dimen.hover_state_layer_opacity);
         final float pressed =
                 themed.getResources().getFloat(R.dimen.pressed_state_layer_opacity);
-        MainActivity.nativeCanvasScheme(argb, hover, pressed);
+        final SpringForce spring = MotionUtils.resolveThemeSpringForce(
+                themed,
+                com.google.android.material.R.attr.motionSpringFastSpatial,
+                com.google.android.material.R.style
+                        .Motion_Material3_Spring_Standard_Fast_Spatial);
+        MainActivity.nativeCanvasScheme(argb, hover, pressed,
+                spring.getDampingRatio(), spring.getStiffness());
     }
 }

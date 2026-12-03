@@ -1821,6 +1821,11 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // comes to stand over the lanes ends them; while either lives it
         // declares the damage that invites each frame. One bool at rest.
         input_handler.tick_canvas_scroll();
+        // THE MAGNIFICATION'S SPRING the same way (architect 2026-12-02;
+        // GuiInputHandler::tick_magnify_spring, AppState::magnify_spring):
+        // while it runs, the damage that invites each frame. One compare at
+        // rest.
+        input_handler.tick_magnify_spring();
 
         // THE DISPLAY KEEP-ALIVE (architect 2026-11-13 / 2026-12-01; the
         // facts and the ruling — a brief window after a fast Stop, and the
@@ -2441,6 +2446,14 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // scanner's advance and the follow scroll, which read the camera it
         // leaves.
         input_handler.step_canvas_scroll(gui.painting_vsync_frame_ns());
+        // THE MAGNIFICATION'S SPRING AT THIS FRAME'S OWN TIME (architect
+        // 2026-12-02; GuiInputHandler::step_magnify_spring, AppState::
+        // magnify_spring): the share stepped to the same vsync's time, and
+        // the plate's rebuild owed where its gain word moved — ahead of every
+        // return below (the spring runs with or without a play) and of the
+        // owed rebuild's flush in the hook below, which pays it together
+        // with whatever camera the fling, the scanner and FOLLOW leave.
+        input_handler.step_magnify_spring(gui.painting_vsync_frame_ns());
 
         if (app.loading || audio.total_frames() <= 0) return;
         // UNDER THE RENDER PLAYER the engine's cursor is the item's, not the

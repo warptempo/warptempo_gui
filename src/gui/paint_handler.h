@@ -154,7 +154,8 @@ struct WaveformCache {
     uint32_t fp_ink = 0;
     // THE GAIN FIELD the live pixels were rendered under — the derived
     // curve's version where the picture is magnified, 0 where the gate answers
-    // flat (waveform_gain_fingerprint, warp_frame_map_view.h, which owns that
+    // flat, the word of the share while the lamp's spring runs
+    // (waveform_gain_fingerprint, warp_frame_map_view.h, which owns that
     // rule). A FINGERPRINT FIELD in its own right, keyed directly like the
     // divider's height: the gain is an input to the tip mapping alone, so nothing else
     // about the plate would move if it changed by itself (the magnification
@@ -228,15 +229,17 @@ struct WaveformCache {
     // the slot carries no audio pointer or keepalive — the deferred redispatch
     // just names &audio.
 
-    // THE KEPT BARS (architect 2026-11-15; WaveformKeptBars,
-    // render.h, owns the rule, the key, what is not keyed and why, and the
-    // thread rule): the producer's rows from one synchronous render to the
-    // next, read and written only inside
+    // THE KEPT BARS (architect 2026-11-15; WaveformKeptBars and
+    // WaveformKeptPictures, render.h, own the rule, the key, what is not
+    // keyed and why, and the thread rule): the producer's rows from one
+    // synchronous render to the next, one store for each rest picture, raw
+    // and lit (architect 2026-12-02, the magnification's spring), read and
+    // written only inside
     // force_synchronous_waveform_rebuild's call of
     // render_waveform_to_plate_columns, on the GUI thread — never named in a
-    // worker's job. It lives and dies with this cache, which lives and dies
-    // with the project set's one GuiAudio; forget_plate empties it.
-    WaveformKeptBars kept_bars;
+    // worker's job. They live and die with this cache, which lives and dies
+    // with the project set's one GuiAudio; forget_plate empties them.
+    WaveformKeptPictures kept_bars;
 
     void forget_plate() {
         columns.rendered         = false;
@@ -988,7 +991,8 @@ private:
         // renders tips without it.
         uint32_t ink = 0;
         // The waveform PICTURE's gain field (waveform_gain_fingerprint): nonzero
-        // means apply the audio's derived curve. It is both the render input
+        // means apply the audio's derived curve, at the share of the
+        // magnification it names (waveform_gain_word, waveform_gain.h). It is both the render input
         // and the fingerprint field, exactly like divider_px above: it feeds the
         // tip mapping and nothing else, so nothing else would move if it
         // changed alone.

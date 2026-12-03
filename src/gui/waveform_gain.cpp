@@ -1,6 +1,7 @@
 #include "waveform_gain.h"
 
 #include <algorithm>
+#include <bit>
 #include <cassert>
 #include <cmath>
 #include <cstddef>
@@ -412,4 +413,20 @@ WaveformLitHull waveform_lit_summary_hull(const WaveformGainCurve& curve, int ch
     }
     return WaveformLitHull{static_cast<double>(qmin) / 32767.0,
                            static_cast<double>(qmax) / 32767.0};
+}
+
+uint64_t waveform_gain_word(double share) {
+    // The rule is at the declaration (waveform_gain.h).
+    if (share == 0.0) return 0;
+    if (share == 1.0) return kWaveformGainVersion;
+    assert(std::fabs(share) < 2.0);
+    return std::bit_cast<uint64_t>(share) | kWaveformGainShareBit;
+}
+
+double waveform_gain_word_share(uint64_t word) {
+    // The rule is at the declaration (waveform_gain.h).
+    if (word == 0) return 0.0;
+    if (word == kWaveformGainVersion) return 1.0;
+    assert((word & kWaveformGainShareBit) != 0);
+    return std::bit_cast<double>(word & ~kWaveformGainShareBit);
 }

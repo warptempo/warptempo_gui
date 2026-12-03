@@ -248,8 +248,10 @@ private:
     // (acquire) that sees true sees the whole curve. The GUI thread's one such
     // read is the lamp's refusal (waveform_magnification_toggle_actionable),
     // which must pass before show_waveform_magnification can be lit; every
-    // plate that applies the curve does so only while that lamp is lit
-    // (waveform_magnified), on the GUI thread after it, or on the waveform
+    // plate that applies the curve does so only at a nonzero share of the
+    // magnification (waveform_magnify_share: the lamp lit, or its spring
+    // running from or to a lit lamp), so after that read, on the GUI
+    // thread, or on the waveform
     // worker through a job the GUI thread submitted after it — the job
     // hand-off being the worker's own synchronization.
     struct GainDerivation {

@@ -296,3 +296,20 @@ WaveformLitHull waveform_lit_summary_hull(const WaveformGainCurve& curve, int ch
 // at every load (the `.peaks` sidecar carries no curve) and the plates live
 // in memory only.
 inline constexpr uint64_t kWaveformGainVersion = 19;
+
+// THE GAIN WORD: the plate fingerprint's gain field as a function of THE
+// MAGNIFICATION'S SHARE s (architect 2026-12-02; the share's owner is
+// AppState::magnify_spring, the plate's rule at mix_magnified_rows, render.h):
+// 0 for s = 0, the raw picture; kWaveformGainVersion for s = 1, the lit
+// picture; for every other s — the spring in flight, |s| under 2 — the bits
+// of the double s with kWaveformGainShareBit set. That bit is the top bit of
+// a double's exponent, clear for every |s| under 2 and in both rest words, so
+// an in-flight word is neither rest word and names its s exactly:
+// waveform_gain_word_share gives it back bit for bit. So the word is the
+// render's WHOLE gain input (the worker's job carries it alone), and two
+// plates with one word are one picture.
+inline constexpr uint64_t kWaveformGainShareBit = uint64_t{1} << 62;
+static_assert(kWaveformGainVersion < kWaveformGainShareBit,
+              "a rest word never carries the share's bit");
+uint64_t waveform_gain_word(double share);
+double   waveform_gain_word_share(uint64_t word);

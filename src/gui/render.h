@@ -2591,9 +2591,11 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // bar's read; above it in the source view ONE SUMMARY QUERY a bar and no
 // read (but the last bar, when its extent clamped to [a, total) lies inside
 // one working column: the ka == kb arm below, that column's one read); in
-// the target view at most two partial reads and one query. No second plate
-// and no cache field of the lamp's own (waveform_gain_fingerprint flips with
-// the lamp and the derivation's version).
+// the target view at most two partial reads and one query. No second plate:
+// the plate fingerprint's gain field names the picture
+// (waveform_gain_fingerprint), and the kept bars hold one store a rest
+// picture (WaveformKeptPictures below), which the magnification's spring
+// mixes in flight (mix_magnified_rows below).
 //
 // THE EXACT FORM — THE ONE DEFINITION, EVERY BAR, EVERY ZOOM, BOTH VIEWS
 // (architect 2026-11-15, "Agree to all."): THE MAGNIFIED SOURCE IS A
@@ -2771,9 +2773,13 @@ struct WaveformBandColumns {
 // plate_w count) writes, for each of its bars, exactly what the whole row's
 // call writes for it, and refuses exactly when the whole row's call refuses
 // (no refusal arm reads the column range).
-// THE STORE'S KEY: {is_target, warp_frame_map_hash, gain_hash} — the plate
-// fingerprint's own identities for the view, the map and the lamp
-// (WaveformRenderInputs). A render whose key differs DROPS EVERY ROW first.
+// THE STORE'S KEY: {is_target, warp_frame_map_hash} — the plate
+// fingerprint's own identities for the view and the map
+// (WaveformRenderInputs) — AND ITS PICTURE, RAW OR LIT, which is the store's
+// own seat in WaveformKeptPictures below, one store a rest picture
+// (architect 2026-12-02: the spring at MAGNIFY's edge mixes the two, and
+// each keeps its rows through it). A render whose key differs DROPS EVERY
+// ROW of that store first.
 // A ROW is kWaveformKeptRungs (2) a channel, each keyed by {b, channel, the
 // band's y and h, plate_h}, compared exactly (b a double, by ==), holding the
 // entries of the contiguous global bars [k_lo, k_lo + cols.size()).
@@ -2798,7 +2804,7 @@ struct WaveformBandColumns {
 // move-assigned into the set's before any row exists; the curve is written
 // by its derivation thread before `ready`, and a lit row needs the lamp,
 // which needs `ready` (waveform_magnification_toggle_actionable), after which
-// the curve is immutable — and a dark row (gain_hash 0) reads no curve. The
+// the curve is immutable — and a raw store's row reads no curve. The
 // map hash is the plate fingerprint's own 64-bit content hash, trusted here
 // as there.
 // THE THREAD RULE: THE GUI THREAD'S ALONE. The synchronous route
@@ -2808,12 +2814,13 @@ struct WaveformBandColumns {
 // letter, so nothing is shared with the worker — not even under
 // wait_until_idle's timeout arm, where a worker still running holds a job
 // that names no store.
-// Memory: THE LIVE ENTRIES are four rows' — a main row at most W + 6
+// Memory: THE LIVE ENTRIES are four rows' a store — a main row at most W + 6
 // entries and a fine row at most 2 · (W + 6), W the plate's device width,
 // 8 bytes each (WaveformColumnRows, two 32-bit ints) — so at most
-// 6 · (W + 6) entries in all: at the tablet's 2304 px 13 860 entries, 110 880
+// 6 · (W + 6) entries a store: at the tablet's 2304 px 13 860 entries, 110 880
 // bytes (about 111 KB), and the scratch's live entries at most one fine row's,
-// 4 620 (36 960 bytes, about 37 KB). The allocation is not bounded by that: each row's vector
+// 4 620 (36 960 bytes, about 37 KB); the two stores of WaveformKeptPictures
+// twice that. The allocation is not bounded by that: each row's vector
 // and the scratch keep their capacity (nothing shrinks them, and a victim
 // row is emptied and rekeyed with its capacity), and std::vector's growth
 // can leave a grown row's capacity above its live size; no worst-case
@@ -2835,7 +2842,6 @@ struct WaveformKeptBars {
     bool     keyed               = false;
     bool     is_target           = false;
     uint64_t warp_frame_map_hash = 0;
-    uint64_t gain_hash           = 0;
     uint64_t clock               = 0;
     WaveformKeptRow     rows[2][kWaveformKeptRungs];   // [channel][slot]
     WaveformBandColumns scratch;
@@ -2846,6 +2852,24 @@ struct WaveformKeptBars {
                 r.keyed = false;
                 r.cols.clear();
             }
+    }
+};
+// THE TWO REST PICTURES' STORES (architect 2026-12-02; AppState::
+// magnify_spring owns the spring, mix_magnified_rows below the picture at a
+// share): `raw` keeps the dark picture's rows (no curve read), `lit` the
+// magnified picture's. A render at rest asks the one store of its picture,
+// as one store was asked before the spring; a render in flight asks BOTH for
+// the same rows and mixes them, KEEPING NOTHING OF ITS OWN, so the dozen
+// moving frames of an edge neither evict a rest picture's rows nor pile up,
+// and the edge's landing finds its picture's rows current. A store the lamp
+// is not reading lies untouched (its rows stay true for their keys, the
+// sub-range rule above) until a spring or a flip asks it again.
+struct WaveformKeptPictures {
+    WaveformKeptBars raw;
+    WaveformKeptBars lit;
+    void clear() {
+        raw.clear();
+        lit.clear();
     }
 };
 // THE COLUMN BOUNDS' ONE PRODUCER (2026-10-13; the contract is THE PLATE'S
@@ -2870,6 +2894,39 @@ bool render_waveform_columns(GuiRect area,
                              int plate_h,
                              const std::vector<WarpFrameMapSegment>* warp_frame_map,
                              WaveformBandColumns& out);
+
+// THE PICTURE AT A SHARE OF THE MAGNIFICATION (architect 2026-12-02: the
+// waveform grows or shrinks "with a little bit of an overshoot" at MAGNIFY's
+// edge; the spring and the share s are AppState::magnify_spring's): ONE
+// CHANNEL BAND'S ROW OF BARS at s, made from the same row of the raw picture
+// (`raw`, the producer's with no curve) and of the lit one (`lit`, with the
+// curve) — the same bars, the band's rows [y, y + h) — into `out`, which may
+// be `raw` itself. THE ONE SEAT of the in-flight picture; s = 0 and s = 1 are
+// never mixed (the two rest pictures are the producer's own rows,
+// render_waveform_to_plate_columns).
+// EACH TIP ON ITS OWN MULTIPLIER: a tip at s is raw + (lit − raw) · s in
+// quarter rows, the raw tip scaled by 1 + (m − 1) · s where m is that tip's
+// lit over its raw. A bar's lit tips are not its raw tips times one number
+// above the working zoom — a coarse lit bar is the hull of its working
+// columns' magnified samples, each column at its own scale (THE EXACT FORM
+// above) — and the hull at a mixed scale per column is the summary's to
+// give only at s = 1 (THE LIT SUMMARY, waveform_gain.h), so a per-column mix
+// would read every working column a bar spans on every moving frame (575 218
+// columns a channel for ten minutes at the tablet's column): the tip is the
+// seat where both pictures stand. At the working zoom and finer, where a bar
+// lies in one working column and its tips share the column's scale, the two
+// forms agree (but a tip the lit picture clips at the band's edge).
+// A BAR NEVER GOES NEGATIVE: a tip whose rest tips stand on one side of the
+// channel's zero stays on that side (its multiplier never under 0: an
+// undershoot under s = 0 shortens a bar to its zero at most), and a bar whose
+// mixed tips cross stands at their middle; then THE PLATE'S OWN CLIP AND
+// FLOOR, bar_tips' (render.cpp): the tips cut to the band's rows — so a
+// bar past its lit height meets the channel's bounds as a lit bar does —,
+// rounded to quarter rows, and the never-fade floor.
+void mix_magnified_rows(const std::vector<WaveformColumnRows>& raw,
+                        const std::vector<WaveformColumnRows>& lit,
+                        double share, int y, int h,
+                        std::vector<WaveformColumnRows>& out);
 
 // THE PLATE AS COLUMN BOUNDS (2026-10-13, the GL canvas; the cache's
 // slot at WaveformCache::columns, paint_handler.h): the two channel bands of

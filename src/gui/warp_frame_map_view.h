@@ -193,7 +193,8 @@ const WarpRedFlagCache& warp_red_flag_set_cached(
 // itself is the continuous curve derived from the source at load — the
 // short-term loudness leveler and the downward expander (GuiAudio::gain_curve,
 // derive_waveform_gain in waveform_gain.h, which owns the rule); this answers
-// only whether a plate applies it, one term (architect 2026-09-24):
+// only whether a plate at rest applies it, one term (architect 2026-09-24;
+// at the lamp's edge the picture goes there on a spring, the share below):
 //
 //   the Waveform Magnification lamp (AppState::show_waveform_magnification,
 //   the bare backtick, a sticky lamp seated once its curve is ready,
@@ -228,8 +229,15 @@ const WarpRedFlagCache& warp_red_flag_set_cached(
 // refuses until waveform_magnification_key_actionable (below, the curve's
 // readiness its first term) passes, and through the open's deferred seat of
 // the sticky lamp (GuiInputHandler::settle_pending_magnification, 2026-11-24),
-// which waits on the readiness itself.
+// which waits on the readiness itself. ONE READER: the share below, at rest.
 bool waveform_magnified(const AppState& app);
+
+// THE MAGNIFICATION'S SHARE THE PICTURE IS DRAWN AT (architect 2026-12-02;
+// the rule's owner is AppState::magnify_spring): while the lamp's spring runs,
+// its stored value — past 1 or under 0 on the overshoot; at rest, the lamp's
+// own end, 1 lit (waveform_magnified) and 0 dark. ONE READER, the plate's
+// gain field below.
+double waveform_magnify_share(const AppState& app);
 
 // IS THE GAIN CURVE READY — the lamp's one readiness question
 // (GuiAudio::gain_curve_ready; the derivation runs on its own thread after the
@@ -258,15 +266,20 @@ bool waveform_magnification_toggle_actionable(const GuiAudio& audio);
 bool waveform_magnification_key_actionable(const AppState& app,
                                            const GuiAudio& audio);
 
-// THE PLATE FINGERPRINT'S GAIN FIELD: the derivation's identity
-// (kWaveformGainVersion) while the picture is magnified, 0 while it is flat —
+// THE PLATE FINGERPRINT'S GAIN FIELD: the gain word of the share the picture
+// is drawn at (waveform_magnify_share above; waveform_gain_word,
+// waveform_gain.h, the word's one rule) — the derivation's identity
+// (kWaveformGainVersion) while the picture is magnified at rest, 0 while it
+// is flat, and while the lamp's spring runs a word naming its share exactly —
 // the curve being a pure function of the one immutable source and the
 // rule's hard-coded constants (waveform_gain.cpp), the version alone names it
 // (nothing derived from the gain is persisted across launches; the record is
 // at kWaveformGainVersion). ONE PLACE, so the picture caches' existing hash keys
-// re-render on every flip with no per-caller code: the plate fingerprint
-// carries it beside the viewport geometry, and the lamp's one setter kicks
-// when it moved. Its one live input is the lamp: an S/T switch leaves it as
+// re-render on every flip and every moving frame of the spring with no
+// per-caller code: the plate fingerprint carries it beside the viewport
+// geometry, the render reads its share back from it, and the lamp's one
+// setter and the spring's frame step kick when it moved. Its live inputs are
+// the lamp and its spring: an S/T switch leaves it as
 // it stands, the plate re-rendering on the switch through the fingerprint's
 // own target bit and warp-map hash and the switch's closing
 // kick_waveform_sync. TWO READERS: the plate's render inputs, which is also

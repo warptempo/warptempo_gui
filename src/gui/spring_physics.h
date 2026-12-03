@@ -1,0 +1,86 @@
+#pragma once
+// ANDROIDX'S SPRING, PORTED (architect 2026-12-02, of the waveform at
+// MAGNIFY's edge: "just add an animation, something like a something
+// expressive style, where the waveform would grow or shrink with a little bit
+// of an overshoot"; "I think fast"). Material 3 Expressive moves a size on
+// its SPATIAL spring (the Motion "How it works" page, read 2026-12-02:
+// spatial springs are for "x and y position, rotation, size, rounded
+// corners. This spring overshoots the final value and bounces into place"),
+// and Material Components 1.14.0 runs its own springs through androidx
+// dynamicanimation's SpringAnimation over a SpringForce (MaterialButton's
+// press morph: MotionUtils.resolveThemeSpringForce on the theme's
+// motionSpringFastSpatial). The canvas is no Android view and holds no
+// SpringAnimation, so the arithmetic that runs one is held here, a port of
+// the Android Open Source Project's own code (Apache-2.0; THIRD_PARTY.md),
+// androidx.dynamicanimation 1.1.0, the version the APK links
+// (deps/toolchain/material_closure.txt), read at androidx-main's source and
+// checked against the 1.1.0 classes' constants:
+//   * SpringForce — the underdamped arm of updateValues (the closed form),
+//     isAtEquilibrium and setValueThreshold;
+//   * SpringAnimation — animateToFinalPosition and updateValueAndVelocity
+//     (a final position changed while running: half the step toward the old
+//     one, half toward the new);
+//   * DynamicAnimation — doAnimationFrame's first frame (it records the
+//     time and moves nothing) and getValueThreshold (the minimum visible
+//     change times THRESHOLD_MULTIPLIER).
+// THE TWO NUMBERS ARE THE THEME'S, never restated here: the damping ratio and
+// the stiffness the activity's theme gives motionSpringFastSpatial, read at
+// the start (CanvasScheme.java; the JNI contract's nativeCanvasScheme,
+// android_bridge_glue.cpp), which carry the mass of 1 SpringForce assumes.
+// ONLY THE UNDERDAMPED ARM IS PORTED: the theme's spatial springs damp under
+// 1 (the Expressive fast spatial token 0.6, read in the Motion token table
+// and in the library's m3_sys_motion_expressive_spring_fast_spatial_damping),
+// and the native refuses the start on any other ratio
+// (Java_com_warptempo_gui_MainActivity_nativeCanvasScheme).
+// WHAT IS NOT PORTED: SpringAnimation's float storage of the value and the
+// velocity (MassState; here doubles, the no-grid rule's), the millisecond
+// clock (here the frame's own nanoseconds, the fling's rule,
+// scroll_physics.h), its min and max clamp (unset by every caller of ours, as
+// the library's default ±Float.MAX_VALUE leaves it), and the animator
+// duration scale other than off (the canvas reads the system's "Remove
+// animations" alone, gui_animators_enabled, scroll_physics.h; its caller
+// lands the spring at once there, as AnimationHandler's zero scale does).
+
+#include <cstdint>
+
+// THE SPRING'S TWO NUMBERS as SpringForce takes them: the damping ratio
+// (setDampingRatio, in (0, 1) here) and the stiffness (setStiffness, mass 1).
+struct GuiSpringParams {
+    double damping_ratio = 0.0;
+    double stiffness     = 0.0;
+};
+
+// ONE SPRING ANIMATION: `value` and `velocity` (units a second) the state
+// SpringAnimation keeps, `final_position` its spring's, `running` its
+// isRunning(), and the time it was last stepped to (0 before its first
+// frame). `value_threshold` is what SpringForce.setValueThreshold stores at
+// start(); its velocity threshold is VELOCITY_THRESHOLD_MULTIPLIER (1000 /
+// 16) times it.
+struct GuiSpring {
+    double  value            = 0.0;
+    double  velocity         = 0.0;
+    double  final_position   = 0.0;
+    double  value_threshold  = 0.0;
+    bool    running          = false;
+    bool    pending          = false;   // mPendingPosition set
+    double  pending_position = 0.0;
+    int64_t last_frame_ns    = 0;
+
+    // SpringAnimation.animateToFinalPosition: while running, the new final
+    // position waits for the next frame (pending), the value and the
+    // velocity going on as they stand; else the spring starts from
+    // `start_value` at rest (DynamicAnimation.start reading the property, the
+    // velocity at rest) and takes its value threshold from
+    // `min_visible_change` (DynamicAnimation.setMinimumVisibleChange's
+    // number: getValueThreshold, times THRESHOLD_MULTIPLIER 0.75).
+    void animate_to(double final, double start_value, double min_visible_change);
+    // DynamicAnimation.doAnimationFrame at `frame_ns`: the first frame
+    // records the time alone; every later one steps the spring by the time
+    // since the last (updateValueAndVelocity) and, at equilibrium, lands it
+    // on its final position and stops it. Returns whether it moved the value
+    // or stopped.
+    bool do_frame(int64_t frame_ns, const GuiSpringParams& p);
+    // The spring at rest on `final` at once (SpringAnimation.skipToEnd's
+    // landing, without its next frame).
+    void land(double final);
+};
