@@ -78,6 +78,10 @@ void GuiActiveViews::refresh_active_tab_view_from_app() {
 void GuiActiveViews::switch_active_markers_view_to(char target_mode) {
     if (target_mode == app.active_markers_view) return;
     if (target_mode != 'W' && target_mode != 'P') return;
+    // THE CORNERS' SEAT (render.h's FlagCornerMorphs): the entered column's
+    // flags come onto the lane in their state, the selection its entry's,
+    // so every flag's corners land at once this frame.
+    app.flag_corners.seat_all();
     selection.clear_selection();
     // THE SEATED PINCH'S ANCHOR DIES ON THE W/P WRITE, and it is written HERE —
     // at the writer — rather than in the column entry below: the entry is not
@@ -148,6 +152,10 @@ void GuiActiveViews::switch_active_tab_view_to(char target_tab) {
     // before the slot flips, so clear_selection's
     // stem/overlay/playhead-column damage resolves against the LEAVING tab's
     // basis — the basis of the pixels it erases.
+    // THE CORNERS' SEAT (render.h's FlagCornerMorphs): the entered tab's
+    // flags come onto the lane in their state, the selection its entry's,
+    // so every flag's corners land at once this frame.
+    app.flag_corners.seat_all();
     selection.clear_selection();
     this->refresh_active_tab_view_from_app();
     app.active_tab_view = target_tab;

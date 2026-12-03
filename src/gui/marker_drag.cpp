@@ -491,6 +491,21 @@ void MarkerDragOps::commit_drag() {
     // store. Singleton scope by construction now — groups are never moved.
     std::vector<int> touched_snapshot;
     std::vector<int> touched_live;
+    // THE DRAGGED CUE'S RE-KEY (render.h's FlagCornerMorphs): its key before
+    // the write — the pre-drag store's frame and rank, the store unmoved in
+    // order until the reorder below — and after it, so the pass this
+    // commit's refresh runs reads the corners its flag was painted at under
+    // the new key, and the drag's end morphs.
+    CueKey rekey_from{};
+    if (net_changed) {
+        const int idx = app.drag.dragging_markers[0];
+        rekey_from = CueKey{marker_lane_listing(app), original,
+                            phase_reset
+                                ? cue_rank_on_frame(
+                                      app.phaseresetmarkers.markers(), idx)
+                                : cue_rank_on_frame(app.warpmarkers.markers(),
+                                                    idx)};
+    }
     if (net_changed) {
         const int idx = app.drag.dragging_markers[0];
         if (phase_reset) {
@@ -520,6 +535,14 @@ void MarkerDragOps::commit_drag() {
         // Post-remap: remap_marker_indices_after_reorder rewrote dragging_markers
         // in place to the reordered (after) store's index.
         touched_live = app.drag.dragging_markers;
+        const int now_idx = touched_live[0];
+        app.flag_corners.rekey      = true;
+        app.flag_corners.rekey_from = rekey_from;
+        app.flag_corners.rekey_to   = CueKey{
+            marker_lane_listing(app), committed,
+            phase_reset
+                ? cue_rank_on_frame(app.phaseresetmarkers.markers(), now_idx)
+                : cue_rank_on_frame(app.warpmarkers.markers(), now_idx)};
     }
     // Capture the marker's committed frame into a local BEFORE the
     // wholesale DragState reset below discards it. The land runs regardless of

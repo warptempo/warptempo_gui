@@ -917,9 +917,11 @@ struct GuiPaintHandler {
     //   Both only on a cache whose layout stands (the rebuild's record): a
     //   cache that does not is rebuilt whole, reading the weights, by the
     //   next rebuild. BOTH RETURN AT ONCE AT REST (lane_cues_rest): no
-    //   Marker record, no hovered marker, no held flag and no laid-out flag
-    //   painted lit or held (cue_pass_hovered_cues, cue_pass_held_cues) —
-    //   every weight is then 0, every hold none and every flag painted so —
+    //   Marker record, no hovered marker, no held flag, no laid-out flag
+    //   painted lit or held (cue_pass_hovered_cues, cue_pass_held_cues) and
+    //   no flag's corners in motion (AppState::flag_corners) — every weight
+    //   is then 0, every hold none, every corner its state's and every flag
+    //   painted so —
     //   so a resting app walks neither the laid-out cues nor
     //   the records past that one walk.
     //   lane_cues_rest — that one walk of the records.

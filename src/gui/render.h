@@ -7,6 +7,7 @@
 #include "program_spec.h"     // the records of where the program's lengths went
 #include "coverage_stamp.h"   // RoundBoxRadii, a flag's corners (FlagHitRect)
 #include "gui_theme.h"        // GuiThemeTones, the canvas's row of tones (install_palette, the word readers)
+#include "spring_physics.h"   // GuiSpring, a flag's corners in motion (FlagCornerMorphs)
 
 #include <algorithm>
 #include <array>
@@ -575,8 +576,8 @@ uint64_t palette_generation();
 // and dragged also square the corners"): its look's pressed fill from the
 // press on it that acts until the lift or its drag, its dragged fill from
 // the drag's start until the lift, both landing at once, on the whole flag
-// and its stem, its three round corners the pressed shape (kFlagPressedCornerU)
-// whatever its selection; the label keeps its ink (AppState::FaceFades' THE
+// and its stem, its three round corners running to the pressed shape
+// (kFlagPressedCornerU; FlagCornerMorphs) whatever its selection; the label keeps its ink (AppState::FaceFades' THE
 // HELD FLAG, resolve_flag_face's table).
 //
 // THE PHASE-RESET LEAD-IN RING on the waveform is FOUR SOLID ONE-U LINES in
@@ -1069,7 +1070,9 @@ inline int handle_grab_px() {
 //     holds the flag, pressed or dragged, whatever its selection
 //     (kFlagPressedCornerU; architect 2026-12-03: "pressed and dragged also
 //     square the corners"); each held to half the box's shorter side. The
-//     corners switch at once.
+//     corners RUN ON THE THEME'S FAST SPATIAL SPRING between whichever two
+//     the state moves between, the tones switching as they are built
+//     (FlagCornerMorphs, below, the rule).
 //   THE LABEL: its segments (the payload, then the lower and upper bound
 //     cells while grid iterations paint them; a history item's one or two
 //     texts) in the Label face (GuiFace::Label, Material's Label Medium),
@@ -1083,7 +1086,8 @@ inline int handle_grab_px() {
 //     kFlagStubU (the stem's width): a coincident pair's first member is a
 //     stub under the second's flag, which paints over it. A CUT FLAG's two
 //     right corners take the connected button group's inner corner
-//     (kFlagCutCornerU), its top-left keeping its look's; ITS LABEL, the
+//     (kFlagCutCornerU), held to its look's radius, its top-left keeping its
+//     look's; ITS LABEL, the
 //     rule's one statement at render.cpp's lay_flag_label: the pad stands at
 //     both ends, the segments that fit whole stand, and the first that does
 //     not ends in the standing truncation marker (kMarkerLabelTruncationMarker)
@@ -1506,12 +1510,139 @@ struct CueKey {
     int      ordinal = 0;
     bool operator==(const CueKey&) const = default;
 };
+// A CUE'S RANK AMONG ITS LIST'S ITEMS ON ITS OWN FRAME (CueKey's ordinal):
+// the items before it, in list order, that stand on the same authored
+// frame — 0 for every item but a stack's later members. EVERY LIST IT IS
+// ASKED OF IS SORTED ASCENDING BY time_frame: the two live columns' stores
+// (GuiMarkerStore, marker_store.h: insert_marker places by lower_bound and
+// every time-mutating gesture reorders before the store is next read) and
+// the `h` view's diff list (GuiPaintHandler::rebuild_history_diff_flags'
+// closing stable_sort, waveform_cache.cpp). So the items before i on i's
+// frame are exactly the run immediately before it, and the walk back from
+// i − 1 while the frame holds counts the very items a walk over all of
+// 0 .. i − 1 counts — the same rank, at the cost of the stack's depth, not
+// of the list's length (a rebuild runs on every pan or zoom frame). Read
+// by the lane's producers (render.cpp) and by a drag's commit, which names
+// the dragged cue's key before and after its frame moves
+// (MarkerDragOps::commit_drag; FlagCornerMorphs' re-key).
+template <typename Vec>
+inline int cue_rank_on_frame(const Vec& items, int i) {
+    const int64_t f = items[static_cast<std::size_t>(i)].time_frame;
+    int rank = 0;
+    for (int j = i - 1;
+         j >= 0 && items[static_cast<std::size_t>(j)].time_frame == f; --j)
+        ++rank;
+    return rank;
+}
+
 // A FLAG HELD BY A CONTACT (architect 2026-12-03: "hover, pressed, dragged
 // are Material's state layers ... pressed and dragged also square the
 // corners"; AppState::FaceFades' THE HELD FLAG): none, PRESSED from a
 // contact's press on it until the lift or the press's drag, DRAGGED from
 // the drag's start until the lift.
 enum class FlagHold : uint8_t { None, Pressed, Dragged };
+// A FLAG'S CORNERS MORPH ON THE THEME'S SPRING — THE ONE STATEMENT OF THE
+// RULE (architect 2026-12-03: "In general, we want to animate because that's
+// what Expressive Material 3 does. We only don't animate where Material 3
+// would also not animate"; "I just assume that you'll do the closest
+// possible to material spec"). MATERIAL'S OWN MOTION, read in Material
+// Components 1.14.0's source: an Expressive button's shape is a state list
+// (StateListShapeAppearanceModel), and MaterialButton hands its drawable a
+// corner spring on the theme's motionSpringFastSpatial
+// (MaterialButton.createSpringForce, setCornerSpringForce);
+// MaterialShapeDrawable.onStateChange then runs, per corner, a
+// SpringAnimation on the corner's SIZE IN PX (SpringAnimatedCornerSizeProperty)
+// to the size the new state's shape gives, animateToFinalPosition turning a
+// running one around from where it stands with its velocity, and its
+// COLORS SWITCH BY THEIR STATE LISTS with no spring (updateColorsForState).
+// So THE CORNERS MORPH AND THE TONES DO NOT: a flag's tone changes as it is
+// built (at once, or the hover's own fade), its corners run.
+//   THE STORED VALUE IS THE RADIUS ITSELF, in device px, a real number,
+//     running to its state's own: ROUND (half the flags' strip, 14 U) at
+//     rest unselected, SELECTED (kFlagSelectedCornerU, 12 U), PRESSED
+//     (kFlagPressedCornerU, 8 U) while a contact holds the flag pressed or
+//     dragged; between whichever two the state moves. In device px because
+//     the three ends are the rounded elements the rest picture paints
+//     (scaled_px), so a spring that lands paints its rest shape byte for
+//     byte at every density. The three round corners take it; the bottom
+//     left stays square; a cut flag's two right corners are the connected
+//     group's inner corner, held to it (flag_radii, render.cpp); the round
+//     box holds every radius to its own limits, so an overshoot past the
+//     round end stops at the round shape.
+//   ONE RECORD PER MORPHING FLAG, keyed by its CueKey, standing only while
+//     its spring runs: AT REST THERE IS NONE and the flag paints its rest
+//     shape as it always has.
+//   WHAT STARTS A MORPH: a laid-out flag whose state's radius differs from
+//     the radius it was LAST PAINTED AT ON THE LANE — the rebuild's pass
+//     against the pass before it, by key (a selection or deselection by any
+//     act while the lane shows: a tap, a toggle, a sweep's commit, the walk
+//     keys, a clear; the playhead's flag where its corners change), and the
+//     in-place repaint against the flag as the surface holds it (a press,
+//     its lift, a drag's start and end; cue_pass_sync_hover). A drag's
+//     commit writes the marker's new frame, which RE-KEYS its cue; the
+//     commit names the two keys (`rekey_from`, `rekey_to`; MarkerDragOps::
+//     commit_drag) and the next pass reads the old key's record or painted
+//     radius under the new, so the drag's end morphs too. A record standing
+//     at a new state's radius is TURNED AROUND from where it is, with its
+//     velocity (GuiSpring::animate_to).
+//   WHAT LANDS AT ONCE, starting nothing: a flag the pass before did not lay
+//     out (a piece's open or a load — the first pass of a record that does
+//     not stand —, a pan or a zoom bringing it in, a marker created, a
+//     commit of the `h` view shown, a switch of column or of the `h` view's
+//     reading: the listing names another content, so no key matches), A
+//     SEAT (`seat`, raised by a switch of tab, column or audio view,
+//     GuiActiveViews / switch_active_audio_view_to: their selections are
+//     the entered view's, not an act's; every record lands with it, and
+//     the pre-paint hook lowers it once the frame's passes have run),
+//     everything under the system's "Remove animations"
+//     (gui_animators_enabled; the library's SpringAnimation ends at once
+//     under a zero animator duration scale), and a flag past the capacity.
+//   THE CAPACITY: kCapacity records, reserved once; a sweep that selects
+//     more flags at once than that morphs the first kCapacity and lands the
+//     rest.
+//   THE MOTION is GuiSpring on the theme's fast spatial spring
+//     (canvas_scheme().fast_spatial_damping / _stiffness), stepped at the
+//     painting frame's own time in the pre-paint hook
+//     (GuiInputHandler::step_flag_corners), each moving frame repainting the
+//     morphing flags alone in place (cue_pass_sync_hover's road), the tick
+//     inviting frames while a record stands (the lanes' comparator,
+//     GuiPaintHandler::damage_lane_hovers). ITS AT-REST TEST, the minimum
+//     visible change, is kFlagCornerMinVisiblePx, a quarter of a device px
+//     of radius, the least change that shows, as Magnify's and the scrim's
+//     tests take it (the library's corner springs keep DynamicAnimation's
+//     default for a property of their own, MIN_VISIBLE_CHANGE_PIXELS, one
+//     px: a departure of the canvas's, borrowed finer). No painter reads a clock; THE ACT IS NEVER DELAYED: the
+//     selection, the press and the drag act when they act, the corners
+//     following.
+//   A HIT FOLLOWS ITS PAINT: every frame that repaints a radius republishes
+//     it (cue_pass_sync_hover), and every pass publishes the radius it
+//     painted (paint_cues).
+struct FlagCornerMorphs {
+    struct Record {
+        CueKey    key{};
+        GuiSpring spring;
+    };
+    static constexpr std::size_t kCapacity = 64;
+    static constexpr double kFlagCornerMinVisiblePx = 0.25;
+    std::vector<Record> records;
+    bool   seat   = false;
+    bool   rekey  = false;
+    CueKey rekey_from{};
+    CueKey rekey_to{};
+    FlagCornerMorphs() { records.reserve(kCapacity); }
+    Record* find(const CueKey& k) {
+        for (Record& r : records)
+            if (r.key == k) return &r;
+        return nullptr;
+    }
+    // THE SEAT: every record lands (dropped: its flag paints its state's
+    // radius at the next pass) and no pass starts one until the hook
+    // lowers it.
+    void seat_all() {
+        records.clear();
+        seat = true;
+    }
+};
 // THE LANE'S HOVER AS A PASS READS IT (AppState::FaceFades' THE MARKER'S
 // FACE): the listing the pass's cues are keyed in, each cue's HOVER
 // WEIGHT — the Hover look's weight in its face's stored mix, 0 at rest, 1
@@ -1520,14 +1651,17 @@ enum class FlagHold : uint8_t { None, Pressed, Dragged };
 // HELD FLAG, its key and its hold (`held_key`, `held`; hold_of answers a
 // cue's), and THE PLAYHEAD'S FLAGS, the listing's indexes the playhead
 // turns white (`playhead`, playhead_flags, app_state.h; is_playhead answers
-// an index), read by the rebuild alone. An empty `weight_of` paints every
-// cue at rest.
+// an index), read by the rebuild alone, and THE CORNERS' MORPHS
+// (`corners`, FlagCornerMorphs above: AppState::flag_corners), which a pass
+// reads and starts. An empty `weight_of` paints every cue at rest, and no
+// `corners` every flag at its state's radius.
 struct CueLaneHover {
     uint64_t                              listing = 0;
     std::function<double(const CueKey&)> weight_of;
     CueKey                                held_key{};
     FlagHold                              held = FlagHold::None;
     std::vector<int>                      playhead;
+    FlagCornerMorphs*                     corners = nullptr;
     FlagHold hold_of(const CueKey& k) const {
         return held != FlagHold::None && k == held_key ? held
                                                        : FlagHold::None;
@@ -3324,7 +3458,10 @@ void cue_pass_changed_rects(FlagLaneRects lanes, int waveform_width,
 //     beside the lit count (the at-rest exit reads both).
 //   cue_pass_hover_damage — THE COMPARE, the clock's (run on every 5 ms
 //     tick): every laid-out flag whose weight or hold as painted is not
-//     `hover`'s now has its BOX appended to `damage` — the region
+//     `hover`'s now, whose corners are not its state's radius or its
+//     morph's value, or whose morph runs (FlagCornerMorphs: the tick
+//     invites the frame whose hook steps it) has its BOX appended to
+//     `damage` — the region
 //     cue_pass_sync_hover below would repaint for it, found the same way —
 //     and NOTHING IS PAINTED: the flag's weight as painted stays the
 //     surface's, so the damage invites the frame whose repaint, ahead of
@@ -3335,9 +3472,11 @@ void cue_pass_changed_rects(FlagLaneRects lanes, int waveform_width,
 //     depends on it, and no frame would come to write it
 //     (cue_hover_regions, render.cpp; architect 2026-11-21).
 //   cue_pass_sync_hover — THE REPAINT, the frame's (run once ahead of each
-//     frame, after the owed plate rebuild): EVERY LAID-OUT FLAG WHOSE WEIGHT
-//     OR HOLD AS PAINTED IS NOT `hover`'s NOW IS REPAINTED, its corners with
-//     its hold (a held flag's are the pressed shape), INTO `surface` IN
+//     frame, after the owed plate rebuild): EVERY LAID-OUT FLAG WHOSE WEIGHT,
+//     HOLD OR CORNERS AS PAINTED ARE NOT `hover`'s NOW IS REPAINTED, its
+//     corners its morph's value, a morph started where its hold moved its
+//     state's radius and turned where it runs (FlagCornerMorphs), INTO
+//     `surface` IN
 //     PLACE, and nothing else: each such flag's BOX is united with any such
 //     neighbor's it meets, each union's whole columns over the strip's rows
 //     are cleared, and every laid-out flag whose box meets them is painted
@@ -3371,6 +3510,11 @@ void cue_pass_changed_rects(FlagLaneRects lanes, int waveform_width,
 bool cue_pass_holds(const CueKey& key);
 int  cue_pass_hovered_cues();
 double cue_pass_painted_hover(const CueKey& key);
+// THE RADIUS A LAID-OUT FLAG'S ROUND CORNERS ARE PAINTED AT, device px
+// (FlagCornerMorphs), or -1 where no laid-out flag holds the key: what the
+// corners' settle compares a landed record with
+// (GuiInputHandler::settle_flag_corners).
+double cue_pass_painted_corner(const CueKey& key);
 FlagHold cue_pass_painted_hold(const CueKey& key);
 int  cue_pass_held_cues();
 void cue_pass_hover_damage(const CueLaneHover& hover,

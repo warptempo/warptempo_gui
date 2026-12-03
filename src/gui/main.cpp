@@ -2407,6 +2407,12 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // return below (the frame with no audio lands it) and of the canvas
         // list this frame builds.
         input_handler.step_trim_scrim(gui.painting_vsync_frame_ns());
+        // A FLAG'S CORNERS AT THIS FRAME'S OWN TIME (architect 2026-12-03;
+        // GuiInputHandler::step_flag_corners, render.h's FlagCornerMorphs):
+        // every running record stepped to the same vsync's time, ahead of
+        // the in-place repaint below (sync_lane_hovers), which paints the
+        // values it leaves.
+        input_handler.step_flag_corners(gui.painting_vsync_frame_ns());
 
         if (app.loading || audio.total_frames() <= 0) return;
         // UNDER THE RENDER PLAYER the engine's cursor is the item's, not the
@@ -2649,6 +2655,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // frame about to paint (paint_one_frame reads the list after this
         // hook).
         paint_handler.sync_lane_hovers();
+        // THE CORNERS' SEAT ENDS HERE (render.h's FlagCornerMorphs): every
+        // pass this frame owes — the owed rebuild, the flag cache's check,
+        // the repaint above — has read it, and the drag's re-key with it.
+        input_handler.lower_flag_corner_seat();
         // THE GL CANVAS'S FRAME OPENS (2026-10-13, canvas_sink.h): the frame
         // about to paint writes its draw list's clip again and builds the
         // list at its first rect meeting the canvas (begin_canvas_frame).

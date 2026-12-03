@@ -5337,16 +5337,17 @@ struct AppState {
         // (GuiInputHandler::settle_held_flag, the settle's, from the drags'
         // own states and the pointer's held bit: no clock). Keyed by the
         // flag's CueKey, which neither drag moves while it runs (a drag
-        // paints through its overlay and writes the frame at the lift). IT
-        // LANDS AT ONCE, both ways — the chrome's own press shows at the
-        // touch — and at the lift the flag returns to its rest, or, where the
+        // paints through its overlay and writes the frame at the lift). ITS
+        // LAYER LANDS AT ONCE, both ways — the chrome's own press shows at
+        // the touch — and its corners run to their new radius on the
+        // spring (render.h's FlagCornerMorphs); at the lift the flag returns to its rest, or, where the
         // pen still hovers it, to its hover on the hover's own entry (the
         // gate's rule: hover returns at once after a lift). Nothing of it is
         // a fade: the painters read it as stored (GuiPaintHandler::
         // cue_hover_of), and its change owes the flag's and its stem's damage
         // through the lanes' one comparator, the hover's (damage_lane_hovers,
-        // sync_lane_hovers: the flag repainted in place, its corners with
-        // it).
+        // sync_lane_hovers: the flag repainted in place, its corners'
+        // morph started there).
         Face                held;
         FlagHold            held_look = FlagHold::None;
         // Every hovering or fading face's record (the head's THE BOUND).
@@ -5377,6 +5378,12 @@ struct AppState {
         }
     };
     FaceFades face_fades;
+    // A FLAG'S CORNERS IN MOTION (architect 2026-12-03; the rule at
+    // FlagCornerMorphs, render.h): the records of the flags whose corners
+    // run, stepped by GuiInputHandler::step_flag_corners and read and
+    // started by the lane's passes through CueLaneHover::corners
+    // (GuiPaintHandler::cue_hover_of).
+    FlagCornerMorphs flag_corners;
 
     // THE WAVEFORM'S HOVER LINE — WHERE A TAP AT THE PEN'S PLACE WOULD PUT
     // THE PLAYHEAD (architect 2026-11-21: "the waveform itself

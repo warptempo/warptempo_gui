@@ -1672,6 +1672,11 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // THE LAYOUT THE LAST PASS LEFT IS KEPT FIRST (cue_pass_keep_previous,
     // render.h): the tail compares this pass's cues with it.
     cue_pass_keep_previous();
+    // A RECORD THAT DOES NOT STAND SEATS THE CORNERS (render.h's
+    // FlagCornerMorphs): the first pass after a load, a piece's open or a
+    // lane with no audio lays its flags out in their state, landing every
+    // corner at once — the pass before it is another piece's, or none.
+    if (!flag_cache.layout_stands) app.flag_corners.seat_all();
     // THE LANE'S HOVER (architect 2026-11-21; AppState::FaceFades'
     // THE MARKER'S FACE): the listing every cue's key is taken in and each
     // cue's hover weight as its face stores it now, the one reader of the

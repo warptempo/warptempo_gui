@@ -2672,6 +2672,10 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     // instead of spelling the guard by hand. The flip above can never reach it.
     if (target_view != 'S' && target_view != 'T') return;
     if (target_view == app.active_audio_view) return;
+    // THE CORNERS' SEAT (render.h's FlagCornerMorphs): the entered view's
+    // flags come onto the lane in their state, the selection its entry's,
+    // so every flag's corners land at once this frame.
+    app.flag_corners.seat_all();
 
     // Build the current warp_frame_map from the live warp marker store.
     // Same resolve-then-build pipeline the render pipeline runs, so the
@@ -3233,6 +3237,36 @@ void GuiInputHandler::step_magnify_spring(int64_t frame_ns) {
     if (displayed_basis_frozen(app)) return;
     viewport.kick_waveform_sync_if_gain_changed(app.magnify_kicked_word);
     app.magnify_kicked_word = viewport.waveform_gain_hash();
+}
+
+// THE CORNERS' STEP AND THE SEAT'S END (the declarations, input_handler.h;
+// the rule at FlagCornerMorphs, render.h).
+void GuiInputHandler::step_flag_corners(int64_t frame_ns) {
+    FlagCornerMorphs& m = app.flag_corners;
+    if (!m.records.empty()) {
+        const GuiCanvasScheme& theme = canvas_scheme();
+        const GuiSpringParams p{theme.fast_spatial_damping,
+                                theme.fast_spatial_stiffness};
+        const int64_t now =
+            frame_ns != 0
+                ? frame_ns
+                : std::chrono::duration_cast<std::chrono::nanoseconds>(
+                      std::chrono::steady_clock::now().time_since_epoch())
+                      .count();
+        for (FlagCornerMorphs::Record& r : m.records) {
+            GuiSpring& sp = r.spring;
+            if (!sp.running) continue;
+            if (!gui_animators_enabled())
+                sp.land(sp.pending ? sp.pending_position : sp.final_position);
+            else
+                sp.do_frame(now, p);
+        }
+    }
+}
+
+void GuiInputHandler::lower_flag_corner_seat() {
+    app.flag_corners.seat  = false;
+    app.flag_corners.rekey = false;
 }
 
 void GuiInputHandler::tick_trim_scrim() {

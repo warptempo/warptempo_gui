@@ -1555,6 +1555,23 @@ struct GuiInputHandler {
     // (AppState::pointer_button_held).
     void hold_flag_at(const GuiPointerPlace& at);
     void settle_held_flag();
+    // A FLAG'S CORNERS IN MOTION (render.h's FlagCornerMorphs, the rule;
+    // AppState::flag_corners, the records):
+    //   step_flag_corners — the pre-paint hook's, at the painting frame's
+    //     own time beside the other springs: every running record stepped
+    //     on the theme's fast spatial spring (landed at once with the
+    //     system's animations off).
+    //   lower_flag_corner_seat — the pre-paint hook's last word on the
+    //     lane, after the frame's passes (the owed rebuild, the flag cache's
+    //     check, the in-place repaint) have read them: the seat and the
+    //     drag's re-key lowered.
+    //   settle_flag_corners — the settle's (settle_face_fades, on every
+    //     tick and ahead of every frame): a record goes once its spring
+    //     rests and its flag is painted at its value, or where no laid-out
+    //     flag holds its key (deleted, moved, off the lane: no ghost).
+    void step_flag_corners(int64_t frame_ns);
+    void lower_flag_corner_seat();
+    void settle_flag_corners();
     // THE WALK'S PARTS (each rule at its definition): the hover's setter,
     // which turns the marker the pen left and the one it reached at one
     // instant; the face's half of the gate, "would a press on this marker

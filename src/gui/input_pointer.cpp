@@ -4302,10 +4302,22 @@ void GuiInputHandler::settle_held_flag() {
         h.held_look = FlagHold::Dragged;
 }
 
+// THE CORNERS' SETTLE (the declaration, input_handler.h; the rule at
+// FlagCornerMorphs, render.h).
+void GuiInputHandler::settle_flag_corners() {
+    std::erase_if(app.flag_corners.records,
+                  [](const FlagCornerMorphs::Record& r) {
+                      if (!cue_pass_holds(r.key)) return true;
+                      return !r.spring.running &&
+                             cue_pass_painted_corner(r.key) == r.spring.value;
+                  });
+}
+
 void GuiInputHandler::settle_face_fades() {
     using FaceFades = AppState::FaceFades;
     FaceFades& h = app.face_fades;
     settle_held_flag();
+    settle_flag_corners();
     std::erase_if(h.records, [&](const FaceFades::Record& r) {
         // AT REST (landed there and not the hovered face: a resting marker
         // holds no record), or a marker whose cue the lane no longer lays

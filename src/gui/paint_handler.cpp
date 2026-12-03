@@ -835,6 +835,9 @@ CueLaneHover GuiPaintHandler::cue_hover_of() {
         out.held_key = h.held.cue_key();
         out.held     = h.held_look;
     }
+    // THE CORNERS' MORPHS (render.h's FlagCornerMorphs), read and started
+    // by the pass.
+    out.corners = &app.flag_corners;
     if (!lane_hover_weights_.empty())
         out.weight_of = [this](const CueKey& k) {
             for (const std::pair<CueKey, double>& e : lane_hover_weights_)
@@ -845,11 +848,13 @@ CueLaneHover GuiPaintHandler::cue_hover_of() {
 }
 
 // THE CUES' REST IN ONE WALK OF THE RECORDS (the declaration): no record,
-// no hovered marker, no held flag and no laid-out flag painted lit or held.
+// no hovered marker, no held flag, no laid-out flag painted lit or held and
+// no flag's corners in motion.
 bool GuiPaintHandler::lane_cues_rest() const {
     const AppState::FaceFades& h = app.face_fades;
     return h.records.empty() && h.hovered.none() && h.held.none() &&
-           cue_pass_hovered_cues() == 0 && cue_pass_held_cues() == 0;
+           cue_pass_hovered_cues() == 0 && cue_pass_held_cues() == 0 &&
+           app.flag_corners.records.empty();
 }
 
 // THE STEMS OF THE FLAGS WHOSE WEIGHT MOVED (architect 2026-12-03: a stem

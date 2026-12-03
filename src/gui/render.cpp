@@ -1385,6 +1385,10 @@ struct CueDraw {
     // THE HOLD IT IS PAINTED AT (CueLaneHover's hold_of, or as
     // cue_pass_sync_hover repainted it since).
     FlagHold                  hold  = FlagHold::None;
+    // THE RADIUS ITS ROUND CORNERS ARE PAINTED AT, device px (render.h's
+    // FlagCornerMorphs: its state's radius, or its morph's value as the pass
+    // or cue_pass_sync_hover last painted it).
+    double                    corner = 0.0;
     // Whether segments 1 and 2 are the marker's bound cells (the live lanes)
     // or plain halves of one item (the `h` view's changed item, its older
     // and newer texts, architect 2026-11-11), whose label
@@ -1486,23 +1490,87 @@ static void lay_flag_label(CueDraw& c, const GuiFont& font, double pen,
     }
 }
 
-// A FLAG'S FOUR RADII (render.h's A MARKER IS A FLAG, THE CORNERS): the
-// bottom-left square; the other three its look's — the PRESSED SHAPE while a
-// contact holds it (kFlagPressedCornerU, whatever its selection), else the
-// selected shape where selected, else fully round (half the box's height);
-// a cut flag's two right ones the connected group's inner corner. Each is
-// held to half the box's shorter side by the round box itself. ONE BODY for
-// the layout (lay_flags) and the hold's repaint (cue_hover_regions), so a
-// flag's corners follow its hold in place.
+// A FLAG'S STATE'S RADIUS (render.h's A MARKER IS A FLAG, THE CORNERS, and
+// FlagCornerMorphs), device px: the PRESSED SHAPE while a contact holds it
+// (kFlagPressedCornerU, whatever its selection), else the selected shape
+// where selected (the playhead's flag among them), else fully round (half
+// the box's height). The end a morph runs to.
+static double flag_state_corner(const CueDraw& c, FlagHold hold) {
+    return hold != FlagHold::None
+               ? static_cast<double>(flag_pressed_corner_px())
+           : c.face.selected ? static_cast<double>(flag_selected_corner_px())
+                             : static_cast<double>(marker_lane_h_px()) / 2.0;
+}
+
+// A FLAG'S FOUR RADII: the bottom-left square; the other three the radius
+// it is painted at (`corner`: its state's, or its morph's value); a cut
+// flag's two right ones the connected group's inner corner, held to the
+// painted radius (the three states' radii all stand at or above it, so at
+// rest they are the inner corner exactly, and a morph's overshoot under it
+// takes them with it). Each is held to half the box's shorter side by the
+// round box itself. ONE BODY for the layout (lay_flags) and the in-place
+// repaint (cue_hover_regions), so a flag's corners follow its hold and its
+// morph in place.
 static RoundBoxRadii flag_radii(const CueDraw& c) {
-    const double look =
-        c.hold != FlagHold::None
-            ? static_cast<double>(flag_pressed_corner_px())
-        : c.face.selected ? static_cast<double>(flag_selected_corner_px())
-                          : static_cast<double>(marker_lane_h_px()) / 2.0;
+    const double look = c.corner;
     const double right =
-        c.cut ? static_cast<double>(flag_cut_corner_px()) : look;
+        c.cut ? std::min(look, static_cast<double>(flag_cut_corner_px()))
+              : look;
     return RoundBoxRadii{look, right, right, 0.0};
+}
+
+// THE PASS'S CORNER FOR ONE FLAG — THE LAYOUT'S COMPARATOR (render.h's
+// FlagCornerMorphs, the rule): its morph's value where a record stands for
+// its key, turned to its state's radius where that moved (landed at once
+// under "Remove animations"); else, where the pass before laid the same key
+// out (or the key a drag's commit re-keyed from) at another radius and
+// nothing seats the lane, a record started from that radius; else its
+// state's radius. `hint` walks `previous` alongside the pass, both ordered
+// by place, so the search is a step in the common case.
+static void seat_flag_corner(CueDraw& c, FlagCornerMorphs* m,
+                             const std::vector<CueDraw>& previous,
+                             std::size_t& hint) {
+    const double target = flag_state_corner(c, c.hold);
+    c.corner = target;
+    if (m == nullptr) return;
+    const bool animate = gui_animators_enabled();
+    // A cue that took the dragged cue's old key (a stack's next member on
+    // the frame the drag left) names no flag of the pass before: it lands.
+    if (m->rekey && c.key == m->rekey_from && !(c.key == m->rekey_to))
+        return;
+    const CueKey key =
+        m->rekey && c.key == m->rekey_to ? m->rekey_from : c.key;
+    if (FlagCornerMorphs::Record* r = m->find(key)) {
+        r->key = c.key;
+        GuiSpring& sp = r->spring;
+        const double end = sp.pending ? sp.pending_position
+                                      : sp.final_position;
+        if (!animate)
+            sp.land(target);
+        else if (end != target)
+            sp.animate_to(target, sp.value,
+                          FlagCornerMorphs::kFlagCornerMinVisiblePx);
+        c.corner = sp.value;
+        return;
+    }
+    if (m->seat || !animate) return;
+    const std::size_t n = previous.size();
+    const CueDraw* was = nullptr;
+    for (std::size_t k = 0; k < n && was == nullptr; ++k) {
+        const std::size_t at = (hint + k) % n;
+        if (previous[at].key == key) {
+            was  = &previous[at];
+            hint = at + 1;
+        }
+    }
+    if (was == nullptr || was->corner == target) return;
+    if (m->records.size() >= FlagCornerMorphs::kCapacity) return;
+    FlagCornerMorphs::Record r;
+    r.key = c.key;
+    r.spring.animate_to(target, was->corner,
+                        FlagCornerMorphs::kFlagCornerMinVisiblePx);
+    m->records.push_back(r);
+    c.corner = was->corner;
 }
 
 // A FLAG'S FILL AS PAINTED: its pressed or dragged fill while held, landing
@@ -1527,7 +1595,9 @@ static StampTone flag_tone(const CueDraw& c) {
 // the iterator did not lay out past the right edge, the last flag's next
 // neighbor (+infinity where none stands).
 static void lay_flags(std::vector<CueDraw>& cues, int x0,
-                      double right_wall_x, const GuiFont& font) {
+                      double right_wall_x, const GuiFont& font,
+                      FlagCornerMorphs* corners) {
+    std::size_t hint = 0;
     const double pad   = static_cast<double>(flag_pad_px());
     const double gap   = static_cast<double>(flag_crowd_gap_px());
     const double stub  = static_cast<double>(flag_stub_px());
@@ -1546,6 +1616,7 @@ static void lay_flags(std::vector<CueDraw>& cues, int x0,
         c.box_x0 = left;
         c.box_x1 = right;
         c.cut    = right < full;
+        seat_flag_corner(c, corners, g_cue_pass_scratch.previous, hint);
         c.radii  = flag_radii(c);
         lay_flag_label(c, font, left + pad, right - pad);
     }
@@ -1618,12 +1689,13 @@ static RoundBoxRadii flag_hit_radii(const CueDraw& c, const GuiRect& lane) {
 static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
                        std::vector<CueDraw>& cues, double right_wall_x,
                        std::vector<FlagHitRect>* out_hit_rects,
-                       std::vector<MarkerStem>* out_stems) {
+                       std::vector<MarkerStem>* out_stems,
+                       FlagCornerMorphs* corners) {
     std::stable_sort(cues.begin(), cues.end(),
                      [](const CueDraw& a, const CueDraw& b) {
                          return a.x < b.x;
                      });
-    lay_flags(cues, x0, right_wall_x, gui_font(GuiFace::Label));
+    lay_flags(cues, x0, right_wall_x, gui_font(GuiFace::Label), corners);
     const int n = static_cast<int>(cues.size());
     // THE PASS'S PLACE, kept beside the layout (CuePassScratch), and the
     // count of its flags painted lit (`hovered`).
@@ -1692,27 +1764,8 @@ static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
     }
 }
 
-// A CUE'S RANK AMONG ITS LIST'S ITEMS ON ITS OWN FRAME (CueKey's ordinal):
-// the items before it, in list order, that stand on the same authored
-// frame — 0 for every item but a stack's later members. EVERY LIST IT IS
-// ASKED OF IS SORTED ASCENDING BY time_frame: the two live columns' stores
-// (GuiMarkerStore, marker_store.h: insert_marker places by lower_bound and
-// every time-mutating gesture reorders before the store is next read) and
-// the `h` view's diff list (GuiPaintHandler::rebuild_history_diff_flags'
-// closing stable_sort, waveform_cache.cpp). So the items before i on i's
-// frame are exactly the run immediately before it, and the walk back from
-// i − 1 while the frame holds counts the very items a walk over all of
-// 0 .. i − 1 counts — the same rank, at the cost of the stack's depth, not
-// of the list's length (a rebuild runs on every pan or zoom frame).
-template <typename Vec>
-static int cue_rank_on_frame(const Vec& items, int i) {
-    const int64_t f = items[static_cast<std::size_t>(i)].time_frame;
-    int rank = 0;
-    for (int j = i - 1;
-         j >= 0 && items[static_cast<std::size_t>(j)].time_frame == f; --j)
-        ++rank;
-    return rank;
-}
+// (A CUE'S RANK ON ITS FRAME, CueKey's ordinal, is render.h's
+// cue_rank_on_frame.)
 
 // The one body both columns' painters call. `label_of(i)` composes the
 // marker's display text and `disabled_of(i)` answers its column's disabled
@@ -1832,7 +1885,7 @@ void render_flag_boxes_impl(
         right_wall_x);
 
     paint_cues(cr, lane, lanes.columns_x, waveform_width, cues, right_wall_x,
-               out_hit_rects, out_stems);
+               out_hit_rects, out_stems, hover.corners);
     cairo_restore(cr);
 }
 
@@ -2076,7 +2129,7 @@ void render_history_diff_flags(
         right_wall_x);
 
     paint_cues(cr, lane, lanes.columns_x, waveform_width, cues, right_wall_x,
-               out_hit_rects, out_stems);
+               out_hit_rects, out_stems, hover.corners);
     cairo_restore(cr);
 }
 
@@ -2232,6 +2285,12 @@ FlagHold cue_pass_painted_hold(const CueKey& key) {
     return FlagHold::None;
 }
 
+double cue_pass_painted_corner(const CueKey& key) {
+    for (const CueDraw& c : g_cue_pass_scratch.cues)
+        if (c.key == key) return c.corner;
+    return -1.0;
+}
+
 double cue_pass_painted_hover(const CueKey& key) {
     for (const CueDraw& c : g_cue_pass_scratch.cues)
         if (c.key == key) return c.hover;
@@ -2279,8 +2338,46 @@ bool cue_hover_regions(const CueLaneHover& hover, bool write) {
         const double   now      = hover.weight_of ? hover.weight_of(c.key)
                                                   : 0.0;
         const FlagHold now_hold = hover.hold_of(c.key);
-        if (now == c.hover && now_hold == c.hold) continue;
-        if (c.face.selected && !c.face.playhead)
+        // THE CORNER NOW (render.h's FlagCornerMorphs): its morph's value
+        // where a record stands — turned on the repaint road where the hold
+        // moved its state's radius — else, where the hold moved it, a record
+        // started on the repaint road from the radius the surface shows,
+        // else its state's radius. On the compare road (the tick's) a
+        // running record counts as a change, so the tick invites the frame
+        // whose hook steps it; nothing is started or turned there.
+        const double target = flag_state_corner(c, now_hold);
+        double now_corner   = target;
+        bool   moving       = false;
+        if (FlagCornerMorphs* m = hover.corners) {
+            if (FlagCornerMorphs::Record* r = m->find(c.key)) {
+                GuiSpring& sp = r->spring;
+                if (write) {
+                    const double end = sp.pending ? sp.pending_position
+                                                  : sp.final_position;
+                    if (!gui_animators_enabled())
+                        sp.land(target);
+                    else if (end != target)
+                        sp.animate_to(target, sp.value,
+                                      FlagCornerMorphs::kFlagCornerMinVisiblePx);
+                }
+                now_corner = sp.value;
+                moving     = !write && sp.running;
+            } else if (write && target != c.corner && !m->seat &&
+                       gui_animators_enabled() &&
+                       m->records.size() < FlagCornerMorphs::kCapacity) {
+                FlagCornerMorphs::Record r;
+                r.key = c.key;
+                r.spring.animate_to(target, c.corner,
+                                    FlagCornerMorphs::kFlagCornerMinVisiblePx);
+                m->records.push_back(r);
+                now_corner = c.corner;
+            }
+        }
+        if (now == c.hover && now_hold == c.hold && now_corner == c.corner &&
+            !moving)
+            continue;
+        if ((now != c.hover || now_hold != c.hold) && c.face.selected &&
+            !c.face.playhead)
             sc.hover_changed.push_back(c.key);
         const int c0 = std::max(x0, static_cast<int>(std::floor(c.box_x0)));
         const int c1 = std::min(x0 + w, static_cast<int>(std::ceil(c.box_x1)));
@@ -2293,9 +2390,10 @@ bool cue_hover_regions(const CueLaneHover& hover, bool write) {
             sc.hovered += (now != 0.0 ? 1 : 0) - (c.hover != 0.0 ? 1 : 0);
             sc.held += (now_hold != FlagHold::None ? 1 : 0) -
                        (c.hold != FlagHold::None ? 1 : 0);
-            c.hover = now;
-            c.hold  = now_hold;
-            c.radii = flag_radii(c);
+            c.hover  = now;
+            c.hold   = now_hold;
+            c.corner = now_corner;
+            c.radii  = flag_radii(c);
         }
     }
     if (regions.empty()) return false;
