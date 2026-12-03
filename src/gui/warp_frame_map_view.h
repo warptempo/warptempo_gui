@@ -586,8 +586,8 @@ inline int displayed_column_at(double displayed, double vp_start, double spp,
 // emptiness, no column asked), so a line slides in and out at the canvas's
 // edge — and THE HIT BOXES STAND ON IT ("yes, I'd like to move to
 // fractional hitboxes."): the cues' published rects (paint_cues,
-// render.cpp: the label's box, the chip's box and the label's pen off the
-// cue's exact x), the ruler head's (paint_ruler_row) and the ADD SEL
+// render.cpp: the flag's box and the label's pens off the marker's exact
+// x), the ruler head's (paint_ruler_row) and the ADD SEL
 // sweep's membership (GuiInputHandler::apply_selection_sweep_to), each
 // asked with THE POINTER'S REAL PLACE (GuiPointerPlace, input_core.h),
 // never the pixel that holds it; this answer feeds paint, the gates, those
@@ -608,13 +608,13 @@ inline int displayed_column_at(double displayed, double vp_start, double spp,
 //     the TRIM sweep's highlight (trim_bound_column's x through
 //     trim_span_columns, trim_scrim_columns);
 //   IN THE LANE, the coverage stamp (CoverageStampPass,
-//     cool_edit_paint.h) — the cues' chips (exact_x), the ruler's dots
+//     cool_edit_paint.h) — the markers' flags (exact_x), the ruler's dots
 //     (RulerComb::mark_x, paint_handler.cpp) and its head
 //     (playhead_exact_x);
 //   AND THE TEXT THAT STANDS WITH ITS MARK (architect 2026-11-15, the
-//     no-grid arc: the glide's trial of 2026-11-14 is the rule) — a cue's
-//     label, its pen the cue's x plus the label's lead (paint_cues,
-//     render.cpp), and the ruler's digits, centered on their
+//     no-grid arc: the glide's trial of 2026-11-14 is the rule) — a
+//     flag's label, its pen the marker's x less half the stem plus the
+//     flag's pad (lay_flags, render.cpp), and the ruler's digits, centered on their
 //     major's x (paint_ruler_row).
 inline double displayed_x_at(double displayed, double vp_start, double spp,
                              int64_t origin) {
@@ -753,7 +753,7 @@ int painted_column_of_source_frame_on_basis(
     double vp_start, double spp, int64_t lattice_origin);
 // THE SAME FRAME'S EXACT PLACE on the same basis (displayed_x_at, device px
 // from the waveform area's left edge): the place the cue pass paints the
-// marker's chip, label and stem at — the column's sibling on one displayed
+// marker's flag, label and stem at — the column's sibling on one displayed
 // frame, the two a function of the same arguments. Its reader is the flag
 // EDITOR's unrolled box (render.cpp), which stands on the marker's exact
 // place as its resting label does (architect 2026-11-15, the no-grid arc).

@@ -138,8 +138,8 @@ namespace {
 // drag there does nothing but the head's, which drags the playhead
 // (2026-10-09), the navigation surface being the waveform alone
 // (plain_lane_press_at and point_on_playhead_head, input_pointer.cpp)) and
-// THE FLAGS' STRIP, the marker lane (marker_lane_h_px(), 28 U, Cool Edit's
-// cues on its last 16 U), whose bottom edge is the waveform top. NO LINE
+// THE FLAGS' STRIP, the marker lane (marker_lane_h_px(), 28 U, the
+// markers' flags its rows whole), whose bottom edge is the waveform top. NO LINE
 // stands above, between or under them (render.h's canvas-column paragraph:
 // the lane is set off by its tone). EVERY STRIP rides the scale axis, a
 // length rounded at the element (scaled_px). THE WAVEFORM IS THE LANE'S
@@ -171,11 +171,11 @@ namespace {
 // painted flags and flag hit rects move with the strip by construction and
 // cannot drift from each other.
 //
-// NO ASSET SPANS A SEAM (2026-10-09): a marker's cue — its triangle and its
+// NO ASSET SPANS A SEAM (2026-10-09): a marker's flag — its box and its
 // label — stands inside the flags' strip, and the playhead's head on the
 // ruler strip's own bottom rows. The seam ruler|flags and both outer
 // kFlagBottomLiftPx gaps are honored structurally by the loop below and by
-// every consumer. (A selected cue's stem and the playhead's line are the
+// every consumer. (A selected flag's stem and the playhead's line are the
 // canvas's, below the lane's foot.) ONE shared helper — strip_row_rect — is
 // the single geometry owner; every named accessor delegates to it, so a
 // strip is a pure index from the surface's top.
@@ -306,8 +306,8 @@ GuiRect strip_row_rect(const AppState& a, int lane) {
 
 // The strips, counted down from the surface's top. Lane 0 is THE RULER'S
 // STRIP (the timestamp ladder, its dots and the playhead's head; a
-// placement lane); lane 1 is THE FLAGS' STRIP, the marker lane (the cues on
-// its foot), whose bottom edge is flush with the waveform area top. Every
+// placement lane); lane 1 is THE FLAGS' STRIP, the marker lane (the markers'
+// flags), whose bottom edge is flush with the waveform area top. Every
 // strip spans the surface (strip_row_rect, 2026-10-21).
 GuiRect top_ruler_row_area(const AppState& a) {
     return strip_row_rect(a, kRulerLane);
@@ -903,9 +903,9 @@ bool rects_intersect(GuiRect a, GuiRect b) {
 // head — has its own rect (scanner_invalidate_rect below). THE BOX
 // IS THE HEAD'S PAINTED REACH
 // (2026-10-09, ON SCREEN IS AS PAINTED; the reach architect 2026-11-14):
-// the head is the chip's drawing at the playhead's exact x, so the
-// columns it can touch are [col − H − 1, col + H + 1), H the chip's height
-// (cue_chip_paint_reach_px, render.h: 9 each side, 18 device px on the
+// the head is the ruler heads' triangle at the playhead's exact x, so the
+// columns it can touch are [col − H − 1, col + H + 1), H the triangle's height
+// (head_paint_reach_px, render.h: 9 each side, 18 device px on the
 // tablet at 200 %, 5 each side at 100 %) — its rows the envelope's, below —
 // which also holds the 4-U line of
 // the cursor at its exact place (architect 2026-12-03): the line's x lies
@@ -913,7 +913,7 @@ bool rects_intersect(GuiRect a, GuiRect b) {
 // [x − t / 2, x + t / 2] touches lie in [col − ceil(t / 2) − 1,
 // col + ceil(t / 2) + 1), t waveform_line_px — [col − 5, col + 5) on the
 // tablet (t = 8), inside the box's [col − 9, col + 9) — and inside the box
-// at every scale: H is the chip's rows, cue_chip_h_px, the ceiling of
+// at every scale: H is the triangle's rows, head_triangle_h_px, the ceiling of
 // scaled_px(4 U), and t is scaled_px(4 U) itself, so H = t >= ceil(t / 2)
 // and the box's H + 1 holds the line's ceil(t / 2) + 1 each side — so a
 // move repaints every column the head and the line stood on.
@@ -928,7 +928,7 @@ bool rects_intersect(GuiRect a, GuiRect b) {
 GuiRect playhead_invalidate_rect(const GuiRect& area,
                                  int px_col) {
     const int col = area.x + px_col;
-    const int reach = cue_chip_paint_reach_px();
+    const int reach = head_paint_reach_px();
     const int x0 = std::max(area.x, col - reach);
     const int x1 = std::min(area.x + area.w, col + reach);
     if (x1 <= x0) return GuiRect{area.x, 0, 0, 0};
@@ -966,7 +966,7 @@ GuiRect playhead_invalidate_rect(const GuiRect& area,
 // no more: the record's cells are the floor of the span's left edge through
 // the ceil of its right (GuiCanvasSink::blended_rect), the hull's own, and
 // render_playhead's cull, on the whole column, drops only a line whose span
-// is empty (its reach is wider than the line: the chip's, H + 1 with H the
+// is empty (its reach is wider than the line: the head's, H + 1 with H the
 // line's own rounded width, more than its half width and half a px). The list's clip (the waveform's painted rect,
 // waveform_paint_area) only cuts the line shorter. THE SPAN'S EMPTINESS IS THE RECT'S: a
 // line with no part inside the strip — the scanner off screen — is an
@@ -1118,7 +1118,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // THE NOTIFICATION CARDS (2026-08-29): before every producer that holds
     // it — the target preview, the render player, the propagate and the
     // input handler. Its clock is the on_tick fork below; its stack dies with
-    // this AppState (the chip's own per-project scope, by construction).
+    // this AppState (its own per-project scope, by construction).
     GuiNotifications notifications(app);
     GuiPlaybackLifecycle playback_lifecycle(app, audio, playback, viewport,
                                             notifications);

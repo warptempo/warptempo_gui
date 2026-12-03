@@ -1414,12 +1414,12 @@ struct GuiInputHandler {
     //   * THE MARKER'S FACE, THE ONE FADING FACE (architect 2026-11-21:
     //     "The markers could get a hover action"; AppState::FaceFades, the
     //     gate, the key, the fade and the damage; the walk walk_hover_face):
-    //     A MARKER'S CUE a tap at the pen's real place would act on — the
-    //     press's own hit, its chip's hit extent or its label's box
-    //     (hit_test_flag's walk), the rightmost on top; enabled or disabled,
-    //     selected or not, struck or not, a live column's marker or an `h`
-    //     view item — its chip toward its hover tone, the label keeping its
-    //     ink (resolve_flag_face's table: a disabled marker its own pair),
+    //     A MARKER'S FLAG a tap at the pen's real place would act on — the
+    //     press's own hit, the flag as painted (hit_test_flag's walk), the
+    //     rightmost on top; enabled or disabled, selected or not, struck or
+    //     not, a live column's marker or an `h` view item — the whole flag
+    //     and its stem toward its look's hovered fill, the label keeping its
+    //     ink (resolve_flag_face's table),
     //     on the canvas's hover curve (in from nothing over 80 ms, out a drop
     //     to the resting share then 80 ms; FaceFades' head), the walk's one
     //     hit for it and for the hover line

@@ -235,62 +235,70 @@ GuiRect sweep_highlight_rect(const AppState& app, const GuiAudio& audio) {
     return GuiRect{x0, area.y, x1 - x0, area.h};
 }
 
+// WHETHER THE POINT STANDS ON THE FLAG AS PAINTED (FlagHitRect, render.h;
+// architect 2026-12-03: the whole flag is its marker's press): inside its
+// box as clipped to the waveform's columns, half-open, and not in a round
+// corner's cut-away — the corner's r x r square of the unclipped box less
+// the quarter disc about its inner corner, the round box's own shape
+// (coverage_of_round_box, coverage_stamp.h).
+static bool point_on_flag_rect(const FlagHitRect& r, double px, double py) {
+    if (!(px >= r.x && px < r.x + r.w && py >= r.y && py < r.y + r.h))
+        return false;
+    const auto cut_away = [&](double cx, double cy, double rad, bool right,
+                              bool bottom) {
+        if (rad <= 0.0) return false;
+        const bool in_x = right ? px > cx : px < cx;
+        const bool in_y = bottom ? py > cy : py < cy;
+        if (!in_x || !in_y) return false;
+        const double dx = px - cx;
+        const double dy = py - cy;
+        return dx * dx + dy * dy > rad * rad;
+    };
+    const double y0 = r.y;
+    const double y1 = r.y + r.h;
+    const RoundBoxRadii& k = r.radii;
+    return !cut_away(r.box_x0 + k.top_left, y0 + k.top_left, k.top_left,
+                     false, false) &&
+           !cut_away(r.box_x1 - k.top_right, y0 + k.top_right, k.top_right,
+                     true, false) &&
+           !cut_away(r.box_x1 - k.bottom_right, y1 - k.bottom_right,
+                     k.bottom_right, true, true) &&
+           !cut_away(r.box_x0 + k.bottom_left, y1 - k.bottom_left,
+                     k.bottom_left, false, true);
+}
+
 // The topmost published flag rect under the point, or nullptr — the ONE walk
-// both public answers below take, so "which marker" and "which box of its run"
-// cannot disagree: it reads the lane pass's stash alone.
+// both public answers below take, so "which marker" and "which cell of its
+// label" cannot disagree: it reads the lane pass's stash alone.
 //
-// A CUE IS TWO RECTS (FlagHitRect, render.h, 2026-10-09): its label's box and
-// its triangle — the chip's hit box (cue_chip_hit_left_px) —
-// and the walk follows the cue painter's own order
-// (render.cpp's paint_cues, render.h's marker-lane paragraph): THE CHIPS
-// paint last, left to right, so a press on any chip answers the
-// rightmost chip under it; THE LABELS paint left to right under them (a
-// later label's box masks an earlier one's text), so among labels the
-// RIGHTMOST under the point is on top. `on_triangle` says
-// which of the two answered (a triangle is the payload's, never a cell).
+// A FLAG IS ITS BOX AS PAINTED (FlagHitRect, render.h; architect
+// 2026-12-03), and the walk follows the flag painter's own order
+// (render.cpp's paint_cues, left to right): flags share pixels only where a
+// coincident pair's first member stands a stub under the second, which
+// paints over it, so the RIGHTMOST — the later — under the point is on top.
 //
 // THE POINT IS THE POINTER'S REAL PLACE (architect 2026-11-15, the no-grid
 // arc: "yes, I'd like to move to fractional hitboxes."): the rects stand on
 // their marks' exact x (paint_cues' publication) and are tested half-open
 // against the real point, never against the pixel that holds it.
 static const FlagHitRect* topmost_flag_rect(const AppState& app,
-                                            double mouse_x, double mouse_y,
-                                            bool* on_triangle = nullptr) {
-    if (on_triangle) *on_triangle = false;
-    const double px = mouse_x;
-    const double py = mouse_y;
+                                            double mouse_x, double mouse_y) {
     for (auto it = app.flag_hit_rects.rbegin();
-         it != app.flag_hit_rects.rend(); ++it) {
-        const FlagHitRect& r = *it;
-        if (px >= r.tri_x && px < r.tri_x + r.tri_w &&
-            py >= r.tri_y && py < r.tri_y + r.tri_h) {
-            if (on_triangle) *on_triangle = true;
-            return &r;
-        }
-    }
-    for (auto it = app.flag_hit_rects.rbegin();
-         it != app.flag_hit_rects.rend(); ++it) {
-        const FlagHitRect& r = *it;
-        if (px >= r.x && px < r.x + r.w && py >= r.y && py < r.y + r.h)
-            return &r;
-    }
+         it != app.flag_hit_rects.rend(); ++it)
+        if (point_on_flag_rect(*it, mouse_x, mouse_y)) return &*it;
     return nullptr;
 }
 
 MarkerCell hit_test_flag_cell(const AppState& app, const GuiAudio& audio,
                               double mouse_x, double mouse_y) {
     (void)audio;
-    bool on_triangle = false;
-    const FlagHitRect* r =
-        topmost_flag_rect(app, mouse_x, mouse_y, &on_triangle);
-    // THE PAINTER'S OWN BOUNDARIES, never a re-derivation: each is the box
-    // start of the segment it introduces, and each collapses onto the label's
-    // right edge where that segment did not paint (FlagHitRect's contract),
-    // so the walk from the rightmost segment inward can only answer a segment
-    // with pixels — a cell-less label answers Payload everywhere by
-    // construction. THE TRIANGLE IS THE MARKER'S OWN, never a cell: a press
-    // on it answers Payload whatever the boundaries say.
-    if (!r || on_triangle) return MarkerCell::Payload;
+    const FlagHitRect* r = topmost_flag_rect(app, mouse_x, mouse_y);
+    // THE PAINTER'S OWN BOUNDARIES, never a re-derivation: each is the pen
+    // of the segment it introduces, and each collapses onto the flag's right
+    // edge where that segment shows no text (FlagHitRect's contract), so the
+    // walk from the rightmost segment inward can only answer a segment with
+    // text — a cell-less label answers Payload everywhere by construction.
+    if (!r) return MarkerCell::Payload;
     const double x = mouse_x;
     if (x >= r->iter_upper_boundary_x) return MarkerCell::Upper;
     if (x >= r->iter_lower_boundary_x) return MarkerCell::Lower;
@@ -343,15 +351,13 @@ int hit_test_flag(const AppState& app, const GuiAudio& audio,
     // Cold (nothing painted yet) the stash is empty and nothing is clickable,
     // which is the honest answer: a flag with no pixels has no box to grab.
     //
-    // THE SHAPE IS TWO RECTS (2026-10-09, architect: "the union of the
-    // triangle and the label's box as painted"): the cue's chip's box — its
-    // hit extent round its column over its rows (render.h's cue block) — and its
-    // label's box. No slope test: the chip's box is its hit.
+    // THE SHAPE IS THE FLAG AS PAINTED (architect 2026-12-03: the whole
+    // flag is its marker's press, its drag's grab, its hover and its double
+    // tap): its box and its round corners (point_on_flag_rect).
     //
-    // Z-ORDER is the cue painter's (topmost_flag_rect above): chips over
-    // labels, the rightmost chip on top, the rightmost label on top.
-    // Selection lifts nothing (it is the chip's fill, not a z-rule), so this
-    // is the whole arbitration.
+    // Z-ORDER is the flag painter's (topmost_flag_rect above): the rightmost
+    // on top. Selection lifts nothing (it is the flag's look, not a
+    // z-rule), so this is the whole arbitration.
     const FlagHitRect* r = topmost_flag_rect(app, mouse_x, mouse_y);
     return r ? r->marker_index : -1;
 }

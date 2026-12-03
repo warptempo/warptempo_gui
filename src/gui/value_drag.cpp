@@ -328,7 +328,7 @@ void ValueDragOps::commit() {
     // END: one wide frame a gesture, at the lift, with the freeze cleared
     // above — where the motion's steps each damaged their changed cues alone
     // (apply's tail). NOT FOR ANY STEM: the stem is the selection's, one
-    // tone (cue_outline; resolve_flag_face, render.cpp), so a tempo write
+    // tone its flag's fill (resolve_flag_face, render.cpp), so a tempo write
     // moves none and recolors none. A value that puts a marker in or out of
     // the RED set (one that normalizes to the 1.00 fallback) changes its
     // label's STRIKE, a cue of the flag cache's surface, and the step that

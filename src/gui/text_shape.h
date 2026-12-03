@@ -59,10 +59,6 @@
 #include <string_view>
 #include <vector>
 
-// text_raster.h's interval of user x, the cut painter's
-// (show_shaped_run_within below).
-namespace text_raster { struct XSpan; }
-
 namespace text_shape {
 
 // One positioned glyph of a shaped run, in pixels, relative to the run's pen
@@ -175,18 +171,30 @@ SharedRun memoized_run(const GuiFont& font, std::string_view utf8);
 // The placement goes through one reused per-thread buffer (text_shape.cpp,
 // 2026-10-13), so a paint allocates nothing once that buffer has grown.
 // GUI THREAD ONLY — THE THREAD CONTRACT of every paint in this file
-// (show_shaped_run, show_shaped_run_within; the memo's too, above): the
+// (show_shaped_run, show_shaped_run_prefix; the memo's too, above): the
 // raster road's tables are unlocked statics (text_raster.h's THE THREAD
 // CONTRACT, which lists the callers and the threads that never reach it).
 void show_shaped_run(cairo_t* cr, const ShapedRun& run, double x, double y);
 
-// PAINT `run` AT EXACTLY (x, y), CUT TO THE VISIBLE INTERVALS OF x
-// (text_raster::show_glyphs_within, whose contract this hands on: `visible`
-// ascending and disjoint, the run's coverage multiplied column by column by
-// the length inside them — the ink clipped at each edge at exact coverage,
-// with no cairo clip). The marker lane's labels' painter (render.cpp).
-void show_shaped_run_within(cairo_t* cr, const ShapedRun& run, double x,
-                            double y, const text_raster::XSpan* visible,
-                            int nvisible);
+// THE ELLIPSIS CUT (architect 2026-12-03, a crowded flag's label shortens
+// with the truncation marker, render.cpp's lay_flag_label): THE LONGEST
+// PREFIX OF `run` THAT SPLITS NO CLUSTER and whose ADVANCE — the sum of its
+// glyphs' x advances, the letter space after its last cluster included (THE
+// LETTER SPACING above: one space between that cluster and what follows it
+// in the line, the marker) — is at most `max_px`: its glyph count, 0 where
+// not one cluster fits, and that advance. Advances are not negative, so the
+// prefixes' advances grow with them and the walk stops at the first that
+// does not fit.
+struct RunPrefix {
+    std::size_t glyphs     = 0;
+    double      advance_px = 0.0;
+};
+RunPrefix fitting_prefix(const ShapedRun& run, double max_px);
+
+// PAINT THE FIRST `glyphs` GLYPHS OF `run` AT EXACTLY (x, y), as
+// show_shaped_run paints the whole (the cut's text, render.cpp's
+// show_flag_label); every glyph where `glyphs` is the run's count.
+void show_shaped_run_prefix(cairo_t* cr, const ShapedRun& run,
+                            std::size_t glyphs, double x, double y);
 
 } // namespace text_shape

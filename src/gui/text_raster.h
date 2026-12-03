@@ -75,7 +75,7 @@
 // no GuiFont, nothing of the product's — so a host driver links it against
 // the same libraries and holds (a) and (b) against cairo itself.
 // text_shape.cpp is its one product caller: show_shaped_run and
-// show_shaped_run_within (the placement is that file's, its fixed
+// show_shaped_run_prefix (the placement is that file's, its fixed
 // arithmetic).
 //
 // THE THREAD CONTRACT — GUI THREAD ONLY: the two tables, the run's mask and
@@ -104,27 +104,5 @@ namespace text_raster {
 // its state and its current path are not modified.
 void show_glyphs(cairo_t* cr, cairo_scaled_font_t* font,
                  const cairo_glyph_t* glyphs, int count);
-
-// THE SAME PAINT, CUT TO WHERE THE TEXT IS VISIBLE — AN EXACT CUT WITH NO
-// CLIP (architect 2026-11-15, the no-grid arc; the marker lane's labels,
-// render.cpp's paint_cues, where a later label's box hides an earlier
-// label's text from a real x on): `visible` is `nvisible` intervals of user
-// x, [x0, x1) each, ASCENDING AND DISJOINT, and the run's coverage mask is
-// MULTIPLIED, COLUMN BY COLUMN, BY THE LENGTH OF THE COLUMN THAT LIES INSIDE
-// THEM before it is composited — a column wholly inside keeps its coverage,
-// one wholly outside is emptied, and the column a cut's edge crosses keeps
-// the fraction of its coverage that the edge leaves visible. That is the
-// ink clipped at the edge at exact coverage (an opaque box laid over the
-// ink from the edge on leaves the same pixel), made on the text's own mask:
-// the context's clip is never touched, so no fractional or multi-rect clip
-// stands under any later fill or stamp, and a hidden part costs nothing to
-// composite. No interval paints nothing.
-struct XSpan {
-    double x0 = 0.0;
-    double x1 = 0.0;
-};
-void show_glyphs_within(cairo_t* cr, cairo_scaled_font_t* font,
-                        const cairo_glyph_t* glyphs, int count,
-                        const XSpan* visible, int nvisible);
 
 } // namespace text_raster

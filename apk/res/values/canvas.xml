@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- THE CANVAS'S TWO STATE LAYERS (2026-11-30): the canvas has no ripple and
+<!-- THE CANVAS'S STATE OPACITIES (2026-11-30): the canvas has no ripple and
      no ripple color list, so it writes Material's state-layer opacities as
      direct layers, each crossing to the native side with the canvas's roles
      (CanvasScheme.java; src/gui/gui_theme.h's canvas_tones_from_scheme).
 
      THE HOVER, hover_state_layer_opacity below: 0.08, Material Components
      1.14.0's m3_sys_state_hover_state_layer_opacity as its res/values writes
-     it: the hovered tone of a marker's chip. The chrome's
+     it: the hovered tone of a marker's flag. The chrome's
      hover reaches the same 8 % as 0.2 times its lists' hovered alpha 0.40
      (HoverLayer.java's head).
 
@@ -15,8 +15,20 @@
      writes it: the sweep highlight, the swept span of the waveform under a
      held pointer (src/gui/paint_handler.cpp's paint_sweep_highlight).
 
-     The library's dimens are not read: values-v21 and values-v28 set both
-     again for RippleDrawable, which draws a state at a fraction of its
+     THE DISABLED STATE (architect 2026-12-03: a disabled marker's flag,
+     src/gui/gui_theme.h's canvas_tones_from_scheme),
+     disabled_container_opacity and disabled_content_opacity below: 0.10
+     and 0.38, the spec's (the Icon buttons' tokens in the spec's pages in
+     hand, read: "Icon button filled disabled container opacity 0.1",
+     "Icon button filled disabled icon opacity 0.38"). The library's
+     filled icon button writes 0.38 for the content too
+     (m3_icon_button_icon_color_selector, material_emphasis_disabled) but
+     0.12 for the container (m3_filled_icon_button_container_color_selector,
+     material_emphasis_disabled_background): the spec's 0.1 stands where
+     they differ.
+
+     The library's state dimens are not read: values-v21 and values-v28 set
+     the hover's and the press's again for RippleDrawable, which draws a state at a fraction of its
      color's alpha (hover 0.16 and 0.40, press 0.2 and 0.10), and at the
      manifest's floor of 30 the link keeps the v28 ones, whose hover 0.40 is
      no direct layer's number; so each direct layer writes its own.
@@ -28,4 +40,6 @@
 <resources>
     <item name="hover_state_layer_opacity" format="float" type="dimen">0.08</item>
     <item name="pressed_state_layer_opacity" format="float" type="dimen">0.10</item>
+    <item name="disabled_container_opacity" format="float" type="dimen">0.10</item>
+    <item name="disabled_content_opacity" format="float" type="dimen">0.38</item>
 </resources>

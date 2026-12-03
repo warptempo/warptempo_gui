@@ -98,7 +98,7 @@
 // answers the same for a real point and for its containing pixel
 // (x >= n iff floor(x) >= n, and x < n iff floor(x) < n, for a whole n), so
 // every whole-edged hit test — the keys, the lanes — keeps reading the ints
-// and loses nothing. A box on a mark's real edges (a cue's chip and label,
+// and loses nothing. A box on a mark's real edges (a marker's flag,
 // the ruler's head, a scrub's thumb) and every
 // conversion of a pointer place into content (a frame, a level, a fraction
 // of a scrub) read the real place, never this pixel.

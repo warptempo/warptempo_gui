@@ -52,8 +52,8 @@ inline uint32_t blend_word(uint32_t d, uint32_t s, double a) {
 }
 
 // A PIXEL'S COVERAGE BY THE DOWN-POINTING 45° TRIANGLE (architect
-// 2026-11-14: the chip and the ruler's head, "I think the chips
-// should also go anti-aliased"): the triangle of APEX (ax, ay) AND HEIGHT h,
+// 2026-11-14: the ruler heads' triangle, "I think the chips should also
+// go anti-aliased"): the triangle of APEX (ax, ay) AND HEIGHT h,
 // y down — its top edge the row line y = ay − h from ax − h to ax + h, its
 // two sides at 45° meeting at the apex below:
 //     { (x, y) : ay − h <= y <= ay, |x − ax| <= ay − y }.

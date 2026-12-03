@@ -19,7 +19,7 @@ namespace {
 // _cairo_color_double_to_short, cairo-image-compositor.c's color_to_uint32)
 // — the stamp's source word, so a pixel the stamp covers whole holds the
 // bytes cairo's own opaque fill of that color leaves.
-uint32_t cue_fill_pixel(GuiColor c) {
+uint32_t color_word(GuiColor c) {
     const auto ch = [](double v) {
         if (v < 0.0) v = 0.0;
         if (v > 1.0) v = 1.0;
@@ -51,11 +51,10 @@ void CoverageStampPass::begin(cairo_t* cr) {
     dirty_any_ = false;
     for (KeptWord& k : kept_) k = KeptWord{};
     kept_next_ = 0;
-    chip_read_ = false;
 }
 
 // A COLOR'S WORD, KEPT (the declaration's WHAT A PASS READS ONCE): the word
-// cue_fill_pixel makes of `color`, from the pass's kept colors where one
+// color_word makes of `color`, from the pass's kept colors where one
 // is this color to the bit, else made and kept in the oldest's place.
 uint32_t CoverageStampPass::word_of(GuiColor color) {
     for (const KeptWord& k : kept_)
@@ -66,7 +65,7 @@ uint32_t CoverageStampPass::word_of(GuiColor color) {
     kept_next_ = (kept_next_ + 1) % kKeptWords;
     slot.set   = true;
     slot.color = color;
-    slot.word  = cue_fill_pixel(color);
+    slot.word  = color_word(color);
     return slot.word;
 }
 
@@ -101,12 +100,12 @@ uint32_t CoverageStampPass::word_of(const StampTone& tone) {
 }
 
 uint32_t stamp_tone_word(const StampTone& tone) {
-    return mixed_word(tone, [](GuiColor c) { return cue_fill_pixel(c); });
+    return mixed_word(tone, [](GuiColor c) { return color_word(c); });
 }
 
 // THE INK'S SOURCE (the declaration): a plain tone through the palette's
 // chokepoint; a mix its word's own bytes, already the window's (a byte n set
-// as n / 255 is the byte cairo's fill stores, cue_fill_pixel's arithmetic).
+// as n / 255 is the byte cairo's fill stores, color_word's arithmetic).
 void set_stamp_tone_source(cairo_t* cr, const StampTone& tone) {
     if (tone.plain()) {
         set_palette_source(cr, tone.first());
@@ -321,15 +320,28 @@ void CoverageStampPass::round_box(double x0, double y0, double x1, double y1,
     }
     // THE STAMP: the box in device px (the target's integral translation),
     // the cells it touches its floor through its ceiling, cut to each clip
-    // box. ON EACH ROW the corners whose squares the row's band meets are
-    // found (a top corner's square holds the rows [y0, y0 + r), a bottom
-    // one's [y1 − r, y1]), and the columns those squares can reach — from
-    // the box's left edge through ceil(x0 + the left corners' larger radius),
-    // from floor(x1 − the right corners' larger radius) through the right
-    // edge — take coverage_of_round_box whole; every other pixel of the row
-    // has no notch part (its cell misses every corner's square), so its
-    // coverage is the rect's product, taken as rect() takes it: the whole
-    // columns of a row covered whole by a store, the rest by the blend.
+    // box. ON EACH ROW, each side's corners whose squares the row's band
+    // meets are found (a top corner's square holds the rows [y0, y0 + r), a
+    // bottom one's [y1 − r, y1]), and the row splits into five runs:
+    //   NOTHING — on a side whose one corner's square holds the whole row,
+    //     the columns left (right) of where its arc meets the row's wider
+    //     edge: their cells' part of the box is all cut away, coverage 0;
+    //   THE ARC'S CELLS — the columns between where the arc meets the row's
+    //     two edges (its reach at each edge, √(r² − v²)): coverage_of_round_box
+    //     whole;
+    //   THE RECT'S COLUMNS between the two sides' arcs: no notch part (the
+    //     cell misses every corner's square, or lies inside the disc), the
+    //     rect's product, taken as rect() takes it — the whole columns of a
+    //     row covered whole by a store, the rest by the blend.
+    // Where a side's corners do not reduce to one square holding the row
+    // (the box's partial first or last row, a row two corners meet, a box
+    // narrower than its two corners' arcs) the side's every column a corner
+    // can reach takes coverage_of_round_box. So the arc's arithmetic is paid
+    // on the few cells it crosses, and every pixel takes the coverage
+    // coverage_of_round_box gives it, to its last-place roundings (a cell
+    // the run's bounds place at 0 or at the rect's product is one the
+    // closed form puts within a rounding of it, and the blend's rounding to
+    // the byte takes the same bytes).
     const double dx0 = x0 + static_cast<double>(target_.dx);
     const double dx1 = x1 + static_cast<double>(target_.dx);
     const double dy0 = y0 + static_cast<double>(target_.dy);
@@ -341,6 +353,15 @@ void CoverageStampPass::round_box(double x0, double y0, double x1, double y1,
     const int fx0 = static_cast<int>(std::ceil(dx0));
     const int fx1 = static_cast<int>(std::floor(dx1));
     const uint32_t word = word_of(tone);
+    // A corner's arc on one row, the row wholly inside its square: the
+    // reaches √(r² − v²) at the row's edge nearer the disc's center (the
+    // narrow one) and at the farther (the wide one), `v_near` and `v_far`
+    // the two edges' distances from the center along y.
+    const auto reaches = [](double v_near, double v_far, double rad,
+                            double& narrow, double& wide) {
+        narrow = coverage_detail::quarter_disc_reach(v_far, rad);
+        wide   = coverage_detail::quarter_disc_reach(v_near, rad);
+    };
     for (const GuiRect& c : target_.clip) {
         const int cx0 = std::max(bx0, c.x);
         const int cx1 = std::min(bx1, c.x + c.w);
@@ -350,28 +371,79 @@ void CoverageStampPass::round_box(double x0, double y0, double x1, double y1,
         for (int yy = cy0; yy < cy1; ++yy) {
             const double top = static_cast<double>(yy);
             const double bot = top + 1.0;
-            // The corners whose squares this row's band meets: their radii,
-            // 0 where the corner is square or the band misses it.
-            const double tl = top < dy0 + r.top_left ? r.top_left : 0.0;
-            const double tr = top < dy0 + r.top_right ? r.top_right : 0.0;
-            const double br = bot > dy1 - r.bottom_right ? r.bottom_right : 0.0;
-            const double bl = bot > dy1 - r.bottom_left ? r.bottom_left : 0.0;
-            const double left_r  = std::max(tl, bl);
-            const double right_r = std::max(tr, br);
-            const int lend =
-                left_r > 0.0
-                    ? std::clamp(static_cast<int>(std::ceil(dx0 + left_r)),
-                                 cx0, cx1)
-                    : cx0;
-            const int rbeg0 =
-                right_r > 0.0
-                    ? std::clamp(static_cast<int>(std::floor(dx1 - right_r)),
-                                 cx0, cx1)
-                    : cx1;
-            const int rbeg = std::max(rbeg0, lend);
+            const bool tl = r.top_left > 0.0 && top < dy0 + r.top_left;
+            const bool tr = r.top_right > 0.0 && top < dy0 + r.top_right;
+            const bool br = r.bottom_right > 0.0 && bot > dy1 - r.bottom_right;
+            const bool bl = r.bottom_left > 0.0 && bot > dy1 - r.bottom_left;
+            // THE LEFT SIDE: [cx0, zero_end) nothing, [zero_end, lend) the
+            // arc's cells.
+            int zero_end = cx0;
+            int lend     = cx0;
+            if (tl && !bl && top >= dy0 && bot <= dy0 + r.top_left) {
+                const double oy = dy0 + r.top_left;
+                const double ox = dx0 + r.top_left;
+                double narrow = 0.0, wide = 0.0;
+                reaches(oy - bot, oy - top, r.top_left, narrow, wide);
+                zero_end = std::clamp(static_cast<int>(std::floor(ox - wide)),
+                                      cx0, cx1);
+                lend = std::clamp(static_cast<int>(std::ceil(ox - narrow)),
+                                  zero_end, cx1);
+            } else if (bl && !tl && top >= dy1 - r.bottom_left &&
+                       bot <= dy1) {
+                const double oy = dy1 - r.bottom_left;
+                const double ox = dx0 + r.bottom_left;
+                double narrow = 0.0, wide = 0.0;
+                reaches(top - oy, bot - oy, r.bottom_left, narrow, wide);
+                zero_end = std::clamp(static_cast<int>(std::floor(ox - wide)),
+                                      cx0, cx1);
+                lend = std::clamp(static_cast<int>(std::ceil(ox - narrow)),
+                                  zero_end, cx1);
+            } else if (tl || bl) {
+                const double left_r = std::max(tl ? r.top_left : 0.0,
+                                               bl ? r.bottom_left : 0.0);
+                lend = std::clamp(static_cast<int>(std::ceil(dx0 + left_r)),
+                                  cx0, cx1);
+            }
+            // THE RIGHT SIDE: [rbeg, zero_start) the arc's cells,
+            // [zero_start, cx1) nothing.
+            int rbeg       = cx1;
+            int zero_start = cx1;
+            if (tr && !br && top >= dy0 && bot <= dy0 + r.top_right) {
+                const double oy = dy0 + r.top_right;
+                const double ox = dx1 - r.top_right;
+                double narrow = 0.0, wide = 0.0;
+                reaches(oy - bot, oy - top, r.top_right, narrow, wide);
+                zero_start = std::clamp(
+                    static_cast<int>(std::ceil(ox + wide)), cx0, cx1);
+                rbeg = std::clamp(static_cast<int>(std::floor(ox + narrow)),
+                                  cx0, zero_start);
+            } else if (br && !tr && top >= dy1 - r.bottom_right &&
+                       bot <= dy1) {
+                const double oy = dy1 - r.bottom_right;
+                const double ox = dx1 - r.bottom_right;
+                double narrow = 0.0, wide = 0.0;
+                reaches(top - oy, bot - oy, r.bottom_right, narrow, wide);
+                zero_start = std::clamp(
+                    static_cast<int>(std::ceil(ox + wide)), cx0, cx1);
+                rbeg = std::clamp(static_cast<int>(std::floor(ox + narrow)),
+                                  cx0, zero_start);
+            } else if (tr || br) {
+                const double right_r = std::max(tr ? r.top_right : 0.0,
+                                                br ? r.bottom_right : 0.0);
+                rbeg = std::clamp(static_cast<int>(std::floor(dx1 - right_r)),
+                                  cx0, cx1);
+            }
+            // THE TWO SIDES' ARCS MEET (a box narrower than its corners'
+            // reach on this row): the row is the closed form's whole.
+            if (rbeg < lend) {
+                zero_end   = cx0;
+                lend       = cx1;
+                rbeg       = cx1;
+                zero_start = cx1;
+            }
             uint32_t* const row = reinterpret_cast<uint32_t*>(
                 target_.data + static_cast<std::size_t>(yy) * target_.stride);
-            for (int xx = cx0; xx < lend; ++xx)
+            for (int xx = zero_end; xx < lend; ++xx)
                 stamp_pixel(row + xx, word,
                             coverage_of_round_box(xx, yy, dx0, dy0, dx1, dy1,
                                                   r));
@@ -392,24 +464,13 @@ void CoverageStampPass::round_box(double x0, double y0, double x1, double y1,
                     stamp_pixel(row + xx, word,
                                 coverage_of_span(xx, dx0, dx1) * ay);
             }
-            for (int xx = rbeg; xx < cx1; ++xx)
+            for (int xx = rbeg; xx < zero_start; ++xx)
                 stamp_pixel(row + xx, word,
                             coverage_of_round_box(xx, yy, dx0, dy0, dx1, dy1,
                                                   r));
         }
         grow_dirty(GuiRect{cx0, cy0, cx1 - cx0, cy1 - cy0});
     }
-}
-
-// THE CHIP (the rule at THE CUE'S CHIP, cool_edit_paint.h; the height
-// render.h's cue block, read at the pass's first chip): the one triangle of
-// height H with its apex at (x, yb), in the fill.
-void CoverageStampPass::chip(double x, double yb, StampTone fill) {
-    if (!chip_read_) {
-        chip_h_    = cue_chip_h_exact_px();
-        chip_read_ = true;
-    }
-    triangle(x, yb, chip_h_, fill);
 }
 
 void CoverageStampPass::end() {
@@ -419,9 +480,11 @@ void CoverageStampPass::end() {
     dirty_any_ = false;
 }
 
-void paint_ce_cue_chip(cairo_t* cr, double x, double yb, StampTone fill) {
+// THE RULER HEADS' TRIANGLE (the rule at the declaration, cool_edit_paint.h;
+// the height render.h's head_triangle_h_exact_px): one triangle a pass.
+void paint_head_triangle(cairo_t* cr, double x, double yb, StampTone fill) {
     CoverageStampPass pass;
     pass.begin(cr);
-    pass.chip(x, yb, fill);
+    pass.triangle(x, yb, head_triangle_h_exact_px(), fill);
     pass.end();
 }

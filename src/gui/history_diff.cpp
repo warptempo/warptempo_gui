@@ -1801,7 +1801,7 @@ GuiHistoryCommitDelta compute_commit_delta(
     // to drop and no counter for one (2026-08-04).
     // Each entry's disable bit is its line's own local '#' byte (`disabled`),
     // the revert's and the label's `#` (history_diff_label, architect
-    // 2026-11-11); the chip does not read it (architect 2026-11-11: the
+    // 2026-11-11); the flag's look does not read it (architect 2026-11-11: the
     // history's styles are its own).
 
     // EVERY ENTRY CARRIES ITS ROW WITHIN ITS FRAME'S RUN (2026-09-16): each

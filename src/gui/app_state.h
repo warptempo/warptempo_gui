@@ -4486,7 +4486,7 @@ struct AppState {
     // THE STEM IS THE SELECTION'S, THE PLAYHEAD THE FOCUS'S (architect
     // 2026-11-05: "only 1 playhead onscreen ever"): every selected
     // marker, enabled or disabled (architect 2026-11-11), wears
-    // a solid 4-U `cue_outline` stem down the canvas over the playhead's
+    // a solid 4-U stem in its flag's fill down the canvas over the playhead's
     // line (GuiPaintHandler::paint_marker_stems, off the marker painter's
     // stash); an unselected one never, the playhead on it or not. The focused member has no paint of its own: a
     // landing puts the playhead on its frame (render.h's THE STATES).
@@ -4655,7 +4655,7 @@ struct AppState {
     // GESTURE MECHANICS
     // (2026-09-24; the consumer list is at item_viewport_basis) ride the same
     // basis the flags do. (The selection stem paints off the flag stash,
-    // keyed with the chips.)
+    // keyed with the flags.)
     // area_w == 0 means cold (nothing promoted
     // yet); the accessor then falls back to the live viewport, matching
     // displayed_or_live_target_map's cold live-map fallback. Written by the
@@ -4850,7 +4850,7 @@ struct AppState {
     // THE PLAYHEAD HEAD'S PAINTER STASH (architect 2026-10-09 ~17:40, the
     // head drag — ScrollDragState::head_drag), the flag stash's doctrine
     // carried to the ruler: GuiPaintHandler::paint_ruler_row publishes the
-    // rect it last DREW the head in — the chip's hit extent off the head's
+    // rect it last DREW the head in — the triangle's hit extent off the head's
     // EXACT PLACE (architect 2026-11-15, the no-grid arc), cut to the
     // waveform's columns, over the head's device rows of the
     // ruler's, in SCREEN pixels, real edges, no tolerance — and
@@ -5100,8 +5100,8 @@ struct AppState {
     // THE MARKER'S FACE — THE LANES' ONE HOVER, ITS FADE'S STATE (architect
     // 2026-11-21: "The markers could get a hover action ... if the pen is on
     // the marker's lane, the marker flags would light up"; "Cost is
-    // accepted. I keep the pen away when I don't need it."): A MARKER'S CUE
-    // (its chip and its label) is a face of TWO LOOKS, Rest and Hover
+    // accepted. I keep the pen away when I don't need it."): A MARKER'S FLAG
+    // (its fill and its stem) is a face of TWO LOOKS, Rest and Hover
     // (FaceLook, above AppState), its picture AS PAINTED a FaceMix, the
     // weight of each look in it, FADING BETWEEN THEM IN THE CHROME'S OWN
     // MOTION (architect 2026-12-01, of the canvas's hovers: "they should
@@ -5124,17 +5124,17 @@ struct AppState {
     // (architect 2026-11-21, of its hover: "very hard to see ... very hard
     // to stably trigger"): a tap on it places the playhead as any ruler tap
     // does, so the waveform's hover line and its triangle stand there. THE
-    // TONES are resolve_flag_face's (render.cpp: the table's two hover
-    // pairs, on the chip alone, a disabled marker its own pair; the label
-    // keeps its ink, 2026-11-30); the painter takes the Hover
+    // TONES are resolve_flag_face's (render.cpp: each look's hovered fill,
+    // on the whole flag and its stem, a disabled marker's look its own; the
+    // label keeps its ink, 2026-11-30); the painter takes the Hover
     // weight of the stored mix as a number (GuiPaintHandler::cue_hover_of),
     // never a clock, and starts no fade. THE ACT IS NEVER DELAYED: no input
     // predicate reads a record — the fade is paint alone.
     //   THE GATE: a face hovers where the pen's real place hits it AS A TAP
     //   WOULD AND A TAP THERE WOULD ACT ON IT — the press router's own hit,
     //   read once per walk (GuiInputHandler::plain_lane_press_at: a flag by
-    //   hit_test_flag over the published stash, its chip's hit extent or its
-    //   label's box, the rightmost on top) — under the main page's
+    //   hit_test_flag over the published stash, the flag as painted, the
+    //   rightmost on top) — under the main page's
     //   form of the pointer's gate (hover_admitted and
     //   main_page_takes_press_at_pointer: the pen in
     //   range — the platform's own, HOVER_ENTER to HOVER_EXIT, architect
@@ -5158,7 +5158,7 @@ struct AppState {
     //   re-derived from an index, and a record whose key no laid-out cue
     //   holds any more is dropped (the settle); only a stack's later member,
     //   standing on the very frame of a deleted lower member, takes that
-    //   member's rank — the same chip, on the same place.
+    //   member's rank — the same flag, on the same place.
     //   A MARKER AT REST HOLDS NO RECORD: the hover's setter
     //   seats a marker's record at the look it shows (seat_at) and turns
     //   it, the settle drops one that has landed at rest and is not the
@@ -6222,8 +6222,8 @@ struct AppState {
     // THE REAL PLACE RIDES BESIDE ITS PIXEL (architect 2026-11-15, the
     // no-grid arc; GuiPointerPlace's invariant, input_core.h: the ints are
     // the reals' containing pixel, written together at on_motion's top and
-    // nowhere else), so the re-walk asks the fractional boxes — a cue's chip
-    // and label — with the place the pointer really has.
+    // nowhere else), so the re-walk asks the fractional boxes — a marker's
+    // flag — with the place the pointer really has.
     int               last_mouse_x = -1;
     int               last_mouse_y = -1;
     double            last_mouse_rx = -1.0;
@@ -6778,7 +6778,7 @@ struct AppState {
 
     // THE ADDRESSED CELL: which cell of the FOCUSED marker
     // the vertical arrows step and Enter opens — NOT PAINTED (2026-11-02:
-    // the selected look is the cue's chip, never a segment's: render.h's
+    // the selected look is the whole flag's, never a segment's: render.h's
     // THE STATES) (MarkerCell,
     // warpmarkers.h; architect 2026-09-04 for the axis, 2026-09-05 for its
     // reach over every cell and its reset). Session-only, in no settings
@@ -14595,7 +14595,7 @@ inline bool redesign_button_selected(const AppState& a, int64_t total_frames,
         // (2026-08-18; Toggle Value Drag the other, 2026-10-11, below), on the
         // same toggle pattern as the two above: it reads the live bit bare `k`
         // flips, so the lit face and the sticky ctrl cannot drift. IT IS THE
-        // ONLY CUE THE MODE GETS, by ruling — the selected chips (render.h's
+        // ONLY CUE THE MODE GETS, by ruling — the selected flags (render.h's
         // THE STATES) already say which markers are selected, so there is no badge and no
         // glyph overlay anywhere. THE LAMP CAN BE LIT AND DISABLED
         // under an overlay (the mode left on, then the render player, a
@@ -16279,18 +16279,18 @@ SettingsSnapshot capture_current_settings(const AppState& app);
 // live in app_state.cpp; the signatures stay free of cairo so the header
 // keeps a clean include list.
 //
-// hit_test_flag: return the marker index whose PAINTED CUE contains
+// hit_test_flag: return the marker index whose PAINTED FLAG contains
 // (mouse_x, mouse_y), or -1. It reads the painter's own stash
 // (AppState::flag_hit_rects — the contract, including why a derived width has
-// no second owner, is at the field) and tests plain rects: a cue's two, its
-// chip's hit box and its label's box (architect 2026-10-09; the body's head,
-// app_state.cpp). Cues OVERLAP freely, and the walk takes the topmost as the
-// cue painter stacks them (topmost_flag_rect: chips over labels, the
-// rightmost on top) — WYSIWYG for every consumer (selection clicks, the
+// no second owner, is at the field) and tests each flag as painted, its box
+// and its round corners (architect 2026-12-03; the body's head,
+// app_state.cpp). Flags share pixels only where a coincident pair's stub
+// stands under its neighbor, and the walk takes the topmost as the flag
+// painter stacks them (topmost_flag_rect: the rightmost on top) — WYSIWYG for every consumer (selection clicks, the
 // drag grab, the double-click editor). THE POINT IS THE POINTER'S REAL PLACE
 // (architect 2026-11-15, the no-grid rule), tested half-open against rects
-// that stand on their marks' exact x. Selection does not lift a box: it is a
-// color swap, so there is no second pass. Works in both 'W' and 'P'
+// that stand on their marks' exact x. Selection does not lift a flag: it is
+// a look, so there is no second pass. Works in both 'W' and 'P'
 // authoring views — the stash holds the ACTIVE column's boxes only, because
 // that is the column the painter drew.
 int hit_test_flag(const AppState& app, const GuiAudio& audio,

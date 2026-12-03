@@ -34,6 +34,8 @@
 // NATIVES (Java -> C++):
 //   static native void nativeCanvasScheme(int[] roles, float hoverOpacity,
 //                                         float pressedOpacity,
+//                                         float disabledContainerOpacity,
+//                                         float disabledContentOpacity,
 //                                         float scrimOpacity,
 //                                         float springDamping,
 //                                         float springStiffness);
@@ -47,9 +49,11 @@
 //       (gui_theme.h, the order's one owner; a length other than
 //       kGuiSchemeRoleCount is a hard fail; the scrim's role carries an
 //       alpha of its own, dropped here as every role's is, its strength
-//       crossing apart); the first two floats are the
-//       hover's and the press's state-layer opacities
-//       (apk/res/values/canvas.xml, both), the third the scrim's opacity
+//       crossing apart); the first four floats are the
+//       hover's and the press's state-layer opacities and the disabled
+//       state's container and content opacities (apk/res/values/canvas.xml,
+//       all four; architect 2026-12-03, a disabled marker's flag), the
+//       fifth the scrim's opacity
 //       (the library's m3_comp_scrim_container_opacity, architect
 //       2026-12-03: the trim's scrim, paint_trim_scrim), the last two the theme's fast
 //       spatial spring, its damping ratio and its stiffness (the
@@ -517,6 +521,8 @@ Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
                                                        jintArray roles,
                                                        jfloat hover_opacity,
                                                        jfloat pressed_opacity,
+                                                       jfloat disabled_container_opacity,
+                                                       jfloat disabled_content_opacity,
                                                        jfloat scrim_opacity,
                                                        jfloat spring_damping,
                                                        jfloat spring_stiffness) {
@@ -535,6 +541,10 @@ Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
         scheme.rgb[i] = static_cast<uint32_t>(argb[i]) & 0xFFFFFFu;
     scheme.hover_opacity   = static_cast<double>(hover_opacity);
     scheme.pressed_opacity = static_cast<double>(pressed_opacity);
+    scheme.disabled_container_opacity =
+        static_cast<double>(disabled_container_opacity);
+    scheme.disabled_content_opacity =
+        static_cast<double>(disabled_content_opacity);
     scheme.scrim_opacity   = static_cast<double>(scrim_opacity);
     scheme.fast_spatial_damping   = static_cast<double>(spring_damping);
     scheme.fast_spatial_stiffness = static_cast<double>(spring_stiffness);

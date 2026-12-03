@@ -6,6 +6,7 @@
 #include <hb-ft.h>
 #include <hb.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <string>
@@ -276,17 +277,33 @@ void show_shaped_run(cairo_t* cr, const ShapedRun& run, double x, double y) {
                              static_cast<int>(placed_glyphs.size()));
 }
 
-void show_shaped_run_within(cairo_t* cr, const ShapedRun& run, double x,
-                            double y, const text_raster::XSpan* visible,
-                            int nvisible) {
-    if (run.glyphs.empty() || nvisible <= 0) return;
-    // show_shaped_run's buffer and arithmetic, the cut the raster road's.
+RunPrefix fitting_prefix(const ShapedRun& run, double max_px) {
+    // The walk (the declaration): a prefix ends where the next glyph opens
+    // a new cluster, or at the run's end; the last that fits is the answer.
+    RunPrefix best;
+    double advance = 0.0;
+    const std::size_t n = run.glyphs.size();
+    for (std::size_t i = 0; i < n; ++i) {
+        advance += run.glyphs[i].x_advance_px;
+        const bool cluster_ends =
+            i + 1 == n || run.glyphs[i + 1].cluster != run.glyphs[i].cluster;
+        if (!cluster_ends) continue;
+        if (advance > max_px) break;
+        best = RunPrefix{i + 1, advance};
+    }
+    return best;
+}
+
+void show_shaped_run_prefix(cairo_t* cr, const ShapedRun& run,
+                            std::size_t glyphs, double x, double y) {
+    if (run.glyphs.empty() || glyphs == 0) return;
+    // show_shaped_run's buffer and arithmetic, its first `glyphs` placed
+    // glyphs handed down.
     thread_local std::vector<cairo_glyph_t> placed_glyphs;
     place_glyphs(run, x, y, placed_glyphs);
-    text_raster::show_glyphs_within(cr, gui_outline_scaled_font(run.font),
-                                    placed_glyphs.data(),
-                                    static_cast<int>(placed_glyphs.size()),
-                                    visible, nvisible);
+    const std::size_t count = std::min(glyphs, placed_glyphs.size());
+    text_raster::show_glyphs(cr, gui_outline_scaled_font(run.font),
+                             placed_glyphs.data(), static_cast<int>(count));
 }
 
 } // namespace text_shape

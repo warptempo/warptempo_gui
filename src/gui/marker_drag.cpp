@@ -64,7 +64,7 @@ bool MarkerDragOps::begin_drag(int hit, double mouse_x) {
     // crossing, which is what keeps the drag subject exactly the grabbed
     // marker.
     // The selection is not read by any arithmetic here; it is what gives the
-    // dragged marker its selected look (its chip, render.h's THE STATES),
+    // dragged marker its selected look (its flag, render.h's THE STATES),
     // which is why the press owes it.
     // The one-element vectors below are the DragOverlay's storage contract
     // (paint matches a store index against dragging_markers), not a group: slot 0
@@ -264,12 +264,12 @@ bool MarkerDragOps::begin_drag(int hit, double mouse_x) {
 // in the ruler and the line on the canvas; THE FLAG
 // CACHE'S REBUILD, run in this event (Viewport::refresh_flag_cache), damages
 // what it changed (maybe_rebuild_flag_cache's tail, waveform_cache.cpp): the
-// dragged cue's chip and label where they stood and where they stand — and
-// so every neighbor's label or chip it covers or uncovers, which lies inside
-// those two extents — its selection stem's two places (with the cursor's
+// dragged flag where it stood and where it stands — and every neighbor's
+// flag its move cuts or frees (the crowding, lay_flags, render.cpp), each
+// at its own box — its selection stem's two places (with the cursor's
 // line the stem hides or uncovers there), and in T+P the lead-in ring's four
 // sides before and after. Each on the basis its pixels are painted on: the
-// cue and the stem at the exact place the pass laid them out, the playhead
+// flag and the stem at the exact place the pass laid them out, the playhead
 // on the plate's column — never one derived from the other (the tow maps
 // through the item map and the flags through the plate's, and the two can
 // part in a deferred promote's window). NOTHING ELSE MOVES IN A MOTION: the
@@ -402,7 +402,7 @@ void MarkerDragOps::apply_drag_motion(double raw_delta) {
     viewport.tow_playhead_to(sample);
     // THE FLAG CACHE REBUILT IN THE SAME EVENT (architect 2026-11-04, the
     // drag's stutter on his glass: the stem flickering dark / light over the
-    // playhead's line): the cursor above rides the drag NOW, so the chip and
+    // playhead's line): the cursor above rides the drag NOW, so the flag and
     // the dragged (selected) marker's stem must be laid out from this same
     // proposal before any frame paints — else a frame served before the
     // tick's rebuild paints the cursor at the new frame beside a stem still

@@ -24,11 +24,13 @@
 // fill table).
 //
 // THE TEXT TONES (architect 2026-11-02, 2026-11-19; every role at its
-// line of canvas_tones_from_scheme, gui_theme.h): the marker labels wear
-// `sidebar_text`, hovered or not, and the ruler's digits `ruler_text`;
-// `text_dim` is an inert marker's label. NO PRINT
+// line of canvas_tones_from_scheme, gui_theme.h): a marker's label wears its
+// flag's look's text (`flag_text`, `flag_selected_text`,
+// `flag_disabled_text`, and an inert cell's `flag_text_inert` or
+// `flag_selected_text_inert`), hovered or not, and the ruler's digits
+// `ruler_text`. NO PRINT
 // WEARS A SHADOW (2026-11-01, "no shadow anywhere"): every word, digit,
-// dot and triangle is ink alone.
+// dot, flag and triangle is ink alone.
 //
 // THE WELL (architect 2026-11-01, "THE MAIN PAGE IS SETTLED"; EDGE TO EDGE
 // 2026-11-19; ONE LANE SET OFF BY ITS TONE, architect 2026-12-03): FLAT
@@ -36,7 +38,7 @@
 // (render.h's well_columns; "No border lines, that's good"). Top to bottom —
 // THE LANE, one tone, `lane_face` (colorSurfaceContainerHighest, THE ICON
 // ROWS' TONE): THE RULER'S STRIP, with the `ruler_text` digits and the
-// `ruler_dot` dots, over THE FLAGS' STRIP, the cues on its foot; then THE
+// `ruler_dot` dots, over THE FLAGS' STRIP, the markers' flags on its foot; then THE
 // CANVAS (the palette's `waveform_canvas`, colorSurface), no line on it
 // (render.h's NO HORIZONTAL LINE ON THE WAVEFORM). TWO GROUNDS, the lane's
 // and the canvas's: Material's tonal difference parts them (render.h's
@@ -48,7 +50,7 @@
 // PAINTED (architect 2026-11-21, the marker's hover fade,
 // AppState::FaceFades): up to kMaxTerms colors, each with its weight, taken
 // per channel BETWEEN THE COLORS' OWN WORDS — the bytes the stamp stores
-// and blends in (cool_edit_paint.cpp's cue_fill_pixel) — the weighed sum
+// and blends in (cool_edit_paint.cpp's color_word) — the weighed sum
 // ROUNDED ONCE, half to even, so a tone of one color is that color's word
 // to the byte. `add` merges a color it holds already (the same three
 // doubles) and drops a weight under 1e-9, so A TONE WHOSE WEIGHTS ALL FALL

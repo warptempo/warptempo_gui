@@ -5,7 +5,6 @@
 #include "gui_display_context.h"
 #include "gui_font.h"
 #include "text_shape.h"
-#include "text_raster.h"    // XSpan, the cut labels' visible intervals
 #include "palette_file.h"   // kGuiPaletteFill (the palette off the row)
 #include "cool_edit_paint.h"   // the canvas column's painters and constants
 #include "materials.h"
@@ -34,8 +33,8 @@
 // main.cpp and the stem blit in paint_handler.cpp reference the same value.
 
 // The playhead's reach — its cull here and main.cpp's damage box — is the
-// head's painted reach, cue_chip_paint_reach_px (render.h, the chip's), the
-// one extent both read.
+// head's painted reach, head_paint_reach_px (render.h, the ruler heads'
+// triangle's), the one extent both read.
 
 // THE NUMERIC RUN — the derived base and its whole deviation chain — is
 // warp_tempo_run (warpmarkers.h), which both flag composers below and the
@@ -695,18 +694,18 @@ void render_playhead(GuiCanvasSink& sink,
     // visual center aligned with its true frame position rather than
     // snapping it inward at the rightmost samples. THE CULL, on the whole
     // column: the bound is the head's painted reach
-    // (cue_chip_paint_reach_px, render.h), stated in the same columns the
+    // (head_paint_reach_px, render.h), stated in the same columns the
     // playhead's damage box takes (playhead_invalidate_rect, main.cpp) — wider than
-    // the line by construction (the reach is the chip's height and one, the
-    // line reaches t / 2 from a place within half a px of the column, t the
-    // 4-U line's scaled_px(4 U) and the chip's height the same rounded
-    // length),
+    // the line by construction (the reach is the triangle's height and one,
+    // the line reaches t / 2 from a place within half a px of the column, t
+    // the 4-U line's scaled_px(4 U) and the triangle's height the same
+    // rounded length),
     // so it never drops a line whose real interval reaches the area — which
     // the scanner's damage stands on: its rect is the hull of the span below
     // (scanner_invalidate_rect, main.cpp), every pixel this function can
     // touch at that x.
-    if (col + cue_chip_paint_reach_px() <= 0) return;
-    if (col - cue_chip_paint_reach_px() >= area.w) return;
+    if (col + head_paint_reach_px() <= 0) return;
+    if (col - head_paint_reach_px() >= area.w) return;
 
     // THE LINE STANDS AT THE FRAME'S EXACT PLACE (architect 2026-11-14):
     // `x` is the caller's playhead_exact_x / scanner_exact_x,
@@ -877,18 +876,18 @@ bool stem_meets_waveform(double x, int w) {
 
 // Shared flag iteration used by render_flags, its phase-reset analogue and
 // the `h` view's diff lane. Invokes `emit(i, exact_x)` for EVERY
-// visible marker IN STORE ORDER; the cue painter collects them and orders
-// them by place itself (the overlap rule paints the labels left to right
-// and the triangles left to right, render.h's marker-lane paragraph).
+// visible marker IN STORE ORDER; the flag painter collects them and orders
+// them by place itself (lay_flags lays them left to right, render.h's A
+// MARKER IS A FLAG).
 //
 // THE PAINT/HIT INVARIANT. `exact_x` — THE MARKER'S EXACT PLACE (architect
 // 2026-11-14; the labels and the published rects on it too, the no-grid
 // rule, 2026-11-15: displayed_x_at, device px from the
-// waveform's first column) — is computed ONCE here: the chip's apex, the
-// label's anchor and the stem's center. The painter draws from it, the hit
-// rects are published from it, and the stem is published at it, so all
-// three are one number by construction. The marker's COLUMN is this
-// iterator's own, for its cull alone.
+// waveform's first column) — is computed ONCE here: the flag's left edge
+// (less half the stem), the label's anchor and the stem's center. The
+// painter draws from it, the hit rects are published from it, and the stem
+// is published at it, so all three are one number by construction. The
+// marker's COLUMN is this iterator's own, for its cull alone.
 template <typename MarkerVec, typename Emit>
 void iterate_visible_flags_impl(
     int waveform_width,
@@ -898,17 +897,21 @@ void iterate_visible_flags_impl(
     long long viewport_lattice_origin,
     const std::vector<WarpFrameMapSegment>* warp_frame_map,
     const DragOverlay* drag_overlay,
-    // The LEFT cull's width bound in pixels — how far left of the viewport a box
-    // may open and still reach into it. A caller-supplied number rather than a
-    // derivation here because the callers do not share one width family: the
-    // marker columns pass marker_flag_max_width_px(iteration_on), a constant
-    // bound the display composers' own grammars guarantee, while the history mode's
-    // diff lane does not truncate at all and derives its bound from the commit's
-    // own longest label. A bound over-admits a handful of offscreen items per
-    // frame and never drops a visible one, so the only requirement is that it
-    // not UNDER-state.
+    // The LEFT cull's width bound in pixels — how far left of the viewport a
+    // flag may open and still reach into it. A caller-supplied number rather
+    // than a derivation here because the callers do not share one width
+    // family: the marker columns pass marker_flag_max_width_px(iteration_on),
+    // a constant bound the display composers' own grammars guarantee, while
+    // the history mode's diff lane composes its labels whole and derives its
+    // bound from the commit's own longest label. A bound over-admits a
+    // handful of offscreen items per frame and never drops a visible one, so
+    // the only requirement is that it not UNDER-state.
     double cull_width_px,
-    Emit&& emit) {
+    Emit&& emit,
+    // THE WALL ON THE RIGHT (lay_flags' crowding): the exact place of the
+    // nearest marker past the right cull, +infinity where none stands.
+    double& right_wall_x) {
+    right_wall_x = std::numeric_limits<double>::infinity();
     // Map columns at the painters' q, given back by the span over the
     // EFFECTIVE waveform width (recovered_painter_spp,
     // warp_frame_map_view.h), never over the surface's own full width, so a
@@ -919,42 +922,43 @@ void iterate_visible_flags_impl(
         waveform_width);
     if (samples_per_pixel <= 0.0) return;
 
-    // THE CULL IS ASYMMETRIC BECAUSE THE CUE IS. A cue's label runs
-    // RIGHTWARD from its column, so a marker to the LEFT of the viewport can
-    // still reach into it (by up to a full label width) while a marker right
-    // of the last column can reach in by its TRIANGLE'S LEFT HALF alone. The
-    // left margin is a width BOUND rather than the real width, which is not
-    // known until the label is shaped; the caller supplies it (see
-    // cull_width_px above).
+    // THE CULL IS ASYMMETRIC BECAUSE THE FLAG IS. A flag runs RIGHTWARD from
+    // its place, so a marker to the LEFT of the viewport can still reach
+    // into it (by up to a full flag's width) while a marker right of the
+    // last column reaches in by HALF THE STEM alone, the flag's left edge
+    // (render.h's flag_left_of_mark_px). The left margin is a width BOUND
+    // rather than the real width, which is not known until the label is
+    // shaped; the caller supplies it (see cull_width_px above).
     //
-    // THE RIGHT CULL IS THE PAINTED EXTENT (architect 2026-09-26): a cue is
-    // admitted iff its chip can touch the waveform's columns [0, w) —
-    // col - reach < w, the chip's PAINTED REACH left of its column
-    // (cue_chip_paint_reach_px, render.h: the chip stands at its mark's
-    // exact x, architect 2026-11-14). So a marker just past
-    // the last column (the song's last half-column at the right wall, or a
-    // marker just past the viewport's end mid-song) is admitted and paints
-    // its triangle's left part ALONE on the last columns — every caller clips
-    // its paint and its hit rect to [0, w), so nothing paints past w. Its
-    // STEM is
-    // published where any of the 4-U line reaches the columns
-    // (stem_meets_waveform), and source_frame_off_right_edge
-    // (warp_frame_map_view.h) still refuses AUTHORING there — a triangle's
-    // half is not the marker's column. The column is displayed_column_at's —
-    // the refusal's own rounding over the same q — so the cull and the
+    // THE RIGHT CULL IS THE FLAG'S LEFT EDGE (architect 2026-09-26, the
+    // painted extent): a marker is admitted iff its flag's left edge can
+    // touch the waveform's columns [0, w) — col − reach < w, `reach` the
+    // half stem rounded up and one column for the place's half px — so a
+    // marker just past the last column paints its flag's left part ALONE on
+    // the last columns. AND THE NEAREST MARKER PAST THAT CULL IS THE WALL
+    // (`right_wall_x`; architect 2026-12-03, the crowding): a flag on screen
+    // whose next neighbor stands off the right edge is still laid against
+    // that neighbor (lay_flags), so its cut and its label's ellipsis are the
+    // ones a wider screen would show — the walk reads every marker's place
+    // anyway, and the wall is the least of those it does not admit there.
+    // Every caller clips its paint and its hit rect to [0, w), so nothing
+    // paints past w. Its STEM is published where any of the 4-U line reaches the
+    // columns (stem_meets_waveform), and source_frame_off_right_edge
+    // (warp_frame_map_view.h) still refuses AUTHORING there — a flag's left
+    // part is not the marker's column. The column is displayed_column_at's
+    // — the refusal's own rounding over the same q — so the cull and the
     // refusal cannot disagree on one basis. The sample compare below is only
     // a PREFILTER (it keeps the int cast bounded), set one column wider than
-    // the triangle's reach so it never drops a marker the column test would
-    // admit.
+    // the reach so it never drops a marker the column test would admit.
     // THE CULLS ARE WIDER THAN EVERYTHING THE GATES ADMIT: a stem's line
     // reaches t / 2 from its place (t = waveform_line_px, scaled_px(4 U))
     // and its place lies within half a px of the column, so a line that
     // touches the columns has its column within t / 2 + 1 of them — inside
-    // the chip's reach on the right (H + 1, H the chip's rows, scaled_px(4
-    // U), so H = t at every density) and inside the label's width bound on
-    // the left (never under the label's lead, 9 U) — and no cull here drops
-    // a stem the gate would draw.
-    const int reach = cue_chip_paint_reach_px();
+    // the reach on the right and inside the flag's width bound on the left
+    // (never under the flag's two pads) — and no cull here drops a stem the
+    // gate would draw.
+    const int reach =
+        static_cast<int>(std::ceil(flag_left_of_mark_px())) + 1;
     const double cull_lo = static_cast<double>(viewport_start_sample) -
                            cull_width_px * samples_per_pixel;
     const double cull_hi =
@@ -969,17 +973,21 @@ void iterate_visible_flags_impl(
         const double ms =
             frame_to_paint_sample(eff_time, warp_frame_map);
         if (ms < cull_lo) continue;
-        if (ms >= cull_hi) continue;   // prefilter — see the cull note above
-
-        const int col = displayed_column_at(
-            ms, static_cast<double>(viewport_start_sample), samples_per_pixel,
-            viewport_lattice_origin);
-        // The cull — the note above: the triangle's first column is
-        // col - reach.
-        if (col - reach >= waveform_width) continue;
         const double exact_x = displayed_x_at(
             ms, static_cast<double>(viewport_start_sample), samples_per_pixel,
             viewport_lattice_origin);
+        if (ms >= cull_hi) {   // prefilter — see the cull note above
+            right_wall_x = std::min(right_wall_x, exact_x);
+            continue;
+        }
+        const int col = displayed_column_at(
+            ms, static_cast<double>(viewport_start_sample), samples_per_pixel,
+            viewport_lattice_origin);
+        // The cull — the note above: the flag's left edge is col − reach.
+        if (col - reach >= waveform_width) {
+            right_wall_x = std::min(right_wall_x, exact_x);
+            continue;
+        }
 
         emit(static_cast<int>(i), exact_x);
     }
@@ -1097,327 +1105,285 @@ static IterCellLayout measure_iter_cells(const GuiFont& font,
     return l;
 }
 
-// THE LABEL'S SEGMENT BOXES (render.h's marker-lane paragraph and the
-// label's horizontal lengths), as offsets from the marker's EXACT PLACE: the
-// first present segment's box opens the fill lead past the mark (the
-// label's lead less the fill's pad, render.h's cue_fill_lead_px — the lead
-// the chip's rows and the gap, so the boxes follow the triangle's rows,
-// architect 2026-10-26; the gap from the chip's own corner,
-// 2026-11-19), each box
-// is ITS TEXT'S OWN WIDTH, UNROUNDED, with the fill's pad either side (the
-// text at its box's start plus the pad — the label's lead), and each next
-// box stands the segment gap past the one before — REAL OFFSETS (architect
-// 2026-11-15, the no-grid rule: a segment's width is its run's advance and
-// the sums are sums of those, so the second and third segments' text stand
-// exactly their step past the first's end). `w` the three texts' widths,
-// `present` which stand. THE ONE LAYOUT the flag pass and the history lane
-// read.
-struct CueSegmentBoxes {
-    double x0[3] = {0.0, 0.0, 0.0};
-    double x1[3] = {0.0, 0.0, 0.0};
-};
-static CueSegmentBoxes cue_segment_boxes(const double (&w)[3],
-                                         const bool (&present)[3]) {
-    const double pad = static_cast<double>(cue_fill_pad_px());
-    CueSegmentBoxes b;
-    double x = static_cast<double>(cue_fill_lead_px());
+// THE LABEL'S ADVANCE (render.h's A MARKER IS A FLAG): the present segments'
+// own widths, unrounded, each next one the segment gap past the one before
+// (flag_segment_gap_px) — REAL (architect 2026-11-15, the no-grid rule: a
+// segment's width is its run's advance and the sum is a sum of those). `w`
+// the three texts' widths, `present` which stand. THE ONE MEASURE the flag
+// pass and the history lane read; the flag's full box is it and the pad
+// either side (lay_flags).
+static double flag_label_advance(const double (&w)[3],
+                                 const bool (&present)[3]) {
+    const double gap = static_cast<double>(flag_segment_gap_px());
+    double sum = 0.0;
+    bool any = false;
     for (int s = 0; s < 3; ++s) {
-        b.x0[s] = x;
-        b.x1[s] = x;
         if (!present[s]) continue;
-        b.x1[s] = x + 2.0 * pad + w[s];
-        x = b.x1[s] + static_cast<double>(cue_segment_gap_px());
+        if (any) sum += gap;
+        sum += w[s];
+        any = true;
     }
-    return b;
+    return sum;
 }
 
-// THE FLAG'S SIDE: a live lane's cue, or one of the `h` view's three kinds of
-// item — REMOVED, ADDED, CHANGED (HistoryDiffFlag, render.h; architect
-// 2026-11-11). The history's sides pick the chip's style and
-// the strike's meaning of their own (resolve_flag_face's history rows). The
-// axis colors nothing: WARP and PHASE RESET, co-equal, wear one cue, the axis
-// reading from the view the lane lists (the lane paints the active
-// column's markers alone, the Warp and Phase Reset views, and the `h` view
-// that column's half of the delta) and from the label (his one-label
-// rule), so the resolver takes no kind.
+// THE FLAG'S SIDE: a live lane's flag, or one of the `h` view's three kinds
+// of item — REMOVED, ADDED, CHANGED (HistoryDiffFlag, render.h; architect
+// 2026-11-11). The history's sides pick the flag's look and the strike's
+// meaning of their own (resolve_flag_face's history rows). The axis colors
+// nothing: WARP and PHASE RESET, co-equal, wear one flag, the axis reading
+// from the view the lane lists (the lane paints the active column's markers
+// alone, the Warp and Phase Reset views, and the `h` view that column's half
+// of the delta) and from the label (his one-label rule), so the resolver
+// takes no kind.
 enum class GuiFlagSide { Live, Added, Removed, Changed };
 
-// The resolved paint of ONE cue (the palette block's marker-lane paragraph,
-// render.h, owns the look): THE CHIP'S fill (CoverageStampPass::chip, the
-// whole triangle, no outline), whether the cue PUBLISHES ITS
-// STEM ENTRY (every selected cue, enabled or disabled, MarkerStem: the stem
-// is the selection's), and whether its label is STRUCK (show_cue_label's bar). The
-// label's other look is the segment's own (inert `text_dim`, or the
-// sidebar text `sidebar_text`); the selection never reaches it.
+// The resolved paint of ONE flag (the palette block's marker-lane paragraph,
+// render.h, owns the look): ITS FILL and the fill's hovered tone (the far end
+// of its mix under the hovering pen, StampTone), its text's ink and an INERT
+// segment's, whether it is SELECTED — its three round corners squared and
+// its stem published (MarkerStem: the stem is the selection's) — and
+// whether its label is STRUCK (show_flag_label's bar).
 struct FlagFace {
     GuiColor fill;
-    bool     stem;
-    bool     struck;
-    // THE CHIP'S HOVER TONE, the far end of its mix under the hovering pen
-    // (the table's hover column below): `cue_hover` beside a `cue_fill`
-    // fill, `inactive_cue_hover` beside an `inactive_cue` one.
     GuiColor hover_fill;
+    GuiColor ink;
+    GuiColor inert_ink;
+    bool     selected;
+    bool     struck;
 };
 
-// THE ONE RESOLVER for every cue — both marker columns and the `h` view's
-// diff flags (architect 2026-11-05, on real captures: THE STEM IS THE
-// SELECTION'S — the coincidence stem "dropped, along with the rest of cool
-// edit stuff except a few details like
-// the triangle playhead"; 2026-10-26, THE STRIKE: "It's very
-// odd having anything but red mean invalid. So I think what we should do is
-// have coincident markers be shown as a strike through, which is actually
-// effective because that's what happens to them. They become one").
-// THE TABLE ("stem" the publication of the cue's stem entry, MarkerStem,
-// painted wherever it is published; "label" the label's ink, the segment's
-// `inert` on the history rows):
-//   side      flag        fill          stem      label      strike
-//   LIVE      DISABLED    inactive_cue  selected  inert      `strike`
-//   LIVE      ENABLED     cue_fill      selected  sidebar    `strike`
-//   REMOVED   any         inactive_cue  selected  inert      always
-//   ADDED     any         cue_fill      selected  sidebar    never
-//   CHANGED   any         cue_fill      selected  sidebar    per segment
-// — warp or phase reset alike. THE LIVE ROWS: EVERY ENABLED CHIP IS
-// THE `cue_fill`, THE ACCENT (colorPrimary, gui_theme.h; architect
-// 2026-11-13: "we revert the rule so that markers
-// get accent color instead of icon glyph color"), selected or not, WITH NO
-// OUTLINE — the bare triangle of the nominal rows (architect 2026-11-19:
-// "I would consider removing the outline of the
-// chips because, for example, the scroll bar has no outline"; "I think I
-// prefer the smaller version without the outline"). EVERY
-// SELECTED CUE, ENABLED OR DISABLED, ADDS THE STEM (architect
-// 2026-11-11: "disabled markers also get the dark stem, same as
-// enabled ones") — a solid 4-U `cue_outline` line (the accent) from the chip's apex
-// row down the canvas's whole height at the cue's exact place, in the
-// playhead's line's place where the two coincide (paint_marker_stems), the
-// playhead on it or not; no
-// other stem exists (none is painted at rest). THE DISABLED AXIS IS THE
-// CHIP'S AND THE LABEL'S ALONE, THE SELECTION THE STEM'S ALONE: the two
-// never cross, so the stem stands through a disable toggle of a selected
-// marker while its chip flips. A DISABLED CHIP IS SOLID (architect
-// 2026-11-05, "disabled marker gets dim label"): the `inactive_cue`
-// (colorOutline) fill alone, the playhead on it or not, selected or not; THE STEM STAYS `cue_outline` on
-// every selected cue, disabled too — the stem is the one mark of the
-// selection. THE CHIP CARRIES THE SELECTION, THE PLAYHEAD THE FOCUS (architect
-// 2026-11-05: "only 1 playhead onscreen ever"): the focused member has no
-// paint of its own — every click and toggle lands the playhead on it
+// THE ONE RESOLVER for every flag — both marker columns and the `h` view's
+// diff flags (architect 2026-12-03, on the full-page mocks: A MARKER IS A
+// FLAG, ITS SELECTION MATERIAL'S FILLED TOGGLE BY THE SPEC'S OWN ROLES —
+// "just use the spec and let samsung fill in their palette"; the roles and
+// the spec's tokens at canvas_tones_from_scheme, gui_theme.h).
+// THE TABLE (the look's fill, its hovered fill and its ink in the palette's
+// three looks; "stem" the publication of the flag's stem entry, MarkerStem,
+// with its selected shape; "strike" the label's bar):
+//   side      flag        look      stem      strike
+//   LIVE      ENABLED     plain     -         `strike`
+//   LIVE      SELECTED    selected  yes       `strike`
+//   LIVE      DISABLED    disabled  selected  `strike`
+//   REMOVED   any         disabled  selected  always
+//   ADDED     any         plain or selected, by the view's selection; never
+//   CHANGED   any         plain or selected, by the view's selection; per
+//                         segment
+// — warp or phase reset alike. THE THREE LOOKS:
+//   plain     `flag_fill` (colorSurfaceContainer), its text `flag_text`
+//             (colorOnSurfaceVariant), the filled toggle unselected;
+//   selected  `flag_selected_fill` (colorPrimary), its text
+//             `flag_selected_text` (colorOnPrimary), the filled toggle
+//             selected — ITS THREE ROUND CORNERS SQUARED to the toggle's
+//             selected shape (render.h's kFlagSelectedCornerU; buttons
+//             "change shape to help the selected button stand out") —
+//             PLUS ITS STEM;
+//   disabled  `flag_disabled_fill`, its text `flag_disabled_text`,
+//             Material's disabled state (architect 2026-12-03: "disabled
+//             markers are inoperable to the engine not the user, so it's
+//             consistent, if perhaps at a stretch"), SELECTED OR NOT: a
+//             disabled selected flag wears the same tones, squared, with
+//             its stem.
+// A STEM IS 4 U, IN ITS FLAG'S FILL AS PAINTED, ALWAYS (architect
+// 2026-12-03: "Markers should always have the same color stem as their
+// head"): only a selected flag publishes one, and it wears the flag's own
+// mix of rest and hover (paint_marker_stems), so a disabled selected
+// marker's stem is faint on the dark ground — ACCEPTED ("disabled markers
+// are not for precision placement, which is what the stem is for"). THE
+// FLAG CARRIES THE SELECTION, THE PLAYHEAD THE FOCUS (architect 2026-11-05:
+// "only 1 playhead onscreen ever"): the focused member has no paint of its
+// own — every click and toggle lands the playhead on it
 // (land_playhead_on_marker) — and THE RESOLVER NEVER SEES THE PLAYHEAD.
-// A LIVE CUE'S STRIKE: `strike` is the warp column's red set
+// A LIVE FLAG'S STRIKE: `strike` is the warp column's red set
 // (warp_red_flag_set_cached — the coincident run, the same frame or under one
 // millisecond, disabled rows counted, 2026-11-17; a label ref the render falls
 // back from; the definitions of a label two live definitions hold,
-// 2026-10-29). A phase reset is never struck (architect 2026-11-17).
+// 2026-10-29): A COINCIDENT MARKER LOOKS LIKE ANY OTHER BUT FOR ITS LABEL
+// STRUCK THROUGH (architect 2026-10-26, again 2026-12-03). A phase reset is
+// never struck (architect 2026-11-17).
 // THE HISTORY ROWS (architect 2026-11-11: "disabled style and
 // strike take on a different meaning in history — disabled means a marker
 // was removed, and strike means a text was changed. a removed flag always
-// has its text struck by definition"; "the diff should show as enabled"):
+// has its text struck by definition"; "the diff should show as enabled";
+// 2026-12-03, "that's how it works today, and that's how it should work"):
 // `disabled` and `strike` are unread there — a REMOVED item wears the
-// disabled style struck, an ADDED item the enabled style plain, a CHANGED
-// item the enabled style with TWO SEGMENTS, THE STRIKE PER SEGMENT (architect
-// 2026-11-11: "the label reference with a line through it, and
-// then pass next to that"): its older text's segment takes the REMOVED row's
-// strike (struck) and its newer text's the ADDED row's (plain), so the
-// CHANGED face's own `struck` is false and no painter reads it
-// (render_history_diff_flags); the stem the selection's as on the live
-// rows. An inert label's text and its bar are the inert label (`text_dim`)
-// (CueSegment); the bar is part of the text (show_cue_label).
-// THE LABELS' TWO INKS (architect 2026-11-19; their roles gui_theme.h's):
-// THE SIDEBAR TEXT `sidebar_text` (colorOnSurface) on every live label, and
-// THE INERT LABEL `text_dim` (colorOutline; the inert look's reason
-// 2026-10-10, "the arrow needs to be legible for me, but the text
-// doesn't … since it's disabled, it's inert") on every INERT label — a
-// disabled cue's segments, a tie follower's cells and a removed history
-// item's label — selected or not. A DISABLED STRUCK CUE — the red set
-// counts disabled rows (warp_red_flag_set_cached's (3)) — is the disabled
-// chip with its inert label struck.
-// THE HOVER'S TWO PAIRS (architect 2026-11-21: "The markers could
-// get a hover action ... if the pen is on the marker's lane, the marker
-// flags would light up"; the hovered tones Material's hovered state layer,
-// gui_theme.h): A CUE THE HOVERING PEN IS ON — where a tap there would act
-// on it, the faces' gate (AppState::FaceFades' THE MARKER'S FACE, which
-// owns the gate, the fade, the key and the damage) — wears, on its CHIP,
-// THE MIX OF ITS REST AND ITS HOVER BY ITS FACE'S STORED WEIGHT (StampTone,
-// materials.h; on the canvas's hover curve, AppState::FaceFades' head):
-//   `cue_fill`     -> `cue_hover`          — every row whose fill is the
-//                                            accent;
-//   `inactive_cue` -> `inactive_cue_hover` — every row whose fill is the
-//                                            disabled tone.
-// THE LABEL KEEPS ITS INK (2026-11-30): Material's state layer acts on a
-// container, and text keeps its color (cue_label_ink below).
-// A DISABLED MARKER HOVERS TOO, IN ITS OWN PAIR (architect 2026-11-21: "a
-// disabled button means that it can't be clicked, whereas our disabled
-// marker means that it's ignored by the parser, but otherwise fully
-// clickable and actionable ... the analogy doesn't quite apply").
-// THE SELECTION CHANGES NOTHING OF IT (the stem stands as it stands); A
-// STRIKE IS LAID IN THE LABEL'S INK (show_cue_label: the bar is part of the
-// text); the `h` view's items take the pair of their row's fill, a removed
-// item the disabled pair, an added or changed one the enabled pair.
+// disabled look struck, an ADDED item the plain look plain, a CHANGED
+// item the plain look with TWO SEGMENTS IN ONE FLAG, THE STRIKE PER SEGMENT
+// (architect 2026-11-11: "the label reference with a line through it, and
+// then pass next to that"): its older text's segment takes the REMOVED
+// row's strike (struck) and its newer text's the ADDED row's (plain), so
+// the CHANGED face's own `struck` is false and no painter reads it
+// (render_history_diff_flags); the view's selection gives an item the
+// selected shape and its stem, the selected tones on an added or changed
+// item. An INERT segment — a tie follower's bound cells (architect
+// 2026-09-19: the leader's numbers, not this marker's to author) — wears
+// its look's inert ink (`inert_ink`); the bar is part of the text
+// (show_flag_label).
+// THE HOVER (architect 2026-11-21: "The markers could get a hover action";
+// 2026-12-03: Material's state layer): A FLAG THE HOVERING PEN IS ON —
+// where a tap there would act on it, the faces' gate (AppState::FaceFades'
+// THE MARKER'S FACE, which owns the gate, the fade, the key and the damage)
+// — wears, on its WHOLE FLAG AND ITS STEM, THE MIX OF ITS FILL AND ITS
+// HOVERED FILL BY ITS FACE'S STORED WEIGHT (StampTone, materials.h; on the
+// canvas's hover curve, AppState::FaceFades' head): each look's hovered
+// fill is its content's color at the hover opacity over its fill
+// (gui_theme.h). THE LABEL KEEPS ITS INK (2026-11-30): Material's state
+// layer acts on a container, and text keeps its color. A DISABLED MARKER
+// HOVERS TOO (architect 2026-11-21: "our disabled marker means that it's
+// ignored by the parser, but otherwise fully clickable and actionable").
 FlagFace resolve_flag_face(GuiFlagSide side, bool disabled, bool strike,
                            bool selected) {
     const GuiPalette& p = palette();
-    const FlagFace enabled_face{p.cue_fill, selected, false, p.cue_hover};
-    const FlagFace disabled_face{p.inactive_cue, selected, false,
-                                 p.inactive_cue_hover};
+    const FlagFace plain{p.flag_fill, p.flag_hover, p.flag_text,
+                         p.flag_text_inert, false, false};
+    const FlagFace chosen{p.flag_selected_fill, p.flag_selected_hover,
+                          p.flag_selected_text, p.flag_selected_text_inert,
+                          true, false};
+    const FlagFace off{p.flag_disabled_fill, p.flag_disabled_hover,
+                       p.flag_disabled_text, p.flag_disabled_text, selected,
+                       false};
     const auto with_strike = [](FlagFace f, bool struck) {
         f.struck = struck;
         return f;
     };
+    const FlagFace& on = selected ? chosen : plain;
     switch (side) {
         case GuiFlagSide::Live:
-            return with_strike(disabled ? disabled_face : enabled_face,
-                               strike);
+            return with_strike(disabled ? off : on, strike);
         case GuiFlagSide::Removed:
-            return with_strike(disabled_face, true);
+            return with_strike(off, true);
         case GuiFlagSide::Added:
-            return with_strike(enabled_face, false);
+            return with_strike(on, false);
         case GuiFlagSide::Changed:
-            return with_strike(enabled_face, false);
+            return with_strike(on, false);
     }
-    return with_strike(enabled_face, strike);
+    return with_strike(on, strike);
 }
 
-// A LABEL'S INK AS PAINTED (the table above): an inert label's `text_dim`,
-// every other's `sidebar_text`, under the hovering pen as at rest — the
-// hover is a state layer on the chip, its container; text keeps its color
-// (Material's state layers, 2026-11-30).
-static StampTone cue_label_ink(bool inert) {
-    const GuiPalette& p = palette();
-    return StampTone(inert ? p.text_dim : p.sidebar_text);
-}
-
-// ONE SEGMENT OF A CUE'S LABEL, as the pass paints it: its shaped run (the
+// ONE SEGMENT OF A FLAG'S LABEL, as the pass paints it: its shaped run (the
 // memo's shared handle, CueRun — null exactly when the segment is absent),
-// its face box [x0, x1) in window x, REAL EDGES (the text at x0 plus the
-// fill's pad; cue_segment_boxes off the cue's exact place),
-// and its look — the inert label or the sidebar text, the selection never
-// reaching it (2026-11-02) — and whether it is STRUCK.
+// THE PART OF IT SHOWN (lay_flag_label: every glyph, the glyphs of a cut
+// before the truncation marker, or none), its EXACT PEN in window x, and its
+// look — inert or not — and whether it is STRUCK.
 struct CueSegment {
     bool   present  = false;
     CueRun run;
-    double x0       = 0.0;
-    double x1       = 0.0;
-    // INERT: a disabled marker's segment or a tie follower's cell, the
-    // inert label (`text_dim`, 2026-11-19).
+    // THE SHOWN PART: `shown_glyphs` of the run's glyphs from its first
+    // (all of them where it fits whole, 0 where it shows nothing),
+    // `ellipsized` where the truncation marker follows them, `shown_w` the
+    // shown text's whole advance, the marker's included.
+    std::size_t shown_glyphs = 0;
+    bool        ellipsized   = false;
+    double      shown_w      = 0.0;
+    double      pen          = 0.0;
+    // INERT: a tie follower's cell (its look's `inert_ink`).
     bool   inert    = false;
     // STRUCK (architect 2026-10-26): its side's `struck` (resolve_flag_face)
     // — every segment of a coincident live marker; in the `h` view a removed
     // item's one segment and a changed item's older one (2026-11-11).
     bool   struck   = false;
+    bool shows() const { return shown_glyphs > 0; }
 };
-// THE CUE LABEL'S ONE TEXT PAINTER: the run in `ink` — the label's one tone
-// (cue_label_ink; resolve_flag_face's THE HOVER'S TWO PAIRS) — NO SHADOW
-// (architect
-// 2026-11-02, the well's part of the flat look, "no shadow anywhere").
-// Every label look on the lane's face goes through here — resting, struck,
-// inert.
-// THE STRIKE IS PART OF THE TEXT (architect 2026-10-26: "just the
-// strike through on the text"): where `struck`, the run's strike bar
-// (struck_run_bar, render.h — the one geometry) in the text's ink. One
-// rect a segment; nothing memoized.
-// THE TEXT STANDS WITH ITS MARK, EXACTLY (architect 2026-11-15, the no-grid
-// rule: "looks better because it just feels more cohesive now. The whole
-// thing is just one unit"): `x` IS THE LABEL'S EXACT PEN — the cue's
-// exact place plus the label's lead and the segments before it, a real x, one pen handed to the
-// shaper's placement (text_shape's place_glyphs unchanged; the raster road
-// places each glyph at its own exact x, text_raster.h) — so the label moves
-// with its chip and its stem by the same real amount under every pan and
-// zoom; and THE BAR IS THE RUN'S OWN at that pen (struck_run_bar, an exact
-// rect) through a coverage stamp (CoverageStampPass, cool_edit_paint.h).
-// WHERE THE LABEL IS CUT — `visible`, the intervals of window x no later
-// label's box covers (paint_cues), null for a label nothing covers — THE
-// TEXT IS CUT ON ITS OWN MASK at exact
-// coverage (text_shape::show_shaped_run_within: no cairo clip is set, so the
-// stamp passes of this rebuild keep the direct road) and THE BAR IS THE
-// BAR'S INTERSECTION WITH EACH INTERVAL, a rect with real edges; where
-// nothing cuts it the bar is the whole rect, and on whole edges it writes
-// the ink's word, the bytes an opaque fill of its cells leaves.
-static void show_cue_label(cairo_t* cr, const text_shape::ShapedRun& run,
-                           double x, double baseline, const StampTone& ink,
-                           bool struck, const text_raster::XSpan* visible,
-                           int nvisible) {
+
+// THE FLAG LABEL'S ONE TEXT PAINTER: the segment's shown part in `ink` — its
+// look's text (resolve_flag_face) — at its exact pen on the flag's baseline,
+// NO SHADOW (architect 2026-11-02, "no shadow anywhere"): the run's first
+// `shown_glyphs` glyphs (text_shape::show_shaped_run_prefix) and, after a
+// cut, the truncation marker's own run right after them. THE TEXT STANDS
+// WITH ITS MARK, EXACTLY (architect 2026-11-15, the no-grid rule): the pen
+// is the marker's exact place plus real offsets, so the label moves with its
+// flag and its stem by the same real amount under every pan and zoom.
+// THE STRIKE IS PART OF THE TEXT (architect 2026-10-26: "just the strike
+// through on the text"): where `struck`, the strike bar (struck_run_bar,
+// render.h — the one geometry) across the shown text's whole advance in the
+// text's ink, an exact rect through a coverage stamp.
+static void show_flag_label(cairo_t* cr, const CueSegment& s,
+                            const GuiFont& font, double baseline,
+                            const StampTone& ink) {
+    if (!s.shows()) return;
     set_stamp_tone_source(cr, ink);
-    if (visible != nullptr)
-        text_shape::show_shaped_run_within(cr, run, x, baseline, visible,
-                                           nvisible);
-    else
-        text_shape::show_shaped_run(cr, run, x, baseline);
-    if (struck) {
-        const GuiRectF bar =
-            struck_run_bar(run.font, x, run.width_px, baseline);
+    text_shape::show_shaped_run_prefix(cr, *s.run, s.shown_glyphs, s.pen,
+                                       baseline);
+    if (s.ellipsized) {
+        const text_shape::SharedRun marker =
+            text_shape::memoized_run(font, kMarkerLabelTruncationMarker);
+        text_shape::show_shaped_run(cr, *marker,
+                                    s.pen + s.shown_w - marker->width_px,
+                                    baseline);
+    }
+    if (s.struck) {
+        const GuiRectF bar = struck_run_bar(font, s.pen, s.shown_w, baseline);
         if (!(bar.w > 0.0) || !(bar.h > 0.0)) return;
         CoverageStampPass stamp;
         stamp.begin(cr);
-        if (visible == nullptr) {
-            stamp.rect(bar.x, bar.y, bar.x + bar.w, bar.y + bar.h, ink);
-        } else {
-            for (int i = 0; i < nvisible; ++i)
-                stamp.rect(std::max(bar.x, visible[i].x0), bar.y,
-                           std::min(bar.x + bar.w, visible[i].x1),
-                           bar.y + bar.h, ink);
-        }
+        stamp.rect(bar.x, bar.y, bar.x + bar.w, bar.y + bar.h, ink);
         stamp.end();
     }
 }
 
-// ONE CUE, laid out: its marker (or diff flag) index, its frame's EXACT
+// ONE FLAG, laid out: its marker (or diff flag) index, its frame's EXACT
 // PLACE `x` in device px from the waveform's first column (architect
-// 2026-11-14; the iterator's exact_x — the chip's apex, the label's
-// anchor and the published stem's place), its resolved face (the chip's
-// colors and whether it publishes a stem entry), and its label's
-// up-to-three segments in their left-to-right order.
+// 2026-11-14; the iterator's exact_x — the flag's left edge less half the
+// stem, the label's anchor and the published stem's place), its resolved
+// face, its label's up-to-three segments in their left-to-right order and
+// their whole advance, and THE BOX THE PASS LAID (lay_flags): its two real
+// edges in window x, its four radii, whether the next flag cut it.
 struct CueDraw {
     int                       index = -1;
     double                    x     = 0.0;
     FlagFace                  face{};
     std::array<CueSegment, 3> seg{};
+    double                    label_w = 0.0;
+    double                    box_x0  = 0.0;
+    double                    box_x1  = 0.0;
+    RoundBoxRadii             radii{};
+    bool                      cut = false;
     // ITS IDENTITY ACROSS REBUILDS (CueKey, render.h) and THE HOVER WEIGHT
     // IT IS PAINTED AT — its face's Hover weight as the producer read it
     // (CueLaneHover), or as cue_pass_sync_hover repainted it since: always
-    // what the flag cache's surface shows of this cue.
+    // what the flag cache's surface shows of this flag.
     CueKey                    key{};
     double                    hover = 0.0;
     // Whether segments 1 and 2 are the marker's bound cells (the live lanes)
     // or plain halves of one item (the `h` view's changed item, its older
     // and newer texts, architect 2026-11-11), whose label
     // publishes no cell boundary: no bracket lives in a commit, so the
-    // publication collapses both boundaries onto the label's right edge
+    // publication collapses both boundaries onto the flag's right edge
     // (FlagHitRect's contract) and hit_test_flag_cell answers Payload.
     bool                      segments_are_cells = true;
 };
 
 // THE CUE PASS'S SCRATCH (2026-10-13, a cost cut that paints the same
-// pixels): the cues one producer lays out and paint_cues' three working
-// vectors, kept across rebuilds so each pass clear()s and refills them
-// instead of allocating and freeing them afresh. THE GUI THREAD'S ALONE, and
-// used by one pass at a time: the three producers (render_flags,
-// render_phase_reset_flags, render_history_diff_flags) each run whole on the
-// GUI thread inside the flag cache's rebuild, one after another, and none is
-// re-entered from inside itself or from paint_cues. Each producer clears
-// `cues` before it fills it; the elements of the last pass stay until the
-// next pass's clear, holding their runs' handles (CueRun) that long. NO
-// HIGH-WATER BOUND: a project's worst case is a few hundred cues, so the
-// kept capacity is a few hundred elements of each.
+// pixels): the flags one producer lays out, kept across rebuilds so each
+// pass clear()s and refills them instead of allocating and freeing them
+// afresh. THE GUI THREAD'S ALONE, and used by one pass at a time: the three
+// producers (render_flags, render_phase_reset_flags,
+// render_history_diff_flags) each run whole on the GUI thread inside the
+// flag cache's rebuild, one after another, and none is re-entered from
+// inside itself or from paint_cues. Each producer clears `cues` before it
+// fills it; the elements of the last pass stay until the next pass's clear,
+// holding their runs' handles (CueRun) that long. NO HIGH-WATER BOUND: a
+// project's worst case is a few hundred flags, so the kept capacity is a
+// few hundred elements of each.
 // AND THE PASS BEFORE IT (architect 2026-11-16, the beats): `previous` is
 // the layout of the pass that ran before the last one, as that pass left it
-// — its cues in its painted order — swapped out of `cues` by the flag
+// — its flags in its painted order — swapped out of `cues` by the flag
 // cache's rebuild ahead of its pass (cue_pass_keep_previous), so the rebuild
-// can damage the cues that differ and no others (cue_pass_changed_rects,
+// can damage the flags that differ and no others (cue_pass_changed_rects,
 // below the producers; the rule is there). `order` and `kept` are that
 // comparison's two working vectors.
 // AND THE PASS'S PLACE (architect 2026-11-21, the lanes' hovers):
 // the lane, the columns' origin and their width the last paint_cues laid
-// `cues` out on, so cue_pass_sync_hover repaints a cue on the very geometry
-// the surface was painted at; `regions` its working vector. AND `hovered`,
-// THE COUNT OF `cues` PAINTED AT A HOVER WEIGHT OTHER THAN 0 (architect
-// 2026-11-21, the lanes' at-rest exit,
-// GuiPaintHandler::lane_cues_rest): counted by paint_cues over the layout
-// it paints, 0 at cue_pass_keep_previous (`cues` emptied), kept by
-// cue_pass_sync_hover at each weight it writes — always the number of cues
-// the surface shows lit, read without a walk.
+// `cues` out on, so cue_pass_sync_hover repaints a flag on the very geometry
+// the surface was painted at; `regions` its working vector and
+// `hover_changed` the keys of the stemmed flags whose weight the last hover
+// walk found moved (cue_pass_hover_changed). AND `hovered`, THE COUNT OF
+// `cues` PAINTED AT A HOVER WEIGHT OTHER THAN 0 (architect 2026-11-21, the
+// lanes' at-rest exit, GuiPaintHandler::lane_cues_rest): counted by
+// paint_cues over the layout it paints, 0 at cue_pass_keep_previous (`cues`
+// emptied), kept by cue_pass_sync_hover at each weight it writes — always
+// the number of flags the surface shows lit, read without a walk.
 struct CuePassScratch {
     std::vector<CueDraw>             cues;
-    std::vector<double>              lo;
-    std::vector<double>              hi;
-    std::vector<text_raster::XSpan>  spans;
     std::vector<CueDraw>             previous;
     std::vector<std::pair<int, int>> order;
     std::vector<unsigned char>       kept;
@@ -1425,282 +1391,221 @@ struct CuePassScratch {
     int                              x0 = 0;
     int                              w  = 0;
     std::vector<std::pair<int, int>> regions;
+    std::vector<CueKey>              hover_changed;
     int                              hovered = 0;
 };
 static CuePassScratch g_cue_pass_scratch;
 
-// THE CUES' ONE PAINTER (render.h's marker-lane paragraph: the overlap rule,
-// the states; the lengths program_spec.h's), shared by both marker columns
-// and the `h` view's lane: the labels LEFT TO RIGHT, each owning an opaque
-// box from its own chip's left edge to its text's end, so a later cue
-// hides an earlier label only across its own extent, a selected label as at
-// rest (2026-11-02); then
-// the chips LEFT TO RIGHT, each in its face's fill, no outline
-// (resolve_flag_face; architect 2026-11-19) — the chip the mix of its rest
-// and hover tones by the cue's hover weight (the table's hover pairs;
-// CueDraw::hover), plain at rest, the label its one ink; then the
-// publication — one FlagHitRect per cue (its label box and its
-// chip, both clipped to the waveform's columns),
-// and one MarkerStem per cue whose face says `stem` — every SELECTED cue,
-// enabled or disabled, an `h` item one cue — whose stem's line reaches the
-// waveform's columns (stem_meets_waveform; paint_marker_stems paints every
-// entry, architect 2026-11-05).
-// EVERYTHING STANDS ON THE CUE'S EXACT PLACE (architect 2026-11-15, the
-// no-grid rule): the label's pen, each segment's box, the occluding box's two
-// edges, the chip and every published rect are the cue's exact x plus their
-// own real offsets — one number each, painted and published alike.
-// `lane` is the
-// marker lane, `x0` / `w` the waveform's columns the pass is clipped to (the
-// caller set the clip). Cues arrive in store order and are ordered here by
-// place (stable).
-// A label segment's TEXT ORIGIN, its EXACT pen x: its box start plus the
-// fill pad.
-static double cue_segment_text_x(const CueSegment& s, int pad) {
-    return s.x0 + static_cast<double>(pad);
-}
-
-// EACH LABEL'S OCCLUDING BOX [lo, hi) in window x, REAL EDGES: from its own
-// chip's left edge (its exact place less the chip's hit extent, `half`) to
-// its last segment's end; empty where no segment paints. The text stands
-// where its segments put it; the box only reaches back to the chip. Into
-// the pass's kept scratch (CuePassScratch), refilled here — the one layout
-// of the boxes paint_cues and cue_pass_sync_hover both cut on.
-static void lay_cue_boxes(const std::vector<CueDraw>& cues, int x0,
-                          double half, std::vector<double>& lo,
-                          std::vector<double>& hi) {
-    const int n = static_cast<int>(cues.size());
-    lo.assign(static_cast<std::size_t>(n), 0.0);
-    hi.assign(static_cast<std::size_t>(n), 0.0);
-    for (int i = 0; i < n; ++i) {
-        const CueDraw& c = cues[static_cast<std::size_t>(i)];
-        double b = 0.0;
-        bool any = false;
-        for (const CueSegment& s : c.seg) {
-            if (!s.present) continue;
-            b = s.x1;
-            any = true;
+// THE FLAG'S LABEL IN ITS BOX — THE CUT'S ONE STATEMENT (architect
+// 2026-12-03, on the crowded mock: the label shortens with an ellipsis,
+// then goes; render.h's A MARKER IS A FLAG): the pen of the first segment
+// stands the pad inside the flag's left edge, and the text's room ends the
+// pad inside its right edge, `room_end` — THE PAD STANDS AT BOTH ENDS of a
+// cut flag as of a whole one. Walking the segments in order, each at the
+// segment gap past the one before: A SEGMENT THAT ENDS WITHIN THE ROOM
+// STANDS WHOLE; THE FIRST THAT DOES NOT shows the longest run of its
+// clusters that, with the standing truncation marker
+// (kMarkerLabelTruncationMarker, the composer's own) after it, still ends
+// within the room (text_shape::fitting_prefix: no cluster split) — AT LEAST
+// ONE CLUSTER AND THE MARKER, else nothing — and every segment after it
+// shows nothing. A flag the next one does not cut (`c.cut` false) shows its
+// whole label, every segment whole, by construction (its box is the label
+// and the two pads), with no compare of its sums to the room.
+static void lay_flag_label(CueDraw& c, const GuiFont& font, double pen,
+                           double room_end) {
+    const double gap = static_cast<double>(flag_segment_gap_px());
+    bool stopped = false;
+    for (CueSegment& s : c.seg) {
+        s.shown_glyphs = 0;
+        s.ellipsized   = false;
+        s.shown_w      = 0.0;
+        s.pen          = pen;
+        if (!s.present) continue;
+        if (stopped) continue;
+        const double w = s.run->width_px;
+        if (!c.cut || pen + w <= room_end) {
+            s.shown_glyphs = s.run->glyphs.size();
+            s.shown_w      = w;
+            pen += w + gap;
+            continue;
         }
-        const double left = static_cast<double>(x0) + c.x - half;
-        lo[static_cast<std::size_t>(i)] = left;
-        hi[static_cast<std::size_t>(i)] = any ? std::max(left, b) : left;
+        stopped = true;
+        const double marker_w =
+            text_shape::memoized_run(font, kMarkerLabelTruncationMarker)
+                ->width_px;
+        const text_shape::RunPrefix fit =
+            text_shape::fitting_prefix(*s.run, room_end - pen - marker_w);
+        if (fit.glyphs == 0) continue;
+        s.shown_glyphs = fit.glyphs;
+        s.ellipsized   = true;
+        s.shown_w      = fit.advance_px + marker_w;
     }
 }
 
-// LABEL i's VISIBLE INTERVALS: its box [lo, hi) less every later non-empty
-// box, found in one walk over the later boxes that start inside it (the
-// cues are ordered by place, so a later box's left edge never lies left of
-// this one's) — into `spans`, empty where nothing of it shows.
-static void cue_label_spans(int i, const std::vector<double>& lo,
-                            const std::vector<double>& hi,
-                            std::vector<text_raster::XSpan>& spans) {
-    spans.clear();
-    const int n = static_cast<int>(lo.size());
-    const double a = lo[static_cast<std::size_t>(i)];
-    const double b = hi[static_cast<std::size_t>(i)];
-    if (b <= a) return;
-    double cursor = a;
-    for (int j = i + 1; j < n && cursor < b; ++j) {
-        const double ja = lo[static_cast<std::size_t>(j)];
-        const double jb = hi[static_cast<std::size_t>(j)];
-        if (ja >= b) break;
-        if (jb <= ja) continue;
-        if (ja > cursor) spans.push_back(text_raster::XSpan{cursor, ja});
-        cursor = std::max(cursor, jb);
+// THE FLAGS' BOXES, LEFT TO RIGHT (render.h's A MARKER IS A FLAG, the
+// lengths and THE CROWDING): each flag's left edge its marker's exact place
+// less half the stem, its full right edge the left edge, the pad, its
+// label's advance and the pad; where that passes kFlagCrowdGapU short of THE
+// NEXT FLAG'S LEFT EDGE it ends there, never narrower than the stub (the
+// stem's width) — a coincident pair's first member a stub under the second,
+// which paints over it. The corners: the bottom-left square; the other
+// three its look's (half the box's height, or the selected shape); a cut
+// flag's two right ones the connected group's inner corner; every radius
+// held to half the box's shorter side by the round box itself. Then its
+// label (lay_flag_label). `cues` ordered by place; `x0` the waveform's first
+// column in window x; `right_wall_x` the exact place of the nearest marker
+// the iterator did not lay out past the right edge, the last flag's next
+// neighbor (+infinity where none stands).
+static void lay_flags(std::vector<CueDraw>& cues, int x0,
+                      double right_wall_x, const GuiFont& font) {
+    const double pad   = static_cast<double>(flag_pad_px());
+    const double gap   = static_cast<double>(flag_crowd_gap_px());
+    const double stub  = static_cast<double>(flag_stub_px());
+    const double back  = flag_left_of_mark_px();
+    const double round = static_cast<double>(marker_lane_h_px()) / 2.0;
+    const double sel   = static_cast<double>(flag_selected_corner_px());
+    const double inner = static_cast<double>(flag_cut_corner_px());
+    const std::size_t n = cues.size();
+    for (std::size_t i = 0; i < n; ++i) {
+        CueDraw& c = cues[i];
+        const double left = static_cast<double>(x0) + c.x - back;
+        const double full = left + pad + c.label_w + pad;
+        const double next_x = i + 1 < n ? cues[i + 1].x : right_wall_x;
+        double right = full;
+        if (std::isfinite(next_x)) {
+            const double next = static_cast<double>(x0) + next_x - back;
+            right = std::min(full, std::max(left + stub, next - gap));
+        }
+        c.box_x0 = left;
+        c.box_x1 = right;
+        c.cut    = right < full;
+        const double look = c.face.selected ? sel : round;
+        c.radii = RoundBoxRadii{look, c.cut ? inner : look,
+                                c.cut ? inner : look, 0.0};
+        lay_flag_label(c, font, left + pad, right - pad);
     }
-    if (cursor < b) spans.push_back(text_raster::XSpan{cursor, b});
 }
 
-// THE CUES' INK — THE LABELS, THEN THE CHIPS, EACH LEFT TO RIGHT — of every
-// cue `paints(i)` admits, under the clip the caller set (paint_cues: the
-// lane's rows over the pass's columns; cue_pass_sync_hover: a region of
-// them), on the boxes `lo` / `hi` lay_cue_boxes laid. The rules are
-// paint_cues' (below); this is their one body, so a cue repainted for its
-// hover is painted by the very code that painted it.
+// THE FLAGS' INK — THE BOXES, THEN THE LABELS, EACH LEFT TO RIGHT — of every
+// flag `paints(i)` admits, under the clip the caller set (paint_cues: the
+// strip's rows over the pass's columns; cue_pass_sync_hover: a region of
+// them). THE BOXES IN ONE COVERAGE STAMP PASS (CoverageStampPass::round_box,
+// cool_edit_paint.h: no cairo path per mark, a gesture frame lays hundreds),
+// each over the strip's rows, its fill the mix of its rest and hover by the
+// flag's hover weight (StampTone; plain at rest); then THE LABELS in their
+// inks. One pass of boxes before any text is the picture flag by flag:
+// flags do not overlap but for a stub under its coincident neighbor, which
+// carries no text, and a label stands inside its own box's pads. This is the
+// one body paint_cues and cue_pass_sync_hover paint through, so a flag
+// repainted for its hover is painted by the very code that painted it.
 template <class Paints>
-static void paint_cue_ink(cairo_t* cr, const GuiRect& lane, int x0,
-                          const std::vector<CueDraw>& cues,
-                          const std::vector<double>& lo,
-                          const std::vector<double>& hi, Paints&& paints) {
-    const int pad      = cue_fill_pad_px();   // the label's fill pad
-    // The chip's rows (render.h's cue_chip_h_px, the whole hull of its
-    // height): the lane's last rows, its apex on THE BOTTOM EDGE OF THE
-    // LANE'S LAST ROW, `chip_yb`.
-    const int chip_top = lane.y + cue_above_chip_h_px();
-    const int chip_h   = cue_chip_h_px();
-    const double chip_yb = static_cast<double>(chip_top + chip_h);
-    const double base  = static_cast<double>(lane.y) + cue_baseline_px();
+static void paint_cue_ink(cairo_t* cr, const GuiRect& lane,
+                          const std::vector<CueDraw>& cues, Paints&& paints) {
+    const GuiFont font = gui_font(GuiFace::Label);
+    const double y0 = static_cast<double>(lane.y);
+    const double y1 = static_cast<double>(lane.y + lane.h);
+    const double base = y0 + flag_baseline_px();
     const int n = static_cast<int>(cues.size());
-    std::vector<text_raster::XSpan>& spans = g_cue_pass_scratch.spans;
+    CoverageStampPass boxes;
+    boxes.begin(cr);
     for (int i = 0; i < n; ++i) {
         if (!paints(i)) continue;
         const CueDraw& c = cues[static_cast<std::size_t>(i)];
-        cue_label_spans(i, lo, hi, spans);
-        if (spans.empty()) continue;
-        for (const CueSegment& s : c.seg) {
-            if (!s.present) continue;
-            // The label's ink (resolve_flag_face's table): the inert label
-            // `text_dim` or the sidebar text `sidebar_text`, selected or
-            // not, hovered or not (cue_label_ink); a struck segment's bar in
-            // the same ink (show_cue_label). The pen is the segment's exact
-            // one.
-            show_cue_label(cr, *s.run, cue_segment_text_x(s, pad), base,
-                           cue_label_ink(s.inert), s.struck,
-                           spans.data(), static_cast<int>(spans.size()));
-        }
+        boxes.round_box(c.box_x0, y0, c.box_x1, y1, c.radii,
+                        StampTone(c.face.fill, c.face.hover_fill, c.hover));
     }
-    CoverageStampPass chips;
-    chips.begin(cr);
+    boxes.end();
     for (int i = 0; i < n; ++i) {
         if (!paints(i)) continue;
         const CueDraw& c = cues[static_cast<std::size_t>(i)];
-        // Its fill mixed toward its hover tone by its weight (the table's
-        // hover pairs): plain at rest.
-        chips.chip(static_cast<double>(x0) + c.x, chip_yb,
-                   StampTone(c.face.fill, c.face.hover_fill, c.hover));
+        for (const CueSegment& s : c.seg)
+            show_flag_label(cr, s, font, base,
+                            StampTone(s.inert ? c.face.inert_ink
+                                              : c.face.ink));
     }
-    chips.end();
 }
 
+// THE FLAGS' ONE PAINTER (render.h's marker-lane paragraph: the look, the
+// states, the crowding), shared by both marker columns and the `h` view's
+// lane: the flags laid left to right (lay_flags), painted (paint_cue_ink),
+// then published — one FlagHitRect per flag (its box as painted, clipped
+// to the waveform's columns) and one MarkerStem per SELECTED flag whose
+// stem's line reaches the waveform's columns (stem_meets_waveform;
+// paint_marker_stems paints every entry, architect 2026-11-05).
+// EVERYTHING STANDS ON THE FLAG'S EXACT PLACE (architect 2026-11-15, the
+// no-grid rule): the box's edges, the label's pens and every published
+// rect are the marker's exact x and its neighbor's plus real offsets — one
+// number each, painted and published alike. `lane` is the flags' strip,
+// `x0` / `w` the waveform's columns the pass is clipped to, `right_wall_x`
+// the iterator's wall (lay_flags). Flags arrive in store order and are
+// ordered here by place (stable).
 static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
-                       std::vector<CueDraw>& cues,
+                       std::vector<CueDraw>& cues, double right_wall_x,
                        std::vector<FlagHitRect>* out_hit_rects,
                        std::vector<MarkerStem>* out_stems) {
     std::stable_sort(cues.begin(), cues.end(),
                      [](const CueDraw& a, const CueDraw& b) {
                          return a.x < b.x;
                      });
-    // The chip's HIT extent left of its mark (render.h's
-    // cue_chip_hit_left_px): the published chip box's and the label's
-    // occluding box's left edge, off the cue's exact place.
-    const double half  = static_cast<double>(cue_chip_hit_left_px());
-    const int fill_h   = cue_fill_h_px();
-    const int chip_top = lane.y + cue_above_chip_h_px();
-    const int chip_h   = cue_chip_h_px();
+    lay_flags(cues, x0, right_wall_x, gui_font(GuiFace::Label));
     const int n = static_cast<int>(cues.size());
     // THE PASS'S PLACE, kept beside the layout (CuePassScratch), and the
-    // count of its cues painted lit (`hovered`).
+    // count of its flags painted lit (`hovered`).
     g_cue_pass_scratch.lane = lane;
     g_cue_pass_scratch.x0   = x0;
     g_cue_pass_scratch.w    = w;
     g_cue_pass_scratch.hovered = static_cast<int>(
         std::count_if(cues.begin(), cues.end(),
                       [](const CueDraw& c) { return c.hover != 0.0; }));
-    // Each label's OCCLUDING BOX [lo, hi) (lay_cue_boxes), into the pass's
-    // kept scratch.
-    std::vector<double>& lo = g_cue_pass_scratch.lo;
-    std::vector<double>& hi = g_cue_pass_scratch.hi;
-    lay_cue_boxes(cues, x0, half, lo, hi);
 
-    // THE LABELS, LEFT TO RIGHT: a later cue's box hides an earlier cue's
-    // text across its own extent alone.
-    //
-    // THE BOX IS NEVER PAINTED AND THE TEXT IS CUT TO WHERE NO LATER BOX
-    // COVERS IT (architect 2026-10-12 for the text, the marker slowdown at
-    // coarse zoom; 2026-10-13 for the box, the flag cache's solid fills
-    // measuring 12.8 % of the CPU; exact by the no-grid rule, 2026-11-15):
-    // the box is the lane's own flat face (`lane_face`,
-    // colorSurfaceContainerHighest, gui_theme.h) — the one color of every
-    // pixel under the cues, which the lane's painter lays before this cache
-    // is blitted over it; the cache itself is clear under the ink and its
-    // hover repaint clears to nothing (cue_pass_sync_hover), so no cue pixel
-    // carries a ground of its own — so all a box would do is hide an earlier label's ink, and a
-    // label whose ink is laid only where it shows needs no box at all. The
-    // VISIBLE INTERVALS of [a, b) less every later non-empty box
-    // (cue_label_spans) are the whole of what this label shows: its text and
-    // its strike are CUT TO THEM AT EXACT COVERAGE ON THEIR OWN INK
-    // (show_cue_label: the text's mask multiplied by each column's visible
-    // length, the bar intersected) — the picture an opaque box laid at its
-    // real edges over the earlier ink leaves, column for column, with NO
-    // CAIRO CLIP: nothing fractional and nothing multi-rect stands under the
-    // stamp passes of this rebuild (the chips', the struck bars'), which keep
-    // the direct road (direct_pixel_target: whole clip boxes, a whole
-    // translation). A long label before a short one keeps its interval past
-    // the short one's end; a label with no interval paints nothing.
-    //
-    // ONE CLIP FOR THE WHOLE PASS, THE FLAGS' STRIP'S ROWS over the waveform's
-    // columns (the caller's columns, so the clip only gains its rows) — a
-    // whole rectangle, the stamp's clip box: the labels' text and strikes
-    // and the chips all stand under it, so no cue pixel leaves the lane's
-    // rows however far a glyph overshoots (FlagCache's head,
-    // paint_handler.h). Released after the chips.
-    //
-    // THE CHIPS, LEFT TO RIGHT, over every label: ONE PASS on one
-    // prepared target (CoverageStampPass, cool_edit_paint.h), UNDER THE
-    // PASS'S CLIP OF THE LANE'S ROWS (whole pixels, the stamp's clip
-    // box): EACH CHIP AT ITS MARK'S EXACT x (architect 2026-11-14:
-    // the window x of the cue's exact place, CueDraw::x — its apex on the
-    // stem's center), on the lane's last rows, its one triangle in its fill,
-    // each pixel at its exact coverage over what the labels and the
-    // chips to its left laid there, so a right chip cuts its left
-    // neighbour's, its edge soft. Its contract
-    // holds here: the label pass changed no clip (each struck bar's
-    // own stamp pass began and ended inside its label), the clip
-    // was set before begin() and is released after end(), and the pass's
-    // cairo road keeps its own, so the clip, the matrix, the operator and
-    // the group are constant throughout the pass.
-    // THE INK OF BOTH is paint_cue_ink's one body, every cue admitted.
+    // ONE CLIP FOR THE WHOLE PASS, THE FLAGS' STRIP'S ROWS over the
+    // waveform's columns (the caller's columns, so the clip only gains its
+    // rows) — a whole rectangle, the stamp's clip box: the boxes, the texts
+    // and the strikes all stand under it, so no flag pixel leaves the strip
+    // however far a glyph overshoots (FlagCache's head, paint_handler.h).
+    // Released after the labels.
     cairo_save(cr);
     cairo_rectangle(cr, static_cast<double>(x0), static_cast<double>(lane.y),
                     static_cast<double>(w > 0 ? w : 0),
                     static_cast<double>(lane.h));
     cairo_clip(cr);
-    paint_cue_ink(cr, lane, x0, cues, lo, hi, [](int) { return true; });
+    paint_cue_ink(cr, lane, cues, [](int) { return true; });
     cairo_restore(cr);
 
-    // THE PUBLICATION, left to right — ON THE CUE'S EXACT PLACE (architect
+    // THE PUBLICATION, left to right — ON THE FLAG'S EXACT EDGES (architect
     // 2026-11-15, the no-grid rule: a hit box stands on its mark's real
-    // edges; FlagHitRect's fields are real x): the very edges the label pass
-    // cut on and the chip's hit extent off the same exact x.
+    // edges; FlagHitRect's fields are real x): the very box the pass painted,
+    // its corners with it.
     for (int i = 0; i < n; ++i) {
         const CueDraw& c = cues[static_cast<std::size_t>(i)];
-        const double a = lo[static_cast<std::size_t>(i)];
-        const double b = hi[static_cast<std::size_t>(i)];
         if (out_hit_rects) {
             FlagHitRect r;
             r.marker_index = c.index;
             r.key          = c.key;
-            // The label's box, on the cue's rows (cue_fill_top_px,
-            // cue_fill_h_px: the flags' strip's last 16 U); each boundary its
-            // segment's box start, collapsing onto the box's right edge where the segment
-            // did not paint.
-            FlagHitRect label;
-            label.x = a;
-            label.y = static_cast<double>(lane.y + cue_fill_top_px());
-            label.w = std::max(0.0, b - a);
-            label.h = static_cast<double>(fill_h);
-            const bool label_on =
-                b > a && clip_hit_rect_to_waveform_columns(label, x0, w);
-            r.x = label_on ? label.x : 0.0;
-            r.y = label_on ? label.y : 0.0;
-            r.w = label_on ? label.w : 0.0;
-            r.h = label_on ? label.h : 0.0;
-            const double right = b;
+            r.x  = c.box_x0;
+            r.y  = static_cast<double>(lane.y);
+            r.w  = c.box_x1 - c.box_x0;
+            r.h  = static_cast<double>(lane.h);
+            r.box_x0 = c.box_x0;
+            r.box_x1 = c.box_x1;
+            r.radii  = round_box_radii_held(c.radii, r.w, r.h);
+            // EACH CELL'S BOUNDARY, its shown text's pen; one whose text the
+            // cut dropped, or that is absent, collapses onto the flag's right
+            // edge (FlagHitRect's contract), so it takes no press of its own.
             const bool cells = c.segments_are_cells;
-            r.iter_lower_boundary_x = cells && c.seg[1].present
-                                          ? c.seg[1].x0
-                                          : right;
-            r.iter_upper_boundary_x = cells && c.seg[2].present
-                                          ? c.seg[2].x0
-                                          : right;
-            // The chip's box: its HIT extent round its exact place
-            // (cue_chip_hit_left_px, cue_chip_hit_right_px) over its rows.
-            FlagHitRect tri;
-            tri.x = static_cast<double>(x0) + c.x - half;
-            tri.y = static_cast<double>(chip_top);
-            tri.w = half + static_cast<double>(cue_chip_hit_right_px());
-            tri.h = static_cast<double>(chip_h);
-            if (clip_hit_rect_to_waveform_columns(tri, x0, w)) {
-                r.tri_x = tri.x;
-                r.tri_y = tri.y;
-                r.tri_w = tri.w;
-                r.tri_h = tri.h;
-            }
-            if (label_on || r.tri_w > 0.0) out_hit_rects->push_back(r);
+            r.iter_lower_boundary_x =
+                cells && c.seg[1].shows() ? c.seg[1].pen : c.box_x1;
+            r.iter_upper_boundary_x =
+                cells && c.seg[2].shows() ? c.seg[2].pen : c.box_x1;
+            if (clip_hit_rect_to_waveform_columns(r, x0, w))
+                out_hit_rects->push_back(r);
         }
         // The stem's entry, where its line reaches the waveform's columns
-        // (stem_meets_waveform): its exact place (MarkerStem, render.h).
-        if (out_stems && c.face.stem && stem_meets_waveform(c.x, w))
-            out_stems->push_back(MarkerStem{c.index, c.x});
+        // (stem_meets_waveform): its exact place, its flag's key and its
+        // flag's two tones (MarkerStem, render.h).
+        if (out_stems && c.face.selected && stem_meets_waveform(c.x, w))
+            out_stems->push_back(MarkerStem{c.index, c.x, c.key, c.face.fill,
+                                            c.face.hover_fill});
     }
 }
 
@@ -1783,6 +1688,8 @@ void render_flag_boxes_impl(
     // The pass's kept scratch (CuePassScratch), emptied for this pass.
     std::vector<CueDraw>& cues = g_cue_pass_scratch.cues;
     cues.clear();
+    // THE WALL ON THE RIGHT, the iterator's (lay_flags' crowding).
+    double right_wall_x = std::numeric_limits<double>::infinity();
 
     iterate_visible_flags_impl(waveform_width, markers,
                                viewport_start_sample, viewport_end_sample,
@@ -1806,45 +1713,41 @@ void render_flag_boxes_impl(
             const bool dis = disabled_of(i);
             const bool red = red_set.count(i) > 0;
             const bool sel = selected_set.count(i) > 0;
-            // THE SELECTION IS THE CHIP'S AND THE STEM'S (architect
-            // 2026-11-05, resolve_flag_face's table): every selected marker,
+            // THE SELECTION IS THE FLAG'S SHAPE, ITS SELECTED LOOK AND ITS
+            // STEM (resolve_flag_face's table): every selected marker,
             // enabled or disabled (2026-11-11), publishes its stem entry
-            // (MarkerStem); no segment of the label carries the selection.
+            // (MarkerStem).
             c.face = resolve_flag_face(GuiFlagSide::Live, dis, red, sel);
 
             // THE SEGMENTS: the payload label (the column's composer, the cut
             // inside it), then the two bound cells where they paint — each
-            // shaped on the label face and boxed by the one layout
-            // (cue_segment_boxes). A TIE FOLLOWER'S CELLS wear the inactive
-            // label (architect 2026-09-19: the leader's numbers, not this
-            // marker's to author); a disabled marker's every segment does.
+            // shaped on the label face, their whole advance the flag's
+            // label (flag_label_advance; the box and the pens are the pass's,
+            // lay_flags). A TIE FOLLOWER'S CELLS are inert (architect
+            // 2026-09-19: the leader's numbers, not this marker's to author).
             const CueRun payload = text_shape::memoized_run(font, label_of(i));
             const IterCellLayout cl = measure_iter_cells(font, cells);
             const bool present[3] = {true, cells.present, cells.present};
             const double widths[3] = {payload->width_px, cl.lower_w,
                                       cl.upper_w};
-            const CueSegmentBoxes boxes = cue_segment_boxes(widths, present);
-            // The cue's exact place in window x, the segments' anchor.
-            const double mark_x =
-                static_cast<double>(lanes.columns_x) + c.x;
+            c.label_w = flag_label_advance(widths, present);
             for (int s = 0; s < 3; ++s) {
                 CueSegment& seg = c.seg[static_cast<std::size_t>(s)];
                 if (!present[s]) continue;
                 seg.present  = true;
                 seg.run      = s == 0 ? payload
                              : s == 1 ? cl.lower_run : cl.upper_run;
-                seg.x0       = mark_x + boxes.x0[s];
-                seg.x1       = mark_x + boxes.x1[s];
-                seg.inert = dis || (s > 0 && cells.follower);
+                seg.inert = s > 0 && cells.follower;
                 // A COINCIDENT MARKER'S EVERY SEGMENT IS STRUCK (its face,
                 // resolve_flag_face's table), the bound cells with the payload.
                 seg.struck = c.face.struck;
             }
             cues.push_back(std::move(c));
-        });
+        },
+        right_wall_x);
 
-    paint_cues(cr, lane, lanes.columns_x, waveform_width, cues, out_hit_rects,
-               out_stems);
+    paint_cues(cr, lane, lanes.columns_x, waveform_width, cues, right_wall_x,
+               out_hit_rects, out_stems);
     cairo_restore(cr);
 }
 
@@ -1966,7 +1869,9 @@ void render_history_diff_flags(
     const GuiFont font = gui_font(GuiFace::Label);
 
     // THE LEFT CULL'S BOUND, DERIVED FROM THIS COMMIT'S OWN TEXT rather than
-    // from the marker lane's own worst case, because THESE LABELS ARE NOT CUT.
+    // from the marker lane's own worst case, because NO COMPOSER CAPS THESE
+    // LABELS (the crowding cuts a flag where its neighbor stands, lay_flags,
+    // whatever its text).
     // The live lane cuts a warp cue's TEMPO SCALE, not free text
     // (flag_display_text: the scale capped to `*N.NN` and, where a scale
     // stands, the label definition after it, the `...` standing for whatever
@@ -1976,7 +1881,7 @@ void render_history_diff_flags(
     // SIDECAR'S OWN TOKEN (history_diff_label), and cutting it would throw
     // away the one thing the flag exists to show — a `chorus=1.05` cut at six
     // bytes would read `chorus...`, which names the label and not the value.
-    // So the text prints whole and the bound follows
+    // So the text is composed whole and the bound follows
     // it: one byte at the face's widest advance (gui_font_advance_bound_px)
     // is the same over-estimate marker_flag_max_width_px makes, and
     // an over-estimate is exactly what a cull bound must be. An item's label
@@ -1989,15 +1894,16 @@ void render_history_diff_flags(
     }
     const double cull_width_px =
         widest_bytes * gui_font_advance_bound_px(font) +
-        // The label's lead, both segments' pads and the gap between a
-        // changed item's two. A bound must never under-state, and the
-        // widest item in a commit may be a changed one.
-        static_cast<double>(cue_fill_lead_px() + 4 * cue_fill_pad_px() +
-                            cue_segment_gap_px());
+        // The flag's two pads and the gap between a changed item's two
+        // texts. A bound must never under-state, and the widest item in a
+        // commit may be a changed one.
+        static_cast<double>(2 * flag_pad_px() + flag_segment_gap_px());
 
     // The pass's kept scratch (CuePassScratch), emptied for this pass.
     std::vector<CueDraw>& cues = g_cue_pass_scratch.cues;
     cues.clear();
+    // THE WALL ON THE RIGHT, the iterator's (lay_flags' crowding).
+    double right_wall_x = std::numeric_limits<double>::infinity();
 
     iterate_visible_flags_impl(
         waveform_width, flags,
@@ -2021,22 +1927,21 @@ void render_history_diff_flags(
             // (resolve_flag_face's table, the live lane's rule).
             const bool selected_item =
                 (i == focus_index) || (selected.count(i) != 0);
-            // THE ITEM'S STYLE (architect 2026-11-11;
+            // THE ITEM'S LOOK (architect 2026-11-11;
             // resolve_flag_face's history rows): removed, added or changed —
             // never its lines' disable bits, which the labels' `#` shows.
             const GuiFlagSide side = !f.added   ? GuiFlagSide::Removed
                                      : !f.removed ? GuiFlagSide::Added
                                                   : GuiFlagSide::Changed;
-            // ONE CUE, ITS SIDES' LABELS AS SEGMENTS (architect 2026-11-11:
+            // ONE FLAG, ITS SIDES' LABELS AS SEGMENTS (architect 2026-11-11:
             // "the label reference with a line through it, and then pass
-            // next to that"): the older side's text first, then the newer side's, in
-            // the live lane's box layout (cue_segment_boxes) — the segment
-            // gap between a changed item's two. Each segment STRUCK on its
-            // own side's row (resolve_flag_face: the older text's the
+            // next to that"): the older side's text first, then the newer
+            // side's, in the live lane's measure (flag_label_advance) — the
+            // segment gap between a changed item's two. Each segment STRUCK
+            // on its own side's row (resolve_flag_face: the older text's the
             // REMOVED row's, always; the newer text's the ADDED row's,
-            // never); INERT on a removed item alone (the disabled style's dim
-            // label), a changed item's two in the text tone (the enabled
-            // style). No segment is a bound cell (segments_are_cells).
+            // never), in its flag's ink. No segment is a bound cell
+            // (segments_are_cells).
             CueDraw c;
             c.index = i;
             c.x     = exact_x;
@@ -2067,17 +1972,11 @@ void render_history_diff_flags(
                 present[s] = true;
                 widths[s]  = runs[s]->width_px;
             }
-            const CueSegmentBoxes boxes = cue_segment_boxes(widths, present);
-            // The item's exact place in window x, the segments' anchor.
-            const double mark_x =
-                static_cast<double>(lanes.columns_x) + c.x;
+            c.label_w = flag_label_advance(widths, present);
             for (int s = 0; s < count; ++s) {
                 CueSegment& seg = c.seg[static_cast<std::size_t>(s)];
                 seg.present = true;
                 seg.run     = runs[s];
-                seg.x0      = mark_x + boxes.x0[s];
-                seg.x1      = mark_x + boxes.x1[s];
-                seg.inert   = (side == GuiFlagSide::Removed);
                 seg.struck  = resolve_flag_face(texts[s].side,
                                                 /*disabled=*/false,
                                                 /*strike=*/false,
@@ -2085,10 +1984,11 @@ void render_history_diff_flags(
                                   .struck;
             }
             cues.push_back(std::move(c));
-        });
+        },
+        right_wall_x);
 
-    paint_cues(cr, lane, lanes.columns_x, waveform_width, cues, out_hit_rects,
-               out_stems);
+    paint_cues(cr, lane, lanes.columns_x, waveform_width, cues, right_wall_x,
+               out_hit_rects, out_stems);
     cairo_restore(cr);
 }
 
@@ -2096,25 +1996,33 @@ void render_history_diff_flags(
 // at the declarations, render.h).
 namespace {
 
-// Whether two laid-out cues PAINT ALIKE: every input paint_cues reads of a
-// cue but its place in the order — its exact place, the chip's two colors
-// and its hover weight (the chip's mix),
-// and each segment's presence, run, box, look and strike; `segments_are_cells`
-// beside them, which no pixel reads but the published hit rect does
-// (FlagHitRect's two boundaries), so that "no cue differs" also says "no
-// published rect differs". THE RUN IS COMPARED BY HANDLE: a run is one
-// memoized shaping (CueRun), and the kept previous layout holds its handles,
-// so one handle is one text on one face and a re-shaped equal text only
-// reads as a difference. NOT `face.stem`: it paints nothing here — the stem
-// is the stem painters', off the published entries, which the rebuild
-// compares on their own (maybe_rebuild_flag_cache's tail).
+// Whether two laid-out flags PAINT ALIKE: every input paint_cue_ink reads
+// of a flag but its place in the order — its box's two edges and its four
+// radii, its fill and hovered fill, its inks, its hover weight (the fill's
+// mix), and each segment's presence, run, pen, shown part, look and strike;
+// `segments_are_cells` beside them, which no pixel reads but the published
+// hit rect does (FlagHitRect's two boundaries), so that "no flag differs"
+// also says "no published rect differs". THE RUN IS COMPARED BY HANDLE: a
+// run is one memoized shaping (CueRun), and the kept previous layout holds
+// its handles, so one handle is one text on one face and a re-shaped equal
+// text only reads as a difference. THE EXACT PLACE `x` is compared too: the
+// stem's entry stands on it (its own damage is the rebuild's stem record,
+// maybe_rebuild_flag_cache's tail), and a flag whose box is unchanged has
+// not moved its place.
 bool cue_paints_alike(const CueDraw& a, const CueDraw& b) {
     const auto same_color = [](const GuiColor& p, const GuiColor& q) {
         return p.r == q.r && p.g == q.g && p.b == q.b;
     };
-    if (a.x != b.x || a.segments_are_cells != b.segments_are_cells ||
+    if (a.x != b.x || a.box_x0 != b.box_x0 || a.box_x1 != b.box_x1 ||
+        a.radii.top_left != b.radii.top_left ||
+        a.radii.top_right != b.radii.top_right ||
+        a.radii.bottom_right != b.radii.bottom_right ||
+        a.radii.bottom_left != b.radii.bottom_left ||
+        a.segments_are_cells != b.segments_are_cells ||
         !same_color(a.face.fill, b.face.fill) ||
         !same_color(a.face.hover_fill, b.face.hover_fill) ||
+        !same_color(a.face.ink, b.face.ink) ||
+        !same_color(a.face.inert_ink, b.face.inert_ink) ||
         a.hover != b.hover)
         return false;
     for (std::size_t s = 0; s < a.seg.size(); ++s) {
@@ -2122,27 +2030,21 @@ bool cue_paints_alike(const CueDraw& a, const CueDraw& b) {
         const CueSegment& q = b.seg[s];
         if (p.present != q.present) return false;
         if (!p.present) continue;
-        if (p.run != q.run || p.x0 != q.x0 || p.x1 != q.x1 ||
+        if (p.run != q.run || p.pen != q.pen ||
+            p.shown_glyphs != q.shown_glyphs || p.ellipsized != q.ellipsized ||
             p.inert != q.inert || p.struck != q.struck)
             return false;
     }
     return true;
 }
 
-// Widens the real interval [lo, hi] of window x to hold EVERYTHING ONE CUE
-// CAN PAINT OR HIDE (paint_cues): its chip, the real interval [X − H, X + H]
-// round its exact place X, taken at the chip's painted reach
-// (cue_chip_paint_reach_px, a whole px past the chip's hull); and its
-// label's occluding box, from the chip's hit edge left of X — inside the
-// reach — through its last segment's end, the interval its own text and
-// strike are cut to and across which it hides every earlier label.
-void widen_to_cue(const CueDraw& c, int x0, double& lo, double& hi) {
-    const double X     = static_cast<double>(x0) + c.x;
-    const double reach = static_cast<double>(cue_chip_paint_reach_px());
-    lo = std::min(lo, X - reach);
-    hi = std::max(hi, X + reach);
-    for (const CueSegment& s : c.seg)
-        if (s.present) hi = std::max(hi, s.x1);
+// THE PIXELS ONE FLAG CAN PAINT: its box, the real interval [box_x0,
+// box_x1] of window x, widened into [lo, hi] — the label stands inside its
+// pads and the strip's rows bound every glyph (paint_cues' clip), so the box
+// is the whole of what the flag paints and what it covers.
+void widen_to_cue(const CueDraw& c, double& lo, double& hi) {
+    lo = std::min(lo, c.box_x0);
+    hi = std::max(hi, c.box_x1);
 }
 
 }  // namespace
@@ -2160,7 +2062,7 @@ void cue_pass_changed_rects(FlagLaneRects lanes, int waveform_width,
     if (lane.h <= 0 || waveform_width <= 0) return;
     const std::vector<CueDraw>& now = g_cue_pass_scratch.cues;
     const std::vector<CueDraw>& was = g_cue_pass_scratch.previous;
-    // The previous cues by marker index (one cue a marker, the iterator's
+    // The previous flags by marker index (one flag a marker, the iterator's
     // walk), each with its position in the previous painted order.
     std::vector<std::pair<int, int>>& order = g_cue_pass_scratch.order;
     std::vector<unsigned char>&       kept  = g_cue_pass_scratch.kept;
@@ -2170,35 +2072,37 @@ void cue_pass_changed_rects(FlagLaneRects lanes, int waveform_width,
         order.emplace_back(was[p].index, static_cast<int>(p));
     std::sort(order.begin(), order.end());
 
-    // One rect for a cue's previous and present extents together (either
+    // One rect for a flag's previous and present boxes together (either
     // may be absent): the hull of the real interval, cut to the waveform's
-    // columns as the pass's clip cuts the ink, over the lane's rows — the
-    // rows paint_cues' one clip holds every cue pixel to.
+    // columns as the pass's clip cuts the ink, over the strip's rows — the
+    // rows paint_cues' one clip holds every flag pixel to.
     const auto declare = [&](const CueDraw* before, const CueDraw* after) {
         double lo = std::numeric_limits<double>::infinity();
         double hi = -std::numeric_limits<double>::infinity();
-        if (before) widen_to_cue(*before, x0, lo, hi);
-        if (after)  widen_to_cue(*after, x0, lo, hi);
+        if (before) widen_to_cue(*before, lo, hi);
+        if (after)  widen_to_cue(*after, lo, hi);
         const int c0 = std::max(x0, static_cast<int>(std::floor(lo)));
         const int c1 = std::min(x0 + waveform_width,
                                 static_cast<int>(std::ceil(hi)));
         if (c1 > c0) out.push_back(GuiRect{c0, lane.y, c1 - c0, lane.h});
     };
 
-    // The present cues in painted order, each against the previous cue of
-    // its marker index. THE ORDER: two cues that paint alike in both passes
-    // hold their places and their indexes, and the painted order is by place
+    // The present flags in painted order, each against the previous flag of
+    // its marker index. THE ORDER: two flags that paint alike in both passes
+    // hold their boxes and their indexes, and the painted order is by place
     // and then by index (paint_cues' stable sort over the store's order), so
     // they hold their order too; a pair whose order flipped is declared, both
-    // cues, whatever the comparison said of each (the flip means one of them
-    // moved, and what it changes lies in that one's two extents).
+    // flags, whatever the comparison said of each (the flip means one of
+    // them moved, and what it changes lies in that one's two boxes). A
+    // flag whose NEIGHBOR moved and cut it (or freed it) differs in its own
+    // box, so the crowding's every consequence is a flag that differs.
     int last_i = -1;
     int last_p = -1;
     for (std::size_t i = 0; i < now.size(); ++i) {
         const auto it = std::lower_bound(order.begin(), order.end(),
                                          std::make_pair(now[i].index, 0));
         if (it == order.end() || it->first != now[i].index) {
-            declare(nullptr, &now[i]);   // a cue that entered
+            declare(nullptr, &now[i]);   // a flag that entered
             continue;
         }
         const int p = it->second;
@@ -2215,7 +2119,7 @@ void cue_pass_changed_rects(FlagLaneRects lanes, int waveform_width,
         last_p = p;
     }
     for (std::size_t p = 0; p < was.size(); ++p)
-        if (!kept[p]) declare(&was[p], nullptr);   // a cue that left
+        if (!kept[p]) declare(&was[p], nullptr);   // a flag that left
 }
 
 // THE LANE'S HOVER BETWEEN REBUILDS (the contract at the declarations,
@@ -2228,69 +2132,60 @@ bool cue_pass_holds(const CueKey& key) {
 
 int cue_pass_hovered_cues() { return g_cue_pass_scratch.hovered; }
 
+double cue_pass_painted_hover(const CueKey& key) {
+    for (const CueDraw& c : g_cue_pass_scratch.cues)
+        if (c.key == key) return c.hover;
+    return 0.0;
+}
+
+const std::vector<CueKey>& cue_pass_hover_changed() {
+    return g_cue_pass_scratch.hover_changed;
+}
+
 namespace {
 
-// THE REGIONS OF THE CUES WHOSE WEIGHT AS PAINTED IS NOT `weight_of`'s NOW,
-// into the scratch's `regions` as whole columns cut to the pass's, those
-// that meet merged into one: each such cue's OWN EXTENT — its chip's
-// painted reach round its exact place and its label's ink as cut, the hull
-// of its visible intervals (empty where a later label covers it whole). A
-// cue's extent is its layout's alone (its place, its segments, the later
-// boxes), never its weight's, so the compare (cue_pass_hover_damage) and
-// the repaint (cue_pass_sync_hover) find the same regions on one layout and
-// one set of weights. `write` stores each such cue's weight as the one it
-// is now painted at, keeping the count of the lit (`hovered`): the
-// repaint's. AND ON THE COMPARE ROAD (`write` false; architect 2026-11-21),
-// A CHANGED CUE WHOSE EXTENT IS EMPTY — none of its columns on
-// the pass's, its ink just off an edge while the conservative cull keeps it
-// in the layout (a pan that took it off mid-fade) — has its weight retired
-// there to the one it has now, the count kept true: the cache's ink is cut
-// to the pass's columns, so NO PIXEL OF THE CACHE DEPENDS ON THAT WEIGHT,
-// and writing it at the tick changes nothing any frame shows. Without it
-// such a cue declares no region, so no frame comes to write it, and the
-// clock would walk the lane on every tick, never reaching the at-rest exit
-// (GuiPaintHandler::lane_cues_rest). A cue with any pixel there is the
-// repaint's alone. False where no region is declared.
+// THE REGIONS OF THE FLAGS WHOSE WEIGHT AS PAINTED IS NOT `weight_of`'s
+// NOW, into the scratch's `regions` as whole columns cut to the pass's,
+// those that meet merged into one: each such flag's OWN BOX. A flag's box
+// is its layout's alone (its place, its neighbor's, its label), never its
+// weight's, so the compare (cue_pass_hover_damage) and the repaint
+// (cue_pass_sync_hover) find the same regions on one layout and one set of
+// weights. Every SELECTED such flag's key joins `hover_changed`: its stem
+// wears its mix too (cue_pass_hover_changed). `write` stores each such
+// flag's weight as the one it is now painted at, keeping the count of the
+// lit (`hovered`): the repaint's. AND ON THE COMPARE ROAD (`write` false;
+// architect 2026-11-21), A CHANGED FLAG WHOSE BOX HAS NO PIXEL ON THE
+// PASS'S COLUMNS — its ink just off an edge while the conservative cull
+// keeps it in the layout (a pan that took it off mid-fade) — has its weight
+// retired there to the one it has now, the count kept true: the cache's
+// ink is cut to the pass's columns, so NO PIXEL OF THE CACHE DEPENDS ON
+// THAT WEIGHT, and writing it at the tick changes nothing any frame shows.
+// Without it such a flag declares no region, so no frame comes to write it,
+// and the clock would walk the lane on every tick, never reaching the
+// at-rest exit (GuiPaintHandler::lane_cues_rest). A flag with any pixel
+// there is the repaint's alone. False where no region is declared.
 bool cue_hover_regions(
         const std::function<double(const CueKey&)>& weight_of, bool write) {
     CuePassScratch& sc = g_cue_pass_scratch;
     std::vector<CueDraw>& cues = sc.cues;
     std::vector<std::pair<int, int>>& regions = sc.regions;
     regions.clear();
+    sc.hover_changed.clear();
     const int n = static_cast<int>(cues.size());
     if (n == 0 || sc.lane.h <= 0 || sc.w <= 0) return false;
-    const int     x0    = sc.x0;
-    const int     w     = sc.w;
-    const double  half  = static_cast<double>(cue_chip_hit_left_px());
-    const double  reach = static_cast<double>(cue_chip_paint_reach_px());
-    // THE BOXES THE SURFACE WAS CUT ON, laid again from the layout itself
-    // (one walk, at the first cue that differs): the cut is this layout's by
-    // construction, whatever last wrote the scratch's two vectors.
-    std::vector<double>& lo = sc.lo;
-    std::vector<double>& hi = sc.hi;
-    bool laid = false;
+    const int x0 = sc.x0;
+    const int w  = sc.w;
     for (int i = 0; i < n; ++i) {
         CueDraw& c = cues[static_cast<std::size_t>(i)];
         const double now = weight_of ? weight_of(c.key) : 0.0;
         if (now == c.hover) continue;
-        if (!laid) {
-            lay_cue_boxes(cues, x0, half, lo, hi);
-            laid = true;
-        }
-        const double X = static_cast<double>(x0) + c.x;
-        double e0 = X - reach;
-        double e1 = X + reach;
-        cue_label_spans(i, lo, hi, sc.spans);
-        if (!sc.spans.empty()) {
-            e0 = std::min(e0, sc.spans.front().x0);
-            e1 = std::max(e1, sc.spans.back().x1);
-        }
-        const int c0 = std::max(x0, static_cast<int>(std::floor(e0)));
-        const int c1 = std::min(x0 + w, static_cast<int>(std::ceil(e1)));
+        if (c.face.selected) sc.hover_changed.push_back(c.key);
+        const int c0 = std::max(x0, static_cast<int>(std::floor(c.box_x0)));
+        const int c1 = std::min(x0 + w, static_cast<int>(std::ceil(c.box_x1)));
         const bool pixels = c1 > c0;
         if (pixels) regions.emplace_back(c0, c1);
         // THE WEIGHT AS PAINTED IS WRITTEN by the repaint (`write`), and on
-        // the compare road where the cue's extent has NO PIXEL on the
+        // the compare road where the flag's box has NO PIXEL on the
         // pass's columns: no pixel of the cache depends on that weight.
         if (write || !pixels) {
             sc.hovered += (now != 0.0 ? 1 : 0) - (c.hover != 0.0 ? 1 : 0);
@@ -2330,11 +2225,7 @@ void cue_pass_sync_hover(cairo_surface_t* surface, int origin_y,
     if (!cue_hover_regions(weight_of, /*write=*/true)) return;
     CuePassScratch& sc = g_cue_pass_scratch;
     const std::vector<CueDraw>& cues = sc.cues;
-    const std::vector<double>&  lo   = sc.lo;
-    const std::vector<double>&  hi   = sc.hi;
     const GuiRect lane  = sc.lane;
-    const int     x0    = sc.x0;
-    const double  reach = static_cast<double>(cue_chip_paint_reach_px());
 
     cairo_t* cr = cairo_create(surface);
     // CLIENT COORDINATES ON THE SURFACE, the rebuild's one translation
@@ -2354,18 +2245,12 @@ void cue_pass_sync_hover(cairo_surface_t* surface, int origin_y,
         cairo_set_operator(cr, CAIRO_OPERATOR_CLEAR);
         cairo_paint(cr);
         cairo_restore(cr);
-        // Every cue whose extent meets the region — its chip's reach and
-        // its label's whole box, the widest its ink can stand — painted
-        // again in the pass's order; a cue outside it lays nothing here.
-        paint_cue_ink(cr, lane, x0, cues, lo, hi, [&](int i) {
+        // Every flag whose box meets the region painted again in the pass's
+        // order; a flag outside it lays nothing here.
+        paint_cue_ink(cr, lane, cues, [&](int i) {
             const CueDraw& c = cues[static_cast<std::size_t>(i)];
-            const double X  = static_cast<double>(x0) + c.x;
-            const double e0 = std::min(X - reach,
-                                       lo[static_cast<std::size_t>(i)]);
-            const double e1 = std::max(X + reach,
-                                       hi[static_cast<std::size_t>(i)]);
-            return e1 > static_cast<double>(c0) &&
-                   e0 < static_cast<double>(c1);
+            return c.box_x1 > static_cast<double>(c0) &&
+                   c.box_x0 < static_cast<double>(c1);
         });
         cairo_restore(cr);
         damage.push_back(GuiRect{c0, lane.y, c1 - c0, lane.h});

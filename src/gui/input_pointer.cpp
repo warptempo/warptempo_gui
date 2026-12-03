@@ -611,8 +611,8 @@ static_assert(std::size(kToolbarChords) ==
 
 // THE PLAYHEAD'S HEAD AS PAINTED (architect 2026-10-09 ~17:40, the head drag;
 // the lanes' one drag, above): the head's box at its exact place — the
-// chip's hit extent, cut to the waveform's columns — over its device rows of
-// the ruler's, tested half-open with THE POINTER'S REAL PLACE (architect
+// triangle's hit extent, cut to the waveform's columns — over its device
+// rows of the ruler strip's, tested half-open with THE POINTER'S REAL PLACE (architect
 // 2026-11-15, the no-grid arc), NO INVISIBLE HIT BOX beyond them ("I don't think we should
 // get in the habit of making invisible hitboxes"), read from the ruler
 // pass's own publication (AppState::playhead_head_hit, paint_ruler_row) as
@@ -3335,7 +3335,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
 // act (the sweeps are drags), ADD SEL forking only a press on a flag, which
 // acts either way.
 // ITS HITS READ THE STASHES AS PAINTED (the flag rects), so where the
-// picture carries a chip under or from under a still pen (FOLLOW's
+// picture carries a flag under or from under a still pen (FOLLOW's
 // scroll), the frame that first shows it there paints it at its old look
 // and the next tick's walk turns it — one frame, about 22 ms.
 GuiInputHandler::PlainLanePress GuiInputHandler::plain_lane_press_at(
@@ -3423,14 +3423,14 @@ void GuiInputHandler::arm_selection_sweep_at(double anchor_x,
 //     source frame through painted_x_of_source_frame_on_basis on the
 //     ITEM basis over the displayed map (displayed_or_live_target_map,
 //     item_viewport_basis) — the flag iterator's own number
-//     (iterate_visible_flags_impl, render.cpp: the chip's apex, the stem's
-//     center), so a marker whose stem stands inside the lit span is in, and
+//     (iterate_visible_flags_impl, render.cpp: the flag's anchor, the
+//     stem's center), so a marker whose stem stands inside the lit span is in, and
 //     one past either edge of the waveform (a place outside [0, w], where
 //     the pen's place is held) is never spanned.
 //   * THE FOCUS is the last marker the sweep selected: the swept member that
 //     was NOT a prior member nearest the pen's end of the span — rightward
 //     (or on the down's place) the largest place, leftward the smallest — a
-//     tie on one place taking the largest store index (the topmost chip, the
+//     tie on one place taking the largest store index (the topmost flag, the
 //     one a tap there grabs, hit_test_flag), re-seated as the span recomputes.
 //     With no such member the focus is the prior one (or none).
 //   * THE WRITE IS THE SELECTION MUTATOR'S (Selection::replace_selection, its
@@ -3802,9 +3802,9 @@ void GuiInputHandler::create_marker_at_empty_lane(double click_rel_x) {
     // PLACE (architect 2026-11-11, the drop coincidence rule;
     // kMarkerDropOccupiedCard) is the W column's alone: a marker coinciding
     // with the clicked place (under one millisecond, the parser's predicate,
-    // 2026-11-17) paints its cue over that place (the millisecond is under
-    // two px at every zoom, inside the chip), so the press is ordinarily the
-    // cue's and not the empty lane's. The P column has none (anything goes,
+    // 2026-11-17) paints its flag over that place (the millisecond is under
+    // two px at every zoom, inside the flag), so the press is ordinarily the
+    // flag's and not the empty lane's. The P column has none (anything goes,
     // architect 2026-11-17): a second double tap where the first just
     // dropped drops a second reset there. THE OFF-EDGE
     // REFUSAL (kMarkerDropOffEdgeCard) this road meets in ONE PLACE on the W
@@ -4828,8 +4828,8 @@ void GuiInputHandler::focus_history_diff_flag(int hit) {
                     static_cast<std::size_t>(app.history_mode.focus)]));
     }
     // A DISCRETE COMMAND: full-window damage when the focus actually moved
-    // (the selected look moves — the stems, the chips keeping their fill,
-    // render.h's THE STATES; the columns stay put), and none when it
+    // (the selected look moves — the stems and the flags' look, render.h's
+    // THE STATES; the columns stay put), and none when it
     // did not — a re-click on the focused flag re-lands a playhead that is
     // already there, and the land owner is itself idempotent. A DROPPED
     // SELECTION is that

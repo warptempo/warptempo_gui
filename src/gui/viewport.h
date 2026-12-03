@@ -642,7 +642,7 @@ struct Viewport {
     // the ruler and its box at its new place, each the ruler head's painted
     // box (GuiPaintHandler::ruler_head_box: the head's painted reach round
     // the place's column, cut to the waveform's columns, over the ruler
-    // strip's last cue_chip_h_px rows — 18 x 8 device px on the tablet) — united
+    // strip's last head_triangle_h_px rows — 18 x 8 device px on the tablet) — united
     // where they touch, an empty side declaring nothing. THE RULER'S ROWS
     // ALONE, nothing of the canvas or the flags' strip: the
     // ruler's painter redraws under that clip alone (paint_ruler_row). A

@@ -276,15 +276,15 @@ struct WaveformCache {
 // y, `origin_y`, the surface's first row) through the lane's foot — the
 // ruler's strip and the flags' strip, 40 + 56 = 96 device rows on the tablet
 // at 200 %, the surface's rows 0 .. 95 (main.cpp's lane table).
-// Every cue pixel is
-// inside the marker lane's rows BY THE PAINTER'S OWN CLIP, not by a bound on
-// the font: paint_cues (render.cpp) paints every label's text and strike
-// and every chip under ONE clip of the lane's rows over the waveform's
-// columns — a whole rectangle, the lane's top row and its height — so no
-// cached cue pixel leaves those rows however far a glyph overshoots (the
-// chip's stamp, CoverageStampPass::chip, cool_edit_paint.h). The ruler's strip
-// above is in the surface as its clean upper boundary, with margin, not
-// because anything there is inked by a cue.
+// Every flag pixel is
+// inside the flags' strip's rows BY THE PAINTER'S OWN CLIP, not by a bound
+// on the font: paint_cues (render.cpp) paints every flag's box, its label's
+// text and strike under ONE clip of the strip's rows over the waveform's
+// columns — a whole rectangle, the strip's top row and its height — so no
+// cached flag pixel leaves those rows however far a glyph overshoots (the
+// boxes' stamp, CoverageStampPass::round_box, cool_edit_paint.h). The
+// ruler's strip above is in the surface as its clean upper boundary, with
+// margin, not because anything there is inked by a flag.
 // THE PAINTERS WORK IN CLIENT COORDINATES: the rebuild translates its
 // context by -origin_y and hands each pass the rows the surface holds as its
 // `top_strip_area`, so every published hit rect and stem is client-coordinate,
@@ -414,7 +414,7 @@ struct FlagCache {
     // switch being locked while the lamp is on — and the other paints no
     // cells, so this field says what this surface shows.
     bool      fp_iteration_mode           = false;
-    // (NO ADDRESSED CELL: the selected look is the cue's chip, not a
+    // (NO ADDRESSED CELL: the selected look is the whole flag's, not a
     // segment's (architect 2026-11-04, render.h's THE STATES), so the
     // axis paints nothing here; the focus it belongs to is keyed by
     // fp_selection_hash.)
@@ -495,12 +495,14 @@ struct FlagCache {
     //     audio, no plate, no surface rows): frames painted through such a
     //     state blit no cues and build no ring, so the first rebuild after it
     //     declares the whole area.
-    //   `stem_xs` — the exact places of the stems the last rebuild staged
-    //     (MarkerStem::x), sorted, one a distinct place: the stem painters
-    //     draw one line a distinct place and read nothing else of an entry
-    //     (GuiPaintHandler::standing_stem_spans), so the places are the
-    //     whole of what the stems paint. `stem_scratch` is the next
-    //     rebuild's list in the making, swapped in.
+    //   `stem_marks` — the stems the last rebuild staged as (exact place,
+    //     tone word) pairs (MarkerStem::x and its flag's fill at the weight
+    //     it was painted at, the stem painter's mix), sorted, duplicates
+    //     dropped: the stem painter draws one line a distinct place in its
+    //     standing entry's tone and reads nothing else of an entry
+    //     (GuiPaintHandler::standing_stem_spans), so the pairs are the whole
+    //     of what the stems paint. `stem_scratch` is the next rebuild's list
+    //     in the making, swapped in.
     //   `ring_declared` — the lead-in ring's four sides as the last
     //     rebuild's tail computed them: THE GEOMETRY THE LAST DECLARED
     //     DAMAGE LEFT THE SCREEN CONSISTENT WITH. THE RING IS PAINTED LIVE
@@ -518,8 +520,8 @@ struct FlagCache {
     //     lanes' comparator's two roads' (GuiPaintHandler::damage_lane_hovers,
     //     sync_lane_hovers) the same.
     bool                   layout_stands = false;
-    std::vector<double>    stem_xs;
-    std::vector<double>    stem_scratch;
+    std::vector<std::pair<double, uint32_t>> stem_marks;
+    std::vector<std::pair<double, uint32_t>> stem_scratch;
     GuiPhaseResetRingSides ring_declared;
     bool                   ring_drawn_undeclared = false;
     std::vector<GuiRect>   damage_scratch;
@@ -665,8 +667,8 @@ struct GuiPaintHandler {
     //   - THE SCALE, one field read live off render.h: fp_gui_scale_percent —
     //     every flag dimension rides the scale, so the axis is keyed BY FIELD
     //     rather than left to ride whichever strip dimension happens to move
-    //     with it (2026-08-29) — the cue chip's rows among them, constants
-    //     of the scale (2026-10-26; render.h's cue_triangle_rows); the
+    //     with it (2026-08-29) — the flag's lengths among them, constants
+    //     of the scale (render.h's A MARKER IS A FLAG); the
     //     label's em is fixed for the process and needs no field
     //     (gui_font.h's THE SIZES);
     //   - THE PALETTE, read live: fp_palette_generation (render.h's
@@ -693,7 +695,7 @@ struct GuiPaintHandler {
     //     history_diff.h — whose positions are two different fields),
     //     the selection hash what distinguishes two membership states of one
     //     shown delta (the mode's multi-selection, whose members wear the
-    //     selected chip).
+    //     selected look).
     // An open editor is no field: it is the Material chrome's, and the lane
     // stands as at rest under it. Rebuilds are synchronous (sub-millisecond at observed
     // flag counts). This rebuild is the SOLE item-basis STAGE site — see the
@@ -844,11 +846,11 @@ struct GuiPaintHandler {
     std::optional<double> hover_triangle_x() const;
     // THE RULER HEAD'S PAINTED BOX at the waveform's column `col` (offset
     // from waveform_area's left edge) — ONE FUNCTION FOR THE PLAYHEAD'S HEAD
-    // AND THE HOVER LINE'S TRIANGLE, the same drawing (render.h's cue block,
-    // THE CHIP'S TWO EXTENTS): the columns [col − reach, col + reach) of the
-    // painted reach (cue_chip_paint_reach_px) cut to the waveform's columns
+    // AND THE HOVER LINE'S TRIANGLE, the same drawing (render.h's ruler
+    // heads' block, THE TRIANGLE'S TWO EXTENTS): the columns [col − reach, col + reach) of the
+    // painted reach (head_paint_reach_px) cut to the waveform's columns
     // on the plate's published width (the ruler walk's wave_w), over the
-    // ruler strip's last cue_chip_h_px rows; empty where no head can paint. The
+    // ruler strip's last head_triangle_h_px rows; empty where no head can paint. The
     // head's cull in paint_ruler_row, the triangle's cull and record there,
     // and the triangle's damage (GuiInputHandler::set_hover_line). The
     // column is the containing pixel of the place's exact x for the
@@ -905,9 +907,15 @@ struct GuiPaintHandler {
     //   painted at 0 — so a resting app walks neither the laid-out cues nor
     //   the records past that one walk.
     //   lane_cues_rest — that one walk of the records.
+    //   damage_hover_changed_stems — both roads' last step: the stem of
+    //     every SELECTED flag whose weight the walk found moved damaged
+    //     whole (a stem wears its flag's fill as painted, stem_tone_word;
+    //     architect 2026-12-03), so the frame that shows a flag's new mix
+    //     draws its stem's.
     CueLaneHover cue_hover_of();
     void         damage_lane_hovers();
     void         sync_lane_hovers();
+    void         damage_hover_changed_stems();
 
 private:
     bool lane_cues_rest() const;
@@ -1076,18 +1084,18 @@ private:
     // the frame's draw list (build_canvas_list).
     void paint_waveform_plate(GuiCanvasSink& sink, const GuiRect& area);
     // The overlay band's RING — the phase-reset overlay's whole visual, four
-    // solid one-U lines in the `cue_outline` (architect 2026-11-04), each at
+    // solid one-U lines in the `lead_in_ring` (architect 2026-11-04), each at
     // its exact place, its left side centered on the reset's frame
     // (architect 2026-11-14) — painted AFTER the plate and before
     // the stems, over the ink like every line on the canvas.
     void paint_phase_reset_overlay_ring(GuiCanvasSink& sink,
                                         const GuiRect& area);
     // THE SELECTION STEM (architect 2026-11-05) — the per-frame waveform
-    // overlay: on every published entry, a SOLID 4-U `cue_outline` line
-    // down the canvas's whole height at the entry's exact place (render.h's
-    // marker-lane paragraph; the `h` view's cues alike, each at its own
-    // place). The painter publishes
-    // an entry for every SELECTED cue, enabled or disabled (resolve_flag_face's
+    // overlay: on every published entry, a SOLID 4-U line in its flag's fill
+    // as painted (stem_tone_word) down the canvas's whole height at the
+    // entry's exact place (render.h's marker-lane paragraph; the `h` view's
+    // flags alike, each at its own place). The painter publishes
+    // an entry for every SELECTED flag, enabled or disabled (resolve_flag_face's
     // `stem`; architect 2026-11-11); an unselected marker stems
     // never, the playhead on it or not. The stem stands in the playhead's
     // line's place (architect 2026-11-04; the line under it not drawn,
@@ -1113,9 +1121,18 @@ private:
     // (waveform_line_span, render.h; the rule at paint_marker_stems), two
     // entries on one exact x
     // one span (the coincident lines) — so a stem paints one interval,
-    // once.
-    std::vector<WaveformLineSpan> standing_stem_spans(
-        const GuiRect& area) const;
+    // once, in its standing entry's tone (stem_tone).
+    struct StandingStem {
+        WaveformLineSpan span;
+        std::size_t      index = 0;   // its entry in app.marker_stems
+    };
+    std::vector<StandingStem> standing_stem_spans(const GuiRect& area) const;
+    // A STEM'S TONE AS PAINTED (architect 2026-12-03: a stem wears its
+    // flag's fill as painted): its flag's fill mixed toward its hovered
+    // fill by the weight the flag is painted at (cue_pass_painted_hover,
+    // render.h), the word StampTone's rule makes of them — the one tone the
+    // stem's painter and the rebuild's stem record read.
+    static uint32_t stem_tone_word(const MarkerStem& stem);
     // THE COINCIDENT LINES' TEST (architect 2026-11-14; the rule at
     // paint_playheads): whether a stem standing_stem_spans paints stands on
     // THE SAME EXACT x (device px from the area's left edge, the doubles

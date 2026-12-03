@@ -14,7 +14,9 @@ import com.google.android.material.motion.MotionUtils;
  * MainActivity.onCreate), so on the tablet they are its own palette's and
  * the seed's scheme only where the platform has no dynamic color
  * (res/values/themes.xml's head),
- * the two state-layer opacities the canvas uses, the scrim's opacity
+ * the four state opacities the canvas uses (the hover's and the press's
+ * layers, and the disabled state's container and content, architect
+ * 2026-12-03: a disabled marker's flag), the scrim's opacity
  * (architect 2026-12-03: the trim shows as Material's scrim over the waveform
  * outside it, src/gui/paint_handler.cpp's paint_trim_scrim), and the theme's
  * fast spatial
@@ -34,6 +36,10 @@ final class CanvasScheme {
     // one owner): the native takes each color by its index there.
     private static final int[] ROLES = {
         com.google.android.material.R.attr.colorSurface,
+        // AN UNSELECTED MARKER'S FLAG (architect 2026-12-03: the filled
+        // toggle's unselected container, src/gui/gui_theme.h's
+        // canvas_tones_from_scheme).
+        com.google.android.material.R.attr.colorSurfaceContainer,
         // THE LANE'S GROUND (architect 2026-12-03: the lane wears the icon
         // rows' tone): the role the window wears under the rows,
         // res/values/themes.xml's Theme.Warptempo.
@@ -57,7 +63,7 @@ final class CanvasScheme {
     };
 
     // Reads every role off the themed context `themed` (the activity), the
-    // two state-layer opacities off their owner, res/values/canvas.xml, the
+    // four state opacities off their owner, res/values/canvas.xml, the
     // scrim's opacity off the library, and the spring off the theme, and
     // sends them down.
     // THE SCRIM'S OPACITY IS THE LIBRARY'S TOKEN, read as it stands:
@@ -84,6 +90,10 @@ final class CanvasScheme {
                 themed.getResources().getFloat(R.dimen.hover_state_layer_opacity);
         final float pressed =
                 themed.getResources().getFloat(R.dimen.pressed_state_layer_opacity);
+        final float disabledContainer =
+                themed.getResources().getFloat(R.dimen.disabled_container_opacity);
+        final float disabledContent =
+                themed.getResources().getFloat(R.dimen.disabled_content_opacity);
         final float scrim = themed.getResources().getFloat(
                 com.google.android.material.R.dimen.m3_comp_scrim_container_opacity);
         final SpringForce spring = MotionUtils.resolveThemeSpringForce(
@@ -91,7 +101,8 @@ final class CanvasScheme {
                 com.google.android.material.R.attr.motionSpringFastSpatial,
                 com.google.android.material.R.style
                         .Motion_Material3_Spring_Standard_Fast_Spatial);
-        MainActivity.nativeCanvasScheme(argb, hover, pressed, scrim,
+        MainActivity.nativeCanvasScheme(argb, hover, pressed,
+                disabledContainer, disabledContent, scrim,
                 spring.getDampingRatio(), spring.getStiffness());
     }
 }

@@ -1607,7 +1607,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // CLIENT COORDINATES ON THE SURFACE (FlagCache's head): one integral
     // translation, so every painter places its ink where it placed it on
     // the whole-strip surface and the direct road (direct_pixel_target; the
-    // coverage stamp's, the chips' and the struck bars') still takes the
+    // coverage stamp's, the flags' boxes and the struck bars') still takes the
     // context, carrying the translation and the clip list.
     cairo_translate(ccr, 0.0, -static_cast<double>(origin_y));
 
@@ -1820,14 +1820,16 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // false over a frame that matches — a marker drag's motion, a value
     // drag's step, a nudge, an edit, a selection change)
     // AND THE RECORD STANDS, the damage is exactly:
-    //   * EVERY CUE THAT DIFFERS from the pass before — one rect a cue, its
-    //     previous and present painted extents together over the lane's rows
+    //   * EVERY FLAG THAT DIFFERS from the pass before — one rect a flag,
+    //     its previous and present boxes together over the strip's rows
     //     (cue_pass_changed_rects, render.h, which owns the comparison and
-    //     why it is every changed pixel of the pass: exact x, colors, every
-    //     segment, the order);
-    //   * EVERY PLACE A STEM LEFT OR ARRIVED ON — the exact places of the
-    //     staged entries against the last rebuild's (FlagCache::stem_xs),
-    //     the stem's own rect at each place in one list and not the other
+    //     why it is every changed pixel of the pass: exact x, the box, the
+    //     tones, every segment, the order);
+    //   * EVERY STEM THAT LEFT, ARRIVED OR CHANGED ITS TONE — the staged
+    //     entries' (exact place, tone) pairs against the last rebuild's
+    //     (FlagCache::stem_marks; a stem wears its flag's fill as painted,
+    //     GuiPaintHandler::stem_tone_word), the stem's own rect at each
+    //     place whose pair is in one list and not the other
     //     (marker_stem_damage_rect), which also
     //     repaints the line a stem hides or uncovers there (the coincident
     //     lines: the playhead's, the ring's left side);
@@ -1873,10 +1875,10 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     const GuiRect wave = waveform_area(app);
     const GuiPhaseResetRingSides ring =
         phase_reset_ring_sides(phase_reset_overlay_band(wave), wave);
-    std::vector<double>& stems = flag_cache.stem_scratch;
+    std::vector<std::pair<double, uint32_t>>& stems = flag_cache.stem_scratch;
     stems.clear();
     for (const MarkerStem& stem : app.staged_marker_stems)
-        stems.push_back(stem.x);
+        stems.emplace_back(stem.x, stem_tone_word(stem));
     std::sort(stems.begin(), stems.end());
     stems.erase(std::unique(stems.begin(), stems.end()), stems.end());
 
@@ -1886,9 +1888,11 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
                   !flag_cache.ring_drawn_undeclared && !history_active;
     if (narrow) {
         cue_pass_changed_rects(flag_lanes, wave_w, rects);
-        // The two sorted lists of distinct places, walked together: a place
-        // in one and not the other is a stem that left or arrived.
-        const std::vector<double>& was = flag_cache.stem_xs;
+        // The two sorted lists of distinct (place, tone) pairs, walked
+        // together: a pair in one and not the other is a stem that left,
+        // arrived or changed its tone, and its place is declared.
+        const std::vector<std::pair<double, uint32_t>>& was =
+            flag_cache.stem_marks;
         const auto declare_stem = [&](double x) {
             const GuiRect r = marker_stem_damage_rect(wave, x);
             if (r.w > 0 && r.h > 0) rects.push_back(r);
@@ -1897,9 +1901,9 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
         std::size_t b = 0;
         while (a < was.size() || b < stems.size()) {
             if (b == stems.size() || (a < was.size() && was[a] < stems[b]))
-                declare_stem(was[a++]);
+                declare_stem(was[a++].first);
             else if (a == was.size() || stems[b] < was[a])
-                declare_stem(stems[b++]);
+                declare_stem(stems[b++].first);
             else {
                 ++a;
                 ++b;
@@ -1918,7 +1922,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // THE RECORD, for the next rebuild (FlagCache's THE REBUILD'S DAMAGE
     // RECORD): this pass's stems, the ring as compared here, and — all of
     // it now declared — no ring drawn ahead.
-    flag_cache.stem_xs.swap(stems);
+    flag_cache.stem_marks.swap(stems);
     flag_cache.ring_declared         = ring;
     flag_cache.ring_drawn_undeclared = false;
     flag_cache.layout_stands         = true;

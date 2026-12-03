@@ -1138,9 +1138,9 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
     viewport.invalidate_top_strip();
     // (A tempo step can move a marker in or out of the RED set — a value that
     // normalizes to the 1.00 fallback — which strikes its label or lifts the
-    // strike (resolve_flag_face, render.cpp; the chip's fill and the stem do
+    // strike (resolve_flag_face, render.cpp; the flag's look and the stem do
     // not follow the red set). The flag cache's rebuild on the store's new
-    // generation damages every cue it changed, the struck label among them
+    // generation damages every flag it changed, the struck label among them
     // (maybe_rebuild_flag_cache's tail), so the repaint is owed no damage
     // of its own here.)
     // THE TAIL IS ONE BODY (warp_tempo_write_tail, above — the re-warp, the
@@ -1557,9 +1557,9 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
     viewport.invalidate_top_strip();
     // (A tempo step can move a marker in or out of the RED set — a value that
     // normalizes to the 1.00 fallback — which strikes its label or lifts the
-    // strike (resolve_flag_face, render.cpp; the chip's fill and the stem do
+    // strike (resolve_flag_face, render.cpp; the flag's look and the stem do
     // not follow the red set). The flag cache's rebuild on the store's new
-    // generation damages every cue it changed, the struck label among them
+    // generation damages every flag it changed, the struck label among them
     // (maybe_rebuild_flag_cache's tail), so the repaint is owed no damage
     // of its own here.)
     // Target-view synchronous re-warp tail (the plate must re-warp when authoring

@@ -94,23 +94,22 @@ void Selection::damage_overlay_on_subject_change(
 
 // PUBLISH A SELECTION CHANGE (architect 2026-11-05, his blink: "saw the
 // blink twice in about a dozen or two selects"). A SELECTION CHANGE MOVES THE
-// STEMS: the stem is the selection's (2026-11-05; render.h's THE STATES;
-// MarkerStem published per selected cue, enabled or disabled, by the flag cache's
-// rebuild), so a select takes the stem off the old members and stands it on
-// the new. A SELECTION CHANGE'S WHOLE DAMAGE IS THE FLAG CACHE REBUILD'S
-// (architect 2026-11-16, the beats; maybe_rebuild_flag_cache,
-// waveform_cache.cpp: the selection and the focus are its fingerprint's
-// fp_selection_hash, and its tail damages each stem that left or arrived,
-// at the stem's own place, and the lead-in ring's four sides where they
-// stood and where they stand) — THE MUTATORS DECLARE NO RECT OF THEIR OWN,
-// and a change that moves no stem and no ring declares nothing. THE TOP
-// STRIP IS NOT DAMAGED HERE: NOTHING PAINTED IN ITS ROWS
-// READS THE SELECTION — a cue's chip and label are the same selected or not
-// (resolve_flag_face: the selection is the stem's alone), the stem's head
-// on the lane's last row and the frame's line is inside the stem's own
-// rect, the ring is the canvas's, and every key, whatever it asks, is the
-// KEYS section's, published at the tick (ui_snapshot.cpp's write_keys: no
-// canvas damage) — AND NO CALLER LEANS ON SUCH A DAMAGE for a change
+// STEMS AND THE FLAGS' LOOK: the stem is the selection's and the selected
+// flag wears the selected look (2026-11-05, 2026-12-03; render.h's THE
+// STATES; MarkerStem published per selected flag, enabled or disabled, by
+// the flag cache's rebuild), so a select takes the stem and the look off
+// the old members and stands them on the new. A SELECTION CHANGE'S WHOLE
+// DAMAGE IS THE FLAG CACHE REBUILD'S (architect 2026-11-16, the beats;
+// maybe_rebuild_flag_cache, waveform_cache.cpp: the selection and the focus
+// are its fingerprint's fp_selection_hash, and its tail damages each flag
+// whose look changed, at its own box, each stem that left, arrived or
+// changed its tone, at the stem's own place, and the lead-in ring's four
+// sides where they stood and where they stand) — THE MUTATORS DECLARE NO
+// RECT OF THEIR OWN, and a change that moves no flag, no stem and no ring
+// declares nothing. Nothing else painted reads the selection: the ring is
+// the canvas's, and every key, whatever it asks, is the KEYS section's,
+// published at the tick (ui_snapshot.cpp's write_keys: no canvas damage) —
+// AND NO CALLER LEANS ON A DAMAGE OF THE MUTATORS' for a change
 // of its own (every call site of the six publishing mutators):
 // clear_selection, collapse_to_focused and repair_last_selected
 // publish nothing where the selection already stands as asked, so no site
@@ -133,7 +132,7 @@ void Selection::damage_overlay_on_subject_change(
 // "no plate yet" exists only under the open's presentation hold, whose
 // release presents the whole window. A
 // rebuild left to the tick would let a select that lands the playhead in the
-// same event (land_playhead_on_marker, the chip tap's road) damage a frame
+// same event (land_playhead_on_marker, the flag tap's road) damage a frame
 // that could paint BEFORE the tick: the playhead's line on the newly
 // selected marker with the old stems still standing, the new stem a frame
 // late — the blink. So this runs the rebuild IN THE SAME EVENT

@@ -15,15 +15,16 @@
 // from a file. Cool Edit Pro 2.1 (architect 2026-11-01: "We keep the canvas
 // grammar" — "We've taken the design, the layout from CoolEdit, and I think
 // that's enough") keeps THE CANVAS GRAMMAR — the ruler, the
-// marker lane, the cues, the playhead and their lengths (program_spec.h) —
-// and gives no color.
+// marker lane, the playhead and their lengths (program_spec.h) — and gives
+// no color.
 //
 // GuiPalette (render.h) holds the canvas column's tones in one struct — THE
-// LANE'S AND THE LABELS' first (the body tone, the labels' two inks, the
-// ruler's dots and digits, the lane's ground, the score's pane; materials.h's
-// head), THE PROGRAM'S after them (the canvas, the markers' chips,
-// hovers and stem, the playhead's head and stem, the hover line, the
-// scanner, the sweep highlight, the trim's scrim), and the erase's `face` —
+// LANE'S first (the body tone, the ruler's dots and digits, the lane's
+// ground, the score's pane; materials.h's head), THE PROGRAM'S after them
+// (the canvas, the markers' flags in their three looks — each its fill, its
+// hover and its text, a stem wearing its flag's fill — the lead-in ring,
+// the playhead's head and stem, the hover line, the scanner, the sweep
+// highlight, the trim's scrim), and the erase's `face` —
 // so every painter
 // reads palette(). (The keys', the rows' and the pages' colors are the
 // Material chrome's own, architect 2026-11-29.)
@@ -31,11 +32,10 @@
 // A ROLE STANDS IFF A PAINTER READS IT (the plate's ink is no
 // GuiColor at all — the plate takes the row's word, waveform_plate_ink,
 // render.h). TWO ROLES MAY SHARE A TONE: a role is what it paints, not its
-// value (the canvas's grounds are colorSurface). THE INERT MARKER (architect
-// 2026-10-10: "The arrow needs to be legible for me, but the text doesn't …
-// since it's disabled, it's inert"): its chip `inactive_cue`, its label and
-// strike bar the dim print `text_dim` (render.cpp's cue_label_ink,
-// resolve_flag_face's table). THE BYTES ARE sRGB, the window receiving them
+// value (the canvas's grounds are colorSurface). THE DISABLED MARKER
+// (architect 2026-12-03): its flag `flag_disabled_fill`, its label and
+// strike bar `flag_disabled_text`, Material's disabled state
+// (resolve_flag_face's table, render.cpp). THE BYTES ARE sRGB, the window receiving them
 // as they stand (render.h's palette block).
 
 // THE FILL TABLE — THE ONE ENUMERATION of the palette's members, in
@@ -50,21 +50,27 @@ struct GuiPaletteFill {
     uint32_t GuiThemeTones::* tone;
 };
 inline constexpr GuiPaletteFill kGuiPaletteFill[] = {
-    // THE LANE AND THE LABELS.
+    // THE LANE.
     {&GuiPalette::body_face,       &GuiThemeTones::body_face},
-    {&GuiPalette::sidebar_text,    &GuiThemeTones::sidebar_text},
-    {&GuiPalette::text_dim,        &GuiThemeTones::text_dim},
     {&GuiPalette::ruler_dot,       &GuiThemeTones::ruler_dot},
     {&GuiPalette::ruler_text,      &GuiThemeTones::ruler_text},
     {&GuiPalette::lane_face,       &GuiThemeTones::lane_face},
     {&GuiPalette::score_pane_face, &GuiThemeTones::score_pane_face},
     // THE PROGRAM.
     {&GuiPalette::waveform_canvas, &GuiThemeTones::waveform_canvas},
-    {&GuiPalette::cue_fill,        &GuiThemeTones::cue_fill},
-    {&GuiPalette::cue_hover,       &GuiThemeTones::cue_hover},
-    {&GuiPalette::cue_outline,     &GuiThemeTones::cue_outline},
-    {&GuiPalette::inactive_cue,    &GuiThemeTones::inactive_cue},
-    {&GuiPalette::inactive_cue_hover, &GuiThemeTones::inactive_cue_hover},
+    {&GuiPalette::flag_fill,       &GuiThemeTones::flag_fill},
+    {&GuiPalette::flag_hover,      &GuiThemeTones::flag_hover},
+    {&GuiPalette::flag_text,       &GuiThemeTones::flag_text},
+    {&GuiPalette::flag_text_inert, &GuiThemeTones::flag_text_inert},
+    {&GuiPalette::flag_selected_fill,  &GuiThemeTones::flag_selected_fill},
+    {&GuiPalette::flag_selected_hover, &GuiThemeTones::flag_selected_hover},
+    {&GuiPalette::flag_selected_text,  &GuiThemeTones::flag_selected_text},
+    {&GuiPalette::flag_selected_text_inert,
+     &GuiThemeTones::flag_selected_text_inert},
+    {&GuiPalette::flag_disabled_fill,  &GuiThemeTones::flag_disabled_fill},
+    {&GuiPalette::flag_disabled_hover, &GuiThemeTones::flag_disabled_hover},
+    {&GuiPalette::flag_disabled_text,  &GuiThemeTones::flag_disabled_text},
+    {&GuiPalette::lead_in_ring,    &GuiThemeTones::lead_in_ring},
     {&GuiPalette::playhead_head,   &GuiThemeTones::playhead_head},
     {&GuiPalette::playhead_line,   &GuiThemeTones::playhead_line},
     {&GuiPalette::hover_line,      &GuiThemeTones::hover_line},

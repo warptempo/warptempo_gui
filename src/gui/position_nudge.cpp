@@ -279,7 +279,7 @@ void finish_position_nudge(
         viewport.hold_subject_column_after_nudge(prior_subject_x);
     // THE FLAG CACHE REBUILT IN THE SAME EVENT (architect 2026-11-04,
     // paint_marker_stems' ONE-STATE RULE): (e) moved the cursor onto the
-    // nudged marker's new frame, so the chip and the selected marker's stem
+    // nudged marker's new frame, so the flag and the selected marker's stem
     // are laid out from the committed store before any frame paints — else
     // a frame served before the tick's rebuild shows the line and the stem
     // a step apart for a frame at every press.

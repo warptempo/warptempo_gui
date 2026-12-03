@@ -201,7 +201,7 @@ GuiLineBoxU gui_font_line_box_u(const GuiFont& f);
 // be shown as a strike through … They become one"), STOCK ANDROID'S
 // STRIKE-THROUGH (architect 2026-11-29: stock wins wherever stock has a
 // default): the rows of the bar a struck marker label wears through its
-// run (show_cue_label, render.cpp, the one painter), relative to the run's
+// run (show_flag_label, render.cpp, the one painter), relative to the run's
 // baseline — [baseline + dy, baseline + dy + h), REAL EDGES (architect
 // 2026-11-15, the no-grid arc: nothing rounded between the em and the bar;
 // the painter lays it at exact coverage). THE BAND IS THE EM'S ALONE, as

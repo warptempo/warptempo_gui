@@ -62,7 +62,7 @@
 // sink appends each primitive to the frame's GuiCanvasDrawList in paint
 // order, every word argb32_opaque_word(color) — the word a
 // cairo source stores for that opaque color (an authored color's channels are
-// n/255, and cairo stores the byte n; cue_fill_pixel, cool_edit_paint.cpp,
+// n/255, and cairo stores the byte n; color_word, cool_edit_paint.cpp,
 // spells the identity), so a canvas record and a lane pixel of the same
 // color carry the same bytes — the plate's word its published ink's.
 // The platform draws the list under a scissor to the list's clip

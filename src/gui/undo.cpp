@@ -1007,10 +1007,9 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
                                                 app.playhead_cursor_sample,
                                                 LandingKind::Restore);
                 }
-                // The restored singleton needs no cue work here: its chip
-                // keeps its fill (selection moves the stem alone) and the
+                // The restored singleton needs no flag work here: the
                 // top-strip / full-waveform invalidates below repaint the
-                // lane. Its stem, which
+                // lane, its look with it. Its stem, which
                 // stands on every selected marker, enabled or disabled, needs
                 // none either:
                 // the restore's sync kick below rebuilds the flag cache

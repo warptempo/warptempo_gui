@@ -5,6 +5,7 @@
 #include "waveform_gain.h"    // WaveformGainCurve, the waveform picture's gain
 #include "gui_font.h"         // GuiFont, the face owner's face at a scale
 #include "program_spec.h"     // the records of where the program's lengths went
+#include "coverage_stamp.h"   // RoundBoxRadii, a flag's corners (FlagHitRect)
 #include "gui_theme.h"        // GuiThemeTones, the canvas's row of tones (install_palette, the word readers)
 
 #include <algorithm>
@@ -150,8 +151,8 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 //
 // THE SURFACE'S COLORS ARE THE PALETTE'S TONES AND NOTHING ELSE (architect
 // 2026-10-04; the split 2026-10-07): THE PALETTE holds every color the
-// canvas column draws (the lanes' tones, the waveform's canvas, the
-// markers' chips and stem, the playhead, the
+// canvas column draws (the lane's tones, the waveform's canvas, the
+// markers' flags and stems, the lead-in ring, the playhead, the
 // scanner, the sweep highlight and the trim's scrim) — ONE PALETTE, its
 // tones the canvas's
 // row (GuiThemeTones, gui_theme.h), made at the launch from the theme's
@@ -163,12 +164,12 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 // (architect 2026-10-04). Every steady tone is a word of the row, a
 // composite (a state layer over a tone) made there by the row's one rule.
 // The standing mixes at paint time are between the row's words alone — a
-// fading marker chip's tone between its rest and hover (StampTone,
-// materials.h) — and the two tints over what stands under them, the sweep
+// fading marker flag's fill (and its stem's) between its rest and hover
+// (StampTone, materials.h) — and the two tints over what stands under them, the sweep
 // highlight's state layer (paint_sweep_highlight) and the trim's scrim
 // (paint_trim_scrim).
 // EVERY COLOR A PAINTER HANDS CAIRO is one of GuiPalette's fields through
-// the one accessor palette() (the text tones, the lane's tones — its
+// the one accessor palette() (the flags' tones, the lane's tones — its
 // ground, the ruler's digits and dots — and the score's pane).
 // EVERY MARK PLACED BY TIME stands at exact
 // coverage (THE COVERAGE STAMP, cool_edit_paint.h), and THE WAVEFORM
@@ -199,20 +200,21 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 //                 ink is no palette field, the plate taking the row's word,
 //                 waveform_plate_ink) — no line of its own on it (render.h's
 //                 NO HORIZONTAL LINE ON THE WAVEFORM);
-//                 THE MARKER'S CHIP (architect 2026-11-04; 2026-11-05) —
-//                 `cue_fill` every enabled fill (the accent, 2026-11-13) —
-//                 NO OUTLINE (2026-11-19) — `cue_outline` the selected
-//                 marker's stem and the lead-in ring — warp and phase reset
-//                 alike (the strike, the warp column's alone, is the
-//                 invalid mark, THE MARKER LANE below); the disabled cue's
-//                 `inactive_cue`, its chip's fill alone; the playhead's two
-//                 tones, `playhead_head` — its triangle in the ruler — and
-//                 `playhead_line` — its stem's one static tone in the
-//                 canvas (2026-11-21; THE PLAYHEAD, below); THE WAVEFORM'S
-//                 HOVER's three (2026-11-21) — `hover_line` the waveform's
-//                 hover line and its triangle in the ruler, `cue_hover` and
-//                 `inactive_cue_hover` a hovered chip, enabled and disabled
-//                 (a label keeps its ink under the pen); the `scanner` —
+//                 THE MARKER'S FLAG (architect 2026-12-03) — its three
+//                 looks, each a fill, a hovered fill and a text
+//                 (`flag_fill`, `flag_hover`, `flag_text` and an inert
+//                 segment's `flag_text_inert`; `flag_selected_*`;
+//                 `flag_disabled_*`), A SELECTED FLAG'S STEM IN ITS FLAG'S
+//                 FILL — warp and phase reset alike (the strike, the warp
+//                 column's alone, is the invalid mark, THE MARKER LANE
+//                 below); `lead_in_ring` the phase-reset lead-in ring; the
+//                 playhead's two tones, `playhead_head` — its triangle in
+//                 the ruler — and `playhead_line` — its stem's one static
+//                 tone in the canvas (2026-11-21; THE PLAYHEAD, below); THE
+//                 WAVEFORM'S HOVER (2026-11-21) — `hover_line` the waveform's
+//                 hover line and its triangle in the ruler (a flag's own
+//                 hover its look's hovered fill; a label keeps its ink under
+//                 the pen); the `scanner` —
 //                 the playback line AND THE ZOOM ANCHOR'S STEM, the stems
 //                 that belong to the controls (architect 2026-10-09); and
 //                 `sweep_highlight`, the sweep's pressed state layer
@@ -225,9 +227,6 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 // edge; THE WELL'S COLUMNS): its two channels' bands meet with no line
 // between them (NO HORIZONTAL LINE ON THE WAVEFORM, below), its edges the
 // surface's columns.
-//
-// A CUE'S inert label is the dim print `text_dim` (render.cpp's
-// cue_label_ink; the marker-lane paragraph). Nothing else dims.
 
 // -- THE CHOKEPOINTS ----------------------------------------------------------
 //
@@ -258,8 +257,6 @@ struct GuiPalette {
     // THE LANES' AND THE LABELS' TONES (materials.h's head owns each rule;
     // their roles the row's, gui_theme.h).
     GuiColor body_face;       // THE BODY TONE (`face` below is this tone)
-    GuiColor sidebar_text;    // the marker labels' ink
-    GuiColor text_dim;        // a disabled marker's label
     GuiColor ruler_dot;       // the ruler's dots
     GuiColor ruler_text;      // the ruler's digits
     GuiColor lane_face;       // THE LANE'S GROUND, both its strips
@@ -268,11 +265,21 @@ struct GuiPalette {
     // plate's ink is no field: the plate takes the row's word
     // (waveform_plate_ink below).
     GuiColor waveform_canvas;
-    GuiColor cue_fill;
-    GuiColor cue_hover;
-    GuiColor cue_outline;
-    GuiColor inactive_cue;
-    GuiColor inactive_cue_hover;
+    // THE MARKER'S FLAG, its three looks (render.cpp's resolve_flag_face):
+    // each look's fill, its hovered fill and its text (an inert segment's
+    // text beside the plain and the selected).
+    GuiColor flag_fill;
+    GuiColor flag_hover;
+    GuiColor flag_text;
+    GuiColor flag_text_inert;
+    GuiColor flag_selected_fill;
+    GuiColor flag_selected_hover;
+    GuiColor flag_selected_text;
+    GuiColor flag_selected_text_inert;
+    GuiColor flag_disabled_fill;
+    GuiColor flag_disabled_hover;
+    GuiColor flag_disabled_text;
+    GuiColor lead_in_ring;    // the phase-reset lead-in ring
     GuiColor playhead_head;
     GuiColor playhead_line;
     GuiColor hover_line;
@@ -366,21 +373,22 @@ uint64_t palette_generation();
 // Nothing of the ruler stands on the lane's foot.
 
 // THE PLAYHEAD IS COOL EDIT'S CURSOR (architect 2026-10-09):
-// ITS HEAD the cue's chip, THE SAME DRAWING (architect 2026-11-04,
-// "4 accept overlap") — A SMOOTH-EDGED TRIANGLE AT THE PLAYHEAD'S EXACT
+// ITS HEAD THE RULER HEADS' TRIANGLE (architect 2026-11-04, "4 accept
+// overlap") — A SMOOTH-EDGED TRIANGLE AT THE PLAYHEAD'S EXACT
 // PLACE, its apex on the line's center (architect 2026-11-14;
-// cool_edit_paint.h's THE CUE'S CHIP, the lengths the cue block's below),
+// cool_edit_paint.h's THE RULER HEADS' TRIANGLE, its lengths render.h's
+// block of that name below),
 // NO OUTLINE (2026-11-19; 16 x 8 at 200 %), the whole triangle
 // THE PALETTE'S `playhead_head` (THE PLAYHEAD WEARS ITS TWO COLORS,
 // below), NO SHADOW
-// (2026-11-02), ON THE RULER STRIP'S LAST cue_chip_h_px DEVICE ROWS, its
+// (2026-11-02), ON THE RULER STRIP'S LAST head_triangle_h_px DEVICE ROWS, its
 // apex on the bottom edge of the strip's foot row, over the digits and the
 // dots — it covers what stands
 // under it (2026-10-09 ~21:00), the digits included where it stands under a
 // label (ACCEPTED, architect 2026-11-04: "timestamp not really important
 // for fine tune, just ballpark") (paint_ruler_row; its painted reach the
-// cull's and the move's damage box's, cue_chip_paint_reach_px, its hit the
-// chip's hit extent); IN THE
+// cull's and the move's damage box's, head_paint_reach_px, its hit the
+// triangle's hit extent); IN THE
 // CANVAS A SOLID LINE, 4 U (waveform_line_px, architect 2026-12-03), AT
 // ITS FRAME'S EXACT PLACE (architect 2026-11-04; the exact place architect
 // 2026-11-14, waveform_line_span;
@@ -393,9 +401,8 @@ uint64_t palette_generation();
 // line; render_playhead; paint_playheads); nothing of it is
 // damaged at rest. Across the flags' strip it draws nothing. IT MAY STAND
 // ON A MARKER — NO SNAP, NO AVOIDANCE
-// (architect 2026-10-09): the head and a cue's chip stand in different
-// strips, and ON A SELECTED MARKER, enabled or disabled, the marker's
-// `cue_outline` stem
+// (architect 2026-10-09): the head and a marker's flag stand in different
+// strips, and ON A SELECTED MARKER, enabled or disabled, the marker's stem
 // stands in the line's place (the paint order playhead, stems, scanner; THE
 // MARKER LANE's selection stem, below; the line under a stem on its own
 // exact place is not drawn, paint_playheads' THE COINCIDENT LINES), so the
@@ -403,13 +410,13 @@ uint64_t palette_generation();
 // playhead; on
 // any other marker the line shows as it stands.
 // THE HEAD IS GRABBED AND DRAGGED, as Cool Edit's is (architect 2026-10-09
-// ~17:40): its HIT is the head at its exact place, the chip's hit extent
-// (cue_chip_hit_left_px, cut to the waveform's columns) over its device
+// ~17:40): its HIT is the head at its exact place, the triangle's hit extent
+// (head_hit_left_px, cut to the waveform's columns) over its device
 // rows of the ruler strip's, real edges tested with the pointer's real place
 // (architect 2026-11-15, the no-grid arc), the painted head within a px
 // of it and no box beyond — published by paint_ruler_row
 // (AppState::playhead_head_hit) and read by point_on_playhead_head
-// (input_pointer.cpp), a cue over the head keeping the press; a plain press
+// (input_pointer.cpp), a flag ranking first; a plain press
 // there drags the playhead, every motion past the slop the ruler's
 // placement act at the pointer's place (ScrollDragState::head_drag).
 // THE HEAD HAS NO HOVER (architect 2026-11-21, of a lit triangle: "very
@@ -425,7 +432,7 @@ uint64_t palette_generation();
 // the same color as the stem", architect 2026-11-21), and `playhead_line`
 // its line, both colorOnSurface (gui_theme.h); neither is
 // lent to a marker (the selection is the
-// chip's, THE MARKER LANE below). THE STEMS THAT BELONG TO THE
+// flag's, THE MARKER LANE below). THE STEMS THAT BELONG TO THE
 // CONTROLS ARE ONE TONE, `scanner` (architect 2026-10-09: "the zoom
 // stem and the scanner are both white, which unifies them: the non-playhead
 // stems that are related to the controls should be white, and then the
@@ -438,178 +445,126 @@ uint64_t palette_generation();
 // place; both colorOnSurface, the role that reads on a light and a dark
 // ground alike (gui_theme.h).
 
-// -- THE MARKER LANE: COOL EDIT'S CUES ---------------------------------------------
+// -- THE MARKER LANE: A MARKER IS A FLAG ------------------------------------------
 //
-// THE FLAG IS COOL EDIT'S CUE (architect 2026-10-09; the lengths program_spec.h's,
-// the drawing render_flag_boxes_impl's): IN THE FLAGS' STRIP, the lane's
-// foot, on the lane's FLAT `lane_face` (materials.h), THE CUE'S ROWS its last
-// 16 U (cue_fill_h_px; the strip's rows above them empty lane),
-// THE CHIP — COOL EDIT'S TRIANGLE, NO OUTLINE (architect 2026-11-19: "the
-// smaller version without the outline"), A SMOOTH-EDGED TRIANGLE AT THE
-// MARKER'S EXACT PLACE (architect 2026-11-14: "I think the chips should
-// also go anti-aliased";
-// cool_edit_paint.h's THE CUE'S CHIP owns the drawing, the cue block below
-// its lengths: its rows scaled, cue_triangle_rows, 4 U, 8 at 200 %, 4 at
-// 100 %; Cool Edit's own 9 by 5): the triangle of the nominal rows (16 x 8
-// at 200 %), on the lane's last rows, its apex ON THE STEM'S CENTER on the
-// bottom edge of the lane's last row, directly above the canvas, NO SHADOW
-// (2026-11-02);
-// THE LABEL — the marker's one label, in `sidebar_text` (colorOnSurface; an
-// inert label `text_dim`; architect 2026-11-19; resolve_flag_face's
-// table), NO SHADOW (2026-11-02), in
-// THE LABEL FACE, GuiFace::Label, the system's face at Material's Label
-// Medium (gui_font.h's kGuiFaceRoles), starting the chip's reach
-// right and a gap of 5 U
-// right of the mark (cue_label_lead_px: 9 U, 18 device px at 200 %) —
-// STANDING WITH ITS MARK EXACTLY, its pen the cue's exact place plus that
-// lead, a real x (architect 2026-11-15, the no-grid arc: "looks better
-// because it just feels more cohesive now. The whole thing is just one
-// unit"; show_cue_label's head, paint_cues) — ON
-// THE CUES' ONE BASELINE
-// (cue_baseline_px, the line-box rule at cue_fill_h_px: the face's own line
-// box centered in the cue's 16 U rows) —
-// `show_cue_label`,
-// render.cpp,
-// the one painter of every label look on the face; and THE STEM, ON EVERY
-// SELECTED MARKER, ENABLED OR DISABLED (architect 2026-11-11)
-// — a SOLID 4-U LINE in the `cue_outline` (waveform_line_px, architect
-// 2026-12-03), centered on
-// the marker's frame at its exact place (architect 2026-11-14, the
-// line rule at waveform_line_span),
-// FROM THE CHIP'S APEX, THE LANE'S FOOT AND THE CANVAS'S TOP EDGE, down
-// the canvas's whole height (waveform_line_px; paint_marker_stems;
-// architect 2026-11-04, "3 yes"): THE SELECTION STEM (architect
-// 2026-11-05). NO OTHER STEM (any other "dropped, along with the rest of
-// cool edit stuff except a few details like the triangle playhead"). No box
-// round the label.
+// A MARKER IS A FLAG (architect 2026-12-03, on the full-page mocks; its
+// lengths render.h's A MARKER IS A FLAG block below, its one painter
+// paint_cues and its table resolve_flag_face, render.cpp): IN THE FLAGS'
+// STRIP, the lane's foot, on the lane's flat `lane_face` (materials.h), ONE
+// ROUND BOX the strip's rows whole — its bottom the lane's foot, its LEFT
+// EDGE THE MARKER'S EXACT PLACE LESS HALF THE STEM, its bottom-left corner
+// SQUARE ON THE MARKER'S PLACE and the other three round — the marker's
+// label inside it (THE LABEL FACE, GuiFace::Label, the system's face at
+// Material's Label Medium, gui_font.h's kGuiFaceRoles), its pens the
+// pad inside the flag's left edge, ON THE FLAGS' ONE BASELINE
+// (flag_baseline_px, the line-box rule in the 28 U) — STANDING WITH ITS
+// MARK EXACTLY, the flag and its label the marker's exact place plus real
+// offsets (architect 2026-11-15, the no-grid arc: "looks better because it
+// just feels more cohesive now. The whole thing is just one unit"), NO
+// SHADOW (2026-11-02), and THE STEM, ON EVERY SELECTED MARKER, ENABLED OR
+// DISABLED (architect 2026-11-11) — a SOLID 4-U LINE (waveform_line_px,
+// architect 2026-12-03) IN ITS FLAG'S FILL AS PAINTED (architect 2026-12-03:
+// "Markers should always have the same color stem as their head"), centered
+// on the marker's frame at its exact place (architect 2026-11-14, the line
+// rule at waveform_line_span), its left edge the flag's, FROM THE FLAG'S
+// FOOT, THE LANE'S FOOT AND THE CANVAS'S TOP EDGE, down the canvas's whole
+// height (paint_marker_stems): THE SELECTION STEM (architect 2026-11-05).
+// NO OTHER STEM.
 //
-// THE CHIP CARRIES THE SELECTION, THE PLAYHEAD THE FOCUS (architect
-// 2026-11-04: "we don't use ableton's rect above a marker and could
-// therefore allow the triangle chip to stand for selection/focus";
-// 2026-11-05, "only 1 playhead onscreen ever"): EVERY ENABLED CHIP'S FILL
-// the palette's `cue_fill`, THE ACCENT (colorPrimary, gui_theme.h; architect
-// 2026-11-13: "we revert the rule so that markers get accent color instead
-// of icon glyph color"; 2026-11-01: "one color for all markers" — every
-// cue, the history's added and changed items and a struck marker's
-// included), NO OUTLINE (2026-11-19: the bare triangle of the nominal rows,
-// the cue block below), and THE SELECTED marker's mark THE STEM in the
-// `cue_outline`. The focused member has no paint of its own: every click
-// and toggle lands the playhead on it (land_playhead_on_marker), and the
-// playhead is its mark.
-// WARP AND PHASE RESET WEAR THE SAME CUE:
-// the kind reads from the view that lists it — the lane paints the active
-// column's markers alone, the Warp and Phase Reset views — and from its
-// label (his one-label rule). THE STRIKE IS THE INVALID INDICATOR (architect 2026-10-26 ~15:10:
-// "It's very odd having anything but red mean invalid. So I think what we
-// should do is have coincident markers be shown as a strike through, which
-// is actually effective because that's what happens to them. They become
-// one. Very easy to see. So just the strike through on the text"): a
-// coincident WARP
-// marker (the same frame or under one millisecond from a neighbor, disabled
-// rows counted, the parser's runs — warp_frame_map_view.h's red-flag set,
+// THE FLAG CARRIES THE SELECTION, THE PLAYHEAD THE FOCUS (architect
+// 2026-11-04 / 2026-11-05, "only 1 playhead onscreen ever"; 2026-12-03, the
+// selection Material's filled toggle): an unselected flag in the
+// surface-container role, its text on-surface-variant, its three corners
+// fully round; A SELECTED ONE in primary, its text on-primary, ITS THREE
+// ROUND CORNERS SQUARED to the toggle's selected shape, PLUS ITS STEM. The
+// focused member has no paint of its own: every click and toggle lands the
+// playhead on it (land_playhead_on_marker), and the playhead is its mark.
+// WARP AND PHASE RESET WEAR THE SAME FLAG: the kind reads from the view that
+// lists it — the lane paints the active column's markers alone, the Warp
+// and Phase Reset views — and from its label (his one-label rule). THE
+// STRIKE IS THE INVALID INDICATOR (architect 2026-10-26 ~15:10: "It's very
+// odd having anything but red mean invalid. So I think what we should do is
+// have coincident markers be shown as a strike through, which is actually
+// effective because that's what happens to them. They become one. Very easy
+// to see. So just the strike through on the text"): a coincident WARP marker
+// (the same frame or under one millisecond from a neighbor, disabled rows
+// counted, the parser's runs — warp_frame_map_view.h's red-flag set,
 // architect 2026-11-17; a phase reset is never struck, anything goes on its
-// column)
-// wears the plain cue with its label STRUCK (show_cue_label's bar, stock
-// Android's strike-through band, gui_font_strike_band). THE TABLE —
-// which fill, which
-// stem, which label, which strike, AND WHAT EACH WEARS UNDER THE HOVERING
-// PEN (its two hover pairs: a cue a tap would act on lights its chip over
-// 80 ms, a disabled one in its own pair, the label keeping its ink;
-// architect 2026-11-21; the gate, the fade, the key and the damage
-// AppState::FaceFades' THE MARKER'S FACE) — is resolve_flag_face's
-// head (render.cpp), the one resolver every cue goes through.
+// column) LOOKS LIKE ANY OTHER BUT FOR ITS LABEL STRUCK (show_flag_label's
+// bar, stock Android's strike-through band, gui_font_strike_band). THE
+// TABLE — which look, which stem, which strike, AND WHAT EACH WEARS UNDER
+// THE HOVERING PEN (its look's hovered fill on the whole flag and its stem,
+// the label keeping its ink; the gate, the fade, the key and the damage
+// AppState::FaceFades' THE MARKER'S FACE) — is resolve_flag_face's head
+// (render.cpp), the one resolver every flag goes through.
 //
 // THE LABEL'S SEGMENTS: the marker's payload label, then — while grid
 // iterations paint them — its LOWER and UPPER bound cells, each a segment of
 // the same label standing the segment gap past the one before it (a
-// history item paints the payload segment alone, its one label, 2026-11-11),
-// every segment's text the label face on the lane's baseline.
+// history item paints its one or two texts, 2026-11-11), every segment's
+// text the label face on the flags' baseline.
 //
-// THE OVERLAP RULE: LATER WINS BY OCCLUSION, NEVER BY CUTTING (architect
-// 2026-10-10, on two near-coincident phase resets: "why not go simpler —
-// later always wins?", and "a long
-// flag before a short one should continue after the short one ends"). The
-// labels paint LEFT TO RIGHT, each OWNING AN OPAQUE BOX of the lane's own
-// `lane_face` from ITS OWN
-// CHIP'S LEFT HIT EDGE (the cue's exact place less cue_chip_hit_left_px) to
-// one fill pad past its last segment's text, on THE CUE'S WHOLE ROWS
-// (cue_fill_h_px; the press target's rows, so the label is one geometry at
-// rest and selected, 2026-10-09 ~21:00), so
-// a later cue hides an earlier label's text only across its own
-// chip-to-end extent and an earlier long label's text resumes past a
-// short later one — THE BOX'S EDGES REAL, the earlier text cut on them at
-// exact coverage, and the box itself never painted (the lane under the
-// cues is already its color; paint_cues, render.cpp; architect 2026-11-15,
-// the no-grid arc). Then the chips paint LEFT TO
-// RIGHT over every label, each at its mark's exact place, so a right chip
-// stands over its left neighbour's text and chip, its edge soft. The press follows the picture (topmost_flag_rect, app_state.cpp):
-// the rightmost chip, then the rightmost label box, under the point.
+// THE CROWDING (architect 2026-12-03: "not a problem. The zoom in makes it
+// so that that's never an issue"): the flags are laid LEFT TO RIGHT, and a
+// flag whose box would run into the next marker's flag ENDS the connected
+// button group's space short of it, its two right corners the group's inner
+// corner, its label shortened with the truncation marker and then gone; at
+// the tightest it is a STUB the stem's width, and a coincident pair's first
+// member is a stub under the second's flag, which paints over it (lay_flags
+// and lay_flag_label, render.cpp, the rule's statements). So FLAGS DO NOT
+// OVERLAP but for that stub, and a flag simply paints over it. The press
+// follows the picture (topmost_flag_rect, app_state.cpp): the flag on top
+// under the point, the rightmost.
 //
 // THE STATES (resolve_flag_face, render.cpp, the one table: the disabled
-// axis picks the chip's fill and the label's ink, the selection alone the
-// stem — the two never cross (architect 2026-11-11); the strike
-// rides every row):
-//   UNSELECTED  the `cue_fill` fill alone, no outline,
-//             the label in `sidebar_text`, hovered or not
-//             (cue_label_ink, render.cpp); no stem,
-//             the playhead on it or not (architect 2026-11-05);
-//   SELECTED  a member of the selection set, enabled or disabled: its own
-//             chip as at rest (the `cue_fill` fill, or the disabled grey), and A SOLID
-//             4-U `cue_outline` STEM at its exact place, under the
-//             chip's apex, FROM THE CHIP'S APEX, THE LANE'S FOOT,
-//             TO THE CANVAS'S LAST ROW (2026-11-04: no gap under
-//             the apex), whether or not the playhead stands on it (architect
-//             2026-11-05; MarkerStem, paint_marker_stems — THE RESOLVER
-//             NEVER SEES THE PLAYHEAD). THE STEM STANDS IN THE PLAYHEAD'S
-//             LINE'S PLACE (the paint order playhead, stems, scanner): both
-//             are 4 U on one exact place, so the line under the stem is
-//             not drawn (paint_playheads' THE COINCIDENT LINES, architect
-//             2026-11-14); while the playhead rests on a selected marker
-//             the dark stem is what shows and the ruler's head marks the
-//             playhead.
-//             THE LABEL CHANGES NOTHING: it paints as at rest, no fill, its
-//             box the resting one. THE PRESS TARGET STAYS
-//             THE CUE'S WHOLE ROWS (architect 2026-10-09 ~21:00, "the text box
-//             should take up the whole marker lane … right now it's too
-//             small to click"): the box is geometry, not paint (an open
-//             editor is the chrome's: EDITING, below). A history item is
-//             one cue and stands one
+// axis picks the look's tones, the selection the shape and the stem; the
+// strike rides every row):
+//   UNSELECTED  the plain look, fully round, no stem, the playhead on it or
+//             not (architect 2026-11-05);
+//   SELECTED  a member of the selection set, enabled or disabled: the
+//             selected look (a disabled one keeps the disabled tones),
+//             squared, AND A SOLID 4-U STEM IN ITS FLAG'S FILL at its exact
+//             place, from the flag's foot TO THE CANVAS'S LAST ROW, whether
+//             or not the playhead stands on it (architect 2026-11-05;
+//             MarkerStem, paint_marker_stems — THE RESOLVER NEVER SEES THE
+//             PLAYHEAD). THE STEM STANDS IN THE PLAYHEAD'S LINE'S PLACE (the
+//             paint order playhead, stems, scanner): both are 4 U on one
+//             exact place, so the line under the stem is not drawn
+//             (paint_playheads' THE COINCIDENT LINES, architect 2026-11-14);
+//             while the playhead rests on a selected marker the stem is what
+//             shows and the ruler's head marks the playhead. THE WHOLE FLAG
+//             AS PAINTED IS ITS MARKER'S PRESS (architect 2026-12-03), at
+//             rest and selected alike (an open editor is the chrome's:
+//             EDITING, below). A history item is one flag and stands one
 //             stem the same way (render_history_diff_flags);
 //   STRUCK    the red-flag class (warp_red_flag_set_cached and its
 //             phase-reset twin — the coincident run, a warp label ref
 //             the render falls back from, and the definitions of a label
 //             two live definitions hold, 2026-10-29): its label STRUCK —
-//             the bar part of the text, in its ink, in every look (the
-//             inactive label's too). IN THE HISTORY VIEW THE STRIKE MEANS
-//             THE TEXT CHANGED and THE DISABLED STYLE MEANS REMOVED
-//             (architect 2026-11-11; render_history_diff_flags
-//             and resolve_flag_face's history rows own them);
-//   DISABLED  A SOLID CHIP (architect 2026-11-05, "disabled marker
-//             gets dim label"; the inert look's reason 2026-10-10, "the
-//             arrow needs to be legible for me, but the text doesn't …
-//             since it's disabled, it's inert"): the `inactive_cue` fill
-//             (colorOutline) alone, no outline, the label inert,
-//             the playhead on it or not; the same inert label on a tie
-//             follower's cells (one look for inert cue text). A disabled
-//             marker is selectable (architect 2026-10-07 ~15:10), and
-//             SELECTED IT STANDS THE SELECTED ROW'S STEM (architect
-//             2026-11-11: "disabled markers also get the dark
-//             stem, same as enabled ones"), the stem the `cue_outline`
-//             whatever the chip's fill, its chip and label unchanged — so a
-//             disable toggle of a selected marker flips the chip's fill and
-//             the label and leaves the stem.
-// A CUE'S HOVER IS ITS CHIP'S (architect 2026-11-21; the label keeps its
-// ink, 2026-11-30): under the hovering pen, where a tap would act on it, the
-// chip goes toward its hover tone over 80 ms and back — resolve_flag_face's
-// table, its two hover pairs; the label and the stem, the selection's, are
-// untouched. A CUE HAS NO
-// PRESS FACE: the press look is the Material chrome's alone,
-// never a marker's; under a contact its hover fades out.
+//             the bar part of the text, in its ink, in every look. IN THE
+//             HISTORY VIEW THE STRIKE MEANS THE TEXT CHANGED and THE
+//             DISABLED LOOK MEANS REMOVED (architect 2026-11-11;
+//             render_history_diff_flags and resolve_flag_face's history rows
+//             own them);
+//   DISABLED  Material's disabled state (architect 2026-12-03: "disabled
+//             markers are inoperable to the engine not the user, so it's
+//             consistent, if perhaps at a stretch"): the flag on-surface at
+//             10 % over the lane's tone, its text on-surface at 38 % over
+//             that fill (gui_theme.h), selected or not; a disabled marker is
+//             selectable (architect 2026-10-07 ~15:10), and SELECTED IT
+//             STANDS SQUARED WITH ITS STEM, the stem its own faint fill
+//             (ACCEPTED, architect 2026-12-03: "disabled markers are not for
+//             precision placement, which is what the stem is for").
+// A FLAG'S HOVER IS MATERIAL'S STATE LAYER (architect 2026-11-21; 2026-12-03):
+// under the hovering pen, where a tap would act on it, the whole flag and
+// its stem go toward its look's hovered fill over 80 ms and back —
+// resolve_flag_face's table; the label keeps its ink. A FLAG HAS NO PRESS
+// FACE in this lane: under a contact its hover fades out.
 //
 // THE PHASE-RESET LEAD-IN RING on the waveform is FOUR SOLID ONE-U LINES in
-// the `cue_outline` (architect 2026-11-04;
-// paint_phase_reset_overlay_ring — the ring and the cue one unit, architect
-// 2026-09-17), EACH AT ITS EXACT PLACE (architect 2026-11-14): its
+// the `lead_in_ring` (colorPrimary; architect 2026-11-04;
+// paint_phase_reset_overlay_ring — the ring and the marker one unit,
+// architect 2026-09-17), EACH AT ITS EXACT PLACE (architect 2026-11-14): its
 // left side centered on the reset's frame, its right side flush inside the
 // seed grain's end, both on the canvas's rows between its top and bottom
 // runs, the runs along the canvas's first and last U of rows, WHATEVER THE
@@ -624,17 +579,18 @@ uint64_t palette_generation();
 // and the refusing owner's sentence stands on the field's own error line
 // (GuiInputHandler::on_ui_command's editor arm).
 //
-// THE HISTORY VIEW'S DIFF FLAGS are cues of their own three kinds, ONE CUE AN
-// ITEM (architect 2026-11-11; HistoryDiffFlag,
-// render_history_diff_flags own the rule): a REMOVED item in the disabled
-// style, its label struck; an ADDED item in the enabled style, plain; a
-// CHANGED item in the enabled style, its older text struck and its newer
-// text plain beside it — each side's label its flag text with the `#` where
-// that line is disabled and no sign (history_diff_label, paint_handler.h;
-// architect 2026-10-26: "those are always hard to see anyways at the font
-// size. A strike through is easier to see"). The view's focus or selection gives the
-// item the live lane's SELECTED row — its stem, its chip and label as at
-// rest.
+// THE HISTORY VIEW'S DIFF FLAGS are flags of their own three kinds, ONE FLAG
+// AN ITEM (architect 2026-11-11, again 2026-12-03: "that's how it works
+// today, and that's how it should work when we implement it";
+// HistoryDiffFlag, render_history_diff_flags own the rule): a REMOVED item
+// in the disabled look, its label struck; an ADDED item in the plain look,
+// plain; a CHANGED item in the plain look, its older text struck and its
+// newer text plain beside it in one flag — each side's label its flag text
+// with the `#` where that line is disabled and no sign (history_diff_label,
+// paint_handler.h; architect 2026-10-26: "those are always hard to see
+// anyways at the font size. A strike through is easier to see"). The view's
+// focus or selection gives the item the SELECTED shape and its stem, the
+// selected tones on an added or changed item.
 
 // -- THE WAVEFORM ------------------------------------------------------------
 //
@@ -683,7 +639,7 @@ uint64_t palette_generation();
 // floored, channel 0 from the canvas's first row and channel 1 directly
 // under it (an odd remainder the canvas's last row, below channel 1, no ink
 // reaching it), with NO INSET above or
-// below — the playhead's head and the cues' triangles stand above the
+// below — the playhead's head and the markers' flags stand above the
 // canvas, so nothing needs one; the stem, the playhead, the lead-in ring and the
 // scanner paint over
 // the ink there as they do everywhere on the canvas. The leveler's headroom
@@ -914,8 +870,7 @@ constexpr int kMinWindowHeightPx = 480;
 // and no line crosses the lane or stands between it and the canvas
 // (architect 2026-12-03; THE CANVAS COLUMN's paragraph above).
 // Everything else keeps scaled_px, AREAS:
-// the lane's strips, the ruler's dots, the flags' triangles and the cue
-// boxes.
+// the lane's strips, the ruler's dots, the heads' triangles and the flags.
 // A LINE PLACED BY TIME IS CENTERED ON ITS EXACT PLACE at each pixel's
 // exact coverage (architect 2026-11-14): on its frame, the pixel boundary
 // (architect 2026-11-06) — the rule's one statement at waveform_line_px
@@ -937,9 +892,8 @@ inline int hairline_px() { return scaled_px(1.0, 1); }
 //              and the dots centered in it, the playhead's head on its
 //              last rows): U 0..19, device rows 0..39.
 //   THE FLAGS' STRIP   the marker lane of the code's names (top_marker_row_area),
-//              28 U (marker_lane_h_px: kMarkerLaneU, the cues on
-//              its last 16 U, cue_fill_h_px): U 20..47, device rows
-//              40..95; the cue's chip its last rows (cue_chip_h_px, 8).
+//              28 U (marker_lane_h_px: kMarkerLaneU, every flag its
+//              rows whole): U 20..47, device rows 40..95.
 //   THE CANVAS the waveform, from U 48 (device row 96) to the surface's
 //              foot.
 // 48 U above the waveform (architect 2026-12-03: "Yes, that's a good use of
@@ -959,7 +913,7 @@ inline int hairline_px() { return scaled_px(1.0, 1); }
 // is the taller — and THE BASELINE IS THE ASCENT UNDER
 // THAT — one whole-U offset through scaled_px, so on the tablet a whole
 // device row. Its readers: the ruler's digits
-// (ruler_baseline_px) and the cues' labels (cue_baseline_px).
+// (ruler_baseline_px) and the flags' labels (flag_baseline_px).
 double line_box_baseline(const GuiFont& font, double box_y, int box_w);
 // THE RULER'S STRIP, kRulerU = 20 U, AN AUTHORED HEIGHT (architect
 // 2026-12-03: the lane's two strips, the ruler's 20 dp on top): 40 device
@@ -1007,14 +961,12 @@ inline int ruler_dot_px() {
 inline int ruler_dot_clear_px() {
     return scaled_px(kRulerDotClearU, 1);
 }
-// THE CUE'S CHIP'S LENGTHS (architect 2026-11-14: the chip and the ruler's
-// head A SMOOTH-EDGED TRIANGLE AT EVERY POSITION, its apex exactly on the
-// mark's exact x — "I think the chips should also go anti-aliased", "Agree
-// on both."; the drawing and its rule at cool_edit_paint.h's THE CUE'S
-// CHIP). THE CHIP IS THE BARE TRIANGLE OF THE NOMINAL ROWS, NO OUTLINE
-// (architect 2026-11-19: "I think I prefer the smaller version without the
-// outline"; no outline because "the scroll bar has no outline"): the fill's
-// own triangle.
+// THE RULER HEADS' TRIANGLE (architect 2026-11-14: the ruler's head A
+// SMOOTH-EDGED TRIANGLE AT EVERY POSITION, its apex exactly on the mark's
+// exact x — "I think the chips should also go anti-aliased", "Agree on
+// both."; the drawing and its rule at cool_edit_paint.h's THE RULER HEADS'
+// TRIANGLE): the playhead's head and the hover line's triangle, the bare
+// triangle of the nominal rows, NO OUTLINE (architect 2026-11-19).
 //
 // THE TRIANGLE'S NOMINAL ROWS: 4 U through scaled_px (8
 // device px on the tablet at 200 %), rounded at the element like every
@@ -1022,166 +974,159 @@ inline int ruler_dot_clear_px() {
 // per-device number: "why density? why not just simple scale? tablet is
 // only real surface. later tablets may have higher dpi, but not lower" —
 // "yes" to the planner's proposal). 4 U (architect 2026-11-12: "shorter
-// triangles, yes, and then move labels one W left, yes"; "it stays touching
-// the border ... they don't rise up as far"). 8 at
-// 200 %, 4 at 100 %, 3 at ldpi's 75 %, the lowest density bucket Android
-// names — no floor, no clamp. READERS: the chip's height
-// (cue_chip_h_exact_px below) and the label's lead (cue_label_lead_px, the
-// rows' reach).
-inline constexpr double kCueTriangleRowsU = 4.0;
-inline int cue_triangle_rows() {
-    return scaled_px(kCueTriangleRowsU);
+// triangles, yes"). 8 at 200 %, 4 at 100 %, 3 at ldpi's 75 %, the lowest
+// density bucket Android names — no floor, no clamp.
+inline constexpr double kHeadTriangleRowsU = 4.0;
+inline int head_triangle_rows() {
+    return scaled_px(kHeadTriangleRowsU);
 }
-// THE CHIP'S HEIGHT H, the triangle's height and half-base in device px —
-// and the ruler's head's: THE NOMINAL ROWS ALONE (architect 2026-11-19,
-// above), cue_chip_h_exact_px, 8 on the tablet at 200 %, 4 at 100 %; its
-// sides at 45°. THE CHIP'S APEX STANDS ON THE BOTTOM EDGE OF THE LANE'S LAST
-// ROW, THE CHIP SITTING ON THE LANE'S FOOT — at 200 %, the flags' strip's
-// rows 40 .. 95, its apex on the edge under row 95, its top edge 8 above
-// it, the chip's rows 88 .. 95. THE RULER'S HEAD IS THE SAME CHIP (architect
-// 2026-11-04, "4 accept overlap"), its apex on the bottom edge of the ruler
-// strip's last row (200 %: the strip's rows 0 .. 39, the head's rows
-// 32 .. 39), so its top can reach
-// into the ruler's digits where it stands under a label — ACCEPTED
-// ("timestamp not really important for fine tune, just ballpark"): it
-// paints over them as a chip paints over a label (paint_ruler_row).
-// THE WHOLE TRIANGLE IS THE FILL: a cue's `cue_fill` or `inactive_cue`, the
-// head's `playhead_head`, one triangle of height H (CoverageStampPass::chip).
-// ONE SIZE, AND ITS WHOLE HULL DERIVED HERE: cue_chip_h_px is ceil(H), the
-// rows and half-columns that hold the chip — 8 on the tablet, 4 at 100 % —
-// what every WHOLE reader takes: the lane's seat (cue_above_chip_h_px), the
-// two extents (cue_chip_paint_reach_px, the hit pair) and so every cull,
-// damage box and published rect. The painter alone reads the exact H
-// (CoverageStampPass::chip).
-inline double cue_chip_h_exact_px() {
-    return static_cast<double>(cue_triangle_rows());
+// THE TRIANGLE'S HEIGHT H, its height and half-base in device px: THE
+// NOMINAL ROWS ALONE, 8 on the tablet at 200 %, 4 at 100 %; its sides at
+// 45°. ITS APEX STANDS ON THE BOTTOM EDGE OF THE RULER STRIP'S LAST ROW
+// (200 %: the strip's rows 0 .. 39, the triangle's rows 32 .. 39), so its
+// top can reach into the ruler's digits where it stands under a label —
+// ACCEPTED ("timestamp not really important for fine tune, just ballpark"):
+// it paints over them (paint_ruler_row). ONE SIZE, AND ITS WHOLE HULL
+// DERIVED HERE: head_triangle_h_px is ceil(H), the rows and half-columns
+// that hold it — what every WHOLE reader takes: the two extents below and
+// so every cull, damage box and published rect. The painter alone reads the
+// exact H (paint_head_triangle, cool_edit_paint.h).
+inline double head_triangle_h_exact_px() {
+    return static_cast<double>(head_triangle_rows());
 }
-inline int cue_chip_h_px() {
-    return static_cast<int>(std::ceil(cue_chip_h_exact_px()));
+inline int head_triangle_h_px() {
+    return static_cast<int>(std::ceil(head_triangle_h_exact_px()));
 }
-// THE LABEL'S HORIZONTAL LENGTHS, WHOLE U through scaled_px (the text
-// round, architect 2026-11-03; whole U, the unit, 2026-11-04): THE
-// FILL'S PAD either side of a segment's text, kCueFillPadU = 1, one U (a
-// pad inside a box; 2 device px on the tablet at 200 %, 1 at 100 %)
-// — the resting segment's box and the press target round its run — and
-// THE SEGMENT GAP between two of a marker's segments' boxes
-// (the bound cells, the history's two halves), kCueSegmentGapU = 6 U (12
-// device px at 200 %, 6 at 100 %), each floored at one device px; the cull
-// bounds sum them (marker_flag_max_width_px, the history lane's). THE PAIR
-// 2 / 12 (the unit, architect 2026-11-04: every authored length a whole U,
-// so the 4 / 13 he kept on 2026-11-03 rounds to the unit's pair).
-inline constexpr double kCueFillPadU    = 1.0;
-inline constexpr double kCueSegmentGapU = 6.0;
-inline int cue_fill_pad_px() {
-    return scaled_px(kCueFillPadU, 1);
-}
-inline int cue_segment_gap_px() {
-    return scaled_px(kCueSegmentGapU, 1);
-}
-// THE LABEL'S LEAD from the marker's column to its text IS THE CHIP'S
-// REACH RIGHT AND THE GAP (architect 2026-10-26 ~12:40, on the glass at nine
-// rows: "It seems the lead-in was not scaled — increasing rows seems to not
-// move text, but it should, relative to what I tuned it to"): the chip's
-// reach (the rows, cue_triangle_rows — the bare triangle's half-base, its
-// top corner's distance from the mark), then THE GAP, 5 U (kCueLabelGapU;
-// 10 device px on the tablet at 200 %) through scaled_px, rounded at the
-// element — so the label follows the rows and keeps the gap. THE GAP IS
-// MEASURED FROM THE CHIP'S OWN TOP CORNER to the text's origin (architect
-// 2026-11-19, on the smaller chip: "the text should move left to make sure
-// that the margin remains the same" — the margin the
-// outlined chip's corner kept to the text, 9.17 device px on the tablet,
-// 4.59 U, OFF THE GRID, TAKEN AT THE NEAREST WHOLE U, 5 U, 10 device px),
-// AT EVERY ROW COUNT. At 200 %: 8 + 10 = 18 device px; at 100 %: 4 + 5 = 9.
-// The gap is never negative, so the text never stands under the flag. THE
-// FILL'S LEAD IS THE LEAD LESS THE FILL'S PAD (cue_fill_lead_px): the text
-// stands one pad inside its fill (cue_segment_boxes, render.cpp). Readers:
-// the segment boxes (cue_segment_boxes), the cull bounds
-// (marker_flag_max_width_px below, the history lane's).
-inline constexpr double kCueLabelGapU = 5.0;
-inline int cue_label_lead_px() {
-    return cue_triangle_rows() + scaled_px(kCueLabelGapU);
-}
-inline int cue_fill_lead_px() {
-    return cue_label_lead_px() - cue_fill_pad_px();
-}
-// THE FLAGS' STRIP, kMarkerLaneU = 28 U, AN AUTHORED HEIGHT (architect
-// 2026-12-03: the lane's two strips, the flags' 28 dp on the lane's foot):
-// 56 device rows on the tablet at 200 %. THE CUES STAND ON ITS LAST 16 U,
-// THE CUE'S ROWS (kCueRowsU, cue_fill_h_px: 32 device rows on the tablet),
-// the strip's rows above them empty lane: the chip on the strip's last rows
-// (cue_above_chip_h_px the remainder above its hull: 56 − 8 = 48 on the
-// tablet) and the label boxes on the cue's rows (cue_fill_top_px their top
-// under the strip's top, 24 device rows on the tablet). THE LABEL'S
-// BASELINE by the line-box rule (line_box_baseline): the Label face's line
-// box (gui_font.h: the system's face at Material's Label Medium) centered in
-// the cue's 16 U, the baseline the ascent under its top (cue_baseline_px).
-inline constexpr double kMarkerLaneU = 28.0;
-inline constexpr double kCueRowsU    = 16.0;
-inline int marker_lane_h_px() {
-    return scaled_px(kMarkerLaneU, 1);
-}
-inline int cue_above_chip_h_px() {
-    return marker_lane_h_px() - cue_chip_h_px();
-}
-// THE LABEL BOX'S ROWS — the resting face box and the published press
-// target: THE CUE'S WHOLE ROWS (architect 2026-10-09 ~21:00, "the text box
-// should take up the whole marker lane … right now it's too small to
-// click"), 16 U on the strip's foot, cue_fill_top_px under the strip's top.
-inline int cue_fill_h_px() {
-    return scaled_px(kCueRowsU, 1);
-}
-inline int cue_fill_top_px() {
-    return marker_lane_h_px() - cue_fill_h_px();
-}
-// THE CUE LABEL'S BASELINE under the flags' strip's top (the strip's rule
-// above): the line-box rule's in the cue's rows, a whole U under their top.
-// Every label segment — the resting label, the bound cells, the history's
-// two halves — rides it.
-inline double cue_baseline_px() {
-    return line_box_baseline(gui_font(GuiFace::Label),
-                             static_cast<double>(cue_fill_top_px()),
-                             static_cast<int>(kCueRowsU));
-}
-// THE CHIP'S TWO EXTENTS (architect 2026-11-14), H the chip's
-// height's whole hull (cue_chip_h_px) — the marker's chip
-// and THE RULER'S HEAD alike, the head the same drawing:
-//   THE PAINTED REACH, cue_chip_paint_reach_px = H + 1 EACH SIDE: the chip
+// THE TRIANGLE'S TWO EXTENTS (architect 2026-11-14), H its height's whole
+// hull (head_triangle_h_px):
+//   THE PAINTED REACH, head_paint_reach_px = H + 1 EACH SIDE: the triangle
 //     is painted at its mark's exact x, the real interval [x − H, x + H]
 //     with x within half a px of col, so the pixels it can touch are the
 //     columns [col − H − 1, col + H + 1) — 9 each side on the tablet. ITS
-//     READERS, every CULL and DAMAGE BOX: the flag iterator's right cull
-//     (iterate_visible_flags_impl, render.cpp), the ruler heads' one box
+//     READERS, every CULL and DAMAGE BOX: the ruler heads' one box
 //     (GuiPaintHandler::ruler_head_box: the playhead's head's cull and the
 //     hover line's triangle's cull, record and damage, paint_ruler_row and
 //     GuiInputHandler::set_hover_line; architect 2026-11-21), the
 //     playhead's cull (render_playhead) and its damage box
 //     (playhead_invalidate_rect, main.cpp), so no repaint can be narrower
 //     than what a head painted.
-//   THE HIT EXTENT, cue_chip_hit_left_px = H − 1 left and
-//     cue_chip_hit_right_px = H right of the mark, 7 and 8 device px on
-//     the tablet at 200 %, 3 and 4 at 100 %: the box every PRESS AND
-//     PUBLISHED RECT keeps. ITS READERS: THE CUE'S, OFF THE CUE'S EXACT x
-//     (architect 2026-11-15, the no-grid arc) — [x − (H − 1), x + H), the
-//     published chip box and the label's occluding box from its own chip's
-//     left edge (paint_cues, render.cpp; no label is clipped) — and THE
-//     HEAD'S, off the playhead's exact x the same way (the published hit,
-//     paint_ruler_row, AppState::playhead_head_hit). BOTH ARE TESTED WITH
-//     THE POINTER'S REAL PLACE, half-open ("yes, I'd like to move to
-//     fractional hitboxes."): hit_test_flag's walk and
-//     point_on_playhead_head read the place the panel reported, never the
-//     pixel that holds it. The head's drag takes the same hit: no floor
-//     (the pen makes a target's size nearly irrelevant; reach speed is what
-//     counts).
-// The chip's rows are [yb − H, yb), yb the bottom edge of the row its apex
-// stands on.
-inline int cue_chip_paint_reach_px() {
-    return cue_chip_h_px() + 1;
+//   THE HIT EXTENT, head_hit_left_px = H − 1 left and head_hit_right_px = H
+//     right of the mark, 7 and 8 device px on the tablet at 200 %, 3 and 4
+//     at 100 %: THE PLAYHEAD HEAD'S published hit, off the playhead's exact
+//     x (paint_ruler_row, AppState::playhead_head_hit), TESTED WITH THE
+//     POINTER'S REAL PLACE, half-open ("yes, I'd like to move to fractional
+//     hitboxes."): point_on_playhead_head reads the place the panel
+//     reported, never the pixel that holds it. The head's drag takes the
+//     same hit: no floor (the pen makes a target's size nearly irrelevant;
+//     reach speed is what counts).
+// The triangle's rows are [yb − H, yb), yb the bottom edge of the row its
+// apex stands on.
+inline int head_paint_reach_px() {
+    return head_triangle_h_px() + 1;
 }
-inline int cue_chip_hit_left_px() {
-    return cue_chip_h_px() - 1;
+inline int head_hit_left_px() {
+    return head_triangle_h_px() - 1;
 }
-inline int cue_chip_hit_right_px() {
-    return cue_chip_h_px();
+inline int head_hit_right_px() {
+    return head_triangle_h_px();
+}
+
+// A MARKER IS A FLAG (architect 2026-12-03, each line his pick on a
+// full-page mock; the look and its states at the palette block's marker-lane
+// paragraph, the table at render.cpp's resolve_flag_face). A BORROWING FROM
+// MATERIAL'S SLIDER: ITS VALUE LABEL made a flag — 28 dp tall, its text
+// Label Medium (the Sliders tokens, read in the spec's pages in hand:
+// "Slider label container height 28dp", its text 12 pt at weight 500),
+// here standing always,
+// to the right of its place and off-center, one corner square. The shape is
+// inside the spec's system ("Components can have either symmetric or
+// asymmetric corner shapes ... Both ... use the same 10-step scale", read);
+// no spec component looks like it. THE LENGTHS, WHOLE U through scaled_px,
+// rounded at the element:
+//   THE FLAG'S BOX: the flags' strip's rows whole (marker_lane_h_px, 28 U),
+//     its bottom the lane's foot; its LEFT EDGE THE MARKER'S EXACT PLACE LESS
+//     HALF THE STEM (waveform_line_px / 2), so the flag's left edge and the
+//     4-U stem's are one line and the stem, centered on the place, runs down
+//     from the flag's foot (flag_left_of_mark_px); its RIGHT EDGE the left
+//     edge, the label's pad (kFlagPadU, 12 U), the label's whole advance
+//     (every segment and the gaps between them), and the pad again — or
+//     SHORTER WHERE THE NEXT FLAG CROWDS IT (THE CROWDING below).
+//   THE CORNERS (the round box's four radii, CoverageStampPass::round_box):
+//     the bottom-left, on the marker's place, SQUARE; the other three FULLY
+//     ROUND unselected (half the box's height, 14 U), the SELECTED SHAPE
+//     selected (kFlagSelectedCornerU); each held to half the box's shorter
+//     side.
+//   THE LABEL: its segments (the payload, then the lower and upper bound
+//     cells while grid iterations paint them; a history item's one or two
+//     texts) in the Label face (GuiFace::Label, Material's Label Medium),
+//     each next segment kFlagSegmentGapU past the one before, the first pen
+//     kFlagPadU inside the flag's left edge, the line box centered in the
+//     28 U (flag_baseline_px).
+//   THE CROWDING (architect 2026-12-03: "not a problem. The zoom in makes it
+//     so that that's never an issue"): flags are laid left to right; a flag
+//     ENDS kFlagCrowdGapU SHORT OF THE NEXT MARKER'S FLAG'S LEFT EDGE where
+//     its full box would reach past that, NEVER NARROWER THAN THE STUB,
+//     kFlagStubU (the stem's width): a coincident pair's first member is a
+//     stub under the second's flag, which paints over it. A CUT FLAG's two
+//     right corners take the connected button group's inner corner
+//     (kFlagCutCornerU), its top-left keeping its look's; ITS LABEL, the
+//     rule's one statement at render.cpp's lay_flag_label: the pad stands at
+//     both ends, the segments that fit whole stand, and the first that does
+//     not ends in the standing truncation marker (kMarkerLabelTruncationMarker)
+//     while one cluster of it and the marker fit, else it and the segments
+//     after it show nothing. Everything stands on the marker's exact place
+//     and the next one's: a flag's width follows its room continuously as
+//     the zoom moves.
+// THE NUMBERS:
+//   kFlagPadU 12 U — the label's padding either side (architect 2026-12-03,
+//     his pick on the mock; the Sliders tokens in the spec's pages in hand
+//     give the value label's height, 28 dp, and its text, 12 pt at weight
+//     500, read, and no padding);
+//   kFlagSelectedCornerU 12 U — THE FILLED TOGGLE'S SELECTED SHAPE: a round
+//     toggle icon button squares when selected ("toggle icon buttons also
+//     change the resting shape from round (unselected) to square (selected)
+//     by default", Icon buttons, specs, read), the square button's corner
+//     12 dp at the extra small and small sizes (the same page's corner
+//     radius table, read; the library's m3_comp_icon_button_xsmall and
+//     _small_selected_container_shape_round, shapeAppearanceCornerMedium,
+//     12dp, read in Material Components 1.14.0);
+//   kFlagCrowdGapU 2 U and kFlagCutCornerU 8 U — THE CONNECTED BUTTON
+//     GROUP'S space between buttons, 2 dp at every size, and its inner corner
+//     at the extra small size (Button groups, tokens, read: "Button group
+//     connected xsmall space between buttons 2dp", "... xsmall inner corner
+//     size 8dp"; the library's connected group, Material Components 1.14.0:
+//     m3_comp_button_group_connected_small_between_space 2dp, innerCornerSize
+//     8dp, read);
+//   kFlagSegmentGapU 8 U — the label's segments' text-to-text distance.
+inline constexpr double kFlagPadU            = 12.0;
+inline constexpr double kFlagSelectedCornerU = 12.0;
+inline constexpr double kFlagCrowdGapU       = 2.0;
+inline constexpr double kFlagCutCornerU      = 8.0;
+inline constexpr double kFlagStubU           = 4.0;
+inline constexpr double kFlagSegmentGapU     = 8.0;
+inline int flag_pad_px() { return scaled_px(kFlagPadU, 1); }
+inline int flag_selected_corner_px() {
+    return scaled_px(kFlagSelectedCornerU, 1);
+}
+inline int flag_crowd_gap_px() { return scaled_px(kFlagCrowdGapU, 1); }
+inline int flag_cut_corner_px() { return scaled_px(kFlagCutCornerU, 1); }
+inline int flag_stub_px() { return scaled_px(kFlagStubU, 1); }
+inline int flag_segment_gap_px() { return scaled_px(kFlagSegmentGapU, 1); }
+// THE FLAGS' STRIP, kMarkerLaneU = 28 U, AN AUTHORED HEIGHT (architect
+// 2026-12-03: the lane's two strips, the flags' 28 dp on the lane's foot,
+// the slider's value label's height): 56 device rows on the tablet at
+// 200 %. EVERY FLAG IS THE STRIP'S ROWS WHOLE. THE LABEL'S BASELINE by the
+// line-box rule (line_box_baseline): the Label face's line box (gui_font.h:
+// the system's face at Material's Label Medium) centered in the 28 U, the
+// baseline the ascent under its top (flag_baseline_px, under the strip's
+// top).
+inline constexpr double kMarkerLaneU = 28.0;
+inline int marker_lane_h_px() {
+    return scaled_px(kMarkerLaneU, 1);
+}
+inline double flag_baseline_px() {
+    return line_box_baseline(gui_font(GuiFace::Label), 0.0,
+                             static_cast<int>(kMarkerLaneU));
 }
 // THE WELL'S COLUMNS (the one owner): its first column and one past its
 // last — THE SURFACE'S, edge to edge (architect 2026-11-19: no margin and no
@@ -1194,18 +1139,16 @@ struct WellColumns {
 };
 WellColumns well_columns(const AppState& a);
 
-// AT THE WAVEFORM'S EDGES A CUE IS CLIPPED (architect 2026-09-26, the flag
-// box's rule kept for the cue): the marker lane paints inside the waveform's
-// columns [0, w) — every triangle, label and hit rect
-// (clip_to_waveform_columns, render.cpp), the columns standing at the
-// canvas's own x (waveform_area's, the panel's left edge, the canvas edge
-// to edge) — and
-// the flag iterator admits a marker whose triangle can reach into them (its
-// painted reach cue_chip_paint_reach_px left of its column, 9 device px on
-// the tablet at 200 %), so a marker just past the last
-// column shows the left half of its chip there, and of its stem the part
-// of the 4-U line that still lies inside the columns (the stem stash's
-// gate is the line's own span, stem_meets_waveform, render.cpp).
+// AT THE WAVEFORM'S EDGES A FLAG IS CLIPPED (architect 2026-09-26, the flag
+// box's rule): the marker lane paints inside the waveform's columns [0, w)
+// — every flag, label and hit rect (clip_to_waveform_columns, render.cpp),
+// the columns standing at the canvas's own x (waveform_area's, the panel's
+// left edge, the canvas edge to edge) — and the flag iterator admits a
+// marker whose flag's left edge can reach into them (half the stem left of
+// its place, and the crowding's gap past the last column), so a marker just
+// past the last column shows its flag's left part there, and of its stem
+// the part of the 4-U line that still lies inside the columns (the stem
+// stash's gate is the line's own span, stem_meets_waveform, render.cpp).
 // THE WAVEFORM AREA CARRIES NO BORDER: the canvas has none (THE WAVEFORM
 // block's canvas paragraph), the rows and columns of ground stand outside
 // the area.
@@ -1240,15 +1183,22 @@ WellColumns well_columns(const AppState& a);
 // of the boundary and the four right of it, each whole. Nothing moves in
 // the lattice, the camera, the landings or the plate: the line's paint
 // alone.
-// THE CUE'S CHIP AND THE PLAYHEAD'S HEAD STAND ON THE SAME EXACT PLACE,
-// their apex on the line's center (architect 2026-11-14: "Agree on both.";
-// the chip's block at cue_chip_h_px). THE PLATE DRAWS NO LINE (its bars
+// THE RULER HEADS' TRIANGLES STAND ON THE LINE'S EXACT PLACE, their apex on
+// the line's center (architect 2026-11-14: "Agree on both."; the block at
+// head_triangle_h_px), and A FLAG'S LEFT EDGE ON ITS STEM'S
+// (flag_left_of_mark_px). THE PLATE DRAWS NO LINE (its bars
 // are filled shapes, lit or dark).
 // EVERYTHING ELSE OFF THE
 // CANVAS keeps its areas scaled (scaled_px).
 inline constexpr double kWaveformLineU = 4.0;
 inline int waveform_line_px() {
     return scaled_px(kWaveformLineU, 1);
+}
+// THE FLAG'S LEFT EDGE BEHIND ITS MARK: half the stem's width
+// (waveform_line_px), a real length — the stem is centered on the mark's
+// exact place, so its left edge and the flag's are one line.
+inline double flag_left_of_mark_px() {
+    return static_cast<double>(waveform_line_px()) / 2.0;
 }
 // THE WAVEFORM PLATE'S ANTIALIASING GRID AND GROW (architect 2026-10-30, on
 // his glass against Ableton; the grow's key 2026-10-31; the rule is
@@ -1345,10 +1295,10 @@ static_assert(kWaveformSubcells % 4 == 0,
 // ring's left side (paint_phase_reset_overlay_ring), the last passing the
 // one-U width. CULLS STAY
 // CULLS, on whole columns, and each is wider than the line it could cut
-// (the flag iterator's, render_playhead's: the chip's reach, H + 1 device
-// px each side with H = scaled_px(4 U), the 4-U line's own rounded width,
-// where the line reaches t / 2 past a place within half a px of the
-// column).
+// (render_playhead's: the head's reach, H + 1 device px each side with H =
+// scaled_px(4 U), the 4-U line's own rounded width, where the line reaches
+// t / 2 past a place within half a px of the column; the flag iterator's:
+// half the line and more, iterate_visible_flags_impl).
 struct WaveformLineSpan {
     double x0 = 0.0;
     double x1 = 0.0;
@@ -1375,7 +1325,8 @@ inline constexpr size_t kMarkerFlagScaleGlyphs = 4;
 // THE TRUNCATION MARKER, appended by the display composer when it cut
 // anything — the scale's low digits, a label definition riding past them —
 // so the bytes it appends and the glyphs the width bound below charges for
-// have ONE owner and cannot drift apart. Three ASCII periods rather than
+// have ONE owner and cannot drift apart; and painted after a crowded flag's
+// shortened label (architect 2026-12-03, render.cpp's lay_flag_label). Three ASCII periods rather than
 // U+2026 by the architect's own side-by-side verdict (2026-08-02): he
 // compared the two on his flag crop and preferred the wider, looser
 // three-dot look, so it is the spec. Pure ASCII, so its size() is both its
@@ -1408,12 +1359,12 @@ inline constexpr size_t kIterCellGlyphs = 5;
 // bound with nothing added for it. Nothing is LAID OUT against this constant;
 // every cell's real width comes from its own shaped run.)
 
-// An UPPER BOUND on a cue's label reach right of its column, used only to
-// decide how far LEFT of the viewport a marker may sit and still reach into
-// it (labels run rightward, so the left cull needs a width and the right
-// cull only the triangle's left reach, which the iterator reads itself). No
+// An UPPER BOUND on a flag's reach right of its marker's place, used only
+// to decide how far LEFT of the viewport a marker may sit and still reach
+// into it (flags run rightward, so the left cull needs a width and the right
+// cull only the flag's left edge, which the iterator reads itself). No
 // ASCII glyph in a sans face advances more than one em, so glyphs * em plus
-// the label's lead and pad bounds every label the truncation can produce. A
+// the flag's two pads bounds every flag the truncation can produce. A
 // bound, not a size: nothing is laid out against it.
 //
 // THE GLYPH COUNT IS THE WORST PAINTED TOTAL, spelled out of the display
@@ -1430,7 +1381,7 @@ inline constexpr size_t kIterCellGlyphs = 5;
 //
 // `iteration_on` ADDS THE TWO BOUND CELLS, and it must: an eligible label runs
 // two segments further right than its payload predicts (each the segment
-// gap, its pads and kIterCellGlyphs glyphs), and a bound that no longer bounds would
+// gap and kIterCellGlyphs glyphs), and a bound that no longer bounds would
 // cull a marker whose flag still reached into the viewport. The cells' shape
 // is FIXED, so this stays a constant-time bound rather than becoming a
 // measurement, and it is charged flat rather than per marker — every carrier
@@ -1445,9 +1396,6 @@ inline constexpr size_t kIterCellGlyphs = 5;
 // It remains a bound and not a layout input either way — over-admitting a
 // few offscreen markers per frame costs a shaped run each and drops nothing
 // visible.
-//
-// A cue has no left border (2026-10-09): the triangle's left reach is the
-// iterator's own right-cull term, never a width to the right.
 inline double marker_flag_max_width_px(bool iteration_on) {
     const size_t glyphs = 4 +                                  // `N.NN` base
                           5 * kMaxTempoDeviationTerms +        // `+0.01` each
@@ -1455,69 +1403,57 @@ inline double marker_flag_max_width_px(bool iteration_on) {
                           kMarkerLabelTruncationMarker.size();
     const double glyph_bound =
         gui_font_advance_bound_px(gui_font(GuiFace::Label));
-    // The payload's lead (cue_label_lead_px) and its fill's pad past the
-    // text.
+    // The flag's two pads round its text.
     const double label =
         static_cast<double>(glyphs) * glyph_bound +
-        static_cast<double>(cue_label_lead_px() + cue_fill_pad_px());
+        static_cast<double>(2 * flag_pad_px());
     if (!iteration_on) return label;
-    // Each cell: the segment gap and its two pads round its glyphs.
+    // Each cell: the segment gap before its glyphs.
     const double cell =
         static_cast<double>(kIterCellGlyphs) * glyph_bound +
-        static_cast<double>(cue_segment_gap_px() + 2 * cue_fill_pad_px());
+        static_cast<double>(flag_segment_gap_px());
     return label + 2.0 * cell;
 }
 
-// Screen-coord rects of one rendered cue, keyed back to its marker index,
-// emitted left to right. It is the PAINTED EXTENT — the label's box and the
-// triangle (below) — because this stash is what the pixels show. IT IS
-// CLIPPED TO THE WAVEFORM'S COLUMNS [0, w) as the pixels are
-// (architect 2026-09-26, clip_hit_rect_to_waveform_columns, render.cpp): a
-// cue cut off at an edge claims its visible part; the two cell boundaries
-// stay where the painter put them.
+// Screen-coord rects of one rendered flag, keyed back to its marker index,
+// emitted left to right. It is THE FLAG AS PAINTED (architect 2026-12-03:
+// the whole flag is its marker's press, its drag's grab, its hover and its
+// double tap): `x, y, w, h` its box CLIPPED TO THE WAVEFORM'S COLUMNS
+// [0, w) as the pixels are (architect 2026-09-26,
+// clip_hit_rect_to_waveform_columns, render.cpp) — a flag cut off at an
+// edge claims its visible part — and `box_x0`, `box_x1` and `radii` the box
+// unclipped and its four corners as the round box painted them, so a press
+// in a round corner's cut-away answers what shows there
+// (point_on_flag_rect, app_state.cpp). EVERY x HERE IS REAL (architect
+// 2026-11-15, the no-grid arc: a hit box stands on its mark's real edges):
+// the marker's exact place and its neighbor's plus real offsets, the very
+// edges the painter laid. A flag's box always has width (the stub at the
+// least).
 //
-// THE LABEL'S BOX SPANS THE TWO ITERATION BOUND CELLS TOO where they paint:
-// each is a segment of the same label, so all of it is ordinary flag surface
-// for press, drag and select. The two
-// boundaries are the PAINTER'S own numbers, published rather than re-derived,
-// because a second shaping pass could disagree with the pixels: the window x
-// where the LOWER cell's segment box begins (`iter_lower_boundary_x`) and
-// where the UPPER cell's begins (`iter_upper_boundary_x`), a press in the
-// gap before a segment reading as the segment left of it. They are
-// non-decreasing, and
-// each collapses onto the label box's right edge when its segment did not
-// paint (an absent segment is always the label's tail) — a cell-less label
-// publishes both boundaries AT its right edge — so
-// hit_test_flag_cell's walk (Upper first, then Lower, else Payload)
-// can never answer a cell that has no pixels. EVERY PRODUCER SETS BOTH (the
-// flag pass and the `h` view's diff flags). ONE READER, hit_test_flag_cell (app_state.cpp),
-// whose MarkerCell answer the marker press reads for the addressed cell, the
-// value drag's subject and the double-tap seed.
+// THE FLAG SPANS THE TWO ITERATION BOUND CELLS TOO where they paint: each
+// is a segment of the same label, so all of it is ordinary flag surface for
+// press, drag and select. The two boundaries are the PAINTER'S own numbers,
+// published rather than re-derived, because a second shaping pass could
+// disagree with the pixels: the window x where the LOWER cell's text begins
+// (`iter_lower_boundary_x`) and where the UPPER cell's begins
+// (`iter_upper_boundary_x`), a press in the gap before a segment reading as
+// the segment left of it. They are non-decreasing, and each collapses onto
+// the flag's right edge when its segment shows no text (absent, or dropped
+// by the crowding's cut; lay_flag_label) — a cell-less label publishes both
+// boundaries AT its right edge — so hit_test_flag_cell's walk (Upper first,
+// then Lower, else Payload) can never answer a cell that has no text: a
+// press on such a flag presses its marker. EVERY PRODUCER SETS BOTH (the
+// flag pass and the `h` view's diff flags). ONE READER, hit_test_flag_cell
+// (app_state.cpp), whose MarkerCell answer the marker press reads for the
+// addressed cell, the value drag's subject and the double-tap seed.
 //
 // ONE PRODUCER AT A TIME (the `h` view's diff lane stands in for the flag
 // pass while it stands): the pass emits one of these per painted flag into
 // AppState::flag_hit_rects, and every press goes through one walk
 // (topmost_flag_rect, app_state.cpp) and one boundary idiom. A cold or
 // absent run reads marker_index -1 with a zero rect, which contains no
-// point.
-//
-// A CUE IS TWO RECTS (architect 2026-10-09: "the flag's
-// press target becomes the union of the triangle and the label's box as
-// painted"): `x, y, w, h` is THE LABEL'S BOX — its occluding box, the
-// extent it hides earlier labels across, on THE WHOLE LANE'S ROWS
-// (2026-10-09 ~21:00: a press anywhere in the lane's height over the
-// label's columns is the label's — "right now it's too small to click";
-// cue_fill_h_px), from the chip's left edge (the cue's exact place less
-// the chip's hit extent) to one fill pad past its last segment's text —
-// and `tri_*` THE CHIP'S, its HIT extent round its exact place, 2 · H − 1
-// device px (cue_chip_hit_left_px, cue_chip_hit_right_px; H
-// cue_chip_h_px) over its rows. EVERY x HERE IS REAL (architect
-// 2026-11-15, the no-grid arc: a hit box stands on its mark's real edges):
-// the cue's exact place plus real offsets, the very edges the painter cut
-// and laid the label on.
-// Either may be empty (a cue with no label segment). The containment owner is
-// topmost_flag_rect (app_state.cpp); the two boundaries are the label's
-// segments' box edges.
+// point. WHERE TWO FLAGS SHARE PIXELS (a coincident pair's stub under its
+// neighbor) the one painted on top, the later, takes the press.
 //
 // THE `h` VIEW'S RECTS are one per item (architect 2026-11-11: one item,
 // one cue), `marker_index` the index into history_mode.flags.
@@ -1568,10 +1504,9 @@ struct FlagHitRect {
     double h            = 0.0;
     double iter_lower_boundary_x = 0.0;
     double iter_upper_boundary_x = 0.0;
-    double tri_x        = 0.0;
-    double tri_y        = 0.0;
-    double tri_w        = 0.0;
-    double tri_h        = 0.0;
+    double box_x0       = 0.0;
+    double box_x1       = 0.0;
+    RoundBoxRadii radii{};
 };
 
 // All rendering helpers take a Cairo context and pixel-space rectangles; they
@@ -1608,9 +1543,9 @@ void paint_cell_rect(cairo_t* cr, const GuiRect& r, GuiColor c);
 // they are and the band unrounded, so the bar stands on the text it
 // strikes wherever that text stands. `font` is the run's face, `x` its pen,
 // `baseline` its baseline. The caller paints it at exact coverage in the
-// run's own ink. ONE READER: the cue labels' text painter (show_cue_label,
+// run's own ink. ONE READER: the flags' text painter (show_flag_label,
 // render.cpp — the live lane and the `h` view's lane — through the
-// coverage stamp, cut where the label is).
+// coverage stamp, across the shown text).
 GuiRectF struck_run_bar(const GuiFont& font, double x, double width_px,
                         double baseline);
 
@@ -2794,8 +2729,8 @@ void render_playhead(GuiCanvasSink& sink,
 //     any of its real interval lies inside the strip and cut at both edges
 //     (waveform_line_span), at exact coverage, down THE CANVAS'S WHOLE
 //     HEIGHT and no line above it — not through the lane. ITS TRIANGLE,
-//     THE PLAYHEAD'S HEAD'S OWN DRAWING (architect 2026-11-21): the chip's
-//     triangle on the ruler strip's last cue_chip_h_px rows, its apex on
+//     THE PLAYHEAD'S HEAD'S OWN DRAWING (architect 2026-11-21): the
+//     ruler heads' triangle on the ruler strip's last head_triangle_h_px rows, its apex on
 //     the line's center on the strip's foot,
 //     AT THE LINE'S EXACT PLACE — ONE PLACE for both
 //     (GuiPaintHandler::hover_triangle_x: the line's place where the line
@@ -3011,45 +2946,50 @@ struct FlagLaneRects {
 };
 
 // ONE MARKER'S STEM ENTRY, as the flag painter publishes it: ITS EXACT PLACE
-// (`x`, architect 2026-11-14: displayed_x_at of the frame the chip
-// was laid out at, on the flag pass's own basis, device px from the
-// waveform's first column, a drag's moving place included — where the
-// stem's line is painted, the playhead's line and the lead-in ring's left
-// side yielding to a stem on their own exact x,
-// GuiPaintHandler::stem_stands_at).
-// The painters publish one for EVERY SELECTED LIVE CUE AND DIFF
+// (`x`, architect 2026-11-14: displayed_x_at of the frame the flag was laid
+// out at, on the flag pass's own basis, device px from the waveform's first
+// column, a drag's moving place included — where the stem's line is
+// painted, the playhead's line and the lead-in ring's left side yielding to
+// a stem on their own exact x, GuiPaintHandler::stem_stands_at), ITS FLAG'S
+// KEY (CueKey) AND ITS FLAG'S TWO TONES, its fill and hovered fill: A STEM
+// WEARS ITS FLAG'S FILL AS PAINTED (architect 2026-12-03: "Markers should
+// always have the same color stem as their head"), the mix of the two by
+// the weight its flag is painted at (cue_pass_painted_hover), so the stem
+// and the flag stay one color through a fade.
+// The painters publish one for EVERY SELECTED LIVE FLAG AND DIFF
 // FLAG, ENABLED OR DISABLED (architect 2026-11-11), they walk
 // WHOSE LINE REACHES THE WAVEFORM'S COLUMNS — any of the 4-U line's real
 // interval inside them (architect 2026-11-15, the no-grid arc; the gate is
 // the line's own span, waveform_line_span below, never a column) —
-// (resolve_flag_face's `stem`; an `h` item is one cue), and THE STEM PAINTER
-// (GuiPaintHandler::standing_stem_spans, the one geometry both halves of
-// the stem read) paints THE SELECTION STEM — a
-// solid 4-U `cue_outline` line down
-// the canvas's whole height — on every entry (architect 2026-11-05), so the
-// stem and its chip can never disagree about a place. The flag PAINTERS
-// are the only producers — the two live columns', and the `h` view's diff
-// lane, which replaces them wholesale while the mode stands. An UNSELECTED
-// marker publishes NO ENTRY AT ALL (no stem, the playhead on it or not); the
-// disabled axis never decides an entry, nor does an `h` item's style (the
-// ruling at render_history_diff_flags). Stems are pointer-inert, so the
-// stash is paint-only and `marker_index`
-// serves the painter's identity bookkeeping alone.
+// (resolve_flag_face's `selected`; an `h` item is one flag), and THE STEM
+// PAINTER (GuiPaintHandler::standing_stem_spans, the one geometry the stem's
+// painter and its damage read) paints THE SELECTION STEM — a solid 4-U line
+// down the canvas's whole height from the flag's foot — on every entry
+// (architect 2026-11-05), so the stem and its flag can never disagree about
+// a place. The flag PAINTERS are the only producers — the two live
+// columns', and the `h` view's diff lane, which replaces them wholesale
+// while the mode stands. An UNSELECTED marker publishes NO ENTRY AT ALL (no
+// stem, the playhead on it or not); the disabled axis never decides an
+// entry, nor does an `h` item's look (the ruling at
+// render_history_diff_flags). Stems are pointer-inert, so the stash is
+// paint-only and `marker_index` serves the painter's identity bookkeeping
+// alone.
 struct MarkerStem {
-    int     marker_index;
-    double  x;
+    int      marker_index;
+    double   x;
+    CueKey   key;
+    GuiColor fill;
+    GuiColor hover_fill;
 };
 
-// Draws the marker lane's CUES in `top_strip_area` for the visible markers
-// (architect 2026-10-09, Cool Edit's cues; the look, the states and the
-// overlap rule at the palette block's marker-lane paragraph, every length
-// program_spec.h's): each marker's TRIANGLE with its apex on the marker's
-// pixel column on the lane's last rows, and its LABEL the label's lead
-// right of the column (cue_label_lead_px) on its box over the cue's whole rows
-// (cue_fill_h_px) — the payload label
-// (the warp payload's scale truncation at kMarkerFlagScaleGlyphs above) and,
-// where
-// they paint, its two bound cells as further segments — in the label face
+// Draws the marker lane's FLAGS in `top_strip_area` for the visible markers
+// (architect 2026-12-03, a marker is a flag; the look, the states and the
+// crowding at the palette block's marker-lane paragraph, every length
+// render.h's A MARKER IS A FLAG): each marker's FLAG over the flags'
+// strip's rows, its left edge the marker's exact place less half the stem,
+// and inside it its LABEL — the payload label (the warp payload's scale
+// truncation at kMarkerFlagScaleGlyphs above) and, where they paint, its
+// two bound cells as further segments — in the label face
 // (gui_font(GuiFace::Label)); every run carries its font, so `cr`'s font
 // state is not touched.
 //
@@ -3063,27 +3003,26 @@ struct MarkerStem {
 // gap past the one before it, carrying the bound in its signed two-decimal
 // form (format_iter_bound_cell). The sign is a cell's whole syntax: a
 // payload never carries one and a cell always does. A TIE FOLLOWER'S CELLS
-// wear the inactive label (architect 2026-09-19: they show the leader's
-// numbers and are not this marker's to author).
+// are inert, in their look's inert ink (architect 2026-09-19: they show the
+// leader's numbers and are not this marker's to author).
 //
 // `selected_set` GIVES THE SELECTED LOOK (architect 2026-11-05;
 // resolve_flag_face's table): every selected marker, enabled or disabled
-// (2026-11-11), publishes its stem entry (MarkerStem); its chip is its
-// resting chip, the label paints as at rest.
+// (2026-11-11), wears the selected shape and publishes its stem entry
+// (MarkerStem).
 //
 // THE PAINTER PUBLISHES ITS GEOMETRY. `out_hit_rects` receives one rect per
-// painted cue, left to right (the hit walk follows the paint order:
-// triangles first, read backwards — the right one on top — then labels,
-// read backwards likewise — the right one on top, the labels painting left
-// to right; topmost_flag_rect, app_state.cpp), and `out_stems` one entry per
-// SELECTED cue, enabled or disabled, whose column is a waveform column. A derived width cannot be recomputed
+// painted flag, left to right (the hit walk follows the paint order, read
+// backwards — the right one on top; topmost_flag_rect, app_state.cpp), and
+// `out_stems` one entry per SELECTED flag, enabled or disabled, whose stem's
+// line reaches the waveform's columns. A derived width cannot be recomputed
 // without shaping, so the pixels' own pass is the single owner of both.
 // Either pointer may be null.
 //
 // `warp_frame_map`: the displayed-axis translation the painters share (the live
 // map in target view). `waveform_width` is the EFFECTIVE waveform width
-// (waveform_area.w), the column-mapping denominator, so a cue lands on the
-// column its stem stands on at every window width.
+// (waveform_area.w), the column-mapping denominator, so a flag lands on the
+// place its stem stands on at every window width.
 void render_flags(cairo_t* cr,
                   GuiRect top_strip_area,
                   FlagLaneRects lanes,
@@ -3204,7 +3143,7 @@ void render_phase_reset_flags(cairo_t* cr,
 // two coincident rows reverts that row and not the run's first.
 //
 // THE DISABLE BITS reach the picture through the labels' `#` alone; the
-// chip reads none. NO COINCIDENT CLASS TRAVELS HERE either (recorded
+// flag's look reads none. NO COINCIDENT CLASS TRAVELS HERE either (recorded
 // 2026-09-02): the live lane's red-set strike is a verdict over the whole
 // resolved store, and a diff line has no store around it to resolve against.
 struct HistoryDiffFlag {
@@ -3225,26 +3164,25 @@ struct HistoryDiffFlag {
 // `marker_index` carrying the INDEX INTO `flags`, out_stems the same), so
 // hit_test_flag keeps working unchanged and answers a diff-flag index.
 //
-// THE ANATOMY IS THE LIVE CUE'S (the palette block's marker-lane paragraph):
-// every item ONE CUE at its one frame — the live lane's chip, its
-// label in the label face — in THE HISTORY'S STYLES (HistoryDiffFlag's
-// paragraph above; resolve_flag_face's Removed / Added / Changed rows): a
-// REMOVED item the disabled style, the `inactive_cue` chip and the inactive
-// label, its one segment STRUCK; an
-// ADDED item the enabled style, the `cue_fill` chip (the accent) and the
-// text tone, its one segment plain; a CHANGED item the enabled
-// style, TWO SEGMENTS in the text tone — the older side's label struck, then
-// the newer side's plain, the segment gap between their boxes (the live
-// lane's box layout, cue_segment_boxes; architect 2026-11-11). THE LABEL IS
-// THE SIDE'S TEXT, its `#` where the line is disabled, no sign ("we could
-// also remove the brackets plus minus, because that becomes redundant at
-// that point. And those are always hard to see anyways at the font size. A strike through is
-// easier to see", 2026-10-26; history_diff_label, paint_handler.h).
-// EVERY LABEL IS SIZED BY ITS OWN SHAPED TEXT AND NEVER TRUNCATED (the cull
+// THE ANATOMY IS THE LIVE FLAG'S (the palette block's marker-lane
+// paragraph): every item ONE FLAG at its one frame, its label in the label
+// face, in THE HISTORY'S LOOKS (HistoryDiffFlag's paragraph above;
+// resolve_flag_face's Removed / Added / Changed rows): a REMOVED item the
+// disabled look, its one segment STRUCK; an ADDED item the plain look, its
+// one segment plain; a CHANGED item the plain look, TWO SEGMENTS IN ONE
+// FLAG — the older side's label struck, then the newer side's plain, the
+// segment gap between them (the live lane's measure, flag_label_advance;
+// architect 2026-11-11). THE LABEL IS THE SIDE'S TEXT, its `#` where the
+// line is disabled, no sign ("we could also remove the brackets plus minus,
+// because that becomes redundant at that point. And those are always hard
+// to see anyways at the font size. A strike through is easier to see",
+// 2026-10-26; history_diff_label, paint_handler.h).
+// EVERY LABEL IS COMPOSED WHOLE, SIZED BY ITS OWN SHAPED TEXT (the cull
 // bound follows the commit's own widest text; the reasoning is at the paint
-// site). A changed item's two segments publish no cell boundary (no bracket
-// lives in a commit): its hit rect's label box spans both, and
-// hit_test_flag_cell answers Payload over the whole of it.
+// site), and the crowding alone shortens it (lay_flags). A changed item's
+// two segments publish no cell boundary (no bracket lives in a commit): its
+// hit rect spans both, and hit_test_flag_cell answers Payload over the
+// whole of it.
 //
 // `focus_index` is the mode's OWN focus (at most one flag, -1 for none)
 // and `selected` the mode's OWN
@@ -3252,9 +3190,9 @@ struct HistoryDiffFlag {
 // membership SELECTS the item — the focus is the selection's singleton when
 // the set is empty, and the revert act reads them the same way — and a
 // selected item stands THE STEM, the live lane's rule (resolve_flag_face's
-// table: every selected cue, whatever its style; architect 2026-11-11: no
-// history-only stem, one item one cue at most one stem), its
-// chip and label as at rest. NO RING: nothing on the canvas joins two items.
+// table: every selected flag, whatever its look; architect 2026-11-11: no
+// history-only stem, one item one flag at most one stem), and the selected
+// shape. NO RING: nothing on the canvas joins two items.
 // NO CELLS AND NO ADDRESSED CELL ON THIS LANE: a bracket is session-only and
 // in no commit, so a diff flag carries no bound cells, and the view's focus is
 // its own diff-flag cycle's with nothing for AppState::addressed_cell to
@@ -3286,30 +3224,30 @@ void render_history_diff_flags(cairo_t* cr,
 //     one starts empty (a producer that returns before it lays anything out
 //     has painted nothing, and reads so).
 //   cue_pass_changed_rects — after the pass: appends to `out` one rect for
-//     every cue that DIFFERS between the previous layout and the present
-//     one, cues matched by marker index — a cue in one and not the other; a
-//     cue whose exact place, chip colors, hover weight (CueDraw's),
-//     or any segment's presence, run, box, look or strike differs (EXACT x INCLUDED: the chip and the label
-//     stand on it, so a sub-pixel move changes their ink under whole-px
-//     rects that stand); the two cues of a pair whose painted order flipped.
-//     THE RECT is the hull of the cue's previous and present painted extents
-//     together — its chip at the painted reach round its exact place
-//     (cue_chip_paint_reach_px, never the hit box) united with its label's
-//     occluding box through its last segment's end — cut to the pass's
-//     columns [lanes.columns_x, + waveform_width), over the marker lane's
-//     rows (the rows the pass's clip holds every cue pixel to).
-// WHY THAT IS EVERY CHANGED PIXEL OF THE PASS: a cue paints inside its own
-// extent alone — its chip there, its label's ink inside its own box — and
-// reaches another cue's pixels only there too (its box hides the earlier
-// labels across its own extent, its chip is stamped over what stands under
-// it), and the order the cues are painted in is their places' and then
-// their indexes', so cues that did not differ keep their order. A pixel
-// outside every differing cue's two extents is therefore painted by the
-// same cues, alike, in the same order. THE PREMISE IS THE CALLER'S: both
-// passes laid out on one surface band, one basis, one scale and one palette
-// (the rebuild compares only where its fingerprint's other fields stand,
-// maybe_rebuild_flag_cache, waveform_cache.cpp) — the lane, the columns and
-// every length here are then the same for both layouts.
+//     every flag that DIFFERS between the previous layout and the present
+//     one, flags matched by marker index — a flag in one and not the other;
+//     a flag whose exact place, box, radii, tones, hover weight (CueDraw's),
+//     or any segment's presence, run, pen, shown part, look or strike
+//     differs (EXACT x INCLUDED: the box and the label stand on it, so a
+//     sub-pixel move changes their ink under whole-px rects that stand); the
+//     two flags of a pair whose painted order flipped. A flag CUT OR FREED BY
+//     ITS NEIGHBOR'S MOVE (lay_flags' crowding) differs in its own box.
+//     THE RECT is the hull of the flag's previous and present boxes together
+//     — cut to the pass's columns [lanes.columns_x, + waveform_width), over
+//     the flags' strip's rows (the rows the pass's clip holds every flag
+//     pixel to).
+// WHY THAT IS EVERY CHANGED PIXEL OF THE PASS: a flag paints inside its own
+// box alone — its fill there, its label inside its pads — and flags do not
+// share pixels but where a coincident pair's first member stands a stub
+// under the second (both in one box's columns), and the order the flags are
+// painted in is their places' and then their indexes', so flags that did not
+// differ keep their order. A pixel outside every differing flag's two boxes
+// is therefore painted by the same flags, alike, in the same order. THE
+// PREMISE IS THE CALLER'S: both passes laid out on one surface band, one
+// basis, one scale and one palette (the rebuild compares only where its
+// fingerprint's other fields stand, maybe_rebuild_flag_cache,
+// waveform_cache.cpp) — the lane, the columns and every length here are
+// then the same for both layouts.
 void cue_pass_keep_previous();
 void cue_pass_changed_rects(FlagLaneRects lanes, int waveform_width,
                             std::vector<GuiRect>& out);
@@ -3317,60 +3255,66 @@ void cue_pass_changed_rects(FlagLaneRects lanes, int waveform_width,
 // THE LANE'S HOVER BETWEEN REBUILDS (architect 2026-11-21: the
 // marker's hover, a fade of about nine frames an edge, several at once on a
 // glide across a dense lane; AppState::FaceFades' THE MARKER'S FACE).
-// The pass's kept layout (CuePassScratch) is the surface's content, cue for
-// cue, each laid out with THE HOVER WEIGHT IT WAS PAINTED AT; these four
-// read and repair it without a rebuild:
-//   cue_pass_holds — whether the last pass laid out a cue of key `key` (a
-//     cue on the lane, as the surface shows it): the faces' settle drops a
-//     marker's record whose cue is no longer on the lane.
-//   cue_pass_hovered_cues — how many laid-out cues the surface shows at a
+// The pass's kept layout (CuePassScratch) is the surface's content, flag for
+// flag, each laid out with THE HOVER WEIGHT IT WAS PAINTED AT; these read
+// and repair it without a rebuild:
+//   cue_pass_holds — whether the last pass laid out a flag of key `key` (a
+//     flag on the lane, as the surface shows it): the faces' settle drops a
+//     marker's record whose flag is no longer on the lane.
+//   cue_pass_hovered_cues — how many laid-out flags the surface shows at a
 //     weight other than 0, kept beside the layout (no walk): the lanes'
 //     at-rest exit reads it (GuiPaintHandler::lane_cues_rest).
+//   cue_pass_painted_hover — the weight the flag of key `key` is painted
+//     at (0 where the last pass laid out none): THE STEM'S MIX, its flag's
+//     own as painted (paint_marker_stems; architect 2026-12-03: "Markers
+//     should always have the same color stem as their head").
 //   cue_pass_hover_damage — THE COMPARE, the clock's (run on every 5 ms
-//     tick): every laid-out cue whose weight as painted is not `weight_of`'s
-//     now has its OWN EXTENT appended to `damage` — the region
+//     tick): every laid-out flag whose weight as painted is not
+//     `weight_of`'s now has its BOX appended to `damage` — the region
 //     cue_pass_sync_hover below would repaint for it, found the same way —
-//     and NOTHING IS PAINTED: the cue's weight as painted stays the
+//     and NOTHING IS PAINTED: the flag's weight as painted stays the
 //     surface's, so the damage invites the frame whose repaint, ahead of
-//     it, paints the weights of that moment. THE ONE WRITE: a changed cue
-//     whose extent has no column on the pass's (its ink just off an edge,
-//     kept in the layout by the conservative cull) has its weight as
-//     painted retired to its weight now, the count kept — no pixel of the
-//     surface depends on it, and no frame would come to write it
+//     it, paints the weights of that moment. THE ONE WRITE: a changed flag
+//     whose box has no column on the pass's (its ink just off an edge, kept
+//     in the layout by the conservative cull) has its weight as painted
+//     retired to its weight now, the count kept — no pixel of the surface
+//     depends on it, and no frame would come to write it
 //     (cue_hover_regions, render.cpp; architect 2026-11-21).
 //   cue_pass_sync_hover — THE REPAINT, the frame's (run once ahead of each
-//     frame, after the owed plate rebuild): EVERY LAID-OUT CUE WHOSE WEIGHT AS PAINTED IS NOT
-//     `weight_of`'s NOW IS REPAINTED INTO `surface` IN PLACE, and nothing
-//     else: each such cue's OWN EXTENT — its chip's painted reach round its
-//     exact place (cue_chip_paint_reach_px) and its label's ink as cut, the
-//     hull of the visible intervals no later label's box covers (paint_cues'
-//     cut) — is united with any such neighbor's it meets, each union's whole
-//     columns over the lane's rows are cleared, and every laid-out cue whose
-//     extent meets them is painted again there in the pass's own order —
-//     the labels left to right on their own cuts, then the chips — under
-//     the pass's clip and that region's, so THE REGION'S BYTES ARE THE ONES
-//     A WHOLE REBUILD AT THOSE WEIGHTS LEAVES (a cue outside it lays no
-//     pixel there: its ink stays inside its own extent, the pass's own rule
-//     at cue_pass_changed_rects), and a hovered label is not raised over its
-//     neighbors; each repainted cue's weight as painted is then its weight
-//     now. `surface` is the flag cache's, its row 0 client row `origin_y`
-//     (FlagCache's head, paint_handler.h). Each region is appended to
-//     `damage` in client coordinates — the lane's rows, the region's whole
-//     columns cut to the pass's: the marker's own painted extent and nothing
-//     else of the lanes.
-// A CUE'S EXTENT IS ITS LAYOUT'S, NEVER ITS WEIGHT'S, so the compare's
+//     frame, after the owed plate rebuild): EVERY LAID-OUT FLAG WHOSE WEIGHT
+//     AS PAINTED IS NOT `weight_of`'s NOW IS REPAINTED INTO `surface` IN
+//     PLACE, and nothing else: each such flag's BOX is united with any such
+//     neighbor's it meets, each union's whole columns over the strip's rows
+//     are cleared, and every laid-out flag whose box meets them is painted
+//     again there in the pass's own order (paint_cue_ink) under the pass's
+//     clip and that region's, so THE REGION'S BYTES ARE THE ONES A WHOLE
+//     REBUILD AT THOSE WEIGHTS LEAVES (a flag outside it lays no pixel
+//     there: its ink stays inside its own box, the pass's own rule at
+//     cue_pass_changed_rects); each repainted flag's weight as painted is
+//     then its weight now. `surface` is the flag cache's, its row 0 client
+//     row `origin_y` (FlagCache's head, paint_handler.h). Each region is
+//     appended to `damage` in client coordinates — the strip's rows, the
+//     region's whole columns cut to the pass's: the marker's own painted
+//     box and nothing else of the lane.
+//   cue_pass_hover_changed — the keys of the SELECTED flags whose weight the
+//     last of those two walks found moved, so the caller damages their
+//     stems, which wear their flag's mix (GuiPaintHandler::sync_lane_hovers
+//     and damage_lane_hovers).
+// A FLAG'S BOX IS ITS LAYOUT'S, NEVER ITS WEIGHT'S, so the compare's
 // rects are the repaint's on the same weights. THE PREMISE: the surface
 // holds the last pass's picture (the caller's: the rebuild's record stands
 // and its band is the live one), whose lane, columns and lengths the
-// scratch keeps beside the cues.
+// scratch keeps beside the flags.
 bool cue_pass_holds(const CueKey& key);
 int  cue_pass_hovered_cues();
+double cue_pass_painted_hover(const CueKey& key);
 void cue_pass_hover_damage(
         const std::function<double(const CueKey&)>& weight_of,
         std::vector<GuiRect>& damage);
 void cue_pass_sync_hover(cairo_surface_t* surface, int origin_y,
                          const std::function<double(const CueKey&)>& weight_of,
                          std::vector<GuiRect>& damage);
+const std::vector<CueKey>& cue_pass_hover_changed();
 
 // THE ONE COMPOSER FOR WARP FLAG TEXT (defined in render.cpp): the canonical
 // line's payload WHOLE — the tempo's derived base and its every deviation

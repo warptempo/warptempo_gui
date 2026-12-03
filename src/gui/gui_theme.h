@@ -37,6 +37,7 @@
 // the colors by these indices. Only the roles the mapping reads are sent.
 enum class GuiSchemeRole : int {
     Surface = 0,      // colorSurface
+    SurfaceContainer, // colorSurfaceContainer
     SurfaceContainerHighest, // colorSurfaceContainerHighest
     OnSurface,        // colorOnSurface
     OnSurfaceVariant, // colorOnSurfaceVariant
@@ -51,10 +52,12 @@ inline constexpr std::size_t kGuiSchemeRoleCount =
     static_cast<std::size_t>(GuiSchemeRole::Count);
 
 // WHAT CROSSES ONCE: each role's sRGB word (0xRRGGBB; a scheme role is
-// opaque, so Java's alpha byte is dropped at the native), the two
-// state-layer opacities the canvas uses, as their one owner,
+// opaque, so Java's alpha byte is dropped at the native), the four
+// state opacities the canvas uses, as their one owner,
 // apk/res/values/canvas.xml, writes them — the hover's
-// `hover_state_layer_opacity`, the press's `pressed_state_layer_opacity` —
+// `hover_state_layer_opacity`, the press's `pressed_state_layer_opacity`,
+// and THE DISABLED STATE'S TWO (architect 2026-12-03, a disabled marker's
+// flag): `disabled_container_opacity` and `disabled_content_opacity` —
 // THE SCRIM'S OPACITY (architect 2026-12-03, the trim's scrim): the library's
 // token m3_comp_scrim_container_opacity, 0.32, read as it stands
 // (CanvasScheme.java). THE SCRIM'S COLOR IS NO OPAQUE ROLE AS THE THEME
@@ -72,6 +75,8 @@ struct GuiCanvasScheme {
     std::array<uint32_t, kGuiSchemeRoleCount> rgb{};
     double hover_opacity   = 0.0;
     double pressed_opacity = 0.0;
+    double disabled_container_opacity = 0.0;
+    double disabled_content_opacity   = 0.0;
     double scrim_opacity   = 0.0;
     double fast_spatial_damping   = 0.0;
     double fast_spatial_stiffness = 0.0;
@@ -96,19 +101,24 @@ const GuiCanvasScheme& canvas_scheme();
 // that fills it is told at its line of canvas_tones_from_scheme.
 struct GuiThemeTones {
     uint32_t body_face;
-    uint32_t sidebar_text;
-    uint32_t text_dim;
     uint32_t ruler_dot;
     uint32_t ruler_text;
     uint32_t lane_face;
     uint32_t score_pane_face;
     uint32_t waveform_canvas;
     uint32_t waveform_ink;
-    uint32_t cue_fill;
-    uint32_t cue_hover;
-    uint32_t cue_outline;
-    uint32_t inactive_cue;
-    uint32_t inactive_cue_hover;
+    uint32_t flag_fill;
+    uint32_t flag_hover;
+    uint32_t flag_text;
+    uint32_t flag_text_inert;
+    uint32_t flag_selected_fill;
+    uint32_t flag_selected_hover;
+    uint32_t flag_selected_text;
+    uint32_t flag_selected_text_inert;
+    uint32_t flag_disabled_fill;
+    uint32_t flag_disabled_hover;
+    uint32_t flag_disabled_text;
+    uint32_t lead_in_ring;
     uint32_t playhead_head;
     uint32_t playhead_line;
     uint32_t hover_line;
@@ -161,16 +171,20 @@ inline uint32_t layer_over(uint32_t x, uint32_t alpha_byte, uint32_t y) {
 inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
     using R = GuiSchemeRole;
     const uint32_t hover = state_layer_alpha_byte(s.hover_opacity);
+    const uint32_t disabled_container =
+        state_layer_alpha_byte(s.disabled_container_opacity);
+    const uint32_t disabled_content =
+        state_layer_alpha_byte(s.disabled_content_opacity);
+    // A DISABLED FLAG'S FILL, made once: on-surface at the disabled
+    // container's opacity OVER THE LANE'S TONE, a solid word, so nothing
+    // behind a flag shows through it (architect 2026-12-03).
+    const uint32_t disabled_fill = layer_over(
+        s[R::OnSurface], disabled_container, s[R::SurfaceContainerHighest]);
     return GuiThemeTones{
         // THE ERASE UNDER THE LANE AND THE CANVAS (render_background) and
         // the palette's `face`: colorSurface, the canvas's ground (architect
         // 2026-11-29: the dark panel is the canvas).
         .body_face = s[R::Surface],
-        // A LIVE MARKER'S LABEL: colorOnSurface, content on surface.
-        .sidebar_text = s[R::OnSurface],
-        // A DISABLED MARKER'S LABEL and its strike bar: colorOutline, the
-        // ladder's step for a de-emphasized mark that still reads.
-        .text_dim = s[R::Outline],
         // THE RULER'S DOTS, the slider's stop indicators borrowed for the
         // ruler's minors (render.h's kRulerDotU): colorOutline (architect
         // 2026-12-03), the ladder's step for a mark that reads under the
@@ -200,23 +214,53 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // THE WAVEFORM'S BARS, the plate's one ink, lamp lit or dark
         // (waveform_plate_ink): colorSecondary, the mock's default.
         .waveform_ink = s[R::Secondary],
-        // AN ENABLED MARKER'S CHIP, and the history view's added and changed
-        // items (resolve_flag_face): colorPrimary, the accent.
-        .cue_fill = s[R::Primary],
-        // AN ENABLED CHIP UNDER THE HOVERING PEN: colorOnPrimary at the
-        // hover opacity over colorPrimary, Material's hovered state.
-        .cue_hover = layer_over(s[R::OnPrimary], hover, s[R::Primary]),
-        // THE SELECTION STEM down the canvas and the phase-reset lead-in
-        // ring: colorPrimary, the accent marks the selection.
-        .cue_outline = s[R::Primary],
-        // A DISABLED MARKER'S CHIP (and the history view's removed items'):
-        // colorOutline, the mock's default, a de-emphasized mark that still
-        // reads.
-        .inactive_cue = s[R::Outline],
-        // A DISABLED CHIP UNDER THE HOVERING PEN: colorOnSurface at the hover
-        // opacity over colorOutline (outline has no "on" role of its own).
-        .inactive_cue_hover =
-            layer_over(s[R::OnSurface], hover, s[R::Outline]),
+        // A MARKER IS A FLAG, ITS SELECTION MATERIAL'S FILLED TOGGLE BY THE
+        // SPEC'S OWN ROLES (architect 2026-12-03: "just use the spec and let
+        // samsung fill in their palette"; the Icon buttons' tokens, read in
+        // the spec's pages in hand, filled, toggle: the unselected container
+        // #F3EDF7 and icon #49454F, the baseline's surfaceContainer and
+        // onSurfaceVariant; the selected container #6750A4 and icon #FFFFFF,
+        // primary and onPrimary; the hovered state layer the icon's color at
+        // 0.08; disabled, the container #1D1B20 at 0.1 and the icon #1D1B20
+        // at 0.38, onSurface both). Each hovered tone is the flag's content
+        // color at the hover opacity over its fill, Material's hovered state
+        // layer; a flag's stem wears its fill (render.cpp's
+        // resolve_flag_face). An INERT segment (a tie follower's bound
+        // cells, architect 2026-09-19) wears its flag's text at the disabled
+        // content's opacity over the flag's fill, Material's disabled
+        // content on that container.
+        // AN UNSELECTED FLAG (and the history view's added and changed
+        // items): colorSurfaceContainer, its text colorOnSurfaceVariant.
+        .flag_fill = s[R::SurfaceContainer],
+        .flag_hover = layer_over(s[R::OnSurfaceVariant], hover,
+                                 s[R::SurfaceContainer]),
+        .flag_text = s[R::OnSurfaceVariant],
+        .flag_text_inert = layer_over(s[R::OnSurfaceVariant],
+                                      disabled_content,
+                                      s[R::SurfaceContainer]),
+        // A SELECTED FLAG: colorPrimary, its text colorOnPrimary.
+        .flag_selected_fill = s[R::Primary],
+        .flag_selected_hover =
+            layer_over(s[R::OnPrimary], hover, s[R::Primary]),
+        .flag_selected_text = s[R::OnPrimary],
+        .flag_selected_text_inert =
+            layer_over(s[R::OnPrimary], disabled_content, s[R::Primary]),
+        // A DISABLED FLAG, selected or not (and the history view's removed
+        // items): Material's disabled state (architect 2026-12-03: "disabled
+        // markers are inoperable to the engine not the user, so it's
+        // consistent, if perhaps at a stretch"), colorOnSurface at the
+        // disabled container's opacity over the lane's tone (`disabled_fill`
+        // above), its text colorOnSurface at the disabled content's opacity
+        // over that fill. It is operable, so it hovers as the others do:
+        // its content's color at the hover opacity over its fill.
+        .flag_disabled_fill = disabled_fill,
+        .flag_disabled_hover =
+            layer_over(s[R::OnSurface], hover, disabled_fill),
+        .flag_disabled_text =
+            layer_over(s[R::OnSurface], disabled_content, disabled_fill),
+        // THE PHASE-RESET LEAD-IN RING (paint_phase_reset_overlay_ring):
+        // colorPrimary, the accent.
+        .lead_in_ring = s[R::Primary],
         // THE PLAYHEAD'S HEAD IN THE RULER: colorOnSurface, the stem's role.
         .playhead_head = s[R::OnSurface],
         // THE PLAYHEAD'S STEM ON THE WAVEFORM: colorOnSurface, the mock's
