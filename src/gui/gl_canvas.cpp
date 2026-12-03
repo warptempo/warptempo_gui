@@ -407,9 +407,9 @@ constexpr const char* kCanvasFragmentShader =
 //   more, floor((NO − 1) / (4p)) or one over it — then the dilation. No
 //   erosion. At GROW 4 (NO 12): 3, 7 and
 //   19 places, NU 5.
-//   Whether a plate frame holds the beat — two refreshes of the pinned
-//   90 Hz panel, 22.2 ms (kFrameBeat, platform_android.cpp, its
-//   measurement of 2026-11-16 there) — on the tablet is measured there
+//   Whether a plate frame holds the beat — three refreshes of the pinned
+//   90 Hz panel, 33.3 ms (kFrameBeat, platform_android.cpp, its
+//   measurements there) — on the tablet is measured there
 //   (SurfaceFlinger's timestats), not argued here. The
 //   window and the level-indexed dilation schemes are modeled bit for bit
 //   in Python against the forward model
@@ -489,11 +489,12 @@ constexpr const char* kCanvasFragmentShader =
 //     start at 1 device px (kWaveformFadeHundredths, render.h) the blend arm
 //     draws every zoom between two whole levels, the uniform arm the
 //     landings alone. Whether the band's frames hold the beat's
-//     22.2 ms (kFrameBeat, platform_android.cpp) on the tablet is measured
+//     33.3 ms (kFrameBeat, platform_android.cpp) on the tablet is measured
 //     there, by timestats' post2acquire (docs/engineering/android_notes.md
-//     §18: under his pen on 2026-12-02, the lamp dark — the one family of
-//     bars this rule draws on either lamp — 15.2 and 14.4 ms a frame mean,
-//     98.8 % and more of frames on their stamp).
+//     §18: under his pen on 2026-12-02, at the 22.2 ms beat of two
+//     refreshes, the lamp dark — the one family of bars this rule draws on
+//     either lamp — 15.2 and 14.4 ms a frame mean, 98.8 % and more of
+//     frames on their stamp).
 //   * WHAT IS PROMISED (architect 2026-11-15: the per-pixel divide with
 //     the blend's shader work, "I agree to both your points there").
 //     NOTHING OF THE TRUTH IS SPENT IN THIS SHADER: every
@@ -1441,7 +1442,7 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // composed and copied out rounds one or two levels the other way on those
 // pixels (measured on the tablet 2026-11-15, about 1.4 % of the canvas).
 // Each frame is composed in the window buffer it presents, on the beat's
-// 22.2 ms (kFrameBeat, platform_android.cpp).
+// 33.3 ms (kFrameBeat, platform_android.cpp).
 //
 // THE STRETCH PASS (architect 2026-11-29: the waveform stretches at the
 // song's ends like a stock Android list, "I don't care that it's a

@@ -2120,9 +2120,9 @@ inline WaveformBasis waveform_bar_basis(const WaveformBarGeometry& g) {
 // Wouldn't it be better to have a continuous fade motion", an eased curve
 // over that shorter band declined: "generally cheap partials don't work
 // very well, and instead they get in the way of the true solution"; its
-// cost inside the one beat on the 90 Hz panel, two refreshes, 22.2 ms
-// (architect 2026-11-16, flat 45; kFrameBeat, platform_android.cpp, its
-// measurement there); architect
+// cost inside the one beat on the 90 Hz panel, three refreshes, 33.3 ms
+// (architect 2026-12-03, flat 30; kFrameBeat, platform_android.cpp, its
+// measurements there); architect
 // 2026-11-15: THE TWO-PICTURE BLEND, "Agree to all.").
 // Inside a band of zoom before each split — from the start width F up
 // to the switch, at F = 1 the whole way from one whole level to the next —
@@ -2454,9 +2454,11 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // WHY NO SECOND BAR IS DRAWN OVER IT: measured on the tablet 2026-12-02
 // (docs/engineering/android_notes.md §18), the lit frame with a second
 // family of bars in the plate's shader did not finish on the GPU inside the
-// 22.2 ms beat (kFrameBeat, platform_android.cpp), where the one family the
-// dark picture draws does; the lit picture runs the dark one's shader
-// path to the letter.
+// beat of two refreshes, 22.2 ms, where the one family the dark picture
+// draws does (the beat stands at three refreshes, 33.3 ms, inside which
+// that lit frame finishes: kFrameBeat, platform_android.cpp, both
+// measurements there); the lit picture runs the dark one's shader path to
+// the letter.
 // NULL (the dark lamp) draws the raw bar in the ink at scale 1, its tips the
 // raw interval's least and greatest (get_peak_range's), under the same
 // contour, grow and coverage.

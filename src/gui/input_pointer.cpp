@@ -3347,7 +3347,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
 // ITS HITS READ THE STASHES AS PAINTED (the flag rects), so where the
 // picture carries a flag under or from under a still pen (FOLLOW's
 // scroll), the frame that first shows it there paints it at its old look
-// and the next tick's walk turns it — one frame, about 22 ms.
+// and the next tick's walk turns it — one frame, a beat, about 33 ms.
 GuiInputHandler::PlainLanePress GuiInputHandler::plain_lane_press_at(
         const GuiPointerPlace& at) const {
     using Kind = PlainLanePress::Kind;

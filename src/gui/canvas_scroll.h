@@ -71,10 +71,11 @@
 // curve's travel over the spacing of two vsyncs exactly, whatever ran ahead
 // of the hook. While either lives the tick declares the scrolling lanes'
 // damage, which is what invites each frame (tick_canvas_scroll). THE BEAT:
-// the canvas presents every second refresh of the 90 Hz panel (kFrameBeat,
-// platform_android.cpp), so the fling and the stretch run at 45 frames a
-// second where a stock list runs at the panel's 90; accepted (architect
-// 2026-11-29).
+// the canvas presents every third refresh of the 90 Hz panel (kFrameBeat,
+// platform_android.cpp, the rule and its reason), so the fling and the
+// stretch run at 30 frames a second where a stock list runs at the panel's
+// 90; accepted (architect 2026-11-29, the fling on the canvas's one beat;
+// that beat flat 30, architect 2026-12-03).
 //
 // WHAT ENDS A FLING, the pan's and the zoom's alike: its duration; a wall,
 // or the zoom's limit (below); A TOUCH — any contact on

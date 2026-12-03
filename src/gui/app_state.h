@@ -3966,8 +3966,10 @@ struct AppState {
     //   distance; a tip standing near a rounding boundary can still step one
     //   stored subrow on such a change, and the landing on the end puts it
     //   where the rest picture has it. On the tablet's band
-    //   (about 262 px half height) the edge rests 17 beats after its first
-    //   frame, about 378 ms (spring_physics.h's step at the 22.2 ms beat).
+    //   (about 262 px half height) the edge rests 14 beats after its first
+    //   frame, about 467 ms (spring_physics.h's step at the 33.3 ms beat:
+    //   the test is read at each frame's time, so the beat sets the frame
+    //   it lands on).
     //   THE STEP AND ITS FRAMES (the fling's pattern, canvas_scroll.h): the
     //   spring is STORED and stepped at each painting frame's own time in the
     //   pre-paint hook (GuiInputHandler::step_magnify_spring), never read
@@ -5218,8 +5220,8 @@ struct AppState {
     //   clock's compare retires its weight as painted at once
     //   (cue_hover_regions), inviting no frame. So a frame shows every cue
     //   at the stored mix of the moment its hook ran, and THE CACHE IS
-    //   REPAINTED ONCE PER SHOWN FRAME: an edge (80 ms, four beats of 2 /
-    //   90 s) is four beats + 1 = 5 repaints at most, the landing's the
+    //   REPAINTED ONCE PER SHOWN FRAME: an edge (80 ms, three beats of 3 /
+    //   90 s) is three beats + 1 = 4 repaints at most, the landing's the
     //   last; nothing at rest, where both roads return before walking the
     //   laid-out cues (no record, no hovered marker, no cue painted lit:
     //   GuiPaintHandler::lane_cues_rest).
