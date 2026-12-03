@@ -22,8 +22,9 @@
 //     (a final position changed while running: half the step toward the old
 //     one, half toward the new);
 //   * DynamicAnimation — doAnimationFrame's first frame (it records the
-//     time and moves nothing) and getValueThreshold (the minimum visible
-//     change times THRESHOLD_MULTIPLIER).
+//     time and moves nothing), getValueThreshold (the minimum visible
+//     change times THRESHOLD_MULTIPLIER) and setStartVelocity (the velocity
+//     a start begins with, mVelocity, which start() keeps).
 // THE TWO NUMBERS ARE THE THEME'S, never restated here: the damping ratio and
 // the stiffness the activity's theme gives a spatial spring —
 // motionSpringDefaultSpatial for the waveform's grow, motionSpringFastSpatial
@@ -86,6 +87,14 @@ struct GuiSpring {
     // `min_visible_change` (DynamicAnimation.setMinimumVisibleChange's
     // number: getValueThreshold, times THRESHOLD_MULTIPLIER 0.75).
     void animate_to(double final, double start_value, double min_visible_change);
+    // A FRESH START WITH A VELOCITY: DynamicAnimation.cancel, then
+    // setStartVelocity(`start_velocity`, units a second) and start() from
+    // `start_value` toward `final` — the first frame records the time and
+    // moves nothing, as every start's does. Its one caller is the camera's
+    // flight (GuiCameraFlight, canvas_scroll.h), whose retarget re-bases the
+    // share on a new path and carries the motion's velocity onto it.
+    void start_from(double final, double start_value, double start_velocity,
+                    double min_visible_change);
     // DynamicAnimation.doAnimationFrame at `frame_ns`: the first frame
     // records the time alone; every later one steps the spring by the time
     // since the last (updateValueAndVelocity) and, at equilibrium, lands it

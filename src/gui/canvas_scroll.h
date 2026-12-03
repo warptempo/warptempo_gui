@@ -176,6 +176,7 @@
 // paint published).
 
 #include "scroll_physics.h"
+#include "spring_physics.h"   // GuiSpring (GuiCameraFlight)
 
 #include <cstdint>
 
@@ -317,3 +318,209 @@ GuiRect canvas_scroll_rect(const AppState& app);
 // keyboard_modal_editor_active.
 bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
                           bool editor);
+
+// =========================================================================
+// THE CAMERA IN FLIGHT — A KEY'S CAMERA MOVE RUNS TO ITS LANDING ON THE
+// THEME'S DEFAULT SPATIAL SPRING (architect 2026-12-03, on his glass with the
+// canvas redrawn: "we should also add animations for fit, center, next/prev
+// marker and other similar moves"; "use material specs for the animation
+// overshoot"; and his rule for motion, "In general, we want to animate
+// because that's what Expressive Material 3 does. We only don't animate where
+// Material 3 would also not animate"). THE RULE'S ONE STATEMENT; its state
+// GuiCameraFlight below (AppState::camera_flight), its bodies GuiInputHandler's
+// in canvas_scroll.cpp.
+//
+// THE CANVAS IS OURS AND BORROWS: Material 3 Expressive moves a position on
+// its spatial spring (the Motion "How it works" page, read: "Spatial spring
+// tokens are used for animations that move something on screen, for example
+// the x and y position ... This spring overshoots the final value and bounces
+// into place"), and the canvas's camera is a position Material has no
+// component for. THE SPEED IS THE SPEC'S TABLE (the same page's "Speed", read
+// 2026-12-03: "Most motion should use the default speed"; default spatial,
+// "Animations that partially cover the screen, such as bottom sheet and
+// expanded navigation rail"): the canvas covers the screen between the two
+// rows of keys, so the pair is motionSpringDefaultSpatial, the waveform's
+// grow's (canvas_scheme()'s default_spatial_damping and _stiffness, read
+// from the theme, gui_theme.h; damping 0.8, stiffness 380 in the Motion token
+// table, read): the first crest at 269 ms, exp(−π · 0.8 / 0.6) = 1.52 % of
+// the travel past the landing (AppState::magnify_spring carries the
+// arithmetic).
+//
+// WHICH MOVES. THE MOVES A KEY MAKES OVER THE SAME PICTURE: an act of the
+// chrome's commands (GuiInputHandler::on_ui_command — every key, its hold, a
+// menu's item, a question's answer, a page's row and act), of the car's
+// buttons (the media hook) or of the platform's close is ONE ACT
+// (begin_camera_act / end_camera_act, main.cpp's hooks), and its camera FLIES
+// where, at the act's end, all of these hold:
+//   * AN ANIMATED WRITER RAN (GuiCameraFlight::animated_write, raised by the
+//     landing owners that land a subject: Viewport::land_subject — the walk,
+//     the restore, the drop's landing —, center_viewport_on_playhead, the
+//     reseat's keep-visible edge-align — the skips, a step that pages, a
+//     jump —, apply_zoom_change — `c`, FIT's zoom-out — and
+//     apply_zoom_to_start — FIT's return, the span framer: FIT's hold, a
+//     preset's apply, a group restore's zoom-out);
+//   * AND NO AT-ONCE ONE (GuiCameraFlight::at_once_write: THE NUDGE'S HELD
+//     COLUMN, Viewport::hold_subject_column_after_nudge — the subject never
+//     leaves its column, so nothing travels —; FOLLOW's page-in and scroll,
+//     follow_scroll_if_needed and follow_scanner — the picture follows the
+//     scanner —; the gesture's own road, apply_strip_drag_zoom; and THE LOAD
+//     IN PLACE, apply_recipe_in_place);
+//   * THE PICTURE IS THE SAME (GuiCameraPicture: the tab, the audio view, the
+//     column, the history view's bit, the live domain's total and, in target
+//     view, the time map's hash — what the camera travels over is what it
+//     left: a switch of any of them, the history view's entry and exit, a
+//     piece's load and a map edit that changes the domain land at once);
+//   * NO PAGE OF THE CHROME STANDS OVER THE LANES (canvas_scroll_veiled);
+//   * AND THE SYSTEM'S ANIMATIONS ARE ON (gui_animators_enabled, the rule of
+//     every spring of the canvas).
+// Else the act's camera stands at once, as it always has. EVERYTHING UNDER
+// THE HAND IS ITS OWN MOTION and passes no act: the pan, the pinch, the
+// barrel's zoom, their fling and stretch. A launch's camera is FOLLOW's page
+// or scroll, at once by its mark.
+//
+// 1. THE LANDING IS THE ACT'S, AND THE BRAIN DECIDES ON IT. The act runs on
+// the live fields exactly as it always has — every writer, its clamp, its
+// lattice, the chokepoint's compare, the hold it arms — so the landing is
+// byte for byte today's, and the act's end puts THE CAMERA SHOWN back into
+// the fields and holds the landing here (`to`). THE PROOF THAT EVERY DECISION
+// READS THE LANDING: the brain decides on the camera at three seats only —
+//   (a) INSIDE AN ACT (the three hooks above): its entry SEATS THE LANDING
+//       (seat_camera_landing, canvas_scroll.cpp) — the live zoom_level,
+//       viewport_start_sample and viewport_lattice_origin, the chokepoint's
+//       memory beside them (AppState::camera_posture_identity), the tab's
+//       whole-song state (ViewState::whole_song_visible), the displayed
+//       viewport mirror made cold (displayed_area_w 0, so item_viewport_basis
+//       reads the live fields, the landing; only a frame's promote warms the
+//       mirror, and no frame paints inside an act) — and owes the plate's
+//       rebuild, so the one reader that flushes it before a plate-basis read
+//       (run_waveform_lane_playhead_step) reads the landing's plate. The hold
+//       posture, follow's suspension and FIT's stamp are the brain's own and
+//       stand as the acts leave them; no frame of the flight writes them. So
+//       an act pressed mid-flight decides as if the move had landed, and its
+//       own move flies from the picture as shown;
+//   (b) IN THE SNAPSHOT'S PUBLISH (the KEYS section: FIT's face, SAVE's
+//       liveness through the settings text, PLAY's start gate under
+//       RESTRICT), under the same seat without the rebuild
+//       (land_camera_for_reading) and put back after;
+//   (c) NEVER IN THE CANVAS'S INPUT, which acts on the picture as painted:
+//       its first contact stops the flight (5 below), and the brain then takes
+//       the camera shown.
+//
+// 2. THE PATH. One share s runs from 0 to 1 on GuiSpring (spring_physics.h,
+// androidx's SpringAnimation ported) between the camera shown at the act,
+// `from`, and the landing, `to`. A MOVE AT ONE ZOOM IS A STRAIGHT SCROLL, the
+// start linear in s. A MOVE THAT CHANGES THE ZOOM IS A ZOOM ABOUT ONE FIXED
+// POINT: the level linear in s (the barrel zoom's own axis, a constant travel
+// a doubling) and the start tied to the painted step q the level paints at,
+// start(s) = start0 + (start1 − start0)·(q0 − q(s)) / (q0 − q1), so the one
+// song frame that paints at the same place under both cameras, the column
+// (start1 − start0) / (q0 − q1), keeps it on every frame between (it may lie
+// off the screen), and s = 0 and s = 1 are the two cameras exactly. Each
+// frame passes the chokepoint under the exact lattice (ViewportLattice::Exact,
+// the gesture's zoom frames' rule), and the rest is the landing as the act
+// left it, written back whole, lattice and memory included.
+//
+// 3. THE OVERSHOOT IS THE SPRING'S OWN, AND THE SONG'S WALLS AND THE ZOOM'S
+// TWO LIMITS HOLD IT: a frame past either stands on it (the chokepoint's own
+// clamps), and no edge stretches for it. (RecyclerView, androidx's, read
+// 2026-12-03: its ViewFlinger runs a fling and a smoothScrollBy alike, and a
+// settling scroll that runs into the end, unconsumed travel left, stops there
+// and hands the scroller's velocity to the edge, absorbGlows; a smooth
+// scroll's default interpolator, sQuinticInterpolator, never passes its
+// target, so the stock road meets the end only where it was asked past it.
+// The clamp is ours: a line of stock_deviations.md.)
+//
+// 4. IN FLIGHT. Stepped at each painting frame's own time in the pre-paint
+// hook with the canvas's other springs (step_camera_flight, after the fling's
+// step), its first frame recording the time and moving nothing (androidx's
+// doAnimationFrame); while it lives the tick declares the scrolling rows'
+// damage (tick_camera_flight), which invites each frame. Every moving frame
+// is placed as a fling's is: the chokepoint, the plate's synchronous rebuild
+// owed, no predictor resync until the end. WHILE IT FLIES THE LIVE FIELDS ARE
+// THE CAMERA SHOWN, AND SO IS THE CHOKEPOINT'S MEMORY (a re-validation that
+// writes no start — a kick's Keep clamp, Magnify's step — then moves and
+// clears nothing), the tab's whole-song state stands down (its level pin
+// would take the zoom) and is held here (`whole_song`), and each frame's
+// placement keeps the hold posture and follow's suspension as they stood.
+// ITS AT-REST TEST is SpringForce's, its minimum visible change the canvas's
+// quarter of a device px (the scrim's and Magnify's) of the picture's travel
+// near the landing for a unit of s: |start1 − start0| / q1 px for a scroll,
+// ln 2 · |level1 − level0| · the farther screen edge's distance from the
+// fixed point for a zoom. It runs with Magnify's spring, the scrim's and a
+// flag's corners and stops none of them; FOLLOW's scroll is paused while it
+// flies, as under a fling (main.cpp's pre-paint).
+//
+// 5. WHAT ENDS IT, AND HOW. ITS REST: the landing written back (land). A PAGE
+// OVER THE LANES, the system's animations going off, or no audio: landed at
+// once. A CONTACT ON THE CANVAS STOPS IT WHERE IT STANDS, and on the rows that
+// scroll with the song it is THE CATCH a fling's is (RecyclerView's
+// onInterceptTouchEvent, read 2026-12-03: at ACTION_DOWN "stopGlowAnimations(e)
+// || mScrollState == SCROLL_STATE_SETTLING" makes the touch a drag, and
+// setScrollState(SCROLL_STATE_DRAGGING) stops the settling scroller where it
+// stands; SETTLING is a fling's and a smoothScrollBy's alike), so the camera
+// never moves under a contact and the brain's camera becomes the one shown:
+// the chokepoint's rule for a changed camera then puts the hold out and
+// suspends follow, and a whole-song state stands only where the level shown is
+// the landing's (catch_canvas_scroll). A WRITER OUTSIDE AN ACT (the A/B
+// audition's tick-driven legs, a worker's completion) moving the camera ends
+// it where that writer leaves it, a fling's rule, and one changing the
+// picture under the camera shown lands it (camera_flight_overtaken). AN ACT
+// MID-FLIGHT decides on the landing (1), then: a move that flies RETARGETS
+// from the picture as shown toward its own landing — carrying the motion's
+// velocity, in frames a second, where both moves are scrolls at one level,
+// and from rest where either zooms —; a move at once LANDS THE FLIGHT FIRST
+// (the entry's seat) and does what it does today; an act that moves no
+// camera leaves the flight running. A FLING
+// LIVE AT A KEY'S MOVE ENDS (another camera move ends a fling) and the spring
+// starts from the camera it left; a stretch then follows its own rule, gone
+// at the frame whose camera leaves its wall.
+// THE PLAYHEAD, THE SELECTION AND EVERY MARK MOVE AT ONCE: the act's state
+// lands at its instant, a play it starts starts at once, and the marks stand
+// at their exact places on the moving picture.
+struct GuiCameraPose {
+    double  zoom_level = 0.0;
+    int64_t start      = 0;
+    int64_t origin     = 0;
+    bool operator==(const GuiCameraPose&) const = default;
+};
+
+// WHAT THE CAMERA TRAVELS OVER (the rule's THE PICTURE IS THE SAME): every
+// field an at-once move changes.
+struct GuiCameraPicture {
+    char     tab_view     = 'A';
+    char     audio_view   = 'S';
+    char     markers_view = 'W';
+    bool     history      = false;
+    int64_t  total        = 0;
+    uint64_t map_hash     = 0;
+    bool operator==(const GuiCameraPicture&) const = default;
+};
+
+// THE FLIGHT (AppState::camera_flight), the loop thread's alone.
+struct GuiCameraFlight {
+    bool          live = false;
+    GuiSpring     spring;            // the share s, 0 at `from`, 1 at `to`
+    GuiCameraPose from{};
+    GuiCameraPose to{};               // the landing, the brain's camera
+    bool          whole_song = false; // the landing's whole-song state
+    GuiCameraPose placed{};           // the pose the last frame placed
+    GuiCameraPicture picture{};       // the picture it flies over
+    // THE ACT'S TWO MARKS, lowered at every act's entry and read at its end
+    // (the rule's WHICH MOVES); a writer outside an act raises them unread.
+    bool          animated_write = false;
+    bool          at_once_write  = false;
+};
+
+// WHAT AN ACT'S ENTRY KEPT (begin_camera_act, read by end_camera_act): the
+// camera shown, the brain's camera the act starts from, the picture, and the
+// displayed viewport mirror the seat made cold.
+struct GuiCameraAct {
+    bool             flying = false;
+    GuiCameraPose    shown{};
+    GuiCameraPose    before{};
+    GuiCameraPicture picture{};
+    int64_t          displayed_vp_start = 0;
+    int64_t          displayed_vp_end   = 0;
+    int              displayed_area_w   = 0;
+    int64_t          displayed_origin   = 0;
+};

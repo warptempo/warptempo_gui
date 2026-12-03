@@ -4837,6 +4837,10 @@ void GuiInputHandler::apply_recipe_in_place(
     // this frame, whatever layout a rebuild on the way here made (the
     // history view's close republishes the outgoing lane).
     app.flag_corners.seat_all();
+    // A LOAD LANDS THE CAMERA AT ONCE (canvas_scroll.h's THE CAMERA IN
+    // FLIGHT, WHICH MOVES): the loaded state is a new picture, whatever view
+    // it is shown in.
+    app.camera_flight.at_once_write = true;
     std::vector<GuiWarpMarker>       warp_pre = app.warpmarkers.markers();
     std::vector<GuiPhaseResetMarker> phase_reset_pre =
         app.phaseresetmarkers.markers();

@@ -463,6 +463,7 @@ void Viewport::reseat_playhead(int64_t new_sample, bool own_columns) {
         app.viewport_start_sample = edge_aligned_viewport_start(
             new_sample, q, area.w, new_sample >= old_vp);
         lattice = ViewportLattice::Exact;
+        app.camera_flight.animated_write = true;  // THE CAMERA IN FLIGHT's mark
     }
     // THE KEEP-VISIBLE EDGE-ALIGN SUSPENDS NO FOLLOW (architect 2026-09-23):
     // a camera move onto the playhead is a move onto follow's own subject,
@@ -736,6 +737,7 @@ void Viewport::apply_zoom_change(double new_zoom_level) {
     // and the centering math here.
     new_zoom_level = clamp_zoom_level(app, audio, new_zoom_level);
     if (new_zoom_level == app.zoom_level) return;
+    app.camera_flight.animated_write = true;  // THE CAMERA IN FLIGHT's mark
 
     // A ZOOM WRITE THAT MOVES THE LEVEL LEAVES THE CEILING, so bare `0`'s
     // whole-song state goes with it (ViewState::whole_song_visible, whose
@@ -790,6 +792,7 @@ void Viewport::apply_strip_drag_zoom(double new_zoom_level, double anchor_sample
     if (audio.total_frames() <= 0) return;
 
     const bool   level_changed = (new_zoom_level != app.zoom_level);
+    app.camera_flight.at_once_write = true;   // THE CAMERA IN FLIGHT's mark
     const int64_t old_vp       = app.viewport_start_sample;
     const int64_t old_origin   = app.viewport_lattice_origin;
 
@@ -912,6 +915,7 @@ void Viewport::apply_zoom_to_start(double new_zoom_level, int64_t new_start,
     if (!zoom_to_start_would_move(app, audio, new_zoom_level, new_start,
                                   parked_origin))
         return;
+    app.camera_flight.animated_write = true;  // THE CAMERA IN FLIGHT's mark
 
     // Pre-clamp the requested level to the per-file window. clamp_viewport_start
     // re-applies the identical clamp as the chokepoint; the whole-song clear
@@ -1052,6 +1056,7 @@ void Viewport::center_viewport_on_playhead() {
     const int64_t old_vp = app.viewport_start_sample;
     const int64_t old_origin = app.viewport_lattice_origin;
     app.viewport_start_sample = centred_viewport_start(target, visible);
+    app.camera_flight.animated_write = true;  // THE CAMERA IN FLIGHT's mark
     clamp_viewport_start(app, audio, ViewportLattice::Exact);
     if (app.viewport_start_sample != old_vp ||
         app.viewport_lattice_origin != old_origin)
@@ -1206,6 +1211,7 @@ void Viewport::hold_subject_column_after_nudge(double prior_x) {
     const int64_t old_vp = app.viewport_start_sample;
     const int64_t old_origin = app.viewport_lattice_origin;
     app.viewport_start_sample = app.playhead_cursor_sample - offset;
+    app.camera_flight.at_once_write = true;   // THE CAMERA IN FLIGHT's mark
     clamp_viewport_start(app, audio, ViewportLattice::Exact);
     if (app.viewport_start_sample != old_vp ||
         app.viewport_lattice_origin != old_origin)
@@ -1261,6 +1267,7 @@ void Viewport::follow_scroll_if_needed() {
         const int64_t old_vp = app.viewport_start_sample;
         const int64_t old_origin = app.viewport_lattice_origin;
         app.viewport_start_sample = paged_in_viewport_start(target, visible);
+        app.camera_flight.at_once_write = true;   // THE CAMERA IN FLIGHT's mark
         const bool suspended_before = app.follow_suspended;
         clamp_viewport_start(app, audio, ViewportLattice::Exact);
         app.follow_suspended = suspended_before;
@@ -1543,6 +1550,7 @@ bool Viewport::land_subject(int64_t lo, int64_t hi, LandingKind kind) {
     app.viewport_start_sample = centre
         ? centred_viewport_start(lo + (hi - lo) / 2, visible)
         : paged_in_viewport_start(lo, visible);
+    app.camera_flight.animated_write = true;  // THE CAMERA IN FLIGHT's mark
     clamp_viewport_start(app, audio, ViewportLattice::Exact);
     if (kind == LandingKind::Walk && centre) app.camera_hold = true;
     if (app.viewport_start_sample != old_vp ||

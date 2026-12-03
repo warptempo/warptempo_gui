@@ -1074,9 +1074,10 @@ struct GuiInputHandler {
     // stating its own half):
     //   * note_fling_offer — the platform's hook: the lift's offer stored;
     //   * catch_canvas_scroll — every first contact's down (asked through
-    //     the pan-zone query's hook, main.cpp): a live fling stopped, and on
-    //     the rows that scroll with the song a showing stretch caught and
-    //     the contact marked; an offer no navigation took discarded;
+    //     the pan-zone query's hook, main.cpp): a live fling and a key's
+    //     camera in flight stopped, and on the rows that scroll with the song
+    //     a showing stretch caught and the contact marked; an offer no
+    //     navigation took discarded;
     //   * swallow_caught_press — on_button_press's arm: whether this press
     //     is the catching contact's, and so no act;
     //   * stretch_takes_drag_travel — the pan arm's and the barrel zoom's
@@ -1133,6 +1134,28 @@ struct GuiInputHandler {
     //     system's animations off).
     void tick_trim_scrim();
     void step_trim_scrim(int64_t frame_ns);
+    // THE CAMERA IN FLIGHT (architect 2026-12-03; the rule and its proof at
+    // canvas_scroll.h's THE CAMERA IN FLIGHT, the bodies in canvas_scroll.cpp):
+    //   * begin_camera_act / end_camera_act — around ONE ACT, main.cpp's
+    //     hooks for the chrome's commands, the car's buttons and the close:
+    //     the entry seats the landing for the act's decisions and lowers the
+    //     act's two marks; the end flies the act's camera, retargets, goes on
+    //     or lands, by the rule's WHICH MOVES;
+    //   * land_camera_for_reading / restore_camera_after_reading — around
+    //     the snapshot's publish: the landing seated for its reads, and the
+    //     camera shown put back;
+    //   * tick_camera_flight — the tick's, ahead of its early returns: the
+    //     veil lands it, and while it flies the damage that invites the next
+    //     frame;
+    //   * step_camera_flight — the pre-paint hook's, at the frame's own time
+    //     `frame_ns` (0: now), after the fling's step: the share stepped and
+    //     the camera placed, or landed.
+    GuiCameraAct begin_camera_act();
+    void         end_camera_act(const GuiCameraAct& act);
+    GuiCameraAct land_camera_for_reading();
+    void         restore_camera_after_reading(const GuiCameraAct& act);
+    void         tick_camera_flight();
+    void         step_camera_flight(int64_t frame_ns);
     // THE PEN'S RETAINED ANCHOR RELEASED — the platform's release hook
     // (GuiPlatform::set_pen_zoom_anchor_release_hook, whose inventory is the
     // list of what ends it): a
@@ -2014,6 +2037,20 @@ struct GuiInputHandler {
     void run_center_key_command();
 
 private:
+    // THE CAMERA IN FLIGHT'S OWN STEPS (canvas_scroll.h's THE CAMERA IN
+    // FLIGHT; the bodies in canvas_scroll.cpp, each stating its own part):
+    // the landing seated for a decision (`owe` the plate's rebuild beside it,
+    // an act's), a flight begun or retargeted, one frame placed, the landing
+    // written back, the flight stopped where it stands under a contact, and
+    // the test for a writer outside an act having moved the camera.
+    GuiCameraAct seat_camera_landing(bool owe);
+    void         fly_camera(const GuiCameraPose& shown,
+                            const GuiCameraPose& landing, bool was_flying);
+    void         place_camera_frame(double share);
+    void         land_camera_flight();
+    bool         stop_camera_flight();
+    bool         camera_flight_overtaken();
+
     // ActiveBatch holds the batch render state machine (start_render_batch
     // and its lifecycle). Each entry is dispatched onto GuiAsyncRenderer and
     // the next entry fires from the worker-completion callback. The GUI

@@ -3,11 +3,13 @@
 #include "app_state.h"
 #include "audio.h"
 #include "canvas_sink.h"          // gui_canvas_frame, the frame's stretch
+#include "gui_theme.h"            // canvas_scheme, the camera's spring
 #include "input_handler.h"
 #include "platform.h"
 #include "viewport.h"
 #include "warp_frame_map_view.h"  // painter_samples_per_pixel, nearest_viewport_grid_point
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -193,8 +195,8 @@ void GuiInputHandler::note_fling_offer(const GuiFlingOffer& offer) {
 // ACTION_DOWN: `stopGlowAnimations(e) || mScrollState == SCROLL_STATE_SETTLING`
 // makes the touch a drag and no click): each edge whose stretch shows at
 // its wall takes a pull of 0, which holds it where it stands, and where the
-// contact stopped a fling OR ANY EDGE'S STRETCH SHOWS the press it delivers
-// is swallowed (swallow_caught_press). THE SWALLOW TESTS WHAT IS SHOWN
+// contact stopped a fling or a key's camera in flight OR ANY EDGE'S STRETCH
+// SHOWS the press it delivers is swallowed (swallow_caught_press). THE SWALLOW TESTS WHAT IS SHOWN
 // (canvas_scroll.h's INPUT DURING A STRETCH): an edge whose wall the camera
 // has left since the last frame (a key's camera move over a stretch going
 // back; its wall the one that fed it, start_edge_at_wall / end_edge_at_wall)
@@ -211,7 +213,13 @@ void GuiInputHandler::catch_canvas_scroll(const GuiPointerPlace& at) {
     cs.offered = false;
     cs.caught  = false;
     cs.zoomed  = false;
-    if (!cs.live()) return;
+    // A KEY'S CAMERA IN FLIGHT IS CAUGHT THE SAME WAY (canvas_scroll.h's
+    // THE CAMERA IN FLIGHT, 5; RecyclerView's ACTION_DOWN reads one
+    // SCROLL_STATE_SETTLING for a fling and a smoothScrollBy alike): stopped
+    // where it stands, wherever the contact landed, and on the scrolling
+    // rows the contact is the catch.
+    const bool flying = stop_camera_flight();
+    if (!cs.live() && !flying) return;
     const bool on_lanes = rect_contains(canvas_scroll_rect(app), at.x, at.y);
     const bool shows =
         cs.at_start.distance != 0.0 || cs.at_end.distance != 0.0;
@@ -221,7 +229,7 @@ void GuiInputHandler::catch_canvas_scroll(const GuiPointerPlace& at) {
     if (on_lanes && cs.at_end.distance != 0.0 &&
         end_edge_at_wall(cs, app, audio))
         (void)cs.at_end.pull_by(0.0);
-    cs.caught = on_lanes && (cs.fling.live || shows);
+    cs.caught = on_lanes && (flying || cs.fling.live || shows);
     end_canvas_fling(cs, playback);
 }
 
@@ -616,4 +624,381 @@ void GuiInputHandler::step_canvas_scroll(int64_t frame_ns) {
     cs.at_end.step(now, size);
     shown.rect   = rect;
     shown.vector = static_cast<float>(cs.stretch_vector());
+}
+
+// =========================================================================
+// THE CAMERA IN FLIGHT, THE BODIES (the rule and its proof at canvas_scroll.h's
+// THE CAMERA IN FLIGHT; the spring spring_physics.h's). Every body here runs
+// on the loop thread.
+
+namespace {
+
+GuiCameraPose camera_pose(const AppState& app) {
+    return GuiCameraPose{app.zoom_level, app.viewport_start_sample,
+                         app.viewport_lattice_origin};
+}
+
+// THE SEAT (the rule's 1): a camera a chokepoint already settled written into
+// the live fields, with the chokepoint's memory beside them, so the next
+// compare measures from it (AppState::camera_posture_identity, whose one
+// other writer this is).
+void seat_camera_pose(AppState& app, const GuiCameraPose& p) {
+    app.zoom_level              = p.zoom_level;
+    app.viewport_start_sample   = p.start;
+    app.viewport_lattice_origin = p.origin;
+    app.camera_posture_identity = AppState::CameraPostureIdentity{
+        p.start, p.zoom_level, app.active_tab_view, app.active_audio_view,
+        p.origin};
+}
+
+// WHAT THE CAMERA TRAVELS OVER (GuiCameraPicture): the views, the history
+// view's bit, the live domain's total and, in target view, the time map's
+// hash — the very map the plate is drawn through
+// (target_view_warp_frame_map_cached, the plate's input).
+GuiCameraPicture camera_picture(const AppState& app, const GuiAudio& audio) {
+    GuiCameraPicture p;
+    p.tab_view     = app.active_tab_view;
+    p.audio_view   = app.active_audio_view;
+    p.markers_view = app.active_markers_view;
+    p.history      = app.history_mode.active;
+    if (audio.total_frames() <= 0) return p;
+    p.total = live_total_frames(app, audio);
+    if (app.active_audio_view == 'T')
+        p.map_hash = target_view_warp_frame_map_cached(
+                         app, audio.sample_rate(),
+                         static_cast<long>(audio.total_frames()))
+                         .hash;
+    return p;
+}
+
+// THE PAINTED STEP AT A LEVEL (painter_samples_per_pixel's arithmetic at a
+// level other than the live one): the sixteenth-frame grid of the level's
+// samples per pixel.
+double camera_q_at(const GuiAudio& audio, double level) {
+    return painter_quantized_spp(
+        samples_per_pixel_at(level, audio.working_column()));
+}
+
+// THE PATH AT A SHARE (the rule's 2): the level linear in s, held inside the
+// zoom's two limits (clamp_zoom_level), and the start straight in s at one
+// level, else tied to the painted step so the fixed point keeps its place.
+struct CameraAtShare {
+    double level = 0.0;
+    double start = 0.0;
+};
+CameraAtShare camera_at_share(const AppState& app, const GuiAudio& audio,
+                              const GuiCameraFlight& f, double s) {
+    const double start0 = static_cast<double>(f.from.start);
+    const double start1 = static_cast<double>(f.to.start);
+    CameraAtShare c;
+    c.level = clamp_zoom_level(
+        app, audio,
+        f.from.zoom_level + (f.to.zoom_level - f.from.zoom_level) * s);
+    const double q0 = camera_q_at(audio, f.from.zoom_level);
+    const double q1 = camera_q_at(audio, f.to.zoom_level);
+    if (f.from.zoom_level == f.to.zoom_level || q0 == q1) {
+        c.start = start0 + (start1 - start0) * s;
+    } else {
+        const double q = camera_q_at(audio, c.level);
+        c.start = start0 + (start1 - start0) * (q0 - q) / (q0 - q1);
+    }
+    return c;
+}
+
+// THE AT-REST TEST'S MINIMUM VISIBLE CHANGE, in units of s (the rule's 4): a
+// quarter of a device px (the scrim's and Magnify's quarter, the plate's
+// subcell) over the picture's travel for a unit of s near the landing — a
+// scroll's |start1 − start0| / q1 px; a zoom's, the screen point x moving at
+// |x − c| · ln 2 · |level1 − level0| px (q runs as 2^level, the fixed point at
+// column c = (start1 − start0) / (q0 − q1)), greatest at the screen edge
+// farther from c. 0 where nothing travels on screen.
+double camera_min_visible_change(const AppState& app, const GuiAudio& audio,
+                                 const GuiCameraPose& from,
+                                 const GuiCameraPose& to) {
+    const int w = waveform_area(app).w;
+    if (w <= 0) return 0.0;
+    const double q0 = camera_q_at(audio, from.zoom_level);
+    const double q1 = camera_q_at(audio, to.zoom_level);
+    if (!(q0 > 0.0) || !(q1 > 0.0)) return 0.0;
+    const double travel =
+        static_cast<double>(to.start) - static_cast<double>(from.start);
+    double px = 0.0;
+    if (from.zoom_level == to.zoom_level || q0 == q1) {
+        px = std::fabs(travel) / q1;
+    } else {
+        const double c = travel / (q0 - q1);
+        px = std::log(2.0) * std::fabs(to.zoom_level - from.zoom_level) *
+             std::max(std::fabs(c), std::fabs(static_cast<double>(w) - c));
+    }
+    if (!(px > 0.0)) return 0.0;
+    return 0.25 / px;
+}
+
+// THE DISPLAYED VIEWPORT MIRROR THE SEAT MADE COLD, BACK: only where the act
+// left it as the seat did (an S/T flip or a load in place resets the mirror
+// itself, reset_displayed_target_basis's road, and keeps its reset).
+void restore_displayed_mirror(AppState& app, const GuiCameraAct& a) {
+    if (app.displayed_area_w != 0 ||
+        app.displayed_vp_start != a.displayed_vp_start ||
+        app.displayed_vp_end != a.displayed_vp_end ||
+        app.displayed_lattice_origin != a.displayed_origin)
+        return;
+    app.displayed_area_w = a.displayed_area_w;
+}
+
+int64_t camera_now_ns(int64_t frame_ns) {
+    return frame_ns != 0 ? frame_ns : scroll_now_ns();
+}
+
+} // namespace
+
+// THE LANDING SEATED FOR A DECISION (the rule's 1, (a) and (b)): with a
+// flight standing, the landing and its memory into the live fields, the
+// landing's whole-song state on the tab, and the displayed viewport mirror
+// made cold (item_viewport_basis then reads the live fields); for an act
+// (`owe`), the plate's rebuild owed, so a flush before a plate-basis read
+// publishes the landing's plate. Kept: the camera shown and the mirror.
+GuiCameraAct GuiInputHandler::seat_camera_landing(bool owe) {
+    GuiCameraFlight& f = app.camera_flight;
+    GuiCameraAct a;
+    a.shown              = camera_pose(app);
+    a.displayed_vp_start = app.displayed_vp_start;
+    a.displayed_vp_end   = app.displayed_vp_end;
+    a.displayed_area_w   = app.displayed_area_w;
+    a.displayed_origin   = app.displayed_lattice_origin;
+    a.flying             = f.live;
+    if (f.live) {
+        seat_camera_pose(app, f.to);
+        active_view_state(app).whole_song_visible = f.whole_song;
+        app.displayed_area_w = 0;
+        if (owe) viewport.owe_camera_frame();
+    }
+    a.before = camera_pose(app);
+    return a;
+}
+
+GuiCameraAct GuiInputHandler::begin_camera_act() {
+    GuiCameraFlight& f = app.camera_flight;
+    f.animated_write = false;
+    f.at_once_write  = false;
+    GuiCameraAct a = seat_camera_landing(/*owe=*/true);
+    a.picture = camera_picture(app, audio);
+    return a;
+}
+
+// THE ACT'S END (the rule's WHICH MOVES and 5): the act's camera FLIES where
+// an animated writer moved it, no at-once one ran, the picture is the one it
+// started on, no page stands over the lanes and the system animates; a flight
+// the act left unmoved GOES ON from the camera shown; else the act's camera
+// stands at once and a flight standing has LANDED (the entry's seat).
+void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
+    GuiCameraFlight& f = app.camera_flight;
+    const GuiCameraPose after = camera_pose(app);
+    const bool moved = after != a.before;
+    if (!a.flying && !moved) return;
+    if (a.flying) restore_displayed_mirror(app, a);
+    const bool can_fly =
+        camera_picture(app, audio) == a.picture && !app.loading &&
+        audio.total_frames() > 0 &&
+        !canvas_scroll_veiled(app, audio, keyboard_modal_editor_active()) &&
+        gui_animators_enabled();
+    if (moved && can_fly && f.animated_write && !f.at_once_write) {
+        fly_camera(a.shown, after, a.flying);
+        return;
+    }
+    if (!moved && a.flying && can_fly) {
+        f.whole_song = active_view_state(app).whole_song_visible;
+        active_view_state(app).whole_song_visible = false;
+        seat_camera_pose(app, a.shown);
+        viewport.owe_camera_frame();
+        return;
+    }
+    if (a.flying) {
+        // LANDED AT THE ENTRY: the act's camera (the landing, or what an
+        // at-once move made of it) stands, and the frame owes its picture.
+        f.live = false;
+        f.spring.land(1.0);
+        viewport.owe_camera_frame();
+        if (playback.is_playing()) playback.resync_predictor();
+    }
+}
+
+GuiCameraAct GuiInputHandler::land_camera_for_reading() {
+    return seat_camera_landing(/*owe=*/false);
+}
+
+void GuiInputHandler::restore_camera_after_reading(const GuiCameraAct& a) {
+    if (!a.flying) return;
+    GuiCameraFlight& f = app.camera_flight;
+    f.whole_song = active_view_state(app).whole_song_visible;
+    active_view_state(app).whole_song_visible = false;
+    seat_camera_pose(app, a.shown);
+    restore_displayed_mirror(app, a);
+}
+
+// A FLIGHT BEGUN, OR RETARGETED (the rule's 2 and 5): from the camera shown to
+// the act's landing, the landing held and the camera shown written back. A
+// FLING ENDS HERE, another camera move (its own test would read the camera
+// shown, written back, as its own). THE VELOCITY CARRIES where the flight
+// standing and this move are both scrolls at the one level — the flight's
+// frames a second, (start1 − start0) times its share's velocity, re-based on
+// the new travel — and the new spring starts from rest otherwise; either way
+// a fresh start, its first frame recording the time (GuiSpring::start_from,
+// setStartVelocity then start()). A landing nothing visible separates from
+// the camera shown stands at once.
+void GuiInputHandler::fly_camera(const GuiCameraPose& shown,
+                                 const GuiCameraPose& landing,
+                                 bool was_flying) {
+    GuiCameraFlight& f = app.camera_flight;
+    end_canvas_fling(app.canvas_scroll, playback);
+    const bool carry = was_flying &&
+                       f.from.zoom_level == f.to.zoom_level &&
+                       shown.zoom_level == landing.zoom_level &&
+                       f.to.zoom_level == landing.zoom_level;
+    const double frames_per_s =
+        carry ? (static_cast<double>(f.to.start) -
+                 static_cast<double>(f.from.start)) * f.spring.velocity
+              : 0.0;
+    const double change =
+        camera_min_visible_change(app, audio, shown, landing);
+    if (!(change > 0.0)) {
+        f.live = false;
+        f.spring.land(1.0);
+        if (was_flying) {
+            viewport.owe_camera_frame();
+            if (playback.is_playing()) playback.resync_predictor();
+        }
+        return;
+    }
+    const double travel = static_cast<double>(landing.start) -
+                          static_cast<double>(shown.start);
+    f.from       = shown;
+    f.to         = landing;
+    f.whole_song = active_view_state(app).whole_song_visible;
+    f.picture    = camera_picture(app, audio);
+    f.spring.start_from(1.0, 0.0,
+                        travel != 0.0 ? frames_per_s / travel : 0.0, change);
+    f.live = true;
+    active_view_state(app).whole_song_visible = false;
+    seat_camera_pose(app, shown);
+    f.placed = shown;
+    viewport.owe_camera_frame();
+}
+
+// ONE FRAME OF THE FLIGHT (the rule's 4): the camera at the share through the
+// chokepoint under the exact lattice — its walls and the zoom's limits holding
+// the overshoot (the rule's 3) — the hold and follow's suspension kept as they
+// stood, the memory on the camera placed, and the plate's rebuild owed. No
+// predictor resync: a flight's frame is no discrete event (a fling's rule).
+void GuiInputHandler::place_camera_frame(double share) {
+    GuiCameraFlight& f = app.camera_flight;
+    const CameraAtShare c = camera_at_share(app, audio, f, share);
+    const bool hold      = app.camera_hold;
+    const bool suspended = app.follow_suspended;
+    app.zoom_level            = c.level;
+    app.viewport_start_sample = static_cast<int64_t>(std::nearbyint(c.start));
+    clamp_viewport_start(app, audio, ViewportLattice::Exact);
+    app.camera_hold      = hold;
+    app.follow_suspended = suspended;
+    f.placed = camera_pose(app);
+    seat_camera_pose(app, f.placed);
+    viewport.owe_camera_frame();
+}
+
+// THE REST, OR A LANDING AT ONCE (the rule's 5): the landing written back
+// whole with its memory and its whole-song state, the frame's picture owed,
+// and the predictor re-anchored once during a play, as a fling's end does.
+void GuiInputHandler::land_camera_flight() {
+    GuiCameraFlight& f = app.camera_flight;
+    f.live = false;
+    f.spring.land(1.0);
+    seat_camera_pose(app, f.to);
+    active_view_state(app).whole_song_visible = f.whole_song;
+    viewport.owe_camera_frame();
+    if (playback.is_playing()) playback.resync_predictor();
+}
+
+// STOPPED WHERE IT STANDS (the rule's 5; catch_canvas_scroll's call, every
+// first contact's down): the camera shown becomes the brain's. The landing's
+// whole-song state stands only where the level shown is the landing's; then
+// the chokepoint's own compare, measured from the landing, finds the changed
+// camera — the hold out, follow suspended for a play — a re-validation that
+// moves nothing (the frame's rest is the exact lattice's own point). Returns
+// whether a flight stood.
+bool GuiInputHandler::stop_camera_flight() {
+    GuiCameraFlight& f = app.camera_flight;
+    if (!f.live) return false;
+    if (camera_flight_overtaken()) return true;
+    f.live = false;
+    f.spring.land(1.0);
+    active_view_state(app).whole_song_visible =
+        f.whole_song && app.zoom_level == f.to.zoom_level;
+    app.camera_posture_identity = AppState::CameraPostureIdentity{
+        f.to.start, f.to.zoom_level, app.active_tab_view,
+        app.active_audio_view, f.to.origin};
+    clamp_viewport_start(app, audio, ViewportLattice::Keep);
+    if (playback.is_playing()) playback.resync_predictor();
+    return true;
+}
+
+// A WRITER OUTSIDE AN ACT MOVED THE CAMERA OR CHANGED THE PICTURE since the
+// last frame (the rule's 5: the A/B audition's legs, run from the tick, a
+// worker's completion): a camera moved ends the flight where that writer left
+// it, placing nothing, as a fling ends at another camera move; a picture
+// changed under the camera shown lands the flight, the landing being the
+// brain's camera (the tick's live-total backstop then re-validates it against
+// a domain the change moved). Returns whether it ended.
+bool GuiInputHandler::camera_flight_overtaken() {
+    GuiCameraFlight& f = app.camera_flight;
+    const bool camera_stands = camera_pose(app) == f.placed;
+    if (camera_stands && camera_picture(app, audio) == f.picture)
+        return false;
+    if (camera_stands) {
+        land_camera_flight();
+        return true;
+    }
+    f.live = false;
+    f.spring.land(1.0);
+    if (playback.is_playing()) playback.resync_predictor();
+    return true;
+}
+
+// THE TICK'S HALF (the declaration, input_handler.h): a page over the lanes
+// lands the flight; while it flies, the scrolling rows' damage invites the
+// next frame (Viewport::invalidate_waveform_area, the fling's rect).
+void GuiInputHandler::tick_camera_flight() {
+    if (!app.camera_flight.live) return;
+    if (camera_flight_overtaken()) return;
+    if (canvas_scroll_veiled(app, audio, keyboard_modal_editor_active())) {
+        land_camera_flight();
+        return;
+    }
+    viewport.invalidate_waveform_area();
+}
+
+// THE FRAME'S HALF (the declaration, input_handler.h): the share stepped to
+// the painting frame's own time on the theme's default spatial pair and the
+// camera placed at it; the first frame records the time and moves nothing;
+// the rest lands. Landed at once with no audio, under a page or with the
+// system's animations off.
+void GuiInputHandler::step_camera_flight(int64_t frame_ns) {
+    GuiCameraFlight& f = app.camera_flight;
+    if (!f.live) return;
+    if (camera_flight_overtaken()) return;
+    if (app.loading || audio.total_frames() <= 0 ||
+        canvas_scroll_veiled(app, audio, keyboard_modal_editor_active()) ||
+        !gui_animators_enabled()) {
+        land_camera_flight();
+        return;
+    }
+    const GuiCanvasScheme& theme = canvas_scheme();
+    if (!f.spring.do_frame(camera_now_ns(frame_ns),
+                           GuiSpringParams{theme.default_spatial_damping,
+                                           theme.default_spatial_stiffness}))
+        return;
+    if (!f.spring.running) {
+        land_camera_flight();
+        return;
+    }
+    place_camera_frame(f.spring.value);
 }

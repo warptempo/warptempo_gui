@@ -1536,9 +1536,14 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // project's notices epoch is minted here, once per set
     // (ui_snapshot_begin_project).
     ui_snapshot_begin_project();
+    // EACH COMMAND IS ONE ACT FOR THE CAMERA (canvas_scroll.h's THE CAMERA
+    // IN FLIGHT): its decisions read the landing of a move in flight, and a
+    // move it makes over the same picture runs on the spring.
     gui.set_on_ui_command([&](const GuiUiCommand& cmd) {
         if (open_unseen()) return;
+        const GuiCameraAct act = input_handler.begin_camera_act();
         input_handler.on_ui_command(cmd);
+        input_handler.end_camera_act(act);
     });
 
     // THE CAR'S BUTTONS: each command the platform drained is ACTED ON
@@ -1610,11 +1615,15 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         const bool n2_player_live =
             app.render_player.transport == N2PlayerTransport::Live;
         const uint64_t n2_launches = playback_lifecycle.n2_launch_count;
+        // ONE ACT FOR THE CAMERA, as a command is (canvas_scroll.h's THE
+        // CAMERA IN FLIGHT): the car's undo and redo land on the spring.
+        const GuiCameraAct act = input_handler.begin_camera_act();
         if (app.render_player.active) {
             render_player.on_media_command(cmd);
         } else {
             car_transport.on_media_command(cmd);
         }
+        input_handler.end_camera_act(act);
         static constexpr const char* kN2KindNames[kGuiMediaCommandKindCount] = {
             "Play", "Pause", "PlayPause", "Stop", "Next", "Previous",
             "FastForward", "Rewind", "SeekTo", "FocusLost",
@@ -1628,7 +1637,11 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // (GuiInputHandler::on_window_close, which carries each step's reason),
     // the unsaved-work prompt with it.
     gui.set_on_close([&]() {
+        // ONE ACT FOR THE CAMERA (canvas_scroll.h's THE CAMERA IN FLIGHT):
+        // what the close saves is the landing.
+        const GuiCameraAct act = input_handler.begin_camera_act();
         input_handler.on_window_close();
+        input_handler.end_camera_act(act);
     });
 
     gui.set_on_button_press([&](const GuiPointerPlace& at,
@@ -1775,6 +1788,11 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // GuiInputHandler::tick_trim_scrim, AppState::trim_scrim): while
         // either runs, the damage that invites each frame. Two bools at rest.
         input_handler.tick_trim_scrim();
+        // A KEY'S CAMERA IN FLIGHT the same way (architect 2026-12-03;
+        // GuiInputHandler::tick_camera_flight, canvas_scroll.h's THE CAMERA
+        // IN FLIGHT): a page over the lanes lands it, and while it flies the
+        // damage that invites each frame. One bool at rest.
+        input_handler.tick_camera_flight();
 
         // THE DISPLAY KEEP-ALIVE (architect 2026-11-13 / 2026-12-01; the
         // facts and the ruling — a brief window after a fast Stop, and the
@@ -2047,8 +2065,15 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // below, so a load's edges and every state edge reach the chrome
         // with no paint of the canvas between: a key's face is what the tick
         // after its state's change says.
-        ui_snapshot_publish(gui, app, audio, playback, target_render,
-                            history_prefetch, input_handler);
+        // THE KEYS' FACES ARE DECISIONS: they read the landing of a key's
+        // camera in flight (canvas_scroll.h's THE CAMERA IN FLIGHT, 1 (b)),
+        // seated for the publish and put back after.
+        {
+            const GuiCameraAct seat = input_handler.land_camera_for_reading();
+            ui_snapshot_publish(gui, app, audio, playback, target_render,
+                                history_prefetch, input_handler);
+            input_handler.restore_camera_after_reading(seat);
+        }
 
         if (app.loading || audio.total_frames() <= 0) return;
 
@@ -2348,8 +2373,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // by the scroll's condition, where every term ahead of FOLLOW's already
     // holds (the advance's returns; a playing engine is a raised scanner
     // bit, the launch raising it and every stop lowering it with the
-    // engine). The scroll's three PAUSE terms — a pointer gesture, a touch
-    // contact, the waveform's fling — are its own and no part of this.
+    // engine). The scroll's four PAUSE terms — a pointer gesture, a touch
+    // contact, the waveform's fling, a key's camera in flight — are its own
+    // and no part of this.
     const auto following_play = [&]() {
         return !app.loading && audio.total_frames() > 0 &&
                !app.render_player.active && !score_viewer_stands(app) &&
@@ -2392,6 +2418,14 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // scanner's advance and the follow scroll, which read the camera it
         // leaves.
         input_handler.step_canvas_scroll(gui.painting_vsync_frame_ns());
+        // A KEY'S CAMERA IN FLIGHT AT THIS FRAME'S OWN TIME (architect
+        // 2026-12-03; GuiInputHandler::step_camera_flight, canvas_scroll.h's
+        // THE CAMERA IN FLIGHT): the share stepped to the same vsync's time
+        // and the camera placed, ahead of every return below and of the
+        // scanner's advance and the follow scroll, which read the camera it
+        // leaves; a flight and a fling never stand together (the flight's
+        // start ends a fling, a contact's down ends both).
+        input_handler.step_camera_flight(gui.painting_vsync_frame_ns());
         // THE MAGNIFICATION'S SPRING AT THIS FRAME'S OWN TIME (architect
         // 2026-12-02; GuiInputHandler::step_magnify_spring, AppState::
         // magnify_spring): the share stepped to the same vsync's time, and
@@ -2611,10 +2645,13 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // (architect 2026-11-29 / 2026-12-01; canvas_scroll.h): the third
         // pause term, so the scroll never fights the fling's own placement;
         // the fling's camera changes have suspended this play's follow as a
-        // pan's or a zoom's do.
+        // pan's or a zoom's do. AND A KEY'S CAMERA IN FLIGHT the fourth, the
+        // same way (canvas_scroll.h's THE CAMERA IN FLIGHT): the scroll waits
+        // for the landing, and a follow the act's camera left standing goes on
+        // from there.
         if (following_play() &&
             !any_pointer_gesture_active(app) && !gui.touch_contact_active() &&
-            !app.canvas_scroll.fling.live)
+            !app.canvas_scroll.fling.live && !app.camera_flight.live)
             follow_scanner();
     };
     gui.set_on_pre_paint([&]() {

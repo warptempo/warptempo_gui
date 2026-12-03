@@ -88,9 +88,9 @@ struct Viewport {
     // is null-safe: if the callback is unset (e.g. before main.cpp wires it),
     // it no-ops. The enqueue is idempotent against the on_tick backstop —
     // both dirty-check the same pending fingerprint, so a redundant call is
-    // a cheap no-op. Its ONE call site is kick_waveform_sync's
-    // callback-unwired fallback below; the async path's own inventory is
-    // stated once at request_waveform_sync_'s block.
+    // a cheap no-op. Its call sites are the callback-unwired fallbacks of
+    // kick_waveform_sync and owe_camera_frame below; the async path's own
+    // inventory is stated once at request_waveform_sync_'s block.
     std::function<void()> request_waveform_render_;
     void kick_waveform_render() {
         if (request_waveform_render_) request_waveform_render_();
@@ -125,7 +125,9 @@ struct Viewport {
     //    apply_zoom_to_start, center_viewport_on_playhead, the discrete move's
     //    other three callers (hold_subject_column_after_nudge,
     //    follow_scroll_if_needed and land_subject),
-    //    apply_strip_drag_zoom and the follow scroll through it, follow_scanner),
+    //    apply_strip_drag_zoom and the follow scroll through it, follow_scanner;
+    //    and the camera's flight, owe_camera_frame below, every frame of a
+    //    key's move on its spring and its rest),
     //    ALL THREE VIEW SWITCHES, one class: the S/T audio-view
     //    switch (GuiInputHandler::switch_active_audio_view_to) and the A/B tab
     //    switch (GuiActiveViews::switch_active_tab_view_to — the tab pair and
@@ -240,8 +242,8 @@ struct Viewport {
     // plate on preview completion. NONE of those is an explicit kick: they are
     // discovered by maybe_enqueue_waveform_render's dirty-detect on the next
     // tick (main.cpp), so kick_waveform_render has NO caller
-    // but the callback-unwired fallback at the tail of kick_waveform_sync
-    // below. A MOVER THE USER SEES RENDERS SYNCHRONOUSLY, like zoom — the pan
+    // but the callback-unwired fallbacks at the tails of kick_waveform_sync
+    // and owe_camera_frame below. A MOVER THE USER SEES RENDERS SYNCHRONOUSLY, like zoom — the pan
     // and the playback's follow scroll, once per frame the follow scroll
     // moves the picture (follow_scanner): an async page leaves every surface
     // painting the OLD viewport while the scanner's column sits outside it,
@@ -322,6 +324,20 @@ struct Viewport {
         // the domain — so the callers that already clamp their own playhead pay
         // only two compares. The tick backstop mirrors this call.
         clamp_display_state_to_live_domain();
+        if (request_waveform_sync_) request_waveform_sync_();
+        else                        kick_waveform_render();
+    }
+
+    // THE CAMERA'S FLIGHT'S FRAME (canvas_scroll.h's THE CAMERA IN FLIGHT):
+    // the viewport's lanes damaged and the synchronous rebuild owed, WITH NO
+    // RECLAMP — the cameras the flight writes are ones a chokepoint already
+    // settled (the landing, the camera shown) or its own frame just passed —
+    // so no re-validation runs between the flight's memory and its fields.
+    // Its callers are the flight's bodies (canvas_scroll.cpp): the landing
+    // seated for an act, a flight begun or going on, each frame, the rest.
+    // The generic viewport jumps' class of the caller inventory above.
+    void owe_camera_frame() {
+        invalidate_waveform_area();
         if (request_waveform_sync_) request_waveform_sync_();
         else                        kick_waveform_render();
     }

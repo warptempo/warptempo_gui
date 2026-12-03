@@ -65,6 +65,13 @@ void GuiSpring::animate_to(double final, double start_value,
     running         = true;
 }
 
+void GuiSpring::start_from(double final, double start_value,
+                           double start_velocity, double min_visible_change) {
+    running = false;
+    animate_to(final, start_value, min_visible_change);
+    velocity = start_velocity;
+}
+
 bool GuiSpring::do_frame(int64_t frame_ns, const GuiSpringParams& p) {
     if (!running) return false;
     // THE FIRST FRAME (doAnimationFrame): the time recorded, nothing moved.

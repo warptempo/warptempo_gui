@@ -3538,7 +3538,13 @@ struct AppState {
     // viewport translation (input_handler.cpp); the tab / view switch's band
     // restore
     // (active_views.cpp); the load paths (file_loader.cpp); and the level
-    // re-derivation inside clamp_viewport_start itself. The other
+    // re-derivation inside clamp_viewport_start itself. THE CAMERA'S FLIGHT
+    // (canvas_scroll.h's THE CAMERA IN FLIGHT) is the one writer that is no
+    // act of the chokepoint's compare: it writes back cameras a chokepoint
+    // already settled (the landing, the camera shown) with the memory beside
+    // them, and its frames pass the chokepoint keeping both bits as they
+    // stood, so a key's move clears and arms at its act, never in flight; its
+    // stop under a contact is a changed camera and clears as one. The other
     // clamp_viewport_start callers (the resize, the tick's backstop,
     // kick_waveform_sync) write nothing of their own and clear only if their
     // clamp actually moves the camera. The parked-band writes (a
@@ -3846,8 +3852,11 @@ struct AppState {
     bool    follow_suspended       = false;
 
     // THE CAMERA THE CHOKEPOINT SETTLED ON LAST — the compare's memory
-    // (clamp_viewport_start, main.cpp, its ONE reader and ONE writer; nothing
-    // else touches it). Rewritten by that function whenever the camera it
+    // (clamp_viewport_start, main.cpp, its ONE reader and its writer). ITS
+    // ONE OTHER WRITER IS THE CAMERA'S FLIGHT, which keeps it on the camera
+    // it seats — the landing for an act, the camera shown between them —
+    // so no re-validation in flight reads its frames as a change
+    // (canvas_scroll.h's THE CAMERA IN FLIGHT). Rewritten by that function whenever the camera it
     // settles differs from it, which is also the moment it clears the hold
     // and suspends follow above. THE IDENTITY IS FIVE FIELDS, NOT TWO: the
     // viewport start and the zoom, AND the active tab letter and the active
@@ -4796,6 +4805,13 @@ struct AppState {
     // none of their clear lists, like the seat above: its own bodies start
     // and end it (GuiInputHandler's, canvas_scroll.cpp).
     GuiCanvasScroll canvas_scroll;
+
+    // THE CAMERA IN FLIGHT — A KEY'S CAMERA MOVE ON THE THEME'S DEFAULT
+    // SPATIAL SPRING (architect 2026-12-03; the rule, the state's members and
+    // its lifetime at canvas_scroll.h's THE CAMERA IN FLIGHT): the landing,
+    // the camera shown, the share's spring and the act's two marks. Its own
+    // bodies start and end it (GuiInputHandler's, canvas_scroll.cpp).
+    GuiCameraFlight camera_flight;
 
 
     // THE MARKER PAINTER'S STASH — hit geometry PUBLISHED BY THE PAINTER (the
