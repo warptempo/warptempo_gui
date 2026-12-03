@@ -99,9 +99,9 @@ struct WaveformCache {
     // compare in waveform_cache.cpp walks exactly these, and the dispatch,
     // completion-swap and synchronous-publish sites copy exactly these):
     // vp_start, the LATTICE ORIGIN (fp_lattice_origin below, 2026-10-31),
-    // vp_end, area_w, area_h, the plate's
-    // INK, the GAIN field, target, and the warp_frame_map hash. Every one is
-    // an input the plate's PIXELS depend on (the ink through its
+    // vp_end, area_w, area_h, the plate's two
+    // INKS, the GAIN field, target, and the warp_frame_map hash. Every one is
+    // an input the plate's PIXELS depend on (the inks through their
     // publication), and each is keyed BY FIELD rather than through whatever else happens
     // to move with it. THE AREA'S TWO DIMENSIONS ARE THE PLATE'S WHOLE
     // LAYOUT (no inset, 2026-10-09): the channels' bands are the area's
@@ -140,19 +140,19 @@ struct WaveformCache {
     int64_t   fp_vp_end      = 0;
     int       fp_area_w      = 0;
     int       fp_area_h      = 0;
-    // THE INK the live plate is published with (the `waveform_ink` tone,
-    // waveform_plate_ink, render.h): the sink writes its word
-    // (GuiCanvasSink::plate), so it rides the plate BY FIELD, keyed directly
-    // like the area's dimensions (architect 2026-10-03). A fingerprint field
-    // exists iff it is a render or publication input (the type rule's
-    // shape).
-    uint32_t fp_ink = 0;
+    // THE TWO INKS the live plate is published with (the `waveform_ink` and
+    // `waveform_core` tones, waveform_plate_inks, render.h): the sink writes
+    // their words (GuiCanvasSink::plate), so they ride the plate BY FIELD,
+    // keyed directly like the area's dimensions (architect 2026-10-03). A
+    // fingerprint field exists iff it is a render or publication input (the
+    // type rule's shape).
+    WaveformPlateInks fp_inks{};
     // THE GAIN FIELD the live pixels were rendered under — the derived
     // curve's version where the picture is magnified, 0 where the gate answers
     // flat, the word of the share while the lamp's spring runs
     // (waveform_gain_fingerprint, warp_frame_map_view.h, which owns that
     // rule). A FINGERPRINT FIELD in its own right, keyed directly like the
-    // ink: the gain is an input to the tip mapping alone, so nothing else
+    // inks: the gain is an input to the tip mapping alone, so nothing else
     // about the plate would move if it changed by itself (the magnification
     // lamp moves no map), and without it a plate rendered at one gain could go
     // on being drawn after the gain changed. The field alone is enough to
@@ -189,7 +189,7 @@ struct WaveformCache {
     int64_t   pending_fp_vp_end      = 0;
     int       pending_fp_area_w      = 0;
     int       pending_fp_area_h      = 0;
-    uint32_t pending_fp_ink = 0;
+    WaveformPlateInks pending_fp_inks{};
     uint64_t  pending_fp_gain_hash = 0;
     bool      pending_fp_target      = false;
     uint64_t  pending_fp_warp_frame_map_hash = 0;
@@ -212,7 +212,7 @@ struct WaveformCache {
     double    supersede_painter_spp = 0.0;  // the lattice q, like the job's
     int       supersede_area_w      = 0;
     int       supersede_area_h      = 0;
-    uint32_t supersede_ink = 0;    // GUI-captured plate ink
+    WaveformPlateInks supersede_inks{};    // GUI-captured plate inks
     uint64_t  supersede_gain_hash   = 0;   // GUI-captured gain field
     bool      supersede_target      = false;
     uint64_t  supersede_warp_frame_map_hash = 0;
@@ -1002,11 +1002,11 @@ private:
         // fields both.
         int      area_w        = 0;
         int      area_h        = 0;
-        // The plate's INK (waveform_plate_ink), captured on the GUI thread
-        // beside the rest: a PUBLICATION input, a fingerprint field and the
-        // word the sink hands the shader (GuiCanvasSink::plate); the worker
-        // renders tips without it.
-        uint32_t ink = 0;
+        // The plate's two INKS (waveform_plate_inks), captured on the GUI
+        // thread beside the rest: a PUBLICATION input, a fingerprint field
+        // and the words the sink hands the shader (GuiCanvasSink::plate); the
+        // worker renders tips without them.
+        WaveformPlateInks inks{};
         // The waveform PICTURE's gain field (waveform_gain_fingerprint): nonzero
         // means apply the audio's derived curve, at the share of the
         // magnification it names (waveform_gain_word, waveform_gain.h). It is both the render input

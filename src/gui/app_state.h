@@ -3886,14 +3886,17 @@ struct AppState {
     // in no sidecar, never in the undo domain,
     // not carried by `'`, and touched by no restore, view switch or lock.
     // LIT, the magnified picture — the continuous gain derived from the
-    // source (GuiAudio::gain_curve: the leveler and the expander) — is one
-    // bar per column, on both channels, in both audio views: the leveled,
-    // expanded bar in the plate's one full ink, as the dark bar's
-    // (antialiased with its shape on the GPU, kListFragmentShader,
-    // gl_canvas.cpp; the ink the
-    // row's `waveform_ink`, gui_theme.h — the rule and its reason are at
-    // render_waveform_columns' declaration, THE VISUAL MAGNIFICATION); DARK,
-    // the raw picture. THE BIT IS THE ANSWER, read by waveform_magnified
+    // source (GuiAudio::gain_curve: the leveler, the expander and the
+    // compressor) — is two flat bars per column, on both channels, in both
+    // audio views: the levelled, expanded OUTER in the plate's full ink, as
+    // the dark bar's, and the compressed, expanded INNER over it, a solid
+    // fill in the core (architect 2026-11-04, again 2026-12-03: "inner core
+    // is very helpful for orientation"; antialiased with its shape on the
+    // GPU, kListCoreFragmentShader, gl_canvas.cpp; the inks the row's
+    // `waveform_ink` and `waveform_core`, gui_theme.h — the rule and its
+    // reason are at render_waveform_columns' declaration, THE VISUAL
+    // MAGNIFICATION and THE CORE); DARK, the raw picture alone, one family
+    // of bars on the list program's path (kListFragmentShader). THE BIT IS THE ANSWER, read by waveform_magnified
     // (warp_frame_map_view.h) and by the lamp's face, and by nothing else —
     // it reaches no authoring, no red cue, no render and no sidecar. Its one
     // writer is GuiInputHandler::set_show_waveform_magnification. AT ITS EDGE
@@ -3924,8 +3927,14 @@ struct AppState {
     //   dips under its raw one, and a bar the expander shrinks overshoots the
     //   other way — save where the band's clip or the floor holds a tip; never
     //   past the channel's zero (the floor taken on the bar's rest side), and
-    //   meeting the channel's bounds as a lit bar does. One family of bars,
-    //   the shader untouched.
+    //   meeting the channel's bounds as a lit bar does. THE CORE RIDES THE
+    //   SAME SHARE (architect 2026-12-03: "the inner core should animate
+    //   also"): the raw picture has none, so the inner's tips grow out of the
+    //   channel's zero, each at s of its way to its lit place, and are absent
+    //   at s <= 0 (mix_magnified_rows owns the rule) — continuous at s = 1
+    //   and overshooting with the bars it sits in; every frame with a share
+    //   over 0 is drawn by the core program, every other by the list program
+    //   (GuiPlateColumns::core; THE TWO PROGRAMS, gl_canvas.cpp).
     //   THE SPRING is androidx's SpringAnimation (spring_physics.h, the
     //   port) on the theme's motionSpringFastSpatial (canvas_scheme(),
     //   gui_theme.h; read by CanvasScheme.java with the library's own

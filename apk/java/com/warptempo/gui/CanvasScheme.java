@@ -60,6 +60,11 @@ final class CanvasScheme {
         // is dropped at the native as every role's is; the strength crosses
         // as the scrim's own opacity (send, below).
         com.google.android.material.R.attr.scrimBackground,
+        // MAGNIFY'S CORE (architect 2026-12-03: "inner core is very helpful
+        // for orientation"): the role Material gives a mark on secondary,
+        // drawn over the waveform's colorSecondary ink (src/gui/gui_theme.h's
+        // canvas_tones_from_scheme).
+        com.google.android.material.R.attr.colorOnSecondary,
     };
 
     // Reads every role off the themed context `themed` (the activity), the

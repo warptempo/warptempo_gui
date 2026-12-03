@@ -38,7 +38,7 @@
 // spans' real edges, so the
 // sink's vocabulary is three
 // records: a RECT, THE PLATE (the per-bar quarter-row tips,
-// GuiPlateColumns, with its draw transform and weight, its ink and the
+// GuiPlateColumns, with its draw transform and weight, its two inks and the
 // grow) and
 // THE TINT (a rect with real edges
 // blended toward a color at a whole-percent alpha times each cell's exact
@@ -64,7 +64,7 @@
 // cairo source stores for that opaque color (an authored color's channels are
 // n/255, and cairo stores the byte n; color_word, cool_edit_paint.cpp,
 // spells the identity), so a canvas record and a lane pixel of the same
-// color carry the same bytes — the plate's word its published ink's.
+// color carry the same bytes — the plate's two words its published inks'.
 // The platform draws the list under a scissor to the list's clip
 // (GuiPlatform::set_canvas_frame; gl_canvas.cpp's GuiGlCanvas::present_frame);
 // the CPU never paints these pixels at all. THE GPU DRAWS EVERY FRAME
@@ -104,8 +104,11 @@
 //
 // WHAT EACH RECORD WRITES, the rules the GPU's draw keeps: a rect writes its
 // word on its cells; the plate writes, per cell, the
-// premultiplied source of the ink at its grown bars' coverage, the alpha
-// that coverage (kListFragmentShader's head the rule) —
+// premultiplied source of its coverages — with no inner bar the ink at its
+// grown bars' coverage, the alpha that coverage (kListFragmentShader's head
+// the rule); with one, the ink at the union's coverage less the grown
+// inner's, the core at the inner's, the alpha the union's (2026-11-04;
+// area-correct, 2026-11-07, kListCoreFragmentShader's head the rule) —
 // rasterized from render_waveform_columns' tips (render.h, the plate's one
 // producer: one pair of tips a BAR, the bars anchored to the audio and drawn
 // stretched by the record's draw transform, architect 2026-11-14 —
@@ -149,8 +152,9 @@
 // floats (GuiPlateColumns' fine_x0 and fine_pitch, each its own double's
 // rounding), the pixel the main row's picture mixed toward the fine row's
 // by the weight — the four fine members 0 on every other record — `origin`
-// the plate's row 0 (the canvas's first row), `word` the ink and `word2` 0
-// (a plate reads no second word), nothing where no bar covers. A PLATE WHOSE TRANSFORM ALONE
+// the plate's row 0 (the canvas's first row), `word` the ink and `word2`
+// the core where the plate has one (GuiPlateColumns::core), else 0 (the
+// list program's plate reads no second word), nothing where no bar covers. A PLATE WHOSE TRANSFORM ALONE
 // MOVED changes nearly every pixel it draws, so it owes the canvas's
 // damage like any other change of the plate — every publication of a plate
 // declares it (waveform_cache.cpp's two publication roads), and the
@@ -167,8 +171,9 @@
 // and `origin` 0. The
 // bar members are 0 on every record but a Plate, `edges` on every record
 // but a Tint. The
-// kinds' numbers are the list shader's (`kind == 1`, `kind == 2`,
-// kListFragmentShader; gl_canvas.cpp's static_assert).
+// kinds' numbers are the list shaders' (`kind == 1`, `kind == 2`,
+// kListFragmentShader and kListCoreFragmentShader; gl_canvas.cpp's
+// static_assert).
 enum class GuiCanvasKind : int { Rect = 0, Plate = 1, Tint = 2 };
 struct GuiCanvasPrimitive {
     GuiCanvasKind kind = GuiCanvasKind::Rect;
@@ -291,14 +296,24 @@ struct GuiCanvasDrawList {
     // key's quarters of a device px, one subcell each on the 4x grid): the
     // sink stamps it from the key's seat (waveform_grow_quarters, render.h)
     // at every rebuild, plate or none, and the GL canvas compares it at
-    // every list draw with the grow its list program was compiled for —
-    // THE GROW IS A CONSTANT OF THE PLATE SHADER'S SOURCE, not a uniform
+    // every list draw with the grow its list programs were compiled for —
+    // THE GROW IS A CONSTANT OF THE PLATE SHADERS' SOURCE, not a uniform
     // (kListFragmentShader's specialization rule, gl_canvas.cpp; 2026-10-31
-    // afternoon), so a differing number rebuilds the program once
+    // afternoon), so a differing number rebuilds the two programs once
     // (GuiGlCanvas::present_frame). It is the GPU's alone — no tip moves
     // with it — so a commit of the key is a rebuild of the records and of
-    // the program, nothing else.
+    // the programs, nothing else.
     int      plate_grow = 0;
+    // THE PLATE'S CORE (2026-12-03; GuiPlateColumns::core, render.h): whether
+    // the frame's plate carries inner bars. The sink stamps false at every
+    // rebuild and the plate's own flag where a plate follows; the GL canvas
+    // draws the whole list with the core program where it is true and with
+    // the list program where it is false, its bounds texture in that
+    // program's layout (THE TWO PROGRAMS, kListCoreFragmentShader's head,
+    // gl_canvas.cpp; GuiGlCanvas::upload_list). Whether the program or the
+    // layout changed between two frames needs no damage of its own: the flag
+    // moves only with a plate's publication, which declares the canvas's.
+    bool     plate_core = false;
     std::vector<GuiCanvasPrimitive>  prims;
     std::vector<WaveformColumnRows>  columns;
     // THE GPU PAGE (above): while `page.stands` the clip is the box's
@@ -332,8 +347,8 @@ GuiCanvasDrawList& gui_canvas_frame();
 // payload). rects append in `color` (an authored color, its word as it
 // stands); plate the cache's
 // published plate at `area` from its `columns` (not rendered: nothing),
-// `ink_rgb` the published ink's sRGB word (waveform_plate_ink), the grow
-// the seat's (plate_grow);
+// `inks` the published inks (waveform_plate_inks), the grow the seat's
+// (plate_grow), the core the plate's own (plate_core);
 // blended_rect one Tint record blending THE REAL RECT [x0, x1) x [y0, y1)
 // (surface px, doubles) toward `toward` (an authored color, the rects'
 // word) at `percent` whole percent (at most 100)
@@ -347,7 +362,7 @@ public:
     explicit GuiCanvasSink(GuiCanvasDrawList& list);
     void rects(std::span<const GuiRect> rs, GuiColor color);
     void plate(const GuiRect& area, const GuiPlateColumns& columns,
-               uint32_t ink_rgb);
+               WaveformPlateInks inks);
     void blended_rect(double x0, double y0, double x1, double y1,
                       GuiColor toward, int percent);
 

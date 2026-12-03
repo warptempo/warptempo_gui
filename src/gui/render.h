@@ -198,8 +198,8 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 //
 // THE MAPPING (architect 2026-10-03), field -> what it paints:
 //   THE PROGRAM'S the waveform's canvas (THE WAVEFORM, below; the plate's
-//                 ink is no palette field, the plate taking the row's word,
-//                 waveform_plate_ink) — no line of its own on it (render.h's
+//                 ink and core are no palette field, the plate taking the
+//                 row's two words, waveform_plate_inks) — no line of its own on it (render.h's
 //                 NO HORIZONTAL LINE ON THE WAVEFORM);
 //                 THE MARKER'S FLAG (architect 2026-12-03) — its three
 //                 looks, each a fill, a hovered fill and a text
@@ -264,8 +264,8 @@ struct GuiPalette {
     GuiColor lane_face;       // THE LANE'S GROUND, both its strips
     GuiColor score_pane_face; // the score viewer's pane, the page's mat
     // THE PROGRAM'S OWN ELEMENTS — THE PALETTE (palette_file.h's rule). The
-    // plate's ink is no field: the plate takes the row's word
-    // (waveform_plate_ink below).
+    // plate's ink and core are no field: the plate takes the row's two
+    // words (waveform_plate_inks below).
     GuiColor waveform_canvas;
     // THE MARKER'S FLAG, its three looks (render.cpp's resolve_flag_face):
     // each look's fill, its hovered, pressed and dragged fills and its text
@@ -329,7 +329,7 @@ void install_palette();
 
 // THE INSTALLED ROW (install_palette's, construction state before it): the
 // readers that need the row's sRGB WORD or its number rather than a
-// GuiColor — the plate's ink (waveform_plate_ink below) and the two tints'
+// GuiColor — the plate's two inks (waveform_plate_inks below) and the two tints'
 // percents (paint_sweep_highlight, paint_trim_scrim).
 const GuiThemeTones& canvas_tones();
 
@@ -337,8 +337,8 @@ const GuiThemeTones& canvas_tones();
 // cached surface whose pixels carry palette colors keys the palette BY
 // FIELD (the flag cache, FlagCache::fp_palette_generation, and the stem
 // stash its rebuild stages, AppState::staged_marker_stems). The waveform
-// plate bakes only its ink and keys it directly
-// (waveform_plate_ink).
+// plate bakes only its two inks and keys those directly
+// (waveform_plate_inks).
 uint64_t palette_generation();
 
 // -- THE CANVAS COLUMN: THE LANE, THE RULER, THE PLAYHEAD -----------------------
@@ -615,15 +615,18 @@ uint64_t palette_generation();
 //
 // THE WAVEFORM IS THE PROGRAM'S, A CANVAS UNDER ONE INK (the
 // `waveform_canvas` and `waveform_ink` tones, colorSurface and
-// colorSecondary; the roles' reasons at their lines of
-// canvas_tones_from_scheme, gui_theme.h): with the magnification lamp dark
-// the plate is the raw bar in the ink, lit the levelled bar in the same ink
-// and nothing over it (the rule is at render_waveform_columns' declaration,
-// THE VISUAL MAGNIFICATION; antialiased with its shape on the GPU,
-// 2026-10-30). THE PLATE WEARS THE INK AS PUBLISHED (the sink writes its
-// word, GuiCanvasSink::plate), so it rides the cache's fingerprint
-// (waveform_plate_ink) and publishes with the plate; the canvas is laid
-// live under the plate's transparent gaps (render_canvas).
+// colorSecondary): with the magnification lamp dark the plate is the raw bar
+// alone in the ink; lit, the plate is two bars (the rule is at
+// render_waveform_columns' declaration, THE VISUAL MAGNIFICATION), THE
+// OUTER IN THE INK AND THE INNER A SOLID FILL OVER IT in the `waveform_core`
+// tone (architect 2026-11-04, again 2026-12-03, THE CORE below; antialiased
+// with its shape on the GPU, 2026-10-30) — colorOnSecondary over the
+// colorSecondary ink on the colorSurface canvas (the roles' reasons at their
+// lines of canvas_tones_from_scheme, gui_theme.h). THE PLATE WEARS THE INK
+// AND THE CORE AS PUBLISHED (the sink writes their words, GuiCanvasSink::plate),
+// so the pair rides the cache's fingerprint (waveform_plate_inks) and
+// publishes with the plate; the canvas is laid live under the plate's
+// transparent gaps (render_canvas).
 //
 // THE CANVAS IS COOL EDIT'S (architect 2026-10-09):
 // THE WAVEFORM AREA IS THE CANVAS'S INTERIOR AND THE WELL'S COLUMNS (the
@@ -635,13 +638,13 @@ uint64_t palette_generation();
 // HORIZONTAL LINE (architect 2026-12-03; NO HORIZONTAL LINE ON THE
 // WAVEFORM, below); then THE WAVEFORM'S PLATE (antialiased, its soft edge
 // blended over the canvas, render_waveform_columns' head), wearing its ink
-// alone; then THE WAVEFORM'S HOVER LINE, the first vertical
+// and, lit, its core alone; then THE WAVEFORM'S HOVER LINE, the first vertical
 // line, under every other (ITS ORDER at render_hover_line below); then
 // the lead-in ring, the playhead's line, the selection stems over it, the
 // scanner and the zoom anchor; and LAST, while a sweep's pointer is down, THE SWEEP HIGHLIGHT
 // (paint_sweep_highlight, architect 2026-11-12: a state layer over
-// everything in the waveform area — the canvas, the ink and every line
-// above them) (build_canvas_list's order). With no audio loaded — no
+// everything in the waveform area — the canvas, the ink, the core and
+// every line above them) (build_canvas_list's order). With no audio loaded — no
 // source, or a load running — the canvas alone is the area's picture
 // (build_canvas_list's `plate_branch`).
 // NO VERTICAL GRID (architect 2026-10-09: Cool Edit's verticals on the
@@ -662,8 +665,9 @@ uint64_t palette_generation();
 // the canvas, so nothing needs one; the stem, the playhead, the lead-in ring and the
 // scanner paint over
 // the ink there as they do everywhere on the canvas. The leveler's headroom
-// (waveform_gain.h's constants: its target) is the only thing keeping the
-// peaks off the edges; a lit bar the clamp clips flat (the loud body, accepted there) stands on its band's edge
+// (waveform_gain.h's constants: its target, and the inner bar's foreground
+// half) is the only thing keeping the peaks off the edges; an outer bar the
+// clamp clips flat (the loud body, accepted there) stands on its band's edge
 // row — against the other channel's band or the canvas's edge. NO
 // BOUNDARY LINES (architect 2026-10-09, "we have very limited vertical real
 // estate"): Cool Edit's Bndy clip guides are not drawn. NOTHING STANDS
@@ -672,12 +676,18 @@ uint64_t palette_generation();
 // scanner span the canvas's whole height; THE ZOOM ANCHOR'S STEM spans it
 // too.
 
-// THE PLATE'S BAKED INK, as a word: the plate cache's fingerprint field
-// that carries the active ink to the paint (the draw list's plate records,
-// GuiCanvasSink::plate; the waveform worker computes bounds alone and never
-// sees it), the row's tone (canvas_tones()'s `waveform_ink`, gui_theme.h),
-// the sRGB word (0xRRGGBB) as it stands, which the sink writes as it comes.
-uint32_t waveform_plate_ink();
+// THE PLATE'S TWO BAKED INKS, as words: the plate cache's fingerprint field
+// that carries the active ink and core to the paint (the draw list's plate
+// records, GuiCanvasSink::plate; the waveform worker computes bounds alone
+// and never sees them), the row's two tones (canvas_tones()'s
+// `waveform_ink` and `waveform_core`, gui_theme.h), the sRGB words
+// (0xRRGGBB) as they stand, which the sink writes as they come.
+struct WaveformPlateInks {
+    uint32_t ink_rgb  = 0;
+    uint32_t core_rgb = 0;
+    bool operator==(const WaveformPlateInks&) const = default;
+};
+WaveformPlateInks waveform_plate_inks();
 
 // -- GUI scale ---------------------------------------------------------------
 //
@@ -1262,7 +1272,8 @@ inline double flag_left_of_mark_px() {
 // kWaveformGrowQuartersPerPx, device_config.h). The shader spells the grid
 // as literals; gl_canvas.cpp static_asserts them against this constant and
 // its one 32-bit window — the grow's 2 px alone (nothing erodes: the plate
-// draws no outline) — against the key's top.
+// draws no outline, the core a fill of the grown inner) — against the
+// key's top.
 constexpr int kWaveformSubcells = 4;
 // THE NEVER-FADE FLOOR IS A QUARTER DEVICE PX (architect 2026-10-30, judged
 // on his glass against Ableton's measured silence line): a bar whose
@@ -1770,8 +1781,8 @@ struct FlagHitRect {
 //
 // render_canvas lays nothing but the fill: NO GRID LINES (architect
 // 2026-11-29) and NO HORIZONTAL LINE (architect 2026-12-03; THE WAVEFORM
-// block's canvas paragraph owns the order), the plate wearing its ink
-// alone (waveform_plate_ink). No ground stands round the area: the canvas
+// block's canvas paragraph owns the order), the plate wearing its two inks
+// alone (waveform_plate_inks). No ground stands round the area: the canvas
 // runs the surface's whole width (THE WELL'S COLUMNS). IT PAINTS THROUGH THE
 // CANVAS SINK (2026-10-13, canvas_sink.h): the frame's draw list, the
 // backbuffer's interior cleared and the GPU drawing it.
@@ -2006,7 +2017,7 @@ struct WaveformBasis {
 // the producer's index recovery nearbyint(start / b) answers k_first exactly
 // for every b of a frame or more). EVERY BAR IS QUERIED OVER ITS WHOLE SPAN,
 // never clipped by the viewport, so its tips (lit, the hull of its working
-// columns' magnified samples, each column at its own scale: THE EXACT FORM
+// columns' magnified samples, each column at its own scales: THE EXACT FORM
 // at render_waveform_columns) are a function of (k, b, the map, the lamp)
 // alone: inside a level nothing statistical changes from frame to frame. Target view the
 // same, in the display (target) domain, each bar mapped to its source span
@@ -2243,7 +2254,7 @@ inline WaveformFadeBand waveform_fade_band(double q, int64_t column) {
 // The channel bytes round with std::nearbyint, the project's rule — vacuous for
 // the exact n/255 hex palette, decisive only if a mixed color ever ties. The
 // one word owner for every image the painters write as words: the GPU
-// canvas's sink (canvas_sink.cpp: its records and the plate's ink),
+// canvas's sink (canvas_sink.cpp: its records and the plate's two inks),
 // handed the authored color.
 inline uint32_t argb32_opaque_word(GuiColor c) {
     return (UINT32_C(255) << 24) |
@@ -2269,9 +2280,9 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // MORE OR FEWER THAN THE PLATE'S DEVICE COLUMNS — `plate_w` that same count,
 // and the rows (`area.y`, `area.h`, `plate_h`) the plate's own device rows.
 // A COLUMN, everywhere below, is one bar of that ladder: b display-domain
-// frames on the frame-0 lattice, drawn p = b / q device px wide; its BAR is
-// its one vertical extent, raw with the lamp dark and levelled with it lit
-// (THE VISUAL MAGNIFICATION).
+// frames on the frame-0 lattice, drawn p = b / q device px wide; "the outer
+// bar" and "the inner bar" are a column's two vertical extents (THE VISUAL
+// MAGNIFICATION).
 // When `warp_frame_map` is null (source view) the basis viewport is
 // source-frame and each column reads `audio.get_peak_range`
 // directly. When non-null (target view) it is target-frame: each column's
@@ -2308,7 +2319,9 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // A CONSTANT SCREEN THICKNESS AT EVERY ZOOM (the grow is the
 // waveform's proxy for the GUI scale, a property of the scale and not of a
 // column, so no stroke widens across a level and none jumps at a switch) —
-// and each device pixel takes EXACT COVERAGE, its set subcells over sixteen.
+// and each device pixel takes EXACT COVERAGE, its set subcells over sixteen;
+// the lit inner bar is the grown inner shape FILLED SOLID in the core (THE
+// CORE, below), antialiased with its shape.
 // ON A WHOLE LEVEL AT ORIGIN 0 (q = b: p = 1, every column
 // exactly on a device px) the core is the column's own pixel and the contour
 // reads the nearer neighbor in eighths: one column a device px, crisp, by
@@ -2356,7 +2369,7 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // renders of the same column agree exactly whatever viewport asked.
 // INSIDE A LEVEL NOTHING STATISTICAL CHANGES (architect 2026-11-14):
 // while the zoom moves within one rung every column's peaks, its working
-// columns' scale and its quarter-row tips are the same numbers frame after
+// columns' scales and its quarter-row tips are the same numbers frame after
 // frame, dark or lit, and only the placement — x0 and the pitch — moves (in
 // the fade band both rungs' rows hold those numbers, and only the weight
 // that mixes their two pictures moves, with the zoom alone). That
@@ -2389,19 +2402,23 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // line, below).
 //
 // THE COLUMNS ARE THE PRODUCT (2026-10-13; the one road, 2026-10-30):
-// the function writes no pixel. Its product is each column's two
+// the function writes no pixel. Its product is each column's four
 // quarter-row tips (WaveformColumnRows below), and the GPU rasterizes them
-// (kListFragmentShader, gl_canvas.cpp; canvas_sink.h's head) — the
+// (kListFragmentShader and, for a plate with a core, kListCoreFragmentShader,
+// gl_canvas.cpp; canvas_sink.h's head) — the
 // contour, the dilation and the coverage are the fragment
 // shader's, from the bounds texture, per pixel, from the tips of the few
 // columns whose centres bracket its grown support's subcolumns, no 2D scan.
 // Each channel's lane is its own shape; the other channel's pixels are never
-// a neighbour. THE PLATE'S FRAGMENT
-// WRITES the premultiplied source of the ink at
-// the grown shape's coverage, the alpha that coverage
-// (kListFragmentShader's head owns the rule), and the GL blend lays it
-// source-over on the canvas beneath (the tint is the other record the GL
-// blend lays source-over, canvas_sink.h's record comment); where a bar covers
+// a neighbour. THE PLATE IS THE ONE RECORD THAT BLENDS BY ITS SHAPE: its
+// fragment writes the premultiplied source of its coverages — with no inner
+// present the ink at the grown shape's coverage, the alpha that coverage;
+// with one, the ink at the union's coverage less the grown inner's and the
+// core at the grown inner's, the alpha the union's (the inner over the outer
+// where they overlap is the magnification rule's order; each program's head
+// owns its rule) — and the GL blend lays it source-over on the canvas
+// beneath (the tint is the other record the GL blend lays source-over,
+// canvas_sink.h's record comment); where a bar covers
 // whole (coverage one) its word lands exactly, and where nothing covers the
 // fragment discards and the plate stays transparent. RETURNS false where it
 // refuses without bounds (a degenerate area, basis or pyramid, or a band
@@ -2409,17 +2426,18 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // the bounds cover `area` whole, and a band is drawn only then
 // (GuiPlateColumns::Band::stored).
 //
-// The ink's word is PREMULTIPLIED ARGB32 (argb32_opaque_word), built by the
-// sink from the published ink (GuiCanvasSink::plate); the shader scales it
-// by the pixel's coverage (kListFragmentShader's head), so there is one word
-// and no table.
+// The inks' words are PREMULTIPLIED ARGB32 (argb32_opaque_word), built by the
+// sink from the published inks (GuiCanvasSink::plate); the shader scales each
+// by its share of the pixel, so there is one word per color rather than a
+// table.
 //
-// THE INK (the `waveform_ink` role's authored word, waveform_plate_ink)
-// rides the plate's publication, not this function: the plate paints in the
-// ink, lamp lit or dark (THE LIT INK IS THE PLATE'S FULL INK below) — it
-// is trim-agnostic: the trim shows as tints over it, the scrim outside the
-// trim in target view (paint_trim_scrim, architect 2026-12-03) and the
-// sweep highlight's blend while a TRIM sweep's pointer is down
+// THE INKS (WaveformPlateInks, the `waveform_ink` and `waveform_core`
+// roles' authored words, waveform_plate_inks) ride the plate's publication,
+// not this function: the plate paints in the ink with the lamp dark, and lit
+// the outer in the ink with the inner in the core over it (THE WAVEFORM
+// block) — it is trim-agnostic: the trim shows as tints over it, the scrim
+// outside the trim in target view (paint_trim_scrim, architect 2026-12-03)
+// and the sweep highlight's blend while a TRIM sweep's pointer is down
 // (paint_sweep_highlight, 2026-11-12). Its
 // alpha is the coverage: opaque inside the bars, fractional on the grown
 // fringe, transparent in the gaps (2026-10-30).
@@ -2434,51 +2452,106 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // reason needs the gaps over an opaque canvas-colored plate, and the plate
 // stays as it is.
 //
-// THE VISUAL MAGNIFICATION is `gain_or_null`. MAGNIFY LIT IS THE LEVELLED
-// BAR ALONE IN THE PLATE'S ONE INK (architect 2026-12-02: "no inner core
-// ever"; "Only on both and off on both": one lamp, both channels), ONE BAR
-// per column:
+// THE VISUAL MAGNIFICATION is `gain_or_null` ("Only on both and off on
+// both": one lamp, both channels, architect 2026-12-02), and the lit plate
+// is TWO BARS per column from the same reads, both through the expander,
+// the outer through the leveler and the inner through the compressor
+// (architect 2026-09-25; the core again by his word of 2026-12-03, "inner
+// core is very helpful for orientation"):
 //
-//   LIT = raw x (g x E), in the ink — the levelled, expanded bar;
+//   OUTER (painted first) = raw x g x E, in the ink — the
+//                           levelled, expanded bar;
+//   INNER (painted over)  = raw x c x 1/2 x E, a solid fill in the core —
+//                           the source's bar DOWNWARD-COMPRESSED.
 //
-// each sample at the scale of THE WORKING COLUMN it lies in (THE EXACT
+// — each sample at the scales of THE WORKING COLUMN it lies in (THE EXACT
 // FORM below): g the leveler's gain at that working column's centre frame
-// (waveform_gain_at) and E that working column's own expander multiplier
-// (`expander_multiplier`), their product g x E FORMED FIRST as the column's
-// scale (waveform_column_scale; waveform_gain.h owns them both) and then
-// multiplied into the raw sample (magnified_tip). The bar's tips
-// are CLAMPED to [-1, 1] before they become rows, and it keeps the
+// (waveform_gain_at), c x 1/2 the inner bar's scale there
+// (waveform_inner_scale_at: c the compressor's, the inner bar's stage on the
+// window loudness L, and 1/2 the flat foreground gain folded into it at the
+// derivation — waveform_gain.h owns them all), and E that working column's
+// own expander multiplier (`expander_multiplier`), the products its two
+// scales (waveform_column_scales), each FORMED FIRST and then multiplied
+// into the raw sample (magnified_tip) — E ON BOTH BARS, so the gap between
+// them is g / (c x 1/2), a pure function of L, and the inner never stands
+// out of the outer IN HEIGHT ABOUT THE CENTRE ROW (in pixels a column wholly
+// on one side of zero is the exception: THE ALIGNMENT, below). Each bar's
+// tips are CLAMPED to [-1, 1] before they become rows, and each keeps the
 // never-fade floor at both lane edges (a bar clamped whole to an edge is
-// that edge's last subrow, grown to a line): a loud passage's bar clips flat
-// at the lane's edges (the loud body, accepted, waveform_gain.h).
-// WHY NO SECOND BAR IS DRAWN OVER IT: measured on the tablet 2026-12-02
-// (docs/engineering/android_notes.md §18), the lit frame with a second
-// family of bars in the plate's shader did not finish on the GPU inside the
-// beat of two refreshes, 22.2 ms, where the one family the dark picture
-// draws does (the beat stands at three refreshes, 33.3 ms, inside which
-// that lit frame finishes: kFrameBeat, platform_android.cpp, both
-// measurements there); the lit picture runs the dark one's shader path to
-// the letter.
-// NULL (the dark lamp) draws the raw bar in the ink at scale 1, its tips the
-// raw interval's least and greatest (get_peak_range's), under the same
-// contour, grow and coverage.
+// that edge's last subrow, grown to a line). The composite puts the inner
+// over the outer, so where the two overlap the inner wins: the reading is
+// the source's bar, set off from the levelled bar behind it by the core's
+// own tone over the ink (THE CORE, below), the core's relative thickness
+// the loudness — at or under the compressor's threshold the core is half
+// the raw bar (x E), over it thinner by its ratio. A loud passage's outer
+// clips flat at the lane's edges (the loud body, accepted, waveform_gain.h)
+// while the inner still shows its compressed height inside it.
+// NULL (the dark lamp) draws the raw bar alone in the ink at scale 1, its
+// tips the raw interval's least and greatest (get_peak_range's), no inner
+// and no core, under the same contour, grow and coverage — on the list
+// program's one-family path, kListFragmentShader (THE TWO PROGRAMS,
+// gl_canvas.cpp's kListCoreFragmentShader head).
 //
-// THE LIT INK IS THE PLATE'S FULL INK, AS THE DARK PICTURE'S IS (architect
-// 2026-12-02, on his glass: "The dimming looks odd. It just doesn't really
-// work."): the lamp picks WHICH BARS are built, never their color; no shade,
-// dim or hue by the leveler's gain or by any other reading
-// (waveform_gain.h's ruled-out list).
+// THE CORE (architect 2026-11-04) — THE GROWN INNER SHAPE (the inner bars
+// of all columns with their contour, dilated by the `waveform_grow` key)
+// FILLED SOLID in the `waveform_core` tone (architect 2026-11-07, on real
+// MAGNIFY-lit captures: a core from a tone the palette already holds, with
+// no antialiasing halo): colorOnSecondary over the colorSecondary ink, the
+// role Material gives a mark on secondary (its line of
+// canvas_tones_from_scheme, gui_theme.h). His word of 2026-11-04 stands:
+// "the absence of it would indicate a quiet section". The core lies over
+// the outer bar's ink: the composite is area-correct, the core over the
+// grown inner's coverage and the ink over the rest of the union's
+// (kListCoreFragmentShader's head), so the inner keeps its shape and its
+// antialiased fringe and draws no line. No inner bar is ever clipped at the
+// lane's edge — its tips are at most half scale (raw at most 1, the
+// compressor's scale and the expander's multiplier at most 1, the
+// foreground gain one half; kForegroundGain's static_assert,
+// waveform_gain.cpp).
 //
-// THE COST: the PEAK-DATA reads below, bounded by the lookups: at the
-// working zoom in the source view one read and one scale a bar, as the dark
-// bar's read; above it in the source view ONE SUMMARY QUERY a bar and no
-// read (but the last bar, when its extent clamped to [a, total) lies inside
-// one working column: the ka == kb arm below, that column's one read); in
-// the target view at most two partial reads and one query. No second plate:
-// the plate fingerprint's gain field names the picture
-// (waveform_gain_fingerprint), and the kept bars hold one store a rest
-// picture (WaveformKeptPictures below), which the magnification's spring
-// mixes in flight (mix_magnified_rows below).
+// BOTH LIT INKS ARE FLAT (architect 2026-09-26): no per-column shade on
+// either bar — a shade of the core by the bar gap was struck, "it doesn't
+// work", and the architect prefers flat colors to reading a shade. NO DIM,
+// NO HUE BY THE GAIN (architect 2026-12-02, on his glass: "The dimming
+// looks odd. It just doesn't really work."): the lamp picks WHICH BARS are
+// built, never their color (waveform_gain.h's ruled-out list); the outer
+// wears the plate's full ink, as the dark picture's bar does.
+//
+// THE ALIGNMENT IS EXACT BY CONSTRUCTION: the two bars share the lattice, the
+// column's [s0, s1) and every read (each piece's one read, or the summary's
+// one query, serves both — THE EXACT FORM below). THE OUTER IS A
+// DILATION ABOUT THE CENTRE ROW, NOT A HALO ROUND THE INNER: a column
+// straddling zero has its outer containing the inner; a column wholly on one
+// side of zero (low material at working zoom) has its outer pushed outward,
+// with a gap between it and the inner. Intended — that is what a true
+// magnification looks like.
+//
+// WHY TWO BARS ARE DRAWN AT THIS BEAT (architect 2026-12-03: "inner core
+// is very helpful for orientation and the spring is also for style
+// cohesiveness, so both should coexist"; kFrameBeat, platform_android.cpp,
+// owns the beat and both measurements; docs/engineering/android_notes.md
+// §18 the instrument, timestats' per-layer post2acquire, the app's swap to
+// the GPU's fence): AT TWO REFRESHES A FRAME, 22.2 ms, the lit frame with
+// the core read 30 to 42 ms in every lit run under his pen (2026-12-02),
+// every such frame late; AT THREE, 33.3 ms, the beat that stands, a build
+// with the core read 19.7 ms (15 to 24), 97.0 % of 2619 frames on their
+// stamp, Magnify lit under his pen (2026-12-03). NOT MEASURED: the core
+// with the trim's scrim standing over most of the waveform — the scrim alone
+// costs about 4 ms a frame at full coverage (measured 2026-12-03 at the
+// 22.2 ms beat; paint_trim_scrim's two tint records).
+//
+// THE COST ON THE CPU: the PEAK-DATA reads below, bounded by the lookups: at
+// the working zoom in the source view one read and two scales a bar, as the
+// dark bar's read; above it in the source view ONE SUMMARY QUERY a bar and
+// no read (but the last bar, when its extent clamped to [a, total) lies
+// inside one working column: the ka == kb arm below, that column's one
+// read); in the target view at most two partial reads and one query. The
+// inner's two tips ride the same record as the outer's and the GPU fills
+// them. No second plate: the plate fingerprint's gain field names the
+// picture (waveform_gain_fingerprint), and the kept bars hold one store a
+// rest picture (WaveformKeptPictures below), which the magnification's
+// spring mixes in flight, the core growing out of the channel's zero
+// (mix_magnified_rows below).
 //
 // THE EXACT FORM — THE ONE DEFINITION, EVERY BAR, EVERY ZOOM, BOTH VIEWS
 // (architect 2026-11-15, "Agree to all."): THE MAGNIFIED SOURCE IS A
@@ -2487,15 +2560,17 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // WORKING COLUMN k is the source frames [k · col, (k + 1) · col) ∩ [0,
 // total), col the curve's `column_frames`; its CENTRE is k · col + col / 2
 // (integer division, unclamped: the bar [k · col, (k + 1) · col)'s own
-// (s0 + s1) / 2); ITS SCALE (waveform_column_scale, the one function
-// the producer and THE LIT SUMMARY share) is the gain at that centre times
-// the column's expander multiplier. THE MAGNIFIED SAMPLE of a
-// channel at frame n of column k is x(n) times that scale, clamped to
-// [-1, 1]; THE SCALE IS NONNEGATIVE (g is at least waveform_gain.cpp's
-// kGainMin, 1, and E lies in [0, 1]) AND ZERO FOR A COLUMN WHOSE E IS ZERO,
-// a silent one's, whose magnified samples are all 0. WHEN LIT, A BAR'S TIPS ARE THE LEAST AND THE
+// (s0 + s1) / 2); ITS TWO SCALES (waveform_column_scales, the one function
+// the producer and THE LIT SUMMARY share) are the gain at that centre times
+// the column's expander multiplier (the outer) and the inner scale at that
+// centre times the same multiplier (the inner). THE MAGNIFIED SAMPLE of a
+// channel at frame n of column k is x(n) times a scale, clamped to [-1, 1],
+// the outer and the inner each; BOTH SCALES ARE NONNEGATIVE (g is at least
+// waveform_gain.cpp's kGainMin, 1, c x 1/2 lies in (0, 1/2], and E in
+// [0, 1]) AND ZERO FOR A COLUMN WHOSE E IS ZERO, a silent one's, whose
+// magnified samples are all 0. WHEN LIT, A BAR'S TIPS ARE THE LEAST AND THE
 // GREATEST MAGNIFIED SAMPLE (when dark, the raw interval's) OVER [s0, s1) ∩
-// [0, total) — s0 and s1 the integers the
+// [0, total), the outer and the inner each — s0 and s1 the integers the
 // read takes (s1 <= s0 taking s0 + 1), pure functions of the GLOBAL column
 // index and the column's width (the bar basis, WaveformBasis above) in both
 // views, the target view mapping the column through the warp map to its
@@ -2503,8 +2578,8 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // (bar_tips: the clamp to the band, the quarter rows, the never-fade
 // floor). A zero scale and an empty intersection both give tips 0 and 0, so
 // silence keeps the floor's quarter row and its grow, a height independent
-// of the gain (at grow zero one quarter of a device px on a flat bar).
-// "The least and the greatest" is get_peak_range's: exact up to the
+// of the gain (at grow zero one quarter of a device px on a flat bar), on
+// both bars. "The least and the greatest" is get_peak_range's: exact up to the
 // pyramid's int16 bins, as the dark picture is. SO A COARSE BAR IS THE HULL
 // OF THE WORKING ZOOM'S OWN BARS under it — in the source view exactly that,
 // lit as dark — AND THE TARGET VIEW IS THE SOURCE'S LIT PICTURE MOVED
@@ -2517,7 +2592,7 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // at working zoom; the expander is one number a working column, read with
 // the gain at the column's centre): a per-sample gain would move the working
 // zoom's own bytes and agree with nothing the derivation defines. Nothing
-// forks on the view, and the scale a bar reads is pan-invariant and,
+// forks on the view, and the scales a bar reads are pan-invariant and,
 // inside a level, zoom-invariant by construction. It applies exactly where
 // the gain does: NULL (the dark lamp, in either audio view) is raw.
 // WHY EXACT (architect 2026-11-15): one scale for a coarse bar stands far from its columns' own
@@ -2532,15 +2607,15 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // HOW A BAR IS COMPUTED, THE PIECES: scale (a nonnegative factor, zero
 // included) and clamp are nondecreasing, so over a
 // run of frames inside ONE working column the extremes are the run's raw
-// extremes times that column's scale, clamped; a bar is the hull of its
+// extremes times that column's scales, clamped; a bar is the hull of its
 // pieces. With the span clamped to [0, total), ka = s0 / col and
 // kb = (s1 − 1) / col:
 // - ka == kb, A BAR INSIDE ONE WORKING COLUMN: the full span's one read (the
-//   dark arm's call: its level, its s0 and s1) times that column's scale.
+//   dark arm's call: its level, its s0 and s1) times that column's scales.
 //   At the working zoom in the source view a bar IS a column, and this is
 //   the column's own arithmetic. At the deepest level (b = col / 2; with an
 //   odd column too, its even edges whole multiples of the column, so each
-//   half lies inside its column) each half takes ITS COLUMN'S scale, so a
+//   half lies inside its column) each half takes ITS COLUMN'S scales, so a
 //   column is exactly the hull of its two halves in the extremes and the
 //   rows they round to, before the never-fade floor (the consequence below
 //   names the floor's one exception) (architect 2026-11-15, his ruling on
@@ -2548,7 +2623,7 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 //   gain read up to col / 4 frames from the half's own centre, at most a
 //   quarter row on some bars where the gain is moving).
 // - ka < kb: a partial working column at either end is a piece read
-//   directly (at the level of its own width) times its own column's scale,
+//   directly (at the level of its own width) times its own column's scales,
 //   and every whole working column between them — the end columns too when
 //   the span covers them whole, the short last column whole when the span
 //   reaches the source's end — is ONE QUERY of THE LIT SUMMARY
@@ -2574,7 +2649,7 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // tips 0) is floored to one subrow and can stand that one quarter row
 // outside a parent whose own least sample is exactly 0 (silence, then an
 // onset column with no negative sample; measured 2026-11-15, a parent's
-// lit bar [885, 1086) against its children's hull [885, 1087)) — the floor
+// outer [885, 1086) against its children's hull [885, 1087)) — the floor
 // ruled, the quarter row accepted; elsewhere it holds to the reads' int16
 // slack — ACROSS THE WORKING ZOOM'S BOUNDARY (a working-zoom bar a pyramid
 // read, its parent a summary entry) TO ONE QUARTER ROW, the bin scaled by
@@ -2596,17 +2671,22 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // ONE PLATE COLUMN'S TIPS (2026-10-13; quarter rows 2026-10-30) — a
 // column one bar of the plate's ladder (THE PLATE'S BARS above) — in
 // the plate's own rows times kWaveformSubcells
-// (subrow 0 the top of the canvas's first row): the bar's subrows
-// [top, bot − 1], lamp lit or dark (THE VISUAL MAGNIFICATION above); a bar
-// always has bot >= top + kWaveformFloorSubcells, the quarter-row floor, so
-// a zero pair is no bar (the GPU's test for a texel outside the row). The
-// GPU rasterizes them (kListFragmentShader, gl_canvas.cpp): the
+// (subrow 0 the top of the canvas's first row): the outer (or dark) bar's
+// subrows [top, bot − 1] and the lit inner bar's [i_top, i_bot − 1] —
+// the inner ABSENT (the dark lamp, and the magnification's spring at a
+// share s <= 0, mix_magnified_rows) is i_top = i_bot = 0, and present iff
+// i_bot > i_top (a present bar always has bot >= top +
+// kWaveformFloorSubcells, the quarter-row floor, so a zero pair is no bar:
+// the GPU's test for a texel outside the row too). The GPU rasterizes them
+// (kListFragmentShader with no inner present, kListCoreFragmentShader with
+// one, gl_canvas.cpp): the
 // stretch to the columns' pitch, the contour between column centres, the
 // one-px core, the `waveform_grow` key's grow and each
 // pixel's exact coverage are the fragment shader's, the
 // rule at render_waveform_columns' head.
 struct WaveformColumnRows {
     int top, bot;
+    int i_top = 0, i_bot = 0;
 };
 // ONE CHANNEL BAND'S COLUMNS as render_waveform_columns produced them: the
 // region the bounds cover, the plate's device rows [y_lo, y_hi) and THE
@@ -2675,7 +2755,7 @@ struct WaveformBandColumns {
 // plate's width (no bar reads them; they choose b and the range alone); the
 // working column (fixed for the audio's life; it only chooses b); the fade
 // key (it chooses which rungs are asked, never a bar's entry);
-// the ink (the publication's, never the producer's); THE AUDIO AND ITS GAIN
+// the inks (the publication's, never the producer's); THE AUDIO AND ITS GAIN
 // CURVE — the store is a member of the cache (WaveformCache::kept_bars),
 // which lives and dies with one project set's one GuiAudio (run_project,
 // main.cpp: the audio declared before the cache, so destroyed after it),
@@ -2699,10 +2779,11 @@ struct WaveformBandColumns {
 // that names no store.
 // Memory: THE LIVE ENTRIES are four rows' a store — a main row at most W + 6
 // entries and a fine row at most 2 · (W + 6), W the plate's device width,
-// 8 bytes each (WaveformColumnRows, two 32-bit ints) — so at most
-// 6 · (W + 6) entries a store: at the tablet's 2304 px 13 860 entries, 110 880
-// bytes (about 111 KB), and the scratch's live entries at most one fine row's,
-// 4 620 (36 960 bytes, about 37 KB); the two stores of WaveformKeptPictures
+// 16 bytes each (WaveformColumnRows, four 32-bit ints: the raw store's
+// inner pairs absent, 0 and 0) — so at most 6 · (W + 6) entries a store: at
+// the tablet's 2304 px 13 860 entries, 221 760 bytes (about 222 KB), and the
+// scratch's live entries at most one fine row's, 4 620 (73 920 bytes, about
+// 74 KB); the two stores of WaveformKeptPictures
 // twice that. The allocation is not bounded by that: each row's vector
 // and the scratch keep their capacity (nothing shrinks them, and a victim
 // row is emptied and rekeyed with its capacity), and std::vector's growth
@@ -2758,10 +2839,10 @@ struct WaveformKeptPictures {
 // THE COLUMN BOUNDS' ONE PRODUCER (2026-10-13; the contract is THE PLATE'S
 // RENDER above): `area`, `col0`, the basis, the gain and the map, and the
 // size the band is clamped to (plate_w columns — the stored bars' count —
-// by plate_h device rows). The ink is no input: it rides the plate's
-// publication (THE INK above). EVERY COLUMN IS ONE BAR, LAMP LIT OR DARK:
-// lit, the levelled bar alone, in the ink (THE VISUAL MAGNIFICATION above
-// owns the rule and its reason).
+// by plate_h device rows). The inks are no input: they ride the plate's
+// publication (THE INKS above). LIT, EVERY COLUMN IS TWO BARS, its outer
+// and its inner (THE VISUAL MAGNIFICATION above owns the rule and its
+// reason); DARK, ONE, the inner written absent.
 // False where it refuses — a degenerate area, basis
 // or pyramid, or a band that misses the plate — `out` then unspecified.
 // Thread-agnostic: the waveform worker or the synchronous rebuild
@@ -2812,6 +2893,22 @@ bool render_waveform_columns(GuiRect area,
 // all stand above the zero and whose downward floor would cross it ends on
 // the zero and takes its floor upward (a bar under the zero grows away from
 // it already; a bar whose rest tips straddle the zero keeps the plain floor).
+// THE CORE GROWS OUT OF NOTHING AND SHRINKS BACK INTO NOTHING ON THE SAME
+// SHARE (architect 2026-12-03: "the inner core should animate also"): the
+// raw picture has no inner, so the inner's tips are mixed from THE
+// CHANNEL'S ZERO, zero + (lit − zero) · s in quarter rows — at s <= 0 the
+// inner is ABSENT (0, 0), the dark picture's own, so no tip of it crosses the
+// zero during the dip; at any s over 0 each inner tip stands at s times its
+// way from the zero to its lit place, on the lit tip's side of the zero, and
+// past s = 1 it overshoots with the bars it sits in; an inner absent in the
+// lit row is absent at every s. Its tips then take THE PLATE'S OWN CLIP,
+// ROUNDING AND FLOOR as the rest inner does (bar_tips'), the floor on the
+// rest side as the outer's is. Not the raw bar's tips: those would put the
+// whole raw bar in the core's tone on the first moving frame and take it
+// back at the landing. Continuous at s = 1, where the mix gives the lit
+// inner's own tips; at s just over 0 the floor stands a quarter row of the
+// core on the channel's zero, grown by the grow as every floored bar is (a
+// silent column's inner at rest is that same line).
 void mix_magnified_rows(const std::vector<WaveformColumnRows>& raw,
                         const std::vector<WaveformColumnRows>& lit,
                         double share, int y, int h,
@@ -2860,8 +2957,17 @@ void mix_magnified_rows(const std::vector<WaveformColumnRows>& raw,
 // Its readers are the GL canvas's: the sink copies the bounds only
 // when the revision moved, and the GL canvas re-uploads its bounds texture only
 // when it moved (GuiGlCanvas::upload_list).
+// THE CORE (2026-12-03; THE VISUAL MAGNIFICATION above): `core` says the
+// rows carry inner bars — the producer's share of the magnification over 0
+// (the lit picture at rest, or the spring in flight above its dark end;
+// mix_magnified_rows), where every lit column's inner is present — and is
+// false where every inner is absent (a share of 0 or under). Written by the
+// producer with the rows, it names WHICH PROGRAM DRAWS THE FRAME
+// (GuiCanvasDrawList::plate_core; THE TWO PROGRAMS, gl_canvas.cpp's
+// kListCoreFragmentShader head).
 struct GuiPlateColumns {
     bool     rendered = false;
+    bool     core     = false;
     int      width  = 0;
     int      height = 0;
     uint64_t revision = 0;

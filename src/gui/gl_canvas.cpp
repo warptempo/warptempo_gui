@@ -304,13 +304,15 @@ constexpr const char* kCanvasFragmentShader =
 //     cov, rounded once to a byte. Where a bar covers whole (cov = 1) the
 //     factor is exactly 1 and the ink's word lands exactly; where nothing
 //     covers (count = 0) the fragment discards and the plate stays
-//     transparent there. ONE FAMILY OF BARS AND ONE INK, LAMP LIT OR DARK:
-//     the lit picture is the levelled bar alone in the plate's full ink
-//     (architect 2026-12-02, "no inner core ever", and of a dim by the
-//     leveler's gain, "It just doesn't really work"; render.h's THE VISUAL
-//     MAGNIFICATION owns the rule and its measured reason), so the lit plate
-//     runs every path of this rule as the dark one does, the lamp reaching
-//     the shader only through the bars' rows.
+//     transparent there. ONE FAMILY OF BARS AND ONE INK: this program draws
+//     a plate WITH NO INNER BAR — the dark picture, and the magnification's
+//     spring at a share of 0 or under (render.h's mix_magnified_rows) — and
+//     no other; a plate with an inner, Magnify lit and the spring over 0, is
+//     the core program's (THE TWO PROGRAMS, kListCoreFragmentShader's head,
+//     below; render.h's THE VISUAL MAGNIFICATION owns the picture). The
+//     ink is the plate's full ink, no dim and no shade (architect
+//     2026-12-02, of a dim by the leveler's gain, "It just doesn't really
+//     work").
 //   * THE EXACT FAST PATHS (2026-10-31: smooth coarse zoom and pan
 //     outranks everything but the picture's bytes, which these paths leave untouched — each is a SUFFICIENT
 //     certificate, a provable subset of the rule above, every pixel's word
@@ -492,9 +494,9 @@ constexpr const char* kCanvasFragmentShader =
 //     33.3 ms (kFrameBeat, platform_android.cpp) on the tablet is measured
 //     there, by timestats' post2acquire (docs/engineering/android_notes.md
 //     §18: under his pen on 2026-12-02, at the 22.2 ms beat of two
-//     refreshes, the lamp dark — the one family of bars this rule draws on
-//     either lamp — 15.2 and 14.4 ms a frame mean, 98.8 % and more of
-//     frames on their stamp).
+//     refreshes, the lamp dark — the one family of bars this program draws —
+//     15.2 and 14.4 ms a frame mean, 98.8 % and more of frames on their
+//     stamp).
 //   * WHAT IS PROMISED (architect 2026-11-15: the per-pixel divide with
 //     the blend's shader work, "I agree to both your points there").
 //     NOTHING OF THE TRUTH IS SPENT IN THIS SHADER: every
@@ -966,20 +968,642 @@ constexpr const char* kListFragmentShader =
     "    o_color = vec4(word_rgb(v_words.x), 1.0);\n"
     "}\n";
 
-// THE SOURCE AT A GROW (the specialization rule, the head): the literal
-// with the grow's digits at its one substitution point, GROW's definition.
-std::string list_fragment_source(int grow) {
-    constexpr std::string_view token = "@GROW@";
-    constexpr std::string_view literal = kListFragmentShader;
-    constexpr std::size_t at = literal.find(token);
-    static_assert(at != std::string_view::npos &&
-                      literal.find(token, at + token.size()) ==
-                          std::string_view::npos,
-                  "kListFragmentShader has exactly one substitution point");
+// THE CORE PROGRAM (architect 2026-12-03: "inner core is very helpful for
+// orientation"; render.h's THE VISUAL MAGNIFICATION and THE CORE own the
+// picture): THE LIST PROGRAM WITH THE INNER FAMILY, drawing a whole frame's
+// list where the plate carries an inner bar — Magnify lit at rest and every
+// frame of the magnification's spring at a share over 0
+// (GuiCanvasDrawList::plate_core) — and nothing else; THE DARK PICTURE NEVER
+// RUNS IT. THE TWO PROGRAMS (2026-12-03): kListFragmentShader, above, keeps
+// the one family of bars, and a frame whose plate has no inner is drawn by it
+// alone, on its bounds texture's GL_RG16I layout; this program is that
+// shader's rule WITH A SECOND FAMILY, on the GL_RGBA16I layout
+// (upload_list's one statement of both), so neither family's arithmetic
+// reaches the other program and the dark picture's program is the same text,
+// compiled alone, as before the core returned. Inside this literal "the
+// head" is the list program's head above, every paragraph of which holds
+// here family by family; THE DIFFERENCES, the core's alone, are these:
+//   * A BAR is an ivec4 fetched at a runtime texture coordinate, the four
+//     quarter-row tips {top, bot, i_top, i_bot}: the outer (or dark) bar's
+//     and the inner's, the inner absent where i_bot <= i_top. bar_at answers
+//     the zero texel outside the row — absent in each family's own test.
+//   * THE BASE, THE HOLD LEMMA'S PREDICATES AND THE REACH are each taken for
+//     one family at a time; the bases live in TWO ARRAYS SIZED TO THE REACH,
+//     the outer's bo and the inner's bi, each over 4i − GROW .. 4i + 3 +
+//     GROW, and THE DILATION is the head's disc on each (dilate_o,
+//     dilate_i). THE WINDOW HOLDS THE GROW'S 2 PX ALONE as in the head: the
+//     core takes the grown inner whole, so no erosion reads past it.
+//   * THE COVERAGE per pixel in sixteenths: n_o = |(outer ∪ inner) ∩
+//     pixel|, the grown bars' union, and n_i = |inner ∩ pixel|, THE GROWN
+//     INNER's.
+//   * THE COMPOSITE, THE CORE OVER THE INK (architect 2026-11-04: the inner
+//     a solid `waveform_core` fill over the outer's `waveform_ink`; the core
+//     the record's word2), source-over in byte space, THE AREA-CORRECT
+//     COMPOSITE OF THE TWO OPAQUE SHAPES on the subcell grid (architect
+//     2026-11-07): the ink over the union less the inner, the core over the
+//     inner, the alpha the union's coverage — wi ⊆ wo by the OR, so the
+//     fragment writes the PREMULTIPLIED source ink · (cov_o − cov_i) +
+//     core · cov_i with alpha cov_o, and the blend lays it on the pixel
+//     beneath, G: G · (1 − cov_o) + ink · (cov_o − cov_i) + core · cov_i,
+//     rounded once to a byte. THE TWO ARMS: that expression where the inner
+//     reaches a pixel the union does not fill (n_i > 0, n_o < 16);
+//     elsewhere THE NESTED EXPRESSION, ink · cov_o · (1 − cov_i) + core ·
+//     cov_i with alpha 1 − (1 − cov_o)(1 − cov_i), KEPT LITERALLY — there
+//     it is algebraically the same (cov_i = 0 or cov_o = 1), and its literal
+//     source keeps its evaluation, the bytes outside the fringe verified by
+//     two-build tablet captures (2026-11-07). The nested form counts the
+//     inner's subcells twice where 0 < cov_i and cov_o < 1: it differs from
+//     the exact result by cov_i · (1 − cov_o) · (ink − G) per channel, at
+//     most |ink − G| / 4 (cov_i ≤ cov_o), hence the first arm. Where a bar
+//     covers whole (cov_o = 1, cov_i 0 or 1) the factors are exactly 1 and
+//     0 and the word lands exactly — the ink, or the core; where nothing
+//     covers (n_o = 0) the fragment discards. Where no inner is present
+//     (n_i = 0) the composite is the ink at the union's coverage, the list
+//     program's value.
+//   * THE FAST PATHS in this order: (a) DISCARD where neither family
+//     reaches, n_o = 0 by the reach lemma for each. (b) THE OPAQUE
+//     INTERSECTION by the own bars alone: where the inner of all three bars
+//     from jF (in rung_px, of every bar the own subcolumns' brackets use)
+//     holds the pixel, the core's word — the pixel full in the inner family,
+//     so n_i = n_o = 16; where no inner reaches and the outer of all of them
+//     holds it, the ink's word. THE OWN
+//     SUBCOLUMNS' CERTIFICATES ARE REACH-GATED (architect 2026-11-14): a
+//     family that does not reach the pixel cannot be full there, so each
+//     family's flag starts at its reach and its sub_full is evaluated only
+//     while the flag stands. (c) THE FULL INNER, the core opaque, whether or
+//     not an outer bar holds the pixel (a bar wholly on one side of zero has
+//     its outer pushed outward with a gap, render.h's THE ALIGNMENT). (d) THE
+//     FULL OUTER: wo = 0xFFFF with no base or dilation computed. (e) THE INK,
+//     opaque: the full outer with the inner not reaching, cov_o = 1 and
+//     cov_i = 0. (f) THE ROADS past them: the inner not reaching, the outer's
+//     bases and dilation alone, wi = 0; the outer not reaching, the inner
+//     alone with wo starting at 0; both reaching, both, the outer's work
+//     replaced by (d) where the full outer holds. Every road ends in the one
+//     composite, and a word written opaque is the composite's own result at
+//     cov_o = 1 and cov_i 0 or 1 (x · 1.0 = x, x · 0.0 = 0, x + 0.0 = x and
+//     1 − 0 · 1 = 1 in IEEE).
+//   * THE COST: the head's, with ONE WALK OF THE SUPPORT'S NO SUBCOLUMNS FOR
+//     BOTH FAMILIES (a texel carries both) and the dilations of the family or
+//     families that reach. Whether its frames hold the beat is measured on
+//     the tablet (render.h's WHY TWO BARS ARE DRAWN AT THIS BEAT; kFrameBeat,
+//     platform_android.cpp, its measurements there): this program's text is
+//     the build's whose lit frame read 19.7 ms at the 33.3 ms beat
+//     (2026-12-03).
+constexpr const char* kListCoreFragmentShader =
+    "#version 300 es\n"
+    // THE ONE SUBSTITUTION POINT (list_fragment_source), the list
+    // program's: the grow's digits land here.
+    "#define GROW @GROW@\n"
+    // THE UNROLL HINT: where the driver knows GL_EXT_control_flow_attributes
+    // (the macro is predefined iff it does) every loop below carries
+    // [[unroll]]; elsewhere UNROLL is empty and the text is plain ES 3.00.
+    // The loops' bounds are constants either way (the specialization rule).
+    "#ifdef GL_EXT_control_flow_attributes\n"
+    "#extension GL_EXT_control_flow_attributes : enable\n"
+    "#define UNROLL [[unroll]]\n"
+    "#else\n"
+    "#define UNROLL\n"
+    "#endif\n"
+    "precision highp float;\n"
+    "precision highp int;\n"
+    "uniform highp isampler2D u_columns;\n"
+    "uniform int u_height;\n"
+    "flat in ivec4 v_rect;\n"
+    "flat in ivec4 v_param;\n"
+    "flat in uvec2 v_words;\n"
+    "flat in vec4 v_bars;\n"
+    "flat in vec4 v_fine;\n"
+    "out vec4 o_color;\n"
+    "vec3 word_rgb(uint w) {\n"
+    "    return vec3(float((w >> 16u) & 255u), float((w >> 8u) & 255u),\n"
+    "                float(w & 255u)) / 255.0;\n"
+    "}\n"
+    // THE WINDOW'S WORD (the head's plate paragraph): one uint of 32 bits,
+    // bit b the subrow k0 + b, the pixel's four subrows bits PIX0 .. PIX0 +
+    // 3. range_bits is the run [lo, hi] clipped to [0, 31] (the full word by
+    // a right shift of the all-ones, never a shift by 32); pix4 the pixel's
+    // nibble.
+    "const int PIX0 = 14;\n"
+    "uint range_bits(int lo, int hi) {\n"
+    "    int a = max(lo, 0);\n"
+    "    int b = min(hi, 31);\n"
+    "    if (b < a) return 0u;\n"
+    "    return (0xFFFFFFFFu >> (31 - (b - a))) << a;\n"
+    "}\n"
+    "uint pix4(uint m) { return (m >> PIX0) & 15u; }\n"
+    "uint grow1(uint m) { return m | (m << 1) | (m >> 1); }\n"
+    // A SUBCOLUMN'S PLACE AMONG THE BARS (the head's bars paragraph): u for
+    // the screen subcolumn s of the rect, x0 the row's first bar's centre and
+    // p its pitch — the one expression every site of the uniform rule
+    // evaluates, the uniform arm's and rung_px's. THE ARITHMETIC IS THE
+    // PICTURE'S (architect 2026-11-15: the per-pixel divide, "I agree to
+    // both your points there"): the centre's product exact, then
+    // ONE subtraction and ONE divide, each rounded once — never the two terms
+    // scaled apart, never a u stepped by addition; on a whole level p is
+    // exactly 1 and u is the difference.
+    "float bar_u(int s, float x0, float p) {\n"
+    "    return ((float(s) + 0.5) * 0.25 - x0) / p;\n"
+    "}\n"
+    // BAR j OF THE RECORD'S ROW, the zero texel where it does not exist
+    // (absent in both families' own test, bot > top); the coordinate is
+    // clamped, so no texel outside [0, n) is fetched.
+    "ivec4 bar_at(int j, int n, int row) {\n"
+    "    ivec4 c = texelFetch(u_columns, ivec2(clamp(j, 0, n - 1), row), 0);\n"
+    "    return (j >= 0 && j < n) ? c : ivec4(0);\n"
+    "}\n"
+    // THE BASE of one subcolumn for one family (the head's base paragraph):
+    // a and b the brackets' {top, bottom} tips, fq f's quantum in 256ths,
+    // near_a whether a is the nearer, core_a / core_b whether each bracket's
+    // one-px core covers the subcolumn.
+    "uint base_bits(ivec2 a, ivec2 b, int fq, bool near_a, bool core_a,\n"
+    "               bool core_b, int k0) {\n"
+    "    bool ea = a.y > a.x;\n"
+    "    bool eb = b.y > b.x;\n"
+    "    uint m = 0u;\n"
+    "    if (near_a ? ea : eb) {\n"
+    // Both brackets existing, the contour between them; the farther absent,
+    // the nearer bar flat (the same sums over the nearer twice: 256 T, 256 B).
+    "        ivec2 nr = near_a ? a : b;\n"
+    "        ivec2 ca = (ea && eb) ? a : nr;\n"
+    "        ivec2 cb = (ea && eb) ? b : nr;\n"
+    "        int t256 = (256 - fq) * ca.x + fq * cb.x;\n"
+    "        int b256 = (256 - fq) * ca.y + fq * cb.y;\n"
+    "        m = range_bits((t256 + 127) / 256 - k0, (b256 - 128) / 256 - k0);\n"
+    "    }\n"
+    "    if (core_a && ea) m |= range_bits(a.x - k0, a.y - 1 - k0);\n"
+    "    if (core_b && eb) m |= range_bits(b.x - k0, b.y - 1 - k0);\n"
+    "    return m;\n"
+    "}\n"
+    // THE HOLD LEMMA's two predicates (the head's fast paths): a bar holds
+    // the pixel where it exists and its subrows grown by GROW contain the
+    // pixel's four (ylo .. ylo + 3); a subcolumn is certainly full where
+    // both its brackets hold, or one that holds is the flat contour's bar or
+    // covers it with its core.
+    "bool holds(ivec2 c, int ylo) {\n"
+    "    return c.y > c.x && c.x - GROW <= ylo && ylo + 3 <= c.y - 1 + GROW;\n"
+    "}\n"
+    "bool sub_full(ivec2 a, ivec2 b, bool near_a, bool core_a, bool core_b,\n"
+    "              int ylo) {\n"
+    "    bool ha = holds(a, ylo);\n"
+    "    bool hb = holds(b, ylo);\n"
+    "    return (ha && hb) ||\n"
+    "           (ha && (core_a || (near_a && !(b.y > b.x)))) ||\n"
+    "           (hb && (core_b || (!near_a && !(a.y > a.x))));\n"
+    "}\n"
+    // THE MASK ARRAYS, SIZED TO THE REACH (the head's specialization rule):
+    // the outer's bases bo and the inner's bi over the subcolumns 4i − GROW
+    // .. 4i + 3 + GROW (index t the subcolumn 4i − GROW + t). Globals, so
+    // the disc routines read them in place (GLSL passes an array by value);
+    // every index a loop variable of a constant-bounded loop, so the
+    // unrolled accesses are constant and the arrays are registers.
+    "const int NO = 4 + 2 * GROW;\n"
+    // THE UNIFORM ARM'S SUPPORT AT MOST (architect 2026-11-14): a
+    // uniform row's bars stand A PX OR MORE apart — the switch width is a
+    // fixed 2 px, so a rung's own pitch is 1 or more (render.h's
+    // waveform_bar_frames; the static_assert after the source) — so the NO
+    // subcolumns' centres, (NO − 1) / 4 px end to end, span at most (NO −
+    // 1) / 4 bars: the first and the last lower bracket's indices differ by
+    // at most floor((NO − 1) / 4) + 1, so with both of them and the last
+    // one's upper bracket the support's bars are at most floor((NO − 1) /
+    // 4) + 3, NU. NO − 1 = 3 + 2 · GROW
+    // is odd, so that span is a quarter bar or more short of another bar,
+    // far past any float's rounding. NU >= 3 at every grow.
+    "const int NU = (NO - 1) / 4 + 3;\n"
+    // RUNG_PX'S SUPPORT AT MOST (the head's blend arm; architect 2026-11-15):
+    // a row's bars stand OVER 1/2 PX apart — the fade band's fine
+    // row is the finer rung at half a main pitch over the fade's start, and a
+    // main row is a px or more (the static_asserts after the source) — so
+    // the NO subcolumns' centres, (NO − 1) / 4 px end to end, span under
+    // (NO − 1) / 2 = GROW + 1.5 bars: the last lower bracket is at most
+    // jA + GROW + 2 and its upper bracket jA + GROW + 3, so the support's
+    // bars are at most GROW + 4 = NO / 2 + 2, NF — half a bar clear of any
+    // float's rounding.
+    "const int NF = NO / 2 + 2;\n"
+    "uint bo[NO];\n"
+    "uint bi[NO];\n"
+    // THE DISC DILATION of radius GROW (the Horner scheme of the head,
+    // indexed by the grow level): v walks the level down from GROW to 0; at
+    // each level the pairs s ± j whose disc column stands exactly v rows
+    // tall (v² + j² <= GROW² < (v + 1)² + j², i.e. g(j) = v) join the
+    // accumulator, which then grows by one row per level above 0. Every
+    // condition compares constants once the loops unroll.
+    "uint dilate_o(int s) {\n"
+    "    uint acc = bo[s];\n"
+    "    UNROLL for (int v = GROW; v >= 0; --v) {\n"
+    "        UNROLL for (int j = 1; j <= GROW; ++j) {\n"
+    "            if (j * j + v * v <= GROW * GROW &&\n"
+    "                j * j + (v + 1) * (v + 1) > GROW * GROW)\n"
+    "                acc |= bo[s - j] | bo[s + j];\n"
+    "        }\n"
+    "        if (v > 0) acc = grow1(acc);\n"
+    "    }\n"
+    "    return acc;\n"
+    "}\n"
+    "uint dilate_i(int s) {\n"
+    "    uint acc = bi[s];\n"
+    "    UNROLL for (int v = GROW; v >= 0; --v) {\n"
+    "        UNROLL for (int j = 1; j <= GROW; ++j) {\n"
+    "            if (j * j + v * v <= GROW * GROW &&\n"
+    "                j * j + (v + 1) * (v + 1) > GROW * GROW)\n"
+    "                acc |= bi[s - j] | bi[s + j];\n"
+    "        }\n"
+    "        if (v > 0) acc = grow1(acc);\n"
+    "    }\n"
+    "    return acc;\n"
+    "}\n"
+    "int pop16(uint v) {\n"
+    "    v = v - ((v >> 1) & 0x5555u);\n"
+    "    v = (v & 0x3333u) + ((v >> 2) & 0x3333u);\n"
+    "    v = (v + (v >> 4)) & 0x0F0Fu;\n"
+    "    return int((v + (v >> 8)) & 0x1Fu);\n"
+    "}\n"
+    // THE UNIFORM RULE AT ANY PITCH OVER 1/2 PX (the head's blend arm;
+    // architect 2026-11-15): the premultiplied pixel of one row's
+    // uniform picture — row the row's texture row, n its bar count, x0 and
+    // p its transform, i and y the pixel in the rect and the plate — and
+    // vec4(0.0) where nothing covers. THE UNIFORM ARM'S TEXT STATEMENT FOR
+    // STATEMENT, with these differences alone: the support's bound NF for
+    // NU; FOUR OWN BARS, own0 .. own3, a subcolumn's lower bracket jF + e
+    // with e in {0, 1, 2}; THE OPAQUE INTERSECTION over exactly the bars the
+    // own subcolumns' brackets use, jF .. jF + eL + 1 (eL the last own
+    // subcolumn's e); a discard returns vec4(0.0) and a word written and
+    // returned is returned. The walk is the uniform arm's: between two
+    // subcolumns u moves 1 / (4p) < 1/2 bar, so the bracket keeps or steps
+    // one bar. bo and bi stay the globals; each call writes every slot it
+    // reads.
+    "vec4 rung_px(int row, int n, float x0, float p, int i, int y) {\n"
+    "    int k0 = 4 * y - PIX0;\n"
+    "    int ylo = 4 * y;\n"
+    "    int yhi = ylo + 3;\n"
+    // THE SUPPORT'S BARS: jA .. jB bracket the subcolumns 4i − GROW .. 4i +
+    // 3 + GROW, at most NF bars, and jF is the pixel's first subcolumn's
+    // lower bracket; the four from jF kept for the pixel's own subcolumns,
+    // the first two, jA and jA + 1, the walk's seeds (NF >= 4).
+    "    int s0 = 4 * i - GROW;\n"
+    "    int jA = int(floor(bar_u(s0, x0, p)));\n"
+    "    int jB = int(floor(bar_u(s0 + NO - 1, x0, p))) + 1;\n"
+    "    int jF = int(floor(bar_u(4 * i, x0, p)));\n"
+    "    ivec4 own0 = ivec4(0);\n"
+    "    ivec4 own1 = ivec4(0);\n"
+    "    ivec4 own2 = ivec4(0);\n"
+    "    ivec4 own3 = ivec4(0);\n"
+    "    ivec4 bl = ivec4(0);\n"
+    "    ivec4 br = ivec4(0);\n"
+    "    int tmin_o = 1 << 20;\n"
+    "    int bmax_o = -(1 << 20);\n"
+    "    int tmin_i = 1 << 20;\n"
+    "    int bmax_i = -(1 << 20);\n"
+    "    UNROLL for (int d = 0; d < NF; ++d) {\n"
+    "        int j = min(jA + d, jB);\n"
+    "        ivec4 c = bar_at(j, n, row);\n"
+    "        if (c.y > c.x) {\n"
+    "            tmin_o = min(tmin_o, c.x);\n"
+    "            bmax_o = max(bmax_o, c.y);\n"
+    "        }\n"
+    "        if (c.w > c.z) {\n"
+    "            tmin_i = min(tmin_i, c.z);\n"
+    "            bmax_i = max(bmax_i, c.w);\n"
+    "        }\n"
+    "        if (j == jF) own0 = c;\n"
+    "        if (j == jF + 1) own1 = c;\n"
+    "        if (j == jF + 2) own2 = c;\n"
+    "        if (j == jF + 3) own3 = c;\n"
+    "        if (d == 0) bl = c;\n"
+    "        if (d == 1) br = c;\n"
+    "    }\n"
+    "    bool reach_o = yhi >= tmin_o - GROW && ylo <= bmax_o - 1 + GROW;\n"
+    "    bool reach_i = yhi >= tmin_i - GROW && ylo <= bmax_i - 1 + GROW;\n"
+    "    if (!reach_o && !reach_i) return vec4(0.0);\n"
+    // THE OPAQUE INTERSECTION over the bars jF .. jF + eL + 1, eL the last
+    // own subcolumn's e (0, 1 or 2): own0 and own1 always, own2 iff eL >= 1,
+    // own3 iff eL == 2 — exactly the bars the own subcolumns' brackets use,
+    // all inside the support (jF + eL + 1 <= jB), so each tested slot was
+    // written. Where all of them hold, both brackets of every own subcolumn
+    // hold and the pixel is full (sub_full's first case).
+    "    int eL = int(floor(bar_u(4 * i + 3, x0, p))) - jF;\n"
+    "    if (reach_i && holds(own0.zw, ylo) && holds(own1.zw, ylo) &&\n"
+    "        (eL < 1 || holds(own2.zw, ylo)) &&\n"
+    "        (eL < 2 || holds(own3.zw, ylo))) {\n"
+    "        return vec4(word_rgb(v_words.y), 1.0);\n"
+    "    }\n"
+    "    if (!reach_i && reach_o && holds(own0.xy, ylo) &&\n"
+    "        holds(own1.xy, ylo) && (eL < 1 || holds(own2.xy, ylo)) &&\n"
+    "        (eL < 2 || holds(own3.xy, ylo))) {\n"
+    "        return vec4(word_rgb(v_words.x), 1.0);\n"
+    "    }\n"
+    // The pixel's own four subcolumns, reach-gated: e the subcolumn's lower
+    // bracket from jF, 0 .. 2 (the four span 3 / (4p) < 1.5 bars) — another
+    // certifies nothing.
+    "    bool full_o = reach_o;\n"
+    "    bool full_i = reach_i;\n"
+    "    UNROLL for (int m = 0; m < 4; ++m) {\n"
+    "        float u = bar_u(4 * i + m, x0, p);\n"
+    "        float fl = floor(u);\n"
+    "        float f = u - fl;\n"
+    "        int e = int(fl) - jF;\n"
+    "        ivec4 a = (e == 0) ? own0 : ((e == 1) ? own1 : own2);\n"
+    "        ivec4 b = (e == 0) ? own1 : ((e == 1) ? own2 : own3);\n"
+    "        bool ok = e >= 0 && e <= 2;\n"
+    "        bool near_a = f < 0.5;\n"
+    "        bool core_a = f * p < 0.5;\n"
+    "        bool core_b = (1.0 - f) * p <= 0.5;\n"
+    "        if (full_o)\n"
+    "            full_o = ok &&\n"
+    "                     sub_full(a.xy, b.xy, near_a, core_a, core_b, ylo);\n"
+    "        if (full_i)\n"
+    "            full_i = ok &&\n"
+    "                     sub_full(a.zw, b.zw, near_a, core_a, core_b, ylo);\n"
+    "    }\n"
+    "    if (full_i) return vec4(word_rgb(v_words.y), 1.0);\n"
+    "    if (full_o && !reach_i) return vec4(word_rgb(v_words.x), 1.0);\n"
+    "    uint wo = full_o ? 0xFFFFu : 0u;\n"
+    "    uint wi = 0u;\n"
+    "    bool need_o = reach_o && !full_o;\n"
+    // THE BASES, ONE WALK FOR BOTH FAMILIES, the uniform arm's rolling pair.
+    "    int jl = jA;\n"
+    "    UNROLL for (int t = 0; t < NO; ++t) {\n"
+    "        float u = bar_u(s0 + t, x0, p);\n"
+    "        float fl = floor(u);\n"
+    "        int j0 = int(fl);\n"
+    "        if (j0 != jl) {\n"
+    "            bl = br;\n"
+    "            br = bar_at(j0 + 1, n, row);\n"
+    "            jl = j0;\n"
+    "        }\n"
+    "        float f = u - fl;\n"
+    "        int fq = int(floor(f * 256.0 + 0.5));\n"
+    "        bool near_a = f < 0.5;\n"
+    "        bool core_a = f * p < 0.5;\n"
+    "        bool core_b = (1.0 - f) * p <= 0.5;\n"
+    "        if (need_o)\n"
+    "            bo[t] = base_bits(bl.xy, br.xy, fq, near_a, core_a, core_b, k0);\n"
+    "        if (reach_i)\n"
+    "            bi[t] = base_bits(bl.zw, br.zw, fq, near_a, core_a, core_b, k0);\n"
+    "    }\n"
+    "    if (need_o) {\n"
+    "        UNROLL for (int m = 0; m < 4; ++m)\n"
+    "            wo |= pix4(dilate_o(m + GROW)) << (4 * m);\n"
+    "    }\n"
+    "    if (reach_i) {\n"
+    "        UNROLL for (int m = 0; m < 4; ++m) {\n"
+    "            uint i4 = pix4(dilate_i(m + GROW));\n"
+    "            wo |= i4 << (4 * m);\n"
+    "            wi |= i4 << (4 * m);\n"
+    "        }\n"
+    "    }\n"
+    "    int n_o = pop16(wo);\n"
+    "    int n_i = pop16(wi);\n"
+    "    if (n_o == 0) return vec4(0.0);\n"
+    "    float cov_o = float(n_o) / 16.0;\n"
+    "    float cov_i = float(n_i) / 16.0;\n"
+    "    if (n_i > 0 && n_o < 16) {\n"
+    "        return vec4(word_rgb(v_words.x) * (cov_o - cov_i) +\n"
+    "                    word_rgb(v_words.y) * cov_i,\n"
+    "                    cov_o);\n"
+    "    }\n"
+    "    return vec4(word_rgb(v_words.x) * (cov_o * (1.0 - cov_i)) +\n"
+    "                word_rgb(v_words.y) * cov_i,\n"
+    "                1.0 - (1.0 - cov_o) * (1.0 - cov_i));\n"
+    "}\n"
+    "void main() {\n"
+    "    int px = int(gl_FragCoord.x);\n"
+    "    int py = u_height - 1 - int(gl_FragCoord.y);\n"
+    "    if (px < v_rect.x || px >= v_rect.x + v_rect.z ||\n"
+    "        py < v_rect.y || py >= v_rect.y + v_rect.w) discard;\n"
+    "    int kind = v_param.x;\n"
+    // THE BLEND ARM (the head's blend arm paragraph; architect 2026-11-15):
+    // a plate of weight under 1, the fade band's — A the uniform
+    // picture of the main row, C that of the fine row (texture row
+    // v_param.w, transform and count v_fine), each by rung_px, and the
+    // pixel A + (C − A) · w in that form; nothing where both are nothing.
+    // The uniform arm below, taken at exactly 1, shares none of this text
+    // but the functions.
+    "    if (kind == 1 && v_bars.w != 1.0) {\n"
+    "        int i = px - v_rect.x;\n"
+    "        int y = py - v_param.z;\n"
+    "        vec4 A = rung_px(v_param.y, int(v_bars.z), v_bars.x, v_bars.y, i, y);\n"
+    "        vec4 C = rung_px(v_param.w, int(v_fine.z), v_fine.x, v_fine.y, i, y);\n"
+    "        if (A.a == 0.0 && C.a == 0.0) discard;\n"
+    "        o_color = A + (C - A) * v_bars.w;\n"
+    "        return;\n"
+    "    }\n"
+    "    if (kind == 1) {\n"
+    "        int n = int(v_bars.z);\n"
+    "        int row = v_param.y;\n"
+    "        int i = px - v_rect.x;\n"
+    "        int y = py - v_param.z;\n"
+    "        int k0 = 4 * y - PIX0;\n"
+    "        int ylo = 4 * y;\n"
+    "        int yhi = ylo + 3;\n"
+    // THE SUPPORT'S BARS (the head's fast paths): jA .. jB bracket the
+    // subcolumns 4i − GROW .. 4i + 3 + GROW, and jF is the pixel's first
+    // subcolumn's lower bracket. One branch-free loop fetches them, each
+    // into the hulls, the three from jF kept for the pixel's own
+    // subcolumns; a repeat of jB changes nothing.
+    "        int s0 = 4 * i - GROW;\n"
+    "        int jA = int(floor(bar_u(s0, v_bars.x, v_bars.y)));\n"
+    "        int jB = int(floor(bar_u(s0 + NO - 1, v_bars.x, v_bars.y))) + 1;\n"
+    "        int jF = int(floor(bar_u(4 * i, v_bars.x, v_bars.y)));\n"
+    "        ivec4 own0 = ivec4(0);\n"
+    "        ivec4 own1 = ivec4(0);\n"
+    "        ivec4 own2 = ivec4(0);\n"
+    // THE WALK'S SEEDS, bars jA and jA + 1: the loop's d = 0 and d = 1 fetch
+    // exactly them — jB >= jA + 1 always (the last subcolumn's u is at
+    // least the first's, so its j0 + 1 is at least jA + 1), so the clamp
+    // leaves both, and NU >= 3 at every grow, so both are written.
+    "        ivec4 bl = ivec4(0);\n"
+    "        ivec4 br = ivec4(0);\n"
+    "        int tmin_o = 1 << 20;\n"
+    "        int bmax_o = -(1 << 20);\n"
+    "        int tmin_i = 1 << 20;\n"
+    "        int bmax_i = -(1 << 20);\n"
+    "        UNROLL for (int d = 0; d < NU; ++d) {\n"
+    "            int j = min(jA + d, jB);\n"
+    "            ivec4 c = bar_at(j, n, row);\n"
+    "            if (c.y > c.x) {\n"
+    "                tmin_o = min(tmin_o, c.x);\n"
+    "                bmax_o = max(bmax_o, c.y);\n"
+    "            }\n"
+    "            if (c.w > c.z) {\n"
+    "                tmin_i = min(tmin_i, c.z);\n"
+    "                bmax_i = max(bmax_i, c.w);\n"
+    "            }\n"
+    "            if (j == jF) own0 = c;\n"
+    "            if (j == jF + 1) own1 = c;\n"
+    "            if (j == jF + 2) own2 = c;\n"
+    "            if (d == 0) bl = c;\n"
+    "            if (d == 1) br = c;\n"
+    "        }\n"
+    "        bool reach_o = yhi >= tmin_o - GROW && ylo <= bmax_o - 1 + GROW;\n"
+    "        bool reach_i = yhi >= tmin_i - GROW && ylo <= bmax_i - 1 + GROW;\n"
+    // The fast paths in the head's order: (a) the discard; (b) the opaque
+    // intersection, by the own bars alone; then by the own subcolumns (c)
+    // the full inner, the core opaque, (d) the full outer and (e) the ink
+    // opaque.
+    "        if (!reach_o && !reach_i) discard;\n"
+    // THE OPAQUE INTERSECTION (architect 2026-11-14; an exact early
+    // return that stands on its own — without it the certificates below
+    // give the same words): where the inner of ALL THREE bars from jF holds
+    // the pixel it is full in the inner family, the core's word; where no
+    // inner reaches and the outer of all three holds it, the ink's word —
+    // before any own subcolumn is placed. EXACT: each own subcolumn's two
+    // brackets are among those three bars (at a px or more a bar the four
+    // subcolumns span 3/4 of a bar at most: lower brackets jF or jF + 1, a
+    // quarter bar clear of any rounding), and where both brackets hold the
+    // subcolumn is full (sub_full's first case). A slot the loop above did
+    // not write is the zero texel, absent: it fails the test, never passes
+    // it.
+    "        if (reach_i && holds(own0.zw, ylo) && holds(own1.zw, ylo) &&\n"
+    "            holds(own2.zw, ylo)) {\n"
+    "            o_color = vec4(word_rgb(v_words.y), 1.0);\n"
+    "            return;\n"
+    "        }\n"
+    "        if (!reach_i && reach_o && holds(own0.xy, ylo) &&\n"
+    "            holds(own1.xy, ylo) && holds(own2.xy, ylo)) {\n"
+    "            o_color = vec4(word_rgb(v_words.x), 1.0);\n"
+    "            return;\n"
+    "        }\n"
+    // The pixel's own four subcolumns: full in a family where each is
+    // (sub_full); e the subcolumn's lower bracket from jF, 0 or 1 at a px
+    // or more a bar — another certifies nothing and takes the roads. THE
+    // CERTIFICATES ARE REACH-GATED (architect 2026-11-14): a family
+    // that does not reach the pixel cannot be full there (a bar that holds
+    // the pixel is in the hull), so each flag starts at its reach and a
+    // family's sub_full is evaluated only while its flag stands.
+    "        bool full_o = reach_o;\n"
+    "        bool full_i = reach_i;\n"
+    "        UNROLL for (int m = 0; m < 4; ++m) {\n"
+    "            float u = bar_u(4 * i + m, v_bars.x, v_bars.y);\n"
+    "            float fl = floor(u);\n"
+    "            float f = u - fl;\n"
+    "            int e = int(fl) - jF;\n"
+    "            ivec4 a = (e == 0) ? own0 : own1;\n"
+    "            ivec4 b = (e == 0) ? own1 : own2;\n"
+    "            bool ok = e == 0 || e == 1;\n"
+    "            bool near_a = f < 0.5;\n"
+    "            bool core_a = f * v_bars.y < 0.5;\n"
+    "            bool core_b = (1.0 - f) * v_bars.y <= 0.5;\n"
+    "            if (full_o)\n"
+    "                full_o = ok &&\n"
+    "                         sub_full(a.xy, b.xy, near_a, core_a, core_b, ylo);\n"
+    "            if (full_i)\n"
+    "                full_i = ok &&\n"
+    "                         sub_full(a.zw, b.zw, near_a, core_a, core_b, ylo);\n"
+    "        }\n"
+    "        if (full_i) {\n"
+    "            o_color = vec4(word_rgb(v_words.y), 1.0);\n"
+    "            return;\n"
+    "        }\n"
+    "        if (full_o && !reach_i) {\n"
+    "            o_color = vec4(word_rgb(v_words.x), 1.0);\n"
+    "            return;\n"
+    "        }\n"
+    // (f) The roads: the outer's work where it reaches and the full outer
+    // does not hold (full_o implies reach_o), the inner's where it reaches;
+    // every road ends in the one composite below.
+    "        uint wo = full_o ? 0xFFFFu : 0u;\n"
+    "        uint wi = 0u;\n"
+    "        bool need_o = reach_o && !full_o;\n"
+    // THE BASES over 4i − GROW .. 4i + 3 + GROW, ONE WALK FOR BOTH FAMILIES
+    // (the head's cost paragraph): the brackets a rolling pair of scalars,
+    // bl and br — seeded with bars jA and jA + 1 out of the support's loop
+    // above, no fetch of their own; jl the left's index, on a step the right
+    // becomes the left and one bar is fetched — each subcolumn's base
+    // written at its constant index.
+    "        int jl = jA;\n"
+    "        UNROLL for (int t = 0; t < NO; ++t) {\n"
+    "            float u = bar_u(s0 + t, v_bars.x, v_bars.y);\n"
+    "            float fl = floor(u);\n"
+    "            int j0 = int(fl);\n"
+    "            if (j0 != jl) {\n"
+    "                bl = br;\n"
+    "                br = bar_at(j0 + 1, n, row);\n"
+    "                jl = j0;\n"
+    "            }\n"
+    "            float f = u - fl;\n"
+    "            int fq = int(floor(f * 256.0 + 0.5));\n"
+    "            bool near_a = f < 0.5;\n"
+    "            bool core_a = f * v_bars.y < 0.5;\n"
+    "            bool core_b = (1.0 - f) * v_bars.y <= 0.5;\n"
+    "            if (need_o)\n"
+    "                bo[t] = base_bits(bl.xy, br.xy, fq, near_a, core_a, core_b, k0);\n"
+    "            if (reach_i)\n"
+    "                bi[t] = base_bits(bl.zw, br.zw, fq, near_a, core_a, core_b, k0);\n"
+    "        }\n"
+    // The outer's dilation at the pixel's four subcolumns (bo's index m +
+    // GROW) folded at once into the count word wo (four pixel nibbles).
+    "        if (need_o) {\n"
+    "            UNROLL for (int m = 0; m < 4; ++m)\n"
+    "                wo |= pix4(dilate_o(m + GROW)) << (4 * m);\n"
+    "        }\n"
+    // The inner's, into wi — and into wo, the composite's shape being the
+    // union of the two grown bars.
+    "        if (reach_i) {\n"
+    "            UNROLL for (int m = 0; m < 4; ++m) {\n"
+    "                uint i4 = pix4(dilate_i(m + GROW));\n"
+    "                wo |= i4 << (4 * m);\n"
+    "                wi |= i4 << (4 * m);\n"
+    "            }\n"
+    "        }\n"
+    "        int n_o = pop16(wo);\n"
+    "        int n_i = pop16(wi);\n"
+    "        if (n_o == 0) discard;\n"
+    "        float cov_o = float(n_o) / 16.0;\n"
+    "        float cov_i = float(n_i) / 16.0;\n"
+    // The head's two arms: the exact composite where the inner reaches a
+    // pixel the union does not fill, the former expression literally
+    // elsewhere (the same value there, its evaluation preserved; the bytes
+    // verified unchanged on the tablet, the head).
+    "        if (n_i > 0 && n_o < 16) {\n"
+    "            o_color = vec4(word_rgb(v_words.x) * (cov_o - cov_i) +\n"
+    "                           word_rgb(v_words.y) * cov_i,\n"
+    "                           cov_o);\n"
+    "        } else {\n"
+    "        o_color = vec4(word_rgb(v_words.x) * (cov_o * (1.0 - cov_i)) +\n"
+    "                       word_rgb(v_words.y) * cov_i,\n"
+    "                       1.0 - (1.0 - cov_o) * (1.0 - cov_i));\n"
+    "        }\n"
+    "        return;\n"
+    "    }\n"
+    // THE TINT (the head's tint paragraph): the word at the whole-percent
+    // alpha times the pixel's exact coverage by the record's real edges
+    // (v_bars, from the rect's corner), premultiplied, for the blend to lay
+    // over what lies beneath. Each statement is one operation of the head's
+    // list, in its order.
+    "    if (kind == 2) {\n"
+    "        float lx = float(px - v_rect.x);\n"
+    "        float ly = float(py - v_rect.y);\n"
+    "        float cx = clamp(min(lx + 1.0, v_bars.z) - max(lx, v_bars.x),\n"
+    "                         0.0, 1.0);\n"
+    "        float cy = clamp(min(ly + 1.0, v_bars.w) - max(ly, v_bars.y),\n"
+    "                         0.0, 1.0);\n"
+    "        float a = (float(v_words.y) / 100.0) * (cx * cy);\n"
+    "        o_color = vec4(word_rgb(v_words.x) * a, a);\n"
+    "        return;\n"
+    "    }\n"
+    "    o_color = vec4(word_rgb(v_words.x), 1.0);\n"
+    "}\n";
+
+
+// THE SOURCE AT A GROW (the specialization rule, the head): a list
+// literal — the list program's or the core program's — with the grow's
+// digits at its one substitution point, GROW's definition.
+constexpr std::string_view kGrowToken = "@GROW@";
+constexpr bool has_one_substitution_point(std::string_view literal) {
+    const std::size_t at = literal.find(kGrowToken);
+    return at != std::string_view::npos &&
+           literal.find(kGrowToken, at + kGrowToken.size()) ==
+               std::string_view::npos;
+}
+static_assert(has_one_substitution_point(kListFragmentShader) &&
+                  has_one_substitution_point(kListCoreFragmentShader),
+              "each list fragment shader has exactly one substitution point");
+std::string list_fragment_source(std::string_view literal, int grow) {
     assert(grow >= 0 && grow <= kWaveformGrowMaxQuarters);
+    const std::size_t at = literal.find(kGrowToken);
     std::string source(literal.substr(0, at));
     source += std::to_string(grow);
-    source += literal.substr(at + token.size());
+    source += literal.substr(at + kGrowToken.size());
     return source;
 }
 
@@ -1032,7 +1656,8 @@ static_assert(kWaveformFadeHundredths >= 100,
               "rolling brackets spell the fine row's least pitch, half the "
               "fade's start at its floor, as 1/2 px");
 // THE RECORDS' KINDS ARE THE SHADERS' LITERALS (GuiCanvasKind,
-// canvas_sink.h): kListFragmentShader takes its plate arms at `kind == 1`
+// canvas_sink.h): kListFragmentShader and kListCoreFragmentShader take
+// their plate arms at `kind == 1`
 // and the tint's at `kind == 2`, a rect's the fall-through — and the tint's
 // four edges fill the float attribute the plate's main row rides
 // (CanvasInstance below).
@@ -1161,19 +1786,28 @@ GLuint link_canvas_program(const GuiGlCanvasHost& host, const char* vs_source,
 
 } // namespace
 
-// THE LIST PROGRAM AT A GROW (the declaration's rule, gl_canvas.h): the
-// specialized source linked, the sampler on unit 1, the two uniforms, and
-// the grow kept beside the program as the key present_frame compares.
+// THE LIST PROGRAMS AT A GROW (the declaration's rule, gl_canvas.h): the
+// list program and the core program (THE TWO PROGRAMS,
+// kListCoreFragmentShader's head), each its specialized source linked, its
+// sampler on unit 1 and its two uniforms; the grow kept beside them as the
+// key present_frame compares.
 void GuiGlCanvas::build_list_program(int grow) {
-    const std::string source = list_fragment_source(grow);
-    const GLuint prog =
-        link_canvas_program(host_, kListVertexShader, source.c_str());
-    glUseProgram(prog);
-    glUniform1i(glGetUniformLocation(prog, "u_columns"), 1);
-    list_size_uniform_   = glGetUniformLocation(prog, "u_size");
-    list_height_uniform_ = glGetUniformLocation(prog, "u_height");
-    list_program_        = prog;
-    list_program_grow_   = grow;
+    const auto build = [&](const char* literal, unsigned int& program,
+                           int& size_uniform, int& height_uniform) {
+        const std::string source = list_fragment_source(literal, grow);
+        const GLuint prog =
+            link_canvas_program(host_, kListVertexShader, source.c_str());
+        glUseProgram(prog);
+        glUniform1i(glGetUniformLocation(prog, "u_columns"), 1);
+        size_uniform   = glGetUniformLocation(prog, "u_size");
+        height_uniform = glGetUniformLocation(prog, "u_height");
+        program        = prog;
+    };
+    build(kListFragmentShader, list_program_, list_size_uniform_,
+          list_height_uniform_);
+    build(kListCoreFragmentShader, core_program_, core_size_uniform_,
+          core_height_uniform_);
+    list_program_grow_ = grow;
 }
 
 // THE CONTEXT'S FIXED STATE, set at each make current (the platform's
@@ -1192,7 +1826,7 @@ void GuiGlCanvas::bind_fixed_state() {
     glDisable(GL_SCISSOR_TEST);
 }
 
-// THE FOUR PROGRAMS, built at the first make current and kept with the
+// THE FIVE PROGRAMS, built at the first make current and kept with the
 // context.
 void GuiGlCanvas::ensure_programs() {
     if (!program_) {
@@ -1205,18 +1839,20 @@ void GuiGlCanvas::ensure_programs() {
         program_ = prog;
     }
     // THE CANVAS LIST'S OBJECTS (2026-10-13; kListVertexShader's head): the
-    // program — at the plate's construction grow
-    // (kWaveformGrowDefaultQuarters); a list at another grow has it
-    // rebuilt at its first draw (present_frame, build_list_program) — its
+    // list program and the core program (THE TWO PROGRAMS,
+    // kListCoreFragmentShader's head) — at the plate's construction grow
+    // (kWaveformGrowDefaultQuarters); a list at another grow has them
+    // rebuilt at its first draw (present_frame, build_list_program) — their
     // own vertex array — the instance attributes never touch
     // the default one the texture triangle draws from — over one instance
     // buffer (three integer attributes and two float ones — the plate's
     // bars or a tint's edges, and the fade band's fine row —
     // CanvasInstance), and the plate's bounds texture on
-    // unit 1 (GL_RG16I, upload_list's layout,
-    // NEAREST: an integer texture with a filtering minifier is incomplete),
-    // seeded 1 x 1 so the sampler is complete before the first plate, its
-    // capacity grown by the first pack (upload_list).
+    // unit 1 (GL_RG16I or, under the core program, GL_RGBA16I: upload_list's
+    // layouts, NEAREST: an integer texture with a filtering minifier is
+    // incomplete), seeded 1 x 1 in the list program's layout so the sampler
+    // is complete before the first plate, its capacity grown and its layout
+    // set by the first pack (upload_list).
     if (!list_program_) {
         build_list_program(kWaveformGrowDefaultQuarters);
         glGenVertexArrays(1, &list_vao_);
@@ -1252,6 +1888,7 @@ void GuiGlCanvas::ensure_programs() {
                      GL_SHORT, seed);
         columns_w_ = 1;
         columns_h_ = 1;
+        columns_core_ = false;
         // The seed is no upload: the first plate packs whatever its key.
         columns_uploaded_ = false;
         glActiveTexture(GL_TEXTURE0);
@@ -1272,7 +1909,7 @@ void GuiGlCanvas::ensure_programs() {
     // head, stretch_mapping.h): the texture triangle's vertex shader, its
     // sampler on unit 3, HWUI's interpolation strength set once (a constant
     // of the mapping), the rest of its uniforms each stretched frame's
-    // (present_frame's THE STRETCH PASS). Built here with the other three so
+    // (present_frame's THE STRETCH PASS). Built here with the other four so
     // a shader this driver refuses stops the launch, never the first pull at
     // a wall; its target is the first stretched frame's (ensure_stretch_target).
     if (!stretch_program_) {
@@ -1604,6 +2241,7 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
         // (change_undescribed).
         if (list_instances_ > 0 && list->plate_grow != list_program_grow_) {
             glDeleteProgram(list_program_);
+            glDeleteProgram(core_program_);
             build_list_program(list->plate_grow);
         }
     }
@@ -1617,10 +2255,17 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
         glEnable(GL_SCISSOR_TEST);
         glScissor(clip[0], texture_h_ - (clip[1] + clip[3]), clip[2],
                   clip[3]);
-        glUseProgram(list_program_);
-        glUniform2f(list_size_uniform_, static_cast<float>(surface_w),
+        // THE PROGRAM IS THE FRAME'S (THE TWO PROGRAMS,
+        // kListCoreFragmentShader's head): the core program where the plate
+        // carries an inner bar, the list program everywhere else, the bounds
+        // texture packed in that program's layout (upload_list).
+        const bool core = list->plate_core;
+        glUseProgram(core ? core_program_ : list_program_);
+        glUniform2f(core ? core_size_uniform_ : list_size_uniform_,
+                    static_cast<float>(surface_w),
                     static_cast<float>(surface_h));
-        glUniform1i(list_height_uniform_, texture_h_);
+        glUniform1i(core ? core_height_uniform_ : list_height_uniform_,
+                    texture_h_);
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, columns_texture_);
         glBindVertexArray(list_vao_);
@@ -1679,6 +2324,9 @@ void GuiGlCanvas::forget() {
     list_program_        = 0;
     list_size_uniform_   = -1;
     list_height_uniform_ = -1;
+    core_program_        = 0;
+    core_size_uniform_   = -1;
+    core_height_uniform_ = -1;
     list_program_grow_   = -1;
     list_vao_            = 0;
     list_vbo_            = 0;
@@ -1688,6 +2336,7 @@ void GuiGlCanvas::forget() {
     columns_w_           = 0;
     columns_h_           = 0;
     columns_uploaded_    = false;
+    columns_core_        = false;
     columns_revision_    = 0;
     columns_spans_.clear();
     page_program_        = 0;
@@ -1829,19 +2478,33 @@ void GuiGlCanvas::draw_page(GuiCanvasPage& page, const int clip[4]) {
 // BARS left to right from texel 0, `bars` of them (`bars2` the fine row's;
 // architect 2026-11-14: the row is the band's stored bars, more or
 // fewer than its rect's device columns),
-// each texel the bar's two quarter-row tips {top, bot} as
-// render_waveform_columns gathered them — THE TEXEL LAYOUT'S ONE STATEMENT:
-// GL_RG16I, the client data GL_RG_INTEGER / GL_SHORT, two GLshorts a texel,
-// red the top and green the bottom (a plate row times four of a canvas far
-// under 8191 rows fits a short). THE KHRONOS OpenGL ES 3.0 REFERENCE, read
-// 2026-12-02: glTexImage2D's table of sized internal formats pairs GL_RG16I
-// with format GL_RG_INTEGER and type GL_SHORT, and GL_RG_INTEGER's element
-// is "a red/green double" to which the GL attaches 0 for blue and 1 for
-// alpha (the shader's texelFetch reads .xy alone); glPixelStorei's
-// GL_UNPACK_ALIGNMENT (4, as set at every upload) aligns each row's start
-// in client memory, and a row of n texels is 4 · n bytes, a multiple of 4,
-// so the rows lie packed end to end as this pack writes them. An integer
-// format is not filterable: the sampler is NEAREST (ensure_programs).
+// each texel the bar's quarter-row tips as render_waveform_columns gathered
+// them — THE TEXEL LAYOUTS' ONE STATEMENT, ONE A PROGRAM (THE TWO PROGRAMS,
+// kListCoreFragmentShader's head; the list's plate_core picks):
+//   * THE LIST PROGRAM'S, a plate with no inner: GL_RG16I, the client data
+//     GL_RG_INTEGER / GL_SHORT, two GLshorts a texel, red the top and green
+//     the bottom. THE KHRONOS OpenGL ES 3.0 REFERENCE, read 2026-12-02:
+//     glTexImage2D's table of sized internal formats pairs GL_RG16I with
+//     format GL_RG_INTEGER and type GL_SHORT, and GL_RG_INTEGER's element is
+//     "a red/green double" to which the GL attaches 0 for blue and 1 for
+//     alpha (the shader's texelFetch reads .xy alone); a row of n texels is
+//     4 · n bytes.
+//   * THE CORE PROGRAM'S, a plate with an inner: GL_RGBA16I, the client data
+//     GL_RGBA_INTEGER / GL_SHORT, four GLshorts a texel {top, bot, i_top,
+//     i_bot}, the outer's two tips then the inner's (the same table, read
+//     2026-12-03, pairs GL_RGBA16I with GL_RGBA_INTEGER and GL_SHORT, each
+//     element holding all four components); a row of n texels is 8 · n
+//     bytes.
+// A plate row times four of a canvas far under 8191 rows fits a short.
+// glPixelStorei's GL_UNPACK_ALIGNMENT (4, as set at every upload) aligns
+// each row's start in client memory, and either row is a multiple of 4
+// bytes, so the rows lie packed end to end as this pack writes them. An
+// integer format is not filterable: the sampler is NEAREST
+// (ensure_programs). THE LAYOUT IS PART OF THE KEY (below) and a pack in
+// the other layout respecifies the texture at its standing capacity (a
+// glTexImage2D with no data, as a growth is), so a frame of the magnifying
+// spring's first share over 0, and the first frame back at 0 or under,
+// re-sends the texture in its program's layout.
 // THE TEXTURE IS CAPACITY-SIZED AND ONLY GROWS: a row's bar count moves with
 // the zoom on most gesture frames (the bars' pitch runs 1/2 .. 2 device px),
 // so a texture sized to the count would be reallocated every frame. Its
@@ -1860,11 +2523,14 @@ void GuiGlCanvas::draw_page(GuiCanvasPage& page, const int clip[4]) {
 // only when its KEY moved — the list's plate revision and the plate records'
 // spans in list order (each row's offset into the list's columns and its
 // bar count, a fade-band record's two rows two spans, so the rows' number
-// too: a row's texture row is its span's place in the list) — or when the texture holds no upload yet (the
+// too: a row's texture row is its span's place in the list) and the layout
+// (the list's plate_core) — or when the texture holds no upload yet (the
 // seed of ensure_programs, a context remade after forget()). THE KEY IS
 // COMPLETE: every texel a record reads is a function of the spans and the
-// list's columns at those spans, and the list's columns are a function of
-// the revision alone — the sink copies the live plate's stored bands into
+// list's columns at those spans in the layout of the list's plate_core (one
+// flag of the plate, so of its revision too, carried in the key all the
+// same: it names the texture's format), and the list's columns are a
+// function of the revision alone — the sink copies the live plate's stored bands into
 // them once per revision, and the live plate's bounds change only at a
 // publication, which takes a new revision (GuiPlateColumns::revision,
 // render.h; GuiCanvasSink::plate). THE CAPACITY IS NO PART OF THE KEY: it
@@ -1891,14 +2557,16 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
     }
     const int plate_rows = static_cast<int>(spans.size());
     const int rows       = std::max(1, plate_rows);
+    const bool core      = list.plate_core;
+    const int  per_texel = core ? 4 : 2;
     const bool pack =
         plate_rows > 0 &&
         !(columns_uploaded_ && list.plate_revision == columns_revision_ &&
-          spans == columns_spans_);
+          spans == columns_spans_ && core == columns_core_);
     if (pack)
-        texels.assign(static_cast<size_t>(max_n) * rows * 2, 0);
+        texels.assign(static_cast<size_t>(max_n) * rows * per_texel, 0);
     const auto texel = [&](int row, int col) {
-        return &texels[(static_cast<size_t>(row) * max_n + col) * 2];
+        return &texels[(static_cast<size_t>(row) * max_n + col) * per_texel];
     };
     const auto clamp16 = [](int v) {
         assert(v >= -32768 && v <= 32767);
@@ -1911,6 +2579,10 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
             GLshort* a = texel(to, j);
             a[0] = clamp16(c.top);
             a[1] = clamp16(c.bot);
+            if (core) {
+                a[2] = clamp16(c.i_top);
+                a[3] = clamp16(c.i_bot);
+            }
         }
     };
     instances.clear();
@@ -1975,17 +2647,22 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
         glBindTexture(GL_TEXTURE_2D, columns_texture_);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
         glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-        if (max_n > columns_w_ || rows > columns_h_) {
+        if (max_n > columns_w_ || rows > columns_h_ ||
+            core != columns_core_) {
             const int grown_w =
                 (max_n + kColumnsCapacityStep - 1) / kColumnsCapacityStep *
                 kColumnsCapacityStep;
             columns_w_ = std::max(columns_w_, grown_w);
             columns_h_ = std::max(columns_h_, rows);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RG16I, columns_w_, columns_h_,
-                         0, GL_RG_INTEGER, GL_SHORT, nullptr);
+            glTexImage2D(GL_TEXTURE_2D, 0, core ? GL_RGBA16I : GL_RG16I,
+                         columns_w_, columns_h_, 0,
+                         core ? GL_RGBA_INTEGER : GL_RG_INTEGER, GL_SHORT,
+                         nullptr);
+            columns_core_ = core;
         }
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, max_n, rows,
-                        GL_RG_INTEGER, GL_SHORT, texels.data());
+                        core ? GL_RGBA_INTEGER : GL_RG_INTEGER, GL_SHORT,
+                        texels.data());
         glActiveTexture(GL_TEXTURE0);
         columns_uploaded_ = true;
         columns_revision_ = list.plate_revision;

@@ -53,12 +53,13 @@ public:
     // (the premultiplied source-over of the plate's fringe and the tint,
     // enabled for the canvas list's draw alone, 2026-10-30).
     void bind_fixed_state();
-    // THE FOUR PROGRAMS, built at the first make current (each a no-op once
-    // made): the texture triangle's, the canvas list's — at the plate's
-    // default grow, the source being specialized per grow (build_list_program
-    // below) — with its vertex array, its instance buffer and the plate's
-    // bounds texture, the GPU page's (2026-10-27) and the stretch pass's
-    // (architect 2026-11-29).
+    // THE FIVE PROGRAMS, built at the first make current (each a no-op once
+    // made): the texture triangle's, the canvas list's two — the list
+    // program and the core program (2026-12-03), at the plate's default grow,
+    // the source being specialized per grow (build_list_program below) —
+    // with their vertex array, their instance buffer and the plate's bounds
+    // texture, the GPU page's (2026-10-27) and the stretch pass's (architect
+    // 2026-11-29).
     void ensure_programs();
     // THE CANVAS TEXTURE FOLLOWS THE BACKBUFFER (the definition): remade at
     // a size of w x h it does not have.
@@ -102,13 +103,14 @@ public:
     void forget();
 
 private:
-    // THE LIST PROGRAM AT A GROW (2026-10-31; the specialization rule at
-    // kListFragmentShader's head, gl_canvas.cpp): linked from the source
-    // assembled with `grow` as its GROW constant, its sampler bound to unit
-    // 1, its two uniforms fetched, and the grow recorded as
-    // list_program_grow_. ensure_programs builds it once at the default
-    // grow; present_frame rebuilds it — the old program deleted — before a
-    // draw whose list carries another grow.
+    // THE LIST PROGRAMS AT A GROW (2026-10-31; the specialization rule at
+    // kListFragmentShader's head, gl_canvas.cpp; THE TWO PROGRAMS,
+    // 2026-12-03, kListCoreFragmentShader's head): the list program and the
+    // core program, each linked from its source assembled with `grow` as its
+    // GROW constant, its sampler bound to unit 1, its two uniforms fetched,
+    // and the grow recorded as list_program_grow_. ensure_programs builds
+    // them once at the default grow; present_frame rebuilds them — the old
+    // programs deleted — before a draw whose list carries another grow.
     void build_list_program(int grow);
     void upload_list(const GuiCanvasDrawList& list);
     void reconcile_pages(GuiCanvasPage& page);
@@ -125,12 +127,14 @@ private:
     int          texture_w_      = 0;
     int          texture_h_      = 0;
     // THE CANVAS LIST'S OBJECTS (the draw at present_frame, the records at
-    // canvas_sink.h): the program with its two uniforms (the size and the
-    // height) and THE GROW IT WAS COMPILED FOR (list_program_grow_, −1 while
-    // no program stands: the plate's grow is a constant of the shader's
-    // source, never a uniform — the specialization rule at
-    // kListFragmentShader's head — so a list whose plate_grow differs has
-    // the program rebuilt at its draw, build_list_program), its own vertex
+    // canvas_sink.h): the list program and the core program, each with its
+    // two uniforms (the size and the height), and THE GROW BOTH WERE COMPILED
+    // FOR (list_program_grow_, −1 while no program stands: the plate's grow
+    // is a constant of the shader's source, never a uniform — the
+    // specialization rule at kListFragmentShader's head — so a list whose
+    // plate_grow differs has both rebuilt at its draw, build_list_program),
+    // the frame's list drawn by one of them (GuiCanvasDrawList::plate_core),
+    // its own vertex
     // array over the instance buffer (independent of the program: the
     // attribute locations are the vertex shader's layout qualifiers, so a
     // rebuild keeps it), the plate's bounds texture and its CAPACITY
@@ -143,10 +147,15 @@ private:
     // forget()), and the plate revision and the plate records' spans —
     // each row's offset into the list's columns and its bar count, in
     // list order, a fade-band record's two rows two spans — that upload
-    // packed.
+    // packed, and THE LAYOUT the texture holds (columns_core_: the core
+    // program's four tips a texel, else the list program's two; the seed's
+    // the latter).
     unsigned int list_program_        = 0;
     int          list_size_uniform_   = -1;
     int          list_height_uniform_ = -1;
+    unsigned int core_program_        = 0;
+    int          core_size_uniform_   = -1;
+    int          core_height_uniform_ = -1;
     int          list_program_grow_   = -1;
     unsigned int list_vao_            = 0;
     unsigned int list_vbo_            = 0;
@@ -157,6 +166,7 @@ private:
     int          columns_w_           = 0;
     int          columns_h_           = 0;
     bool         columns_uploaded_    = false;
+    bool         columns_core_        = false;
     uint64_t     columns_revision_    = 0;
     std::vector<std::pair<int, int>> columns_spans_;
     // THE GPU PAGE'S OBJECTS (architect 2026-10-27; the request and
@@ -200,7 +210,7 @@ private:
     bool         page_stood_          = false;
     // THE STRETCH PASS'S OBJECTS (architect 2026-11-29; the pass at
     // present_frame's THE STRETCH PASS, the mapping stretch_mapping.h's):
-    // the program and its uniforms, made with the other three, and THE
+    // the program and its uniforms, made with the other four, and THE
     // TARGET — a framebuffer over one GL_RGBA8 texture of the backbuffer's
     // size, on unit 3 — MADE AT THE FIRST STRETCHED FRAME and kept, remade
     // when the backbuffer's size moves (ensure_stretch_target), so a session

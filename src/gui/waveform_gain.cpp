@@ -40,10 +40,11 @@ constexpr double kStepSeconds = 0.1;
 constexpr double kSilentGain = 8.0;
 
 // --- the constants' reasons --------------------------------------------------
-// The seven picture values are HARD-CODED (architect: every project shares
+// The ten picture values are HARD-CODED (architect: every project shares
 // one frame of reference, so they are set once and left; a retune is a
 // recompile, by design — waveform_gain.h). The leveler's tuning closed
-// 2026-09-24, the expander's beside it.
+// 2026-09-24, the compressor's 2026-09-25 and 2026-09-27 beside the
+// foreground gain's.
 //
 // kWindowSeconds 3.0: the EBU short-term loudness length, chosen by
 // eye (architect 2026-09-23) for the contrast it gives and for the earlier
@@ -114,6 +115,64 @@ constexpr double kExpanderThresholdDb = -8.0;
 constexpr double kExpanderRatio = 2.0;
 static_assert(kExpanderRatio > 1.0, "the expander reduces under the threshold");
 
+// THE COMPRESSOR'S TWO (waveform_gain.h owns the stage), architect
+// 2026-09-25, settled by eye on the laptop at the close of their tuning phase
+// when the inner was a solid bar, and reconfirmed by eye 2026-09-27 at the
+// close of a second phase with the inner drawn as an outline over the
+// outer's ink; on the leveler's own window loudness L in dBFS. THE CRITERION: the gap
+// between the inner and the outer bar >= 4.5 dB at the loudest 5 % of hops,
+// the quiet parts untouched. The measured map (the product's leveler and
+// expander re-derived over the three K550 movements, 2026-09-25, at the
+// laptop's 55-frame working column, which the device-relative map of
+// 2026-09-27 leaves unchanged, so the map stands byte for byte there; the inner's
+// height in lane halves at L's p5 / p25 / p50 / p75 / p95, movement I; all at
+// unit gain, before the foreground gain below — the settled half lowers every
+// inner height by half and widens every gap by 6.02 dB):
+//
+//   T -20 R 4   gap at p95 4.7 / 5.0 / 5.2 dB   .07 .11 .21 .38 .39
+//   T -22 R 3              5.6 / 6.0 / 6.3      .07 .11 .18 .34 .35
+//   T -24 R 2              5.4 / 6.0 / 6.4      .07 .11 .17 .33 .36
+//   T -26 R 2              6.4 / 7.0 / 7.4      .07 .11 .15 .30 .32
+//   T -26 R 3              8.3 / 8.7 / 9.0      .07 .11 .13 .25 .26
+//
+// and the pairings T -20 with R <= 3 and T -22 with R 2 break the criterion
+// (the outer's fringe returns in the crescendos). In this material the
+// leveler never clamps to x1 (L's p95 is -14.8 / -16.1 / -16.7 dBFS), so the
+// stage works over L in [-35, -15].
+//
+// kCompressorThresholdDb -24: with the ratio below, the threshold that holds
+// the criterion in all three movements with margin (the smallest gap on any
+// open column 4.1 / 4.5 / 4.8 dB, at the crescendo just over T), the inner
+// reading pp 0.07, piano 0.11 and a tutti a third of the lane — a monotone
+// five-fold span.
+constexpr double kCompressorThresholdDb = -24.0;
+
+// kCompressorRatio 2: the gentlest ratio that holds the criterion at that
+// threshold; a steeper one shrinks the tuttis ("tiny" at -26 / 3). At least 1
+// by construction: 1 would be the identity.
+constexpr double kCompressorRatio = 2.0;
+static_assert(kCompressorRatio >= 1.0, "the compressor never expands");
+
+// THE FOREGROUND GAIN (waveform_gain.h owns the stage), architect 2026-09-27,
+// settled by eye on the laptop at the close of the inner bar's second tuning
+// phase: a FLAT LINEAR multiplier on the inner bar alone, folded into every
+// hop's inner scale. Drawn as an outline over the outer's own ink, the inner
+// at unit gain sat too close to the lane top in the tuttis; the architect
+// picked -6.02 dB by eye and asked for the "actual half", so it is written as
+// exactly 0.5 and never as a decibel power — the multiply below is exact.
+// Under 1, so the inner's scale (c x 1/2 <= 1/2 < 1 <= g) never exceeds the
+// outer's — the inner never stands out of the outer in height about the
+// centre row (render_waveform_columns' declaration records the one-sided column) —
+// and, the raw peaks being at most 1 and the compressor's scale and the
+// expander's multiplier at most 1, no inner tip reaches full scale: the inner
+// bar is never clipped at the lane's edge, which is why its outline has no
+// open end (render_waveform_columns).
+constexpr double kForegroundGain = 0.5;
+static_assert(kForegroundGain > 0.0 && kForegroundGain < 1.0 &&
+                  kForegroundGain <= kGainMin,
+              "the inner's scale stays under the outer's, and no inner tip "
+              "reaches full scale");
+
 // THE CURVE (waveform_gain.h, THE EXPANDER): the reduction in dB, >= 0 and
 // uncapped, for a column whose leveled peak reads `x` dB — 0 at or above the
 // threshold, (ratio - 1) dB per dB under it. `x` may be minus infinity (a
@@ -167,8 +226,7 @@ private:
 };
 
 // THE LIT SUMMARY'S ONE STORED NUMBER (waveform_gain.h owns the summary):
-// a raw sample extreme times the column's scale (g x E, formed first by
-// waveform_column_scale), in double, clamped to [-1, 1]
+// a raw sample extreme times a column scale, in double, clamped to [-1, 1]
 // (the producer's magnified_tip, render_waveform_columns), then quantized as
 // the peak pyramid quantizes (audio.cpp's quantize_unit: nearbyint of
 // v x 32767, in double).
@@ -181,7 +239,7 @@ int16_t lit_quantized(float raw, double scale) {
 
 // THE LIT SUMMARY's build (waveform_gain.h owns the structure): the base
 // from each working column's per-channel raw extremes (`lo`, `hi`, the
-// column pass's) times the column's scale, then the factor-4 levels,
+// column pass's) times the column's two scales, then the factor-4 levels,
 // each entry the hull of the existing entries under it.
 WaveformLitSummary build_lit_summary(const WaveformGainCurve& curve,
                                      const std::vector<float> (&lo)[2],
@@ -197,12 +255,13 @@ WaveformLitSummary build_lit_summary(const WaveformGainCurve& curve,
     for (std::vector<WaveformLitEntry>& e : s.entries)
         e.resize(static_cast<size_t>(s.level_begin.back()));
     for (int64_t k = 0; k < n; ++k) {
-        const double scale = waveform_column_scale(curve, k);
+        const WaveformColumnScales sc = waveform_column_scales(curve, k);
         for (int ch = 0; ch < 2; ++ch) {
             const float mn = lo[ch][static_cast<size_t>(k)];
             const float mx = hi[ch][static_cast<size_t>(k)];
             s.entries[ch][static_cast<size_t>(k)] = WaveformLitEntry{
-                lit_quantized(mn, scale), lit_quantized(mx, scale)};
+                lit_quantized(mn, sc.outer), lit_quantized(mx, sc.outer),
+                lit_quantized(mn, sc.inner), lit_quantized(mx, sc.inner)};
         }
     }
     const size_t levels = s.level_begin.size() - 1;
@@ -216,8 +275,10 @@ WaveformLitSummary build_lit_summary(const WaveformGainCurve& curve,
                 WaveformLitEntry h = e[static_cast<size_t>(first)];
                 for (int64_t c = first + 1; c < last; ++c) {
                     const WaveformLitEntry& x = e[static_cast<size_t>(c)];
-                    h.lo = std::min(h.lo, x.lo);
-                    h.hi = std::max(h.hi, x.hi);
+                    h.outer_min = std::min(h.outer_min, x.outer_min);
+                    h.outer_max = std::max(h.outer_max, x.outer_max);
+                    h.inner_min = std::min(h.inner_min, x.inner_min);
+                    h.inner_max = std::max(h.inner_max, x.inner_max);
                 }
                 e[static_cast<size_t>(p1 + i)] = h;
             }
@@ -298,13 +359,21 @@ WaveformGainCurve derive_waveform_gain(const float* interleaved, int64_t total_f
     WaveformGainCurve out;
     out.hop_frames = st * col;
     out.gain.resize(measured.size());
+    out.inner_scale.resize(measured.size());
     if (known.empty()) {
-        // No window is audible anywhere: x8 flat.
+        // No window is audible anywhere: x8 flat, and the compressor, having
+        // no L over any threshold, reduces nothing — the inner scale is the
+        // foreground gain alone.
         std::fill(out.gain.begin(), out.gain.end(), std::clamp(kSilentGain, kGainMin, kGainMax));
+        std::fill(out.inner_scale.begin(), out.inner_scale.end(), kForegroundGain);
     } else {
+        // THE COMPRESSOR'S SLOPE (waveform_gain.h): (1 - 1/R) dB of reduction
+        // per dB of L over the threshold; 0 at R = 1, the identity.
+        const double slope = 1.0 - 1.0 / kCompressorRatio;
         for (size_t k = 0; k < measured.size(); ++k) {
             // A silent point takes the NEARER known point's L, the earlier on
-            // a tie (the retained detector's rule) — and so its gain. The
+            // a tie (the retained detector's rule) — and so its gain AND its
+            // compressor scale, both read from the one picked L. The
             // experiment's reference script interpolated between the known
             // hops instead; the difference is intentional and visible only on
             // gated-but-nonzero material, true silence painting nothing at any
@@ -329,6 +398,13 @@ WaveformGainCurve derive_waveform_gain(const float* interleaved, int64_t total_f
             // [kGainMin, kGainMax]: never attenuated, never past the cap.
             out.gain[k] = std::clamp(std::pow(10.0, (kTargetDb - level) / 20),
                                      kGainMin, kGainMax);
+            // THE COMPRESSOR on the UNCLAMPED L (waveform_gain.h): nothing at
+            // or under the threshold (10^0 is exactly 1), the slope over it;
+            // then THE FOREGROUND GAIN, the exact half.
+            const double reduction =
+                level > kCompressorThresholdDb ? slope * (level - kCompressorThresholdDb)
+                                               : 0.0;
+            out.inner_scale[k] = std::pow(10.0, -reduction / 20) * kForegroundGain;
         }
     }
 
@@ -349,15 +425,16 @@ WaveformGainCurve derive_waveform_gain(const float* interleaved, int64_t total_f
         out.expander_multiplier[static_cast<size_t>(k)] =
             static_cast<float>(std::pow(10.0, -expander_reduction_db(x) / 20));
     }
-    // THE LIT SUMMARY, after the expander (the column's scale reads it).
+    // THE LIT SUMMARY, after the expander (the column's scales read it).
     out.lit_summary = build_lit_summary(out, raw_lo, raw_hi);
     return out;
 }
 
 namespace {
 
-// THE PER-HOP READ of the gain: linear between the two nearest hops, the
-// first and last value held beyond the ends, 1.0 for an empty array.
+// THE PER-HOP READ shared by the two per-hop arrays: linear between the two
+// nearest hops, the first and last value held beyond the ends, 1.0 for an
+// empty array.
 double per_hop_at(const std::vector<double>& v, int64_t hop_frames, int64_t frame) {
     if (v.empty() || hop_frames <= 0) return 1.0;
     if (frame <= 0) return v.front();
@@ -376,12 +453,17 @@ double waveform_gain_at(const WaveformGainCurve& curve, int64_t frame) {
     return per_hop_at(curve.gain, curve.hop_frames, frame);
 }
 
-double waveform_column_scale(const WaveformGainCurve& curve, int64_t k) {
+double waveform_inner_scale_at(const WaveformGainCurve& curve, int64_t frame) {
+    return per_hop_at(curve.inner_scale, curve.hop_frames, frame);
+}
+
+WaveformColumnScales waveform_column_scales(const WaveformGainCurve& curve, int64_t k) {
     assert(k >= 0 && k < static_cast<int64_t>(curve.expander_multiplier.size()));
     const int64_t col    = curve.column_frames;
     const int64_t centre = k * col + col / 2;
     const double  e      = static_cast<double>(curve.expander_multiplier[static_cast<size_t>(k)]);
-    return waveform_gain_at(curve, centre) * e;
+    return WaveformColumnScales{waveform_gain_at(curve, centre) * e,
+                                waveform_inner_scale_at(curve, centre) * e};
 }
 
 WaveformLitHull waveform_lit_summary_hull(const WaveformGainCurve& curve, int channel,
@@ -390,11 +472,15 @@ WaveformLitHull waveform_lit_summary_hull(const WaveformGainCurve& curve, int ch
     assert(channel == 0 || channel == 1);
     assert(s.level_begin.size() >= 2 && 0 <= ka && ka <= kb && kb < s.level_begin[1]);
     const WaveformLitEntry* const e = s.entries[channel].data();
-    int16_t qmin = std::numeric_limits<int16_t>::max();
-    int16_t qmax = std::numeric_limits<int16_t>::min();
+    int16_t omin = std::numeric_limits<int16_t>::max();
+    int16_t omax = std::numeric_limits<int16_t>::min();
+    int16_t imin = std::numeric_limits<int16_t>::max();
+    int16_t imax = std::numeric_limits<int16_t>::min();
     const auto take = [&](const WaveformLitEntry& x) {
-        qmin = std::min(qmin, x.lo);
-        qmax = std::max(qmax, x.hi);
+        omin = std::min(omin, x.outer_min);
+        omax = std::max(omax, x.outer_max);
+        imin = std::min(imin, x.inner_min);
+        imax = std::max(imax, x.inner_max);
     };
     // BOTTOM-UP over the run [l, r) of level j: its unaligned ends taken one
     // entry at a time (at most F - 1 a side), the aligned middle handed up as
@@ -411,8 +497,10 @@ WaveformLitHull waveform_lit_summary_hull(const WaveformGainCurve& curve, int ch
         l /= F;
         r /= F;
     }
-    return WaveformLitHull{static_cast<double>(qmin) / 32767.0,
-                           static_cast<double>(qmax) / 32767.0};
+    return WaveformLitHull{static_cast<double>(omin) / 32767.0,
+                           static_cast<double>(omax) / 32767.0,
+                           static_cast<double>(imin) / 32767.0,
+                           static_cast<double>(imax) / 32767.0};
 }
 
 uint64_t waveform_gain_word(double share) {

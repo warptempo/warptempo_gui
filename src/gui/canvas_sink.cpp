@@ -20,10 +20,14 @@ GuiCanvasDrawList& gui_canvas_frame() {
 // the key's live seat, in subcells, whether or not a plate follows — the GL
 // canvas compares it with its program's at every list draw, so a list
 // without a plate must carry the same number as one with.
+// THE CORE IS STAMPED BY THE PLATE ALONE (GuiCanvasDrawList::plate_core):
+// false at every rebuild, the plate's own flag where a plate follows, so a
+// list with no plate draws with the list program.
 GuiCanvasSink::GuiCanvasSink(GuiCanvasDrawList& list) : list_(list) {
     list_.prims.clear();
     ++list_.generation;
     list_.plate_grow = waveform_grow_quarters();
+    list_.plate_core = false;
 }
 
 void GuiCanvasSink::rects(std::span<const GuiRect> rs, GuiColor color) {
@@ -102,12 +106,14 @@ void GuiCanvasSink::blended_rect(double x0, double y0, double x1, double y1,
 // list order (a band's main row, then in the fade band its fine row),
 // either way, the offsets the copy made.
 void GuiCanvasSink::plate(const GuiRect& area, const GuiPlateColumns& columns,
-                          uint32_t ink_rgb) {
+                          WaveformPlateInks inks) {
     if (!columns.rendered) return;
     assert(columns.revision != 0);
+    list_.plate_core = columns.core;
     const bool copy = columns.revision != list_.plate_revision;
     if (copy) list_.columns.clear();
-    const uint32_t ink     = argb32_opaque_word(hex(ink_rgb));
+    const uint32_t ink     = argb32_opaque_word(hex(inks.ink_rgb));
+    const uint32_t core    = argb32_opaque_word(hex(inks.core_rgb));
     const bool     in_band = columns.bar_weight != 1.0f;
     std::size_t offset = 0;
     for (const GuiPlateColumns::Band& b : columns.band) {
@@ -127,6 +133,10 @@ void GuiCanvasSink::plate(const GuiRect& area, const GuiPlateColumns& columns,
         p.period = static_cast<int>(offset);
         p.origin = area.y;
         p.word   = ink;
+        // The core's word where the plate has a core (the core program reads
+        // it), 0 where it has none, the list program's plate reading no
+        // second word.
+        p.word2  = columns.core ? core : 0;
         // The row's first bar is the plate's stored bar col_lo (0 for a
         // stored band, which is whole), so its centre stands col_lo bars
         // past the plate's first (the fine row's on its own transform,

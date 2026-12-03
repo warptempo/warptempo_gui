@@ -30,8 +30,8 @@
 // reads palette(). (The keys', the rows' and the pages' colors are the
 // Material chrome's own, architect 2026-11-29.)
 //
-// A ROLE STANDS IFF A PAINTER READS IT (the plate's ink is no
-// GuiColor at all — the plate takes the row's word, waveform_plate_ink,
+// A ROLE STANDS IFF A PAINTER READS IT (the plate's two inks are no
+// GuiColor at all — the plate takes the row's words, waveform_plate_inks,
 // render.h). TWO ROLES MAY SHARE A TONE: a role is what it paints, not its
 // value (the canvas's grounds are colorSurface). THE DISABLED MARKER
 // (architect 2026-12-03): its flag `flag_disabled_fill`, its label and
