@@ -11,14 +11,10 @@
 // puts inside the canvas's interior — waveform_area, the canvas's paint area
 // waveform_paint_area within it — goes through ONE sink,
 // and every canvas painter is written once against it: render_canvas (the
-// ground), the plate (paint_waveform_plate),
-// render_center_lines, render_waveform_divider (the stereo divider's row —
-// chrome on the canvas, 2026-10-16, render.h's waveform_divider — over the
-// plate, so a plate from before a resize never crosses it, and under every
-// vertical line after it, each crossing it, 2026-11-02), the waveform's
+// ground), the plate (paint_waveform_plate), the waveform's
 // hover line (render_hover_line, architect 2026-11-21: the first vertical
-// line, after the plate, the center lines and the divider and under every
-// line after it — ITS ORDER at render.h's render_hover_line), the
+// line, after the plate and under every line after it — ITS ORDER at
+// render.h's render_hover_line), the
 // phase-reset lead-in ring, the cursor's line, the selection stems over it,
 // the scanner, the zoom
 // anchor's stem and LAST THE SWEEP HIGHLIGHT (paint_sweep_highlight,
@@ -26,17 +22,16 @@
 // marker/playhead (ie everything in waveform area)" — over every record
 // before it, nothing over it), in that order (build_canvas_list,
 // paint_handler.cpp, after
-// on_redraw's paint-order block). The ground and the divider's row are
-// each a solid authored color on whole device pixels (the divider's row
-// chrome, a solid integral rect), the plate is the
+// on_redraw's paint-order block). The ground is a solid authored color on
+// whole device pixels, the plate is the
 // antialiased waveform (architect 2026-10-30, render_waveform_columns'
 // head), EVERY LINE STANDS AT ITS EXACT PLACE, one U wide
 // (waveform_line_px; architect
 // 2026-11-14: "the anti-aliasing I would like to commit to that as
 // well, the full anti-aliasing") — the verticals on their frames' exact
-// places (displayed_x_at, warp_frame_map_view.h, which lists them), the
-// center lines on their bands' exact rows
-// (render.h's canvas_hline_span) — each a rect with REAL edges drawn at
+// places (displayed_x_at, warp_frame_map_view.h, which lists them), no
+// horizontal line standing on the canvas (render.h's NO HORIZONTAL LINE ON
+// THE WAVEFORM) — each a rect with REAL edges drawn at
 // its exact coverage — and the highlight is a state layer on its
 // span's real edges, so the
 // sink's vocabulary is three

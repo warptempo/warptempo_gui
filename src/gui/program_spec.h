@@ -3,10 +3,11 @@
 
 // THE PROGRAM SPEC (architect 2026-10-09 ~06:55, "chrome means chrome, the
 // program is Cool Edit"): the program's lanes keep COOL EDIT PRO 2.1'S
-// EDIT VIEW's grammar on the surface — the lane order, the center
-// lines, the triangles, the playhead, the stereo divider — worn in the
-// theme's color roles (gui_theme.h). NO GRID LINES (architect
-// 2026-11-29). This header holds no field: it records where the program's
+// EDIT VIEW's grammar on the surface — the lane order, the triangles, the
+// playhead — worn in the theme's color roles (gui_theme.h). NO GRID LINES
+// (architect 2026-11-29), and no horizontal line on the waveform (architect
+// 2026-12-03: no center line, no stereo divider; render.h's NO HORIZONTAL
+// LINE ON THE WAVEFORM). This header holds no field: it records where the program's
 // lengths went — render.h's blocks, each a whole U through scaled_px, read
 // by the lane table (main.cpp) and the painters (cool_edit_paint.h). It
 // holds no color (the canvas's row of tones, gui_theme.h, and the palette's
@@ -27,8 +28,8 @@
 // — from the surface's first row THE TRIM BAR (a 12-U trough, three one-U
 // lines on it), its line, THE RULER FLIPPED (16 U), its line, THE
 // MARKER LANE of Cool Edit's cues (16 U, the ruler's height), its line,
-// THE CANVAS — the waveform area and its center lines, its two channels'
-// wells with the stereo divider between them — to the surface's foot.
+// THE CANVAS — the waveform area, its two channels' bands meeting with no
+// line between them — to the surface's foot.
 //
 // THE CUE AND THE PLAYHEAD'S HEAD ARE DRAWN IN SKIN LENGTHS (render.h's cue
 // block and the label's lengths beside it): THE MARKER'S CHIP IS A

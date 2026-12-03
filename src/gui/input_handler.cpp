@@ -3161,8 +3161,7 @@ namespace {
 double magnify_min_visible_change(const AppState& app) {
     const GuiRect area = waveform_area(app);
     if (area.h <= 0) return 0.0;
-    const WaveformChannelBand band =
-        waveform_channel_band(area.h, waveform_divider_px(), 0);
+    const WaveformChannelBand band = waveform_channel_band(area.h, 0);
     const double half = band.h * 0.5;
     if (!(half > 0.0)) return 0.0;
     return (1.0 / kWaveformSubcells) / half;

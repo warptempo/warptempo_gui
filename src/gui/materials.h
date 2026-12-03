@@ -19,7 +19,7 @@
 // THE GROUND UNDER THE LANES is THE BODY TONE `body_face` — colorSurface,
 // the canvas's one ground — the erase (render_background), which every
 // lane's own fill covers. The well's lines — under the trough, the ruler and the marker
-// lane, and the stereo divider — are `well_border`, each one U (render.h's
+// lane — are `well_border`, each one U (render.h's
 // hairline_px). FLAT, NO GRADIENT, NO SHADOW: every pixel is a solid fill
 // through the palette's chokepoint (set_palette_source, render.h), with no
 // cache of its own. The palette's `face` IS THE BODY TONE (palette_file.h's
@@ -36,15 +36,14 @@
 // architect 2026-11-17; EDGE TO EDGE 2026-11-19): FLAT REGIONS ACROSS THE
 // SURFACE'S WHOLE WIDTH, no ring, no frame (render.h's well_columns). THE
 // LINES, `well_border` (colorOutlineVariant, Material's divider): one U
-// between the lanes, and the stereo divider in the same tone (render.h's
-// THE WELL'S EDGES). Top to bottom — THE TRIM BAR, THREE LINES ON A TROUGH:
+// between the lanes (render.h's THE WELL'S EDGES). Top to bottom — THE TRIM BAR, THREE LINES ON A TROUGH:
 // the 12-U trough `trim_bar_face`, and on it the span's three one-U lines,
 // `trim_span_face`, at rest — their hovered, held and swept looks THE TRIM
 // BAR'S TONES below and render.h's one table, trim_bar_tones; the line;
 // THE RULER `ruler_face`, with the `ruler_text` digits and the
 // `ruler_tick` ticks; the line; THE MARKER LANE `lane_face`; the line; THE
-// CANVAS (the palette's `waveform_canvas`), its stereo divider the lines'
-// tone. EVERY GROUND IS ONE ROLE, colorSurface (architect 2026-11-29: the
+// CANVAS (the palette's `waveform_canvas`), no line on it (render.h's NO
+// HORIZONTAL LINE ON THE WAVEFORM). EVERY GROUND IS ONE ROLE, colorSurface (architect 2026-11-29: the
 // dark panel is the canvas); every role at its line of
 // canvas_tones_from_scheme (gui_theme.h).
 //

@@ -99,14 +99,13 @@ struct WaveformCache {
     // compare in waveform_cache.cpp walks exactly these, and the dispatch,
     // completion-swap and synchronous-publish sites copy exactly these):
     // vp_start, the LATTICE ORIGIN (fp_lattice_origin below, 2026-10-31),
-    // vp_end, area_w, area_h, divider_px, the plate's
+    // vp_end, area_w, area_h, the plate's
     // INK, the GAIN field, target, and the warp_frame_map hash. Every one is
     // an input the plate's PIXELS depend on (the ink through its
     // publication), and each is keyed BY FIELD rather than through whatever else happens
-    // to move with it. THE AREA'S TWO DIMENSIONS AND THE STEREO DIVIDER'S
-    // HEIGHT ARE THE PLATE'S WHOLE LAYOUT (no inset, 2026-10-09; the
-    // divider 2026-10-16): the channels' bands are the area less the divider,
-    // halved (waveform_channel_band, render.h).
+    // to move with it. THE AREA'S TWO DIMENSIONS ARE THE PLATE'S WHOLE
+    // LAYOUT (no inset, 2026-10-09): the channels' bands are the area's
+    // height halved (waveform_channel_band, render.h).
     // THE VIEWPORT FIELDS ARE THE DISPLAYED VIEWPORT, IN DEVICE PX, AND THE
     // BARS RIDE BESIDE THEM (architect 2026-11-14): fp_vp_start,
     // fp_vp_end, fp_area_w and fp_lattice_origin name the viewport the plate
@@ -141,23 +140,19 @@ struct WaveformCache {
     int64_t   fp_vp_end      = 0;
     int       fp_area_w      = 0;
     int       fp_area_h      = 0;
-    // THE STEREO DIVIDER'S HEIGHT the live pixels were laid out with
-    // (waveform_divider_px(), render.h): channel 1's band starts under it, so
-    // a scale that moves it re-renders the plate BY FIELD, keyed directly. A
-    // fingerprint field exists iff it is a render input (the type rule's
-    // shape).
-    int       fp_divider_px  = -1;
     // THE INK the live plate is published with (the `waveform_ink` tone,
     // waveform_plate_ink, render.h): the sink writes its word
     // (GuiCanvasSink::plate), so it rides the plate BY FIELD, keyed directly
-    // like the divider's height (architect 2026-10-03).
+    // like the area's dimensions (architect 2026-10-03). A fingerprint field
+    // exists iff it is a render or publication input (the type rule's
+    // shape).
     uint32_t fp_ink = 0;
     // THE GAIN FIELD the live pixels were rendered under — the derived
     // curve's version where the picture is magnified, 0 where the gate answers
     // flat, the word of the share while the lamp's spring runs
     // (waveform_gain_fingerprint, warp_frame_map_view.h, which owns that
     // rule). A FINGERPRINT FIELD in its own right, keyed directly like the
-    // divider's height: the gain is an input to the tip mapping alone, so nothing else
+    // ink: the gain is an input to the tip mapping alone, so nothing else
     // about the plate would move if it changed by itself (the magnification
     // lamp moves no map), and without it a plate rendered at one gain could go
     // on being drawn after the gain changed. The field alone is enough to
@@ -194,7 +189,6 @@ struct WaveformCache {
     int64_t   pending_fp_vp_end      = 0;
     int       pending_fp_area_w      = 0;
     int       pending_fp_area_h      = 0;
-    int       pending_fp_divider_px  = -1;
     uint32_t pending_fp_ink = 0;
     uint64_t  pending_fp_gain_hash = 0;
     bool      pending_fp_target      = false;
@@ -218,7 +212,6 @@ struct WaveformCache {
     double    supersede_painter_spp = 0.0;  // the lattice q, like the job's
     int       supersede_area_w      = 0;
     int       supersede_area_h      = 0;
-    int       supersede_divider_px  = 0;   // GUI-captured divider height
     uint32_t supersede_ink = 0;    // GUI-captured plate ink
     uint64_t  supersede_gain_hash   = 0;   // GUI-captured gain field
     bool      supersede_target      = false;
@@ -976,15 +969,11 @@ private:
         // thread like the rest: the audio's working column — fixed for the
         // audio's life, so a render input and no fingerprint field.
         int64_t  working_column    = 0;
+        // The area's dimensions are the plate's whole layout
+        // (waveform_channel_band, render.h): render inputs and fingerprint
+        // fields both.
         int      area_w        = 0;
         int      area_h        = 0;
-        // The stereo divider's height (waveform_divider_px(), render.h),
-        // captured on the GUI thread beside area_w/area_h so the worker
-        // render reads no scale state (the GUI thread mutates that without
-        // draining jobs): channel 1's band starts under it, so it is both a
-        // render input and a fingerprint field; the area's dimensions and
-        // divider_px are the plate's whole layout.
-        int      divider_px    = 0;
         // The plate's INK (waveform_plate_ink), captured on the GUI thread
         // beside the rest: a PUBLICATION input, a fingerprint field and the
         // word the sink hands the shader (GuiCanvasSink::plate); the worker
@@ -993,7 +982,7 @@ private:
         // The waveform PICTURE's gain field (waveform_gain_fingerprint): nonzero
         // means apply the audio's derived curve, at the share of the
         // magnification it names (waveform_gain_word, waveform_gain.h). It is both the render input
-        // and the fingerprint field, exactly like divider_px above: it feeds the
+        // and the fingerprint field, exactly like area_h above: it feeds the
         // tip mapping and nothing else, so nothing else would move if it
         // changed alone.
         uint64_t gain_hash = 0;

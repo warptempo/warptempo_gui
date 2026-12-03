@@ -162,100 +162,15 @@ void render_background(cairo_t* cr, int x, int y, int w, int h) {
     cairo_restore(cr);
 }
 
-namespace {
-// ONE CANVAS LINE ACROSS THE AREA AT ITS EXACT ROWS (architect 2026-11-14;
-// the horizontals' one row rule, render.h's canvas_hline_span): the
-// line one U thick centered on the real window row `yc`, cut to the area's
-// rows, as ONE BLENDED RECT at 100 percent across the area's whole columns
-// — the word itself on every row it covers whole, the word over what lies
-// beneath by the row's coverage where its edge crosses a row; whole rows at
-// both edges are an opaque rect's bytes. The center lines' one form
-// (render_center_lines); an empty span paints nothing (the sink's rule).
-void canvas_hline(GuiCanvasSink& sink, const GuiRect& area, double yc,
-                  GuiColor color) {
-    const CanvasRowSpan rows = canvas_hline_span(area, yc);
-    sink.blended_rect(static_cast<double>(area.x), rows.y0,
-                      static_cast<double>(area.x + area.w), rows.y1, color,
-                      100);
-}
-} // namespace
-
-namespace {
-// THE CENTER LINES across `area`.
-void canvas_center_lines(GuiCanvasSink& sink, const GuiRect& area,
-                         GuiColor color) {
-    // THE CENTER LINE per channel ON ITS BAND'S EXACT ZERO, OVER THE
-    // WAVEFORM'S INK (architect 2026-10-09: "it's supposed to be
-    // visible over the waveform. Otherwise, in a project like this with tape
-    // hiss, there's never enough zero that the red line would become visible
-    // ever"; the order at render.h's THE WAVEFORM block's canvas paragraph):
-    // one U, the
-    // horizontals' row rule (canvas_hline), in the palette's `center`, the
-    // channels' bands the plate's own (waveform_channel_band), so it is
-    // TRULY CENTERED ON THE ZERO THE PLATE'S BARS STRADDLE (architect
-    // 2026-11-14): on an odd band half a row, a whole row and half
-    // a row; on an even band two whole rows. Through the canvas sink
-    // (2026-10-13).
-    const int divider_px = waveform_divider_px();
-    for (int ch = 0; ch < 2; ++ch) {
-        const WaveformChannelBand band =
-            waveform_channel_band(area.h, divider_px, ch);
-        if (band.h > 0)
-            canvas_hline(sink, area,
-                         static_cast<double>(area.y) + band.zero(), color);
-    }
-}
-// THE DIVIDER'S ROW across `area`, cut to the area's rows (an empty rect
-// where it falls outside them).
-GuiRect canvas_divider_rect(const GuiRect& area) {
-    const WaveformDivider div = waveform_divider(area.h);
-    const int top = std::max(area.y, area.y + div.y);
-    const int bot = std::min(area.y + area.h, area.y + div.y + div.h());
-    if (bot <= top) return GuiRect{0, 0, 0, 0};
-    return GuiRect{area.x, top, area.w, bot - top};
-}
-} // namespace
-
 // THROUGH THE CANVAS SINK (2026-10-13, canvas_sink.h): the ground's rect as
-// a list record. NO GRID LINES (architect 2026-11-29: the waveform's grid
-// lines go; the stereo divider and each channel's center line stay). The
-// stereo divider's row is render_waveform_divider's, a pass of its own over
-// the plate (below).
+// a list record. NO GRID LINES (architect 2026-11-29) AND NO HORIZONTAL
+// LINE (architect 2026-12-03: no channel's center line, no line between the
+// channels; render.h's NO HORIZONTAL LINE ON THE WAVEFORM): the ground is
+// the waveform area's whole picture under the plate.
 void render_canvas(GuiCanvasSink& sink, const GuiRect& area) {
     if (area.w <= 0 || area.h <= 0) return;
     // The ground is the `waveform_canvas` tone (THE WAVEFORM block, render.h).
     sink.rects(std::span<const GuiRect>(&area, 1), palette().waveform_canvas);
-}
-
-void render_center_lines(GuiCanvasSink& sink, const GuiRect& area) {
-    if (area.w <= 0 || area.h <= 0) return;
-    canvas_center_lines(sink, area, palette().center);
-}
-
-// THE STEREO DIVIDER (architect 2026-10-16, Cool Edit's two wells; flat,
-// 2026-11-01; the rule and its row at render.h's
-// waveform_divider, the one geometry owner): across the area's columns, ONE
-// LINE OF THE WELL'S LINES' TONE (the palette's `well_border`; architect
-// 2026-11-17) cut to the area's rows —
-// CHROME ON THE CANVAS, painted through the sink so the GL canvas draws it
-// from its list (canvas_sink.h's head). ITS OWN PASS, AFTER THE PLATE AND THE CENTER
-// LINES and BEFORE EVERY VERTICAL LINE (build_canvas_list's order): the
-// plate's bands and the horizontal lines stand inside the wells and every
-// input leaves the row alone (point_on_waveform_divider: chrome, inert), so
-// over the plate the order changes no pixel in the steady state; it is there
-// for A PLATE FROM BEFORE A RESIZE, which stands at its old bands until the
-// worker republishes (paint_waveform_plate draws whatever plate is
-// published), and whose ink would otherwise cross the live divider's row.
-// Painted after the plate, the live divider is on top whatever plate stands;
-// painted before the lead-in ring, the stems, the cursor, the scanner and
-// the anchor, it lies UNDER them, each crossing it as it crosses the center
-// lines (architect 2026-11-02: "the divider is just another grid line
-// now").
-void render_waveform_divider(GuiCanvasSink& sink, const GuiRect& area) {
-    if (area.w <= 0 || area.h <= 0) return;
-    const GuiRect r = canvas_divider_rect(area);
-    if (r.w <= 0 || r.h <= 0) return;
-    sink.rects(std::span<const GuiRect>(&r, 1), palette().well_border);
 }
 
 // -- The relief helpers (the contract at the declaration, render.h) ---------
@@ -758,8 +673,7 @@ namespace {
 // line's real span of columns (`span`, the caller's — the line's real
 // interval cut to the area's, empty where none of it is inside) as ONE
 // BLENDED RECT at 100 percent over
-// the area's whole height, the stereo divider's row crossed (architect
-// 2026-11-02, render.h's waveform_divider) — the cursor's, the scanner's
+// the area's whole height — the cursor's, the scanner's
 // and the zoom anchor's one form, one sink record; an empty span paints
 // nothing (the sink's rule).
 void canvas_line(GuiCanvasSink& sink, const GuiRect& area,
@@ -825,10 +739,9 @@ void render_playhead(GuiCanvasSink& sink,
     // exact place, paints whenever any of its real interval is inside the
     // area, cut at both edges (waveform_line_span; architect 2026-11-15,
     // the no-grid rule), so it never leaks into an adjacent region, over
-    // whatever it crosses — waveform ink included. THE CANVAS'S WHOLE HEIGHT, the stereo
-    // divider's row crossed (architect 2026-11-02, render.h's
-    // waveform_divider): solid, the scanner and the resting cursor alike
-    // (2026-11-04), one blended rect.
+    // whatever it crosses — waveform ink included. THE CANVAS'S WHOLE
+    // HEIGHT: solid, the scanner and the resting cursor alike (2026-11-04),
+    // one blended rect.
     canvas_line(sink, area, waveform_line_span(area.x, area.w, x), color);
 }
 
@@ -857,8 +770,7 @@ void render_strip_anchor_stem(GuiCanvasSink& sink, GuiRect area, double x) {
     // the one `scanner` tone (colorOnSurface, gui_theme.h) — the playhead
     // wears its own two tones (render.h's playhead paragraph).
     // The canvas's whole height (2026-10-09: no line crosses the row of
-    // ground above the canvas; the stereo divider's row it crosses, architect
-    // 2026-11-02).
+    // ground above the canvas).
     canvas_line(sink, area, waveform_line_span(area.x, area.w, x),
                 palette().scanner);
 }

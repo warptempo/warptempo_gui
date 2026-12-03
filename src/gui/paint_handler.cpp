@@ -1261,8 +1261,7 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
 //     [XR − t, XR], flush inside the band, so a band cut at the area's
 //     right edge draws it there, flush, as the trim bar's clipped span
 //     reads. BOTH ON THE ROWS BETWEEN THE RUNS — the canvas's rows less its
-//     first and last t, the stereo divider's row crossed (architect
-//     2026-11-02) — so no cell of a corner is blended twice.
+//     first and last t — so no cell of a corner is blended twice.
 //   THE TOP RUN on the canvas's first t rows and THE BOTTOM RUN on its
 //     last t, from the left side's outer edge XL − t / 2 (cut to the area's
 //     left edge) through XR, so the corners close at every t.
@@ -1587,9 +1586,7 @@ void GuiPaintHandler::paint_trim(cairo_t* cr, const GuiRect& area,
 // selected cue, enabled or disabled (2026-11-11), whose line reaches the
 // waveform's columns (MarkerStem, render.h) — a
 // SOLID ONE-U line in the `cue_outline` from the chip's apex row down the
-// canvas's whole height (the head segment, below), the stereo divider's
-// row crossed (architect 2026-11-02: "the divider is just another grid
-// line now"), AT ITS EXACT PLACE (architect 2026-11-14: the entry's
+// canvas's whole height (the head segment, below), AT ITS EXACT PLACE (architect 2026-11-14: the entry's
 // x, drawn wherever any of the line is inside the area and cut at its
 // edges, waveform_line_span), the playhead on it or not.
 //
@@ -1886,8 +1883,8 @@ void GuiPaintHandler::paint_strip_drag_anchor(GuiCanvasSink& sink,
 // channel in float over the pixel G actually beneath, a = percent / 100 on
 // a whole cell, rounded once to the byte — so it reads on a light and a dark
 // ground alike, and every tone under it (the ground, the plate's ink, the
-// center lines, the stereo divider, the stems, the lead-in ring,
-// the playhead's line and the scanner) steps toward the content color.
+// stems, the lead-in ring, the playhead's line and the scanner) steps
+// toward the content color.
 // THE HOVER LINE NEVER STANDS UNDER A SWEEP: the sweep's pointer is down,
 // and the line's gate wants no press held (pen_hovers). A TRIM
 // SWEEP STOPS PLAY at its first accepted write (write_trim_from_sweep), the
@@ -1896,8 +1893,7 @@ void GuiPaintHandler::paint_strip_drag_anchor(GuiCanvasSink& sink,
 // layer, may stand under it unchanged.
 // THE LIST'S LAST RECORD (build_canvas_list): it blends over everything the
 // canvas list draws in the waveform area — the ground, the
-// plate's ink, the center lines, the stereo divider, the
-// hover line, the lead-in ring, the playhead's line, the selection stems,
+// plate's ink, the hover line, the lead-in ring, the playhead's line, the selection stems,
 // the scanner and the zoom anchor's stem — so every line under it is
 // tinted with the
 // canvas (the one exception to the lines' own color, canvas_sink.h's head),
@@ -2417,8 +2413,8 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         // own pass's class plus a pointer here — and it is derived from the
         // call sequence below plus the unconditional passes above this
         // branch. THE CANVAS INTERIOR'S SHARE of it (2026-10-13,
-        // canvas_sink.h) — step 2's canvas (and center lines and
-        // divider without audio), step 3, steps 5 to 7 and step 10 — is the
+        // canvas_sink.h) — step 2's canvas, step 3, steps 5 to 7 and
+        // step 10 — is the
         // frame's draw list in this same order, drawn by the GPU
         // (build_canvas_list); the CPU's share leaves that interior alpha 0:
         //   1. render_background — the erase over the exposed rect less the
@@ -2426,22 +2422,13 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //   2. the lane's foot line (above, unconditional), then
         //      render_canvas — the waveform area's ground (no grid lines,
         //      architect 2026-11-29; render.h's THE WAVEFORM block's canvas
-        //      paragraph) — and, on a frame with no audio
-        //      loaded (no source, or a load running: !plate_branch), THE
-        //      CENTER LINES straight over it (render_center_lines), so the
-        //      canvas never stands without them, then THE STEREO DIVIDER'S
-        //      ROWS (render_waveform_divider, 2026-10-16).
-        //   3. waveform plate -> THE CENTER LINES over the ink
-        //      (render_center_lines, architect 2026-10-09 evening; with audio
-        //      loaded they paint here and not at step 2, a null plate's frame
-        //      included) -> THE STEREO DIVIDER'S ROWS (render_waveform_divider,
-        //      2026-10-16; likewise here and not at step 2 with audio loaded,
-        //      OVER THE PLATE so a plate from before a resize, standing at its
-        //      old bands until the worker republishes, never crosses the live
-        //      divider — in the steady state no ink stands there, so the
-        //      order changes no pixel; UNDER every vertical line, step 3's
-        //      hover line through step 10, each crossing it as it crosses
-        //      the center lines, architect 2026-11-02) -> THE WAVEFORM'S HOVER LINE
+        //      paragraph), the whole of the canvas's interior on a frame
+        //      with no audio loaded (no source, or a load running:
+        //      !plate_branch). NO HORIZONTAL LINE stands on the waveform,
+        //      neither a channel's center line nor a line between the
+        //      channels (architect 2026-12-03; render.h's NO HORIZONTAL
+        //      LINE ON THE WAVEFORM).
+        //   3. waveform plate -> THE WAVEFORM'S HOVER LINE
         //      (paint_hover_line, architect 2026-11-21: the pen's
         //      would-be playhead in the palette's `hover_line`, UNDER EVERY
         //      OTHER LINE — the ring, the cursor's, the stems, the scanner,
@@ -2509,9 +2496,9 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
 
         // THE CANVAS PASSES ARE NOT PAINTED HERE: the frame's list carries
         // them, built once, whole, in this order (build_canvas_list) — the
-        // plate, the center lines, the stereo divider, the lead-in ring, the
-        // cursor's line, the selection stems, the scanner, the zoom anchor,
-        // the sweep highlight.
+        // plate, the hover line, the lead-in ring, the cursor's line, the
+        // selection stems, the scanner, the zoom anchor, the sweep
+        // highlight.
 
         // LIVE TRIM PASS — ALL the trim pixels (the trim bar whole).
         // Gated on EITHER half being exposed: render_background erased every
@@ -2598,8 +2585,6 @@ void GuiPaintHandler::build_canvas_list(GuiCanvasDrawList& frame,
     const GuiRect area = waveform_area(app);
     render_canvas(sink, area);
     if (!plate_branch) {
-        render_center_lines(sink, area);
-        render_waveform_divider(sink, area);
         // This list holds no ring (the note's rule, FlagCache's
         // `ring_declared`), and no hover line — no tap acts with no audio —
         // so none is recorded as painted, nor as declared
@@ -2610,8 +2595,6 @@ void GuiPaintHandler::build_canvas_list(GuiCanvasDrawList& frame,
         return;
     }
     paint_waveform_plate(sink, area);
-    render_center_lines(sink, area);
-    render_waveform_divider(sink, area);
     paint_hover_line(sink, area);
     paint_phase_reset_overlay_ring(sink, area);
     paint_playheads(sink, area);

@@ -273,7 +273,7 @@ bool MarkerDragOps::begin_drag(int hit, double mouse_x) {
 // on the plate's column — never one derived from the other (the tow maps
 // through the item map and the flags through the plate's, and the two can
 // part in a deferred promote's window). NOTHING ELSE MOVES IN A MOTION: the
-// plate, the center lines and the ruler stand (the basis is frozen), no strike
+// plate and the ruler stand (the basis is frozen), no strike
 // changes (the red sets read the committed store, re-evaluated at the
 // commit), the trim is not written, and the keys that read the cursor are
 // the KEYS section's, published at the tick. The arming

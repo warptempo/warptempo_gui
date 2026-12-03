@@ -618,8 +618,6 @@ inline int displayed_column_at(double displayed, double vp_start, double spp,
 //     label, its pen the cue's x plus the label's lead (paint_cues,
 //     render.cpp), and the ruler's digits, centered on their
 //     major's x (paint_ruler_row).
-// The canvas's grid and center lines stand at exact ROWS by the same rule
-// (render.h's canvas_hline_span); they are placed by no time.
 inline double displayed_x_at(double displayed, double vp_start, double spp,
                              int64_t origin) {
     const double m = viewport_lattice_index(vp_start, spp, origin);

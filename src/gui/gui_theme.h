@@ -97,7 +97,6 @@ struct GuiThemeTones {
     uint32_t score_pane_face;
     uint32_t waveform_canvas;
     uint32_t waveform_ink;
-    uint32_t center;
     uint32_t cue_fill;
     uint32_t cue_hover;
     uint32_t cue_outline;
@@ -190,8 +189,8 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // m3_button_ripple_color: colorOnPrimary at the pressed alpha).
         .trim_span_pressed_face =
             layer_over(s[R::OnPrimary], pressed, s[R::Primary]),
-        // THE LANES' LINES AND THE STEREO DIVIDER: colorOutlineVariant,
-        // Material's role for a divider.
+        // THE LANES' LINES: colorOutlineVariant, Material's role for a
+        // divider.
         .well_border = s[R::OutlineVariant],
         // THE SCORE VIEWER'S FIELD round the page: colorSurface, the canvas's
         // ground.
@@ -202,8 +201,6 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // THE WAVEFORM'S BARS, the plate's one ink, lamp lit or dark
         // (waveform_plate_ink): colorSecondary, the mock's default.
         .waveform_ink = s[R::Secondary],
-        // EACH CHANNEL'S ZERO LINE: colorOutlineVariant, a divider.
-        .center = s[R::OutlineVariant],
         // AN ENABLED MARKER'S CHIP, and the history view's added and changed
         // items (resolve_flag_face): colorPrimary, the accent.
         .cue_fill = s[R::Primary],

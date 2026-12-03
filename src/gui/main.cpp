@@ -184,8 +184,7 @@ namespace {
 // marker|foot line and both outer kFlagBottomLiftPx gaps — is honored
 // structurally by the loop below and by every consumer. (The focused cue's
 // stem and the playhead's line are the canvas's, below the lane's foot
-// line; the stereo divider stands inside the waveform area (render.h's
-// waveform_divider).) ONE shared helper — strip_row_rect — is the single
+// line.) ONE shared helper — strip_row_rect — is the single
 // geometry owner; every named accessor delegates to it, so a lane is a pure
 // index from the surface's top.
 
@@ -1874,10 +1873,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // of either project: every painter answers its no-piece road
             // (no_audio_to_dispatch_on, app_state.h, or the canvas's own
             // `plate_branch`, on_redraw). WHAT IT CARRIES, read off on_redraw:
-            //   * THE CANVAS: its ground, the two center lines and
-            //     the stereo divider's rows over them (render_canvas,
-            //     render_center_lines, render_waveform_divider — the GL
-            //     canvas's list, build_canvas_list's arm without audio).
+            //   * THE CANVAS: its ground (render_canvas — the GL canvas's
+            //     list, build_canvas_list's arm without audio).
             //   * THE TOP STRIP — the trim lane, the ruler, the marker lane —
             //     IN THEIR OWN GROUNDS, EMPTY (architect 2026-11-21):
             //     paint_trim and paint_ruler_row run their ground steps

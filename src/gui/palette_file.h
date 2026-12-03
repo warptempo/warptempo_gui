@@ -15,14 +15,14 @@
 // from a file. Cool Edit Pro 2.1 (architect 2026-11-01: "We keep the canvas
 // grammar" — "We've taken the design, the layout from CoolEdit, and I think
 // that's enough") keeps THE CANVAS GRAMMAR — the trim bar, the ruler, the
-// marker lane, the center lines, the cues, the playhead, the stereo divider
-// and their lengths (program_spec.h) — and gives no color.
+// marker lane, the cues, the playhead and their lengths (program_spec.h) —
+// and gives no color.
 //
 // GuiPalette (render.h) holds the canvas column's tones in one struct — THE
 // LANES' AND THE LABELS' first (the body tone, the labels' two inks, the
 // ruler, the marker lane, the trim bar's trough and its three lines' three
 // states, the well's lines, the score's pane; materials.h's head), THE
-// PROGRAM'S after them (the canvas, its center lines, the markers' chips,
+// PROGRAM'S after them (the canvas, the markers' chips,
 // hovers and stem, the playhead's head and stem, the hover line, the
 // scanner, the sweep highlight), and the erase's `face` — so every painter
 // reads palette(). (The keys', the rows' and the pages' colors are the
@@ -67,7 +67,6 @@ inline constexpr GuiPaletteFill kGuiPaletteFill[] = {
     {&GuiPalette::score_pane_face, &GuiThemeTones::score_pane_face},
     // THE PROGRAM.
     {&GuiPalette::waveform_canvas, &GuiThemeTones::waveform_canvas},
-    {&GuiPalette::center,          &GuiThemeTones::center},
     {&GuiPalette::cue_fill,        &GuiThemeTones::cue_fill},
     {&GuiPalette::cue_hover,       &GuiThemeTones::cue_hover},
     {&GuiPalette::cue_outline,     &GuiThemeTones::cue_outline},

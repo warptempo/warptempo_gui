@@ -165,7 +165,7 @@ struct TrimRange {
 // THE SURFACE'S COLORS ARE THE PALETTE'S TONES AND NOTHING ELSE (architect
 // 2026-10-04; the split 2026-10-07): THE PALETTE holds every color the
 // canvas column draws (the lanes' tones, the waveform's canvas, the
-// canvas's center lines, the markers' chips and stem, the playhead, the
+// markers' chips and stem, the playhead, the
 // scanner and the sweep highlight) — ONE PALETTE, its tones the canvas's
 // row (GuiThemeTones, gui_theme.h), made at the launch from the theme's
 // color roles by the one mapping there (canvas_tones_from_scheme;
@@ -241,8 +241,9 @@ struct TrimRange {
 //                 (paint_sweep_highlight). THE ERASE'S `face` is the row's
 //                 body tone `body_face`.
 // THE CANVAS RUNS THE SURFACE'S WHOLE WIDTH (architect 2026-11-19, edge to
-// edge; THE WELL'S EDGES): its two channels' wells are parted by one line
-// of `well_border` (waveform_divider), its edges the surface's columns.
+// edge; THE WELL'S EDGES): its two channels' bands meet with no line
+// between them (NO HORIZONTAL LINE ON THE WAVEFORM, below), its edges the
+// surface's columns.
 //
 // A CUE'S inert label is the dim print `text_dim` (render.cpp's
 // cue_label_ink; the marker-lane paragraph). Nothing else dims.
@@ -254,7 +255,7 @@ struct TrimRange {
 // render.cpp's bodies): set_palette_source for the lanes — every word and
 // mark, and every surface — and
 // set_waveform_source for the canvas's cairo fills, its ground
-// (render_canvas) and its center lines (render_center_lines). Each hands
+// (render_canvas). Each hands
 // the authored sRGB color over as it stands; the plate's own
 // pixels are written as words (argb32_opaque_word), not through cairo. TEXT
 // takes its ink from the source these set: no glyph road sets a color of its
@@ -288,13 +289,12 @@ struct GuiPalette {
     // the caps; its held part and a TRIM sweep's moving end (trim_bar_tones).
     GuiColor trim_span_hover_face;
     GuiColor trim_span_pressed_face;
-    GuiColor well_border;     // THE WELL'S LINES and the stereo divider (paint_well_frame_rows, render_waveform_divider)
+    GuiColor well_border;     // THE WELL'S LINES (paint_well_frame_rows)
     GuiColor score_pane_face; // the score viewer's pane, the page's mat
     // THE PROGRAM'S OWN ELEMENTS — THE PALETTE (palette_file.h's rule). The
     // plate's ink is no field: the plate takes the row's word
     // (waveform_plate_ink below).
     GuiColor waveform_canvas;
-    GuiColor center;
     GuiColor cue_fill;
     GuiColor cue_hover;
     GuiColor cue_outline;
@@ -436,7 +436,7 @@ uint64_t palette_generation();
 // 2026-11-04; the exact place architect 2026-11-14, waveform_line_span;
 // canvas_line, the scanner's form) in
 // THE PALETTE'S `playhead_line` (colorOnSurface), down
-// the area's whole height, the stereo divider's row included (architect 2026-11-02) — ONE STATIC
+// the area's whole height — ONE STATIC
 // TONE, opaque on the pixels it covers whole and the same over the ink and
 // over the canvas, blended over them by its coverage on the pixels its
 // edges cross (architect 2026-11-04, after the measured cost of a fading
@@ -707,31 +707,19 @@ uint64_t palette_generation();
 // every column mapping, hit test and damage box reads the interior and the
 // canvas reads the well's whole width with the ground directly beside it.
 // THE ORDER, bottom to top: UNDER THE WAVEFORM, render_canvas's
-// `waveform_canvas` fill — NO GRID LINES (architect 2026-11-29: the
-// waveform's grid lines go; the stereo divider and each channel's center
-// line stay); then THE WAVEFORM'S PLATE (antialiased, its soft edge
-// blended over the canvas, render_waveform_columns' head); then THE CENTER
-// LINE per channel centered on its exact zero, one U, in `center`, OVER THE INK
-// (architect 2026-10-09 evening: "it's supposed to be visible over the
-// waveform. Otherwise, in a project like this with tape hiss, there's never
-// enough zero that the red line would become visible ever";
-// render_center_lines, a live pass after the plate, the plate wearing its
-// ink alone); then THE STEREO DIVIDER'S ROW between the two
-// wells (architect 2026-10-16, chrome on the canvas, waveform_divider;
-// render_waveform_divider, over the plate so a plate from before a resize
-// never crosses them); then THE WAVEFORM'S HOVER LINE, the first vertical
+// `waveform_canvas` fill — NO GRID LINES (architect 2026-11-29) and NO
+// HORIZONTAL LINE (architect 2026-12-03; NO HORIZONTAL LINE ON THE
+// WAVEFORM, below); then THE WAVEFORM'S PLATE (antialiased, its soft edge
+// blended over the canvas, render_waveform_columns' head), wearing its ink
+// alone; then THE WAVEFORM'S HOVER LINE, the first vertical
 // line, under every other (ITS ORDER at render_hover_line below); then
 // the lead-in ring, the playhead's line, the selection stems over it, the
 // scanner and the zoom anchor; and LAST, while a sweep's pointer is down, THE SWEEP HIGHLIGHT
 // (paint_sweep_highlight, architect 2026-11-12: a state layer over
-// everything in the waveform area — the canvas, the ink, the
-// center lines and every line above them) (build_canvas_list's order). THE
-// PICTURE IS ONE THING — the canvas, the ink if any, the center lines — SO
-// THE CENTER LINES PAINT WHENEVER THE CANVAS DOES: over the plate while
-// audio is loaded (a frame before the first plate included, its plate
-// record absent), and with none loaded — no source, or a load running —
-// directly over the canvas, right after render_canvas, the divider after
-// them (build_canvas_list's `plate_branch`).
+// everything in the waveform area — the canvas, the ink and every line
+// above them) (build_canvas_list's order). With no audio loaded — no
+// source, or a load running — the canvas alone is the area's picture
+// (build_canvas_list's `plate_branch`).
 // NO VERTICAL GRID (architect 2026-10-09: Cool Edit's verticals on the
 // ruler's major ticks "compete" with the markers — "drop them"). HIS
 // PRINCIPLE, recorded
@@ -739,32 +727,26 @@ uint64_t palette_generation();
 // accuracy is lower priority than usability" — Cool Edit's rule yields
 // where usability says so, while "truthfulness applies to the way we
 // interact" (an invisible hit box is untruthful; on screen is as painted).
-// A recorded departure from Cool Edit, as THE CENTER LINE OVER THE INK is.
-// The waveform's plate is drawn over the ground, the center lines over the
-// ink. Each
+// The waveform's plate is drawn over the ground. Each
 // channel's band and zero are the plate's own (waveform_channel_band
-// below), so the lines stand where the plate's zero is. THE CHANNELS FILL
-// THEIR WELLS (architect 2026-10-09, "remove", the channels
-// top to bottom; the two wells 2026-10-16): each takes the canvas's height
-// less the stereo divider, halved and floored, channel 0 from the canvas's
-// first row and channel 1 under the divider (an odd remainder the canvas's
-// last row, below channel 1, no ink reaching it), with NO INSET above or
+// below). THE CHANNELS FILL THE CANVAS (architect 2026-10-09, "remove", the
+// channels top to bottom): each takes the canvas's height halved and
+// floored, channel 0 from the canvas's first row and channel 1 directly
+// under it (an odd remainder the canvas's last row, below channel 1, no ink
+// reaching it), with NO INSET above or
 // below — the playhead's head and the cues' triangles stand above the
 // canvas, so nothing needs one; the stem, the playhead, the lead-in ring and the
 // scanner paint over
-// the ink there as they do everywhere in the wells. The leveler's headroom
+// the ink there as they do everywhere on the canvas. The leveler's headroom
 // (waveform_gain.h's constants: its target) is the only thing keeping the
 // peaks off the edges; a lit bar the clamp clips flat (the loud body, accepted there) stands on its band's edge
-// row — against its well's edge. NO BOUNDARY LINES (architect 2026-10-09,
-// "we have very limited vertical real estate"): Cool Edit's Bndy clip guides
-// are not drawn. BETWEEN THE CHANNELS STANDS THE STEREO DIVIDER (architect
-// 2026-10-16, waveform_divider below; one line of `well_border`,
-// 2026-11-17), a chrome row the plate and the horizontal lines leave alone,
-// every vertical line crosses (architect 2026-11-02: "the divider is just
-// another grid line now") and every input leaves alone
-// (point_on_waveform_divider). THE SELECTION STEMS, THE PLAYHEAD'S LINE and the scanner
-// span the canvas's whole height, the divider's row included; THE ZOOM
-// ANCHOR'S STEM spans it too.
+// row — against the other channel's band or the canvas's edge. NO
+// BOUNDARY LINES (architect 2026-10-09, "we have very limited vertical real
+// estate"): Cool Edit's Bndy clip guides are not drawn. NOTHING STANDS
+// BETWEEN THE CHANNELS (architect 2026-12-03; NO HORIZONTAL LINE ON THE
+// WAVEFORM, below). THE SELECTION STEMS, THE PLAYHEAD'S LINE and the
+// scanner span the canvas's whole height; THE ZOOM ANCHOR'S STEM spans it
+// too.
 
 // THE PLATE'S BAKED INK, as a word: the plate cache's fingerprint field
 // that carries the active ink to the paint (the draw list's plate records,
@@ -976,17 +958,16 @@ constexpr int kMinWindowHeightPx = 480;
 // ROUNDED AT THE ELEMENT, FLOORED AT ONE DEVICE PX — 2 on the tablet at
 // 200 %, 1 at 100 % — the chokepoint beside scaled_px for every LINE the
 // canvas column draws: THE WELL'S LINES (the lines under the trough, the
-// ruler and the marker lane, and the stereo divider; THE WELL'S EDGES
+// ruler and the marker lane; THE WELL'S EDGES
 // below) AND EVERY LINE ON THE CANVAS, waveform_line_px below being this
-// one (the center lines, the stems, the cursor, the scanner, the
-// anchor, the lead-in ring, the ruler's ticks; the plate draws no line).
+// one (the stems, the cursor, the scanner, the anchor, the lead-in ring,
+// the ruler's ticks; the plate draws no line).
 // Everything else keeps scaled_px, AREAS:
 // the lanes' heights, the flags' triangles and the cue boxes.
-// A LINE PLACED BY TIME OR ON A BAND'S EXACT ROW IS CENTERED ON ITS EXACT
-// PLACE at each pixel's exact coverage (architect 2026-11-14): a
-// vertical one on its frame, the pixel boundary (architect 2026-11-06), a
-// horizontal one on its row — the rule's one statement at waveform_line_px
-// below, its paint waveform_line_span and canvas_hline_span.
+// A LINE PLACED BY TIME IS CENTERED ON ITS EXACT PLACE at each pixel's
+// exact coverage (architect 2026-11-14): on its frame, the pixel boundary
+// (architect 2026-11-06) — the rule's one statement at waveform_line_px
+// below, its paint waveform_line_span.
 inline int hairline_px() { return scaled_px(1.0, 1); }
 
 // THE SURFACE IS THE CANVAS COLUMN (architect 2026-11-29, the port to real
@@ -1316,8 +1297,8 @@ inline int cue_chip_hit_right_px() {
 // THE WELL'S LINES (the tone `well_border`, colorOutlineVariant, Material's
 // divider; gui_theme.h): ONE U, ACROSS
 // THE SURFACE'S WHOLE WIDTH — the trim lane's last row (under the trough),
-// the ruler lane's last row, the lane's foot line, and on the canvas THE
-// STEREO DIVIDER (render_waveform_divider). ONE PAINTER for its parts
+// the ruler lane's last row and the lane's foot line; none on the canvas
+// (NO HORIZONTAL LINE ON THE WAVEFORM). ONE PAINTER for its parts
 // within a band of rows, paint_well_frame_rows (paint_handler.cpp), called
 // by each painter that owns rows of the well — paint_trim (the trim lane),
 // paint_ruler_row (the ruler and marker lanes) and on_redraw for the foot
@@ -1364,12 +1345,8 @@ WellColumns well_columns(const AppState& a);
 // resting cursor
 // (render_playhead), the selection stems (paint_marker_stems), the
 // zoom anchor's stem (render_strip_anchor_stem), the phase-reset lead-in
-// ring's four sides (paint_phase_reset_overlay_ring), the canvas's
-// CENTER LINES (render_center_lines: a t-thick line
-// centered on its band's exact row, canvas_hline_span) — and THE STEREO
-// DIVIDER, whole rows (chrome
-// standing on the canvas, waveform_divider) — and, off the canvas, THE
-// RULER'S TICKS (paint_ruler_row, the same line on the ruler's foot). THE
+// ring's four sides (paint_phase_reset_overlay_ring) — and, off the
+// canvas, THE RULER'S TICKS (paint_ruler_row, the same line on the ruler's foot). THE
 // LINE RULE'S ONE STATEMENT (architect 2026-11-06, "I like your
 // suggestion"): A FRAME IS A PIXEL BOUNDARY, NOT
 // A PIXEL — device column c of the waveform area spans the lattice points
@@ -1385,11 +1362,7 @@ WellColumns well_columns(const AppState& a);
 // the tablet's t = 2 takes the
 // column left of the boundary and the frame's own, each whole. Nothing
 // moves in the lattice, the camera, the landings or the
-// plate: the line's paint alone. THE HORIZONTAL LINES ARE CENTERED ON THEIR
-// EXACT ROWS LIKEWISE (the center lines, canvas_hline_span:
-// the band's zero is the middle of a row on an odd band, so a center line
-// there is half a row, a whole row and half a row; on an even band a row
-// boundary, the line two whole rows).
+// plate: the line's paint alone.
 // THE CUE'S CHIP AND THE PLAYHEAD'S HEAD STAND ON THE SAME EXACT PLACE,
 // their apex on the line's center (architect 2026-11-14: "Agree on both.";
 // the chip's block at cue_chip_h_px). THE PLATE DRAWS NO LINE (its bars
@@ -1774,26 +1747,14 @@ struct FlagHitRect {
 // included.
 //
 // render_canvas lays nothing but the fill: NO GRID LINES (architect
-// 2026-11-29; THE WAVEFORM block's canvas paragraph owns the order).
-// render_waveform_divider owns
-// THE STEREO DIVIDER'S ROW across the area (architect 2026-10-16,
-// waveform_divider: chrome on the canvas, through the sink), a pass AFTER
-// THE PLATE and the center lines (its
-// reason at its definition, render.cpp: a plate from before a resize stands
-// until the worker republishes). render_center_lines owns THE
-// CENTER LINES, OVER THE WAVEFORM (architect 2026-10-09 evening): each
-// channel's exact zero, one U in `center`, painted live after the
-// plate and before the stems (build_canvas_list's order) — the canvas's
-// lines stay these two painters' and the plate wears its ink alone
-// (waveform_plate_ink). No ground stands round the area: the canvas runs
-// the surface's whole width (THE WELL'S EDGES).
-// THE THREE CANVAS PAINTERS PAINT THROUGH THE CANVAS SINK (2026-10-13,
-// canvas_sink.h): the frame's draw list, the backbuffer's interior cleared
-// and the GPU drawing them.
+// 2026-11-29) and NO HORIZONTAL LINE (architect 2026-12-03; THE WAVEFORM
+// block's canvas paragraph owns the order), the plate wearing its ink
+// alone (waveform_plate_ink). No ground stands round the area: the canvas
+// runs the surface's whole width (THE WELL'S EDGES). IT PAINTS THROUGH THE
+// CANVAS SINK (2026-10-13, canvas_sink.h): the frame's draw list, the
+// backbuffer's interior cleared and the GPU drawing it.
 void render_background(cairo_t* cr, int x, int y, int w, int h);
 void render_canvas(GuiCanvasSink& sink, const GuiRect& area);
-void render_center_lines(GuiCanvasSink& sink, const GuiRect& area);
-void render_waveform_divider(GuiCanvasSink& sink, const GuiRect& area);
 
 // One cell rect in `c` — a lane's ground, the trough, a well's line
 // (set_palette_source; every surface is flat, materials.h).
@@ -1840,147 +1801,47 @@ struct DirectPixelTarget {
 bool direct_pixel_target(cairo_t* cr, DirectPixelTarget& out);
 
 
-// THE WAVEFORM AREA IS THE CANVAS: the plate, the canvas's lines, the
-// lead-in ring and the zoom anchor's stem each span its columns (THE
-// WAVEFORM block's canvas paragraph), and every vertical line on it spans its whole height,
-// the stereo divider's row included.
+// THE WAVEFORM AREA IS THE CANVAS: the plate, the lead-in ring and the
+// zoom anchor's stem each span its columns (THE WAVEFORM block's canvas
+// paragraph), and every vertical line on it spans its whole height.
 //
-// THE STEREO DIVIDER (architect 2026-10-16, Cool Edit's grammar: a stereo
-// file is two wells, one per channel, with a seam between them — "make sure
-// it has no separation from the main chrome"): THE FLAT WELL'S SEAM IS ONE
-// LINE OF `well_border`, THE WELL'S LINES' TONE (architect 2026-11-17: the
-// well's lines and the stereo divider in one tone; colorOutlineVariant,
-// gui_theme.h), ONE U (hairline_px, the line rule of
-// 2026-11-04), across the waveform area, the surface's whole width
-// (2026-11-19). CHROME, NOT WAVEFORM:
-// inert to every input (point_on_waveform_divider below). THE ROW STANDS
-// INSIDE THE WAVEFORM AREA (every column mapping, hit test and damage box
-// reads it) and comes out of the two channels' rows: the area's
-// height less the divider, halved and floored, is each channel's band
-// (below). Across the area's columns it is painted through the canvas sink
-// (render_waveform_divider, after the plate and the center lines,
-// build_canvas_list's order), so the GL canvas draws it from its list
-// (canvas_sink.h's head).
-// THE PLATE'S BANDS AND THE CENTER LINES stand inside the two
-// bands and paint nothing on it; EVERY VERTICAL LINE CROSSES IT, THE DIVIDER
-// BEING JUST ANOTHER GRID LINE (architect 2026-11-02: "the divider is just
-// another grid line now") — the selection stems, the cursor, the lead-in
-// ring's sides, the scanner and the zoom anchor's
-// stem each one solid line down the area's whole height, painted after the
-// divider (build_canvas_list's order). The canvas's rows are the
+// NO HORIZONTAL LINE ON THE WAVEFORM (architect 2026-12-03: "the only lines
+// that would remain lines proper would be the stems"): no channel's center
+// line ("a nice to have ... we could probably get rid of it too") and no
+// line between the two channels, NOR ANY TONAL DIFFERENCE BETWEEN THE
+// CHANNELS IN ITS PLACE ("it really does come down to muscle memory. So I
+// think we can drop the separation"). Material's rule, read in the spec's
+// pages: "By default, Material 3's surfaces use tonal difference to
+// indicate separation"; "Limit dividers ... only when a stronger visual
+// separation is necessary". The two channels' bands meet with no row
+// between them, the canvas's one ground under both, and EVERY ROW OF THE
+// AREA IS THE WAVEFORM'S TO EVERY GESTURE: it pans, taps and sweeps
+// (point_on_nav_surface, input_pointer.cpp). The canvas's rows are the
 // surface's less the lanes' (94 device rows on the tablet at 200 %;
-// main.cpp's lane table), the surface's own height the chrome's to decide:
-// each well's band is half of what the divider leaves, floored, and an odd
-// remainder is the canvas's last row (ONE CHANNEL'S BAND below).
+// main.cpp's lane table), the surface's own height the chrome's to decide.
 //
-// THE DIVIDER'S ROWS, area-local, for an area `area_h` rows tall at a
-// divider of `divider_px` rows (waveform_divider_px live, the job's snapshot
-// in the plate's worker — the worker reads no scale): `y` its first row,
-// directly under channel 0's band, `rows` its height.
-inline int waveform_divider_px() {
-    return hairline_px();
-}
-struct WaveformDivider {
-    int y    = 0;   // the row, area-local
-    int rows = 0;   // its height, device rows
-    int h() const { return rows; }
-};
-inline int waveform_channel_band_h(int area_h, int divider_px) {
-    const int h = (area_h - divider_px) / 2;
-    return h > 0 ? h : 0;
-}
-inline WaveformDivider waveform_divider(int area_h) {
-    const int rows = waveform_divider_px();
-    return WaveformDivider{waveform_channel_band_h(area_h, rows), rows};
-}
-
-// ONE CHANNEL'S BAND, area-local rows: the plate's
-// (render_waveform_to_plate_columns, waveform_cache.cpp) and the canvas's
-// center lines'
-// (render_center_lines), so the lines stand on the zero the plate's bars
-// straddle. EACH CHANNEL'S BAND IS ITS WELL'S INTERIOR (architect
-// 2026-10-16, the stereo divider above): (area_h − divider_px) / 2 rows,
-// floored, EXACTLY EQUAL — channel 0 [0, h) from the canvas's first row,
-// channel 1 [h + divider_px, 2h + divider_px) under the divider. AN ODD
-// REMAINDER IS THE CANVAS'S LAST ROW, inside the lower well under channel 1,
-// where the canvas's ground paints and no ink reaches (2026-10-09: the two
-// bands stay equal, so the plate's layout is one height). ITS ZERO IS
-// y + h / 2.0, EXACT (architect 2026-11-14) — render_waveform_columns'
-// centre y + h · 0.5, a real row: the middle of a row where h is odd, a
-// row boundary where it is even; its HALF
-// HEIGHT H = h / 2.0 runs from the zero to the band's edge.
-// h is 0 only on a canvas under the divider and two rows.
+// ONE CHANNEL'S BAND, area-local rows, THE ONE LAYOUT: the plate's
+// (render_waveform_to_plate_columns, waveform_cache.cpp), the input's two
+// halves' (waveform_lower_half below) and the spring's at-rest test
+// (magnify_min_visible_change, input_handler.cpp). THE AREA'S HEIGHT
+// HALVED AND FLOORED, THE TWO BANDS EXACTLY EQUAL (2026-10-09: the two
+// bands stay equal, so the plate's layout is one height): h = area_h / 2,
+// channel 0 [0, h) from the canvas's first row, channel 1 [h, 2h) directly
+// under it. AN ODD REMAINDER IS THE CANVAS'S LAST ROW, under channel 1's
+// band and in neither, where the canvas's ground paints and no ink reaches;
+// to input it is the lower half's (below). ITS ZERO IS y + h / 2.0, EXACT
+// (architect 2026-11-14) — render_waveform_columns' centre y + h · 0.5, a
+// real row: the middle of a row where h is odd, a row boundary where it is
+// even; its HALF HEIGHT H = h / 2.0 runs from the zero to the band's edge.
+// h is 0 only on a canvas under two rows.
 struct WaveformChannelBand {
     int y = 0;
     int h = 0;
     double zero() const { return y + h / 2.0; }
 };
-inline WaveformChannelBand waveform_channel_band(int area_h, int divider_px,
-                                                 int channel) {
-    const int ch_h = waveform_channel_band_h(area_h, divider_px);
-    return WaveformChannelBand{channel == 0 ? 0 : ch_h + divider_px, ch_h};
-}
-
-// A CANVAS ROW-LINE AT ITS EXACT ROWS — THE HORIZONTALS' ONE ROW RULE
-// (architect 2026-11-14: horizontals under the one rule with the
-// verticals, "a split that may not be needed"; "I would expect snapping
-// nothing to integers and leaving them rounding to yield decent results"):
-// a line `t` rows thick (one U, waveform_line_px) CENTERED ON THE REAL ROW
-// `yc` (window y) is the real interval [yc − t / 2, yc + t / 2], CUT TO THE
-// AREA'S ROWS [area.y, area.y + area.h] as a real interval, painted across
-// the area's whole columns at each row's exact coverage (the sink's blended
-// rect, canvas_sink.h). The center lines' (render_center_lines,
-// render.cpp). ON AN ODD BAND the zero is
-// the middle of a row, so a center line is half a row, a whole row and half
-// a row — truly centered on the plate's zero; on a band of even height it
-// is the two whole rows either side of the zero's row boundary.
-struct CanvasRowSpan {
-    double y0 = 0.0;
-    double y1 = 0.0;
-    bool empty() const { return y1 <= y0; }
-};
-inline CanvasRowSpan canvas_hline_span(const GuiRect& area, double yc,
-                                       int t = waveform_line_px()) {
-    const double half = static_cast<double>(t) / 2.0;
-    return CanvasRowSpan{
-        std::max(yc - half, static_cast<double>(area.y)),
-        std::min(yc + half, static_cast<double>(area.y + area.h))};
-}
-
-// THE TWO WELLS' ROWS, window y, [y0, y1): the upper well's from the
-// area's first row to the divider, the lower well's from under the divider
-// to the area's last row (its band and the spare row) — the INPUT's
-// geometry (point_on_waveform_divider below, the lower-well test of
-// input_pointer.cpp); no painter reads it, every vertical line running the
-// area's whole height (the divider's rule above). An empty well has
-// y1 <= y0.
-struct WaveformWellRows {
-    int y0 = 0;
-    int y1 = 0;
-};
-inline std::array<WaveformWellRows, 2> waveform_well_rows(const GuiRect& area) {
-    const WaveformDivider d = waveform_divider(area.h);
-    const int top = area.y + std::min(d.y, area.h);
-    const int bot = area.y + std::min(d.y + d.h(), area.h);
-    return {WaveformWellRows{area.y, top},
-            WaveformWellRows{bot, area.y + area.h}};
-}
-
-// THE DIVIDER IS CHROME, INERT TO EVERY INPUT (architect 2026-10-16:
-// "chrome is not waveform, for any surface"): window row `y` lies on the
-// divider's rows across `area` — between the upper well's last row and the
-// lower well's first (waveform_well_rows, so the press and the paint read
-// one geometry, waveform_divider). A press, a touch-down or a pen-down there
-// answers exactly as the well's other chrome does: nothing
-// (point_on_nav_surface, input_pointer.cpp, the one reader for every claim
-// — the press and the pen's and the finger's pan zone). A gesture that began
-// in a well keeps running when it crosses these rows (the drags read motion
-// alone; the touch navigation's surface is decided at its start,
-// apply_touch_nav_update). Columns are not tested: the caller asks inside
-// the area.
-inline bool point_on_waveform_divider(const GuiRect& area, int y) {
-    const std::array<WaveformWellRows, 2> w = waveform_well_rows(area);
-    return y >= w[0].y1 && y < w[1].y0;
+inline WaveformChannelBand waveform_channel_band(int area_h, int channel) {
+    const int ch_h = area_h > 0 ? area_h / 2 : 0;
+    return WaveformChannelBand{channel == 0 ? 0 : ch_h, ch_h};
 }
 
 // THE WAVEFORM'S HALF SPLIT, and the ONE expression of it (architect
@@ -1996,16 +1857,14 @@ inline bool point_on_waveform_divider(const GuiRect& area, int y) {
 // view has no halves (its press, handle_history_mode_press, takes the
 // placement on the whole waveform), so neither reader asks this there.
 //
-// THE HALVES ARE THE TWO WELLS (architect 2026-10-16, Cool Edit's stereo
-// divider): the upper well's rows are the upper half, the lower well's —
-// the odd spare row at the canvas's foot among them — the lower half, the
-// rows read off waveform_well_rows above. The divider between them is
-// chrome and owns nothing: a press there never reaches this split
-// (point_on_nav_surface refuses it, point_on_waveform_divider). Window row
-// `y`; a row above the lower well (the upper well, the divider, the lanes
-// over the canvas) answers false.
+// THE HALVES ARE THE TWO CHANNELS' BANDS (waveform_channel_band above): the
+// upper half channel 0's rows, the lower half channel 1's from its first
+// row to the area's last, the odd spare row at the canvas's foot among them;
+// the boundary is the bands' meeting row, channel 1's first. Window row
+// `y`; a row above it (channel 0's band, the lanes over the canvas) answers
+// false.
 inline bool waveform_lower_half(const GuiRect& area, int y) {
-    return y >= waveform_well_rows(area)[1].y0;
+    return y >= area.y + waveform_channel_band(area.h, 1).y;
 }
 
 // THE COLUMN MAPPING BASIS — a lattice: its start, its ORIGIN, its step and
@@ -2444,11 +2303,10 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 //
 // THE ANTIALIASING (2026-10-30) IS exact coverage of
 // one grown shape, computed on the GPU from the column bounds — the plate's
-// own road; the lines of the canvas (the center lines, the stem,
+// own road; the lines of the canvas (the stem,
 // the playhead, the scanner, the anchor: one U, waveform_line_px) take
 // their exact coverage at their exact places by a rule of their own
-// (architect 2026-11-14; the line rule at waveform_line_px), the
-// divider's row whole cells —
+// (architect 2026-11-14; the line rule at waveform_line_px) —
 // the full-ink core keeps every column its own height.
 //
 // THE TIPS IN QUARTER ROWS, AND THE QUARTER-ROW NEVER-FADE FLOOR AT THE 4x
@@ -2999,8 +2857,7 @@ struct GuiPlateColumns {
 };
 
 // Draws a waveform_line_px()-wide vertical LINE down the CANVAS's whole
-// height (THE WAVEFORM block's canvas paragraph; the stereo divider's row
-// crossed, architect 2026-11-02, waveform_divider's rule), AT ITS EXACT
+// height (THE WAVEFORM block's canvas paragraph), AT ITS EXACT
 // PLACE `x` (architect 2026-11-14; device px from area.x, playhead_exact_x /
 // scanner_exact_x's on the plate basis, app_state.h): the real interval
 // [x − t / 2, x + t / 2] centered on the frame, each pixel at its exact
@@ -3108,8 +2965,8 @@ void render_playhead(GuiCanvasSink& sink,
 //     appear, move and leave at once, as the scanner does; no gate, hold,
 //     fade or clock of the triangle's own — every edge that removes the
 //     line removes it.
-//   ITS ORDER: the canvas list's FIRST LINE, after the plate, the center
-//     lines and the stereo divider and under every other line — the lead-in
+//   ITS ORDER: the canvas list's FIRST LINE, after the plate and under
+//     every other line — the lead-in
 //     ring, the playhead's line, the selection stems, the scanner, the zoom
 //     anchor's stem — and under the sweep highlight
 //     (GuiPaintHandler::build_canvas_list; paint_hover_line). It is not
@@ -3204,8 +3061,7 @@ void render_hover_line(GuiCanvasSink& sink,
 // Draws the strip-drag ANCHOR STEM: a vertical line at the drag's pivot's
 // exact place `x` (device px from area.x, clamped by its producer into
 // [0, area.w − 1]: strip_anchor_stem_x, warp_frame_map_view.h),
-// spanning the canvas's whole height (the stereo divider's row crossed,
-// architect 2026-11-02), solid, in the `scanner` role — the
+// spanning the canvas's whole height, solid, in the `scanner` role — the
 // tone of the stems that belong to the controls, the playhead wearing its
 // own two roles (architect 2026-10-09; the palette block's
 // playhead paragraph owns

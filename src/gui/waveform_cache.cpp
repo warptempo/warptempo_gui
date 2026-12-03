@@ -190,7 +190,6 @@ void render_waveform_to_plate_columns(
     GuiPlateColumns& dest,
     int area_w,
     int area_h,
-    int divider_px,
     const GuiAudio& audio,
     int64_t vp_start,
     int64_t lattice_origin,
@@ -220,25 +219,22 @@ void render_waveform_to_plate_columns(
     // triangles stand above the canvas, in the ruler and the marker lane, so
     // nothing over the samples needs room).
     // The plate is area_w x area_h, drawn at the area's origin; the two
-    // channels fill its two wells, and the leveler's headroom
+    // channels fill its two bands, and the leveler's headroom
     // (waveform_gain.h) is the only thing keeping peaks off their edge rows.
     // Stereo is structural — channels != 2 refuses at load (see file_loader)
     // — so both channels always render.
     //
-    // THE TWO BANDS ARE EXACTLY EQUAL, COOL EDIT'S STEREO DIVIDER BETWEEN THEM
-    // (architect 2026-10-16): each channel takes the area less the divider,
-    // halved and floored,
-    // and the bottom one begins under the divider's `divider_px` rows — the
-    // job's snapshot of waveform_divider_px (render.h's waveform_divider),
-    // which the plate leaves transparent and the canvas paints. At an odd
-    // remainder the spare row is the plate's LAST, under channel 1, where no
-    // ink reaches. Purely a vertical band offset: no bar's frame span
-    // moves, so each bar's purity and both views' identity are untouched.
-    // THE TWO BANDS' ONE LAYOUT is waveform_channel_band (render.h), which the
-    // canvas's center lines read too (render_center_lines), so the lines
-    // stand on these bands' zeros.
-    const WaveformChannelBand b0 = waveform_channel_band(area_h, divider_px, 0);
-    const WaveformChannelBand b1 = waveform_channel_band(area_h, divider_px, 1);
+    // THE TWO BANDS ARE EXACTLY EQUAL AND MEET WITH NO ROW BETWEEN THEM
+    // (architect 2026-12-03, render.h's NO HORIZONTAL LINE ON THE WAVEFORM):
+    // each channel takes the area's height halved and floored, the bottom one
+    // directly under the top one. At an odd remainder the spare row is the
+    // plate's LAST, under channel 1, where no ink reaches. Purely a vertical
+    // band offset: no bar's frame span moves, so each bar's purity and both
+    // views' identity are untouched. THE TWO BANDS' ONE LAYOUT is
+    // waveform_channel_band (render.h), which the input's two halves read
+    // too (waveform_lower_half).
+    const WaveformChannelBand b0 = waveform_channel_band(area_h, 0);
+    const WaveformChannelBand b1 = waveform_channel_band(area_h, 1);
     if (b0.h <= 0) return;
     // THE BARS (render.h's THE PLATE'S BARS, the one owner): the rung's
     // width for the displayed step q, then the stored range and the draw
@@ -275,7 +271,7 @@ void render_waveform_to_plate_columns(
     }
     // THE GAIN rides in as one word from the job snapshot beside the
     // geometry (the plate fingerprint's gain field, waveform_gain_word,
-    // waveform_gain.h), for the same reason the divider's height does: the
+    // waveform_gain.h), for the same reason the area's dimensions do: the
     // worker must read no live GUI state. The word names THE SHARE s of the
     // magnification the picture is drawn at (AppState::magnify_spring owns
     // the rule): 0, the raw picture, each column the raw bar; 1, the lit
@@ -437,7 +433,7 @@ void render_waveform_to_plate_columns(
 // is also consumed by force_synchronous_waveform_rebuild(). on_redraw's
 // consumer derivation must stay in sync with the helper the same way it
 // tracked the prior inline block. It also snapshots the GUI thread's
-// geometry (area_w / area_h, divider_px = waveform_divider_px()) so the worker
+// geometry (area_w / area_h) so the worker
 // render never reads live GUI state directly.
 
 GuiPaintHandler::WaveformRenderInputs
@@ -480,7 +476,6 @@ GuiPaintHandler::compute_waveform_render_inputs() const {
     in.working_column  = audio.working_column();
     in.area_w        = area.w;
     in.area_h        = area.h;
-    in.divider_px    = waveform_divider_px();
     in.ink          = waveform_plate_ink();
     // The waveform PICTURE's gain field — the word of the share of the
     // magnification the picture is drawn at, the lamp's end at rest and its
@@ -554,16 +549,12 @@ void GuiPaintHandler::maybe_enqueue_waveform_render() {
     WaveformRenderInputs in = compute_waveform_render_inputs();
     if (!in.valid) return;
 
-    // THE PLATE'S GEOMETRY IS THE AREA'S TWO DIMENSIONS AND THE STEREO
-    // DIVIDER'S HEIGHT (the divider 2026-10-16):
-    // the channels' bands are the area less the divider, halved
-    // (waveform_channel_band), so those three are the whole layout input,
-    // each keyed directly — the divider's rows a scaled length, moving with
-    // the scale where the area's height need not.
+    // THE PLATE'S GEOMETRY IS THE AREA'S TWO DIMENSIONS: the channels'
+    // bands are the area's height halved (waveform_channel_band), so those
+    // two are the whole layout input, each keyed directly.
     auto fingerprint_differs = [&](
         int64_t fp_vp_s, int64_t fp_origin, int64_t fp_vp_e,
         int     fp_aw,   int     fp_ah,
-        int     fp_div,
         uint32_t fp_ink,
         uint64_t fp_gain,
         bool    fp_t,
@@ -573,7 +564,6 @@ void GuiPaintHandler::maybe_enqueue_waveform_render() {
         if (fp_vp_e != in.vp_end)          return true;
         if (fp_aw   != in.area_w)          return true;
         if (fp_ah   != in.area_h)          return true;
-        if (fp_div  != in.divider_px)      return true;
         if (fp_ink   != in.ink)           return true;
         if (fp_gain != in.gain_hash) return true;
         if (fp_t    != in.is_target)       return true;
@@ -587,7 +577,6 @@ void GuiPaintHandler::maybe_enqueue_waveform_render() {
         wf_cache.pending_fp_vp_end,
         wf_cache.pending_fp_area_w,
         wf_cache.pending_fp_area_h,
-        wf_cache.pending_fp_divider_px,
         wf_cache.pending_fp_ink,
         wf_cache.pending_fp_gain_hash,
         wf_cache.pending_fp_target,
@@ -607,7 +596,6 @@ void GuiPaintHandler::maybe_enqueue_waveform_render() {
         wf_cache.supersede_painter_spp = in.painter_spp;
         wf_cache.supersede_area_w      = in.area_w;
         wf_cache.supersede_area_h      = in.area_h;
-        wf_cache.supersede_divider_px  = in.divider_px;
         wf_cache.supersede_ink        = in.ink;
         wf_cache.supersede_gain_hash = in.gain_hash;
         wf_cache.supersede_target      = in.is_target;
@@ -629,7 +617,6 @@ void GuiPaintHandler::maybe_enqueue_waveform_render() {
     job.working_column = in.working_column;
     job.area_w         = in.area_w;
     job.area_h         = in.area_h;
-    job.divider_px     = in.divider_px;
     job.gain_hash = in.gain_hash;
     job.target         = in.is_target;
     job.warp_frame_map_hash   = in.warp_frame_map_hash;
@@ -648,7 +635,6 @@ void GuiPaintHandler::maybe_enqueue_waveform_render() {
     wf_cache.pending_fp_vp_end      = in.vp_end;
     wf_cache.pending_fp_area_w      = in.area_w;
     wf_cache.pending_fp_area_h      = in.area_h;
-    wf_cache.pending_fp_divider_px  = in.divider_px;
     wf_cache.pending_fp_ink     = in.ink;
     wf_cache.pending_fp_gain_hash = in.gain_hash;
     wf_cache.pending_fp_target      = in.is_target;
@@ -706,7 +692,6 @@ void GuiPaintHandler::on_waveform_render_done(bool ok) {
         wf_cache.pending_fp_vp_end              = wf_cache.fp_vp_end;
         wf_cache.pending_fp_area_w              = wf_cache.fp_area_w;
         wf_cache.pending_fp_area_h              = wf_cache.fp_area_h;
-        wf_cache.pending_fp_divider_px          = wf_cache.fp_divider_px;
         wf_cache.pending_fp_ink                = wf_cache.fp_ink;
         wf_cache.pending_fp_gain_hash   = wf_cache.fp_gain_hash;
         wf_cache.pending_fp_target              = wf_cache.fp_target;
@@ -754,7 +739,6 @@ void GuiPaintHandler::on_waveform_render_done(bool ok) {
         job.working_column = audio.working_column();
         job.area_w         = sw;
         job.area_h         = sh;
-        job.divider_px     = wf_cache.supersede_divider_px;
         job.gain_hash = wf_cache.supersede_gain_hash;
         job.target         = wf_cache.supersede_target;
         job.warp_frame_map_hash   = wf_cache.supersede_warp_frame_map_hash;
@@ -774,7 +758,6 @@ void GuiPaintHandler::on_waveform_render_done(bool ok) {
         wf_cache.pending_fp_vp_end      = wf_cache.supersede_vp_end;
         wf_cache.pending_fp_area_w      = sw;
         wf_cache.pending_fp_area_h      = sh;
-        wf_cache.pending_fp_divider_px  = wf_cache.supersede_divider_px;
         wf_cache.pending_fp_ink     = wf_cache.supersede_ink;
         wf_cache.pending_fp_gain_hash = wf_cache.supersede_gain_hash;
         wf_cache.pending_fp_target      = wf_cache.supersede_target;
@@ -803,7 +786,6 @@ void GuiPaintHandler::on_waveform_render_done(bool ok) {
     wf_cache.fp_vp_end       = wf_cache.pending_fp_vp_end;
     wf_cache.fp_area_w       = wf_cache.pending_fp_area_w;
     wf_cache.fp_area_h       = wf_cache.pending_fp_area_h;
-    wf_cache.fp_divider_px   = wf_cache.pending_fp_divider_px;
     wf_cache.fp_ink     = wf_cache.pending_fp_ink;
     wf_cache.fp_gain_hash = wf_cache.pending_fp_gain_hash;
     wf_cache.fp_rendered     = true;
@@ -871,7 +853,6 @@ bool GuiPaintHandler::live_plate_published() const {
            wf_cache.fp_vp_end              == in.vp_end &&
            wf_cache.fp_area_w              == in.area_w &&
            wf_cache.fp_area_h              == in.area_h &&
-           wf_cache.fp_divider_px          == in.divider_px &&
            wf_cache.fp_ink                == in.ink &&
            wf_cache.fp_gain_hash           == in.gain_hash &&
            wf_cache.fp_target              == in.is_target &&
@@ -1062,7 +1043,7 @@ void GuiPaintHandler::force_synchronous_waveform_rebuild() {
     // the store (or both, mixed, in the magnification's flight).
     render_waveform_to_plate_columns(
         wf_cache.columns,
-        in.area_w, in.area_h, in.divider_px,
+        in.area_w, in.area_h,
         *in.audio,
         in.vp_start, in.lattice_origin, in.painter_spp,
         in.working_column, in.gain_hash,
@@ -1083,7 +1064,6 @@ void GuiPaintHandler::force_synchronous_waveform_rebuild() {
     wf_cache.fp_vp_end       = in.vp_end;
     wf_cache.fp_area_w       = in.area_w;
     wf_cache.fp_area_h       = in.area_h;
-    wf_cache.fp_divider_px   = in.divider_px;
     wf_cache.fp_ink     = in.ink;
     wf_cache.fp_gain_hash = in.gain_hash;
     wf_cache.fp_rendered     = true;
@@ -1095,7 +1075,6 @@ void GuiPaintHandler::force_synchronous_waveform_rebuild() {
     wf_cache.pending_fp_vp_end       = in.vp_end;
     wf_cache.pending_fp_area_w       = in.area_w;
     wf_cache.pending_fp_area_h       = in.area_h;
-    wf_cache.pending_fp_divider_px   = in.divider_px;
     wf_cache.pending_fp_ink     = in.ink;
     wf_cache.pending_fp_gain_hash = in.gain_hash;
     wf_cache.pending_fp_target       = in.is_target;

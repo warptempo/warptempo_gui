@@ -554,8 +554,8 @@ struct Viewport {
     // viewport, the zoom or the cursor: the trim lane (paint_trim: the trim
     // window is the span), the ruler (its ticks and digits, the cursor's
     // head), the marker lane (the cues and their labels), the lane's foot
-    // line, and the canvas (the plate, the center lines, the stems, the
-    // playheads, the overlays).
+    // line, and the canvas (the plate, the stems, the playheads, the
+    // overlays).
     void invalidate_waveform_area();
     // THE PAINT-CLOCK KEEPERS' DAMAGE: ONE CELL OF THE WAVEFORM AREA, its
     // first, which changes no pixel and invites a frame (a frame is

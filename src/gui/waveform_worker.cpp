@@ -137,7 +137,6 @@ void GuiWaveformWorker::worker_loop() {
                 *job.columns,
                 job.area_w,
                 job.area_h,
-                job.divider_px,
                 *job.audio,
                 job.vp_start,
                 job.lattice_origin,

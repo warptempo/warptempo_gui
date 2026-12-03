@@ -56,16 +56,11 @@ struct WaveformJob {
     // (GuiAudio::working_column, fixed for the audio's life). (The fade's
     // start is the program's constexpr, render.h's kWaveformFadeHundredths.)
     int64_t   working_column   = 0;
+    // THE PLATE'S WHOLE LAYOUT, captured on the GUI thread at dispatch so
+    // ALL geometry is snapshotted here for a coherent render: the bands are
+    // waveform_channel_band's off area_h (render.h).
     int       area_w           = 0;
     int       area_h           = 0;
-    // THE STEREO DIVIDER'S HEIGHT (waveform_divider_px(), render.h), a
-    // scaled length captured on the GUI thread at dispatch alongside
-    // area_w/area_h: channel 1's band starts under it. The worker must
-    // never read g_gui_scale_percent itself — it is the GUI thread's
-    // state (set_gui_scale_percent) — so ALL
-    // geometry is snapshotted here for a coherent render; the bands are
-    // waveform_channel_band's off area_h and divider_px.
-    int       divider_px       = 0;
     bool      target           = false;
     uint64_t  warp_frame_map_hash     = 0;
 
@@ -214,13 +209,13 @@ private:
 // (force_synchronous_waveform_rebuild), touching only the supplied dest
 // slot, the audio handle's peak pyramid (read-only after load), the caller's
 // warp_frame_map snapshot, the job-captured geometry scalars
-// (area_w/area_h/divider_px) and, on the GUI thread's synchronous route
+// (area_w/area_h) and, on the GUI thread's synchronous route
 // alone, the kept bars it is handed (below) — no other shared or
 // main-thread state.
-// The divider's height and the MAGNIFICATION are passed in rather than read off
-// live state so the render touches no scale and no settings state: ALL
-// scale-dependent geometry is snapshotted on the GUI thread at dispatch, so
-// the render reads no GUI-thread state. Such a job
+// The area's dimensions and the MAGNIFICATION are passed in rather than read
+// off live state so the render touches no settings state: ALL geometry is
+// snapshotted on the GUI thread at dispatch, so the render reads no
+// GUI-thread state. Such a job
 // COMPLETES from its coherent old-geometry snapshot on either reachable
 // ordering: it may publish before the next dirty-detect, or be discarded by
 // a supersede request (a tick's maybe_enqueue_waveform_render seeing the
@@ -248,7 +243,6 @@ void render_waveform_to_plate_columns(
     GuiPlateColumns& dest,
     int area_w,
     int area_h,
-    int divider_px,
     const GuiAudio& audio,
     int64_t vp_start,
     int64_t lattice_origin,

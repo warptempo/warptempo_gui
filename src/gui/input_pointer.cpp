@@ -583,7 +583,7 @@ static_assert(std::size(kToolbarChords) ==
 // modal_editor_key_blocked's, Esc and the editor's own keys, NO HATCH.
 
 // THE WAVEFORM'S HALF SPLIT is waveform_lower_half (render.h, beside the
-// wells' rows), its rule there: read once at the live press below and
+// channels' bands), its rule there: read once at the live press below and
 // stashed on the pending (ScrollDragState::scrub_release), and asked by the
 // hover line's triangle (GuiPaintHandler::hover_triangle_x).
 
@@ -639,12 +639,9 @@ bool point_on_playhead_head(const AppState& app, double x, double y) {
 // edge); the well's lines above and below answer nothing. The TRIM
 // BAR and the lanes are outside it.
 //
-// LESS THE STEREO DIVIDER'S ROWS (architect 2026-10-16, "chrome is not
-// waveform, for any surface"): the divider is drawn at the chrome's scale in
-// the flat ground (render.h's stereo divider paragraph), so it is chrome, and its rows answer the pen and the
-// finger exactly as the well's lines do: no claim, no pan zone
-// (point_on_waveform_divider, render.h, read here for every claim). A gesture
-// that began in a well runs on when it crosses them.
+// EVERY ROW OF IT (architect 2026-12-03): no line stands between the
+// channels (render.h's NO HORIZONTAL LINE ON THE WAVEFORM), so no row of the
+// waveform is inert — every one pans, taps and sweeps.
 //
 // AND ONLY WHERE THE WAVEFORM IS PAINTED (2026-10-10, ON SCREEN IS AS
 // PAINTED): the extent is the waveform's painted rect,
@@ -667,8 +664,7 @@ bool point_on_playhead_head(const AppState& app, double x, double y) {
 // resolves to the pointer translation, where a tap places and a drag does
 // nothing).
 bool point_on_nav_surface(const AppState& app, int x, int y) {
-    return rect_contains(waveform_paint_area(app), x, y) &&
-           !point_on_waveform_divider(waveform_area(app), y);
+    return rect_contains(waveform_paint_area(app), x, y);
 }
 
 // THE CLICK FAMILY'S ONE CONVERSION: the active-domain playhead frame UNDER
@@ -1559,8 +1555,8 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
     // the pan, the pinch and the pen's pan and zoom are all born in that
     // window (touch_point_in_pan_zone; the touch state block, input_core.h) —
     // so where the frame's point lies now decides nothing: the finger, the
-    // pair's centroid or the pen may travel over the stereo divider, the
-    // lanes or off the canvas over the chrome's rows (a gesture's further
+    // pair's centroid or the pen may travel over the lanes or off the
+    // canvas over the chrome's rows (a gesture's further
     // pointers stay the canvas's: ui_key_tap's contact term), and
     // the gesture keeps navigating the waveform until the lift, exactly as
     // the pinch's zoom holds its seated pivot.
@@ -3003,8 +2999,8 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
     const GuiRect top  = top_strip_area(app);
     // The waveform is the navigation surface, point_on_nav_surface
     // exactly — the canvas's interior where the waveform is painted
-    // (2026-10-09): a press off it (the stereo divider) falls to the tail's
-    // consumed nothing. `area` stays the coordinate origin.
+    // (2026-10-09): a press off it falls to the tail's consumed nothing.
+    // `area` stays the coordinate origin.
     const bool inside_waveform = point_on_nav_surface(app, x, y);
     const bool inside_top = rect_contains(top, x, y);
     const bool ctrl = mods.ctrl;
@@ -3516,8 +3512,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
 //   0) its click at the press: Marker, THE EMPTY MARKER LANE
 //   (marker_lane_press_area) the placement pending, every other top-strip
 //   spot nothing; below the top strip THE WAVEFORM (inside_waveform) arms
-//   arm_nav_press, both halves, and any other place nothing (the stereo
-//   divider's rows among them: chrome is not waveform);
+//   arm_nav_press, both halves, and any other place nothing;
 //   handle_history_mode_press, the `h` view's — the ruler band the same arm
 //   on the same head term (Places),
 // the trim bar its framing double tap alone, the
