@@ -194,15 +194,6 @@
                 app:icon="@drawable/ic_fit_screen_filled" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/key_magnify"
-                style="@style/Widget.Warptempo.Key"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:checkable="true"
-                app:icon="@drawable/ic_expand_toggle"
-                app:toggleCheckedStateOnClick="false" />
-
-            <com.google.android.material.button.MaterialButton
                 android:id="@+id/key_play_mode"
                 style="@style/Widget.Warptempo.Key"
                 android:layout_width="40dp"
@@ -590,6 +581,15 @@
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
                 android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/key_magnify"
+                    style="@style/Widget.Warptempo.Key"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:checkable="true"
+                    app:icon="@drawable/ic_expand_toggle"
+                    app:toggleCheckedStateOnClick="false" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/key_center"

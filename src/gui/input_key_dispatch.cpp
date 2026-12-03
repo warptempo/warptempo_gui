@@ -2655,8 +2655,8 @@ static bool history_mode_allowlist_refuses(GuiKey key, GuiInputState mods,
     // THE MAGNIFICATION LAMP (architect 2026-10-12: he wants to magnify while
     // walking history), the bare backtick through the shared predicate: a
     // display posture about the picture, authoring nothing the view froze, so
-    // the view admits it and the Waveform Magnification button stands beside
-    // Zoom to Fit in there by the derived partition. It
+    // the view admits it and the Waveform Magnification button stands in its
+    // seat in there by the derived partition. It
     // ADMITS UNCONDITIONALLY, the chord's membership alone; the curve's
     // readiness is the act's and the face's own (waveform_magnification_
     // toggle_actionable), as outside the view.
