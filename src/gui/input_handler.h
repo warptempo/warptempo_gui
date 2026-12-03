@@ -1190,7 +1190,8 @@ struct GuiInputHandler {
     // to select multiple, but it should."), its sweep there building the
     // view's own selection, and never TRIM — the view cannot edit the trim
     // (the view's entry puts both out, darken_sweep_lamps; ADD SEL may be lit
-    // again in there, TRIM not). The two
+    // again in there, TRIM not), and never TRIM in source view either, where
+    // the lamp is dark (trim_stands_in_view, app_state.h). The two
     // lamps are a radio pair, so the begin picks the one lit former. A state
     // answer, not geometry; the refusals stay begin_touch_region's. Wired at
     // main.cpp's set_touch_nav_hooks call.
@@ -1200,8 +1201,9 @@ struct GuiInputHandler {
     // sweep's commit (commit_region_sweep puts it out), ADD SEL's lit edge
     // (bare `k`'s arm puts it out — THE RADIO, architect 2026-11-10), every
     // other trim write (commit_trim_mutation and the reset's
-    // write, handle_trim_clear_both, put it out — architect 2026-11-17) and
-    // darken_sweep_lamps (the `h` view's entry) are its
+    // write, handle_trim_clear_both, put it out — architect 2026-11-17),
+    // darken_sweep_lamps (the `h` view's entry) and the switch into source
+    // view (switch_active_audio_view_to, architect 2026-12-03) are its
     // callers; the dark seat at every project open is the fresh
     // AppState's. ITS LIT EDGE PUTS ADD SEL OUT (the radio's other half,
     // toggle_follow's shape). Per-project, history-less. The two keys' lit

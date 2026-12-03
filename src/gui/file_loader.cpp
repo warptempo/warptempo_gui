@@ -498,8 +498,9 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     }
 
 
-    // Initial playhead: land at trim-begin if a b= marker was parsed,
-    // otherwise sample 0. Must happen after marker parse so the trim
+    // Initial playhead: land at trim-begin if a b= marker was parsed and the
+    // piece opens in target view, otherwise sample 0 (the navigation range
+    // is the whole piece in source view, Viewport::trim_range). Must happen after marker parse so the trim
     // range reflects the on-disk state. Scroll the viewport so the
     // playhead is visible rather than lurking off the left edge.
     // Deliberately unclamped: trim begin walls at total - 1 (load-fatal

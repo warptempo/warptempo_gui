@@ -26,6 +26,12 @@
 // to the exact full window — the rule, its reason, its worked example and
 // every road that writes total-1 at trim_bound_frame_at_x, the one owner.
 //
+// THE TRIM IS TARGET VIEW'S, WHOLE (architect 2026-12-03; the rule's one
+// statement and its readers at trim_stands_in_view, app_state.h): in source
+// view nothing reads it and nothing writes it — the sweep cannot arm there,
+// the presets and Reset Trim are greyed — and the store keeps its pair for
+// the return to target view.
+//
 // THE TRIM SHOWS AS THE SCRIM ALONE (architect 2026-12-03: "Perhaps just
 // the scrim itself would be enough. Yes, that seems to be the material
 // way"; keeping one end and dragging the other is given up, "a fair price to

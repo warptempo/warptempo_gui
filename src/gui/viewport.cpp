@@ -26,7 +26,14 @@ namespace {
 std::pair<int64_t, int64_t> navigation_trim_range(const AppState& app,
                                                   const GuiAudio& audio) {
     if (audio.total_frames() <= 0) return {0, 0};
-    if (app.active_audio_view == 'T') {
+    // SOURCE VIEW: THE WHOLE PIECE, {0, total} (the trim is target view's,
+    // whole: trim_stands_in_view, app_state.h, architect 2026-12-03) — so Go
+    // to Start and Go to End land on the piece's ends there, the load-time
+    // playhead rests on frame 0, and the car loops the whole piece and walls
+    // its seek at the piece's ends. The store keeps its pair for target view.
+    if (!trim_stands_in_view(app))
+        return {0, audio.total_frames()};
+    {
         // Target view: trim is authored source-domain (both bounds store
         // whole int64 source frames, every writer crossing into that domain at
         // its own site — the inventory is at the head of input_trim.cpp) but
@@ -64,7 +71,6 @@ std::pair<int64_t, int64_t> navigation_trim_range(const AppState& app,
         if (end_tgt > live_total) end_tgt = live_total;
         return {begin_tgt, end_tgt};
     }
-    return compute_trim_samples(app, audio.total_frames());
 }
 }  // namespace
 
@@ -93,7 +99,8 @@ int64_t playhead_skip_landing_frame(const AppState& app, const GuiAudio& audio,
         // frame 0 and the last frame whatever the trim window is). The ends
         // are the ACTIVE DOMAIN's own: live_total_frames is what the
         // displayed timeline runs to in either audio view. With a full trim
-        // window the two arms coincide.
+        // window, and in source view (the navigation range the whole piece
+        // there, trim_stands_in_view), the two arms coincide.
         return clamp_playhead_to_live_domain(
             forward ? live_total_frames(app, audio) - 1 : 0, app, audio);
     }

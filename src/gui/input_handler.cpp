@@ -2476,7 +2476,8 @@ std::optional<SpanFramingLanding> span_framing_landing(const AppState& app,
 // landing above for the same reader). TWO READERS: run_span_framing_command
 // and span_framing_would_act below. No span (nullopt) where the command has
 // nothing to dispatch on: no piece, a zero-width waveform, no sample rate, an
-// empty live domain — its head returns.
+// empty live domain — its head returns — and SOURCE VIEW, where the trim is
+// not (trim_stands_in_view, app_state.h).
 struct TrimFramingSpan {
     int64_t lo     = 0;
     int64_t hi     = 0;
@@ -2497,6 +2498,11 @@ std::optional<TrimFramingSpan> trim_framing_span(const AppState& app,
     // The target span in ACTIVE-domain frames [lo, hi], and whether it takes the
     // framing margin (the trim window) or none (the whole song already fills
     // the window at the effective ceiling).
+    // NO SPAN IN SOURCE VIEW: the trim is target view's, whole
+    // (trim_stands_in_view, app_state.h, architect 2026-12-03), so FIT's hold
+    // frames nothing there — its act a silent no-op, its key's frame term
+    // and its hover name's line falling with it (span_framing_would_act).
+    if (!trim_stands_in_view(app)) return std::nullopt;
     TrimFramingSpan span{0, total, false};
     if (!trim_is_full_window(app.trim, audio.total_frames())) {
         // A proper SUB-WINDOW frames itself. A FULL window has nothing to
@@ -2504,11 +2510,9 @@ std::optional<TrimFramingSpan> trim_framing_span(const AppState& app,
         // arm (the recognition is the shared owner trim_window_is_full,
         // settings_file.h). The bounds come from compute_trim_samples, which
         // owns the range in source frames. Express both bounds in the ACTIVE
-        // domain: source view
-        // uses the source frames directly; target view maps each through
+        // domain, target view's: each mapped through
         // displayed_or_live_target_map — the same basis the flags and the
-        // trim's scrim paint at — which is identity on the empty source-view map, so
-        // one call covers both views.
+        // trim's scrim paint at.
         const std::pair<long long, long long> trim_src =
             compute_trim_samples(app, audio.total_frames());
         const std::vector<WarpFrameMapSegment>& dmap =
@@ -2837,7 +2841,18 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
 
     // THE TRIM RIDES THE FLIP UNTOUCHED (architect 2026-08-19): it is the
     // same per-tab pair in both audio views, so a domain flip has nothing to
-    // put away.
+    // put away — and it is TARGET VIEW'S, WHOLE (trim_stands_in_view,
+    // app_state.h, architect 2026-12-03): nothing reads it in source view,
+    // and the pair set in target view is there again at the return.
+    // THE TRIM LAMP GOES OUT AT EVERY SWITCH INTO SOURCE VIEW, through its
+    // one writer, as the history view's entry puts it out
+    // (darken_sweep_lamps): a lamp lit over a key that cannot act there would
+    // be untruthful, and with it dark no TRIM sweep arms in source view
+    // (touch_sweep_armed reads the lamp). This chokepoint is the view's one
+    // switch (its callers' inventory above; a load builds a fresh AppState,
+    // the lamp dark, and a tab switch keeps the view), so the rule stands
+    // here once. ADD SEL is untouched.
+    if (app.active_audio_view == 'S' && app.trim_armed) set_trim_armed(false);
     // THE SEATED PINCH'S ANCHOR IS CLEARED HERE, a flip making it a stale
     // song frame: TouchNavZoomState::anchor_sample is an ACTIVE-DOMAIN
     // song frame, and nothing about two fingers resting on the glass stops a
@@ -3232,7 +3247,7 @@ void GuiInputHandler::step_trim_scrim(int64_t frame_ns) {
     const double begin = static_cast<double>(app.trim.begin_frame);
     const double end   = static_cast<double>(app.trim.end_frame);
     const bool shows = !app.loading && audio.total_frames() > 0 &&
-                       trim_scrim_shows(app);
+                       trim_stands_in_view(app);
     if (!shows || !m.seated || m.tab != app.active_tab_view) {
         m.begin.land(begin);
         m.end.land(end);

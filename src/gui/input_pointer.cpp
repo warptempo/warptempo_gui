@@ -2098,7 +2098,13 @@ bool GuiInputHandler::touch_sweep_armed() const {
     // ("history cannot edit trim", architect 2026-11-07) — its entry puts
     // the lamp out (darken_sweep_lamps, architect 2026-11-25) and its key is
     // hidden there (the history allowlist naming no bare `w`), so the term
-    // below states the refusal the view's lamps already keep.
+    // below states the refusal the view's lamps already keep. AND NO TRIM
+    // SWEEP IN SOURCE VIEW (architect 2026-12-03: the trim is target view's,
+    // whole, trim_stands_in_view): the lamp is dark there by construction —
+    // it goes out at every switch into source view
+    // (switch_active_audio_view_to) and its key is greyed there
+    // (redesign_button_enabled) — so `trim_armed` below answers the rule
+    // with no term of its own.
     if (app.history_mode.active) return app.add_to_selection;
     return app.trim_armed || app.add_to_selection;
 }

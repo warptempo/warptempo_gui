@@ -3811,13 +3811,17 @@ struct AppState {
     // SEL out inside it — FOLLOW / RESTRICT's shape; the sweep-armed query
     // answers for either lamp). DARK IN THE `h` VIEW, the entry putting
     // it out and its key hidden there (bare `w` on no allowlist of the
-    // view). LIVE on a locked tab and under the grid-iterations lock (TRIM IS
+    // view). DARK IN SOURCE VIEW (architect 2026-12-03, the trim being
+    // target view's, whole: trim_stands_in_view): every switch into source
+    // view puts it out (GuiInputHandler::switch_active_audio_view_to) and its
+    // key is greyed there (redesign_button_enabled). LIVE on a locked tab and under the grid-iterations lock (TRIM IS
     // BAND, input_trim.cpp's head: bare `w` on the read-only allowlist the
     // iteration gate inherits).
     //   * ONE WRITER: GuiInputHandler::set_trim_armed — bare `w`'s arm (the
     //     key's tap reaching it by synthesizing that press), the sweep's
-    //     commit, ADD SEL's lit edge (the radio), the other trim writes and
-    //     darken_sweep_lamps (the `h` view's entry).
+    //     commit, ADD SEL's lit edge (the radio), the other trim writes,
+    //     darken_sweep_lamps (the `h` view's entry) and the switch into
+    //     source view (switch_active_audio_view_to).
     bool    trim_armed             = false;
 
     // FOLLOW SUSPENDED FOR THE PLAY IN FLIGHT — the pan rule (architect
@@ -4027,7 +4031,7 @@ struct AppState {
     // position's own retarget) or LANDS it there. THE RULE, in its order:
     //   * IT LANDS BOTH AT ONCE where the scrim does not show or has not been
     //     seated: no audio (a load running, a fresh project set), SOURCE VIEW
-    //     (the scrim shows in target view alone, trim_scrim_shows: a change
+    //     (the trim is target view's, trim_stands_in_view: a change
     //     made in source view has landed by the time target view shows, and
     //     a switch of view brings the scrim with the view's whole picture),
     //     the first frame with audio after a piece's open (the shown pair is
@@ -7332,6 +7336,43 @@ struct AppState {
     ScoreViewer score_viewer;
 };
 
+// THE TRIM BELONGS TO TARGET VIEW, WHOLE (architect 2026-12-03, of the
+// scrim: "in source view, it's meaningless ... why would I render from the
+// source when I already have the source? So when I'm working in source
+// view, which is what I do in the early stages, it would be better to not
+// have to worry about the trim ... the waveform should be fully bright and
+// playable always in source view"; then, of the planner's recommendation
+// that the rest of the trim follow: "I agree with your recommendation. Go
+// ahead and build trim belongs to target view whole"). THE RULE'S ONE
+// STATEMENT AND ITS ONE PREDICATE: IN SOURCE VIEW NOTHING DEPENDS ON THE
+// TRIM AND NOTHING SETS IT; IN TARGET VIEW EVERYTHING STANDS AS IT IS. The
+// view is the one the user switched to, the history view following the view
+// it stands over. THE STORE IS UNTOUCHED BY A VIEW SWITCH (AppState::trim,
+// per tab, source frames, `.settings`): the trim set in target view is there
+// again when target view returns, and THE RENDER READS IT AS EVER in either
+// view (RENDER stays live in source view, architect 2026-12-03: "I think we
+// should leave it enabled"; the dispatch, input_key_dispatch.cpp, and the
+// target preview's bound buffer, target_render.cpp). THE READERS, the one
+// inventory (re-grepped 2026-12-03):
+//   * THE SCRIM'S SHOWING (paint_trim_scrim, paint_handler.cpp) and the
+//     shown pair's landing where it does not show (AppState::trim_scrim);
+//   * THE NAVIGATION RANGE (Viewport::trim_range, viewport.cpp): the whole
+//     piece in source view — Go to Start and Go to End, the load-time
+//     playhead, the car's loop window, its published length and position,
+//     and the console's seek walls;
+//   * THE SPAN FRAMING (trim_framing_span, input_handler.cpp): no span in
+//     source view, so FIT's hold frames nothing there and its key and its
+//     hover name follow (span_framing_would_act);
+//   * THE KEYS: TRIM and PRESETS greyed in source view
+//     (redesign_button_enabled), FIT's hold not published there
+//     (redesign_button_hold_published);
+//   * THE TRIM LAMP OUT AT EVERY SWITCH INTO SOURCE VIEW
+//     (GuiInputHandler::switch_active_audio_view_to, the view's one switch),
+//     so no TRIM sweep arms there (touch_sweep_armed reads the lamp).
+inline bool trim_stands_in_view(const AppState& app) {
+    return app.active_audio_view == 'T';
+}
+
 // DOES THE FOLDER OVERLAY STAND? THE ONE PREDICATE, and the reason the panel
 // cannot be half-standing: the overlay exists exactly while it has an OWNER.
 // Its readers: the car transport's refusal (GuiCarTransport::admits,
@@ -10412,7 +10453,12 @@ ZoomAnchorSeat zoom_anchor_seat_at(const AppState& app, const GuiAudio& audio,
 // for it outright, which is what SHIFT+HOME / SHIFT+END pass (architect
 // 2026-09-26: the piece's ends whatever the trim window is; the skip buttons'
 // glass long press reaching it). With a full
-// trim window the two arms coincide. THE RETURNED FRAME IS PRE-CLAMPED
+// trim window the two arms coincide, and so they do IN SOURCE VIEW, whose
+// navigation range is the whole piece (the trim being target view's,
+// trim_stands_in_view; Viewport::trim_range): there the skips' hold lands
+// where the tap does, its hover line drops and its face greys by this one
+// compare (redesign_button_tooltip's overload, playhead_end_jump_actionable).
+// THE RETURNED FRAME IS PRE-CLAMPED
 // through clamp_playhead_to_live_domain above: this function names a
 // LANDING, and a landing must be a frame the cursor can actually occupy. It
 // costs the act callers nothing, move_playhead_to clamping identically.
@@ -12959,8 +13005,9 @@ int64_t phase_reset_lead_in_launch_offset(const AppState& a,
 // the edge margin each side, else the whole song), the span framer's landing, and the
 // applier's idempotence test (zoom_to_start_would_move, the one owner the act
 // itself returns on) — so it is false exactly where the press would land the
-// viewport it leaves: a second framing with nothing moved between, or bare
-// `0`'s ceiling over a full trim. Defined in input_handler.cpp beside the
+// viewport it leaves: a second framing with nothing moved between, bare
+// `0`'s ceiling over a full trim, or SOURCE VIEW, where it has no span (the
+// trim is target view's, trim_stands_in_view). Defined in input_handler.cpp beside the
 // command, the framer's arithmetic file-local there.
 bool span_framing_would_act(const AppState& a, const GuiAudio& audio);
 
@@ -13338,7 +13385,9 @@ inline bool redesign_button_enabled(const AppState& a,
         // nothing to return to), and Shift+0, FRAME THE TRIM, returns where
         // its landing is the live viewport (span_framing_would_act) — so a
         // full trim framed whole by Shift+0 or a preset's apply
-        // greys the key. Bare `0` and Shift+0 are admitted in the `h` view —
+        // greys the key; IN SOURCE VIEW the frame has no span (the trim is
+        // target view's, trim_stands_in_view), so the plain fork alone
+        // decides there. Bare `0` and Shift+0 are admitted in the `h` view —
         // the derived partition finds the plain chord on the mode's
         // allowlist.
         case RedesignButton::IconZoomFitBest:
@@ -13385,9 +13434,12 @@ inline bool redesign_button_enabled(const AppState& a,
         // head; the read-only allowlist's bare `w`, which the iteration gate
         // inherits); with no piece it greys on the head term above, and its
         // one refusal is the `h` view's, greyed (and hidden) there by the
-        // derived partition above.
+        // derived partition above. IN SOURCE VIEW IT GREYS (architect
+        // 2026-12-03, the trim being target view's, whole: trim_stands_in_view
+        // — no sweep may set a trim there; its lit lamp goes out at the
+        // switch, switch_active_audio_view_to).
         case RedesignButton::IconTrimArm:
-            return true;
+            return trim_stands_in_view(a);
         // THE PRESETS KEY MIRRORS NOTHING (architect 2026-10-28):
         // bare `t` opens the list on any loaded piece, both locks admitting
         // it (trim is band, input_trim.cpp's head; the read-only allowlist's
@@ -13402,9 +13454,14 @@ inline bool redesign_button_enabled(const AppState& a,
         // ADDS NOTHING HERE under the twin rule, OPEN PROJECT's Revert shape:
         // the plain open is live wherever this arm is reached, so the OR with
         // reset_trim_would_act is this arm's `true`; a long press over a full
-        // trim reaches the reset's own silent no-op.
+        // trim reaches the reset's own silent no-op. IN SOURCE VIEW IT GREYS,
+        // hold and all (architect 2026-12-03, the trim being target view's,
+        // whole: trim_stands_in_view — its list applies a trim and its hold
+        // resets one). Under its own standing list the overlays' arm above
+        // answers first, and the list cannot stand in source view: the view
+        // pair is veiled under an overlay (overlay_admits_button).
         case RedesignButton::IconTrimPresets:
-            return true;
+            return trim_stands_in_view(a);
         // PLAY RENDERS IGNORES THE LOCK (2026-08-28): the player plays a
         // rendered wav and authors
         // nothing, so the lock admits the chord and this face follows the key
@@ -15041,7 +15098,8 @@ static_assert(redesign_button_shift_admits(RedesignButton::TransportSkipBack) &&
 // components): the KEYS section's `admits_hold` (ui_snapshot.cpp's
 // write_keys), on which the chrome's key takes the system's long click as
 // its hold or leaves the long press to the framework, its tooltip. It is the
-// structural admission above LESS THE WALK PAIR WHILE THE `h` VIEW STANDS,
+// structural admission above LESS FIT IN SOURCE VIEW (below) AND LESS THE
+// WALK PAIR WHILE THE `h` VIEW STANDS,
 // where the pair's hold does nothing by ruling (architect 2026-11-24: no
 // march runs in the view, handle_history_mode_key consuming both chords),
 // so a long press there shows the key's tooltip as on a key with no hold.
@@ -15054,6 +15112,13 @@ inline bool redesign_button_hold_published(const AppState& a,
                                            RedesignButton b) {
     if (a.history_mode.active && (b == RedesignButton::TransportWalk ||
                                   b == RedesignButton::TransportWalkPrevious))
+        return false;
+    // FIT'S HOLD, FRAME THE TRIM, IS NOT PUBLISHED IN SOURCE VIEW (architect
+    // 2026-12-03: the trim is target view's, whole, trim_stands_in_view):
+    // a long press there shows the key's hover name, as on a key with no
+    // hold, and the name's hold line drops on the frame's own predicate
+    // (span_framing_would_act, false with no span in source view).
+    if (b == RedesignButton::IconZoomFitBest && !trim_stands_in_view(a))
         return false;
     return redesign_button_shift_admits(b);
 }
@@ -16557,14 +16622,6 @@ struct TrimScrimColumns {
 TrimScrimColumns trim_scrim_columns(const AppState& app,
                                     const GuiAudio& audio,
                                     double begin, double end);
-// THE SCRIM SHOWS IN TARGET VIEW ALONE (architect 2026-12-03; the ruling's
-// words at paint_trim_scrim, paint_handler.cpp): THE ONE PREDICATE, read by
-// the painter and by the shown pair's comparator (AppState::trim_scrim) —
-// the view as the user switched it, the history view following the view it
-// stands over.
-inline bool trim_scrim_shows(const AppState& app) {
-    return app.active_audio_view == 'T';
-}
 // THE SHOWN PAIR'S MINIMUM VISIBLE CHANGE at a source frame `at` (the
 // at-rest test at AppState::trim_scrim): a quarter of a device px in
 // displayed frames (the item basis's spp over four) over the target map's

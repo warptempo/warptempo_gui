@@ -377,32 +377,30 @@ GuiRect lane_foot_line_area(const AppState& a) {
     return strip_row_rect(a, kLaneFootLane);
 }
 
-// Resolve the SOURCE-view trim NAVIGATION range from AppState's trim
-// pair. (`Viewport::trim_range` is not "the target-view half" of a pair with
-// this: it is THE navigation range owner in both audio views, and this body is
-// the SOURCE-domain resolution it rests on.) PLAYBACK IS NOT A CONSUMER
+// Resolve the trim's pair in SOURCE frames, an exclusive end. ITS ONE READER
+// is the span framing (trim_framing_span, input_handler.cpp), which maps the
+// pair into the active domain and runs in target view alone: the trim is
+// target view's, whole (trim_stands_in_view, app_state.h), so the navigation
+// range answers the whole piece in source view and maps the store itself in
+// target view (Viewport::trim_range). PLAYBACK IS NOT A CONSUMER
 // (2026-08-05): the source-view audition plays to the SONG's end and the
 // target-view one to the bound preview buffer's, both decided at
-// playback_lifecycle.cpp, so what this pair bounds is Home/End, the load-time
-// playhead and the span framing.
+// playback_lifecycle.cpp.
 //
 // THE FULL-WINDOW NORMALIZATION (architect 2026-07-30): the store's end bound
 // is an INCLUSIVE authored frame while this range's end is EXCLUSIVE, so a full
 // window [0, total-1] taken literally would return {0, total-1} and silently
-// drop the last source frame — End would land at total-2 and the last legal
-// near-end launch would go inert. A full pair therefore normalizes to
+// drop the last source frame. A full pair therefore normalizes to
 // {0, total_frames}. The recognition is the shared owner trim_window_is_full
 // (settings_file.h), never a second compare. A PROPER sub-window keeps its
 // own bounds, clamped below.
 //
 // The stored bounds are already whole int64 frames; each side clamps to
-// [0, total_frames] independently so playback ranges stay inside the buffer.
+// [0, total_frames] independently.
 // There is NO ordering clamp: the pair passes through as authored. Crossed or
 // equal bounds cannot REST (the commit and load auto-resets reset such
-// pairs to the full window), but MID-GESTURE crossing stays free and this runs
-// per frame, so consumers (Home/End via trim_range, the load-time playhead, the
-// span framing) still degrade to a no-op or a per-side position and must not
-// assume begin <= end.
+// pairs to the full window), so the span framing may read the pair as it
+// stands without assuming more.
 std::pair<long long, long long> compute_trim_samples(
     const AppState& a, long long total_frames) {
     if (trim_window_is_full(a.trim.begin_frame, a.trim.end_frame,

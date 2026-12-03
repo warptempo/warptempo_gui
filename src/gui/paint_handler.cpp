@@ -1802,16 +1802,11 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 // navigation menus", Elevation, Applying elevation); here it dims audio that
 // stays usable — playable, tappable and swept as everywhere else.
 //
-// THE SCRIM SHOWS IN TARGET VIEW ALONE (architect 2026-12-03: "in source
-// view, it's meaningless ... why would I render from the source when I
-// already have the source? ... the waveform should be fully bright and
-// playable always in source view"): THE ONE GATE, below (trim_scrim_shows,
-// app_state.h, which the shown pair's comparator reads too) — the view as
-// the user switched it, the history view following the view it stands over. The
-// trim's store, its writers and its readers for navigation are untouched by
-// it: only the scrim's showing. A switch of view brings or takes the scrim
-// with the view's whole picture at once (the switch damages the canvas
-// whole, switch_active_audio_view_to).
+// THE SCRIM SHOWS IN TARGET VIEW ALONE, the trim being target view's whole
+// (trim_stands_in_view, app_state.h, the rule's one statement, its ruling
+// and its readers): THE ONE GATE, below. A switch of view brings or takes
+// the scrim with the view's whole picture at once (the switch damages the
+// canvas whole, switch_active_audio_view_to).
 //
 // ITS PLACE IN THE LIST (build_canvas_list; on_redraw's paint-order block):
 // right after the plate, before every line, so the hover line, the lead-in
@@ -1826,7 +1821,7 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 void GuiPaintHandler::paint_trim_scrim(GuiCanvasSink& sink,
                                        const GuiRect& area, double lo,
                                        double hi) {
-    if (!trim_scrim_shows(app)) return;
+    if (!trim_stands_in_view(app)) return;
     if (area.w <= 0 || area.h <= 0) return;
     const double y0 = static_cast<double>(area.y);
     const double y1 = static_cast<double>(area.y + area.h);

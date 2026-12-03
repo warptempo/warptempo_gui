@@ -190,9 +190,10 @@ GuiMediaState GuiCarTransport::derive(ClockSide& side) const {
         // ONE PAIR OF BOUNDS FOR BOTH FIELDS, taken once: the trim window is
         // the car loop's whole lap, so its LENGTH is the track's length and
         // the cursor's distance from its begin is the position.
-        // Viewport::trim_range answers the ACTIVE DOMAIN's bounds (source
-        // frames in source view, the live target domain's through the map in
-        // target view, navigation_trim_range).
+        // Viewport::trim_range answers the ACTIVE DOMAIN's bounds (the whole
+        // piece in source view, the trim being target view's,
+        // trim_stands_in_view; the live target domain's trim through the map
+        // in target view, navigation_trim_range).
         const std::pair<int64_t, int64_t> trim = viewport.trim_range();
         // ONE DIVISOR SERVES BOTH, AND NEITHER FORKS ON THE AUDIO VIEW: the
         // render body's per-output-frame increment is source_rate /

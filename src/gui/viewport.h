@@ -65,7 +65,15 @@ struct Viewport {
     // console's seek (seek_live_session_by, 2026-11-20), which reads it for a
     // once-through play's lower wall and its degenerate-trim silence. The car
     // shares this range with Home and End by reading the same owner, not by
-    // composing their acts.
+    // composing their acts. IN SOURCE VIEW IT IS THE WHOLE PIECE, {0, total}
+    // (architect 2026-12-03: "build trim belongs to target view whole"; the
+    // rule's one statement and its readers at trim_stands_in_view,
+    // app_state.h): every reader above follows from this one owner, so in
+    // source view Home and End land on the piece's ends (their holds then
+    // landing on the same frames, the skips' hover line dropping and their
+    // face greying by the landing owner's own compare,
+    // playhead_skip_landing_frame), the load-time playhead rests on frame 0,
+    // and the car loops the whole piece and walls its seek at its ends.
     std::pair<int64_t, int64_t> trim_range() const;
     int64_t                     trim_begin_sample() const;
     int64_t                     trim_end_sample() const;

@@ -477,8 +477,10 @@ void GuiPlaybackLifecycle::car_toggle_playback() {
                              kPlaybackDeviceUnavailableCard);
         return;
     }
-    // THE LOOP WINDOW IS THE ACTIVE DOMAIN'S TRIM — Viewport::trim_range, the
-    // navigation range, the one owner of the window the car loops. Clamped
+    // THE LOOP WINDOW IS THE NAVIGATION RANGE — Viewport::trim_range, the
+    // one owner of the window the car loops: the trim in target view, THE
+    // WHOLE PIECE IN SOURCE VIEW (the trim being target view's,
+    // trim_stands_in_view, architect 2026-12-03). Clamped
     // into the bound buffer's own domain as a belt: in source view the buffer
     // is the song and the clamp is an identity; in target view the buffer IS
     // the trim window (the preview covers it and nothing else), so the mapped
