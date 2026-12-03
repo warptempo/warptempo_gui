@@ -53,7 +53,7 @@ Stock's side of each line is what the coders and reviewers read at the source (M
 
 | What | Ours | Stock's | Why | Owner |
 |---|---|---|---|---|
-| The marker's editor | A row of ours pinned above the keyboard: the field, Step Down, Step Up, Toggle Inherit, Complete, Cancel | No stock shape for a field with its own keys above the keyboard | The canvas must stay in view and unrelaid | `EditorSurface` |
+| The marker's editor | A row of ours pinned above the keyboard: the field, Step Down, Step Up, Toggle Inherit, Complete, Cancel; it rides the keyboard's slide by the platform's insets animation callback, the platform's own road for a view that moves with the keyboard | No stock shape for a field with its own keys above the keyboard | The canvas must stay in view and unrelaid | `EditorSurface` |
 | A refused edit in a marker's row | The field stays as typed and a timed notice says why | The text field's own error line under it, in the error color (`TextInputLayout.setError`) | The row above the keyboard has no room for a line under its field; the one-field dialogs carry the line (architect 2026-12-01: "we follow the spec unless there's a reason to discuss it") | `EditorSurface`, the editor door of `on_ui_command` |
 
 ## The canvas beside stock
