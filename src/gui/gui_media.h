@@ -20,12 +20,13 @@
 // render_player.h — the vocabulary described in the rest of this paragraph),
 // and with it closed every command is the PROJECT TRANSPORT'S
 // (GuiCarTransport::on_media_command, car_transport.h — play/pause looping the
-// trim from its begin, Previous and Next seeking a live play three seconds
-// back and forward and undoing and redoing at rest). THE CAR'S VOCABULARY IS
+// trim from its begin, Previous and Next seeking a live play
+// GuiCarTransport::kCarSeekSeconds back and forward and undoing and redoing
+// at rest). THE CAR'S VOCABULARY IS
 // THE CAR'S AND NOT THE TABLET'S KEYS: the wheel and the console carry rewind,
 // play/pause and fast-forward, the outer two arriving as Previous and Next, so
 // the one button is a TOGGLE between the item and silence and the outer two
-// are a SEEK of the same three seconds while an item sounds (architect
+// are a SEEK of the same kCarSeekSeconds while an item sounds (architect
 // 2026-11-25) and at a rest the PLAYLIST WALK, a row of the listing, with the
 // up-a-folder exit on Previous alone.
 // The table at on_media_command owns each arm's reason.

@@ -28,8 +28,9 @@ struct GuiInputHandler;
 // audio route's reopen, the arm and its measured reason at the table below),
 // and PREVIOUS AND NEXT HAVE TWO MODES (architect 2026-11-19: "when
 // audio is playing, the rewind and fast forward buttons ... should just go
-// back 3 seconds and forward 3 seconds. The undo redo thing should only work
-// if the audio is not playing"): WHILE A TRANSPORT SESSION IS LIVE THEY SEEK
+// back ... and forward ... The undo redo thing should only work if the audio
+// is not playing"; the seek's length is kCarSeekSeconds, architect
+// 2026-12-03): WHILE A TRANSPORT SESSION IS LIVE THEY SEEK
 // it kCarSeekSeconds back and forward, and AT REST THEY ARE Ctrl+Z AND
 // Ctrl+Shift+Z WHOLE (2026-09-17 — the console steps the piece's history and
 // reads the position back off its own display) AND NOTHING PLAYS AFTER THE
@@ -336,14 +337,19 @@ struct GuiCarTransport {
     // truthful while a loop plays, a running dummy at rest.
     void note_loop_wrap();
 
-    // THE SEEK'S LENGTH, IN SECONDS OF THE BOUND BUFFER AS IT SOUNDS
-    // (architect 2026-11-19: "go back 3 seconds and forward 3
-    // seconds"): turned into frames at the source rate, the rate the render
-    // body consumes the bound buffer at in either view (derive's ONE DIVISOR).
-    // THE RENDER PLAYER'S CAR SEEK READS IT TOO (architect 2026-11-25: 3 s
-    // for the main page's playback and the player's alike;
-    // GuiRenderPlayer::car_seek), so the car has one seek length.
-    static constexpr int64_t kCarSeekSeconds = 3;
+    // THE SEEK'S LENGTH, 10 SECONDS OF THE BOUND BUFFER AS IT SOUNDS
+    // (architect 2026-12-03: "I wanted to request the car seek and rewind be
+    // changed from 3 seconds to 10 seconds, all across the board. So that's
+    // in the front page as well as the render player."): turned into frames
+    // at the source rate, the rate the render body consumes the bound buffer
+    // at in either view (derive's ONE DIVISOR). THE RENDER PLAYER'S CAR SEEK
+    // READS IT TOO (architect 2026-11-25, one length for the main page's
+    // playback and the player's alike; GuiRenderPlayer::car_seek), so the car
+    // has one seek length and this is its one statement: every other site
+    // names the constant. THE PLAYER'S PREVIOUS-TRACK WINDOW
+    // (kPlayerPreviousThresholdMs, render_player.h) is another rule with its
+    // own owner and does not follow this number.
+    static constexpr int64_t kCarSeekSeconds = 10;
 
 private:
     bool admits() const;

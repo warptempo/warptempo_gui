@@ -474,16 +474,19 @@ struct GuiPlaybackLifecycle {
     // stops (Space, Home / End, a marker touch, a modal open, the S/T flip,
     // a GUI undo or redo — the restore body's own stop) or relaunches (a
     // scrub) ends it, and every GUI launch plays once as it always has. The
-    // head unit's Previous / Next SEEK a live loop three seconds back or
-    // forward (seek_live_session_by below, architect 2026-11-20) and undo /
+    // head unit's Previous / Next SEEK a live loop
+    // GuiCarTransport::kCarSeekSeconds back or forward (seek_live_session_by
+    // below, architect 2026-11-20; the length architect 2026-12-03) and undo /
     // redo only at rest (GuiCarTransport), so the console's own buttons never
     // restore over the loop: they move its cursor and leave it looping.
     void car_toggle_playback();
     // THE CONSOLE'S SEEK OVER A LIVE SESSION (architect 2026-11-20:
     // "when audio is playing, the rewind and fast forward buttons ... should
-    // ... just go back 3 seconds and forward 3 seconds"; "it wraps around on
-    // the end, but not at the beginning"): move the playing session's read
-    // position by `delta_frames` of the bound buffer — negative back,
+    // ... just go back ... and forward ..."; "it wraps around on the end, but
+    // not at the beginning"; the length is the caller's,
+    // GuiCarTransport::kCarSeekSeconds, architect 2026-12-03): move the
+    // playing session's read position by `delta_frames` of the bound buffer
+    // — negative back,
     // positive forward — and answer whether it moved. ONE CALLER,
     // GuiCarTransport::car_skip's live arm, which has dropped the A/B
     // audition and asked the play's key gates first.
@@ -494,9 +497,10 @@ struct GuiPlaybackLifecycle {
     // seats the new start (the definition owns the splice's argument).
     // THE WALLS (his words above):
     //   * A LOOP (the car's): FORWARD PAST THE WINDOW'S END WRAPS as the loop
-    //     does, the overshoot carried past the loop target (end − 1 s + 3 s
-    //     lands 2 s after the begin); BACK STOPS AT THE LOOP TARGET, the
-    //     trim's begin (no backward wrap).
+    //     does, the overshoot carried past the loop target (a step of S from
+    //     1 s before the end lands S − 1 s after the begin, on a lap longer
+    //     than that); BACK STOPS AT THE LOOP TARGET, the trim's begin (no
+    //     backward wrap).
     //   * ONCE THROUGH (Space's play, the scrub's): BACK STOPS AT THE
     //     SESSION'S LOWER WALL — the trim's begin when the session started
     //     inside the trim, else the session's own start (a source-view play

@@ -1306,7 +1306,8 @@ void GuiRenderPlayer::car_toggle() {
 
 // THE WHEEL'S REWIND. WHILE LIVE IT IS THE CAR'S SEEK BACK (architect
 // 2026-11-25: "render player in car should also do ... skip back/forth when
-// audio is playing", the step the project transport's 3 s): car_seek below.
+// audio is playing", the step the project transport's,
+// GuiCarTransport::kCarSeekSeconds): car_seek below.
 // THE CAR'S ORIGIN (the contract at the declaration): the lit row; with no
 // row lit the row the car's title names (render_player_band_row), else the
 // listing's first row; -1 for an empty listing.
@@ -1331,7 +1332,8 @@ void GuiRenderPlayer::car_step_to(int row) {
 
 // THE WHEEL'S REWIND. WHILE LIVE IT IS THE CAR'S SEEK BACK (architect
 // 2026-11-25: "render player in car should also do ... skip back/forth when
-// audio is playing", the step the project transport's 3 s): car_seek below.
+// audio is playing", the step the project transport's,
+// GuiCarTransport::kCarSeekSeconds): car_seek below.
 // AT REST THE BAND IS THE PLAYLIST: from the car's origin (car_origin_row —
 // with no row lit the row the car's title names, architect 2026-11-27) a row
 // above steps to it, and the FIRST row leaves the folder instead — the one
