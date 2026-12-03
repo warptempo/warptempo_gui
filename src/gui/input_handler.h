@@ -1439,7 +1439,7 @@ struct GuiInputHandler {
     //   cursor would be if I tapped or if I zoomed"): its own walk and its
     //   own one-value state (walk_hover_line, run inside walk_hover_face and
     //   again ahead of every frame; AppState::HoverLine), the look, the place
-    //   rule and the damage at render.h's render_hover_line. A one-U line
+    //   rule and the damage at render.h's render_hover_line. A 4-U line
     //   down the canvas alone, WITH ITS TRIANGLE IN THE RULER
     //   (the playhead head's drawing in the line's tone; architect
     //   2026-11-21: "for symmetry"), at the exact place the

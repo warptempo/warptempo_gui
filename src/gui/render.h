@@ -362,8 +362,9 @@ uint64_t palette_generation();
 // painter and hit test reads (THE EDGE RULE at well_columns below). Every
 // line in the well is ONE U, rounded at the
 // element (hairline_px, the line rule; architect 2026-11-04, the unit; one
-// U = 2 device px on the tablet at 200 %; the ruler's ticks and every
-// canvas line the same U, waveform_line_px). THE SURFACE'S ROWS ON THE
+// U = 2 device px on the tablet at 200 %; the ruler's ticks, the trim
+// bar's lines and the lead-in ring the same U; the waveform's vertical
+// lines 4 U, waveform_line_px). THE SURFACE'S ROWS ON THE
 // TABLET (200 %; main.cpp's lane table the record): the trough 0 .. 23,
 // rows 24 .. 25 its line, the ruler 26 .. 57, rows 58 .. 59 its line, the
 // marker lane 60 .. 91, rows 92 .. 93 its line, the canvas 94 to the
@@ -404,8 +405,8 @@ uint64_t palette_generation();
 // THE RULER IS COOL EDIT'S, FLIPPED (paint_ruler_row):
 // FLAT `ruler_face`, THE CANVAS'S TONE (architect 2026-11-17) directly
 // under the trough's line, on the waveform area's columns, NO LINE OF ITS
-// OWN ON ITS TOP; THE TICKS `ruler_tick`, ONE U WIDE (the canvas's line,
-// waveform_line_px, 2026-11-04), EACH CENTERED ON ITS OWN EXACT TIME'S
+// OWN ON ITS TOP; THE TICKS `ruler_tick`, ONE U WIDE (hairline_px,
+// 2026-11-04), EACH CENTERED ON ITS OWN EXACT TIME'S
 // PLACE at its exact coverage (architect 2026-11-14; the line rule,
 // waveform_line_span), STANDING ON THE
 // RULER'S FOOT, the major 2 U and the minor 1 U (4 and 2 device rows at
@@ -432,8 +433,9 @@ uint64_t palette_generation();
 // for fine tune, just ballpark") (paint_ruler_row; its painted reach the
 // cull's and the move's damage box's, cue_chip_paint_reach_px, its hit the
 // chip's hit extent); IN THE
-// CANVAS A SOLID LINE, ONE U, AT ITS FRAME'S EXACT PLACE (architect
-// 2026-11-04; the exact place architect 2026-11-14, waveform_line_span;
+// CANVAS A SOLID LINE, 4 U (waveform_line_px, architect 2026-12-03), AT
+// ITS FRAME'S EXACT PLACE (architect 2026-11-04; the exact place architect
+// 2026-11-14, waveform_line_span;
 // canvas_line, the scanner's form) in
 // THE PALETTE'S `playhead_line` (colorOnSurface), down
 // the area's whole height — ONE STATIC
@@ -481,8 +483,8 @@ uint64_t palette_generation();
 // stem and the scanner are both white, which unifies them: the non-playhead
 // stems that are related to the controls should be white, and then the
 // playhead is [colored]"): THE SCANNER — the moving playback line,
-// paint_scanner — a SOLID line one U wide over the canvas, at the predictor
-// position's exact place (Cool Edit's playback cursor is a solid line; one
+// paint_scanner — a SOLID line 4 U wide over the canvas, at the predictor
+// position's exact place (Cool Edit's playback cursor is a solid line; 4
 // U, waveform_line_px's rule; the exact place architect 2026-11-14), and
 // THE ZOOM ANCHOR'S STEM
 // (render_strip_anchor_stem), the same solid line at the pivot's exact
@@ -522,7 +524,8 @@ uint64_t palette_generation();
 // render.cpp,
 // the one painter of every label look on the face; and THE STEM, ON EVERY
 // SELECTED MARKER, ENABLED OR DISABLED (architect 2026-11-11)
-// — a SOLID ONE-U LINE in the `cue_outline`, centered on
+// — a SOLID 4-U LINE in the `cue_outline` (waveform_line_px, architect
+// 2026-12-03), centered on
 // the marker's frame at its exact place (architect 2026-11-14, the
 // line rule at waveform_line_span),
 // FROM THE CHIP'S APEX ROW (the
@@ -606,7 +609,7 @@ uint64_t palette_generation();
 //             the playhead on it or not (architect 2026-11-05);
 //   SELECTED  a member of the selection set, enabled or disabled: its own
 //             chip as at rest (the `cue_fill` fill, or the disabled grey), and A SOLID
-//             ONE-U `cue_outline` STEM at its exact place, under the
+//             4-U `cue_outline` STEM at its exact place, under the
 //             chip's apex, FROM THE CHIP'S APEX
 //             ROW (the lane's last) THROUGH THE LINE UNDER THE LANE
 //             TO THE CANVAS'S LAST ROW (2026-11-04: no gap under
@@ -614,7 +617,7 @@ uint64_t palette_generation();
 //             2026-11-05; MarkerStem, paint_marker_stems — THE RESOLVER
 //             NEVER SEES THE PLAYHEAD). THE STEM STANDS IN THE PLAYHEAD'S
 //             LINE'S PLACE (the paint order playhead, stems, scanner): both
-//             are one U on one exact place, so the line under the stem is
+//             are 4 U on one exact place, so the line under the stem is
 //             not drawn (paint_playheads' THE COINCIDENT LINES, architect
 //             2026-11-14); while the playhead rests on a selected marker
 //             the dark stem is what shows and the ruler's head marks the
@@ -869,7 +872,8 @@ inline GuiFont gui_font(GuiFace face) {
 // "Material's default scale"): ONE U = ONE dp (one device px at 100 %; 2
 // device px on the tablet, whose density is 2.0). A Material number in dp
 // is a number of U as it stands. EVERY AUTHORED LENGTH IS A
-// WHOLE U (an integer), and a line is one U (hairline_px below). A FACE'S
+// WHOLE U (an integer); a hairline is one U (hairline_px below) and the
+// waveform's vertical lines 4 U (waveform_line_px below). A FACE'S
 // EM IS NO LENGTH: it is its source's exact number, never rounded, and of
 // the text's geometry only the line's box is whole U (gui_font.h's head,
 // architect 2026-11-26). NO EXCEPTION AMONG THE LENGTHS: the gesture
@@ -954,14 +958,15 @@ constexpr int kMinWindowHeightPx = 480;
 // every length through scaled_px, rounded at the element (a face's em is
 // its source's exact number and no length, gui_font.h's head, architect
 // 2026-11-26); on the tablet one U is 2 device px.
-// THE LINE RULE (architect 2026-11-04, the unit): THE LINE IS ONE U,
+// THE LINE RULE (architect 2026-11-04, the unit): THE HAIRLINE IS ONE U,
 // ROUNDED AT THE ELEMENT, FLOORED AT ONE DEVICE PX — 2 on the tablet at
-// 200 %, 1 at 100 % — the chokepoint beside scaled_px for every LINE the
-// canvas column draws: THE WELL'S LINES (the lines under the trough, the
-// ruler and the marker lane; THE WELL'S EDGES
-// below) AND EVERY LINE ON THE CANVAS, waveform_line_px below being this
-// one (the stems, the cursor, the scanner, the anchor, the lead-in ring,
-// the ruler's ticks; the plate draws no line).
+// 200 %, 1 at 100 % — the chokepoint beside scaled_px for every one-U LINE
+// the canvas column draws: THE WELL'S LINES (the lines under the trough,
+// the ruler and the marker lane; THE WELL'S EDGES below), the trim bar's
+// three lines, the ruler's ticks and the lead-in ring's four sides. THE
+// WAVEFORM'S VERTICAL LINES — the playhead's line, the scanner, the hover
+// line, the zoom anchor's stem and a selected marker's stem — are FOUR U,
+// waveform_line_px below (architect 2026-12-03). The plate draws no line.
 // Everything else keeps scaled_px, AREAS:
 // the lanes' heights, the flags' triangles and the cue boxes.
 // A LINE PLACED BY TIME IS CENTERED ON ITS EXACT PLACE at each pixel's
@@ -1014,7 +1019,7 @@ inline int hairline_px() { return scaled_px(1.0, 1); }
 // overshadow all the other blue lines - the playhead"). THE TROUGH 12 U,
 // kTrimTroughU (24 device rows on the tablet at 200 %, 12 at 100 %, floor
 // 1), is the lane's ground and holds the three, each ONE U thick
-// (waveform_line_px, the stems' own; render_trim_flags draws them):
+// (hairline_px, the line rule's; render_trim_flags draws them):
 //   THE HORIZONTAL LINE, its rows centered on the trough's — on the tablet
 //     the surface's rows 11 .. 12, 11 device rows of trough clear above and
 //     below — from the begin cap's outer edge through the end cap's outer
@@ -1061,8 +1066,8 @@ inline GuiRect trim_trough_rect(const GuiRect& trim_lane, int lane_x,
                    std::min(trim_trough_h_px(), trim_lane.h)};
 }
 // THE RULER'S TICKS (architect 2026-11-01; the major 2026-11-03; the width
-// one U, the unit, 2026-11-04): ONE CANVAS LINE
-// WIDE — waveform_line_px, the line rule's U, 2 device px on the tablet at
+// one U, the unit, 2026-11-04): ONE U
+// WIDE — hairline_px, the line rule's, 2 device px on the tablet at
 // 200 %, 1 at 100 % — CENTERED ON THE TICK'S OWN EXACT TIME'S PLACE
 // (architect 2026-11-14; waveform_line_span's rule, RulerComb's
 // tick_frames), THE MAJOR 2 U (architect 2026-11-19: "You can make the major 2W. Or you could just have it sit underneath the
@@ -1330,23 +1335,30 @@ WellColumns well_columns(const AppState& a);
 // painted reach cue_chip_paint_reach_px left of its column, 9 device px on
 // the tablet at 200 %), so a marker just past the last
 // column shows the left half of its chip there, and of its stem the part
-// of the one-U line that still lies inside the columns (the stem stash's
+// of the 4-U line that still lies inside the columns (the stem stash's
 // gate is the line's own span, stem_meets_waveform, render.cpp).
 // THE WAVEFORM AREA CARRIES NO BORDER: the canvas has none (THE WAVEFORM
 // block's canvas paragraph), the rows and columns of ground stand outside
 // the area.
-// THE WAVEFORM'S LINE WIDTH — ONE U, THE LINE RULE'S (architect 2026-11-04,
-// the unit: lines scale, as measured on his 100 % / 125 % shots):
-// hairline_px itself, 2 device px on the tablet at 200 %, 1 at 100 %.
-// EVERY LINE PAINTED ON THE CANVAS is this width: THE READERS — the one
-// inventory of the class, each SOLID AND AT ITS EXACT PLACE, EACH PIXEL AT
-// ITS EXACT COVERAGE (architect 2026-11-14: "the anti-aliasing I would like
-// to commit to that as well, the full anti-aliasing") — the scanner and the
-// resting cursor
-// (render_playhead), the selection stems (paint_marker_stems), the
-// zoom anchor's stem (render_strip_anchor_stem), the phase-reset lead-in
-// ring's four sides (paint_phase_reset_overlay_ring) — and, off the
-// canvas, THE RULER'S TICKS (paint_ruler_row, the same line on the ruler's foot). THE
+// THE WAVEFORM'S LINE WIDTH — FOUR U (architect 2026-12-03, on the
+// full-page mocks: "all the lines should be 4dp"; "more and more I see the
+// 2DP as not being very material ... they tend to go chunky"; of a marker's
+// stem, "I think 4DP"): kWaveformLineU, rounded at the element through
+// scaled_px, 8 device px on the tablet at 200 %, 4 at 100 %. A BORROWING
+// FROM MATERIAL: the slider's handle, 4 dp wide (the Sliders specs' tokens,
+// "Slider handle width 4dp", read in the spec's pages in hand). THE READERS
+// — the one inventory of the class, each SOLID AND AT ITS EXACT PLACE, EACH
+// PIXEL AT ITS EXACT COVERAGE (architect 2026-11-14: "the anti-aliasing I
+// would like to commit to that as well, the full anti-aliasing"), each in
+// its own tone — the scanner and the resting cursor (render_playhead), the
+// waveform's hover line (render_hover_line), the zoom anchor's stem
+// (render_strip_anchor_stem) and the selection stems, both their halves
+// (paint_marker_stems on the canvas, paint_marker_stem_heads in the
+// lanes). THE ONE-U LINES ARE hairline_px's (the line rule above): the
+// lead-in ring's four sides (paint_phase_reset_overlay_ring) and, off the
+// canvas, THE RULER'S TICKS (paint_ruler_row, the same line rule on the
+// ruler's foot) and the trim bar's three lines (render_trim_flags), each
+// passing its width explicitly. THE
 // LINE RULE'S ONE STATEMENT (architect 2026-11-06, "I like your
 // suggestion"): A FRAME IS A PIXEL BOUNDARY, NOT
 // A PIXEL — device column c of the waveform area spans the lattice points
@@ -1358,19 +1370,19 @@ WellColumns well_columns(const AppState& a);
 // AND A VERTICAL LINE OF WIDTH t IS CENTERED ON ITS FRAME'S EXACT PLACE,
 // the real interval [x − t / 2, x + t / 2] (architect 2026-11-14;
 // waveform_line_span below, the one owner, its emptiness the gate): a
-// frame on a whole place at
-// the tablet's t = 2 takes the
-// column left of the boundary and the frame's own, each whole. Nothing
-// moves in the lattice, the camera, the landings or the
-// plate: the line's paint alone.
+// frame on a whole place at the tablet's t = 8 takes the four columns left
+// of the boundary and the four right of it, each whole. Nothing moves in
+// the lattice, the camera, the landings or the plate: the line's paint
+// alone.
 // THE CUE'S CHIP AND THE PLAYHEAD'S HEAD STAND ON THE SAME EXACT PLACE,
 // their apex on the line's center (architect 2026-11-14: "Agree on both.";
 // the chip's block at cue_chip_h_px). THE PLATE DRAWS NO LINE (its bars
-// are filled shapes, lit or dark), so every line on the canvas is one U.
+// are filled shapes, lit or dark).
 // EVERYTHING ELSE OFF THE
 // CANVAS keeps its areas scaled (scaled_px).
+inline constexpr double kWaveformLineU = 4.0;
 inline int waveform_line_px() {
-    return hairline_px();
+    return scaled_px(kWaveformLineU, 1);
 }
 // THE WAVEFORM PLATE'S ANTIALIASING GRID AND GROW (architect 2026-10-30, on
 // his glass against Ableton; the grow's key 2026-10-31; the rule is
@@ -1393,8 +1405,8 @@ inline int waveform_line_px() {
 // THE CANVAS NOT SCALED WITH THE DENSITY (its bars are counted in device px —
 // one at the working zoom, 1 .. 2 across a level, architect 2026-11-14,
 // THE PLATE'S BARS — and its quarter-row tips are device px; the canvas's
-// lines are one U, waveform_line_px), so the waveform needs one key
-// of its own and the grow is the appropriate one, kept for good because a
+// lines are whole U, waveform_line_px and hairline_px), so the waveform
+// needs one key of its own and the grow is the appropriate one, kept for good because a
 // replacement panel may not come at this density: the grow is the device-px
 // number whose right value depends most on the panel's density. THE DEFAULT
 // IS 1.0 — kWaveformGrowDefaultQuarters = 4 subcells, the construction
@@ -1432,7 +1444,8 @@ static_assert(kWaveformSubcells % 4 == 0,
 // "the anti-aliasing I would like to commit to that as well, the
 // full anti-aliasing"; "I would expect snapping nothing to integers and
 // leaving them rounding to yield decent results"): a vertical line of width
-// `t` (the canvas's line, one U, waveform_line_px) whose frame stands at
+// `t` (a waveform line's 4 U, waveform_line_px, or a one-U line's
+// hairline_px, the ring's side and the ruler's tick) whose frame stands at
 // the exact place `x` (displayed_x_at, warp_frame_map_view.h: device px
 // from the strip's left edge, the frame a pixel BOUNDARY) is THE REAL
 // INTERVAL [X − t / 2, X + t / 2] in window px, X = area_x + x — centered
@@ -1442,8 +1455,8 @@ static_assert(kWaveformSubcells % 4 == 0,
 // the canvas's lines through the sink's blended rect
 // (GuiCanvasSink::blended_rect, canvas_sink.h), the ruler's ticks through
 // the coverage stamp (CoverageStampPass, cool_edit_paint.h). NOTHING IS
-// SNAPPED: a whole x at an even t (the tablet's 2) covers the column left
-// of the frame and the frame's own, each whole; AT AN ODD t a whole x
+// SNAPPED: a whole x at an even t (the tablet's 8 and 2) covers t / 2
+// columns either side of the frame's boundary, each whole; AT AN ODD t a whole x
 // covers its two end columns half each, the line centered on the frame's
 // boundary — the rule's own consequence at a density the tablet does not
 // have.
@@ -1465,10 +1478,12 @@ static_assert(kWaveformSubcells % 4 == 0,
 // selection stems' two halves (GuiPaintHandler::standing_stem_spans) and
 // their producers' stash (stem_meets_waveform, render.cpp), the lead-in
 // ring's left side (paint_phase_reset_overlay_ring) and the ruler's ticks
-// (paint_ruler_row). CULLS STAY CULLS, on whole columns, and each is wider
-// than the line it could cut (the flag iterator's, render_playhead's: the
-// chip's reach, more than a U past the column a place lies within half a px
-// of).
+// (paint_ruler_row), the last two passing the one-U width. CULLS STAY
+// CULLS, on whole columns, and each is wider than the line it could cut
+// (the flag iterator's, render_playhead's: the chip's reach, H + 1 device
+// px each side with H = scaled_px(4 U), the 4-U line's own rounded width,
+// where the line reaches t / 2 past a place within half a px of the
+// column).
 struct WaveformLineSpan {
     double x0 = 0.0;
     double x1 = 0.0;
@@ -2304,7 +2319,8 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // THE ANTIALIASING (2026-10-30) IS exact coverage of
 // one grown shape, computed on the GPU from the column bounds — the plate's
 // own road; the lines of the canvas (the stem,
-// the playhead, the scanner, the anchor: one U, waveform_line_px) take
+// the playhead, the scanner, the hover line, the anchor: 4 U,
+// waveform_line_px; the lead-in ring: one U, hairline_px) take
 // their exact coverage at their exact places by a rule of their own
 // (architect 2026-11-14; the line rule at waveform_line_px) —
 // the full-ink core keeps every column its own height.
@@ -2876,7 +2892,7 @@ struct GuiPlateColumns {
 //
 // THE RESTING CURSOR IS ONE STATIC TONE (architect 2026-11-04: a fading line
 // measured ~46 % app / ~53 % SurfaceFlinger at 90 presents a second, the
-// present itself the cost — "seems like it's unavoidable"): a solid one-U line, opaque
+// present itself the cost — "seems like it's unavoidable"): a solid 4-U line, opaque
 // on every pixel it covers whole,
 // in the palette's `playhead_line` (colorOnSurface; its line of
 // canvas_tones_from_scheme, gui_theme.h), over the waveform's hover line,
@@ -2948,7 +2964,7 @@ void render_playhead(GuiCanvasSink& sink,
 //     Material's emphasis ladder, ITS TRIANGLE THE SAME TONE ("same color as
 //     the hover stem"). The roles are canvas_tones_from_scheme's
 //     (gui_theme.h).
-//   ITS FORM: the playhead's line's — a one-U line (waveform_line_px)
+//   ITS FORM: the playhead's line's — a 4-U line (waveform_line_px)
 //     centered on its exact place `x` (device px from area.x), drawn wherever
 //     any of its real interval lies inside the strip and cut at both edges
 //     (waveform_line_span), at exact coverage, down THE CANVAS'S WHOLE
@@ -3452,13 +3468,13 @@ struct FlagLaneRects {
 // GuiPaintHandler::stem_stands_at).
 // The painters publish one for EVERY SELECTED LIVE CUE AND DIFF
 // FLAG, ENABLED OR DISABLED (architect 2026-11-11), they walk
-// WHOSE LINE REACHES THE WAVEFORM'S COLUMNS — any of the one-U line's real
+// WHOSE LINE REACHES THE WAVEFORM'S COLUMNS — any of the 4-U line's real
 // interval inside them (architect 2026-11-15, the no-grid arc; the gate is
 // the line's own span, waveform_line_span below, never a column) —
 // (resolve_flag_face's `stem`; an `h` item is one cue), and THE STEM PAINTER
 // (GuiPaintHandler::standing_stem_spans, the one geometry both halves of
 // the stem read) paints THE SELECTION STEM — a
-// solid one-U `cue_outline` line down
+// solid 4-U `cue_outline` line down
 // the canvas's whole height — on every entry (architect 2026-11-05), so the
 // stem and its chip can never disagree about a place. The flag PAINTERS
 // are the only producers — the two live columns', and the `h` view's diff

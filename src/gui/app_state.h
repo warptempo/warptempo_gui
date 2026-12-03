@@ -4677,7 +4677,7 @@ struct AppState {
     // THE STEM IS THE SELECTION'S, THE PLAYHEAD THE FOCUS'S (architect
     // 2026-11-05: "only 1 playhead onscreen ever"): every selected
     // marker, enabled or disabled (architect 2026-11-11), wears
-    // a solid one-U `cue_outline` stem down the canvas over the playhead's
+    // a solid 4-U `cue_outline` stem down the canvas over the playhead's
     // line (GuiPaintHandler::paint_marker_stems, off the marker painter's
     // stash); an unselected one never, the playhead on it or not. The focused member has no paint of its own: a
     // landing puts the playhead on its frame (render.h's THE STATES).
@@ -5030,7 +5030,7 @@ struct AppState {
     // carries one entry per SELECTED cue, enabled or disabled (2026-11-11),
     // which on the two LIVE columns means every selected marker whose stem's
     // line reaches the waveform's columns [0, w) (the producers' gate,
-    // stem_meets_waveform in render.cpp: any of the one-U line inside them;
+    // stem_meets_waveform in render.cpp: any of the 4-U line inside them;
     // a flag hanging into view from further past either edge publishes no
     // entry) — an unselected marker has no stem, expressed as an
     // absent entry (MarkerStem, render.h) — and in the history mode every selected

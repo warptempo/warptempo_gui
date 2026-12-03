@@ -945,14 +945,16 @@ bool rects_intersect(GuiRect a, GuiRect b) {
 // columns it can touch are [col − H − 1, col + H + 1), H the chip's height
 // (cue_chip_paint_reach_px, render.h: 9 each side, 18 device px on the
 // tablet at 200 %, 5 each side at 100 %) — its rows the envelope's, below —
-// which also holds the one-U line of
-// the cursor at its exact place: the line's x lies within half a px of
-// `col`, so the cells its real interval [x − t / 2, x + t / 2] touches lie
-// in [col − t / 2 − 1, col + t / 2 + 1), t waveform_line_px — two columns
-// either side of the column's left edge on the tablet, and inside the box
-// at every scale (H is the chip's rows, 4 U, cue_chip_h_px, and t one U,
-// so the box reaches 4 t + 1 columns or more each side) — so a move
-// repaints every column the head and the line stood on.
+// which also holds the 4-U line of
+// the cursor at its exact place (architect 2026-12-03): the line's x lies
+// within half a px of `col`, so the cells its real interval
+// [x − t / 2, x + t / 2] touches lie in [col − ceil(t / 2) − 1,
+// col + ceil(t / 2) + 1), t waveform_line_px — [col − 5, col + 5) on the
+// tablet (t = 8), inside the box's [col − 9, col + 9) — and inside the box
+// at every scale: H is the chip's rows, cue_chip_h_px, the ceiling of
+// scaled_px(4 U), and t is scaled_px(4 U) itself, so H = t >= ceil(t / 2)
+// and the box's H + 1 holds the line's ceil(t / 2) + 1 each side — so a
+// move repaints every column the head and the line stood on.
 // `col` is the waveform's own column (offset from area.x, as every
 // playhead pixel is) — THE PAINTED COLUMN, playhead_pixel_x's on the plate
 // basis, the same number render_playhead
@@ -1005,8 +1007,8 @@ GuiRect playhead_invalidate_rect(const GuiRect& area,
 // no more: the record's cells are the floor of the span's left edge through
 // the ceil of its right (GuiCanvasSink::blended_rect), the hull's own, and
 // render_playhead's cull, on the whole column, drops only a line whose span
-// is empty (its reach is wider than the line: the chip's, more than half a
-// U and half a px). The list's clip (the waveform's painted rect,
+// is empty (its reach is wider than the line: the chip's, H + 1 with H the
+// line's own rounded width, more than its half width and half a px). The list's clip (the waveform's painted rect,
 // waveform_paint_area) only cuts the line shorter. THE SPAN'S EMPTINESS IS THE RECT'S: a
 // line with no part inside the strip — the scanner off screen — is an
 // empty rect (w 0), and so is an area with no rows.
@@ -1015,7 +1017,7 @@ GuiRect playhead_invalidate_rect(const GuiRect& area,
 // when they touch and invalidates what comes out — REAL DAMAGE, for the two
 // per-frame scanner sites and the launch's and the stop's edges
 // (Viewport::invalidate_standing_scanner, architect 2026-11-16), and
-// for THE WAVEFORM'S HOVER LINE, the same one-U line over the same rows
+// for THE WAVEFORM'S HOVER LINE, the same 4-U line over the same rows
 // (Viewport::invalidate_hover_line, architect 2026-11-21: this
 // rect its one owner too);
 // the tick's offscreen fallback in this file reads only the WIDTH, as an

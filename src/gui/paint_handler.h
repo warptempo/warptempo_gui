@@ -1095,7 +1095,7 @@ private:
     void paint_trim(cairo_t* cr, const GuiRect& area, const GuiRect& top_strip,
                     bool content);
     // THE SELECTION STEM (architect 2026-11-05) — the per-frame waveform
-    // overlay: on every published entry, a SOLID ONE-U `cue_outline` line
+    // overlay: on every published entry, a SOLID 4-U `cue_outline` line
     // down the canvas's whole height at the entry's exact place (render.h's
     // marker-lane paragraph; the `h` view's cues alike, each at its own
     // place). The painter publishes
@@ -1124,7 +1124,7 @@ private:
     void paint_marker_stem_heads(cairo_t* cr);
     // THE ONE GEOMETRY both stem painters read (architect 2026-11-14): one
     // real span of window columns per DISTINCT EXACT PLACE among the
-    // stash's entries — the one-U line centered on that place, drawn where
+    // stash's entries — the 4-U line centered on that place, drawn where
     // any of it is inside `area`'s columns and cut to them
     // (waveform_line_span, render.h; the rule at paint_marker_stems), two
     // entries on one exact x
@@ -1146,7 +1146,7 @@ private:
     GuiRect marker_stem_damage_rect(const GuiRect& area, double x) const;
 
     // THE RESTING CURSOR's canvas line (its head is paint_ruler_row's;
-    // nothing over the trim bar, architect 2026-10-09): a solid one-U
+    // nothing over the trim bar, architect 2026-10-09): a solid 4-U
     // line at the cursor's exact place in the palette's static
     // `playhead_line` (render_playhead's paragraph, 2026-11-12) — before
     // the selection stems, and not drawn where one

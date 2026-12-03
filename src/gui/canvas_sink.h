@@ -25,8 +25,8 @@
 // on_redraw's paint-order block). The ground is a solid authored color on
 // whole device pixels, the plate is the
 // antialiased waveform (architect 2026-10-30, render_waveform_columns'
-// head), EVERY LINE STANDS AT ITS EXACT PLACE, one U wide
-// (waveform_line_px; architect
+// head), EVERY LINE STANDS AT ITS EXACT PLACE, the vertical lines 4 U
+// wide (waveform_line_px) and the lead-in ring's sides one U (architect
 // 2026-11-14: "the anti-aliasing I would like to commit to that as
 // well, the full anti-aliasing") — the verticals on their frames' exact
 // places (displayed_x_at, warp_frame_map_view.h, which lists them), no

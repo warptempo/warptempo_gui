@@ -698,7 +698,9 @@ void render_playhead(GuiCanvasSink& sink,
     // (cue_chip_paint_reach_px, render.h), stated in the same columns the
     // playhead's damage box takes (playhead_invalidate_rect, main.cpp) — wider than
     // the line by construction (the reach is the chip's height and one, the
-    // line reaches half a U from a place within half a px of the column),
+    // line reaches t / 2 from a place within half a px of the column, t the
+    // 4-U line's scaled_px(4 U) and the chip's height the same rounded
+    // length),
     // so it never drops a line whose real interval reaches the area — which
     // the scanner's damage stands on: its rect is the hull of the span below
     // (scanner_invalidate_rect, main.cpp), every pixel this function can
@@ -1002,7 +1004,7 @@ void render_trim_flags(cairo_t* cr,
 
     // THE THREE LINES (render.h's THE TRIM BAR IS THREE LINES and THE TRIM
     // BAR'S CAPS AND GRABS; architect 2026-12-01), one U thick each
-    // (waveform_line_px, the stems' own): THE CAPS kTrimCapU tall and THE
+    // (hairline_px, the line rule's): THE CAPS kTrimCapU tall and THE
     // HORIZONTAL LINE, their rows centered on the trough's, real edges (half
     // the difference of two whole heights: whole on the tablet, where both
     // differences are even); each cap centered on its bound's exact place,
@@ -1026,7 +1028,7 @@ void render_trim_flags(cairo_t* cr,
     // thought we agreed no dots on the trim bar").
     const double trough_y = static_cast<double>(trough_r.y);
     const double trough_h = static_cast<double>(trough_r.h);
-    const double t = std::min(static_cast<double>(waveform_line_px()),
+    const double t = std::min(static_cast<double>(hairline_px()),
                               trough_h);
     const double half = t / 2.0;
     const double cap_h =
@@ -1109,7 +1111,7 @@ bool clip_hit_rect_to_waveform_columns(FlagHitRect& r, int x0, int w) {
 // THE STEM STASH'S GATE IS THE LINE'S OWN (architect 2026-11-15, the no-grid
 // rule: "Only things that are basically impossible to move, like the damages
 // and the culls, should stay integer"): a selected marker publishes its
-// stem entry whenever ANY of the stem's real interval — the one-U line centered on the marker's
+// stem entry whenever ANY of the stem's real interval — the 4-U line centered on the marker's
 // exact place `x`, device px from the waveform's first column — lies inside
 // the waveform's columns [0, w): the very span the stem painter draws
 // (waveform_line_span, render.h, its emptiness the gate), so a stem slides
@@ -1183,7 +1185,7 @@ void iterate_visible_flags_impl(
     // its triangle's left part ALONE on the last columns — every caller clips
     // its paint and its hit rect to [0, w), so nothing paints past w. Its
     // STEM is
-    // published where any of the one-U line reaches the columns
+    // published where any of the 4-U line reaches the columns
     // (stem_meets_waveform), and source_frame_off_right_edge
     // (warp_frame_map_view.h) still refuses AUTHORING there — a triangle's
     // half is not the marker's column. The column is displayed_column_at's —
@@ -1193,11 +1195,13 @@ void iterate_visible_flags_impl(
     // the triangle's reach so it never drops a marker the column test would
     // admit.
     // THE CULLS ARE WIDER THAN EVERYTHING THE GATES ADMIT: a stem's line
-    // reaches half a U from its place and its place lies within half a px of
-    // the column, so a line that touches the columns has its column within
-    // U / 2 + 1 of them — inside the chip's reach on the right (H + 1, H the
-    // chip's rows, 4 U) and inside the label's width bound on
-    // the left — and no cull here drops a stem the gate would draw.
+    // reaches t / 2 from its place (t = waveform_line_px, scaled_px(4 U))
+    // and its place lies within half a px of the column, so a line that
+    // touches the columns has its column within t / 2 + 1 of them — inside
+    // the chip's reach on the right (H + 1, H the chip's rows, scaled_px(4
+    // U), so H = t at every density) and inside the label's width bound on
+    // the left (never under the label's lead, 9 U) — and no cull here drops
+    // a stem the gate would draw.
     const int reach = cue_chip_paint_reach_px();
     const double cull_lo = static_cast<double>(viewport_start_sample) -
                            cull_width_px * samples_per_pixel;
@@ -1430,7 +1434,7 @@ struct FlagFace {
 // prefer the smaller version without the outline"). EVERY
 // SELECTED CUE, ENABLED OR DISABLED, ADDS THE STEM (architect
 // 2026-11-11: "disabled markers also get the dark stem, same as
-// enabled ones") — a solid one-U `cue_outline` line (the accent) from the chip's apex
+// enabled ones") — a solid 4-U `cue_outline` line (the accent) from the chip's apex
 // row down the canvas's whole height at the cue's exact place, in the
 // playhead's line's place where the two coincide (paint_marker_stems), the
 // playhead on it or not; no

@@ -53,7 +53,8 @@
 // ~12:40: the label follows the rows; 2026-11-19: "the text should
 // move left to make sure that the margin remains the same" — 8 + 10 = 18
 // device px on the tablet). Every line down the canvas is
-// solid, one U (2026-11-04). THE WELL'S
+// solid (2026-11-04), 4 U (render.h's waveform_line_px, architect
+// 2026-12-03), the lead-in ring's sides one U. THE WELL'S
 // ROWS are render.h's (the well's lanes block): skin lengths, hairlines and
 // the faces' own metrics, each its own rounded part.
 

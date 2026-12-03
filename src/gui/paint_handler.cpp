@@ -501,8 +501,8 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     const double  end_ms = comb.end_ms();
 
     // THE TICKS STAND ON THE RULER'S FOOT (the flipped ruler; render.h's
-    // ruler block): each ONE CANVAS LINE wide (waveform_line_px, one U,
-    // 2026-11-04, the unit), centered on its time's exact place (the line
+    // ruler block): each ONE U wide (hairline_px, 2026-11-04, the unit),
+    // centered on its time's exact place (the line
     // rule at its exact place, render.h's waveform_line_span), in
     // `ruler_tick`, rising the major's 2 U or the minor's 1 U (4 and 2 device
     // rows on the tablet; scaled_px) from the foot into the ruler's bottom
@@ -546,8 +546,8 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // the label's width is the system's face's at the system's font scale,
     // which only a scale far past stock brings near a step),
     // so one step each side is all there is.
-    // THE TICK'S WIDTH IS THE CANVAS'S LINE, ONE U (hairline_px, the line
-    // rule; architect 2026-11-04, the unit), CENTERED ON ITS TIME'S EXACT
+    // THE TICK'S WIDTH IS ONE U (hairline_px, the line rule; architect
+    // 2026-11-04, the unit), CENTERED ON ITS TIME'S EXACT
     // PLACE (architect 2026-11-14; waveform_line_span).
     const int t = hairline_px();
     // ONE MAJOR'S LABEL at its major's exact place `mark_x` (device px
@@ -1227,7 +1227,7 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
     // whenever any of it lies inside the area's columns [0, area.w), cut at
     // the edges, even where the reset's own place is off-screen left (the
     // tail can be visible while the left side is not).
-    const double half_t = static_cast<double>(waveform_line_px()) / 2.0;
+    const double half_t = static_cast<double>(hairline_px()) / 2.0;
     if (!(right_x > 0.0) ||
         !(left_x - half_t < static_cast<double>(area.w)))
         return out;
@@ -1254,7 +1254,7 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
 // reset's own exact place and XR the grain end's CUT TO THE AREA'S RIGHT
 // EDGE, both in window px (the band's left_x and right_x off the area's x):
 //   THE LEFT SIDE the line centered on the reset's frame, [XL − t / 2,
-//     XL + t / 2] (waveform_line_px, one U), drawn wherever any of it is
+//     XL + t / 2] (hairline_px, one U), drawn wherever any of it is
 //     inside the area and cut to the area's columns (waveform_line_span,
 //     the line's one edge rule), so a reset off the area's left edge by
 //     half a U or more paints no left side; THE RIGHT SIDE
@@ -1268,8 +1268,10 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
 // THE LEFT SIDE YIELDS TO ITS RESET'S SELECTION STEM (THE COINCIDENT LINES,
 // paint_playheads' paragraph the rule; stem_stands_at): where a published
 // stem stands on the reset's exact x the stem — a later record of the same
-// width and color over the same rows — is the left side, and this one is
-// not drawn, so no cell of the two is blended twice; the runs' ends under
+// color, 4 U wide over the canvas's whole rows, so it covers this one-U
+// side whole (its span holds the side's, both cut to the same columns) —
+// is the left side, and this one is not drawn, so no cell of the two is
+// blended twice; the runs' ends under
 // that stem, on the canvas's first and last t rows, are. ON A BAND UNDER
 // 1.5 t WIDE the right side reaches back over the left side's interval and
 // the cells both cover are blended twice too — one color, a fringe a
@@ -1305,7 +1307,7 @@ void GuiPaintHandler::paint_phase_reset_overlay_ring(
     note_ring_drawn(phase_reset_ring_sides(band, area));
     if (!band.valid) return;
 
-    const int      t    = waveform_line_px();
+    const int      t    = hairline_px();
     const GuiColor ink  = palette().cue_outline;
     const double   ax0  = static_cast<double>(area.x);
     const double   ax1  = static_cast<double>(area.x + area.w);
@@ -1347,7 +1349,7 @@ GuiPhaseResetRingSides GuiPaintHandler::phase_reset_ring_sides(
     const PhaseResetOverlayBand& band, const GuiRect& area) {
     GuiPhaseResetRingSides out;
     if (!band.valid) return out;
-    const int    t   = waveform_line_px();
+    const int    t   = hairline_px();
     const double ax0 = static_cast<double>(area.x);
     const double ax1 = static_cast<double>(area.x + area.w);
     const double xl  = ax0 + band.left_x;
@@ -1585,7 +1587,8 @@ void GuiPaintHandler::paint_trim(cairo_t* cr, const GuiRect& area,
 // the declaration): on EVERY published entry — every
 // selected cue, enabled or disabled (2026-11-11), whose line reaches the
 // waveform's columns (MarkerStem, render.h) — a
-// SOLID ONE-U line in the `cue_outline` from the chip's apex row down the
+// SOLID 4-U line in the `cue_outline` (waveform_line_px, architect
+// 2026-12-03) from the chip's apex row down the
 // canvas's whole height (the head segment, below), AT ITS EXACT PLACE (architect 2026-11-14: the entry's
 // x, drawn wherever any of the line is inside the area and cut at its
 // edges, waveform_line_span), the playhead on it or not.
@@ -1600,7 +1603,7 @@ void GuiPaintHandler::paint_trim(cairo_t* cr, const GuiRect& area,
 // its own chip (MarkerStem, render.h).
 //
 // Z-ORDER (architect 2026-11-04): THE STEM STANDS IN THE PLAYHEAD'S LINE'S
-// PLACE, which precedes this pass: both are one U on one place, so while
+// PLACE, which precedes this pass: both are 4 U on one place, so while
 // the playhead rests on a
 // selected marker the dark stem is what shows and the ruler's head marks
 // the playhead — the line under it is not drawn at all (THE COINCIDENT
@@ -1644,7 +1647,8 @@ void GuiPaintHandler::paint_trim(cairo_t* cr, const GuiRect& area,
 // the marker-driven content (its tail's list). THE COINCIDENT LINES RIDE
 // THE SAME RECT: a line that yields to a stem on its own exact place — the
 // playhead's, the lead-in ring's left side — spans the stem's own columns
-// on rows the stem's rect holds, so the stem's arrival or leaving repaints
+// or fewer (the playhead's line is as wide, the ring's side narrower) on
+// rows the stem's rect holds, so the stem's arrival or leaving repaints
 // the line it hides or uncovers. The GL canvas's list is rebuilt whole at
 // every frame that meets the canvas paint area.
 //
@@ -1934,9 +1938,10 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 // line of the same width stands on the same exact x over the canvas's whole
 // height (THE COINCIDENT LINES, paint_playheads' paragraph the rule): the
 // playhead's line (or the selection stem it yields to there), a standing
-// selection stem, the running scanner. The lead-in ring's left side is no
-// such line — it leaves the canvas's first and last rows to its runs — so
-// the hover line under it is drawn, as lines at different rows fall.
+// selection stem, the running scanner, each 4 U as the hover line is. The
+// lead-in ring's left side is no such line — one U wide, narrower than the
+// hover line, and it leaves the canvas's first and last rows to its runs —
+// so the hover line under it is drawn, as lines at different rows fall.
 void GuiPaintHandler::paint_hover_line(GuiCanvasSink& sink,
                                        const GuiRect& area) {
     const std::optional<double> x = hover_line_x();
@@ -1983,7 +1988,7 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     //
     // THE CURSOR PLAYHEAD ALWAYS PAINTS (architect 2026-07-30): ONE playhead
     // form at the resting cursor column whatever the selection is doing — a
-    // SOLID ONE-U LINE in the palette's `playhead_line` (colorOnSurface,
+    // SOLID 4-U LINE in the palette's `playhead_line` (colorOnSurface,
     // gui_theme.h; render.h's playhead paragraph), opaque
     // on every pixel it covers whole. It paints
     // BEFORE paint_marker_stems, whose selection stem stands over it
@@ -1993,9 +1998,13 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     // THE COINCIDENT LINES (architect 2026-11-14, "Agree to all
     // decisions." — the one rule about lines that overlap): A LINE IS NOT
     // DRAWN WHERE A LATER LINE OF
-    // THE LIST, OF THE SAME WIDTH, STANDS ON THE SAME EXACT x (the doubles
-    // equal) over rows that hold its own. FOUR CASES EXIST: THE WAVEFORM'S
-    // HOVER LINE, the list's first line (paint_hover_line; architect
+    // THE LIST, OF THE SAME WIDTH OR WIDER, STANDS ON THE SAME EXACT x (the
+    // doubles equal) over rows that hold its own — so the later line covers
+    // it whole and hiding it never uncovers a cell that would have shown
+    // beside the later one; no line yields to a narrower one. The waveform's
+    // lines are all 4 U (waveform_line_px) and the lead-in ring's left side
+    // one U, the one narrower line, which only yields. FOUR CASES EXIST:
+    // THE WAVEFORM'S HOVER LINE, the list's first line (paint_hover_line; architect
     // 2026-11-21), under the playhead's line — the common case, the
     // pen back over the place it just tapped, the tap's landing and the
     // cursor one frame through one expression on one basis and so one
@@ -2048,8 +2057,8 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
 // after it. Everything it covers is a per-frame repaint anyway.
 //
 // THE SCANNER IS THE MOVING LINE, and it HAS ITS OWN ROLE, `scanner`
-// (architect 2026-10-05; colorOnSurface, gui_theme.h) — SOLID, ONE U wide
-// (architect 2026-11-04, the unit, waveform_line_px's rule, render.h), AT
+// (architect 2026-10-05; colorOnSurface, gui_theme.h) — SOLID, 4 U wide
+// (architect 2026-12-03, waveform_line_px's rule, render.h), AT
 // THE PREDICTOR POSITION'S EXACT PLACE (architect 2026-11-14: the
 // line moves by the real distance the position moved, so at a coarse zoom
 // it glides a fraction of a px a frame where its rounded column ticked one

@@ -49,8 +49,9 @@
 //                            are counted in device px (one at the working
 //                            zoom, render.h's THE PLATE'S BARS) and its
 //                            quarter-row tips are device px, while its
-//                            lines are one U (the
-//                            unit, render.h's waveform_line_px) — so the
+//                            lines are whole U (the
+//                            unit, render.h's waveform_line_px and
+//                            hairline_px) — so the
 //                            waveform needs one key of its own, and the grow
 //                            is the appropriate one, kept for good because a
 //                            replacement panel may not come at this density
