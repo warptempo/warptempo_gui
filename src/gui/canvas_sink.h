@@ -11,13 +11,15 @@
 // puts inside the canvas's interior — waveform_area, the canvas's paint area
 // waveform_paint_area within it — goes through ONE sink,
 // and every canvas painter is written once against it: render_canvas (the
-// ground), the plate (paint_waveform_plate), THE TRIM'S SCRIM in target
+// ground), the plate (paint_waveform_plate), THE PHASE-RESET LEAD-IN BAND
+// (paint_phase_reset_lead_in_band, architect 2026-12-03: the theme's text
+// highlight from the focused reset to its full onset, after the plate and
+// under the scrim and every line), THE TRIM'S SCRIM in target
 // view (paint_trim_scrim, architect 2026-12-03: the waveform outside the
-// trim, after the plate and under every line), the waveform's
+// trim, after the plate and the band and under every line), the waveform's
 // hover line (render_hover_line, architect 2026-11-21: the first vertical
-// line, after the plate and under every line after it — ITS ORDER at
-// render.h's render_hover_line), the
-// phase-reset lead-in ring, the cursor's line, the selection stems over it,
+// line, after the two tints and under every line after it — ITS ORDER at
+// render.h's render_hover_line), the cursor's line, the selection stems over it,
 // the scanner, the zoom
 // anchor's stem and LAST THE SWEEP HIGHLIGHT (paint_sweep_highlight,
 // architect 2026-11-12: "highlight should also [go] over stem from
@@ -28,14 +30,14 @@
 // whole device pixels, the plate is the
 // antialiased waveform (architect 2026-10-30, render_waveform_columns'
 // head), EVERY LINE STANDS AT ITS EXACT PLACE, the vertical lines 4 U
-// wide (waveform_line_px) and the lead-in ring's sides one U (architect
+// wide (waveform_line_px; architect
 // 2026-11-14: "the anti-aliasing I would like to commit to that as
 // well, the full anti-aliasing") — the verticals on their frames' exact
 // places (displayed_x_at, warp_frame_map_view.h, which lists them), no
 // horizontal line standing on the canvas (render.h's NO HORIZONTAL LINE ON
 // THE WAVEFORM) — each a rect with REAL edges drawn at
-// its exact coverage — and the highlight and the scrim are tints on their
-// spans' real edges, so the
+// its exact coverage — and the highlight, the band and the scrim are tints
+// on their spans' real edges, so the
 // sink's vocabulary is three
 // records: a RECT, THE PLATE (the per-bar quarter-row tips,
 // GuiPlateColumns, with its draw transform and weight, its two inks and the

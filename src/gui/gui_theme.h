@@ -19,13 +19,14 @@
 // (apk/java/com/warptempo/gui/CanvasScheme.java)
 // and handed down before the loop thread exists (android_bridge_glue.cpp's JNI CONTRACT,
 // nativeCanvasScheme), with Material's state-layer opacities (and, in the
-// same call, the scrim's opacity and the theme's two spatial springs, the
-// fast and the default, GuiCanvasScheme). ONE MAPPING,
+// same call, the scrim's opacity, the theme's two spatial springs, the
+// fast and the default, and the text highlight's opacity, GuiCanvasScheme).
+// ONE MAPPING,
 // canvas_tones_from_scheme below, makes the canvas's row of tones off them;
 // render.cpp's install_palette makes it at the launch and fills every
 // GuiPalette member off it (palette_file.h's fill table); the readers that
 // need a word itself (the plate's two inks, waveform_plate_inks; the sweep
-// highlight's and the scrim's percents) read the same row (canvas_tones,
+// highlight's, the scrim's and the lead-in band's percents) read the same row (canvas_tones,
 // render.h). NO TONE
 // IS HAND-SET and nothing assumes a dark ground. Nothing is sent after the
 // start, so after a light / dark switch of the system the canvas keeps the
@@ -47,6 +48,8 @@ enum class GuiSchemeRole : int {
     Secondary,        // colorSecondary
     Scrim,            // scrimBackground (its alpha dropped; GuiCanvasScheme)
     OnSecondary,      // colorOnSecondary (Magnify's core, 2026-12-03)
+    TextHighlight,    // android:textColorHighlight (its alpha dropped;
+                      // GuiCanvasScheme; the lead-in band, 2026-12-03)
     Count
 };
 inline constexpr std::size_t kGuiSchemeRoleCount =
@@ -76,7 +79,14 @@ inline constexpr std::size_t kGuiSchemeRoleCount =
 // trim's scrim), and THE DEFAULT, `motionSpringDefaultSpatial` (architect
 // 2026-12-03, "use material specs for the animation overshoot": the
 // waveform's growth at MAGNIFY's edge, an animation that partially covers
-// the screen; AppState::magnify_spring owns why).
+// the screen; AppState::magnify_spring owns why) — and THE TEXT HIGHLIGHT'S
+// OPACITY (architect 2026-12-03, the phase reset's lead-in band: "i like
+// tonal band"; "prioritize material truthfulness"): the alpha the theme's
+// android:textColorHighlight carries, over 255. THAT HIGHLIGHT IS NO OPAQUE
+// ROLE EITHER, AND IT CROSSES AS THE SCRIM DOES: its color the
+// `TextHighlight` role's word, its alpha dropped with every role's, and its
+// strength this opacity alone, both the theme's (CanvasScheme.java reads
+// the attribute and owns what it resolves to).
 struct GuiCanvasScheme {
     std::array<uint32_t, kGuiSchemeRoleCount> rgb{};
     double hover_opacity   = 0.0;
@@ -89,6 +99,7 @@ struct GuiCanvasScheme {
     double fast_spatial_stiffness = 0.0;
     double default_spatial_damping   = 0.0;
     double default_spatial_stiffness = 0.0;
+    double text_highlight_opacity    = 0.0;
     uint32_t operator[](GuiSchemeRole r) const {
         return rgb[static_cast<std::size_t>(r)];
     }
@@ -142,19 +153,21 @@ struct GuiThemeTones {
     uint32_t flag_playhead_dragged;
     uint32_t flag_playhead_text;
     uint32_t flag_playhead_text_inert;
-    uint32_t lead_in_ring;
+    uint32_t lead_in_band;
     uint32_t playhead_handle;
     uint32_t playhead_line;
     uint32_t hover_line;
     uint32_t scanner;
     uint32_t sweep_highlight;
     uint32_t trim_scrim;
-    // THE TWO TINTS' PERCENTS, each the tint record's whole percent
+    // THE THREE TINTS' PERCENTS, each the tint record's whole percent
     // (GuiCanvasSink::blended_rect): an opacity in hundredths,
     // nearbyint(opacity · 100) — Material's state-layer and scrim opacities
-    // are whole percents (0.10 is 10, 0.32 is 32).
+    // are whole percents (0.10 is 10, 0.32 is 32), and so is the text
+    // highlight's emphasis (0.6 is 60: the alpha byte 153 over 255).
     int      sweep_highlight_percent;
     int      trim_scrim_percent;
+    int      lead_in_band_percent;
 };
 
 // A STATE LAYER'S ALPHA BYTE: what Android makes of an opacity t on an opaque
@@ -327,9 +340,14 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         .flag_playhead_text = s[R::Surface],
         .flag_playhead_text_inert =
             layer_over(s[R::Surface], disabled_content, s[R::OnSurface]),
-        // THE PHASE-RESET LEAD-IN RING (paint_phase_reset_overlay_ring):
-        // colorPrimary, the accent.
-        .lead_in_ring = s[R::Primary],
+        // THE PHASE-RESET LEAD-IN BAND (paint_phase_reset_lead_in_band;
+        // architect 2026-12-03: "i like tonal band"): the theme's text
+        // highlight, android:textColorHighlight, at its own alpha over
+        // whatever stands there — Material's and Android's mark for a
+        // selected span of content (the tint an editor's selected text wears
+        // in this app), borrowed for a span of audio: from the reset's place
+        // to where its onset is full.
+        .lead_in_band = s[R::TextHighlight],
         // THE PLAYHEAD'S BAR IN THE LANE: colorOnSurface, the line's role.
         .playhead_handle = s[R::OnSurface],
         // THE PLAYHEAD'S STEM ON THE WAVEFORM: colorOnSurface, the mock's
@@ -363,5 +381,7 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
             static_cast<int>(std::nearbyint(s.pressed_opacity * 100.0)),
         .trim_scrim_percent =
             static_cast<int>(std::nearbyint(s.scrim_opacity * 100.0)),
+        .lead_in_band_percent = static_cast<int>(
+            std::nearbyint(s.text_highlight_opacity * 100.0)),
     };
 }

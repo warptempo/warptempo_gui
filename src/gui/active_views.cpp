@@ -282,7 +282,7 @@ void GuiActiveViews::select_active_markers_view(char target_mode) {
     // is blit-only: the run loop services the frame callback BEFORE the tick
     // that runs the fingerprint-guarded rebuild, so a bare invalidate would
     // blit the LEAVING column's flag pixels under the entering column's live
-    // passes (lane text, stem, overlay ring all read active_markers_view live)
+    // passes (lane text, stem, lead-in band all read active_markers_view live)
     // for one frame. This route is the siblings' shape rather than a flag-only
     // reach because GuiActiveViews holds no GuiPaintHandler and the flag
     // rebuild is reachable only through it; the redundant plate render is one

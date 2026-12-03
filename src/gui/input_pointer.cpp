@@ -5018,7 +5018,7 @@ void GuiInputHandler::apply_region_drag_motion(const GuiPointerPlace& at) {
     // that read the trim are the KEYS section's, published at the tick. The write's own
     // first-event acts declare theirs: a live play's stop the scanner's own
     // rect (Viewport::invalidate_standing_scanner), the deselect its stems
-    // and ring (the flag rebuild's tail).
+    // and lead-in band (the flag rebuild's tail).
     //
     // (The `h` view needs no carve-out here: no trim sweep begins in the
     // view, touch_sweep_armed — "history cannot edit trim", architect
@@ -5133,7 +5133,7 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         // the head and the line where they stood and where they stand. A
         // FIRST STEP MAY DECLARE MORE, each by its own owner and once: a
         // live play's stop (the scanner's own rect), a standing
-        // selection's clear (its stems and ring, the flag rebuild's tail),
+        // selection's clear (its stems and lead-in band, the flag rebuild's tail),
         // the `h` view's focus clear (the whole window).
         const auto head_drag_step = [&] {
             const GuiRect area = waveform_area(app);

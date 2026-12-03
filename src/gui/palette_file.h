@@ -23,7 +23,7 @@
 // ground, the score's pane; materials.h's head), THE PROGRAM'S after them
 // (the canvas, the markers' flags in their three looks — each its fill, its
 // hovered, pressed and dragged fills and its text, a stem wearing its flag's
-// fill — the lead-in ring,
+// fill — the lead-in band,
 // the playhead's bar, line and flag, the hover line, the scanner, the sweep
 // highlight, the trim's scrim), and the erase's `face` —
 // so every painter
@@ -90,7 +90,7 @@ inline constexpr GuiPaletteFill kGuiPaletteFill[] = {
     {&GuiPalette::flag_playhead_text,  &GuiThemeTones::flag_playhead_text},
     {&GuiPalette::flag_playhead_text_inert,
      &GuiThemeTones::flag_playhead_text_inert},
-    {&GuiPalette::lead_in_ring,    &GuiThemeTones::lead_in_ring},
+    {&GuiPalette::lead_in_band,    &GuiThemeTones::lead_in_band},
     {&GuiPalette::playhead_handle,   &GuiThemeTones::playhead_handle},
     {&GuiPalette::playhead_line,   &GuiThemeTones::playhead_line},
     {&GuiPalette::hover_line,      &GuiThemeTones::hover_line},

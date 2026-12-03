@@ -605,7 +605,7 @@ inline int displayed_column_at(double displayed, double vp_start, double spp,
 //     as MarkerStem::x), the zoom anchor's stem (strip_anchor_stem_x
 //     below), the waveform's hover line (cursor_frame_exact_x or
 //     strip_anchor_stem_x, GuiPaintHandler::hover_line_x), the
-//     lead-in ring's sides and runs
+//     lead-in band's two edges
 //     (GuiPaintHandler::phase_reset_overlay_band), and the trim's scrim and
 //     the TRIM sweep's highlight (trim_bound_column's x through
 //     trim_span_columns, trim_scrim_columns);

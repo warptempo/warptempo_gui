@@ -267,8 +267,8 @@ bool MarkerDragOps::begin_drag(int hit, double mouse_x) {
 // dragged flag where it stood and where it stands — and every neighbor's
 // flag its move cuts or frees (the crowding, lay_flags, render.cpp), each
 // at its own box — its selection stem's two places (with the cursor's
-// line the stem hides or uncovers there), and in T+P the lead-in ring's four
-// sides before and after. Each on the basis its pixels are painted on: the
+// line the stem hides or uncovers there), and in T+P the lead-in band's box
+// before and after. Each on the basis its pixels are painted on: the
 // flag and the stem at the exact place the pass laid them out, the playhead
 // on the plate's column — never one derived from the other (the tow maps
 // through the item map and the flags through the plate's, and the two can
@@ -409,7 +409,7 @@ void MarkerDragOps::apply_drag_motion(double raw_delta) {
     // at the old column (paint_marker_stems' ONE-STATE RULE).
     // Fingerprint-guarded (the drag overlay's hash moved), no plate render;
     // the tick's own rebuild then finds nothing to do. ITS TAIL IS THIS
-    // MOTION'S DAMAGE for the cue, the stem and the ring (the head of this
+    // MOTION'S DAMAGE for the cue, the stem and the lead-in band (the head of this
     // body): no rect is declared here.
     viewport.refresh_flag_cache();
     // NO REGION WORK OWED HERE: the region is the trim, which a marker drag

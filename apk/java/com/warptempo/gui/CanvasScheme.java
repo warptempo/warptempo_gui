@@ -1,6 +1,7 @@
 package com.warptempo.gui;
 
 import android.content.Context;
+import android.graphics.Color;
 import androidx.dynamicanimation.animation.SpringForce;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.motion.MotionUtils;
@@ -21,7 +22,9 @@ import com.google.android.material.motion.MotionUtils;
  * outside it, src/gui/paint_handler.cpp's paint_trim_scrim), and the theme's
  * two spatial springs, the fast (a flag's corners and the trim's scrim) and
  * the default (architect 2026-12-03: the waveform grows or shrinks on it at
- * MAGNIFY's edge, src/gui/app_state.h's AppState::magnify_spring), handed
+ * MAGNIFY's edge, src/gui/app_state.h's AppState::magnify_spring), and the
+ * text highlight's alpha (architect 2026-12-03: the phase reset's lead-in
+ * band, src/gui/paint_handler.cpp's paint_phase_reset_lead_in_band), handed
  * down in one call to MainActivity.nativeCanvasScheme before nativeCreate
  * (the JNI contract, src/gui/android_bridge_glue.cpp's head). Nothing is
  * sent after the start,
@@ -65,11 +68,38 @@ final class CanvasScheme {
         // drawn over the waveform's colorSecondary ink (src/gui/gui_theme.h's
         // canvas_tones_from_scheme).
         com.google.android.material.R.attr.colorOnSecondary,
+        // THE PHASE RESET'S LEAD-IN BAND (architect 2026-12-03: "i like
+        // tonal band"; "prioritize material truthfulness"): the theme's text
+        // highlight, android:textColorHighlight, Material's and Android's
+        // own mark for a selected span of content, the tint an editor's
+        // selected text wears in this app (TextView reads the same
+        // attribute). WHAT IT RESOLVES TO, read (Material Components 1.14.0,
+        // its resources; AOSP android-15.0.0_r1, ColorStateList): on a
+        // device with dynamic color the library's
+        // ThemeOverlay.Material3.DynamicColors.Dark (values-v31; the
+        // Expressive overlay MainActivity lays inherits it) sets it to
+        // m3_dynamic_dark_highlighted_text, and the light overlay to
+        // m3_dynamic_highlighted_text: one-item selectors, the dynamic
+        // primary (m3_sys_color_dynamic_dark_primary /
+        // _light_primary, at API 34 and up @android:color/system_primary_dark
+        // / _light, the tablet's own accent) at android:alpha
+        // material_emphasis_medium, 0.6. Where the platform has no dynamic
+        // color the app's theme twins set it (res/values/themes.xml and
+        // values-night): scheme_light_text_highlight and
+        // scheme_dark_text_highlight, the same selectors on the seed's
+        // primary. The reader below takes the list's default color
+        // (Resources.getColor gives ColorStateList.getDefaultColor), whose
+        // alpha the list's inflation already multiplied in
+        // (ColorStateList.modulateColor: round(255 · 0.6) = 153). Its alpha
+        // is dropped at the native as every role's is; the strength crosses
+        // as its own opacity (send, below).
+        android.R.attr.textColorHighlight,
     };
 
     // Reads every role off the themed context `themed` (the activity), the
     // five state opacities off their owner, res/values/canvas.xml, the
-    // scrim's opacity off the library, and the spring off the theme, and
+    // scrim's opacity off the library, the springs off the theme, and the
+    // text highlight's opacity off the highlight's own color as read, and
     // sends them down.
     // THE SCRIM'S OPACITY IS THE LIBRARY'S TOKEN, read as it stands:
     // m3_comp_scrim_container_opacity, 0.32 (Material Components 1.14.0,
@@ -122,9 +152,15 @@ final class CanvasScheme {
                 com.google.android.material.R.attr.motionSpringDefaultSpatial,
                 com.google.android.material.R.style
                         .Motion_Material3_Spring_Standard_Default_Spatial);
+        // THE TEXT HIGHLIGHT'S OPACITY: the alpha byte of the color read for
+        // its role above, over 255 (0.6 on the tablet: 153 / 255), so the
+        // strength is the theme's own and none is ours.
+        final int highlight = argb[ROLES.length - 1];
+        final float highlightOpacity = Color.alpha(highlight) / 255f;
         MainActivity.nativeCanvasScheme(argb, hover, pressed, dragged,
                 disabledContainer, disabledContent, scrim,
                 spring.getDampingRatio(), spring.getStiffness(),
-                defaultSpring.getDampingRatio(), defaultSpring.getStiffness());
+                defaultSpring.getDampingRatio(), defaultSpring.getStiffness(),
+                highlightOpacity);
     }
 }

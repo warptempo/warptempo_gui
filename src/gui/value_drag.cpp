@@ -227,7 +227,7 @@ void ValueDragOps::apply_motion(double mouse_y) {
     // and new extent over the marker lane's rows (maybe_rebuild_flag_cache,
     // waveform_cache.cpp; the store's generation is one of the five content
     // fields it compares per cue). NOTHING ELSE ON SCREEN READS THE VALUE AT
-    // PAINT TIME: no stem moves (the stem is the selection's), no ring (it
+    // PAINT TIME: no stem moves (the stem is the selection's), no lead-in band (it
     // reads the reset's frame and the seed lattice, never a bracket); the
     // KEYS that read the value — the arrows at a bracket's wall, INHERIT at
     // a pass's freeze, a top-row key that asks the store — are the KEYS

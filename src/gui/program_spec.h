@@ -42,7 +42,7 @@
 // through the canvas's foot, behind the flags (render.h's kHandleTopGapU
 // and handle_end_radius_px, the one owner). Every
 // line down the canvas is solid (2026-11-04), 4 U (render.h's
-// waveform_line_px, architect 2026-12-03), the lead-in ring's sides one U.
+// waveform_line_px, architect 2026-12-03).
 // THE WELL'S ROWS are render.h's (THE SURFACE IS THE CANVAS COLUMN): skin
 // lengths and the faces' own metrics, each its own rounded part.
 

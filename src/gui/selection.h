@@ -76,13 +76,13 @@ struct Selection {
     // subject-stable. ONE DELIBERATE DIVERGENCE from the band during a live
     // phase-reset drag: the band reads the drag-proposed time
     // (paint_handler.cpp), while this mirror reads the STORE time — the
-    // drag's ring damage is the flag cache rebuild's, computed off the band
+    // drag's band damage is the flag cache rebuild's, computed off the band
     // itself (maybe_rebuild_flag_cache's tail, 2026-11-16), so the mirror's
     // readers never need the proposed value mid-drag.
     // TWO READERS. One is the damage owner just below, at the restore's
     // sanitize alone (architect 2026-11-16, the beats): every other mutator
-    // publishes, and the publish's flag rebuild compares the ring's
-    // geometry itself and damages its sides (the argument at
+    // publishes, and the publish's flag rebuild compares the band's
+    // geometry itself and damages its box (the argument at
     // publish_selection_change's definition, selection.cpp), so only the
     // mutator that runs no rebuild asks whether the subject changed. The
     // other is the LEAD-IN LAUNCH OFFSET OWNER
@@ -110,7 +110,7 @@ struct Selection {
     // the inventory is at
     // AppState::addressed_cell). No damage of its own — every caller
     // publishes through publish_selection_change below (the flag rebuild,
-    // whose tail damages the stems and the ring), but the restore's
+    // whose tail damages the stems and the lead-in band), but the restore's
     // sanitize, whose one caller repaints and rebuilds the whole picture
     // (its seat, selection.cpp).
     void seat_focus(int idx);
@@ -118,8 +118,8 @@ struct Selection {
     // Damage the waveform when the overlay subject changed across a mutation
     // THAT RUNS NO FLAG REBUILD OF ITS OWN — ONE CALLER,
     // sanitize_selection_after_restore (architect 2026-11-16, the beats:
-    // every publishing mutator leaves the ring to its publish's rebuild,
-    // which compares the ring's geometry and damages its sides).
+    // every publishing mutator leaves the band to its publish's rebuild,
+    // which compares the band's geometry and damages its box).
     // `old_subject` is captured BEFORE the mutation via phase_overlay_subject();
     // a no-op when the subject is unchanged (the common case). A subject
     // change is the 0<->1 focus swap, the 1<->2 suppression crossing, or the
@@ -132,7 +132,7 @@ struct Selection {
     // selection.cpp):
     // the flag cache's rebuild IN THE SAME EVENT (Viewport::refresh_flag_cache),
     // so the selection stem and the playhead's landing paint together — that
-    // rebuild's tail the damage of the stems and of the lead-in ring, the
+    // rebuild's tail the damage of the stems and of the lead-in band, the
     // whole of a selection change's damage (architect 2026-11-16, the beats).
     void publish_selection_change();
 };

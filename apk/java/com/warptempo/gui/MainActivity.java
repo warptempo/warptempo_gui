@@ -172,8 +172,8 @@ public class MainActivity extends AppCompatActivity {
     // GuiSchemeRole order, the hover's, the press's and the drag's
     // state-layer opacities, the disabled state's container and content opacities, the
     // scrim's opacity, the theme's fast spatial spring, its damping ratio
-    // and its stiffness, and the theme's default spatial spring, its damping
-    // ratio and its stiffness.
+    // and its stiffness, the theme's default spatial spring, its damping
+    // ratio and its stiffness, and the text highlight's opacity.
     static native void nativeCanvasScheme(int[] roles, float hoverOpacity,
                                           float pressedOpacity,
                                           float draggedOpacity,
@@ -183,7 +183,8 @@ public class MainActivity extends AppCompatActivity {
                                           float springDamping,
                                           float springStiffness,
                                           float defaultSpringDamping,
-                                          float defaultSpringStiffness);
+                                          float defaultSpringStiffness,
+                                          float highlightOpacity);
     // THE GUI'S SCALE (from onCreate ONCE, before nativeCreate): the
     // display's density, device px per dp; one dp is the canvas's unit
     // (src/gui/render.h's GUI scale block, the rule's owner).

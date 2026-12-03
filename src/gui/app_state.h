@@ -4862,7 +4862,7 @@ struct AppState {
     // stems inert (architect 2026-08-12): its readers are the per-frame stem
     // painter's geometry
     // (GuiPaintHandler::standing_stem_spans) and
-    // the coincident-lines test the playhead's line and the lead-in ring ask
+    // the coincident-lines test the playhead's line and the hover line ask
     // (stem_stands_at, architect 2026-11-14); the pointer never reads it,
     // and only `flag_hit_rects` answers clicks.
     //

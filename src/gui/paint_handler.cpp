@@ -933,7 +933,7 @@ GuiRect GuiPaintHandler::lane_handle_box(int col) const {
     return GuiRect{x0, y0, x1 - x0, y1 - y0};
 }
 
-// -- GuiPaintHandler::phase_reset_overlay_band / its ring pass ------------
+// -- GuiPaintHandler::phase_reset_overlay_band / its band pass ------------
 
 // Resolves the band shown ahead of the focused phase reset marker: from the
 // marker's stem column to where the reset's SEED GRAIN ends, in target time.
@@ -996,20 +996,21 @@ GuiRect GuiPaintHandler::lane_handle_box(int col) const {
 // map change (a cent step, a warp move) runs the full waveform damage
 // beside its plate re-warp (warpmarkers_ops.cpp), and the drag's every
 // motion event rebuilds the flag cache in the event, whose tail damages the
-// ring's four sides where it stood and where it stands
-// (paint_phase_reset_overlay_ring's DAMAGE). A hop snap under any of them
+// band's box where it stood and where it stands
+// (paint_phase_reset_lead_in_band's DAMAGE). A hop snap under any of them
 // rides that damage.
 //
-// THE GEOMETRY AND VISIBILITY OWNER, kept SEPARATE from its one consumer
-// (paint_phase_reset_overlay_ring) rather than folded into it. It carries every
+// THE GEOMETRY AND VISIBILITY OWNER, kept SEPARATE from its consumers
+// (paint_phase_reset_lead_in_band, and the flag rebuild's tail through
+// phase_reset_band_box) rather than folded into one. It carries every
 // visibility gate — view, focus, the multi-select suppression, the eligible-marker
 // resolve, the sub-pixel and offscreen refusals — plus the clipped span, and
 // Selection::phase_overlay_subject MIRRORS its selection-state gates — MINUS the
 // geometry ones, which are not selection state — to decide whether a restore's
 // sanitize changed the subject and whether Space auditions the lead-in. One
 // rule, so it stays one function; that mirror's own reader inventory lives at
-// its declaration in selection.h. The ring is the overlay's whole visual
-// (architect 2026-07-27).
+// its declaration in selection.h. The band is the overlay's whole visual
+// (architect 2026-12-03, render.h's THE PHASE-RESET LEAD-IN BAND).
 //
 // Painted in T+P ALONE, never in S+P, and this is a
 // phase-reset-only surface with no warp sibling (naming-symmetry asymmetry,
@@ -1019,7 +1020,7 @@ GuiRect GuiPaintHandler::lane_handle_box(int col) const {
 // varying width, misrepresenting it. And S+P is the ROUGH-PLACEMENT view
 // (architect 2026-10-12: "the purpose of the overlay is
 // fine-tuning", which T+P alone does): S+P's drop takes the lead-in but
-// paints no band, and its drag rides no ring.
+// paints no band, and its drag rides none.
 // A seed grain is a phase-reset-only concept, so there is nothing on the
 // warp axis to mirror.
 GuiPaintHandler::PhaseResetOverlayBand
@@ -1031,13 +1032,13 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
     if (app.active_markers_view != 'P') return out;
     if (app.active_audio_view != 'T') return out;
     if (area.w <= 0 || area.h <= 0) return out;
-    // THE HISTORY VIEW SUPPRESSES THE RING (architect 2026-08-05). The view
+    // THE HISTORY VIEW SUPPRESSES THE BAND (architect 2026-08-05). The view
     // paints the DELTA and no live marker surface at all — the lane's flags and
     // its stems go through the lane's own producer ("the history mode owns the
-    // lane whole", waveform_cache.cpp) — and this ring is live-store display
+    // lane whole", waveform_cache.cpp) — and this band is live-store display
     // exactly as they are: what triggers it is app.last_selected_marker, the
     // LIVE focus, which the mode neither reads nor clears, so the view opened
-    // with a phase reset focused in P + target would leave the ring painting
+    // with a phase reset focused in P + target would leave the band painting
     // alone over the diff. It joins that suppressed inventory here, at the
     // visibility owner rather than at the painter, so the one function still carries every gate.
     // NO DAMAGE OWNER IS NEEDED for the appear/disappear: the mode's entry and
@@ -1054,8 +1055,8 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
     // (2+ members) suppresses it — the state is about a span of markers rather
     // than a single focus, and the overlay would clutter. (A singleton or empty
     // selection shows it; the multi-select builders all publish,
-    // so the overlay's appear/disappear rides their flag rebuild's ring
-    // damage, paint_phase_reset_overlay_ring's DAMAGE.)
+    // so the overlay's appear/disappear rides their flag rebuild's band
+    // damage, paint_phase_reset_lead_in_band's DAMAGE.)
 
     if (app.selected_markers.size() >= 2) return out;
 
@@ -1143,13 +1144,13 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
     // derives — so the far edge sits on screen where its lattice point sits
     // in samples: it stands still while the reset is nudged inside one hop
     // cell and snaps a whole hop at the boundary, which is what the header's
-    // "STANDS STILL" sentence promises. The ring is painted, and gated, at
+    // "STANDS STILL" sentence promises. The band is painted, and gated, at
     // the two values' exact places (displayed_x_at, below; architect
     // 2026-11-14; the gates 2026-11-15).
     const double right_ms = ms + static_cast<double>(width_samples);
-    // THE EXACT PLACES the ring is painted at (displayed_x_at,
+    // THE EXACT PLACES the band is painted at (displayed_x_at,
     // warp_frame_map_view.h) — AND ITS GATES' (architect 2026-11-15, the
-    // no-grid arc: the ring shows iff its real span meets the area; no
+    // no-grid arc: the band shows iff its real span meets the area; no
     // column is asked).
     const double left_x =
         displayed_x_at(ms, vp_start, spp, basis.lattice_origin);
@@ -1160,15 +1161,12 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
     // sliver, no clamped minimum.
     if (right_x - left_x < 1.0) return out;
 
-    // THE RING'S REAL SPAN is [left_x − t / 2, right_x) — its left side the
-    // line centered on the reset's place, its right side flush inside the
-    // grain's end (paint_phase_reset_overlay_ring) — and the band shows
+    // THE BAND'S REAL SPAN is [left_x, right_x) — from the reset's exact
+    // place to the grain end's (phase_reset_band_box) — and the band shows
     // whenever any of it lies inside the area's columns [0, area.w), cut at
     // the edges, even where the reset's own place is off-screen left (the
-    // tail can be visible while the left side is not).
-    const double half_t = static_cast<double>(hairline_px()) / 2.0;
-    if (!(right_x > 0.0) ||
-        !(left_x - half_t < static_cast<double>(area.w)))
+    // tail can be visible while the reset is not).
+    if (!(right_x > 0.0) || !(left_x < static_cast<double>(area.w)))
         return out;
 
     out.valid    = true;
@@ -1177,160 +1175,95 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
     return out;
 }
 
-// THE OVERLAY RING — the phase-reset overlay's WHOLE visual (architect
-// 2026-07-27): the band's border and nothing else, no fill, so the band
-// READS as the edges of a span rather than as a tinted region, painted
-// AFTER the plate and over the ink.
-//
-// THE RING IS FOUR SOLID ONE-U LINES IN THE `lead_in_ring` (architect
-// 2026-11-04; the ring and the marker one unit, 2026-09-17: the accent,
-// colorPrimary, gui_theme.h), WHATEVER THE
-// SELECTION, a coincident reset's too (its
-// struck label the mark, architect 2026-10-26),
-// EVERY SIDE AT ITS EXACT PLACE (architect 2026-11-14: "the
-// anti-aliasing I would like to commit to that as well, the full
-// anti-aliasing"; the rule at render.h's waveform_line_span), XL the
-// reset's own exact place and XR the grain end's CUT TO THE AREA'S RIGHT
-// EDGE, both in window px (the band's left_x and right_x off the area's x):
-//   THE LEFT SIDE the line centered on the reset's frame, [XL − t / 2,
-//     XL + t / 2] (hairline_px, one U), drawn wherever any of it is
-//     inside the area and cut to the area's columns (waveform_line_span,
-//     the line's one edge rule), so a reset off the area's left edge by
-//     half a U or more paints no left side; THE RIGHT SIDE
-//     [XR − t, XR], flush inside the band, so a band cut at the area's
-//     right edge draws it there, flush. BOTH ON THE ROWS BETWEEN THE RUNS — the canvas's rows less its
-//     first and last t — so no cell of a corner is blended twice.
-//   THE TOP RUN on the canvas's first t rows and THE BOTTOM RUN on its
-//     last t, from the left side's outer edge XL − t / 2 (cut to the area's
-//     left edge) through XR, so the corners close at every t.
-// THE LEFT SIDE YIELDS TO ITS RESET'S SELECTION STEM (THE COINCIDENT LINES,
-// paint_playheads' paragraph the rule; stem_stands_at): where a published
-// stem stands on the reset's exact x the stem — a later record of the same
-// color, 4 U wide over the canvas's whole rows, so it covers this one-U
-// side whole (its span holds the side's, both cut to the same columns) —
-// is the left side, and this one is not drawn, so no cell of the two is
-// blended twice; the runs' ends under
-// that stem, on the canvas's first and last t rows, are. ON A BAND UNDER
-// 1.5 t WIDE the right side reaches back over the left side's interval and
-// the cells both cover are blended twice too — one color, a fringe a
-// little darker than its coverage; left as it falls (lines at different
-// places blend in list order).
-// THE PALETTE'S WORD AT EXACT COVERAGE: blended rects at 100 percent
-// (GuiCanvasSink::blended_rect), the word itself on every cell a side
-// covers whole — at the tablet's even t whole places are whole cells — and
-// the word over what lies beneath by the cell's coverage where an edge
-// crosses it. No other
-// reader takes the ring's cells: it is no hit target.
+// THE LEAD-IN BAND — the phase-reset overlay's WHOLE visual (architect
+// 2026-12-03, of the four one-U lines that stood here: "The concept that
+// matters is the marker is here and the phase reset has full onset over
+// there at a later point ... prioritize material truthfulness"; of the two
+// pages drawn for it, "i like tonal band"; the rule's one statement is
+// render.h's THE PHASE-RESET LEAD-IN BAND): ONE TINT RECORD
+// (GuiCanvasSink::blended_rect) over the waveform's rows, both channels,
+// edge to edge in height, from the reset's exact place to the seed grain
+// end's (the band's left_x and right_x off the area's x, cut to the area's
+// columns: phase_reset_band_box below, the one arithmetic), toward the
+// palette's `lead_in_band` — the theme's text highlight — at the row's
+// `lead_in_band_percent`, the highlight's own alpha (gui_theme.h says how
+// both cross; CanvasScheme.java what the theme resolves them to). No
+// outline and no line at either end: its left edge is the reset's place,
+// where the flag's square corner stands, and ITS RIGHT EDGE IS WHAT MARKS
+// THE FULL ONSET. Each cell an edge crosses is tinted by its coverage's
+// share of the percent (the tint's own rule), so both edges stand at their
+// exact places (the no-grid rule, render.h's hull).
+// ITS PLACE IN THE LIST (build_canvas_list; on_redraw's paint-order
+// block): right after the plate, before the trim's scrim and every line,
+// so it tints the plate's ink and its ground alike inside its span, the
+// scrim dims a band outside the trim with the audio it stands on, and every
+// line — the hover's, the playhead's, the stems, the scanner, the zoom
+// anchor's — keeps its own tone over it. It is no hit target.
 // DAMAGE (architect 2026-11-16, the beats): this pass paints live at every
 // list build from app state, never from a cached surface, and every change
 // to its inputs misses the flag cache's fingerprint, WHOSE REBUILD'S TAIL
-// DAMAGES THE RING (maybe_rebuild_flag_cache, waveform_cache.cpp): the four
-// sides where the last rebuild left them and the four where they now stand,
-// each side's own cells (phase_reset_ring_sides and phase_reset_ring_damage
-// below), where the miss is the marker-driven content alone — a marker
-// drag's motion, a nudge, a selection change — and the whole waveform area
-// with every other field; a restore's sanitize that changed the subject
-// adds the whole area itself (Selection::damage_overlay_on_subject_change,
-// the one selection write that runs no rebuild) and a palette install the
-// whole window. THE GEOMETRY THIS PASS DRAWS IS NOTED AGAINST THE ONE THAT
-// REBUILD LAST COMPARED (note_ring_drawn, FlagCache's `ring_declared`): a
-// frame that draws another — served between a write and the tick's
-// rebuild, or promoting a changed item map — has put a geometry on part of
-// the canvas no damage was declared for, and the next rebuild declares the
-// whole area. A disabled reset paints no ring (the band's gate).
-// THROUGH THE CANVAS SINK (2026-10-13, canvas_sink.h): four records at most.
-void GuiPaintHandler::paint_phase_reset_overlay_ring(
+// DAMAGES THE BAND (maybe_rebuild_flag_cache, waveform_cache.cpp): the box
+// where the last rebuild left it and the box where it now stands
+// (phase_reset_band_damage below) — a reset moved by a drag's motion or a
+// nudge, one added, removed, enabled or disabled, a selection that brings
+// or takes the subject, each a content miss — where the miss is the
+// marker-driven content alone, and the whole waveform area with every other
+// field; a map change that moves the grain's end runs the full waveform
+// damage beside its plate re-warp (the derivation's DAMAGE, above); a
+// restore's sanitize that changed the subject adds the whole area itself
+// (Selection::damage_overlay_on_subject_change, the one selection write
+// that runs no rebuild) and a palette install the whole window. THE BOX
+// THIS PASS DRAWS IS NOTED AGAINST THE ONE THAT REBUILD LAST COMPARED
+// (note_band_drawn, FlagCache's `band_declared`): a frame that draws
+// another — served between a write and the tick's rebuild, or promoting a
+// changed item map — has put a box on part of the canvas no damage was
+// declared for, and the next rebuild declares the whole area. A disabled
+// reset paints no band (the band's gate).
+// THROUGH THE CANVAS SINK (2026-10-13, canvas_sink.h): one record at most.
+void GuiPaintHandler::paint_phase_reset_lead_in_band(
     GuiCanvasSink& sink, const GuiRect& area) {
-    const PhaseResetOverlayBand band = phase_reset_overlay_band(area);
-    note_ring_drawn(phase_reset_ring_sides(band, area));
-    if (!band.valid) return;
-
-    const int      t    = hairline_px();
-    const GuiColor ink  = palette().lead_in_ring;
-    const double   ax0  = static_cast<double>(area.x);
-    const double   ax1  = static_cast<double>(area.x + area.w);
-    const double   xl   = ax0 + band.left_x;
-    const double   xr   = std::min(ax0 + band.right_x, ax1);
-    // The canvas's rows: the runs' t at its head and foot, the sides between.
-    const double y0 = static_cast<double>(area.y);
-    const double y1 = static_cast<double>(area.y + area.h);
-    const double ya = y0 + static_cast<double>(t);
-    const double yb = y1 - static_cast<double>(t);
-    // THE RUNS, from the left side's outer edge through the right side's.
-    const double run_lo =
-        std::max(xl - static_cast<double>(t) / 2.0, ax0);
-    sink.blended_rect(run_lo, y0, xr, ya, ink, 100);
-    sink.blended_rect(run_lo, yb, xr, y1, ink, 100);
-    // THE LEFT SIDE, the line's own span (drawn where any of it is inside,
-    // cut at the edges) — unless its reset's stem stands on it, or the
-    // playhead's line in that stem's place where the reset is the playhead's
-    // flag (the coincident lines, paint_playheads; architect 2026-12-03).
-    const PlateViewportBasis pb = plate_viewport_basis();
-    const bool playhead_on_left =
-        pb.spp > 0.0 &&
-        playhead_exact_x(app, wf_cache.fp_vp_start, pb.spp,
-                         pb.lattice_origin) == band.left_x;
-    if (!stem_stands_at(area, band.left_x) && !playhead_on_left) {
-        const WaveformLineSpan left =
-            waveform_line_span(area.x, area.w, band.left_x, t);
-        sink.blended_rect(left.x0, ya, left.x1, yb, ink, 100);
-    }
-    // THE RIGHT SIDE, flush inside the band.
-    sink.blended_rect(std::max(xr - static_cast<double>(t), ax0), ya, xr, yb,
-                      ink, 100);
+    const GuiPhaseResetBandBox box =
+        phase_reset_band_box(phase_reset_overlay_band(area), area);
+    note_band_drawn(box);
+    if (!box.valid) return;
+    sink.blended_rect(box.edges.x0, box.edges.y0, box.edges.x1,
+                      box.edges.y1, palette().lead_in_band,
+                      canvas_tones().lead_in_band_percent);
 }
 
-// THE RING'S FOUR RECORDS AS REAL RECTS, FOR ITS DAMAGE (architect
-// 2026-11-16, the beats; GuiPhaseResetRingSides, paint_handler.h): the top
-// run, the bottom run, the left side and the right side of `band` over
-// `area`, each the real edges the painter above hands the sink. IN LOCKSTEP
-// WITH paint_phase_reset_overlay_ring: every expression here is that
-// body's own, restated (the painter is not routed through this — its
-// arithmetic is the picture and stays where it is read), so a change to
-// either is a change to both. The left side is given whether or not the
-// painter draws it (the type's note). No band, no sides.
-GuiPhaseResetRingSides GuiPaintHandler::phase_reset_ring_sides(
+// THE BAND'S ONE RECORD AS A REAL RECT, FOR ITS PAINT AND ITS DAMAGE
+// (GuiPhaseResetBandBox, paint_handler.h): `band` over `area` — from the
+// reset's exact place to the grain end's, each held to the area's columns,
+// over the area's rows. The painter draws exactly this rect, so the
+// geometry its damage compares is the one painted. No band, no box.
+GuiPhaseResetBandBox GuiPaintHandler::phase_reset_band_box(
     const PhaseResetOverlayBand& band, const GuiRect& area) {
-    GuiPhaseResetRingSides out;
+    GuiPhaseResetBandBox out;
     if (!band.valid) return out;
-    const int    t   = hairline_px();
     const double ax0 = static_cast<double>(area.x);
     const double ax1 = static_cast<double>(area.x + area.w);
-    const double xl  = ax0 + band.left_x;
-    const double xr  = std::min(ax0 + band.right_x, ax1);
-    const double y0  = static_cast<double>(area.y);
-    const double y1  = static_cast<double>(area.y + area.h);
-    const double ya  = y0 + static_cast<double>(t);
-    const double yb  = y1 - static_cast<double>(t);
-    const double run_lo =
-        std::max(xl - static_cast<double>(t) / 2.0, ax0);
-    const WaveformLineSpan left =
-        waveform_line_span(area.x, area.w, band.left_x, t);
-    out.valid   = true;
-    out.side[0] = {run_lo, y0, xr, ya};
-    out.side[1] = {run_lo, yb, xr, y1};
-    out.side[2] = {left.x0, ya, left.x1, yb};
-    out.side[3] = {std::max(xr - static_cast<double>(t), ax0), ya, xr, yb};
+    out.valid    = true;
+    out.edges.x0 = std::max(ax0 + band.left_x, ax0);
+    out.edges.x1 = std::min(ax0 + band.right_x, ax1);
+    out.edges.y0 = static_cast<double>(area.y);
+    out.edges.y1 = static_cast<double>(area.y + area.h);
     return out;
 }
 
-// THE RING'S DAMAGE FOR A CHANGE OF GEOMETRY (architect 2026-11-16, the
-// beats): the cells of the four sides `before` and of the four `after`,
-// EACH SIDE ITS OWN RECT — the runs are wide and two rows thin, the sides
-// thin and the canvas tall, so their bounding box would be the band's whole
-// face — a side's cells the floor of its real edges through their ceiling,
-// the very cells its record covers (GuiCanvasSink::blended_rect), so each
-// rect holds its side whole. A side's two rects are declared as one where
-// they overlap or abut (both stand on the same rows, so their bound is
-// their union: a run that grew, a side that moved under a line's width)
-// and apart otherwise (the right side after a hop snap). A geometry with no
-// band gives none; an empty side (the left side off the area's edge, the
-// sink's own refusal) gives none.
-void GuiPaintHandler::phase_reset_ring_damage(
-    const GuiPhaseResetRingSides& before, const GuiPhaseResetRingSides& after,
+// THE BAND'S DAMAGE FOR A CHANGE OF GEOMETRY (architect 2026-11-16, the
+// beats): the cells of the box `before` and of the box `after`, each the
+// floor of its real edges through their ceiling, the very cells its record
+// covers (GuiCanvasSink::blended_rect), so each rect holds its box whole.
+// The two are declared as one where they overlap or abut (both stand on the
+// canvas's rows, so their bound is their union: a band that moved under its
+// own width, or grew or shrank at one end) and apart otherwise (a band that
+// jumped further than its width, or a subject that changed). A geometry
+// with no band gives none.
+void GuiPaintHandler::phase_reset_band_damage(
+    const GuiPhaseResetBandBox& before, const GuiPhaseResetBandBox& after,
     std::vector<GuiRect>& out) {
-    const auto cells = [](const GuiPhaseResetRingSides& g, std::size_t k) {
-        const GuiPhaseResetRingSides::Edges& e = g.side[k];
+    const auto cells = [](const GuiPhaseResetBandBox& g) {
+        const GuiPhaseResetBandBox::Edges& e = g.edges;
         if (!g.valid || e.x1 <= e.x0 || e.y1 <= e.y0)
             return GuiRect{0, 0, 0, 0};
         const int x0 = static_cast<int>(std::floor(e.x0));
@@ -1338,20 +1271,18 @@ void GuiPaintHandler::phase_reset_ring_damage(
         return GuiRect{x0, y0, static_cast<int>(std::ceil(e.x1)) - x0,
                        static_cast<int>(std::ceil(e.y1)) - y0};
     };
-    for (std::size_t k = 0; k < before.side.size(); ++k) {
-        const GuiRect a = cells(before, k);
-        const GuiRect b = cells(after, k);
-        const bool has_a = a.w > 0 && a.h > 0;
-        const bool has_b = b.w > 0 && b.h > 0;
-        if (has_a && has_b &&
-            std::max(a.x, b.x) <= std::min(a.x + a.w, b.x + b.w) &&
-            std::max(a.y, b.y) <= std::min(a.y + a.h, b.y + b.h)) {
-            out.push_back(union_rect(a, b));
-            continue;
-        }
-        if (has_a) out.push_back(a);
-        if (has_b) out.push_back(b);
+    const GuiRect a = cells(before);
+    const GuiRect b = cells(after);
+    const bool has_a = a.w > 0 && a.h > 0;
+    const bool has_b = b.w > 0 && b.h > 0;
+    if (has_a && has_b &&
+        std::max(a.x, b.x) <= std::min(a.x + a.w, b.x + b.w) &&
+        std::max(a.y, b.y) <= std::min(a.y + a.h, b.y + b.h)) {
+        out.push_back(union_rect(a, b));
+        return;
     }
+    if (has_a) out.push_back(a);
+    if (has_b) out.push_back(b);
 }
 
 // -- GuiPaintHandler::paint_marker_stems ---------------------------------
@@ -1431,10 +1362,9 @@ void GuiPaintHandler::phase_reset_ring_damage(
 // roads damage the stem of every flag whose weight they find moved
 // (damage_hover_changed_stems). THE COINCIDENT LINES RIDE
 // THE SAME RECT: a line that yields to a stem on its own exact place — the
-// playhead's, the lead-in ring's left side — spans the stem's own columns
-// or fewer (the playhead's line is as wide, the ring's side narrower) on
-// rows the stem's rect holds, so the stem's arrival or leaving repaints
-// the line it hides or uncovers. The GL canvas's list is rebuilt whole at
+// playhead's — spans the stem's own columns (the playhead's line is as
+// wide) on rows the stem's rect holds, so the stem's arrival or leaving
+// repaints the line it hides or uncovers. The GL canvas's list is rebuilt whole at
 // every frame that meets the canvas paint area.
 //
 // THE STEM RUNS DOWN FROM ITS FLAG (architect 2026-11-04, "3 yes";
@@ -1646,7 +1576,8 @@ void GuiPaintHandler::paint_strip_drag_anchor(GuiCanvasSink& sink,
 // channel in float over the pixel G actually beneath, a = percent / 100 on
 // a whole cell, rounded once to the byte — so it reads on a light and a dark
 // ground alike, and every tone under it (the ground, the plate's ink and
-// core, the stems, the lead-in ring, the playhead's line and the scanner) steps
+// core, the lead-in band, the trim's scrim, the stems, the playhead's line
+// and the scanner) steps
 // toward the content color.
 // THE HOVER LINE NEVER STANDS UNDER A SWEEP: the sweep's pointer is down,
 // and the line's gate wants no press held (pen_hovers). A TRIM
@@ -1656,7 +1587,8 @@ void GuiPaintHandler::paint_strip_drag_anchor(GuiCanvasSink& sink,
 // layer, may stand under it unchanged.
 // THE LIST'S LAST RECORD (build_canvas_list): it blends over everything the
 // canvas list draws in the waveform area — the ground, the
-// plate's ink and magnify core, the hover line, the lead-in ring, the playhead's line, the selection stems,
+// plate's ink and magnify core, the lead-in band, the trim's scrim, the
+// hover line, the playhead's line, the selection stems,
 // the scanner and the zoom anchor's stem — so every line under it is
 // tinted with the
 // canvas (the one exception to the lines' own color, canvas_sink.h's head),
@@ -1720,9 +1652,10 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 // canvas whole, switch_active_audio_view_to).
 //
 // ITS PLACE IN THE LIST (build_canvas_list; on_redraw's paint-order block):
-// right after the plate, before every line, so the hover line, the lead-in
-// ring, the playhead's line, the stems, the scanner and the zoom anchor's
-// stem keep their full tone over it; the sweep highlight, the list's last
+// right after the plate and the lead-in band — so a band outside the trim
+// is dimmed with the audio it stands on — and before every line, so the
+// hover line, the playhead's line, the stems, the scanner and the zoom
+// anchor's stem keep their full tone over it; the sweep highlight, the list's last
 // record, lays its layer over it too. THE DAMAGE it owes (canvas_sink.h's
 // contract): every change of the shown pair is a frame's step, declared by
 // the tick while a spring runs (tick_trim_scrim) or carried by the store
@@ -1779,16 +1712,14 @@ void GuiPaintHandler::paint_trim_scrim(GuiCanvasSink& sink,
 // the line erases — AND AS DECLARED (`declared_x`, the same value: the list
 // takes the projection's ownership, so the setter's next compare is against
 // the place on the glass, not one the picture moved from since its last
-// declaration; AppState::HoverLine). THE LIST'S FIRST LINE, under the lead-in ring, the
-// playhead's line, the selection stems, the scanner, the zoom anchor's stem
-// and the sweep highlight (build_canvas_list), and NOT DRAWN where a later
-// line of the same width stands on the same exact x over the canvas's whole
-// height (THE COINCIDENT LINES, paint_playheads' paragraph the rule): the
-// playhead's line (or the selection stem it yields to there), a standing
-// selection stem, the running scanner, each 4 U as the hover line is. The
-// lead-in ring's left side is no such line — one U wide, narrower than the
-// hover line, and it leaves the canvas's first and last rows to its runs —
-// so the hover line under it is drawn, as lines at different rows fall.
+// declaration; AppState::HoverLine). THE LIST'S FIRST LINE, over the plate,
+// the lead-in band and the trim's scrim, under the playhead's line, the
+// selection stems, the scanner, the zoom anchor's stem and the sweep
+// highlight (build_canvas_list), and NOT DRAWN where a later line of the
+// same width stands on the same exact x over the canvas's whole height (THE
+// COINCIDENT LINES, paint_playheads' paragraph the rule): the playhead's
+// line (or the selection stem it yields to there), a standing selection
+// stem, the running scanner, each 4 U as the hover line is.
 void GuiPaintHandler::paint_hover_line(GuiCanvasSink& sink,
                                        const GuiRect& area) {
     const std::optional<double> x = hover_line_x();
@@ -1847,9 +1778,8 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     // doubles equal) over rows that hold its own — so the later line covers
     // it whole and hiding it never uncovers a cell that would have shown
     // beside the later one; no line yields to a narrower one. The waveform's
-    // lines are all 4 U (waveform_line_px) and the lead-in ring's left side
-    // one U, the one narrower line, which only yields. FOUR CASES EXIST, ONE
-    // OF THEM TURNED BY THE PLAYHEAD'S FLAG (architect 2026-12-03):
+    // lines are all 4 U (waveform_line_px). THREE CASES EXIST, ONE OF THEM
+    // TURNED BY THE PLAYHEAD'S FLAG (architect 2026-12-03):
     // THE WAVEFORM'S HOVER LINE, the list's first line (paint_hover_line; architect
     // 2026-11-21), under the playhead's line — the common case, the
     // pen back over the place it just tapped, the tap's landing and the
@@ -1866,10 +1796,7 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     // hook runs the flag cache's check ahead of every painted frame
     // (main.cpp), so the stash a frame promotes was laid out at the cursor
     // that frame paints; the test below is the rule's one statement for
-    // every pair all the same; the
-    // lead-in ring's left side under its reset's stem, or under THIS line
-    // where its reset is the playhead's flag
-    // (paint_phase_reset_overlay_ring); and a selection stem under another
+    // every pair all the same; and a selection stem under another
     // on the same frame, two selected markers coincident
     // (standing_stem_spans, which answers one span a distinct x). WHY: each line is blended over what
     // lies beneath by its coverage, so two lines on one fractional place
@@ -2274,14 +2201,17 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      channels, and none between it and the lane (architect
         //      2026-12-03; render.h's NO HORIZONTAL LINE ON THE WAVEFORM and
         //      its canvas-column paragraph).
-        //   3. waveform plate -> THE TRIM'S SCRIM (paint_trim_scrim,
+        //   3. waveform plate -> THE PHASE-RESET LEAD-IN BAND
+        //      (paint_phase_reset_lead_in_band, architect 2026-12-03: the
+        //      theme's text highlight over the plate's ink and its ground
+        //      alike inside its span) -> THE TRIM'S SCRIM (paint_trim_scrim,
         //      architect 2026-12-03: target view alone, the waveform outside
-        //      the trim, under every line) -> THE WAVEFORM'S HOVER LINE
-        //      (paint_hover_line, architect 2026-11-21: the pen's
-        //      would-be playhead in the palette's `hover_line`, UNDER EVERY
-        //      OTHER LINE — the ring, the cursor's, the stems, the scanner,
-        //      the anchor stem, then the sweep highlight over it;
-        //      render.h's render_hover_line) -> phase-reset overlay ring.
+        //      the trim, a band there included, under every line) -> THE
+        //      WAVEFORM'S HOVER LINE (paint_hover_line, architect 2026-11-21:
+        //      the pen's would-be playhead in the palette's `hover_line`,
+        //      UNDER EVERY OTHER LINE — the cursor's, the stems, the scanner,
+        //      the anchor stem, then the sweep highlight over it; render.h's
+        //      render_hover_line).
         //   4. the CURSOR's CANVAS LINE (paint_playheads, solid, the
         //      palette's static `playhead_line` — the head is the ruler
         //      pass's, step 7).
@@ -2319,18 +2249,17 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      that a skipped run would strand.
         // Two structural rulings live in this sequence:
         //   THE RECOLOR MODEL (architect 2026-07-26) — a highlight REPLACES
-        //     colors, it never washes over them — WITH TWO EXCEPTIONS, THE
+        //     colors, it never washes over them — WITH THREE EXCEPTIONS, THE
         //     SWEEP HIGHLIGHT (architect 2026-11-12: "an alpha overlay"),
         //     Material's pressed state layer, which washes the swept span
         //     over every canvas pass while the sweep's pointer is down
-        //     (step 9), and THE TRIM'S SCRIM (architect 2026-12-03),
-        //     Material's scrim, which washes the plate outside the trim in
-        //     target view under every line (step 3); no other pass recolors
-        //     the waveform. The phase-reset
-        //     overlay contributes no ground (architect 2026-07-27): its
-        //     RING is its whole visual — four solid one-U lines in the
-        //     `lead_in_ring` (2026-11-04) — painted AFTER the plate, over the
-        //     ink like the stems, and before them.
+        //     (step 9), THE PHASE-RESET LEAD-IN BAND (architect 2026-12-03:
+        //     "i like tonal band"), the theme's text highlight, which washes
+        //     the plate from the focused reset to its full onset (step 3),
+        //     and THE TRIM'S SCRIM (architect 2026-12-03), Material's scrim,
+        //     which washes the plate outside the trim in target view, a band
+        //     there included (step 3); both under every line; no other pass
+        //     recolors the waveform.
         //   THE COLUMN IS SHARED, NOT CONTESTED (architect 2026-10-09, the
         //     program is Cool Edit): a SELECTION's mark is its members'
         //     stems (architect 2026-11-05), with the landed cursor on the
@@ -2344,7 +2273,7 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
 
         // THE CANVAS PASSES ARE NOT PAINTED HERE: the frame's list carries
         // them, built once, whole, in this order (build_canvas_list) — the
-        // plate, the trim's scrim, the hover line, the lead-in ring, the
+        // plate, the lead-in band, the trim's scrim, the hover line, the
         // cursor's line, the selection stems, the scanner, the zoom anchor,
         // the sweep highlight.
 
@@ -2420,16 +2349,17 @@ void GuiPaintHandler::build_canvas_list(GuiCanvasDrawList& frame,
     const GuiRect area = waveform_area(app);
     render_canvas(sink, area);
     if (!plate_branch) {
-        // This list holds no ring (the note's rule, FlagCache's
-        // `ring_declared`), and no hover line — no tap acts with no audio —
+        // This list holds no lead-in band (the note's rule, FlagCache's
+        // `band_declared`), and no hover line — no tap acts with no audio —
         // so none is recorded as painted, nor as declared
         // (AppState::HoverLine).
-        note_ring_drawn(GuiPhaseResetRingSides{});
+        note_band_drawn(GuiPhaseResetBandBox{});
         app.hover_line.painted_x.reset();
         app.hover_line.declared_x.reset();
         return;
     }
     paint_waveform_plate(sink, area);
+    paint_phase_reset_lead_in_band(sink, area);
     // THE SHOWN TRIM (AppState::trim_scrim: the store's pair at rest, the
     // springs' values while an edge slides), stepped by this frame's
     // pre-paint hook.
@@ -2439,7 +2369,6 @@ void GuiPaintHandler::build_canvas_list(GuiCanvasDrawList& frame,
         t.valid)
         paint_trim_scrim(sink, area, t.wall_lo, t.lo, t.hi, t.wall_hi);
     paint_hover_line(sink, area);
-    paint_phase_reset_overlay_ring(sink, area);
     paint_playheads(sink, area);
     paint_marker_stems(sink, area);
     paint_scanner(sink, area);

@@ -37,7 +37,7 @@
 //     trimmer keeps a connected warp map but range-filters phase resets
 //     (plan_trim); derive_phase_reset_frame_map has no warp sibling; the
 //     phase-reset overlay is a phase-only paint surface
-//     (paint_phase_reset_overlay_ring); trim lives outside the selection
+//     (paint_phase_reset_lead_in_band); trim lives outside the selection
 //     system; the phase-reset propagate carries a STATE paste its family
 //     alone has; the P column's arrow unit is a HOP (horizontal_arrow_step,
 //     gui_input.h), only P having an engine lattice. The validators are fully

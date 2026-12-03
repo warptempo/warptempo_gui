@@ -420,7 +420,7 @@ void GuiSettingsEditor::commit() {
     selection.clear_selection();
     // Full-area damage for the teardown, and it is the site's own: clear_selection
     // damages what its flag rebuild changed alone (the stems, the
-    // ring), and an already-empty selection
+    // lead-in band), and an already-empty selection
     // raises nothing there, while this commit rebuilds the map under the whole
     // plate either way (the kick below). A settings commit is a rare, discrete
     // command, so it takes the standing "rare command, full damage" answer.

@@ -41,7 +41,8 @@
 //                                         float springDamping,
 //                                         float springStiffness,
 //                                         float defaultSpringDamping,
-//                                         float defaultSpringStiffness);
+//                                         float defaultSpringStiffness,
+//                                         float highlightOpacity);
 //       THE CANVAS'S COLORS (2026-11-30; gui_theme.h's head owns the rule):
 //       CanvasScheme.send, from onCreate ONCE, after Material dynamic color
 //       and super.onCreate have made the activity's theme final, and BEFORE
@@ -52,8 +53,10 @@
 //       (gui_theme.h, the order's one owner; a length other than
 //       kGuiSchemeRoleCount is a hard fail; the scrim's role carries an
 //       alpha of its own, dropped here as every role's is, its strength
-//       crossing apart; the last, colorOnSecondary, is Magnify's core,
-//       architect 2026-12-03); the first five floats are the
+//       crossing apart; colorOnSecondary is Magnify's core and the last,
+//       android:textColorHighlight, the phase reset's lead-in band, whose
+//       alpha is dropped and whose strength crosses apart as the scrim's
+//       does, both architect 2026-12-03); the first five floats are the
 //       hover's, the press's and the drag's state-layer opacities and the
 //       disabled state's container and content opacities
 //       (apk/res/values/canvas.xml, all five; architect 2026-12-03, a
@@ -63,11 +66,14 @@
 //       theme's fast spatial spring, its damping ratio and its stiffness (the
 //       library's SpringForce off motionSpringFastSpatial: a flag's corners,
 //       FlagCornerMorphs, and the trim's scrim, AppState::trim_scrim), the
-//       last two the theme's default spatial spring, the same pair off
+//       next two the theme's default spatial spring, the same pair off
 //       motionSpringDefaultSpatial (architect 2026-12-03: the waveform's
-//       grow at MAGNIFY's edge, AppState::magnify_spring): for either pair a
+//       grow at MAGNIFY's edge, AppState::magnify_spring) — for either pair a
 //       ratio outside (0, 1) or a stiffness not over 0 is a hard fail, the
-//       canvas's spring being the underdamped arm alone (spring_physics.h). Stored by
+//       canvas's spring being the underdamped arm alone (spring_physics.h) —
+//       and the last float the text highlight's opacity, the alpha of the
+//       highlight's color as read, over 255 (CanvasScheme.java; a value
+//       outside (0, 1] is a hard fail: the band is a tint). Stored by
 //       set_canvas_scheme; nothing is
 //       sent after the start, so after a light / dark switch the canvas
 //       keeps the launch's tones until the next launch, and the mixed modes
@@ -519,7 +525,8 @@ void release_surface(Bridge& b) {
 
 // THE CANVAS'S COLORS (the contract's nativeCanvasScheme): each role's
 // ARGB int to its sRGB word (the alpha byte is dropped: a scheme role is
-// opaque, and the scrim's strength crosses as its own opacity), the
+// opaque, and the scrim's and the text highlight's strengths cross as their
+// own opacities), the
 // opacities and the spring's two numbers as sent, stored once
 // on this thread before the loop thread is created.
 extern "C" JNIEXPORT void JNICALL
@@ -535,7 +542,8 @@ Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
                                                        jfloat spring_damping,
                                                        jfloat spring_stiffness,
                                                        jfloat default_spring_damping,
-                                                       jfloat default_spring_stiffness) {
+                                                       jfloat default_spring_stiffness,
+                                                       jfloat highlight_opacity) {
     if (!roles || env->GetArrayLength(roles) !=
                       static_cast<jsize>(kGuiSchemeRoleCount))
         bridge_fatal("nativeCanvasScheme: the roles do not match GuiSchemeRole");
@@ -547,6 +555,9 @@ Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
         !(default_spring_stiffness > 0.0f))
         bridge_fatal("nativeCanvasScheme: the default spatial spring is not "
                      "underdamped");
+    if (!(highlight_opacity > 0.0f && highlight_opacity <= 1.0f))
+        bridge_fatal("nativeCanvasScheme: the text highlight has no alpha "
+                     "in (0, 1]");
     jint argb[kGuiSchemeRoleCount];
     env->GetIntArrayRegion(roles, 0, static_cast<jsize>(kGuiSchemeRoleCount),
                            argb);
@@ -567,6 +578,7 @@ Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
         static_cast<double>(default_spring_damping);
     scheme.default_spatial_stiffness =
         static_cast<double>(default_spring_stiffness);
+    scheme.text_highlight_opacity = static_cast<double>(highlight_opacity);
     set_canvas_scheme(scheme);
 }
 

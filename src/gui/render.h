@@ -153,7 +153,7 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 // THE SURFACE'S COLORS ARE THE PALETTE'S TONES AND NOTHING ELSE (architect
 // 2026-10-04; the split 2026-10-07): THE PALETTE holds every color the
 // canvas column draws (the lane's tones, the waveform's canvas, the
-// markers' flags and stems, the lead-in ring, the playhead, the
+// markers' flags and stems, the lead-in band, the playhead, the
 // scanner, the sweep highlight and the trim's scrim) — ONE PALETTE, its
 // tones the canvas's
 // row (GuiThemeTones, gui_theme.h), made at the launch from the theme's
@@ -208,7 +208,7 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 //                 `flag_disabled_*`), A SELECTED FLAG'S STEM IN ITS FLAG'S
 //                 FILL — warp and phase reset alike (the strike, the warp
 //                 column's alone, is the invalid mark, THE MARKER LANE
-//                 below); `lead_in_ring` the phase-reset lead-in ring; the
+//                 below); `lead_in_band` the phase-reset lead-in band; the
 //                 playhead's two tones, `playhead_handle` — its bar in the
 //                 lane — and `playhead_line` — its line's one static tone
 //                 in the canvas (2026-11-21; THE PLAYHEAD, below), and the
@@ -293,7 +293,7 @@ struct GuiPalette {
     GuiColor flag_playhead_dragged;
     GuiColor flag_playhead_text;
     GuiColor flag_playhead_text_inert;
-    GuiColor lead_in_ring;    // the phase-reset lead-in ring
+    GuiColor lead_in_band;    // the phase-reset lead-in band (a tint)
     GuiColor playhead_handle;
     GuiColor playhead_line;
     GuiColor hover_line;
@@ -359,7 +359,7 @@ uint64_t palette_generation();
 // THE CANVAS STAND ON THE SURFACE'S COLUMNS, 0 .. 2303 on the tablet's 2304
 // — the waveform area every painter and hit test reads (THE EDGE RULE at
 // well_columns below). The canvas's lines are the waveform's vertical
-// 4 U (waveform_line_px) and the lead-in ring's one-U sides (hairline_px);
+// 4 U (waveform_line_px);
 // no line crosses the lane or parts it from the canvas. THE SURFACE'S ROWS
 // ON THE TABLET (200 %; main.cpp's lane table the record): the ruler's strip 0 .. 39, the flags' strip 40 .. 95,
 // the canvas 96 to the surface's last row (architect: "waveform height ok to
@@ -580,15 +580,35 @@ uint64_t palette_generation();
 // (kFlagPressedCornerU; FlagCornerMorphs) whatever its selection; the label keeps its ink (AppState::FaceFades' THE
 // HELD FLAG, resolve_flag_face's table).
 //
-// THE PHASE-RESET LEAD-IN RING on the waveform is FOUR SOLID ONE-U LINES in
-// the `lead_in_ring` (colorPrimary; architect 2026-11-04;
-// paint_phase_reset_overlay_ring — the ring and the marker one unit,
-// architect 2026-09-17), EACH AT ITS EXACT PLACE (architect 2026-11-14): its
-// left side centered on the reset's frame, its right side flush inside the
-// seed grain's end, both on the canvas's rows between its top and bottom
-// runs, the runs along the canvas's first and last U of rows, WHATEVER THE
-// SELECTION — every live reset's, a coincident one's too, its struck label
-// the mark (2026-10-26); a disabled reset paints no ring.
+// THE PHASE-RESET LEAD-IN BAND on the waveform is ONE TONAL BAND (architect
+// 2026-12-03, of the four one-U lines that stood there: "The concept that
+// matters is the marker is here and the phase reset has full onset over
+// there at a later point ... prioritize material truthfulness"; on the two
+// pages drawn for it, "i like tonal band"; paint_phase_reset_lead_in_band):
+// one tint over every row of the waveform, both channels, edge to edge in
+// height, FROM THE RESET'S EXACT PLACE TO THE SEED GRAIN'S END at its exact
+// place (the derivation at GuiPaintHandler::phase_reset_overlay_band), no
+// outline and no line at either end — its left edge is the reset's place,
+// where the flag's square corner stands, and ITS RIGHT EDGE IS WHAT MARKS
+// THE FULL ONSET. Its tone is THE THEME'S TEXT HIGHLIGHT, COLOR AND ALPHA
+// BOTH THE THEME'S (the palette's `lead_in_band` at the row's
+// `lead_in_band_percent`): android:textColorHighlight, Material's and
+// Android's own mark for a selected span of content — the tint an editor's
+// selected text wears in this app — which on a tablet with dynamic color
+// resolves to the system's primary at the library's medium emphasis, 0.6
+// (Material Components 1.14.0: the DynamicColors overlay's
+// m3_dynamic_dark_highlighted_text and m3_dynamic_highlighted_text, read;
+// CanvasScheme.java holds the reading). A BORROWING (THE CANVAS IS OURS AND
+// BORROWS): the highlight of a span of text, laid on a span of audio. It
+// lies over the plate's ink and its ground alike, under the trim's scrim and
+// under every line (build_canvas_list's order); it moves with nothing of its
+// own — a dragged reset's band rides the drag frame by frame, an enabled or
+// disabled reset gains or loses it at once, and the stretch, a fling and the
+// springs carry it as a mark in the song's time. WHOSE (the band's gates,
+// all at phase_reset_overlay_band): THE FOCUSED RESET'S ALONE — the phase
+// view's last-selected reset, enabled, with at most one marker selected, in
+// target view, outside the history view; a coincident one's too; a
+// disabled reset paints none.
 //
 // EDITING: THE EDITORS ARE THE MATERIAL CHROME'S (architect 2026-11-29,
 // the port to real Material 3 components; the EDITOR section,
@@ -638,13 +658,15 @@ uint64_t palette_generation();
 // HORIZONTAL LINE (architect 2026-12-03; NO HORIZONTAL LINE ON THE
 // WAVEFORM, below); then THE WAVEFORM'S PLATE (antialiased, its soft edge
 // blended over the canvas, render_waveform_columns' head), wearing its ink
-// and, lit, its core alone; then THE WAVEFORM'S HOVER LINE, the first vertical
-// line, under every other (ITS ORDER at render_hover_line below); then
-// the lead-in ring, the playhead's line, the selection stems over it, the
-// scanner and the zoom anchor; and LAST, while a sweep's pointer is down, THE SWEEP HIGHLIGHT
-// (paint_sweep_highlight, architect 2026-11-12: a state layer over
-// everything in the waveform area — the canvas, the ink, the core and
-// every line above them) (build_canvas_list's order). With no audio loaded — no
+// and, lit, its core alone; then THE PHASE-RESET LEAD-IN BAND (the
+// marker-lane paragraph's last above) and THE TRIM'S SCRIM (paint_trim_scrim),
+// two tints over the plate and its ground; then THE WAVEFORM'S HOVER LINE,
+// the first vertical line, under every other (ITS ORDER at
+// render_hover_line below); then the playhead's line, the selection stems
+// over it, the scanner and the zoom anchor; and LAST, while a sweep's
+// pointer is down, THE SWEEP HIGHLIGHT (paint_sweep_highlight, architect
+// 2026-11-12: a state layer over everything in the waveform area — the
+// canvas, the ink, the core, the two tints and every line above them) (build_canvas_list's order). With no audio loaded — no
 // source, or a load running — the canvas alone is the area's picture
 // (build_canvas_list's `plate_branch`).
 // NO VERTICAL GRID (architect 2026-10-09: Cool Edit's verticals on the
@@ -662,7 +684,7 @@ uint64_t palette_generation();
 // under it (an odd remainder the canvas's last row, below channel 1, no ink
 // reaching it), with NO INSET above or
 // below — the playhead's bar and the markers' flags stand in the lane above
-// the canvas, so nothing needs one; the stem, the playhead, the lead-in ring and the
+// the canvas, so nothing needs one; the stem, the playhead, the lead-in band and the
 // scanner paint over
 // the ink there as they do everywhere on the canvas. The leveler's headroom
 // (waveform_gain.h's constants: its target, and the inner bar's foreground
@@ -803,8 +825,8 @@ inline GuiFont gui_font(GuiFace face) {
 // "Material's default scale"): ONE U = ONE dp (one device px at 100 %; 2
 // device px on the tablet, whose density is 2.0). A Material number in dp
 // is a number of U as it stands. EVERY AUTHORED LENGTH IS A
-// WHOLE U (an integer); a hairline is one U (hairline_px below) and the
-// waveform's vertical lines 4 U (waveform_line_px below). A FACE'S
+// WHOLE U (an integer); the waveform's vertical lines are 4 U
+// (waveform_line_px below). A FACE'S
 // EM IS NO LENGTH: it is its source's exact number, never rounded, and of
 // the text's geometry only the line's box is whole U (gui_font.h's head,
 // architect 2026-11-26). NO EXCEPTION AMONG THE LENGTHS: the gesture
@@ -889,13 +911,11 @@ constexpr int kMinWindowHeightPx = 480;
 // every length through scaled_px, rounded at the element (a face's em is
 // its source's exact number and no length, gui_font.h's head, architect
 // 2026-11-26); on the tablet one U is 2 device px.
-// THE LINE RULE (architect 2026-11-04, the unit): THE HAIRLINE IS ONE U,
-// ROUNDED AT THE ELEMENT, FLOORED AT ONE DEVICE PX — 2 on the tablet at
-// 200 %, 1 at 100 % — the chokepoint beside scaled_px for every one-U LINE
-// the canvas column draws: the lead-in ring's four sides. THE
-// WAVEFORM'S VERTICAL LINES — the playhead's line, the scanner, the hover
-// line, the zoom anchor's stem and a selected marker's stem — are FOUR U,
-// waveform_line_px below (architect 2026-12-03). The plate draws no line,
+// THE LINE RULE (architect 2026-11-04, the unit; the width 2026-12-03): THE
+// CANVAS'S LINES ARE THE WAVEFORM'S VERTICAL LINES — the playhead's line,
+// the scanner, the hover line, the zoom anchor's stem and a selected
+// marker's stem — FOUR U, waveform_line_px below, ROUNDED AT THE ELEMENT,
+// FLOORED AT ONE DEVICE PX. The plate draws no line,
 // and no line crosses the lane or stands between it and the canvas
 // (architect 2026-12-03; THE CANVAS COLUMN's paragraph above).
 // Everything else keeps scaled_px, AREAS:
@@ -904,7 +924,6 @@ constexpr int kMinWindowHeightPx = 480;
 // exact coverage (architect 2026-11-14): on its frame, the pixel boundary
 // (architect 2026-11-06) — the rule's one statement at waveform_line_px
 // below, its paint waveform_line_span.
-inline int hairline_px() { return scaled_px(1.0, 1); }
 
 // THE SURFACE IS THE CANVAS COLUMN (architect 2026-11-29, the port to real
 // Material 3 components: the chrome's two rows of keys are Material views
@@ -1204,9 +1223,7 @@ WellColumns well_columns(const AppState& a);
 // its own tone — the scanner and the resting cursor (render_playhead), the
 // waveform's hover line (render_hover_line), the zoom anchor's stem
 // (render_strip_anchor_stem) and the selection stems (paint_marker_stems).
-// THE ONE-U LINES ARE hairline_px's (the line rule above): the lead-in
-// ring's four sides (paint_phase_reset_overlay_ring), passing its width
-// explicitly. THE
+// THE
 // LINE RULE'S ONE STATEMENT (architect 2026-11-06, "I like your
 // suggestion"): A FRAME IS A PIXEL BOUNDARY, NOT
 // A PIXEL — device column c of the waveform area spans the lattice points
@@ -1259,7 +1276,7 @@ inline double flag_left_of_mark_px() {
 // THE CANVAS NOT SCALED WITH THE DENSITY (its bars are counted in device px —
 // one at the working zoom, 1 .. 2 across a level, architect 2026-11-14,
 // THE PLATE'S BARS — and its quarter-row tips are device px; the canvas's
-// lines are whole U, waveform_line_px and hairline_px), so the waveform
+// lines are whole U, waveform_line_px), so the waveform
 // needs one key of its own and the grow is the appropriate one, kept for good because a
 // replacement panel may not come at this density: the grow is the device-px
 // number whose right value depends most on the panel's density. THE DEFAULT
@@ -1299,8 +1316,7 @@ static_assert(kWaveformSubcells % 4 == 0,
 // "the anti-aliasing I would like to commit to that as well, the
 // full anti-aliasing"; "I would expect snapping nothing to integers and
 // leaving them rounding to yield decent results"): a vertical line of width
-// `t` (a waveform line's 4 U, waveform_line_px, or a one-U line's
-// hairline_px, the ring's side) whose frame stands at
+// `t` (a waveform line's 4 U, waveform_line_px) whose frame stands at
 // the exact place `x` (displayed_x_at, warp_frame_map_view.h: device px
 // from the strip's left edge, the frame a pixel BOUNDARY) is THE REAL
 // INTERVAL [X − t / 2, X + t / 2] in window px, X = area_x + x — centered
@@ -1330,9 +1346,7 @@ static_assert(kWaveformSubcells % 4 == 0,
 // THE READERS: canvas_line (render.cpp — the cursor's line, the scanner,
 // the zoom anchor's stem, whose place is clamped into the strip), the
 // selection stems' two halves (GuiPaintHandler::standing_stem_spans) and
-// their producers' stash (stem_meets_waveform, render.cpp) and the lead-in
-// ring's left side (paint_phase_reset_overlay_ring), the last passing the
-// one-U width. CULLS STAY
+// their producers' stash (stem_meets_waveform, render.cpp). CULLS STAY
 // CULLS, on whole columns, and each is wider than the line it could cut
 // (render_playhead's: the bar's reach, ceil(t / 2) + 1 device px each side,
 // handle_paint_reach_px, where the line reaches t / 2 past a place within
@@ -1343,8 +1357,9 @@ struct WaveformLineSpan {
     double x1 = 0.0;
     bool empty() const { return x1 <= x0; }
 };
-inline WaveformLineSpan waveform_line_span(int area_x, int area_w, double x,
-                                           int t = waveform_line_px()) {
+inline WaveformLineSpan waveform_line_span(int area_x, int area_w,
+                                           double x) {
+    const int    t    = waveform_line_px();
     const double X    = static_cast<double>(area_x) + x;
     const double half = static_cast<double>(t) / 2.0;
     return WaveformLineSpan{
@@ -1834,8 +1849,8 @@ struct DirectPixelTarget {
 bool direct_pixel_target(cairo_t* cr, DirectPixelTarget& out);
 
 
-// THE WAVEFORM AREA IS THE CANVAS: the plate, the lead-in ring and the
-// zoom anchor's stem each span its columns (THE WAVEFORM block's canvas
+// THE WAVEFORM AREA IS THE CANVAS: the plate and the zoom anchor's stem
+// each span its columns (THE WAVEFORM block's canvas
 // paragraph), and every vertical line on it spans its whole height.
 //
 // NO HORIZONTAL LINE ON THE WAVEFORM (architect 2026-12-03: "the only lines
@@ -2340,7 +2355,7 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // one grown shape, computed on the GPU from the column bounds — the plate's
 // own road; the lines of the canvas (the stem,
 // the playhead, the scanner, the hover line, the anchor: 4 U,
-// waveform_line_px; the lead-in ring: one U, hairline_px) take
+// waveform_line_px) take
 // their exact coverage at their exact places by a rule of their own
 // (architect 2026-11-14; the line rule at waveform_line_px) —
 // the full-ink core keeps every column its own height.
@@ -3096,10 +3111,10 @@ void render_playhead(GuiCanvasSink& sink,
 //     NO FADE: the line and its bar appear, move and leave at once, as the
 //     scanner does; no gate, hold, fade or clock of the bar's own — every
 //     edge that removes the line removes it.
-//   ITS ORDER: the canvas list's FIRST LINE, after the plate and under
-//     every other line — the lead-in
-//     ring, the playhead's line, the selection stems, the scanner, the zoom
-//     anchor's stem — and under the sweep highlight
+//   ITS ORDER: the canvas list's FIRST LINE, after the plate and its two
+//     tints (the lead-in band, the trim's scrim) and under every other
+//     line — the playhead's line, the selection stems, the scanner, the
+//     zoom anchor's stem — and under the sweep highlight
 //     (GuiPaintHandler::build_canvas_list; paint_hover_line). It is not
 //     drawn where a later line of the same width stands on its exact x
 //     (THE COINCIDENT LINES, paint_playheads' paragraph): the playhead's
@@ -3338,8 +3353,8 @@ struct FlagLaneRects {
 // (`x`, architect 2026-11-14: displayed_x_at of the frame the flag was laid
 // out at, on the flag pass's own basis, device px from the waveform's first
 // column, a drag's moving place included — where the stem's line is
-// painted, the playhead's line and the lead-in ring's left side yielding to
-// a stem on their own exact x, GuiPaintHandler::stem_stands_at), ITS FLAG'S
+// painted, the playhead's line yielding to a stem on its own exact x,
+// GuiPaintHandler::stem_stands_at), ITS FLAG'S
 // KEY (CueKey) AND ITS FLAG'S TONES, its fill, hovered, pressed and dragged
 // fills: A STEM WEARS ITS FLAG'S FILL AS PAINTED (architect 2026-12-03:
 // "Markers should always have the same color stem as their head"): the

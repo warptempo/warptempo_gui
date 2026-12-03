@@ -21,7 +21,7 @@ std::optional<int64_t> overlay_subject(const AppState& app) {
     // pixel, sub-pixel forward width) are NOT selection state — they cannot
     // change across a Selection mutation — so they are excluded here. THE `h`
     // HISTORY VIEW'S SUPPRESSION (2026-08-05) is excluded on the same test: the
-    // view hides the ring because it paints no live marker surface, and that is
+    // view hides the band because it paints no live marker surface, and that is
     // a display fact, not selection state. The divergence is deliberate and
     // costs nothing observable, playback having left the view the same day —
     // Space is a consumed no-op in there, so the mirror's other reader, the
@@ -88,7 +88,7 @@ void Selection::damage_overlay_on_subject_change(
     // declaration): a subject change is the overlay appearing/disappearing
     // (0<->1 focus, the 1<->2 suppression crossing) or the focus moving to a
     // reset at a different frame, and with no rebuild behind it nothing
-    // else would compare the ring.
+    // else would compare the band.
     viewport.invalidate_waveform_area();
 }
 
@@ -103,10 +103,10 @@ void Selection::damage_overlay_on_subject_change(
 // maybe_rebuild_flag_cache, waveform_cache.cpp: the selection and the focus
 // are its fingerprint's fp_selection_hash, and its tail damages each flag
 // whose look changed, at its own box, each stem that left, arrived or
-// changed its tone, at the stem's own place, and the lead-in ring's four
-// sides where they stood and where they stand) — THE MUTATORS DECLARE NO
-// RECT OF THEIR OWN, and a change that moves no flag, no stem and no ring
-// declares nothing. Nothing else painted reads the selection: the ring is
+// changed its tone, at the stem's own place, and the lead-in band's box
+// where it stood and where it stands) — THE MUTATORS DECLARE NO
+// RECT OF THEIR OWN, and a change that moves no flag, no stem and no band
+// declares nothing. Nothing else painted reads the selection: the band is
 // the canvas's, and every key, whatever it asks, is the KEYS section's,
 // published at the tick (ui_snapshot.cpp's write_keys: no canvas damage) —
 // AND NO CALLER LEANS ON A DAMAGE OF THE MUTATORS' for a change
@@ -118,17 +118,17 @@ void Selection::damage_overlay_on_subject_change(
 // the drops, the paste and the restore the whole waveform area,
 // the editors' opens their own strip damage, the BPM form its opener's, the
 // ADD SEL sweep its highlight.
-// THE RING NEEDS NO DAMAGE OF ITS OWN HERE (architect 2026-11-16, the
+// THE BAND NEEDS NO DAMAGE OF ITS OWN HERE (architect 2026-11-16, the
 // beats): a change of subject is a change of
 // the membership or the focus — nothing else of the subject moves inside a
 // Selection mutator — so the fingerprint misses and the rebuild below runs
-// its tail, which compares the ring's geometry itself: where the geometry
-// moved, the old sides and the new are damaged (or the whole area, wherever
-// that tail keeps it: a ring some frame drew that no rebuild had compared,
-// FlagCache's `ring_drawn_undeclared`, among them); where the subject
-// changed and the painted ring did not (a band off screen, or under a px),
+// its tail, which compares the band's geometry itself: where the geometry
+// moved, the old box and the new are damaged (or the whole area, wherever
+// that tail keeps it: a band some frame drew that no rebuild had compared,
+// FlagCache's `band_drawn_undeclared`, among them); where the subject
+// changed and the painted band did not (a band off screen, or under a px),
 // nothing is owed. The states in which the rebuild cannot run paint no
-// ring: a load in flight and no audio build a canvas list without one, and
+// band: a load in flight and no audio build a canvas list without one, and
 // "no plate yet" exists only under the open's presentation hold, whose
 // release presents the whole window. A
 // rebuild left to the tick would let a select that lands the playhead in the
@@ -171,7 +171,7 @@ void Selection::repair_last_selected() {
     // before the warp-only editor with no waveform damage, and `c`'s recenter
     // can be a no-op at an already-centered rest — so own the overlay repaint
     // here like every other focus-writing mutator, through the one publish
-    // (publish_selection_change, whose flag rebuild compares the ring and
+    // (publish_selection_change, whose flag rebuild compares the band and
     // which a standalone repair — bare Return, `c` — needs as much as any
     // select). When reached from
     // toggle_selection_membership this double-fires with that mutator's own
@@ -265,8 +265,8 @@ void Selection::collapse_to_focused() {
     app.selected_markers.clear();
     app.selected_markers.insert(app.last_selected_marker);
     // The phase-reset overlay's own P+target repaint — the 2+ -> 1 case here
-    // brings the ring back — rides the publish's flag rebuild, which
-    // compares the ring. (A 2+ position nudge can collapse then REFUSE at
+    // brings the band back — rides the publish's flag rebuild, which
+    // compares the band. (A 2+ position nudge can collapse then REFUSE at
     // its wall and full-invalidate nothing, so the stems the
     // collapse takes off the other members are that rebuild's
     // to repaint too, in this event.)
