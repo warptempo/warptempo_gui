@@ -3481,23 +3481,15 @@ private:
     // drops wherever the lead-in lands, on a frame or in a window another
     // reset holds included.
     //
-    // OVER A MULTI-SELECTION IT IS THE GROUP DROP (architect 2026-11-10):
-    // with two or more markers selected in the warp column each selected
-    // marker gets a reset at its own place — the single drop's computation
-    // with the playhead on that marker — every place taking its reset, a
-    // place two markers share included (architect 2026-11-17), the painted
-    // edge alone skipping one; the act refuses, before any switch, only where
-    // every place is skipped (phase_reset_crossing_group_drops, app_state.h;
-    // the body's head).
+    // ONE RESET FROM THE PLAYHEAD, WHATEVER THE SELECTION (architect
+    // 2026-12-02: "the long press is always just one marker, one phase reset
+    // from the playhead"): with none, one or many warp markers selected the
+    // act is the same (the body's head).
     //
     // WHAT IT LEAVES BEHIND: the new reset SELECTED and the playhead ON it —
     // both the drop's own doing, which is why the column switch (whose
     // selection clear would undo them) has to run first. ONE undo entry, the
-    // drop's, tagged the standing audio view / P / the standing tab. THE
-    // GROUP DROP leaves every created reset selected, the focus and the
-    // playhead on the reset of the marker the warp selection was focused on
-    // (the earliest created where that place was skipped), and ONE undo
-    // entry for the whole act.
+    // drop's, tagged the standing audio view / P / the standing tab.
     //
     // THE REFUSALS ARE EVERY GATE THE CHORD ALREADY PASSES, none of them new:
     // the read-only lock (read_only_key_blocked drops Shift+S beside bare `s`
@@ -3505,8 +3497,9 @@ private:
     // neither), a standing modal (on_key's ranked dispatch above the arm) and
     // a blank session. The drop's own refusals stay its (the painted edge,
     // asked after the switch); no place is taken on the phase-reset column
-    // (architect 2026-11-17). BOTH FORMS SPEND THE ADD TO SELECTION LAMP on their
-    // accepted path (selection_consumed's inventory, app_state.h).
+    // (architect 2026-11-17). IT SPENDS THE ADD TO SELECTION LAMP on its
+    // accepted path, in the drop's create body (selection_consumed's
+    // inventory, app_state.h).
     //
     // THE HOME-VIEW BINDING IS NOT INVOLVED and this is not a sixth exception
     // to it: the act authors in the P column, which authors in both audio

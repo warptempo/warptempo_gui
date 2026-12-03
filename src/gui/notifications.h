@@ -731,9 +731,7 @@ inline constexpr const char* kTrimFallbackCard =
 // DROP's by the two at-playhead drop bodies through theirs (bare `s` in
 // either column and Shift+S's lead-in drop; the empty lane's double tap,
 // through the same bodies, meets it only at the right wall's last half px,
-// create_marker_at_empty_lane), and by
-// Shift+S's group drop where it refuses whole, the edge having skipped every
-// place (GuiInputHandler::drop_phase_reset_crossing, 2026-11-10). "At this
+// create_marker_at_empty_lane). "At this
 // zoom" is the sentence's truth: zooming in brings the column on screen.
 inline constexpr const char* kMarkerNudgeOffEdgeCard =
     "The marker would move past the edge at this zoom";

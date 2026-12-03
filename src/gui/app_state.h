@@ -2408,9 +2408,9 @@ enum class RedesignButton {
     // LONG PRESS switches to the P column in the standing
     // audio view (S+W to S+P, T+W to T+P — architect 2026-10-12) and drops
     // the lead-in reset there — bare `s`'s own act with the column switch in
-    // front of it — or, OVER A MULTI-SELECTION, a reset at each selected
-    // warp marker's place (architect 2026-11-10,
-    // phase_reset_crossing_group_drops) (drop_phase_reset_crossing, input_handler.cpp; the
+    // front of it, ONE RESET FROM THE PLAYHEAD WHATEVER THE SELECTION
+    // (architect 2026-12-02: "the long press is always just one marker, one
+    // phase reset from the playhead") (drop_phase_reset_crossing, input_handler.cpp; the
     // membership is redesign_button_shift_admits below, and the hover name's
     // second line is bound to it by the static_assert). THE LOCK STILL
     // REFUSES IT — the button is one of the marker verbs this arm greys on a
@@ -2431,10 +2431,10 @@ enum class RedesignButton {
     // (inherit_toggle_actionable, the op's own leading return). THE
     // DROP IS THE ONE THAT DOES NOT GREY OFF HOME, and its arm says why: its
     // shift twin drops from either warp view, and that twin is the long press — glass's
-    // only road to it (it greys in T+W only where the hold would not act
-    // either: over a multi-selection whose every place the group drop would
-    // skip, 2026-11-10, or over one selected marker or none with the
-    // playhead's lead-in window already holding a reset, 2026-11-11). AN
+    // only road to it (the hold acts wherever the warp column stands,
+    // phase_reset_drop_crossing_actionable, so in T+W the drop greys only
+    // under the gates it shares with the other three, redesign_button_enabled's
+    // arm). AN
     // OCCUPIED PLACE REFUSES THE DROP ON A CARD (architect 2026-11-11, the
     // drop coincidence rule) and greys the key where neither form would act
     // (the arm's head, redesign_button_enabled). They keep their Icon* names: a roster id
@@ -8878,13 +8878,18 @@ inline bool center_command_lands_on_focus(const AppState& a) {
 // (architect 2026-10-12: S+W to S+P, T+W to T+P), so with the P
 // column already standing — S+P or T+P — there is nothing to cross and the
 // act refuses WHOLE — "Already in phase reset view", before any switch; bare
-// `s` is untouched. TWO READERS: the act's head
-// (GuiInputHandler::drop_phase_reset_crossing, input_handler.cpp) and
-// phase_reset_drop_crossing_would_act below, the composed answer the Drop
-// marker button's face (redesign_button_enabled — the twin rule's arm) and
-// its tooltip (redesign_button_tooltip's stateful overload, whose shift
-// line drops exactly where the chord would refuse) ask (2026-11-10: the
-// chord's group drop has a refusal of its own).
+// `s` is untouched. IT IS THE HOLD'S WHOLE ANSWER: the chord is one reset
+// from the playhead whatever the selection (architect 2026-12-02: "the long
+// press is always just one marker, one phase reset from the playhead"), and
+// past this refusal it acts wherever the warp column stands — no place is
+// taken on the phase-reset column (architect 2026-11-17), and the drop's
+// painted-edge refusal is NO TERM: it is asked after the column switch, in
+// the geometry the reset would paint in, and stays the chord's card. THREE
+// READERS: the act's head (GuiInputHandler::drop_phase_reset_crossing,
+// input_handler.cpp), the Drop marker button's face
+// (redesign_button_enabled — the twin rule's arm) and its tooltip
+// (redesign_button_tooltip's stateful overload, whose shift line drops
+// exactly where the chord would refuse).
 inline bool phase_reset_drop_crossing_actionable(const AppState& a) {
     return a.active_markers_view != 'P';
 }
@@ -8898,9 +8903,8 @@ inline bool phase_reset_drop_crossing_actionable(const AppState& a) {
 // audio views (architect 2026-10-12: in source view the point goes forward
 // through the live map to its whole target frame, takes the subtraction and
 // comes back, one calculation at the drop). Defined in
-// warp_frame_map_view.cpp. TWO READERS: the at-playhead drop's frame below
-// (the point the playhead) and the crossing's group drop
-// (phase_reset_crossing_group_drops, the point each selected warp marker).
+// warp_frame_map_view.cpp. ONE READER: the at-playhead drop's frame below
+// (the point the playhead).
 int64_t phase_reset_lead_in_source_frame(const AppState& a,
                                          const GuiAudio& audio, int64_t point);
 
@@ -8915,62 +8919,6 @@ int64_t phase_reset_lead_in_source_frame(const AppState& a,
 // drop_at_playhead_off_edge below.
 int64_t drop_at_playhead_source_frame(const AppState& a,
                                       const GuiAudio& audio);
-
-// SHIFT+S OVER A MULTI-SELECTION IS THE GROUP DROP (architect 2026-11-10:
-// in the warp view with several markers selected, each selected warp marker
-// gets a phase reset dropped at its corresponding place). THE GROUP IS TWO
-// OR MORE SELECTED MARKERS IN THE WARP COLUMN; with one or none the chord is
-// the at-playhead crossing drop, unchanged.
-inline bool phase_reset_crossing_drop_is_group(const AppState& a) {
-    return a.active_markers_view == 'W' && a.selected_markers.size() >= 2;
-}
-
-// THE GROUP DROP'S PLAN — the ONE derivation the act, the Drop key's face
-// and its tooltip all ask (defined in warp_frame_map_view.cpp). A MARKER'S
-// PLACE is the frame the single drop authors with the playhead standing on
-// that marker: the marker's position in the standing audio view's domain
-// through phase_reset_lead_in_source_frame, the single drop's own
-// computation. EVERY PLACE GETS ITS RESET (architect 2026-11-17: "let's do
-// anything-goes for phase"; "the 'confusing-in-editor' case is simply
-// something for the user to be careful with"): a place a phase reset already
-// holds, or shares a seed window with, or that another selected marker's
-// place lands on, takes its reset all the same. A PLACE IS SKIPPED only
-// where the single drop's own validation refuses it — the painted edge,
-// source_frame_off_right_edge asked of the frame (`off_edge` records that
-// one was). `frames` is what the act authors, ascending, one a place, equal
-// frames kept. `focus_frame` is the place of the warp focus
-// (last_selected_marker) where that place is dropped, else -1. THE ACT
-// REFUSES ONLY WHEN `frames` IS EMPTY — every selected marker skipped — and
-// the face greys on the same emptiness through the twin rule
-// (phase_reset_drop_crossing_would_act below). A stale selection index is
-// skipped in silence, the selection verbs' one policy.
-struct PhaseResetCrossingDrops {
-    std::vector<int64_t> frames;
-    int64_t              focus_frame = -1;
-    bool                 off_edge    = false;
-};
-PhaseResetCrossingDrops phase_reset_crossing_group_drops(
-        const AppState& a, const GuiAudio& audio);
-// DOES THE PLAN HOLD A FRAME — the plan's own walk stopped at its first
-// dropped place, so the per-tick face builds no list.
-bool phase_reset_crossing_group_would_drop(const AppState& a,
-                                           const GuiAudio& audio);
-
-// WOULD SHIFT+S ACT — the crossing's whole answer for the Drop key's face
-// and its tooltip's second line (architect 2026-11-10): the crossing is live
-// (phase_reset_drop_crossing_actionable) and, over a multi-selection, at
-// least one selected marker's place would take a reset; over one or no
-// selected marker it acts wherever it is live — anything goes on the
-// phase-reset column (architect 2026-11-17), so no place is taken. The
-// single form's painted-edge refusal is NOT a term: it is asked after the
-// switch and stays the chord's card, as it was.
-inline bool phase_reset_drop_crossing_would_act(const AppState& a,
-                                                const GuiAudio& audio) {
-    if (!phase_reset_drop_crossing_actionable(a)) return false;
-    if (phase_reset_crossing_drop_is_group(a))
-        return phase_reset_crossing_group_would_drop(a, audio);
-    return true;
-}
 
 // DOES THE AT-PLAYHEAD DROP'S PLACE ALREADY HOLD A MARKER OF ITS COLUMN
 // (architect 2026-11-11, THE DROP COINCIDENCE RULE: "coincident markers are
@@ -8995,7 +8943,7 @@ bool drop_at_playhead_coincides(const AppState& a, const GuiAudio& audio);
 // button's face (redesign_button_enabled), whose PLAIN form greys on it — so
 // the face greys where the plain drop would refuse and the crossing is not
 // live (the P column, S+P and T+P), and stays lit in S+W while the shifted
-// press would still act (phase_reset_drop_crossing_would_act above).
+// press would still act (phase_reset_drop_crossing_actionable above).
 bool drop_at_playhead_off_edge(const AppState& a, const GuiAudio& audio);
 
 // THE TEMPO CENT STEP'S COLUMN GATE — Up / Down on the PAYLOAD author TEMPO,
@@ -11700,15 +11648,11 @@ bool hold_derived_on_arrival(const AppState& a, const GuiAudio& audio);
 //   * THE TWO PROPAGATE PASTES — the phase family's confirmed placement
 //     paste and its state paste (PhaseResetPropagate::paste_apply,
 //     ::paste_state_apply), each past its own last refusal;
-//   * THE CROSSING'S GROUP DROP (architect 2026-11-10: Shift+S over a
-//     multi-selection in the warp column, a phase reset at each selected
-//     marker's place — GuiInputHandler::drop_phase_reset_crossing, past its
-//     every-place-skipped refusal and ahead of the column switch);
 //   * THE AT-PLAYHEAD MARKER DROP, IN BOTH ITS FORMS (architect 2026-11-11,
-//     "single drop should also, for symmetry" — the group drop's rule on
-//     the drop over one selected marker or none): the plain drop in either
+//     "single drop should also, for symmetry"): the plain drop in either
 //     column (bare `s`, the Drop key, the empty-lane double-click) and the
-//     hold's single form (Shift+S from the warp column). The write sits IN
+//     hold (Shift+S from the warp column, one reset from the playhead
+//     whatever the selection, architect 2026-12-02). The write sits IN
 //     THE TWO CREATE BODIES, past their last refusal and ahead of the insert
 //     (GuiWarpMarkersOps::drop_marker, warpmarkers_ops.cpp;
 //     GuiPhaseResetMarkersOps::drop_phase_reset_at_position,
@@ -13906,29 +13850,26 @@ inline bool redesign_button_enabled(const AppState& a,
         //     — the same frame or under one millisecond, the parser's
         //     predicate, 2026-11-17; the P column asks nothing, anything goes
         //     there, 2026-11-17);
-        //   * THE HOLD (Shift+S, the crossing from the warp column) acts
-        //     where its whole answer says so
-        //     (phase_reset_drop_crossing_would_act: the warp column
-        //     standing, and over a multi-selection a place inside the painted
-        //     edge — architect 2026-11-10; over one selected marker or none
-        //     it always acts).
+        //   * THE HOLD (Shift+S, the crossing from the warp column, one reset
+        //     from the playhead whatever the selection — architect
+        //     2026-12-02) acts wherever the warp column stands
+        //     (phase_reset_drop_crossing_actionable, its whole answer).
         // So the face stays lit over a plain refusal exactly while the hold
         // still acts — T+W, where bare `s` is off home and its tap reaches
         // the chord's own card; S+W with the playhead on a warp marker or
         // past the painted edge — and greys where both are dead: the P
-        // column past the edge (the crossing not live there); a
-        // multi-selection whose every place is past the edge with the plain
-        // form refused. THE HOLD'S SINGLE FORM'S PAINTED-EDGE REFUSAL IS NO
-        // TERM: it is asked after the column switch and stays the chord's
-        // card. The composition is the twin rule's one spelling
-        // here, and it is what greys again if either predicate narrows.
+        // column past the edge (the crossing not live there). THE HOLD'S
+        // PAINTED-EDGE REFUSAL IS NO TERM: it is asked after the column
+        // switch and stays the chord's card. The composition is the twin
+        // rule's one spelling here, and it is what greys again if either
+        // predicate narrows.
         case RedesignButton::IconMarkerDrop:
             return !active_view_state(a).read_only &&
                    !iteration_lock_greys(a, b) &&
                    ((active_column_authoring_allowed(a) &&
                      !drop_at_playhead_coincides(a, audio) &&
                      !drop_at_playhead_off_edge(a, audio)) ||
-                    phase_reset_drop_crossing_would_act(a, audio));
+                    phase_reset_drop_crossing_actionable(a));
         // DELETE AND DISABLE GREY ON THEIR ARMS' OWN REFUSAL (2026-08-30): an
         // empty selection — the one refusal left in every column and every
         // view the column exists in — through
@@ -15726,9 +15667,8 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // audio view it is pressed in, crossing only the column).
         // THE OVERLOAD TOUCHES THE SECOND LINE ALONE (2026-09-01): in the P
         // column the shifted press refuses as already crossed, so the line
-        // drops, as it does over a multi-selection whose every place the
-        // group drop would skip (2026-11-10) and over one selected marker or
-        // none whose lead-in window already holds a reset (2026-11-11). (On the T+W refusal the
+        // drops; in the warp column it stands whatever the selection, the
+        // hold being one reset from the playhead (architect 2026-12-02). (On the T+W refusal the
         // button stays lit under the twin rule while the shifted press
         // would act, so the plain tap reaches the chord and the chord
         // cards.)
@@ -16312,25 +16252,19 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
         // (PASTE's line has no arm: its two pastes share one ladder, the
         // constant table's record, 2026-11-08.)
         // DROP MARKER: in the P column the shifted press refuses as already
-        // crossed, and over a multi-selection whose every place is skipped
-        // (past the painted edge) it refuses too — no place is taken on the
-        // phase-reset column (architect 2026-11-17) — the one
-        // composed answer the face's hold term reads
-        // (phase_reset_drop_crossing_would_act, the shift act's own) — so
-        // its line drops on each. OVER A MULTI-SELECTION THAT WOULD
-        // DROP the line names the group drop (architect 2026-11-10: a reset
-        // at each selected marker's place). (In T+W the
+        // crossed — the one answer the face's hold term reads
+        // (phase_reset_drop_crossing_actionable, the shift act's own) — so
+        // its line drops there; in the warp column it stands whatever the
+        // selection, the hold being one reset from the playhead (architect
+        // 2026-12-02). (In T+W the
         // plain press raises its own card — the button stays lit on that
         // refusal under the twin rule while the crossing would act, so its
         // plain tap reaches the chord and
         // the chord answers — while the shift line stays, the crossing being
         // live exactly there.)
         case RedesignButton::IconMarkerDrop:
-            if (!phase_reset_drop_crossing_would_act(a, audio))
+            if (!phase_reset_drop_crossing_actionable(a))
                 return {redesign_button_tooltip(b).line1, nullptr};
-            if (phase_reset_crossing_drop_is_group(a))
-                return {redesign_button_tooltip(b).line1,
-                        "Hold to drop a phase reset at each selected marker"};
             break;
         // FLATTEN DROPS ITS LINE WHERE THE COLLAPSE WOULD NOT ACT
         // (2026-09-19), the same shape the drop's arm and the jump's copy line

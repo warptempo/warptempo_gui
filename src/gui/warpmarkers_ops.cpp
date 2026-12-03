@@ -141,8 +141,7 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     // reaches this body.
     playback_lifecycle.stop_playback_if_playing();
     // THE DROP SPENDS THE SELECTION POSTURE (architect 2026-11-11, "single
-    // drop should also, for symmetry" — the group drop's rule on the
-    // at-playhead drop): the Add to Selection lamp goes out HERE, on the
+    // drop should also, for symmetry"): the Add to Selection lamp goes out HERE, on the
     // accepted path alone — past this body's two silent returns and its one
     // caller's carded refusals (drop_copy_previous_at_playhead: the occupied
     // frame, the painted edge), ahead of the insert — so every road into the

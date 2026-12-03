@@ -337,69 +337,6 @@ bool drop_at_playhead_coincides(const AppState& a, const GuiAudio& audio) {
         a, audio.sample_rate(), drop_at_playhead_source_frame(a, audio));
 }
 
-// THE CROSSING'S GROUP DROP, ONE SELECTED WARP MARKER'S PLACE (the rule is
-// at phase_reset_crossing_group_drops' declaration, app_state.h): the frame
-// the single drop authors with the playhead standing on the marker — the
-// marker's position in the standing audio view's domain, as a click lands
-// the playhead on it, through the lead-in drop's one frame — and the one
-// reason the place is skipped, the single drop's own painted-edge refusal
-// asked of that frame. No occupied place: on the phase-reset column anything
-// goes (architect 2026-11-17).
-namespace {
-struct CrossingDropPlace {
-    int64_t frame    = 0;
-    bool    off_edge = false;
-};
-CrossingDropPlace crossing_drop_place(const AppState& a, const GuiAudio& audio,
-                                      int64_t marker_frame) {
-    CrossingDropPlace p;
-    p.frame = phase_reset_lead_in_source_frame(
-        a, audio, source_frame_to_active_domain(a, audio, marker_frame));
-    p.off_edge = source_frame_off_right_edge(a, audio, p.frame);
-    return p;
-}
-} // namespace
-
-PhaseResetCrossingDrops phase_reset_crossing_group_drops(
-        const AppState& a, const GuiAudio& audio) {
-    PhaseResetCrossingDrops out;
-    const std::vector<GuiWarpMarker>& wv = a.warpmarkers.markers();
-    const int n = static_cast<int>(wv.size());
-    out.frames.reserve(a.selected_markers.size());
-    for (const int idx : a.selected_markers) {
-        // The stale-index belt, the selection verbs' one policy: skipped.
-        if (idx < 0 || idx >= n) continue;
-        const CrossingDropPlace p = crossing_drop_place(
-            a, audio, wv[static_cast<std::size_t>(idx)].time_frame);
-        if (p.off_edge) {
-            out.off_edge = true;
-            continue;
-        }
-        out.frames.push_back(p.frame);
-        if (idx == a.last_selected_marker) out.focus_frame = p.frame;
-    }
-    // EVERY PLACE GETS ITS RESET (architect 2026-11-17: "let's do
-    // anything-goes for phase"), a frame two places share included: the
-    // frames come out ascending because the selection set ascends by index,
-    // the store by frame, and the lead-in frame is monotone in the marker's
-    // frame; equal neighbors stay, each one reset.
-    return out;
-}
-
-bool phase_reset_crossing_group_would_drop(const AppState& a,
-                                           const GuiAudio& audio) {
-    const std::vector<GuiWarpMarker>& wv = a.warpmarkers.markers();
-    const int n = static_cast<int>(wv.size());
-    for (const int idx : a.selected_markers) {
-        if (idx < 0 || idx >= n) continue;
-        if (!crossing_drop_place(
-                 a, audio, wv[static_cast<std::size_t>(idx)].time_frame)
-                 .off_edge)
-            return true;
-    }
-    return false;
-}
-
 int64_t authored_frame_at_x_on_basis(
     const AppState& app, const GuiAudio& audio, double x,
     const std::vector<WarpFrameMapSegment>& warp_frame_map,

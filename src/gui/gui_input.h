@@ -949,9 +949,8 @@ inline bool is_revert_project_key(GuiKey key, GuiInputState mods) {
 // (architect 2026-10-12: S+W lands in S+P, T+W in T+P) and drops the
 // lead-in reset kN/2 output samples before the
 // playhead there, so the reset the architect wants while he is looking at
-// the warp column costs one key instead of a view trip and back. OVER A
-// MULTI-SELECTION in the warp column it drops one at each selected marker's
-// place instead (architect 2026-11-10, the group drop;
+// the warp column costs one key instead of a view trip and back. It is ONE
+// RESET FROM THE PLAYHEAD WHATEVER THE SELECTION (architect 2026-12-02;
 // GuiInputHandler::drop_phase_reset_crossing). Ctrl+S is
 // the save on this letter and Ctrl+Shift+S the publish (is_publish_key).
 //

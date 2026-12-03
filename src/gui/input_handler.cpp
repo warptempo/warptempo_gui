@@ -1120,8 +1120,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         // THE LETTER CARRIES FOUR CHORDS: bare `s` is the drop above, Ctrl+S
         // saves, Shift+S (2026-08-28) drops a phase reset from the warp
         // column's either view — the same lead-in drop with the column
-        // switch in front of it, or over a multi-selection one reset at
-        // each selected marker's place (2026-11-10) (in the P column it
+        // switch in front of it, one reset from the playhead whatever the
+        // selection (architect 2026-12-02) (in the P column it
         // refuses whole as already crossed; the act's head) — and
         // CTRL+SHIFT+S PUBLISHES (below). Every
         // other modifier combination on `s` is unbound and FALLS OUT OF THIS
@@ -1184,11 +1184,9 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
             // redesign_button_enabled): in T+W its shift twin above — the
             // long press, glass's only road — still crosses and drops, so
             // the key stays lit and its tap reaches this card,
-            // dispatching this very chord; it greys there only where the
-            // hold would not act either — over a multi-selection whose every
-            // place the group drop would skip, each past the painted edge
-            // (architect 2026-11-10; phase_reset_drop_crossing_would_act) —
-            // where neither form acts and no press arrives.
+            // dispatching this very chord; the hold acts wherever the warp
+            // column stands (phase_reset_drop_crossing_actionable), so the
+            // key never greys here on the drop's own terms.
             if (!active_column_authoring_allowed(app)) {
                 notifications.notify(
                     AppState::NotificationClass::Normal,
@@ -3086,34 +3084,17 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
 //     land_paste_in_phase_reset_view — the paste stays in its audio view
 //     too, this act's symmetry).
 //
-// OVER A MULTI-SELECTION THE ACT IS THE GROUP DROP (architect 2026-11-10: in
-// the warp view with several markers selected, each selected warp marker
-// gets a phase reset dropped at its corresponding place). With two or more
-// markers selected in the warp column (phase_reset_crossing_drop_is_group)
-// the playhead is not the subject: THE PLAN is asked FIRST, in the warp
-// column, where the selection still stands (phase_reset_crossing_group_drops,
-// app_state.h — each marker's place the single drop's own computation, EVERY
-// PLACE TAKING ITS RESET, a place a reset already holds and a place two
-// markers share included — architect 2026-11-17, "let's do anything-goes for
-// phase" — the single drop's painted-edge refusal alone skipping a place),
-// and THE ACT REFUSES WHOLE, BEFORE ANY SWITCH, ONLY WHERE EVERY PLACE IS
-// SKIPPED — the answer the Drop key's face greys on
-// (phase_reset_drop_crossing_would_act) — on the drop's own off-edge
-// sentence (a stale selection index, skipped in silence, says nothing).
-// Otherwise the column switch, then
-// the one group create (GuiPhaseResetMarkersOps::drop_phase_resets_at_frames:
-// ONE UNDO ENTRY for the whole act, the created resets selected, the focus
-// and the playhead on the warp focus's reset by the single drop's landing),
-// then the kick — the single act's three steps in its order, behind the
-// spent selection's lamp edge (selection_consumed, at this dispatch past the
-// refusal; the at-playhead form below spends it in its create body). A skipped
-// place beside a dropped one says nothing.
-//
-// OVER ONE SELECTED MARKER OR NONE NO PLACE IS TAKEN (architect 2026-11-17,
-// anything goes on the phase-reset column): the column switch, then the P
-// drop. THE PAINTED EDGE is asked after the switch: it is asked in the
-// geometry the reset would paint in, and the act that asked for the P column
-// and got there is honest even when the reset could not be placed.
+// ONE RESET FROM THE PLAYHEAD, WHATEVER THE SELECTION (architect 2026-12-02:
+// "dropping a marker should always be from the playhead's position. So the
+// long press is always just one marker, one phase reset from the playhead";
+// "the expectation is that you'd get one phase reset per drop"): none, one or
+// many warp markers selected, the act is the same — the column switch, whose
+// clear takes whatever selection stands, then the P drop, which
+// single-selects the reset it creates. NO PLACE IS TAKEN (architect
+// 2026-11-17, anything goes on the phase-reset column). THE PAINTED EDGE is
+// asked after the switch: it is asked in the geometry the reset would paint
+// in, and the act that asked for the P column and got there is honest even
+// when the reset could not be placed.
 void GuiInputHandler::drop_phase_reset_crossing() {
     // The blank/loading guard near the top of on_key already covers this; the
     // helper is defensive for the same reason the S/T chokepoint's own copy is
@@ -3127,35 +3108,14 @@ void GuiInputHandler::drop_phase_reset_crossing() {
     // same refusal; its face greys past the lock only where NEITHER form
     // would act (the twin rule's arm at redesign_button_enabled): in the P
     // column the plain drop is live wherever its own refusals leave it so,
-    // and this refusal alone never greys it; in the warp column the face
-    // greys where the chord's two forms below refuse and bare `s` is dead
-    // beside them (phase_reset_drop_crossing_would_act, architect
-    // 2026-11-10 and 2026-11-11). Its
+    // and this refusal alone never greys it; in the warp column this chord
+    // is live and the face stands lit with it (architect 2026-12-02: one
+    // reset from the playhead whatever the selection). Its
     // hover name's hold line drops exactly where the chord would refuse (the
-    // stateful overload, on that same predicate).
+    // stateful overload, on this same predicate).
     if (!phase_reset_drop_crossing_actionable(app)) {
         notifications.notify(AppState::NotificationClass::Normal,
                              "Already in phase reset view");
-        return;
-    }
-    // THE GROUP DROP (architect 2026-11-10; the head's last paragraph).
-    if (phase_reset_crossing_drop_is_group(app)) {
-        const PhaseResetCrossingDrops drops =
-            phase_reset_crossing_group_drops(app, audio);
-        if (drops.frames.empty()) {
-            if (drops.off_edge)
-                notifications.notify(AppState::NotificationClass::Normal,
-                                     kMarkerDropOffEdgeCard);
-            return;
-        }
-        // THE ACT SPENDS THE SELECTION IT WAS BUILT FOR, so the Add to
-        // Selection lamp goes out on its accepted path, past the refusal
-        // (selection_consumed, app_state.h, the class and its inventory).
-        selection_consumed(app);
-        active_views.switch_active_markers_view_to('P');
-        phase_resets.drop_phase_resets_at_frames(drops.frames,
-                                                 drops.focus_frame);
-        viewport.kick_waveform_sync();
         return;
     }
     active_views.switch_active_markers_view_to('P');
