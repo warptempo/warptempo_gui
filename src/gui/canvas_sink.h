@@ -41,8 +41,8 @@
 // span's real edges, so the
 // sink's vocabulary is three
 // records: a RECT, THE PLATE (the per-bar quarter-row tips,
-// GuiPlateColumns, with its draw transform and weight, its ink, the ground
-// its lit ink is blended toward, and the grow) and
+// GuiPlateColumns, with its draw transform and weight, its ink and the
+// grow) and
 // THE TINT (a rect with real edges
 // blended toward a color at a whole-percent alpha times each cell's exact
 // coverage, architect 2026-11-12 the alpha, 2026-11-14 the edges: a line
@@ -67,8 +67,7 @@
 // cairo source stores for that opaque color (an authored color's channels are
 // n/255, and cairo stores the byte n; cue_fill_pixel, cool_edit_paint.cpp,
 // spells the identity), so a canvas record and a lane pixel of the same
-// color carry the same bytes — the plate's two words its published ink's
-// and ground's.
+// color carry the same bytes — the plate's word its published ink's.
 // The platform draws the list under a scissor to the list's clip
 // (GuiPlatform::set_canvas_frame; gl_canvas.cpp's GuiGlCanvas::present_frame);
 // the CPU never paints these pixels at all. THE GPU DRAWS EVERY FRAME
@@ -108,21 +107,16 @@
 //
 // WHAT EACH RECORD WRITES, the rules the GPU's draw keeps: a rect writes its
 // word on its cells; the plate writes, per cell, the
-// premultiplied source of its color — the ink blended toward the ground by
-// the cell's share of the bars' tint on a lit plate, the ink itself where the
-// share is 0 and on every cell of a dark plate —
-// at its grown bars' coverage, the alpha that coverage (kListFragmentShader's
-// head the rule) — rasterized from render_waveform_columns' tips (render.h,
-// the plate's one producer: one pair of tips and one share a BAR, the bars anchored to the audio and drawn
+// premultiplied source of the ink at its grown bars' coverage, the alpha
+// that coverage (kListFragmentShader's head the rule) —
+// rasterized from render_waveform_columns' tips (render.h, the plate's one
+// producer: one pair of tips a BAR, the bars anchored to the audio and drawn
 // stretched by the record's draw transform, architect 2026-11-14 —
 // and, where the record's weight is under 1, the fade band's two rows each
 // drawn so and their two pictures mixed by the weight, the two-picture
 // blend, architect 2026-11-15;
 // the algorithm kListFragmentShader's) and blended source-over
-// under the GL blend: where the coverage is full the computed color at alpha 1
-// (the ink's word itself on a dark plate and where the cell's share is 0,
-// else the per-pixel mix
-// of the two words, which may differ from either), and nothing where no bar
+// under the GL blend, exactly the word inside the bars and nothing where no bar
 // covers and the canvas shows; THE TINT writes, per cell of its rect, the
 // premultiplied source of its word at its alpha a — word2 / 100 times the
 // exact area of the cell its real edges cover, 1 on a cell inside them —
@@ -158,14 +152,8 @@
 // floats (GuiPlateColumns' fine_x0 and fine_pitch, each its own double's
 // rounding), the pixel the main row's picture mixed toward the fine row's
 // by the weight — the four fine members 0 on every other record — `origin`
-// the plate's row 0 (the canvas's first row), `word` the ink and `word2`
-// THE PLATE'S LAMP AND GROUND IN ONE WORD (architect 2026-12-02, "on
-// principle": the dark picture skips the color's arithmetic): on a plate
-// rendered LIT, THE GROUND the lit ink is blended toward (render.h's THE
-// VISUAL MAGNIFICATION; waveform_plate_ground), an opaque word, never 0; on
-// a plate rendered DARK, 0, which no opaque word is, and the shader takes
-// the ink's word with no color work (kListFragmentShader's head, THE DARK
-// ARM); nothing where no bar covers. A PLATE WHOSE TRANSFORM ALONE
+// the plate's row 0 (the canvas's first row), `word` the ink and `word2` 0
+// (a plate reads no second word), nothing where no bar covers. A PLATE WHOSE TRANSFORM ALONE
 // MOVED changes nearly every pixel it draws, so it owes the canvas's
 // damage like any other change of the plate — every publication of a plate
 // declares it (waveform_cache.cpp's two publication roads), and the
@@ -347,12 +335,8 @@ GuiCanvasDrawList& gui_canvas_frame();
 // payload). rects append in `color` (an authored color, its word as it
 // stands); plate the cache's
 // published plate at `area` from its `columns` (not rendered: nothing),
-// `ink_rgb` and `ground_rgb` the published ink's and ground's sRGB words
-// (waveform_plate_ink, waveform_plate_ground) and `lit` whether the published
-// plate was rendered magnified (its gain field nonzero, WaveformCache::
-// fp_gain_hash: a fact of the plate last published, not of the live lamp),
-// the ground's word written only on a lit plate's records (`word2` above),
-// the grow the seat's (plate_grow);
+// `ink_rgb` the published ink's sRGB word (waveform_plate_ink), the grow
+// the seat's (plate_grow);
 // blended_rect one Tint record blending THE REAL RECT [x0, x1) x [y0, y1)
 // (surface px, doubles) toward `toward` (an authored color, the rects'
 // word) at `percent` whole percent (at most 100)
@@ -365,7 +349,7 @@ public:
     explicit GuiCanvasSink(GuiCanvasDrawList& list);
     void rects(std::span<const GuiRect> rs, GuiColor color);
     void plate(const GuiRect& area, const GuiPlateColumns& columns,
-               uint32_t ink_rgb, uint32_t ground_rgb, bool lit);
+               uint32_t ink_rgb);
     void blended_rect(double x0, double y0, double x1, double y1,
                       GuiColor toward, int percent);
 

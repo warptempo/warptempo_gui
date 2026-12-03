@@ -100,9 +100,9 @@ struct WaveformCache {
     // completion-swap and synchronous-publish sites copy exactly these):
     // vp_start, the LATTICE ORIGIN (fp_lattice_origin below, 2026-10-31),
     // vp_end, area_w, area_h, divider_px, the plate's
-    // INK and GROUND, the GAIN field, target, and the warp_frame_map hash.
-    // Every one is an input the plate's PIXELS depend on (the ink and the
-    // ground through its publication), and each is keyed BY FIELD rather than through whatever else happens
+    // INK, the GAIN field, target, and the warp_frame_map hash. Every one is
+    // an input the plate's PIXELS depend on (the ink through its
+    // publication), and each is keyed BY FIELD rather than through whatever else happens
     // to move with it. THE AREA'S TWO DIMENSIONS AND THE STEREO DIVIDER'S
     // HEIGHT ARE THE PLATE'S WHOLE LAYOUT (no inset, 2026-10-09; the
     // divider 2026-10-16): the channels' bands are the area less the divider,
@@ -152,21 +152,11 @@ struct WaveformCache {
     // (GuiCanvasSink::plate), so it rides the plate BY FIELD, keyed directly
     // like the divider's height (architect 2026-10-03).
     uint32_t fp_ink = 0;
-    // THE GROUND the live plate's lit ink is blended toward (the
-    // `waveform_canvas` tone, waveform_plate_ground, render.h's THE VISUAL
-    // MAGNIFICATION): the sink writes its word beside the ink's on a lit
-    // plate's records (a dark plate's carry 0, GuiCanvasSink::plate), so it
-    // rides the plate BY FIELD the same way.
-    uint32_t fp_ground = 0;
     // THE GAIN FIELD the live pixels were rendered under — the derived
-    // curve's version and the lit ink's dim where the picture is magnified,
-    // 0 where the gate answers
+    // curve's version where the picture is magnified, 0 where the gate answers
     // flat (waveform_gain_fingerprint, warp_frame_map_view.h, which owns that
     // rule). A FINGERPRINT FIELD in its own right, keyed directly like the
-    // divider's height: the gain is an input to the tip mapping and the lit
-    // ink's share alone (and, read at the draw, whether the plate's records
-    // carry the ground or take the shader's dark arm, GuiCanvasSink::plate),
-    // so nothing else
+    // divider's height: the gain is an input to the tip mapping alone, so nothing else
     // about the plate would move if it changed by itself (the magnification
     // lamp moves no map), and without it a plate rendered at one gain could go
     // on being drawn after the gain changed. The field alone is enough to
@@ -205,7 +195,6 @@ struct WaveformCache {
     int       pending_fp_area_h      = 0;
     int       pending_fp_divider_px  = -1;
     uint32_t pending_fp_ink = 0;
-    uint32_t pending_fp_ground = 0;
     uint64_t  pending_fp_gain_hash = 0;
     bool      pending_fp_target      = false;
     uint64_t  pending_fp_warp_frame_map_hash = 0;
@@ -230,7 +219,6 @@ struct WaveformCache {
     int       supersede_area_h      = 0;
     int       supersede_divider_px  = 0;   // GUI-captured divider height
     uint32_t supersede_ink = 0;    // GUI-captured plate ink
-    uint32_t supersede_ground = 0; // GUI-captured plate ground
     uint64_t  supersede_gain_hash   = 0;   // GUI-captured gain field
     bool      supersede_target      = false;
     uint64_t  supersede_warp_frame_map_hash = 0;
@@ -997,18 +985,13 @@ private:
         // The plate's INK (waveform_plate_ink), captured on the GUI thread
         // beside the rest: a PUBLICATION input, a fingerprint field and the
         // word the sink hands the shader (GuiCanvasSink::plate); the worker
-        // renders tips and shares without it.
+        // renders tips without it.
         uint32_t ink = 0;
-        // The plate's GROUND (waveform_plate_ground), likewise a publication
-        // input: the word the shader blends a lit bar's ink toward (a dark
-        // plate's records carry none, GuiCanvasSink::plate).
-        uint32_t ground = 0;
         // The waveform PICTURE's gain field (waveform_gain_fingerprint): nonzero
-        // means apply the audio's derived curve at the dim it carries. It is both the render input
+        // means apply the audio's derived curve. It is both the render input
         // and the fingerprint field, exactly like divider_px above: it feeds the
-        // tip mapping and the lit ink's share and, once published, the draw's
-        // dark arm (WaveformCache::fp_gain_hash) and nothing else, so nothing
-        // else would move if it changed alone.
+        // tip mapping and nothing else, so nothing else would move if it
+        // changed alone.
         uint64_t gain_hash = 0;
         bool     is_target     = false;
         uint64_t warp_frame_map_hash  = 0;

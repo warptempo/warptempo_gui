@@ -2616,8 +2616,8 @@ private:
     //
     //   THE VALUE LIST (architect 2026-10-25: "maybe a drop
     //   down would make it quicker, because I don't like having to type it
-    //   in every time" — "brief it as a scrolling list", "Yes"; the two
-    //   keys of kSettingsValueListKeys, `waveform_grow` and `waveform_dim`)
+    //   in every time" — "brief it as a scrolling list", "Yes"; the one
+    //   key of kSettingsValueListKeys, `waveform_grow`)
     //   — THE SETTINGS PAGE'S ROW'S
     //   CONTENT for a key of kSettingsValueListKeys, its one road, and A
     //   SUB-PAGE OF THE SETTINGS PAGE (architect 2026-10-28: "the
@@ -3529,28 +3529,6 @@ private:
     // callers; it gates the no-op, assigns the live config and persists it;
     // the launch seeds the grow before the window exists (main.cpp).
     void apply_waveform_grow(int quarters);
-
-    // THE LIT INK'S DIM'S ONE LIVE ACT (the `waveform_dim` device key,
-    // architect 2026-12-02; render.h's seat, waveform_dim_percent): push the
-    // percent to the renderer (set_waveform_dim_percent), across the plate's
-    // gain field — captured before the push and handed to
-    // Viewport::kick_waveform_sync_if_gain_changed after it. THE PERCENT IS
-    // THE PRODUCER'S, NOT THE GPU'S (the share rides each bar,
-    // WaveformColumnRows::tint), and it is a term of the gain field
-    // (waveform_gain_fingerprint) while MAGNIFY is lit: LIT, the field
-    // moves, so the kick owes the synchronous rebuild (its damage declared
-    // at once, GuiPaintHandler::owe_waveform_rebuild), the kept bars keyed
-    // by the field are dropped and every bar is produced afresh at the new
-    // share; DARK, the field is 0 before and after, so this act kicks
-    // nothing, re-renders nothing and damages nothing (the dark picture
-    // carries no share), the seat alone moving for the lamp's next lit edge.
-    // The settings editor's value list's tap (one body,
-    // apply_device_setting) is the sole caller; it gates the no-op, assigns
-    // the live config and persists it, and the list's return to the settings
-    // page (return_to_settings_page) repaints the window as every list's
-    // return does; the launch seeds the percent before the window exists
-    // (main.cpp).
-    void apply_waveform_dim(int percent);
 
     // The read-only bit's one setter (2026-09-04: one setter, so no two
     // roads drift apart on damage). One road writes the bit in-app: bare `o`

@@ -207,15 +207,14 @@ const WarpRedFlagCache& warp_red_flag_set_cached(
 // shows the gain and the expander of the source audio it draws.
 //
 // THE MAGNIFICATION LAMP IS THE ONLY EXCEPTIONS ROAD (architect 2026-09-23): no
-// per-passage override, no third state and no plotted gain. A passage
+// per-passage override, no third state and no drawing of the gain. A passage
 // the derived gain serves badly is looked at flat, and the dynamics are what
 // the audio and the A/B tabs carry — both tabs always show the same picture,
 // the curve being a function of the one source. The drawing excluded is a
-// plotted curve, a tint color of its own, a hue mapping or a layer over the
-// picture: the lit plate is the
-// leveled bar alone, and the gain's one other reading on it is its ink's
-// strength, the ink blended toward the canvas's ground by how far the
-// leveler lifted the bar (architect 2026-12-02; render.h's THE VISUAL
+// plotted curve, a tint over the picture or a color read from the gain, the
+// ink's dim toward the canvas's ground included (architect 2026-09-25 and
+// 2026-12-02; waveform_gain.h's ruled-out list): the lit plate is the
+// leveled bar alone in the plate's one full ink (render.h's THE VISUAL
 // MAGNIFICATION).
 //
 // NO MODE TERM — the `h` view follows the lamp as it stood when the view was
@@ -259,48 +258,22 @@ bool waveform_magnification_toggle_actionable(const GuiAudio& audio);
 bool waveform_magnification_key_actionable(const AppState& app,
                                            const GuiAudio& audio);
 
-// THE PLATE FINGERPRINT'S GAIN FIELD: while the picture is magnified, the
-// derivation's identity (kWaveformGainVersion) AND THE LIT INK'S DIM (the
-// `waveform_dim` key's percent, render.h's waveform_dim_percent; architect
-// 2026-12-02), packed as the version shifted past the percent's byte with
-// the percent in it (kWaveformGainFieldDimBits); 0 while it is flat — the
-// curve being a pure function of the one immutable source and the
+// THE PLATE FINGERPRINT'S GAIN FIELD: the derivation's identity
+// (kWaveformGainVersion) while the picture is magnified, 0 while it is flat —
+// the curve being a pure function of the one immutable source and the
 // rule's hard-coded constants (waveform_gain.cpp), the version alone names it
 // (nothing derived from the gain is persisted across launches; the record is
-// at kWaveformGainVersion), and the dim is the one live number the lit bars
-// carry beside it (each bar's share, WaveformColumnRows::tint). LIT IS
-// NEVER ZERO: the version is at least 1, so a lit field is nonzero at any
-// percent, 0 included, and the field's zero stays the dark lamp's alone
-// (the published plate's lamp, WaveformCache::fp_gain_hash, the shader's
-// dark arm). ONE PLACE, so the picture caches' existing hash keys
+// at kWaveformGainVersion). ONE PLACE, so the picture caches' existing hash keys
 // re-render on every flip with no per-caller code: the plate fingerprint
-// carries it beside the viewport geometry, and each live input's one setter
-// kicks when it moved. Its TWO live inputs are the lamp
-// (GuiInputHandler::set_show_waveform_magnification) and, while lit, the dim
-// (GuiInputHandler::apply_waveform_dim); a dim moved while the lamp is dark
-// leaves the field at 0. An S/T switch leaves it as
+// carries it beside the viewport geometry, and the lamp's one setter kicks
+// when it moved. Its one live input is the lamp: an S/T switch leaves it as
 // it stands, the plate re-rendering on the switch through the fingerprint's
 // own target bit and warp-map hash and the switch's closing
-// kick_waveform_sync. IT IS ALSO THE RENDER INPUT: the job carries the field
-// whole and the producer reads the lamp (nonzero) and the dim
-// (waveform_gain_field_dim_percent below) out of it, so the percent a plate
-// or a kept bar was made at is the very percent its fingerprint names, on
-// the worker's route and the synchronous one alike, and the worker reads no
-// GUI-thread state. TWO READERS: the plate's render inputs, which is also
+// kick_waveform_sync. TWO READERS: the plate's render inputs, which is also
 // where the fingerprint's gain field is captured
 // (compute_waveform_render_inputs, waveform_cache.cpp); and the gain kick's
 // hash (Viewport::waveform_gain_hash).
 uint64_t waveform_gain_fingerprint(const AppState& app);
-// THE DIM'S BYTE IN THE FIELD (above): its low bits, wide enough for every
-// percent the key admits (asserted at the definition).
-inline constexpr int kWaveformGainFieldDimBits = 8;
-// THE DIM A GAIN FIELD CARRIES, a whole percent: the field's low byte, read
-// by the plate's render (render_waveform_to_plate_columns) on a nonzero
-// field alone; a dark field's answer is never read.
-inline constexpr int waveform_gain_field_dim_percent(uint64_t field) {
-    return static_cast<int>(field &
-                            ((uint64_t{1} << kWaveformGainFieldDimBits) - 1));
-}
 
 // Convenience wrappers that own the domain-check and the map selection for the
 // common case: translating a single coordinate between the stores' domain and

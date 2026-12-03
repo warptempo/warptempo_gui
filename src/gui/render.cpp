@@ -332,7 +332,6 @@ bool render_waveform_columns(GuiRect area,
                              int channel,
                              const WaveformBasis& basis,
                              const WaveformGainCurve* gain_or_null,
-                             int dim_percent,
                              int plate_w,
                              int plate_h,
                              const std::vector<WarpFrameMapSegment>* warp_frame_map,
@@ -405,7 +404,7 @@ bool render_waveform_columns(GuiRect area,
     // curve's gain at the column's centre frame times the column's own
     // expander multiplier (waveform_column_scale): g x E is formed first and
     // the raw tip is multiplied by it, raw x (g x E). The contract (the lit
-    // bar and its ink's share, THE EXACT FORM: a bar the hull of its working
+    // bar and its one ink, THE EXACT FORM: a bar the hull of its working
     // columns' magnified samples) is at this function's declaration; the
     // arithmetic is one multiply and ONE clamp per tip a piece.
     // IT SCALES PIXELS ONLY — nothing this function touches is audio.
@@ -421,17 +420,13 @@ bool render_waveform_columns(GuiRect area,
     // grid — dark, its own raw min/max interval; lit, the hull of the
     // magnified samples over its span (THE EXACT FORM) — the bar the
     // subrows [T, B − 1], which the
-    // GPU takes as the shape's core, joins to its neighbors by
+    // GPU fills in full ink as the shape's core, joins to its neighbors by
     // the contour through the column centers, grows by the `waveform_grow`
     // key and rasterizes at exact coverage, on the GPU, the lit bar as the
-    // dark one; the ink of the shape's pixels is the color the lit share and
-    // the two published words give (THE LIT INK FOLLOWS THE MAGNIFICATION,
-    // render.h). This
+    // dark one. This
     // function reads no neighbor and holds no interior: every column is its
-    // own tips and its own share, so a column's tips are a pure function of
-    // its own span and the picture's geometry a pure function of the plate's
-    // tips; the tips are the geometry's input and the shares, with the ink's
-    // and the ground's words, the color's.
+    // own tips, so a column's tips are a pure function of its own span and
+    // the picture a pure function of the plate's tips.
     //
     // THE ANTIALIASING RETURNED 2026-10-30 IN ANOTHER FORM — exact coverage
     // on the GPU from these tips; what the 2026-08-01 deletion took (the Wu
@@ -567,16 +562,6 @@ bool render_waveform_columns(GuiRect area,
     // architect 2026-11-15) — so this call's columns ARE its row;
     // the neighbors a column's picture reads are the GPU's business.
     std::vector<BarTips> col_tips(static_cast<size_t>(area.w));
-    // THE LIT INK'S SHARE of each bar (render.h's THE VISUAL MAGNIFICATION:
-    // the leveler's gain alone, its lift times the dim's percent, in
-    // kWaveformTintUnit), 0 on every dark bar.
-    std::vector<int> col_tint(static_cast<size_t>(area.w), 0);
-    const auto tint_of = [dim_percent](double gain) {
-        return static_cast<int>(std::nearbyint(
-            waveform_gain_lift(gain) *
-            static_cast<double>(dim_percent * kWaveformTintUnit) /
-            100.0));
-    };
 
     for (int i = 0; i < area.w; i++) {
         const long long c  = static_cast<long long>(col0) + i;
@@ -619,22 +604,15 @@ bool render_waveform_columns(GuiRect area,
             const int64_t a = std::max<int64_t>(s0, 0);
             const int64_t b = std::min<int64_t>(s1, total);
             double tip_lo = 0.0, tip_hi = 0.0;
-            // THE SHARE'S ONE READ (THE VISUAL MAGNIFICATION): inside one
-            // working column the gain its scale is formed from; elsewhere the
-            // gain at the bar's center source frame.
-            bool shared = false;
             if (a < b) {
                 const int64_t ka = a / col;
                 const int64_t kb = (b - 1) / col;
                 if (ka == kb) {
                     const int  level = level_for_column(g1 - g0);
                     const auto mm = audio.get_peak_range(channel, level, s0, s1);
-                    double g = 1.0;
-                    const double sc = waveform_column_scale(curve, ka, &g);
+                    const double sc = waveform_column_scale(curve, ka);
                     tip_lo = magnified_tip(mm.first,  sc);
                     tip_hi = magnified_tip(mm.second, sc);
-                    col_tint[static_cast<size_t>(i)] = tint_of(g);
-                    shared = true;
                 } else {
                     tip_lo =  std::numeric_limits<double>::infinity();
                     tip_hi = -std::numeric_limits<double>::infinity();
@@ -665,9 +643,6 @@ bool render_waveform_columns(GuiRect area,
                 }
             }
             col_tips[static_cast<size_t>(i)] = bar_tips(tip_lo, tip_hi);
-            if (!shared)
-                col_tint[static_cast<size_t>(i)] =
-                    tint_of(waveform_gain_at(curve, (s0 + s1) / 2));
         } else {
             const int  level = level_for_column(g1 - g0);
             const auto mm = audio.get_peak_range(channel, level, s0, s1);
@@ -681,7 +656,7 @@ bool render_waveform_columns(GuiRect area,
 
     // EACH OWNED COLUMN'S TIPS (WaveformColumnRows, render.h): the bar's
     // [top, bot) in quarter rows, lamp lit or dark — the bounds the GL
-    // canvas's plate rasterizes — and its ink's share, 0 dark.
+    // canvas's plate rasterizes.
     const int ncols = col_hi - col_lo;
     out.y_lo   = y_lo;
     out.y_hi   = y_hi;
@@ -694,9 +669,8 @@ bool render_waveform_columns(GuiRect area,
         const int i = x - area.x;
         const BarTips& tp = col_tips[static_cast<size_t>(i)];
         WaveformColumnRows& cw = out.cols[static_cast<size_t>(x - col_lo)];
-        cw.top  = tp.top;
-        cw.bot  = tp.bot;
-        cw.tint = col_tint[static_cast<size_t>(i)];
+        cw.top = tp.top;
+        cw.bot = tp.bot;
     }
     return true;
 }
@@ -2671,9 +2645,9 @@ namespace {
     // render.h: written on the UI thread before the loop thread exists, read
     // on it after); 0 until it is sent.
     int    g_display_density_percent = 0;
-    // THE TWO SEATS BELOW START AT CONSTRUCTION STATE (each its k…Default
-    // constant, device_config.h), which gui_main's startup seeding overwrites from the
-    // read config before the first layout; neither is a first-run value — the
+    // THE SEAT BELOW STARTS AT CONSTRUCTION STATE (its k…Default constant,
+    // device_config.h), which gui_main's startup seeding overwrites from the
+    // read config before the first layout; it is no first-run value — the
     // shipped first-run value is the defaults file's (device_config.h's THE
     // FIRST-RUN VALUES, 2026-11-09).
     // THE WAVEFORM PLATE'S GROW in quarters of a device px (render.h's
@@ -2681,15 +2655,7 @@ namespace {
     // set_waveform_grow_quarters from gui_main's start (the device config)
     // and the settings editor's `waveform_grow=` commit.
     int    g_waveform_grow_quarters = kWaveformGrowDefaultQuarters;
-    // THE LIT INK'S DIM, a whole percent (render.h's `waveform_dim` seat, a
-    // tuning key), set by set_waveform_dim_percent from gui_main's start
-    // (the device config) and the settings editor's `waveform_dim=` commit.
-    int    g_waveform_dim_percent = kWaveformDimDefaultPercent;
 } // namespace
-// THE DIM'S TOP KEEPS A SHARE INSIDE ITS UNIT (render.h's kWaveformTintUnit:
-// a share at most the unit fits the bounds texture's 16-bit component).
-static_assert(kWaveformDimMinPercent >= 0 && kWaveformDimMaxPercent <= 100,
-              "the waveform_dim key's share stays within its unit");
 // A QUARTER OF A DEVICE PX IS ONE SUBCELL: the key's lattice is the grid's,
 // so the seat's number is the plate shader's GROW with no conversion.
 static_assert(kWaveformGrowQuartersPerPx == kWaveformSubcells,
@@ -2722,10 +2688,6 @@ void   set_waveform_grow_quarters(int quarters) {
     g_waveform_grow_quarters = quarters;
 }
 int    waveform_grow_quarters() { return g_waveform_grow_quarters; }
-void   set_waveform_dim_percent(int percent) {
-    g_waveform_dim_percent = percent;
-}
-int    waveform_dim_percent() { return g_waveform_dim_percent; }
 
 int    gui_scale_percent() { return g_gui_scale_percent; }
 double gui_scale_factor()  {
@@ -2770,11 +2732,6 @@ uint64_t palette_generation() { return g_palette_generation; }
 uint32_t waveform_plate_ink() {
     // The role's authored word (GuiThemeTones::waveform_ink, gui_theme.h).
     return g_tones.waveform_ink;
-}
-uint32_t waveform_plate_ground() {
-    // The canvas's ground, the word render_canvas's `waveform_canvas` fill
-    // is made from (GuiThemeTones::waveform_canvas, gui_theme.h).
-    return g_tones.waveform_canvas;
 }
 
 void install_palette() {

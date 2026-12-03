@@ -19,8 +19,7 @@
 // canvas_tones_from_scheme below, makes the canvas's row of tones off them;
 // render.cpp's install_palette makes it at the launch and fills every
 // GuiPalette member off it (palette_file.h's fill table); the readers that
-// need a word itself (the plate's ink and ground, waveform_plate_ink and
-// waveform_plate_ground; the sweep
+// need a word itself (the plate's ink, waveform_plate_ink; the sweep
 // highlight's percent) read the same row (canvas_tones, render.h). NO TONE
 // IS HAND-SET and nothing assumes a dark ground. Nothing is sent after the
 // start, so after a light / dark switch of the system the canvas keeps the
@@ -184,12 +183,9 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // ground.
         .score_pane_face = s[R::Surface],
         // THE WAVEFORM'S GROUND: colorSurface (architect 2026-11-29: the
-        // dark panel is the waveform); also the word the lit ink is blended
-        // toward (waveform_plate_ground; render.h's THE VISUAL
-        // MAGNIFICATION).
+        // dark panel is the waveform).
         .waveform_canvas = s[R::Surface],
-        // THE WAVEFORM'S BARS, the plate's one ink, lamp lit or dark, lit
-        // blended toward the ground by how far the leveler lifted the bar
+        // THE WAVEFORM'S BARS, the plate's one ink, lamp lit or dark
         // (waveform_plate_ink): colorSecondary, the mock's default.
         .waveform_ink = s[R::Secondary],
         // EACH CHANNEL'S ZERO LINE: colorOutlineVariant, a divider.

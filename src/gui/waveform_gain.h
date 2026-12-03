@@ -56,9 +56,7 @@
 //   levelled, expanded one, in the plate's one ink (the `waveform_ink`
 //   tone), and nothing over it (architect 2026-12-02: "no inner core ever";
 //   the rule's owner is render_waveform_columns' contract). The gain decides
-//   the bar's height, and its dB alone (waveform_gain_lift below) how far the
-//   bar's ink is blended toward the canvas's ground (architect 2026-12-02;
-//   render.h's THE VISUAL MAGNIFICATION owns the tint).
+//   the bar's height and never a color.
 //   The clamp is a sample-peak clip, which is right for a
 //   picture: a transient-rich window whose peaks overshoot the edge paints
 //   its bar flat.
@@ -106,14 +104,14 @@
 // THE HOLD (it extended the body of a sustained note, and onsets, not
 // sustained notes, are what the picture is for); THE RELEASE (its fade
 // steadied the body after every crest). With no Hold and no Release the
-// attack and lookahead rulings have nothing to rule on. THE LIT INK'S
-// STRENGTH FOLLOWS THE LEVELER'S GAIN AND NOTHING ELSE (architect 2026-12-02:
-// "we just vary the color depending on the amount of magnification that's
-// being applied, with quiet being more dim and loud being brighter"; the
-// rule at render.h's THE VISUAL MAGNIFICATION): the ink blended toward the
-// canvas's ground, continuously, by the gain's dB. What stays out: a shade
-// by any other reading (the expander's multiplier, a column's peak), a tint
-// color of its own or a hue mapping, a plotted curve, a stepped tone. A
+// attack and lookahead rulings have nothing to rule on. A PER-COLUMN SHADE ON
+// THE BAR is out (2026-09-25), and with it DRAWING THE GAIN AS A TINT or a
+// plotted curve: a shade by the leveler's gain is a second reading laid over
+// the picture and fighting it. THE LIT INK DIMMED TOWARD THE CANVAS'S GROUND
+// BY THE LEVELER'S GAIN, and A DEVICE KEY FOR THE DIM'S STRENGTH, are out
+// (architect 2026-12-02, on his glass: "The dimming looks odd. It just
+// doesn't really work."; asked whether the dim leaves entirely, "Yes."): the
+// lit bar wears the plate's full ink, as the dark bar does. A
 // SUGGESTED-MARKER FINDER on the magnification (troughs of the leveled peak
 // as grey suggestion triangles) is PARKED (architect 2026-11-04,
 // closed_questions.md): his warp markers sit on envelope minima but the dips
@@ -273,21 +271,8 @@ double waveform_gain_at(const WaveformGainCurve& curve, int64_t frame);
 // expander's own centre, clamped, differs on that column alone), in that
 // expression order (render_waveform_columns' arithmetic). The one function
 // the producer and THE LIT SUMMARY's build share. `k` is a working column of
-// a curve that has one (0 <= k < expander_multiplier.size()). Where
-// `gain_at_centre` is given it receives g, the gain the scale was formed from
-// (the producer's tint reads it: one lookup a bar, render.h's THE VISUAL
-// MAGNIFICATION).
-double waveform_column_scale(const WaveformGainCurve& curve, int64_t k,
-                             double* gain_at_centre = nullptr);
-
-// HOW FAR THE LEVELER LIFTED A PASSAGE, as a share of its whole range
-// (architect 2026-12-02; the lit ink's tint, render.h's THE VISUAL
-// MAGNIFICATION): the gain's dB over the ceiling's dB, log10(g) /
-// log10(kGainMax), clamped to [0, 1] — 0 at x1 (the floor kGainMin, a loud
-// passage), 1 at the cap. LINEAR IN dB because dB is the measure the gain
-// itself is ruled in (THE GAIN above: a window's loudness brought to the
-// target).
-double waveform_gain_lift(double gain);
+// a curve that has one (0 <= k < expander_multiplier.size()).
+double waveform_column_scale(const WaveformGainCurve& curve, int64_t k);
 
 // THE LIT SUMMARY'S QUERY (its head above): the hull of whole working
 // columns [ka, kb] (both inclusive, 0 <= ka <= kb < the column count) of
@@ -302,12 +287,7 @@ WaveformLitHull waveform_lit_summary_hull(const WaveformGainCurve& curve, int ch
 // The derivation's identity for the plate fingerprint: bump on any change to
 // the rule above (the lit rule's exact form, architect 2026-11-15: every
 // working column at its own scale, a bar the hull of its columns' magnified
-// samples — THE PAINTER'S RULE; and the lit ink's tint's rule, architect
-// 2026-12-02: waveform_gain_lift, whose shares the plate cache holds as it
-// holds their tips). The fingerprint's gain field is the version and, lit,
-// the `waveform_dim` key's live percent beside it (waveform_gain_fingerprint,
-// warp_frame_map_view.h, owns the packing), the percent being the one live
-// number of the rule; nothing else rides with the version: the
+// samples — THE PAINTER'S RULE). The fingerprint is the version alone: the
 // analysis column, the device's working column handed in by the load, is no
 // fingerprint term, since the plates live in memory, the cache is per
 // project and the column is fixed for its lifetime. The seven
@@ -315,4 +295,4 @@ WaveformLitHull waveform_lit_summary_hull(const WaveformGainCurve& curve, int ch
 // Nothing derived from the gain outlives the process — the curve is derived
 // at every load (the `.peaks` sidecar carries no curve) and the plates live
 // in memory only.
-inline constexpr uint64_t kWaveformGainVersion = 18;
+inline constexpr uint64_t kWaveformGainVersion = 19;

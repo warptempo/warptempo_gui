@@ -830,14 +830,9 @@ void GuiPaintHandler::paint_waveform_plate(GuiCanvasSink& sink,
     //
     // THROUGH THE CANVAS SINK (2026-10-13, canvas_sink.h): the list takes
     // the live COLUMN BOUNDS (WaveformCache::columns) and the published
-    // ink and ground, the GPU rasterizing the antialiased plate from them
-    // (GuiCanvasSink::plate; kListFragmentShader, gl_canvas.cpp), and THE
-    // PUBLISHED PLATE'S LAMP: its gain field, published with the columns at
-    // both publication roads, nonzero exactly where the producer rendered it
-    // magnified (waveform_gain_fingerprint), so the record's dark arm is the
-    // picture last published, never the live lamp ahead of its plate.
-    sink.plate(area, wf_cache.columns, wf_cache.fp_ink, wf_cache.fp_ground,
-               wf_cache.fp_gain_hash != 0);
+    // ink, the GPU rasterizing the antialiased plate from them
+    // (GuiCanvasSink::plate; kListFragmentShader, gl_canvas.cpp).
+    sink.plate(area, wf_cache.columns, wf_cache.fp_ink);
 }
 
 // -- GuiPaintHandler::plate_viewport_basis ------------------------------

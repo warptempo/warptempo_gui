@@ -27,10 +27,9 @@
 // reads palette(). (The keys', the rows' and the pages' colors are the
 // Material chrome's own, architect 2026-11-29.)
 //
-// A ROLE STANDS IFF A PAINTER READS IT (the plate's ink and ground are read
-// as words directly, waveform_plate_ink and waveform_plate_ground, render.h,
-// the plate taking no GuiColor; the canvas's fill takes the ground's role as
-// GuiPalette::waveform_canvas, mapped below). TWO ROLES MAY SHARE A TONE: a role is what it paints, not its
+// A ROLE STANDS IFF A PAINTER READS IT (the plate's ink is no
+// GuiColor at all — the plate takes the row's word, waveform_plate_ink,
+// render.h). TWO ROLES MAY SHARE A TONE: a role is what it paints, not its
 // value (every ground is colorSurface). THE INERT MARKER (architect
 // 2026-10-10: "The arrow needs to be legible for me, but the text doesn't …
 // since it's disabled, it's inert"): its chip `inactive_cue`, its label and

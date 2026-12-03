@@ -4,8 +4,6 @@
 #include "audio.h"
 #include "gui_display_context.h"
 #include "waveform_gain.h"   // kWaveformGainVersion, the gain field
-#include "device_config.h"   // kWaveformDimMaxPercent, the dim's domain (the field's byte)
-#include "render.h"          // waveform_dim_percent, the dim's seat
 #include "warp_frame_map_build.h"   // resolve_warp_markers_for_render, build_warp_frame_map
 #include "engine/engine_geometry.h"  // kN, kRs — the phase-reset lattice
 #include <algorithm>
@@ -199,17 +197,10 @@ bool waveform_magnification_key_actionable(const AppState& app,
         && !app.magnification_seat_pending;
 }
 
-// The field's packing (the rule at the declaration): the version above the
-// dim's byte, so a lit field is nonzero at every percent and the byte holds
-// every percent the key admits.
-static_assert(kWaveformGainVersion >= 1,
-              "a lit gain field is never zero");
-static_assert(kWaveformDimMaxPercent < (1 << kWaveformGainFieldDimBits),
-              "the dim's percent fits its byte of the gain field");
+// A lit field is the version, so the field's zero is the dark lamp's alone.
+static_assert(kWaveformGainVersion >= 1, "a lit gain field is never zero");
 uint64_t waveform_gain_fingerprint(const AppState& app) {
-    if (!waveform_magnified(app)) return 0;
-    return (kWaveformGainVersion << kWaveformGainFieldDimBits) |
-           static_cast<uint64_t>(waveform_dim_percent());
+    return waveform_magnified(app) ? kWaveformGainVersion : 0;
 }
 
 // Definition; the descriptive comment lives at the declaration in

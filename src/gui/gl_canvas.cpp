@@ -124,9 +124,9 @@ constexpr const char* kCanvasFragmentShader =
 // PLATE'S BARS; THE FADE BAND'S TWO PICTURES MIXED, architect 2026-11-15,
 // the blend arm below), an
 // INTEGER ALGORITHM over the bounds texture
-// (an isampler2D over GL_RGBA16I: row `period` holds, per BAR of the
-// record's row, its two QUARTER-ROW tips {top, bot} and its ink's share; the
-// texel layout's one statement is upload_list's) at the plate's row y (the pixel's row less
+// (an isampler2D over GL_RG16I: row `period` holds, per BAR of the
+// record's row, its two QUARTER-ROW tips {top, bot}; the texel layout's one
+// statement is upload_list's) at the plate's row y (the pixel's row less
 // `origin`), in SUBROWS (quarter rows, kWaveformSubcells per row) and
 // SCREEN SUBCOLUMNS (four per device px, the pixel's own 4 x 4 subcells its
 // coverage; only a bar's place among them is float), THE GROW A CONSTANT OF
@@ -148,9 +148,9 @@ constexpr const char* kCanvasFragmentShader =
 //     after unrolling no array is indexed by a runtime value and the masks
 //     are registers. A BAR IS A SCALAR FOR THE SAME REASON (architect
 //     2026-11-14): which bar a subcolumn reads is a runtime value —
-//     it follows the draw transform — so a bar is an ivec4 (the geometry in
-//     .xy, its ink's share in .z) fetched at a runtime TEXTURE coordinate
-//     into a scalar, never an element of a local array. The same algorithm with the grow as a uniform (runtime bounds,
+//     it follows the draw transform — so a bar is an ivec2 fetched at a
+//     runtime TEXTURE coordinate into a scalar, never an element of a local
+//     array. The same algorithm with the grow as a uniform (runtime bounds,
 //     a while that walked g(j), a continue guard over arrays of wide words)
 //     spills the masks to scratch memory: measured ~300 ms of GPU time a
 //     plate frame on the tablet (2026-10-31, on the 8x grid; the grid's own
@@ -200,7 +200,7 @@ constexpr const char* kCanvasFragmentShader =
 //     0, left of the first bar's centre, where it is rounded once and a u a
 //     hair under zero gives 1): THE BRACKETS are bars j0 and j0 + 1, the two whose
 //     centres stand either side of the subcolumn's. A
-//     BAR EXISTS iff 0 <= j < n; bar_at answers the zero texel for a bar
+//     BAR EXISTS iff 0 <= j < n; bar_at answers the zero pair for a bar
 //     outside the row — an existing bar always has bot > top (the never-fade
 //     floor), so zero is "absent" by the test bot > top — and clamps its
 //     coordinate, so no
@@ -220,9 +220,7 @@ constexpr const char* kCanvasFragmentShader =
 //     cost only a certificate: a lower bracket outside {jF, jF + 1}
 //     certifies nothing, and the walk's pair, seeded at jA, serves such a
 //     subcolumn through its right bar (f at 1, the left's weight nothing)
-//     and rolls onto the true brackets at its next step. That argument is
-//     THE GEOMETRY'S alone: the pixel's color selects have no certificate to
-//     refuse, and their own proof of range is THE COLOR'S SELECTS below.
+//     and rolls onto the true brackets at its next step.
 //   * THE BASE of a subcolumn (base_bits; a and b its
 //     brackets j0 and j0 + 1, T and B a bar's top and bottom tips): THE
 //     CONTOUR UNION THE CORES.
@@ -260,11 +258,8 @@ constexpr const char* kCanvasFragmentShader =
 //     BIT FOR BIT — the own bar whole in its pixel's four subcolumns and the
 //     contour to the nearer neighbor in eighths, own : neighbor 5:3, 7:1,
 //     7:1, 5:3, subrow k in it iff (t8 + 3) / 8 <= k <= (b8 − 4) / 8, the
-//     one-bar-a-pixel silhouette, so a landing keeps that picture's base
-//     masks, and with them its bytes wherever the ink is flat (dark, every
-//     share 0); a lit landing's pixel wears the color of its own bar's share
-//     (the pixel's center stands at f = 0 on that bar, THE BAR'S COLOR AT THE
-//     PIXEL), the masks and the coverage the same. xs − x0 is then a multiple of 1/8, exact in float, THE PITCH
+//     one-bar-a-pixel silhouette, so a landing keeps that picture's
+//     bytes. xs − x0 is then a multiple of 1/8, exact in float, THE PITCH
 //     IS EXACTLY 1 and the divide returns its operand, so u is that
 //     difference itself:
 //     f = 5/8, 7/8, 1/8, 3/8 for m = 0 .. 3 and fq = 160, 224, 32, 96. The
@@ -302,78 +297,20 @@ constexpr const char* kCanvasFragmentShader =
 //     subcolumns' pixel nibbles packed into one 16-bit word — bitCount is
 //     GLSL ES 3.10's, not 3.00's): count = |grown bars ∩ pixel|, cov =
 //     count / 16.
-//   * THE BAR'S COLOR AT THE PIXEL (bar_rgb; architect 2026-12-02, render.h's
-//     THE VISUAL MAGNIFICATION owns the rule): C = ink + (ground − ink) · s,
-//     the ink blended toward the canvas's ground (the record's second word)
-//     by the pixel's share s — the linear mix of the shares of the two bars
-//     whose centers bracket the PIXEL'S CENTER (px_u), f between them, a
-//     bracket absent taking its neighbor's share and both absent the nearer
-//     end bar's (one fetch, past the row's first or last bar alone), each
-//     share its texel's blue in units of 1/16384. CONTINUOUS IN x: at a bar's
-//     center f is 0 from one side and 1 from the other, the same share. It is
-//     COLOR ALONE: nothing of the coverage, the certificates' conditions or
-//     the dilation reads it. AT s = 0 C IS THE INK'S OWN BITS ((ground − ink)
-//     · 0 is ±0, and ink + ±0 is ink for ink >= 0; contracted to fma(ground −
-//     ink, 0, ink) it is ink too; a compiler's mix form ink · 1 + ground · 0
-//     is ink). It is computed ON A LIT PLATE ALONE (THE DARK ARM, next).
-//   * THE DARK ARM (architect 2026-12-02, "I felt no cost but I think we
-//     should do it on principle": a per-plate switch, exact): the record's
-//     second word is the plate's lamp and its ground at once — a lit plate's
-//     the ground's opaque word, never 0 (its alpha byte 255,
-//     argb32_opaque_word), a dark plate's 0 (GuiCanvasSink::plate, from the
-//     published plate's gain field) — and where it is 0 THE COLOR IS THE INK'S
-//     WORD, word_rgb(v_words.x), with none of the color-only work: no center
-//     placed (px_u), no bracket selected, no mix, and the share's lane of
-//     the fetched texels left unread. The geometry still fetches each bar's
-//     whole bounds texel through bar_at, the share's lane included, on
-//     either lamp. EXACT, THE DARK PICTURE BYTE FOR BYTE THE ONE bar_rgb
-//     GAVE: a dark plate's every share is 0 (the producer writes none,
-//     render.h's WaveformColumnRows::tint), so bar_rgb's s was +0 there ((0
-//     + 0 · f) / 16384 with f finite) and C the ink's own bits (above); the
-//     arm puts that same word, by the same word_rgb, where the computation
-//     put it, and hands it to the same composite, which reads the selected
-//     rgb on either arm. The coverage and the certificates read neither
-//     color. A FLAT VALUE OF THE RECORD, so the branch is uniform across an
-//     instance; ONE WORD A RECORD, so a fade band's two rows (rung_px twice)
-//     take the same arm. The lit plate runs every operation as before.
-//   * THE COLOR'S SELECTS (px_u, ec; the proof of their range, stated once
-//     here): the color reads the own bars through ec = floor(px_u) − jF,
-//     two selects among them (own0 .. own2 in the uniform arm, own0 .. own3
-//     in rung_px), and a select has no refusal: an ec outside its range would
-//     take a wrong slot silently, so the range is proved apart from the
-//     geometry's argument above. The pixel center's three horizontal
-//     placements, i + 0.125 (the first subcolumn's), i + 0.5 (px_u's) and i
-//     + 0.875 (the last's), are exact in float and ordered; the numerator is
-//     one subtraction of x0, the place one divide by a positive pitch, then a
-//     floor, each step monotone in the placement, so jF <= floor(px_u) <= jF
-//     + eL and ec lies in 0 .. eL, eL = floor(bar_u(4i + 3)) − jF. The four
-//     subcolumns span 3 / (4p) bars: at most 0.75 in the uniform arm (p >= 1;
-//     eL <= 1, 0.25 bar clear of another floor step) and under 1.5 in
-//     rung_px (p > 1/2; eL <= 2, 0.5 bar clear), so ec is 0 .. 1 in the
-//     uniform arm and 0 .. 2 in rung_px, within the selects' ranges, and the bars
-//     jF + ec and jF + ec + 1 are among the own bars the support's loop wrote
-//     (jF + eL + 1 <= jB, the loop covering every index to jB by NU or NF).
-//     THE MARGINS, 0.25 and 0.5 bar, against the rounding of a place: u stays
-//     within the stored row (render.h's THE DRAW TRANSFORM: x0 the halo's few
-//     bars, n <= (W + 3.75) / p + 3, at most 4 620 bars at the tablet's
-//     2304 px and p over 1/2), below 8 192, where a highp float's spacing is
-//     2^-11 bar, 512 times under the smaller margin and each place's
-//     subtraction and divide a rounding or two of it. At the row's ends
-//     a bracket outside [0, n) is the zero texel, which bar_rgb answers by
-//     its fallback.
-//   * THE COMPOSITE, THE BAR'S COLOR AT ITS COVERAGE, source-over in byte
-//     space: the fragment writes the PREMULTIPLIED source C · cov with alpha
-//     cov, and the blend glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
-//     (present_frame) lays it on the pixel beneath, G: G · (1 − cov) + C ·
+//   * THE COMPOSITE, THE INK AT ITS COVERAGE, source-over in byte space:
+//     the fragment writes the PREMULTIPLIED source ink · cov with alpha cov,
+//     and the blend glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
+//     (present_frame) lays it on the pixel beneath, G: G · (1 − cov) + ink ·
 //     cov, rounded once to a byte. Where a bar covers whole (cov = 1) the
-//     factor is exactly 1 and the color lands exactly — the bar stays
-//     opaque however far its ink is tinted; where nothing covers (count = 0)
-//     the fragment discards and the plate stays transparent there. ONE
-//     FAMILY OF BARS, LAMP LIT OR DARK: the lit picture is the leveled bar
-//     alone, its ink tinted by its share (architect 2026-12-02, "no inner
-//     core ever"; render.h's THE VISUAL MAGNIFICATION owns the rule and its
-//     measured reason), so the lit plate runs every path of this rule as the
-//     dark one does, the color's work alone added (THE DARK ARM).
+//     factor is exactly 1 and the ink's word lands exactly; where nothing
+//     covers (count = 0) the fragment discards and the plate stays
+//     transparent there. ONE FAMILY OF BARS AND ONE INK, LAMP LIT OR DARK:
+//     the lit picture is the levelled bar alone in the plate's full ink
+//     (architect 2026-12-02, "no inner core ever", and of a dim by the
+//     leveler's gain, "It just doesn't really work"; render.h's THE VISUAL
+//     MAGNIFICATION owns the rule and its measured reason), so the lit plate
+//     runs every path of this rule as the dark one does, the lamp reaching
+//     the shader only through the bars' rows.
 //   * THE EXACT FAST PATHS (2026-10-31: smooth coarse zoom and pan
 //     outranks everything but the picture's bytes, which these paths leave untouched — each is a SUFFICIENT
 //     certificate, a provable subset of the rule above, every pixel's word
@@ -433,13 +370,13 @@ constexpr const char* kCanvasFragmentShader =
 //     (a) DISCARD where the bars do not reach: count = 0.
 //     (b) THE OPAQUE INTERSECTION (architect 2026-11-14), BY THE
 //     OWN BARS ALONE, before any own subcolumn is placed: where all three
-//     bars from jF hold the pixel, the color C opaque. Every own subcolumn's two
+//     bars from jF hold the pixel, the ink's word. Every own subcolumn's two
 //     brackets are among those three bars, so where all three hold, both
 //     brackets of each subcolumn hold and the pixel is full by (i) — the
-//     color is (c)'s. A slot the support's loop did not write is the zero
+//     word is (c)'s. A slot the support's loop did not write is the zero
 //     texel, absent: it fails the test, never passes it. The interior of a
 //     solid passage ends here; a pixel it does not catch goes on to (c).
-//     (c) THE FULL PIXEL, C opaque: all four own subcolumns full (the
+//     (c) THE FULL PIXEL, the ink opaque: all four own subcolumns full (the
 //     certificates, past the discard alone — a bar that holds the pixel is
 //     in the hull, so a pixel the bars do not reach is never full), cov = 1
 //     with no base or dilation computed. (A pixel the rule fills another
@@ -447,25 +384,18 @@ constexpr const char* kCanvasFragmentShader =
 //     neighbor subcolumn's disc — takes the road to the same word: the
 //     certificates are sufficient, not complete.)
 //     (d) THE ROAD past them: the bases, the dilation, the count and the
-//     composite. The color written opaque by (b) and (c) is the composite's
-//     own result at cov = 1 (x · 1.0 = x in IEEE). C is formed once, past
-//     the discard and before (b), so every path that writes reads the same
-//     C. The road is the code past
+//     composite. The word written opaque by (b) and (c) is the composite's
+//     own result at cov = 1 (x · 1.0 = x in IEEE). The road is the code past
 //     the certificates' returns, no constant of the source: the
 //     specialization rule holds inside it.
 //   THE COST, a fragment of a uniform row, by where it ends (architect
 //   2026-11-14; a place is one bar_u, its one divide,
-//   2026-11-15): AT THE DISCARD, the support's bars — NU fetches in the one
-//   branch-free loop, the hull, the three own bars and the walk's two seeds
-//   out of it — and 3 places (jA, jB and jF); AT THE OPAQUE INTERSECTION,
-//   beside those, THE COLOR — on a lit plate the pixel center's place (one
-//   more divide), its floor, two selects among the own bars, the share's mix
-//   and the color's (no fetch but at the row's two ends), 4 places; on a dark
-//   plate the ink's word alone (THE DARK ARM), 3 places, and every count
-//   below one fewer; AT AN OPAQUE
-//   WORD BY THE CERTIFICATES, the four own subcolumns' places beside, 8 in
-//   all, and the gated sub_fulls; ON THE ROAD, past the fast paths, the
-//   walk's NO places beside the 8, in
+//   2026-11-15): AT THE DISCARD OR THE OPAQUE
+//   INTERSECTION, the support's bars — NU fetches in the one branch-free
+//   loop, the hull, the three own bars and the walk's two seeds out of it —
+//   and 3 places (jA, jB and jF); AT AN OPAQUE WORD BY THE CERTIFICATES, the
+//   four own subcolumns' places beside, 7 in all, and the gated sub_fulls;
+//   ON THE ROAD, past the fast paths, the walk's NO places beside the 7, in
 //   ONE WALK OF THE SUPPORT'S NO SUBCOLUMNS, its brackets A ROLLING PAIR of
 //   scalars — between
 //   two subcolumns u moves 1 / (4p) <= 1/4 of a bar, so j0 keeps or steps
@@ -475,8 +405,8 @@ constexpr const char* kCanvasFragmentShader =
 //   brackets), so the walk fetches one bar a step and nothing else — NU
 //   fetches a fragment, and on the road the steps of j0 across the support
 //   more, floor((NO − 1) / (4p)) or one over it — then the dilation. No
-//   erosion. At GROW 4 (NO 12): 3, 4, 8 and
-//   20 places lit, 3, 3, 7 and 19 dark, NU 5.
+//   erosion. At GROW 4 (NO 12): 3, 7 and
+//   19 places, NU 5.
 //   Whether a plate frame holds the beat — two refreshes of the pinned
 //   90 Hz panel, 22.2 ms (kFrameBeat, platform_android.cpp, its
 //   measurement of 2026-11-16 there) — on the tablet is measured there
@@ -525,12 +455,6 @@ constexpr const char* kCanvasFragmentShader =
 //       5. A discard returns vec4(0.0) and a word written and returned is
 //          returned; `bases` stays the global, the two calls run one after
 //          the other, and each writes every slot it reads.
-//       6. THE COLOR is the row's own on a lit plate (a dark plate's is the
-//          ink's word in both rows, THE DARK ARM): bar_rgb over its own bars' shares,
-//          the center's lower bracket jF + ec with ec in 0 .. eL (px_u's
-//          numerator lies between the pixel's first and last subcolumns'),
-//          so each row's picture wears its own bars' tint and the weight
-//          mixes the two pictures' colors as it mixes their coverage.
 //     THE RULE HOLDS AT EVERY PITCH OVER 1/2 PX: no bar's core reaches past
 //     its neighbor's centre while p > 1/2, so no third core joins a
 //     subcolumn's base (THE BASE's core paragraph), and the reach, hold and
@@ -543,8 +467,7 @@ constexpr const char* kCanvasFragmentShader =
 //       count); else o_color = A + (C − A) · w;
 //     then the GL blend, source-over, as for a uniform row. THE FORM IS THE
 //     RULE'S TEXT, not mix() and not (1 − w) · A + w · C: where A == C (the
-//     solid interior where the two rows' colors agree — always on a dark
-//     plate, every share 0) it is A exactly, and at w
+//     solid interior, both the same opaque word) it is A exactly, and at w
 //     == 0 it is A exactly. Premultiplied, so over the pixel beneath, G, the
 //     result is (1 − w) · (A over G) + w · (C over G) — the mix of the two
 //     finished pictures — rounded once to a byte. NO TIP IS MIXED AND NO BAR
@@ -570,10 +493,7 @@ constexpr const char* kCanvasFragmentShader =
 //     there, by timestats' post2acquire (docs/engineering/android_notes.md
 //     §18: under his pen on 2026-12-02, the lamp dark — the one family of
 //     bars this rule draws on either lamp — 15.2 and 14.4 ms a frame mean,
-//     98.8 % and more of frames on their stamp; both runs are the dark
-//     picture of builds that wrote no ink share and did no color work, as
-//     THE DARK ARM does none, a baseline for the lit plate's frames with the
-//     share, which are unmeasured).
+//     98.8 % and more of frames on their stamp).
 //   * WHAT IS PROMISED (architect 2026-11-15: the per-pixel divide with
 //     the blend's shader work, "I agree to both your points there").
 //     NOTHING OF THE TRUTH IS SPENT IN THIS SHADER: every
@@ -582,10 +502,8 @@ constexpr const char* kCanvasFragmentShader =
 //     step) is the rule's own. A WHOLE LEVEL AT A WHOLE OFFSET — p = 1 on a
 //     whole offset: a whole level whose viewport rests at lattice origin 0
 //     (render.h's DETERMINISM HAS ONE SEAT) — IS THE ONE-BAR-A-PIXEL
-//     PICTURE'S MASKS AND COVERAGE BYTE FOR BYTE, the whole plate, and its
-//     bytes entire where the lamp is dark: the pitch is exactly 1 and every u
-//     is the difference itself (THE BASE's landing paragraph, which states the
-//     lit landing's color).
+//     PICTURE BYTE FOR BYTE, the whole plate: the pitch is exactly 1 and
+//     every u is the difference itself (THE BASE's landing paragraph).
 //     EVERYWHERE THE PICTURE IS THIS ARITHMETIC AS WRITTEN, a function of
 //     the viewport alone — no time, no state, the same bytes for the same
 //     viewport. What a driver's compiler makes of a divide is the driver's:
@@ -600,18 +518,10 @@ constexpr const char* kCanvasFragmentShader =
 //     SLOWER on the tablet's compiler (the lit fade pan 10.2 ms against
 //     9.3 ms a frame, post-to-acquire, 2026-11-14), so each bracket is
 //     located where it is needed.
-// A word is cairo's 0xAARRGGBB with A = 255 (but a dark plate's second word,
-// 0, THE DARK ARM, and the tint's, its percent), written as (R, G, B, 1) at
-// k / 255 per channel for every record but the plate and the tint, which the
-// RGBA8 framebuffer stores as k — the texture triangle's own channel order.
-// THE PLATE writes the pixel's computed color — on a lit plate the mix of its
-// ink's and its ground's words by the pixel's share (RGB mixing, the head's
-// THE BAR'S COLOR AT THE PIXEL), the ink word itself at share 0; on a dark
-// plate the ink word itself (THE DARK ARM) — at alpha 1 where its coverage is
-// full and that color scaled by the coverage with the coverage as alpha on
-// the fringe (coverage mixing, the composite). THE TINT writes its word at
-// its percent alone.
-// Primitives write in instance order (GL's primitive order
+// A word is cairo's 0xAARRGGBB with A = 255, written as (R, G, B, 1) at
+// k / 255 per channel for every record but the plate's fringe and the tint,
+// which the RGBA8 framebuffer stores as k — the texture triangle's own
+// channel order. Primitives write in instance order (GL's primitive order
 // within a draw), so a later record overwrites an earlier one, or blends
 // over it (the plate's fringe, the tint), the paint order; under the blend
 // a word written at alpha 1 lands exactly (src · 1 + dst · 0).
@@ -697,52 +607,13 @@ constexpr const char* kListFragmentShader =
     "float bar_u(int s, float x0, float p) {\n"
     "    return ((float(s) + 0.5) * 0.25 - x0) / p;\n"
     "}\n"
-    // BAR j OF THE RECORD'S ROW, its texel {top, bot, share, spare}
-    // (upload_list's layout), and the zero texel where it does not exist
-    // (absent by the test bot > top); the coordinate is clamped, so no texel
-    // outside [0, n) is fetched. The geometry reads .xy alone.
-    "ivec4 bar_at(int j, int n, int row) {\n"
-    "    ivec4 c = texelFetch(u_columns, ivec2(clamp(j, 0, n - 1), row), 0);\n"
-    "    return (j >= 0 && j < n) ? c : ivec4(0);\n"
-    "}\n"
-    // THE PIXEL'S CENTER AMONG THE BARS: bar_u's form at the center of
-    // pixel i, (i + 0.5) device px from the rect's left edge — the center
-    // exact, one subtraction, one divide. Its numerator lies between the
-    // pixel's first and last subcolumns' (i + 0.125 and i + 0.875), and
-    // each rounding is monotone, so its floor is among those subcolumns'
-    // lower brackets (the head's THE COLOR'S SELECTS owns the proof).
-    "float px_u(int i, float x0, float p) {\n"
-    "    return ((float(i) + 0.5) - x0) / p;\n"
-    "}\n"
-    // THE BAR'S COLOR AT THE PIXEL (the head's composite; render.h's THE
-    // VISUAL MAGNIFICATION), ASKED ON A LIT PLATE ALONE (the ground's word
-    // nonzero; a dark plate takes the head's THE DARK ARM and never calls
-    // it): the share the linear mix of the two bars whose
-    // centers bracket the pixel's center, a and b at f between them (j a's
-    // index); an absent bracket takes its neighbor's share, and with both
-    // absent the nearer end bar's share is fetched: a color rule, the end
-    // bar's share held for every pixel the core or the dilation covers beyond
-    // the stored row (the contour itself runs flat only while the nearer
-    // bracket exists, base_bits; farther out there is none). The color is
-    // the ink plus (the ground less the ink) times the share: at share 0 the
-    // ink's own bits (x · 0 is ±0 and ink + ±0 is ink; contracted, fma(d, 0,
-    // ink) is ink too), so a lit bar at x1 wears the dark arm's very word.
-    "vec3 bar_rgb(ivec4 a, ivec4 b, float f, int j, int n, int row) {\n"
-    "    float sa = float(a.z);\n"
-    "    float sb = float(b.z);\n"
-    "    bool ea = a.y > a.x;\n"
-    "    bool eb = b.y > b.x;\n"
-    "    if (!ea && !eb) {\n"
-    "        sa = float(texelFetch(u_columns, ivec2(clamp(j, 0, n - 1), row), 0).z);\n"
-    "        sb = sa;\n"
-    "    } else if (!ea) {\n"
-    "        sa = sb;\n"
-    "    } else if (!eb) {\n"
-    "        sb = sa;\n"
-    "    }\n"
-    "    float s = (sa + (sb - sa) * f) / 16384.0;\n"
-    "    vec3 ink = word_rgb(v_words.x);\n"
-    "    return ink + (word_rgb(v_words.y) - ink) * s;\n"
+    // BAR j OF THE RECORD'S ROW, its tips {top, bot} — the texel's two
+    // components (GL_RG16I; the fetch's blue and alpha, 0 and 1, unread) —
+    // and the zero pair where it does not exist (absent by the test bot >
+    // top); the coordinate is clamped, so no texel outside [0, n) is fetched.
+    "ivec2 bar_at(int j, int n, int row) {\n"
+    "    ivec2 c = texelFetch(u_columns, ivec2(clamp(j, 0, n - 1), row), 0).xy;\n"
+    "    return (j >= 0 && j < n) ? c : ivec2(0);\n"
     "}\n"
     // THE BASE of one subcolumn (the head's base paragraph):
     // a and b the brackets' {top, bottom} tips, fq f's quantum in 256ths,
@@ -863,17 +734,17 @@ constexpr const char* kListFragmentShader =
     "    int jA = int(floor(bar_u(s0, x0, p)));\n"
     "    int jB = int(floor(bar_u(s0 + NO - 1, x0, p))) + 1;\n"
     "    int jF = int(floor(bar_u(4 * i, x0, p)));\n"
-    "    ivec4 own0 = ivec4(0);\n"
-    "    ivec4 own1 = ivec4(0);\n"
-    "    ivec4 own2 = ivec4(0);\n"
-    "    ivec4 own3 = ivec4(0);\n"
+    "    ivec2 own0 = ivec2(0);\n"
+    "    ivec2 own1 = ivec2(0);\n"
+    "    ivec2 own2 = ivec2(0);\n"
+    "    ivec2 own3 = ivec2(0);\n"
     "    ivec2 bl = ivec2(0);\n"
     "    ivec2 br = ivec2(0);\n"
     "    int tmin = 1 << 20;\n"
     "    int bmax = -(1 << 20);\n"
     "    UNROLL for (int d = 0; d < NF; ++d) {\n"
     "        int j = min(jA + d, jB);\n"
-    "        ivec4 c = bar_at(j, n, row);\n"
+    "        ivec2 c = bar_at(j, n, row);\n"
     "        if (c.y > c.x) {\n"
     "            tmin = min(tmin, c.x);\n"
     "            bmax = max(bmax, c.y);\n"
@@ -882,35 +753,18 @@ constexpr const char* kListFragmentShader =
     "        if (j == jF + 1) own1 = c;\n"
     "        if (j == jF + 2) own2 = c;\n"
     "        if (j == jF + 3) own3 = c;\n"
-    "        if (d == 0) bl = c.xy;\n"
-    "        if (d == 1) br = c.xy;\n"
+    "        if (d == 0) bl = c;\n"
+    "        if (d == 1) br = c;\n"
     "    }\n"
     "    bool reach = yhi >= tmin - GROW && ylo <= bmax - 1 + GROW;\n"
     "    if (!reach) return vec4(0.0);\n"
-    // THE BAR'S COLOR AT THE PIXEL, past the discard: on a dark plate (the
-    // ground's word 0, one word for both rows of the record) the ink's word,
-    // no color work (the head's THE DARK ARM); on a lit one bar_rgb, the
-    // center's lower bracket jF + ec, ec in 0 .. eL, both brackets own bars
-    // the support's loop wrote (the head's THE COLOR'S SELECTS owns the
-    // proof).
-    "    vec3 rgb;\n"
-    "    if (v_words.y == 0u) {\n"
-    "        rgb = word_rgb(v_words.x);\n"
-    "    } else {\n"
-    "        float uc = px_u(i, x0, p);\n"
-    "        float flc = floor(uc);\n"
-    "        int ec = int(flc) - jF;\n"
-    "        rgb = bar_rgb((ec == 0) ? own0 : ((ec == 1) ? own1 : own2),\n"
-    "                      (ec == 0) ? own1 : ((ec == 1) ? own2 : own3),\n"
-    "                      uc - flc, int(flc), n, row);\n"
-    "    }\n"
     // THE OPAQUE INTERSECTION over the bars jF .. jF + eL + 1, eL the last
     // own subcolumn's e (0, 1 or 2), by `holds`; the proof is the head's
     // (the arm's order, (b), and the blend arm's item 3).
     "    int eL = int(floor(bar_u(4 * i + 3, x0, p))) - jF;\n"
-    "    if (holds(own0.xy, ylo) && holds(own1.xy, ylo) &&\n"
-    "        (eL < 1 || holds(own2.xy, ylo)) && (eL < 2 || holds(own3.xy, ylo))) {\n"
-    "        return vec4(rgb, 1.0);\n"
+    "    if (holds(own0, ylo) && holds(own1, ylo) &&\n"
+    "        (eL < 1 || holds(own2, ylo)) && (eL < 2 || holds(own3, ylo))) {\n"
+    "        return vec4(word_rgb(v_words.x), 1.0);\n"
     "    }\n"
     // The pixel's own four subcolumns, past the discard: e the subcolumn's
     // lower bracket from jF, 0 .. 2 (the four span 3 / (4p) < 1.5 bars) —
@@ -921,8 +775,8 @@ constexpr const char* kListFragmentShader =
     "        float fl = floor(u);\n"
     "        float f = u - fl;\n"
     "        int e = int(fl) - jF;\n"
-    "        ivec2 a = ((e == 0) ? own0 : ((e == 1) ? own1 : own2)).xy;\n"
-    "        ivec2 b = ((e == 0) ? own1 : ((e == 1) ? own2 : own3)).xy;\n"
+    "        ivec2 a = (e == 0) ? own0 : ((e == 1) ? own1 : own2);\n"
+    "        ivec2 b = (e == 0) ? own1 : ((e == 1) ? own2 : own3);\n"
     "        bool ok = e >= 0 && e <= 2;\n"
     "        bool near_a = f < 0.5;\n"
     "        bool core_a = f * p < 0.5;\n"
@@ -930,7 +784,7 @@ constexpr const char* kListFragmentShader =
     "        if (full)\n"
     "            full = ok && sub_full(a, b, near_a, core_a, core_b, ylo);\n"
     "    }\n"
-    "    if (full) return vec4(rgb, 1.0);\n"
+    "    if (full) return vec4(word_rgb(v_words.x), 1.0);\n"
     // THE BASES, THE ONE WALK, the uniform arm's rolling pair.
     "    int jl = jA;\n"
     "    UNROLL for (int t = 0; t < NO; ++t) {\n"
@@ -939,7 +793,7 @@ constexpr const char* kListFragmentShader =
     "        int j0 = int(fl);\n"
     "        if (j0 != jl) {\n"
     "            bl = br;\n"
-    "            br = bar_at(j0 + 1, n, row).xy;\n"
+    "            br = bar_at(j0 + 1, n, row);\n"
     "            jl = j0;\n"
     "        }\n"
     "        float f = u - fl;\n"
@@ -955,7 +809,7 @@ constexpr const char* kListFragmentShader =
     "    int count = pop16(mask);\n"
     "    if (count == 0) return vec4(0.0);\n"
     "    float cov = float(count) / 16.0;\n"
-    "    return vec4(rgb * cov, cov);\n"
+    "    return vec4(word_rgb(v_words.x) * cov, cov);\n"
     "}\n"
     "void main() {\n"
     "    int px = int(gl_FragCoord.x);\n"
@@ -996,9 +850,9 @@ constexpr const char* kListFragmentShader =
     "        int jA = int(floor(bar_u(s0, v_bars.x, v_bars.y)));\n"
     "        int jB = int(floor(bar_u(s0 + NO - 1, v_bars.x, v_bars.y))) + 1;\n"
     "        int jF = int(floor(bar_u(4 * i, v_bars.x, v_bars.y)));\n"
-    "        ivec4 own0 = ivec4(0);\n"
-    "        ivec4 own1 = ivec4(0);\n"
-    "        ivec4 own2 = ivec4(0);\n"
+    "        ivec2 own0 = ivec2(0);\n"
+    "        ivec2 own1 = ivec2(0);\n"
+    "        ivec2 own2 = ivec2(0);\n"
     // THE WALK'S SEEDS, bars jA and jA + 1: the loop's d = 0 and d = 1 fetch
     // exactly them — jB >= jA + 1 always (the last subcolumn's u is at
     // least the first's, so its j0 + 1 is at least jA + 1), so the clamp
@@ -1009,7 +863,7 @@ constexpr const char* kListFragmentShader =
     "        int bmax = -(1 << 20);\n"
     "        UNROLL for (int d = 0; d < NU; ++d) {\n"
     "            int j = min(jA + d, jB);\n"
-    "            ivec4 c = bar_at(j, n, row);\n"
+    "            ivec2 c = bar_at(j, n, row);\n"
     "            if (c.y > c.x) {\n"
     "                tmin = min(tmin, c.x);\n"
     "                bmax = max(bmax, c.y);\n"
@@ -1017,34 +871,19 @@ constexpr const char* kListFragmentShader =
     "            if (j == jF) own0 = c;\n"
     "            if (j == jF + 1) own1 = c;\n"
     "            if (j == jF + 2) own2 = c;\n"
-    "            if (d == 0) bl = c.xy;\n"
-    "            if (d == 1) br = c.xy;\n"
+    "            if (d == 0) bl = c;\n"
+    "            if (d == 1) br = c;\n"
     "        }\n"
     "        bool reach = yhi >= tmin - GROW && ylo <= bmax - 1 + GROW;\n"
     // The fast paths in the head's order: (a) the discard; (b) the opaque
     // intersection, by the own bars alone; then (c) the full pixel by the own
     // subcolumns, the ink opaque.
     "        if (!reach) discard;\n"
-    // THE BAR'S COLOR AT THE PIXEL, past the discard: on a dark plate (the
-    // ground's word 0) the ink's word, no color work (the head's THE DARK
-    // ARM); on a lit one bar_rgb, the center's lower bracket jF + ec, ec 0
-    // or 1 at a px or more a bar, both brackets own bars the support's loop
-    // wrote (the head's THE COLOR'S SELECTS owns the proof).
-    "        vec3 rgb;\n"
-    "        if (v_words.y == 0u) {\n"
-    "            rgb = word_rgb(v_words.x);\n"
-    "        } else {\n"
-    "            float uc = px_u(i, v_bars.x, v_bars.y);\n"
-    "            float flc = floor(uc);\n"
-    "            int ec = int(flc) - jF;\n"
-    "            rgb = bar_rgb((ec == 0) ? own0 : own1, (ec == 0) ? own1 : own2,\n"
-    "                          uc - flc, int(flc), n, row);\n"
-    "        }\n"
     // THE OPAQUE INTERSECTION (architect 2026-11-14), by `holds`, over the
     // three bars from jF, before any own subcolumn is placed; the proof is
     // the head's (the arm's order, (b)).
-    "        if (holds(own0.xy, ylo) && holds(own1.xy, ylo) && holds(own2.xy, ylo)) {\n"
-    "            o_color = vec4(rgb, 1.0);\n"
+    "        if (holds(own0, ylo) && holds(own1, ylo) && holds(own2, ylo)) {\n"
+    "            o_color = vec4(word_rgb(v_words.x), 1.0);\n"
     "            return;\n"
     "        }\n"
     // (c) The pixel's own four subcolumns: full where each is (sub_full); e
@@ -1058,8 +897,8 @@ constexpr const char* kListFragmentShader =
     "            float fl = floor(u);\n"
     "            float f = u - fl;\n"
     "            int e = int(fl) - jF;\n"
-    "            ivec2 a = ((e == 0) ? own0 : own1).xy;\n"
-    "            ivec2 b = ((e == 0) ? own1 : own2).xy;\n"
+    "            ivec2 a = (e == 0) ? own0 : own1;\n"
+    "            ivec2 b = (e == 0) ? own1 : own2;\n"
     "            bool ok = e == 0 || e == 1;\n"
     "            bool near_a = f < 0.5;\n"
     "            bool core_a = f * v_bars.y < 0.5;\n"
@@ -1068,7 +907,7 @@ constexpr const char* kListFragmentShader =
     "                full = ok && sub_full(a, b, near_a, core_a, core_b, ylo);\n"
     "        }\n"
     "        if (full) {\n"
-    "            o_color = vec4(rgb, 1.0);\n"
+    "            o_color = vec4(word_rgb(v_words.x), 1.0);\n"
     "            return;\n"
     "        }\n"
     // (d) THE ROAD past them: THE BASES over 4i − GROW .. 4i + 3 + GROW in
@@ -1084,7 +923,7 @@ constexpr const char* kListFragmentShader =
     "            int j0 = int(fl);\n"
     "            if (j0 != jl) {\n"
     "                bl = br;\n"
-    "                br = bar_at(j0 + 1, n, row).xy;\n"
+    "                br = bar_at(j0 + 1, n, row);\n"
     "                jl = j0;\n"
     "            }\n"
     "            float f = u - fl;\n"
@@ -1101,10 +940,10 @@ constexpr const char* kListFragmentShader =
     "            mask |= pix4(dilate(m + GROW)) << (4 * m);\n"
     "        int count = pop16(mask);\n"
     "        if (count == 0) discard;\n"
-    // THE COMPOSITE (the head's): the bar's color at the pixel's coverage,
+    // THE COMPOSITE (the head's): the ink at the pixel's coverage,
     // premultiplied, its alpha that coverage.
     "        float cov = float(count) / 16.0;\n"
-    "        o_color = vec4(rgb * cov, cov);\n"
+    "        o_color = vec4(word_rgb(v_words.x) * cov, cov);\n"
     "        return;\n"
     "    }\n"
     // THE TINT (the head's tint paragraph): the word at the whole-percent
@@ -1183,8 +1022,6 @@ static_assert(kWaveformGrowMaxQuarters <= kPlatePixelBit &&
               "subrows honestly at the key's top grow");
 static_assert(disc_rows(kWaveformGrowMaxQuarters, kWaveformGrowMaxQuarters) == 0,
               "the dilation's Horner scheme ends with no final grow: g(r) = 0");
-static_assert(kWaveformTintUnit == 16384,
-              "kListFragmentShader's bar_rgb spells the share's unit as 16384.0");
 static_assert(kWaveformSwitchPx == 2,
               "kListFragmentShader's NU, the uniform arm's three own bars "
               "and its rolling brackets spell a uniform row's least pitch, "
@@ -1375,7 +1212,7 @@ void GuiGlCanvas::ensure_programs() {
     // buffer (three integer attributes and two float ones — the plate's
     // bars or a tint's edges, and the fade band's fine row —
     // CanvasInstance), and the plate's bounds texture on
-    // unit 1 (GL_RGBA16I, upload_list's layout,
+    // unit 1 (GL_RG16I, upload_list's layout,
     // NEAREST: an integer texture with a filtering minifier is incomplete),
     // seeded 1 x 1 so the sampler is complete before the first plate, its
     // capacity grown by the first pack (upload_list).
@@ -1407,10 +1244,10 @@ void GuiGlCanvas::ensure_programs() {
         glBindTexture(GL_TEXTURE_2D, columns_texture_);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        const GLshort seed[4] = {};
+        const GLshort seed[2] = {};
         glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
         glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16I, 1, 1, 0, GL_RGBA_INTEGER,
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RG16I, 1, 1, 0, GL_RG_INTEGER,
                      GL_SHORT, seed);
         columns_w_ = 1;
         columns_h_ = 1;
@@ -1991,31 +1828,18 @@ void GuiGlCanvas::draw_page(GuiCanvasPage& page, const int clip[4]) {
 // BARS left to right from texel 0, `bars` of them (`bars2` the fine row's;
 // architect 2026-11-14: the row is the band's stored bars, more or
 // fewer than its rect's device columns),
-// each texel the bar's two quarter-row tips {top, bot} and its ink's share
-// as render_waveform_columns gathered them — THE TEXEL LAYOUT'S ONE
-// STATEMENT: GL_RGBA16I, the client data GL_RGBA_INTEGER / GL_SHORT, four
-// GLshorts a texel: red the top and green the bottom (a plate row times four
-// of a canvas far under 8191 rows fits a short), blue THE SHARE (render.h's
-// THE VISUAL MAGNIFICATION; 0 on a dark plate) in kWaveformTintUnit = 16384
-// to the whole way from the ink to the ground — one step is 1/16384 of the
-// ink-to-ground distance, under 1/64 of an 8-bit level at the widest
-// distance a channel has (255 levels), the producer's rounding of the share
-// (nearbyint) moving a channel at most half a step, 255 / 32768 of an 8-bit
-// level, under 1/128: a bound on the color's error against the unrounded
-// mix, not a promise about the bytes (the error can cross an 8-bit rounding
-// threshold, and it bounds nothing between neighboring bars) — and a power
-// of two, so the shader's divide by it is exact —
-// and alpha SPARE, written 0 and never read. THE KHRONOS OpenGL ES 3.0
-// REFERENCE, read 2026-12-02: glTexImage2D's table of sized internal formats
-// pairs GL_RGBA16I with format GL_RGBA_INTEGER and type GL_SHORT (its element
-// "contains all four components"); glPixelStorei's GL_UNPACK_ALIGNMENT (4,
-// as set at every upload) places the next row k = (a / s) · ceil(s · n · l /
-// a) components on (a the alignment, s the component's 2 bytes, n the
-// components a texel, l the row's texels), which at n = 4 is n · l exactly:
-// the rows lie packed end to end as this pack writes them. (The
-// three-component GL_RGB16I would leave a 6-byte texel's odd rows padded
-// under that same alignment; four components, 8 bytes a texel, is the
-// format whose rows pack whole at the unpack alignment of 4.) An integer
+// each texel the bar's two quarter-row tips {top, bot} as
+// render_waveform_columns gathered them — THE TEXEL LAYOUT'S ONE STATEMENT:
+// GL_RG16I, the client data GL_RG_INTEGER / GL_SHORT, two GLshorts a texel,
+// red the top and green the bottom (a plate row times four of a canvas far
+// under 8191 rows fits a short). THE KHRONOS OpenGL ES 3.0 REFERENCE, read
+// 2026-12-02: glTexImage2D's table of sized internal formats pairs GL_RG16I
+// with format GL_RG_INTEGER and type GL_SHORT, and GL_RG_INTEGER's element
+// is "a red/green double" to which the GL attaches 0 for blue and 1 for
+// alpha (the shader's texelFetch reads .xy alone); glPixelStorei's
+// GL_UNPACK_ALIGNMENT (4, as set at every upload) aligns each row's start
+// in client memory, and a row of n texels is 4 · n bytes, a multiple of 4,
+// so the rows lie packed end to end as this pack writes them. An integer
 // format is not filterable: the sampler is NEAREST (ensure_programs).
 // THE TEXTURE IS CAPACITY-SIZED AND ONLY GROWS: a row's bar count moves with
 // the zoom on most gesture frames (the bars' pitch runs 1/2 .. 2 device px),
@@ -2071,9 +1895,9 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
         !(columns_uploaded_ && list.plate_revision == columns_revision_ &&
           spans == columns_spans_);
     if (pack)
-        texels.assign(static_cast<size_t>(max_n) * rows * 4, 0);
+        texels.assign(static_cast<size_t>(max_n) * rows * 2, 0);
     const auto texel = [&](int row, int col) {
-        return &texels[(static_cast<size_t>(row) * max_n + col) * 4];
+        return &texels[(static_cast<size_t>(row) * max_n + col) * 2];
     };
     const auto clamp16 = [](int v) {
         assert(v >= -32768 && v <= 32767);
@@ -2086,8 +1910,6 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
             GLshort* a = texel(to, j);
             a[0] = clamp16(c.top);
             a[1] = clamp16(c.bot);
-            a[2] = clamp16(c.tint);
-            a[3] = 0;
         }
     };
     instances.clear();
@@ -2158,11 +1980,11 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
                 kColumnsCapacityStep;
             columns_w_ = std::max(columns_w_, grown_w);
             columns_h_ = std::max(columns_h_, rows);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16I, columns_w_, columns_h_,
-                         0, GL_RGBA_INTEGER, GL_SHORT, nullptr);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RG16I, columns_w_, columns_h_,
+                         0, GL_RG_INTEGER, GL_SHORT, nullptr);
         }
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, max_n, rows,
-                        GL_RGBA_INTEGER, GL_SHORT, texels.data());
+                        GL_RG_INTEGER, GL_SHORT, texels.data());
         glActiveTexture(GL_TEXTURE0);
         columns_uploaded_ = true;
         columns_revision_ = list.plate_revision;

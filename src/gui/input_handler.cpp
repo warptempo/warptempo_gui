@@ -3139,15 +3139,6 @@ void GuiInputHandler::apply_waveform_grow(int quarters) {
     viewport.invalidate_all();
 }
 
-void GuiInputHandler::apply_waveform_dim(int percent) {
-    // The contract is at the declaration (input_handler.h): the push across
-    // the gain field, the kick only where the field moved (Magnify lit); the
-    // commit's arm owns the persist.
-    const uint64_t prior_gain_hash = viewport.waveform_gain_hash();
-    set_waveform_dim_percent(percent);
-    viewport.kick_waveform_sync_if_gain_changed(prior_gain_hash);
-}
-
 void GuiInputHandler::set_tab_read_only(char tab_view, bool value) {
     // The contract — sole writer, the tab's state resolved by its letter,
     // damage only when the named tab is the active one, history-less — is at

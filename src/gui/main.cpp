@@ -2848,11 +2848,6 @@ int gui_main() {
     // frame's draw list; the other road is the settings editor's commit and
     // its value list's tap (GuiInputHandler::apply_waveform_grow).
     set_waveform_grow_quarters(device_config.waveform_grow_quarters);
-    // THE LIT INK'S DIM RIDES IT TOO (the `waveform_dim` device key,
-    // architect 2026-12-02; render.h's seat): seeded before the first plate's
-    // gain field is read; the other road is the settings editor's value
-    // list's tap (GuiInputHandler::apply_waveform_dim).
-    set_waveform_dim_percent(device_config.waveform_dim_percent);
     // THE PALETTE, ONCE PER PROCESS (architect 2026-11-29: the canvas
     // wears the theme's color roles, sent by the activity before this
     // thread existed; gui_theme.h): the row made and every member installed
@@ -2908,9 +2903,8 @@ int gui_main() {
     // a REOPEN (the Open project picker's, or Revert's naming the
     // project already open) — and the outcome carries which. WHAT IS
     // PER-PROCESS BESIDES THESE, by inventory: the one signal disposition
-    // (SIGPIPE's, above), the renderer's file-scope scale, grow, dim and
-    // palette (set_gui_scale_percent, set_waveform_grow_quarters,
-    // set_waveform_dim_percent, install_palette),
+    // (SIGPIPE's, above), the renderer's file-scope scale, grow and palette
+    // (set_gui_scale_percent, set_waveform_grow_quarters, install_palette),
     // the text shaper's face caches and the system faces' state
     // (gui_font_system.cpp), THE SNAPSHOT'S RECORD OF WHAT THE CHROME WAS
     // LAST TOLD (ui_snapshot.cpp's file-scope state: each section's last
