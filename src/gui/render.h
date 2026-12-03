@@ -339,8 +339,8 @@ uint64_t palette_generation();
 // painter and hit test reads (THE EDGE RULE at well_columns below). Every
 // line in the well is ONE U, rounded at the
 // element (hairline_px, the line rule; architect 2026-11-04, the unit; one
-// U = 2 device px on the tablet at 200 %; the ruler's ticks, the trim
-// bar's lines and the lead-in ring the same U; the waveform's vertical
+// U = 2 device px on the tablet at 200 %; the ruler's ticks and the
+// lead-in ring the same U; the waveform's vertical
 // lines 4 U, waveform_line_px). THE SURFACE'S ROWS ON THE
 // TABLET (200 %; main.cpp's lane table the record): the trough 0 .. 23,
 // rows 24 .. 25 its line, the ruler 26 .. 57, rows 58 .. 59 its line, the

@@ -132,7 +132,9 @@ SweepHighlightColumns sweep_highlight_columns(const AppState& app,
     } else {
         if (!d.wrote_trim) return SweepHighlightColumns{};
         // The trim's one chain, the scrim's own edges (trim_scrim_columns).
-        const TrimScrimColumns t = trim_scrim_columns(app, audio);
+        const TrimScrimColumns t = trim_scrim_columns(
+            app, audio, static_cast<double>(app.trim.begin_frame),
+            static_cast<double>(app.trim.end_frame));
         if (!t.valid) return SweepHighlightColumns{};
         lo = t.lo;
         hi = t.hi;
@@ -141,13 +143,33 @@ SweepHighlightColumns sweep_highlight_columns(const AppState& app,
     return SweepHighlightColumns{lo, hi};
 }
 
+namespace {
+// A SOURCE FRAME AS A REAL NUMBER IN THE DISPLAYED DOMAIN (the contract at
+// trim_scrim_columns' declaration): a whole frame's image is
+// displayed_trim_ms' own; a fractional one stands between its two whole
+// neighbors' images by its fraction, and one past either end of the song's
+// frames on the nearest pair's line. At a whole frame inside the song the
+// fraction is 0 (or 1 at the last frame) and the sum is the image exactly.
+double shown_trim_ms(double frame,
+                     const std::vector<WarpFrameMapSegment>* map,
+                     int64_t total) {
+    if (total < 2) return displayed_trim_ms(0, map);
+    const int64_t lo = static_cast<int64_t>(std::clamp(
+        std::floor(frame), 0.0, static_cast<double>(total - 2)));
+    const double d0 = displayed_trim_ms(lo, map);
+    const double d1 = displayed_trim_ms(lo + 1, map);
+    return d0 + (frame - static_cast<double>(lo)) * (d1 - d0);
+}
+} // namespace
+
 TrimScrimColumns trim_scrim_columns(const AppState& app,
-                                    const GuiAudio& audio) {
+                                    const GuiAudio& audio, double begin,
+                                    double end) {
     // Contract at the declaration (app_state.h): the item basis, the
-    // displayed map, each bound through displayed_trim_ms and the int64
-    // round trip (exact: the mapping returns an integral-valued double),
-    // the bounds' exact places at the basis's effective width, the span cut
-    // to the strip (trim_span_columns), each edge held to the area.
+    // displayed map, each bound's displayed image (shown_trim_ms: a whole
+    // frame through displayed_trim_ms exactly), the bounds' exact places at
+    // the basis's effective width, the span cut to the strip
+    // (trim_span_columns), each edge held to the area.
     const GuiRect area = waveform_area(app);
     if (area.w <= 0 || area.h <= 0) return TrimScrimColumns{};
     const ItemViewportBasis basis = item_viewport_basis(app, audio);
@@ -158,16 +180,15 @@ TrimScrimColumns trim_scrim_columns(const AppState& app,
         displayed_or_live_target_map(app, audio);
     const std::vector<WarpFrameMapSegment>* map_arg =
         dmap.empty() ? nullptr : &dmap;
-    const auto bound_column = [&](int64_t frame) {
-        const int64_t ms =
-            static_cast<int64_t>(displayed_trim_ms(frame, map_arg));
-        return trim_bound_column(static_cast<double>(ms),
+    const int64_t total = audio.total_frames();
+    const auto bound_column = [&](double frame) {
+        return trim_bound_column(shown_trim_ms(frame, map_arg, total),
                                  basis.vp_start_frame, basis.vp_end_frame,
                                  basis.lattice_origin, basis.area_w);
     };
-    const TrimSpanColumns s =
-        trim_span_columns(bound_column(app.trim.begin_frame),
-                          bound_column(app.trim.end_frame), basis.area_w);
+    const TrimSpanColumns s = trim_span_columns(bound_column(begin),
+                                                bound_column(end),
+                                                basis.area_w);
     const double w = static_cast<double>(basis.area_w);
     const double x0 = static_cast<double>(area.x);
     TrimScrimColumns out;
@@ -175,6 +196,24 @@ TrimScrimColumns trim_scrim_columns(const AppState& app,
     out.lo = x0 + std::clamp(s.lo, 0.0, w);
     out.hi = x0 + std::clamp(s.hi, 0.0, w);
     return out;
+}
+
+double trim_scrim_min_visible_change(const AppState& app,
+                                     const GuiAudio& audio, double at) {
+    // Contract at the declaration (app_state.h).
+    const int64_t total = audio.total_frames();
+    if (total <= 0) return 0.0;
+    const ItemViewportBasis basis = item_viewport_basis(app, audio);
+    if (!(basis.spp > 0.0)) return 0.0;
+    const double quarter_px = basis.spp / 4.0;   // displayed frames
+    const std::vector<WarpFrameMapSegment>& dmap =
+        displayed_or_live_target_map(app, audio);
+    if (dmap.empty()) return quarter_px;         // the identity
+    const double q = std::clamp(at, 0.0, static_cast<double>(total - 1));
+    const double slope =
+        map_source_to_target(q + 1.0, dmap) - map_source_to_target(q, dmap);
+    if (!(slope > 0.0)) return 0.0;
+    return quarter_px / slope;
 }
 
 GuiRect sweep_highlight_rect(const AppState& app, const GuiAudio& audio) {

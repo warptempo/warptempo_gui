@@ -388,7 +388,8 @@
 //     propagate walk that changed the store, its landing selecting what
 //     changed (a clean paste that changed nothing cards, above); a
 //     landed checkpoint or pull; and the crossed-trim reset
-//     (auto_clear_crossed_trim — the scrim leaving in target view is the
+//     (auto_clear_crossed_trim — the scrim sliding off to the walls in
+//     target view is the
 //     cue, and a full window changes no output).
 //   * A CHORD THIS PRODUCT BINDS NOWHERE IN THE STANDING MODE, wherever it is
 //     pressed and whatever swallowed it (architect 2026-08-30, THE DEDUCTION

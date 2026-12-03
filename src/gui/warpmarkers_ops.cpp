@@ -865,7 +865,7 @@ void GuiWarpMarkersOps::flatten_tempo_deviations(TempoFlattenKind kind) {
 // never moved — which is the same split every member of the family takes.
 //
 // NO REGION WORK AT ALL, and none is owed: the region is the trim, whose
-// bar paints from its source-frame bounds every frame. (The group arm's own
+// scrim paints from its source-frame bounds every frame. (The group arm's own
 // extent re-derive died with the SPAN FORM on 2026-07-30.)
 //
 // NO SELECTION-DRIVEN STEM WORK EITHER: the stem is the selection's alone

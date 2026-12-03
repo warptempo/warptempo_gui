@@ -222,7 +222,8 @@ void GuiInputHandler::reset_trim_to_full_window() {
 // crossed/equal trim bounds cannot REST — committing one bound onto or across
 // the other RESETS BOTH bounds to the song edges, the trim sibling of the
 // marker normalizations (ambiguous states resolve instead of resting or
-// refusing). In target view the scrim visibly LEAVES (paint_trim_scrim),
+// refusing). In target view the scrim visibly SLIDES OFF TO THE SONG'S
+// WALLS (paint_trim_scrim; AppState::trim_scrim),
 // and that is the whole signal: no card (architect 2026-08-31), the full
 // window having zero impact on the render. The check is the exact integer
 // compare end_frame <= begin_frame, run only at COMMIT — nothing pops
@@ -248,7 +249,7 @@ void GuiInputHandler::auto_clear_crossed_trim() {
         reset_trim_to_full_window();
         // AND THE RESET SAYS NOTHING (architect 2026-08-31: no card). The
         // reset is a SUCCESS whose result is on screen in target view: the
-        // scrim leaves — and the trim is
+        // scrim slides off to the walls — and the trim is
         // scratch viewport, render-modifying but benign, a full window having
         // zero impact on the output. So there is nothing to warn about and
         // nothing the screen fails to show.
@@ -315,13 +316,13 @@ void GuiInputHandler::handle_trim_clear_both() {
 // one entry is the TRIM arm lamp's touch sweep on the waveform (architect
 // 2026-11-07), which writes here per motion event, so a stroke
 // sets the trim
-// in one gesture, the canvas's sweep highlight and, in target view, the
-// scrim being its live picture (the highlight on the trim's span, edge for
-// edge with the scrim's inner edges, architect 2026-11-12,
-// sweep_highlight_columns, raised by the first accepted write here). THE
-// WRITE'S REPAINT IS ITS CALLER'S (apply_region_drag_motion,
-// input_pointer.cpp): the waveform's area, which holds every cell the
-// scrim's and the highlight's edges moved across. The maximizer is the
+// in one gesture, the canvas's sweep highlight being its live picture (the
+// highlight on the trim's span, architect 2026-11-12,
+// sweep_highlight_columns, raised by the first accepted write here); in
+// target view the scrim holds the press's trim until the lift and then
+// slides to the new ends (AppState::trim_scrim). THE WRITE'S REPAINT IS ITS
+// CALLER'S (apply_region_drag_motion, input_pointer.cpp): the waveform's
+// area, which holds every cell the highlight's edges moved across. The maximizer is the
 // recovery route, trim having no undo.
 //
 // It is the SETTER's regime whole, taken at the FIRST ACCEPTED bound change:
@@ -436,7 +437,8 @@ int64_t GuiInputHandler::sweep_trim_frame_at_x(double x) const {
 // (the waveform's) and the target_render trigger. IT TOUCHES NO REGION AND
 // NO SELECTION: it is a trim MAXIMIZER, not a SETTER, so the setter-deselect
 // rule does not reach it, and no trim-window highlight stands to re-sync
-// (architect 2026-07-30). The scrim leaves on the next frame in target view.
+// (architect 2026-07-30). In target view the scrim slides off to the walls
+// from the next frame (AppState::trim_scrim).
 void GuiInputHandler::handle_trim_maximize() {
     handle_trim_clear_both();
 }

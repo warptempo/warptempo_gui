@@ -1175,9 +1175,9 @@ private:
     // waveform OUTSIDE the trim, in target view alone: two tint records, the
     // area's left edge to `lo` and `hi` to the area's right edge, right
     // after the plate and before every line. The rule and the view's gate
-    // at the definition; `lo` and `hi` the trim's two edges in window px
-    // (trim_scrim_columns, app_state.h), the painter's whole input beside
-    // the area.
+    // at the definition; `lo` and `hi` the shown trim's two edges in window
+    // px (trim_scrim_columns on AppState::trim_scrim's pair, app_state.h),
+    // the painter's whole input beside the area.
     void paint_trim_scrim(GuiCanvasSink& sink, const GuiRect& area,
                           double lo, double hi);
 };

@@ -99,6 +99,10 @@ bool GuiSpring::do_frame(int64_t frame_ns, const GuiSpringParams& p) {
     return true;
 }
 
+void GuiSpring::set_min_visible_change(double min_visible_change) {
+    value_threshold = std::fabs(min_visible_change * kThresholdMultiplier);
+}
+
 void GuiSpring::land(double final) {
     final_position = final;
     value          = final;

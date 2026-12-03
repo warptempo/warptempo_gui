@@ -1786,8 +1786,9 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 // toward the palette's `trim_scrim` (the theme's scrim role) at the scrim's
 // percent (the row's `trim_scrim_percent`, the library's
 // m3_comp_scrim_container_opacity, 32; gui_theme.h says how both cross), its
-// inner edge at the bound's EXACT PLACE (`lo`, `hi`: trim_scrim_columns,
-// the trim's one chain, real edges, each cell an edge crosses tinted by its
+// inner edge at the SHOWN bound's EXACT PLACE (`lo`, `hi`:
+// trim_scrim_columns on the shown pair, AppState::trim_scrim, which slides
+// to every new trim on the theme's spring; the trim's one chain, real edges, each cell an edge crosses tinted by its
 // coverage's share of the percent — the tint's own rule). A span with no
 // width is no record: at the full window (Reset Trim) the edges stand on the
 // song's walls, which are the area's own edges at the camera's walls, so
@@ -1804,8 +1805,9 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 // THE SCRIM SHOWS IN TARGET VIEW ALONE (architect 2026-12-03: "in source
 // view, it's meaningless ... why would I render from the source when I
 // already have the source? ... the waveform should be fully bright and
-// playable always in source view"): THE ONE GATE, below — the view as the
-// user switched it, the history view following the view it stands over. The
+// playable always in source view"): THE ONE GATE, below (trim_scrim_shows,
+// app_state.h, which the shown pair's comparator reads too) — the view as
+// the user switched it, the history view following the view it stands over. The
 // trim's store, its writers and its readers for navigation are untouched by
 // it: only the scrim's showing. A switch of view brings or takes the scrim
 // with the view's whole picture at once (the switch damages the canvas
@@ -1816,17 +1818,26 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 // ring, the playhead's line, the stems, the scanner and the zoom anchor's
 // stem keep their full tone over it; the sweep highlight, the list's last
 // record, lays its layer over it too. THE DAMAGE it owes (canvas_sink.h's
-// contract) is the waveform's area at every change of the trim and of the
-// edges' places (trim_scrim_columns' readers; the writers' sites name it).
+// contract): every change of the shown pair is a frame's step, declared by
+// the tick while a spring runs (tick_trim_scrim) or carried by the store
+// write's own canvas damage where the comparator lands at once; the edges'
+// places move otherwise only with the camera or the map, whose own damage
+// holds the waveform's area.
 void GuiPaintHandler::paint_trim_scrim(GuiCanvasSink& sink,
                                        const GuiRect& area, double lo,
                                        double hi) {
-    if (app.active_audio_view != 'T') return;
+    if (!trim_scrim_shows(app)) return;
     if (area.w <= 0 || area.h <= 0) return;
     const double y0 = static_cast<double>(area.y);
     const double y1 = static_cast<double>(area.y + area.h);
     const double x0 = static_cast<double>(area.x);
     const double x1 = static_cast<double>(area.x + area.w);
+    // NO CROSSED SPAN (AppState::trim_scrim's overshoot): where a sliding
+    // edge has run past the other, the two records meet at the midpoint of
+    // the two edges, so no pixel is dimmed twice and the trim's span is
+    // drawn empty for those frames. At rest lo <= hi always, so nothing
+    // here moves a rest picture.
+    if (lo > hi) lo = hi = 0.5 * (lo + hi);
     const GuiColor tone = palette().trim_scrim;
     const int percent = canvas_tones().trim_scrim_percent;
     sink.blended_rect(x0, y0, std::min(lo, x1), y1, tone, percent);
@@ -2506,7 +2517,13 @@ void GuiPaintHandler::build_canvas_list(GuiCanvasDrawList& frame,
         return;
     }
     paint_waveform_plate(sink, area);
-    if (const TrimScrimColumns t = trim_scrim_columns(app, audio); t.valid)
+    // THE SHOWN TRIM (AppState::trim_scrim: the store's pair at rest, the
+    // springs' values while an edge slides), stepped by this frame's
+    // pre-paint hook.
+    if (const TrimScrimColumns t = trim_scrim_columns(
+            app, audio, app.trim_scrim.begin.value,
+            app.trim_scrim.end.value);
+        t.valid)
         paint_trim_scrim(sink, area, t.lo, t.hi);
     paint_hover_line(sink, area);
     paint_phase_reset_overlay_ring(sink, area);

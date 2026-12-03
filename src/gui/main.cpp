@@ -1810,6 +1810,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // while it runs, the damage that invites each frame. One compare at
         // rest.
         input_handler.tick_magnify_spring();
+        // THE TRIM'S SCRIM'S SPRINGS the same way (architect 2026-12-03;
+        // GuiInputHandler::tick_trim_scrim, AppState::trim_scrim): while
+        // either runs, the damage that invites each frame. Two bools at rest.
+        input_handler.tick_trim_scrim();
 
         // THE DISPLAY KEEP-ALIVE (architect 2026-11-13 / 2026-12-01; the
         // facts and the ruling — a brief window after a fast Stop, and the
@@ -2402,8 +2406,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // of this pass can raise a question, open an overlay or the score
         // viewer, or change what the marker lane lays out, and that frame
         // paints before any tick, so the records of markers the lane no
-        // longer lays out and the faces at rest are dropped here, the trim
-        // bar's hover and the hover line are settled, and
+        // longer lays out and the faces at rest are dropped here, the hover
+        // line is settled, and
         // the hovered slot goes where no press would act on its face
         // (GuiInputHandler::settle_face_fades; a face's new look is its
         // painter's to resolve, and the fade's step stays the tick's — a
@@ -2436,6 +2440,13 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // owed rebuild's flush in the hook below, which pays it together
         // with whatever camera the fling, the scanner and FOLLOW leave.
         input_handler.step_magnify_spring(gui.painting_vsync_frame_ns());
+        // THE TRIM'S SCRIM AT THIS FRAME'S OWN TIME (architect 2026-12-03;
+        // GuiInputHandler::step_trim_scrim, AppState::trim_scrim): the one
+        // comparator — the store's pair against the springs' ends — and
+        // each running edge stepped to the same vsync's time, ahead of every
+        // return below (the frame with no audio lands it) and of the canvas
+        // list this frame builds.
+        input_handler.step_trim_scrim(gui.painting_vsync_frame_ns());
 
         if (app.loading || audio.total_frames() <= 0) return;
         // UNDER THE RENDER PLAYER the engine's cursor is the item's, not the

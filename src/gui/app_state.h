@@ -826,13 +826,14 @@ struct UndoHistory {
 // State for THE SWEEP — the region former — AND THE OWNER OF ITS PICTURE.
 // THE REGION IS THE TRIM (architect 2026-08-18): there is no "set trim from
 // region", because SETTING THE REGION IS SETTING THE TRIM, so the sweep is a
-// DIRECT TRIM WRITE and no span rests anywhere but in the trim. THE TRIM'S
-// SCRIM TRACKS THE SWEEP LIVE in target view (paint_trim_scrim): it is drawn
-// at the view's own scale, in the columns the stroke is drawn in, and the
-// sweep writes the moving pair straight into the trim per motion event
+// DIRECT TRIM WRITE and no span rests anywhere but in the trim: the sweep
+// writes the moving pair straight into the trim per motion event
 // (write_trim_from_sweep, input_trim.cpp; the motion path damages the
-// waveform's area for each accepted write, apply_region_drag_motion). AND
-// THE CANVAS HIGHLIGHT STANDS ON THE SWEPT SPAN WHILE
+// waveform's area for each accepted write, apply_region_drag_motion). THE
+// TRIM'S SCRIM HOLDS THE TRIM AS IT STOOD AT THE PRESS until the lift, then
+// slides both edges to the new ends on the theme's spring (architect
+// 2026-12-03; AppState::trim_scrim's hold), in target view
+// (paint_trim_scrim). AND THE CANVAS HIGHLIGHT STANDS ON THE SWEPT SPAN WHILE
 // EITHER SWEEP'S POINTER IS DOWN (architect 2026-11-12: "it could just be
 // an alpha overlay"; one look for this former and the ADD SEL former
 // below): Material's pressed state layer (paint_sweep_highlight), the
@@ -861,8 +862,9 @@ struct UndoHistory {
 // THE ANCHOR IS THE WHOLE OF THE GESTURE'S GEOMETRY. Under derive-do-not-store
 // there is no span field to extend: this holds the press place's authored
 // source frame (the field's own comment), the trim
-// holds the pair, and the scrim and the canvas highlight paint from the trim
-// on every frame including the ones this gesture writes.
+// holds the pair, and the canvas highlight paints from the trim on every
+// frame including the ones this gesture writes (the scrim from the shown
+// pair, which holds until the lift).
 //
 // Under SELECTION FLOWS DOWNWARD ONLY (architect 2026-07-23) the TRIM sweep
 // does NOT select the span's markers — the selection stays EMPTY from the
@@ -1599,8 +1601,8 @@ enum class RedesignButton {
     // stretch are so pleasant"): the zoom itself is the S Pen's barrel-held
     // drag, with its fling and its limits' stretch, and the two-finger pinch,
     // and no key steps the level.
-    // ITS LONG PRESS IS SHIFT+0, FRAME THE TRIM — the trim
-    // bar's double tap exactly (run_span_framing_command): `0` is the whole
+    // ITS LONG PRESS IS SHIFT+0, FRAME THE TRIM — a trim preset's framing
+    // exactly (run_span_framing_command): `0` is the whole
     // song for the camera, shifted the trim's span for the camera. (RESET
     // TRIM is the PRESETS key's hold, Shift+T, architect 2026-11-08; Ctrl+0
     // and Ctrl+Shift+0 bind nothing.) It is a momentary
@@ -2902,7 +2904,8 @@ struct PromptState {
 // typed and loaded routes cross freely) — but crossed or equal bounds can
 // never REST anywhere: every trim commit RESETS a pair left with end_frame <=
 // begin_frame back to the full window (GuiInputHandler::auto_clear_crossed_trim,
-// the trim sibling of the marker normalizations — the scrim leaving is the
+// the trim sibling of the marker normalizations — the scrim sliding off to
+// the walls is the
 // visible signal in target view), and a persisted crossed/equal pair resets per tab at
 // load with one stderr line (file_loader). The zero floor is subsumed by the
 // per-bound walls, but it remains the reason the floor exists at all: a
@@ -3996,6 +3999,86 @@ struct AppState {
     // spring's step (waveform_gain_fingerprint's word): the step kicks where
     // the live word has left it and the freeze does not hold the plate.
     uint64_t  magnify_kicked_word = 0;
+
+    // THE TRIM'S SCRIM IN MOTION — THE SHOWN TRIM (architect 2026-12-03: "at
+    // every change of the trim the scrim's two edges slide to the new ends on
+    // the theme's fast spatial spring", Magnify's; "In general, we want to
+    // animate because that's what Expressive Material 3 does. We only don't
+    // animate where Material 3 would also not animate"). THE SCRIM DRAWS THE
+    // SHOWN TRIM, two stored values, `begin` and `end`, each on its own
+    // GuiSpring (spring_physics.h, the port; the theme's two numbers,
+    // canvas_scheme()'s fast_spatial_damping and _stiffness, Magnify's
+    // spring's own), each running to the store's bound (AppState::trim).
+    // THE VALUES ARE SOURCE FRAMES, real numbers in the store's own domain,
+    // so a zoom, a pan, a fling, a view switch and a target map's change move
+    // the edges with the picture and spring nothing; the painter maps each to
+    // its exact place through the trim's one chain (trim_scrim_columns, which
+    // places a fractional frame between its two whole neighbors' images). AT
+    // REST THE SHOWN PAIR IS THE STORE'S PAIR, bit for bit (GuiSpring::land
+    // writes the end itself), so the rest picture is the store's.
+    // THE RETARGET IS ONE COMPARATOR, NOT A WRITER'S HOOK (the trim has many
+    // writers: the sweep's every motion, its commit, a preset's apply, Reset
+    // Trim, the crossed reset, the tab switch, the loads): run at each
+    // painting frame's own time in the pre-paint hook beside Magnify's step
+    // (GuiInputHandler::step_trim_scrim), it compares the store's pair with
+    // each spring's end and, where they differ, either SLIDES the spring to
+    // the store's bound (GuiSpring::animate_to; a change mid-flight turns the
+    // edge round from where it stands, with its velocity, the pending
+    // position's own retarget) or LANDS it there. THE RULE, in its order:
+    //   * IT LANDS BOTH AT ONCE where the scrim does not show or has not been
+    //     seated: no audio (a load running, a fresh project set), SOURCE VIEW
+    //     (the scrim shows in target view alone, trim_scrim_shows: a change
+    //     made in source view has landed by the time target view shows, and
+    //     a switch of view brings the scrim with the view's whole picture),
+    //     the first frame with audio after a piece's open (the shown pair is
+    //     unseated in a fresh AppState, as a lamp seated lit at an open has
+    //     no motion), and A TAB SWITCH (`tab`, the tab the pair was last
+    //     seated on: another tab's own trim comes with its whole picture).
+    //     A load in place writes no trim.
+    //   * IT HOLDS DURING A TRIM SWEEP: while the sweep's pointer is down
+    //     (region_drag active on its TRIM former) the sweep writes the store
+    //     at every motion (write_trim_from_sweep) and no spring is retargeted,
+    //     so the scrim keeps the trim as it stood at the press — a slide in
+    //     flight at the press running on to that trim — the swept span
+    //     wearing the pressed layer over it (paint_sweep_highlight). At the
+    //     lift the sweep's one end owner commits (commit_region_sweep; every
+    //     end of a sweep commits, pointer gestures having no cancel, so the
+    //     store holds what the sweep last wrote, the crossed reset after it),
+    //     and the next frame's comparator slides both edges to the store.
+    //   * ELSE IT SLIDES every edge whose bound changed — a sweep's lift, a
+    //     preset's apply, Reset Trim, the crossed reset — and UNDER THE
+    //     SYSTEM'S "Remove animations" (gui_animators_enabled, scroll_physics.h)
+    //     it lands at once, as every animator of the canvas does.
+    // THE AT-REST TEST is SpringForce's own (its value threshold, its velocity
+    // threshold 62.5 times it), its minimum visible change the canvas's: A
+    // QUARTER OF A DEVICE PX, Magnify's test's quarter (the plate's subrow),
+    // turned into source frames at the zoom standing — the item basis's
+    // displayed frames per px times a quarter, over the target map's slope
+    // at the spring's end (source per displayed frame,
+    // trim_scrim_min_visible_change) — RE-READ AT EVERY FRAME
+    // (GuiSpring::set_min_visible_change, ours, not SpringAnimation's), so a
+    // zoom in flight neither strands the spring nor rests it a visible
+    // distance short of its end.
+    // THE OVERSHOOT IS THE SPRING'S OWN (about 9.5 % of the travel past the
+    // end with the theme's numbers): an edge may stand past the song's wall
+    // or past the other edge for a few frames; the stored value is never
+    // clamped, and the painter clamps what it draws to the waveform's area
+    // and draws no crossed span (paint_trim_scrim).
+    // FRAMES AND DAMAGE (Magnify's pattern): stepped at each painting frame's
+    // own time, never read from a clock by a painter; while either spring
+    // runs the tick declares the waveform's area (GuiInputHandler::
+    // tick_trim_scrim), which invites each frame; nothing at rest. It runs
+    // with a fling, FOLLOW's scroll, a pan, a zoom, the stretch and Magnify's
+    // spring and stops none of them. THE HISTORY VIEW shows the same pair
+    // (it shows app.trim). Under the score viewer's page the canvas is
+    // hidden and the springs run on to rest as anywhere.
+    struct TrimScrimMotion {
+        GuiSpring begin;
+        GuiSpring end;
+        bool      seated = false;
+        char      tab    = 'A';
+    };
+    TrimScrimMotion trim_scrim;
 
     // MAGNIFY'S DEFERRED SEAT (architect 2026-11-24, the sticky lamps): the
     // stored `lit_lamps` names `magnify`, and the lamp above is not lit yet
@@ -16437,13 +16520,15 @@ ItemViewportBasis item_viewport_basis(const AppState& app,
 
 // THE TRIM'S TWO EDGES ON SCREEN (architect 2026-12-03, the trim shown as
 // Material's scrim; architect 2026-11-14, the real edges): the ONE CHAIN from
-// the trim store to the places its pictures stand on — THE SCRIM's inner
-// edges (paint_trim_scrim, paint_handler.cpp: the scrim stands left of `lo`
-// and right of `hi`) and THE TRIM SWEEP'S HIGHLIGHT (sweep_highlight_columns
-// below) — so the two cannot fork. The chain: the item basis
+// a pair of trim bounds to the places its pictures stand on — THE SCRIM's
+// inner edges on the shown pair (paint_trim_scrim, paint_handler.cpp: the
+// scrim stands left of `lo` and right of `hi`; AppState::trim_scrim) and THE
+// TRIM SWEEP'S HIGHLIGHT on the store's pair (sweep_highlight_columns
+// below) — so the two cannot fork, and meet edge for edge at rest. The
+// chain: the item basis
 // (item_viewport_basis, its effective width the column denominator), the
-// displayed map (displayed_or_live_target_map through displayed_trim_ms, the
-// int64 round trip exact on the mapping's integral-valued answer), each
+// displayed map (displayed_or_live_target_map through displayed_trim_ms, a
+// fractional frame between its whole neighbors' images, below), each
 // bound's exact place (trim_bound_column) and the span cut to the strip
 // (trim_span_columns, render.h): `lo` the begin bound's exact place, `hi`
 // the end bound's plus one px, in window px, each held to the waveform
@@ -16460,8 +16545,34 @@ struct TrimScrimColumns {
     double lo    = 0.0;
     double hi    = 0.0;
 };
+// `begin` and `end` are SOURCE FRAMES AS REAL NUMBERS: the store's pair for
+// the sweep highlight, the shown pair (AppState::trim_scrim) for the scrim.
+// A WHOLE FRAME TAKES displayed_trim_ms' image exactly (the store's pair is
+// whole, and so is the shown pair at rest, so the rest picture is the
+// store's to the bit); A FRACTIONAL ONE stands between its two whole
+// neighbors' images by its fraction, linearly — continuous, monotone where
+// the map is, no snap — and one past either end of the song's frames
+// extends the nearest pair's line the same way (an overshoot past a wall
+// moves on past it).
 TrimScrimColumns trim_scrim_columns(const AppState& app,
-                                    const GuiAudio& audio);
+                                    const GuiAudio& audio,
+                                    double begin, double end);
+// THE SCRIM SHOWS IN TARGET VIEW ALONE (architect 2026-12-03; the ruling's
+// words at paint_trim_scrim, paint_handler.cpp): THE ONE PREDICATE, read by
+// the painter and by the shown pair's comparator (AppState::trim_scrim) —
+// the view as the user switched it, the history view following the view it
+// stands over.
+inline bool trim_scrim_shows(const AppState& app) {
+    return app.active_audio_view == 'T';
+}
+// THE SHOWN PAIR'S MINIMUM VISIBLE CHANGE at a source frame `at` (the
+// at-rest test at AppState::trim_scrim): a quarter of a device px in
+// displayed frames (the item basis's spp over four) over the target map's
+// unrounded slope there (displayed frames per source frame, `at` held into
+// the song's frames), in source frames; 0 where there is no basis or no
+// slope (the caller lands the spring).
+double trim_scrim_min_visible_change(const AppState& app,
+                                     const GuiAudio& audio, double at);
 
 // THE SWEEP HIGHLIGHT'S COLUMNS (architect 2026-11-12; the picture at
 // RegionDragState's head, the painter paint_sweep_highlight): the ONE

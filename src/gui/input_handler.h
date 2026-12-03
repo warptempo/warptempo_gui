@@ -1122,6 +1122,18 @@ struct GuiInputHandler {
     //     frame (Viewport::kick_waveform_sync), paid by the hook's flush.
     void tick_magnify_spring();
     void step_magnify_spring(int64_t frame_ns);
+    // THE TRIM'S SCRIM ON THE LOOP (architect 2026-12-03; AppState::
+    // trim_scrim owns the rule), the same two halves:
+    //   * tick_trim_scrim — the tick's, ahead of its early returns: while
+    //     either edge's spring runs, the waveform's area damaged, which
+    //     invites the next frame; nothing at rest;
+    //   * step_trim_scrim — the pre-paint hook's, at the frame's own time
+    //     `frame_ns` (0: now): the one comparator (the store's pair against
+    //     the springs' ends: land, hold or slide), then each running spring
+    //     stepped with its visible change re-read (landed at once with the
+    //     system's animations off).
+    void tick_trim_scrim();
+    void step_trim_scrim(int64_t frame_ns);
     // THE PEN'S RETAINED ANCHOR RELEASED — the platform's release hook
     // (GuiPlatform::set_pen_zoom_anchor_release_hook, whose inventory is the
     // list of what ends it): a
@@ -1756,9 +1768,10 @@ struct GuiInputHandler {
     // NO PLAYHEAD WRITE (architect 2026-11-07); on the ADD SEL former (RegionDragState::select,
     // 2026-11-10) the selection's recompute at that place in the trim
     // write's place (apply_selection_sweep_to). Caller guards active. The write's
-    // own repaint is the waveform area's, mid-gesture, so the scrim and the
-    // canvas's sweep highlight — the sweep's picture (RegionDragState,
-    // app_state.h; architect 2026-11-12) — track the stroke live. (No trim
+    // own repaint is the waveform area's, mid-gesture, so the canvas's sweep
+    // highlight — the sweep's picture (RegionDragState, app_state.h;
+    // architect 2026-11-12) — tracks the stroke live; the scrim holds the
+    // press's trim until the lift (AppState::trim_scrim). (No trim
     // sweep runs in the `h` view and its ADD SEL sweep takes the selection
     // branch, so no carve-out stands.)
     void apply_region_drag_motion(const GuiPointerPlace& at);
@@ -3158,7 +3171,7 @@ private:
     // Crossed/equal trim cannot REST (ruling comment at the definition): when
     // end_frame <= begin_frame — exact integer compare — at a trim COMMIT, RESET
     // both bounds to the song edges (silent: in target view the scrim
-    // leaves; this being the one owner every former reaches). Recognizes the already-full window first, so the one-frame
+    // slides off to the walls; this being the one owner every former reaches). Recognizes the already-full window first, so the one-frame
     // canonical pair [0, 0] is left alone rather than reset every commit. Called
     // by every trim commit site after its mutation and before its
     // invalidations, so the repaint shows the reset state.

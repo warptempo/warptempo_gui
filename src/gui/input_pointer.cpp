@@ -637,7 +637,7 @@ bool point_on_playhead_head(const AppState& app, double x, double y) {
 // The waveform is THE CANVAS'S INTERIOR, waveform_area exactly
 // (2026-10-09): the panel's whole width (architect 2026-11-19, edge to
 // edge); the well's lines above and below answer nothing. The TRIM
-// BAR and the lanes are outside it.
+// LANE and the other lanes are outside it.
 //
 // EVERY ROW OF IT (architect 2026-12-03): no line stands between the
 // channels (render.h's NO HORIZONTAL LINE ON THE WAVEFORM), so no row of the
@@ -2922,7 +2922,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
     // reach through"; 2026-10-25: "once I've done that pop-up modal, I can't
     // do anything else in the window behind it"): while an editor stands
     // every press here is consumed — every modifier, every surface: the trim
-    // bar, the ruler, the marker lane (no press on another flag), the
+    // lane, the ruler, the marker lane (no press on another flag), the
     // waveform (no pan, scrub, placement, marker or strip drag) — and CLOSES
     // NOTHING. The editor's field, its keys and its way out are the Material
     // chrome's (EditorSurface.java, the system keyboard; the editor's
@@ -3369,9 +3369,9 @@ void GuiInputHandler::arm_region_drag_at(double anchor_x,
     app.region_drag.press_x      = at.rx;
     app.region_drag.press_y      = at.ry;
     // THIS ARM WRITES NOTHING ELSE: the trim is written by the motion path
-    // from the first crossing on, and the canvas highlight and the scrim,
-    // the sweep's picture (RegionDragState, app_state.h), show each write as
-    // it lands.
+    // from the first crossing on, and the canvas highlight, the sweep's
+    // picture (RegionDragState, app_state.h), shows each write as it lands
+    // (the scrim holds until the lift, AppState::trim_scrim).
 }
 
 // THE ADD SEL SWEEP'S ARM (contract at the declaration): the record armed
@@ -4952,15 +4952,16 @@ void GuiInputHandler::apply_region_drag_motion(const GuiPointerPlace& at) {
     // short-circuit, so a jitter event inside one frame writes and
     // repaints nothing; `wrote_trim` latches for the release's commit gate.
     // THE WRITE'S REPAINT IS DECLARED HERE (below the write): THE WAVEFORM'S
-    // AREA, WHOLE (architect 2026-12-03, the trim shown as the scrim) — the
-    // trim's two paint-time readers stand there alone, the scrim over the
-    // waveform outside the trim in target view (paint_trim_scrim) and the
-    // highlight on the swept span (paint_sweep_highlight), both on the one
-    // chain's edges (trim_scrim_columns), so the area holds every cell
-    // either picture's edges crossed, the first accepted write's whole new
+    // AREA, WHOLE, FOR THE HIGHLIGHT — the swept span on the store's pair
+    // (paint_sweep_highlight, through trim_scrim_columns), the area holding
+    // every cell its edges crossed, the first accepted write's whole new
     // highlight among them (the latch first: the highlight is empty until
-    // `wrote_trim`). The keys that read the trim are the KEYS section's,
-    // published at the tick. The write's own
+    // `wrote_trim`). THE SCRIM OWES NOTHING HERE: it holds the trim as it
+    // stood at the press until the lift (AppState::trim_scrim's hold), and
+    // the lift's commit damages the area again as its slide begins. The
+    // area rather than the edges' cells: the canvas's clip is left out of
+    // every upload, so the wider rect costs the CPU almost nothing. The keys
+    // that read the trim are the KEYS section's, published at the tick. The write's own
     // first-event acts declare theirs: a live play's stop the scanner's own
     // rect (Viewport::invalidate_standing_scanner), the deselect its stems
     // and ring (the flag rebuild's tail).

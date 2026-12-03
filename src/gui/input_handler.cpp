@@ -377,9 +377,9 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     //                              restore of that view in the audio view it
     //                              was stamped in; a silent no-op with
     //                              nothing to return to (run_overview_command)
-    //   - Shift+0                → frame the trim (2026-10-24), the trim
-    //                              bar's double tap (run_span_framing_command):
-    //                              the camera alone
+    //   - Shift+0                → frame the trim (2026-10-24)
+    //                              (run_span_framing_command): the camera
+    //                              alone
     //   - c (no mods)            → focused-marker jump (when present) +
     //                              working zoom; with no focused marker,
     //                              working zoom centered on the playhead;
@@ -3216,6 +3216,68 @@ void GuiInputHandler::step_magnify_spring(int64_t frame_ns) {
     if (displayed_basis_frozen(app)) return;
     viewport.kick_waveform_sync_if_gain_changed(app.magnify_kicked_word);
     app.magnify_kicked_word = viewport.waveform_gain_hash();
+}
+
+void GuiInputHandler::tick_trim_scrim() {
+    // The rule is at the declaration (input_handler.h; AppState::trim_scrim
+    // owns the springs').
+    if (app.trim_scrim.begin.running || app.trim_scrim.end.running)
+        viewport.invalidate_rect(waveform_area(app));
+}
+
+void GuiInputHandler::step_trim_scrim(int64_t frame_ns) {
+    // The rule — land, hold, slide, in that order — is at AppState::
+    // trim_scrim (app_state.h).
+    AppState::TrimScrimMotion& m = app.trim_scrim;
+    const double begin = static_cast<double>(app.trim.begin_frame);
+    const double end   = static_cast<double>(app.trim.end_frame);
+    const bool shows = !app.loading && audio.total_frames() > 0 &&
+                       trim_scrim_shows(app);
+    if (!shows || !m.seated || m.tab != app.active_tab_view) {
+        m.begin.land(begin);
+        m.end.land(end);
+        m.seated = shows;
+        m.tab    = app.active_tab_view;
+        return;
+    }
+    const bool animate = gui_animators_enabled();
+    const auto retarget = [&](GuiSpring& spring, double to) {
+        const double standing_end =
+            spring.pending ? spring.pending_position : spring.final_position;
+        if (standing_end == to) return;
+        const double change = trim_scrim_min_visible_change(app, audio, to);
+        if (!animate || !(change > 0.0)) {
+            spring.land(to);
+            return;
+        }
+        spring.animate_to(to, spring.value, change);
+    };
+    const bool hold = app.region_drag.active && !app.region_drag.select;
+    if (!hold) {
+        retarget(m.begin, begin);
+        retarget(m.end, end);
+    }
+    const GuiCanvasScheme& theme = canvas_scheme();
+    const GuiSpringParams params{theme.fast_spatial_damping,
+                                 theme.fast_spatial_stiffness};
+    const int64_t now =
+        frame_ns != 0
+            ? frame_ns
+            : std::chrono::duration_cast<std::chrono::nanoseconds>(
+                  std::chrono::steady_clock::now().time_since_epoch())
+                  .count();
+    for (GuiSpring* spring : {&m.begin, &m.end}) {
+        if (!spring->running) continue;
+        const double to = spring->pending ? spring->pending_position
+                                          : spring->final_position;
+        const double change = trim_scrim_min_visible_change(app, audio, to);
+        if (!animate || !(change > 0.0)) {
+            spring->land(to);
+            continue;
+        }
+        spring->set_min_visible_change(change);
+        spring->do_frame(now, params);
+    }
 }
 
 void GuiInputHandler::set_trim_armed(bool desired) {

@@ -84,4 +84,13 @@ struct GuiSpring {
     // The spring at rest on `final` at once (SpringAnimation.skipToEnd's
     // landing, without its next frame).
     void land(double final);
+    // THE VALUE THRESHOLD RE-READ IN FLIGHT from a new minimum visible
+    // change, the same arithmetic as animate_to's (getValueThreshold, times
+    // THRESHOLD_MULTIPLIER). OURS, NOT androidx's: SpringAnimation applies
+    // the threshold to its spring at start() alone (its own setValueThreshold
+    // is empty, and DynamicAnimation.setMinimumVisibleChange mid-run changes
+    // only the number start() reads). Its one caller is the trim's scrim
+    // (AppState::trim_scrim), whose visible change is a quarter of a device
+    // px in source frames at the zoom standing, which a zoom in flight moves.
+    void set_min_visible_change(double min_visible_change);
 };
