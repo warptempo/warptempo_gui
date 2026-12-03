@@ -25,8 +25,8 @@
 // lanes' numbers 2026-11-19), the Material chrome's rows of keys above and
 // below it: THE WELL, flat regions RUNNING THE SURFACE'S WHOLE WIDTH, EDGE
 // TO EDGE, its lines one U of `well_border` (render.h's THE WELL'S EDGES)
-// — from the surface's first row THE TRIM BAR (a 12-U trough, three one-U
-// lines on it), its line, THE RULER FLIPPED (16 U), its line, THE
+// — from the surface's first row THE TRIM LANE (a 12-U trough, empty: the
+// trim shows as the scrim over the canvas), its line, THE RULER FLIPPED (16 U), its line, THE
 // MARKER LANE of Cool Edit's cues (16 U, the ruler's height), its line,
 // THE CANVAS — the waveform area, its two channels' bands meeting with no
 // line between them — to the surface's foot.
@@ -60,7 +60,7 @@
 
 // -- THE WELL (THE CANVAS COLUMN) -----------------------------------------
 // (The well runs the surface's whole width, 2026-11-19.)
-// (THE TRIM BAR'S HEIGHT is render.h's (2026-11-17), the 12-U
+// (THE TRIM LANE'S HEIGHT is render.h's (2026-11-17), the 12-U
 // trough kTrimTroughU in THE SURFACE IS THE CANVAS COLUMN block, which
 // derives every length of the well at the element.)
 // (THE CUE'S HORIZONTAL LENGTHS — the fill's pad and the

@@ -60,14 +60,10 @@ void remap_marker_indices_after_reorder(AppState& app,
 }
 
 // The hit tests, `app` and `audio` explicit arguments. There is no grab
-// tolerance: the trim grabs are the trim bar's span's end zones, each from
-// 2 U outside its bound to 12 U inside it, a narrow trim's two split at the
-// midpoint (architect 2026-11-20: an authored zone, not a tolerance round a
-// target; render.h's THE TRIM BAR'S CAPS AND GRABS), and the marker
-// surfaces (the cues' triangles and labels) hit on their painted rects,
-// neither with a halo. Both families read a PAINTER'S STASH: the flag
-// lane's (AppState::flag_hit_rects) and the trim lane's
-// (AppState::trim_bar_hit, 2026-09-24).
+// tolerance: the marker surfaces (the cues' triangles and labels) hit on
+// their painted rects, with no halo, read off the flag lane's PAINTER'S
+// STASH (AppState::flag_hit_rects). The trim has no hit at all (architect
+// 2026-12-03: it shows as the scrim alone, set by the sweep).
 
 // Event-synchronized hit map (ruling at the declaration in app_state.h): in
 // target view with a warm displayed map, the item painters and the gesture
@@ -88,7 +84,7 @@ displayed_or_live_target_map(const AppState& app, const GuiAudio& audio) {
 
 // The viewport twin of displayed_or_live_target_map (full rationale at the
 // declaration): the vp_start/vp_end/area_w the flag item cache was painted
-// with on the last committed frame, so the endcap and editor-box pixels ride
+// with on the last committed frame, so the trim's scrim and the gestures ride
 // the same basis the flag pixels do. The warm spp is the q the span
 // (vp_end - vp_start) over area_w gives back (recovered_painter_spp,
 // warp_frame_map_view.h) — the flags' OWN samples-per-pixel (the span over the
@@ -131,38 +127,54 @@ SweepHighlightColumns sweep_highlight_columns(const AppState& app,
         if (d.pen_x < 0.0) return SweepHighlightColumns{};
         lo = std::min(d.anchor_x, d.pen_x);
         hi = std::max(d.anchor_x, d.pen_x);
+        lo += static_cast<double>(area.x);
+        hi += static_cast<double>(area.x);
     } else {
         if (!d.wrote_trim) return SweepHighlightColumns{};
-        // paint_trim's chain and its gates (paint_handler.cpp,
-        // render_trim_flags): the item basis, the displayed map, each bound
-        // through displayed_trim_ms and the int64 round trip of TrimRange
-        // (exact: the mapping returns an integral-valued double), then the
-        // bounds at the basis's effective width, and the span's real edges
-        // (trim_span_columns, the places the bar's caps stand on).
-        const ItemViewportBasis basis = item_viewport_basis(app, audio);
-        if (basis.area_w <= 0 || basis.spp <= 0.0 ||
-            basis.vp_end_frame <= basis.vp_start_frame)
-            return SweepHighlightColumns{};
-        const std::vector<WarpFrameMapSegment>& dmap =
-            displayed_or_live_target_map(app, audio);
-        const std::vector<WarpFrameMapSegment>* map_arg =
-            dmap.empty() ? nullptr : &dmap;
-        const auto bound_column = [&](int64_t frame) {
-            const int64_t ms =
-                static_cast<int64_t>(displayed_trim_ms(frame, map_arg));
-            return trim_bound_column(static_cast<double>(ms),
-                                     basis.vp_start_frame, basis.vp_end_frame,
-                                     basis.lattice_origin, basis.area_w);
-        };
-        const TrimSpanColumns s =
-            trim_span_columns(bound_column(app.trim.begin_frame),
-                              bound_column(app.trim.end_frame), basis.area_w);
-        lo = s.lo;
-        hi = s.hi;
+        // The trim's one chain, the scrim's own edges (trim_scrim_columns).
+        const TrimScrimColumns t = trim_scrim_columns(app, audio);
+        if (!t.valid) return SweepHighlightColumns{};
+        lo = t.lo;
+        hi = t.hi;
     }
     if (hi <= lo) return SweepHighlightColumns{};
-    return SweepHighlightColumns{static_cast<double>(area.x) + lo,
-                                 static_cast<double>(area.x) + hi};
+    return SweepHighlightColumns{lo, hi};
+}
+
+TrimScrimColumns trim_scrim_columns(const AppState& app,
+                                    const GuiAudio& audio) {
+    // Contract at the declaration (app_state.h): the item basis, the
+    // displayed map, each bound through displayed_trim_ms and the int64
+    // round trip (exact: the mapping returns an integral-valued double),
+    // the bounds' exact places at the basis's effective width, the span cut
+    // to the strip (trim_span_columns), each edge held to the area.
+    const GuiRect area = waveform_area(app);
+    if (area.w <= 0 || area.h <= 0) return TrimScrimColumns{};
+    const ItemViewportBasis basis = item_viewport_basis(app, audio);
+    if (basis.area_w <= 0 || basis.spp <= 0.0 ||
+        basis.vp_end_frame <= basis.vp_start_frame)
+        return TrimScrimColumns{};
+    const std::vector<WarpFrameMapSegment>& dmap =
+        displayed_or_live_target_map(app, audio);
+    const std::vector<WarpFrameMapSegment>* map_arg =
+        dmap.empty() ? nullptr : &dmap;
+    const auto bound_column = [&](int64_t frame) {
+        const int64_t ms =
+            static_cast<int64_t>(displayed_trim_ms(frame, map_arg));
+        return trim_bound_column(static_cast<double>(ms),
+                                 basis.vp_start_frame, basis.vp_end_frame,
+                                 basis.lattice_origin, basis.area_w);
+    };
+    const TrimSpanColumns s =
+        trim_span_columns(bound_column(app.trim.begin_frame),
+                          bound_column(app.trim.end_frame), basis.area_w);
+    const double w = static_cast<double>(basis.area_w);
+    const double x0 = static_cast<double>(area.x);
+    TrimScrimColumns out;
+    out.valid = true;
+    out.lo = x0 + std::clamp(s.lo, 0.0, w);
+    out.hi = x0 + std::clamp(s.hi, 0.0, w);
+    return out;
 }
 
 GuiRect sweep_highlight_rect(const AppState& app, const GuiAudio& audio) {
@@ -173,90 +185,6 @@ GuiRect sweep_highlight_rect(const AppState& app, const GuiAudio& audio) {
     const int x0 = static_cast<int>(std::floor(s.x0));
     const int x1 = static_cast<int>(std::ceil(s.x1));
     return GuiRect{x0, area.y, x1 - x0, area.h};
-}
-
-SweepHighlightChange sweep_highlight_change(
-    const AppState& app, const SweepHighlightColumns& before,
-    const SweepHighlightColumns& after) {
-    // The cells from one real x through another over the canvas's rows (the
-    // declaration): empty where the two are one place.
-    const GuiRect area = waveform_area(app);
-    const auto cells = [&](double a, double b) {
-        if (a == b || area.h <= 0) return GuiRect{};
-        const int x0 = static_cast<int>(std::floor(std::min(a, b)));
-        const int x1 = static_cast<int>(std::ceil(std::max(a, b)));
-        return GuiRect{x0, area.y, x1 - x0, area.h};
-    };
-    SweepHighlightChange out;
-    if (before.empty() && after.empty()) return out;
-    if (before.empty()) {
-        out.lo = cells(after.x0, after.x1);
-    } else if (after.empty()) {
-        out.lo = cells(before.x0, before.x1);
-    } else {
-        out.lo = cells(before.x0, after.x0);
-        out.hi = cells(before.x1, after.x1);
-    }
-    return out;
-}
-
-TrimHit hit_test_trim_endcap(const AppState& app, double mouse_x,
-                             double mouse_y) {
-    // THE PAINTER'S STASH IS THE HIT GEOMETRY (architect 2026-09-24, strictly
-    // as-painted; the contract is at AppState::trim_bar_hit). The grabs are
-    // the trim bar's span's two end zones as GuiPaintHandler::paint_trim last
-    // DREW the span — on the displayed item basis and the displayed map,
-    // through trim_endcap_rect, each published over the lane's whole height
-    // (2026-10-09) — so a press between a
-    // trim write and its repaint grabs the span still on screen, a zone
-    // sliding off an edge by its visible columns alone, and one wholly off
-    // the lane answers nothing. Nothing here reads app.trim or re-runs the
-    // owner chain. Cold (nothing painted) nothing is grabbable.
-    const TrimBarHit& h = app.trim_bar_hit;
-    if (!h.published) return TrimHit::None;
-
-    // The zones span the trim bar LANE the painter drew them in, so a press
-    // outside that lane is not on one (the ruler below is the REGION
-    // FORMER's, 2026-08-12).
-    if (mouse_y < h.lane.y || mouse_y >= h.lane.y + h.lane.h)
-        return TrimHit::None;
-
-    // THE ZONE IS THE TARGET (architect 2026-10-03): each published rect is
-    // tested as it is, with no tolerance,
-    // THE POINTER'S REAL PLACE AGAINST THE ZONE'S REAL EDGES, half-open
-    // (architect 2026-11-15, the no-grid arc).
-    // The two rects never overlap — each zone reaches 2 U past its bound and
-    // 12 U into the span, and where the two inside reaches would cross they
-    // split at the midpoint between the bounds (trim_endcap_rect; render.h's
-    // THE TRIM BAR'S CAPS AND GRABS, architect 2026-11-20) — so the
-    // order of the two tests decides nothing. The bar's hover asks this same
-    // test of the same stash (GuiInputHandler::trim_bar_part_under_pointer),
-    // so the part that lights is the part a press there takes.
-    const auto on = [&](const TrimBarHitCap& cap) {
-        return cap.painted && mouse_x >= cap.rect.x &&
-               mouse_x < cap.rect.x + cap.rect.w;
-    };
-    if (on(h.begin)) return TrimHit::Begin;
-    if (on(h.end))   return TrimHit::End;
-    return TrimHit::None;
-}
-
-bool point_in_trim_bridge_span(const AppState& app, double mouse_x,
-                               double mouse_y) {
-    // THE PAINTER'S STASH, the endcap test's twin (AppState::trim_bar_hit):
-    // the interval is the span's body between its two end zones as
-    // render_trim_flags last DREW it — trim_bridge_gap over the painted
-    // columns, already clipped to the lane's painted width, so the well's
-    // frame beside it answers false exactly as it paints no bar. Nothing
-    // here reads app.trim. Cold answers false — which is also
-    // the no-audio answer, the trim pass painting only over loaded audio.
-    const TrimBarHit& h = app.trim_bar_hit;
-    if (!h.published) return false;
-    // The TRIM BAR LANE ONLY — the lane the trim bar is painted in, and the
-    // exact lane hit_test_trim_endcap gates on. A top-strip point BELOW it
-    // (the ruler, then the marker lane) is not the bridge handle.
-    if (mouse_y < h.lane.y || mouse_y >= h.lane.y + h.lane.h) return false;
-    return mouse_x >= h.bridge_lo && mouse_x < h.bridge_hi;
 }
 
 // The topmost published flag rect under the point, or nullptr — the ONE walk

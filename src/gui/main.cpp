@@ -81,8 +81,7 @@ namespace {
 // nothing is surface-proportional or font-proportional.
 
 // No pointer grab tolerance is file-local here: the marker stems have no
-// pointer surface, and the trim bar's grabs are each its drawn cap and the
-// air round it (2026-11-20, render.h's THE TRIM BAR'S CAPS AND GRABS).
+// pointer surface, and the trim takes no press (architect 2026-12-03).
 
 // Samples-per-pixel is a continuous function of the zoom level (a real-valued
 // exponent): spp(level) = column × 2^(level − 2), the column this device's
@@ -133,7 +132,7 @@ namespace {
 // row (MainPageSurface.java), and `AppState::width` / `height` are ITS size
 // (GuiPaintHandler::on_resize), the backbuffer's own. ONE LANE STACK, from
 // the surface's first row down: THE TRIM lane (trim_lane_h_px(): the 12-U
-// trough with the bar's three lines on it, and the line under it, 13 U),
+// trough, empty, and the line under it, 13 U),
 // the RULER lane (ruler_lane_h_px(), 16 U — the
 // Small face's timestamps on their line-box baseline, the ticks and the
 // PLAYHEAD'S HEAD on its foot rows — and its line; a PLACEMENT LANE: a
@@ -214,8 +213,8 @@ int lane_height(int lane) {
     switch (lane) {
         // THE WELL'S THREE (architect 2026-10-09: Cool Edit's lane order;
         // flat, 2026-11-01; render.h's THE WELL'S LANES the accessors): the
-        // trim bar, the flipped ruler and the cues' marker lane.
-        case kTrimLane:    return trim_lane_h_px();      // the trim bar
+        // trim lane, the flipped ruler and the cues' marker lane.
+        case kTrimLane:    return trim_lane_h_px();      // the trim lane, empty
         case kRulerLane:   return ruler_lane_h_px();     // ruler / placement
         case kMarkerLane:  return marker_lane_h_px();    // the cues
         // THE LANE'S FOOT LINE, one of the well's lines; bottom edge =
@@ -302,15 +301,11 @@ GuiRect waveform_area(const AppState& a) {
 // press rects, below top_marker_row_area) — the surface's whole width
 // (2026-11-19, edge to edge).
 //
-// Paint/hit agreement invariant: the TRIM BAR is lane 0 (the ruler lane 1,
-// the marker lane 2 and the lane's foot line 3), and hit_test_trim_endcap /
-// the pair-drag y-gate read the rows render_trim_flags painted the trim bar
-// in (published as AppState::trim_bar_hit's `lane`), because the PAINTER is
-// handed top_trim_row_area(app) as a parameter (GuiPaintHandler::paint_trim
-// passes it as render_trim_flags' `trim_bar`) instead of re-deriving a lane
-// y from the row heights above it. Both sides therefore reach the lane
-// through this one helper, so paint and hit cannot drift when a lane
-// changes height, is removed, or gains a gap.
+// Paint/hit agreement invariant: the TRIM lane is lane 0 (the ruler lane 1,
+// the marker lane 2 and the lane's foot line 3), and every painter and
+// every press rect reaches its lane through this one helper instead of
+// re-deriving a lane y from the row heights above it, so paint and hit
+// cannot drift when a lane changes height, is removed, or gains a gap.
 namespace {
 GuiRect strip_row_rect(const AppState& a, int lane) {
     int w = a.width, h = a.height;
@@ -325,8 +320,9 @@ GuiRect strip_row_rect(const AppState& a, int lane) {
 } // namespace
 
 // The lanes, counted down from the surface's top. Lane 0 is the TRIM lane
-// (the trim bar: the span and its two ends, every trim gesture and the
-// span-framing double tap); lane 1 is the RULER lane (the timestamp ladder
+// (empty: its ground and its line, no press and no hover, architect
+// 2026-12-03; the trim shows as the scrim over the waveform); lane 1 is the
+// RULER lane (the timestamp ladder
 // and the playhead's head; a placement lane); lane 2 is the MARKER lane
 // (the cues); lane 3 is THE LANE'S FOOT LINE, one of the well's lines,
 // whose bottom edge is flush with the waveform area top. Every lane spans
@@ -343,14 +339,14 @@ GuiRect top_marker_row_area(const AppState& a) {
     return strip_row_rect(a, kMarkerLane);
 }
 
-// THE WELL'S LANES' PRESS RECTS — what a press on the trim bar, the ruler or
-// the marker lane claims: THE LANE'S WHOLE ROWS ON THE WAVEFORM AREA'S
-// COLUMNS, where each lane paints its face (the trough and its three lines, the
-// ruler's face, the marker lane's cues) — the surface's whole width
+// THE WELL'S LANES' PRESS RECTS — what a press on the ruler or the marker
+// lane claims: THE LANE'S WHOLE ROWS ON THE WAVEFORM AREA'S
+// COLUMNS, where each lane paints its face (the ruler's face, the marker
+// lane's cues) — the surface's whole width
 // (2026-11-19, edge to edge), so the lane rects and the press rects
 // coincide; anything a narrower area left beside it would be ground,
-// "ground is not a button" (architect 2026-11-02). THE TRIM BAR'S HIT IS
-// THE LANE'S WHOLE ROWS (architect 2026-11-17). A gesture begun
+// "ground is not a button" (architect 2026-11-02). The trim lane has no
+// press rect: a press there claims nothing (architect 2026-12-03). A gesture begun
 // inside one runs on until the lift: the drags' motions and releases never
 // re-test these.
 namespace {
@@ -359,10 +355,6 @@ GuiRect well_lane_press_rect(const AppState& a, const GuiRect& lane) {
     return GuiRect{area.x, lane.y, area.w, lane.h};
 }
 } // namespace
-
-GuiRect trim_bar_press_area(const AppState& a) {
-    return well_lane_press_rect(a, top_trim_row_area(a));
-}
 
 GuiRect ruler_press_area(const AppState& a) {
     return well_lane_press_rect(a, top_ruler_row_area(a));
@@ -976,15 +968,14 @@ GuiRect playhead_invalidate_rect(const GuiRect& area,
     // Viewport::invalidate_waveform_area), so the boundary is one fact. THE
     // PLAYHEAD'S PIXELS ARE ALL INSIDE IT:
     // its head on the ruler's last rows (paint_ruler_row, 2026-10-09; the
-    // trim bar carries no mark) and its line on the canvas's rows
+    // trim lane carries no mark) and its line on the canvas's rows
     // (paint_playheads). The lanes between and above them — the trim
     // lane, the marker lane, their lines — hold nothing of the
     // playhead; they are inside because the rect is ONE rect, the head and
     // the line whole in one clip, and they repaint as they stand (each
     // lane's painter is clip-driven; a stash a narrow clip does not cover is
-    // not republished — the trim bar's — and the ruler head's own
-    // as-painted hit, whose hull is the head's rows inside these columns,
-    // is): the surface's first row through the waveform's foot. A layout
+    // not republished — the ruler head's own as-painted hit, whose hull is
+    // the head's rows inside these columns, is): the surface's first row through the waveform's foot. A layout
     // with no such row gives an empty rect.
     const int y0 = 0;
     const int y1 = area.y + area.h;
@@ -1105,8 +1096,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // Top-strip flag rects live on their own surface, rebuilt
     // synchronously from on_tick. Constructed alongside wf_cache so they share
     // the same lifetime; passed by reference into GuiPaintHandler. (Trim has no
-    // cache — every trim pixel paints live per frame in
-    // GuiPaintHandler::paint_trim; marker stems are the
+    // cache — the trim lane paints live per frame in GuiPaintHandler::
+    // paint_trim and the scrim is a canvas record, paint_trim_scrim; marker
+    // stems are the
     // live overlay paint_marker_stems, off this cache's own published stash.)
     FlagCache     flag_cache;
 
@@ -1690,7 +1682,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     });
 
     // Pointer-leave drop. THIS BODY IS THE AUTHORITATIVE EFFECT LIST for the
-    // hook — the trim bar's leave stamp, THE HOVERS' LEAVE (AppState::
+    // hook — THE HOVERS' LEAVE (AppState::
     // FaceFades: the marker the pen hovered FADES OUT from this edge; the
     // waveform's hover line goes at once). The platform-side sites name
     // their OWN concern and point here rather than each keeping a list that
@@ -1717,18 +1709,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // dropped above) and THE HOVERED MARKER TAKES THE EXIT, every fire
         // alike: an instant drop to the resting share of the weight it stood
         // at, then 80 ms to nothing (AppState::FaceFades' curve,
-        // Record::retarget). THE TRIM BAR'S HOVERED PART is NOT cleared here:
-        // the leave stamps it (stamp_trim_bar_leave) and the walk keeps it,
-        // damaging nothing, until the tick drops it kTrimBarLeaveHoldMs on or a
-        // press, a motion or a veil resolves it first (AppState::
-        // TrimBarHover's `leave_ms`; the hold kept, architect 2026-11-20), so
-        // the HOVER_EXIT before a DOWN on the bar shows no part dropped toward
-        // rest between the hover look and the held look; the part's drop then
-        // starts the bar's exit on that same curve (TrimBarHover's
-        // `fade`). THE WAVEFORM'S HOVER LINE, no face and no hold
+        // Record::retarget). THE WAVEFORM'S HOVER LINE, no face and no hold
         // (AppState::HoverLine), goes at this walk, its last painted cells
         // damaged: a tap's line leaves at the tap.
-        input_handler.stamp_trim_bar_leave();
         input_handler.walk_hover_face();
     });
 
@@ -1881,8 +1864,8 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             //     IN THEIR OWN GROUNDS, EMPTY (architect 2026-11-21):
             //     paint_trim and paint_ruler_row run their ground steps
             //     alone (on_redraw's !plate_branch arm) — the trim lane's
-            //     trough, the ruler's face, the marker lane's face,
-            //     their lines — with no trim line, digit, tick, head or cue
+            //     ground, the ruler's face, the marker lane's face,
+            //     their lines — with no digit, tick, head or cue
             //     (the flag blit is the plate branch's), and nothing published
             //     to grab.
             // THE MATERIAL CHROME TAKES THE SAME EMPTY STATE FIRST

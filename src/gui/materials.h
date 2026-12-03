@@ -36,10 +36,9 @@
 // architect 2026-11-17; EDGE TO EDGE 2026-11-19): FLAT REGIONS ACROSS THE
 // SURFACE'S WHOLE WIDTH, no ring, no frame (render.h's well_columns). THE
 // LINES, `well_border` (colorOutlineVariant, Material's divider): one U
-// between the lanes (render.h's THE WELL'S EDGES). Top to bottom — THE TRIM BAR, THREE LINES ON A TROUGH:
-// the 12-U trough `trim_bar_face`, and on it the span's three one-U lines,
-// `trim_span_face`, at rest — their hovered, held and swept looks THE TRIM
-// BAR'S TONES below and render.h's one table, trim_bar_tones; the line;
+// between the lanes (render.h's THE WELL'S EDGES). Top to bottom — THE TRIM
+// LANE, empty, the body tone `face` alone (the trim shows as the scrim over
+// the waveform, paint_trim_scrim; architect 2026-12-03); the line;
 // THE RULER `ruler_face`, with the `ruler_text` digits and the
 // `ruler_tick` ticks; the line; THE MARKER LANE `lane_face`; the line; THE
 // CANVAS (the palette's `waveform_canvas`), no line on it (render.h's NO
@@ -47,19 +46,6 @@
 // dark panel is the canvas); every role at its line of
 // canvas_tones_from_scheme (gui_theme.h).
 //
-// THE TRIM BAR'S TONES (render_trim_flags; architect 2026-12-01):
-// `trim_bar_face`, the trough, is the canvas's ground; `trim_span_face`,
-// the three lines at rest, colorPrimary, the selected marker's stem's role
-// (his "same as selected marker stem"). ITS STATES' TONES (the one table at
-// render.h's trim_bar_tones; his "use material as much as possible"): the
-// part under the hovering pen — a cap, or the line between the caps —
-// `trim_span_hover_face`, Material's hover state layer over the lines'
-// tone; the part the bar's own press holds and the end a TRIM sweep is
-// moving `trim_span_pressed_face`, Material's pressed state layer over it
-// (the sweep an end held, architect 2026-11-20); every other piece at rest.
-// Their roles at their lines of canvas_tones_from_scheme (gui_theme.h). The
-// hover's tone enters and leaves on the canvas's hover curve (the strength
-// at trim_bar_tones); the held and swept ones change at once.
 
 // A STAMP'S TONE: an authored color — or THE MIX OF AUTHORED COLORS AS
 // PAINTED (architect 2026-11-21, the marker's hover fade,

@@ -110,9 +110,8 @@ bool GuiInputHandler::playhead_in_marker_lane() const {
 // drag arm, the flag editor's double-click open, the empty-lane marker drop) —
 // are the cross-tab and pointer paths' own refusals, not the
 // primary surface for these chords.
-// THE POINTER TRIM ROUTES CARRY NO READ-ONLY REFUSAL either (the plain
-// trim-bar press, input_pointer.cpp; trim_bound_click, input_trim.cpp),
-// so the whole trim family — keyboard and pointer — is read-only-legal by ONE
+// THE POINTER TRIM ROUTE CARRIES NO READ-ONLY REFUSAL either (the sweep,
+// write_trim_from_sweep, input_trim.cpp), so the whole trim family — keyboard and pointer — is read-only-legal by ONE
 // rule with no site to disagree with it.
 // THE LOCK HAS A FACE, AND THIS FUNCTION OWNS THE CHORD HALF OF IT (architect
 // 2026-08-15): a roster button wears the disabled face while the active tab is
@@ -223,8 +222,7 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
          !ctrl && !alt);
     // ZOOM TO FIT AND ITS SHIFTED FORM, FRAME THE TRIM (2026-10-24): both are
     // the camera — the whole piece and back, the trim's span — writing no
-    // store, so both are admitted (the trim bar's double tap, the frame's
-    // pointer twin, is read-only-legal too). Reset Trim (Shift+T, the
+    // store, so both are admitted. Reset Trim (Shift+T, the
     // PRESETS key's hold) is admitted below on its own reason
     // (is_trim_maximize).
     const bool is_zero =
@@ -2008,10 +2006,9 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
         // walk, so a checkpoint's flags are compared against the previous one's
         // at the magnification he chose rather than at an overview he has to
         // re-establish after each press. NO EDGE FRAMES AT ALL (2026-08-18),
-        // the view owning no navigation state: the trim bar's double tap is
-        // the view's
-        // one framing gesture, and it frames the TRIM WINDOW in here exactly as
-        // it does outside. So this edge writes NO viewport at all.
+        // the view owning no navigation state: FIT's hold (Shift+0) is the
+        // view's one framing act, and it frames the TRIM WINDOW in here
+        // exactly as it does outside. So this edge writes NO viewport at all.
         //
         // THE ARRIVING COMMIT'S LANE, PUBLISHED IN THIS PRESS (2026-08-07): the
         // drop above emptied the lane and
@@ -2525,9 +2522,7 @@ static bool history_mode_allowlist_refuses(GuiKey key, GuiInputState mods,
     // ZOOM TO FIT AND FRAME THE TRIM — Zoom to Fit's two presses (bare `0`
     // and Shift+0; architect 2026-10-30: every press a lit
     // button can make is a press the view admits): the camera, touching
-    // nothing the view froze — the frame is the trim bar's double tap's
-    // act, which the view runs too (handle_history_mode_press's trim-bar
-    // arm). (RESET TRIM, Shift+T, the PRESETS key's hold, is not admitted:
+    // nothing the view froze. (RESET TRIM, Shift+T, the PRESETS key's hold, is not admitted:
     // the view names neither `t` chord — the key is hidden here, bare `t`'s
     // refusal its one road's — so the view refuses it as it refuses every
     // trim write.)
@@ -4576,8 +4571,8 @@ void GuiInputHandler::card_trim_fallback_if_any(int64_t begin_frame,
     // prints the
     // "…; rendering untrimmed" line from the WORKER thread, which is the
     // engineering log and nothing the user sees: the deliverable comes out the
-    // full length of the piece while the trim bar goes on painting the hairline
-    // window that produced it. The strictness ruling's test is what shows, and
+    // full length of the piece while the scrim goes on showing the hairline
+    // window that produced it in target view. The strictness ruling's test is what shows, and
     // what shows here would mislead — so the press answers with a sentence.
     //
     // AT THE COMMAND, NOT AT THE DISPATCH. Both chords may PARK behind a
@@ -4681,7 +4676,7 @@ bool GuiInputHandler::handle_render_dispatch_keys(GuiKey key,
         attach_shared_render_resources(req);
 
         // The deliverable this press produces may be the WHOLE piece under a
-        // hairline trim bar; say so once, here (definition above).
+        // hairline trim; say so once, here (definition above).
         card_trim_fallback_if_any(app.trim.begin_frame, app.trim.end_frame);
 
         if (async_renderer.is_busy()) {
@@ -4777,7 +4772,7 @@ bool GuiInputHandler::handle_render_dispatch_keys(GuiKey key,
         attach_shared_render_resources(req);
 
         // The cell this press produces may be the WHOLE piece under a hairline
-        // trim bar — the same recipe, so the same answer (definition above).
+        // trim — the same recipe, so the same answer (definition above).
         card_trim_fallback_if_any(app.trim.begin_frame, app.trim.end_frame);
 
         // Same single-dispatch path as Ctrl+Alt+R: kill the running render and
@@ -6103,9 +6098,8 @@ void GuiInputHandler::build_trim_presets_rows(int highlight) {
 // strictly begin < end, so the tail's crossed reset never fires here.
 // THE APPLY ALSO FRAMES THE PRESET (architect 2026-10-28: "selecting a preset
 // should also double click its trim bar and frame it like the long press on
-// FIT"): the one span framer the trim bar's
-// double tap and Shift+0 (Zoom to Fit's long press) run, called as they
-// call it — run_span_framing_command, a camera act alone (no bound, the
+// FIT"): the one span framer Shift+0 (Zoom to Fit's long press) runs,
+// called as it calls it — run_span_framing_command, a camera act alone (no bound, the
 // playhead and the selection untouched; its applier's chokepoint clears the
 // hold; it puts out no lamp, a zoom putting out none, architect
 // 2026-11-25), a proper sub-window framed
@@ -6117,7 +6111,7 @@ void GuiInputHandler::build_trim_presets_rows(int highlight) {
 // THE ORDER: the write and its commit tail, the framing, THEN THE CLOSE. The
 // framing is a camera act that reads and writes the viewport alone, blind to
 // the box; the close comes last because its damage is the whole window
-// (close_picker), so the trim bar, the waveform and the framing, all under
+// (close_picker), so the scrim, the waveform and the framing, all under
 // the box until then, show at once in the frame the list leaves. THE CLOSE IS
 // THE PRESETS KEY'S OWN (route_picker_key's bare `t` arm): close_picker, the
 // one close body — nothing else is owed. The lit PRESETS
@@ -6155,7 +6149,7 @@ void GuiInputHandler::trim_presets_apply(int index) {
 // settings, the authoring snapshot and the shared resources, with THE
 // PRESET'S PAIR in the request and in the snapshot, so the cell's own
 // `.settings` records the trim it was rendered with. NOTHING IS WRITTEN TO
-// THE TRIM STORE — app.trim, the tabs' trims, the undo history, the trim bar
+// THE TRIM STORE — app.trim, the tabs' trims, the undo history, the scrim
 // and the TRIM lamp stand as they were, and nothing is damaged for a trim.
 // The cell is a first-class batch cell (`<number>_<name>.wav`, the cell
 // naming below; its sidecar set under the same stem, composed by appending: a

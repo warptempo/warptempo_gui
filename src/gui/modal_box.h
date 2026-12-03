@@ -89,7 +89,7 @@ inline GuiRect modal_box_rect(const AppState& a) {
 // THE BOX swallows the waveform whole and answers a ZERO-HEIGHT rect (the
 // waveform's last rows, under the score viewer's row, are covered by the
 // chrome: score_row_overhang_px). The
-// LANES it also covers (the trim bar, the ruler, the marker lane and the
+// LANES it also covers (the trim lane, the ruler, the marker lane and the
 // well's lines) are not spared this way — their painters run and the page's
 // hole is cleared over them, because they publish as-painted records (the
 // record is at the paint-order block, paint_handler.cpp). With no box the

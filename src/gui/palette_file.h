@@ -14,17 +14,17 @@
 // each line its role and why). No per-color key, no Settings row for a color, nothing read
 // from a file. Cool Edit Pro 2.1 (architect 2026-11-01: "We keep the canvas
 // grammar" — "We've taken the design, the layout from CoolEdit, and I think
-// that's enough") keeps THE CANVAS GRAMMAR — the trim bar, the ruler, the
+// that's enough") keeps THE CANVAS GRAMMAR — the ruler, the
 // marker lane, the cues, the playhead and their lengths (program_spec.h) —
 // and gives no color.
 //
 // GuiPalette (render.h) holds the canvas column's tones in one struct — THE
 // LANES' AND THE LABELS' first (the body tone, the labels' two inks, the
-// ruler, the marker lane, the trim bar's trough and its three lines' three
-// states, the well's lines, the score's pane; materials.h's head), THE
-// PROGRAM'S after them (the canvas, the markers' chips,
+// ruler, the marker lane, the well's lines, the score's pane; materials.h's
+// head), THE PROGRAM'S after them (the canvas, the markers' chips,
 // hovers and stem, the playhead's head and stem, the hover line, the
-// scanner, the sweep highlight), and the erase's `face` — so every painter
+// scanner, the sweep highlight, the trim's scrim), and the erase's `face` —
+// so every painter
 // reads palette(). (The keys', the rows' and the pages' colors are the
 // Material chrome's own, architect 2026-11-29.)
 //
@@ -58,11 +58,6 @@ inline constexpr GuiPaletteFill kGuiPaletteFill[] = {
     {&GuiPalette::ruler_tick,      &GuiThemeTones::ruler_tick},
     {&GuiPalette::ruler_text,      &GuiThemeTones::ruler_text},
     {&GuiPalette::lane_face,       &GuiThemeTones::lane_face},
-    {&GuiPalette::trim_bar_face,   &GuiThemeTones::trim_bar_face},
-    {&GuiPalette::trim_span_face,  &GuiThemeTones::trim_span_face},
-    {&GuiPalette::trim_span_hover_face, &GuiThemeTones::trim_span_hover_face},
-    {&GuiPalette::trim_span_pressed_face,
-     &GuiThemeTones::trim_span_pressed_face},
     {&GuiPalette::well_border,     &GuiThemeTones::well_border},
     {&GuiPalette::score_pane_face, &GuiThemeTones::score_pane_face},
     // THE PROGRAM.
@@ -77,6 +72,7 @@ inline constexpr GuiPaletteFill kGuiPaletteFill[] = {
     {&GuiPalette::hover_line,      &GuiThemeTones::hover_line},
     {&GuiPalette::scanner,         &GuiThemeTones::scanner},
     {&GuiPalette::sweep_highlight, &GuiThemeTones::sweep_highlight},
+    {&GuiPalette::trim_scrim,      &GuiThemeTones::trim_scrim},
     // THE PANEL'S FACE: the body tone.
     {&GuiPalette::face,            &GuiThemeTones::body_face},
 };

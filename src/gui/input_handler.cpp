@@ -96,8 +96,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     if (selector_names_standing_value(app, key, mods)) return;
     // The double tap's lifecycle, KEY half (the family at DoubleClickSurface,
     // app_state.h): any chord between two taps (a key's tap, an editor's
-    // command) breaks EVERY pending candidate (Marker, EmptyLane and
-    // TrimBar alike) at this one chokepoint — no legitimate double tap types
+    // command) breaks EVERY pending candidate (Marker and EmptyLane
+    // alike) at this one chokepoint — no legitimate double tap types
     // a key between its two presses, and a cross-context consume (seed a
     // candidate, run a command, click again to consume in a different context)
     // must not fire. The consume lives entirely in on_button_press (nothing on
@@ -259,8 +259,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // once here; every gesture struct and release body carries only its
     // own class plus a pointer back:
     //   * RELEASE ENDS THE GESTURE AND WHAT STANDS STANDS — the release body
-    //     commits: the proposed marker position, the live trim bounds, the trim as
-    //     swept;
+    //     commits: the proposed marker position, the trim as swept;
     //   * BUTTON-LOST ENDS IT THE SAME WAY (the !primary_button_held arms in
     //     on_motion all route to the release bodies);
     //   * UNDO IS THE MITIGATION — a drag implies "I am ready to commit", and the
@@ -282,12 +281,11 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // The touch window's one owner is why no downstream hotkey needs a drag
     // guard of its own: Tab, undo, `t`, and the rest never see a key
     // mid-drag. The gestures it covers are keyboard_owned_by_pointer_gesture's
-    // members — the marker and VALUE drags, the trim and region drags, the
+    // members — the marker and VALUE drags, the region drag, the
     // one nav drag and its pending click (scroll_drag, whose deferred click
-    // reads playback state at the release), the marker flag's pending press,
-    // the trim bar's deferred bound set (pending_click, whose act re-asks its
-    // gates LIVE at the release) and the pending trim drag — and none of them can
-    // meet a key between its press and its release.
+    // reads playback state at the release) and the marker flag's pending
+    // press — and none of them can meet a key between its press and its
+    // release.
 
     // THE `h` HISTORY MODE — its own keys. Placed HERE, directly over the
     // read-only gate, and the position carries two facts rather than being a
@@ -1028,7 +1026,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // produce, or a stamp from the other audio view) it is a silent no-op
     // and its button greys. Neither press arms or keeps a
     // camera posture: both clear HOLD and CHASE through the one chokepoint
-    // clear (clamp_viewport_start). The trim bar's double tap
+    // clear (clamp_viewport_start). Shift+0
     // deliberately
     // DIVERGES from this (run_span_framing_command — it zooms to the
     // trim / whole-song span); C is the DIRECT working-zoom-and-center
@@ -1045,13 +1043,13 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         return;
     }
     // SHIFT+0 FRAMES THE TRIM (architect 2026-10-24, Zoom to Fit's shifted
-    // press and long press): the trim bar's double tap EXACTLY — the one
-    // command both run (run_span_framing_command: a proper trim sub-window
-    // with at most the edge margin each side, else the whole song), so the key, the
-    // button and the gesture are one act. A camera act: no trim bound, the
-    // playhead and the selection untouched, admitted on a locked tab, under
-    // the iteration lock and in the `h` view as the bar's double tap is
-    // (is_trim_frame_key, gui_input.h, the three readers).
+    // press and long press): a trim preset's apply's framing EXACTLY — the
+    // one command both run (run_span_framing_command: a proper trim
+    // sub-window with at most the edge margin each side, else the whole
+    // song), so the key and the button are one act. A camera act: no trim
+    // bound, the playhead and the selection untouched, admitted on a locked
+    // tab, under the iteration lock and in the `h` view (is_trim_frame_key,
+    // gui_input.h, the three readers).
     if (is_trim_frame_key(key, mods)) {
         run_span_framing_command();
         return;
@@ -1424,8 +1422,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         // Delete drops at the read-only gate above, which is the keyboard
         // path's single guard, and no pointer path reaches the delete routines.
         // Trim is not part of the selection system, so Delete never acts on a
-        // bound (Shift+T is trim's clear; the sweep, the bar's drags and its
-        // bound-set clicks are its setters).
+        // bound (Shift+T is trim's clear; the sweep and the trim presets are
+        // its setters).
         // NEITHER COLUMN TAKES A HOME-VIEW GATE, the Ctrl+D arm's twin:
         // deleting a marker is an EXISTENCE edit rather than a placement, so
         // the WARP arm is a member of the fifth ruled exception to the
@@ -1559,15 +1557,13 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // The one predicate is is_trim_reset_key (gui_input.h). ITS POINTER ROUTE
     // IS THE PRESETS KEY'S LONG PRESS (redesign_button_shift_admits), and
     // under the standing trim presets list the list's router runs this same
-    // body (route_picker_key); a bound dragged onto its partner on the trim
-    // bar is the other road to the whole song (auto_clear_crossed_trim,
-    // input_trim.cpp).
+    // body (route_picker_key); a sweep that ends where it began is the other
+    // road to the whole song (auto_clear_crossed_trim, input_trim.cpp).
     //
     // The playhead is neither an input nor an output of a trim write: none
     // reads it and none moves it (architect 2026-11-07 — the rule
-    // and its membership at the head of input_trim.cpp). Trim's pointer routes are the trim bar's PLAIN press (single via
-    // an endcap hit, pair via a bridge press) and the SWEEP that writes it in
-    // one stroke; trim is outside the selection system, so there is no Delete
+    // and its membership at the head of input_trim.cpp). Trim's one pointer
+    // route is the SWEEP that writes it in one stroke; trim is outside the selection system, so there is no Delete
     // arm.
     if (is_trim_reset_key(key, mods)) {
         handle_trim_maximize();
@@ -1654,8 +1650,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // listening session running). Merging the regimes would give a refused press a
     // stop it does not have.
     // Trim is not part of the selection system, so the nudge never acts on a
-    // bound (trim's own gestures live on the trim bar — the endcap and bridge
-    // drags; roster at route_trim_bar_press's header, input_trim.cpp).
+    // bound (trim's one gesture is the sweep; the membership at
+    // input_trim.cpp's head).
     // ROUTING — TWO ROUTES AND ONE REFUSAL (architect 2026-07-29; the P column
     // in both audio views, architect 2026-08-30 and 2026-10-12): the warp
     // column's POSITION nudge runs in source view alone (the home-view
@@ -1779,11 +1775,10 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
 // the car's undo / redo road asks the same question rather than a second copy
 // of it; its ruling and its ranking stay stated at its site in on_key.
 bool GuiInputHandler::keyboard_owned_by_pointer_gesture() const {
-    return app.drag.active || app.value_drag.active || app.trim_drag.active ||
+    return app.drag.active || app.value_drag.active ||
            app.region_drag.active ||
            app.scroll_drag.active ||
-           app.pending_marker_press.active || app.pending_click.active() ||
-           app.pending_trim_drag.active;
+           app.pending_marker_press.active;
 }
 
 // THE AUTHORING LOCK'S KEYBOARD VERDICT AND ITS CARD (the ruling, the
@@ -2332,8 +2327,8 @@ void GuiInputHandler::run_overview_command() {
     //
     // THE TWO RECORDS are this function's alone: it is the stamp's one writer
     // and the whole-song state's one setter (both declarations, app_state.h).
-    // The trim bar's DOUBLE TAP and Shift+0 DIVERGE from this
-    // (run_span_framing_command): they frame the trim / whole-song SPAN.
+    // Shift+0 DIVERGES from this (run_span_framing_command): it frames the
+    // trim / whole-song SPAN.
     // Neither arm puts out a lamp (a zoom puts out none, architect
     // 2026-11-25; darken_sweep_lamps).
     const OverviewCommandTarget target = overview_command_target(app, audio);
@@ -2476,7 +2471,7 @@ std::optional<SpanFramingLanding> span_framing_landing(const AppState& app,
     return SpanFramingLanding{target_level, target_start};
 }
 
-// THE SPAN SHIFT+0 AND THE TRIM BAR'S DOUBLE TAP FRAME — the target of
+// THE SPAN SHIFT+0 AND A PRESET'S APPLY FRAME — the target of
 // run_span_framing_command as a pure question (2026-10-25, lifted beside the
 // landing above for the same reader). TWO READERS: run_span_framing_command
 // and span_framing_would_act below. No span (nullopt) where the command has
@@ -2511,8 +2506,8 @@ std::optional<TrimFramingSpan> trim_framing_span(const AppState& app,
         // owns the range in source frames. Express both bounds in the ACTIVE
         // domain: source view
         // uses the source frames directly; target view maps each through
-        // displayed_or_live_target_map — the same basis the flags and endcaps
-        // paint at — which is identity on the empty source-view map, so
+        // displayed_or_live_target_map — the same basis the flags and the
+        // trim's scrim paint at — which is identity on the empty source-view map, so
         // one call covers both views.
         const std::pair<long long, long long> trim_src =
             compute_trim_samples(app, audio.total_frames());
@@ -2610,11 +2605,9 @@ bool span_framing_would_act(const AppState& app, const GuiAudio& audio) {
 }
 
 void GuiInputHandler::run_span_framing_command() {
-    // THREE CALLERS: Shift+0 (Zoom to Fit's long press), the trim bar's
-    // double tap (architect 2026-11-21, the bar's one framing gesture, no
-    // hold there meaning anything;
-    // TrimBarPressSeed; the live view's and the `h` view's arms,
-    // input_pointer.cpp) and a trim preset's apply. They ZOOM TO A SPAN,
+    // TWO CALLERS: Shift+0 (Zoom to Fit's long press) and a trim preset's
+    // apply (no gesture on the canvas frames the trim, architect
+    // 2026-12-03). They ZOOM TO A SPAN,
     // their own route beside bare `0`'s whole-piece toggle
     // (run_overview_command) and `c`'s marker-jump working zoom. It only
     // ever FRAMES a span,
@@ -2864,9 +2857,11 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     // which column is addressed, so a 2+ selection survives it BY IDENTITY,
     // never collapsed to its focus: the group's cue is its members' stems
     // plus the playhead, and the selection-gated land below re-expresses the
-    // focus EXACTLY, which is what seats the playhead on it. The trim bar
+    // focus EXACTLY, which is what seats the playhead on it. The trim's scrim
     // paints from the trim's source-frame bounds every frame, crossing them
-    // into whichever domain is live, so the flip owes it nothing.
+    // into the target domain, and stands in target view alone
+    // (paint_trim_scrim); the whole-window damage below brings or takes it
+    // with the view's picture, so the flip owes it nothing more.
     // EVERY CALLER OF THIS CHOKEPOINT GETS IT: the absolute Source / Target
     // selectors on bare 1 / 2 (and the chrome's Source / Target pair,
     // which dispatches them), bare `i`'s own crossing into target, and the

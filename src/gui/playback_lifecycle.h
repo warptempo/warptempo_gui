@@ -288,9 +288,8 @@ struct GuiPlaybackLifecycle {
     //     playhead back and so stops as Home / End do, only when that playhead
     //     differs from the resting one; at a ceiling nothing stamped `0` is a
     //     silent no-op and stops nothing.
-    //   * TRIM MUTATIONS STOP, IN BOTH VIEWS: the sweep and Reset Trim, matching every
-    //     POINTER trim route (the endcap/bridge drags and the bound-set clicks each
-    //     stop at their own commit point). BOTH views: a TARGET audition is
+    //   * TRIM MUTATIONS STOP, IN BOTH VIEWS: the sweep (at its first accepted
+    //     write) and Reset Trim. BOTH views: a TARGET audition is
     //     playing out the very window the mutation replaces; a SOURCE one runs
     //     to the song's end and never ran against the bounds being moved, and
     //     stops on the rule's own both-views symmetry (no trim write moves the

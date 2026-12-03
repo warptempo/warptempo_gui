@@ -10,8 +10,8 @@
 
 // THE PROGRAM'S PAINTERS (architect 2026-10-09, "chrome means chrome, the
 // program is Cool Edit"; program_spec.h's head): the cue's chip and the
-// coverage stamp (the well's regions — the trim bar, the ruler, the marker
-// lane — are painted by render_trim_flags, paint_ruler_row and the flag
+// coverage stamp (the well's regions — the trim lane, the ruler, the marker
+// lane — are painted by paint_trim, paint_ruler_row and the flag
 // pass). The lengths are program_spec.h's and render.h's (each a rounded
 // part); the colors the theme's color roles (the row of
 // canvas_tones_from_scheme, gui_theme.h) — the flat look's tones
@@ -112,9 +112,7 @@ void paint_ce_cue_chip(cairo_t* cr, double x, double yb, StampTone fill);
 // render.h's THE DIRECT ROAD.
 // THE SHAPES: a rect with real edges — the selection stem's head segment
 // (GuiPaintHandler::paint_marker_stem_heads) and the ruler's ticks
-// (paint_ruler_row);
-// THE RECT REGIONS, the trim bar's three lines stamped as one shape
-// (render_trim_flags; architect 2026-12-01); the
+// (paint_ruler_row); the
 // down-pointing 45° triangle; and THE CHIP, one of them (THE CUE'S CHIP
 // above: the lane's cues, paint_cues, and the ruler's head).
 
@@ -139,30 +137,6 @@ public:
     // several colors' as-painted mix, StampTone): nothing where x1 <= x0 or
     // y1 <= y0.
     void rect(double x0, double y0, double x1, double y1, StampTone tone);
-    // THE RECT REGIONS (architect 2026-12-01: the trim bar's three lines,
-    // THE TRIM BAR IS THREE LINES, render.h): ONE SHAPE MADE OF `n` (at most
-    // kMaxRegions) DISJOINT RECTS, each [x0, x1] x [y0, y1] with real edges
-    // in its own tone (a plain color or a mix as painted, StampTone),
-    // STAMPED ONCE: a pixel one region alone reaches takes rect()'s own stamp
-    // in that region's tone, byte for byte; a pixel two or more reach takes
-    // each region's tone weighed by THE REGION'S EXACT AREA in the pixel
-    // (coverage_of_rect: the regions are disjoint, so their areas add to the
-    // shape's), laid and rounded once (blend_word_bands, coverage_stamp.h),
-    // so no pixel is laid twice and no seam shows where two regions meet at a
-    // fractional place. An empty region (x1 <= x0 or y1 <= y0) is no part of
-    // the shape. THE CALLER'S CONTRACT: the regions do not overlap. THE CAIRO
-    // ROAD, where the target is refused, fills each region once as a rect at
-    // cairo's own coverage: a pixel two regions share is laid by two fills
-    // there, source-over, a seam the direct road has not.
-    struct Region {
-        double    x0 = 0.0;
-        double    y0 = 0.0;
-        double    x1 = 0.0;
-        double    y1 = 0.0;
-        StampTone tone{};
-    };
-    static constexpr int kMaxRegions = 3;
-    void rect_regions(const Region* regions, int n);
     // THE DOWN-POINTING 45° TRIANGLE of apex (ax, ay) and height `h` in the
     // context's user space (coverage_of_triangle's shape, coverage_stamp.h),
     // in `tone` (a plain color, or a hovered chip's mix as painted):

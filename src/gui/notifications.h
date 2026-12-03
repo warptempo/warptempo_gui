@@ -388,8 +388,8 @@
 //     propagate walk that changed the store, its landing selecting what
 //     changed (a clean paste that changed nothing cards, above); a
 //     landed checkpoint or pull; and the crossed-trim reset
-//     (auto_clear_crossed_trim — the endcaps snapping to the song's edges is
-//     the cue, and a full window changes no output).
+//     (auto_clear_crossed_trim — the scrim leaving in target view is the
+//     cue, and a full window changes no output).
 //   * A CHORD THIS PRODUCT BINDS NOWHERE IN THE STANDING MODE, wherever it is
 //     pressed and whatever swallowed it (architect 2026-08-30, THE DEDUCTION
 //     RULE: "bound keys either show an effect or a card, so an unbound key is
@@ -683,8 +683,9 @@ inline constexpr const char* kProjectsPathAppliesCard =
 // THE TRIM FALLBACK'S SENTENCE (architect 2026-09-02) — a
 // proper sub-window whose TARGET span rounds below one output sample, which
 // plan_trim refuses and every orchestrator answers by rendering the FULL,
-// untrimmed piece (the window's purpose is at TrimState, app_state.h). The trim bar
-// goes on painting the hairline window the user drew, so the
+// untrimmed piece (the window's purpose is at TrimState, app_state.h). The
+// scrim goes on showing the hairline window the user drew in target view,
+// so the
 // screen says "this span" while the audio is the whole movement — the shape
 // the strictness ruling's "what shows would mislead" test cards. A MINIMUM
 // TRIM SIZE IS REJECTED (2026-08-19, write_trim_from_sweep's record: a floor

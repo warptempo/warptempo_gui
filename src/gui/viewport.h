@@ -212,7 +212,7 @@ struct Viewport {
     //    contracted once at the head of warpmarkers_ops.cpp.
     //    Each kicks so
     //    displayed == live at the command boundary, leaving no
-    //    divergence window for the displayed-basis gestures (phase / trim drags)
+    //    divergence window for the displayed-basis gestures (the phase drags)
     //    to ride out. Warp PLACEMENT edits are what still never call this — the
     //    drop, the marker drag and the position nudge — because THEY are what
     //    the home-view binding gates (architect 2026-07-22: W+target authors
@@ -551,11 +551,10 @@ struct Viewport {
     // THE VIEWPORT'S LANES (ON SCREEN IS AS PAINTED): the rect runs, at the
     // surface's whole width, from its first row through the waveform's
     // bottom — the surface whole — and holds every lane that DRAWS the
-    // viewport, the zoom or the cursor: the trim lane (paint_trim: the trim
-    // window is the span), the ruler (its ticks and digits, the cursor's
-    // head), the marker lane (the cues and their labels), the lane's foot
-    // line, and the canvas (the plate, the stems, the playheads, the
-    // overlays).
+    // viewport, the zoom or the cursor: the trim lane (paint_trim, empty), the
+    // ruler (its ticks and digits, the cursor's head), the marker lane (the
+    // cues and their labels), the lane's foot line, and the canvas (the
+    // plate, the trim's scrim, the stems, the playheads, the overlays).
     void invalidate_waveform_area();
     // THE PAINT-CLOCK KEEPERS' DAMAGE: ONE CELL OF THE WAVEFORM AREA, its
     // first, which changes no pixel and invites a frame (a frame is
@@ -637,7 +636,7 @@ struct Viewport {
     // the place's column, cut to the waveform's columns, over the ruler's
     // last cue_chip_h_px rows — 18 x 8 device px on the tablet) — united
     // where they touch, an empty side declaring nothing. THE RULER'S ROWS
-    // ALONE, nothing of the canvas, the marker lane or the trim bar: the
+    // ALONE, nothing of the canvas, the marker lane or the trim lane: the
     // ruler's painter redraws under that clip alone (paint_ruler_row). A
     // SIBLING of invalidate_hover_line, not an extension of it: the line's
     // rect is the scanner's (scanner_invalidate_rect, the canvas's rows, its
@@ -674,11 +673,11 @@ struct Viewport {
     // paints; the Material chrome around the surface is the system's to
     // draw and owes this damage nothing.)
 
-    // Damage ONE arbitrary rect, for a change that is neither a whole lane
-    // nor the waveform area: the trim lane's rows alone (top_trim_row_area,
-    // a trim drag's and a trim sweep's writes, input_pointer.cpp and
-    // input_trim.cpp) and the sweep highlight's moved span (the hull of its
-    // real edges, sweep_highlight_change). A zero/negative rect is a no-op.
+    // Damage ONE arbitrary rect, for a change that is not the viewport's
+    // lanes whole: the waveform's area alone (a TRIM sweep's write, its scrim
+    // and its highlight, apply_region_drag_motion) and the sweep highlight's
+    // standing span at the lift (sweep_highlight_rect), among others. A
+    // zero/negative rect is a no-op.
     void invalidate_rect(const GuiRect& r);
     // NO MARKER HOVER STATE IS THE VIEWPORT'S: a marker's value is written on
     // its flag, and nothing else shows it.

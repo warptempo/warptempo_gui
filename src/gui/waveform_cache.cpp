@@ -656,14 +656,11 @@ void GuiPaintHandler::on_waveform_render_done(bool ok) {
     // dispatched (or
     // parked in the supersede slot) BEFORE the aimed press would still publish
     // its map HERE — the displayed basis would jump under a stationary pointer.
-    // For an ACTIVE drag every motion event re-reads it (apply_drag_motion and
-    // the trim drags' own column conversions — a trim bridge drag is the
-    // plainest case: nothing moves under the hand, and the span slides); for
+    // For an ACTIVE drag every motion event re-reads it (apply_drag_motion:
+    // nothing moves under the hand, and the marker slides); for
     // a PENDING press (2026-08-22, the freeze's press-time start) the step that
-    // converts the stored press_x — the crossing, or the bound-set click's
-    // lift — would interpret a press aimed in the OLD painted epoch through
-    // the NEWLY published one, and the first motion's delta (or the set
-    // column) would be wrong by the two epochs' difference — dropping here is
+    // converts the stored press_x — the crossing — would interpret a press aimed in the OLD painted epoch through
+    // the NEWLY published one, and the first motion's delta would be wrong by the two epochs' difference — dropping here is
     // what makes the press-time aim survive to that step. So drop the
     // completed job WHOLESALE: no slot swap, no fp_*
     // publish, no item-cache stage, and CLEAR (never dispatch) the supersede
@@ -815,8 +812,9 @@ void GuiPaintHandler::on_waveform_render_done(bool ok) {
     // the rebuild STAGES the displayed hit map (app.staged_displayed_*), and
     // on_redraw still PROMOTES it at the committing frame; the on_tick rebuild
     // remains the idempotent fingerprint-guarded backstop. This also removes the
-    // one-frame item lag every worker publish had. (The live trim pass needs no
-    // rebuild — it reads the promoted item basis per frame.)
+    // one-frame item lag every worker publish had. (The trim's scrim needs no
+    // rebuild — it reads the promoted item basis per frame,
+    // paint_trim_scrim.)
     maybe_rebuild_flag_cache();
 
     // Invalidate the waveform area so the next paint draws the new
@@ -956,12 +954,11 @@ bool GuiPaintHandler::live_plate_published() const {
 //      takes the synchronous kick — kick_waveform_sync at
 //      Viewport::follow_scroll_if_needed, 2026-09-02 — so the playhead line
 //      never paints against a plate that is still a page behind.) The marker
-//      and trim drags freeze this worker's dispatch for the gesture's whole
+//      drag freezes this worker's dispatch for the gesture's whole
 //      duration (the full-enqueue gate at maybe_enqueue_waveform_render, with
 //      on_waveform_render_done dropping the at-most-one job already in flight
 //      at the grab — see those two functions' own comments for the mechanics).
-//      The trim drag runs in either view and never touches the map, so
-//      freezing it costs no re-warp. The marker (reposition) drag runs only
+//      The marker (reposition) drag runs only
 //      in its column's home view (W+source / P+target), likewise
 //      map-independent there — and off that home there is no marker pointer
 //      gesture at all (2026-07-29, marker_drag.h). No pointer gesture
@@ -982,7 +979,7 @@ bool GuiPaintHandler::live_plate_published() const {
 // no key arrives under any pointer gesture and its pending presses (the
 // touch window has one owner; a press arms one gesture), a resize force-ends before it
 // catches up, the tick's live-total repair finds no total change under a
-// marker or trim drag (neither writes the live map) and stands down for the
+// marker drag (it writes no live map) and stands down for the
 // value drag, the value drag clears itself before its commit's kick, the
 // marker drag clears itself before its commit's land, a touch pinch begins
 // only from the pan zone's window (nothing delivered) or a single-finger nav
@@ -1199,9 +1196,10 @@ uint64_t hash_selection(const std::set<int>& s,
 // coupling for the displayed-viewport half of the fingerprint, live-app-state
 // reads for the marker-driven half. The cache holds
 // EVERY flag shape (marker + phase reset): an open editor is the Material
-// chrome's, and the lane stands as at rest under it. Trim is painted by
-// the live paint_trim pass, so no trim field is in the fingerprint (a trim
-// edit repaints through its own mutation damage, no cache rebuild).
+// chrome's, and the lane stands as at rest under it. The trim is painted by
+// the canvas list's scrim (paint_trim_scrim), so no trim field is in the
+// fingerprint (a trim edit repaints through its own mutation damage, no
+// cache rebuild).
 
 // ONE DIFF FLAG'S LABEL, both columns, both sides. The contract and the four
 // shapes it produces are at the declaration (paint_handler.h): the disable
@@ -1348,8 +1346,8 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     //   pending, so asking for the rect IS asking for the frame.
     //   THE ITEM REGION IN THAT FRAME. The promoting frame is some later frame
     //   carrying its own damage, which may be narrow (a scanner advance), and a
-    //   narrow frame that promoted would leave the item-basis surface — the
-    //   trim bar's bar and endcaps — painted at the old
+    //   narrow frame that promoted would leave the item-basis pictures — the
+    //   trim's scrim and the sweep highlight — painted at the old
     //   epoch with no rect left to repair them. So the promote gate READS this
     //   bit too and defers while it stands, and the clear below is what makes
     //   the frame this honor schedules the FIRST promote-eligible one. The rect
@@ -1498,9 +1496,9 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
 
     // The width the flag column mapping recovers the painters' q at, from the
     // displayed span (recovered_painter_spp, warp_frame_map_view.h) — the same
-    // width the live trim pass and the hit tests use (this pass stages it
-    // for them at the tail), so flags stay column-aligned with the trim/stem
-    // verticals below them. The surface is the canvas surface's width, the
+    // width the trim's scrim and the hit tests use (this pass stages it
+    // for them at the tail), so flags stay column-aligned with the scrim's
+    // edges and the stems below them. The surface is the canvas surface's width, the
     // waveform's columns its whole width (2026-11-19: edge
     // to edge).
     //
@@ -1632,10 +1630,10 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
         drag_overlay = &drag_overlay_storage;
     }
 
-    // (No trim pass here: trim is painted LIVE, every pixel of it, inside its
-    // own lane (GuiPaintHandler::paint_trim over top_trim_row_area), and this
-    // cache holds the marker and phase-reset FLAG shapes. Two owners over two
-    // disjoint lanes — nothing to arbitrate between them.)
+    // (No trim pass here: the trim is painted LIVE, the scrim over the
+    // waveform in the canvas list (GuiPaintHandler::paint_trim_scrim), and
+    // this cache holds the marker and phase-reset FLAG shapes — nothing to
+    // arbitrate between them.)
 
     // The warp red-flag set: the marker indices whose render normalizes to
     // the 1.00 fallback — a coincident member of the parser's runs, the same
@@ -1779,7 +1777,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // surface's dims and origin, the scale), so the rebuild fires and
     // re-stages. A trim-only
     // change stages nothing, which is correct: trim never enters
-    // the staged basis values, and the live trim pass reads the promoted basis
+    // the staged basis values, and the trim's scrim reads the promoted basis
     // per frame. Ruling at the selector.
     if (is_target)
         app.staged_displayed_target_warp_frame_map = wf_cache.fp_warp_frame_map;
@@ -1790,7 +1788,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // against. THAT WIDTH IS THE PLATE'S (wave_w == fp_area_w, 2026-08-01 —
     // the derivation is at wave_w above), so the item basis, the plate basis
     // and the flag pass are one {span, width} pair. Staging what the flags
-    // were mapped against is what keeps trim paint, trim hits and flag hits on
+    // were mapped against is what keeps the trim's scrim and the flag hits on
     // the flags' own geometry.
     app.staged_displayed_vp_start = wf_cache.fp_vp_start;
     app.staged_displayed_vp_end   = wf_cache.fp_vp_end;

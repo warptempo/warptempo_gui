@@ -1020,15 +1020,14 @@ inline bool is_trim_reset_key(GuiKey key, GuiInputState mods) {
 }
 
 // True for the chord that FRAMES THE TRIM (GuiInputHandler::
-// run_span_framing_command, the trim bar's double tap exactly — a proper
+// run_span_framing_command, a trim preset's apply's framing exactly — a proper
 // trim sub-window with at most the edge margin each side, else the whole song):
 // SHIFT+0 exactly — shift, no ctrl, no alt (architect 2026-10-24). Bare `0`
 // is Zoom to Fit's toggle and untouched;
 // `0` is the whole song to the camera, shifted the trim's span to the camera.
 // A CAMERA ACT: it writes no store and no trim, so the read-only allowlist
 // (read_only_key_blocked) and the `h` view's (history_mode_key_blocked)
-// both ADMIT it, as both states admit the trim bar's double tap (its glass
-// twin, TrimBarPressSeed / DoubleClickSurface), and the
+// both ADMIT it, and the
 // iteration lock
 // inherits the read-only admission. One-shot. THREE READERS: on_key's
 // dispatch arm (input_handler.cpp) and the two allowlists; the Zoom to Fit

@@ -49,7 +49,7 @@ void GuiPaintHandler::paint_flag_annotations(cairo_t* cr,
                                              const GuiRect& top_strip) {
     // Flag annotations in the top strip. The marker/phase-reset flag BOXES live
     // on flag_cache.surface (rebuilt from on_tick via maybe_rebuild_flag_cache);
-    // this pass is a pure blit. (The trim bar is the live paint_trim pass's,
+    // this pass is a pure blit. (The trim lane is the live paint_trim pass's,
     // outside this cache.) The boxes CARRY THEIR TEXT; an open editor is the
     // chrome's (render.h's EDITING), so the lane stands as at rest under it.
     // Like the other
@@ -95,7 +95,7 @@ void GuiPaintHandler::paint_flag_annotations(cairo_t* cr,
 
 // THE ONE AS-PAINTED COVERAGE TEST (architect 2026-09-24), read by every
 // publisher of an as-painted record (the playhead head's hit, the hover
-// line's triangle, the trim bar's stash): a record may be refreshed only on a
+// line's triangle): a record may be refreshed only on a
 // frame whose clip repaints every pixel it describes, and THOSE PIXELS ARE
 // THE RECT'S DRAWABLE PART, the rect intersected with the surface — never
 // the logical rect whole: cairo bounds every clip by the surface, so a rect
@@ -331,8 +331,8 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // THE HEAD'S HIT IS PUBLISHED AS PAINTED (AppState::playhead_head_hit;
     // architect 2026-10-09, the head drag): `head` the rect this run
     // paints the head in (the head block below), empty where none paints.
-    // A run republishes only what its damage clip redrew — the trim stash's
-    // rule (paint_trim), for its reason: on_redraw runs once per damage
+    // A run republishes only what its damage clip redrew (the as-painted
+    // coverage test, clip_covers_drawable), for its reason: on_redraw runs once per damage
     // rect, and a run under a rect that missed the head would stamp the
     // stash with a head it never drew. A head this run paints is published
     // when the clip covers it; a head that paints nowhere is published (cold,
@@ -565,7 +565,7 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
         // product exact in double at any ruler magnitude), so this is a
         // representation change, not a rounding: llrint reads the integer
         // back and can never meet a tie. (nearbyint is the rule where a
-        // fraction is actually rounded; the trim bar's displayed_trim_ms
+        // fraction is actually rounded; the trim chain's displayed_trim_ms
         // cast makes the same integral-valued claim.)
         const int64_t label_ms = static_cast<int64_t>(std::llrint(step_ms));
         if (label_ms < 0) return;
@@ -700,7 +700,7 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // just ballpark"): no clipping, no avoidance, as a chip paints over a
     // label. NO SNAP, NO AVOIDANCE: it may stand on a marker's column, the
     // cue's chip being in the marker lane below (render.h's playhead
-    // paragraph). It draws NOTHING across the trim bar, the marker lane and
+    // paragraph). It draws NOTHING across the trim lane, the marker lane and
     // the lines between the lanes; its canvas line is paint_playheads'.
     //
     // The whole head is the RESTING CURSOR'S: the history view, the render
@@ -818,9 +818,10 @@ void GuiPaintHandler::paint_waveform_plate(GuiCanvasSink& sink,
     // DRAW-ONLY HERE: this call records the
     // plate as the renderer produced it, drawn once over the plain
     // `waveform_canvas` ground render_canvas laid — the plate's transparent
-    // gaps show that ground, the canvas having that one painter. No pass
-    // recolors the waveform at rest (no out-of-trim dim: the trim bar is
-    // the window's picture, 2026-07-26); WHILE A SWEEP'S
+    // gaps show that ground, the canvas having that one painter. AT REST ONE
+    // PASS LAYS ITSELF OVER THE PLATE, IN TARGET VIEW: the trim's scrim, the
+    // waveform outside the trim (paint_trim_scrim, architect 2026-12-03),
+    // the next record, under every line; WHILE A SWEEP'S
     // POINTER IS DOWN the sweep highlight lays its state layer over its span,
     // the plate and every line after it (paint_sweep_highlight, the list's
     // last record, architect 2026-11-12).
@@ -1259,8 +1260,7 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
 //     the line's one edge rule), so a reset off the area's left edge by
 //     half a U or more paints no left side; THE RIGHT SIDE
 //     [XR − t, XR], flush inside the band, so a band cut at the area's
-//     right edge draws it there, flush, as the trim bar's clipped span
-//     reads. BOTH ON THE ROWS BETWEEN THE RUNS — the canvas's rows less its
+//     right edge draws it there, flush. BOTH ON THE ROWS BETWEEN THE RUNS — the canvas's rows less its
 //     first and last t — so no cell of a corner is blended twice.
 //   THE TOP RUN on the canvas's first t rows and THE BOTTOM RUN on its
 //     last t, from the left side's outer edge XL − t / 2 (cut to the area's
@@ -1412,171 +1412,25 @@ void GuiPaintHandler::phase_reset_ring_damage(
 
 // -- GuiPaintHandler::paint_trim -----------------------------------------
 
-// The LIVE trim pass: every trim pixel — the lane's ground, the well's
-// frame's share of it, the trough and the three lines (render_trim_flags)
-// — paints here per frame, entirely inside its lane,
-// which no later pass paints on; its slot is in the paint-order block in
-// on_redraw (the one authoritative sequence).
-//
-// BASIS: the FREE item-geometry owners — item_viewport_basis(app, audio)
-// and displayed_or_live_target_map(app, audio) — feeding the shared geometry
-// owners displayed_trim_ms / trim_bound_column / trim_bridge_gap /
-// trim_endcap_rect inside the renderer — the chain's ONE run: the trim hits
-// (hit_test_trim_endcap / point_in_trim_bridge_span, both reached through
-// route_trim_bar_press) read what this pass PUBLISHES
-// (AppState::trim_bar_hit, below) rather than deriving it a second time, so
-// paint == hit by publication (architect 2026-09-24) — IN EVERY STATE, the
-// `h` history view's included (architect 2026-08-18: "trim should not
-// change going into history").
-// Deliberately NOT the member
-// GuiPaintHandler::plate_viewport_basis(): that is the PLATE-fingerprint
-// basis for plate-registered overlays, a different owner with a different
-// lifecycle though one {span, width} pair at every rebuild (the split is
-// stated at item_viewport_basis, app_state.h) — trim rides the ITEM basis the
-// flag pixels ride, the pair they were laid out on and promoted with, which
-// is the basis its published hit rects therefore carry. The
-// renderer's column math therefore divides the
-// basis span by basis.area_w (the width the committed items were mapped
-// against), which is why the waveform rect handed to them carries that width.
-//
-// COLD STATES (nothing promoted yet — first paint after a load or
-// load-in-place, the view
-// toggle): the free accessors fall back to the LIVE viewport/map, so trim
-// paints on the pre-first-publish frame too.
-//
-// COORDINATES: both renderers take SCREEN-space rects (the top strip's and
-// the waveform's, each at its real screen x/y).
-void GuiPaintHandler::paint_trim(cairo_t* cr, const GuiRect& area,
-                                 const GuiRect& top_strip, bool content) {
-    // No trim gate: the window is ALWAYS set (2026-07-30), so the bar always
-    // paints on a frame with a piece — at the full window the three lines
-    // span the whole lane between the song's edges, at rest and in every
-    // state (THE TRIM BAR IS THREE LINES, render.h); a state changes their
-    // tones alone (trim_bar_tones' table, render.h).
-    //
-    // THE LANE'S GROUND ON EVERY FRAME CLASS (architect 2026-11-21:
-    // "on loading a project, the trim/ruler/marker lane don't use their own
-    // bg but a different color. all of them should be empty but have their
-    // actual bg color"): on_redraw calls this pass on a frame with no audio
-    // too (no source, or a load running: its `plate_branch` false), with
-    // `content` false — the GROUND STEP below alone, then the cold publish
-    // of the early returns: no lines, nothing to grab. The ground is
-    // this one step on both frame classes, so the frame at the load's end
-    // changes only the content.
-    //
-    // THIS PASS PUBLISHES THE TRIM BAR'S HIT GEOMETRY (AppState::trim_bar_hit,
-    // architect 2026-09-24 — strictly as-painted): hit_test_trim_endcap and
-    // point_in_trim_bridge_span read what was drawn here rather than re-running
-    // this owner chain on the live trim, so after any trim write a press
-    // before the repaint grabs the caps still on screen. It republishes ONLY
-    // WHEN THE DAMAGE CLIP COVERS THE WHOLE LANE, the as-painted coverage
-    // test's gate (clip_covers_drawable) and for its reason: on_redraw runs once per damage rect and this pass
-    // runs whole under each, so a narrow rect (the playhead's) would otherwise
-    // stamp the stash with bounds whose pixels it never redrew. Every trim
-    // write damages at least this lane whole — the sweep's and the bar
-    // drags' per-motion writes the lane itself (top_trim_row_area;
-    // architect 2026-11-16, the beats), commit_trim_mutation, the maximizer
-    // and the tab, load and load-in-place roads the viewport's lanes, the
-    // surface's first row through the waveform's bottom at its width —
-    // so the frame that
-    // shows a moved bound is always a publishing one. The early returns below
-    // publish COLD when they may publish at all: a lane with no bar has
-    // nothing to grab — the no-audio frame's `content` false among them.
+// THE TRIM LANE, EMPTY (architect 2026-12-03: "Perhaps just the scrim itself
+// would be enough. Yes, that seems to be the material way"; the trim shows
+// as the scrim over the waveform, paint_trim_scrim, and nothing of it stands
+// in the lane): the lane's own ground (the palette's `face`, the body tone
+// `body_face`) across the surface's whole width and the well's line under
+// it on the lane's last row (paint_well_frame_rows; edge to edge,
+// 2026-11-19), entirely inside its lane, which no later pass paints on; its
+// slot is in the paint-order block in on_redraw (the one authoritative
+// sequence). THE SAME ON EVERY FRAME CLASS (architect 2026-11-21: "on
+// loading a project, the trim/ruler/marker lane don't use their own bg but a
+// different color. all of them should be empty but have their actual bg
+// color"): on_redraw calls it on a frame with no audio too, so the frame at
+// the load's end changes nothing here. A press or a hover on these rows
+// answers nothing (plain_lane_press_at's None).
+void GuiPaintHandler::paint_trim(cairo_t* cr) {
     const GuiRect trim_row = top_trim_row_area(app);
-    // The ITEM basis (free owner; the member plate_viewport_basis is the other
-    // epoch — see the header comment above), read ahead of the ground and
-    // the gate below because the trough and the covering test measure the
-    // lane at its painted width. ONLY ON A FRAME WITH A PIECE: with no audio
-    // there is no working column to derive a viewport from
-    // (samples_per_pixel_at asserts one), and the lane's width is then the
-    // live waveform area's — the basis's own answer while nothing is
-    // displayed (item_viewport_basis's cold arm), which every frame with no
-    // audio is (a fresh project set's, main.cpp's open hold).
-    const ItemViewportBasis basis =
-        content ? item_viewport_basis(app, audio) : ItemViewportBasis{};
-    const int lane_w = content ? basis.area_w : area.w;
-    // THE GROUND STEP: THE TRIM LANE'S OWN GROUND (the palette's `face`, the
-    // body tone `body_face`), across the surface's whole width; THE
-    // TROUGH on the waveform area's columns at the lane's painted width
-    // (trim_trough_rect, render.h: the lane's first rows, a FLAT
-    // `trim_bar_face`; architect 2026-11-17); and over them THE WELL'S
-    // LINES' share of the lane — its line under the trough on the lane's
-    // last row (paint_well_frame_rows; architect 2026-11-17; edge to edge,
-    // 2026-11-19). The three lines are render_trim_flags'.
-    // The ground paints before the early returns below, so it stands
-    // whatever the bar does, on every frame class.
-    if (trim_row.w > 0 && trim_row.h > 0) {
-        paint_cell_rect(cr, trim_row, palette().face);
-        paint_cell_rect(cr, trim_trough_rect(trim_row, area.x, lane_w),
-                        palette().trim_bar_face);
-        paint_well_frame_rows(cr, app, trim_row.y, trim_row.y + trim_row.h);
-    }
-    TrimBarHit* const out_hit =
-        clip_covers_drawable(cr, app,
-                             GuiRect{area.x, trim_row.y,
-                                     std::max(lane_w, 0), trim_row.h})
-            ? &app.trim_bar_hit : nullptr;
-    if (!content || area.w <= 0 || area.h <= 0 || top_strip.w <= 0 ||
-        top_strip.h <= 0 || basis.area_w <= 0 || basis.spp <= 0.0) {
-        if (out_hit) *out_hit = TrimBarHit{};
-        return;
-    }
-
-    // The item pixels' map: empty (identity) in source view, the committed
-    // displayed map (live fallback cold) in target view.
-    const std::vector<WarpFrameMapSegment>& dmap =
-        displayed_or_live_target_map(app, audio);
-    const std::vector<WarpFrameMapSegment>* map_arg =
-        dmap.empty() ? nullptr : &dmap;
-
-    // THE SOURCE-FRAME PAIR THE BAR DISPLAYS: THE AUTHORED TRIM WINDOW, IN
-    // EVERY STATE (architect 2026-08-18 — "trim should not change going into
-    // history — it no longer should range from first to last diff, but stay
-    // whatever it was in non-history views"): the window the user was in is
-    // the window the `h` view shows, and the bar's double tap frames that
-    // window in there exactly as it does outside. (Trim never MUTATES in the
-    // view: the mode consumes every press that could.)
-    const int64_t bar_begin_frame = app.trim.begin_frame;
-    const int64_t bar_end_frame   = app.trim.end_frame;
-
-    // Per-bound displayed-domain positions through the shared mapping owner
-    // (displayed_trim_ms returns an integral-valued double; the int64 round
-    // trip through TrimRange is exact, so trim_bound_column sees the value the
-    // mapping produced). Both bounds are always meaningful.
-    TrimRange trim{
-        static_cast<int64_t>(displayed_trim_ms(bar_begin_frame, map_arg)),
-        static_cast<int64_t>(displayed_trim_ms(bar_end_frame, map_arg))};
-
-    // Waveform rect for the renderers: real screen origin/height, width =
-    // basis.area_w (the committed item width — the column-mapping denominator
-    // and the [0, wave_w) painter clip, keeping paint == hit through the
-    // accepted resize window; equal to waveform_area(app).w at rest).
-    const GuiRect wave_rect{area.x, area.y, basis.area_w, area.h};
-
-    // ONE HALF ONLY: the strip's bar + endcaps (with the effective-width clip
-    // that
-    // slides them off the lane's edges inside render_trim_flags).
-    //
-    // The trim lane's rows are THREADED IN as top_trim_row_area(app)
-    // rather than re-derived inside the painter, and the painter publishes the
-    // rows it painted in as the stash's `lane` — the y-gate both trim hits
-    // read — so the painted rows and the clickable rows are one value.
-    // NO WAVEFORM STEMS (architect 2026-08-01): the trim bar is the trim
-    // window's WHOLE RESTING display — the sweep's transient canvas
-    // highlight the one exception (paint_sweep_highlight, 2026-11-12).
-    // THE BAR'S STATE (architect 2026-11-19 / 2026-11-20): the part under
-    // the hovering pen, the part the bar's own press holds and the end a
-    // TRIM sweep that wrote is moving (architect 2026-11-20), read
-    // off their records (trim_bar_look,
-    // app_state.h, every edge's damage there); the tones are the one
-    // table's (trim_bar_tones, render.h).
-    // NO PLAYHEAD IN THE BAR (architect 2026-10-09, "no dots on the
-    // trim bar"; render.h's THE CANVAS COLUMN: THE TRIM BAR, THE RULER, THE
-    // PLAYHEAD).
-    render_trim_flags(cr, top_strip, trim_row, wave_rect,
-                      basis.vp_start_frame, basis.vp_end_frame,
-                      basis.lattice_origin, trim, trim_bar_look(app),
-                      out_hit);
+    if (trim_row.w <= 0 || trim_row.h <= 0) return;
+    paint_cell_rect(cr, trim_row, palette().face);
+    paint_well_frame_rows(cr, app, trim_row.y, trim_row.y + trim_row.h);
 }
 
 // -- GuiPaintHandler::paint_marker_stems ---------------------------------
@@ -1876,8 +1730,8 @@ void GuiPaintHandler::paint_strip_drag_anchor(GuiCanvasSink& sink,
 // SEL's, SHOWN ONLY WHILE THE SWEEP'S POINTER IS DOWN: one tint record
 // (GuiCanvasSink::blended_rect) over the columns sweep_highlight_columns
 // answers (app_state.h — the real span, the formers and the empty states;
-// its damage sites read the same owner's cells, sweep_highlight_rect and
-// sweep_highlight_change).
+// its damage sites read the same owner's cells, sweep_highlight_rect, or
+// the waveform's area whole under a TRIM sweep's write).
 // THE TINT IS MATERIAL'S PRESSED STATE LAYER (2026-11-30): the swept span is
 // the surface under a held pointer, so it takes the content color on
 // surface, the palette's `sweep_highlight` (colorOnSurface), at the press's
@@ -1909,8 +1763,8 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
                                             const GuiRect& area) {
     if (area.w <= 0 || area.h <= 0) return;
     // THE SPAN'S REAL EDGES (architect 2026-11-14;
-    // sweep_highlight_columns): TRIM's the trim bar's own span edge for
-    // edge, ADD SEL's from the down's real place to the pen's (architect
+    // sweep_highlight_columns): TRIM's the trim's span edge for edge with
+    // the scrim's inner edges, ADD SEL's from the down's real place to the pen's (architect
     // 2026-11-15, the no-grid arc) — one blended rect over the canvas's
     // rows, each cell an edge crosses tinted by its coverage's share of
     // the percent.
@@ -1919,6 +1773,64 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
                       static_cast<double>(area.y + area.h),
                       palette().sweep_highlight,
                       canvas_tones().sweep_highlight_percent);
+}
+
+// -- GuiPaintHandler::paint_trim_scrim -----------------------------------
+
+// THE TRIM IS MATERIAL'S SCRIM ALONE (architect 2026-12-03, on the
+// full-page mocks: "I do like the dim"; "Perhaps just the scrim itself would
+// be enough. Yes, that seems to be the material way. The minimum amount
+// needed, plus some style"): over the waveform's rows, the two spans OUTSIDE
+// the trim — the area's left edge to the trim's begin and the trim's end to
+// the area's right edge — each ONE TINT RECORD (GuiCanvasSink::blended_rect)
+// toward the palette's `trim_scrim` (the theme's scrim role) at the scrim's
+// percent (the row's `trim_scrim_percent`, the library's
+// m3_comp_scrim_container_opacity, 32; gui_theme.h says how both cross), its
+// inner edge at the bound's EXACT PLACE (`lo`, `hi`: trim_scrim_columns,
+// the trim's one chain, real edges, each cell an edge crosses tinted by its
+// coverage's share of the percent — the tint's own rule). A span with no
+// width is no record: at the full window (Reset Trim) the edges stand on the
+// song's walls, which are the area's own edges at the camera's walls, so
+// neither record has width (at the right wall the area's edge can stand up
+// to 1/q px past the end bound's place plus one px, q at least 20 frames a
+// px, kDeepestZoomMinFramesPerPx: a sliver of a twentieth of a px at most,
+// whose 32 % times its coverage moves no byte a glance can see).
+// No trim bar, no flags, no stems: zoomed inside the trim nothing shows it.
+// A BORROWING (THE CANVAS IS OURS AND BORROWS): Material's scrim stands
+// beneath modals ("Use the scrim beneath elements like modals and expanded
+// navigation menus", Elevation, Applying elevation); here it dims audio that
+// stays usable — playable, tappable and swept as everywhere else.
+//
+// THE SCRIM SHOWS IN TARGET VIEW ALONE (architect 2026-12-03: "in source
+// view, it's meaningless ... why would I render from the source when I
+// already have the source? ... the waveform should be fully bright and
+// playable always in source view"): THE ONE GATE, below — the view as the
+// user switched it, the history view following the view it stands over. The
+// trim's store, its writers and its readers for navigation are untouched by
+// it: only the scrim's showing. A switch of view brings or takes the scrim
+// with the view's whole picture at once (the switch damages the canvas
+// whole, switch_active_audio_view_to).
+//
+// ITS PLACE IN THE LIST (build_canvas_list; on_redraw's paint-order block):
+// right after the plate, before every line, so the hover line, the lead-in
+// ring, the playhead's line, the stems, the scanner and the zoom anchor's
+// stem keep their full tone over it; the sweep highlight, the list's last
+// record, lays its layer over it too. THE DAMAGE it owes (canvas_sink.h's
+// contract) is the waveform's area at every change of the trim and of the
+// edges' places (trim_scrim_columns' readers; the writers' sites name it).
+void GuiPaintHandler::paint_trim_scrim(GuiCanvasSink& sink,
+                                       const GuiRect& area, double lo,
+                                       double hi) {
+    if (app.active_audio_view != 'T') return;
+    if (area.w <= 0 || area.h <= 0) return;
+    const double y0 = static_cast<double>(area.y);
+    const double y1 = static_cast<double>(area.y + area.h);
+    const double x0 = static_cast<double>(area.x);
+    const double x1 = static_cast<double>(area.x + area.w);
+    const GuiColor tone = palette().trim_scrim;
+    const int percent = canvas_tones().trim_scrim_percent;
+    sink.blended_rect(x0, y0, std::min(lo, x1), y1, tone, percent);
+    sink.blended_rect(std::max(hi, x0), y0, x1, y1, tone, percent);
 }
 
 // -- GuiPaintHandler::paint_hover_line -----------------------------------
@@ -1982,7 +1894,7 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     const double x = playhead_exact_x(app, wf_cache.fp_vp_start, basis.spp,
                                       basis.lattice_origin);
     // THIS PASS IS THE CURSOR'S CANVAS LINE, nothing else: its HEAD is the
-    // triangle in the ruler (paint_ruler_row); across the trim bar
+    // triangle in the ruler (paint_ruler_row); across the trim lane
     // (architect 2026-10-09) and the marker lane the playhead draws
     // nothing.
     //
@@ -2137,7 +2049,7 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     // Event-synchronized hit geometry, PROMOTE phase (ruling at the selector):
     // done at the TOP of the frame, BEFORE any painting, so the flag cache this
     // frame blits (blit-only below) AND the overlays this
-    // frame paints around it (the live trim pass, the marker stems, the
+    // frame paints around it (the trim's scrim, the marker stems, the
     // playhead) all land on the SAME map — the one the committed items were
     // built against. Promoting at the frame's END instead would let the
     // overlays paint against the OLD map on the very frame that first blits
@@ -2173,7 +2085,7 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     // app_state.h, not restated here). THE ORDERING THIS CLOSES: an item
     // rebuild stages a NEW {map, viewport} pair and queues its damage in one
     // loop iteration; before the scheduled frame paints a pointer press
-    // arrives and arms pending_marker_press / pending_trim_drag; the frame
+    // arrives and arms pending_marker_press; the frame
     // then runs this block and would
     // promote the new pair UNDER THE AIM — the press decided its subject and
     // stored its press_x against the OLD promoted basis, and the drag-gate
@@ -2199,11 +2111,10 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     // THE DEFERRAL'S ONE ACCEPTED SEAM: the staged pair's PIXELS are already
     // published (the plate blit and the flag cache's own surface are the
     // rebuild's, not this block's), so through the deferral window those two
-    // layers show the newer epoch while the basis-derived surface — the live
-    // trim pass — keeps the older one. Every hit test
-    // still answers what is on screen: the flag stash promoted above with its
-    // surface, and the trim bar's stash (AppState::trim_bar_hit) is what the
-    // trim pass painted on the older basis.
+    // layers show the newer epoch while the basis-derived pictures — the
+    // trim's scrim and the sweep highlight — keep the older one. Every hit
+    // test still answers what is on screen: the flag stash promoted above
+    // with its surface.
     // The window is at most the ONE stage that beat the press to the frame
     // callback, it can only open on an UNDRIVEN basis change (a worker publish
     // or a sync rebuild landing in that sub-frame gap), and it closes at the
@@ -2228,13 +2139,12 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     // the stage's original full-rect damage; the motionless lift disarms the
     // pending and damages nothing (its act ran at the press); and, the freeze
     // now being false, the next scanner-narrow frame promotes. The
-    // trim bar would still show the old epoch while
-    // item_viewport_basis and displayed_or_live_target_map answer on the new
-    // one, so a pointer event in a later pass aims at a painted
-    // endcap (its hit reads the trim pass's own stash, so the aim itself
-    // lands) and the drag it arms converts on geometry that is not under it
+    // item-basis pixels repainted by no rect would still show the old epoch
+    // while item_viewport_basis and displayed_or_live_target_map answer on
+    // the new one, so a pointer event in a later pass aims at a painted
+    // subject and the drag it arms converts on geometry that is not under it
     // — the epoch split this
-    // family exists to prevent, seeding the next trim drag with the wrong
+    // family exists to prevent, seeding the next drag with the wrong
     // subject or delta. Deferring instead costs one more frame of the old epoch,
     // whole and self-consistent, and the stage owner's honor (waveform_cache.cpp,
     // at its first unfrozen invocation — whoever calls it, the free-running
@@ -2260,7 +2170,7 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
             std::move(app.staged_displayed_target_warp_frame_map);
         app.staged_displayed_target_warp_frame_map.clear();
         // Promote the displayed VIEWPORT mirror in the SAME block (ONE promote):
-        // the item basis (item_viewport_basis, the live trim pass's) advances
+        // the item basis (item_viewport_basis, the trim's scrim's) advances
         // to the fp_* viewport the just-blitted flag cache was built against,
         // in lockstep with the map above.
         app.displayed_vp_start = app.staged_displayed_vp_start;
@@ -2401,21 +2311,15 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     }
 
     if (plate_branch) {
-        const GuiRect area       = waveform_area(app);
         const GuiRect top_strip  = top_strip_area(app);
         const GuiRect exposed{x, y, w, h};
-        // WHERE THE WAVEFORM'S PIXELS MAY LAND — `area` minus the score
-        // viewer's page, through that rule's one owner
-        // (waveform_paint_area). `area` itself is unchanged and stays what
-        // every pass below MAPS with.
-        const GuiRect wave_paint = waveform_paint_area(app);
 
         // The live viewport / target-warp_frame_map computations live in the
         // cache rebuild paths (waveform via the worker, flags via
         // maybe_rebuild_flag_cache), not in on_redraw, which reads
         // wf_cache.fp_* for displayed-viewport inputs and treats the plate and
-        // flag strips as published-then-overlaid layers. Trim is a live pass
-        // (paint_trim) on the free item-basis owners.
+        // flag strips as published-then-overlaid layers. The trim's scrim is a
+        // canvas record on the free item-basis owners (paint_trim_scrim).
         //
         // THE AUTHORITATIVE PAINT ORDER, bottom of the stack to top. This is
         // the ONE full enumeration in the tree — every other site states its
@@ -2437,16 +2341,17 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      neither a channel's center line nor a line between the
         //      channels (architect 2026-12-03; render.h's NO HORIZONTAL
         //      LINE ON THE WAVEFORM).
-        //   3. waveform plate -> THE WAVEFORM'S HOVER LINE
+        //   3. waveform plate -> THE TRIM'S SCRIM (paint_trim_scrim,
+        //      architect 2026-12-03: target view alone, the waveform outside
+        //      the trim, under every line) -> THE WAVEFORM'S HOVER LINE
         //      (paint_hover_line, architect 2026-11-21: the pen's
         //      would-be playhead in the palette's `hover_line`, UNDER EVERY
         //      OTHER LINE — the ring, the cursor's, the stems, the scanner,
         //      the anchor stem, then the sweep highlight over it;
         //      render.h's render_hover_line) -> phase-reset overlay ring.
-        //   4. LIVE TRIM, one pass, entirely inside the trim lane: the
-        //      trim bar and its span (2026-10-09; no cursor mark in
-        //      the bar) — on a frame with no audio its ground step
-        //      alone, the trim lane's ground, trough and line (this
+        //   4. THE TRIM LANE, one pass, entirely inside the lane: its
+        //      ground and its line, empty on every frame class (paint_trim;
+        //      architect 2026-12-03), the frame with no audio's too (this
         //      branch's `else`, architect 2026-11-21).
         //   5. the CURSOR's CANVAS LINE (paint_playheads, solid, the
         //      palette's static `playhead_line` — the head is the ruler
@@ -2479,15 +2384,18 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      the page reduces to a ZERO-HEIGHT rect. THE LANES ARE NOT
         //      SPARED THAT WAY and deliberately so: they paint their
         //      exposure and the clear then empties them, because their
-        //      painters publish as-painted records (the trim bar's stash,
-        //      the playhead head's hit) that a skipped run would strand.
+        //      painters publish as-painted records (the playhead head's
+        //      hit) that a skipped run would strand.
         // Two structural rulings live in this sequence:
         //   THE RECOLOR MODEL (architect 2026-07-26) — a highlight REPLACES
-        //     colors, it never washes over them — WITH ONE EXCEPTION, THE
+        //     colors, it never washes over them — WITH TWO EXCEPTIONS, THE
         //     SWEEP HIGHLIGHT (architect 2026-11-12: "an alpha overlay"),
         //     Material's pressed state layer, which washes the swept span
         //     over every canvas pass while the sweep's pointer is down
-        //     (step 10); no other pass recolors the waveform. The phase-reset
+        //     (step 10), and THE TRIM'S SCRIM (architect 2026-12-03),
+        //     Material's scrim, which washes the plate outside the trim in
+        //     target view under every line (step 3); no other pass recolors
+        //     the waveform. The phase-reset
         //     overlay contributes no ground (architect 2026-07-27): its
         //     RING is its whole visual — four solid one-U lines in the
         //     `cue_outline` (2026-11-04) — painted AFTER the plate, over the
@@ -2505,21 +2413,15 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
 
         // THE CANVAS PASSES ARE NOT PAINTED HERE: the frame's list carries
         // them, built once, whole, in this order (build_canvas_list) — the
-        // plate, the hover line, the lead-in ring, the cursor's line, the
-        // selection stems, the scanner, the zoom anchor, the sweep
-        // highlight.
-
-        // LIVE TRIM PASS — ALL the trim pixels (the trim bar whole).
-        // Gated on EITHER half being exposed: render_background erased every
-        // exposed top-strip pixel above, so a strip-only damage (a flag
-        // change) must repaint the strip-resident trim pixels; the outer
-        // Cairo damage clip bounds the actual work either way.
-        if (rects_intersect(exposed, wave_paint) ||
-            rects_intersect(exposed, top_strip)) {
-            paint_trim(cr, area, top_strip, /*content=*/true);
-        }
+        // plate, the trim's scrim, the hover line, the lead-in ring, the
+        // cursor's line, the selection stems, the scanner, the zoom anchor,
+        // the sweep highlight.
 
         if (rects_intersect(exposed, top_strip)) {
+            // THE TRIM LANE (step 4): render_background erased every exposed
+            // top-strip pixel above, so the lane's ground and line repaint
+            // under the outer Cairo damage clip, which bounds the work.
+            paint_trim(cr);
             // The ruler paints BEFORE the flags: it lays the marker lane's
             // panel face, which the flag blit's cues stand on.
             paint_ruler_row(cr, /*content=*/true);
@@ -2537,15 +2439,15 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         // load running — in practice the open hold's one frame, a fresh
         // project set's (main.cpp) — the trim lane, the ruler and the marker
         // lane wear THE GROUNDS THEIR OWN PAINTERS LAY, EMPTY: the same two
-        // passes with `content` false run their ground steps alone (the
-        // trim lane's trough and its line; the ruler's face, the marker
-        // lane's face and their lines) and publish cold (no trim zone, no
-        // head, no hover triangle), on the same columns and rows as the
+        // passes run their ground steps alone (the trim lane's ground and
+        // its line, the same on every frame class; the ruler's face, the
+        // marker lane's face and their lines, `content` false) and publish
+        // cold (no head, no hover triangle), on the same columns and rows as the
         // plate branch's, so the frame at the load's end changes only the
         // content. No flag blit and no stem head: no cue stands. Gated on
         // the strip's exposure as the plate branch's ruler is (the lanes
         // stand in the strip alone).
-        paint_trim(cr, waveform_area(app), top_strip, /*content=*/false);
+        paint_trim(cr);
         paint_ruler_row(cr, /*content=*/false);
     }
 
@@ -2604,6 +2506,8 @@ void GuiPaintHandler::build_canvas_list(GuiCanvasDrawList& frame,
         return;
     }
     paint_waveform_plate(sink, area);
+    if (const TrimScrimColumns t = trim_scrim_columns(app, audio); t.valid)
+        paint_trim_scrim(sink, area, t.lo, t.hi);
     paint_hover_line(sink, area);
     paint_phase_reset_overlay_ring(sink, area);
     paint_playheads(sink, area);

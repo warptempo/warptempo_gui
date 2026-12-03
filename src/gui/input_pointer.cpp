@@ -110,7 +110,8 @@ constexpr ToolbarChord kToolbarChords[] = {
     // hand-listed.
     // IT ADMITS SHIFT (2026-10-24, redesign_button_shift_admits): its long
     // press dispatches
-    // Shift+0, FRAME THE TRIM (the trim bar's double tap). (RESET TRIM is
+    // Shift+0, FRAME THE TRIM (its one road, architect 2026-12-03, with a
+    // trim preset's apply). (RESET TRIM is
     // the PRESETS row's Shift+T, below.)
     {RedesignButton::IconZoomFitBest,  GuiKeys::Digit0, false, false, false}, // bare 0 (+Shift: Shift+0)
     // FOLLOW (architect 2026-09-23) — bare `f`, a TOGGLE with a lamp
@@ -605,9 +606,8 @@ static_assert(std::size(kToolbarChords) ==
 // slop the placement act at the pointer's place (ScrollDragState::head_drag). The
 // press's order: a flag first (a cue's triangle or label over the head is
 // a flag act, hit_test_flag), then the head, then the lane's placement. The FLAG BOXES
-// carve themselves out (the press router's own flag claims), and the TRIM BAR
-// is a disjoint row that never answers
-// true here (it has its own claim and its own cue).
+// carve themselves out (the press router's own flag claims), and the TRIM
+// LANE is a disjoint row that never answers true here (it takes no press).
 
 // THE PLAYHEAD'S HEAD AS PAINTED (architect 2026-10-09 ~17:40, the head drag;
 // the lanes' one drag, above): the head's box at its exact place — the
@@ -2382,10 +2382,9 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
 // the snapshot holds on `surface` — the same surface; before the timer the
 // first press started runs out and within the timeout of the first lift; and
 // strictly inside the slack from the first press, the straight distance
-// between the two real places? FOUR READERS, all
+// between the two real places? TWO READERS, both
 // reached through on_button_press: the marker's (run_marker_click_act, which
-// also asks the seed's target), the empty lane's, the live trim bar's and
-// the `h` view's trim bar (handle_history_mode_press), so the gesture has one
+// also asks the seed's target) and the empty lane's, so the gesture has one
 // spelling on every surface. It takes the press's SNAPSHOT rather than
 // app.double_click, because the press clears that field at its top: only
 // the snapshot still holds the previous tap. The second press's event time
@@ -2706,65 +2705,6 @@ void GuiInputHandler::run_marker_click_act(int hit, const GuiPointerPlace& at,
     app.pending_marker_press.cell = cell;
 }
 
-// ARM THE ONE DEFERRED CLICK — the trim bar's ctrl bound set (the
-// contract, and why it alone defers, is at PendingClickAct, app_state.h:
-// its press IS the endcap drag's arm, the one click with genuine press
-// ambiguity — every other click acts at the press, 2026-08-17). It writes the
-// pending and does NOTHING ELSE: the act is the lift's,
-// or the crossing's.
-//
-// THE ARM IS UNCONDITIONAL BY SHAPE. Every gate the set meets — the
-// on-its-own-cap no-op, the partner wall, the degenerate-geometry returns —
-// lives INSIDE the
-// act and is therefore re-asked LIVE at the lift: a gate may change under a
-// held press and the LIFT decides.
-// Nothing is carried but the press POINT: which bound the click writes is
-// decided where the act runs, the end cap nearest the press's place on the
-// painted columns
-// (trim_bound_click, input_trim.cpp; architect 2026-11-10 — no clock is
-// read, no hold meaning anything on the trim bar, architect 2026-11-21).
-// THE POINT'S BASIS DOES NOT MOVE UNDER IT: the armed record is a member of
-// the displayed-basis freeze (displayed_basis_frozen, app_state.h —
-// architect 2026-09-24), because the lift and the crossing both convert the
-// stored press_x through the displayed map, the crossing arming the trim drag
-// at it too — so the gates are live and the aim's geometry is the epoch the
-// user pressed in, like every other aimed press.
-void GuiInputHandler::arm_pending_click_act(const GuiPointerPlace& at) {
-    app.pending_click = PendingClickAct{};
-    app.pending_click.kind     = PendingClickKind::TrimBoundSet;
-    app.pending_click.press_x  = at.rx;
-    app.pending_click.press_y  = at.ry;
-}
-
-// RUN THE ARMED ACT — the motionless lift's whole body. Its ONE caller is
-// on_button_release (the THRESHOLD CROSSING runs its act inline instead,
-// because there it is the drag's own prologue rather than a click — the fork
-// is stated at that site).
-//
-// THE ACT RUNS ON THE ARMED SUBJECT — the PRESS COLUMN — and never on a re-hit
-// at the release's coordinates (touch's down-point press, and the press point
-// is what the user aimed at, sub-threshold travel being jitter).
-//
-// THE PENDING IS TAKEN BY VALUE so the caller can follow the release bodies'
-// STANDING SHAPE — read the fields, DISARM, then act, so the act runs with no
-// gesture live. The set writes viewport, trim and playhead state that other
-// code reads through the live-gesture predicates, which is exactly what that
-// shape exists for.
-void GuiInputHandler::run_pending_click_act(PendingClickAct press) {
-    if (press.kind != PendingClickKind::TrimBoundSet) return;
-    // The barrel bound set — the END CAP NEAREST THE PRESS'S PLACE, the
-    // act's own verdict (architect 2026-11-10) — WHOLE AND UNSPLIT:
-    // set_trim_bound_at_click owns every refusal (a degenerate
-    // audio/geometry state, a click exactly on its cap and the partner
-    // wall, each of which writes
-    // nothing, deselects nothing and stops nothing), the playback stop that sits
-    // past those refusals, the write, the commit tail (the crossed
-    // reset, the repaint and the target trigger; no playhead write) and the
-    // setter's deselect.
-    // Moving the act meant moving that unit, never a piece of it.
-    (void)set_trim_bound_at_click(press.press_x);
-}
-
 // THE ROW TAP'S FIRST HALF: the highlight seats on the tapped row, the
 // list's own seat per content (the RowTap door, input_ui_commands.cpp) —
 // UNDER EVERY OWNER BUT THE PROJECT PICKER. THE PICKER'S LIT ROW IS THE OPEN
@@ -3008,11 +2948,10 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
     // Defensive: a second press during a drag is ignored (the button
     // should still be held down for a drag to exist).
     if (app.drag.active) return;
-    if (app.trim_drag.active) return;
-    // The region drag joins the pair (2026-08-12): a
+    // The region drag joins it (2026-08-12): a
     // live TOUCH region gesture holds no logical button, so a press arriving
     // mid-gesture would arm a second writer over the same state. Consumed
-    // instead, the trim guard's own shape; the gesture ends by its own hooks
+    // instead, the drag guard's own shape; the gesture ends by its own hooks
     // or the button-lost motion arm.
     if (app.region_drag.active) return;
 
@@ -3024,12 +2963,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
     // gate alone — Save, Undo, Redo, Render and the view pairs drop there
     // exactly as their chords do, with no second membership to keep in step
     // — and this gate is the canvas's presses' alone.
-    // The double tap's SNAPSHOT is handed in because the mode has a double
-    // tap of its own (the trim bar's framing) and this function's own field
-    // was cleared at the top of the press; nothing else about the call is
-    // special.
-    if (app.history_mode.active &&
-        handle_history_mode_press(at, mods, dc_at_press)) {
+    if (app.history_mode.active && handle_history_mode_press(at, mods)) {
         return;
     }
 
@@ -3072,10 +3006,9 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
         // The plain DRAG never selects markers either
         // (SELECTION FLOWS DOWNWARD ONLY, architect 2026-07-23 — a trim span
         // does not select its contents).
-        // Trim bounds are grabbed by the trim bar's endcaps /
-        // the inter-endcap bridge on a PLAIN trim-bar press (route_trim_bar_press
-        // below) alone; a click over a stem on the waveform is an ordinary
-        // waveform click. Resolved ONCE here, ahead of every branch that
+        // No press grabs a trim bound (architect 2026-12-03: the trim is set
+        // by the sweep alone); a click over a stem on the waveform is an
+        // ordinary waveform click. Resolved ONCE here, ahead of every branch that
         // consumes it: the ctrl arm, the plain arm, and the
         // empty-top-strip fallthrough (mh_index < 0 is what makes a spot EMPTY)
         // all read this one hit.
@@ -3085,7 +3018,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
         // A top-strip gesture stops playback WHEN IT CLAIMS SOMETHING, never
         // merely because it landed in the strip (architect 2026-07-27). The
         // stop is the price of an authoring or a navigation act — a marker
-        // select, a trim bound set, a trim-bar consume — and continuing audio
+        // select — and continuing audio
         // during authoring / text editing is the wrong default, so each of
         // those acts calls stop_playback_if_playing ITSELF at its own site.
         // THE MARKER'S STOP LEADS ITS CLICK ACT, which runs AT THE PRESS
@@ -3096,12 +3029,10 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
         // protect and a live audition survives it. A claim that can still
         // REFUSE goes one step further (architect 2026-07-27): its stop sits
         // INSIDE the refusal gate, at the latest point before the mutation, so
-        // a claimed-but-refused press (a bound set over a
-        // degenerate audio/geometry state, on its own end cap or at its
-        // partner wall)
+        // a claimed-but-refused press
         // is as playback-inert as an unclaimed one. That covers a ctrl press
-        // off a flag and off the trim bar and the inter-lane gaps — all of
-        // which end at an inert return below.
+        // off a flag, any press on the trim lane and the inter-lane gaps —
+        // all of which end at an inert return below.
         // The plain presses on the EMPTY MARKER LANE, the ruler and the waveform
         // are PLACEMENT presses that stop nothing AT THE PRESS: each arms a
         // pending whose DEFERRED CLICK ACT (arm_placement_press for the
@@ -3121,9 +3052,9 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
         // A CTRL PRESS — the S Pen's barrel, the pointer's one modifier —
         // splits by surface. On a top-strip MARKER it is the individual
         // membership toggle + land on the resulting focus (the marker claim
-        // below); on the TRIM BAR it is the bound set (the claim below).
-        // EVERYWHERE ELSE IT IS A CONSUMED NOTHING, stopping no playback: the
-        // ruler, the marker lane's empty stretches and THE WAVEFORM (architect
+        // below). EVERYWHERE ELSE IT IS A CONSUMED NOTHING, stopping no
+        // playback: the trim lane, the ruler, the marker lane's empty
+        // stretches and THE WAVEFORM (architect
         // 2026-10-30: the barrel tap there arms nothing — the one-finger ctrl
         // zoom is the touch road's, GuiTouchNavFrame::ctrl, and a motionless
         // ctrl press-release on the waveform commits nothing, as it always
@@ -3147,8 +3078,7 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
             // THE FLAG IS THE WHOLE SURFACE HERE — `inside_top` alone: a stem
             // stands ON the waveform, where no press resolves one
             // (2026-08-12). A markerless
-            // top-strip ctrl press claims only the trim bar (the bound set,
-            // next block) and is a strict no-op on every other lane — no-op in
+            // top-strip ctrl press is a strict no-op on every lane — no-op in
             // the playback sense too, since only a CLAIM stops playback.
             if (inside_top && mh_index >= 0) {
                 // THE PRESS ACTS (2026-08-17): the toggle, its stop and its land
@@ -3158,57 +3088,6 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
                 // armed — the act's own modified-shape return.
                 run_marker_click_act(mh_index, at, /*ctrl=*/true, dc_at_press);
                 return;
-            }
-            // Markerless top-strip ctrl press: the TRIM BAR sets a trim bound
-            // at the click (architect 2026-08-01, on the bar's whole rect;
-            // THE END CAP NEAREST THE PEN, architect 2026-11-10 — below);
-            // set_trim_bound_at_click moves that cap to the click — inward
-            // from inside the trim, outward from outside it, a click on the
-            // cap itself, or one that would land it on or past its partner,
-            // a no-op; the click ADJUSTS the window that always
-            // rests, it never creates one — and, being
-            // a SETTER, deselects past its refusals. IT DOES NOT REFUSE A
-            // READ-ONLY TAB: trim is view state, not authored content
-            // (2026-08-07). EVERY other lane is a
-            // strict no-op, falling through to the return below (the barrel
-            // tap arms nothing there, architect 2026-10-30).
-            //
-            // THE BAR'S PRESS RECT IS trim_bar_press_area (main.cpp) — the
-            // exact rect the plain endcap/bar drags and the span-framing
-            // double tap claim, so every trim press reads ONE accessor: the
-            // lane's rows on the waveform area's columns, the panel's whole
-            // width (the canvas edge to edge, 2026-11-19); a barrel press
-            // outside it falls to the return below.
-            if (inside_top) {
-                const GuiRect trim_band = trim_bar_press_area(app);
-                if (rect_contains(trim_band, x, y)) {
-                    // THE PRESS ONLY ARMS — THE ONE SURVIVING DEFERRED CLICK
-                    // (2026-08-17; contract at PendingClickAct, app_state.h —
-                    // this press IS the endcap drag's arm, the genuine press
-                    // ambiguity the deferral exists for): the bound set, its
-                    // refusals, its stop, its commit tail and its deselect
-                    // are the CLICK, and the click runs at the MOTIONLESS LIFT
-                    // through the one act owner (run_pending_click_act), at
-                    // the PRESS's place. A
-                    // CROSSING runs that same set and then hands the gesture to
-                    // the single-bound endcap drag on the bound it just wrote.
-                    // THE BOUND IS THE NEAREST END CAP (architect 2026-11-10):
-                    // whichever cap is nearest the press's place on the
-                    // painted columns, a tie the
-                    // begin's but right of both caps, where it is the
-                    // end's, decided where the set runs (trim_bound_click,
-                    // input_trim.cpp); a held press means nothing more than
-                    // a tap.
-                    // NO stop here, for the reason it was never here: the bound
-                    // set has its own refusals (a degenerate audio/geometry
-                    // state, a click on its own cap, the partner wall), and a
-                    // refused click changes nothing, so there is nothing for a
-                    // stop to protect. The stop lives INSIDE
-                    // set_trim_bound_at_click, past every refusal and
-                    // immediately ahead of the bound write.
-                    arm_pending_click_act(at);
-                    return;
-                }
             }
             return;
         }
@@ -3227,8 +3106,8 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
         // off the surface (2026-09-25) — a plain press is the PLACEMENT
         // PENDING (arm_placement_press): the motionless release places, a drag
         // does nothing. Neither ever SELECTS a marker. In the top strip a
-        // plain TRIM-BAR press arms a trim endcap/bridge drag (claimed ahead
-        // of the marker select); a marker click — its FLAG BOX, the marker's
+        // plain press on the TRIM LANE claims nothing (architect 2026-12-03);
+        // a marker click — its FLAG BOX, the marker's
         // one pointer item — is the whole selection interface, BOTH views:
         // plain click: single-select and LAND the playhead
         // on the marker, both AT
@@ -3249,23 +3128,13 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
             // through to the waveform block below and is the placement press
             // there).
             //
-            // The TRIM BAR (trim_bar_press_area) is trim's lane
-            // and is claimed BEFORE the marker single-select. The canvas
-            // column's lanes — the trim bar, the ruler (ruler_press_area)
-            // and the marker lane (marker_lane_press_area), main.cpp's lane
-            // table, each pressed on the waveform area's columns alone — are
-            // disjoint y-bands, so
-            // this contends with nothing: a marker-part press falls to the marker
-            // handling below. The PLAIN press frames the trim where it is a
-            // double tap's second (architect 2026-11-21), else records the
-            // double tap's first half (TrimBarPressSeed; the lift decides)
-            // and arms the cap/bridge drag every plain press takes where it
-            // lands on one; a tap that never becomes a drag, held for any
-            // length, is a CONSUMED NOTHING whose lift seeds the double tap;
-            // the bound-set click
-            // is the ctrl claim above. The plain press stops no playback: the
-            // trim bar's stop belongs to the DRAG's first accepted bound change
-            // (input_trim.cpp).
+            // THE TRIM LANE CLAIMS NOTHING (architect 2026-12-03: no trim
+            // bar; the trim shows as the scrim and is set by the sweep):
+            // a press on its rows lies in neither press rect below and falls
+            // to the empty spot's consumed nothing. The canvas column's
+            // lanes — the ruler (ruler_press_area) and the marker lane
+            // (marker_lane_press_area), main.cpp's lane table, each pressed
+            // on the waveform area's columns alone — are disjoint y-bands.
             // THE RULER BAND'S PLAIN PRESS IS THE PLACEMENT PENDING
             // (architect 2026-09-25: the ruler and the marker lane are off the
             // navigation surface — "out of both — we want
@@ -3274,9 +3143,8 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
             // release runs the deferred click act (deselect + playhead to the
             // column), and a drag that crosses the slop does nothing at all —
             // no pan, no zoom — but the head drag on the playhead's head.
-            // No double-tap surface here: the span-framing one lives on the
-            // TRIM lane, and the marker-create one on the MARKER lane's empty
-            // stretches — the ruler seeds nothing.
+            // No double-tap surface here: the marker-create one lives on the
+            // MARKER lane's empty stretches — the ruler seeds nothing.
             //
             // THE BAND IS EXACTLY ruler_press_area AND NOTHING BELOW IT (the
             // claim reads the press accessor and only it), ITS RECT ON BOTH
@@ -3302,66 +3170,6 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
                     return;
                 }
             }
-            const GuiRect trim_bar = trim_bar_press_area(app);
-            const bool in_trim_bar = rect_contains(trim_bar, x, y);
-            if (in_trim_bar) {
-                // Plain trim-bar press. An endcap/bridge hit ARMS the trim drag
-                // and commits nothing at the press: only the threshold crossing
-                // begins it, and a quick MOTIONLESS release here runs NO act
-                // at all — the consumed nothing stated in the paragraph below.
-                // Armed IN EITHER TAB (2026-08-07; read-only does not reach
-                // the bar, below). Either
-                // way the trim bar CONSUMES the press — it never falls to the
-                // marker handling.
-                // A PLAIN TRIM-BAR TAP THAT NEVER BECOMES A DRAG IS A
-                // CONSUMED NOTHING (architect 2026-07-30) but for the double
-                // tap's seed its lift writes, however long it was held (the
-                // bar has no long press, architect 2026-11-21); a
-                // second tap inside the window frames the trim at its press.
-                // The tap publishes nothing and stops nothing: a no-op click
-                // must not stop an audition or destroy a selection. The drag
-                // does both — it takes the setter's deselect
-                // and the trim-mutation stop at its FIRST ACCEPTED bound change
-                // (input_trim.cpp), which is where a trim commit actually happens.
-                //
-                // THE DOUBLE TAP FRAMES THE TRIM (architect 2026-11-21;
-                // TrimBarPressSeed, the contract; the window's owner at
-                // double_tap_timeout_ms, app_state.h): run_span_framing_command on
-                // the whole bar — endcaps, body and bare trough alike, since
-                // it frames rather than grabs — its test the one the `h`
-                // view's own arm asks (double_tap_at). It is pure navigation,
-                // allowed in read-only for that reason; no bound is touched,
-                // and playhead and selection are untouched. It DIVERGES from
-                // the bare `0` key, which only ever reaches the whole song
-                // (and, from there, `c`); it frames a proper trim sub-window,
-                // else the whole song. THE CONSUME ACTS AT THIS PRESS AND
-                // ARMS NOTHING — A DOUBLE TAP IS NEVER A DRAG (the rule at
-                // DoubleClickSurface): no pending trim drag, no held look, no
-                // press record, so its lift is inert and no pending stands to
-                // hold the staged viewport's promote under the new framing.
-                // It seeds nothing (a consumed press never seeds).
-                if (double_tap_at(dc_at_press, DoubleClickSurface::TrimBar,
-                                  at, app.pointer_press_ms)) {
-                    run_span_framing_command();
-                    return;
-                }
-                // THE DOUBLE TAP'S FIRST HALF: the press's place, which the
-                // lift seeds if the press never became a drag
-                // (on_button_release).
-                app.trim_bar_press = TrimBarPressSeed{
-                    .active = true, .press_x = at.rx, .press_y = at.ry};
-                // READ-ONLY DOES NOT REACH THE TRIM BAR (architect
-                // 2026-08-07): read-only protects the AUTHORED MUSICAL
-                // CONTENT (the marker stores and the engine settings), while
-                // trim is view state, no more locked than the viewport or the
-                // zoom beside it in ViewState. So a locked tab arms the
-                // endcap and bridge drags here exactly as a writable one
-                // does, and route_trim_bar_press below carries no read-only
-                // check. The full ruling is at read_only_key_blocked
-                // (input_key_dispatch.cpp).
-                route_trim_bar_press(at.rx, at.ry);
-                return;
-            }
             if (mh_index >= 0) {
                 // THE MARKER CLICK ACTS AT THE PRESS (architect 2026-08-17:
                 // CONTENT ACTS THE MOMENT ITS IDENTITY IS CERTAIN — a flag
@@ -3377,8 +3185,8 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
                 run_marker_click_act(mh_index, at, /*ctrl=*/false,
                                      dc_at_press);
             } else {
-                // Empty top-strip spot — no marker flag under the point (the
-                // trim bar already returned above; mh_index < 0 here).
+                // Empty top-strip spot — no marker flag under the point
+                // (mh_index < 0 here).
                 // ONE lane to test: the marker lane, pressed on the waveform
                 // area's columns alone (marker_lane_press_area; the panel's
                 // whole width, 2026-11-19).
@@ -3436,9 +3244,10 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
                 // stops all live at the claims; a standing A/B audition still
                 // ends, as at every press, before any claim
                 // (end_audition_for_press, the global A/B rule). That covers
-                // any ground beside the trim bar, the ruler and the marker
-                // lane in their rows (off the three press rects, main.cpp's
-                // well_lane_press_rect; none on a full window, 2026-11-19),
+                // THE TRIM LANE'S WHOLE ROWS (architect 2026-12-03), any
+                // ground beside the ruler and the marker lane in their rows
+                // (off the two press rects, main.cpp's well_lane_press_rect;
+                // none on a full window, 2026-11-19),
                 // the inter-lane gaps, and FLEXIBLE GAP 1 (the centering
                 // rule's remainder, main.cpp's vertical rule; zero on every
                 // window): inside top_strip_area but in no lane, so it falls
@@ -3491,8 +3300,8 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
 // it once and hands it to both, so the line's "no line over a marker" and
 // the face's "this marker hovers" are one hit with one set of arguments.
 // A MIRROR OF THE TWO PRESS ROUTERS' OWN TESTS, not a list of rectangles of
-// its own: the routers interleave the double taps' consumes, the trim bar's
-// seed and the marker's act-at-press with these tests, so they read no
+// its own: the routers interleave the double taps' consumes and the
+// marker's act-at-press with these tests, so they read no
 // predicate of this shape, and factoring them to would touch every claim of
 // the lane walk for no change in behavior. What it mirrors, past the main
 // page's refusals (main_page_takes_press_at_pointer, its callers'), each a
@@ -3507,15 +3316,15 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
 //   band is Places (architect 2026-11-21: the triangle has no
 //   hover of its own, and the hover line and its triangle stand over the
 //   head as over the rest of the ruler; a cue never stands in the ruler) —
-//   THE TRIM BAR
-//   (trim_bar_press_area) takes its own grab or framing, A FLAG (mh_index >=
-//   0) its click at the press: Marker, THE EMPTY MARKER LANE
-//   (marker_lane_press_area) the placement pending, every other top-strip
-//   spot nothing; below the top strip THE WAVEFORM (inside_waveform) arms
-//   arm_nav_press, both halves, and any other place nothing;
+//   A FLAG (mh_index >= 0) its click at the press: Marker, THE EMPTY MARKER
+//   LANE (marker_lane_press_area) the placement pending, every other
+//   top-strip spot nothing — THE TRIM LANE'S ROWS among them (architect
+//   2026-12-03: no press, no hover, no double tap there; a cue's rects
+//   stand on the marker lane's rows alone); below the top strip THE
+//   WAVEFORM (inside_waveform) arms arm_nav_press, both halves, and any
+//   other place nothing;
 //   handle_history_mode_press, the `h` view's — the ruler band the same arm
-//   on the same head term (Places),
-// the trim bar its framing double tap alone, the
+//   on the same head term (Places), the
 //   marker lane a diff flag's focus click (hit_test_flag >= 0: every item
 //   acts, whatever its style) or the mode's placement pending on an empty
 //   stretch, the waveform the mode's pending click (no scrub half there:
@@ -3537,8 +3346,6 @@ GuiInputHandler::PlainLanePress GuiInputHandler::plain_lane_press_at(
     if (rect_contains(top_strip_area(app), x, y)) {
         if (rect_contains(ruler_press_area(app), x, y))
             return PlainLanePress{Kind::Places};
-        if (rect_contains(trim_bar_press_area(app), x, y))
-            return PlainLanePress{};
         const FlagHitRect* flag = hit_test_flag_rect(app, at.rx, at.ry);
         if (flag != nullptr && flag->marker_index >= 0)
             return PlainLanePress{Kind::Marker, flag->key};
@@ -3562,7 +3369,7 @@ void GuiInputHandler::arm_region_drag_at(double anchor_x,
     app.region_drag.press_x      = at.rx;
     app.region_drag.press_y      = at.ry;
     // THIS ARM WRITES NOTHING ELSE: the trim is written by the motion path
-    // from the first crossing on, and the trim bar and the canvas highlight,
+    // from the first crossing on, and the canvas highlight and the scrim,
     // the sweep's picture (RegionDragState, app_state.h), show each write as
     // it lands.
 }
@@ -3734,12 +3541,6 @@ void GuiInputHandler::commit_region_sweep() {
     // (sweep_highlight_rect) while the record still answers it.
     viewport.invalidate_rect(sweep_highlight_rect(app, audio));
     const bool wrote = app.region_drag.wrote_trim;
-    // THE SWEPT LOOK — the moving end's cap in the pressed tone — ENDS WITH
-    // A SWEEP THAT WROTE (trim_bar_look's `swept`,
-    // app_state.h; architect 2026-11-20): its edge damages the
-    // trim lane here, whatever the commit tail below damages.
-    if (wrote && !app.region_drag.select)
-        viewport.invalidate_rect(top_trim_row_area(app));
     const bool moved = app.region_drag.moved;
     const bool select = app.region_drag.select;
     const bool history = app.region_drag.history;
@@ -3791,7 +3592,7 @@ void GuiInputHandler::commit_region_sweep() {
     // reset to the whole song included. A begin that never moved (a refused
     // or gutter begin arms nothing and never reaches here) leaves it lit.
     if (moved && app.trim_armed) set_trim_armed(false);
-    // THE COMMIT TAIL IS THE ENDCAP DRAG'S, verbatim and for its own reason:
+    // THE COMMIT TAIL IS THE SHARED ONE (commit_trim_mutation):
     // auto_clear_crossed_trim, the repaint, the target-render trigger — at the
     // end only. NO PLAYHEAD WRITE, at the end or before it (architect
     // 2026-11-07, the rule at the head of input_trim.cpp).
@@ -3799,9 +3600,8 @@ void GuiInputHandler::commit_region_sweep() {
     // AND THAT TAIL IS WHERE THE SWEEP'S DEGENERATE CASE IS ANSWERED (architect
     // 2026-08-19: the sweep has no minimum width): a stroke that ends
     // where it began rests begin == end, which auto_clear_crossed_trim's
-    // `end <= begin` compare resets to the WHOLE SONG — the endcap drag's own
-    // escape, made global by pointing the sweep at it rather than by copying it
-    // (the rule at auto_clear_crossed_trim, input_trim.cpp). So the shared tail
+    // `end <= begin` compare resets to the WHOLE SONG (the rule at
+    // auto_clear_crossed_trim, input_trim.cpp). So the shared tail
     // is not merely convenient here; it is the sweep's whole answer to a
     // collapsed span, and nothing in this function tests a width.
     //
@@ -4044,32 +3844,6 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
         return;
     if (text_editor::is_active(app.settings_editor)) return;
 
-    // THE TRIM BAR'S DOUBLE TAP'S SEED, resolved here for every release
-    // (architect 2026-11-21; the contract at TrimBarPressSeed,
-    // app_state.h). THE BAR HAS NO LONG PRESS: no clock is read, so a press
-    // held for any length lifts as a tap. THE SEED FOLLOWS THE MARKER'S RULE
-    // (PendingMarkerPress's seed, below): a lift that never became a drag is
-    // a first tap — the record still standing (on_motion drops it at the drag
-    // gate, the bar's and the flag's) and no trim drag gone live — wherever
-    // inside the gate it lifts. The seed stands at the PRESS's place, the
-    // marker's choice and reason (press-to-press pairing; the touch layer's
-    // release carries the finger's last position), with the press's stamp and
-    // this lift's, the window's two tests. Nothing here returns: the lift falls
-    // through to the pending's disarm below, the consumed nothing a trim-bar
-    // tap has always been. The record is consumed either way.
-    {
-        const TrimBarPressSeed seed = app.trim_bar_press;
-        app.trim_bar_press = TrimBarPressSeed{};
-        if (seed.active && !app.trim_drag.active) {
-            app.double_click = DoubleClickCandidate{
-                .surface  = DoubleClickSurface::TrimBar,
-                .time_ms  = event_ms,
-                .press_ms = app.pointer_press_ms,
-                .press_x  = seed.press_x, .press_y = seed.press_y,
-                .target   = -1};
-        }
-    }
-
     if (app.scroll_drag.active) {
         // The pending press resolves at its release (contract at
         // ScrollDragState, app_state.h). A MOVED press was no click and began
@@ -4119,37 +3893,6 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
         // crossed the threshold) wrote nothing, so the owner just disarms —
         // the begin was the placement and its own act is done.
         commit_region_sweep();
-        return;
-    }
-    if (app.trim_drag.active) {
-        commit_trim_drag();
-        return;
-    }
-    if (app.pending_trim_drag.active) {
-        // The pending trim drag never crossed the threshold: a motionless
-        // endcap/bridge press, which on THE TRIM BAR is a CONSUMED NOTHING
-        // (architect 2026-07-30). It publishes nothing, and a deselect or a
-        // playback stop would be pure cost on a click that commits nothing.
-        // (A crossed pending became app.trim_drag
-        // and commits through the branch above, where the setter's deselect and
-        // the trim-mutation stop live.)
-        disarm_pending_trim_drag();
-        return;
-    }
-    if (app.pending_click.active()) {
-        // THE MOTIONLESS LIFT OF THE ONE SURVIVING DEFERRED CLICK — the trim
-        // bar's ctrl bound set (the contract is at PendingClickAct,
-        // app_state.h; the 2026-08-17 ruling took the record's other four
-        // kinds back to the press). The act runs at the PRESS's place,
-        // re-asking every gate live inside set_trim_bound_at_click, where
-        // the nearest end cap is chosen too (architect 2026-11-10).
-        // THE RELEASE BODIES' STANDING SHAPE: read the pending, DISARM, then
-        // act, so the act runs with no gesture live.
-        // (A crossed pending is spent at the crossing — it ran its set and
-        // became app.trim_drag, which commits through the branch above.)
-        const PendingClickAct press = app.pending_click;
-        app.pending_click = PendingClickAct{};
-        run_pending_click_act(press);
         return;
     }
     if (app.pending_marker_press.active) {
@@ -4214,12 +3957,12 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
 // must agree, because a caller's whole promise is
 // that what follows lands on a gesture-free state, and that predicate is what
 // "gesture-free" means to the key dispatch and the touch navigation. THE
-// EIGHT, in this body's order: the marker reposition drag, THE VALUE DRAG
-// (2026-09-10, the flag's vertical one), the trim drag, the sweep
-// (region_drag), the pending click (scroll_drag), and the three pendings
-// (marker press, trim, deferred click). WHAT EACH LEAVES DIFFERS AND EACH
-// ARM SAYS SO: the drags COMMIT what stands, and the pendings commit NOTHING
-// (a force-end is not a click — the standing abnormal-end rule).
+// FIVE, in this body's order: the marker reposition drag, THE VALUE DRAG
+// (2026-09-10, the flag's vertical one), the sweep (region_drag), the
+// pending click (scroll_drag), and the marker press's pending. WHAT EACH
+// LEAVES DIFFERS AND EACH ARM SAYS SO: the drags COMMIT what stands, and the
+// pendings commit NOTHING (a force-end is not a click — the standing
+// abnormal-end rule).
 void GuiInputHandler::finalize_active_drags() {
     // The marker reposition drag commits its PROPOSED positions (the overlay
     // becomes the store) and pushes the one undo entry iff the drag netted a
@@ -4229,12 +3972,6 @@ void GuiInputHandler::finalize_active_drags() {
     // a resize or the window's close leaves the value the hand had
     // reached and, on the tempo arm, the one undo entry that takes it back.
     if (app.value_drag.active) value_drag.commit();
-    // The trim drag keeps its live bounds and runs the full commit tail (
-    // auto_clear_crossed_trim, the repaint/trigger, the
-    // setter's deselect). TRIM IS HISTORY-LESS BY RULING, so these bounds are not
-    // undoable — that is the standing trim gap (every trim gesture commits
-    // outside undo), not something this force-end introduces.
-    if (app.trim_drag.active) commit_trim_drag();
     // THE SWEEP wrote the trim live; the force-end COMMITS it exactly as the
     // release would, through the gesture's one end owner. Trim is history-less
     // by ruling, so what it wrote is not undoable — the standing trim gap, not
@@ -4261,20 +3998,12 @@ void GuiInputHandler::finalize_active_drags() {
     // press — what dies here is only the drag it might have become and the
     // double-click SEED its clean release would have written, and neither is a
     // loss a force-end owes anyone (the committed click stands; undo is the
-    // mitigation, the 2026-07-29 accepted answer for this exact shape). The
-    // TRIM pendings — the endcap/bridge arm and the deferred BOUND-SET click,
-    // the one lift-deferred act — really do commit nothing. Trim is
-    // history-less; there is simply nothing to be history-less about on this
-    // path.
+    // mitigation, the 2026-07-29 accepted answer for this exact shape).
     app.pending_marker_press = PendingMarkerPress{};
-    disarm_pending_trim_drag();
-    app.pending_click        = PendingClickAct{};
     // A force-end is not a clean tap sequence, so no double-tap candidate may
     // survive to pair with a later tap (the standing rule at every
-    // non-release gesture end) — and neither may the trim bar's press record,
-    // which the next release would otherwise resolve as a double tap's seed.
+    // non-release gesture end).
     app.double_click   = DoubleClickCandidate{};
-    app.trim_bar_press = TrimBarPressSeed{};
 }
 
 // -- THE MARKER'S HOVER AND ITS FADE: THE BODIES OF THEIR ONE OWNER
@@ -4299,10 +4028,6 @@ bool GuiInputHandler::pen_hovers() const {
     return app.pointer_in_window && !app.pointer_button_held;
 }
 
-bool GuiInputHandler::hover_admitted_on_main_page() const {
-    return hover_admitted() && main_page_takes_press_at_pointer();
-}
-
 bool GuiInputHandler::main_page_takes_press_at_pointer() const {
     // THE MODALS' VEIL and THE OVERLAYS (the press router's own ranks,
     // on_button_press): under either, nothing of the main page answers a
@@ -4317,8 +4042,7 @@ bool GuiInputHandler::main_page_takes_press_at_pointer() const {
     // (2026-11-20): no audio or a load running,
     // and a live drag — "a second press during a drag is ignored".
     if (app.loading || audio.total_frames() <= 0) return false;
-    return !app.drag.active && !app.trim_drag.active &&
-           !app.region_drag.active;
+    return !app.drag.active && !app.region_drag.active;
 }
 
 // THE TWO SCRUBS' "a gesture here takes the knob" — each one's own refusal,
@@ -4397,7 +4121,7 @@ void GuiInputHandler::set_hover_face(const AppState::FaceFades::Face& face) {
 // THE WALK (the declaration): the lanes' one hit, asked once
 // (plain_lane_press_at, under the pointer's gate less the barrel and the
 // main page's press terms), answers for the marker's hover and the hover
-// line together; then the trim bar's part, on its own rule.
+// line together.
 void GuiInputHandler::walk_hover_face() {
     const PlainLanePress lane =
         pen_hovers() && !pointer_barrel_held_ &&
@@ -4406,119 +4130,9 @@ void GuiInputHandler::walk_hover_face() {
             : PlainLanePress{};
     set_hover_face(hover_admitted() ? hover_face_under_pointer(lane)
                                     : AppState::FaceFades::Face{});
-    // THE TRIM BAR'S WALK RIDES THIS ONE (AppState::TrimBarHover), so it has
-    // this walk's every caller.
-    walk_trim_bar_hover();
-    // AND THE WAVEFORM'S HOVER LINE'S (AppState::HoverLine), so it has this
-    // walk's every caller too, on the lanes' one hit above.
+    // THE WAVEFORM'S HOVER LINE'S WALK RIDES THIS ONE (AppState::HoverLine),
+    // so it has this walk's every caller, on the lanes' one hit above.
     walk_hover_line_on(lane);
-}
-
-// -- THE TRIM BAR'S HOVER (AppState::TrimBarHover, the rule; the look and
-//    the one table at render.h's trim_bar_tones; architect 2026-11-19 /
-//    2026-11-20) ----------------------------------------------------------
-
-// "WOULD A PRESS ON THE BAR ARM A GRAB NOW?" past the main page's refusals
-// (main_page_takes_press_at_pointer, which the walk asks through the gate):
-// the stash published (a cold bar has nothing to grab: route_trim_bar_press
-// reads it), NOT THE `h` VIEW (its router takes only the framing double tap
-// on the bar, handle_history_mode_press: the zones and the bridge are
-// painted geometry with no grab there), and NOT THE BARREL (a barrel press
-// on the bar is the bound-set click, set_trim_bound_at_click, another act
-// than the grab the hover promises).
-bool GuiInputHandler::trim_bar_takes_grab() const {
-    return app.trim_bar_hit.published && !app.history_mode.active &&
-           !pointer_barrel_held_;
-}
-
-// THE TERMS A STANDING PART KEEPS WITHOUT RE-READING THE PEN'S PLACE (the
-// declaration): the main page taking a press at the place and the bar's
-// own — what the leave's held clear re-asks, adding its own pointer terms.
-bool GuiInputHandler::trim_bar_part_terms_hold() const {
-    return main_page_takes_press_at_pointer() && trim_bar_takes_grab();
-}
-
-// THE LEAVE'S STAMP (the declaration; AppState::TrimBarHover's `leave_ms`,
-// the 10 ms hold, architect 2026-11-20): the pointer-leave
-// hook calls it ahead of its walk; a standing part is stamped, so the walk
-// that follows keeps it for kTrimBarLeaveHoldMs instead of clearing it.
-// No part standing, nothing to hold and nothing stamped.
-void GuiInputHandler::stamp_trim_bar_leave() {
-    if (app.trim_bar_hover.part != TrimBarPart::None)
-        app.trim_bar_hover.leave_ms = monotonic_ms();
-}
-
-// THE PART UNDER THE POINTER BY THE PRESS'S OWN TWO HITS (trim_bar_part_at,
-// app_state.h) — the same stash the press reads, so the part that lights is
-// the part a press there takes, strictly as painted.
-TrimBarPart GuiInputHandler::trim_bar_part_under_pointer() const {
-    const GuiPointerPlace at = app.last_mouse_place();
-    return trim_bar_part_at(app, at.rx, at.ry);
-}
-
-// THE ONE SETTER: a change damages the trim lane, once (trim_bar_look's
-// head: every edge of the bar's state is one lane damage); the same part
-// again damages nothing, so a pen resting in one part costs nothing. Every
-// write answers the part afresh, so it ends a leave's held clear (`leave_ms`)
-// whatever it writes. THE STRENGTH'S TURNS (AppState::TrimBarHover's
-// `shown` and `fade`), at the input's own instant: from no part to one, an
-// entry (from nothing, toward Hover); from one to none, an exit (the drop,
-// toward Rest), the picture staying on the part left while it fades; from
-// one part to another, the picture moves to the new part, the strength
-// kept. The fade's steps are the clock's (tick_face_fades).
-void GuiInputHandler::set_trim_bar_hover(TrimBarPart part) {
-    AppState::TrimBarHover& h = app.trim_bar_hover;
-    h.leave_ms.reset();
-    if (h.part == part) return;
-    const int64_t now = monotonic_ms();
-    if (part == TrimBarPart::None) {
-        h.fade.retarget(FaceLook::Rest, now);
-    } else {
-        if (h.part == TrimBarPart::None)
-            h.fade.retarget(FaceLook::Hover, now);
-        h.shown = part;
-    }
-    if (!h.fade.fading && h.fade.target == FaceLook::Rest)
-        h.shown = TrimBarPart::None;
-    h.part = part;
-    viewport.invalidate_rect(top_trim_row_area(app));
-}
-
-// THE WALK (the declaration). The part under the pen, on the zones last
-// painted (the stash), where the main page's gate
-// (hover_admitted_on_main_page) and the bar's own (trim_bar_takes_grab)
-// admit one, else none; at the lift of the bar's own grab that is the
-// answer AppState::TrimBarHover states for the frame after it. AFTER A LEAVE
-// (`leave_ms` stamped, stamp_trim_bar_leave), first: the standing part is
-// kept, nothing damaged, while the stamp is younger than
-// kTrimBarLeaveHoldMs, the pointer is still out, no contact is down and
-// trim_bar_part_terms_hold; past any of those the stamp goes and the walk
-// below answers — the pointer out or a contact down, none (one lane
-// damage), the pointer back in, the part under it (the same part again
-// damaging nothing).
-void GuiInputHandler::walk_trim_bar_hover() {
-    if (app.trim_bar_hover.leave_ms) {
-        if (!app.pointer_in_window && !app.pointer_button_held &&
-            monotonic_ms() - *app.trim_bar_hover.leave_ms <
-                AppState::TrimBarHover::kTrimBarLeaveHoldMs &&
-            trim_bar_part_terms_hold())
-            return;
-        app.trim_bar_hover.leave_ms.reset();
-    }
-    set_trim_bar_hover(hover_admitted_on_main_page() && trim_bar_takes_grab()
-                           ? trim_bar_part_under_pointer()
-                           : TrimBarPart::None);
-}
-
-// THE SETTLE (the declaration): a standing part over a bar no press would
-// grab any more — a veil raised, the `h` view entered, the stash gone cold,
-// a load begun, a drag gone live — goes at once, ahead of the frame that
-// would paint it (the faces' settle, settle_face_fades, runs this, from the
-// pre-paint hook and from the tick).
-void GuiInputHandler::settle_trim_bar_hover() {
-    if (app.trim_bar_hover.part != TrimBarPart::None &&
-        !(main_page_takes_press_at_pointer() && trim_bar_takes_grab()))
-        set_trim_bar_hover(TrimBarPart::None);
 }
 
 // -- THE WAVEFORM'S HOVER LINE (AppState::HoverLine, the state; the look,
@@ -4627,8 +4241,8 @@ void GuiInputHandler::set_hover_line(AppState::HoverLine::Place place) {
 // that has landed at rest and is not the hovered face goes (a resting marker
 // holds no record); a marker's goes too where no laid-out cue holds its key
 // (cue_pass_holds: deleted, moved, off the lane — no ghost, the rebuild that
-// took the cue away having painted without it). And the trim bar's hovered
-// part, on its own rule, and the hover line's walk. TWO CALLERS: the
+// took the cue away having painted without it). And the hover line's walk.
+// TWO CALLERS: the
 // pre-paint hook, ahead of every frame (main.cpp), and the clock's first
 // half (tick_face_fades). NEITHER REPAINTS THE LANES HERE (architect
 // 2026-11-21): the flag cache's repaint (GuiPaintHandler::sync_lane_hovers)
@@ -4661,7 +4275,6 @@ void GuiInputHandler::settle_face_fades() {
     });
     if (!h.hovered.none() && !hover_face_live(h.hovered))
         set_hover_face(FaceFades::Face{});
-    settle_trim_bar_hover();
     // THE HOVER LINE'S SETTLE IS ITS WALK (AppState::HoverLine): no fade and
     // no hold, so re-answering it ahead of the frame is its truth —
     // a veil, a load, a drag gone live or the zoom's seat that came with no
@@ -4695,20 +4308,6 @@ void GuiInputHandler::tick_face_fades() {
         if (now - r.start_ms >= FaceFades::kFadeMs) r.fading = false;
     }
     paint_handler.damage_lane_hovers();
-    // THE TRIM BAR'S STRENGTH (AppState::TrimBarHover's `fade`), on the same
-    // curve and clock: each step stored, the trim lane damaged once where it
-    // moved; an exit landed takes the picture off its part.
-    AppState::TrimBarHover& bar = app.trim_bar_hover;
-    if (bar.fade.fading) {
-        const FaceMix before = bar.fade.mix;
-        bar.fade.mix = bar.fade.value_at(now);
-        if (now - bar.fade.start_ms >= FaceFades::kFadeMs) {
-            bar.fade.fading = false;
-            if (bar.fade.target == FaceLook::Rest) bar.shown = TrimBarPart::None;
-        }
-        if (!(bar.fade.mix == before))
-            viewport.invalidate_rect(top_trim_row_area(app));
-    }
 }
 
 // THE ROSTER KEY'S VEIL (the declaration): a tap is dropped under an editor,
@@ -4975,8 +4574,7 @@ void GuiInputHandler::n2_play_key_dispatch(int tapped_glyph, GuiKey key,
 //
 // NO MODIFIED PRESS PASSES THROUGH (architect 2026-10-30: the barrel tap on
 // the waveform arms nothing, live or here): a ctrl press is the diff flag's
-// membership toggle or a consumed nothing — over the TRIM BAR it would set a
-// bound, which is a write.
+// membership toggle or a consumed nothing.
 //
 // THE ACTS, all pure navigation:
 //   * a PLAIN press on the NAVIGATION SURFACE arms the mode's own PENDING
@@ -4991,18 +4589,6 @@ void GuiInputHandler::n2_play_key_dispatch(int tapped_glyph, GuiKey key,
 //     take the same pending as PLACEMENT SURFACES (arm_placement_press,
 //     2026-09-25), so their motionless clicks land the playhead and a drag
 //     there does nothing but the ruler's head drag.
-//   * a DOUBLE TAP anywhere on the TRIM BAR FRAMES THE TRIM SPAN
-//     (TrimBarPressSeed; architect 2026-11-21: the bar has no long press)
-//     — the span the bar is displaying, the tab's own window in
-//     here as everywhere else (2026-08-18) — through the live bar's own
-//     framing owner (run_span_framing_command): the second press here (the
-//     one test the live bar asks, double_tap_at), the first tap seeded at
-//     its lift by the live release's one resolver. It is the ONLY framing
-//     gesture on the canvas a standing view has, the internal edges
-//     writing no viewport at all and the window being the user's for the whole
-//     visit. It moves the viewport and nothing else, and a single tap on
-//     the bar, held for any length, stays the consumed nothing a trim-bar
-//     tap is everywhere.
 //   * a press on a DIFF FLAG in the MARKER LANE takes the mode's focus (at most
 //     one, painted in its class's selected pair) and LANDS THE PLAYHEAD on that
 //     flag's authored frame, through the same owner every marker land uses —
@@ -5049,13 +4635,11 @@ void GuiInputHandler::n2_play_key_dispatch(int tapped_glyph, GuiKey key,
 // this router's, which seeds nothing, so no editor opens in here), the
 // empty-lane marker-CREATE double tap (the EmptyLane candidate is never
 // seeded in here — the mode's pending never sets seed_empty_lane — so the
-// create cannot fire; authoring), the trim bar's WRITING routes (the endcap
-// and bridge drags and the ctrl bound-set click, none of which the framing
-// gesture above touches — it is the bar's second tap alone, exactly as
-// outside), and every ctrl press that is not the claim above.
+// create cannot fire; authoring), every press on the TRIM LANE (no press
+// there anywhere, architect 2026-12-03), and every ctrl press that is not
+// the claim above.
 bool GuiInputHandler::handle_history_mode_press(
-        const GuiPointerPlace& at, GuiInputState mods,
-        const DoubleClickCandidate& dc_at_press) {
+        const GuiPointerPlace& at, GuiInputState mods) {
     const int x = at.x;
     const int y = at.y;
     const bool ctrl = mods.ctrl;
@@ -5099,8 +4683,8 @@ bool GuiInputHandler::handle_history_mode_press(
     // ruler is a placement lane (arm_placement_press, 2026-09-25) whose
     // playhead head is the head drag in here as outside (2026-10-09,
     // the mode's land at every placement; the diff flags rank first), the
-    // trim bar keeps its framing double tap, the marker lane splits
-    // flag-vs-stretch, and the waveform is the navigation surface. Each lane
+    // marker lane splits flag-vs-stretch, and the waveform is the navigation
+    // surface; the trim lane takes nothing. Each lane
     // is its PRESS RECT on both axes, the live walk's (main.cpp's
     // well_lane_press_rect: anything beside the lanes falls to the tail's
     // consumed nothing — the PLACEMENT LANES
@@ -5115,44 +4699,10 @@ bool GuiInputHandler::handle_history_mode_press(
             return true;
         }
     }
-    // THE TRIM BAR'S DOUBLE TAP FRAMES THE TRIM SPAN — THE ORDINARY ACT
-    // (architect 2026-11-21, the bar's one framing gesture; the bar shows
-    // the tab's real trim window in here, 2026-08-18, so the gesture that
-    // reads "zoom to what the bar shows" frames that window and nothing
-    // else).
-    // There is no mode command. THE DOUBLE TAP'S SECOND PRESS frames here
-    // through the live owner (run_span_framing_command) on the live bar's
-    // own test (double_tap_at, against the snapshot the press took before
-    // clearing the field) and arms nothing, a double tap never being a drag
-    // (DoubleClickSurface, app_state.h). Any other press records the live
-    // bar's own TrimBarPressSeed, and the live release's one resolver seeds
-    // the double tap by the marker's rule (a lift whose press never crossed
-    // the drag gate, at the press's place), NO trim drag being able to go
-    // live in here, so nothing differs from outside. A single tap here, held
-    // for any length, is the consumed nothing a trim-bar tap is everywhere in
-    // the product (architect 2026-07-30). The WHOLE bar, endcaps
-    // included: those endcaps are painted geometry with no gesture in here, so
-    // splitting the bar would be a distinction nothing acts on. Read-only does
-    // not refuse it — framing is navigation, exactly as the pan and the zoom
-    // above are.
-    //
     // THE WAY TO SEE A WHOLE DELTA is to zoom out and come back: bare `0` is on
     // the mode's allowlist and the delta's flags are laid across the whole
     // piece, so a full zoom out shows all of it — the product's own navigation
     // rather than a gesture that meant something different in one mode.
-    {
-        const GuiRect trim_bar = trim_bar_press_area(app);
-        if (rect_contains(trim_bar, x, y)) {
-            if (double_tap_at(dc_at_press, DoubleClickSurface::TrimBar, at,
-                              app.pointer_press_ms)) {
-                run_span_framing_command();
-                return true;
-            }
-            app.trim_bar_press = TrimBarPressSeed{
-                .active = true, .press_x = at.rx, .press_y = at.ry};
-            return true;
-        }
-    }
     const GuiRect lane = marker_lane_press_area(app);
     if (rect_contains(lane, x, y)) {
         // hit_test_flag SERVES THE MODE UNCHANGED: while the mode stands the
@@ -5401,18 +4951,16 @@ void GuiInputHandler::apply_region_drag_motion(const GuiPointerPlace& at) {
     // the release turns into the whole song. It owns its own same-pair
     // short-circuit, so a jitter event inside one frame writes and
     // repaints nothing; `wrote_trim` latches for the release's commit gate.
-    // THE WRITE'S REPAINT IS DECLARED HERE, WHAT IT MOVED AND NOTHING ELSE
-    // (architect 2026-11-16, the beats; below the write): THE TRIM BAR'S
-    // LANE, WHOLE — the bar is the trim's painter, and its hit stash
-    // republishes only under a clip that covers the lane (paint_trim's
-    // gate), which also keeps each of its real-edged fills in one clip
-    // rectangle — and THE HIGHLIGHT'S MOVED EDGES on the canvas's rows: the
-    // highlight's span read BEFORE the write and after it (the latch first:
-    // the span is empty until `wrote_trim`), the cells each edge crossed
-    // (sweep_highlight_change, app_state.h — the first accepted write the
-    // whole new span). Nothing else painted reads the trim (paint_trim and
-    // the highlight's span are its two paint-time readers); the keys that
-    // read it are the KEYS section's, published at the tick. The write's own
+    // THE WRITE'S REPAINT IS DECLARED HERE (below the write): THE WAVEFORM'S
+    // AREA, WHOLE (architect 2026-12-03, the trim shown as the scrim) — the
+    // trim's two paint-time readers stand there alone, the scrim over the
+    // waveform outside the trim in target view (paint_trim_scrim) and the
+    // highlight on the swept span (paint_sweep_highlight), both on the one
+    // chain's edges (trim_scrim_columns), so the area holds every cell
+    // either picture's edges crossed, the first accepted write's whole new
+    // highlight among them (the latch first: the highlight is empty until
+    // `wrote_trim`). The keys that read the trim are the KEYS section's,
+    // published at the tick. The write's own
     // first-event acts declare theirs: a live play's stop the scanner's own
     // rect (Viewport::invalidate_standing_scanner), the deselect its stems
     // and ring (the flag rebuild's tail).
@@ -5428,22 +4976,11 @@ void GuiInputHandler::apply_region_drag_motion(const GuiPointerPlace& at) {
         apply_selection_sweep_to(rel);
         return;
     }
-    const SweepHighlightColumns before = sweep_highlight_columns(app, audio);
     const int64_t anchor_source = app.region_drag.anchor_source_frame;
     const int64_t moving_source = sweep_trim_frame_at_x(rel);
     if (write_trim_from_sweep(anchor_source, moving_source)) {
         app.region_drag.wrote_trim = true;
-        // THE MOVING BOUND, by the write's own order (RegionDragState's
-        // `moving_begin`): the pen sets the begin left of the anchor, the
-        // end right of it, and an equal pair keeps the side. The lane
-        // damage below covers its change.
-        if (moving_source != anchor_source)
-            app.region_drag.moving_begin = moving_source < anchor_source;
-        viewport.invalidate_rect(top_trim_row_area(app));
-        const SweepHighlightChange moved = sweep_highlight_change(
-            app, before, sweep_highlight_columns(app, audio));
-        viewport.invalidate_rect(moved.lo);
-        viewport.invalidate_rect(moved.hi);
+        viewport.invalidate_rect(waveform_area(app));
     }
     // SELECTION FLOWS DOWNWARD ONLY (architect 2026-07-23): sweeping a TRIM
     // span does NOT select the markers it contains (the reverse coupling — a
@@ -5466,8 +5003,7 @@ void GuiInputHandler::apply_region_drag_motion(const GuiPointerPlace& at) {
 }
 
 // Motion handler. Drives the active pointer gesture: editor-text drag,
-// strip-row zoom/pan drag, trim drag (or
-// a pending trim drag arming past the threshold), region-select drag, or
+// strip-row zoom/pan drag, region-select drag, or
 // marker reposition drag (or a PendingMarkerPress crossing the threshold —
 // the flag's click acts at its PRESS (2026-08-17), so the crossing only
 // begins the drag); with no gesture it
@@ -5493,7 +5029,7 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
     // layer's abnormal end) cannot leave the hovers refused
     // (AppState::pointer_button_held).
     app.pointer_button_held = mods.primary_button_held;
-    // THE BARREL'S BIT, at the same placement for the trim bar's hover
+    // THE BARREL'S BIT, at the same placement for the hovers' walk
     // (pointer_barrel_held_, the rule at its declaration).
     pointer_barrel_held_ = mods.ctrl;
     // THE HOVERS' WALK, at the same placement (every branch below returns):
@@ -5573,141 +5109,6 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
     // (No scrub motion branch: the scrub is a ONE-SHOT act at the motionless
     // RELEASE (2026-08-13), with no held-drag per-column re-scrub (architect
     // 2026-07-23, the Ableton model).)
-    // Trim-boundary drag motion. Handled before the marker-drag branch;
-    // active in BOTH views (begin_trim_drag has no view gate, and
-    // update_trim_drag / commit_trim_drag carry the target-view cached-map
-    // machinery). A lost button commits at the current position, mirroring the
-    // marker-drag motion handler.
-    if (app.trim_drag.active) {
-        if (!mods.primary_button_held) {
-            commit_trim_drag();
-            return;
-        }
-        update_trim_drag(at.rx);
-        return;
-    }
-    // THE TRIM BAR'S PRESS RECORD ENDS AT THE DRAG GATE (TrimBarPressSeed,
-    // app_state.h; the marker's rule for the double tap's first tap,
-    // architect 2026-11-21): a motion whose real travel from the
-    // press reaches drag_moved_threshold_px — the gate the bar's drag and a
-    // flag's drag begin at — drops the record, so a press that moved that far
-    // and came back seeds nothing at its lift, as a flag's pending that
-    // crossed seeds nothing; on a zone or the bridge the same motion begins
-    // its drag below, on the bare trough it begins nothing. A LOST BUTTON
-    // drops it too: an unclean end leaves no record for a later release to
-    // resolve, the force-end finalizer's rule. Falls through: the bar's
-    // pending reads its own fields below.
-    if (app.trim_bar_press.active &&
-        (!mods.primary_button_held ||
-         travel_passes_slop(app.trim_bar_press.press_x,
-                            app.trim_bar_press.press_y, at.rx, at.ry,
-                            drag_moved_threshold_px()))) {
-        app.trim_bar_press = TrimBarPressSeed{};
-    }
-    // THE ONE SURVIVING DEFERRED CLICK (PendingClickAct, app_state.h): the trim
-    // bar's ctrl bound set. Nothing has been committed yet — the
-    // set acts at the LIFT or here at the crossing — so this branch owns both
-    // ways it can end early. Placed ABOVE the pending trim drag
-    // below because the crossing HANDS OVER to it and falls
-    // through, so the same motion event begins and applies the drag.
-    if (app.pending_click.active()) {
-        if (!mods.primary_button_held) {
-            // A LOST BUTTON COMMITS NOTHING and simply disarms — the standing
-            // rule for every lift-act surface, the same answer the force-end
-            // finalizer gives, and the way the TOUCH layer's ABNORMAL end (a
-            // hard end — cancel, capability or the activity's pause — on a live pointer
-            // translation, hard_end_touch_stream) reaches this state for
-            // free: it delivers a motion with the button unheld precisely so
-            // an unmoved press commits nothing.
-            app.pending_click = PendingClickAct{};
-            return;
-        }
-        // THE DRAG GATE (drag_moved_threshold_px, app_state.h): the trim
-        // bar is one surface with one gate, so this crossing and the pending
-        // trim drag's below read the same distance and the set and the drag
-        // it hands to resolve on one event.
-        if (!travel_passes_slop(app.pending_click.press_x,
-                                app.pending_click.press_y, at.rx, at.ry,
-                                drag_moved_threshold_px())) {
-            return;   // still a click; leave the pending armed, do nothing
-        }
-        // THE CROSSING SPENDS THE ARM. Read, disarm, then
-        // act — the release bodies' standing shape.
-        const PendingClickAct press = app.pending_click;
-        app.pending_click = PendingClickAct{};
-        // THE BOUND SET RUNS HERE AND THEN BECOMES THE DRAG — the act first,
-        // at the PRESS's place, then the
-        // gesture it was always the prologue to. set_trim_bound_at_click_then_
-        // arm_drag is the one owner of that pair — its arm RIDES the set's
-        // verdict, so a refused set (a degenerate audio/geometry state, a
-        // click on its own cap, the partner wall) arms nothing and the
-        // crossing is a
-        // consumed nothing, exactly as the motionless lift would have been.
-        // The bound is written at the press's place, the drag
-        // anchors there, and begin_trim_drag's orig_* capture is the click-set
-        // value.
-        // WHICH BOUND IS THE NEAREST RULE'S, AT THE DOWN'S COLUMN (architect
-        // 2026-11-10): the set picks the end cap nearest the press's place
-        // and the drag takes the bound the set moved, however long the press
-        // was held before it crossed.
-        // FALL THROUGH (no return) so the pending trim drag armed just now
-        // crosses on this same event and applies its first delta, folding the
-        // whole press->crossing travel.
-        set_trim_bound_at_click_then_arm_drag(press.press_x, press.press_y);
-    }
-    // Pending trim drag (armed by a plain trim-bar press, or by the crossing of
-    // a barrel bound set just above): the trim reposition
-    // begins only once the pointer travels past the DRAG GATE
-    // (drag_moved_threshold_px, the platform's touch slop, every drag's,
-    // architect 2026-11-30).
-    // A lost button before the crossing ends it as a motionless click (nothing
-    // committed). Placed after the trim_drag branch above: on the crossing this
-    // begins the drag AND applies its first update inline, so it does not fall
-    // back into that branch this event.
-    if (app.pending_trim_drag.active) {
-        if (!mods.primary_button_held) {   // button lost -> just the click
-            // The motionless endcap/bridge press commits NOTHING (architect
-            // 2026-07-30): it publishes nothing either, so a press that
-            // never travelled leaves the trim exactly as it found it.
-            disarm_pending_trim_drag();
-            return;
-        }
-        if (!travel_passes_slop(app.pending_trim_drag.press_x,
-                                app.pending_trim_drag.press_y, at.rx, at.ry,
-                                drag_moved_threshold_px())) {
-            return;   // still a click; leave the pending armed, do nothing
-        }
-        // Threshold crossed: begin the trim drag anchored at the PRESS's place so
-        // the bound(s) track from the grab, this first update folding the whole
-        // press->crossing delta (the marker-pending / strip catch-up pattern).
-        // begin_trim_drag captures the anchor at press_x now — exact, since
-        // nothing mutated the trim store between press and crossing — and sets
-        // app.trim_drag.active.
-        // THREE FIELDS CROSS, and that is the whole transfer (2026-07-29):
-        // pointer gestures have no cancel (the rule at on_key's drag-modal
-        // statement), so no restore origin crosses with them. A bound-set-armed
-        // drag is indistinguishable from a plain one here — correctly:
-        // its click-set already committed, and
-        // begin_trim_drag's orig_* capture (the click-set values) is exactly the
-        // basis the drag mechanics want, both for the rigid pair delta and for
-        // commit's moved-bound test.
-        const bool is_begin = app.pending_trim_drag.is_begin;
-        const bool both     = app.pending_trim_drag.both;
-        const double press_x = app.pending_trim_drag.press_x;
-        app.pending_trim_drag = PendingTrimDrag{};
-        begin_trim_drag(is_begin ? TrimHit::Begin : TrimHit::End, press_x, both);
-        if (!app.trim_drag.active) {
-            // A REFUSED BEGIN IS A GESTURE END TOO (no pair / no audio): the
-            // pending was cleared a line above and nothing took its place, so
-            // the trim cue it was holding goes with it at the loop's tail, the
-            // same route every other end takes — and the bar's held look with
-            // it, its edge damaged (trim_bar_look, app_state.h).
-            viewport.invalidate_rect(top_trim_row_area(app));
-            return;
-        }
-        update_trim_drag(at.rx);
-        return;
-    }
     // Motion just continues whatever the press already armed — the drag's
     // gates ran once at the threshold crossing, so nothing here re-checks view
     // or column; the

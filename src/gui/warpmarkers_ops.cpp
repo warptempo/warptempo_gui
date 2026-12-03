@@ -43,7 +43,7 @@
 // argument is at that site):
 //   1. viewport.kick_waveform_sync() — the synchronous re-warp, so displayed
 //      == live at the command boundary, leaving no divergence window for the
-//      displayed-basis gestures (phase drags, trim drags) to ride out. These
+//      displayed-basis gestures (the phase drags) to ride out. These
 //      four JOIN the target-view re-warp inventory, whose one owner is
 //      Viewport::kick_waveform_sync's declaration (viewport.h).
 //   2. The playhead RE-LAND, through Viewport::reseat_playhead_to and NEVER

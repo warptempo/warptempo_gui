@@ -235,7 +235,7 @@ void ValueDragOps::apply_motion(double mouse_y) {
     // flags keep sitting on the DISPLAYED basis until the commit's own tail
     // re-warps the plate — the marker drag's precedent exactly, where the
     // proposal paints on the frozen basis and the map re-lands at the
-    // release; the trim bar and the ruler sit on that same frozen basis
+    // release; the trim's scrim and the ruler sit on that same frozen basis
     // (the item basis and its displayed map, promoted only by a frame the
     // freeze lets promote; the plate's), so a tempo step that moves the LIVE
     // map moves no painted column.

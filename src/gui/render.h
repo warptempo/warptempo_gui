@@ -146,27 +146,14 @@ inline constexpr GuiColor hex(uint32_t rgb) {
     };
 }
 
-// Trim boundaries in domain-frame samples (source-frame in source view,
-// target-frame in target view), consumed by render_trim_flags to place the
-// trim bar's span. Values
-// are the AUTHORED positions mapped into the displayed domain by the live
-// trim pass (GuiPaintHandler::paint_trim, through displayed_trim_ms):
-// per-bound, unordered (bounds may be inverted mid-gesture — crossed cannot
-// rest — and this paints per frame; past-EOF is load-fatal, so each bound is
-// within [0, EOF]); each stem is placed independently, so no order is
-// assumed here.
-struct TrimRange {
-    int64_t begin;
-    int64_t end;
-};
-
 // -- Palette ---------------------------------------------------------------
 //
 // THE SURFACE'S COLORS ARE THE PALETTE'S TONES AND NOTHING ELSE (architect
 // 2026-10-04; the split 2026-10-07): THE PALETTE holds every color the
 // canvas column draws (the lanes' tones, the waveform's canvas, the
 // markers' chips and stem, the playhead, the
-// scanner and the sweep highlight) — ONE PALETTE, its tones the canvas's
+// scanner, the sweep highlight and the trim's scrim) — ONE PALETTE, its
+// tones the canvas's
 // row (GuiThemeTones, gui_theme.h), made at the launch from the theme's
 // color roles by the one mapping there (canvas_tones_from_scheme;
 // architect 2026-11-29). The keys', the rows' and the pages' colors are the
@@ -177,15 +164,13 @@ struct TrimRange {
 // composite (a state layer over a tone) made there by the row's one rule.
 // The standing mixes at paint time are between the row's words alone — a
 // fading marker chip's tone between its rest and hover (StampTone,
-// materials.h) — and the sweep highlight's state layer over what stands
-// under it (paint_sweep_highlight).
+// materials.h) — and the two tints over what stands under them, the sweep
+// highlight's state layer (paint_sweep_highlight) and the trim's scrim
+// (paint_trim_scrim).
 // EVERY COLOR A PAINTER HANDS CAIRO is one of GuiPalette's fields through
 // the one accessor palette() (the text tones, the well's tones — the trim
-// bar, the ruler, its ticks, the marker lane — and the score's pane). THE
-// TRIM BAR'S PART under the pen — one cap, or the horizontal line between
-// the caps — wears `trim_span_hover_face`, the hover layer fading in and
-// out on the canvas's hover curve (trim_bar_tones; AppState::TrimBarHover;
-// architect 2026-12-01). EVERY MARK PLACED BY TIME stands at exact
+// lane, the ruler, its ticks, the marker lane — and the score's pane).
+// EVERY MARK PLACED BY TIME stands at exact
 // coverage (THE COVERAGE STAMP, cool_edit_paint.h), and THE WAVEFORM
 // PLATE'S EDGE is
 // antialiased and blended on the GPU (2026-10-30, render_waveform_columns'
@@ -210,12 +195,6 @@ struct TrimRange {
 // WELL'S EDGES).
 //
 // THE MAPPING (architect 2026-10-03), field -> what it paints:
-//   THE TRIM BAR  `trim_bar_face` its trough, the lane's ground, and
-//                 `trim_span_face`, `trim_span_hover_face` and
-//                 `trim_span_pressed_face` its three lines at rest, its part
-//                 under the hovering pen, and its held part or a TRIM
-//                 sweep's moving end (trim_bar_tones; THE TRIM BAR IS THREE
-//                 LINES, below);
 //   THE PROGRAM'S the waveform's canvas (THE WAVEFORM, below; the plate's
 //                 ink is no palette field, the plate taking the row's word,
 //                 waveform_plate_ink); THE CENTER LINES,
@@ -238,8 +217,11 @@ struct TrimRange {
 //                 the playback line AND THE ZOOM ANCHOR'S STEM, the stems
 //                 that belong to the controls (architect 2026-10-09); and
 //                 `sweep_highlight`, the sweep's pressed state layer
-//                 (paint_sweep_highlight). THE ERASE'S `face` is the row's
-//                 body tone `body_face`.
+//                 (paint_sweep_highlight); and `trim_scrim`, the scrim
+//                 over the waveform outside the trim in target view
+//                 (paint_trim_scrim, architect 2026-12-03). THE ERASE'S
+//                 `face` is the row's body tone `body_face`; the trim lane
+//                 wears it alone.
 // THE CANVAS RUNS THE SURFACE'S WHOLE WIDTH (architect 2026-11-19, edge to
 // edge; THE WELL'S EDGES): its two channels' bands meet with no line
 // between them (NO HORIZONTAL LINE ON THE WAVEFORM, below), its edges the
@@ -283,12 +265,6 @@ struct GuiPalette {
     GuiColor ruler_tick;      // the ruler's ticks
     GuiColor ruler_text;      // the ruler's digits
     GuiColor lane_face;       // the marker lane
-    GuiColor trim_bar_face;   // the trim bar's trough (render_trim_flags)
-    GuiColor trim_span_face;  // the trim bar's three lines at rest, the span
-    // The trim bar's part under the hovering pen, a cap or the line between
-    // the caps; its held part and a TRIM sweep's moving end (trim_bar_tones).
-    GuiColor trim_span_hover_face;
-    GuiColor trim_span_pressed_face;
     GuiColor well_border;     // THE WELL'S LINES (paint_well_frame_rows)
     GuiColor score_pane_face; // the score viewer's pane, the page's mat
     // THE PROGRAM'S OWN ELEMENTS — THE PALETTE (palette_file.h's rule). The
@@ -305,6 +281,7 @@ struct GuiPalette {
     GuiColor hover_line;
     GuiColor scanner;
     GuiColor sweep_highlight;
+    GuiColor trim_scrim;
     // THE ERASE'S GROUND (render_background; architect 2026-10-09, Cool
     // Edit's canvas grammar): THE BODY TONE `body_face`, under the lanes'
     // own fills.
@@ -334,8 +311,8 @@ void install_palette();
 
 // THE INSTALLED ROW (install_palette's, construction state before it): the
 // readers that need the row's sRGB WORD or its number rather than a
-// GuiColor — the plate's ink (waveform_plate_ink below) and the sweep
-// highlight's percent (paint_sweep_highlight).
+// GuiColor — the plate's ink (waveform_plate_ink below) and the two tints'
+// percents (paint_sweep_highlight, paint_trim_scrim).
 const GuiThemeTones& canvas_tones();
 
 // THE PALETTE'S GENERATION — a counter install_palette bumps, so a
@@ -346,12 +323,12 @@ const GuiThemeTones& canvas_tones();
 // (waveform_plate_ink).
 uint64_t palette_generation();
 
-// -- THE CANVAS COLUMN: THE TRIM BAR, THE RULER, THE PLAYHEAD -------------------
+// -- THE CANVAS COLUMN: THE TRIM LANE, THE RULER, THE PLAYHEAD ------------------
 //
 // THE WELL — THE CANVAS COLUMN, COOL EDIT'S GRAMMAR IN A FLAT LOOK
 // (architect 2026-10-09, the program is Cool Edit; 2026-11-01, "THE MAIN
 // PAGE IS SETTLED", the text tones 2026-11-02, and the text round's
-// lengths 2026-11-03; the lanes' numbers 2026-11-19): THE TRIM BAR, THE
+// lengths 2026-11-03; the lanes' numbers 2026-11-19): THE TRIM LANE, THE
 // RULER FLIPPED and THE MARKER LANE OF CUES from the surface's first row
 // (THE SURFACE IS THE CANVAS COLUMN, below), THE CANVAS under them (THE WAVEFORM block's canvas paragraph) — FLAT REGIONS,
 // NO RING, NO SHADOW, PARTED BY LINES of one U in `well_border` (architect
@@ -371,36 +348,16 @@ uint64_t palette_generation();
 // surface's last row (architect: "waveform height ok to take from"; "it's
 // okay if it takes away from the waveform height", 2026-11-18).
 //
-// THE TRIM BAR IS THREE LINES ON THE TROUGH (render_trim_flags owns the
-// lines' drawing, paint_trim's ground step the trough and the line under
-// it, trim_lane_h_px the rows; architect 2026-12-01: "just three lines, two
-// vertical, one horizontal. no faint line"): on the surface's first rows,
-// THE TROUGH (trim_trough_h_px, 12 U, 24 device rows at 200 %) across the
-// waveform area's columns in `trim_bar_face` (the canvas's ground,
-// colorSurface; gui_theme.h) — the lane's ground, no mark of its own — and
-// on it THE SPAN AS THREE ONE-U LINES, the trim window from the begin
-// bound's exact place to the end bound's (architect 2026-11-14): A CAP at
-// each bound, a vertical line centered on its bound's place and on the
-// trough's rows, clear of the trough's top and of the line under it, and
-// THE HORIZONTAL LINE centered on the trough's rows from cap to cap, all
-// three touching (THE TRIM BAR IS THREE LINES in the lanes block below, the
-// one statement of the geometry), at exact coverage, at their real places,
-// the strip's edge — the lane's clip on the waveform's columns — cutting
-// them (the no-grid rule). No outline. Then the well's line under the
-// trough, across the surface's width.
-// NO PLAYHEAD IN THE BAR (architect 2026-10-09 ~14:30, "I thought we agreed
-// no dots on the trim bar"). THE BAR'S STATES (THE TRIM BAR'S STATES in the
-// lanes block below, the one table at trim_bar_tones): at rest all three
-// lines in `trim_span_face` (colorPrimary, the selected marker's stem's
-// role); the part under the hovering pen — one cap, or the horizontal line
-// between the caps — in `trim_span_hover_face` (Material's hover state
-// layer over it); the part the bar's own press holds, or the end a TRIM
-// sweep is moving, in `trim_span_pressed_face` (Material's pressed state
-// layer over it; a sweep's moving end wears it as a held end does,
-// architect 2026-11-20: "it should look like the end endcap is being
-// dragged b/c effectively that is what it is"; trim_bar_look, app_state.h).
-// The lane's grabs are the span's two ends and its body (TrimBarHit, below)
-// over the lane's whole rows — a press need not land on a line.
+// THE TRIM LANE IS EMPTY (architect 2026-12-03: "Perhaps just the scrim
+// itself would be enough. Yes, that seems to be the material way. The
+// minimum amount needed, plus some style"): on the surface's first rows,
+// THE TROUGH (trim_trough_h_px, 12 U, 24 device rows at 200 %) in the
+// lane's own ground (the palette's `face`, colorSurface) with nothing in
+// it, then the well's line under it, across the surface's width
+// (paint_trim). THE TRIM SHOWS AS MATERIAL'S SCRIM over the waveform
+// outside it, in target view alone (paint_trim_scrim, paint_handler.cpp),
+// and is set by the TRIM lamp's sweep, the trim presets and Reset Trim; no
+// press, no hover and no double tap answers on the lane.
 //
 // THE RULER IS COOL EDIT'S, FLIPPED (paint_ruler_row):
 // FLAT `ruler_face`, THE CANVAS'S TONE (architect 2026-11-17) directly
@@ -443,7 +400,7 @@ uint64_t palette_generation();
 // over the canvas, blended over them by its coverage on the pixels its
 // edges cross (architect 2026-11-04, after the measured cost of a fading
 // line; render_playhead; paint_playheads); nothing of it is
-// damaged at rest. Across the trim bar (architect 2026-10-09 ~14:30, "no
+// damaged at rest. Across the trim lane (architect 2026-10-09 ~14:30, "no
 // dots on the trim bar"), the marker lane and the well's line under it it
 // draws nothing. IT MAY STAND ON A MARKER — NO SNAP, NO AVOIDANCE
 // (architect 2026-10-09): the head and a cue's chip stand in different
@@ -963,8 +920,8 @@ constexpr int kMinWindowHeightPx = 480;
 // ROUNDED AT THE ELEMENT, FLOORED AT ONE DEVICE PX — 2 on the tablet at
 // 200 %, 1 at 100 % — the chokepoint beside scaled_px for every one-U LINE
 // the canvas column draws: THE WELL'S LINES (the lines under the trough,
-// the ruler and the marker lane; THE WELL'S EDGES below), the trim bar's
-// three lines, the ruler's ticks and the lead-in ring's four sides. THE
+// the ruler and the marker lane; THE WELL'S EDGES below), the ruler's
+// ticks and the lead-in ring's four sides. THE
 // WAVEFORM'S VERTICAL LINES — the playhead's line, the scanner, the hover
 // line, the zoom anchor's stem and a selected marker's stem — are FOUR U,
 // waveform_line_px below (architect 2026-12-03). The plate draws no line.
@@ -1008,63 +965,16 @@ inline int hairline_px() { return scaled_px(1.0, 1); }
 // STANDS ON THE SURFACE'S FIRST ROW OR ITS LAST: the column's outer edges
 // are the chrome's rows'.
 //
-// THE TRIM BAR IS THREE LINES (architect 2026-12-01: "draw a solid blue
-// line ... just one horizontal line for the trim that float above the ruler
-// ... and the vertical endcaps. all equal thickness ... no animations or
-// design taken from the scrub - very simple, matching the triangles, which
-// are basic shapes ... all lines touch, no gap ... just three lines, two
-// vertical, one horizontal. no faint line"; the same day, "actually keep
-// the border, and make the endcaps leave a gap above/below from the
-// borders", and the lines one dp, the stems' own thickness, "yes, 1dp"; why
-// thin: he works inside the trim, so the bar "should not overtake or
-// overshadow all the other blue lines - the playhead"). THE TROUGH 12 U,
-// kTrimTroughU (24 device rows on the tablet at 200 %, 12 at 100 %, floor
-// 1), is the lane's ground and holds the three, each ONE U thick
-// (hairline_px, the line rule's; render_trim_flags draws them):
-//   THE HORIZONTAL LINE, its rows centered on the trough's — on the tablet
-//     the surface's rows 11 .. 12, 11 device rows of trough clear above and
-//     below — from the begin cap's outer edge through the end cap's outer
-//     edge, so the three touch and each corner is laid once.
-//   THE TWO CAPS, vertical lines kTrimCapU (8 U) tall, their rows centered
-//     on the trough's: (12 − 8) / 2 = 2 U of trough clear above each and 2 U
-//     above the lane's line under the trough (his gap; glass judges it),
-//     on the tablet the surface's rows 4 .. 19. EACH CAP IS CENTERED ON ITS
-//     BOUND'S EXACT PLACE, as a stem is on its marker's (the line rule,
-//     waveform_line_span): the begin's on the begin bound's place, the
-//     end's on the end bound's place plus one px — THE SPAN'S TWO REAL
-//     ENDS, unclamped (TrimBoundColumn::x_raw; the EOF-wall clamp is the
-//     grabs' alone), the places the sweep highlight's edges stand on
-//     (trim_span_columns). On the tablet a bound on a whole place X takes
-//     the columns X − 1 and X whole; one at X + 0.25 takes X − 1 at 0.75,
-//     X whole and X + 1 at 0.25.
-// The strip's edge cuts the three like anything else (the lane's clip; the
-// no-grid rule, `hull`'s block): a bound past the edge shows the line
-// running on to it, its cap gone with it. THE CAPS AND GRABS (the end's
-// cap over the begin's on a short span; the zones round each bound): THE
-// TRIM BAR'S CAPS AND GRABS below. THE TRIM LANE: the trough and the well's
-// line under it: 13 U, 26 device rows on the tablet, the surface's first.
+// THE TRIM LANE (architect 2026-12-03: empty, THE TRIM LANE IS EMPTY
+// above): THE TROUGH 12 U, kTrimTroughU (24 device rows on the tablet at
+// 200 %, 12 at 100 %, floor 1), the lane's ground, and the well's line
+// under it: 13 U, 26 device rows on the tablet, the surface's first.
 inline constexpr double kTrimTroughU = 12.0;
-inline constexpr double kTrimCapU    = 8.0;
 inline int trim_trough_h_px() {
     return scaled_px(kTrimTroughU, 1);
 }
-inline int trim_cap_h_px() {
-    return scaled_px(kTrimCapU, 1);
-}
 inline int trim_lane_h_px() {
     return trim_trough_h_px() + hairline_px();
-}
-// THE TROUGH'S RECT, THE ONE STATEMENT OF ITS ROWS AND COLUMNS: the trim
-// lane's first trim_trough_h_px rows, cut to the lane's rows, on the
-// columns [lane_x, lane_x + lane_w) — the waveform area's x and the lane's
-// painted width. Read by paint_trim's ground step, which lays the trough's
-// FLAT `trim_bar_face` on every frame class (architect 2026-11-21), and by
-// render_trim_flags for the rows its three lines are centered on; empty (w
-// or h not positive) on a lane too short or too narrow to hold one.
-inline GuiRect trim_trough_rect(const GuiRect& trim_lane, int lane_x,
-                                int lane_w) {
-    return GuiRect{lane_x, trim_lane.y, lane_w,
-                   std::min(trim_trough_h_px(), trim_lane.h)};
 }
 // THE RULER'S TICKS (architect 2026-11-01; the major 2026-11-03; the width
 // one U, the unit, 2026-11-04): ONE U
@@ -1358,8 +1268,7 @@ WellColumns well_columns(const AppState& a);
 // lanes). THE ONE-U LINES ARE hairline_px's (the line rule above): the
 // lead-in ring's four sides (paint_phase_reset_overlay_ring) and, off the
 // canvas, THE RULER'S TICKS (paint_ruler_row, the same line rule on the
-// ruler's foot) and the trim bar's three lines (render_trim_flags), each
-// passing its width explicitly. THE
+// ruler's foot), each passing its width explicitly. THE
 // LINE RULE'S ONE STATEMENT (architect 2026-11-06, "I like your
 // suggestion"): A FRAME IS A PIXEL BOUNDARY, NOT
 // A PIXEL — device column c of the waveform area spans the lattice points
@@ -1602,46 +1511,6 @@ inline double marker_flag_max_width_px(bool iteration_on) {
         static_cast<double>(kIterCellGlyphs) * glyph_bound +
         static_cast<double>(cue_segment_gap_px() + 2 * cue_fill_pad_px());
     return label + 2.0 * cell;
-}
-
-// THE TRIM BAR'S CAPS AND GRABS (architect 2026-12-01 for the caps,
-// 2026-11-20 for the grabs). THE CAP is a one-U vertical line kTrimCapU tall
-// on its bound's exact place (THE TRIM BAR IS THREE LINES, above):
-//   BOTH CAPS AT EVERY LENGTH, THE END'S OVER THE BEGIN'S (architect
-//     2026-11-20: "shuold show both,wit the end one being on top
-//     like the flags do" — a later flag's label covers an earlier one's):
-//     on a span under one U the end's cap stands whole and the begin's cap
-//     shows what of it stands left of the end's; the horizontal line runs
-//     between the two caps' inner edges, none where the caps meet. THE
-//     THREE ARE STAMPED ONCE, as one shape of three disjoint regions — the
-//     begin's cap, the line between, the end's cap — each in its own tone
-//     (render_trim_flags; CoverageStampPass::rect_regions): no pixel is laid
-//     twice, so no seam shows where a cap meets the line at a fractional
-//     place or the two caps meet.
-//   THE GRABS — each end's ZONE over the trim lane's whole rows, from
-//     kTrimGrabOutsideU (2 U) OUTSIDE THE BOUND (trim_grab_outside_px, 4
-//     device px on the tablet) to kTrimGrabInsideU (12 U) INSIDE IT
-//     (trim_grab_inside_px, 24 device px): 14 U wide, 28 device px on the
-//     tablet. It is the zone he tested on glass and ruled "good" (architect
-//     2026-11-20), kept whole when the bar became three lines (2026-12-01):
-//     it is the press's target, not the cap's drawing, so the pen need not
-//     land on the one-U line. Each length is rounded at the element
-//     (scaled_px). THE BRIDGE is the span's body between the two
-//     zones' inner edges and drags the pair (render_trim_flags publishes all
-//     three; trim_endcap_rect and trim_bridge_gap own the rule). NARROW:
-//     where the two zones would overlap — the grabs' span under two inside
-//     reaches, 24 U — they split AT THE MIDPOINT BETWEEN THE BOUNDS, each
-//     keeping its own outside reach, so neither zone stands past its own
-//     bound's 2 U and the bridge is empty (trim_endcap_rect's rule). The
-//     strip's edge, which is the glass's, cuts a zone like anything else
-//     (the lane's clip).
-inline constexpr double kTrimGrabOutsideU = 2.0;
-inline constexpr double kTrimGrabInsideU  = 12.0;
-inline double trim_grab_outside_px() {
-    return static_cast<double>(scaled_px(kTrimGrabOutsideU, 1));
-}
-inline double trim_grab_inside_px() {
-    return static_cast<double>(scaled_px(kTrimGrabInsideU, 1));
 }
 
 // Screen-coord rects of one rendered cue, keyed back to its marker index,
@@ -2411,10 +2280,10 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // THE INK (the `waveform_ink` role's authored word, waveform_plate_ink)
 // rides the plate's publication, not this function: the plate paints in the
 // ink, lamp lit or dark (THE LIT INK IS THE PLATE'S FULL INK below) — it
-// is trim-agnostic: the trim bar spanning the window is the
-// inside-the-window signal at rest (the
-// sweep highlight's blend over the plate while a TRIM sweep's pointer is
-// down the one exception, paint_sweep_highlight, 2026-11-12). Its
+// is trim-agnostic: the trim shows as tints over it, the scrim outside the
+// trim in target view (paint_trim_scrim, architect 2026-12-03) and the
+// sweep highlight's blend while a TRIM sweep's pointer is down
+// (paint_sweep_highlight, 2026-11-12). Its
 // alpha is the coverage: opaque inside the bars, fractional on the grown
 // fringe, transparent in the gaps (2026-10-30).
 // THE GAPS SHOW THE GROUND render_canvas lays under the plate: the plate
@@ -2935,7 +2804,7 @@ void render_playhead(GuiCanvasSink& sink,
 //     of its own (architect 2026-11-21) — over the marker lane
 //     where no marker is hit; never over a marker (it hovers on its own
 //     terms, AppState::FaceFades' THE MARKER'S FACE — the walk's one hit,
-//     GuiInputHandler::plain_lane_press_at, answers both), the trim bar,
+//     GuiInputHandler::plain_lane_press_at, answers both), the trim lane,
 //     or a point the press router refuses. WITH THE BARREL
 //     HELD, over the waveform alone, where a tip-down would anchor the zoom
 //     (pointer_barrel_held_'s one exception, input_handler.h), WITH NO
@@ -3058,7 +2927,7 @@ void render_playhead(GuiCanvasSink& sink,
 //     beat (the cost accepted: architect 2026-11-21, "Cost is
 //     accepted"). Every edge that removes it (the leave, a contact, a veil,
 //     a load, a drag gone live, the zoom's seat, the
-//     pen onto a marker or the trim bar) damages its last painted
+//     pen onto a marker or the trim lane) damages its last painted
 //     cells and its triangle's the same way. THE OLD CELLS ARE AS PAINTED
 //     (AppState::HoverLine's `painted_x`, written by the painter at every
 //     list build; the triangle's `triangle_painted_x`, written by the
@@ -3095,134 +2964,56 @@ void render_strip_anchor_stem(GuiCanvasSink& sink,
                               GuiRect area,
                               double x);
 
-// The ONE trim bound-to-place geometry owner. Every consumer of a
-// trim bound's exact place funnels here: the
-// paint site (render_trim_flags' endcaps, bar and bridge gap), the TRIM
-// sweep's highlight (sweep_highlight_columns, app_state.cpp, the bar's own
-// chain) and the bound-set click's nearest-cap test (input_trim.cpp). The
-// two hit sites (hit_test_trim_endcap's endcap rects,
-// point_in_trim_bridge_span's bridge test) read what the painter PUBLISHES
-// (TrimBarHit, below — strictly as-painted, 2026-09-24), so the places they
-// test are this owner's output by construction.
+// The ONE trim bound-to-place geometry owner. Every consumer of a trim
+// bound's exact place funnels here, through ONE CHAIN (trim_scrim_columns,
+// app_state.cpp): THE TRIM'S SCRIM (paint_trim_scrim, architect 2026-12-03)
+// and the TRIM sweep's highlight (sweep_highlight_columns), so the two stand
+// on one pair of places edge for edge.
 //
-// PURE: all basis inputs are parameters — the collapse unifies the FORMULA. The
-// live trim pass (GuiPaintHandler::paint_trim) calls with the DISPLAYED basis
-// from item_viewport_basis (vp_start_frame/vp_end_frame/lattice_origin/area_w
-// — the promoted mirror of the committed fp_vp span, its lattice + effective
-// width; the place displayed_x_at's, on that lattice's own index) and
-// `displayed_ms`
-// mapped through displayed_or_live_target_map by displayed_trim_ms (the
-// event-synchronized hit-geometry doctrine), and the hit sites read that
-// pass's publication, so paint and hit are one geometry by construction.
-// (The LIVE viewport would split a hit from its painted pixels during an
+// PURE: all basis inputs are parameters — the collapse unifies the FORMULA.
+// The chain calls with the DISPLAYED basis from item_viewport_basis
+// (vp_start_frame/vp_end_frame/lattice_origin/area_w — the promoted mirror
+// of the committed fp_vp span, its lattice + effective width; the place
+// displayed_x_at's, on that lattice's own index) and `displayed_ms` mapped
+// through displayed_or_live_target_map by displayed_trim_ms (the
+// event-synchronized geometry doctrine: ON SCREEN IS AS PAINTED, so the
+// scrim's edges stand on the frames the flags and the plate were laid out
+// on). (The LIVE viewport would split the edges from the picture during an
 // async plate-publish window; the promoted mirror closes that window.)
 //
 // The place's denominator is the PAINTERS' q, given back by the span
 // (vp_end - vp_start) over wave_w (recovered_painter_spp,
 // warp_frame_map_view.h) — the sixteenth-frame q exactly — NOT
-// current_samples_per_pixel. The two are
-// identical at whole zoom levels and differ by under a thirty-second of a
-// frame per column at a fractional zoom rest; the hit sites reading the
-// painters' q is what ALIGNS paint and hit exactly — the point of unifying
-// them, and what the published stash carries for free.
+// current_samples_per_pixel. The two are identical at whole zoom levels and
+// differ by under a thirty-second of a frame per column at a fractional zoom
+// rest; reading the painters' q puts the scrim's edges on the plate's own
+// columns.
 //
-// EOF-WALL CLAMP (the one copy):
-// an IN-VIEW bound's exact place `x` clamps into [0, wave_w − 1], the last
-// column's left edge, in reals. IN VIEW, EXACTLY (2026-11-18): the bound at
-// or right of the viewport's named start
-// (displayed_ms >= vp_start, the left verdict, so a bound
-// on the start a fraction of a px left of the strip's real left edge still
-// holds its begin zone whole at column 0) and its exact place left of the
-// strip's real right edge, x_raw < wave_w — not the rounded vp_end, which at
-// a fractional rest can stand a frame short of that edge (52,921 frames at
-// q 23.375 at the right wall: vp_end 52,920, while the last frame's place
-// is 2251.957 of 2252) and so drop a visible last frame's clamp.
-// The inclusive END wall T-1 at full zoom-out stands within a px of the
-// surface's right edge; left unclamped, the end's grab zone, anchored on the
-// bound's right edge, loses its bound-edge pixel to the lane clip. Clamping
-// lands the wall on the last visible column so the zone's inside reach
-// stays whole on the bar's end (its 2 U outside reach is past the glass
-// there and the lane's clip cuts it, as it cuts any zone at the strip's
-// edge; THE TRIM BAR'S CAPS AND GRABS).
-// Begin/frame-0 already stands at 0, unaffected.
-// AN OFFSCREEN BOUND KEEPS ITS OWN PLACE, past the edge (architect
-// 2026-10-05, "it slides off the edge, clipped, like any other content"): its
-// button stands where the bound is and the lane's clip cuts it, so a panned
-// end leaves the view column by column instead of vanishing whole with the
-// body growing into its room. The painter clips everything it draws to the
-// effective width [0, wave_w), so nothing beside it paints.
 // THE BOUND'S EXACT PLACE IS THE WHOLE ANSWER (architect 2026-11-14; no
-// column rides beside it, the no-grid rule): `x_raw` is
-// displayed_x_at on the caller's basis, device px from the lane's first
-// column, and `x` is that place WITH THE EOF-WALL CLAMP APPLIED IN REALS —
-// an in-view bound's clamped into [0, wave_w − 1], an offscreen one's raw.
-// THE CLAMP IS THE GRABS' ALONE (2026-11-18): the two end
-// zones and the bridge, published on the span's real ends
-// (trim_endcap_rect, trim_bridge_gap) and tested with the pointer's real
-// place (architect 2026-11-15, the no-grid arc: "yes, I'd like to move to
-// fractional hitboxes."), and the bound-set click's nearest-cap verdict by
-// real distance (trim_bound_click, input_trim.cpp), read `x`; THE SPAN'S
-// DRAWN ENDS — the caps (render_trim_flags, THE TRIM BAR IS THREE LINES)
-// and the TRIM sweep's highlight through trim_span_columns — read `x_raw`,
-// so as an end leaves the strip its cap moves with it px for px and is cut
-// by the lane's clip, never stepping where the clamp holds the zone.
+// column rides beside it, the no-grid rule): `x` is displayed_x_at on the
+// caller's basis, device px from the waveform's first column, unclamped —
+// an offscreen bound keeps its own place past the edge (architect
+// 2026-10-05, "it slides off the edge, clipped, like any other content"),
+// and trim_span_columns cuts the span to the strip.
 struct TrimBoundColumn {
-    double ms;          // displayed-domain position (already mapped)
-    bool   in_viewport; // ms >= vp_start and x_raw < wave_w, the exact
-                        // verdict
-    double x_raw;       // the bound's exact place, unclamped: the span's
-                        // drawn ends (the caps, the sweep highlight)
-    double x;           // that place clamped into [0, wave_w − 1] in view
-                        // (the EOF-wall clamp), raw off it: the grabs
+    double ms;  // displayed-domain position (already mapped)
+    double x;   // the bound's exact place, unclamped
 };
 TrimBoundColumn trim_bound_column(double displayed_ms,
                                   long long vp_start, long long vp_end,
                                   long long lattice_origin, int wave_w);
 
-// The BETWEEN-THE-ENDS column interval [lo, hi) (waveform-relative,
-// half-open, EMPTY when hi <= lo), the ONE owner of the bridge, run by the
-// painter (render_trim_flags) alone: the clipped interval is what the painter
-// PUBLISHES as the pair drag's handle (TrimBarHit::bridge_lo / bridge_hi,
-// read by point_in_trim_bridge_span) — the trim bar's span between its two
-// end zones (THE TRIM BAR'S CAPS AND GRABS). Both bounds must be set
-// (callers gate). ONE RULE ON EVERY SIDE (architect 2026-10-05), ON THE
-// SPAN'S REAL ENDS (architect 2026-11-15, the no-grid arc): lo is the
-// begin zone's inner RIGHT edge (x + inside) and hi the end zone's inner
-// LEFT edge, exclusive (x + 1 − inside), x each bound's exact place
-// (TrimBoundColumn::x) and `inside` a zone's inside reach
-// (trim_grab_inside_px, 12 U, 24 device px on the tablet; architect
-// 2026-11-20), whether the zone is on screen, part on it or
-// wholly past an edge. In the NARROW case, where the two inside reaches
-// cross and trim_endcap_rect splits the zones at the midpoint, hi is under
-// lo and the gap is empty; a window wholly off one side is
-// empty or wholly past that edge. This interval is returned
-// UNCLAMPED, offscreen columns included; it is NOT a drawn interval. The
-// painter clamps it ONCE per use: the published bridge intersects it with the
-// effective width [0, wave_w), so nothing beside it answers a hit.
-struct TrimBridgeGap {
-    double lo;  // the gap's left edge, inclusive
-    double hi;  // its right edge, exclusive (empty gap when hi <= lo)
-};
-TrimBridgeGap trim_bridge_gap(const TrimBoundColumn& begin,
-                              const TrimBoundColumn& end, double inside);
-
 // THE SPAN'S COLUMNS ON SCREEN [lo, hi], REAL (waveform-relative device
 // px, EMPTY when hi <= lo; architect 2026-11-14): from the begin
 // bound's exact place through the end bound's exact place plus one px —
 // the begin column through the end column inclusive, in reals: [max(xb, 0),
-// min(xe + 1, wave_w)], xb and xe the bounds' `x_raw` (TrimBoundColumn,
-// unclamped: the EOF-wall clamp is the grabs', and the caps stand on the
-// same unclamped places, so caps and highlight agree edge for edge — where
-// the clamp would differ, an end in the last column reaches wave_w either
-// way and a begin there starts at its own place, not at the column's left
-// edge) — cut to the effective width [0, wave_w]: THE TRIM BAR'S SPAN ON
-// SCREEN (THE TRIM REFLECTS THE WAVEFORM'S COLUMNS, architect 2026-11-03;
-// render_trim_flags centers its two caps on the same two places uncut, the
-// lane's clip cutting them, THE TRIM BAR IS THREE LINES), read by THE SWEEP
-// HIGHLIGHT on the TRIM former (sweep_highlight_columns, app_state.h;
-// architect 2026-11-12), so the canvas's highlight runs from cap center to
-// cap center. Bounds on whole places answer the whole columns the bounds'
-// columns give.
+// min(xe + 1, wave_w)], xb and xe the bounds' `x` (TrimBoundColumn) — cut to
+// the effective width [0, wave_w]: THE TRIM'S SPAN ON SCREEN (THE TRIM
+// REFLECTS THE WAVEFORM'S COLUMNS, architect 2026-11-03). Its one reader is
+// trim_scrim_columns (app_state.h), whose two edges the scrim's inner edges
+// and THE SWEEP HIGHLIGHT on the TRIM former stand on (sweep_highlight_columns;
+// architect 2026-11-12). Bounds on whole places answer the whole columns the
+// bounds' columns give.
 struct TrimSpanColumns {
     double lo = 0.0;  // the span's left edge
     double hi = 0.0;  // its right edge (empty when hi <= lo)
@@ -3230,7 +3021,7 @@ struct TrimSpanColumns {
 TrimSpanColumns trim_span_columns(const TrimBoundColumn& begin,
                                   const TrimBoundColumn& end, int wave_w);
 
-// The source-frame -> displayed-domain mapping of the trim bar's bounds: a
+// The source-frame -> displayed-domain mapping of the trim's bounds: a
 // bound's image ROUNDED TO A WHOLE DISPLAYED FRAME. In a mapped view the
 // forward map (map_source_to_target) keeps the whole source frame's image
 // fractional, and this rounds it ONCE, nearbyint; the identity (null/empty
@@ -3240,207 +3031,10 @@ TrimSpanColumns trim_span_columns(const TrimBoundColumn& begin,
 // frame. A negative frame is guarded to 0 (unreachable — past-EOF is
 // load-fatal and bounds are never negative). `map` is null in source view (identity) and the item
 // pixels' own map (displayed_or_live_target_map) in target view.
-// THE PAINTER'S ONE MAPPING OWNER, so a span's end is drawn — and, through
-// the stash, grabbed — on its bound's image; FOUR CALLERS, each placing a bound where the bar paints it: the bar's paint
-// pass (GuiPaintHandler::paint_trim, paint_handler.cpp), the sweep
-// highlight's columns (sweep_highlight_columns, app_state.cpp), the barrel's
-// bound-set click choosing the nearer cap (GuiInputHandler::
-// trim_bound_click, input_trim.cpp) and the endcap drag's grab offset on
-// the identity (trim_bound_place_x, input_trim.cpp — Source view, or a
-// target view with no map; a mapped domain's offset reads the unrounded
-// image instead, trim_bound_image_place_x).
+// ONE CALLER, the chain both trim pictures read (trim_scrim_columns,
+// app_state.cpp).
 double displayed_trim_ms(int64_t frame,
                          const std::vector<WarpFrameMapSegment>* map);
-
-// The ONE trim GRAB screen-rect owner (the trim bar's span's two END ZONES,
-// around its two caps — THE TRIM BAR'S CAPS AND GRABS): the
-// anchoring rule lives here, run by the painter (render_trim_flags), which
-// publishes each zone, clipped to the lane, for the hit test
-// (hit_test_trim_endcap reads TrimBarHit, below) and the bar's hover walk
-// (GuiInputHandler::walk_trim_bar_hover, which reads the same stash).
-//
-// A trim bound is an EDGE, not a point, AND THE ZONES STAND ON THE SPAN'S
-// REAL ENDS (architect 2026-11-15, the no-grid arc): the begin's bound is
-// the span's left end (strip_x + begin.x), the end's the span's right end
-// (strip_x + end.x + 1), x each bound's GRAB place (TrimBoundColumn::x, the
-// EOF-wall clamp in it) — NOT the span's drawn ends (`x_raw`,
-// trim_span_columns' places, the caps'): where the clamp holds an in-view
-// bound on the last column's left edge, the end zone stands up to a px left
-// of the end cap's center, and a begin on the named start a fraction of a
-// px left of the strip has its bound at 0. EACH ZONE REACHES `outside`
-// (trim_grab_outside_px, 2 U) PAST ITS BOUND AND `inside`
-// (trim_grab_inside_px, 12 U) INTO THE SPAN (architect 2026-11-20): the
-// begin's [B_b − outside, B_b + inside), the end's
-// [B_e − inside, B_e + outside).
-// THE NARROW CASE (architect 2026-10-03; the split 2026-11-20):
-// when the grabs' span B_e − B_b is under two inside reaches — the places
-// read wherever they stand, on screen or off (architect 2026-10-05) — the
-// two inside reaches cross, and THE ZONES SPLIT AT THE MIDPOINT BETWEEN THE
-// BOUNDS, (B_b + B_e) / 2: the begin's [B_b − outside, midpoint), the end's
-// [midpoint, B_e + outside), each keeping its own outside reach, so a press
-// takes the nearer bound and NEITHER ZONE STANDS PAST ITS OWN BOUND'S
-// OUTSIDE REACH. The two rects never overlap, and the split is continuous with the wide
-// case: at a span of exactly two inside reaches the inner edges meet at the
-// midpoint.
-//
-// THE RECT IS THE ZONE over the trim lane `row`'s whole height, and it is
-// THE HIT BAND AS IT IS — no tolerance inflates it. `is_begin` picks which
-// bound's zone. The rect may lie part or wholly past the lane's edge (an
-// offscreen bound keeps its own column, TrimBoundColumn); the painter's
-// clip decides what of it is on screen.
-GuiRectF trim_endcap_rect(bool is_begin, int strip_x,
-                          const TrimBoundColumn& begin,
-                          const TrimBoundColumn& end, GuiRect row);
-
-// THE TRIM BAR'S HIT STASH (architect 2026-09-24, strictly as-painted): what
-// render_trim_flags last PAINTED as the trim bar's span — its two end zones
-// and its body between them — published by that painter into
-// AppState::trim_bar_hit so the trim hits read the pixels rather than
-// re-running the painter's owner chain on the live trim — the flag lane's
-// stash doctrine (AppState::flag_hit_rects) carried to the trim lane.
-// Everything is in SCREEN pixels, THE ZONES AND THE BRIDGE REAL (architect
-// 2026-11-15, the no-grid arc: on the span's real ends, tested with the
-// pointer's real place, half-open). `lane` is the trim lane's rows (its
-// trough and its line, whole), the y-gate of both hits. Each end (a TrimBarHitCap)
-// is its zone's rect (trim_endcap_rect, over the lane's whole height,
-// clipped to the lane's painted width, the hit band as it is — no
-// tolerance), a zone sliding off an edge publishing its visible stretch
-// alone (architect 2026-10-05), and `painted` false for a zone wholly off
-// the lane, which answers no hit. The two rects never overlap. The bridge is
-// the half-open interval [bridge_lo, bridge_hi) between the two zones'
-// inner edges, already clipped to the lane's painted width
-// (trim_bridge_gap); empty when lo >= hi, as in the narrow case.
-// `published` false is COLD — nothing painted, nothing grabbable.
-struct TrimBarHitCap {
-    bool     painted = false;
-    GuiRectF rect{0.0, 0.0, 0.0, 0.0};   // the end zone, clipped to the lane
-};
-struct TrimBarHit {
-    bool          published = false;
-    GuiRect       lane{0, 0, 0, 0};
-    TrimBarHitCap begin;
-    TrimBarHitCap end;
-    double        bridge_lo = 0.0;   // screen x, inclusive
-    double        bridge_hi = 0.0;   // screen x, exclusive
-};
-
-// THE TRIM BAR'S STATES — THE ONE TABLE (architect 2026-12-01: the three
-// lines at rest "same as selected marker stem", the hover and the drag's
-// color "use material as much as possible"; the parts as he ruled them on
-// 2026-11-19 / 2026-11-20: "they're mutually exclusive ... when you're
-// hovering the end caps, the body loses the hover"; "When the body is being
-// dragged, the caps should not turn blue. They should stay there.
-// Unhovered, unclicked"; the sweep: "it should look like the end endcap is
-// being dragged b/c effectively that is what it is"). A PART of the bar is
-// an end (its grab zone) or the body (the bridge), as the press reads them
-// (TrimBarHit); WHAT A PART PAINTS: an end its cap alone, the body the
-// horizontal line between the two caps — the part of the line inside an
-// end's zone stays with the body's drawing, so a part's state shows on one
-// drawn piece. THE LOOK the painter reads (trim_bar_look, app_state.h,
-// fills it):
-//   `hovered` the part the hover picture stands on (AppState::TrimBarHover's
-//     `shown`: the part under the hovering pen, from the walk
-//     GuiInputHandler::walk_trim_bar_hover, none under a contact; the part
-//     just left while the exit fades) and `hover` the picture's strength,
-//     0 to 1 (its `fade`, on the canvas's hover curve: AppState::FaceFades'
-//     head);
-//   `held` the part the bar's own press holds, from the arm to the lift
-//     (pending_trim_drag / trim_drag: an end, or the pair's body), a pen
-//     or a finger alike;
-//   `swept` THE END A TRIM SWEEP THAT WROTE IS MOVING (region_drag's
-//     `moving_begin`, from its first accepted write to the lift; none
-//     otherwise), the other road that moves the span — the bound the pen
-//     sets, the end while the pen stands right of the down's frame and the
-//     begin while it stands left of it.
-// THE TABLE (trim_bar_tones; the roles at gui_theme.h), first match; every
-// piece not named wears `trim_span_face`, the three lines at rest:
-//   held body ........ the line between the caps `trim_span_pressed_face`
-//   held end, or the
-//   swept end ........ THAT CAP `trim_span_pressed_face` — the sweep IS an
-//                      end held (architect 2026-11-20)
-//   hovered body ..... the line between the caps `trim_span_hover_face`
-//   hovered end ...... THAT CAP `trim_span_hover_face`
-//   none ............. all three at rest.
-// The hovered and pressed tones are Material's hover and pressed state
-// layers, colorOnPrimary over the lines' colorPrimary (gui_theme.h): the
-// bar is no Material component (THE CANVAS IS OURS), it borrows the state
-// layers alone.
-// THE HOVER'S STRENGTH (architect 2026-12-01, the canvas's hovers "should
-// move like the other parts"): at a strength t the hovered piece wears `t`
-// of its hovered tone over the tone it wears at rest (TrimBarTones' rest
-// tone, a StampTone mix at the stamp); a held or swept row is drawn whole
-// whatever the hover's strength.
-// THE HOVER FADES, THE PRESS DOES NOT: the hover's picture enters and
-// leaves on the canvas's hover curve (AppState::FaceFades' head, the chrome's
-// motion: in from nothing over 80 ms, out an instant drop to the resting
-// share then 80 ms to nothing), the held and swept looks change at once, as
-// the chrome's press shows at once; every edge and every stored step of the
-// strength damages the trim lane (trim_bar_look's head).
-enum class TrimBarPart : uint8_t { None, Begin, End, Body };
-struct TrimBarLook {
-    TrimBarPart hovered = TrimBarPart::None;
-    double      hover   = 0.0;                 // the hover's strength, 0 to 1
-    TrimBarPart held    = TrimBarPart::None;
-    TrimBarPart swept   = TrimBarPart::None;   // Begin or End, or None
-};
-// Each piece's tone at full strength, the tone every piece wears at rest,
-// and the strength (1 for a held or swept row and at rest): the stamp lays
-// `strength` of each piece's tone over the rest tone.
-struct TrimBarTones {
-    GuiColor begin_cap{};
-    GuiColor body{};
-    GuiColor end_cap{};
-    GuiColor rest{};
-    double   strength = 1.0;
-};
-TrimBarTones trim_bar_tones(const TrimBarLook& look);
-
-// Draws THE TRIM BAR'S SPAN — THREE LINES ON THE TROUGH (THE TRIM BAR IS
-// THREE LINES in the lanes block, the one statement of the geometry; the
-// well paragraph for its look, trim_lane_h_px for its rows): on the trough
-// paint_trim's ground step laid (trim_trough_rect, the rows the lines are
-// centered on), the two caps on the bounds' exact places and the
-// horizontal line between them, the trim window from the begin bound's
-// exact place through the end bound's, sliding off an edge like any
-// content (architect 2026-10-05: an out-of-view bound reads as the window
-// running on), the lane's clip cutting them at the strip's edge, at exact
-// coverage and stamped once (CoverageStampPass::rect_regions; THE TRIM
-// BAR'S CAPS AND GRABS), every tone `look`'s through the one table
-// (trim_bar_tones above); no playhead (the well paragraph above,
-// 2026-10-09 ~14:30). The lane's ground, its trough and its line are
-// paint_trim's ground step, on every frame class (architect 2026-11-21).
-// The lane's rows are
-// the `trim_bar` PARAMETER — the caller passes top_trim_row_area(app), and
-// the rows painted in are published as TrimBarHit::lane, the y-gate both
-// trim hits read, so paint and hit take the lane as one value;
-// `waveform_area` is read for its `.x` and `.w` — the canvas's columns, the
-// interior's and the span's, `.w` also the column-mapping denominator — the
-// surface's whole width (2026-11-19, edge to edge).
-// `top_strip_area` is a validity guard only. Column placement is on the displayed viewport basis — `trim.begin` /
-// `trim.end` are already in the displayed domain. The span has NO editable
-// payload; it is a plain-press grab target only (trim is outside the
-// selection system).
-// PUBLISHES WHAT IT PAINTS into `out_hit` when non-null (TrimBarHit above):
-// the lane, the span's two end zones and its body between them, round the
-// caps this pass paints (the caps on the bounds' own places; the zones read
-// the grabs' clamped places, trim_endcap_rect) — and a cold record on every
-// early return.
-// The CALLER decides whether this frame may publish at all
-// (GuiPaintHandler::paint_trim passes null unless the damage clip covers the
-// whole lane), so a narrow repaint cannot stamp the stash over pixels it did
-// not redraw.
-// `look` is the bar's state as the caller read it (trim_bar_look,
-// app_state.h): the held, swept and hovered parts the tones are chosen by.
-void render_trim_flags(cairo_t* cr,
-                       GuiRect top_strip_area,
-                       GuiRect trim_bar,
-                       GuiRect waveform_area,
-                       long long viewport_start_sample,
-                       long long viewport_end_sample,
-                       long long viewport_lattice_origin,
-                       const TrimRange& trim,
-                       const TrimBarLook& look,
-                       TrimBarHit* out_hit);
 
 // The top-strip lane the cues occupy, exactly as the lane accessor reports
 // it: `marker_lane` = top_marker_row_area, whose bottom edge is flush with the

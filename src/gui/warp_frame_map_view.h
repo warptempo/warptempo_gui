@@ -386,7 +386,7 @@ inline int64_t nearest_viewport_grid_point(int64_t start, double q,
 // Viewport-END sample for a strip `w` px wide at samples-per-pixel `spp`:
 // vp_start + nearbyint(w·q), q the painter quantization of `spp`
 // (painter_quantized_spp, so a caller may pass the logical spp or q itself),
-// the painter-quantized right anchor the plate, the flag/trim hit tests, and
+// the painter-quantized right anchor the plate, the flag hit tests, and
 // the trim column math all derive their upper bound from. w·q is whole
 // wherever q is a whole number of frames (every whole level from 2 up, the
 // deepest-zoom floor's 20) and need not be at a fractional rest's
@@ -587,8 +587,7 @@ inline int displayed_column_at(double displayed, double vp_start, double spp,
 // edge — and THE HIT BOXES STAND ON IT ("yes, I'd like to move to
 // fractional hitboxes."): the cues' published rects (paint_cues,
 // render.cpp: the label's box, the chip's box and the label's pen off the
-// cue's exact x), the ruler head's (paint_ruler_row), the trim's grab zones
-// and bridge (trim_endcap_rect, off TrimBoundColumn::x) and the ADD SEL
+// cue's exact x), the ruler head's (paint_ruler_row) and the ADD SEL
 // sweep's membership (GuiInputHandler::apply_selection_sweep_to), each
 // asked with THE POINTER'S REAL PLACE (GuiPointerPlace, input_core.h),
 // never the pixel that holds it; this answer feeds paint, the gates, those
@@ -605,14 +604,13 @@ inline int displayed_column_at(double displayed, double vp_start, double spp,
 //     below), the waveform's hover line (cursor_frame_exact_x or
 //     strip_anchor_stem_x, GuiPaintHandler::hover_line_x), the
 //     lead-in ring's sides and runs
-//     (GuiPaintHandler::phase_reset_overlay_band) and the TRIM sweep's
-//     highlight (trim_bound_column's x_raw through trim_span_columns);
+//     (GuiPaintHandler::phase_reset_overlay_band), and the trim's scrim and
+//     the TRIM sweep's highlight (trim_bound_column's x through
+//     trim_span_columns, trim_scrim_columns);
 //   IN THE CHROME'S LANES, the coverage stamp (CoverageStampPass,
 //     cool_edit_paint.h) — the cues' chips and the stems' head segments
 //     (the same exact_x), the ruler's ticks (RulerComb::tick_x,
-//     paint_handler.cpp) and its head (playhead_exact_x), the trim bar's
-//     three lines (each cap centered on its bound's place, the line between
-//     them, the lane's clip cutting them, render_trim_flags, 2026-12-01);
+//     paint_handler.cpp) and its head (playhead_exact_x);
 //   AND THE TEXT THAT STANDS WITH ITS MARK (architect 2026-11-15, the
 //     no-grid arc: the glide's trial of 2026-11-14 is the rule) — a cue's
 //     label, its pen the cue's x plus the label's lead (paint_cues,
@@ -641,8 +639,7 @@ inline double displayed_x_at(double displayed, double vp_start, double spp,
 // the one double-to-authored route; the target view through the displayed
 // map at this full precision); the PLAYHEAD's by llrint and
 // clamp_playhead_to_live_domain (playhead_frame_at_click_x,
-// input_pointer.cpp); the trim drags' active-domain frame by llrint
-// (trim_mouse_x_to_active_frame, input_trim.cpp).
+// input_pointer.cpp).
 // WHAT A WHOLE x ANSWERS: x = c is column c's left edge, the lattice point
 // origin + (m + c) · spp, so a pen at a whole pixel coordinate lands the
 // frame the column landing gave it wherever that point is a whole frame
@@ -651,10 +648,9 @@ inline double displayed_x_at(double displayed, double vp_start, double spp,
 // ITS READERS, the one list: the click family's owner
 // (playhead_frame_at_click_x — the tap's playhead, the scrub click, the
 // ruler head's drag, the empty-lane double-click's seat, the waveform's
-// hover line, and through the playhead every drop), the trim's conversions (trim_mouse_x_to_active_frame
-// and its source sibling, the endcap and bridge drags' motion) and
+// hover line, and through the playhead every drop) and
 // authored_frame_at_x_on_basis (the trim's bound landing,
-// trim_bound_frame_at_x: the bound-set click and the TRIM sweep). The marker
+// trim_bound_frame_at_x: the TRIM sweep). The marker
 // drag converts no place at its commit: its free proposal is a source frame
 // already (marker_drag.cpp).
 inline double displayed_frame_at_x(double x, double vp_start, double spp,

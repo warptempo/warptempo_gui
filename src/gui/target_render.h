@@ -347,7 +347,7 @@ private:
     // completed. Stamped at each production site in dispatch_render_now from the
     // trim values the produced samples embody, and consumed by the completion
     // rebind and ensure_ready's clean rebind. Freezing it at production keeps a
-    // mid-flight trim drag — the one gesture that mutates the live authored
+    // mid-flight trim sweep — the one gesture that mutates the live authored
     // store before its commit — from mislabeling a buffer with a bound its
     // samples never embodied.
     int64_t dispatched_buffer_start_frame_ = 0;

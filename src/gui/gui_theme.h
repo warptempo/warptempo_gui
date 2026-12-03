@@ -13,18 +13,20 @@
 // applies the palette. `colorSurfaceContainerHighest` is the chrome's ground, and
 // the panel `colorSurface` "could go for the waveform itself" — "the slate
 // is sort of like the setting, and then the black is the foreground"). The
-// canvas column (the trim trough, the ruler, the marker lane, the waveform,
+// canvas column (the trim lane, the ruler, the marker lane, the waveform,
 // the score viewer's page) paints in the roles of the activity's theme, read
 // once by Java at the start, after the palette is laid over the theme
 // (apk/java/com/warptempo/gui/CanvasScheme.java)
 // and handed down before the loop thread exists (android_bridge_glue.cpp's JNI CONTRACT,
 // nativeCanvasScheme), with Material's state-layer opacities (and, in the
-// same call, the theme's fast spatial spring, GuiCanvasScheme). ONE MAPPING,
+// same call, the scrim's opacity and the theme's fast spatial spring,
+// GuiCanvasScheme). ONE MAPPING,
 // canvas_tones_from_scheme below, makes the canvas's row of tones off them;
 // render.cpp's install_palette makes it at the launch and fills every
 // GuiPalette member off it (palette_file.h's fill table); the readers that
 // need a word itself (the plate's ink, waveform_plate_ink; the sweep
-// highlight's percent) read the same row (canvas_tones, render.h). NO TONE
+// highlight's and the scrim's percents) read the same row (canvas_tones,
+// render.h). NO TONE
 // IS HAND-SET and nothing assumes a dark ground. Nothing is sent after the
 // start, so after a light / dark switch of the system the canvas keeps the
 // launch's tones until the next launch, and the mixed modes are accepted
@@ -42,6 +44,7 @@ enum class GuiSchemeRole : int {
     Primary,          // colorPrimary
     OnPrimary,        // colorOnPrimary
     Secondary,        // colorSecondary
+    Scrim,            // scrimBackground (its alpha dropped; GuiCanvasScheme)
     Count
 };
 inline constexpr std::size_t kGuiSchemeRoleCount =
@@ -52,7 +55,16 @@ inline constexpr std::size_t kGuiSchemeRoleCount =
 // state-layer opacities the canvas uses, as their one owner,
 // apk/res/values/canvas.xml, writes them — the hover's
 // `hover_state_layer_opacity`, the press's `pressed_state_layer_opacity` —
-// and THE THEME'S FAST SPATIAL SPRING (architect 2026-12-02; the waveform's
+// THE SCRIM'S OPACITY (architect 2026-12-03, the trim's scrim): the library's
+// token m3_comp_scrim_container_opacity, 0.32, read as it stands
+// (CanvasScheme.java). THE SCRIM'S COLOR IS NO OPAQUE ROLE AS THE THEME
+// HOLDS IT — scrimBackground is black at an alpha of its own, 82 of 255 —
+// AND IT CROSSES AS ONE: its color the `Scrim` role's word, its alpha
+// dropped with every role's, and its strength this opacity alone, so the
+// strength is stated once (the spec's "the scrim color role at an opacity
+// of 32%", Elevation, Applying elevation, read); the alpha the library
+// writes into the color is that same 32 %, round(255 · 0.32) = 82 — and
+// THE THEME'S FAST SPATIAL SPRING (architect 2026-12-02; the waveform's
 // growth at MAGNIFY's edge, AppState::magnify_spring): the damping ratio and
 // the stiffness the theme's `motionSpringFastSpatial` style holds, read with
 // the library's own reader (CanvasScheme.java), the canvas restating neither.
@@ -60,6 +72,7 @@ struct GuiCanvasScheme {
     std::array<uint32_t, kGuiSchemeRoleCount> rgb{};
     double hover_opacity   = 0.0;
     double pressed_opacity = 0.0;
+    double scrim_opacity   = 0.0;
     double fast_spatial_damping   = 0.0;
     double fast_spatial_stiffness = 0.0;
     uint32_t operator[](GuiSchemeRole r) const {
@@ -79,7 +92,7 @@ void set_canvas_scheme(const GuiCanvasScheme& scheme);
 const GuiCanvasScheme& canvas_scheme();
 
 // The canvas's row of tones: every sRGB word the canvas paints (0xRRGGBB),
-// and the sweep highlight's percent. What reads each member and the role
+// and the two tint percents. What reads each member and the role
 // that fills it is told at its line of canvas_tones_from_scheme.
 struct GuiThemeTones {
     uint32_t body_face;
@@ -89,10 +102,6 @@ struct GuiThemeTones {
     uint32_t ruler_tick;
     uint32_t ruler_text;
     uint32_t lane_face;
-    uint32_t trim_bar_face;
-    uint32_t trim_span_face;
-    uint32_t trim_span_hover_face;
-    uint32_t trim_span_pressed_face;
     uint32_t well_border;
     uint32_t score_pane_face;
     uint32_t waveform_canvas;
@@ -107,11 +116,13 @@ struct GuiThemeTones {
     uint32_t hover_line;
     uint32_t scanner;
     uint32_t sweep_highlight;
-    // THE SWEEP HIGHLIGHT'S PERCENT, the tint record's whole percent
-    // (GuiCanvasSink::blended_rect): the press's opacity in hundredths,
-    // nearbyint(opacity · 100) — Material's state-layer opacities are whole
-    // percents (0.10 is 10).
+    uint32_t trim_scrim;
+    // THE TWO TINTS' PERCENTS, each the tint record's whole percent
+    // (GuiCanvasSink::blended_rect): an opacity in hundredths,
+    // nearbyint(opacity · 100) — Material's state-layer and scrim opacities
+    // are whole percents (0.10 is 10, 0.32 is 32).
     int      sweep_highlight_percent;
+    int      trim_scrim_percent;
 };
 
 // A STATE LAYER'S ALPHA BYTE: what Android makes of an opacity t on an opaque
@@ -147,11 +158,11 @@ inline uint32_t layer_over(uint32_t x, uint32_t alpha_byte, uint32_t y) {
 // Material's emphasis ladder for content on a surface steps down onSurface,
 // onSurfaceVariant, outline, outlineVariant; a hovered tone is its
 // container's content color as a state layer at the hover opacity over the
-// container; a pressed one the same at the press opacity.
+// container (the sweep highlight's pressed layer is a tint over what
+// stands there, made at the list's blend, not a word of the row).
 inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
     using R = GuiSchemeRole;
     const uint32_t hover = state_layer_alpha_byte(s.hover_opacity);
-    const uint32_t pressed = state_layer_alpha_byte(s.pressed_opacity);
     return GuiThemeTones{
         // THE ERASE UNDER THE LANES (render_background) and the palette's
         // `face`: colorSurface — the canvas is one ground, no second tone
@@ -171,24 +182,6 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         .ruler_text = s[R::OnSurfaceVariant],
         // THE MARKER LANE'S GROUND: colorSurface, the one ground.
         .lane_face = s[R::Surface],
-        // THE TRIM BAR'S TROUGH: colorSurface, the one ground.
-        .trim_bar_face = s[R::Surface],
-        // THE TRIM BAR'S THREE LINES AT REST (trim_bar_tones): colorPrimary,
-        // the selected marker's stem's role (architect 2026-12-01: "same as
-        // selected marker stem").
-        .trim_span_face = s[R::Primary],
-        // THE TRIM BAR'S PART UNDER THE HOVERING PEN (a cap, or the line
-        // between the caps): colorOnPrimary at the hover opacity over
-        // colorPrimary, Material's hovered state on a primary mark, the
-        // enabled chip's own composite (`cue_hover`).
-        .trim_span_hover_face =
-            layer_over(s[R::OnPrimary], hover, s[R::Primary]),
-        // THE TRIM BAR'S HELD PART AND A TRIM SWEEP'S MOVING END:
-        // colorOnPrimary at the press opacity over colorPrimary, Material's
-        // pressed state on a primary mark (Material Components 1.14.0's
-        // m3_button_ripple_color: colorOnPrimary at the pressed alpha).
-        .trim_span_pressed_face =
-            layer_over(s[R::OnPrimary], pressed, s[R::Primary]),
         // THE LANES' LINES: colorOutlineVariant, Material's role for a
         // divider.
         .well_border = s[R::OutlineVariant],
@@ -239,7 +232,17 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // at the press opacity over whatever stands there — the swept span is
         // the surface under a held pointer, Material's pressed state layer.
         .sweep_highlight = s[R::OnSurface],
+        // THE TRIM'S SCRIM over the waveform outside the trim, target view
+        // alone (paint_trim_scrim; architect 2026-12-03: "Perhaps just the
+        // scrim itself would be enough. Yes, that seems to be the material
+        // way"): the scrim role at the scrim's opacity over whatever stands
+        // there — Material's scrim, borrowed from beneath modals (the spec's
+        // "Use the scrim beneath elements like modals and expanded
+        // navigation menus") to dim audio that stays usable.
+        .trim_scrim = s[R::Scrim],
         .sweep_highlight_percent =
             static_cast<int>(std::nearbyint(s.pressed_opacity * 100.0)),
+        .trim_scrim_percent =
+            static_cast<int>(std::nearbyint(s.scrim_opacity * 100.0)),
     };
 }

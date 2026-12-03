@@ -612,8 +612,8 @@ bool authoring_lock_drops_chord(const AppState& app, GuiKey key,
                                 GuiInputState mods);
 
 // THE TRIM SETTER-DESELECT RULE (architect 2026-07-29, "agree" 2026-07-30):
-// EVERY TRIM SETTER CLEARS THE SELECTION as it commits — the trim-bar click is
-// the sibling of the plain waveform click's deselect-all: clicking trim means
+// EVERY TRIM SETTER CLEARS THE SELECTION as it commits — the sweep is the
+// sibling of the plain waveform click's deselect-all: setting the trim means
 // ready to move on. NO SYNC binds the trim to another state (architect
 // 2026-07-30): there is one state, the trim, which the sweep writes directly
 // and nothing is published into anything (the contract is at RegionDragState,
@@ -622,28 +622,20 @@ bool authoring_lock_drops_chord(const AppState& app, GuiKey key,
 // THE SETTER CLASS IS DEFINED BY WHAT A ROUTE DOES: a route is a SETTER iff a
 // USER COMMAND runs it and, past that route's own refusals, it WRITES A BOUND of
 // the LIVE tab's trim window. The membership is the `selection.clear_selection()`
-// call sites beside the live-tab trim-bound writers (app.trim.*) — SIX call
-// sites, FIVE in input_trim.cpp and ONE in input_key_dispatch.cpp:
+// call sites beside the live-tab trim-bound writers (app.trim.*) — TWO call
+// sites, ONE in input_trim.cpp and ONE in input_key_dispatch.cpp (re-grepped
+// 2026-12-03):
 //   * THE SWEEP (write_trim_from_sweep), which deselects at its first accepted
-//     write, idempotently across the gesture's later events — the drag arms'
-//     own arrangement below;
-//   * the barrel's BOUND-SET click on the trim bar, the nearest end cap
-//     moved to the click (architect 2026-11-10) — ONE
-//     function (set_trim_bound_at_click) and so one deselect, past its
-//     refusals (a degenerate geometry, a click on its own cap, the partner
-//     wall), and run AT THE LIFT (2026-08-15, this deselect with the act);
-//   * the trim endcap/bridge DRAG — update_trim_drag's two motion arms and
-//     commit_trim_drag — which also carries the drag's PLAYBACK STOP (2026-07-30;
-//     the keyboard stop rule is at stop_playback_if_playing's declaration,
-//     playback_lifecycle.h);
+//     write, idempotently across the gesture's later events, beside its
+//     PLAYBACK STOP (2026-07-30; the keyboard stop rule is at
+//     stop_playback_if_playing's declaration, playback_lifecycle.h);
 //   * the trim presets list's apply (trim_presets_apply,
 //     input_key_dispatch.cpp), both bounds at once, a pair the tab already
 //     holds writing nothing and deselecting nothing.
 // Each deselects PAST ITS OWN REFUSALS (the refusal-gating rule these routes
 // already hold their playback stop under):
-// degenerate geometry, a bound-set click on its own cap or at its partner
-// wall, and a drag event that moved no bound all write no bound and so
-// deselect nothing. Read-only refuses none of them (trim is band,
+// degenerate geometry and a sweep event that moved no bound write no bound
+// and so deselect nothing. Read-only refuses none of them (trim is band,
 // 2026-08-07).
 // THE NON-SETTER IS EXACTLY ONE ROUTE: Shift+T, PRESETS' hold, the dedicated trim MAXIMIZER,
 // which widens the window to the whole song rather than claiming one, so there is
@@ -655,9 +647,9 @@ bool authoring_lock_drops_chord(const AppState& app, GuiKey key,
 // tab-band pull) install a trim wholesale. A load in place installs no trim at
 // all, trim having no undo and the act writing only what its undo entry
 // restores.
-// A PLAIN TRIM-BAR CLICK IS NO TRIM ROUTE AT ALL (architect 2026-07-30):
-// a click that never becomes a drag is a consumed nothing,
-// stopping no audition and destroying no selection.
+// A PRESS ON THE TRIM LANE IS NO TRIM ROUTE AT ALL (architect 2026-12-03):
+// it is a consumed nothing, stopping no audition and destroying no
+// selection.
 
 // -- GuiInputHandler ----------------------------------------------------
 //
@@ -840,8 +832,7 @@ struct GuiInputHandler {
     //     press where the press can only mean one thing (a flag click, every
     //     double-click's second press), at the motionless release only where
     //     the same press arms a drag whose reading genuinely differs (the
-    //     navigation surface's click, the placement lanes, the trim bar's
-    //     bound sets — PendingClickAct, the one deferred click). Deferring
+    //     navigation surface's click, the placement lanes). Deferring
     //     content for PARITY with the icons is the over-generalization this
     //     clause exists to refuse.
     // "ICONS ARE UP, HOTKEYS ARE DOWN. NO DISAGREEMENT." A key command at
@@ -862,7 +853,7 @@ struct GuiInputHandler {
     // chord_is_bound (gui_input.h) before they speak. The strictness is asked
     // AT THE PRESS against the delivered chord and is the key path's only
     // modifier refusal; modifiers-at-the-press is an ARMED-ACT rule
-    // (the canvas's one deferred click, PendingClickAct), and a continuous
+    // (the canvas's deferred clicks), and a continuous
     // viewport gesture reading ctrl live is outside its scope, not an
     // exception to it.
     void on_key(GuiKey key, GuiInputState mods);
@@ -1390,8 +1381,8 @@ struct GuiInputHandler {
     // the bit's one description: a press carrying the barrel is a consumed
     // no-op on every surface that hovers, so nothing hovers under it —
     // architect 2026-11-20: "good"). It names no surface: each surface's
-    // own walk adds what a press there would meet (the marker's walk below;
-    // the well's targets through hover_admitted_on_main_page).
+    // own walk adds what a press there would meet (the marker's walk below,
+    // through main_page_takes_press_at_pointer).
     // EVERY HOVER OF THE CANVAS FOLLOWS THE PLATFORM'S HOVER ALONE
     // (architect 2026-11-30: "numbers that point at something that andoird
     // would not do (eg, hover lathc after a lift) shoudl be reconsidered by
@@ -1419,21 +1410,12 @@ struct GuiInputHandler {
     //     on the canvas's hover curve (in from nothing over 80 ms, out a drop
     //     to the resting share then 80 ms; FaceFades' head), the walk's one
     //     hit for it and for the hover line
-    //     (plain_lane_press_at). The main page's gate
-    //     (hover_admitted_on_main_page); no marker hovers under the barrel.
+    //     (plain_lane_press_at). The main page's gate (hover_admitted and
+    //     main_page_takes_press_at_pointer); no marker hovers under the
+    //     barrel.
     //     THE PLAYHEAD'S TRIANGLE IS NO FACE (architect 2026-11-21: "very
     //     hard to see ... very hard to stably trigger"): over it the hover
     //     line stands, as a tap there places the playhead.
-    //   THE TRIM BAR hovers too, NOT ONE OF THE FACES BUT ON THEIR CURVE:
-    //   its own walk and its own state, a part and one strength
-    //   (walk_trim_bar_hover, run inside walk_hover_face; AppState::
-    //   TrimBarHover, which states what a frame shows at the lift of the
-    //   bar's own grab; architect 2026-11-20 / 2026-12-01), on the main
-    //   page's form of the same gate (hover_admitted_on_main_page) plus the
-    //   bar's own terms (its stash, not the `h` view, not the barrel): the
-    //   part under the pen — an end's grab zone or the body between them —
-    //   takes the hover layer, its cap or the line between the caps, on the
-    //   strength (render.h's trim_bar_tones).
     //   THE WAVEFORM'S HOVER LINE shows too, NOT A FACE EITHER (architect
     //   2026-11-21: "the waveform itself could ... show where the
     //   cursor would be if I tapped or if I zoomed"): its own walk and its
@@ -1465,24 +1447,13 @@ struct GuiInputHandler {
     // exit as every leave does, and the DOWN ends the hover as every
     // contact does (no press look), so the marker's exit is the same
     // whichever comes first and a frame between them shows nothing the
-    // DOWN's own would not. The trim bar holds its hovered part across that
-    // leave instead (AppState::TrimBarHover's `leave_ms`): its press shows
-    // its held look, and an exit begun at the leave would show its drop in
-    // a frame between.
+    // DOWN's own would not.
     bool hover_admitted() const;
     // THE SAME HALF LESS THE BARREL TERM — the pen in range, no contact
     // down: hover_admitted is this and the barrel not held; the waveform's
     // hover line reads it alone and takes the barrel on its own terms
     // (walk_hover_line below; pointer_barrel_held_'s one exception).
     bool pen_hovers() const;
-    // THE SAME GATE FOR A TARGET OF THE MAIN PAGE'S WELL at the pointer's
-    // place (the trim bar, walk_trim_bar_hover below, its one asker):
-    // hover_admitted AND main_page_takes_press_at_pointer — the main page's
-    // own refusals of a press at that place, the ones the press router
-    // (on_button_press) meets before any well target's claim. The asker adds
-    // the terms that are its target's alone (the bar's: its stash, the `h`
-    // view's claim, the barrel), its own hit and its own look.
-    bool hover_admitted_on_main_page() const;
     // THE MAIN PAGE'S REFUSALS OF A PRESS AT THE POINTER'S PLACE, each one
     // the press router (on_button_press) meets before any well target's
     // claim (2026-11-20): A VEIL — a modal (a question, an editor, the
@@ -1490,41 +1461,11 @@ struct GuiInputHandler {
     // render player, the picker's contents, the score viewer); NO AUDIO, or
     // a load
     // running (the router's `app.loading || audio.total_frames() <= 0`);
-    // A LIVE DRAG (the marker drag, the trim drag, a region gesture — the
-    // router's "a second press during a drag is ignored"). The gate's
-    // second half, and by itself what the trim bar's leave hold re-asks
-    // (trim_bar_part_terms_hold): the hold keeps the pointer's place, never
-    // these.
+    // A LIVE DRAG (the marker drag, a region gesture — the
+    // router's "a second press during a drag is ignored"). The marker's
+    // face's and the hover line's half of the gate (hover_face_live,
+    // walk_hover_line).
     bool main_page_takes_press_at_pointer() const;
-    // THE TRIM BAR'S HOVER (AppState::TrimBarHover, the rule; the look at
-    // render.h's trim_bar_tones; architect 2026-11-20). THE WALK —
-    // under trim_bar_takes_grab, the part under the pen under
-    // hover_admitted_on_main_page — run inside walk_hover_face, so on every
-    // motion, tick and leave. THE SETTLE — a standing part no press there
-    // would grab any more (a veil, the `h` view, a cold stash, a drag gone
-    // live) goes at once, ahead of every frame (settle_face_fades runs it).
-    // THE ONE SETTER, which damages the trim lane on a change and ends a
-    // leave's held clear on every write. "WOULD A PRESS HERE ARM A GRAB?"
-    // past the main page's refusals: the stash published, NOT THE `h` VIEW
-    // (its router takes only the framing double tap on the bar), and NOT
-    // THE BARREL (pointer_barrel_held_: a barrel press on the bar is the
-    // bound-set click, another act than the grab the hover promises). The
-    // part under the pointer by the press's own two hits
-    // (hit_test_trim_endcap, point_in_trim_bridge_span).
-    // THE LEAVE'S HELD CLEAR (AppState::TrimBarHover's `leave_ms`, the rule;
-    // the 10 ms hold KEPT, architect 2026-11-20): the pointer-leave
-    // hook stamps a standing part (stamp_trim_bar_leave) ahead of its walk,
-    // and the walk keeps it for kTrimBarLeaveHoldMs while the pointer stays
-    // out, no contact is down and trim_bar_part_terms_hold — the terms a
-    // standing part keeps without re-reading the pen's place (the main
-    // page taking a press there, the bar's own).
-    void walk_trim_bar_hover();
-    void settle_trim_bar_hover();
-    void set_trim_bar_hover(TrimBarPart part);
-    void stamp_trim_bar_leave();
-    bool trim_bar_takes_grab() const;
-    bool trim_bar_part_terms_hold() const;
-    TrimBarPart trim_bar_part_under_pointer() const;
     // THE WAVEFORM'S HOVER LINE (AppState::HoverLine, the state; the look,
     // the order and the place rule at render.h's render_hover_line;
     // architect 2026-11-21; definitions in input_pointer.cpp):
@@ -1568,8 +1509,7 @@ struct GuiInputHandler {
     // motion (on_motion's head, above every branch: a held button answers
     // none), on every tick (the stashes move with no pointer event) and at
     // every pointer leave (main.cpp's hook: none, so the face fades out).
-    // The trim bar's walk rides it, after the faces' (walk_trim_bar_hover),
-    // and the waveform's hover line's after that
+    // The waveform's hover line's walk rides it, after the faces'
     // (walk_hover_line_on), THE LANES'
     // ONE HIT (plain_lane_press_at) asked once here for the line and for
     // the marker's face alike.
@@ -1582,8 +1522,7 @@ struct GuiInputHandler {
     void tick_face_fades();
     // THE SETTLE: a marker's record at rest, or one whose cue the lane no
     // longer lays out, dropped; the hovered marker let go where no press
-    // would act on it; the trim bar's part on its own rule; the waveform's
-    // hover line re-walked (walk_hover_line, its settle). Two callers: the
+    // would act on it; the waveform's hover line re-walked (walk_hover_line, its settle). Two callers: the
     // clock's first half, and THE FRAME'S SETTLE AHEAD OF EVERY FRAME (the
     // pre-paint hook, main.cpp: a command can raise a modal and be painted
     // in the same pass, before any tick).
@@ -1746,14 +1685,12 @@ struct GuiInputHandler {
     // END every in-flight pointer gesture through its own RELEASE body — a
     // commit, never a cancel: pointer gestures have no cancel (the rule is stated
     // at on_key's drag-modal statement). The marker drag commits its proposed
-    // position with its undo entry, the trim drag keeps its live bounds and runs its
-    // commit tail, the sweep commits the trim it wrote, the navigation press
+    // position with its undo entry, the value drag commits, the sweep commits
+    // the trim it wrote, the navigation press
     // (scroll_drag) disarms crossed or not (a crossed press began nothing),
-    // the THREE PENDINGS disarm (the
-    // third is PendingClickAct — the trim bound sets, the one deferred
-    // click — which really has committed nothing; the marker
-    // pending's click already committed at its press, so only its drag and its
-    // release-side seed die here — the split is stated at the definition).
+    // and the marker pending disarms (its click already committed at its
+    // press, so only its drag and its release-side seed die here — stated at
+    // the definition).
     // No-op when nothing is live. Definition beside
     // on_button_release in input_pointer.cpp (same bodies, same order). THREE
     // CALLERS: the window's close road (on_window_close — the platform's
@@ -1819,7 +1756,7 @@ struct GuiInputHandler {
     // NO PLAYHEAD WRITE (architect 2026-11-07); on the ADD SEL former (RegionDragState::select,
     // 2026-11-10) the selection's recompute at that place in the trim
     // write's place (apply_selection_sweep_to). Caller guards active. The write's
-    // own repaint is the waveform area's, mid-gesture, so the bar and the
+    // own repaint is the waveform area's, mid-gesture, so the scrim and the
     // canvas's sweep highlight — the sweep's picture (RegionDragState,
     // app_state.h; architect 2026-11-12) — track the stroke live. (No trim
     // sweep runs in the `h` view and its ADD SEL sweep takes the selection
@@ -1964,19 +1901,6 @@ struct GuiInputHandler {
     bool plain_marker_press_toggles(MarkerCell cell) const {
         return app.add_to_selection && cell == MarkerCell::Payload;
     }
-
-    // THE ONE DEFERRED CLICK RECORD — the trim bar's ctrl bound set
-    // (2026-08-17: its press IS the endcap drag's arm, the one genuinely
-    // ambiguous click). The arm writes PendingClickAct — the press point —
-    // and NOTHING ELSE; the act is
-    // taken BY VALUE so the caller can disarm before running it, the release
-    // bodies' standing shape. Every gate the set meets is re-asked inside it,
-    // live at the lift, and which bound it writes is decided there too: the
-    // end cap nearest the press's place (architect 2026-11-10).
-    // Contract at PendingClickAct (app_state.h), reasoning at the
-    // definitions (input_pointer.cpp).
-    void arm_pending_click_act(const GuiPointerPlace& at);
-    void run_pending_click_act(PendingClickAct press);
 
     // The empty marker lane's double-tap marker CREATE (architect
     // 2026-11-21), run at the SECOND PRESS from the lane's consume
@@ -2331,9 +2255,8 @@ private:
     // posture. The rationale is at the definition.
     void run_overview_command();
 
-    // THE SPAN-FRAMING command, run by Shift+0, the TRIM BAR LANE's DOUBLE
-    // TAP (architect 2026-11-21, TrimBarPressSeed) and a trim preset's apply
-    // (the three callers at the definition): ZOOM TO A SPAN, never
+    // THE SPAN-FRAMING command, run by Shift+0 and a trim preset's apply
+    // (the two callers at the definition): ZOOM TO A SPAN, never
     // the working zoom. TWO ARMS — a proper
     // trim SUB-WINDOW (expressed in the active domain) → the whole
     // song (full zoom-out, which the FULL trim window also takes). The trim span is framed with at most the edge
@@ -2692,7 +2615,7 @@ private:
     //       untouched) with the setter's deselect. The pair the tab already
     //       holds is the store's own no-op. THEN THE PRESET IS FRAMED
     //       (2026-10-28), on the no-op arm too:
-    //       the trim bar's double tap's and Shift+0's one framer,
+    //       Shift+0's one framer,
     //       run_span_framing_command. THEN THE LIST CLOSES (architect
     //       2026-11-19: "On selecting a trim preset, the overlay
     //       should close."), on the no-op arm too, by the PRESETS key's own
@@ -2759,7 +2682,7 @@ private:
     //       stores, the authoring snapshot, the shared resources — but for
     //       THE TRIM, THE PRESET'S PAIR in the request and in the snapshot
     //       (so the cell's `.settings` records it), NEVER IN THE STORE: the
-    //       current trim, the tabs' trims, the undo history, the trim bar and
+    //       current trim, the tabs' trims, the undo history, the scrim and
     //       TRIM are untouched. Its cell is `<n + 1>_<name>.wav`, the
     //       folder's next number and the preset's name (the cell naming at
     //       the definition), in the newest folder when that is a presets
@@ -2978,17 +2901,12 @@ private:
     // THE BARREL AS THE LAST POINTER MOTION DELIVERED IT (the core's ctrl
     // bit, GuiInputCore::set_ctrl: the S Pen's side button, sampled before
     // the hover report that carried it): written at on_motion's head beside
-    // the held button's bit, read by the hover's three gates, on every
+    // the held button's bit, read by the hover's two gates, on every
     // motion and on every tick:
     //   * THE MARKER'S FACE (hover_admitted): NO MARKER HOVERS WHILE THE
     //     BARREL IS HELD. A hover face says a press there would act as a tap
     //     does, and a barrel press is the zoom's, not the marker's click
     //     (architect 2026-11-20: "good").
-    //   * THE TRIM BAR'S (trim_bar_takes_grab): with the barrel held a
-    //     press on the bar is the bound-set click, not the grab, so the bar
-    //     shows no hover (architect 2026-11-20) — its
-    //     own term, which its leave's held clear
-    //     (AppState::TrimBarHover's `leave_ms`) re-asks.
     //   * THE WAVEFORM'S HOVER LINE'S (walk_hover_line), THE ONE EXCEPTION
     //     TO "NOTHING HOVERS UNDER THE BARREL" (architect 2026-11-21:
     //     "isn't the barrel only used for zoom? So the hover with the
@@ -3007,15 +2925,12 @@ private:
     // that report; and A PEN'S LIFT — the restore motion at the lift
     // carries the stroke's last bit and the platform drops the bit after
     // that delivery with no motion (platform_android.cpp's UP arm), so after
-    // a stroke that ended with the barrel held no marker or trim bar hovers
+    // a stroke that ended with the barrel held no marker hovers
     // until the pen's first hover report, which carries the button
     // afresh. Where else it is old nothing reads it to a yes: after a
     // leave (the platform drops the button at a hover exit with no motion)
     // the in-window bit refuses first and the return's own motion rewrites
-    // this one ahead of its walk — save the trim bar's held clear, which
-    // with the pointer out re-asks it for at most kTrimBarLeaveHoldMs and
-    // so keeps, at most that long, the part the last report in range
-    // answered under that same bit; a finger's motions carry the held
+    // this one ahead of its walk; a finger's motions carry the held
     // button.
     bool pointer_barrel_held_ = false;
 
@@ -3186,13 +3101,11 @@ private:
     // in here. Its one entry is the TRIM arm lamp's touch sweep, which
     // calls it PER MOTION EVENT, so a stroke sets the trim in one gesture. It takes the setter's regime at the first accepted change
     // — the trim-mutation playback stop and the deselect — and leaves the
-    // shared commit tail to the release (commit_region_sweep), the endcap
-    // drag's own timing; it writes no playhead (the rule at the head of
+    // shared commit tail to the release (commit_region_sweep); it writes no playhead (the rule at the head of
     // input_trim.cpp). IT ENFORCES NO
     // WIDTH: the ordered pair is written as the two ends describe it, walls
     // apart, and a COINCIDENT stroke is cleared to the whole song by the
-    // release's auto_clear_crossed_trim — the endcap drag's escape, shared
-    // rather than copied.
+    // release's auto_clear_crossed_trim, the shared escape.
     // Returns whether a bound was actually written, which is the release's
     // commit gate. The MAXIMIZER is the recovery route.
     bool write_trim_from_sweep(int64_t anchor_source, int64_t moving_source);
@@ -3244,9 +3157,8 @@ private:
 
     // Crossed/equal trim cannot REST (ruling comment at the definition): when
     // end_frame <= begin_frame — exact integer compare — at a trim COMMIT, RESET
-    // both bounds to the song edges (the endcaps jump there, and the reset
-    // says so on one card raised here, this being
-    // the one owner every former reaches). Recognizes the already-full window first, so the one-frame
+    // both bounds to the song edges (silent: in target view the scrim
+    // leaves; this being the one owner every former reaches). Recognizes the already-full window first, so the one-frame
     // canonical pair [0, 0] is left alone rather than reset every commit. Called
     // by every trim commit site after its mutation and before its
     // invalidations, so the repaint shows the reset state.
@@ -3259,12 +3171,9 @@ private:
     // a trim write ends the sweep posture, set_trim_armed) and NO PLAYHEAD
     // WRITE (architect 2026-11-07: no
     // trim writer moves the playhead, the rule at the head of
-    // input_trim.cpp), and this member is their one spelling. FOUR
-    // CALLERS — the SWEEP's release (commit_region_sweep, input_pointer.cpp),
-    // the drag release (commit_trim_drag) and the bound-set click
-    // (set_trim_bound_at_click), the last two in
-    // input_trim.cpp, and
-    // the trim presets list's apply (trim_presets_apply,
+    // input_trim.cpp), and this member is their one spelling. TWO
+    // CALLERS — the SWEEP's release (commit_region_sweep, input_pointer.cpp)
+    // and the trim presets list's apply (trim_presets_apply,
     // input_key_dispatch.cpp, both bounds at once).
     // Callers own everything around it: their refusals, the playback stop and
     // the setter's deselect, which differ per route by
@@ -3274,27 +3183,6 @@ private:
     // trigger and the TRIM lamp's put-out.
     void commit_trim_mutation();
 
-    // Plain trim-bar press routing — the PLAIN press's route into a trim
-    // drag, and ONE OF TWO (the
-    // other is set_trim_bound_at_click_then_arm_drag, run at the bound set's
-    // threshold CROSSING, which arms the same
-    // single-bound pending on the bound it has just written; bounds are
-    // grabbed by the trim bar's ENDCAPS / its inter-cap bridge only, the
-    // waveform carrying no trim grab). Arms a PendingTrimDrag (the
-    // pending+threshold pattern): the
-    // press CLAIMS the cap/bridge geometry, but the trim-drag machinery begins
-    // only once the pointer crosses drag_moved_threshold_px(). A full ordered pair
-    // always rests (2026-07-30), so the claim is purely
-    // GEOMETRIC. Returns true iff the press landed on trim
-    // geometry (an endcap-rect single hit, or the trim bar lane's inter-cap
-    // bridge span). The trim lane's one caller CONSUMES the press either way —
-    // a false return is the lane's consumed-nothing click (nothing below the
-    // lane ever sees the press), never a fall-through.
-    // Read-only refuses nowhere on this route
-    // (2026-08-07). Trim drags are SETTERS, so they DESELECT
-    // and STOP a live audition at their first ACCEPTED bound change (the press
-    // carries neither — a trim-bar press that never becomes a
-    // drag is a consumed nothing); the PLAYHEAD is what they never touch.
     // (THE TOUCH HOOK BODIES ARE NOT HERE: apply_touch_nav_update,
     // end_touch_nav, the pan-zone query and the region trio
     // (begin/update/end_touch_region) are PUBLIC entry points —
@@ -3303,105 +3191,6 @@ private:
     // the nav implementation lives beside the strip drag's in
     // input_pointer.cpp, whose application chokepoint it shares, and the
     // region bodies beside the former's own press half there.)
-
-    // THE PRESS'S REAL PLACE (architect 2026-11-15, the no-grid arc): the
-    // grabs' zones and the bridge stand on the span's real ends
-    // (TrimBarHit, render.h) and every trim conversion below takes the real
-    // x as its own parameter.
-    bool route_trim_bar_press(double mouse_x, double mouse_y);
-    // Arm the pending trim endcap/bridge drag (pending+threshold): the begin runs
-    // only once on_motion crosses drag_moved_threshold_px() from the press.
-    // ONE SURFACE ARMS IT, the trim bar's endcaps and bridge.
-    void arm_pending_trim_drag(bool is_begin, bool both, double press_x,
-                               double press_y);
-    // The pending's end without a crossing (lift, lost button, force-end):
-    // disarm, the bar's held look ending (input_trim.cpp).
-    void disarm_pending_trim_drag();
-    void begin_trim_drag(TrimHit which, double mouse_x, bool both = false);
-    void update_trim_drag(double mouse_x);   // motion: writes the live store
-    // mouse_x → source-domain frame double, the trim's one inverse: the
-    // single-bound drag's anchor (begin) and live cursor (update) on the
-    // identity, read alike so they can never diverge, and in a mapped domain
-    // its towed place, whose frame is the bound (architect 2026-11-18;
-    // update_trim_drag), and the strip clamp's two edges — the inverse map
-    // alone, its answer never raised to the source's end (architect
-    // 2026-11-19, the rule at trim_bound_frame_at_x's head, input_trim.cpp).
-    // Returns false (out untouched) when audio/zoom state is unusable.
-    bool trim_mouse_x_to_source_frame(double mouse_x, double& out_frame);
-    // mouse_x → active-domain frame: the whole frame nearest the displayed
-    // frame under the pen's real place, the move-both-bounds drag's
-    // so the gap is preserved in the domain the user actually sees (active),
-    // not source (the conversion, the basis and the domain rule are at the
-    // definition, input_trim.cpp). Returns false (out untouched) when
-    // audio/zoom state is unusable.
-    bool trim_mouse_x_to_active_frame(double mouse_x, int64_t& out_frame);
-    void commit_trim_drag();               // release: trigger render if moved
-
-    // THE BARREL'S BOUND SET ON THE TRIM BAR: move WHICHEVER END CAP IS
-    // NEAREST the clicked place to it (architect 2026-11-10) — the frame
-    // under the pen's real
-    // place (authored_frame_at_x_on_basis over the displayed paint map on the
-    // item viewport basis; architect 2026-11-15, the no-grid arc), walls
-    // [0, total-1], nothing raising it to the source's end (architect
-    // 2026-11-19, trim_bound_frame_at_x's head, input_trim.cpp), then the
-    // shared commit tail.
-    // NEAREST is the decider's verdict, BY REAL DISTANCE ON THE BAR (the caps'
-    // exact places as the trim bar's painter draws them, on the click's own
-    // basis), a tie the begin's but right of both caps, where it is the
-    // end's;
-    // a click outside the trim moves the near cap outward; NO LONG PRESS
-    // MEANS ANYTHING HERE. A click exactly on its cap — WITHIN HALF A PX OF
-    // THE CAP'S PAINTED PLACE — is a CONSUMED
-    // NO-OP: no write, no deselect, no stop, no drag, no card. So is a
-    // click at another place holding the bound's own frame, and so is THE
-    // PARTNER WALL, a click whose frame would land the nearest bound on or
-    // past its partner (a midpoint tie whose frame rounds onto the end's,
-    // where the caps stand under a px apart), so this
-    // route never
-    // hands a crossed pair to auto_clear_crossed_trim. History-less like
-    // every trim mutation; repaint + target_render.trigger() like the drag
-    // release. READ-ONLY DOES NOT REFUSE (architect 2026-08-07 — trim is
-    // band, not authored content). OWNS the click's playback stop, placed
-    // past its refusals and just ahead of the bound write, so the barrel
-    // press carries none of its own and a refused click leaves a live
-    // audition playing. RETURNS THE CLICK IT COMMITTED, or nothing where it
-    // wrote nothing (the wrapper's arm gate and its drag's bound).
-    // IT RUNS AT THE LIFT (2026-08-15, the act-at-lift sweep): the press arms
-    // PendingClickAct, the motionless lift calls this at the PRESS's place, and a
-    // crossing calls it and hands over to the drag.
-    // The full derivation lives at the definition, input_trim.cpp.
-    struct TrimBoundClick {
-        bool    is_begin;   // the nearest bound: the begin, else the end
-        int64_t frame;      // the source frame the click writes
-    };
-    std::optional<TrimBoundClick> set_trim_bound_at_click(double mouse_x);
-
-    // WHAT THAT CLICK WOULD WRITE, or nullopt when it refuses — the whole of the
-    // decision half of set_trim_bound_at_click above (its
-    // degenerate-geometry gate, the hold into the strip, the map + item basis +
-    // authored_frame_at_x_on_basis derivation, the absolute walls, THE
-    // NEAREST-CAP VERDICT by real distance, the on-its-own-cap no-op
-    // and the partner wall), leaving that
-    // function nothing but the write and its tail. Const, because deciding is
-    // not acting: the answer is a pure function of the store, the audio and the
-    // painted geometry.
-    std::optional<TrimBoundClick> trim_bound_click(double mouse_x) const;
-
-    // The barrel trim-bar bound set's THRESHOLD CROSSING (the set's
-    // motionless form runs at the lift, 2026-08-15): sets the nearest
-    // bound at the
-    // PRESS column (set_trim_bound_at_click, above) AND arms the EXISTING
-    // single-bound trim drag on it through arm_pending_trim_drag — the same
-    // pending an ENDCAP press arms, so the gesture continues under the drag's own
-    // unchanged rules.
-    // NOTHING is stashed: the click-set is committed when made
-    // (trim is history-less) and pointer gestures have no cancel. A REFUSED set
-    // arms nothing at all, the arm riding the setter's return value rather than a
-    // second copy of its guard ladder — and the bound the drag takes is the
-    // bound that return names, the nearest cap at the down's column
-    // (architect 2026-11-10).
-    void set_trim_bound_at_click_then_arm_drag(double mouse_x,
-                                               double mouse_y);
 
     // One scrub ACT at an active-domain frame: THE SCRUB ALWAYS PLAYS
     // (architect 2026-09-21). A live session is ended
@@ -3896,12 +3685,8 @@ private:
     //     acts: true when the press was consumed (as one of the mode's own acts
     //     or as a refusal), false for the navigation gestures the mode lets
     //     through untouched. Its own comment carries the admitted list and the
-    //     acts. It takes the press's DOUBLE-TAP SNAPSHOT because one of
-    //     those acts is a double tap (the trim bar's framing, architect
-    //     2026-11-21; its first tap seeded at the lift by on_button_release's
-    //     one resolver, TrimBarPressSeed) and on_button_press clears the shared
-    //     field before this is reached. IT ACTS AT THE PRESS for the double
-    //     tap's framing and for all three diff-flag
+    //     acts. None of them is a double tap. IT ACTS AT THE PRESS for all
+    //     three diff-flag
     //     clicks (2026-08-17: the mode has no drag for any of them to
     //     become): the two bodies below are called from this router's
     //     own flag claims, the PLAIN one forking on the Add to selection lamp
@@ -3932,8 +3717,8 @@ private:
     //     LIVE lane's republication, the full-window damage, and the deferred
     //     prefetch kick's flush.
     //   THE MODE WRITES NO VIEWPORT ANYWHERE and has no framing route of its
-    //     own: the window is the USER'S from before `h` until after it; the
-    //     trim bar's double tap runs the ORDINARY span framing
+    //     own: the window is the USER'S from before `h` until after it; FIT's
+    //     hold (Shift+0) runs the ORDINARY span framing
     //     (run_span_framing_command).
     //   * open_history_mode_fresh is the ONE entry owner, and "fresh" is the
     //     whole of it: a new session, a new commit walk and a now side
@@ -4008,8 +3793,7 @@ private:
     void set_history_delta(GuiHistoryWalkSource source,
                            GuiHistoryCompare    compare);
     bool handle_history_mode_press(const GuiPointerPlace& at,
-                                   GuiInputState mods,
-                                   const DoubleClickCandidate& dc_at_press);
+                                   GuiInputState mods);
     void focus_history_diff_flag(int hit);
     void select_history_diff_flags_modified(int hit);
     void close_history_mode();

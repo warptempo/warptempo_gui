@@ -2306,8 +2306,8 @@ int32_t GuiPlatform::on_input_event(AInputEvent* event) {
     // the core's touch_down), the SIDE BUTTON (the Ctrl bit, through the
     // modifier door), the mid-stroke BUTTON_PRESS / BUTTON_RELEASE edges and
     // the HOVER actions (the pointer's enter / motion / leave, so the
-    // canvas's hovers — the marker's face, the trim bar's caps, the
-    // waveform's hover line — run under a hovering pen). A source
+    // canvas's hovers — the marker's face and the waveform's hover line —
+    // run under a hovering pen). A source
     // carrying the STYLUS bits WITHOUT the touchscreen's is admitted too, so
     // a pen reported that way is not silently eaten; a mouse or touchpad is
     // neither and stays consumed above.
@@ -2475,8 +2475,7 @@ void GuiPlatform::on_motion_event(AInputEvent* event) {
             // THE HOVERING PEN IS THE POINTER'S MOTION (architect 2026-09-25:
             // Samsung's own apps light items under a hovering pen, so hovers
             // reach apps on this tablet), so the canvas's hovers — the
-            // marker's face, the trim bar's caps, the waveform's hover line —
-            // run under it through the core's own pointer doors — enter,
+            // marker's face and the waveform's hover line — run under it through the core's own pointer doors — enter,
             // motion, leave.
             // ONLY THE PEN HOVERS (a finger never does, and a mouse is
             // consumed above), and A HOVER NEVER OVERLAPS A TOUCH THE CORE IS
@@ -2532,9 +2531,8 @@ void GuiPlatform::on_motion_event(AInputEvent* event) {
             // pen_report_in_range): every HOVER_ENTER / HOVER_MOVE is an
             // enter or a motion, at any height. THE HOVER_EXIT is the pen
             // leaving range: a standing hover ENDS through the core's leave
-            // (the marker's face fades out, the hover line goes, the trim
-            // bar's caps after their leave hold — the leave hook's own list,
-            // main.cpp; end_pen_hover),
+            // (the marker's face fades out, the hover line goes — the leave
+            // hook's own list, main.cpp; end_pen_hover),
             // the Ctrl bit drops, and the pen's next hover report is a fresh
             // enter. The exit releases no retained zoom anchor; it DROPS a
             // pending hover release — the exit is what tells the firmware's

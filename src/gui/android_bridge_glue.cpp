@@ -34,6 +34,7 @@
 // NATIVES (Java -> C++):
 //   static native void nativeCanvasScheme(int[] roles, float hoverOpacity,
 //                                         float pressedOpacity,
+//                                         float scrimOpacity,
 //                                         float springDamping,
 //                                         float springStiffness);
 //       THE CANVAS'S COLORS (2026-11-30; gui_theme.h's head owns the rule):
@@ -44,9 +45,13 @@
 //       is the happens-before; no lock, no queue). `roles` is the theme's
 //       color roles as ARGB ints, one per GuiSchemeRole in that enum's order
 //       (gui_theme.h, the order's one owner; a length other than
-//       kGuiSchemeRoleCount is a hard fail); the first two floats are the
+//       kGuiSchemeRoleCount is a hard fail; the scrim's role carries an
+//       alpha of its own, dropped here as every role's is, its strength
+//       crossing apart); the first two floats are the
 //       hover's and the press's state-layer opacities
-//       (apk/res/values/canvas.xml, both), the last two the theme's fast
+//       (apk/res/values/canvas.xml, both), the third the scrim's opacity
+//       (the library's m3_comp_scrim_container_opacity, architect
+//       2026-12-03: the trim's scrim, paint_trim_scrim), the last two the theme's fast
 //       spatial spring, its damping ratio and its stiffness (the
 //       library's SpringForce off motionSpringFastSpatial, architect
 //       2026-12-02; AppState::magnify_spring): a ratio outside (0, 1) or a
@@ -502,8 +507,9 @@ void release_surface(Bridge& b) {
 } // namespace
 
 // THE CANVAS'S COLORS (the contract's nativeCanvasScheme): each role's
-// ARGB int to its sRGB word (a scheme role is opaque, so the alpha byte is
-// dropped), the opacities and the spring's two numbers as sent, stored once
+// ARGB int to its sRGB word (the alpha byte is dropped: a scheme role is
+// opaque, and the scrim's strength crosses as its own opacity), the
+// opacities and the spring's two numbers as sent, stored once
 // on this thread before the loop thread is created.
 extern "C" JNIEXPORT void JNICALL
 Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
@@ -511,6 +517,7 @@ Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
                                                        jintArray roles,
                                                        jfloat hover_opacity,
                                                        jfloat pressed_opacity,
+                                                       jfloat scrim_opacity,
                                                        jfloat spring_damping,
                                                        jfloat spring_stiffness) {
     if (!roles || env->GetArrayLength(roles) !=
@@ -528,6 +535,7 @@ Java_com_warptempo_gui_MainActivity_nativeCanvasScheme(JNIEnv* env,
         scheme.rgb[i] = static_cast<uint32_t>(argb[i]) & 0xFFFFFFu;
     scheme.hover_opacity   = static_cast<double>(hover_opacity);
     scheme.pressed_opacity = static_cast<double>(pressed_opacity);
+    scheme.scrim_opacity   = static_cast<double>(scrim_opacity);
     scheme.fast_spatial_damping   = static_cast<double>(spring_damping);
     scheme.fast_spatial_stiffness = static_cast<double>(spring_stiffness);
     set_canvas_scheme(scheme);

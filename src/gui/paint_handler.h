@@ -261,9 +261,9 @@ struct WaveformCache {
 
 // -- Off-screen pixel cache for the top-strip flag rects ----------------
 //
-// (EVERY trim pixel — the lane ground, the trough, the span's three lines
-// — paints live per frame in GuiPaintHandler::paint_trim. This flag
-// cache is the one item cache.)
+// (The trim lane's ground and line paint live per frame in
+// GuiPaintHandler::paint_trim, and the trim's scrim is a record of the
+// canvas list, paint_trim_scrim. This flag cache is the one item cache.)
 //
 // Synchronous main-thread rebuild; the fingerprint's full field list is the
 // ONE authoritative copy at maybe_rebuild_flag_cache's declaration below — do
@@ -1001,10 +1001,11 @@ private:
 
     WaveformRenderInputs compute_waveform_render_inputs() const;
 
-    // (At rest TRIM recolors no plate pixel, architect 2026-07-26: the trim
-    // bar spanning the window is the inside-the-window signal; while a TRIM
-    // sweep's pointer is down the sweep highlight lays its state layer over
-    // the plate (paint_sweep_highlight, architect 2026-11-12).)
+    // (THE TRIM RECOLORS NO PLATE PIXEL: it shows as two tint records over
+    // the plate in target view, the scrim (paint_trim_scrim, architect
+    // 2026-12-03); while a TRIM sweep's pointer
+    // is down the sweep highlight lays its state layer over the plate
+    // (paint_sweep_highlight, architect 2026-11-12).)
 
     // The phase-reset overlay band's two edges for this frame, or
     // valid == false when no band shows (wrong view, no eligible focused reset,
@@ -1080,20 +1081,16 @@ private:
     // the stems, over the ink like every line on the canvas.
     void paint_phase_reset_overlay_ring(GuiCanvasSink& sink,
                                         const GuiRect& area);
-    // The LIVE trim pass: paints EVERY trim pixel per frame — the trim bar
-    // whole (its frame, its flat interior and the span; no playhead, architect
-    // 2026-10-09) — in ONE pass, entirely inside its lane. Its slot is in THE AUTHORITATIVE PAINT-ORDER BLOCK IN
-    // on_redraw; this states only this pass's own place in it. Invoked
-    // whenever the exposed rect intersects the top strip OR the waveform area
-    // — render_background erases every exposed top-strip pixel, so a
-    // strip-only damage (hover text, a flag change) must repaint the live
-    // trim bar too; the outer Cairo damage clip bounds the actual work. See the
-    // definition for the basis contract. `content` false — a frame with no
-    // audio, on_redraw's `plate_branch` false (architect 2026-11-21) —
-    // paints the GROUND STEP alone (the lane's face, its trough and
-    // its lines) and publishes the stash cold: nothing to grab.
-    void paint_trim(cairo_t* cr, const GuiRect& area, const GuiRect& top_strip,
-                    bool content);
+    // THE TRIM LANE'S PASS: the lane's ground and its line, EMPTY on every
+    // frame class (architect 2026-12-03: no trim bar; the trim shows as the
+    // scrim over the waveform, paint_trim_scrim), entirely inside its
+    // lane. Its slot is in THE AUTHORITATIVE PAINT-ORDER BLOCK IN on_redraw;
+    // this states only this pass's own place in it. Invoked whenever the
+    // exposed rect intersects the top strip OR the waveform area —
+    // render_background erases every exposed top-strip pixel, so a
+    // strip-only damage must repaint the lane's ground too; the outer Cairo
+    // damage clip bounds the actual work.
+    void paint_trim(cairo_t* cr);
     // THE SELECTION STEM (architect 2026-11-05) — the per-frame waveform
     // overlay: on every published entry, a SOLID 4-U `cue_outline` line
     // down the canvas's whole height at the entry's exact place (render.h's
@@ -1146,7 +1143,7 @@ private:
     GuiRect marker_stem_damage_rect(const GuiRect& area, double x) const;
 
     // THE RESTING CURSOR's canvas line (its head is paint_ruler_row's;
-    // nothing over the trim bar, architect 2026-10-09): a solid 4-U
+    // nothing over the trim lane, architect 2026-10-09): a solid 4-U
     // line at the cursor's exact place in the palette's static
     // `playhead_line` (render_playhead's paragraph, 2026-11-12) — before
     // the selection stems, and not drawn where one
@@ -1171,7 +1168,16 @@ private:
     // THE SWEEP HIGHLIGHT (architect 2026-11-12) — the canvas list's LAST
     // record while a TRIM or ADD SEL sweep's pointer is down: one tint
     // laying Material's pressed state layer on the swept span — TRIM's on the
-    // trim bar's span's real edges — over everything the list drew there. The rule at the
-    // definition.
+    // trim's span's real edges — over everything the list drew there. The
+    // rule at the definition.
     void paint_sweep_highlight(GuiCanvasSink& sink, const GuiRect& area);
+    // THE TRIM'S SCRIM (architect 2026-12-03) — Material's scrim over the
+    // waveform OUTSIDE the trim, in target view alone: two tint records, the
+    // area's left edge to `lo` and `hi` to the area's right edge, right
+    // after the plate and before every line. The rule and the view's gate
+    // at the definition; `lo` and `hi` the trim's two edges in window px
+    // (trim_scrim_columns, app_state.h), the painter's whole input beside
+    // the area.
+    void paint_trim_scrim(GuiCanvasSink& sink, const GuiRect& area,
+                          double lo, double hi);
 };

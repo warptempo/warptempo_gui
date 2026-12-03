@@ -25,14 +25,6 @@ inline double coverage_of_span(int c, double lo, double hi) {
                       1.0);
 }
 
-// A PIXEL'S COVERAGE BY A RECT WITH REAL EDGES [x0, x1] x [y0, y1]: the
-// product of its two axes' covered lengths, the exact area of the pixel
-// (px, py) inside the rect.
-inline double coverage_of_rect(int px, int py, double x0, double y0,
-                               double x1, double y1) {
-    return coverage_of_span(px, x0, x1) * coverage_of_span(py, y0, y1);
-}
-
 // THE BLEND OF ONE WORD: the opaque source word `s` (cairo's ARGB32 word of
 // an opaque color, alpha 255) laid over the target's premultiplied ARGB32
 // word `d` at the coverage `a` in [0, 1] — for each of the four channels,
@@ -55,37 +47,6 @@ inline uint32_t blend_word(uint32_t d, uint32_t s, double a) {
         const double laid = sc * a;
         const double sum  = kept + laid;
         out |= static_cast<uint32_t>(sum + 0.5) << shift;
-    }
-    return out;
-}
-
-// THE BLEND OF ONE PIXEL A SHAPE LAYS IN SEVERAL TONES (architect
-// 2026-12-01: the trim bar's three lines, ONE shape of disjoint regions,
-// each region its own tone): the opaque
-// source words s[i] laid over the target's word `d`, each at its own
-// coverage a[i] — the shape's exact area inside region i over the pixel,
-// the a[i] together the shape's coverage of the pixel — for each channel
-//     out = floor(d · (1 − Σ a) + Σ s[i] · a[i] + 0.5)
-// each product and each sum one double operation, in that order: the same
-// premultiplied source-over as blend_word, of one shape whose color varies
-// across the pixel, so the pixel is laid once and rounded once and no
-// region's tone is weighed over another's. A pixel one region alone
-// reaches is blend_word's (the caller's).
-inline uint32_t blend_word_bands(uint32_t d, const uint32_t* s,
-                                 const double* a, int n) {
-    double cover = 0.0;
-    for (int i = 0; i < n; ++i) cover += a[i];
-    const double keep = std::max(1.0 - cover, 0.0);
-    uint32_t out = 0;
-    for (int shift = 0; shift < 32; shift += 8) {
-        const double dc = static_cast<double>((d >> shift) & 0xffu);
-        double sum = dc * keep;
-        for (int i = 0; i < n; ++i) {
-            const double sc   = static_cast<double>((s[i] >> shift) & 0xffu);
-            const double laid = sc * a[i];
-            sum += laid;
-        }
-        out |= static_cast<uint32_t>(std::min(sum + 0.5, 255.0)) << shift;
     }
     return out;
 }

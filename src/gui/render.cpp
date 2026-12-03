@@ -133,7 +133,7 @@ namespace {
 // warp_frame_map) the result is the frame double rounded with nearbyint.
 // Both branches return the same integer displayed frame the playhead
 // cursor stores (the active-domain translators apply the same
-// nearbyint), so the stem, endcap, hit rect, and playhead share a column
+// nearbyint), so the stem, hit rect, and playhead share a column
 // in every view. Painting from the fractional map_source_to_target value
 // placed the stem one pixel off the playhead whenever rounding the
 // target frame crossed a pixel-column boundary. Callers that need an
@@ -778,11 +778,9 @@ void render_strip_anchor_stem(GuiCanvasSink& sink, GuiRect area, double x) {
 }
 
 // -- Trim bound geometry owners -------------------------------------------
-// One column formula, one mapping helper, one handle rect, one bridge-gap owner.
-// See render.h for the full rationale (the UNIFIED displayed basis — the
-// painter decides against the committed viewport and the hit sites read what
-// it publishes, the event-sync ruling; the quantized-span denominator; the
-// EOF-wall clamp; and the clip that slides an end off the edge).
+// One place formula, one span cut, one mapping helper. See render.h for the
+// full rationale (the UNIFIED displayed basis the scrim and the sweep
+// highlight both read, trim_scrim_columns; the quantized-span denominator).
 
 TrimBoundColumn trim_bound_column(double displayed_ms,
                                   long long vp_start, long long vp_end,
@@ -796,42 +794,18 @@ TrimBoundColumn trim_bound_column(double displayed_ms,
         recovered_painter_spp(static_cast<int64_t>(vp_end - vp_start), wave_w);
     // THE EXACT PLACE on the caller's UNIFIED displayed basis (this file's
     // header block above): displayed_x_at, warp_frame_map_view.h.
-    out.x_raw = displayed_x_at(displayed_ms, static_cast<double>(vp_start),
-                               samples_per_pixel, lattice_origin);
-    // THE IN-VIEW VERDICT (render.h): the left edge the viewport's named
-    // start, the right edge the strip's real right edge, x = wave_w — never
-    // the rounded vp_end, which at a fractional rest can stand a frame short
-    // of the strip's edge and put a visible last frame out of view.
-    out.in_viewport = displayed_ms >= static_cast<double>(vp_start) &&
-                      out.x_raw < static_cast<double>(wave_w);
-    // THE EOF-WALL CLAMP, an IN-VIEW bound's alone (render.h): its place can
-    // stand past the last column's left edge, and the clamp keeps its end
-    // zone whole. An offscreen bound keeps its own place, so its zone stands
-    // where the bound is and the lane's clip cuts it (architect 2026-10-05).
-    out.x = out.x_raw;
-    if (out.in_viewport && wave_w > 0)
-        out.x = std::clamp(out.x, 0.0, static_cast<double>(wave_w - 1));
+    out.x = displayed_x_at(displayed_ms, static_cast<double>(vp_start),
+                           samples_per_pixel, lattice_origin);
     return out;
-}
-
-TrimBridgeGap trim_bridge_gap(const TrimBoundColumn& begin,
-                              const TrimBoundColumn& end, double inside) {
-    // Contract at the declaration: the gap runs between the two zones'
-    // inner edges, wherever the zones stand — on screen, part on it, or
-    // past either edge (architect 2026-10-05).
-    TrimBridgeGap g;
-    g.lo = begin.x + inside;
-    g.hi = end.x + 1.0 - inside;
-    return g;
 }
 
 TrimSpanColumns trim_span_columns(const TrimBoundColumn& begin,
                                   const TrimBoundColumn& end, int wave_w) {
-    // Contract at the declaration: the bounds' exact places, unclamped (the
-    // caps' own), the end's one px past its own, cut to the effective width.
+    // Contract at the declaration: the bounds' exact places, the end's one
+    // px past its own, cut to the effective width.
     TrimSpanColumns s;
-    s.lo = std::max(begin.x_raw, 0.0);
-    s.hi = std::min(end.x_raw + 1.0, static_cast<double>(wave_w));
+    s.lo = std::max(begin.x, 0.0);
+    s.hi = std::min(end.x + 1.0, static_cast<double>(wave_w));
     return s;
 }
 
@@ -843,228 +817,6 @@ double displayed_trim_ms(int64_t frame,
         ms = std::nearbyint(map_source_to_target(q, *map));
     }
     return ms;
-}
-
-GuiRectF trim_endcap_rect(bool is_begin, int strip_x,
-                          const TrimBoundColumn& begin,
-                          const TrimBoundColumn& end, GuiRect row) {
-    // Contract at the declaration (THE TRIM BAR'S CAPS AND GRABS, render.h):
-    // each zone reaches `outside` past its bound and `inside` into the span
-    // — on the tablet 4 and 24 device px — and where the two inside reaches
-    // cross the zones split at the midpoint between the bounds, each keeping
-    // its outside reach. THE RULE READS THE PLACES WHEREVER THEY ARE, on
-    // screen or off (architect 2026-10-05): a window panned past an edge
-    // keeps its zones and slides off with them. The rect is the ZONE over
-    // the trim lane `row`'s whole height — the hit band, before the lane's
-    // clip.
-    const double outside = trim_grab_outside_px();
-    const double inside  = trim_grab_inside_px();
-    const double sx = static_cast<double>(strip_x);
-    const double b_lo = sx + begin.x;         // the begin bound, the span's left end
-    const double e_hi = sx + end.x + 1.0;     // the end bound, its right end
-    const bool narrow = e_hi - b_lo < 2.0 * inside;
-    const double mid = 0.5 * (b_lo + e_hi);
-    double x0 = 0.0;
-    double x1 = 0.0;
-    if (is_begin) {
-        x0 = b_lo - outside;
-        x1 = narrow ? mid : b_lo + inside;
-    } else {
-        x0 = narrow ? mid : e_hi - inside;
-        x1 = e_hi + outside;
-    }
-    GuiRectF r;
-    r.x = x0;
-    r.y = row.y;
-    r.w = std::max(0.0, x1 - x0);
-    r.h = row.h;
-    return r;
-}
-
-TrimBarTones trim_bar_tones(const TrimBarLook& look) {
-    // THE ONE TABLE (the declaration, render.h), first match; a sweep's
-    // moving end is an end held (architect 2026-11-20).
-    const GuiPalette& p = palette();
-    TrimBarTones t;
-    t.begin_cap = p.trim_span_face;
-    t.body      = p.trim_span_face;
-    t.end_cap   = p.trim_span_face;
-    t.rest      = p.trim_span_face;
-    const auto wear = [&](TrimBarPart part, GuiColor tone) {
-        if (part == TrimBarPart::Begin) t.begin_cap = tone;
-        if (part == TrimBarPart::Body)  t.body = tone;
-        if (part == TrimBarPart::End)   t.end_cap = tone;
-    };
-    const TrimBarPart held =
-        look.held != TrimBarPart::None ? look.held : look.swept;
-    if (held != TrimBarPart::None) {
-        wear(held, p.trim_span_pressed_face);
-    } else if (look.hovered != TrimBarPart::None && look.hover > 0.0) {
-        // THE HOVER'S STRENGTH (the declaration): the hovered tone, laid at
-        // `look.hover` over the rest tone at the stamp.
-        wear(look.hovered, p.trim_span_hover_face);
-        t.strength = look.hover;
-    }
-    return t;
-}
-
-void render_trim_flags(cairo_t* cr,
-                       GuiRect top_strip_area,
-                       GuiRect trim_bar,
-                       GuiRect waveform_area,
-                       long long viewport_start_sample,
-                       long long viewport_end_sample,
-                       long long viewport_lattice_origin,
-                       const TrimRange& trim,
-                       const TrimBarLook& look,
-                       TrimBarHit* out_hit) {
-    // COLD FIRST, so every early return below publishes "nothing grabbable"
-    // over a lane that painted no bar (the contract at the declaration).
-    if (out_hit) *out_hit = TrimBarHit{};
-    if (top_strip_area.w <= 0 || top_strip_area.h <= 0) return;
-    if (trim_bar.w <= 0 || trim_bar.h <= 0) return;
-    if (viewport_end_sample <= viewport_start_sample) return;
-    if (waveform_area.w <= 0) return;
-
-    // Both bounds resolve through the ONE shared place owner: .x_raw is the
-    // bound's exact place (the caps'), .x the grabs' (the EOF-wall clamp in
-    // it), an offscreen one's past the lane's edge. The bar spans between
-    // them wherever they stand, so the places are computed unconditionally.
-    const TrimBoundColumn bc = trim_bound_column(
-        static_cast<double>(trim.begin), viewport_start_sample,
-        viewport_end_sample, viewport_lattice_origin, waveform_area.w);
-    const TrimBoundColumn ec = trim_bound_column(
-        static_cast<double>(trim.end), viewport_start_sample,
-        viewport_end_sample, viewport_lattice_origin, waveform_area.w);
-
-    // THE BAR'S COLUMNS ARE THE WAVEFORM AREA'S: waveform_area's x and its
-    // effective width, the surface's whole width (2026-11-19: edge to
-    // edge; render.h's well_columns), across which paint_trim paints the
-    // lane, its trough and its line.
-    const int lane_x   = waveform_area.x;
-    const int lane_w   = waveform_area.w;   // the effective width
-    const int lane_y   = trim_bar.y;
-    const int lane_h   = trim_bar.h;
-
-    // THE TROUGH (render.h's well paragraph): its rows (trim_trough_rect,
-    // the one statement) the rows the three lines are centered on; its FLAT
-    // `trim_bar_face` and the lane's line are paint_trim's ground step,
-    // laid before this pass on every frame class (architect 2026-11-21).
-    const GuiRect trough_r = trim_trough_rect(trim_bar, lane_x, lane_w);
-    cairo_save(cr);
-    cairo_set_antialias(cr, CAIRO_ANTIALIAS_NONE);
-    cairo_rectangle(cr, lane_x, lane_y, lane_w, lane_h);
-    cairo_clip(cr);
-
-    const GuiRect lane{lane_x, lane_y, lane_w, lane_h};
-
-    // THE GRABS, as painted: the span's two end zones and the body between
-    // them (render.h's THE TRIM BAR'S CAPS AND GRABS, trim_endcap_rect,
-    // trim_bridge_gap) — each zone cut to the lane's painted width, the clip
-    // the pixels take, so a zone overrunning the lane (its 2 U outside reach
-    // past a bound at the strip's edge among them) claims its visible
-    // stretch alone, and a window wholly off one side publishes no zone on
-    // that side and an empty bridge. REAL EDGES (architect 2026-11-15, the
-    // no-grid rule): the zones stand on the span's two real ends — the
-    // bounds' own places, round the caps drawn on them — AS THE GRABS HAVE
-    // THEM, `x`, the EOF-wall clamp in it (render.h's TrimBoundColumn): an
-    // in-view bound past the last column's left edge stands on it, so at the
-    // strip's right edge a zone can stand up to a px left of its cap, whose
-    // place is unclamped (`x_raw`), and a begin on the named start a
-    // fraction of a px left of the strip's left edge has its bound at 0.
-    // THE ZONES DEPEND ON NO TONE, so they are published before the tones
-    // are read. The look itself is decided before this pass, off the bar's
-    // records (the declaration's `look`, trim_bar_look): the hovered part in
-    // it is the walk's answer on the zones last published, and the zones
-    // this pass publishes are what the next walk reads (ON SCREEN IS AS
-    // PAINTED; AppState::TrimBarHover's lift paragraph).
-    const GuiRectF begin_r = trim_endcap_rect(true, lane_x, bc, ec, trim_bar);
-    const GuiRectF end_r = trim_endcap_rect(false, lane_x, bc, ec, trim_bar);
-    const TrimBridgeGap gap = trim_bridge_gap(bc, ec, trim_grab_inside_px());
-    const double lane_lo = static_cast<double>(lane_x);
-    const double lane_hi = static_cast<double>(lane_x + lane_w);
-    const auto lane_cut = [&](GuiRectF r) {
-        const double lo = std::max(r.x, lane_lo);
-        const double hi = std::min(r.x + r.w, lane_hi);
-        r.x = lo;
-        r.w = std::max(0.0, hi - lo);
-        return r;
-    };
-    if (out_hit) {
-        if (lane_cut(begin_r).w > 0.0)
-            out_hit->begin = {true, lane_cut(begin_r)};
-        if (lane_cut(end_r).w > 0.0)
-            out_hit->end = {true, lane_cut(end_r)};
-        out_hit->published = true;
-        out_hit->lane      = lane;
-        out_hit->bridge_lo = lane_lo + std::max(gap.lo, 0.0);
-        out_hit->bridge_hi = lane_lo + std::min(gap.hi,
-                                                static_cast<double>(lane_w));
-    }
-
-    // THE THREE LINES (render.h's THE TRIM BAR IS THREE LINES and THE TRIM
-    // BAR'S CAPS AND GRABS; architect 2026-12-01), one U thick each
-    // (hairline_px, the line rule's): THE CAPS kTrimCapU tall and THE
-    // HORIZONTAL LINE, their rows centered on the trough's, real edges (half
-    // the difference of two whole heights: whole on the tablet, where both
-    // differences are even); each cap centered on its bound's exact place,
-    // the begin's on the begin bound's `x_raw` and the end's on the end
-    // bound's `x_raw` plus one px, THE SPAN'S TWO REAL ENDS (the places
-    // trim_span_columns cuts for the sweep highlight). THREE DISJOINT
-    // REGIONS STAMPED ONCE (CoverageStampPass::rect_regions): the end's cap
-    // whole; the begin's cap what of it stands left of the end's, so the
-    // end's covers the begin's on a span under one U ("like the flags do");
-    // the horizontal line between the two caps' inner edges, none where they
-    // meet. So the line runs from the begin cap's outer edge through the end
-    // cap's, the corners each laid once. THE CUT IS THE LANE'S CLIP, set
-    // above on the waveform area's whole columns: every edge is also held
-    // to the strip's columns here, which changes no pixel the clip lets
-    // through and keeps the stamp's whole-cell arithmetic bounded for a
-    // bound far past the edge — a cap past the edge is cut away and the
-    // line runs on to the edge ("it goes on"). The trough's rows hold the
-    // three, inside the lane's rows and clip, so the trim lane's whole rows,
-    // every trim write's and drag edge's damage (top_trim_row_area), hold
-    // them. No outline. NO PLAYHEAD IN THE BAR (architect 2026-10-09, "I
-    // thought we agreed no dots on the trim bar").
-    const double trough_y = static_cast<double>(trough_r.y);
-    const double trough_h = static_cast<double>(trough_r.h);
-    const double t = std::min(static_cast<double>(hairline_px()),
-                              trough_h);
-    const double half = t / 2.0;
-    const double cap_h =
-        std::min(static_cast<double>(trim_cap_h_px()), trough_h);
-    const double line_y0 = trough_y + (trough_h - t) / 2.0;
-    const double cap_y0 = trough_y + (trough_h - cap_h) / 2.0;
-    const auto strip = [&](double x) {
-        return std::clamp(x, lane_lo, lane_hi);
-    };
-    const double xb = lane_lo + bc.x_raw;          // the begin cap's center
-    const double xe = lane_lo + ec.x_raw + 1.0;    // the end cap's center
-    const double end_lo = xe - half;
-    const double begin_hi = std::min(xb + half, end_lo);
-
-    // Each piece `strength` of its tone over the rest tone (trim_bar_tones):
-    // at full strength the tone alone, and a piece whose two tones are one
-    // color that color (StampTone drops a weight of 0 and merges a color it
-    // holds), byte for byte the plain tone's stamp.
-    const TrimBarTones tones = trim_bar_tones(look);
-    const auto at = [&](GuiColor tone) {
-        return StampTone(tones.rest, tone, tones.strength);
-    };
-    const CoverageStampPass::Region pieces[CoverageStampPass::kMaxRegions] = {
-        {strip(xb - half), cap_y0, strip(begin_hi), cap_y0 + cap_h,
-         at(tones.begin_cap)},
-        {strip(xb + half), line_y0, strip(end_lo), line_y0 + t,
-         at(tones.body)},
-        {strip(end_lo), cap_y0, strip(xe + half), cap_y0 + cap_h,
-         at(tones.end_cap)},
-    };
-    CoverageStampPass stamp;
-    stamp.begin(cr);
-    stamp.rect_regions(pieces, CoverageStampPass::kMaxRegions);
-    stamp.end();
-
-    cairo_restore(cr);
 }
 
 // THE STRIKE'S BAR OVER ONE STRUCK RUN — the contract and its reader are

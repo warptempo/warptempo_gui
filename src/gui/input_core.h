@@ -81,12 +81,7 @@
 //     contact would start (no press look), so a frame between the two shows
 //     nothing the DOWN's own would not. Everything else the leave does it
 //     does here too: the in-window bit drops and the hover line goes.
-// Every clear the hook performs (main.cpp's body) is unconditional, save
-// the trim bar's hovered part, whose press shows its held look: an exit
-// begun at the leave would show its drop in a frame between, so the leave
-// stamps it and the tick drops it 10 ms on, unless a press, a motion or a
-// veil resolves it first (AppState::TrimBarHover's `leave_ms`; the 10 ms
-// hold, architect 2026-11-20).
+// Every clear the hook performs (main.cpp's body) is unconditional.
 
 // THE PRODUCT'S ONE FRACTIONAL COORDINATE -> PIXEL CONVERSION (architect
 // 2026-08-25). A SCREEN PIXEL x COVERS [x, x+1), so a surface coordinate names
@@ -104,7 +99,7 @@
 // (x >= n iff floor(x) >= n, and x < n iff floor(x) < n, for a whole n), so
 // every whole-edged hit test — the keys, the lanes — keeps reading the ints
 // and loses nothing. A box on a mark's real edges (a cue's chip and label,
-// the ruler's head, the trim's grab zones, a scrub's thumb) and every
+// the ruler's head, a scrub's thumb) and every
 // conversion of a pointer place into content (a frame, a level, a fraction
 // of a scrub) read the real place, never this pixel.
 //
@@ -467,10 +462,9 @@ public:
     // the window into the pan, and off it — where the finger is the pointer
     // on contact (2026-09-25) and its motion reaches the GUI raw — the
     // GUI's own gate turns the press into its drag at the same travel — the
-    // gate a flag's and the trim bar's grabs read too (architect 2026-11-30,
-    // stock starting every drag at the one touch slop), though their
-    // surfaces lie off the pan zone, so this layer's crossing never delivers
-    // one of their presses. ONE NUMBER FLOWS TO BOTH: the pushed value IS
+    // gate a flag's grab reads too (architect 2026-11-30, stock starting
+    // every drag at the one touch slop), though its surface lies off the
+    // pan zone, so this layer's crossing never delivers one of its presses. ONE NUMBER FLOWS TO BOTH: the pushed value IS
     // drag_moved_threshold_px() (app_state.h), so the two cannot drift.
     //
     // THE PUSH HAS ONE CALL SITE: gui_main's start, after the platform's
@@ -575,7 +569,7 @@ private:
     //     (architect 2026-11-07), so a resting contact simply stays
     //     Pending. Anywhere else the down
     //     resolves to Pointer ON CONTACT (the edge inventory's off-zone down),
-    //     so a press on a flag or the trim bar lands at the down
+    //     so a press on a flag lands at the down
     //     with no wait. It resolves to Pointer on the contact lifting inside
     //     it (a TAP, however long the contact rested — the whole burst
     //     delivers at the lift, and on the
@@ -663,8 +657,7 @@ private:
     //     the down point, nothing queued, and every motion from here is
     //     Pointer motion. The press's identity is certain at the down there —
     //     no pan, no sweep and no pinch can be meant off the waveform — so
-    //     nothing waits: a flag selects and a trim endcap grabs at the
-    //     contact. THE PLACEMENT LANES (the ruler, the marker lane's empty
+    //     nothing waits: a flag selects at the contact. THE PLACEMENT LANES (the ruler, the marker lane's empty
     //     stretches) are this same road with no window and no touch-side
     //     machinery of their own: a tap's ordinary press+release burst
     //     places exactly as a pen click does, and on the marker lane's

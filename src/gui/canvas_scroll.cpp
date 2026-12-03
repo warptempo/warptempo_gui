@@ -201,9 +201,9 @@ void GuiInputHandler::note_fling_offer(const GuiFlingOffer& offer) {
 // is not held, RecyclerView's canScrollHorizontally term, and the next
 // frame's step finishes it; but the picture under the contact is still
 // stretched, so the contact aims at nothing either. THOSE ROWS ARE THE WHOLE
-// CANVAS COLUMN, THE TRIM BAR AMONG THEM (canvas_scroll_rect): a caught
-// press on the bar arms no grab and seeds no double tap, as a caught press
-// on the ruler places no playhead (the Material chrome's touches never
+// CANVAS COLUMN, THE TRIM LANE AMONG THEM (canvas_scroll_rect): a caught
+// press there acts on nothing, as a caught press on the ruler places no
+// playhead (the Material chrome's touches never
 // reach here at all). Nothing on screen changes at the catch, so it
 // declares no damage: a held spring simply stops being stepped.
 void GuiInputHandler::catch_canvas_scroll(const GuiPointerPlace& at) {

@@ -404,12 +404,12 @@ void GuiSettingsEditor::commit() {
 
     text_editor::deactivate(app.settings_editor);
     // (The region is the trim, whose source-domain bounds the re-warp below
-    // leaves untouched — the trim bar goes on showing it in the new
+    // leaves untouched — the scrim goes on showing it in the new
     // domain, with nothing stale to put away.)
     // THE SELECTION GOES (architect 2026-07-29): an engine
     // commit rebuilds the map under every marker INDEX and IMAGE at once, so no
     // marker keeps the identity a focus named — the same
-    // "ready to move on" act the trim setters make when a trim-bar click deselects.
+    // "ready to move on" act the trim setters make when a sweep deselects.
     // This is the SYMMETRIC half of a pair: the settings-only ('S') undo/redo
     // restore clears the selection at its own restore (undo.cpp), and GUI-kind
     // keys are

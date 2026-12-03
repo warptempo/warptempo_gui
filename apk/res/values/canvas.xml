@@ -6,21 +6,25 @@
 
      THE HOVER, hover_state_layer_opacity below: 0.08, Material Components
      1.14.0's m3_sys_state_hover_state_layer_opacity as its res/values writes
-     it: the hovered tone of a marker's chip and of the trim bar. The chrome's
+     it: the hovered tone of a marker's chip. The chrome's
      hover reaches the same 8 % as 0.2 times its lists' hovered alpha 0.40
      (HoverLayer.java's head).
 
      THE PRESS, pressed_state_layer_opacity below: 0.10, Material Components
      1.14.0's m3_sys_state_pressed_state_layer_opacity as its res/values
      writes it: the sweep highlight, the swept span of the waveform under a
-     held pointer (src/gui/paint_handler.cpp's paint_sweep_highlight), and
-     the pressed tone of the trim bar's held part.
+     held pointer (src/gui/paint_handler.cpp's paint_sweep_highlight).
 
      The library's dimens are not read: values-v21 and values-v28 set both
      again for RippleDrawable, which draws a state at a fraction of its
      color's alpha (hover 0.16 and 0.40, press 0.2 and 0.10), and at the
      manifest's floor of 30 the link keeps the v28 ones, whose hover 0.40 is
-     no direct layer's number; so each direct layer writes its own. -->
+     no direct layer's number; so each direct layer writes its own.
+
+     THE SCRIM'S OPACITY is no state layer and does not live here: the trim's
+     scrim (paint_trim_scrim) reads the library's
+     m3_comp_scrim_container_opacity as it stands, which no version folder
+     sets again (CanvasScheme.java). -->
 <resources>
     <item name="hover_state_layer_opacity" format="float" type="dimen">0.08</item>
     <item name="pressed_state_layer_opacity" format="float" type="dimen">0.10</item>

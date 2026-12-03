@@ -68,7 +68,8 @@ import com.google.android.material.listitem.ListItemCardView;
  * THE PEN MEETS THE EXIT AT EVERY PRESS: the platform sends a hovered view
  * its HOVER_EXIT before the tip's DOWN (View.onHoverEvent's
  * ACTION_HOVER_EXIT arm, setHovered(false); on this tablet a millisecond
- * ahead, AppState::TrimBarHover's leave hold), so a pen's press is an exit,
+ * ahead, src/gui/input_core.h's THE POINTER LEAVE'S THREE FIRES), so a
+ * pen's press is an exit,
  * and the "hovered and pressed" arm is a mouse's, a pointer that hovers
  * with its button down, closed for good here.
  * Each run a ValueAnimator over {@link #FADE_MS}, linear

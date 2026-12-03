@@ -319,8 +319,8 @@ void GuiTargetRender::dispatch_render_now() {
     // fresh render all serve the FULL, untrimmed buffer under the fallback, so
     // a card wired to the synthesis path alone would go quiet for exactly the
     // repeat dispatches the user is most likely to be watching. What the
-    // screen shows meanwhile is the hairline window he drew — the trim bar and
-    // the waveform overlay derive from the resting bounds — so this is the
+    // screen shows meanwhile is the hairline window he drew — the trim's
+    // scrim derives from the resting bounds — so this is the
     // "what shows would mislead" half of the success rule, not a silent-refusal
     // exemption (notifications.h).
     //
@@ -484,7 +484,7 @@ void GuiTargetRender::dispatch_render_now() {
         app.trim.begin_frame, app.trim.end_frame);
     // Freeze the buffer's domain origin from the same trim values the request
     // was built with. At this instant they equal app.trim, but the request
-    // snapshot is immutable while app.trim is not: a trim drag mutates the live
+    // snapshot is immutable while app.trim is not: a trim sweep mutates the live
     // authored store before its release commits, so the async completion
     // consumes this stamp rather than recomputing the origin from a store that
     // may have drifted mid-render. No fallback print here even when the

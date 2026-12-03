@@ -283,10 +283,9 @@ bool GuiInputCore::end_touch_left_hold(bool clean_release) {
     //     the surfaces that still commit nothing at an unmoved press are the
     //     ones whose act was never owed until the lift, the nav surface's
     //     deferred click among them. The ruling is the architect's
-    //     (2026-08-29): an edge back-swipe that began on the waveform or the
-    //     trim bar would otherwise run the deferred click (a placement, the
-    //     lower half's play) or the bar's bound set on its way out of the
-    //     app, a clean release speaking for a lift that never happened.
+    //     (2026-08-29): an edge back-swipe that began on the waveform would
+    //     otherwise run the deferred click (a placement, the lower half's
+    //     play) on its way out of the app, a clean release speaking for a lift that never happened.
     //     So the promise is flat: an abnormal end ends every arm the
     //     vanished press could have committed, because the finger that
     //     armed them is not going to lift — the HARD ENDS included, where
@@ -379,8 +378,7 @@ void GuiInputCore::touch_down(int32_t id, double x, double y,
             // waveform", and the second finger's only use is the pinch).
             // Nothing a window could decide is meant there — no pan, no
             // armed sweep, no pinch — so the press is the pointer's at the
-            // down: a flag selects and lands, a trim endcap or the bridge
-            // grabs, all with no wait, and the finger's
+            // down: a flag selects and lands, with no wait, and the finger's
             // motion from here is the pointer's own drag (the GUI's
             // press-becomes-drag gate, the slop's twin, decides it). A second contact landing from
             // here is ignored (the Pointer arm below). Nothing is queued (the
@@ -995,9 +993,8 @@ void GuiInputCore::hard_end_touch_stream() {
             // task switch — and the user never raised the finger.
             // A clean release would SPEAK FOR A LIFT THAT DID NOT HAPPEN: it
             // run every act-at-lift surface, so a back-swipe that started on
-            // the waveform or the trim bar would place the playhead, play
-            // from the lower half or set a trim bound on its way out of the
-            // app.
+            // the waveform would place the playhead or play from the lower
+            // half on its way out of the app.
             // THE ABNORMAL END GIVES THIS ARM EXACTLY WHAT IT NEEDED, and the
             // three properties are the whole reason it is the right spelling
             // rather than a new suppression (the fork and its own rationale

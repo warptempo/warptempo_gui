@@ -14,7 +14,10 @@ import com.google.android.material.motion.MotionUtils;
  * MainActivity.onCreate), so on the tablet they are its own palette's and
  * the seed's scheme only where the platform has no dynamic color
  * (res/values/themes.xml's head),
- * the two state-layer opacities the canvas uses, and the theme's fast spatial
+ * the two state-layer opacities the canvas uses, the scrim's opacity
+ * (architect 2026-12-03: the trim shows as Material's scrim over the waveform
+ * outside it, src/gui/paint_handler.cpp's paint_trim_scrim), and the theme's
+ * fast spatial
  * spring (architect 2026-12-02: the waveform grows or shrinks on it at
  * MAGNIFY's edge, src/gui/app_state.h's AppState::magnify_spring), handed
  * down in one call to MainActivity.nativeCanvasScheme before nativeCreate
@@ -38,11 +41,28 @@ final class CanvasScheme {
         com.google.android.material.R.attr.colorPrimary,
         com.google.android.material.R.attr.colorOnPrimary,
         com.google.android.material.R.attr.colorSecondary,
+        // THE SCRIM'S COLOR: the library's one theme attribute for it,
+        // scrimBackground (Material Components 1.14.0: every Material 3 theme
+        // sets it, through its MaterialComponents bridge, to
+        // mtrl_scrim_color, the spec's scrim role, black, at an alpha of 82
+        // of 255; the search view's scrim wears it, mtrl_search_view.xml;
+        // the spec's baseline md.sys.color.scrim is black, light and dark,
+        // Color, static baseline tokens). Its alpha
+        // is dropped at the native as every role's is; the strength crosses
+        // as the scrim's own opacity (send, below).
+        com.google.android.material.R.attr.scrimBackground,
     };
 
     // Reads every role off the themed context `themed` (the activity), the
-    // two opacities off their owner, res/values/canvas.xml, and the spring
-    // off the theme, and sends them down.
+    // two state-layer opacities off their owner, res/values/canvas.xml, the
+    // scrim's opacity off the library, and the spring off the theme, and
+    // sends them down.
+    // THE SCRIM'S OPACITY IS THE LIBRARY'S TOKEN, read as it stands:
+    // m3_comp_scrim_container_opacity, 0.32 (Material Components 1.14.0,
+    // res/values only, no version override), the number every Material 3
+    // dialog theme dims the window behind it by (android:backgroundDimAmount)
+    // and the spec's "Scrims use the scrim color role at an opacity of 32%"
+    // (Elevation, Applying elevation).
     // THE SPRING IS READ AS MaterialButton READS ITS PRESS MORPH'S
     // (MaterialButton.createSpringForce, Material Components 1.14.0): the
     // library's MotionUtils.resolveThemeSpringForce on the theme's
@@ -61,12 +81,14 @@ final class CanvasScheme {
                 themed.getResources().getFloat(R.dimen.hover_state_layer_opacity);
         final float pressed =
                 themed.getResources().getFloat(R.dimen.pressed_state_layer_opacity);
+        final float scrim = themed.getResources().getFloat(
+                com.google.android.material.R.dimen.m3_comp_scrim_container_opacity);
         final SpringForce spring = MotionUtils.resolveThemeSpringForce(
                 themed,
                 com.google.android.material.R.attr.motionSpringFastSpatial,
                 com.google.android.material.R.style
                         .Motion_Material3_Spring_Standard_Fast_Spatial);
-        MainActivity.nativeCanvasScheme(argb, hover, pressed,
+        MainActivity.nativeCanvasScheme(argb, hover, pressed, scrim,
                 spring.getDampingRatio(), spring.getStiffness());
     }
 }

@@ -11,7 +11,9 @@
 // puts inside the canvas's interior — waveform_area, the canvas's paint area
 // waveform_paint_area within it — goes through ONE sink,
 // and every canvas painter is written once against it: render_canvas (the
-// ground), the plate (paint_waveform_plate), the waveform's
+// ground), the plate (paint_waveform_plate), THE TRIM'S SCRIM in target
+// view (paint_trim_scrim, architect 2026-12-03: the waveform outside the
+// trim, after the plate and under every line), the waveform's
 // hover line (render_hover_line, architect 2026-11-21: the first vertical
 // line, after the plate and under every line after it — ITS ORDER at
 // render.h's render_hover_line), the
@@ -32,8 +34,8 @@
 // places (displayed_x_at, warp_frame_map_view.h, which lists them), no
 // horizontal line standing on the canvas (render.h's NO HORIZONTAL LINE ON
 // THE WAVEFORM) — each a rect with REAL edges drawn at
-// its exact coverage — and the highlight is a state layer on its
-// span's real edges, so the
+// its exact coverage — and the highlight and the scrim are tints on their
+// spans' real edges, so the
 // sink's vocabulary is three
 // records: a RECT, THE PLATE (the per-bar quarter-row tips,
 // GuiPlateColumns, with its draw transform and weight, its ink and the
@@ -156,8 +158,8 @@
 // THE TINT (architect 2026-11-12, the sweep highlight; ITS REAL EDGES
 // architect 2026-11-14, a line at its exact place)
 // blends toward `word` at the alpha `word2`, a WHOLE PERCENT in
-// [1, 100] (its callers' 100 and the press's state-layer percent,
-// paint_sweep_highlight), THE RECT
+// [1, 100] (its callers' 100, the press's state-layer percent,
+// paint_sweep_highlight, and the scrim's, paint_trim_scrim), THE RECT
 // `edges` = {x0, y0, x1, y1}, floats in device px FROM r's CORNER — r the
 // cells the real rect touches, its floor and ceiling
 // (GuiCanvasSink::blended_rect owns the arithmetic) — each cell's alpha
@@ -306,7 +308,7 @@ struct GuiCanvasDrawList {
     // the song's ends like a stock Android list; the physics
     // scroll_physics.h's, the state and its feed canvas_scroll.h's, the
     // mapping stretch_mapping.h's): `rect` the rows that scroll with the
-    // song — the trim bar, the ruler, the marker lane and the canvas, the
+    // song — the trim lane, the ruler, the marker lane and the canvas, the
     // surface's whole width, in surface px (canvas_scroll_rect) — and `vector`
     // the stretch vector, positive pinning the rect's left edge, negative its
     // right, 0 on every frame with no stretch. WRITTEN BY THE PRE-PAINT HOOK
@@ -338,7 +340,8 @@ GuiCanvasDrawList& gui_canvas_frame();
 // times each cell's exact coverage (architect 2026-11-14: a line
 // at its exact place is this record at 100 percent, the sweep highlight of
 // 2026-11-12 the same record at the press's state-layer percent,
-// paint_sweep_highlight) — nothing for an empty rect.
+// paint_sweep_highlight, the trim's scrim at the scrim's,
+// paint_trim_scrim) — nothing for an empty rect.
 class GuiCanvasSink {
 public:
     explicit GuiCanvasSink(GuiCanvasDrawList& list);

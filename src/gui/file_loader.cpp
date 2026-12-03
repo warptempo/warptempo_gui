@@ -425,12 +425,8 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     app.value_drag = ValueDragState{};
     app.region_drag = RegionDragState{};
     app.pending_marker_press = PendingMarkerPress{};
-    app.pending_trim_drag = PendingTrimDrag{};
-    app.pending_click = PendingClickAct{};
-    app.trim_drag = TrimDragState{};
     app.scroll_drag = ScrollDragState{};
     app.double_click = DoubleClickCandidate{};
-    app.trim_bar_press = TrimBarPressSeed{};
     // The STICKY CTRL is not cleared here (architect 2026-09-10). It is a
     // session TOOL POSTURE now, in the session lamps' family (AppState::follow
     // among them) — this body does not clear `add_to_selection`, and it has
@@ -742,12 +738,7 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // THIS ARM HAS NO GUI PRODUCER LEFT, AND IS KEPT ANYWAY (architect
     // 2026-08-02). No gesture can write a crossed pair into a .settings any
     // more: every trim commit route runs auto_clear_crossed_trim before it
-    // rests, the bound-set click moves the end cap nearest it and refuses a
-    // frame that would land that bound on or past its partner (its partner
-    // wall, trim_bound_click), the SWEEP orders its pair and floors its width, and since
-    // 2026-08-02 the
-    // single-bound drag CLAMPS INCLUSIVELY AT ITS PARTNER, so a drag hands the
-    // commit tail begin == end and never a crossing. What reaches here is
+    // rests, and the SWEEP orders its pair. What reaches here is
     // therefore a HAND-EDITED pair only — the shape the load boundary otherwise
     // hard-fails (the -1 spelling, font_size, a past-EOF bound). The architect
     // ruled the exception deliberately: a crossed pair is a plausible
