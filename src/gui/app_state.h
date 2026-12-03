@@ -4061,10 +4061,11 @@ struct AppState {
     // THE AT-REST TEST is SpringForce's own (its value threshold, its velocity
     // threshold 62.5 times it), its minimum visible change the canvas's: A
     // QUARTER OF A DEVICE PX, Magnify's test's quarter (the plate's subrow),
-    // turned into source frames at the zoom standing — the item basis's
-    // displayed frames per px times a quarter, over the target map's
-    // steeper slope at the spring's end, either side
-    // (trim_scrim_min_visible_change) — RE-READ AT EVERY FRAME
+    // turned into source frames at the zoom standing (the item basis) — the
+    // painted image's reach, the source distance each side of the spring's
+    // end to a quarter px of the end's painted place, the smaller with the
+    // map's local slope (trim_scrim_min_visible_change, which proves no map
+    // rests it early) — RE-READ AT EVERY FRAME
     // (GuiSpring::set_min_visible_change, ours, not SpringAnimation's), so a
     // zoom in flight neither strands the spring nor rests it a visible
     // distance short of its end.
@@ -11221,24 +11222,38 @@ int coincident_marker_at(const AppState& a, const GuiAudio& audio,
 // playhead"; resting on an UNSELECTED marker the handle stands behind that
 // flag as behind any, the flag keeping its own look — the planner's pick,
 // agreed by the architect the same day): a marker (or an `h` view item)
-// whose authored SOURCE frame is `source_frame` and whose selection is
-// `selected` is the playhead's iff it is selected AND its landed image —
-// clamp_playhead_to_live_domain(source_frame_to_active_domain(frame)), the
-// coincidence scan's own exact compare (coincident_marker_at) — IS the
-// resting playhead. TURNING THE RULE is this body's one line. Defined in
-// app_state.cpp.
-bool playhead_rests_on_flag(const AppState& a, const GuiAudio& audio,
-                            int64_t source_frame, bool selected);
+// whose selection is `selected` and whose flag is painted at the displayed
+// frame `painted()` answers (frame_to_paint_sample, render.h, the flag
+// painters' own expression; asked only past the selection term, so a walk
+// over every marker maps the selected ones alone) is the playhead's iff it
+// is selected AND
+// the flag AS PAINTED and the playhead's line AS PAINTED stand on one
+// place: its painted frame IS the resting cursor's, the frame the line is
+// painted at (render_playhead). Where the two differ — the cursor clamped
+// to the live domain one frame short of a mark at a mapped piece's last
+// target frame — the marker is a selected flag with its own stem and the
+// bar stands. TURNING THE RULE is this body's one line.
+template <class PaintedSample>
+inline bool playhead_rests_on_flag(const AppState& a, bool selected,
+                                   PaintedSample&& painted) {
+    return selected &&
+           painted() == static_cast<double>(a.playhead_cursor_sample);
+}
 // THE LANE'S PLAYHEAD FLAGS, by that predicate alone: the indexes into the
 // lane's listing — the active store's markers (a dragged one at its dragged
 // place), or the `h` view's items with the view's own selection (its focus
 // and its set) — whose flag the playhead turns, into `out` in ascending
-// order (more than one only on a coincident stack). Every item is put to
-// the predicate, so the rule turns there alone; its selection term stands
-// first and is the cheap one, so a playhead resting on no selected marker's
-// place costs a set lookup a marker (the flag cache's fingerprint reads
-// this at every check, GuiPaintHandler::maybe_rebuild_flag_cache).
-void playhead_flags(const AppState& a, const GuiAudio& audio,
+// order, each at its paint sample on `displayed_map` (the flag pass's own:
+// null in source view, the displayed target map in target view). More than
+// one where several selected items paint on the cursor's frame: a
+// coincident stack, or distinct authored frames whose images round to one
+// target frame. Every item is put to the predicate, so the rule turns
+// there alone; its selection term stands first and the place is mapped
+// only past it, so a playhead resting on no selected marker's place costs a
+// set lookup a marker (the flag cache's fingerprint reads this at every
+// check, GuiPaintHandler::maybe_rebuild_flag_cache).
+void playhead_flags(const AppState& a,
+                    const std::vector<WarpFrameMapSegment>* displayed_map,
                     std::vector<int>& out);
 
 // WHERE A WALK STEP WOULD LAND RIGHT AFTER A TAB IS ENTERED (architect
@@ -16724,21 +16739,30 @@ struct TrimScrimColumns {
 TrimScrimColumns trim_scrim_columns(const AppState& app,
                                     const GuiAudio& audio,
                                     double begin, double end);
-// THE SHOWN PAIR'S MINIMUM VISIBLE CHANGE at a source frame `at` (the
-// at-rest test at AppState::trim_scrim): a quarter of a device px in
-// displayed frames (the item basis's spp over four) over the target map's
-// unrounded slope there (displayed frames per source frame, `at` held into
-// the song's frames), in source frames; 0 where there is no basis or no
-// slope (the caller lands the spring). THE SLOPE IS THE STEEPER OF THE
-// END'S TWO SIDES, one source frame behind it and one ahead, so the
-// threshold is the smaller of the two: an edge approaching across a tempo's
-// breakpoint from either side never rests a visible distance short of its
-// end. THE BASIS IS THE PROMOTED ONE, read before the frame's own rebuild
-// may promote a zoom: a zoom in the same frame as the step makes the
-// threshold one frame old, the quarter px times one frame's zoom ratio:
-// even a whole doubling in one frame leaves half a device px at most, for
-// that one frame (the next re-reads it), so no landing that shows; it is
-// not corrected.
+// THE SHOWN PAIR'S MINIMUM VISIBLE CHANGE at a source frame `at`, a
+// spring's end (the at-rest test at AppState::trim_scrim), in source frames,
+// THE SMALLER OF TWO FORMS; 0 where there is no basis or no slope (the
+// caller lands the spring). Q is a quarter of a device px in displayed
+// frames (the item basis's spp over four).
+//   * THE INTERVAL'S FORM, which bounds the rest itself: the REACH, the
+//     source distance from `at` to the nearest place on either side whose
+//     PAINTED image (the chain that places the edge, shown_trim_ms) stands Q
+//     from at's own, over SpringForce's threshold multiplier, so the value
+//     threshold the spring rests within is exactly that reach. The painted
+//     image is non-decreasing and moves the edge 1/spp px per displayed
+//     frame (trim_bound_column), so a value within the reach of its end
+//     stands within a quarter px of the end's place as painted, whatever
+//     lies between them — a tempo's breakpoint a few frames short of the
+//     end included — and the landing moves it less than that: NO MAP CAN
+//     REST THE SPRING A VISIBLE DISTANCE EARLY.
+//   * THE LOCAL FORM: Q over the raw map's steeper slope of the end's two
+//     sides (one source frame behind, one ahead; the identity's 1), kept
+//     where it is the smaller.
+// THE BASIS IS THE PROMOTED ONE, read before the frame's own rebuild may
+// promote a zoom: a zoom in the same frame as the step makes the threshold
+// one frame old, the quarter px times one frame's zoom ratio: even a whole
+// doubling in one frame leaves half a device px at most, for that one frame
+// (the next re-reads it), so no landing that shows; it is not corrected.
 double trim_scrim_min_visible_change(const AppState& app,
                                      const GuiAudio& audio, double at);
 

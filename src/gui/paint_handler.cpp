@@ -325,13 +325,13 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // on the glass — none painted, the place derived all the same where it
     // paints nowhere, so a place the lane cannot paint asks for no frame
     // again and again).
-    const auto record_hover_handle = [&](std::optional<double> tri,
-                                           const GuiRect& box) {
+    const auto record_hover_handle = [&](std::optional<double> bar_x,
+                                         const GuiRect& box) {
         AppState::HoverLine& h = app.hover_line;
         if (box.w > 0 && box.h > 0) {
             if (clip_covers_drawable(cr, app, box)) {
-                h.handle_painted_x  = tri;
-                h.handle_declared_x = tri;
+                h.handle_painted_x  = bar_x;
+                h.handle_declared_x = bar_x;
             }
             return;
         }
@@ -342,7 +342,7 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
         if (last.w <= 0 || last.h <= 0 ||
             clip_covers_drawable(cr, app, last)) {
             h.handle_painted_x.reset();
-            h.handle_declared_x = tri;
+            h.handle_declared_x = bar_x;
         }
     };
     if (lane.w <= 0 || lane.h <= 0) {
@@ -1703,9 +1703,10 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 // shown pair is [0, total − 1] at rest, and each bound's edge and its
 // wall's are one expression on one frame (trim_scrim_columns), so both
 // records are empty at every zoom, pan and stretch (the stretch remaps the
-// drawn frame and draws nothing new). AN EDGE OVERSHOOTING PAST ITS WALL on
-// the spring passes its record's outer edge, and the record is empty for
-// those frames: that side shows undimmed until the edge comes back inside.
+// drawn frame and draws nothing new). AN EDGE OVERSHOOTING PAST A WALL on
+// the spring is held to the wall, so nothing past it is dimmed, whichever
+// way the other edge goes: the rule's one statement, ordered, crossed and
+// overshot, is in the body below.
 // No trim bar, no flags, no stems: zoomed inside the trim nothing shows it.
 // A BORROWING (THE CANVAS IS OURS AND BORROWS): Material's scrim stands
 // beneath modals ("Use the scrim beneath elements like modals and expanded
@@ -1738,12 +1739,28 @@ void GuiPaintHandler::paint_trim_scrim(GuiCanvasSink& sink,
     const double y1 = static_cast<double>(area.y + area.h);
     const GuiColor tone = palette().trim_scrim;
     const int percent = canvas_tones().trim_scrim_percent;
-    // WHERE THE SHOWN EDGES HAVE CROSSED (begin past end, during a spring's
-    // overshoot alone; AppState::trim_scrim) NO AUDIO LIES INSIDE THE SHOWN
-    // TRIM, so the scrim is ONE RECORD over the song, wall to wall, held to
-    // the area: no seam of two records sharing a column, nothing past a
-    // wall. At rest lo <= hi always, so this moves no rest picture.
-    if (lo > hi) {
+    // THE SONG'S WALLS BOUND BOTH RECORDS, IN EVERY CASE — THE RULE'S ONE
+    // STATEMENT (architect 2026-12-03: the scrim dims the audio outside the
+    // trim and never the canvas past the song's ends):
+    //   * EACH SHOWN EDGE IS HELD TO THE WALLS FIRST, so the left record
+    //     ends no later than the song's end and the right begins no earlier
+    //     than its start: an overshoot that carries both edges the same way
+    //     past a wall dims nothing past it (the stored values stay unclamped,
+    //     AppState::trim_scrim);
+    //   * ORDERED (begin's edge before end's): two records, the song's start
+    //     to the begin's edge and the end's edge to the song's end — at rest
+    //     always this case, the edges two places apart;
+    //   * CROSSED OR MET (begin's edge at or past end's, during a spring's
+    //     overshoot, or both held on one wall): NO AUDIO LIES INSIDE THE
+    //     SHOWN TRIM, so ONE RECORD over the song, wall to wall: no seam of
+    //     two records sharing a column, and where both edges stand on one
+    //     wall the one record is exactly the two records' union.
+    // The walls are held to the area and ordered (trim_scrim_columns); a song
+    // wholly off the area gives them one place, and nothing is drawn.
+    if (!(wall_lo < wall_hi)) return;
+    lo = std::clamp(lo, wall_lo, wall_hi);
+    hi = std::clamp(hi, wall_lo, wall_hi);
+    if (lo >= hi) {
         sink.blended_rect(wall_lo, y0, wall_hi, y1, tone, percent);
         return;
     }
@@ -1844,9 +1861,12 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     // marker the playhead rests on is the playhead's flag (app_state.h's
     // playhead_rests_on_flag) and publishes no stem, so THE LINE IS DRAWN
     // AND IS THAT MARKER'S STEM, every select landing the playhead on its
-    // marker; a stem on the line's place remains only for a frame served
-    // between a cursor write and the flag cache's next check, the stash as
-    // last built, and the test below keeps that frame free of a halo; the
+    // marker. No stem then stands on the line's place: the predicate asks
+    // of the flag as painted against the line as painted, and the pre-paint
+    // hook runs the flag cache's check ahead of every painted frame
+    // (main.cpp), so the stash a frame promotes was laid out at the cursor
+    // that frame paints; the test below is the rule's one statement for
+    // every pair all the same; the
     // lead-in ring's left side under its reset's stem, or under THIS line
     // where its reset is the playhead's flag
     // (paint_phase_reset_overlay_ring); and a selection stem under another

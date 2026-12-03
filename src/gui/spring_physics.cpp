@@ -7,9 +7,9 @@
 
 namespace {
 
-// DynamicAnimation.THRESHOLD_MULTIPLIER (0.75f): the value threshold is the
-// minimum visible change times it (getValueThreshold).
-constexpr double kThresholdMultiplier = 0.75;
+// The value threshold's multiplier is kSpringValueThresholdMultiplier
+// (spring_physics.h).
+constexpr double kThresholdMultiplier = kSpringValueThresholdMultiplier;
 // SpringForce.VELOCITY_THRESHOLD_MULTIPLIER (1000.0 / 16.0, 62.5 in the 1.1.0
 // class): "if it takes >= 1 frame to move the value threshold amount, then
 // the velocity is a reasonable threshold" (setValueThreshold).

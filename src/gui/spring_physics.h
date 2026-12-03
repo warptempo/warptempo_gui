@@ -43,6 +43,12 @@
 
 #include <cstdint>
 
+// DynamicAnimation.THRESHOLD_MULTIPLIER (0.75f): the value threshold is the
+// minimum visible change times it (getValueThreshold). Public because a
+// caller that bounds the rest's distance itself (the trim's scrim,
+// trim_scrim_min_visible_change, app_state.h) inverts it.
+inline constexpr double kSpringValueThresholdMultiplier = 0.75;
+
 // THE SPRING'S TWO NUMBERS as SpringForce takes them: the damping ratio
 // (setDampingRatio, in (0, 1) here) and the stiffness (setStiffness, mass 1).
 struct GuiSpringParams {

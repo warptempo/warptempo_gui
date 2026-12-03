@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <limits>
 #include <vector>
 
 int64_t monotonic_ms() {
@@ -207,6 +208,72 @@ TrimScrimColumns trim_scrim_columns(const AppState& app,
     return out;
 }
 
+namespace {
+// THE REACH (trim_scrim_min_visible_change's interval form): the source
+// distance from `at` to the nearest place on the side `dir` (+1 ahead, −1
+// behind) whose painted image (shown_trim_ms) stands `q` displayed frames
+// from at's own — infinity where none does (a flat end). shown_trim_ms is
+// linear between whole frames and on its end pairs' lines past the song's
+// ends, and non-decreasing, so a binary search over the whole frames finds
+// the frame whose segment crosses the level and the segment's own line
+// gives the place.
+double trim_scrim_reach(double at, int dir, double q,
+                        const std::vector<WarpFrameMapSegment>* map,
+                        int64_t total) {
+    constexpr double kNone = std::numeric_limits<double>::infinity();
+    if (total < 2) return kNone;
+    const auto S = [&](double v) { return shown_trim_ms(v, map, total); };
+    const int64_t last = total - 1;
+    const double here = S(at);
+    if (dir > 0) {
+        const double level = here + q;
+        const int64_t first = static_cast<int64_t>(std::clamp(
+            std::ceil(at), 0.0, static_cast<double>(last)));
+        if (S(static_cast<double>(last)) < level) {
+            const double m = S(static_cast<double>(last)) -
+                             S(static_cast<double>(last - 1));
+            if (!(m > 0.0)) return kNone;
+            const double v = static_cast<double>(last) +
+                             (level - S(static_cast<double>(last))) / m;
+            return v - at;
+        }
+        int64_t lo = first, hi = last;   // the smallest k with S(k) >= level
+        while (lo < hi) {
+            const int64_t mid = lo + (hi - lo) / 2;
+            if (S(static_cast<double>(mid)) >= level) hi = mid;
+            else lo = mid + 1;
+        }
+        const double k = static_cast<double>(lo);
+        const double a = std::max(k - 1.0, at);
+        const double sa = S(a);
+        const double sk = S(k);
+        if (!(sk > sa)) return k - at;
+        return a + (level - sa) * (k - a) / (sk - sa) - at;
+    }
+    const double level = here - q;
+    const int64_t first = static_cast<int64_t>(std::clamp(
+        std::floor(at), 0.0, static_cast<double>(last)));
+    if (S(0.0) > level) {
+        const double m = S(1.0) - S(0.0);
+        if (!(m > 0.0)) return kNone;
+        const double v = (level - S(0.0)) / m;
+        return at - v;
+    }
+    int64_t lo = 0, hi = first;          // the largest k with S(k) <= level
+    while (lo < hi) {
+        const int64_t mid = lo + (hi - lo + 1) / 2;
+        if (S(static_cast<double>(mid)) <= level) lo = mid;
+        else hi = mid - 1;
+    }
+    const double k = static_cast<double>(lo);
+    const double b = std::min(k + 1.0, at);
+    const double sk = S(k);
+    const double sb = S(b);
+    if (!(sb > sk)) return at - k;
+    return at - (k + (level - sk) * (b - k) / (sb - sk));
+}
+} // namespace
+
 double trim_scrim_min_visible_change(const AppState& app,
                                      const GuiAudio& audio, double at) {
     // Contract at the declaration (app_state.h).
@@ -217,16 +284,27 @@ double trim_scrim_min_visible_change(const AppState& app,
     const double quarter_px = basis.spp / 4.0;   // displayed frames
     const std::vector<WarpFrameMapSegment>& dmap =
         displayed_or_live_target_map(app, audio);
-    if (dmap.empty()) return quarter_px;         // the identity
-    // THE STEEPER OF THE END'S TWO SIDES (the declaration): an edge may come
-    // from either side, and at a tempo's breakpoint the two differ.
-    const double q = std::clamp(at, 0.0, static_cast<double>(total - 1));
-    const double here = map_source_to_target(q, dmap);
-    const double ahead = map_source_to_target(q + 1.0, dmap) - here;
-    const double behind = here - map_source_to_target(q - 1.0, dmap);
-    const double slope = std::max(ahead, behind);
-    if (!(slope > 0.0)) return 0.0;
-    return quarter_px / slope;
+    const std::vector<WarpFrameMapSegment>* map_arg =
+        dmap.empty() ? nullptr : &dmap;
+    // THE LOCAL FORM: a quarter px over the raw map's steeper slope of the
+    // end's two sides (the identity's 1).
+    double local = quarter_px;
+    if (map_arg) {
+        const double q = std::clamp(at, 0.0, static_cast<double>(total - 1));
+        const double here = map_source_to_target(q, dmap);
+        const double ahead = map_source_to_target(q + 1.0, dmap) - here;
+        const double behind = here - map_source_to_target(q - 1.0, dmap);
+        const double slope = std::max(ahead, behind);
+        if (!(slope > 0.0)) return 0.0;
+        local = quarter_px / slope;
+    }
+    // THE INTERVAL'S FORM: the reach each side to a painted image a quarter
+    // px from the end's, as the visible change whose value threshold is
+    // exactly that reach.
+    const double reach =
+        std::min(trim_scrim_reach(at, +1, quarter_px, map_arg, total),
+                 trim_scrim_reach(at, -1, quarter_px, map_arg, total));
+    return std::min(local, reach / kSpringValueThresholdMultiplier);
 }
 
 GuiRect sweep_highlight_rect(const AppState& app, const GuiAudio& audio) {
@@ -400,47 +478,48 @@ int coincident_marker_at(const AppState& a, const GuiAudio& audio,
     return -1;
 }
 
-// THE PLAYHEAD'S FLAG — contract at the declaration (app_state.h).
-bool playhead_rests_on_flag(const AppState& a, const GuiAudio& audio,
-                            int64_t source_frame, bool selected) {
-    return selected &&
-           clamp_playhead_to_live_domain(
-               source_frame_to_active_domain(a, audio, source_frame), a,
-               audio) == a.playhead_cursor_sample;
-}
-
-void playhead_flags(const AppState& a, const GuiAudio& audio,
+// THE PLAYHEAD'S FLAGS — contract at the declaration (app_state.h); the
+// predicate, playhead_rests_on_flag, is the header's.
+void playhead_flags(const AppState& a,
+                    const std::vector<WarpFrameMapSegment>* displayed_map,
                     std::vector<int>& out) {
     out.clear();
     if (a.history_mode.active) {
         // The view's own selected items, its focus among them (the history
-        // lane's selected-item rule, render_history_diff_flags).
+        // lane's selected-item rule, render_history_diff_flags), each at its
+        // one frame as the history lane paints it.
         const AppState::HistoryMode& h = a.history_mode;
         for (std::size_t i = 0; i < h.flags.size(); ++i) {
             const int k = static_cast<int>(i);
             if (playhead_rests_on_flag(
-                    a, audio, h.flags[i].time_frame,
-                    k == h.focus || h.selection.count(k) != 0))
+                    a, k == h.focus || h.selection.count(k) != 0, [&] {
+                        return frame_to_paint_sample(
+                            static_cast<double>(h.flags[i].time_frame),
+                            displayed_map);
+                    }))
                 out.push_back(k);
         }
         return;
     }
-    // A marker under a drag at its DRAGGED place: the overlay's proposal at
-    // its nearest whole frame, the frame the tow seats the playhead on
+    // Each marker at the place its flag is painted at: a dragged one at its
+    // overlay's proposal (DragOverlay::effective_time, the painter's own
+    // read), the frame the tow seats the playhead on
     // (MarkerDragOps::apply_drag_motion), so the flag the playhead rides
     // stays the playhead's through the drag.
     const int n = active_marker_count(a);
     for (int i = 0; i < n; ++i) {
-        int64_t frame = active_marker_time_frame(a, i);
-        if (a.drag.active) {
-            const std::vector<int>& idx = a.drag.dragging_markers;
-            for (std::size_t k = 0; k < idx.size(); ++k)
-                if (idx[k] == i && k < a.drag.moveable_times.size())
-                    frame = static_cast<int64_t>(
-                        std::nearbyint(a.drag.moveable_times[k]));
-        }
-        if (playhead_rests_on_flag(a, audio, frame,
-                                   a.selected_markers.count(i) != 0))
+        const auto painted = [&] {
+            double frame = static_cast<double>(active_marker_time_frame(a, i));
+            if (a.drag.active) {
+                const std::vector<int>& idx = a.drag.dragging_markers;
+                for (std::size_t k = 0; k < idx.size(); ++k)
+                    if (idx[k] == i && k < a.drag.moveable_times.size())
+                        frame = a.drag.moveable_times[k];
+            }
+            return frame_to_paint_sample(frame, displayed_map);
+        };
+        if (playhead_rests_on_flag(a, a.selected_markers.count(i) != 0,
+                                   painted))
             out.push_back(i);
     }
 }

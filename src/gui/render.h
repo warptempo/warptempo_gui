@@ -391,8 +391,8 @@ uint64_t palette_generation();
 // THE SLIDER'S HANDLE, below): IN THE LANE a round-topped bar 4 U wide from
 // 2 U under the lane's top to its foot, BEHIND THE FLAGS (paint_ruler_row,
 // before the flag blit), in THE PALETTE'S `playhead_handle` (THE PLAYHEAD
-// WEARS ITS TWO COLORS, below), over the ruler's digits and dots — it
-// covers what stands under it, the digits included where it stands under a
+// WEARS ONE ROLE IN TWO FIELDS, below), over the ruler's digits and dots —
+// it covers what stands under it, the digits included where it stands under a
 // label (ACCEPTED, architect 2026-11-04: "timestamp not really important
 // for fine tune, just ballpark"); IN THE CANVAS A SOLID LINE, 4 U
 // (waveform_line_px, architect 2026-12-03), AT ITS FRAME'S EXACT PLACE
@@ -433,11 +433,11 @@ uint64_t palette_generation();
 // (render_hover_line).
 // NO HOLD LAMP (architect 2026-10-05): the bar paints the same whether or
 // not AppState::camera_hold stands.
-// THE PLAYHEAD WEARS ITS TWO COLORS: `playhead_handle` is its bar in the
-// lane, the line's own role (architect 2026-11-21, of the head it is: "the
-// triangle for the playhead should probably become the same color as the
-// stem"), and `playhead_line` its line, both colorOnSurface (gui_theme.h);
-// the one marker that wears them is the playhead's flag (above; the
+// THE PLAYHEAD WEARS ONE ROLE IN TWO FIELDS: `playhead_handle` is its bar
+// in the lane, the line's own role (architect 2026-11-21, of the head it
+// is: "the triangle for the playhead should probably become the same color
+// as the stem"), and `playhead_line` its line, both colorOnSurface
+// (gui_theme.h); the one marker that wears it is the playhead's flag (above; the
 // selection is otherwise the flag's, THE MARKER LANE below). THE STEMS THAT BELONG TO THE
 // CONTROLS ARE ONE TONE, `scanner` (architect 2026-10-09: "the zoom
 // stem and the scanner are both white, which unifies them: the non-playhead
@@ -1569,34 +1569,56 @@ enum class FlagHold : uint8_t { None, Pressed, Dragged };
 //     group's inner corner, held to it (flag_radii, render.cpp); the round
 //     box holds every radius to its own limits, so an overshoot past the
 //     round end stops at the round shape.
-//   ONE RECORD PER MORPHING FLAG, keyed by its CueKey, standing only while
-//     its spring runs: AT REST THERE IS NONE and the flag paints its rest
-//     shape as it always has.
-//   WHAT STARTS A MORPH: a laid-out flag whose state's radius differs from
-//     the radius it was LAST PAINTED AT ON THE LANE — the rebuild's pass
-//     against the pass before it, by key (a selection or deselection by any
-//     act while the lane shows: a tap, a toggle, a sweep's commit, the walk
-//     keys, a clear; the playhead's flag where its corners change), and the
-//     in-place repaint against the flag as the surface holds it (a press,
-//     its lift, a drag's start and end; cue_pass_sync_hover). A drag's
-//     commit writes the marker's new frame, which RE-KEYS its cue; the
-//     commit names the two keys (`rekey_from`, `rekey_to`; MarkerDragOps::
-//     commit_drag) and the next pass reads the old key's record or painted
-//     radius under the new, so the drag's end morphs too. A record standing
-//     at a new state's radius is TURNED AROUND from where it is, with its
-//     velocity (GuiSpring::animate_to).
-//   WHAT LANDS AT ONCE, starting nothing: a flag the pass before did not lay
-//     out (a piece's open or a load — the first pass of a record that does
-//     not stand —, a pan or a zoom bringing it in, a marker created, a
-//     commit of the `h` view shown, a switch of column or of the `h` view's
-//     reading: the listing names another content, so no key matches), A
-//     SEAT (`seat`, raised by a switch of tab, column or audio view,
-//     GuiActiveViews / switch_active_audio_view_to: their selections are
-//     the entered view's, not an act's; every record lands with it, and
-//     the pre-paint hook lowers it once the frame's passes have run),
+//   ONE RECORD PER MORPHING FLAG, keyed by its CueKey: it stands while its
+//     spring runs and until its flag is painted at the value it landed on
+//     (the next settle then drops it, GuiInputHandler::settle_flag_corners).
+//     AT REST THERE IS NONE and the flag paints its rest shape as it always
+//     has. NO TWO RECORDS EVER HOLD ONE KEY: a record is pushed only where
+//     none holds its flag's key, and the one re-key (the drag's carry,
+//     below) erases every record under the new key before it writes it.
+//   A MORPH FOLLOWS A FLAG ONLY WHERE ITS KEY NAMES THE SAME MARKER BEFORE
+//     AND AFTER (a key is its listing, its frame and its ordinal on that
+//     frame; an insert, a delete or a move onto or off a frame other
+//     markers share shifts an ordinal, so a key would then name another
+//     marker).
+//   WHAT STARTS A MORPH: a flag with a pixel on the lane whose state's
+//     radius differs from the radius it was last painted at — the rebuild's
+//     pass against THE PASS BEFORE IT (the flag cache's last layout as the
+//     surface holds it, in-place repaints included: the last one built,
+//     which a synchronous rebuild can have made with no frame showing it),
+//     by key, where that pass gave the flag a pixel too (a selection or
+//     deselection by any act while the lane shows: a tap, a toggle, a
+//     sweep's commit, the walk keys, a clear; the playhead's flag where its
+//     corners change), and the in-place repaint against the flag as the
+//     surface holds it (a press, its lift, a drag's start; cue_pass_sync_
+//     hover). A drag's commit writes the marker's new frame, which RE-KEYS
+//     its cue: WHERE ITS OLD FRAME IS LEFT EMPTY AND ITS NEW ONE IS ITS OWN
+//     ALONE the commit names the two keys (`rekey_from`, `rekey_to`;
+//     MarkerDragOps::commit_drag) and the next pass reads the old key's
+//     record or painted radius under the new, so the drag's end morphs;
+//     else the commit seats. A record standing at a new state's radius is
+//     TURNED AROUND from where it is, with its velocity
+//     (GuiSpring::animate_to).
+//   WHAT LANDS AT ONCE, starting nothing: A FLAG WITH NO PIXEL ON THE LANE
+//     (its record dropped; the left cull admits by a width bound, so a
+//     laid-out flag is not a painted one: cue_has_pixel, render.cpp), so a
+//     flag a pan or a zoom brings in is seated in its state; a flag the
+//     pass before did not lay out, or laid out with no pixel; a commit of
+//     the `h` view shown or a switch of column or of the `h` view's reading
+//     (the listing names another content, so no key matches); A SEAT
+//     (`seat`, every record landing with it, lowered by the pre-paint hook
+//     once the frame's passes have run), raised by a switch of tab, column
+//     or audio view (GuiActiveViews / switch_active_audio_view_to: their
+//     selections are the entered view's, not an act's), by a load (a pass
+//     whose record does not stand — a piece's open, a load — and Load in
+//     Place, GuiInputHandler::apply_recipe_in_place), by an edit that
+//     shifts an ordinal (a pass whose listing's count or stacks differ from
+//     the pass before's, note_listing: a marker created or deleted, a move
+//     onto or off a shared frame — the selection riding with the edit
+//     landing with it), and by a drag's commit that does not carry;
 //     everything under the system's "Remove animations"
 //     (gui_animators_enabled; the library's SpringAnimation ends at once
-//     under a zero animator duration scale), and a flag past the capacity.
+//     under a zero animator duration scale); and a flag past the capacity.
 //   THE CAPACITY: kCapacity records, reserved once; a sweep that selects
 //     more flags at once than that morphs the first kCapacity and lands the
 //     rest.
@@ -1641,6 +1663,51 @@ struct FlagCornerMorphs {
     void seat_all() {
         records.clear();
         seat = true;
+    }
+    // THE LISTING AS THE LAST PASS READ IT — its item count and its STACKS'
+    // SIGNATURE (stack_signature below: every frame two or more items
+    // share, with how many): a pass whose listing is the last one's and
+    // whose count or signature differs follows an insert, a delete or a
+    // move onto or off a shared frame — the edits that shift an ordinal, so
+    // that a key would name another marker — and it seats (note_listing;
+    // the rule above).
+    uint64_t    counted_listing = 0;
+    std::size_t counted_items   = 0;
+    uint64_t    counted_stacks  = 0;
+    bool        counted         = false;
+    void note_listing(uint64_t listing, std::size_t items, uint64_t stacks) {
+        if (counted && listing == counted_listing &&
+            (items != counted_items || stacks != counted_stacks))
+            seat_all();
+        counted_listing = listing;
+        counted_items   = items;
+        counted_stacks  = stacks;
+        counted         = true;
+    }
+    // THE STACKS' SIGNATURE of a listing sorted by frame: `n` items,
+    // `frame_at(i)` each one's authored frame; FNV-1a over every shared
+    // frame and its member count, 0 where no frame is shared.
+    template <class FrameAt>
+    static uint64_t stack_signature(int n, FrameAt&& frame_at) {
+        uint64_t h = 0;
+        int i = 0;
+        while (i < n) {
+            const int64_t f = frame_at(i);
+            int j = i + 1;
+            while (j < n && frame_at(j) == f) ++j;
+            if (j - i >= 2) {
+                if (h == 0) h = 1469598103934665603ull;
+                const uint64_t words[2] = {static_cast<uint64_t>(f),
+                                           static_cast<uint64_t>(j - i)};
+                for (const uint64_t v : words)
+                    for (int b = 0; b < 8; ++b) {
+                        h ^= (v >> (8 * b)) & 0xFFu;
+                        h *= 1099511628211ull;
+                    }
+            }
+            i = j;
+        }
+        return h;
     }
 };
 // THE LANE'S HOVER AS A PASS READS IT (AppState::FaceFades' THE MARKER'S
@@ -3093,12 +3160,45 @@ struct TrimSpanColumns {
 TrimSpanColumns trim_span_columns(const TrimBoundColumn& begin,
                                   const TrimBoundColumn& end, int wave_w);
 
+// Forward-translate a per-marker effective position (a source-frame
+// double) to the paint-sample position used by the stem, flag, and
+// hit-rect loops. In target view (warp_frame_map
+// non-null/non-empty) the source-frame is rounded with banker's
+// nearbyint and looked up through map_source_to_target, and that lookup
+// is itself rounded with nearbyint; in source view (null/empty
+// warp_frame_map) the result is the frame double rounded with nearbyint.
+// Both branches return the same integer displayed frame the playhead
+// cursor stores (the active-domain translators apply the same
+// nearbyint), so the stem, hit rect, and playhead share a column
+// in every view — save the cursor's live-domain clamp, the cursor's
+// alone, so at a mapped piece's last target frame a mark can paint one
+// frame past the cursor's last place. ONE EXPRESSION FOR THE PAINT AND THE
+// PLAYHEAD'S FLAG: the
+// flag painters (iterate_visible_flags_impl, render.cpp) and the predicate
+// that turns a flag the playhead's (playhead_flags, app_state.cpp) both
+// read it, on the same displayed map. Painting from the fractional map_source_to_target value
+// placed the stem one pixel off the playhead whenever rounding the
+// target frame crossed a pixel-column boundary. Callers that need an
+// integer sample-frame for trim or viewport arithmetic apply their own
+// nearbyint to the returned double; rounding an already-integer-valued
+// double is a no-op.
+inline double frame_to_paint_sample(
+    double eff_frame,
+    const std::vector<WarpFrameMapSegment>* warp_frame_map) {
+    if (warp_frame_map && !warp_frame_map->empty()) {
+        const size_t src_frame = static_cast<size_t>(
+            std::nearbyint(eff_frame));
+        return std::nearbyint(map_source_to_target(src_frame, *warp_frame_map));
+    }
+    return std::nearbyint(eff_frame);
+}
+
 // The source-frame -> displayed-domain mapping of the trim's bounds: a
 // bound's image ROUNDED TO A WHOLE DISPLAYED FRAME. In a mapped view the
 // forward map (map_source_to_target) keeps the whole source frame's image
 // fractional, and this rounds it ONCE, nearbyint; the identity (null/empty
 // map) path returns the frame as-is. Byte-identical to render.cpp's
-// file-local frame_to_paint_sample for every reachable (non-negative) trim
+// frame_to_paint_sample (above) for every reachable (non-negative) trim
 // bound, whose first rounding, of the source frame, is a no-op on a whole
 // frame. A negative frame is guarded to 0 (unreachable — past-EOF is
 // load-fatal and bounds are never negative). `map` is null in source view (identity) and the item

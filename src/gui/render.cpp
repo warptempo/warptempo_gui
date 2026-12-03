@@ -121,36 +121,7 @@ std::string flag_display_text(const std::vector<GuiWarpMarker>& markers,
     return text;
 }
 
-namespace {
-
-// Forward-translate a per-marker effective position (a source-frame
-// double) to the paint-sample position used by the stem, flag, and
-// hit-rect loops. In target view (warp_frame_map
-// non-null/non-empty) the source-frame is rounded with banker's
-// nearbyint and looked up through map_source_to_target, and that lookup
-// is itself rounded with nearbyint; in source view (null/empty
-// warp_frame_map) the result is the frame double rounded with nearbyint.
-// Both branches return the same integer displayed frame the playhead
-// cursor stores (the active-domain translators apply the same
-// nearbyint), so the stem, hit rect, and playhead share a column
-// in every view. Painting from the fractional map_source_to_target value
-// placed the stem one pixel off the playhead whenever rounding the
-// target frame crossed a pixel-column boundary. Callers that need an
-// integer sample-frame for trim or viewport arithmetic apply their own
-// nearbyint to the returned double; rounding an already-integer-valued
-// double is a no-op.
-static inline double frame_to_paint_sample(
-    double eff_frame,
-    const std::vector<WarpFrameMapSegment>* warp_frame_map) {
-    if (warp_frame_map && !warp_frame_map->empty()) {
-        const size_t src_frame = static_cast<size_t>(
-            std::nearbyint(eff_frame));
-        return std::nearbyint(map_source_to_target(src_frame, *warp_frame_map));
-    }
-    return std::nearbyint(eff_frame);
-}
-
-} // namespace
+// (A MARK'S PAINT SAMPLE, frame_to_paint_sample, is render.h's.)
 
 
 void render_background(cairo_t* cr, int x, int y, int w, int h) {
@@ -1138,9 +1109,12 @@ enum class GuiFlagSide { Live, Added, Removed, Changed };
 // The resolved paint of ONE flag (the palette block's marker-lane paragraph,
 // render.h, owns the look): ITS FILL, the fill's hovered tone (the far end
 // of its mix under the hovering pen, StampTone) and its pressed and dragged
-// tones (a contact's hold, FlagHold), its text's ink and an INERT segment's, whether it is SELECTED — its three round corners squared and
-// its stem published (MarkerStem: the stem is the selection's) — and
-// whether its label is STRUCK (show_flag_label's bar).
+// tones (a contact's hold, FlagHold), its text's ink and an INERT
+// segment's, whether it is SELECTED — its three round corners' state the
+// selected shape (the corners run to it on the spring, render.h's
+// FlagCornerMorphs) and its stem published (MarkerStem: the stem is the
+// selection's), save the playhead's flag's — whether its label is STRUCK
+// (show_flag_label's bar) and whether it is THE PLAYHEAD'S (no stem entry).
 struct FlagFace {
     GuiColor fill;
     GuiColor hover_fill;
@@ -1161,8 +1135,9 @@ struct FlagFace {
 // "just use the spec and let samsung fill in their palette"; the roles and
 // the spec's tokens at canvas_tones_from_scheme, gui_theme.h).
 // THE TABLE (the look's fill, its hovered, pressed and dragged fills and its
-// ink in the palette's three looks; "stem" the publication of the flag's stem entry, MarkerStem,
-// with its selected shape; "strike" the label's bar):
+// ink in the palette's three looks; "stem" the publication of the flag's
+// stem entry, MarkerStem — "selected" where the flag publishes one while
+// selected, its shape the selected one; "strike" the label's bar):
 //   side      flag        look      stem      strike
 //   LIVE      ENABLED     plain     -         `strike`
 //   LIVE      SELECTED    selected  yes       `strike`
@@ -1171,7 +1146,7 @@ struct FlagFace {
 //   ADDED     any         plain or selected, by the view's selection; never
 //   CHANGED   any         plain or selected, by the view's selection; per
 //                         segment
-//   ANY SIDE  THE PLAYHEAD'S  playhead  selected  as its side gives it
+//   ANY SIDE  THE PLAYHEAD'S  playhead  none      as its side gives it
 // — warp or phase reset alike. THE PLAYHEAD'S ROW STANDS AHEAD OF EVERY
 // OTHER (architect 2026-12-03: "resting on a selected marker it has no
 // handle: that marker's flag turns the playhead's white and squares its
@@ -1251,9 +1226,10 @@ struct FlagFace {
 // corners"; AppState::FaceFades' THE HELD FLAG): every look's pressed and
 // dragged fills are its content's color at the press's and the drag's
 // opacity over its fill (gui_theme.h), on the whole flag and its stem, the
-// label keeping its ink; they land AT ONCE, no fade, and a held flag's three
-// round corners take the PRESSED SHAPE whatever its selection (render.h's
-// kFlagPressedCornerU; flag_radii).
+// label keeping its ink; THE LAYER LANDS AT ONCE, no fade, while a held
+// flag's three round corners RUN to the PRESSED SHAPE whatever its
+// selection, and back at the lift, on the theme's spring (render.h's
+// kFlagPressedCornerU and FlagCornerMorphs; flag_radii).
 FlagFace resolve_flag_face(GuiFlagSide side, bool disabled, bool strike,
                            bool selected, bool playhead) {
     const GuiPalette& p = palette();
@@ -1519,6 +1495,16 @@ static RoundBoxRadii flag_radii(const CueDraw& c) {
     return RoundBoxRadii{look, right, right, 0.0};
 }
 
+// WHETHER A FLAG PAINTS ANY PIXEL ON THE LANE: its box's real interval
+// meets the pass's columns [x0, x0 + w) — the very test its hit rect's clip
+// takes (clip_hit_rect_to_waveform_columns) and, on whole columns, the
+// in-place pass's region (cue_hover_regions). The left cull admits by a
+// width bound, so a laid-out flag is not a painted one.
+static bool cue_has_pixel(const CueDraw& c, int x0, int w) {
+    return std::min(c.box_x1, static_cast<double>(x0 + w)) >
+           std::max(c.box_x0, static_cast<double>(x0));
+}
+
 // THE PASS'S CORNER FOR ONE FLAG — THE LAYOUT'S COMPARATOR (render.h's
 // FlagCornerMorphs, the rule): its morph's value where a record stands for
 // its key, turned to its state's radius where that moved (landed at once
@@ -1527,19 +1513,31 @@ static RoundBoxRadii flag_radii(const CueDraw& c) {
 // nothing seats the lane, a record started from that radius; else its
 // state's radius. `hint` walks `previous` alongside the pass, both ordered
 // by place, so the search is a step in the common case.
-static void seat_flag_corner(CueDraw& c, FlagCornerMorphs* m,
+static void seat_flag_corner(CueDraw& c, FlagCornerMorphs* m, int x0, int w,
                              const std::vector<CueDraw>& previous,
                              std::size_t& hint) {
     const double target = flag_state_corner(c, c.hold);
     c.corner = target;
     if (m == nullptr) return;
     const bool animate = gui_animators_enabled();
-    // A cue that took the dragged cue's old key (a stack's next member on
-    // the frame the drag left) names no flag of the pass before: it lands.
-    if (m->rekey && c.key == m->rekey_from && !(c.key == m->rekey_to))
+    // A FLAG WITH NO PIXEL ON THE LANE HAS NO MORPH: its record lands
+    // (dropped), and it starts none.
+    if (!cue_has_pixel(c, x0, w)) {
+        std::erase_if(m->records, [&](const FlagCornerMorphs::Record& r) {
+            return r.key == c.key;
+        });
         return;
-    const CueKey key =
-        m->rekey && c.key == m->rekey_to ? m->rekey_from : c.key;
+    }
+    // THE DRAG'S CARRY (MarkerDragOps::commit_drag, which names the two keys
+    // only where both frames hold the dragged marker alone): the new key
+    // reads the old one's record or painted radius, and every record under
+    // the new key is erased first, so no two records ever hold one key.
+    const bool carried = m->rekey && c.key == m->rekey_to;
+    if (carried)
+        std::erase_if(m->records, [&](const FlagCornerMorphs::Record& r) {
+            return r.key == c.key;
+        });
+    const CueKey key = carried ? m->rekey_from : c.key;
     if (FlagCornerMorphs::Record* r = m->find(key)) {
         r->key = c.key;
         GuiSpring& sp = r->spring;
@@ -1563,7 +1561,12 @@ static void seat_flag_corner(CueDraw& c, FlagCornerMorphs* m,
             hint = at + 1;
         }
     }
-    if (was == nullptr || was->corner == target) return;
+    // NOR FROM A PASS IN WHICH IT HAD NONE: the pass before's columns
+    // (CuePassScratch's x0 and w, still that pass's while this one lays
+    // out), so a flag coming back on screen is seated in its state.
+    if (was == nullptr || was->corner == target ||
+        !cue_has_pixel(*was, g_cue_pass_scratch.x0, g_cue_pass_scratch.w))
+        return;
     if (m->records.size() >= FlagCornerMorphs::kCapacity) return;
     FlagCornerMorphs::Record r;
     r.key = c.key;
@@ -1594,7 +1597,7 @@ static StampTone flag_tone(const CueDraw& c) {
 // column in window x; `right_wall_x` the exact place of the nearest marker
 // the iterator did not lay out past the right edge, the last flag's next
 // neighbor (+infinity where none stands).
-static void lay_flags(std::vector<CueDraw>& cues, int x0,
+static void lay_flags(std::vector<CueDraw>& cues, int x0, int w,
                       double right_wall_x, const GuiFont& font,
                       FlagCornerMorphs* corners) {
     std::size_t hint = 0;
@@ -1616,7 +1619,8 @@ static void lay_flags(std::vector<CueDraw>& cues, int x0,
         c.box_x0 = left;
         c.box_x1 = right;
         c.cut    = right < full;
-        seat_flag_corner(c, corners, g_cue_pass_scratch.previous, hint);
+        seat_flag_corner(c, corners, x0, w, g_cue_pass_scratch.previous,
+                         hint);
         c.radii  = flag_radii(c);
         lay_flag_label(c, font, left + pad, right - pad);
     }
@@ -1695,7 +1699,7 @@ static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
                      [](const CueDraw& a, const CueDraw& b) {
                          return a.x < b.x;
                      });
-    lay_flags(cues, x0, right_wall_x, gui_font(GuiFace::Label), corners);
+    lay_flags(cues, x0, w, right_wall_x, gui_font(GuiFace::Label), corners);
     const int n = static_cast<int>(cues.size());
     // THE PASS'S PLACE, kept beside the layout (CuePassScratch), and the
     // count of its flags painted lit (`hovered`).
@@ -2345,10 +2349,17 @@ bool cue_hover_regions(const CueLaneHover& hover, bool write) {
         // else its state's radius. On the compare road (the tick's) a
         // running record counts as a change, so the tick invites the frame
         // whose hook steps it; nothing is started or turned there.
+        // A FLAG WITH NO PIXEL ON THE LANE HAS NO MORPH (cue_has_pixel): its
+        // record lands, dropped, on either road, and none starts.
         const double target = flag_state_corner(c, now_hold);
         double now_corner   = target;
         bool   moving       = false;
-        if (FlagCornerMorphs* m = hover.corners) {
+        const bool painted  = cue_has_pixel(c, x0, w);
+        if (FlagCornerMorphs* m = hover.corners; m != nullptr && !painted) {
+            std::erase_if(m->records, [&](const FlagCornerMorphs::Record& r) {
+                return r.key == c.key;
+            });
+        } else if (m != nullptr) {
             if (FlagCornerMorphs::Record* r = m->find(c.key)) {
                 GuiSpring& sp = r->spring;
                 if (write) {
@@ -2381,7 +2392,7 @@ bool cue_hover_regions(const CueLaneHover& hover, bool write) {
             sc.hover_changed.push_back(c.key);
         const int c0 = std::max(x0, static_cast<int>(std::floor(c.box_x0)));
         const int c1 = std::min(x0 + w, static_cast<int>(std::ceil(c.box_x1)));
-        const bool pixels = c1 > c0;
+        const bool pixels = painted;
         if (pixels) regions.emplace_back(c0, c1);
         // THE WEIGHT AS PAINTED IS WRITTEN by the repaint (`write`), and on
         // the compare road where the flag's box has NO PIXEL on the

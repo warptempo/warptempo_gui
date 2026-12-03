@@ -1438,13 +1438,20 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     const uint64_t  sel_hash   = hash_selection(
                                      app.selected_markers,
                                      app.last_selected_marker);
+    // THE FLAG PASS'S MAP: null in source view, the displayed target map in
+    // target view — what the producers below place every flag through
+    // (frame_to_paint_sample, render.h) and what the playhead's flags are
+    // read on, so "the playhead's" is asked of the flags as painted.
+    const std::vector<WarpFrameMapSegment>* tmap_arg =
+        (is_target && !wf_cache.fp_warp_frame_map.empty())
+            ? &wf_cache.fp_warp_frame_map : nullptr;
     // THE PLAYHEAD'S FLAGS (FlagCache::fp_playhead_flags): the one
     // predicate's walk over the listing as it stands — a set lookup a
     // marker where the playhead rests on no selected one, the cost of every
     // check, a playhead drag's every frame included. (The `h` view's items
     // are this rebuild's own product; its arm below asks again after
     // building them.)
-    playhead_flags(app, audio, flag_cache.playhead_scratch);
+    playhead_flags(app, tmap_arg, flag_cache.playhead_scratch);
     const char      mv         = app.active_markers_view;
     // The flags carry TEXT, and grid iterations change what an
     // eligible flag shows (the two bound cells beside it) ON THE COLUMN THE
@@ -1627,9 +1634,6 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     const GuiRect local_top_strip{0, origin_y, surface_w, surface_h};
     const int sr = audio.sample_rate();
 
-    const std::vector<WarpFrameMapSegment>* tmap_arg =
-        (is_target && !wf_cache.fp_warp_frame_map.empty())
-            ? &wf_cache.fp_warp_frame_map : nullptr;
 
     DragOverlay drag_overlay_storage;
     const DragOverlay* drag_overlay = nullptr;
@@ -1685,6 +1689,18 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // layouts declares a cue whose weight moved since the last pass.
     CueLaneHover lane_hover = cue_hover_of();
     lane_hover.playhead = flag_cache.playhead_scratch;
+    // AN EDIT THAT SHIFTS AN ORDINAL SEATS THE CORNERS (render.h's
+    // FlagCornerMorphs: a key names the same marker only where no ordinal
+    // shifted): the live listing's count and stacks against the last
+    // pass's; the `h` view's below, once its items are built.
+    if (!history_active) {
+        const int items = active_marker_count(app);
+        app.flag_corners.note_listing(
+            lane_hover.listing, static_cast<std::size_t>(items),
+            FlagCornerMorphs::stack_signature(items, [&](int i) {
+                return active_marker_time_frame(app, i);
+            }));
+    }
     if (history_active) {
         // THE HISTORY MODE OWNS THE LANE WHOLE (AppState::HistoryMode): no live
         // marker paints. (The lane is not the whole of that suppression — the
@@ -1696,7 +1712,16 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
         // store, which is what lets hit_test_flag serve the mode's focus click
         // unchanged.
         rebuild_history_diff_flags();
-        playhead_flags(app, audio, flag_cache.playhead_scratch);
+        {
+            const std::vector<HistoryDiffFlag>& items = app.history_mode.flags;
+            app.flag_corners.note_listing(
+                lane_hover.listing, items.size(),
+                FlagCornerMorphs::stack_signature(
+                    static_cast<int>(items.size()), [&](int i) {
+                        return items[static_cast<std::size_t>(i)].time_frame;
+                    }));
+        }
+        playhead_flags(app, tmap_arg, flag_cache.playhead_scratch);
         lane_hover.playhead = flag_cache.playhead_scratch;
         render_history_diff_flags(
             ccr, local_top_strip, flag_lanes, wave_w,
@@ -1826,11 +1851,11 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // waveform for them, and it is declared HERE, at the one producer,
     // because the stash is both the stems' paint source and the hit
     // geometry, staged here and promoted by the frame this damage schedules,
-    // so stash and pixels advance at the same frame (a frame served between
-    // a write and the tick's rebuild paints the old cache and the old stash,
-    // whole and consistent, and this damage then lands the new pair
-    // together; a synchronous rebuild at every mutation would need a
-    // mutation-site inventory that can rot); and, not its product but its
+    // so stash and pixels advance at the same frame — and NO FRAME IS
+    // SERVED BETWEEN A WRITE AND THIS CHECK: the pre-paint hook runs it
+    // ahead of every painted frame (main.cpp), so the frame that shows a
+    // write shows the pair laid out after it, with no mutation-site
+    // inventory to rot; and, not its product but its
     // charge, THE LEAD-IN RING, painted live from state whose every input is
     // a field of this fingerprint (paint_phase_reset_overlay_ring's DAMAGE).
     //

@@ -94,9 +94,10 @@ struct GuiCanvasScheme {
 // program bug, its one tripwire there.
 void set_canvas_scheme(const GuiCanvasScheme& scheme);
 // The scheme as sent, read on the loop thread (the write's happens-before
-// above): the spring's two numbers' two readers are the magnification's
-// step (GuiInputHandler::step_magnify_spring) and the trim's scrim's
-// (GuiInputHandler::step_trim_scrim).
+// above): the spring's two numbers' three readers are the magnification's
+// step (GuiInputHandler::step_magnify_spring), the trim's scrim's
+// (GuiInputHandler::step_trim_scrim) and a flag's corners'
+// (GuiInputHandler::step_flag_corners).
 const GuiCanvasScheme& canvas_scheme();
 
 // The canvas's row of tones: every sRGB word the canvas paints (0xRRGGBB),

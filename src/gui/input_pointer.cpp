@@ -3204,9 +3204,9 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
                 // area's columns alone (marker_lane_press_area; the panel's
                 // whole width, 2026-11-19).
                 const GuiRect marker_lane = marker_lane_press_area(app);
-                const bool in_flag_or_tri =
+                const bool in_marker_lane =
                     rect_contains(marker_lane, x, y);
-                if (in_flag_or_tri) {
+                if (in_marker_lane) {
                     // The empty marker-lane stretch — a PLACEMENT SURFACE
                     // (architect 2026-09-25: the lanes are off the
                     // navigation surface). Plain by
@@ -4236,15 +4236,15 @@ void GuiInputHandler::set_hover_line(AppState::HoverLine::Place place) {
         h.declared_x = x;
         viewport.invalidate_hover_line(h.painted_x, x);
     }
-    const std::optional<double> tri = paint_handler.hover_handle_x();
-    if (tri != h.handle_declared_x) {
-        h.handle_declared_x = tri;
+    const std::optional<double> bar_x = paint_handler.hover_handle_x();
+    if (bar_x != h.handle_declared_x) {
+        h.handle_declared_x = bar_x;
         const auto box_at = [&](const std::optional<double>& at) {
             return at ? paint_handler.lane_handle_box(containing_pixel(*at))
                       : GuiRect{0, 0, 0, 0};
         };
         viewport.invalidate_hover_handle(box_at(h.handle_painted_x),
-                                           box_at(tri));
+                                         box_at(bar_x));
     }
 }
 

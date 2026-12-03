@@ -535,14 +535,28 @@ void MarkerDragOps::commit_drag() {
         // Post-remap: remap_marker_indices_after_reorder rewrote dragging_markers
         // in place to the reordered (after) store's index.
         touched_live = app.drag.dragging_markers;
-        const int now_idx = touched_live[0];
-        app.flag_corners.rekey      = true;
-        app.flag_corners.rekey_from = rekey_from;
-        app.flag_corners.rekey_to   = CueKey{
-            marker_lane_listing(app), committed,
-            phase_reset
-                ? cue_rank_on_frame(app.phaseresetmarkers.markers(), now_idx)
-                : cue_rank_on_frame(app.warpmarkers.markers(), now_idx)};
+        // THE CARRY ONLY WHERE THE KEY NAMES ONE MARKER BEFORE AND AFTER:
+        // the old frame left empty and the new one the dragged marker's
+        // alone, so no other cue's ordinal shifted and the new key's
+        // ordinal is 0. Else the commit's pass seats (every flag lands).
+        const auto on_frame = [&](int64_t frame) {
+            std::size_t on = 0;
+            const auto count = [&](const auto& v) {
+                for (const auto& m : v)
+                    if (m.time_frame == frame) ++on;
+            };
+            if (phase_reset) count(app.phaseresetmarkers.markers());
+            else             count(app.warpmarkers.markers());
+            return on;
+        };
+        if (on_frame(original) == 0 && on_frame(committed) == 1) {
+            app.flag_corners.rekey      = true;
+            app.flag_corners.rekey_from = rekey_from;
+            app.flag_corners.rekey_to   =
+                CueKey{marker_lane_listing(app), committed, 0};
+        } else {
+            app.flag_corners.seat_all();
+        }
     }
     // Capture the marker's committed frame into a local BEFORE the
     // wholesale DragState reset below discards it. The land runs regardless of

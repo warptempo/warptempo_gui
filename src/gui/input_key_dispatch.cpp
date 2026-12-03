@@ -4832,6 +4832,11 @@ void GuiInputHandler::apply_recipe_in_place(
         std::vector<GuiWarpMarker> warp,
         std::vector<GuiPhaseResetMarker> phase_resets,
         const EngineSettings& engine) {
+    // A LOAD SEATS THE CORNERS (render.h's FlagCornerMorphs): the loaded
+    // flags come onto the lane in their state, every corner landing at once
+    // this frame, whatever layout a rebuild on the way here made (the
+    // history view's close republishes the outgoing lane).
+    app.flag_corners.seat_all();
     std::vector<GuiWarpMarker>       warp_pre = app.warpmarkers.markers();
     std::vector<GuiPhaseResetMarker> phase_reset_pre =
         app.phaseresetmarkers.markers();
