@@ -415,7 +415,8 @@ Hz again: every frame is followed by two refreshes, 22.2 ms, 45 a second (flat
 45, `kFrameBeat`; the light and heavy beats of earlier that day folded into it,
 the single cadence of 2026-11-15 — every other refresh of the 60 Hz panel —
 before them); the rule, its tolerance proof and the measurement at `kFrameBeat`
-(`platform_android.cpp`). The callback is
+(`platform_android.cpp`). (A dated record: since 2026-12-03 the one beat is three
+refreshes, 33.3 ms, flat 30, at the same owner.) The callback is
 `AChoreographer_postVsyncCallback` where API 33's frame timeline resolves by
 name (the frame callback above otherwise, the build's floor staying API 30),
 and each frame the gate invites is told when to show

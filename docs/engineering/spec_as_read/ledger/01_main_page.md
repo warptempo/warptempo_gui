@@ -564,7 +564,7 @@ drawPatternedBackground; BACKGROUND_OPACITY_DURATION = 80, LINEAR_INTERPOLATOR):
   grows with progress; alpha per 7.4; color the content color at 10 %; clipped to the current shape; enter 450 ms,
   exit 375 ms after the enter completes (recalled numbers: confirm from the source before coding).
 - Shape morph and wave run together: press -> corners spring to 8 dp (key) / 4 dp inner (pair); lift -> back.
-- A stamped frame reads the clocks at the frame's own time (one beat, CLAUDE.md "THE BEAT IS FLAT 45").
+- A stamped frame reads the clocks at the frame's own time (one beat, CLAUDE.md "THE BEAT IS FLAT 30"; flat 45 when this was read).
 
 ---
 

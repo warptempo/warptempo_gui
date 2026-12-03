@@ -832,13 +832,16 @@ ANativeWindow_setFrameRate(window, 90.0f,
 let's also create a second category"). It was given up 2026-11-14 (his "Agree
 to all") because the plate shader's lit cost under the whole-doubling fade does
 not fit 90 Hz's 11.1 ms; THE BEAT answers that: every frame, whatever it draws,
-is followed by one beat, `kFrameBeat` 2 — two refreshes of the pinned panel,
-22.2 ms, 45 a second (flat 45, architect 2026-11-16: "we don't need anything to
-be at 90. If the scanner is going to be at 45, everything else can be also
-pinned at 45"; the cost classes of earlier that day, three refreshes for the
-costly frame and one for the cheap, folded into it on his "Good, I agree."; 45
-is no panel mode, the gate makes it on the 90 Hz pin; the rule, the tolerance
-proof and the measurement at `kFrameBeat`'s block, platform_android.cpp). A hard-coded number is honest
+is followed by one beat, `kFrameBeat` 3 — three refreshes of the pinned panel,
+33.3 ms, 30 a second (flat 30, architect 2026-12-03: "i lean 30fps with core",
+so that the GPU finishes Magnify's lit frame with its core inside the beat,
+§18.5; before it, from 2026-11-16, flat 45, two refreshes, 22.2 ms: "we don't
+need anything to be at 90. If the scanner is going to be at 45, everything else
+can be also pinned at 45"; the cost classes of earlier that day, three refreshes
+for the costly frame and one for the cheap, folded into it on his "Good, I
+agree."; the beat is no panel mode, the gate makes it on the 90 Hz pin; the
+rule, the tolerance proof and the measurements at `kFrameBeat`'s block,
+platform_android.cpp). A hard-coded number is honest
 here: **there is one device and it is pinned.** **The vote holds 90 Hz only
 inside the system's range.** With no touch down the panel runs at the vote;
 under a touch SurfaceFlinger's touch boost lifts it to the top of
@@ -849,10 +852,11 @@ DisplayModeDirector's range, which the system setting Motion smoothness sets
 the 60 vote standing, and the window's `setFrameRateBoostOnTouchEnabled(false)`
 (API 35) changed nothing; under Standard the same pans ran at 60. So the tablet
 is set to Adaptive (INSTALL.md, A new tablet, step 7); under Standard the panel
-runs at 60 whatever the vote, every frame landing at 30 (the beat's tolerance
-proof covers that panel): the panel must reach 90 for every second refresh to
-be 45. The 90 Hz panel under flat 45 ran on the tablet 2026-11-16 (the table
-above, its last row). `FIXED_SOURCE` is the compatibility that asks
+runs at 60 whatever the vote, every second refresh of it giving the same 30
+(the beat's tolerance proof covers that panel), but the beat is counted, stamped
+and measured on the 90 Hz panel, so Adaptive stays. The 90 Hz panel under flat
+45 ran on the tablet 2026-11-16 (the table above, its last row); under flat 30,
+§18.4's row 16. `FIXED_SOURCE` is the compatibility that asks
 the display to run AT the rate rather than at a multiple it finds convenient;
 the panel is variable-refresh, and a program that paints only on damage
 otherwise reads to the system as "hardly ever" and lands on 60. The call's
@@ -2147,7 +2151,7 @@ velocity, an `OverScroller`'s distance, as a stock list's fling has it, and a `S
 formula, `OverScroller`'s own not being public; offered just ahead of the lift's event) and runs natively:
 `src/gui/scroll_physics.{h,cpp}` and `src/gui/stretch_mapping.h` are ports of the Android Open Source
 Project's spline, edge effect and stretch shader (`android-15.0.0_r1`; THIRD_PARTY.md), stepped at each
-frame's own time at the app's 45 frames a second. A stretched frame is drawn into a second target and mapped in
+frame's own time at the app's one beat, 30 frames a second since 2026-12-03 (45 before). A stretched frame is drawn into a second target and mapped in
 one more pass (`gpu_canvas_2026_10.md`'s record gains the fourth program).
 
 ### 17.5 What Java hands down at the start
@@ -2178,13 +2182,13 @@ no tablet. Before the port's arc the spike (the activity, the bridge, the
 The first glass of the whole port is the architect's: the launch and the canvas's first frame, the keys, each
 surface, the hover, the editor's row above the system's keyboard (since 2026-12-03 every editor is a dialog, and the row is gone), the fling at the walls.
 
-## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02)
+## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03)
 
 The pan hitched under the architect's pen, and for a day the planner read the cause off the wrong instrument and
 asserted three mechanisms that the next capture refuted (per-event work on the loop thread; the system bars'
 GPU composition; "inside the tablet's framework"). The cause was in four lines of a dump already in hand. This
-section records which instrument says what on this tablet, what an on-time and a late run look like, the eleven
-captures, and the ruling they led to. The live rule of the beat is at `kFrameBeat`'s block and
+section records which instrument says what on this tablet, what an on-time and a late run look like, the
+captures, and the rulings they led to. The live rule of the beat is at `kFrameBeat`'s block and
 `presentation_stamp_ns` (`platform_android.cpp`).
 
 ### 18.1 One frame's road
@@ -2192,8 +2196,9 @@ captures, and the ruling they led to. The live rule of the beat is at `kFrameBea
 The app draws a frame and swaps it, stamped with the time it should show (`presentation_stamp_ns`). The swap
 only queues the buffer: THE GPU FINISHES IT LATER, and says so by a fence. SurfaceFlinger takes ("latches") a
 buffer at a refresh once its fence has signaled and its stamp has come, and the display shows it at the next
-flip. The beat is two refreshes of the pinned 90 Hz panel, 22.2 ms: A FRAME WHOSE GPU WORK TAKES LONGER THAN
-THE BEAT QUEUES BEHIND THE ONE BEFORE IT, and from then on every frame shows a refresh or two after its stamp
+flip. The beat is three refreshes of the pinned 90 Hz panel, 33.3 ms, since 2026-12-03 (two, 22.2 ms, through
+the captures of rows 1 to 15 below): A FRAME WHOSE GPU WORK TAKES LONGER THAN THE BEAT QUEUES BEHIND THE ONE
+BEFORE IT, and from then on every frame shows a refresh or two after its stamp
 until the app skips a beat. The app's own loop stays on the beat throughout, which is why its frame times showed
 nothing.
 
@@ -2257,10 +2262,11 @@ saturated run is the GPU's ms per frame: 2.15 refreshes a frame is 24 ms, 2.33 i
   are those rests, and the keep-alive's third road (the pen or a contact at the canvas) is what holds 90 Hz
   under the pen since 2026-12-01.
 
-### 18.4 The twelve captures
+### 18.4 The captures
 
-All on the Galaxy Tab S10 FE, piece `550 - 1`, the panel pinned at 90 Hz, the beat 22.2 ms; 60 to 75 s of his
-own panning and barrel zooming at the zoom he works at, except rows 1 and 2 (scripted `input swipe` pans and
+All on the Galaxy Tab S10 FE, piece `550 - 1`, the panel pinned at 90 Hz, the beat 22.2 ms through row 15 and
+33.3 ms in row 16; 60 to 75 s of his
+own panning and barrel zooming at the zoom he works at (about 90 s in rows 13 to 16), except rows 1 and 2 (scripted `input swipe` pans and
 flings, about 34 s each, at the zoom three Zoom In taps reached, about 36 s of song across the screen). Read
 with the rule of §18.2 from each run's own dump. "On stamp" is the share of frames shown on the refresh their
 stamp asked for (`desired2present` at 4 or 5 ms); "33 ms" the share of shown steps one refresh long of the beat.
@@ -2279,14 +2285,25 @@ stamp asked for (`desired2present` at 4 or 5 ms); "33 ms" the share of shown ste
 | 10 | the same build as 7 | his pen | lit | 2821 | 39.9 ms (26 .. 48) | 5.9 % | 31.2 % |
 | 11 | the port, `ae03f145` | his pen | DARK | 3206 | 14.4 ms (13 .. 16) | 98.8 % | 1.0 % |
 | 12 | the port with no core, `66f148cb` (the lit ink's dim at 60) | his pen | lit | 3249 | 14.4 ms (13 .. 16) | 99.3 % | 0.7 % |
+| 13 | Round 10, `f4fa9caa`: target view, a narrow trim, zoomed out, nearly the whole waveform under the scrim | his pen | lit | 3576 | 16.2 ms (12 .. 20) | 98.4 % | 1.3 % |
+| 14 | the same build: target view, Reset Trim, no scrim | his pen | lit | 3759 | 12.4 ms (10 .. 16) | 98.5 % | 1.3 % |
+| 15 | the same build: source view (mostly, his word) | his pen | lit | 3695 | 12.3 ms (10 .. 16) | 98.8 % | 1.3 % |
+| 16 | the last build with the core, `ed742356`, with `kFrameBeat` 3 (the host's scratch build): the beat 33.3 ms | his pen | lit | 2619 | 19.7 ms (15 .. 24) | 97.0 % | 1.4 % at 44 ms |
 
 The Magnify lamp: rows 1 to 3 name it in their report; rows 5 and 6 by the tablet's config saved in that sitting
 (`lit_lamps=magnify,restrict`); row 4's was not written down and is taken as the same standing lamp; rows 7 to 11
-were set for the run, as row 12 was (`lit_lamps=magnify`). The build of rows 7, 8 and 10 is not in this repository's history (the custom rebuild's one
+were set for the run, as row 12 was (`lit_lamps=magnify`), and rows 13 to 16 (2026-12-03, each about 90 s,
+armed on his first touch; the flags on screen throughout, 293 warp markers and 439 phase resets, so no
+many-flags run of its own). Row 16's "33 ms steps" column is its steps one refresh past its beat, 44 ms: 20 of
+729 with the pen down (2.7 %), 17 of 1959 with the pen up and the view moving (0.9 %); every frame but two was
+ready 8 to 32 ms before its stamp, so its late steps are the compositor's showing, not the drawing. The build of rows 7, 8 and 10 is not in this repository's history (the custom rebuild's one
 round, on `f5481a41`; §18.5).
 
 His glass, row 7: "Looks smooth, totally smooth ... It's not the fling and it was not the stretch." Row 11:
-"Yes, it was very smooth just now. Not perfect, but something like 96.5% to 99.8%."
+"Yes, it was very smooth just now. Not perfect, but something like 96.5% to 99.8%." On Round 10 at 30, the host's
+other scratch build on the same constant (2026-12-03): "30 fps may be acceptable - the wobbly scanner (limp noodle effect) is slightly
+mitigated by the 4dp thickness"; "30fps might still drop frames, esp with scrim, but it masks that even more by
+being naturally very low fps."
 
 ### 18.5 What the captures say, and what was ruled
 
@@ -2314,22 +2331,35 @@ His glass, row 7: "Looks smooth, totally smooth ... It's not the fling and it wa
   "Keep the port, dump round 1, adopt the port, reinstate the port as round 2"; "We're committing
   to this to the port". Main went back to `ae03f145`; the round is kept nowhere. The rebuild's reading of
   Material's pages is kept as a reference, `spec_as_read/`.
-- **The ruling on the picture** (architect 2026-12-02): MAGNIFY LOSES ITS CORE, FOR GOOD ("no inner core ever"),
-  and no second bar is drawn in its place: one on / off lamp on both channels ("Only on both and off on both"), lit the
-  levelled bar alone, the very shader path the dark picture runs, its ink blended toward the canvas's ground by the
-  leveler's gain (his idea the same day: CLAUDE.md, The waveform). The modes ruled that
-  morning (a raw picture beside a magnified one) and a readout of the level were dropped the same day
-  (closed_questions.md, "The port adopted"). BUILT: the producer hands no inner, and the inner's code is gone.
-- **The two cadence tests are dropped.** A stamp for the system's own expected refresh and a flat 30
-  (`kFrameBeat` 3) were cut as one-line tests while the cause was thought to be on the display's side. Neither
-  was run. A flat 30 would hold a 24 to 26 ms frame by arithmetic; it is not needed if the lit frame comes in
-  under the beat, and it is NOT closed: it was never tested.
+- **The ruling on the picture, 2026-12-02 (a record):** Magnify lost its core ("no inner core ever"), and no
+  second bar was drawn in its place: one on / off lamp on both channels ("Only on both and off on both"), lit the
+  levelled bar alone on the very shader path the dark picture runs, its ink then blended toward the canvas's
+  ground by the leveler's gain (the dim left that evening). The modes ruled that morning (a raw picture beside a
+  magnified one) and a readout of the level were dropped the same day (closed_questions.md, "The port
+  adopted"). Built in Round 3: the producer handed no inner, and the inner's code left.
+- **What stands, 2026-12-03 (Round 11): THE CORE IS BACK AT A 33.3 ms BEAT** (architect: "i lean 30fps with
+  core"; "inner core is very helpful for orientation and the spring is also for style cohesiveness, so both
+  should coexist"). Row 16 measured it: the last build with the core, with only `kFrameBeat` 3 changed, under
+  his pen, 19.7 ms from the swap to the fence where the same core read 30 to 42 ms at 22.2 ms; the GPU fits the
+  33.3 ms beat and the queue no longer backs up. So the beat is flat 30 (`kFrameBeat`'s block) and Magnify lit is
+  two bars again, the core on its own program, the dark picture's program untouched (render.h's WHY TWO BARS ARE
+  DRAWN AT THIS BEAT; gl_canvas.cpp's THE TWO PROGRAMS). Still out: a mode, a readout, a dim or a color by the
+  magnification, the split frame rate.
+- **The scrim's cost** (rows 13 to 15, Round 10 at the 22.2 ms beat): about 4 ms of GPU a frame at full
+  coverage (12.4 to 16.2 ms mean, 16 to 20 at the 95th), the cadence unchanged in all three; the scrim held
+  that beat.
+- **The two cadence tests were dropped (2026-12-02).** A stamp for the system's own expected refresh and a flat
+  30 (`kFrameBeat` 3) were cut as one-line tests while the cause was thought to be on the display's side;
+  neither was run then. THE FLAT 30 WAS RUN ON 2026-12-03 (row 16) and is the beat since; the stamp test stays
+  dropped unrun.
 - **The dark picture skips the color arithmetic** (architect 2026-12-02: "I felt no cost but I think we should do it
   on principle"; Round 5, built and NOT YET MEASURED): a per-plate switch in the shader, a dark plate's covered
   pixel taking the ink's own word with no center placement, no share fetch and no mix, byte for byte the picture the
   arithmetic gave (`kListFragmentShader`'s head, gl_canvas.cpp). The capture's number below stays owed.
 - **His glass, Round 3 installed (2026-12-02):** "I felt no cost". No capture of the round has reached the
   planner.
-- **The proof owed** now that the core is out and the ink follows the gain: Magnify lit AND dark, under his pen,
-  `post2acquire`
-  tight and under 22 ms as rows 7 and 11 are. adb can pre-check the GPU's ms per frame at a set zoom first.
+- **The proof owed** for Round 11 as built: Magnify lit with the core at the 33.3 ms beat, under his pen,
+  `post2acquire` tight and under the beat as row 16 is, with and without a narrow trim's scrim over most of the
+  waveform in target view (the core and a full scrim are not measured together; the host's estimate, not a
+  measurement, about 24 ms mean with the worst frames near 33). adb can pre-check the GPU's ms per frame at a
+  set zoom first.
