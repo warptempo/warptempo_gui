@@ -482,8 +482,9 @@ GuiPaintHandler::compute_waveform_render_inputs() const {
     in.area_h        = area.h;
     in.divider_px    = waveform_divider_px();
     in.ink          = waveform_plate_ink();
-    // The waveform PICTURE's gain field — the gate's whole answer off the
-    // magnification lamp (waveform_gain_fingerprint,
+    // The waveform PICTURE's gain field — the word of the share of the
+    // magnification the picture is drawn at, the lamp's end at rest and its
+    // spring's value in flight (waveform_gain_fingerprint,
     // which owns the rule; the `h` view's plate included, it being the live
     // plate) — captured here with the geometry, so the worker reads no live
     // state. It is the fingerprint field, which is what keeps a plate from
@@ -1018,11 +1019,19 @@ bool GuiPaintHandler::live_plate_published() const {
 // here.
 // THE OWED REBUILD (2026-10-13) CAN BE PAID INSIDE ONE: a kick owed before an
 // aimed press (a pan's motion and the press in one drain) is paid at the
-// pre-paint hook after the press armed. It publishes what the inline render
-// would have published at the kick, the press having moved no camera — its
-// select and land change only flag-cache fields, which the tick's rebuild
-// would stage anyway — and the freeze's promote gate (on_redraw) holds the
-// staged basis exactly as it held the inline render's.
+// pre-paint hook after the press armed. It publishes the camera the inline
+// render would have published at the kick, the press having moved no camera
+// — its select and land change only flag-cache fields, which the tick's
+// rebuild would stage anyway — and the freeze's promote gate (on_redraw)
+// holds the staged basis exactly as it held the inline render's. Its share
+// of the magnification is the one standing at the payment: where the
+// magnification's spring runs, that frame's step has moved it past the
+// kick's (GuiInputHandler::step_magnify_spring steps before the flush and
+// only its own kick stands down under the freeze), so the plate is a whole
+// plate at that frame's share, a true picture at a real share — the share
+// shapes the bars' heights alone, no basis a press reads — and the spring's
+// unacknowledged word republishes after the freeze (AppState::
+// magnify_spring's ONE HOLD).
 void GuiPaintHandler::force_synchronous_waveform_rebuild() {
     // A RUN BY ANY ROAD DISCHARGES THE DEBT (2026-10-13): it renders the live
     // state, which is what the owed rebuild would render. Cleared ahead of the

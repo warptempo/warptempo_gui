@@ -355,7 +355,9 @@ WaveformColumnRows bar_subrows(double yt, double yb, int sub_lo, int sub_hi) {
 // THE PICTURE AT A SHARE (architect 2026-12-02; the rule at the declaration,
 // render.h): per bar, each tip mixed in subrows, kept on the side of the
 // channel's zero its two rest tips stand on, a crossed pair met at its
-// middle, then the plate's own clip, rounding and floor (bar_subrows).
+// middle, then the plate's own clip, rounding and floor (bar_subrows), the
+// floor of a bar whose rest tips all stand above the zero taken upward
+// where growing down would cross the zero.
 void mix_magnified_rows(const std::vector<WaveformColumnRows>& raw,
                         const std::vector<WaveformColumnRows>& lit,
                         double share, int y, int h,
@@ -366,6 +368,7 @@ void mix_magnified_rows(const std::vector<WaveformColumnRows>& raw,
     // The channel's zero in subrows, the producer's y_center (y + h · 0.5)
     // on the 4x grid: exact (h · 0.5 · 4 is a whole number).
     const double zero = kWaveformSubcells * (y + h * 0.5);
+    const int    zero_row = static_cast<int>(zero);
     const auto tip = [&](int r, int l) {
         const double a = static_cast<double>(r);
         const double b = static_cast<double>(l);
@@ -379,7 +382,30 @@ void mix_magnified_rows(const std::vector<WaveformColumnRows>& raw,
         double yt = tip(raw[j].top, lit[j].top);
         double yb = tip(raw[j].bot, lit[j].bot);
         if (yt > yb) yt = yb = 0.5 * (yt + yb);
-        out[j] = bar_subrows(yt, yb, sub_lo, sub_hi);
+        WaveformColumnRows r = bar_subrows(yt, yb, sub_lo, sub_hi);
+        // THE FLOOR ON THE REST SIDE: bar_subrows grows a thin bar downward
+        // from its top, the rest pictures' own rule, which carries a bar
+        // under the zero away from it but can carry a bar above the zero
+        // across it — both tips clamped onto the zero (the dip under s = 0,
+        // the overshoot past 1 where the lit bar is the nearer the zero), or
+        // a crossed pair met within a floor of it. A bar whose rest tips all
+        // stand above the zero (both bottoms at most the zero, the tops then
+        // too) ends on the zero instead and takes its floor upward. Its
+        // mixed tips, clamped, round to at most the zero (an integer), so
+        // only the floor can carry its bottom past it, and the band's half
+        // height (2h subrows) leaves the floor's room above the zero. A bar
+        // whose rest tips straddle the zero keeps the producer's floor. The
+        // rest pictures are never mixed (s = 0 and 1 are the producer's own
+        // rows, render_waveform_to_plate_columns), so this arm never touches
+        // them.
+        if (raw[j].bot <= zero_row && lit[j].bot <= zero_row &&
+            r.bot > zero_row) {
+            r.bot = zero_row;
+            r.top = zero_row - kWaveformFloorSubcells;
+        }
+        assert(sub_lo <= r.top && r.top + kWaveformFloorSubcells <= r.bot &&
+               r.bot <= sub_hi);
+        out[j] = r;
     }
 }
 

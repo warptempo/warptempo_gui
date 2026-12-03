@@ -1107,10 +1107,10 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         //     the section ends (warp_frame_map_build.cpp) — so the split reprices
         //     every reference to that label. A property of definitions, not a
         //     defect.
-        // In P view it drops the lead-in reset — unless a reset already
-        // seeds in that frame's window of the analysis lattice, the drop
-        // coincidence rule's refusal on this column (architect 2026-11-11):
-        // a reset placed N/2 before the
+        // In P view it drops the lead-in reset wherever it lands, a frame or
+        // seed window another reset holds included (anything goes on this
+        // column, architect 2026-11-17; drop_phase_reset_lead_in_at_playhead's
+        // NO PLACE IS TAKEN): a reset placed N/2 before the
         // playhead so the playhead's instant lies past the seed grain and its
         // crossover — full level, the new phase settled, placed on the map
         // (the derivation at drop_phase_reset_lead_in_at_playhead,

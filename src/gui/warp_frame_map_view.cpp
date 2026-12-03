@@ -204,8 +204,9 @@ double waveform_magnify_share(const AppState& app) {
     return waveform_magnified(app) ? 1.0 : 0.0;
 }
 
-// A lit field is the version, so the field's zero is the dark lamp's alone.
-static_assert(kWaveformGainVersion >= 1, "a lit gain field is never zero");
+// The words name PICTURES, not the lamp (waveform_gain_word's rule): the lit
+// picture's word is the version, so the word 0 names the raw picture alone.
+static_assert(kWaveformGainVersion >= 1, "the lit picture's word is never zero");
 uint64_t waveform_gain_fingerprint(const AppState& app) {
     return waveform_gain_word(waveform_magnify_share(app));
 }

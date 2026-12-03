@@ -77,8 +77,9 @@ struct GuiSpring {
     // DynamicAnimation.doAnimationFrame at `frame_ns`: the first frame
     // records the time alone; every later one steps the spring by the time
     // since the last (updateValueAndVelocity) and, at equilibrium, lands it
-    // on its final position and stops it. Returns whether it moved the value
-    // or stopped.
+    // on its final position and stops it. Returns whether it stepped: false
+    // where the spring is not running or the frame is its first, true on
+    // every later frame, a zero-length step included.
     bool do_frame(int64_t frame_ns, const GuiSpringParams& p);
     // The spring at rest on `final` at once (SpringAnimation.skipToEnd's
     // landing, without its next frame).

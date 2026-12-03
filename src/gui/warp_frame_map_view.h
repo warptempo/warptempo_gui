@@ -235,8 +235,9 @@ bool waveform_magnified(const AppState& app);
 // THE MAGNIFICATION'S SHARE THE PICTURE IS DRAWN AT (architect 2026-12-02;
 // the rule's owner is AppState::magnify_spring): while the lamp's spring runs,
 // its stored value — past 1 or under 0 on the overshoot; at rest, the lamp's
-// own end, 1 lit (waveform_magnified) and 0 dark. ONE READER, the plate's
-// gain field below.
+// own end, 1 lit (waveform_magnified) and 0 dark. TWO READERS: the plate's
+// gain field below, and the lamp's setter, which starts the spring from the
+// share on screen (GuiInputHandler::set_show_waveform_magnification).
 double waveform_magnify_share(const AppState& app);
 
 // IS THE GAIN CURVE READY — the lamp's one readiness question
@@ -268,9 +269,11 @@ bool waveform_magnification_key_actionable(const AppState& app,
 
 // THE PLATE FINGERPRINT'S GAIN FIELD: the gain word of the share the picture
 // is drawn at (waveform_magnify_share above; waveform_gain_word,
-// waveform_gain.h, the word's one rule) — the derivation's identity
-// (kWaveformGainVersion) while the picture is magnified at rest, 0 while it
-// is flat, and while the lamp's spring runs a word naming its share exactly —
+// waveform_gain.h, the word's one rule), A WORD NAMING A PICTURE, not the
+// lamp — the derivation's identity (kWaveformGainVersion) for the lit
+// picture (s = 1), 0 for the raw one (s = 0), whether the spring rests or
+// passes through either end, and for every other share of the spring in
+// flight a word naming it exactly —
 // the curve being a pure function of the one immutable source and the
 // rule's hard-coded constants (waveform_gain.cpp), the version alone names it
 // (nothing derived from the gain is persisted across launches; the record is

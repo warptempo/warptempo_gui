@@ -219,7 +219,8 @@ static_assert(settings_page_piece_keys_pinned());
 // GuiSettingsEditor::value_choices below), and a row's tap commits that value
 // at once through apply_device_setting, the device keys' one body, then
 // returns to the page on that key's row (the list a sub-page of the page,
-// architect 2026-10-28). Every other page row opens the line editor. Each
+// architect 2026-10-28). Every other editable page row opens the line
+// editor; a disabled piece row takes no tap (kSettingsPagePieceKeys). Each
 // is a device key with a short domain the list can show whole: the grow's
 // 9 quarters. A LIST IS FLAT, its rows the values alone, no title row
 // (architect 2026-11-22: "the user is expected to have expert

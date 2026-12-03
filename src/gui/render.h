@@ -2915,14 +2915,20 @@ bool render_waveform_columns(GuiRect area,
 // columns a channel for ten minutes at the tablet's column): the tip is the
 // seat where both pictures stand. At the working zoom and finer, where a bar
 // lies in one working column and its tips share the column's scale, the two
-// forms agree (but a tip the lit picture clips at the band's edge).
+// forms agree up to what the rest tips already carry: the band's clip, the
+// rounding to quarter rows and the never-fade floor, each applied to the
+// rest tips before the mix and again after it.
 // A BAR NEVER GOES NEGATIVE: a tip whose rest tips stand on one side of the
 // channel's zero stays on that side (its multiplier never under 0: an
 // undershoot under s = 0 shortens a bar to its zero at most), and a bar whose
 // mixed tips cross stands at their middle; then THE PLATE'S OWN CLIP AND
 // FLOOR, bar_tips' (render.cpp): the tips cut to the band's rows — so a
 // bar past its lit height meets the channel's bounds as a lit bar does —,
-// rounded to quarter rows, and the never-fade floor.
+// rounded to quarter rows, and the never-fade floor, ON THE BAR'S REST SIDE:
+// the floor grows a thin bar downward, as at rest, but a bar whose rest tips
+// all stand above the zero and whose downward floor would cross it ends on
+// the zero and takes its floor upward (a bar under the zero grows away from
+// it already; a bar whose rest tips straddle the zero keeps the plain floor).
 void mix_magnified_rows(const std::vector<WaveformColumnRows>& raw,
                         const std::vector<WaveformColumnRows>& lit,
                         double share, int y, int h,

@@ -133,7 +133,7 @@ constexpr ToolbarChord kToolbarChords[] = {
     // allowlist does not name it. No modifier, no long-press act.
     {RedesignButton::IconTrimArm, GuiKeys::W, false, false, false},    // bare w
     // THE PRESETS KEY (architect 2026-10-28 night; 2026-11-07),
-    // the zoom group's tail behind the TRIM lamp: bare `t`, the trim
+    // in the trim group behind the TRIM lamp: bare `t`, the trim
     // presets list's opener through on_key
     // like every row, so the `h` view refuses the tap as it refuses the key
     // (the key unseated there by the derived partition) while a locked tab

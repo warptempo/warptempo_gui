@@ -190,9 +190,10 @@ public:
     // gain_curve() is readable only once gain_curve_ready() has returned true
     // (asserted). Immutable from then on, like the pyramid — so the waveform
     // worker reads it through its job's audio pointer with no owned snapshot.
-    // Whether a plate applies it is the gate's (waveform_magnified,
-    // warp_frame_map_view.h). Pixels only: no sample and no render input
-    // reads it.
+    // Whether and how far a plate applies it is the share of the
+    // magnification the picture is drawn at (waveform_magnify_share,
+    // warp_frame_map_view.h: the lamp's end at rest, its spring's value in
+    // flight). Pixels only: no sample and no render input reads it.
     bool gain_curve_ready() const {
         return gain_ && gain_->ready.load(std::memory_order_acquire);
     }
@@ -245,9 +246,13 @@ private:
     //
     // THE HAPPENS-BEFORE CHAIN to every reader of `curve`: the thread writes
     // `curve`, then ready.store(release); a reader's gain_curve_ready()
-    // (acquire) that sees true sees the whole curve. The GUI thread's one such
-    // read is the lamp's refusal (waveform_magnification_toggle_actionable),
-    // which must pass before show_waveform_magnification can be lit; every
+    // (acquire) that sees true sees the whole curve. The read the chain rests
+    // on is the one that lets the lamp light: the key's arm refuses and the
+    // open's sticky seat waits until waveform_magnification_toggle_actionable
+    // answers true, so show_waveform_magnification is lit only after a true
+    // acquire on the GUI thread (the key's published predicate reads the
+    // same flag, and gain_curve() asserts it at use, both consistent with
+    // that read); every
     // plate that applies the curve does so only at a nonzero share of the
     // magnification (waveform_magnify_share: the lamp lit, or its spring
     // running from or to a lit lamp), so after that read, on the GUI

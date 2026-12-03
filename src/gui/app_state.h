@@ -4198,10 +4198,14 @@ struct AppState {
     //   multiplier 1 + (m - 1) s, m the lit tip over the raw (the picture's
     //   rule and why tip by tip: mix_magnified_rows, render.h), so s = 0 IS
     //   THE DARK PICTURE AND s = 1 THE LIT ONE BYTE FOR BYTE (at rest no mix
-    //   is made at all), past 1 a bar overshoots its lit height and under 0
-    //   dips under its raw one, never past the channel's zero, and meets the
-    //   channel's bounds as a lit bar does. One family of bars, the shader
-    //   untouched.
+    //   is made at all); past 1 each tip runs on beyond its lit place, away
+    //   from its raw one, and under 0 beyond its raw place, away from its lit
+    //   one — so a bar the magnification grows overshoots its lit height and
+    //   dips under its raw one, and a bar the expander shrinks overshoots the
+    //   other way — save where the band's clip or the floor holds a tip; never
+    //   past the channel's zero (the floor taken on the bar's rest side), and
+    //   meeting the channel's bounds as a lit bar does. One family of bars,
+    //   the shader untouched.
     //   THE SPRING is androidx's SpringAnimation (spring_physics.h, the
     //   port) on the theme's motionSpringFastSpatial (canvas_scheme(),
     //   gui_theme.h; read by CanvasScheme.java with the library's own
@@ -4228,7 +4232,10 @@ struct AppState {
     //   subrow, the finest step a bar's tip takes) OVER THE CHANNEL BAND'S
     //   HALF HEIGHT in device px, the travel of a tip for a whole unit of s
     //   at most (a tip moves |lit - raw| of the half height, at most 1), so a
-    //   change of s under it moves no tip by a subrow. On the tablet's band
+    //   change of s under it carries no tip a whole subrow of continuous
+    //   distance; a tip standing near a rounding boundary can still step one
+    //   stored subrow on such a change, and the landing on the end puts it
+    //   where the rest picture has it. On the tablet's band
     //   (about 262 px half height) the edge rests 17 beats after its first
     //   frame, about 378 ms (spring_physics.h's step at the 22.2 ms beat).
     //   THE STEP AND ITS FRAMES (the fling's pattern, canvas_scroll.h): the
@@ -4251,7 +4258,14 @@ struct AppState {
     //   the step kicks no rebuild, since a synchronous rebuild there would
     //   publish what the freeze holds back (the value drag's live map); the
     //   spring runs on, and the first frame after the freeze republishes at
-    //   the share then standing (magnify_kicked_word).
+    //   the share then standing (magnify_kicked_word). A REBUILD OWED FROM
+    //   BEFORE THE PRESS (a pan's kick and the press in one drain; THE OWED
+    //   REBUILD at GuiPaintHandler::force_synchronous_waveform_rebuild) is
+    //   still paid on the first frozen frame, and it draws the share this
+    //   frame's step left: a whole plate at a real share, sound because the
+    //   share shapes the bars' heights alone and no basis a press reads, and
+    //   the word it leaves unacknowledged brings the next share after the
+    //   freeze as above.
     //   UNDER THE SYSTEM'S "Remove animations" (gui_animators_enabled,
     //   scroll_physics.h) the edge lands at once, as every animator of the
     //   canvas does.
