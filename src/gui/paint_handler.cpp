@@ -294,8 +294,8 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // new columns from the surface's first row (playhead_invalidate_rect,
     // main.cpp: the bar's rows are inside it) or the viewport's lanes whole
     // (the discrete moves' Viewport::invalidate_waveform_area), and a change
-    // of the playhead's flags damages the bar's box (maybe_rebuild_flag_
-    // cache's tail), so the frame that shows a moved, risen or gone bar is
+    // of the flags under the playhead damages the bar's box
+    // (maybe_rebuild_flag_cache's tail), so the frame that shows a moved, risen or gone bar is
     // always a publishing one.
     // THE RECT IS REAL, THE COVERAGE TEST ITS HULL (architect 2026-11-15, the
     // no-grid arc): the published rect stands on the bar's exact place;
@@ -586,13 +586,17 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // CURSOR'S: the history view, the render player and the audition reach
     // it through this one block; the scanner and the zoom anchor's stem are
     // lines in the waveform alone (paint_scanner, the anchor's pass).
-    // NO BAR WHERE THE PLAYHEAD'S FLAG STANDS (architect 2026-12-03:
-    // "resting on a selected marker it has no handle"): the flag cache's
-    // playhead flags as its last rebuild laid them out (FlagCache::
-    // fp_playhead_flags; app_state.h's playhead_rests_on_flag), the very
-    // flags this frame blits, so the bar and the white flag never stand
-    // together; that rebuild declares the bar's box where the set changes
-    // (maybe_rebuild_flag_cache's tail).
+    // NO BAR WHERE THE PLAYHEAD RESTS ON A FLAG, selected or not, enabled or
+    // disabled (architect 2026-12-03, of the tip above a flag: "the tip
+    // looks clipped and odd if i select a marker, then click it again to
+    // unselect it"): the flag cache's flags under the playhead as its last
+    // rebuild laid them out (FlagCache::fp_playhead_flags; app_state.h's
+    // playhead_rests_on_flag, judged as painted), the very flags this frame
+    // blits, so no bar's tip stands over a flag; that rebuild declares the
+    // bar's box where the set changes (maybe_rebuild_flag_cache's tail).
+    // With no bar there is no grab (publish_handle below): a press on the
+    // flag is the marker's, one in the ruler's strip places the playhead as
+    // any ruler tap does.
     //
     // THE HOVER'S BAR (architect 2026-11-21, of the mark it is: "same color
     // as the hover stem. for symmetry"; the bar 2026-12-03; render.h's
@@ -790,8 +794,9 @@ std::optional<double> GuiPaintHandler::hover_line_x() const {
 // invariant), or THE PLACE THE PLAYHEAD'S OWN: the tap's landing and the
 // cursor are one frame through one expression on one basis and so one
 // double (paint_playheads' THE COINCIDENT LINES), and there the hover draws
-// nothing — under the bar it would show nothing, and over the playhead's
-// flag it would stand above a flag that is the playhead. A Tap place below
+// nothing — under the bar it would show nothing, and where the playhead
+// rests on a flag, with no bar of its own, it would stand alone above that
+// flag. A Tap place below
 // the waveform does not exist, so the test needs no foot.
 std::optional<double> GuiPaintHandler::hover_handle_x() const {
     if (app.hover_line.place != AppState::HoverLine::Place::Tap)
@@ -857,27 +862,28 @@ bool GuiPaintHandler::lane_cues_rest() const {
            app.flag_corners.records.empty();
 }
 
-// THE STEMS OF THE FLAGS WHOSE WEIGHT MOVED (architect 2026-12-03: a stem
-// wears its flag's fill as painted, stem_tone_word): the last hover walk's
-// selected keys (cue_pass_hover_changed, render.h), each stem of the stash
-// with one of them damaged whole (marker_stem_damage_rect), so the frame
-// that repaints a flag's fill draws its stem's too.
-void GuiPaintHandler::damage_hover_changed_stems() {
+// THE PLAYHEAD'S LINE WHERE ITS FLAG'S WEIGHT MOVED (architect 2026-12-03:
+// the line under a selected flag is its stem in its fill as painted,
+// stem_tone_word): where the last hover walk's changed keys
+// (cue_pass_hover_changed, render.h: the selected flags under the playhead)
+// hold the stem record's flag, the line's cells are damaged whole
+// (playhead_line_damage_rect), so the frame that repaints that flag's fill
+// draws the line's too.
+void GuiPaintHandler::damage_hover_changed_stem() {
+    if (!app.marker_stem) return;
     const std::vector<CueKey>& keys = cue_pass_hover_changed();
-    if (keys.empty() || app.marker_stems.empty()) return;
-    const GuiRect area = waveform_area(app);
-    for (const MarkerStem& stem : app.marker_stems) {
-        if (std::find(keys.begin(), keys.end(), stem.key) == keys.end())
-            continue;
-        const GuiRect r = marker_stem_damage_rect(area, stem.x);
-        if (r.w > 0 && r.h > 0) gui.invalidate_region(r.x, r.y, r.w, r.h);
-    }
+    if (std::find(keys.begin(), keys.end(), app.marker_stem->key) ==
+        keys.end())
+        return;
+    const GuiRect r = playhead_line_damage_rect();
+    if (r.w > 0 && r.h > 0) gui.invalidate_region(r.x, r.y, r.w, r.h);
 }
 
 // THE CLOCK'S COMPARE: the flags on a standing layout only (the cache's
 // record, FlagCache::layout_stands), damage alone — but a changed flag with
 // no pixel on the waveform's columns, whose weight it retires
-// (cue_hover_regions) — and their stems'.
+// (cue_hover_regions) — and the playhead's line where it is the stem of one
+// of them.
 void GuiPaintHandler::damage_lane_hovers() {
     if (lane_cues_rest() || flag_cache.surface == nullptr ||
         !flag_cache.layout_stands)
@@ -888,7 +894,7 @@ void GuiPaintHandler::damage_lane_hovers() {
     cue_pass_hover_damage(hover, rects);
     for (const GuiRect& r : rects)
         gui.invalidate_region(r.x, r.y, r.w, r.h);
-    damage_hover_changed_stems();
+    damage_hover_changed_stem();
 }
 
 // THE FRAME'S REPAINT: the same, the cues repainted into the cache — the
@@ -912,7 +918,7 @@ void GuiPaintHandler::sync_lane_hovers() {
                         hit_rects, rects);
     for (const GuiRect& r : rects)
         gui.invalidate_region(r.x, r.y, r.w, r.h);
-    damage_hover_changed_stems();
+    damage_hover_changed_stem();
 }
 
 // THE BAR'S BOX IN THE LANE (the declaration): paint_ruler_row's bars'
@@ -936,7 +942,7 @@ GuiRect GuiPaintHandler::lane_handle_box(int col) const {
 // -- GuiPaintHandler::phase_reset_overlay_band / its band pass ------------
 
 // Resolves the band shown ahead of the focused phase reset marker: from the
-// marker's stem column to where the reset's SEED GRAIN ends, in target time.
+// marker's own place to where the reset's SEED GRAIN ends, in target time.
 // Paint-only: no persisted state, nothing on disk, no settings key, no undo
 // interaction.
 //
@@ -949,7 +955,7 @@ GuiRect GuiPaintHandler::lane_handle_box(int col) const {
 // mirrored) and that
 // frame re-synthesizes its window verbatim — the seed grain, centred on the
 // seed centre C, ending at C + N/2 — with propagation resuming past it. So:
-//   LEFT EDGE  = the marker's own column (the stem's placement), the
+//   LEFT EDGE  = the marker's own column (its flag's square corner), the
 //                authored event;
 //   RIGHT EDGE = the seed centre's target image + N/2, i.e. m·kRs +
 //                kPhaseResetLeadInSamples in output samples — where the
@@ -1034,7 +1040,7 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
     if (area.w <= 0 || area.h <= 0) return out;
     // THE HISTORY VIEW SUPPRESSES THE BAND (architect 2026-08-05). The view
     // paints the DELTA and no live marker surface at all — the lane's flags and
-    // its stems go through the lane's own producer ("the history mode owns the
+    // the stem record go through the lane's own producer ("the history mode owns the
     // lane whole", waveform_cache.cpp) — and this band is live-store display
     // exactly as they are: what triggers it is app.last_selected_marker, the
     // LIVE focus, which the mode neither reads nor clears, so the view opened
@@ -1078,11 +1084,11 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
         if (marker.disabled) return out;
 
         // Map selection: the DISPLAYED paint basis (displayed_or_live_target_map
-        // — the SAME map the flags, stems, drag overlay and riding playhead read,
+        // — the SAME map the flags, drag overlay and riding playhead read,
         // falling back to the live cache when cold), so the overlay stays locked
         // to the reset it annotates even inside a worker publish window where the
         // displayed map lags the live cache. No map means identity (matching the
-        // stem renderer's fallback). We are already known to be in target view.
+        // flag renderer's fallback). We are already known to be in target view.
         const std::vector<WarpFrameMapSegment>* tmap = nullptr;
         const std::vector<WarpFrameMapSegment>& m =
             displayed_or_live_target_map(app, audio);
@@ -1139,7 +1145,7 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
     const double vp_start = basis.vp_start;
 
     // BOTH EDGES ARE MAPPED, EACH FROM ITS OWN VALUE — the left from the
-    // marker's paint sample, which is the stem renderer's own placement, the
+    // marker's paint sample, which is the flag renderer's own placement, the
     // right from the grain end, which is the lattice point the header
     // derives — so the far edge sits on screen where its lattice point sits
     // in samples: it stands still while the reset is nudged inside one hop
@@ -1197,8 +1203,8 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
 // block): right after the plate, before the trim's scrim and every line,
 // so it tints the plate's ink and its ground alike inside its span, the
 // scrim dims a band outside the trim with the audio it stands on, and every
-// line — the hover's, the playhead's, the stems, the scanner, the zoom
-// anchor's — keeps its own tone over it. It is no hit target.
+// line — the hover's, the playhead's, the scanner, the zoom anchor's —
+// keeps its own tone over it. It is no hit target.
 // DAMAGE (architect 2026-11-16, the beats): this pass paints live at every
 // list build from app state, never from a cached surface, and every change
 // to its inputs misses the flag cache's fingerprint, WHOSE REBUILD'S TAIL
@@ -1285,148 +1291,7 @@ void GuiPaintHandler::phase_reset_band_damage(
     if (has_b) out.push_back(b);
 }
 
-// -- GuiPaintHandler::paint_marker_stems ---------------------------------
-
-// THE SELECTION STEM (architect 2026-11-05, of the coincidence stem it
-// stands in place of: "dropped, along with the rest of cool edit stuff
-// except a few details like the triangle playhead"; the full contract at
-// the declaration): on EVERY published entry — every
-// selected flag, enabled or disabled (2026-11-11), whose line reaches the
-// waveform's columns (MarkerStem, render.h) — a
-// SOLID 4-U line IN ITS FLAG'S FILL AS PAINTED (stem_tone_word; architect
-// 2026-12-03: "Markers should always have the same color stem as their
-// head"; waveform_line_px) from the flag's foot, the canvas's top edge, down
-// the canvas's whole height (THE STEM RUNS DOWN FROM ITS FLAG, below), AT
-// ITS EXACT PLACE (architect 2026-11-14: the entry's
-// x, drawn wherever any of the line is inside the area and cut at its
-// edges, waveform_line_span). The playhead's flag publishes no entry: its
-// stem is the playhead's line (render.h's A MARKER IS A FLAG, SELECTED).
-//
-// It reads the marker painter's stash (app.marker_stems) instead of walking a
-// store: the stem stands UNDER ITS FLAG, on the marker's exact place, and
-// that place and its column were
-// already resolved by the pass that painted the flag, on the displayed basis
-// those pixels were laid out against. So the DragOverlay substitution, the
-// source->target map walk, the per-marker cull and the resolver all happen
-// exactly once, in the painter, and a stem can never part from
-// its own flag (MarkerStem, render.h).
-//
-// Z-ORDER (architect 2026-11-04): the stems follow the playhead's line, and
-// a line under a stem on its own exact place is not drawn (THE COINCIDENT
-// LINES, paint_playheads); while the playhead rests on a selected marker
-// that marker is the playhead's flag and publishes no stem, so the
-// playhead's line is its stem there (architect 2026-12-03). The scanner
-// follows. The full sequence is the
-// paint-order block in on_redraw (build_canvas_list).
-// THE ONE-STATE RULE (architect 2026-11-04, after the drag's stutter on his
-// glass; the selection's half 2026-11-05, after his blink, "saw the blink
-// twice in about a dozen or two selects"): THE STEM AND THE LINE ALWAYS
-// AGREE WITHIN ONE PAINTED FRAME where they stand together — a selected
-// marker the playhead rides, a select that lands the playhead on its
-// marker, a drag or a position nudge moving both. The stem is laid out at
-// the marker position THE FRAME PAINTS THE FLAG AT, on the members THE
-// FRAME PAINTS SELECTED — the stash is the flag cache's, staged by the
-// rebuild that drew the blitted surface and promoted with it at the frame's
-// top (on_redraw), so stem and flag are one state by construction — and
-// the line's position is the live cursor's. So EVERY WRITE THAT CHANGES
-// WHAT THE STEM SHOWS REBUILDS THE FLAG CACHE IN THE SAME EVENT, before any
-// frame can paint (Viewport::refresh_flag_cache, fingerprint-guarded, no
-// plate render): every Selection mutator's publish
-// (Selection::publish_selection_change, selection.cpp — the flag tap's
-// select runs it before its land), the `h` view's focus and selection
-// writes beside their landings (focus_history_diff_flag,
-// select_history_diff_flags_modified, cycle_history_diff_flag_focus and the
-// view's clears that move the playhead), the drag's per-motion ride
-// (marker_drag.cpp's apply), its release (commit_drag), the position
-// nudge's tail (position_nudge.cpp), and every write that kicks the
-// synchronous plate rebuild, whose tail rebuilds the flags
-// (kick_waveform_sync). A CURSOR MOVE CHANGES A STEM ONLY WHERE IT TURNS
-// THE PLAYHEAD'S FLAG (architect 2026-12-03: the playhead coming to rest on
-// or leaving a selected marker; FlagCache::fp_playhead_flags), and the
-// pre-paint hook runs the rebuild's check ahead of every frame (main.cpp),
-// so the cursor's line and the stems it replaces are one state at every
-// paint. Nothing is debounced or deferred; the tick's rebuild stays as the
-// belt.
-// DAMAGE: no site of its own but its tone's. The stash changes only with
-// the flag cache's rebuild — the selection is a field of its fingerprint
-// (FlagCache::fp_selection_hash, the `h` view's focus and selection beside
-// it), and the selection's writers run the rebuild in their own event (the
-// rule above) — and THAT REBUILD'S TAIL DAMAGES THE STEMS IT CHANGED
-// (architect 2026-11-16, the beats; maybe_rebuild_flag_cache,
-// waveform_cache.cpp): for every exact place a stem left, arrived on or
-// changed its tone at, the stem's own rect (marker_stem_damage_rect below —
-// every cell its line touches on the canvas's rows), and the window's rows from the viewport's lanes
-// through the waveform area's foot wherever the rebuild's miss is more than
-// the marker-driven content (its tail's list); and THE STEM'S TONE between
-// rebuilds rides its flag's hover (stem_tone_word): the lanes' two hover
-// roads damage the stem of every flag whose weight they find moved
-// (damage_hover_changed_stems). THE COINCIDENT LINES RIDE
-// THE SAME RECT: a line that yields to a stem on its own exact place — the
-// playhead's — spans the stem's own columns (the playhead's line is as
-// wide) on rows the stem's rect holds, so the stem's arrival or leaving
-// repaints the line it hides or uncovers. The GL canvas's list is rebuilt whole at
-// every frame that meets the canvas paint area.
-//
-// THE STEM RUNS DOWN FROM ITS FLAG (architect 2026-11-04, "3 yes";
-// 2026-12-03): the flag's foot is the lane's foot, which is the canvas's
-// top edge (one lane set off by its tone, no line under it), and the
-// flag's left edge is the stem's (render.h's flag_left_of_mark_px), so the
-// stem FROM THE CANVAS'S FIRST ROW TO ITS LAST meets the flag's square
-// bottom-left corner with no gap and no row of the lane to cross — ONE PAINTER, the canvas's rows the GPU's
-// (this pass, through the sink, whose list is scissored to the canvas paint
-// area), on the real span of columns standing_stem_spans gives, each pixel
-// at its exact coverage by that span (the sink's blended rect). The
-// playhead's own line stands on the same rows.
-//
-// ONE SPAN PER DISTINCT EXACT x (architect 2026-11-14 — THE
-// COINCIDENT LINES' third case, paint_playheads' paragraph the rule): two
-// selected markers may stand on one frame — a drag may land a marker
-// field-identical at another's position (marker_drag.cpp's commit), the
-// coincident, struck pair, and an ADD SEL sweep or a select of both
-// publishes two entries whose x are the same double — and two lines blended
-// on one fractional place would darken its fringe (1 − (1 − a)² where one
-// line gives a). So of the gated entries on one exact x ONLY THE LAST
-// stands, the list's later line as the rule words it; the stash and every publication keep every entry.
-// NOTHING LEANS ON THE STASH'S ORDER: equal x are found by sorting the
-// gated places (the cues arrive ordered by column, and nothing promises
-// that equal places are neighbors there — a drag's overlay and the `h`
-// view's items order them by their own rules), and the spans come out in
-// the stash's order, the survivors', so two stems on different places that
-// overlap blend in the order they always did.
-//
-// THROUGH THE CANVAS SINK (2026-10-13, canvas_sink.h): one blended
-// rect a standing stem.
-std::vector<GuiPaintHandler::StandingStem>
-GuiPaintHandler::standing_stem_spans(const GuiRect& area) const {
-    std::vector<StandingStem> spans;
-    if (area.w <= 0) return spans;
-    const std::vector<MarkerStem>& stems = app.marker_stems;
-    // THE GATE IS THE LINE'S OWN SPAN, exactly as render_playhead's line's
-    // (waveform_line_span: any of the real interval inside the area;
-    // architect 2026-11-15, the no-grid arc). The producers already publish
-    // only entries whose line reaches the columns (stem_meets_waveform,
-    // render.cpp); the gate restates that against the area the painter
-    // is handed, so no entry can leak its line past the waveform's
-    // columns. THE GATED ENTRIES as (exact x, stash index), sorted, so
-    // each run of one x ends on its last entry — the one that stands.
-    std::vector<std::pair<double, std::size_t>> places;
-    places.reserve(stems.size());
-    for (std::size_t i = 0; i < stems.size(); ++i)
-        if (!waveform_line_span(area.x, area.w, stems[i].x).empty())
-            places.emplace_back(stems[i].x, i);
-    std::sort(places.begin(), places.end());
-    std::vector<std::size_t> standing;
-    standing.reserve(places.size());
-    for (std::size_t k = 0; k < places.size(); ++k)
-        if (k + 1 == places.size() || places[k + 1].first != places[k].first)
-            standing.push_back(places[k].second);
-    std::sort(standing.begin(), standing.end());
-    spans.reserve(standing.size());
-    for (const std::size_t i : standing)
-        spans.push_back(StandingStem{
-            waveform_line_span(area.x, area.w, stems[i].x), i});
-    return spans;
-}
+// -- THE PLAYHEAD'S STEM: ITS TONE AND ITS DAMAGE -------------------------
 
 // A STEM'S TONE AS PAINTED (the declaration): its flag's fill as painted,
 // by the flag's own rule (render.cpp's flag_tone) — the pressed or dragged
@@ -1442,37 +1307,18 @@ uint32_t GuiPaintHandler::stem_tone_word(const MarkerStem& stem) {
                                      cue_pass_painted_hover(stem.key)));
 }
 
-// The test's gate is standing_stem_spans' own: an entry whose line reaches
-// the area paints it, and only a painted stem takes another line's place.
-bool GuiPaintHandler::stem_stands_at(const GuiRect& area, double x) const {
-    for (const MarkerStem& stem : app.marker_stems)
-        if (stem.x == x &&
-            !waveform_line_span(area.x, area.w, stem.x).empty())
-            return true;
-    return false;
-}
-
-void GuiPaintHandler::paint_marker_stems(GuiCanvasSink& sink,
-                                         const GuiRect& area) {
-    if (area.w <= 0 || area.h <= 0) return;
-    for (const StandingStem& s : standing_stem_spans(area)) {
-        const GuiColor ink =
-            hex(stem_tone_word(app.marker_stems[s.index]) & 0xFFFFFFu);
-        sink.blended_rect(s.span.x0, static_cast<double>(area.y), s.span.x1,
-                          static_cast<double>(area.y + area.h), ink, 100);
-    }
-}
-
-// ONE STEM'S DAMAGE RECT (architect 2026-11-16, the beats): every cell a
-// stem standing at the exact place `x` (MarkerStem::x, device px from
-// `area`'s left edge) touches, so the rect holds the line whole — the
-// columns its real span touches, the span's floor through its ceiling
-// (waveform_line_span, the very span standing_stem_spans hands the painter:
-// the sink's blended rect covers exactly those cells), over the canvas's
-// rows (paint_marker_stems'). Empty (w 0) where the span is — the painter's
-// own gate — or where there are no rows.
-GuiRect GuiPaintHandler::marker_stem_damage_rect(const GuiRect& area,
-                                                 double x) const {
+// THE PLAYHEAD'S LINE'S DAMAGE RECT (architect 2026-11-16, the beats; the
+// line's tone 2026-12-03): every cell the playhead's line touches at its
+// exact place on the plate basis (paint_playheads' own x), so the rect
+// holds the line whole — the columns its real span touches, the span's
+// floor through its ceiling (waveform_line_span, the very span
+// render_playhead hands the sink), over the canvas's rows. Empty (w 0)
+// where the span is — the line's own gate — or where there are no rows.
+GuiRect GuiPaintHandler::playhead_line_damage_rect() const {
+    const GuiRect area = waveform_area(app);
+    const PlateViewportBasis basis = plate_viewport_basis();
+    const double x = playhead_exact_x(app, wf_cache.fp_vp_start, basis.spp,
+                                      basis.lattice_origin);
     const WaveformLineSpan span = waveform_line_span(area.x, area.w, x);
     const int y0 = area.y;
     const int y1 = area.y + std::max(area.h, 0);
@@ -1576,8 +1422,8 @@ void GuiPaintHandler::paint_strip_drag_anchor(GuiCanvasSink& sink,
 // channel in float over the pixel G actually beneath, a = percent / 100 on
 // a whole cell, rounded once to the byte — so it reads on a light and a dark
 // ground alike, and every tone under it (the ground, the plate's ink and
-// core, the lead-in band, the trim's scrim, the stems, the playhead's line
-// and the scanner) steps
+// core, the lead-in band, the trim's scrim, the playhead's line and the
+// scanner) steps
 // toward the content color.
 // THE HOVER LINE NEVER STANDS UNDER A SWEEP: the sweep's pointer is down,
 // and the line's gate wants no press held (pen_hovers). A TRIM
@@ -1588,7 +1434,7 @@ void GuiPaintHandler::paint_strip_drag_anchor(GuiCanvasSink& sink,
 // THE LIST'S LAST RECORD (build_canvas_list): it blends over everything the
 // canvas list draws in the waveform area — the ground, the
 // plate's ink and magnify core, the lead-in band, the trim's scrim, the
-// hover line, the playhead's line, the selection stems,
+// hover line, the playhead's line,
 // the scanner and the zoom anchor's stem — so every line under it is
 // tinted with the
 // canvas (the one exception to the lines' own color, canvas_sink.h's head),
@@ -1654,7 +1500,7 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 // ITS PLACE IN THE LIST (build_canvas_list; on_redraw's paint-order block):
 // right after the plate and the lead-in band — so a band outside the trim
 // is dimmed with the audio it stands on — and before every line, so the
-// hover line, the playhead's line, the stems, the scanner and the zoom
+// hover line, the playhead's line, the scanner and the zoom
 // anchor's stem keep their full tone over it; the sweep highlight, the list's last
 // record, lays its layer over it too. THE DAMAGE it owes (canvas_sink.h's
 // contract): every change of the shown pair is a frame's step, declared by
@@ -1714,12 +1560,12 @@ void GuiPaintHandler::paint_trim_scrim(GuiCanvasSink& sink,
 // the place on the glass, not one the picture moved from since its last
 // declaration; AppState::HoverLine). THE LIST'S FIRST LINE, over the plate,
 // the lead-in band and the trim's scrim, under the playhead's line, the
-// selection stems, the scanner, the zoom anchor's stem and the sweep
-// highlight (build_canvas_list), and NOT DRAWN where a later line of the
-// same width stands on the same exact x over the canvas's whole height (THE
-// COINCIDENT LINES, paint_playheads' paragraph the rule): the playhead's
-// line (or the selection stem it yields to there), a standing selection
-// stem, the running scanner, each 4 U as the hover line is.
+// scanner, the zoom anchor's stem and the sweep highlight
+// (build_canvas_list), and NOT DRAWN where a later line of the same width
+// stands on the same exact x over the canvas's whole height (THE COINCIDENT
+// LINES, paint_playheads' paragraph the rule): the playhead's line, in
+// either of its tones, or the running scanner, each 4 U as the hover line
+// is.
 void GuiPaintHandler::paint_hover_line(GuiCanvasSink& sink,
                                        const GuiRect& area) {
     const std::optional<double> x = hover_line_x();
@@ -1730,7 +1576,6 @@ void GuiPaintHandler::paint_hover_line(GuiCanvasSink& sink,
     if (*x == playhead_exact_x(app, wf_cache.fp_vp_start, basis.spp,
                                basis.lattice_origin))
         return;
-    if (stem_stands_at(area, *x)) return;
     if (app.playhead_scanner_active &&
         *x == scanner_exact_x(app, wf_cache.fp_vp_start, basis.spp,
                               basis.lattice_origin))
@@ -1742,13 +1587,9 @@ void GuiPaintHandler::paint_hover_line(GuiCanvasSink& sink,
 
 void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
                                       const GuiRect& area) {
-    // THE LINE'S COLOR IS THE PALETTE'S `playhead_line`, ONE STATIC TONE
-    // (architect 2026-11-04; the rule at render_playhead's paragraph):
-    // no clock, no stored color, nothing damaged at rest. The head in the
-    // ruler wears its own `playhead_handle`.
     // Use the displayed viewport AND its samples-per-pixel
     // (wf_cache.fp_vp_start, derived spp) so the cursor stays in
-    // lockstep with the cached waveform / stem / flag layers during
+    // lockstep with the cached waveform and flag layers during
     // the 1-2 paint frames while the worker rebuilds against a
     // viewport change. See declaration comment in app_state.h.
     const PlateViewportBasis basis = plate_viewport_basis();
@@ -1765,11 +1606,66 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     //
     // THE CURSOR PLAYHEAD ALWAYS PAINTS (architect 2026-07-30): ONE playhead
     // form at the resting cursor column whatever the selection is doing — a
-    // SOLID 4-U LINE in the palette's `playhead_line` (colorOnSurface,
-    // gui_theme.h; render.h's playhead paragraph), opaque
-    // on every pixel it covers whole. It paints
-    // BEFORE paint_marker_stems (architect 2026-11-04; the stem the
-    // selection's, 2026-11-05) and before the scanner.
+    // SOLID 4-U LINE, opaque on every pixel it covers whole, before the
+    // scanner.
+    //
+    // ONE STEM ON SCREEN, THE PLAYHEAD'S LINE (architect 2026-12-03: "the
+    // only stems ever on screen should be 1 playhead stem (or focused marker
+    // with stem), the scanner, zoom and hover stems"; the stem on every
+    // selected marker: "it is an old rule that was overturned i think.
+    // either way, i think we should use it [the new one]"): WHERE THE
+    // PLAYHEAD RESTS ON A SELECTED FLAG, enabled or disabled, live or an `h`
+    // item (app_state.h's playhead_rests_on_flag, judged as painted), THE
+    // LINE IS THAT FLAG'S STEM AND WEARS ITS FILL AS PAINTED — its pressed or
+    // dragged fill while the flag is held, else its fill mixed toward its
+    // hovered fill at the weight the flag is painted at (stem_tone_word;
+    // architect 2026-12-03: "Markers should always have the same color stem
+    // as their head") — off the stem record the flag pass published
+    // (AppState::marker_stem, MarkerStem); ANYWHERE ELSE, an unselected
+    // marker's place included, it wears the palette's `playhead_line`
+    // (colorOnSurface, gui_theme.h; render_playhead's paragraph), ONE STATIC
+    // TONE, no clock, nothing damaged at rest (architect 2026-11-04). A
+    // selected flag the playhead does not rest on has no stem.
+    //
+    // THE ONE-STATE RULE (architect 2026-11-04, after the drag's stutter on
+    // his glass; the selection's half 2026-11-05, after his blink, "saw the
+    // blink twice in about a dozen or two selects"): THE LINE'S TONE AND ITS
+    // FLAG ALWAYS AGREE WITHIN ONE PAINTED FRAME — a selected marker the
+    // playhead rides, a select that lands the playhead on its marker, a
+    // drag or a position nudge moving both. The stem record is the flag
+    // cache's, staged by the rebuild that drew the blitted surface and
+    // promoted with it at the frame's top (on_redraw), so the record and the
+    // flag are one state by construction, and the line's place is the live
+    // cursor's. So EVERY WRITE THAT CHANGES WHAT THE RECORD SAYS REBUILDS
+    // THE FLAG CACHE IN THE SAME EVENT, before any frame can paint
+    // (Viewport::refresh_flag_cache, fingerprint-guarded, no plate render):
+    // every Selection mutator's publish (Selection::publish_selection_change,
+    // selection.cpp — the flag tap's select runs it before its land), the
+    // `h` view's focus and selection writes beside their landings
+    // (focus_history_diff_flag, select_history_diff_flags_modified,
+    // cycle_history_diff_flag_focus and the view's clears that move the
+    // playhead), the drag's per-motion ride (marker_drag.cpp's apply), its
+    // release (commit_drag), the position nudge's tail (position_nudge.cpp),
+    // and every write that kicks the synchronous plate rebuild, whose tail
+    // rebuilds the flags (kick_waveform_sync). A CURSOR MOVE CHANGES THE
+    // RECORD ONLY WHERE IT TURNS THE FLAGS UNDER THE PLAYHEAD
+    // (FlagCache::fp_playhead_flags), and the pre-paint hook runs the
+    // rebuild's check ahead of every frame (main.cpp), so the cursor's line
+    // and the record it wears are one state at every paint. Nothing is
+    // debounced or deferred; the tick's rebuild stays as the belt.
+    // DAMAGE OF THE TONE: the record changes only with the flag cache's
+    // rebuild — the selection is a field of its fingerprint
+    // (FlagCache::fp_selection_hash, the `h` view's focus and selection
+    // beside it), and so are the flags under the playhead — and THAT
+    // REBUILD'S TAIL DAMAGES THE LINE WHERE THE RECORD'S TONE CHANGED
+    // (maybe_rebuild_flag_cache, waveform_cache.cpp: the line's cells,
+    // playhead_line_damage_rect); between rebuilds the tone rides its flag's
+    // hover and hold (stem_tone_word), and the lanes' two hover roads damage
+    // the line where they find that flag's weight or hold moved
+    // (damage_hover_changed_stem). A cursor move damages the line at its old
+    // and new places itself (playhead_invalidate_rect, main.cpp). The GL
+    // canvas's list is rebuilt whole at every frame that meets the canvas
+    // paint area.
     //
     // THE COINCIDENT LINES (architect 2026-11-14, "Agree to all
     // decisions." — the one rule about lines that overlap): A LINE IS NOT
@@ -1778,60 +1674,37 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     // doubles equal) over rows that hold its own — so the later line covers
     // it whole and hiding it never uncovers a cell that would have shown
     // beside the later one; no line yields to a narrower one. The waveform's
-    // lines are all 4 U (waveform_line_px). THREE CASES EXIST, ONE OF THEM
-    // TURNED BY THE PLAYHEAD'S FLAG (architect 2026-12-03):
-    // THE WAVEFORM'S HOVER LINE, the list's first line (paint_hover_line; architect
-    // 2026-11-21), under the playhead's line — the common case, the
-    // pen back over the place it just tapped, the tap's landing and the
-    // cursor one frame through one expression on one basis and so one
-    // double — or a selection stem standing there (stem_stands_at; either
-    // way a later line stands on the playhead's place) or the running
-    // scanner (scanner_exact_x on the same basis); THIS line, the
-    // playhead's, and a selection stem on its place — TURNED: a selected
-    // marker the playhead rests on is the playhead's flag (app_state.h's
-    // playhead_rests_on_flag) and publishes no stem, so THE LINE IS DRAWN
-    // AND IS THAT MARKER'S STEM, every select landing the playhead on its
-    // marker. No stem then stands on the line's place: the predicate asks
-    // of the flag as painted against the line as painted, and the pre-paint
-    // hook runs the flag cache's check ahead of every painted frame
-    // (main.cpp), so the stash a frame promotes was laid out at the cursor
-    // that frame paints; the test below is the rule's one statement for
-    // every pair all the same; and a selection stem under another
-    // on the same frame, two selected markers coincident
-    // (standing_stem_spans, which answers one span a distinct x). WHY: each line is blended over what
-    // lies beneath by its coverage, so two lines on one fractional place
-    // would leave the lower one's color in the upper's fringe (at half
-    // coverage a quarter of it) — a light halo round the dark stem; at a
-    // whole place the lower line is hidden whole, so nothing changes
-    // there. Lines at different places blend in list order as they fall
-    // (accepted). The test is stem_stands_at, on the stems the stem pass
-    // will paint. THE TWO x ARE ONE EXPRESSION ON ONE BASIS AT REST: the
-    // stem's is the flag pass's, laid out on the plate's published span
-    // over its width (wf_cache.fp_* as the flag cache's rebuild read them),
-    // this line's the plate basis's (the same fields), so the doubles
-    // are equal whenever the flags stand on the standing plate. Between a
-    // plate's publication and the flag cache's next rebuild (an async
-    // publish window, a resize) the two part, the test answers no and the
-    // line is drawn under its stem as any two lines fall.
-    if (stem_stands_at(area, x)) return;
-
+    // lines are all 4 U (waveform_line_px). THE CASE THAT STANDS: THE
+    // WAVEFORM'S HOVER LINE, the list's first line (paint_hover_line;
+    // architect 2026-11-21), under this line — the common case, the pen
+    // back over the place it just tapped, the tap's landing and the cursor
+    // one frame through one expression on one basis and so one double — or
+    // under the running scanner (scanner_exact_x on the same basis). WHY:
+    // each line is blended over what lies beneath by its coverage, so two
+    // lines on one fractional place would leave the lower one's color in
+    // the upper's fringe (at half coverage a quarter of it) — a light halo
+    // round the upper line; at a whole place the lower line is hidden
+    // whole, so nothing changes there. Lines at different places blend in
+    // list order as they fall (accepted).
+    //
     // THE SCANNER IS ITS OWN PASS (architect 2026-08-01) — paint_scanner,
     // invoked after this one, solid over everything in the canvas while it
     // runs, this cursor included.
-    render_playhead(sink, area, px_x, x, palette().playhead_line);
+    const GuiColor tone =
+        app.marker_stem
+            ? hex(stem_tone_word(*app.marker_stem) & 0xFFFFFFu)
+            : palette().playhead_line;
+    render_playhead(sink, area, px_x, x, tone);
 }
 
 // -- GuiPaintHandler::paint_scanner --------------------------------------
 
-// THE SCANNER PASSES OVER THE MARKER STEMS (architect 2026-08-01): under
-// them every marker stem would overpaint the moving line's column, and at our
-// marker density the scanner would blink out repeatedly as it crossed the
-// song — so it is its own pass, invoked after the stems. The resting cursor
-// paints above the stems too (2026-09-23; the ruling is at the paint-order
-// block in on_redraw), just before this pass, still under the flags.
+// THE SCANNER PASSES OVER THE PLAYHEAD'S LINE (architect 2026-08-01): it
+// is its own pass, invoked after the cursor's (paint_playheads; the ruling
+// is at the paint-order block in on_redraw), still under the flags.
 //
 // SO THE SCANNER STANDS OVER EVERY LINE IN THE WAVEFORM AREA while it runs —
-// over the stems, over the cursor where they overlap, over the waveform's
+// over the cursor where they overlap, over the waveform's
 // hover line (render.h's render_hover_line), over the plate; only
 // the zoom anchor's stem and a standing sweep highlight (which tints it
 // with everything else, paint_sweep_highlight, architect 2026-11-12) come
@@ -1901,25 +1774,25 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
     // strictly as-painted; the contract is at AppState::flag_hit_rects). The
     // rebuild staged the pair when it drew the offscreen surface; this frame
     // is the one that blits that surface, so the pair the hit walk and the
-    // stem painter read becomes the one the rebuild published HERE, at the top
-    // of the frame, before the stems below paint from it. Once per stage —
+    // playhead's line read becomes the one the rebuild published HERE, at the
+    // top of the frame, before the line below takes its tone from it. Once
+    // per stage —
     // the bit clears on the frame's first damage rect, so the frame's later
     // rects are no-ops. UNCONDITIONAL, deliberately unlike the basis promote
     // that follows: the surface blits whatever the freeze holds, so its stash
-    // does too. A swap keeps both vectors' capacity; the staged side's stale
+    // does too. A swap keeps the vector's capacity; the staged side's stale
     // contents are cleared by the lane painter's own first act at the next
     // rebuild and read by nobody until then.
     if (app.flag_stash_staged) {
         std::swap(app.flag_hit_rects, app.staged_flag_hit_rects);
-        std::swap(app.marker_stems, app.staged_marker_stems);
+        std::swap(app.marker_stem, app.staged_marker_stem);
         app.flag_stash_staged = false;
     }
 
     // Event-synchronized hit geometry, PROMOTE phase (ruling at the selector):
     // done at the TOP of the frame, BEFORE any painting, so the flag cache this
     // frame blits (blit-only below) AND the overlays this
-    // frame paints around it (the trim's scrim, the marker stems, the
-    // playhead) all land on the SAME map — the one the committed items were
+    // frame paints around it (the trim's scrim, the playhead) all land on the SAME map — the one the committed items were
     // built against. Promoting at the frame's END instead would let the
     // overlays paint against the OLD map on the very frame that first blits
     // the rebuilt cache, then advance the map silently with no further
@@ -2187,7 +2060,7 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         // own pass's class plus a pointer here — and it is derived from the
         // call sequence below plus the unconditional passes above this
         // branch. THE CANVAS INTERIOR'S SHARE of it (2026-10-13,
-        // canvas_sink.h) — steps 2 to 6 and step 9 — is the
+        // canvas_sink.h) — steps 2 to 5 and step 8 — is the
         // frame's draw list in this same order, drawn by the GPU
         // (build_canvas_list); the CPU's share leaves that interior alpha 0:
         //   1. render_background — the erase over the exposed rect less the
@@ -2209,18 +2082,16 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      the trim, a band there included, under every line) -> THE
         //      WAVEFORM'S HOVER LINE (paint_hover_line, architect 2026-11-21:
         //      the pen's would-be playhead in the palette's `hover_line`,
-        //      UNDER EVERY OTHER LINE — the cursor's, the stems, the scanner,
-        //      the anchor stem, then the sweep highlight over it; render.h's
+        //      UNDER EVERY OTHER LINE — the cursor's, the scanner, the anchor
+        //      stem, then the sweep highlight over it; render.h's
         //      render_hover_line).
         //   4. the CURSOR's CANVAS LINE (paint_playheads, solid, the
-        //      palette's static `playhead_line` — the head is the ruler
-        //      pass's, step 7).
-        //   5. the MARKER STEMS (waveform): the selection stems, over the
-        //      cursor's line (2026-11-05) — which is not drawn under a stem
-        //      on its own exact place (paint_playheads' THE COINCIDENT
-        //      LINES, architect 2026-11-14).
-        //   6. the SCANNER (waveform), solid.
-        //   7. THE LANE (architect 2026-12-03): its one ground over both
+        //      palette's static `playhead_line`, or where it rests on a
+        //      selected flag that flag's fill as painted, the one stem on
+        //      screen, architect 2026-12-03 — the head is the ruler pass's,
+        //      step 6).
+        //   5. the SCANNER (waveform), solid.
+        //   6. THE LANE (architect 2026-12-03): its one ground over both
         //      strips, then the RULER — its digits and stop dots — AND, in
         //      the same pass, THE HOVER'S BAR (`hover_line`, over the dots and
         //      digits; render.h's render_hover_line, architect 2026-11-21),
@@ -2229,15 +2100,15 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      digits and the hover's bar, its edges blended over them;
         //      architect 2026-12-03) — on a frame with no audio the lane's
         //      ground alone (this branch's `else`).
-        //   8. the FLAG BLIT — the cues, on the lane's ground in the flags'
+        //   7. the FLAG BLIT — the cues, on the lane's ground in the flags'
         //      strip, OVER BOTH BARS (architect 2026-12-03: "the playhead
         //      always goes behind").
-        //   9. the strip-drag anchor stem (waveform, mid-gesture only), then
+        //   8. the strip-drag anchor stem (waveform, mid-gesture only), then
         //      THE SWEEP HIGHLIGHT (paint_sweep_highlight, architect
         //      2026-11-12; while a TRIM or ADD SEL sweep's pointer is down
         //      only), the canvas list's LAST record: a state layer over
-        //      everything steps 2 through 9 put in the waveform area.
-        //  10. THE SCORE VIEWER'S PAGE HOLE (below): while the page stands
+        //      everything steps 2 through 8 put in the waveform area.
+        //   9. THE SCORE VIEWER'S PAGE HOLE (below): while the page stands
         //      its box (modal_box_rect) is CLEARED, and the GPU draws
         //      the page's field and the page there (2026-10-27). The
         //      waveform passes do not paint under it at all: the list's clip
@@ -2253,7 +2124,7 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //     SWEEP HIGHLIGHT (architect 2026-11-12: "an alpha overlay"),
         //     Material's pressed state layer, which washes the swept span
         //     over every canvas pass while the sweep's pointer is down
-        //     (step 9), THE PHASE-RESET LEAD-IN BAND (architect 2026-12-03:
+        //     (step 8), THE PHASE-RESET LEAD-IN BAND (architect 2026-12-03:
         //     "i like tonal band"), the theme's text highlight, which washes
         //     the plate from the focused reset to its full onset (step 3),
         //     and THE TRIM'S SCRIM (architect 2026-12-03), Material's scrim,
@@ -2262,23 +2133,21 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //     recolors the waveform.
         //   THE COLUMN IS SHARED, NOT CONTESTED (architect 2026-10-09, the
         //     program is Cool Edit): a SELECTION's mark is its members'
-        //     stems (architect 2026-11-05), with the landed cursor on the
-        //     focus; a selected marker the cursor stands on is the
-        //     playhead's flag, white, the cursor's line its stem and no bar
-        //     in the lane (architect 2026-12-03); on any other marker the
-        //     cursor's bar stands behind the flag and rises above it. (The
-        //     SCANNER paints above
-        //     the stems (2026-08-01), so the moving line does not blink out
-        //     at every marker it crosses.)
+        //     selected flags, with the landed cursor on the focus; a
+        //     selected marker the cursor stands on keeps its selected flag
+        //     and the cursor's line is its stem, in its fill; on any marker
+        //     the cursor stands on no bar stands in the lane (architect
+        //     2026-12-03). (The SCANNER paints above the cursor's line
+        //     (2026-08-01).)
 
         // THE CANVAS PASSES ARE NOT PAINTED HERE: the frame's list carries
         // them, built once, whole, in this order (build_canvas_list) — the
         // plate, the lead-in band, the trim's scrim, the hover line, the
-        // cursor's line, the selection stems, the scanner, the zoom anchor,
+        // cursor's line, the scanner, the zoom anchor,
         // the sweep highlight.
 
         if (rects_intersect(exposed, top_strip)) {
-            // THE LANE (step 7): render_background erased every exposed
+            // THE LANE (step 6): render_background erased every exposed
             // top-strip pixel above, so the lane's ground repaints under the
             // outer Cairo damage clip, which bounds the work. The ruler's
             // pass paints BEFORE the flags: it lays the lane's ground, which
@@ -2304,7 +2173,7 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         paint_ruler_row(cr, /*content=*/false);
     }
 
-    // THE SCORE VIEWER'S PAGE HOLE (step 10 of the paint order above;
+    // THE SCORE VIEWER'S PAGE HOLE (step 9 of the paint order above;
     // canvas_sink.h's TRANSPARENCY INVARIANT): while the page stands the
     // frame's clip is its box, and every CPU pixel inside it is CLEARED to
     // alpha 0, erasing what the lanes painted there, so the GPU's field and
@@ -2370,7 +2239,6 @@ void GuiPaintHandler::build_canvas_list(GuiCanvasDrawList& frame,
         paint_trim_scrim(sink, area, t.wall_lo, t.lo, t.hi, t.wall_hi);
     paint_hover_line(sink, area);
     paint_playheads(sink, area);
-    paint_marker_stems(sink, area);
     paint_scanner(sink, area);
     paint_strip_drag_anchor(sink, area);
     paint_sweep_highlight(sink, area);

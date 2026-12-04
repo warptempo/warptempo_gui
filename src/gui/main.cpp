@@ -80,7 +80,7 @@ namespace {
 // LANES), kRowGapPx and kFlagBottomLiftPx (see the geometry helpers below);
 // nothing is surface-proportional or font-proportional.
 
-// No pointer grab tolerance is file-local here: the marker stems have no
+// No pointer grab tolerance is file-local here: the playhead's stem has no
 // pointer surface, and the trim takes no press (architect 2026-12-03).
 
 // Samples-per-pixel is a continuous function of the zoom level (a real-valued
@@ -1058,9 +1058,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // Top-strip flag rects live on their own surface, rebuilt
     // synchronously from on_tick. Constructed alongside wf_cache so they share
     // the same lifetime; passed by reference into GuiPaintHandler. (Trim has no
-    // cache — its scrim is a canvas record, paint_trim_scrim; marker stems
-    // are the live overlay paint_marker_stems, off this cache's own
-    // published stash.)
+    // cache — its scrim is a canvas record, paint_trim_scrim; the playhead's
+    // line takes its stem's tone off this cache's own published stash,
+    // paint_playheads.)
     FlagCache     flag_cache;
 
     // THE DEVICE CONFIG'S LIVE VALUES, mirrored into this project's AppState
@@ -2698,11 +2698,11 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // paid, so the plate's basis is the landing's from here on.
         app.camera_flight.landing_unpainted = false;
         // THE FLAG CACHE'S CHECK, ONCE A FRAME, AFTER THE OWED REBUILD
-        // (architect 2026-12-03, the playhead's flag): a cursor written by
-        // an event of this pass (a select's land, a tap's placement, the
-        // head's drag) reaches the frame that shows it with the flags it
-        // turns — the playhead's flag white and its bar gone, or back —
-        // rather than one frame later at the next tick (FlagCache::
+        // (architect 2026-12-03, the flags under the playhead): a cursor
+        // written by an event of this pass (a select's land, a tap's
+        // placement, the head's drag) reaches the frame that shows it with
+        // the flags it rests on — its bar gone over a flag or back, its line
+        // a selected flag's stem or its own tone — rather than one frame later at the next tick (FlagCache::
         // fp_playhead_flags). Fingerprint-guarded: a frame whose inputs
         // moved nothing costs the compare.
         paint_handler.maybe_rebuild_flag_cache();

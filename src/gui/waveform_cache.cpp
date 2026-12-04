@@ -1446,17 +1446,17 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
                                      app.last_selected_marker);
     // THE FLAG PASS'S MAP: null in source view, the displayed target map in
     // target view — what the producers below place every flag through
-    // (frame_to_paint_sample, render.h) and what the playhead's flags are
-    // read on, so "the playhead's" is asked of the flags as painted.
+    // (frame_to_paint_sample, render.h) and what the flags under the
+    // playhead are read on, so "under the playhead" is asked of the flags
+    // as painted.
     const std::vector<WarpFrameMapSegment>* tmap_arg =
         (is_target && !wf_cache.fp_warp_frame_map.empty())
             ? &wf_cache.fp_warp_frame_map : nullptr;
-    // THE PLAYHEAD'S FLAGS (FlagCache::fp_playhead_flags): the one
-    // predicate's walk over the listing as it stands — a set lookup a
-    // marker where the playhead rests on no selected one, the cost of every
-    // check, a playhead drag's every frame included. (The `h` view's items
-    // are this rebuild's own product; its arm below asks again after
-    // building them.)
+    // THE FLAGS UNDER THE PLAYHEAD (FlagCache::fp_playhead_flags): the one
+    // predicate's walk over the listing as it stands — one mapped place a
+    // marker, the cost of every check, a playhead drag's every frame
+    // included. (The `h` view's items are this rebuild's own product; its
+    // arm below asks again after building them.)
     playhead_flags(app, tmap_arg, flag_cache.playhead_scratch);
     const char      mv         = app.active_markers_view;
     // The flags carry TEXT, and grid iterations change what an
@@ -1468,11 +1468,12 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // another column reads as "off" here, and fp_active_markers_view above
     // is what keeps the two readings apart across a switch.
     // See fp_iteration_mode. (The addressed cell is no input: the selected
-    // look is the cue's stem, never a segment's — architect 2026-11-05,
+    // look is the cue's, never a segment's — architect 2026-11-05,
     // render.h's THE STATES — keyed by sel_hash above, whose focus term is
-    // harmless: the stem stash this rebuild stages follows the selection,
-    // and the rebuild's tail damages the stems and the lead-in band's box that
-    // moved with it — a focus that moved neither damages nothing.)
+    // harmless: the stem record this rebuild stages follows the selection,
+    // and the rebuild's tail damages the flags, the line's tone and the
+    // lead-in band's box that moved with it — a focus that moved none of them
+    // damages nothing.)
     const bool      iter_on    = iteration_column_lit(app, mv);
 
     // THE HISTORY MODE'S NINE INPUTS (contract at the FlagCache fields). The
@@ -1517,14 +1518,14 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // displayed span (recovered_painter_spp, warp_frame_map_view.h) — the same
     // width the trim's scrim and the hit tests use (this pass stages it
     // for them at the tail), so flags stay column-aligned with the scrim's
-    // edges and the stems below them. The surface is the canvas surface's width, the
+    // edges and the playhead's line below them. The surface is the canvas surface's width, the
     // waveform's columns its whole width (2026-11-19: edge
     // to edge).
     //
     // IT IS THE PLATE'S OWN WIDTH, NOT THE LIVE ONE (2026-08-01). The
     // numerator here is the DISPLAYED span (fp_vp_end - fp_vp_start); divided
     // by the LIVE effective width it would mix two epochs, so during an async
-    // plate publish after a width change the flags, their stems, their hit
+    // plate publish after a width change the flags, their hit
     // rects and the trim geometry would map at a samples-per-pixel the
     // blitted ink does not have — while the playhead, the region columns and
     // the ruler read plate_viewport_basis (fp_vp_end - fp_vp_start over
@@ -1548,11 +1549,11 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
 
     // THE FINGERPRINT IN TWO PARTS (architect 2026-11-16, the beats; the
     // split is the tail's, where the rebuild's damage is decided): THE
-    // MARKER-DRIVEN CONTENT — the five fields that change what cues, stems
-    // and band show on a surface that otherwise stands: both stores'
-    // generations, the drag overlay, the selection and the playhead's flags
-    // (a marker's motion, an edit, a select, the playhead coming to rest on
-    // or leaving a selected marker) — and
+    // MARKER-DRIVEN CONTENT — the five fields that change what cues, the
+    // stem record, the bar and the band show on a surface that otherwise
+    // stands: both stores' generations, the drag overlay, the selection and
+    // the flags under the playhead (a marker's motion, an edit, a select,
+    // the playhead coming to rest on or leaving a marker's place) — and
     // THE FRAME, every other field: the surface itself, the basis it is laid
     // out on (the displayed span, the plate's width, the lattice origin, the
     // target bit, the map), the surface's size and origin, the scale,
@@ -1671,13 +1672,13 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // freezes through a marker drag and re-evaluates at commit.
     //
     // THIS IS THE SOLE PRODUCER of the marker painter's stash (app.flag_hit_rects
-    // / app.marker_stems, contract at their declaration): the boxes' widths are
+    // / app.marker_stem, contract at their declaration): the boxes' widths are
     // derived from shaped labels, so the pass that draws them is the only one
     // that can report them. It writes the STAGED pair, because what it draws
     // is an offscreen surface; on_redraw promotes the pair at the frame that
     // blits that surface (the stage bit is raised at the tail below). The
     // active view supplies its own column's stash and the other column's is
-    // not retained — hit tests and the stem pass are both active-column-only.
+    // not retained — hit tests and the stem record are both active-column-only.
     //
     // THE LAYOUT THE LAST PASS LEFT IS KEPT FIRST (cue_pass_keep_previous,
     // render.h): the tail compares this pass's cues with it.
@@ -1736,7 +1737,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
             history_focus,
             app.history_mode.selection,
             &app.staged_flag_hit_rects,
-            &app.staged_marker_stems,
+            &app.staged_marker_stem,
             // THE SAME MAP ARGUMENT the live columns take — a diff flag's frame
             // is an authored SOURCE frame exactly as a marker's is, in both
             // stores, so target view translates it through the same segments and
@@ -1755,7 +1756,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
             // when the lamp was lit there instead.
             iter_on,
             &app.staged_flag_hit_rects,
-            &app.staged_marker_stems,
+            &app.staged_marker_stem,
             tmap_arg,
             drag_overlay,
             lane_hover);
@@ -1771,7 +1772,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
                      warp_red,
                      iter_on,
                      &app.staged_flag_hit_rects,
-                     &app.staged_marker_stems,
+                     &app.staged_marker_stem,
                      tmap_arg,
                      drag_overlay,
                      lane_hover);
@@ -1852,11 +1853,12 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // whole, GuiPlatform::present).
     //
     // WHAT THIS REBUILD PUTS ON THE SCREEN: the surface's CUES, blitted over
-    // the flags' strip; the STEM STASH it stages, painted live
-    // (paint_marker_stems) — the damage reaches the
-    // waveform for them, and it is declared HERE, at the one producer,
-    // because the stash is both the stems' paint source and the hit
-    // geometry, staged here and promoted by the frame this damage schedules,
+    // the flags' strip; the STEM RECORD it stages, the playhead's line's tone
+    // (paint_playheads) — the damage reaches the waveform for it — and the
+    // flags under the playhead, which the ruler's bar reads; all declared
+    // HERE, at the one producer, because the stash is both the line's tone
+    // source and the hit geometry, staged here and promoted by the frame
+    // this damage schedules,
     // so stash and pixels advance at the same frame — and NO FRAME IS
     // SERVED BETWEEN A WRITE AND THIS CHECK: the pre-paint hook runs it
     // ahead of every painted frame (main.cpp), so the frame that shows a
@@ -1875,33 +1877,33 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     //     (cue_pass_changed_rects, render.h, which owns the comparison and
     //     why it is every changed pixel of the pass: exact x, the box, the
     //     tones, every segment, the order);
-    //   * EVERY STEM THAT LEFT, ARRIVED OR CHANGED ITS TONE — the staged
-    //     entries' (exact place, tone) pairs against the last rebuild's
-    //     (FlagCache::stem_marks; a stem wears its flag's fill as painted,
-    //     GuiPaintHandler::stem_tone_word), the stem's own rect at each
-    //     place whose pair is in one list and not the other
-    //     (marker_stem_damage_rect), which also
-    //     repaints the line a stem hides or uncovers there (the coincident
-    //     lines: the playhead's);
+    //   * THE PLAYHEAD'S LINE, WHERE ITS STEM'S TONE CHANGED — the staged
+    //     record's tone word against the last rebuild's (FlagCache::
+    //     stem_mark; the line under a selected flag wears its fill as
+    //     painted, GuiPaintHandler::stem_tone_word), a record arriving or
+    //     leaving among the changes: the line's cells at the playhead's own
+    //     place (playhead_line_damage_rect). The place needs no compare: a
+    //     cursor move damages the line's old and new places itself
+    //     (playhead_invalidate_rect, main.cpp);
     //   * THE LEAD-IN BAND'S BOX, where its geometry now differs from the one
     //     the last rebuild compared (FlagCache::band_declared): the box it
     //     had and the box it has, one rect where they meet
     //     (phase_reset_band_damage);
-    //   * THE PLAYHEAD'S BAR IN THE LANE, where the playhead's flags changed
-    //     (FlagCache::fp_playhead_flags): its box at the playhead's column
+    //   * THE PLAYHEAD'S BAR IN THE LANE, where the flags under the playhead
+    //     changed (FlagCache::fp_playhead_flags): its box at the playhead's column
     //     (lane_handle_box), the bar rising or going with them.
     // OLD IS WHAT THE LAST REBUILD LEFT, not what the screen shows, and that
-    // is enough: cues and stems reach the screen only as a rebuild leaves
-    // them (the surface blitted, the stash promoted by the frame that blits
+    // is enough: cues and the stem record reach the screen only as a rebuild
+    // leaves them (the surface blitted, the stash promoted by the frame that blits
     // it), every rebuild's damage stands until a frame paints it, and a
     // frame paints the newest state under all of it — so the differences of
     // consecutive rebuilds, united, cover the screen's state through to the
     // newest. (The band is the one thing a frame can draw ahead of a
     // rebuild; FlagCache's `band_drawn_undeclared` is its answer.)
     // NOTHING ELSE READS THOSE FIELDS AT PAINT TIME but the ruler's pass,
-    // which reads the playhead's flags for its bar (re-derived by grep
-    // 2026-12-03 over the painters' reads of the two stores, the selection,
-    // the drag and the playhead's flags): the keys' faces are the KEYS section's
+    // which reads the flags under the playhead for its bar (re-derived by
+    // grep 2026-12-03 over the painters' reads of the two stores, the
+    // selection, the drag and the flags under the playhead): the keys' faces are the KEYS section's
     // (ui_snapshot.cpp), the chrome's, and owe the canvas nothing.
     //
     // THE WHOLE AREA STAYS — the top strip plus the waveform, on
@@ -1917,7 +1919,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     //   * a change of more than kFlagRebuildNarrowRects rects (the count's
     //     reason at the constant).
     // A REBUILD THAT CHANGED NOTHING VISIBLE DECLARES NOTHING (a focus that
-    // moved no stem and no band; a drag armed at its marker's own place):
+    // moved no flag, no stem tone and no band; a drag armed at its marker's own place):
     // no frame is owed, and the pair it staged is the standing one in every
     // field a reader takes (cue_paints_alike's note, render.cpp), promoted
     // by whatever frame comes next.
@@ -1929,12 +1931,10 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     const GuiRect wave = waveform_area(app);
     const GuiPhaseResetBandBox band =
         phase_reset_band_box(phase_reset_overlay_band(wave), wave);
-    std::vector<std::pair<double, uint32_t>>& stems = flag_cache.stem_scratch;
-    stems.clear();
-    for (const MarkerStem& stem : app.staged_marker_stems)
-        stems.emplace_back(stem.x, stem_tone_word(stem));
-    std::sort(stems.begin(), stems.end());
-    stems.erase(std::unique(stems.begin(), stems.end()), stems.end());
+    const std::optional<uint32_t> stem =
+        app.staged_marker_stem
+            ? std::optional<uint32_t>(stem_tone_word(*app.staged_marker_stem))
+            : std::nullopt;
 
     std::vector<GuiRect>& rects = flag_cache.damage_scratch;
     rects.clear();
@@ -1942,33 +1942,19 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
                   !flag_cache.band_drawn_undeclared && !history_active;
     if (narrow) {
         cue_pass_changed_rects(flag_lanes, wave_w, rects);
-        // The two sorted lists of distinct (place, tone) pairs, walked
-        // together: a pair in one and not the other is a stem that left,
-        // arrived or changed its tone, and its place is declared.
-        const std::vector<std::pair<double, uint32_t>>& was =
-            flag_cache.stem_marks;
-        const auto declare_stem = [&](double x) {
-            const GuiRect r = marker_stem_damage_rect(wave, x);
+        // THE PLAYHEAD'S LINE, where its stem's tone arrived, left or
+        // changed: the line's cells at the cursor's place.
+        if (stem != flag_cache.stem_mark) {
+            const GuiRect r = playhead_line_damage_rect();
             if (r.w > 0 && r.h > 0) rects.push_back(r);
-        };
-        std::size_t a = 0;
-        std::size_t b = 0;
-        while (a < was.size() || b < stems.size()) {
-            if (b == stems.size() || (a < was.size() && was[a] < stems[b]))
-                declare_stem(was[a++].first);
-            else if (a == was.size() || stems[b] < was[a])
-                declare_stem(stems[b++].first);
-            else {
-                ++a;
-                ++b;
-            }
         }
         if (!(band == flag_cache.band_declared))
             phase_reset_band_damage(flag_cache.band_declared, band, rects);
-        // THE PLAYHEAD'S BAR IN THE LANE, where the playhead's flags changed:
-        // it rises or goes with them (paint_ruler_row reads the field this
+        // THE PLAYHEAD'S BAR IN THE LANE, where the flags under the playhead
+        // changed: it rises or goes with them (paint_ruler_row reads the field this
         // tail swaps in), so its box at the playhead's column is declared —
-        // the flag's own change and its stem's are the two walks above.
+        // the flags' own change and the line's tone are the declarations
+        // above.
         if (flag_cache.playhead_scratch != flag_cache.fp_playhead_flags) {
             const PlateViewportBasis basis = plate_viewport_basis();
             const GuiRect r = lane_handle_box(playhead_pixel_x(
@@ -1985,9 +1971,9 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
         damage_window_top_rows(app, gui, wave.y + wave.h);
     }
     // THE RECORD, for the next rebuild (FlagCache's THE REBUILD'S DAMAGE
-    // RECORD): this pass's stems, the band as compared here, and — all of
-    // it now declared — no band drawn ahead.
-    flag_cache.stem_marks.swap(stems);
+    // RECORD): this pass's stem mark, the band as compared here, and — all
+    // of it now declared — no band drawn ahead.
+    flag_cache.stem_mark = stem;
     flag_cache.fp_playhead_flags.swap(flag_cache.playhead_scratch);
     flag_cache.band_declared         = band;
     flag_cache.band_drawn_undeclared = false;

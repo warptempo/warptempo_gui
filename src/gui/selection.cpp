@@ -94,16 +94,17 @@ void Selection::damage_overlay_on_subject_change(
 
 // PUBLISH A SELECTION CHANGE (architect 2026-11-05, his blink: "saw the
 // blink twice in about a dozen or two selects"). A SELECTION CHANGE MOVES THE
-// STEMS AND THE FLAGS' LOOK: the stem is the selection's and the selected
-// flag wears the selected look (2026-11-05, 2026-12-03; render.h's THE
-// STATES; MarkerStem published per selected flag, enabled or disabled, by
-// the flag cache's rebuild), so a select takes the stem and the look off
-// the old members and stands them on the new. A SELECTION CHANGE'S WHOLE
+// FLAGS' LOOK AND THE LINE'S STEM: the selected flag wears the selected look
+// and the playhead's line is the stem of the selected flag it rests on
+// (2026-11-05, 2026-12-03; render.h's THE STATES; MarkerStem published by
+// the flag cache's rebuild), so a select takes the look off the old members
+// and stands it on the new, and turns the line's tone where the playhead
+// rests. A SELECTION CHANGE'S WHOLE
 // DAMAGE IS THE FLAG CACHE REBUILD'S (architect 2026-11-16, the beats;
 // maybe_rebuild_flag_cache, waveform_cache.cpp: the selection and the focus
 // are its fingerprint's fp_selection_hash, and its tail damages each flag
-// whose look changed, at its own box, each stem that left, arrived or
-// changed its tone, at the stem's own place, and the lead-in band's box
+// whose look changed, at its own box, the playhead's line where its stem's
+// tone arrived, left or changed, and the lead-in band's box
 // where it stood and where it stands) — THE MUTATORS DECLARE NO
 // RECT OF THEIR OWN, and a change that moves no flag, no stem and no band
 // declares nothing. Nothing else painted reads the selection: the band is
@@ -134,14 +135,16 @@ void Selection::damage_overlay_on_subject_change(
 // rebuild left to the tick would let a select that lands the playhead in the
 // same event (land_playhead_on_marker, the flag tap's road) damage a frame
 // that could paint BEFORE the tick: the playhead's line on the newly
-// selected marker with the old stems still standing, the new stem a frame
-// late — the blink. So this runs the rebuild IN THE SAME EVENT
-// (Viewport::refresh_flag_cache, fingerprint-guarded, no plate render), the
-// ONE-STATE RULE at paint_marker_stems (paint_handler.cpp): the stash holds
-// the new selection's stems before the event returns, whatever it paints
-// next, and the stem and the landing paint together. Publishing before the
-// caller's land is correct: the stem's column is the marker's, never the
-// playhead's. A later write in the same event that moves a fingerprint
+// selected marker with the old selection's flags still standing, the new
+// look and the line's tone a frame late — the blink. So this runs the
+// rebuild IN THE SAME EVENT (Viewport::refresh_flag_cache,
+// fingerprint-guarded, no plate render), the ONE-STATE RULE at
+// paint_playheads (paint_handler.cpp): the stash holds the new selection's
+// flags before the event returns, whatever it paints next. Publishing
+// before the caller's land is correct: the land moves the flags under the
+// playhead, a fingerprint field, and the pre-paint hook's check runs ahead
+// of the frame that shows it (main.cpp), so the flags, the line's tone and
+// the landing paint together. A later write in the same event that moves a fingerprint
 // field (a camera move's synchronous plate rebuild, whose tail rebuilds the
 // flags) rebuilds again before the frame; the fingerprint makes a repeat
 // with nothing moved free. THE COST, ACCEPTED (planner's call 2026-11-05):
@@ -206,8 +209,8 @@ void Selection::set_single_selection(int idx) {
     seat_focus((idx >= 0) ? idx : -1);
     // NO RECT OF ITS OWN (the publish's head): a selection change moves no
     // key on the canvas (the keys are the KEYS section's, published at the
-    // tick), and nothing in the top strip moves but the stems' heads, which
-    // ride the publish's same-event flag rebuild with the stems.
+    // tick), and nothing in the top strip moves but the flags' look, which
+    // rides the publish's same-event flag rebuild with the line's stem.
     publish_selection_change();
 }
 
@@ -226,8 +229,8 @@ void Selection::clear_selection() {
     app.selected_markers.clear();
     seat_focus(-1);
     // Clearing the focus erases any overlay it annotated (subject frame ->
-    // none), and the stems with the membership: both the publish's flag
-    // rebuild's to damage.
+    // none), and the selected look with the membership: both the publish's
+    // flag rebuild's to damage.
     publish_selection_change();
 }
 
@@ -249,7 +252,7 @@ void Selection::collapse_to_focused() {
     // 2026-07-23) and move the whole selection's images rigidly.
     // last_selected_marker
     // is untouched — it stays the focus. Callers that full-invalidate afterward
-    // make the stems' damage here redundant (a benign damage-union,
+    // make the selected look's damage here redundant (a benign damage-union,
     // accepted).
     // No focus -> nothing to collapse TO. Both surviving classes depend on the
     // focus being a live member of the very selection they are collapsing, and it
@@ -267,8 +270,8 @@ void Selection::collapse_to_focused() {
     // The phase-reset overlay's own P+target repaint — the 2+ -> 1 case here
     // brings the band back — rides the publish's flag rebuild, which
     // compares the band. (A 2+ position nudge can collapse then REFUSE at
-    // its wall and full-invalidate nothing, so the stems the
-    // collapse takes off the other members are that rebuild's
+    // its wall and full-invalidate nothing, so the selected look the
+    // collapse takes off the other members is that rebuild's
     // to repaint too, in this event.)
     publish_selection_change();
 }

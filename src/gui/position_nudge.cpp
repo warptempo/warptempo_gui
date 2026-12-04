@@ -231,9 +231,10 @@ void finish_position_nudge(
     // viewport's lanes through the waveform's bottom across the whole window
     // width (the rows above them owed a check, viewport.h), so ONE call covers
     // both halves of a moved marker — the flag box (a top-strip pixel, blitted
-    // from the flag cache) and its stem (a waveform pixel, painted live from the
-    // same pass's stash). (The flag cache's rebuild, run at this tail's end,
-    // damages the moved cue and its stem's two places itself,
+    // from the flag cache) and its stem, the playhead's line riding it (a
+    // waveform pixel, painted live in the tone of the same pass's stem
+    // record). (The flag cache's rebuild, run at this tail's end, damages
+    // the moved cue and the line where its tone changed itself,
     // maybe_rebuild_flag_cache's tail; the full call stays — a nudge is a
     // discrete write, and the narrow damage serves the gestures' own motions
     // alone.) Verified 2026-08-01 (both nudge twins
@@ -278,11 +279,11 @@ void finish_position_nudge(
     if (camera == NudgeCamera::HoldColumn)
         viewport.hold_subject_column_after_nudge(prior_subject_x);
     // THE FLAG CACHE REBUILT IN THE SAME EVENT (architect 2026-11-04,
-    // paint_marker_stems' ONE-STATE RULE): (e) moved the cursor onto the
-    // nudged marker's new frame, so the flag and the selected marker's stem
-    // are laid out from the committed store before any frame paints — else
-    // a frame served before the tick's rebuild shows the line and the stem
-    // a step apart for a frame at every press.
+    // paint_playheads' ONE-STATE RULE): (e) moved the cursor onto the
+    // nudged marker's new frame, so the flag and the stem record the line
+    // wears are laid out from the committed store before any frame paints —
+    // else a frame served before the tick's rebuild shows the line and the
+    // flag a step apart for a frame at every press.
     // Fingerprint-guarded (the store's generation moved), no plate render.
     viewport.refresh_flag_cache();
     // (g) A POSITION NUDGE ENDS AN A/B AUDITION, needing no call of its own:

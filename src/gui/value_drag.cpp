@@ -227,7 +227,8 @@ void ValueDragOps::apply_motion(double mouse_y) {
     // and new extent over the marker lane's rows (maybe_rebuild_flag_cache,
     // waveform_cache.cpp; the store's generation is one of the five content
     // fields it compares per cue). NOTHING ELSE ON SCREEN READS THE VALUE AT
-    // PAINT TIME: no stem moves (the stem is the selection's), no lead-in band (it
+    // PAINT TIME: no stem moves (the stem is the playhead's line, whose
+    // place a value never moves), no lead-in band (it
     // reads the reset's frame and the seed lattice, never a bracket); the
     // KEYS that read the value — the arrows at a bracket's wall, INHERIT at
     // a pass's freeze, a top-row key that asks the store — are the KEYS
@@ -327,9 +328,9 @@ void ValueDragOps::commit() {
     // THE VIEWPORT'S LANES AND THE WAVEFORM, WHOLE, ONCE, AT THE GESTURE'S
     // END: one wide frame a gesture, at the lift, with the freeze cleared
     // above — where the motion's steps each damaged their changed cues alone
-    // (apply's tail). NOT FOR ANY STEM: the stem is the selection's, one
-    // tone its flag's fill (resolve_flag_face, render.cpp), so a tempo write
-    // moves none and recolors none. A value that puts a marker in or out of
+    // (apply's tail). NOT FOR THE STEM: the stem is the playhead's line in
+    // its flag's fill (paint_playheads), so a tempo write moves none and
+    // recolors none. A value that puts a marker in or out of
     // the RED set (one that normalizes to the 1.00 fallback) changes its
     // label's STRIKE, a cue of the flag cache's surface, and the step that
     // wrote it damaged that cue. In target view the tail's kick below

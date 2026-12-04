@@ -19,8 +19,8 @@
 // trim, after the plate and the band and under every line), the waveform's
 // hover line (render_hover_line, architect 2026-11-21: the first vertical
 // line, after the two tints and under every line after it — ITS ORDER at
-// render.h's render_hover_line), the cursor's line, the selection stems over it,
-// the scanner, the zoom
+// render.h's render_hover_line), the cursor's line (a selected flag's stem
+// where it rests on one), the scanner, the zoom
 // anchor's stem and LAST THE SWEEP HIGHLIGHT (paint_sweep_highlight,
 // architect 2026-11-12: "highlight should also [go] over stem from
 // marker/playhead (ie everything in waveform area)" — over every record
@@ -98,7 +98,7 @@
 // field ground and the page, GuiCanvasPage below) and which on_redraw's
 // page hole CLEARS at every rect that meets it, after every pass that
 // paints under the box (the lanes paint their exposure under it and the
-// clear empties them, on_redraw's paint-order block step 10). The invariant
+// clear empties them, on_redraw's paint-order block step 9). The invariant
 // is the same inside it: alpha 0 (a question over the viewer is the
 // chrome's own dialog, the page standing under it). The two
 // tenants never stand together, so the scissor and the rect every upload

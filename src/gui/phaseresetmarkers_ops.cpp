@@ -494,15 +494,15 @@ GuiOpRefusal GuiPhaseResetMarkersOps::nudge_selected_phase_resets(
     if (merge) {
         undo.refresh_coalesced_touched_live(std::move(touched_live));
     } else {
-        // The phase-reset POSITION NUDGE. A restore owes no stem bit: stems are
-        // published by the flag cache's rebuild, keyed on the store and the
-        // selection.
+        // The phase-reset POSITION NUDGE. A restore owes no stem bit: the stem
+        // record is published by the flag cache's rebuild, keyed on the store,
+        // the selection and the flags under the playhead.
         undo.push_undo_phase_reset(std::move(pre_state),
                                    std::move(touched_snapshot),
                                    std::move(touched_live));
     }
     // Shared commit tail: record/dirty/invalidate (its full-waveform damage moves
-    // the nudged reset's selection stem), playhead follow (committed_f is
+    // the nudged reset's flag and the playhead's line on it), playhead follow (committed_f is
     // reorder-independent; T+P maps, S+P is the identity), the point command's region
     // collapse, and the view-independent target trigger. Ordering rationale at the
     // declaration.

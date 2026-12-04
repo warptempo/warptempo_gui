@@ -518,7 +518,7 @@ namespace {
 // nothing. A REMOVAL reaches the same empty answer for its own reason — it
 // leaves no touched row to select at all — and both take this one clear, which
 // runs through the Selection mutator so the region, the shift anchor and the
-// stems' and the lead-in band's damage are all handled by their owner.
+// selected look's and the lead-in band's damage are all handled by their owner.
 //
 // The VISUAL tail — the playhead land (on the FOCUS in both arms, which is the
 // touched marker for a singleton and the earliest touched member for a group;
@@ -872,8 +872,8 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // restore re-selects the touched set (done above) and LANDS the playhead
     // on its FOCUS — the touched marker for a singleton, the EARLIEST touched
     // member for a group (the focus rule at apply_post_restore_rules_impl) —
-    // the members' own stems and the always-visible cursor on the
-    // focus being the whole cue. THE CAMERA ANSWERS TO THE RESTORED MARKERS,
+    // the members' own selected flags and the always-visible cursor on the
+    // focus, its line the focus's stem, being the whole cue. THE CAMERA ANSWERS TO THE RESTORED MARKERS,
     // THROUGH THE LANDING OWNER'S RESTORE (Viewport::land_subject,
     // LandingKind::Restore, whose answers and ruled-out cameras are at its
     // definition), EXCEPT THAT A SINGLETON UNDER THE HOLD POSTURE HOLDS THE
@@ -1009,9 +1009,8 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
                 }
                 // The restored singleton needs no flag work here: the
                 // top-strip / full-waveform invalidates below repaint the
-                // lane, its look with it. Its stem, which
-                // stands on every selected marker, enabled or disabled, needs
-                // none either:
+                // lane, its look with it. Its stem, the playhead's line where
+                // it rests on the marker, needs none either:
                 // the restore's sync kick below rebuilds the flag cache
                 // before any frame (the post-restore rules'
                 // replace_selection already rebuilt it once,
@@ -1021,7 +1020,7 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
                 // the publish's rebuild is then the only real one, and a
                 // restore that also moves a keyed viewport or the target map
                 // rebuilds twice), its rebuild damages
-                // the stems it moved, and the invalidates below
+                // the flags and the stem it moved, and the invalidates below
                 // cover the strip and the waveform whole.
             }
         } else if (sel_size >= 2) {

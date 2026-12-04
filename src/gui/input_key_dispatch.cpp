@@ -934,7 +934,7 @@ void GuiInputHandler::close_history_mode() {
     // this point (the
     // whole-struct reset ran above), so the rebuild takes the flag cache's LIVE
     // arm and publishes the session's own markers, their hit rects and their
-    // stems — exactly what the leaving view owes the editor.
+    // stem record — exactly what the leaving view owes the editor.
     //
     // IT IS THE EXIT'S ONLY REBUILD: the exit writes no viewport at all, so
     // there is nothing above it to order it against.
@@ -948,8 +948,8 @@ void GuiInputHandler::close_history_mode() {
     republish_history_lane_now();
 
     // A DISCRETE COMMAND, so FULL-WINDOW DAMAGE (the CADENCE rule's discrete
-    // class): the lane swaps its whole content and the stems in the waveform
-    // swap with it.
+    // class): the lane swaps its whole content and the playhead's line's
+    // stem swaps with it.
     // Narrow damage would have to know both, and neither is worth a
     // rect. It covers the republication's own damage too, which is why the
     // rebuild above emits its own and nothing here has to widen for it.
@@ -961,13 +961,13 @@ void GuiInputHandler::close_history_mode() {
 // 2026-08-05: a different walk or a different reading is a different list, so a
 // switch replaces the lane's content exactly as a step does — one edge whether
 // it arrived from bare `g`, the walk lamp's tap or bare `u`, all of them
-// going through set_history_delta): the pointer stash (flag_hit_rects), the stem
-// painter's stash (marker_stems — paint-only by the stems-inert ruling,
-// 2026-08-12, but its `marker_index` still changes domain across the edge and
-// the playhead's stem-suppression decider reads it) and the diff-flag LIST
-// their indices name.
+// going through set_history_delta): the pointer stash (flag_hit_rects), the
+// stem record (marker_stem — paint-only by the stem-inert ruling,
+// 2026-08-12, but its key still changes listing across the edge and the
+// playhead's line takes its tone from it) and the diff-flag LIST their
+// indices name.
 //
-// The stashes (app.flag_hit_rects, app.marker_stems) are STAGED by the flag
+// The stashes (app.flag_hit_rects, app.marker_stem) are STAGED by the flag
 // cache's rebuild and promoted at the frame that blits its surface (architect
 // 2026-09-24, the contract at the field), so they describe exactly the flags
 // on screen and legitimately run one frame behind the rebuild. What the
@@ -989,7 +989,7 @@ void GuiInputHandler::close_history_mode() {
 // tick, pump's order, the same batching the mode's session counter already argues from), so a
 // `,` and a Tab delivered together would cycle the old commit's list: the
 // playhead lands on a flag that is no longer shown, and the ordinal it stored
-// then stems whatever flag the NEW commit has at that ordinal once the
+// then selects whatever flag the NEW commit has at that ordinal once the
 // rebuild lands — focus and playhead describing different flags, which is
 // exactly what `focus` indexes the painted list to prevent.
 //
@@ -997,7 +997,7 @@ void GuiInputHandler::close_history_mode() {
 // clickable OR NAVIGABLE that is not drawn, and for as long as the lane stands
 // empty the answer to every lane hit and every cycle step is "nothing", which is
 // the correct cold answer rather than a wrong warm one. The cost is a frame's
-// stems, absent instead of stale — and the edge's own full-window damage is
+// flags, absent instead of stale — and the edge's own full-window damage is
 // already repainting. (That span is a handful of LINES at every one of the
 // four edges; the next paragraph is the whole of it.)
 //
@@ -1059,9 +1059,9 @@ void GuiInputHandler::close_history_mode() {
 // on moves.
 void GuiInputHandler::drop_lane_stash_across_history_edge() {
     app.flag_hit_rects.clear();
-    app.marker_stems.clear();
+    app.marker_stem.reset();
     app.staged_flag_hit_rects.clear();
-    app.staged_marker_stems.clear();
+    app.staged_marker_stem.reset();
     app.flag_stash_staged = false;
     app.history_mode.flags.clear();
 }
@@ -1485,7 +1485,7 @@ void GuiInputHandler::on_history_prefetch_ready() {
 //   * the lane's published content is dropped — the two pointer stashes and the
 //     diff-flag list they index describe the reading that is LEAVING — AND
 //     REPUBLISHED IN THIS SAME PRESS (2026-08-07, republish_history_lane_now):
-//     the arriving reading's list, rects and stems are standing before the press
+//     the arriving reading's list, rects and stem record are standing before the press
 //     returns, so the swap is atomic and shows no blank frame;
 //   * THE VIEWPORT IS NOT TOUCHED — the step's own rule (architect
 //     2026-08-08), and
@@ -1740,11 +1740,13 @@ void GuiInputHandler::cycle_history_diff_flag_focus(bool forward,
     // writes. THE STOP IS AN ITEM, ONE CUE (2026-11-11).
     clear_history_mode_focus(app.history_mode);
     app.history_mode.focus = there;
-    // THE STEMS IN THIS EVENT (2026-11-05, paint_marker_stems' ONE-STATE
-    // RULE): the mode's focus and selection are the diff lane's selected
-    // look, its stems among it, so the flag cache is rebuilt here, before the
-    // land below can paint the playhead beside the old stems
-    // (Viewport::refresh_flag_cache, fingerprint-guarded).
+    // THE SELECTED LOOK IN THIS EVENT (2026-11-05, paint_playheads'
+    // ONE-STATE RULE): the mode's focus and selection are the diff lane's
+    // selected look, so the flag cache is rebuilt here, before the land
+    // below can paint the playhead beside the old look; the land's own move
+    // of the flags under the playhead, and with it the line's stem, is the
+    // pre-paint hook's check (main.cpp) (Viewport::refresh_flag_cache,
+    // fingerprint-guarded).
     viewport.refresh_flag_cache();
     // Every branch that reaches here lands, through the movement owner.
     land_playhead_on_domain_frame(
@@ -2127,8 +2129,9 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
         // emits on a focus move.
         if (clear_history_mode_focus(app.history_mode)) {
             viewport.invalidate_all();
-            // The stems leave with the focus in this event (paint_marker_stems'
-            // ONE-STATE RULE, 2026-11-05), before the playhead moves.
+            // The selected look and the stem record leave with the focus in
+            // this event (paint_playheads' ONE-STATE RULE, 2026-11-05),
+            // before the playhead moves.
             viewport.refresh_flag_cache();
         }
         // The ACTIVE domain's own ends: live_total_frames is what the displayed
@@ -7531,11 +7534,11 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
         // bpm_sweep_plan), while the focus that built this span sits
         // wherever the multi-select click left it. THE MEMBERSHIP STAYS THE
         // SPAN'S, through the whole-set replace (2026-11-05): one write, so
-        // the select publishes every member's stem in the same event (the
-        // ONE-STATE RULE, paint_marker_stems) and no frame shows the owner's
-        // stem alone. NOTHING re-derives a region here: the group's cue is
-        // its members' stems plus the visible cursor on `owner`. No second
-        // land.
+        // the select publishes every member's selected look in the same
+        // event (the ONE-STATE RULE, paint_playheads) and no frame shows the
+        // owner's alone. NOTHING re-derives a region here: the group's cue is
+        // its members' selected flags plus the visible cursor on `owner`,
+        // its line the owner's stem. No second land.
         selection.replace_selection(span_selection, owner);
         land_playhead_on_marker(app, audio, viewport, owner);
         return true;

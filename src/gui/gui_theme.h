@@ -147,12 +147,6 @@ struct GuiThemeTones {
     uint32_t flag_disabled_pressed;
     uint32_t flag_disabled_dragged;
     uint32_t flag_disabled_text;
-    uint32_t flag_playhead_fill;
-    uint32_t flag_playhead_hover;
-    uint32_t flag_playhead_pressed;
-    uint32_t flag_playhead_dragged;
-    uint32_t flag_playhead_text;
-    uint32_t flag_playhead_text_inert;
     uint32_t lead_in_band;
     uint32_t playhead_handle;
     uint32_t playhead_line;
@@ -272,8 +266,8 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // 0.08; disabled, the container #1D1B20 at 0.1 and the icon #1D1B20
         // at 0.38, onSurface both). Each hovered tone is the flag's content
         // color at the hover opacity over its fill, Material's hovered state
-        // layer; a flag's stem wears its fill (render.cpp's
-        // resolve_flag_face). THE PRESSED AND THE DRAGGED FILLS (architect
+        // layer; the playhead's line under a selected flag wears that flag's
+        // fill as painted (render.cpp's resolve_flag_face, paint_playheads). THE PRESSED AND THE DRAGGED FILLS (architect
         // 2026-12-03: "hover, pressed, dragged are Material's state layers
         // (8, 10, 16 % of the content's color over the container)"; the
         // spec's States, state layers, read: "Hover +8% opacity", "Press +10%
@@ -325,24 +319,6 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
             layer_over(s[R::OnSurface], dragged, disabled_fill),
         .flag_disabled_text =
             layer_over(s[R::OnSurface], disabled_content, disabled_fill),
-        // THE PLAYHEAD'S FLAG — a selected marker the playhead rests on,
-        // enabled or disabled (architect 2026-12-03: "that marker's flag
-        // turns the playhead's white"; app_state.h's playhead_rests_on_flag):
-        // the playhead's own role, colorOnSurface, its text colorSurface —
-        // on-surface is surface's content role, so the pair read the other
-        // way keeps the pair's own contrast — and its hovered, pressed and
-        // dragged fills and its inert text by the table's one rule, the
-        // text's color at each opacity over the fill.
-        .flag_playhead_fill = s[R::OnSurface],
-        .flag_playhead_hover =
-            layer_over(s[R::Surface], hover, s[R::OnSurface]),
-        .flag_playhead_pressed =
-            layer_over(s[R::Surface], pressed, s[R::OnSurface]),
-        .flag_playhead_dragged =
-            layer_over(s[R::Surface], dragged, s[R::OnSurface]),
-        .flag_playhead_text = s[R::Surface],
-        .flag_playhead_text_inert =
-            layer_over(s[R::Surface], disabled_content, s[R::OnSurface]),
         // THE PHASE-RESET LEAD-IN BAND (paint_phase_reset_lead_in_band;
         // architect 2026-12-03: "i like tonal band"): the theme's text
         // highlight, android:textColorHighlight, at its own alpha over
@@ -353,8 +329,9 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         .lead_in_band = s[R::TextHighlight],
         // THE PLAYHEAD'S BAR IN THE LANE: colorOnSurface, the line's role.
         .playhead_handle = s[R::OnSurface],
-        // THE PLAYHEAD'S STEM ON THE WAVEFORM: colorOnSurface, the mock's
-        // default.
+        // THE PLAYHEAD'S LINE ON THE WAVEFORM: colorOnSurface, the mock's
+        // default — under a selected flag it rests on, that flag's fill as
+        // painted instead (paint_playheads).
         .playhead_line = s[R::OnSurface],
         // THE WAVEFORM'S HOVER LINE AND ITS BAR IN THE LANE:
         // colorOutline — one step under the playhead on the emphasis ladder

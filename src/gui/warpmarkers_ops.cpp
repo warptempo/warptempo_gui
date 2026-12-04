@@ -823,7 +823,7 @@ void GuiWarpMarkersOps::flatten_tempo_deviations(TempoFlattenKind kind) {
     undo.push_undo_warp(std::move(pre_state));
     undo.recompute_dirty();
     // THE MARKER LANE ALONE. tempo_cents does not move, so the waveform, the
-    // stems and the plate are all untouched; what changed is the text inside
+    // playhead's line and the plate are all untouched; what changed is the text inside
     // the flag box, which lives in the top strip. The flag cache re-renders
     // on its own because the store's generation moved (fp_warp_generation,
     // waveform_cache.cpp), the one term the painted payload needs.
@@ -868,11 +868,11 @@ void GuiWarpMarkersOps::flatten_tempo_deviations(TempoFlattenKind kind) {
 // scrim paints from its source-frame bounds every frame. (The group arm's own
 // extent re-derive died with the SPAN FORM on 2026-07-30.)
 //
-// NO SELECTION-DRIVEN STEM WORK EITHER: the stem is the selection's alone
-// (every selected marker, enabled or disabled, stands one; render.h's cue
-// block, resolve_flag_face in render.cpp), so a tempo write changes no
-// selection and moves no stem's entry, and the kick below repaints the moved
-// images with their stems.
+// NO SELECTION-DRIVEN STEM WORK EITHER: the stem is the playhead's line on
+// the selected flag it rests on (render.h's cue block, paint_playheads), so
+// a tempo write changes no selection and moves no stem record, and the kick
+// below repaints the moved images, the flags under the playhead re-read by
+// its flag rebuild.
 void warp_tempo_write_tail(AppState& app, const GuiAudio& audio,
                            Viewport& viewport,
                            GuiTargetRender& target_render) {
@@ -1150,9 +1150,10 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents(int64_t delta_cents) {
     // re-warp sites, and the VALUE DRAG's commit writes this same field with a
     // pointer and calls this same body, which is what keeps the two hands from
     // drifting.
-    // In SOURCE view nothing moves at all, so the marker's selection stem needs
-    // no repaint there; in target view the tail's synchronous re-warp repaints
-    // the waveform area and carries the stem to its new column with the image.
+    // In SOURCE view nothing moves at all, so the marker's flag needs no
+    // repaint there; in target view the tail's synchronous re-warp repaints
+    // the waveform area and carries the flag to its new column with the
+    // image, the playhead's line with it where it is that flag's stem.
     warp_tempo_write_tail(app, audio, viewport, target_render);
     return std::nullopt;
 }
@@ -1542,9 +1543,10 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
     // indices. A merged tap skips the push: THE BURST'S OPENER owns the
     // pre-burst snapshot and its hints (the tap window's rule, stated once at
     // Undo::coalesce_gesture). NO SELECTION-DRIVEN STEM WORK IS
-    // OWED HERE: the step leaves the selection as it was (the selection's
-    // stems stand on the same members, render.h's THE STATES), so the
-    // group's cue is its members' stems plus the landed cursor.
+    // OWED HERE: the step leaves the selection as it was (the selected look
+    // stands on the same members, render.h's THE STATES), so the group's cue
+    // is its members' selected flags plus the landed cursor, its line the
+    // focus's stem.
     // (The skip is the whole per-press action.)
     if (!merge) undo.push_undo_warp(std::move(pre_state), touched, touched);
     // Settle the burst, POST-mutation: the stamp, or — on a merged press that
@@ -1575,7 +1577,7 @@ GuiOpRefusal GuiWarpMarkersOps::adjust_tempo_cents_group(
     // repricing that can move even its own image. Source view needs nothing
     // (identity domain — the frame never moved).
     // THE TAIL IS THE SINGLETON'S, THROUGH THE ONE BODY (warp_tempo_write_tail
-    // above, which carries the re-land argument and the stems' silence). Only
+    // above, which carries the re-land argument and the stem's silence). Only
     // the REACH differs from the singleton, never the rule.
     warp_tempo_write_tail(app, audio, viewport, target_render);
     return std::nullopt;
@@ -1879,14 +1881,15 @@ GuiOpRefusal GuiWarpMarkersOps::nudge_selected_markers(
         undo.refresh_coalesced_touched_live(std::move(touched_live));
     } else {
         // The warp POSITION NUDGE (the receiving marker's own image slides). A
-        // restore owes no stem bit: stems are published by the flag cache's
-        // rebuild, keyed on the store and the selection.
+        // restore owes no stem bit: the stem record is published by the flag
+        // cache's rebuild, keyed on the store, the selection and the flags
+        // under the playhead.
         undo.push_undo_warp(std::move(pre_state),
                             std::move(touched_snapshot),
                             std::move(touched_live));
     }
     // Shared commit tail: record/dirty/invalidate (its full-waveform damage moves
-    // the nudged marker's selection stem), playhead follow (committed_f is
+    // the nudged marker's flag and the playhead's line on it), playhead follow (committed_f is
     // reorder-independent, and hiding the overlay through the movement owner
     // it writes with), and the
     // view-independent target trigger (no synchronous re-warp — source-view warp

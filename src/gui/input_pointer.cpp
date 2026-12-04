@@ -617,7 +617,7 @@ static_assert(std::size(kToolbarChords) ==
 // half-open with THE POINTER'S REAL PLACE (architect 2026-11-15, the no-grid
 // arc). The bar's rows in the flags' strip are the lane's: a flag over it
 // takes its own press, the empty lane places the playhead. None where no
-// bar stands (the playhead's flag stands in its place). Its callers ask the
+// bar stands (the playhead rests on a flag, paint_ruler_row). Its callers ask the
 // flags first. TWO READERS: the plain press's ruler claim in
 // on_button_press and in handle_history_mode_press (each arming
 // arm_placement_press with the head drag).
@@ -1165,9 +1165,8 @@ static void seat_playhead_on_domain_frame(AppState& app, const GuiAudio& audio,
 // IS NEVER PARKED). Nothing stashes a selection, so a route that ENTERS
 // a column or a tab re-acquires one from the PLAYHEAD: scan the active column's
 // store and single-select the marker the playhead is already sitting exactly on.
-// The payoff is the lane model — with that marker selected, its stem (every
-// selected marker's, enabled or disabled, 2026-11-11) and the
-// cursor standing on it say the same thing, which is precisely the
+// The payoff is the lane model — with that marker selected, its selected
+// flag and the cursor standing on it, the line its stem, say the same thing, which is precisely the
 // state the entry's stored cursor
 // describes — and the price is nothing, because a selection recovered this way is
 // derived from live data instead of remembered from a store that has since moved.
@@ -2442,11 +2441,12 @@ void GuiInputHandler::run_marker_plain_select(int hit, MarkerCell cell) {
     // doctrine is at the head of position_nudge.h): a click on a member of a
     // 2+ selection single-selects and lands like a click on any other marker,
     // and the drag it may become is an ordinary singleton drag. The clicked
-    // marker takes THE SELECTED LOOK here (its stem, render.h's THE STATES;
-    // the land below puts the playhead on its frame, the focus's mark)
+    // marker takes THE SELECTED LOOK here (render.h's THE STATES; the land
+    // below puts the playhead on its frame, the focus's mark, its line the
+    // marker's stem)
     // — set_single_selection publishes the change, the flag cache rebuilt
     // IN THIS EVENT with the waveform's damage
-    // (Selection::publish_selection_change), so the new stem and the land's
+    // (Selection::publish_selection_change), so the new look and the land's
     // playhead paint in one frame and no stem work is owed here.
     selection.set_single_selection(hit);
     // THE LAND IS THE MOVEMENT OWNER HERE, as it is on the modified arms.
@@ -3014,9 +3014,8 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
         // view, so a plain upper-half press over a stem column is the ordinary
         // placement press, stem or no stem — marker work happens in the
         // marker lane, and the waveform is purely trim / playhead / pan /
-        // zoom. The stem still
-        // PAINTS on every selected marker (2026-11-05: the selection
-        // stem), a disabled one's too (2026-11-11).
+        // zoom. The stem still PAINTS where the playhead rests on a selected
+        // marker, a disabled one's too: the playhead's line (2026-12-03).
         // The plain DRAG never selects markers either
         // (SELECTION FLOWS DOWNWARD ONLY, architect 2026-07-23 — a trim span
         // does not select its contents).
@@ -3425,8 +3424,8 @@ void GuiInputHandler::arm_selection_sweep_at(double anchor_x,
 //     pixels that hold it). PULLING BACK drops only what this sweep
 //     added, never a prior member; the sweep ADDS ONLY (removal stays the
 //     marker click's toggle). DISABLED MARKERS ARE INCLUDED ("they might be
-//     the target"; a selected disabled marker stands the selection's stem
-//     as an enabled one does, 2026-11-11).
+//     the target"; a selected disabled marker wears the selected shape as
+//     an enabled one does, 2026-11-11).
 //   * THE PLACE IS THE PAINTER'S (ON SCREEN IS AS PAINTED): the marker's
 //     source frame through painted_x_of_source_frame_on_basis on the
 //     ITEM basis over the displayed map (displayed_or_live_target_map,
@@ -3459,15 +3458,15 @@ void GuiInputHandler::arm_selection_sweep_at(double anchor_x,
 //     the tap writes it: HistoryMode::selection and its focus, then the flag
 //     cache refreshed (Viewport::refresh_flag_cache), whose fingerprint
 //     carries the view's selection hash and whose `h` rebuild declares the
-//     lane and the waveform whole (the stems' damage). NOTHING ELSE IS
+//     lane and the waveform whole (the selected look's damage). NOTHING ELSE IS
 //     WRITTEN: no store, no live selection, no undo entry, no dirty mark —
 //     the view's selection is session scratch, as its tap's is. THE SWEEP'S
-//     PICTURE is the stems appearing AND THE CANVAS HIGHLIGHT on the swept
-//     span while the pointer is down (architect 2026-11-12: "the add selection
-//     relies on the marker stems, which are dark in color, and they don't
-//     show exactly the bound that's being swept"; RegionDragState's head,
-//     sweep_highlight_columns), on this same span, so a marker is selected iff
-//     its stem's center is lit. The playhead and playback wait for the lift
+//     PICTURE is the flags turning selected AND THE CANVAS HIGHLIGHT on the
+//     swept span while the pointer is down (architect 2026-11-12: "the add
+//     selection relies on the marker stems, which are dark in color, and
+//     they don't show exactly the bound that's being swept"; RegionDragState's
+//     head, sweep_highlight_columns), on this same span, so a marker is
+//     selected iff its exact place is lit. The playhead and playback wait for the lift
 //     (commit_region_sweep), which takes the highlight away.
 void GuiInputHandler::apply_selection_sweep_to(double pen_x) {
     RegionDragState& d = app.region_drag;
@@ -3704,8 +3703,9 @@ void GuiInputHandler::run_nav_click_act(double press_x, bool history,
             // A discrete command: full-window damage for the face swap, the
             // mode's placement-press shape.
             viewport.invalidate_all();
-            // The stems leave with the focus in this event (paint_marker_stems'
-            // ONE-STATE RULE, 2026-11-05), before the playhead moves.
+            // The selected look and the stem record leave with the focus in
+            // this event (paint_playheads' ONE-STATE RULE, 2026-11-05),
+            // before the playhead moves.
             viewport.refresh_flag_cache();
         }
         place_playhead_at_click_column(press_x - static_cast<double>(area.x),
@@ -4867,11 +4867,13 @@ void GuiInputHandler::focus_history_diff_flag(int hit) {
     if (hit >= 0 && hit < static_cast<int>(app.history_mode.flags.size())) {
         app.history_mode.focus = hit;
     }
-    // THE STEMS IN THIS EVENT (2026-11-05, paint_marker_stems' ONE-STATE
-    // RULE): the mode's focus and selection are the diff lane's selected
-    // look, its stems among it, so the flag cache is rebuilt here, before the
-    // land below can paint the playhead beside the old stems
-    // (Viewport::refresh_flag_cache, fingerprint-guarded).
+    // THE SELECTED LOOK IN THIS EVENT (2026-11-05, paint_playheads'
+    // ONE-STATE RULE): the mode's focus and selection are the diff lane's
+    // selected look, so the flag cache is rebuilt here, before the land
+    // below can paint the playhead beside the old look; the land's own move
+    // of the flags under the playhead, and with it the line's stem, is the
+    // pre-paint hook's check (main.cpp) (Viewport::refresh_flag_cache,
+    // fingerprint-guarded).
     viewport.refresh_flag_cache();
     if (app.history_mode.focus >= 0) {
         // THE ITEM THE PRESS HIT is the landing, at its one frame.
@@ -4883,8 +4885,8 @@ void GuiInputHandler::focus_history_diff_flag(int hit) {
                     static_cast<std::size_t>(app.history_mode.focus)]));
     }
     // A DISCRETE COMMAND: full-window damage when the focus actually moved
-    // (the selected look moves — the stems and the flags' look, render.h's
-    // THE STATES; the columns stay put), and none when it
+    // (the selected look moves — the flags' look and the line's stem,
+    // render.h's THE STATES; the columns stay put), and none when it
     // did not — a re-click on the focused flag re-lands a playhead that is
     // already there, and the land owner is itself idempotent. A DROPPED
     // SELECTION is that
@@ -4939,11 +4941,13 @@ void GuiInputHandler::select_history_diff_flags_modified(int hit) {
         mode.focus = sel.empty() ? -1 : *sel.rbegin();
     }
     mode.selection = std::move(sel);
-    // THE STEMS IN THIS EVENT (2026-11-05, paint_marker_stems' ONE-STATE
-    // RULE): the mode's focus and selection are the diff lane's selected
-    // look, its stems among it, so the flag cache is rebuilt here, before the
-    // land below can paint the playhead beside the old stems
-    // (Viewport::refresh_flag_cache, fingerprint-guarded).
+    // THE SELECTED LOOK IN THIS EVENT (2026-11-05, paint_playheads'
+    // ONE-STATE RULE): the mode's focus and selection are the diff lane's
+    // selected look, so the flag cache is rebuilt here, before the land
+    // below can paint the playhead beside the old look; the land's own move
+    // of the flags under the playhead, and with it the line's stem, is the
+    // pre-paint hook's check (main.cpp) (Viewport::refresh_flag_cache,
+    // fingerprint-guarded).
     viewport.refresh_flag_cache();
     if (!mode.selection.empty()) {
         land_playhead_on_domain_frame(
@@ -5017,8 +5021,8 @@ void GuiInputHandler::apply_region_drag_motion(const GuiPointerPlace& at) {
     // every upload, so the wider rect costs the CPU almost nothing. The keys
     // that read the trim are the KEYS section's, published at the tick. The write's own
     // first-event acts declare theirs: a live play's stop the scanner's own
-    // rect (Viewport::invalidate_standing_scanner), the deselect its stems
-    // and lead-in band (the flag rebuild's tail).
+    // rect (Viewport::invalidate_standing_scanner), the deselect its flags,
+    // the line's stem and the lead-in band (the flag rebuild's tail).
     //
     // (The `h` view needs no carve-out here: no trim sweep begins in the
     // view, touch_sweep_armed — "history cannot edit trim", architect
@@ -5133,7 +5137,8 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         // the head and the line where they stood and where they stand. A
         // FIRST STEP MAY DECLARE MORE, each by its own owner and once: a
         // live play's stop (the scanner's own rect), a standing
-        // selection's clear (its stems and lead-in band, the flag rebuild's tail),
+        // selection's clear (its flags, the line's stem and the lead-in band,
+        // the flag rebuild's tail),
         // the `h` view's focus clear (the whole window).
         const auto head_drag_step = [&] {
             const GuiRect area = waveform_area(app);

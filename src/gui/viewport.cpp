@@ -603,10 +603,9 @@ void Viewport::translate_playhead_to(int64_t new_sample) {
 // plate that does publish damages the whole area itself. The timestamp,
 // which reads the cursor's time, is the chrome's (the TIMESTAMP section,
 // ui_snapshot.cpp) and owes the canvas nothing. What else a motion
-// changes — the dragged cue, its stem, the lead-in band — is the flag
-// cache's rebuild's, run by the same event (apply_drag_motion; the damage at
-// maybe_rebuild_flag_cache's tail), the stem's rect repainting the cursor's
-// line where the stem hides or uncovers it (the coincident lines). THE KEYS
+// changes — the dragged cue, the line's stem tone, the lead-in band — is
+// the flag cache's rebuild's, run by the same event (apply_drag_motion; the
+// damage at maybe_rebuild_flag_cache's tail). THE KEYS
 // whose face reads the cursor are the KEYS section's (ui_snapshot.cpp),
 // republished when their bytes move.
 // THE WHOLE AREA STAYS where the narrow shape cannot be trusted: the hook

@@ -65,7 +65,7 @@ struct GuiTargetRender;
 // Up/Down arm) is NOT one: its selection is already a singleton, so the
 // collapse moves no focus and owes no land.
 // `t` AND `c` CARRY THEIR GROUP (architect 2026-07-30): no group rests
-// SPANLESS, a group's cue being its members' stems (the selection's, render.h's
+// SPANLESS, a group's cue being its members' selected flags (render.h's
 // THE STATES) plus the always-visible cursor on the focus, so neither owes a
 // collapse (`t` keeping its selection-gated land, `c` jumping to the focus).
 // Bare `0` is a PURE VIEWPORT MOVE.
@@ -298,10 +298,9 @@ int64_t position_nudge_landing(const AppState& app, const GuiAudio& audio,
 //     the twin has already written its store before it reaches this tail;
 // (b) recompute_dirty;
 // (c) invalidate_waveform_area — this full-waveform damage also OWNS the
-//     nudged marker's STEM move: a nudge shifts that marker's frame, and its
-//     stem repaints at the new column here. Every SELECTED marker stems,
-//     enabled or disabled (2026-11-11), and the full-waveform damage covers
-//     the moved one whatever its state;
+//     nudged marker's STEM move: a nudge shifts that marker's frame and the
+//     playhead with it, and the line that is its stem repaints at the new
+//     column here, whatever the marker's state;
 // (d) no damage for the timestamp: the bottom left's words are the
 //     TIMESTAMP section's (ui_snapshot.cpp's write_timestamp), published off
 //     the playhead move at (e);

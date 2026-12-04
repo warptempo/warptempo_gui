@@ -446,9 +446,9 @@ int hit_test_flag(const AppState& app, const GuiAudio& audio,
     return r ? r->marker_index : -1;
 }
 
-// MARKER STEMS ARE POINTER-INERT in all contexts (architect 2026-08-12): the
-// flag box is the marker's one pointer surface, and the marker_stems stash
-// is the stem PAINTER's input alone.
+// THE STEM IS POINTER-INERT in all contexts (architect 2026-08-12): the
+// flag box is the marker's one pointer surface, and the marker_stem record
+// is the playhead's line's tone alone.
 
 // THE WALK'S SEAT — contract at the declaration (app_state.h).
 int marker_walk_current_stop(const AppState& a, const GuiAudio& audio,
@@ -478,48 +478,40 @@ int coincident_marker_at(const AppState& a, const GuiAudio& audio,
     return -1;
 }
 
-// THE PLAYHEAD'S FLAGS — contract at the declaration (app_state.h); the
-// predicate, playhead_rests_on_flag, is the header's.
+// THE LANE'S FLAGS UNDER THE PLAYHEAD — contract at the declaration
+// (app_state.h); the predicate, playhead_rests_on_flag, is the header's.
 void playhead_flags(const AppState& a,
                     const std::vector<WarpFrameMapSegment>* displayed_map,
                     std::vector<int>& out) {
     out.clear();
     if (a.history_mode.active) {
-        // The view's own selected items, its focus among them (the history
-        // lane's selected-item rule, render_history_diff_flags), each at its
-        // one frame as the history lane paints it.
+        // The view's items, each at its one frame as the history lane
+        // paints it (render_history_diff_flags).
         const AppState::HistoryMode& h = a.history_mode;
-        for (std::size_t i = 0; i < h.flags.size(); ++i) {
-            const int k = static_cast<int>(i);
+        for (std::size_t i = 0; i < h.flags.size(); ++i)
             if (playhead_rests_on_flag(
-                    a, k == h.focus || h.selection.count(k) != 0, [&] {
-                        return frame_to_paint_sample(
-                            static_cast<double>(h.flags[i].time_frame),
-                            displayed_map);
-                    }))
-                out.push_back(k);
-        }
+                    a, frame_to_paint_sample(
+                           static_cast<double>(h.flags[i].time_frame),
+                           displayed_map)))
+                out.push_back(static_cast<int>(i));
         return;
     }
     // Each marker at the place its flag is painted at: a dragged one at its
     // overlay's proposal (DragOverlay::effective_time, the painter's own
     // read), the frame the tow seats the playhead on
     // (MarkerDragOps::apply_drag_motion), so the flag the playhead rides
-    // stays the playhead's through the drag.
+    // stays under it through the drag.
     const int n = active_marker_count(a);
     for (int i = 0; i < n; ++i) {
-        const auto painted = [&] {
-            double frame = static_cast<double>(active_marker_time_frame(a, i));
-            if (a.drag.active) {
-                const std::vector<int>& idx = a.drag.dragging_markers;
-                for (std::size_t k = 0; k < idx.size(); ++k)
-                    if (idx[k] == i && k < a.drag.moveable_times.size())
-                        frame = a.drag.moveable_times[k];
-            }
-            return frame_to_paint_sample(frame, displayed_map);
-        };
-        if (playhead_rests_on_flag(a, a.selected_markers.count(i) != 0,
-                                   painted))
+        double frame = static_cast<double>(active_marker_time_frame(a, i));
+        if (a.drag.active) {
+            const std::vector<int>& idx = a.drag.dragging_markers;
+            for (std::size_t k = 0; k < idx.size(); ++k)
+                if (idx[k] == i && k < a.drag.moveable_times.size())
+                    frame = a.drag.moveable_times[k];
+        }
+        if (playhead_rests_on_flag(a,
+                                   frame_to_paint_sample(frame, displayed_map)))
             out.push_back(i);
     }
 }

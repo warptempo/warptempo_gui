@@ -240,7 +240,7 @@ inline int64_t viewport_edge_margin_samples(int64_t visible) {
 }
 
 // (NO GLOBAL HIT HALF-WIDTH: the flags are hit on their painted boxes with
-// no halo at all, the marker stems are pointer-inert (2026-08-12), and the
+// no halo at all, the playhead's stem is pointer-inert (2026-08-12), and the
 // trim bounds take no hit at all (architect 2026-12-03: set by the sweep
 // alone). A grab tolerance is NOT a spacing gap. Markers may sit arbitrarily close, overlap
 // exactly, and cross during gestures; ordering degeneracy collapses at the
@@ -939,7 +939,7 @@ struct RegionDragState {
     // membership live per motion, never clearing, the focus the last swept
     // member, the playhead at the lift, the lamp out at a moved commit — is
     // at apply_selection_sweep_to (input_pointer.cpp); its picture,
-    // beside the stems appearing, the canvas highlight on the swept span
+    // beside the flags turning selected, the canvas highlight on the swept span
     // (pen_x below; the head's highlight, architect 2026-11-12).
     bool          select       = false;
     // THE DOWN POINT'S REAL PLACE, offset from waveform_area's x, in [0, w)
@@ -4516,13 +4516,17 @@ struct AppState {
     // nothing else.
     bool          value_drag_lamp = false;
 
-    // THE STEM IS THE SELECTION'S, THE PLAYHEAD THE FOCUS'S (architect
-    // 2026-11-05: "only 1 playhead onscreen ever"): every selected
-    // marker, enabled or disabled (architect 2026-11-11), wears
-    // a solid 4-U stem in its flag's fill down the canvas over the playhead's
-    // line (GuiPaintHandler::paint_marker_stems, off the marker painter's
-    // stash); an unselected one never, the playhead on it or not. The focused member has no paint of its own: a
-    // landing puts the playhead on its frame (render.h's THE STATES).
+    // ONE STEM, THE PLAYHEAD'S LINE; THE PLAYHEAD THE FOCUS'S (architect
+    // 2026-11-05: "only 1 playhead onscreen ever"; 2026-12-03: "the only
+    // stems ever on screen should be 1 playhead stem (or focused marker with
+    // stem), the scanner, zoom and hover stems"): a selected marker, enabled
+    // or disabled, wears the selected look in the lane and no stem of its
+    // own; the playhead's line down the canvas wears the fill of the
+    // selected flag it rests on, as painted, and is that flag's stem
+    // (GuiPaintHandler::paint_playheads, off the marker painter's stem
+    // record; app_state.h's playhead_rests_on_flag). The focused member has
+    // no paint of its own: a landing puts the playhead on its frame
+    // (render.h's THE STATES).
 
     // Active markers view — THE COLUMN AXIS, two letters: 'W' = warp markers,
     // 'P' = phase reset markers. Selected absolutely by the
@@ -4595,7 +4599,7 @@ struct AppState {
 
 
     // The warp_frame_map the LAST COMMITTED frame's target-view item pixels
-    // (flags; the live trim/selected-stem passes read it directly per frame)
+    // (flags; the live trim and playhead passes read it directly per frame)
     // were painted with — the geometry the
     // user is currently looking at, to commit granularity. This is the PROMOTED
     // half of a two-phase commit: the item-cache rebuild stages a value
@@ -4687,8 +4691,8 @@ struct AppState {
     // through trim_scrim_columns, as the sweep highlight does) and the
     // GESTURE MECHANICS
     // (2026-09-24; the consumer list is at item_viewport_basis) ride the same
-    // basis the flags do. (The selection stem paints off the flag stash,
-    // keyed with the flags.)
+    // basis the flags do. (The playhead's line takes its stem's tone off the
+    // flag stash, keyed with the flags.)
     // area_w == 0 means cold (nothing promoted
     // yet); the accessor then falls back to the live viewport, matching
     // displayed_or_live_target_map's cold live-map fallback. Written by the
@@ -4819,7 +4823,7 @@ struct AppState {
     // by construction). A marker flag's WIDTH is derived from its shaped label,
     // so no consumer can re-derive the box without repeating a HarfBuzz pass;
     // the pixels' own painter is the only honest owner of the geometry. Both
-    // vectors are written by ONE producer — the flag-cache rebuild, whose THREE
+    // halves are written by ONE producer — the flag-cache rebuild, whose THREE
     // mutually exclusive lane painters (re-derived by grep 2026-08-05:
     // render_flags, render_phase_reset_flags and, while the `h` history mode
     // stands, render_history_diff_flags, one call site each) each clear their
@@ -4839,32 +4843,29 @@ struct AppState {
     // FREEZE, unlike the basis pair's: the flag SURFACE blits unconditionally
     // (a marker or value drag rebuilds it at every motion and the dragged flag
     // must move on screen), so the stash that describes it promotes with it. The
-    // rebuild's own damage is every cue and every stem it changed
-    // (2026-11-16, maybe_rebuild_flag_cache's tail: the cues and the stem
-    // places that differ from the rebuild before where the miss is the
-    // marker-driven content alone, the strip+waveform rect otherwise), so
-    // the promoting frame repaints everything the new stash describes
-    // differently from the old. Every reader — the hit
-    // walk (topmost_flag_rect, app_state.cpp) and the stem painter — reads
-    // THESE promoted copies; nothing reads the staged pair but the promote.
+    // rebuild's own damage is every cue it changed and the playhead's line
+    // where its stem record changed (2026-11-16, maybe_rebuild_flag_cache's
+    // tail: the cues that differ from the rebuild before, and the line,
+    // where the miss is the marker-driven content alone, the strip+waveform
+    // rect otherwise), so the promoting frame repaints everything the new
+    // stash describes differently from the old. Every reader — the hit
+    // walk (topmost_flag_rect, app_state.cpp) and the playhead's line —
+    // reads THESE promoted copies; nothing reads the staged pair but the
+    // promote.
     //
     // `flag_hit_rects` is in PAINT order (store order), so hit_test_flag walks
-    // it BACKWARDS: last painted = topmost = what a click grabs. `marker_stems`
-    // carries one entry per SELECTED cue, enabled or disabled (2026-11-11),
-    // which on the two LIVE columns means every selected marker whose stem's
-    // line reaches the waveform's columns [0, w) (the producers' gate,
-    // stem_meets_waveform in render.cpp: any of the 4-U line inside them;
-    // a flag hanging into view from further past either edge publishes no
-    // entry) — an unselected marker has no stem, expressed as an
-    // absent entry (MarkerStem, render.h) — and in the history mode every selected
-    // item's one cue whose line reaches them (2026-11-11); the painter
-    // paints every entry (2026-11-05). `marker_stems` is PAINT-ONLY, the
-    // stems inert (architect 2026-08-12): its readers are the per-frame stem
-    // painter's geometry
-    // (GuiPaintHandler::standing_stem_spans) and
-    // the coincident-lines test the playhead's line and the hover line ask
-    // (stem_stands_at, architect 2026-11-14); the pointer never reads it,
-    // and only `flag_hit_rects` answers clicks.
+    // it BACKWARDS: last painted = topmost = what a click grabs. `marker_stem`
+    // IS THE PLAYHEAD'S STEM RECORD (architect 2026-12-03, one stem on
+    // screen; MarkerStem, render.h): the key and the tones of the SELECTED
+    // flag, enabled or disabled, that rests under the playhead
+    // (playhead_rests_on_flag) — the last such flag the pass laid out, the
+    // one painted on top where a coincident stack shares the place — on the
+    // live columns and in the history mode alike; empty where the playhead
+    // rests on no selected flag. It is PAINT-ONLY, the stem inert (architect
+    // 2026-08-12): its readers are the playhead's line, whose tone it gives
+    // (GuiPaintHandler::paint_playheads), and the damage of that line's tone
+    // (damage_hover_changed_stem, the flag cache's rebuild tail); the
+    // pointer never reads it, and only `flag_hit_rects` answers clicks.
     //
     // THE INDEX DOMAIN FOLLOWS THE PAINTER: `marker_index` is a store index on
     // the live columns and an index into history_mode.flags in the mode. The
@@ -4873,19 +4874,19 @@ struct AppState {
     // halves included.
     //
     // Cold (before the first rebuild) both are empty, so no flag is clickable
-    // and no stem paints — the same "visible iff hit-testable" property the
+    // and the playhead's line wears its own tone — the same "visible iff hit-testable" property the
     // published keys have (a key takes a tap only where shown live), and the
     // honest one: a flag that has never
     // painted has no box to click.
-    std::vector<FlagHitRect> flag_hit_rects;
-    std::vector<MarkerStem>  marker_stems;
+    std::vector<FlagHitRect>  flag_hit_rects;
+    std::optional<MarkerStem> marker_stem;
     // The staging half (the contract above): written by the rebuild's lane
     // painter, swapped into the pair above at the next frame's top.
     // flag_stash_staged is what tells a staged EMPTY lane (a rebuild that
     // painted no flag) from no stage at all.
-    std::vector<FlagHitRect> staged_flag_hit_rects;
-    std::vector<MarkerStem>  staged_marker_stems;
-    bool                     flag_stash_staged = false;
+    std::vector<FlagHitRect>  staged_flag_hit_rects;
+    std::optional<MarkerStem> staged_marker_stem;
+    bool                      flag_stash_staged = false;
 
     // THE PLAYHEAD'S BAR'S PAINTER STASH (architect 2026-10-09 ~17:40, the
     // head drag — ScrollDragState::head_drag; the bar 2026-12-03), the flag
@@ -4899,8 +4900,8 @@ struct AppState {
     // pointer's real place, so the press answers the bar on screen.
     // Written only by a run whose damage clip redrew it (the pass's
     // publish_handle rule). Empty — a bar off the waveform's columns, the
-    // playhead's flag standing in its place, or nothing painted yet —
-    // nothing to grab.
+    // playhead resting on a flag (no bar painted, paint_ruler_row), or
+    // nothing painted yet — nothing to grab.
     GuiRectF                 playhead_handle_hit{0.0, 0.0, 0.0, 0.0};
 
     // THE OVERLAYS' BUTTONS (architect 2026-11-29, the port to real Material
@@ -5165,9 +5166,9 @@ struct AppState {
     // (architect 2026-11-21, of its hover: "very hard to see ... very hard
     // to stably trigger"): a tap on it places the playhead as any ruler tap
     // does, so the waveform's hover line stands there (its bar yields at the
-    // playhead's own place, render_hover_line). THE PLAYHEAD'S FLAG IS A
-    // FACE as every flag is: its hover, pressed and dragged looks are its
-    // row's (resolve_flag_face). THE
+    // playhead's own place, render_hover_line). THE PLAYHEAD'S STEM IS NO
+    // FACE OF ITS OWN: it wears the face of the selected flag it stands
+    // under, hover, press and drag included (paint_playheads). THE
     // TONES are resolve_flag_face's (render.cpp: each look's hovered fill,
     // on the whole flag and its stem, a disabled marker's look its own; the
     // label keeps its ink, 2026-11-30); the painter takes the Hover
@@ -5237,10 +5238,10 @@ struct AppState {
     //   hook runs before the damage list is read), republishing the
     //   repainted flags' corners for their hits in the same call
     //   (cue_pass_sync_hover's contract) — NOTHING ELSE OF THE LANES, and
-    //   of the canvas only a SELECTED flag's stem, which wears its flag's
-    //   mix and so is damaged at its own place where that flag's weight or
-    //   hold moved (GuiPaintHandler::damage_hover_changed_stems; architect
-    //   2026-12-03, a stem in its flag's fill as painted). A rebuild that ran in the same hook (a
+    //   of the canvas only the playhead's line where it is a selected flag's
+    //   stem, which wears that flag's mix and so is damaged where the flag's
+    //   weight or hold moved (GuiPaintHandler::damage_hover_changed_stem;
+    //   architect 2026-12-03, the stem in its flag's fill as painted). A rebuild that ran in the same hook (a
     //   FOLLOW scroll's, any kick's) painted every cue at these very weights
     //   (cue_hover_of, its count `hovered` recounted), so the repaint after
     //   it finds nothing to repaint: the cache is never repainted into a
@@ -5377,7 +5378,8 @@ struct AppState {
         // pen still hovers it, to its hover on the hover's own entry (the
         // gate's rule: hover returns at once after a lift). Nothing of it is
         // a fade: the painters read it as stored (GuiPaintHandler::
-        // cue_hover_of), and its change owes the flag's and its stem's damage
+        // cue_hover_of), and its change owes the flag's damage, and the
+        // playhead's line's where it is that flag's stem,
         // through the lanes' one comparator, the hover's (damage_lane_hovers,
         // sync_lane_hovers: the flag repainted in place, its corners'
         // morph started there).
@@ -5987,7 +5989,7 @@ struct AppState {
         //
         // EVERY SETTER (re-derived by grep 2026-08-12): the mode's own PLAIN
         // focus CLICK on a diff flag's box in the lane, its ONE pointer
-        // surface, the stems being inert (focus_history_diff_flag); the LANE's
+        // surface, the stem being inert (focus_history_diff_flag); the LANE's
         // two MODIFIED clicks, whose toggle seats the focus as the main
         // page's does — the clicked flag on an add, the largest remaining
         // member or none on removing the focused one
@@ -6073,7 +6075,7 @@ struct AppState {
         //
         // EVERY SETTER: the MODIFIED (ctrl) diff-flag click, ON THE LANE'S FLAG
         // BOXES (select_history_diff_flags_modified,
-        // input_pointer.cpp — the stems are pointer-inert in every context
+        // input_pointer.cpp — the stem is pointer-inert in every context
         // (2026-08-12), and waveform/lane modifiers off a flag are gesture
         // vocabulary in every view), and THE ADD SEL SWEEP ON THE WAVEFORM
         // (architect 2026-11-27: "The add to selection button in history
@@ -6090,8 +6092,8 @@ struct AppState {
         // code: clear_history_mode_focus clears the pair.
         std::set<int> selection;
         // The commit's delta resolved into painted order, published by the flag
-        // cache's rebuild (the sole producer, beside the hit rects and stems it
-        // publishes for these same items). `focus` and every hit rect's
+        // cache's rebuild (the sole producer, beside the hit rects and the
+        // stem record it publishes for these same items). `focus` and every hit rect's
         // marker_index index INTO THIS VECTOR, so all three move together or not
         // at all.
         //
@@ -10274,7 +10276,7 @@ bool zoom_to_start_would_move(const AppState& a, const GuiAudio& audio,
 // since the only basis these pixels have is the plate's (the damage rule
 // below).
 // Use it from on_redraw to align the cursor/scanner paint with the cached layers
-// (waveform, marker stems, flags) — those layers render against
+// (waveform, flags) — those layers render against
 // wf_cache.fp_vp_start at the displayed spp (the q recovered from
 // fp_vp_end - fp_vp_start over fp_area_w, recovered_painter_spp) on
 // fp_lattice_origin's lattice
@@ -10290,7 +10292,7 @@ bool zoom_to_start_would_move(const AppState& a, const GuiAudio& audio,
 // statement; every damage site carries only its own class plus a pointer here).
 // DAMAGE FOLLOWS THE BASIS OF THE PIXELS IT ERASES, and the playheads' pixels
 // are PLATE-REGISTERED: paint_playheads (the cursor) and paint_scanner — one
-// pass each, the scanner above the marker stems — both draw through the
+// pass each, the scanner above the cursor — both draw through the
 // explicit-basis form at
 // GuiPaintHandler::plate_viewport_basis.
 // So NARROW playhead/scanner damage must resolve its columns on the PLATE basis
@@ -11173,7 +11175,7 @@ inline int active_marker_count(const AppState& a) {
 // one field both columns share, and the NAVIGATION readers' one store
 // selector (architect 2026-09-15): the walk's seat and landing, the marker
 // reseat, the coincidence auto-select, the undo restore's visual tail, the
-// nudge face and the playhead stem suppression. It is the frame and nothing
+// nudge face and the flags under the playhead. It is the frame and nothing
 // else — every other field differs per column, and a reader wanting one binds
 // its own store. PRECONDITION: idx in [0, active_marker_count(a)); callers
 // bound it through that owner first.
@@ -11248,41 +11250,38 @@ int marker_walk_current_stop(const AppState& a, const GuiAudio& audio,
 int coincident_marker_at(const AppState& a, const GuiAudio& audio,
                          int64_t playhead);
 
-// THE PLAYHEAD'S FLAG — THE ONE PREDICATE (architect 2026-12-03: "resting on
-// a selected marker it has no handle: that marker's flag turns the
-// playhead's white and squares its corners, and its white stem is the
-// playhead"; resting on an UNSELECTED marker the handle stands behind that
-// flag as behind any, the flag keeping its own look — the planner's pick,
-// agreed by the architect the same day): a marker (or an `h` view item)
-// whose selection is `selected` and whose flag is painted at the displayed
-// frame `painted()` answers (frame_to_paint_sample, render.h, the flag
-// painters' own expression; asked only past the selection term, so a walk
-// over every marker maps the selected ones alone) is the playhead's iff it
-// is selected AND
-// the flag AS PAINTED and the playhead's line AS PAINTED stand on one
-// place: its painted frame IS the resting cursor's, the frame the line is
-// painted at (render_playhead). Where the two differ — the cursor clamped
+// THE FLAG UNDER THE PLAYHEAD — THE ONE PREDICATE (architect 2026-12-03:
+// "the only stems ever on screen should be 1 playhead stem (or focused
+// marker with stem), the scanner, zoom and hover stems"; of the bar's tip
+// standing above a flag, "the tip looks clipped and odd if i select a
+// marker, then click it again to unselect it"): a marker (or an `h` view
+// item) whose flag is painted at the displayed frame `painted_sample`
+// (frame_to_paint_sample, render.h, the flag painters' own expression)
+// rests under the playhead iff the flag AS PAINTED and the playhead's line
+// AS PAINTED stand on one place: its painted frame IS the resting cursor's,
+// the frame the line is painted at (render_playhead). It asks no selection
+// and no disabled bit. WHAT IT TURNS, AT TWO SEATS: under ANY such flag the
+// playhead's bar is not painted in the lane and publishes no grab
+// (paint_ruler_row, off FlagCache::fp_playhead_flags); under a SELECTED one
+// the playhead's line down the waveform wears that flag's fill as painted
+// and is its stem (paint_playheads, off the stem record the flag pass
+// publishes, MarkerStem). Where the two places differ — the cursor clamped
 // to the live domain one frame short of a mark at a mapped piece's last
-// target frame — the marker is a selected flag with its own stem and the
-// bar stands. TURNING THE RULE is this body's one line.
-template <class PaintedSample>
-inline bool playhead_rests_on_flag(const AppState& a, bool selected,
-                                   PaintedSample&& painted) {
-    return selected &&
-           painted() == static_cast<double>(a.playhead_cursor_sample);
+// target frame — the flag is a flag alone, no stem, and the bar stands.
+// TURNING THE RULE is this body's one line.
+inline bool playhead_rests_on_flag(const AppState& a, double painted_sample) {
+    return painted_sample == static_cast<double>(a.playhead_cursor_sample);
 }
-// THE LANE'S PLAYHEAD FLAGS, by that predicate alone: the indexes into the
-// lane's listing — the active store's markers (a dragged one at its dragged
-// place), or the `h` view's items with the view's own selection (its focus
-// and its set) — whose flag the playhead turns, into `out` in ascending
-// order, each at its paint sample on `displayed_map` (the flag pass's own:
-// null in source view, the displayed target map in target view). More than
-// one where several selected items paint on the cursor's frame: a
-// coincident stack, or distinct authored frames whose images round to one
-// target frame. Every item is put to the predicate, so the rule turns
-// there alone; its selection term stands first and the place is mapped
-// only past it, so a playhead resting on no selected marker's place costs a
-// set lookup a marker (the flag cache's fingerprint reads this at every
+// THE LANE'S FLAGS UNDER THE PLAYHEAD, by that predicate alone: the indexes
+// into the lane's listing — the active store's markers (a dragged one at
+// its dragged place), or the `h` view's items — whose flag rests under the
+// playhead, selected or not, into `out` in ascending order, each at its
+// paint sample on `displayed_map` (the flag pass's own: null in source
+// view, the displayed target map in target view). More than one where
+// several items paint on the cursor's frame: a coincident stack, or
+// distinct authored frames whose images round to one target frame. Every
+// item is put to the predicate, so the rule turns there alone, at one
+// mapped place an item (the flag cache's fingerprint reads this at every
 // check, GuiPaintHandler::maybe_rebuild_flag_cache).
 void playhead_flags(const AppState& a,
                     const std::vector<WarpFrameMapSegment>* displayed_map,
@@ -16463,10 +16462,10 @@ uint64_t marker_lane_listing(const AppState& app);
 MarkerCell hit_test_flag_cell(const AppState& app, const GuiAudio& audio,
                               double mouse_x, double mouse_y);
 
-// MARKER STEMS ARE POINTER-INERT IN ALL CONTEXTS (architect 2026-08-12): the
+// THE STEM IS POINTER-INERT IN ALL CONTEXTS (architect 2026-08-12): the
 // flag box is the marker's one pointer surface ("I definitely don't want to
-// be concerned about accidentally touching a marker"); the marker_stems
-// stash (AppState) is the stem PAINTER's input alone.
+// be concerned about accidentally touching a marker"); the marker_stem
+// record (AppState) is the playhead's line's tone alone.
 
 // STRICTLY AS PAINTED — THE RULE'S ONE STATEMENT (architect 2026-09-24, in his
 // words: "the live painted face should correspond to reality, and reality to

@@ -360,9 +360,9 @@ struct Viewport {
 
     // THE MARKER DRAG RELEASE'S SEAM (2026-09-14; the rule
     // is at MarkerDragOps::commit_drag's tail), and every same-event
-    // rebuild of the stems' ONE-STATE RULE — the selection's publish among
-    // them (2026-11-05; the inventory is at
-    // GuiPaintHandler::paint_marker_stems, paint_handler.cpp).
+    // rebuild of the playhead line's ONE-STATE RULE — the selection's
+    // publish among them (2026-11-05; the inventory is at
+    // GuiPaintHandler::paint_playheads, paint_handler.cpp).
     // refresh_flag_cache: the FLAG CACHE ALONE, synchronously — the same
     // fingerprint-guarded GuiPaintHandler::maybe_rebuild_flag_cache the
     // synchronous plate rebuild's tail and the tick run, with no plate render.
@@ -577,8 +577,8 @@ struct Viewport {
     // bottom — the surface whole — and holds every lane that DRAWS the
     // viewport, the zoom or the cursor: the lane — the ruler's strip (its
     // dots and digits, the cursor's head) and the flags' strip (the cues and
-    // their labels) — and the canvas (the plate, the trim's scrim, the stems,
-    // the playheads, the overlays).
+    // their labels) — and the canvas (the plate, the trim's scrim, the
+    // playheads, the overlays).
     void invalidate_waveform_area();
     // THE PAINT-CLOCK KEEPERS' DAMAGE: ONE CELL OF THE WAVEFORM AREA, its
     // first, which changes no pixel and invites a frame (a frame is

@@ -2190,7 +2190,8 @@ void GuiInputHandler::run_center_command() {
     // (ab_audition.h).
     // A GROUP CARRIES (architect 2026-07-30): no collapse to the focus — the
     // jump below is a jump TO THE FOCUS and accepts a group's focus as-is;
-    // the playhead lands there, the other members keeping their stems.
+    // the playhead lands there, the other members keeping their selected
+    // look.
     // (The jump's own no-focus return is center_command_lands_on_focus's live
     // arm — the focus atom — plus an out-of-range belt the faces accept
     // reading unrepaired; the Center key's hover name reads that predicate.)
@@ -2363,8 +2364,9 @@ void GuiInputHandler::run_overview_command() {
             if (app.history_mode.active) {
                 if (clear_history_mode_focus(app.history_mode)) {
                     viewport.invalidate_all();
-                    // The stems leave with the focus in this event
-                    // (paint_marker_stems' ONE-STATE RULE, 2026-11-05).
+                    // The selected look and the stem record leave with the
+                    // focus in this event (paint_playheads' ONE-STATE RULE,
+                    // 2026-11-05).
                     viewport.refresh_flag_cache();
                 }
             } else if (!app.selected_markers.empty() ||
@@ -2876,8 +2878,8 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     // THE GROUP CARRIES ACROSS THE FLIP (architect 2026-07-30): the flip
     // translates the same markers into another domain rather than changing
     // which column is addressed, so a 2+ selection survives it BY IDENTITY,
-    // never collapsed to its focus: the group's cue is its members' stems
-    // plus the playhead, and the selection-gated land below re-expresses the
+    // never collapsed to its focus: the group's cue is its members' selected
+    // flags plus the playhead, and the selection-gated land below re-expresses the
     // focus EXACTLY, which is what seats the playhead on it. The trim's scrim
     // paints from the trim's source-frame bounds every frame, crossing them
     // into the target domain, and stands in target view alone

@@ -35,7 +35,8 @@
 // THE MARKER'S FLAG AND THE PLAYHEAD'S BAR ARE DRAWN IN SKIN LENGTHS
 // (render.h's A MARKER IS A FLAG and THE PLAYHEAD IS THE SLIDER'S HANDLE
 // blocks): A MARKER IS A FLAG (architect 2026-12-03), a round box the
-// flags' strip tall, its left edge on its stem's at the mark's exact place,
+// flags' strip tall, its left edge half the 4-U line left of the mark's
+// exact place,
 // its label the pad inside it (render.h's kFlagPadU and the flag's other
 // lengths, the one owner); THE PLAYHEAD IS THE SLIDER'S HANDLE (architect
 // 2026-12-03), one round-topped bar 4 U wide from 2 U under the lane's top

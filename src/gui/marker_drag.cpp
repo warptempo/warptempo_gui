@@ -183,7 +183,7 @@ bool MarkerDragOps::begin_drag(int hit, double mouse_x) {
     // arm single-selects the grabbed marker, so a write here would be the
     // SECOND mutation of one invariant. set_single_selection is not an
     // assertion: it clears and rebuilds the selection and runs the flag
-    // cache's rebuild for the stems' damage, so every drag start would do
+    // cache's rebuild for the selected look's damage, so every drag start would do
     // that work twice, and two owners for one invariant is exactly the shape
     // that diverges when one of them is changed. THE CLICK ACT IS THE OWNER
     // AT ITS ONE SITE (the arming
@@ -266,11 +266,10 @@ bool MarkerDragOps::begin_drag(int hit, double mouse_x) {
 // what it changed (maybe_rebuild_flag_cache's tail, waveform_cache.cpp): the
 // dragged flag where it stood and where it stands — and every neighbor's
 // flag its move cuts or frees (the crowding, lay_flags, render.cpp), each
-// at its own box — its selection stem's two places (with the cursor's
-// line the stem hides or uncovers there), and in T+P the lead-in band's box
-// before and after. Each on the basis its pixels are painted on: the
-// flag and the stem at the exact place the pass laid them out, the playhead
-// on the plate's column — never one derived from the other (the tow maps
+// at its own box — the playhead's line where its stem's tone changed, and
+// in T+P the lead-in band's box before and after. Each on the basis its
+// pixels are painted on: the flag at the exact place the pass laid it out,
+// the playhead on the plate's column — never one derived from the other (the tow maps
 // through the item map and the flags through the plate's, and the two can
 // part in a deferred promote's window). NOTHING ELSE MOVES IN A MOTION: the
 // plate and the ruler stand (the basis is frozen), no strike
@@ -403,13 +402,13 @@ void MarkerDragOps::apply_drag_motion(double raw_delta) {
     // THE FLAG CACHE REBUILT IN THE SAME EVENT (architect 2026-11-04, the
     // drag's stutter on his glass: the stem flickering dark / light over the
     // playhead's line): the cursor above rides the drag NOW, so the flag and
-    // the dragged (selected) marker's stem must be laid out from this same
+    // the stem record its line wears must be laid out from this same
     // proposal before any frame paints — else a frame served before the
-    // tick's rebuild paints the cursor at the new frame beside a stem still
-    // at the old column (paint_marker_stems' ONE-STATE RULE).
+    // tick's rebuild paints the cursor at the new frame beside a flag still
+    // at the old column (paint_playheads' ONE-STATE RULE).
     // Fingerprint-guarded (the drag overlay's hash moved), no plate render;
     // the tick's own rebuild then finds nothing to do. ITS TAIL IS THIS
-    // MOTION'S DAMAGE for the cue, the stem and the lead-in band (the head of this
+    // MOTION'S DAMAGE for the cue, the line's tone and the lead-in band (the head of this
     // body): no rect is declared here.
     viewport.refresh_flag_cache();
     // NO REGION WORK OWED HERE: the region is the trim, which a marker drag
@@ -573,8 +572,9 @@ void MarkerDragOps::commit_drag() {
     app.drag = DragState{};
     if (net_changed) {
         // The position-DRAG commit (both columns). A restore owes no stem bit:
-        // stems are published by the flag cache's rebuild, keyed on the store
-        // and the selection, so the restore's own damage carries them.
+        // the stem record is published by the flag cache's rebuild, keyed on
+        // the store, the selection and the flags under the playhead, so the
+        // restore's own damage carries it.
         if (phase_reset) {
             undo.push_undo_phase_reset(std::move(snap_t),
                                        std::move(touched_snapshot),
@@ -605,11 +605,11 @@ void MarkerDragOps::commit_drag() {
         viewport.move_playhead_to(
             source_frame_to_active_domain(app, audio, ridden_final_frame));
     }
-    // The dragged marker's STEM moves at commit under the full-waveform
-    // invalidate_waveform_area above: the drag shifts its frame, so its
-    // stem repaints at the committed column (every selected marker stems,
-    // enabled or disabled, 2026-11-11 — the full-waveform damage covers it,
-    // so nothing here keys on selection or the disabled bit).
+    // The dragged marker's STEM, the playhead's line where it rests on the
+    // marker, moves at commit under the full-waveform invalidate_waveform_area
+    // above: the drag shifts its frame, so the line repaints at the committed
+    // column in the flag's tone or its own (the full-waveform damage covers
+    // it, so nothing here keys on selection or the disabled bit).
     // NO REGION WORK OWED HERE: the region is the trim, which a marker drag
     // never writes, and no group extent is re-derived (architect 2026-07-29 —
     // groups are never moved; the doctrine is at the head of position_nudge.h).

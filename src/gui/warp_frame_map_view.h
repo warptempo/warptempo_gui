@@ -601,8 +601,7 @@ inline int displayed_column_at(double displayed, double vp_start, double spp,
 // expression on its painter's own basis):
 //   ON THE CANVAS, the GL sink's blended rects (canvas_sink.h) — the
 //     playhead's line and the scanner (playhead_exact_x / scanner_exact_x,
-//     main.cpp), the selection stems (the flag iterator's exact_x, stashed
-//     as MarkerStem::x), the zoom anchor's stem (strip_anchor_stem_x
+//     main.cpp), the zoom anchor's stem (strip_anchor_stem_x
 //     below), the waveform's hover line (cursor_frame_exact_x or
 //     strip_anchor_stem_x, GuiPaintHandler::hover_line_x), the
 //     lead-in band's two edges
@@ -732,9 +731,9 @@ inline double strip_anchor_stem_x(double displayed, double vp_start,
 // playhead_pixel_x (main.cpp) on the basis of the pixels they erase.
 //
 // painted_column_of_source_frame_on_basis: the pixel column (offset from
-// waveform_area(app).x) the stem painters draw `source_frame` at on the
-// caller's basis, computed with the painters' own math (the marker-stem
-// overlay paint_marker_stems): nearbyint the frame; in the TargetLive domain
+// waveform_area(app).x) the flag painters draw `source_frame` at on the
+// caller's basis, computed with the painters' own math
+// (iterate_visible_flags_impl, render.cpp): nearbyint the frame; in the TargetLive domain
 // forward-map it through `warp_frame_map` and nearbyint the map output; then
 // place it on the basis's lattice through displayed_column_at — its nearest
 // lattice index at the basis's samples-per-pixel (`spp` — the sixteenth-frame

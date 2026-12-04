@@ -1441,7 +1441,8 @@ struct GuiInputHandler {
     //     press's own hit, the flag as painted (hit_test_flag's walk), the
     //     rightmost on top; enabled or disabled, selected or not, struck or
     //     not, a live column's marker or an `h` view item — the whole flag
-    //     and its stem toward its look's hovered fill, the label keeping its
+    //     and its stem where the playhead's line is one toward its look's
+    //     hovered fill, the label keeping its
     //     ink (resolve_flag_face's table),
     //     on the canvas's hover curve (in from nothing over 80 ms, out a drop
     //     to the resting share then 80 ms; FaceFades' head), the walk's one
