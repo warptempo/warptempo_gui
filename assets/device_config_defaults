@@ -2,4 +2,4 @@ projects_repo=github.com/warptempo/warptempo_projects
 projects_path=/storage/emulated/0/Android/data/com.warptempo.gui/files/projects/
 last_project=550 - 1
 waveform_grow=1
-lit_lamps=magnify
+lit_lamps=magnify,restrict

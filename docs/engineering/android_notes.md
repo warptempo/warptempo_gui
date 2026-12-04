@@ -2265,8 +2265,8 @@ saturated run is the GPU's ms per frame: 2.15 refreshes a frame is 24 ms, 2.33 i
 ### 18.4 The captures
 
 All on the Galaxy Tab S10 FE, piece `550 - 1`, the panel pinned at 90 Hz, the beat 22.2 ms through row 15 and
-33.3 ms in row 16; 60 to 75 s of his
-own panning and barrel zooming at the zoom he works at (about 90 s in rows 13 to 16), except rows 1 and 2 (scripted `input swipe` pans and
+33.3 ms in rows 16 to 20; 60 to 75 s of his
+own panning and barrel zooming at the zoom he works at (about 90 s in rows 13 to 20), except rows 1 and 2 (scripted `input swipe` pans and
 flings, about 34 s each, at the zoom three Zoom In taps reached, about 36 s of song across the screen). Read
 with the rule of §18.2 from each run's own dump. "On stamp" is the share of frames shown on the refresh their
 stamp asked for (`desired2present` at 4 or 5 ms); "33 ms" the share of shown steps one refresh long of the beat.
@@ -2289,6 +2289,10 @@ stamp asked for (`desired2present` at 4 or 5 ms); "33 ms" the share of shown ste
 | 14 | the same build: target view, Reset Trim, no scrim | his pen | lit | 3759 | 12.4 ms (10 .. 16) | 98.5 % | 1.3 % |
 | 15 | the same build: source view (mostly, his word) | his pen | lit | 3695 | 12.3 ms (10 .. 16) | 98.8 % | 1.3 % |
 | 16 | the last build with the core, `ed742356`, with `kFrameBeat` 3 (the host's scratch build): the beat 33.3 ms | his pen | lit | 2619 | 19.7 ms (15 .. 24) | 97.0 % | 1.4 % at 44 ms |
+| 17 | Round 11, `5ff68db8`: source view, the core alone | his pen | lit | 2470 | 20.3 ms (17 .. 25) | 98.9 % | 0.9 % at 44 ms |
+| 18 | the same build: target view, a narrow trim (about 3:50 to 4:10), the whole song shown, the core and the scrim (then two tint records) | his pen | lit | 2596 | 23.7 ms (17 .. 27), the slowest bin 28 | 99.8 % | 0.7 % at 44 ms |
+| 19 | the same build: target view, the phase column, Reset Trim, one reset selected, zoomed in on its lead-in band and out | his pen | lit | 2531 | 21.2 ms (17 .. 24) | 95.7 % | 1.2 % at 44 ms |
+| 20 | the same build: source view | his pen | DARK | 2638 | 11.2 ms (10 .. 13) | 99.8 % | 0.9 % at 44 ms |
 
 The Magnify lamp: rows 1 to 3 name it in their report; rows 5 and 6 by the tablet's config saved in that sitting
 (`lit_lamps=magnify,restrict`); row 4's was not written down and is taken as the same standing lamp; rows 7 to 11
@@ -2297,7 +2301,15 @@ armed on his first touch; the flags on screen throughout, 293 warp markers and 4
 many-flags run of its own). Row 16's "33 ms steps" column is its steps one refresh past its beat, 44 ms: 20 of
 729 with the pen down (2.7 %), 17 of 1959 with the pen up and the view moving (0.9 %); every frame but two was
 ready 8 to 32 ms before its stamp, so its late steps are the compositor's showing, not the drawing. The build of rows 7, 8 and 10 is not in this repository's history (the custom rebuild's one
-round, on `f5481a41`; §18.5).
+round, on `f5481a41`; §18.5). Rows 17 to 20 (2026-12-03 evening, about 90 s each, the Magnify lamp set for each
+run): `present2present` one hump at 33 ms in all four. ROW 19'S ONE UNEXPLAINED NUMBER: 4.3 % of its frames
+shown one or two refreshes after their stamp (row 17 1.1 %, row 18 0.2 %, row 20 0.2 %), mostly in the pen-up
+(fling) steps, two refreshes late 44 times against 8, 2 and 1; every frame ready at least 4 ms before its stamp
+(ready less stamp -28 to -4 ms), so not the GPU: the compositor's showing or the app's scheduling. Its
+differences from row 17: target view, the phase column's flags crowded zoomed out, deeper zooms, the band. The
+planner's reading, unverified: the compositor takes a frame only if it is ready when it wakes, some ms before the
+refresh, and the suspect is the lane repainting crowded flags; the capture's frames can be split by ready less
+stamp. Not chased.
 
 His glass, row 7: "Looks smooth, totally smooth ... It's not the fling and it was not the stretch." Row 11:
 "Yes, it was very smooth just now. Not perfect, but something like 96.5% to 99.8%." On Round 10 at 30, the host's
@@ -2347,19 +2359,37 @@ being naturally very low fps."
   magnification, the split frame rate.
 - **The scrim's cost** (rows 13 to 15, Round 10 at the 22.2 ms beat): about 4 ms of GPU a frame at full
   coverage (12.4 to 16.2 ms mean, 16 to 20 at the 95th), the cadence unchanged in all three; the scrim held
-  that beat.
+  that beat. WITH THE CORE AT THE 33.3 ms BEAT (rows 17 and 18, Round 11): 20.3 ms alone, 23.7 ms with the
+  scrim over most of the waveform, its slowest bin 28 (about 3.4 ms between the two runs, each its own view and zoom), the beat held. The scrim was then a tint
+  record, every pixel under it shaded a second time; told so, the architect ruled it a switch of the list's
+  first pass ("then we have a problem that it should have been built like that from the start"; 2026-12-03),
+  built in Round 12 (`GuiCanvasSink::scrim`, canvas_sink.h's and gl_canvas.cpp's THE SCRIM): no fragment
+  shaded twice, about 18 scalar operations a fragment of the records it dims, no fetch.
 - **The two cadence tests were dropped (2026-12-02).** A stamp for the system's own expected refresh and a flat
   30 (`kFrameBeat` 3) were cut as one-line tests while the cause was thought to be on the display's side;
   neither was run then. THE FLAT 30 WAS RUN ON 2026-12-03 (row 16) and is the beat since; the stamp test stays
   dropped unrun.
 - **The dark picture skips the color arithmetic** (architect 2026-12-02: "I felt no cost but I think we should do it
-  on principle"; Round 5, built and NOT YET MEASURED): a per-plate switch in the shader, a dark plate's covered
+  on principle"; Round 5): a per-plate switch in the shader, a dark plate's covered
   pixel taking the ink's own word with no center placement, no share fetch and no mix, byte for byte the picture the
-  arithmetic gave (`kListFragmentShader`'s head, gl_canvas.cpp). The capture's number below stays owed.
+  arithmetic gave (`kListFragmentShader`'s head, gl_canvas.cpp). Row 20 is a dark run on a build that has it,
+  11.2 ms against row 11's 14.4 before it; the two are different sittings, zooms and beats, so nothing is
+  attributed to the switch.
 - **His glass, Round 3 installed (2026-12-02):** "I felt no cost". No capture of the round has reached the
   planner.
-- **The proof owed** for Round 11 as built: Magnify lit with the core at the 33.3 ms beat, under his pen,
-  `post2acquire` tight and under the beat as row 16 is, with and without a narrow trim's scrim over most of the
-  waveform in target view (the core and a full scrim are not measured together; the host's estimate, not a
-  measurement, about 24 ms mean with the worst frames near 33). adb can pre-check the GPU's ms per frame at a
+- **Round 11 as built is measured** (rows 17 to 20, 2026-12-03): every case holds the 33.3 ms beat on the GPU,
+  the worst the core with the scrim as a tint, 23.7 ms mean and 28 at its slowest bin (the host's estimate had
+  been about 24 mean, the worst near 33).
+- **The proof owed** for Round 12 as built: Magnify lit with the core at the 33.3 ms beat, under his pen,
+  target view with a narrow trim over most of the waveform, the scrim now the first pass's switch:
+  `post2acquire` expected about the core's own 20 ms (row 17), where the tint read 23.7 (row 18); and A
+  STRETCHED FRAME'S COST, Magnify lit, over repeated Go to Start / Go to End into a wall, where a key's flight
+  now shows its overshoot as that wall's stretch (canvas_scroll.h's THE CAMERA IN FLIGHT, 3): each such frame
+  is the stretch pass's frame, drawn whole into the offscreen target and shown through one more pass, about 8
+  frames a skip at the 30 beat, with A GIVE'S FRAME beside it, a key's flight past a zoom limit (Fit to the
+  whole song) or the barrel past one, where the limit gives about its pivot in the same pass (canvas_scroll.h's
+  THE WALLS: a few operations more, no extra fetch); and A SLIDING FRAME'S COST, Magnify lit, over repeated switches of tab and
+  of Source / Target (canvas_scroll.h's THE SLIDE): a plain frame into an offscreen target plus one
+  full-viewport pass of one fetch a pixel, a stretched frame's cost, the first frame of each slide apart (it
+  draws the last frame's list once more into the second target). adb can pre-check the GPU's ms per frame at a
   set zoom first.

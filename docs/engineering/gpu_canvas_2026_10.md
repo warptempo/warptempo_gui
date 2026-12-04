@@ -244,11 +244,13 @@ today, and the GPU only places those pixels. Pixel identity is PROVED by
    INTO THE WINDOW'S OWN BUFFER.)* *(REVERSED AGAIN 2026-11-16 night, send S: every frame drawn whole and
    swapped plain — no buffer age, no damage region, no swap with damage; the damage
    invites the frame and narrows the CPU side alone. `GuiPlatform::present`'s head,
-   `GuiGlCanvas::present_frame`'s THE WHOLE DRAW.)* *(ONE EXCEPTION SINCE 2026-11-29, the port to
-   Material 3: a frame whose rows are stretched at the song's end is drawn whole into a second
-   target and shown through one more full-viewport pass, Android's stretch mapping; every other
-   frame goes into the window's own buffer as before. `GuiGlCanvas::present_frame`'s THE STRETCH PASS,
-   `src/gui/stretch_mapping.h`.)*
+   `GuiGlCanvas::present_frame`'s THE WHOLE DRAW.)* *(TWO EXCEPTIONS: SINCE 2026-11-29, the port to
+   Material 3, a frame whose rows are stretched at the song's end is drawn whole into a second
+   target and shown through one more full-viewport pass, Android's stretch mapping; SINCE 2026-12-03,
+   a frame of a slide between the tabs or the audio views likewise, its pass placing the still panel
+   and the live one; every other
+   frame goes into the window's own buffer as before. `GuiGlCanvas::present_frame`'s THE STRETCH PASS
+   and THE SLIDE PASS, `src/gui/stretch_mapping.h`.)*
 10. **P4 — one rebuild per frame.** `Viewport::kick_waveform_sync` marks the
     rebuild OWED instead of running it; the pre-paint hook runs it once, at
     its tail after the scanner advance and Follow's page (which may kick)
