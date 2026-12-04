@@ -2382,6 +2382,9 @@ void GuiInputHandler::run_overview_command() {
                     // 2026-11-05).
                     viewport.refresh_flag_cache();
                 }
+                // A trim flag's selection goes with it, as the live arm's
+                // clear takes it (AppState::trim_flag_selected's IT ENDS).
+                app.trim_flag_selected = GuiTrimFlag::None;
             } else if (!app.selected_markers.empty() ||
                        app.last_selected_marker != -1 ||
                        app.trim_flag_selected != GuiTrimFlag::None) {

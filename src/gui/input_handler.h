@@ -3360,7 +3360,10 @@ private:
     //     PRESS as a marker's click acts: the play stopped, the markers'
     //     selection cleared and that flag selected alone, the playhead landed
     //     on its landing (trim_flag_landing_frame), the flag held pressed,
-    //     the press armed (AppState::trim_flag_press).
+    //     the press armed (AppState::trim_flag_press). IN THE HISTORY VIEW
+    //     (architect 2026-12-04) the view's own pair cleared in place of the
+    //     markers' selection, which stands under the view untouched, and no
+    //     press armed: no drag there.
     //   apply_trim_flag_drag — one motion past the slop: the bound written
     //     where the pen puts the flag, its partner wall one frame short of
     //     the other bound, the playhead towed to its landing.

@@ -4971,17 +4971,29 @@ struct AppState {
     //     (GuiInputHandler::run_trim_flag_press, input_trim.cpp): the
     //     markers' selection is cleared, in every mode — ADD SEL lit and the
     //     barrel held included, a trim flag never joining a set — and the
-    //     landing is the frame Go to Start or Go to End lands on at that end
-    //     (trim_flag_landing_frame, playhead_skip_landing_frame's bare arm),
+    //     landing is the flag's landing frame (trim_flag_landing_frame: its
+    //     bound's by the trim's range, in both pictures), on the main page
+    //     the frame the bare Go to Start or Go to End lands on at that end,
     //     so the flag's playhead place and the skip's are one frame.
     //   A SKIP THAT LANDS ON IT SELECTS IT AS ITS TAP DOES (architect
     //     2026-12-04; playhead_skip_trim_flag, the rule; the select
     //     Selection::select_trim_flag, the tap's own): Go to Start selects
     //     Begin and Go to End selects End wherever its landing is that
-    //     flag's landing frame — the tap of either skip always, its hold
-    //     where that bound is the piece's own end — the direction picking
-    //     the flag where the two landings are one frame; a skip landing
-    //     elsewhere ends the selection (below).
+    //     flag's landing frame — on the main page the tap of either skip
+    //     always; its hold, and every skip in the history view (the
+    //     piece's ends), where that bound is the piece's own end — the
+    //     direction picking the flag where the two landings are one frame;
+    //     a skip landing elsewhere ends the selection (below).
+    //   IN THE HISTORY VIEW (architect 2026-12-04: "history view lit is
+    //     fine but the scrim looks odd withouth e flags"; to "stay, tap
+    //     only": "agree"): the flags stand wherever the scrim shows
+    //     (trim_flags_stand), on the live trim, and a tap selects one as on
+    //     the main page, clearing the view's own focus and selection where
+    //     the page's clears the markers' (run_trim_flag_press's view arm);
+    //     NO DRAG there, the view editing nothing of the live piece. THE
+    //     LIVE MARKERS' SELECTION standing under the view is untouched, the
+    //     view writing none of it, so in the view a trim flag's selection
+    //     and the live markers' may stand together, the live one not shown.
     //   THE STEM: EACH TRIM FLAG CARRIES ONE ALWAYS, in its fill as painted,
     //     selected or not (architect 2026-12-04; render.h's THE TRIM'S TWO
     //     FLAGS' THE STEMS). A selected trim flag the playhead rests on by
@@ -5000,11 +5012,26 @@ struct AppState {
     //     walk keys' step from a selected trim flag among them), and the
     //     routes that clear a selection when the playhead leaves its flag
     //     (a placement, an arrow step, Go to Start and Go to End landing
-    //     on no flag's landing frame, the overview's restore), a load, a switch of tab or column; and beside
-    //     them the switch of audio view (switch_active_audio_view_to: the
-    //     flags stand in target view alone) and the history view's entry
-    //     (open_history_mode_fresh: the flags do not stand there). THE TRIM
-    //     SETTERS' DESELECT LEAVES IT (Selection::clear_marker_selection: a
+    //     on no flag's landing frame, the overview's restore), a load, a
+    //     switch of tab or column; and beside them the switch of audio view
+    //     (switch_active_audio_view_to: the flags stand in target view
+    //     alone). IN THE HISTORY VIEW it ends where the view's own selection
+    //     is made or moved as the page's twin ends it: a diff flag's tap
+    //     (focus_history_diff_flag) or its ctrl or ADD SEL toggle
+    //     (select_history_diff_flags_modified), the ADD SEL sweep's write
+    //     (apply_selection_sweep_to), the walk keys landing on an item
+    //     (cycle_history_diff_flag_focus), the view's placement
+    //     (run_nav_click_act's view arm), its arrow step
+    //     (run_waveform_lane_playhead_step), its Home / End by the skips'
+    //     rule and the overview's restore; a walk step and a switch of
+    //     walk or reading leave it, the trim and its flags standing still
+    //     through the view's own edges. IT STANDS ACROSS THE VIEW'S ENTRY
+    //     (the same flag on the same live trim in both pictures), AND ACROSS
+    //     ITS EXIT where no live marker is selected or focused: at the exit
+    //     the live markers' selection returns to the screen, and a marker
+    //     selection ends a trim flag's, so one standing there ends it
+    //     (close_history_mode, every exit's one owner). THE TRIM SETTERS'
+    //     DESELECT LEAVES IT (Selection::clear_marker_selection: a
     //     sweep's press and its writes, a preset's apply): a trim write by
     //     another road leaves the flag selected and the playhead where it is,
     //     and the line turns to the playhead's own tone where the flag's
@@ -5014,9 +5041,9 @@ struct AppState {
     //     marker selected, and the nudges, the group verbs, copy and paste
     //     never read it; a double tap on a trim flag is two taps; the walk
     //     keys and their marches walk the markers alone.
-    //   THE DRAG (trim_flag_press below; GuiInputHandler::
-    //     apply_trim_flag_drag, end_trim_flag_press): past the platform's
-    //     slop the flag moves with the pen, the grab's offset kept as a
+    //   THE DRAG, ON THE MAIN PAGE ALONE (trim_flag_press below;
+    //     GuiInputHandler::apply_trim_flag_drag, end_trim_flag_press): past
+    //     the platform's slop the flag moves with the pen, the grab's offset kept as a
     //     marker's drag keeps it, the pen's place held to the canvas's columns
     //     widened to the flag's place at the press (the marker's viewport
     //     clamp, which never pushes a flag further out). Its bound is the
@@ -10714,7 +10741,8 @@ ZoomAnchorSeat zoom_anchor_seat_at(const AppState& app, const GuiAudio& audio,
 //
 // IT HAS TWO ARMS, which is the whole reason it is a function rather than a
 // pair of expressions. THE TRIM ARM is the ordinary one: bare Home / End land
-// on Viewport::trim_range's own bounds, the navigation range owner. THE
+// on Viewport::trim_range's own bounds, the navigation range owner — the trim
+// flags' own landings (trim_flag_landing_frame, which this arm calls). THE
 // WHOLE-PIECE ARM jumps ABSOLUTE — 0 and the live domain's last frame — and
 // has TWO ENTRANTS: the `h` HISTORY VIEW takes it for every jump (architect
 // 2026-08-05: the view reviews the WHOLE piece, so an End stopping at a trim
@@ -10742,14 +10770,17 @@ int64_t playhead_skip_landing_frame(const AppState& a, const GuiAudio& audio,
 // (trim_flag_landing_frame) LEAVES THAT FLAG SELECTED, AS ITS TAP DOES — Go
 // to Start Begin, Go to End End. THE DIRECTION PICKS THE FLAG: on a trim one
 // frame long the two flags' landings are one frame, and Start selects Begin
-// there, End selects End. ONE RULE FOR EVERY FORM: the bare form lands on
-// its flag's landing wherever the flags stand (the two are one arm of the
-// landing owner); the whole-piece form only where that bound of the trim is
-// the piece's own end, and selects the flag there too; a landing that is no
-// flag's (the whole-piece form inside a trimmed piece; every skip where the
-// flags do not stand: source view, the `h` view) answers None, and the act
+// there, End selects End. ONE RULE FOR EVERY FORM: the bare form on the
+// main page lands on its flag's landing wherever the flags stand (the
+// landing owner's trim arm is trim_flag_landing_frame); the whole-piece form
+// — the hold, and EVERY skip in the `h` view, whose jumps review the whole
+// piece (architect 2026-08-05, standing) — only where that bound of the
+// trim is the piece's own end, and selects the flag there too; a landing
+// that is no flag's (the whole-piece form inside a trimmed piece; every
+// skip where the flags do not stand: source view) answers None, and the act
 // clears. No mode is asked here: where the flags stand is
-// trim_flags_stand's alone. Defined in viewport.cpp beside the landing it
+// trim_flags_stand's alone, and the view's arm reaches the piece's ends
+// through the landing owner. Defined in viewport.cpp beside the landing it
 // compares. TWO READERS: playhead_end_jump_actionable (below), whose term
 // the acts' own writes read as the grey does, and the two jump bodies
 // (run_playhead_end_jump and the `h` view's Home / End arm), which write
@@ -17449,15 +17480,26 @@ struct TrimFlagPlaces {
 };
 TrimFlagPlaces trim_flag_places(const AppState& app, const GuiAudio& audio);
 // WHERE THE TRIM FLAGS STAND (render.h's THE TRIM'S TWO FLAGS): the trim
-// standing in the view (target view, trim_stands_in_view), outside the
-// history view, with audio and no load. Every reader of the flags asks it:
-// the painter (GuiPaintHandler::trim_flags_now), the press and the hover
-// (trim_flag_at) and the stem (trim_flag_under_playhead).
+// standing in the view (target view, trim_stands_in_view), with audio and no
+// load — ON THE MAIN PAGE AND IN THE HISTORY VIEW ALIKE (architect
+// 2026-12-04: "history view lit is fine but the scrim looks odd withouth e
+// flags"): wherever the scrim shows, its flags stand. Every reader of the
+// flags asks it (re-grepped): the painter (GuiPaintHandler::trim_flags_now,
+// seat_trim_flag_corners), the press and the hover (trim_flag_at), the stem
+// (trim_flag_playhead_rests), the faces' settle
+// (GuiInputHandler::face_key_laid_out) and the skips' selection
+// (playhead_skip_trim_flag).
 bool trim_flags_stand(const AppState& app, const GuiAudio& audio);
-// A TRIM FLAG'S LANDING (AppState::trim_flag_selected): the frame Go to
-// Start (Begin) or Go to End (End) lands on — playhead_skip_landing_frame's
-// bare arm, the navigation range's begin or its end less one, clamped to the
-// live domain.
+// A TRIM FLAG'S LANDING (AppState::trim_flag_selected): its bound's landing
+// by the trim's range — the navigation range's begin (Begin) or its end less
+// one (End), clamped to the live domain (Viewport::trim_range's bounds) — IN
+// BOTH PICTURES, the main page's and the history view's (architect
+// 2026-12-04, the flags standing in the view), so its place
+// (trim_flag_places), its stem, its tap's landing and the scrim's edge are
+// one frame in each. On the main page it is the frame the bare Go to Start
+// or Go to End lands on, playhead_skip_landing_frame's trim arm being this
+// function; the view's skips land on the piece's ends instead. Defined in
+// viewport.cpp beside the navigation range it reads.
 int64_t trim_flag_landing_frame(const AppState& app, const GuiAudio& audio,
                                 GuiTrimFlag flag);
 // WHETHER THE PLAYHEAD'S LINE STANDS ON TRIM FLAG `f`'s STEM: the flags

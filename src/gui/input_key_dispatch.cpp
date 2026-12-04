@@ -948,6 +948,14 @@ void GuiInputHandler::close_history_mode(bool lane_moves) {
     app.history_mode = AppState::HistoryMode{};
     app.history_mode.generation = generation;
     drop_lane_stash_across_history_edge();
+    // A TRIM FLAG'S SELECTION AT THE EXIT (AppState::trim_flag_selected's IT
+    // ENDS; architect 2026-12-04): the live markers' selection returns to
+    // the screen here, and a marker selection ends a trim flag's (a trim
+    // flag never joins a set), so where one stands, or a live focus, the
+    // flag's ends; where none does the flag stays selected. Its damage is
+    // the trim flags' comparator's, under the exit's whole-window damage.
+    if (marker_selection_standing(app) || marker_focus_standing(app))
+        app.trim_flag_selected = GuiTrimFlag::None;
 
     // AND THE LIVE LANE IS REPUBLISHED IN THIS SAME PRESS (architect 2026-08-07,
     // the FOURTH REPUBLISHING EDGE — so the close is symmetric with the three
@@ -1289,10 +1297,9 @@ void GuiInputHandler::open_history_mode_fresh() {
     // and does nothing there (its chord off the allowlist, its key hidden,
     // the view having no playback) and acts again on leaving.
     darken_sweep_lamps();
-    // A TRIM FLAG'S SELECTION ENDS AT THE ENTRY (AppState::
-    // trim_flag_selected; architect 2026-12-03): the trim's flags do not
-    // stand in the view, which writes nothing of the trim.
-    app.trim_flag_selected = GuiTrimFlag::None;
+    // A TRIM FLAG'S SELECTION STANDS ACROSS THE ENTRY (AppState::
+    // trim_flag_selected's IT ENDS; architect 2026-12-04): the flags stand
+    // in the view too, the same flag on the same live trim.
     fresh.active = true;
     fresh.index  = 0;      // the most recent commit, at every entry
     fresh.focus  = -1;
@@ -1791,6 +1798,9 @@ void GuiInputHandler::cycle_history_diff_flag_focus(bool forward,
     // writes. THE STOP IS AN ITEM, ONE CUE (2026-11-11).
     clear_history_mode_focus(app.history_mode);
     app.history_mode.focus = there;
+    // A TRIM FLAG'S SELECTION ENDS, as the main page's walk ends it
+    // (AppState::trim_flag_selected's IT ENDS).
+    app.trim_flag_selected = GuiTrimFlag::None;
     // THE SELECTED LOOK IN THIS EVENT (2026-11-05, paint_playheads'
     // ONE-STATE RULE): the mode's focus and selection are the diff lane's
     // selected look, so the flag cache is rebuilt here, before the land
@@ -2197,10 +2207,10 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
         // mode): the flag the jump lands on, or none. The view writes none
         // of the live markers' selection (the live world's, standing under
         // the view untouched), so this arm writes the trim flag's alone.
-        // Where the flags do not stand (trim_flags_stand: not in the view)
-        // the rule answers None, the selection None since the entry
-        // (open_history_mode_fresh), and the write changes nothing; its
-        // damage is the trim flags' comparator's (damage_trim_flags).
+        // Every jump here lands on the piece's ends, so it selects a flag
+        // only where that bound of the trim is the piece's own end, and
+        // ends a selected one elsewhere; its damage is the trim flags'
+        // comparator's (damage_trim_flags).
         app.trim_flag_selected = playhead_skip_trim_flag(
             app, audio, key == GuiKeys::End, /*whole_piece=*/false);
         // The ACTIVE domain's own ends: live_total_frames is what the displayed
@@ -8563,16 +8573,21 @@ void GuiInputHandler::run_waveform_lane_playhead_step(
     // their own playback regimes (the position nudges stop in their prologue,
     // while the W+target refusal stops nothing at all), which is
     // exactly why on_key routes before reaching this body.
-    // IN THE `h` VIEW THE CLEAR IS SKIPPED (architect 2026-09-26): the live
-    // selection belongs to the live world and the view writes none of it —
-    // it may stand under the view untouched, and the mode's Left / Right
-    // claim is what keeps it from being nudged — while the mode's own pair
-    // (focus and selection) is empty by the arm's refusal, so there is
-    // nothing of the view's to clear either.
+    // IN THE `h` VIEW THE LIVE CLEAR IS SKIPPED (architect 2026-09-26): the
+    // live selection belongs to the live world and the view writes none of
+    // it — it may stand under the view untouched, and the mode's Left /
+    // Right claim is what keeps it from being nudged — while the mode's own
+    // pair (focus and selection) is empty by the arm's refusal, so there is
+    // nothing of the view's to clear either. A TRIM FLAG'S SELECTION ENDS
+    // IN BOTH (AppState::trim_flag_selected's IT ENDS; architect
+    // 2026-12-04, its flags standing in the view): in the view by its own
+    // write, its damage the trim flags' comparator's.
     playback_lifecycle.stop_playback_if_playing();
-    if (!app.history_mode.active &&
-        (!app.selected_markers.empty() || app.last_selected_marker != -1 ||
-         app.trim_flag_selected != GuiTrimFlag::None)) {
+    if (app.history_mode.active) {
+        app.trim_flag_selected = GuiTrimFlag::None;
+    } else if (!app.selected_markers.empty() ||
+               app.last_selected_marker != -1 ||
+               app.trim_flag_selected != GuiTrimFlag::None) {
         selection.clear_selection();
         viewport.invalidate_waveform_area();
     }

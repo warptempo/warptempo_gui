@@ -3369,9 +3369,9 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
 //   stretch, the waveform the mode's pending click (no scrub half there:
 //   both halves land the playhead) — which answers every place as the live
 //   walk does (a cue's rects stand on the marker lane's rows alone, so a
-//   flag hit is in the lane in both, and the trim flags stand in neither
-//   the view nor its stash, trim_flags_stand), so ONE TEST SERVES BOTH
-//   VIEWS.
+//   flag hit is in the lane in both, and a trim flag ranks first in both,
+//   its press the view's too, architect 2026-12-04), so ONE TEST SERVES
+//   BOTH VIEWS.
 // THE LAMPS CHANGE NO ANSWER on a trim flag either: its press is the
 // flag's, lit or dark.
 // THE LAMPS CHANGE NO ANSWER: a tap under TRIM or ADD SEL is the same click
@@ -3568,6 +3568,9 @@ void GuiInputHandler::apply_selection_sweep_to(double pen_x) {
         if (members == mode.selection && focus == mode.focus) return;
         mode.selection = std::move(members);
         mode.focus     = focus;
+        // A TRIM FLAG'S SELECTION ENDS where the sweep writes, as the main
+        // page's replace ends it (AppState::trim_flag_selected's IT ENDS).
+        app.trim_flag_selected = GuiTrimFlag::None;
         viewport.refresh_flag_cache();
         return;
     }
@@ -3751,6 +3754,9 @@ void GuiInputHandler::run_nav_click_act(double press_x, bool history,
             // before the playhead moves.
             viewport.refresh_flag_cache();
         }
+        // A TRIM FLAG'S SELECTION ENDS with the placement, as the live
+        // arm's clear ends it (AppState::trim_flag_selected's IT ENDS).
+        app.trim_flag_selected = GuiTrimFlag::None;
         place_playhead_at_click_column(press_x - static_cast<double>(area.x),
                                        head_drag);
         return;
@@ -4730,6 +4736,10 @@ void GuiInputHandler::n2_play_key_dispatch(int tapped_glyph, GuiKey key,
 // membership toggle or a consumed nothing.
 //
 // THE ACTS, all pure navigation:
+//   * a press on a TRIM FLAG in the ruler's strip, plain or ctrl, ranks
+//     first, as on the main page (architect 2026-12-04): it selects that
+//     flag alone and lands the playhead on its landing, clearing the view's
+//     own pair, and arms no drag (run_trim_flag_press's view arm).
 //   * a PLAIN press on the NAVIGATION SURFACE arms the mode's own PENDING
 //     CLICK (arm_nav_press with the history flag): nothing at
 //     press; a motionless release runs THE MODE'S LAND — clear the mode focus
@@ -4804,6 +4814,22 @@ bool GuiInputHandler::handle_history_mode_press(
     // (2026-10-10, the live router's own reading): where the waveform is
     // painted, so rows the modal family's box covers take no press.
     const bool on_nav_surface = point_on_nav_surface(app, x, y);
+
+    // A TRIM FLAG FIRST (architect 2026-12-04: the trim's flags stand in the
+    // view, "stay, tap only"), the main page's own rank (on_button_press's
+    // trim flag claim): THE FLAG AS PAINTED in the ruler's strip
+    // (trim_flag_at), answered ahead of the barrel's and ADD SEL's forks and
+    // of the ruler's placement and the bar's grab below, so a plain press, a
+    // barrel press and one under a lit ADD SEL alike select it alone and
+    // land the playhead on it — the view's arm of run_trim_flag_press, which
+    // clears the view's own pair and arms no drag.
+    if (rect_contains(top_strip_area(app), x, y)) {
+        const GuiTrimFlag tf = trim_flag_at(app, audio, at.rx, at.ry);
+        if (tf != GuiTrimFlag::None) {
+            run_trim_flag_press(tf, at);
+            return true;
+        }
+    }
 
     // THE MULTI-SELECTION'S MODIFIED CLICK (architect 2026-08-05), the one
     // modified press in this mode that hits an ITEM: ctrl toggles one flag's
@@ -4969,6 +4995,10 @@ void GuiInputHandler::focus_history_diff_flag(int hit) {
     if (hit >= 0 && hit < static_cast<int>(app.history_mode.flags.size())) {
         app.history_mode.focus = hit;
     }
+    // A TRIM FLAG'S SELECTION ENDS, as a marker's tap ends it on the main
+    // page (AppState::trim_flag_selected's IT ENDS; its damage the trim
+    // flags' comparator's, damage_trim_flags).
+    app.trim_flag_selected = GuiTrimFlag::None;
     // THE SELECTED LOOK IN THIS EVENT (2026-11-05, paint_playheads'
     // ONE-STATE RULE): the mode's focus and selection are the diff lane's
     // selected look, so the flag cache is rebuilt here, before the land
@@ -5043,6 +5073,9 @@ void GuiInputHandler::select_history_diff_flags_modified(int hit) {
         mode.focus = sel.empty() ? -1 : *sel.rbegin();
     }
     mode.selection = std::move(sel);
+    // A TRIM FLAG'S SELECTION ENDS, as the main page's toggle ends it
+    // (AppState::trim_flag_selected's IT ENDS).
+    app.trim_flag_selected = GuiTrimFlag::None;
     // THE SELECTED LOOK IN THIS EVENT (2026-11-05, paint_playheads'
     // ONE-STATE RULE): the mode's focus and selection are the diff lane's
     // selected look, so the flag cache is rebuilt here, before the land

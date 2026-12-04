@@ -104,10 +104,24 @@ int64_t playhead_skip_landing_frame(const AppState& app, const GuiAudio& audio,
         return clamp_playhead_to_live_domain(
             forward ? live_total_frames(app, audio) - 1 : 0, app, audio);
     }
+    // THE TRIM ARM IS THE TRIM FLAG'S LANDING, one frame by construction
+    // (trim_flag_landing_frame, just below).
+    return trim_flag_landing_frame(
+        app, audio, forward ? GuiTrimFlag::End : GuiTrimFlag::Begin);
+}
+
+// A TRIM FLAG'S LANDING — the contract at the declaration (app_state.h):
+// the navigation range's begin, or its end less one, clamped to the live
+// domain, asking no mode, so the flag's place, its stem, its tap's landing
+// and the scrim's edge are one frame in the history view as on the main
+// page; the bare skip's trim arm above is this.
+int64_t trim_flag_landing_frame(const AppState& app, const GuiAudio& audio,
+                                GuiTrimFlag flag) {
     const std::pair<int64_t, int64_t> range =
         navigation_trim_range(app, audio);
     return clamp_playhead_to_live_domain(
-        forward ? range.second - 1 : range.first, app, audio);
+        flag == GuiTrimFlag::End ? range.second - 1 : range.first, app,
+        audio);
 }
 
 // THE TRIM FLAG THIS FORM LEAVES SELECTED — the rule, the direction's pick

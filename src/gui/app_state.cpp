@@ -313,13 +313,7 @@ TrimFlagPlaces trim_flag_places(const AppState& app, const GuiAudio& audio) {
 
 bool trim_flags_stand(const AppState& app, const GuiAudio& audio) {
     return !app.loading && audio.total_frames() > 0 &&
-           trim_stands_in_view(app) && !app.history_mode.active;
-}
-
-int64_t trim_flag_landing_frame(const AppState& app, const GuiAudio& audio,
-                                GuiTrimFlag flag) {
-    return playhead_skip_landing_frame(app, audio, flag == GuiTrimFlag::End,
-                                       /*whole_piece=*/false);
+           trim_stands_in_view(app);
 }
 
 bool trim_flag_playhead_rests(const AppState& app, const GuiAudio& audio,

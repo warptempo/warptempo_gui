@@ -470,22 +470,48 @@ int64_t GuiInputHandler::sweep_trim_frame_at_x(double x) const {
 //    input_handler.h; architect 2026-12-03) --------------------------------
 
 // THE PRESS, a marker click's shape (run_marker_plain_select): the stop, the
-// selection, the land — and the hold and the arm for the drag. The press's
-// one caller, on_button_press, answers it AHEAD of the barrel's and ADD
-// SEL's toggle forks, so neither turns it into a membership toggle: a trim
-// flag never joins a set. Read-only does not refuse it: a select is
-// navigation, and the drag writes the trim, which read-only never reaches
-// (this file's head).
+// selection, the land — and the hold and the arm for the drag. Its two
+// callers, on_button_press and the history view's handle_history_mode_press,
+// answer it AHEAD of the barrel's and ADD SEL's toggle forks, so neither
+// turns it into a membership toggle: a trim flag never joins a set.
+// Read-only does not refuse it: a select is navigation, and the drag writes
+// the trim, which read-only never reaches (this file's head).
+//
+// IN THE HISTORY VIEW (architect 2026-12-04: the flags stand there, "stay,
+// tap only"): the same stop, selection, land and pressed look, the
+// selection forking where the main page's clears the markers' — the VIEW'S
+// OWN focus and selection go (clear_history_mode_focus, its diff flags
+// being the view's selection as the markers are the page's) and the live
+// markers' selection, standing under the view, is untouched, the view
+// writing none of it (run_waveform_lane_playhead_step's rule) — and NO
+// DRAG: nothing is armed, as a press on one of the view's own diff flags
+// arms nothing, so a pen that travels past the slop moves nothing, writes
+// no trim and tows no playhead, the flag held pressed (never dragged) until
+// the lift lets it go (settle_held_flag).
 void GuiInputHandler::run_trim_flag_press(GuiTrimFlag flag,
                                           const GuiPointerPlace& at) {
     if (flag == GuiTrimFlag::None) return;
     const TrimFlagPlaces places = trim_flag_places(app, audio);
     if (!places.valid) return;
     playback_lifecycle.stop_playback_if_playing();
-    // THE FLAG ALONE (Selection::select_trim_flag, the skips' select too).
-    selection.select_trim_flag(flag);
-    // THE LAND, the movement owner's domain form: the frame Go to Start or
-    // Go to End lands on at this end, no camera write.
+    if (app.history_mode.active) {
+        // THE VIEW'S PAIR GOES, the view's discrete-command damage and its
+        // selected look in this event (paint_playheads' ONE-STATE RULE),
+        // before the land, as the view's own click clears it
+        // (focus_history_diff_flag); then the flag's selection alone.
+        if (clear_history_mode_focus(app.history_mode)) {
+            viewport.invalidate_all();
+            viewport.refresh_flag_cache();
+        }
+        app.trim_flag_selected = flag;
+    } else {
+        // THE FLAG ALONE (Selection::select_trim_flag, the skips' select
+        // too).
+        selection.select_trim_flag(flag);
+    }
+    // THE LAND, the movement owner's domain form: the flag's landing
+    // (trim_flag_landing_frame: on the main page the frame Go to Start or
+    // Go to End lands on at this end), no camera write.
     land_playhead_on_domain_frame(app, audio, viewport,
                                   trim_flag_landing_frame(app, audio, flag));
     // THE FLAG SHOWS PRESSED from here (AppState::FaceFades' THE HELD FLAG),
@@ -493,6 +519,8 @@ void GuiInputHandler::run_trim_flag_press(GuiTrimFlag flag,
     app.face_fades.held =
         AppState::FaceFades::Face::marker(trim_flag_key(flag));
     app.face_fades.held_look = FlagHold::Pressed;
+    // NO DRAG IN THE VIEW (the head of this body): no press is armed.
+    if (app.history_mode.active) return;
     // THE ARM: the grab's offset from the flag's place, and the bound's own
     // x at the press, waveform-relative — End's one displayed frame right of
     // its place, the flag standing on the trim's last frame and the bound

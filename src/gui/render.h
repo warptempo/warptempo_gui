@@ -4135,10 +4135,17 @@ struct MarkerStem {
 // in THE RULER'S STRIP:
 //   TWO FLAGS, "Begin" and "End", ALWAYS BOTH wherever they stand
 //     (GuiPaintHandler::trim_flags_now: the trim standing in the view,
-//     trim_stands_in_view — target view —, the main page outside the
-//     history view, audio and no load), the full window included (Begin on
-//     the song's first frame, End on its last): never disabled, never
-//     removed, never hidden by a zoom.
+//     trim_stands_in_view — target view —, audio and no load, on the main
+//     page and in the history view alike, wherever the scrim shows,
+//     architect 2026-12-04: "the scrim looks odd withouth e flags"), the
+//     full window included (Begin on the song's first frame, End on its
+//     last): never disabled, never removed, never hidden by a zoom. IN THE
+//     HISTORY VIEW THEY ARE TAPPED, NEVER DRAGGED (the view editing nothing
+//     of the live piece; AppState::trim_flag_selected's IN THE HISTORY
+//     VIEW), and the view's lane motions (its entry and exit, a walk step,
+//     a switch of walk or reading: ask_flag_lane) are the marker lane's
+//     alone, so the two flags stand still through them as through the
+//     Warp / Phase Reset switch.
 //   THE BOX: one round box over the ruler's strip's rows whole (20 U,
 //     kRulerU), its bottom on the strip's foot. BEGIN is a marker's flag as
 //     it stands — its LEFT edge its place less half the stem
