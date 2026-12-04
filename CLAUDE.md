@@ -213,7 +213,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list, and the next brief is written from its section 0, his rulings on Round 14: `material` the default palette and the spec's roles for the canvas's colors; the indicator at 24 dp after the name; the skips selecting a trim flag; the trim's flags in the history view; the larger motion trumping the smaller; a far camera move wiping one screen; open, the overshoot and a Settings row for animations; the Astra review after all fixes.
+`docs/engineering/ruled_not_built.md` is the whole list, and the next brief is written from its section 0, his rulings on Round 14: `material` the default palette and the spec's roles for the canvas's colors; the indicator at 24 dp after the name; the skips selecting a trim flag; the trim's flags in the history view; the larger motion trumping the smaller; Material's Standard motion scheme everywhere; the Astra review after all fixes.
 
 ## Never re-propose without his word
 
