@@ -1,12 +1,12 @@
 # The tablet's palette, role by role
 
-THE TABLE OF EVERY THEME COLOR ROLE ON HIS TABLET, as the host's planner read it on 2026-12-03 (Galaxy Tab S10 FE, Android 16 / SDK 36, One UI 8.0.5) and sent it with the reply to Round 12; tracked here since 2026-12-04, the text below as sent. LOOK A ROLE UP HERE BEFORE PICKING IT OR MOCKING IT (`design_as_it_stands.md`, Markers, THE LOOKS). THE VALUES FOLLOW THE WALLPAPER and any change of One UI: the table is a reading, and a re-read that differs is a diff worth his eye (ruled 2026-12-04, not built as a routine: the host re-reads it over adb at each arc's end, `ruled_not_built.md` section 1, the palette's setting).
+THE TABLE OF EVERY THEME COLOR ROLE ON HIS TABLET, as the host's planner read it on 2026-12-03 (Galaxy Tab S10 FE, Android 16 / SDK 36, One UI 8.0.5) and sent it with the reply to Round 12; tracked here since 2026-12-04, the text below as sent. LOOK A ROLE UP HERE BEFORE PICKING IT OR MOCKING IT (`design_as_it_stands.md`, Markers, THE LOOKS). THE VALUES FOLLOW THE WALLPAPER and any change of One UI: the table is a reading, and a re-read that differs is a diff worth his eye (ruled 2026-12-04: the host re-reads it over adb at each arc's end). THE FROZEN PALETTE IS WRITTEN FROM THIS TABLE (the device config's `palette`, whose `frozen` wears it and whose default, `tablet`, lays dynamic color over it; `design_as_it_stands.md`, The page, THE GROUND): `tools/scheme/frozen_palette.py docs/engineering/tablet_palette.md <the reading's date> apk/res/values/frozen_palette.xml` reads the columns "Theme attribute", "TABLET dark" and "TABLET light" and writes one color a role a mode (its head is the rule), so RE-FREEZING A NEW READING IS ONE COMMAND and no hex is typed by hand; the APK's frozen palette is the reading of 2026-12-03. Keep the table's three columns and its backticked attribute names as they stand, or the tool refuses it.
 
 WHY THIS SHEET: Round 12 02 moved the unselected enabled flag from colorSurfaceContainer to colorSurfaceVariant,
 expecting 44464F (mock 42, drawn by Material's rule from the seed). ON THIS TABLET BOTH ROLES ARE 3A3A3D, so
 nothing changed on his glass. ONE UI'S DYNAMIC PALETTE IS NOT MATERIAL'S RULE: it keeps Material's names and
-fills many of them with other tones (column "seed" is what Material's rule gives from our seed 6076AC, the
-scheme beneath the theme, apk/res/values/scheme_colors.xml; ≠ marks where the tablet differs). A mock or a
+fills many of them with other tones (column "seed" is what Material's rule gives from the seed 6076AC, a
+reference only: no file of the tree is that scheme, the frozen palette standing beneath the theme; ≠ marks where the tablet differs). A mock or a
 choice of role made from the seed's scheme, or from Material's baseline tables, does not predict the glass:
 LOOK THE ROLE UP IN THIS TABLE FIRST.
 

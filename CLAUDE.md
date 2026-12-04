@@ -1,6 +1,6 @@
 # Warptempo GUI
 
-Custom C++23 in-process PGHI phase-vocoder GUI, an Android APK for one tablet (Galaxy Tab S10 FE), for time-warping audio toward historically-informed tempos. The laptop only cross-builds the APK and hosts the headless CLI. Single developer and user (the architect). NEAR FEATURE COMPLETE: what remains is small bug fixes, layout refinement and `docs/engineering/ruled_not_built.md`. THE CHROME IS REAL MATERIAL 3 (the port, committed to for good 2026-12-02): everything that is not the canvas is Android's own Material components (the Views library, in Java), in THE TABLET'S OWN PALETTE through Material's dynamic color, the system's face and Material Symbols, all stock. C++ keeps the engine, the deciding (state, predicates, acts) and THE CANVAS (the lane with its ruler and flags, the waveform); A CONTRACT of published byte sections and typed commands joins the two halves.
+Custom C++23 in-process PGHI phase-vocoder GUI, an Android APK for one tablet (Galaxy Tab S10 FE), for time-warping audio toward historically-informed tempos. The laptop only cross-builds the APK and hosts the headless CLI. Single developer and user (the architect). NEAR FEATURE COMPLETE: what remains is small bug fixes, layout refinement and `docs/engineering/ruled_not_built.md`. THE CHROME IS REAL MATERIAL 3 (the port, committed to for good 2026-12-02): everything that is not the canvas is Android's own Material components (the Views library, in Java), in THE TABLET'S OWN PALETTE through Material's dynamic color by default, the system's face and Material Symbols, all stock. C++ keeps the engine, the deciding (state, predicates, acts) and THE CANVAS (the lane with its ruler and flags, the waveform); A CONTRACT of published byte sections and typed commands joins the two halves.
 
 THE CODE IS THE AUTHORITY. Every rule and its reason lives in a comment at the symbol that owns it; when this file, a doc or a memory disagrees with the code, the code wins — read it before asserting anything. FOR THE CHROME THE AUTHORITY IS STOCK MATERIAL 3 / ANDROID AS GOOGLE WRITES IT (Doctrine): a question stock answers is not put to him.
 
@@ -33,7 +33,7 @@ CMake has NO OPTIONS: an Android configuration builds `libwarptempo_gui.so` (loa
 
 ## Dependencies
 
-The CLI on the laptop: pkg-config `fftw3` (+`fftw3_threads`) and nothing else. The APK's native half: every library static from the gitignored `deps/prebuilt/`, cross-built by `deps/*.sh` (fftw, freetype, harfbuzz, pixman, cairo + cairo-ft, libcrypto under libssh2 under libgit2), the NDK / build-tools / JDK fetched by `deps/toolchain/`; the platform's own libraries are the ten of `apk/build_apk.sh`'s DT_NEEDED check. The Java half: Material Components 1.14.0 over AppCompat, 54 files pinned by sha256 (`deps/toolchain/material_closure.txt`, `35_fetch_material.sh`). The host needs `zip`, `unzip`, `meson`, `ninja`. THE BUILD RENDERS NOTHING AND BUNDLES NO FACE AND NO DRAWING OF ITS OWN: one asset (`assets/device_config_defaults`), an XML launcher icon, Material Symbols as vector drawables, a generated scheme beneath the tablet's colors (`tools/scheme/SchemeColors.java`, run by hand). Audio I/O is in-tree and WAV-only. C++23, `-Wall -Wextra`. No Pango, SDL, GTK, GLFW; nothing asks fontconfig. targetSdk 34 (`deps/toolchain/00_env.sh`). Licences and ported code: `THIRD_PARTY.md`.
+The CLI on the laptop: pkg-config `fftw3` (+`fftw3_threads`) and nothing else. The APK's native half: every library static from the gitignored `deps/prebuilt/`, cross-built by `deps/*.sh` (fftw, freetype, harfbuzz, pixman, cairo + cairo-ft, libcrypto under libssh2 under libgit2), the NDK / build-tools / JDK fetched by `deps/toolchain/`; the platform's own libraries are the ten of `apk/build_apk.sh`'s DT_NEEDED check. The Java half: Material Components 1.14.0 over AppCompat, 54 files pinned by sha256 (`deps/toolchain/material_closure.txt`, `35_fetch_material.sh`). The host needs `zip`, `unzip`, `meson`, `ninja`. THE BUILD RENDERS NOTHING AND BUNDLES NO FACE AND NO DRAWING OF ITS OWN: one asset (`assets/device_config_defaults`), an XML launcher icon, Material Symbols as vector drawables, the frozen palette beneath the tablet's colors (`tools/scheme/frozen_palette.py`, run by hand). Audio I/O is in-tree and WAV-only. C++23, `-Wall -Wextra`. No Pango, SDL, GTK, GLFW; nothing asks fontconfig. targetSdk 34 (`deps/toolchain/00_env.sh`). Licences and ported code: `THIRD_PARTY.md`.
 
 ## Testing / Verification
 
@@ -61,7 +61,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 ### The page
 
 - THE LAYOUT: the system's bars, shown; ONE TOP ROW of keys, 40 dp; THE CANVAS between (`CanvasView`); ONE BOTTOM ROW, 40 dp. No title bar or state line of ours; the canvas's surface never changes size (`apk/res/layout/main.xml`'s head; `ui_snapshot.h`'s head).
-- THE GROUND: the window, both system bars and the canvas's lane wear `colorSurfaceContainerHighest`, the waveform's ground `colorSurface`. THE COLOR ROLES ARE THE TABLET'S OWN PALETTE, WHOLE, THROUGH MATERIAL'S DYNAMIC COLOR (`MainActivity.onCreate`), the seed's scheme beneath; no accent of ours (`themes.xml`'s head).
+- THE GROUND: the window, both system bars and the canvas's lane wear `colorSurfaceContainerHighest`, the waveform's ground `colorSurface`. THE PALETTE IS ONE DEVICE SETTING OF THREE, read at the launch: `tablet`, the default, THE TABLET'S OWN PALETTE, WHOLE, THROUGH MATERIAL'S DYNAMIC COLOR, over the frozen palette; `frozen`, the tablet's as read; `material`, Google's baseline; no accent of ours (`themes.xml`'s head; `MainActivity.onCreate`).
 - THE TOP ROW: Open; THE PIECE'S NAME ALONE (`write_bar`); THE PLAIN KEYS AS ONE RUN, no gap, Save to History; then, 8 dp before each, the pairs Source / Target, Warp / Phase Reset, A / B. THE ZOOM HAS NO KEYS BUT FIT; THERE IS NO THREE-DOT MENU (the run is app_state.h's own, at `IconRelease`).
 - THE BOTTOM ROW: THE TIMESTAMP at the left (`write_timestamp`; it presses nothing); flush right, one run: the Phase Reset Clipboard, the skips, the marker verbs, the walk keys, Center, Left, Right, Play (`redesign_button_in_transport_row`). No key floats over the canvas.
 - IN THE HISTORY VIEW the stand-ins take the seats of the keys the view hides (`roster_key_seated`; `MainPageSurface.onKeys`); UNDER THE SCORE VIEWER its own 64 dp row stands over the bottom row.
@@ -85,7 +85,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE ROSTER: the chrome binds every key BY NAME and restates no table (`RedesignButton`, `roster_key_name`, `UiKeys.bind`, `write_keys`; `MainPageSurface.ICONS`).
 - EVERY BUTTON IS TRUTHFUL: greyed whenever its act would be a no-op; a stateful key's drawing follows its next act (`redesign_button_enabled`, `redesign_button_icon`, `redesign_button_glyph`).
 - THE FAMILIES: Play Mode, Iterations and Phase Reset Clipboard open a stock menu of roster keys; A FAMILY KEY WEARS A GLYPH OF ITS OWN and is lit while a member is lit (`MainPageSurface.buildFamilies`).
-- THE PAIRS: connected button groups, a required single selection; A PRESS ON THE LIT MEMBER DOES NOTHING AT ALL (`Widget.Warptempo.Pair`; `selector_names_standing_value`; `redesign_button_enabled`'s view-pair arm, with the recorded asymmetry: A / B and Source / Target slide, Warp / Phase Reset switches at once). THE TAB PAIR is never greyed (`is_tab_selector_key`).
+- THE PAIRS: connected button groups, a required single selection; A PRESS ON THE LIT MEMBER DOES NOTHING AT ALL (`Widget.Warptempo.Pair`; `selector_names_standing_value`; `redesign_button_enabled`'s view-pair arm, with the recorded asymmetry: A / B and Source / Target slide the canvas column, Warp / Phase Reset expands and collapses its flags). THE TAB PAIR is never greyed (`is_tab_selector_key`).
 - THE TAP'S GATE IS NATIVE AND WHOLE (`GuiInputHandler::ui_key_tap`, `run_roster_key`); under an editor, a question or the progress page THE WHOLE ROSTER IS GREYED (`roster_greyed_whole`).
 - THE HOLD IS THE SYSTEM'S LONG CLICK (`UiKeys.Binding.bindHold`, `redesign_button_shift_admits`); THE TWINS LIVE ON THE HOLD ALONE, named by the hover name's second line. A LAMP CARRIES NO SECOND ACTION; A DOOR MAY (Open, Save, Render, Fit, Presets, Play, the skips, Drop, Edit, the walk pair). A SKIP IS ITS PLAYHEAD MOVE THEN CENTER'S OWN ACT (`run_playhead_end_jump`, `run_center_command`). NO KEY REPEATS.
 - THE ONE DIRTY DOT, ON SAVE: unsaved marker text; in the history view, markers that differ from the newest commit (`save_badge_shown`, `markers_differ_from_last_commit`).
@@ -128,9 +128,9 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 ### The trim and the framer
 
 - THE TRIM IS MATERIAL'S SCRIM AND TWO FLAGS: the scrim role at 32 % over the audio outside the trim, THE FIRST PASS'S SWITCH, NO LAYER AND NO RECORD (`paint_trim_scrim`; `GuiCanvasSink::scrim`, gl_canvas.cpp's THE SCRIM).
-- THE TRIM'S TWO FLAGS: "Begin" and "End" in the ruler's strip, in target view, always both. THE PRESS selects that flag alone and lands the playhead; THE DRAG moves its bound and tows the playhead; no marker verb, undo or walk key touches them (render.h's THE TRIM'S TWO FLAGS; `AppState::trim_flag_selected`; input_trim.cpp).
+- THE TRIM'S TWO FLAGS: "Begin" and "End" in the ruler's strip, in target view, always both, each on its edge of the shown trim and CARRYING ITS STEM ALWAYS. THE PRESS selects that flag alone and lands the playhead; THE DRAG moves its bound and tows the playhead; no marker verb, undo or walk key touches them (render.h's THE TRIM'S TWO FLAGS; `trim_shown_pair`, `paint_trim_stems`; `AppState::trim_flag_selected`; input_trim.cpp).
 - THE TRIM BELONGS TO TARGET VIEW, WHOLE: in source view nothing shows it, depends on it or sets it; THE RENDER READS IT IN EITHER VIEW (`trim_stands_in_view`; `Viewport::trim_range`).
-- THE SCRIM'S EDGES RIDE THE THEME'S DEFAULT SPATIAL SPRING (`AppState::TrimScrimMotion`; `step_trim_scrim`).
+- THE SCRIM'S EDGES RIDE THE THEME'S DEFAULT SPATIAL SPRING, FLAG, STEM AND EDGE ONE THING (`AppState::TrimScrimMotion`; `step_trim_scrim`, `trim_flag_places`).
 - NO SNAP TO THE SONG'S END (`trim_bound_frame_at_x`).
 - THE TRIM ARM LAMP: lit, the next waveform drag is the sweep, in target view; THE SWEEP HIGHLIGHT is the pressed state layer (`AppState::trim_armed`, `touch_sweep_armed`, `paint_sweep_highlight`).
 - THE FRAMER SHOWS AT MOST 5 % OF THE WINDOW EMPTY ON A SIDE (`edge_margined_window_frames`; `run_span_framing_command`).
@@ -138,12 +138,12 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 ### Markers, the playhead, the scanner
 
 - A MARKER IS A FLAG: one round box the strip's 28 U, its bottom-left corner square on the marker's place; WARP AND PHASE RESET WEAR THE SAME FLAG (render.h's A MARKER IS A FLAG; `lay_flags`, `lay_flag_label`, `paint_cues`).
-- THE LOOKS ARE MATERIAL'S FILLED TOGGLE: unselected enabled the outline-variant role; SELECTED, ENABLED OR DISABLED, primary; unselected disabled Material's disabled; FOCUS HAS NO PAINT (`resolve_flag_face`, the one table; `canvas_tones_from_scheme`). ONE UI'S DYNAMIC PALETTE IS NOT MATERIAL'S RULE: `tablet_palette.md` first.
-- ONE STEM ON SCREEN, THE PLAYHEAD'S LINE: where the playhead rests on a selected flag the line is that flag's stem, in its fill; no other marker carries one (`playhead_rests_on_flag`, the one predicate; `MarkerStem`, `paint_playheads`).
+- THE LOOKS ARE MATERIAL'S FILLED TOGGLE: unselected enabled the outline-variant role; SELECTED ENABLED primary; SELECTED DISABLED primary-container; unselected disabled Material's disabled; FOCUS HAS NO PAINT (`resolve_flag_face`, the one table; `canvas_tones_from_scheme`). ONE UI'S DYNAMIC PALETTE IS NOT MATERIAL'S RULE: `tablet_palette.md` first.
+- ONE STEM ON SCREEN, THE PLAYHEAD'S LINE: the markers' one stem; where the playhead rests on a selected flag the line is that flag's stem, in its fill; the trim's two flags carry theirs always (`playhead_rests_on_flag`, the one predicate; `MarkerStem`, `paint_playheads`).
 - THE HISTORY VIEW'S FLAGS: one flag a diff item, added, removed (struck) or changed (`render_history_diff_flags`, `history_diff_label`).
 - A FLAG'S STATES ARE MATERIAL'S STATE LAYERS, 8 / 10 / 16 %, pressed and dragged in the pressed shape (`AppState::FaceFades`' THE HELD FLAG).
 - A FLAG'S CORNERS MORPH ON THE THEME'S FAST SPATIAL SPRING, ITS TONES SWITCH AT ONCE (`FlagCornerMorphs`; `seat_flag_corner`, `step_flag_corners`).
-- A DROPPED MARKER'S FLAG EXPANDS, A DELETED ONE'S COLLAPSES, ALONG X; no scale, no fade; every other road at once (`FlagWidthMotions`; `ask_flag_enter` / `ask_flag_exits`).
+- A DROPPED MARKER'S FLAG EXPANDS, A DELETED ONE'S COLLAPSES, ALONG X, as do undo and redo by the pure diff, a label's resize and the Warp / Phase Reset switch; no scale, no fade; NOTHING ENTERS AFTER A SWITCH OF PICTURE; DISABLE STAYS A SWITCH OF TONE AT ONCE; every other road at once (`FlagWidthMotions`; `ask_flag_enter` / `ask_flag_exits` / `ask_flag_restore` / `ask_flag_lane`).
 - THE CROWDING: a flag ends 2 U short of the next marker, its label cut then gone, never narrower than the 4 U stub (`lay_flags`, `lay_flag_label`).
 - THE PRESS IS THE FLAG AS PAINTED; a trim flag ranks first (`topmost_flag_rect`, `FlagHitRect`, `plain_lane_press_at`, `trim_flag_at`).
 - THE WARP COINCIDENCE IS THE PARSER'S (`warp_coincident_members`); PHASE RESETS: ANYTHING GOES.
@@ -164,7 +164,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE PLATE'S BARS ARE ANCHORED TO THE AUDIO AND DRAWN STRETCHED; EVERY SNAP IS RULED OUT; DETERMINISM HAS ONE SEAT, THE VIEWPORT (render.h's THE PLATE'S BARS).
 - THE PLATE IS ANTIALIASED by the GL shaders alone; `waveform_grow` is a permanent key (`kListFragmentShader`, `kListCoreFragmentShader`; `render_waveform_columns`).
 - MAGNIFY IS ONE ON / OFF LAMP ON BOTH CHANNELS: lit, the levelled bar in the ink and THE CORE over it; no dim, shade or color; at the lamp's edge both ride the default spatial spring (render.h's THE VISUAL MAGNIFICATION and THE CORE; `waveform_gain.{h,cpp}`; `AppState::magnify_spring`).
-- THE BEAT IS FLAT 30: one beat for every frame, three refreshes of the pinned 90 Hz panel; NEVER a split frame rate (`kFrameBeat`'s block, platform_android.cpp).
+- THE BEAT IS ONE NUMBER FOR EVERY FRAME, THE DEVICE'S: `frame_beat` refreshes of the pinned 90 Hz panel, 3 by default (30 a second) or 2 (45); NEVER a split frame rate (`g_frame_beat`'s block, platform_android.cpp).
 - EVERY FRAME IS DRAWN WHOLE AND SWAPPED PLAIN; EVERY GPU-VISIBLE CHANGE OWES DECLARED DAMAGE (`GuiGlCanvas::present_frame`; canvas_sink.h's contract).
 
 ### The fling and the stretch
@@ -177,7 +177,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ### The tones, the icons, text
 
-- THE CANVAS'S TONES ARE THE THEME'S COLOR ROLES, THE TABLET'S PALETTE: handed down once with Material's state opacities, the scrim's and the theme's two spatial springs; ONE MAPPING; NO TONE IS HAND-SET (gui_theme.h's head: `GuiSchemeRole`, `canvas_tones_from_scheme`; `CanvasScheme.java`; `kGuiPaletteFill`).
+- THE CANVAS'S TONES ARE THE THEME'S COLOR ROLES, WHICHEVER PALETTE STANDS: handed down once with Material's state opacities, the scrim's and the theme's two spatial springs; ONE MAPPING; NO TONE IS HAND-SET (gui_theme.h's head: `GuiSchemeRole`, `canvas_tones_from_scheme`; `CanvasScheme.java`; `kGuiPaletteFill`).
 - THE ICONS ARE MATERIAL SYMBOLS, FOR EVERYTHING: one list, one importer (`tools/icons/material_symbols.txt`, `tools/icons/import_material_symbols.py`; `icons.h`, the names alone).
 - TEXT IS THE SYSTEM'S FACE, ON THE CHROME AND ON THE CANVAS: Label Small digits, Label Medium labels, nothing bundled, one shaping chokepoint (gui_font.h's head; `src/gui/text_shape.{h,cpp}`).
 
@@ -195,7 +195,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ### The device config
 
-- FIVE REQUIRED KEYS, no optional one: `projects_repo`, `projects_path`, `last_project`, `waveform_grow`, `lit_lamps`; a missing or unknown key or a word outside a key's grammar refuses the start (`kDeviceConfigKeys`, `load_device_config`). THE MAIN-PAGE RULE: a key edited on the main page gets no Settings row (`kSettingsEditorKeys`). THE SCALE IS NO KEY; no tuning key stands.
+- SEVEN REQUIRED KEYS, no optional one: `projects_repo`, `projects_path`, `last_project`, `waveform_grow`, `palette`, `frame_beat`, `lit_lamps`; a missing or unknown key or a word outside a key's grammar refuses the start (`kDeviceConfigKeys`, `load_device_config`). THE MAIN-PAGE RULE: a key edited on the main page gets no Settings row (`kSettingsEditorKeys`). THE SCALE IS NO KEY; `frame_beat` is the one key under tuning.
 - THE WINDOW IS AN ORDINARY sRGB LAYER AND NOTHING CONVERTS (`platform_android.cpp`'s head). NO BACKGROUND SOUND: THE KEEP-ALIVE IS THE STREAM ITSELF (playback_aaudio.cpp's head).
 
 ### Doctrine
@@ -213,7 +213,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list, and the next brief is written from it: Round 13's rulings of 2026-12-04 (more of the flags' motion, the trim flags' stems, the selected disabled look on a mock first, the palette's setting, a key for the beat), what is owed, what waits for his word, what is deferred or let be.
+`docs/engineering/ruled_not_built.md` is the whole list, and the next brief is written from it: nothing of Round 13's list is left to build; Begin over a disabled reset is owed by the host and the Astra review waits for his word; what is owed, what waits, what is deferred or let be.
 
 ## Never re-propose without his word
 

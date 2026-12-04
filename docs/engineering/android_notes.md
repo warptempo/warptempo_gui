@@ -832,15 +832,16 @@ ANativeWindow_setFrameRate(window, 90.0f,
 let's also create a second category"). It was given up 2026-11-14 (his "Agree
 to all") because the plate shader's lit cost under the whole-doubling fade does
 not fit 90 Hz's 11.1 ms; THE BEAT answers that: every frame, whatever it draws,
-is followed by one beat, `kFrameBeat` 3 — three refreshes of the pinned panel,
-33.3 ms, 30 a second (flat 30, architect 2026-12-03: "i lean 30fps with core",
+is followed by one beat, `g_frame_beat` refreshes of the pinned panel, the device's
+`frame_beat` (architect 2026-12-04: "Yes on the beat key."), 3 by default — 33.3 ms, 30 a
+second (architect 2026-12-03: "i lean 30fps with core",
 so that the GPU finishes Magnify's lit frame with its core inside the beat,
 §18.5; before it, from 2026-11-16, flat 45, two refreshes, 22.2 ms: "we don't
 need anything to be at 90. If the scanner is going to be at 45, everything else
 can be also pinned at 45"; the cost classes of earlier that day, three refreshes
 for the costly frame and one for the cheap, folded into it on his "Good, I
-agree."; the beat is no panel mode, the gate makes it on the 90 Hz pin; the
-rule, the tolerance proof and the measurements at `kFrameBeat`'s block,
+agree."; the beat is no panel mode, the gate makes it on the 90 Hz pin; `2`, two refreshes, 22.2 ms, 45 a second, his to try; the
+rule, the tolerance proof for both words and the measurements at `g_frame_beat`'s block,
 platform_android.cpp). A hard-coded number is honest
 here: **there is one device and it is pinned.** **The vote holds 90 Hz only
 inside the system's range.** With no touch down the panel runs at the vote;
@@ -907,7 +908,7 @@ late, accepted. The forms not taken: a keep-alive at every vsync (~46 % app /
 rest for about 11 % battery, session 117, under the 90 Hz pin). The facts
 (measured 2026-11-13 under the 90 Hz pin that stands again) and the ruling live
 at `kDisplayKeepAliveFastStopMs` (playback_lifecycle.h); the idle fact at the
-beat's block (`kFrameBeat`, platform_android.cpp).
+beat's block (`g_frame_beat`, platform_android.cpp).
 
 **`C.UTF-8` vs `C`.** bionic starts a process in `C.UTF-8`, so
 `verify_c_numeric_locale` (locale_check.h) — a pure tripwire on Linux, where a
@@ -2188,7 +2189,7 @@ The pan hitched under the architect's pen, and for a day the planner read the ca
 asserted three mechanisms that the next capture refuted (per-event work on the loop thread; the system bars'
 GPU composition; "inside the tablet's framework"). The cause was in four lines of a dump already in hand. This
 section records which instrument says what on this tablet, what an on-time and a late run look like, the
-captures, and the rulings they led to. The live rule of the beat is at `kFrameBeat`'s block and
+captures, and the rulings they led to. The live rule of the beat is at `g_frame_beat`'s block and
 `presentation_stamp_ns` (`platform_android.cpp`).
 
 ### 18.1 One frame's road
@@ -2353,7 +2354,7 @@ being naturally very low fps."
   core"; "inner core is very helpful for orientation and the spring is also for style cohesiveness, so both
   should coexist"). Row 16 measured it: the last build with the core, with only `kFrameBeat` 3 changed, under
   his pen, 19.7 ms from the swap to the fence where the same core read 30 to 42 ms at 22.2 ms; the GPU fits the
-  33.3 ms beat and the queue no longer backs up. So the beat is flat 30 (`kFrameBeat`'s block) and Magnify lit is
+  33.3 ms beat and the queue no longer backs up. So the beat is 30 (`g_frame_beat`'s block; the device's `frame_beat` since 2026-12-04, 3 by default) and Magnify lit is
   two bars again, the core on its own program, the dark picture's program untouched (render.h's WHY TWO BARS ARE
   DRAWN AT THIS BEAT; gl_canvas.cpp's THE TWO PROGRAMS). Still out: a mode, a readout, a dim or a color by the
   magnification, the split frame rate.

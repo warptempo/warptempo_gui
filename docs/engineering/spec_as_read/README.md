@@ -45,11 +45,13 @@ HOW TO READ THEM NOW.
   slider's value label) and a dialog's width still to check; its "Open with the architect" item (the canvas's marks
   as dots) went with the rebuild.
 - THE SEED. Section 1 of the foundations and `ledger/roles/` describe a palette computed from a seed color of the
-  app's own. The port wears the tablet's own palette, whole, through the library's dynamic color (a seed's scheme
-  stood on the glass for one evening of 2026-12-02 and left); the theme's seed scheme, made by
-  `tools/scheme/SchemeColors.java` (both modes), stands beneath it where the platform has no dynamic color, and
-  `ledger/roles/` stays the dark reference its table was checked against, a reference for the seed's roles and no
-  description of what the tablet wears.
+  app's own. The port wears the tablet's own palette, whole, through the library's dynamic color by default (a
+  seed's scheme stood on the glass for one evening of 2026-12-02 and left); the palette is one device setting of
+  three (`palette`: the tablet's, the tablet's as read and frozen into the APK, which also stands beneath dynamic
+  color, and the library's baseline; `apk/res/values/themes.xml`'s head). No seed's scheme is in the theme:
+  `tools/scheme/SchemeColors.java` is kept unrun for a later arbitrary seed, and `ledger/roles/` stays the dark
+  reference its table was checked against, a reference for the seed's roles and no description of what the
+  tablet wears (`docs/engineering/tablet_palette.md` is that).
 - KNOWN WRONG OR STALE: a table that stands on the library's tokens where the page was not yet in hand (the
   foundations' section 5 names them) is to be re-read against the page first. The audit of 2026-12-01 took the list
   rows' 56 / 72 dp from Compose's tokens and was wrong against the page's own figure; read the figure of the variant
