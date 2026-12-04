@@ -2420,7 +2420,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // return below and of the scanner's advance and the follow scroll,
         // which read the camera it leaves — AND AHEAD OF THE FLING'S STEP, so
         // that step's edge check finishes, on this very frame, an edge whose
-        // wall this frame's camera has left (canvas_scroll.h's THE WALLS). A
+        // wall this frame's camera has left (canvas_scroll.h's THE WALLS),
+        // and the stretch it writes for the frame carries the edges this
+        // frame's overshoot past a wall or a limit has just been fed (THE
+        // CAMERA IN FLIGHT, 3). A
         // flight and a fling never stand together (the flight's start ends a
         // fling, a contact's down ends both), and with no flight standing the
         // step returns at its first test, so the fling's and the stretch's

@@ -131,6 +131,10 @@
 //     limit, the same, by the edge its direction feeds;
 //   * A TOUCH CATCHES a stretch in flight (stopGlowAnimations): it holds
 //     where it stands under the contact and goes back at the lift;
+//   * A KEY'S CAMERA IN FLIGHT PAST A WALL OR A LIMIT HOLDS THAT EDGE AT ITS
+//     OVERSHOOT (THE CAMERA IN FLIGHT, 3, below), the start's wall and the
+//     deepest zoom-in the start's edge, the end's wall and the whole song
+//     the end's, the edge the flight's alone until the flight lets it go;
 //   * A PINCH FRAME FINISHES BOTH EDGES (GuiInputHandler::zoom_canvas_scroll,
 //     every pinch frame of a contact stream): the pinch takes none of the
 //     pan's kit, and nothing of a list's stretch survives into it — the
@@ -141,7 +145,9 @@
 //     camera (a key's zoom, fit or framing over a stretch going back; for an
 //     edge the zoom fed, any move of the level off its limit): the frame's
 //     step finishes it before the springs are stepped, so that frame is
-//     drawn plain (step_canvas_scroll). A stretch shows only at its wall.
+//     drawn plain (step_canvas_scroll). A stretch shows only at its wall
+//     (an edge a key's flight feeds stands at its wall by construction, the
+//     camera shown being the clamped one, and the step passes it by).
 // WITH THE WHOLE SONG IN VIEW (the camera parked at 0, on both walls) every
 // drag and every fling is refused whole and goes to an edge, the start's for
 // rightward travel and the end's for leftward: RecyclerView stretches a list
@@ -263,6 +269,17 @@ struct GuiCanvasScroll {
     GuiEdgeStretch at_end{};
     bool           start_fed_by_zoom = false;
     bool           end_fed_by_zoom   = false;
+    // AND WHETHER A KEY'S CAMERA IN FLIGHT FEEDS IT (THE CAMERA IN FLIGHT,
+    // 3): true while the flight's overshoot past that edge's wall drives its
+    // distance, the flight's frame holding the distance to the overshoot. An
+    // edge so fed is the flight's alone — the tick's release and the frame
+    // step's wall-left finish pass it by — until the flight lets it go:
+    // finished with a landing, or handed to the stock road where a contact
+    // stops the flight or another writer overtakes it. Raised by the flight's
+    // feed, lowered by those two and by every other feed that starts the edge
+    // from rest (seat_edge_feed, canvas_scroll.cpp).
+    bool           start_fed_by_flight = false;
+    bool           end_fed_by_flight   = false;
 
     // THE CATCH: the contact now on the glass landed on the scrolling rows
     // over a live fling or a showing stretch, so the press its lift (or its
@@ -427,32 +444,78 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // start(s) = start0 + (start1 − start0)·(q0 − q(s)) / (q0 − q1), so the one
 // song frame that paints at the same place under both cameras, the column
 // (start1 − start0) / (q0 − q1), keeps it on every frame between (it may lie
-// off the screen), and s = 0 and s = 1 are the two cameras exactly. Each
+// off the screen), and s = 0 and s = 1 are the two cameras exactly (q0 is the
+// step of the level `from` shows: a retarget's `from` may stand past a zoom
+// limit, 3, and shows the limit's). Each
 // frame passes the chokepoint under the exact lattice (ViewportLattice::Exact,
 // the gesture's zoom frames' rule), and the rest is the landing as the act
 // left it, written back whole, lattice and memory included.
 //
-// 3. THE OVERSHOOT IS THE SPRING'S OWN, AND THE SONG'S WALLS AND THE ZOOM'S
-// TWO LIMITS HOLD IT: a frame past either stands on it (the chokepoint's own
-// clamps), and no edge stretches for it. (RecyclerView, androidx's, read
-// 2026-12-03: its ViewFlinger runs a fling and a smoothScrollBy alike, and a
-// settling scroll that runs into the end, unconsumed travel left, stops there
-// and hands the scroller's velocity to the edge, absorbGlows; a smooth
-// scroll's default interpolator, sQuinticInterpolator, never passes its
-// target, so the stock road meets the end only where it was asked past it.
-// The clamp is ours: a line of stock_deviations.md.)
+// 3. THE OVERSHOOT IS THE SPRING'S OWN, AND AT A SONG WALL OR A ZOOM LIMIT IT
+// SHOWS AS THAT WALL'S STRETCH (architect 2026-12-03, on his glass, of the
+// skips at the walls: "They should travel and overshoot. They shouldn't stop
+// first"; one rule "congruent with other rules like stretch and overshoot,
+// which allow untruthful states briefly for purposes of animating"; "yes, 1
+// rule for every move that ends there"): for every move that runs past one —
+// the skips, a walk or a march onto a marker near an end, a step that pages,
+// CENTER near a wall, FIT against the zoom's limit, an undo's landing, the
+// car's alike —, one rule and no list of keys. EACH FRAME THE PATH GIVES THE
+// UNCLAMPED CAMERA (GuiCameraFlight::path: the level linear in s with no
+// clamp, and the start the path gives at the level the picture shows, so the
+// fixed point keeps its place); the chokepoint clamps it as it clamps every
+// camera, so the camera shown stands on the wall; and THE EXCESS, the
+// unclamped camera's distance past the wall in px of the picture as painted —
+// the start's past a song wall over the painted step, the level's past a zoom
+// limit at the barrel's own rate (nav_zoom_px_per_level, the rule that turns
+// a zoom's travel into an edge's pull, NavZoomStep::over_px) —, IS THAT
+// EDGE'S PULL ON THAT FRAME: the edge's distance is held to it through the
+// edge's own pull road (GuiEdgeStretch::pull_by, EdgeEffect.onPullDistance's
+// port, read: a signed delta, a negative one taking a showing stretch back,
+// the platform's road for a finger that reverses), as a fraction of the
+// lanes' width as a drag's pull is. ONE MOTION, NO SECOND SPRING: the stretch
+// grows with the spring's excursion past the wall and goes as the spring
+// swings back, the edge at rest when the excess is nothing, with no release
+// spring run for it. WHICH EDGE is the walls' own (THE WALLS above): the
+// start's wall pulls the start's edge, the end's wall the end's; past the
+// deepest zoom-in the start's edge, past the whole song the end's; a frame
+// past a wall and a limit at once feeds each edge its own (the larger of the
+// two where both fall on one edge). AN EDGE KEEPS WHAT FED IT: while the
+// flight feeds an edge (GuiCanvasScroll::start_fed_by_flight /
+// end_fed_by_flight) the edge is the flight's, and the tick's release and the
+// frame step's wall-left finish pass it by; that finish stands for every
+// edge the flight does not feed (4). THE EDGE'S RANGE IS A PULL OF 1, the
+// lanes' whole width, held there as EdgeEffect holds it ("Don't allow
+// stretch beyond 1"): at one zoom the excess's distance is (s − 1) times the
+// travel in windows, so a move of more than 66 windows (1 / 0.01516) asks
+// more than the whole range near the crest and the stretch stands at its
+// greatest while it does — about 90 ms at 100 windows, 150 ms at 200, 220 ms
+// at 1,000, inside the overshoot's excursion of 268 ms (214 ms to 482 ms
+// in); its picture, dampStretchVector's, stands within an eighth of its
+// greatest at the crest from about 50 windows. THE BRAIN NEVER SEES THE
+// UNCLAMPED CAMERA: it lives in the flight's state alone, read by the
+// flight's frame, the edges' feed and a retarget's start (5). (RecyclerView,
+// androidx's, read 2026-12-03: its ViewFlinger runs a fling and a
+// smoothScrollBy alike, and a settling scroll that runs into the end,
+// unconsumed travel left, stops there and hands the scroller's velocity to
+// the edge, absorbGlows, so a stock list's scroll into its end ends in that
+// end's stretch; a smooth scroll's default interpolator,
+// sQuinticInterpolator, never passes its target. The overshoot held as the
+// edge's pull is ours: a line of stock_deviations.md.)
 //
 // 4. IN FLIGHT. Stepped at each painting frame's own time in the pre-paint
 // hook with the canvas's other springs (step_camera_flight, AHEAD OF THE
 // FLING'S STEP, so that step's edge check finishes on the very frame an edge
-// whose wall this frame's camera has left, THE WALLS' rule above; with no
+// whose wall this frame's camera has left, THE WALLS' rule above, and holds
+// the edges this frame's excess feeds, 3, to this frame's distance; with no
 // flight the step returns at its first test and the fling's and the stretch's
 // frames are their own), its first frame recording the time and moving
 // nothing (androidx's
 // doAnimationFrame); while it lives the tick declares the scrolling rows'
 // damage (tick_camera_flight), which invites each frame. Every moving frame
 // is placed as a fling's is: the chokepoint, the plate's synchronous rebuild
-// owed, no predictor resync until the end. WHILE IT FLIES THE LIVE FIELDS ARE
+// owed, no predictor resync until the end; and its excess fed to the edges
+// (3). A frame of a stretch is the stretch pass's frame, as a fling's at a
+// wall is (GuiGlCanvas::present_frame's THE STRETCH PASS). WHILE IT FLIES THE LIVE FIELDS ARE
 // THE CAMERA SHOWN, AND SO IS THE CHOKEPOINT'S MEMORY (a re-validation that
 // writes no start — a kick's Keep clamp, Magnify's step — then moves and
 // clears nothing), the tab's whole-song state stands down (its level pin
@@ -466,9 +529,12 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // flag's corners and stops none of them; FOLLOW's scroll is paused while it
 // flies, as under a fling (main.cpp's pre-paint).
 //
-// 5. WHAT ENDS IT, AND HOW. ITS REST: the landing written back (land). A PAGE
-// OVER THE LANES, the system's animations going off, or no audio: landed at
-// once. A CONTACT ON THE CANVAS STOPS IT WHERE IT STANDS, and on the rows that
+// 5. WHAT ENDS IT, AND HOW. ITS REST: the landing written back (land), and an
+// edge it fed finished with it (its excess is by then under the least visible
+// change, the spring's own at-rest test, so the picture does not jump). A
+// PAGE OVER THE LANES, the system's animations going off (no edge then
+// stretches either), or no audio: landed at once, a fed edge finished with
+// it. A CONTACT ON THE CANVAS STOPS IT WHERE IT STANDS, and on the rows that
 // scroll with the song it is THE CATCH a fling's is (RecyclerView's
 // onInterceptTouchEvent, read 2026-12-03: at ACTION_DOWN "stopGlowAnimations(e)
 // || mScrollState == SCROLL_STATE_SETTLING" makes the touch a drag, and
@@ -477,7 +543,15 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // never moves under a contact and the brain's camera becomes the one shown:
 // the chokepoint's rule for a changed camera then puts the hold out and
 // suspends follow, and a whole-song state stands only where the level shown is
-// the landing's (catch_canvas_scroll). AN AT-ONCE MOVE OUTSIDE AN ACT LANDS IT
+// the landing's (catch_canvas_scroll). THERE THE CAMERA SHOWN IS THE WALL,
+// AND AN EDGE THE FLIGHT FED STANDS SHOWING at the distance it has, passing
+// to the stock road at that instant: the flight's mark is lowered and the
+// edge is left in its pull, a stretch held as a finger holds one, so the
+// catch's pull of 0 holds it where it stands (stopGlowAnimations' answer);
+// from there it is an ordinary showing stretch under a contact — a drag's
+// travel goes to it first, and the lift lets it spring back on the edge's
+// own spring (or, for a contact that only caught, the tick's release once no
+// contact is down). AN AT-ONCE MOVE OUTSIDE AN ACT LANDS IT
 // FIRST: the A/B audition's legs, run from the tick, take their camera
 // through the tab's stash (its switch-back) and the launch's page-in (its
 // bounded plays), and each lands a standing flight before it reads or parks
@@ -485,13 +559,18 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // the three hooks writes the camera or the picture while a flight can stand
 // (a worker's completion writes neither; FOLLOW's scroll is paused), and a
 // writer that did would end it where it left the camera
-// (camera_flight_overtaken, no landing seated over another picture). AN ACT
+// (camera_flight_overtaken, no landing seated over another picture), an edge
+// it fed handed to the stock road as at the catch. AN ACT
 // MID-FLIGHT decides on the landing (1), then: a move that flies RETARGETS
-// from the picture as shown toward its own landing — carrying the motion's
-// velocity, in frames a second, where both moves are scrolls at one level,
-// and from rest where either zooms —; a move at once LANDS THE FLIGHT FIRST
-// (the entry's seat) and does what it does today; an act that moves no
-// camera leaves the flight running. A FLING LIVE AT A KEY'S MOVE ENDS
+// from the picture as shown toward its own landing, ITS PATH STARTING FROM
+// THE UNCLAMPED CAMERA THE OLD ONE STOOD AT (`path`, 3: the camera shown
+// where the old path stood inside the walls, past them where it overshot),
+// so an edge the old flight fed goes on as the new one's, at the distance it
+// had, and recedes as the new path leaves the wall: nothing jumps — carrying
+// the motion's velocity, in frames a second, where both moves are scrolls at
+// one level, and from rest where either zooms —; a move at once LANDS THE
+// FLIGHT FIRST (the entry's seat, a fed edge finished with it) and does what
+// it does today; an act that moves no camera leaves the flight running. A FLING LIVE AT A KEY'S MOVE ENDS
 // (another camera move ends a fling) and the spring starts from the camera
 // it left; a stretch then follows its own rule, gone on the frame whose
 // camera leaves its wall (4).
@@ -525,6 +604,11 @@ struct GuiCameraFlight {
     GuiCameraPose to{};               // the landing, the brain's camera
     bool          whole_song = false; // the landing's whole-song state
     GuiCameraPose placed{};           // the pose the last frame placed
+    // THE UNCLAMPED CAMERA THE PATH GAVE AT THE LAST FRAME (the rule's 3):
+    // the level with no clamp, the start the path gives at the level shown;
+    // `placed` where the path stood inside the walls and the limits. Read by
+    // a retarget alone, as its `from` (the rule's 5); the brain never reads it.
+    GuiCameraPose path{};
     GuiCameraPicture picture{};       // the picture it flies over
     // THE ACT'S TWO MARKS, lowered at every act's entry and read at its end
     // (the rule's WHICH MOVES); a writer outside an act raises them unread.

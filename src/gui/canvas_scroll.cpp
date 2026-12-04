@@ -74,13 +74,17 @@ bool end_edge_at_wall(const GuiCanvasScroll& cs, const AppState& app,
 }
 
 // WHAT FEEDS AN EDGE IS SEATED WHERE IT LEAVES REST (every pull and absorb
-// that can start a finished edge calls this first): `by_zoom` true for the
-// barrel's zoom, false for a pan or its fling. An edge already in motion
-// keeps the feed that started it; the flag is read only while the edge is
+// of the hand's road that can start a finished edge calls this first):
+// `by_zoom` true for the barrel's zoom, false for a pan or its fling; the
+// flight's mark lowered, the edge being the hand's (a key's camera in flight
+// seats its own feed, feed_flight_edge below). An edge already in motion
+// keeps the feed that started it; the flags are read only while the edge is
 // not finished.
 void seat_edge_feed(const GuiEdgeStretch& edge, bool& fed_by_zoom,
-                    bool by_zoom) {
-    if (edge.finished()) fed_by_zoom = by_zoom;
+                    bool& fed_by_flight, bool by_zoom) {
+    if (!edge.finished()) return;
+    fed_by_zoom   = by_zoom;
+    fed_by_flight = false;
 }
 
 // THE TRAVEL A WALL REFUSED, in device px: after a placement that asked for
@@ -286,10 +290,12 @@ void GuiInputHandler::pull_canvas_stretch(double anchor_sample,
     if (!(size > 0.0)) return;
     GuiCanvasScroll& cs = app.canvas_scroll;
     if (over > 0.0) {
-        seat_edge_feed(cs.at_start, cs.start_fed_by_zoom, false);
+        seat_edge_feed(cs.at_start, cs.start_fed_by_zoom,
+                       cs.start_fed_by_flight, false);
         (void)cs.at_start.pull_by(over / size);
     } else {
-        seat_edge_feed(cs.at_end, cs.end_fed_by_zoom, false);
+        seat_edge_feed(cs.at_end, cs.end_fed_by_zoom,
+                       cs.end_fed_by_flight, false);
         (void)cs.at_end.pull_by(-over / size);
     }
     viewport.invalidate_waveform_area();
@@ -308,10 +314,12 @@ void GuiInputHandler::pull_zoom_stretch(double over_px) {
     if (!(size > 0.0)) return;
     GuiCanvasScroll& cs = app.canvas_scroll;
     if (over_px > 0.0) {
-        seat_edge_feed(cs.at_start, cs.start_fed_by_zoom, true);
+        seat_edge_feed(cs.at_start, cs.start_fed_by_zoom,
+                       cs.start_fed_by_flight, true);
         (void)cs.at_start.pull_by(over_px / size);
     } else {
-        seat_edge_feed(cs.at_end, cs.end_fed_by_zoom, true);
+        seat_edge_feed(cs.at_end, cs.end_fed_by_zoom,
+                       cs.end_fed_by_flight, true);
         (void)cs.at_end.pull_by(-over_px / size);
     }
     viewport.invalidate_waveform_area();
@@ -440,7 +448,10 @@ void GuiInputHandler::lift_canvas_scroll(bool pan_live,
 // refusal), and a catching contact's own press arms nothing
 // (swallow_caught_press), so a stretch held still under it stays held. The
 // lift's own release is lift_canvas_scroll's, this is every other road's,
-// within one tick of it.
+// within one tick of it. AN EDGE A KEY'S CAMERA IN FLIGHT FEEDS IS NOT
+// RELEASED: no contact holds it, the flight's frame does (canvas_scroll.h's
+// THE CAMERA IN FLIGHT, 3), and it is the stock road's only once the flight
+// lets it go.
 // (3) THE DAMAGE THAT INVITES THE NEXT FRAME: while the fling lives or a
 // spring recedes the scrolling lanes' rect is declared each tick (the
 // viewport step's own rect, Viewport::invalidate_waveform_area), so the
@@ -460,8 +471,8 @@ void GuiInputHandler::tick_canvas_scroll() {
     if (!cs.fling.live &&
         (!gui.touch_contact_active() || any_pointer_gesture_active(app))) {
         const int64_t now = scroll_now_ns();
-        cs.at_start.release(now);
-        cs.at_end.release(now);
+        if (!cs.start_fed_by_flight) cs.at_start.release(now);
+        if (!cs.end_fed_by_flight)   cs.at_end.release(now);
     }
     if (cs.fling.live ||
         cs.at_start.state == GuiEdgeStretch::State::Recede ||
@@ -499,7 +510,11 @@ void GuiInputHandler::tick_canvas_scroll() {
 // another writer moved — and the lanes' damage declared, so THIS frame is
 // drawn plain (the hook runs before the damage list is read). The fling's
 // own travel never leaves a wall with its edge showing: it takes the stretch
-// down first and finishes the edge it empties (gui_fling_destretch).
+// down first and finishes the edge it empties (gui_fling_destretch). AN EDGE
+// A KEY'S CAMERA IN FLIGHT FEEDS IS PASSED BY: the flight's frame, stepped
+// ahead of this one, has just held it to this frame's excess, at its wall
+// (canvas_scroll.h's THE CAMERA IN FLIGHT, 3); a flight and a fling never
+// stand together.
 // THEN THE SPRINGS (EdgeEffect.draw's step), after the fling as the
 // framework draws after it scrolls: an edge absorbed this frame starts from
 // this frame's time and shows nothing until the next.
@@ -581,6 +596,8 @@ void GuiInputHandler::step_canvas_scroll(int64_t frame_ns) {
                         seat_edge_feed(edge,
                                        start ? cs.start_fed_by_zoom
                                              : cs.end_fed_by_zoom,
+                                       start ? cs.start_fed_by_flight
+                                             : cs.end_fed_by_flight,
                                        true);
                         edge.absorb(std::fabs(f.curve.velocity_at(t)), now);
                     }
@@ -600,6 +617,8 @@ void GuiInputHandler::step_canvas_scroll(int64_t frame_ns) {
                         seat_edge_feed(edge,
                                        over > 0.0 ? cs.start_fed_by_zoom
                                                   : cs.end_fed_by_zoom,
+                                       over > 0.0 ? cs.start_fed_by_flight
+                                                  : cs.end_fed_by_flight,
                                        false);
                         edge.absorb(std::fabs(f.curve.velocity_at(t)), now);
                     }
@@ -612,11 +631,13 @@ void GuiInputHandler::step_canvas_scroll(int64_t frame_ns) {
                 record_fling_camera(f, app);
         }
     }
-    if (!cs.at_start.finished() && !start_edge_at_wall(cs, app, audio)) {
+    if (!cs.at_start.finished() && !cs.start_fed_by_flight &&
+        !start_edge_at_wall(cs, app, audio)) {
         cs.at_start.finish();
         viewport.invalidate_waveform_area();
     }
-    if (!cs.at_end.finished() && !end_edge_at_wall(cs, app, audio)) {
+    if (!cs.at_end.finished() && !cs.end_fed_by_flight &&
+        !end_edge_at_wall(cs, app, audio)) {
         cs.at_end.finish();
         viewport.invalidate_waveform_area();
     }
@@ -679,10 +700,15 @@ double camera_q_at(const GuiAudio& audio, double level) {
         samples_per_pixel_at(level, audio.working_column()));
 }
 
-// THE PATH AT A SHARE (the rule's 2): the level linear in s, held inside the
-// zoom's two limits (clamp_zoom_level), and the start straight in s at one
-// level, else tied to the painted step so the fixed point keeps its place.
+// THE PATH AT A SHARE (the rule's 2 and 3): the level linear in s (`asked`,
+// the unclamped camera's), held inside the zoom's two limits
+// (clamp_zoom_level) for the level shown, and the start straight in s at one
+// level, else tied to the painted step of the level shown so the fixed point
+// keeps its place — `from`'s step that of the level it shows, a retarget's
+// `from` standing past a limit showing the limit's. The start is the
+// unclamped camera's: the walls are the chokepoint's.
 struct CameraAtShare {
+    double asked = 0.0;
     double level = 0.0;
     double start = 0.0;
 };
@@ -691,12 +717,13 @@ CameraAtShare camera_at_share(const AppState& app, const GuiAudio& audio,
     const double start0 = static_cast<double>(f.from.start);
     const double start1 = static_cast<double>(f.to.start);
     CameraAtShare c;
-    c.level = clamp_zoom_level(
-        app, audio,
-        f.from.zoom_level + (f.to.zoom_level - f.from.zoom_level) * s);
-    const double q0 = camera_q_at(audio, f.from.zoom_level);
+    c.asked =
+        f.from.zoom_level + (f.to.zoom_level - f.from.zoom_level) * s;
+    c.level = clamp_zoom_level(app, audio, c.asked);
+    const double level0 = clamp_zoom_level(app, audio, f.from.zoom_level);
+    const double q0 = camera_q_at(audio, level0);
     const double q1 = camera_q_at(audio, f.to.zoom_level);
-    if (f.from.zoom_level == f.to.zoom_level || q0 == q1) {
+    if (level0 == f.to.zoom_level || q0 == q1) {
         c.start = start0 + (start1 - start0) * s;
     } else {
         const double q = camera_q_at(audio, c.level);
@@ -717,13 +744,14 @@ double camera_min_visible_change(const AppState& app, const GuiAudio& audio,
                                  const GuiCameraPose& to) {
     const int w = waveform_area(app).w;
     if (w <= 0) return 0.0;
-    const double q0 = camera_q_at(audio, from.zoom_level);
+    const double level0 = clamp_zoom_level(app, audio, from.zoom_level);
+    const double q0 = camera_q_at(audio, level0);
     const double q1 = camera_q_at(audio, to.zoom_level);
     if (!(q0 > 0.0) || !(q1 > 0.0)) return 0.0;
     const double travel =
         static_cast<double>(to.start) - static_cast<double>(from.start);
     double px = 0.0;
-    if (from.zoom_level == to.zoom_level || q0 == q1) {
+    if (level0 == to.zoom_level || q0 == q1) {
         px = std::fabs(travel) / q1;
     } else {
         const double c = travel / (q0 - q1);
@@ -748,6 +776,75 @@ void restore_displayed_mirror(AppState& app, const GuiCameraAct& a) {
 
 int64_t camera_now_ns(int64_t frame_ns) {
     return frame_ns != 0 ? frame_ns : scroll_now_ns();
+}
+
+// ONE EDGE HELD TO THE FLIGHT'S EXCESS (the rule's 3): `excess_px` the
+// unclamped camera's distance past this edge's wall on this frame, in px of
+// the picture as painted, `by_zoom` whether a zoom limit gave it (the edge's
+// wall then the limit, as for the barrel's zoom). An excess makes the edge
+// the flight's — a stretch the hand's road left showing at that wall taken
+// as it stands, EdgeEffect's catch — and the distance is moved to the excess
+// over the lanes' width through the edge's own pull (pull_by: a negative
+// delta takes it back, and one that reaches 0 leaves the edge at rest), so
+// the flight lets go of the edge the excess leaves at nothing. Nothing where
+// the edge is not the flight's and the excess is nothing.
+void feed_flight_edge(GuiEdgeStretch& edge, bool& fed_by_zoom,
+                      bool& fed_by_flight, double excess_px, bool by_zoom,
+                      double size_px) {
+    if (!fed_by_flight) {
+        if (!(excess_px > 0.0)) return;
+        fed_by_flight = true;
+    }
+    fed_by_zoom = by_zoom;
+    (void)edge.pull_by(std::max(0.0, excess_px) / size_px - edge.distance);
+    if (edge.finished()) fed_by_flight = false;
+}
+
+// THE FRAME'S EXCESS FED TO THE EDGES (the rule's 3), after the frame's
+// placement: the zoom's — the asked level past the limit the chokepoint held
+// it to, at the barrel's rate (nav_zoom_px_per_level, NavZoomStep::over_px's
+// rate), the start's edge past the deepest zoom-in, the end's past the whole
+// song — and the walls' — the path's start past the wall the settled camera
+// stands on, over the painted step (with the whole song in view the camera
+// stands on both, and the side the start ran out tells the wall) —, each edge
+// taking the larger of what falls on it.
+void feed_flight_edges(AppState& app, const GuiAudio& audio,
+                       const CameraAtShare& c) {
+    GuiCanvasScroll& cs = app.canvas_scroll;
+    const double size = static_cast<double>(canvas_scroll_rect(app).w);
+    if (!(size > 0.0)) return;
+    const double over_levels = c.asked - c.level;
+    const double zoom_px = std::fabs(over_levels) * nav_zoom_px_per_level();
+    const double zoom_start = over_levels < 0.0 ? zoom_px : 0.0;
+    const double zoom_end   = over_levels > 0.0 ? zoom_px : 0.0;
+    double wall_start = 0.0;
+    double wall_end   = 0.0;
+    const double q = painter_samples_per_pixel(app, audio, waveform_area(app));
+    if (q > 0.0) {
+        const double settled = static_cast<double>(app.viewport_start_sample);
+        if (c.start < settled && camera_at_start(app))
+            wall_start = (settled - c.start) / q;
+        else if (c.start > settled && camera_at_end(app, audio))
+            wall_end = (c.start - settled) / q;
+    }
+    feed_flight_edge(cs.at_start, cs.start_fed_by_zoom, cs.start_fed_by_flight,
+                     std::max(wall_start, zoom_start), zoom_start > wall_start,
+                     size);
+    feed_flight_edge(cs.at_end, cs.end_fed_by_zoom, cs.end_fed_by_flight,
+                     std::max(wall_end, zoom_end), zoom_end > wall_end, size);
+}
+
+// THE FLIGHT LETS ITS EDGES GO (the rule's 5). `finish`: a landing, every
+// edge it fed finished at once with it (the landing owes the lanes' frame,
+// owe_camera_frame, so the next frame is drawn plain); else the edge is
+// handed to the hand's road as it stands — the catch, a writer overtaking
+// the flight —, its mark lowered and the edge left in its pull, a stretch
+// held as a contact holds one.
+void let_go_flight_edges(GuiCanvasScroll& cs, bool finish) {
+    if (finish && cs.start_fed_by_flight) cs.at_start.finish();
+    if (finish && cs.end_fed_by_flight)   cs.at_end.finish();
+    cs.start_fed_by_flight = false;
+    cs.end_fed_by_flight   = false;
 }
 
 } // namespace
@@ -817,9 +914,11 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
     }
     if (a.flying) {
         // LANDED AT THE ENTRY: the act's camera (the landing, or what an
-        // at-once move made of it) stands, and the frame owes its picture.
+        // at-once move made of it) stands, an edge the flight fed is
+        // finished, and the frame owes its picture.
         f.live = false;
         f.spring.land(1.0);
+        let_go_flight_edges(app.canvas_scroll, /*finish=*/true);
         f.landing_unpainted = true;
         viewport.owe_camera_frame();
         if (playback.is_playing()) playback.resync_predictor();
@@ -847,26 +946,32 @@ void GuiInputHandler::restore_camera_after_reading(const GuiCameraAct& a) {
 // frames a second, (start1 − start0) times its share's velocity, re-based on
 // the new travel — and the new spring starts from rest otherwise; either way
 // a fresh start, its first frame recording the time (GuiSpring::start_from,
-// setStartVelocity then start()). A landing nothing visible separates from
-// the camera shown stands at once.
+// setStartVelocity then start()). A RETARGET'S PATH STARTS FROM THE UNCLAMPED
+// CAMERA THE OLD ONE STOOD AT (GuiCameraFlight::path, the rule's 3 and 5), so
+// an edge the old flight fed goes on as the new one's at the distance it
+// had; the camera written back is the one shown (`shown`, the clamped). A
+// landing nothing visible separates from where the flight starts stands at
+// once, an edge a flight fed finished with it.
 void GuiInputHandler::fly_camera(const GuiCameraPose& shown,
                                  const GuiCameraPose& landing,
                                  bool was_flying) {
     GuiCameraFlight& f = app.camera_flight;
     end_canvas_fling(app.canvas_scroll, playback);
+    const GuiCameraPose from = was_flying ? f.path : shown;
     const bool carry = was_flying &&
                        f.from.zoom_level == f.to.zoom_level &&
-                       shown.zoom_level == landing.zoom_level &&
+                       from.zoom_level == landing.zoom_level &&
                        f.to.zoom_level == landing.zoom_level;
     const double frames_per_s =
         carry ? (static_cast<double>(f.to.start) -
                  static_cast<double>(f.from.start)) * f.spring.velocity
               : 0.0;
     const double change =
-        camera_min_visible_change(app, audio, shown, landing);
+        camera_min_visible_change(app, audio, from, landing);
     if (!(change > 0.0)) {
         f.live = false;
         f.spring.land(1.0);
+        let_go_flight_edges(app.canvas_scroll, /*finish=*/true);
         if (was_flying) {
             viewport.owe_camera_frame();
             if (playback.is_playing()) playback.resync_predictor();
@@ -874,8 +979,8 @@ void GuiInputHandler::fly_camera(const GuiCameraPose& shown,
         return;
     }
     const double travel = static_cast<double>(landing.start) -
-                          static_cast<double>(shown.start);
-    f.from       = shown;
+                          static_cast<double>(from.start);
+    f.from       = from;
     f.to         = landing;
     f.whole_song = active_view_state(app).whole_song_visible;
     f.picture    = camera_picture(app, audio);
@@ -885,14 +990,17 @@ void GuiInputHandler::fly_camera(const GuiCameraPose& shown,
     active_view_state(app).whole_song_visible = false;
     seat_camera_pose(app, shown);
     f.placed = shown;
+    f.path   = from;
     viewport.owe_camera_frame();
 }
 
 // ONE FRAME OF THE FLIGHT (the rule's 4): the camera at the share through the
 // chokepoint under the exact lattice — its walls and the zoom's limits holding
-// the overshoot (the rule's 3) — the hold and follow's suspension kept as they
-// stood, the memory on the camera placed, and the plate's rebuild owed. No
-// predictor resync: a flight's frame is no discrete event (a fling's rule).
+// the camera shown, the overshoot past them fed to their edges (the rule's 3)
+// — the hold and follow's suspension kept as they stood, the memory on the
+// camera placed, the unclamped camera kept for a retarget (`path`), and the
+// plate's rebuild owed. No predictor resync: a flight's frame is no discrete
+// event (a fling's rule).
 void GuiInputHandler::place_camera_frame(double share) {
     GuiCameraFlight& f = app.camera_flight;
     const CameraAtShare c = camera_at_share(app, audio, f, share);
@@ -905,18 +1013,23 @@ void GuiInputHandler::place_camera_frame(double share) {
     app.follow_suspended = suspended;
     f.placed = camera_pose(app);
     seat_camera_pose(app, f.placed);
+    f.path = GuiCameraPose{c.asked,
+                           static_cast<int64_t>(std::nearbyint(c.start)),
+                           f.placed.origin};
+    feed_flight_edges(app, audio, c);
     viewport.owe_camera_frame();
 }
 
 // THE REST, OR A LANDING AT ONCE (the declaration, canvas_scroll.h): the
-// landing written back whole with its memory and its whole-song state, the
-// frame's picture owed, and the predictor re-anchored once during a play, as
-// a fling's end does.
+// landing written back whole with its memory and its whole-song state, an
+// edge the flight fed finished, the frame's picture owed, and the predictor
+// re-anchored once during a play, as a fling's end does.
 void land_camera_flight_now(Viewport& viewport) {
     AppState&        app = viewport.app;
     GuiCameraFlight& f   = app.camera_flight;
     f.live = false;
     f.spring.land(1.0);
+    let_go_flight_edges(app.canvas_scroll, /*finish=*/true);
     seat_camera_pose(app, f.to);
     active_view_state(app).whole_song_visible = f.whole_song;
     f.landing_unpainted = true;
@@ -953,14 +1066,19 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // whole-song state stands only where the level shown is the landing's; then
 // the chokepoint's own compare, measured from the landing, finds the changed
 // camera — the hold out, follow suspended for a play — a re-validation that
-// moves nothing (the frame's rest is the exact lattice's own point). Returns
-// whether a flight stood.
+// moves nothing (the frame's rest is the exact lattice's own point). AN EDGE
+// THE FLIGHT FED STANDS SHOWING, handed to the hand's road as it stands
+// (let_go_flight_edges: its mark lowered, the edge left in its pull), so the
+// catch's pull of 0 holds it, a drag's travel goes to it first and the lift
+// lets it spring back (canvas_scroll.h's THE CAMERA IN FLIGHT, 5); the camera
+// shown is the wall it stretches at. Returns whether a flight stood.
 bool GuiInputHandler::stop_camera_flight() {
     GuiCameraFlight& f = app.camera_flight;
     if (!f.live) return false;
     if (camera_flight_overtaken()) return true;
     f.live = false;
     f.spring.land(1.0);
+    let_go_flight_edges(app.canvas_scroll, /*finish=*/false);
     active_view_state(app).whole_song_visible =
         f.whole_song && app.zoom_level == f.to.zoom_level;
     app.camera_posture_identity = AppState::CameraPostureIdentity{
@@ -979,8 +1097,10 @@ bool GuiInputHandler::stop_camera_flight() {
 // seats), and no worker's completion writes the camera or the live map. Were
 // one to, the flight ends where that writer left the camera, placing nothing
 // and seating no landing (a landing is its own picture's, and a changed
-// picture is not it), as a fling ends at another camera move. Returns whether
-// it ended.
+// picture is not it), as a fling ends at another camera move; an edge it fed
+// goes to the hand's road as it stands, the tick's release and the frame
+// step's wall-left finish then taking it as any other. Returns whether it
+// ended.
 bool GuiInputHandler::camera_flight_overtaken() {
     GuiCameraFlight& f = app.camera_flight;
     if (camera_pose(app) == f.placed &&
@@ -988,6 +1108,7 @@ bool GuiInputHandler::camera_flight_overtaken() {
         return false;
     f.live = false;
     f.spring.land(1.0);
+    let_go_flight_edges(app.canvas_scroll, /*finish=*/false);
     if (playback.is_playing()) playback.resync_predictor();
     return true;
 }

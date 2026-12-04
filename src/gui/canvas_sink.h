@@ -374,7 +374,9 @@ struct GuiCanvasDrawList {
     // shows it through the mapping over `rect` (GuiGlCanvas::present_frame's
     // THE STRETCH PASS). A FRAME WHOSE STRETCH DIFFERS FROM THE LAST OWES THE
     // RECT'S DAMAGE like any other GPU-visible change; its writer's owner
-    // declares it (GuiInputHandler::tick_canvas_scroll).
+    // declares it (GuiInputHandler::tick_canvas_scroll; for an edge a key's
+    // camera in flight feeds, tick_camera_flight and each frame's placement,
+    // Viewport::owe_camera_frame).
     struct Stretch {
         GuiRect rect{};
         float   vector = 0.0f;
