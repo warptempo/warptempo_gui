@@ -4974,6 +4974,14 @@ struct AppState {
     //     landing is the frame Go to Start or Go to End lands on at that end
     //     (trim_flag_landing_frame, playhead_skip_landing_frame's bare arm),
     //     so the flag's playhead place and the skip's are one frame.
+    //   A SKIP THAT LANDS ON IT SELECTS IT AS ITS TAP DOES (architect
+    //     2026-12-04; playhead_skip_trim_flag, the rule; the select
+    //     Selection::select_trim_flag, the tap's own): Go to Start selects
+    //     Begin and Go to End selects End wherever its landing is that
+    //     flag's landing frame — the tap of either skip always, its hold
+    //     where that bound is the piece's own end — the direction picking
+    //     the flag where the two landings are one frame; a skip landing
+    //     elsewhere ends the selection (below).
     //   THE STEM: EACH TRIM FLAG CARRIES ONE ALWAYS, in its fill as painted,
     //     selected or not (architect 2026-12-04; render.h's THE TRIM'S TWO
     //     FLAGS' THE STEMS). A selected trim flag the playhead rests on by
@@ -4991,8 +4999,8 @@ struct AppState {
     //     toggle_selection_membership — so ANY marker selection ends it, the
     //     walk keys' step from a selected trim flag among them), and the
     //     routes that clear a selection when the playhead leaves its flag
-    //     (a placement, an arrow step, Go to Start and Go to End, the
-    //     overview's restore), a load, a switch of tab or column; and beside
+    //     (a placement, an arrow step, Go to Start and Go to End landing
+    //     on no flag's landing frame, the overview's restore), a load, a switch of tab or column; and beside
     //     them the switch of audio view (switch_active_audio_view_to: the
     //     flags stand in target view alone) and the history view's entry
     //     (open_history_mode_fresh: the flags do not stand there). THE TRIM
@@ -10726,19 +10734,46 @@ ZoomAnchorSeat zoom_anchor_seat_at(const AppState& app, const GuiAudio& audio,
 int64_t playhead_skip_landing_frame(const AppState& a, const GuiAudio& audio,
                                     bool forward, bool whole_piece);
 
+// THE TRIM FLAG THIS FORM OF THE Home / End JUMP LEAVES SELECTED, or None
+// (architect 2026-12-04: "start/end show a white stem for the trim markers,
+// and no blue on the flag. taht's a bug, no?"; the rule, "agree"): WHERE THE
+// TRIM'S FLAGS STAND (trim_flags_stand), A SKIP WHOSE LANDING
+// (playhead_skip_landing_frame, this form's) IS ITS FLAG'S LANDING FRAME
+// (trim_flag_landing_frame) LEAVES THAT FLAG SELECTED, AS ITS TAP DOES — Go
+// to Start Begin, Go to End End. THE DIRECTION PICKS THE FLAG: on a trim one
+// frame long the two flags' landings are one frame, and Start selects Begin
+// there, End selects End. ONE RULE FOR EVERY FORM: the bare form lands on
+// its flag's landing wherever the flags stand (the two are one arm of the
+// landing owner); the whole-piece form only where that bound of the trim is
+// the piece's own end, and selects the flag there too; a landing that is no
+// flag's (the whole-piece form inside a trimmed piece; every skip where the
+// flags do not stand: source view, the `h` view) answers None, and the act
+// clears. No mode is asked here: where the flags stand is
+// trim_flags_stand's alone. Defined in viewport.cpp beside the landing it
+// compares. TWO READERS: playhead_end_jump_actionable (below), whose term
+// the acts' own writes read as the grey does, and the two jump bodies
+// (run_playhead_end_jump and the `h` view's Home / End arm), which write
+// what it answers.
+GuiTrimFlag playhead_skip_trim_flag(const AppState& a, const GuiAudio& audio,
+                                    bool forward, bool whole_piece);
+
 // WOULD THIS FORM OF THE Home / End JUMP CHANGE ANYTHING (architect
 // 2026-08-30, the twin rule) — the jump acts' one refusal owner and the two
 // SKIP buttons' face term,
 // defined in viewport.cpp beside the landing arithmetic it composes. TRUE iff the press would do something: a live
 // transport session (the press stops it — transport_session_live), a
-// standing selection for the act's unconditional clear (the live arms'
-// selection-or-focus pair, or a trim flag's selection,
-// AppState::trim_flag_selected; inside the `h` view the MODE's diff-flag
+// selection other than the one the act leaves — a trim flag's selection
+// (AppState::trim_flag_selected) other than the flag the act selects
+// (playhead_skip_trim_flag, None where it selects none; architect
+// 2026-12-04), or a standing selection for the act's clear (the live arms'
+// marker selection-or-focus pair; inside the `h` view the MODE's diff-flag
 // focus/selection, the mode arm's own clear, read through
 // history_mode_revert_subject_standing — the same two fields
-// clear_history_mode_focus tests), or a landing that differs from the
-// resting cursor. Every term is an act write read from the act's own owner,
-// never a restatement. THREE READERS: run_playhead_end_jump and the `h` view's
+// clear_history_mode_focus tests) — or a landing that differs from the
+// resting cursor. So a skip on its landing whose flag stands unselected is
+// live and selects it, and one on its landing with its flag selected and
+// nothing else is greyed and silent. Every term is an act write read from
+// the act's own owner, never a restatement. THREE READERS: run_playhead_end_jump and the `h` view's
 // own jump arm (each refusing SILENTLY when its form would change nothing — a
 // benign one-dimensional refusal already at its state, the 2026-08-31 ruling,
 // the playhead's own position being the tell) — and the two skip faces
@@ -14397,14 +14432,17 @@ inline bool redesign_button_enabled(const AppState& a,
         // (2026-08-30; the bottom row, 2026-10-24): the one owner
         // playhead_end_jump_actionable (viewport.cpp, beside the landing
         // arithmetic) answers "would this form change anything" — a live
-        // transport session (the press stops it), a standing selection (the
-        // act clears it; the mode's diff-flag focus inside the `h` view), or
-        // a landing that differs from the resting cursor — and the face asks
+        // transport session (the press stops it), a selection other than
+        // the one the act leaves (the trim flag it lands on selected, or
+        // nothing, architect 2026-12-04, playhead_skip_trim_flag; the mode's
+        // diff-flag focus inside the `h` view), or a landing that differs
+        // from the resting cursor — and the face asks
         // it of the BARE form AND the WHOLE-PIECE form (the long press,
         // Shift+Home / Shift+End), greying only when both answer no
         // (the twin rule at the head of this body). A Home / End press is not
-        // a pure jump — either form also STOPS A LIVE AUDITION and CLEARS THE
-        // MARKER SELECTION even when the jump moves nothing
+        // a pure jump — either form also STOPS A LIVE AUDITION, CLEARS THE
+        // MARKER SELECTION and SELECTS THE TRIM FLAG IT LANDS ON even when
+        // the jump moves nothing
         // (run_playhead_end_jump and the `h` arm, input_key_dispatch.cpp) —
         // which is why those side acts are terms of the owner: a greyed skip
         // forgoes nothing of the jump. ITS CAMERA, CENTER'S (the skips'
@@ -16339,7 +16377,10 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
         // view, where every jump is already the piece's end. The first line
         // never forks: standing already at the bound is a benign
         // one-dimensional refusal, silent on every surface (notifications.h),
-        // and the name is the name of the press.
+        // and the name is the name of the press. One frame is one act: the
+        // trim flag a form selects is its landing's
+        // (playhead_skip_trim_flag), so the two forms on one frame select
+        // the same flag.
         case RedesignButton::TransportSkipBack:
         case RedesignButton::TransportSkipForward: {
             const bool forward = b == RedesignButton::TransportSkipForward;

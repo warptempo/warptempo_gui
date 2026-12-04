@@ -482,10 +482,8 @@ void GuiInputHandler::run_trim_flag_press(GuiTrimFlag flag,
     const TrimFlagPlaces places = trim_flag_places(app, audio);
     if (!places.valid) return;
     playback_lifecycle.stop_playback_if_playing();
-    // THE FLAG ALONE: the markers' selection cleared (and with it any trim
-    // flag's, Selection::clear_selection), then this flag's.
-    selection.clear_selection();
-    app.trim_flag_selected = flag;
+    // THE FLAG ALONE (Selection::select_trim_flag, the skips' select too).
+    selection.select_trim_flag(flag);
     // THE LAND, the movement owner's domain form: the frame Go to Start or
     // Go to End lands on at this end, no camera write.
     land_playhead_on_domain_frame(app, audio, viewport,

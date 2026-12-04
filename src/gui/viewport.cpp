@@ -110,21 +110,37 @@ int64_t playhead_skip_landing_frame(const AppState& app, const GuiAudio& audio,
         forward ? range.second - 1 : range.first, app, audio);
 }
 
+// THE TRIM FLAG THIS FORM LEAVES SELECTED — the rule, the direction's pick
+// and the readers are at the declaration (app_state.h): the direction's
+// flag, where the flags stand and this form's landing is that flag's.
+GuiTrimFlag playhead_skip_trim_flag(const AppState& app, const GuiAudio& audio,
+                                    bool forward, bool whole_piece) {
+    if (!trim_flags_stand(app, audio)) return GuiTrimFlag::None;
+    const GuiTrimFlag flag = forward ? GuiTrimFlag::End : GuiTrimFlag::Begin;
+    return playhead_skip_landing_frame(app, audio, forward, whole_piece) ==
+                   trim_flag_landing_frame(app, audio, flag)
+               ? flag
+               : GuiTrimFlag::None;
+}
+
 // WOULD THIS FORM OF THE JUMP CHANGE ANYTHING — the contract and the reader
 // inventory are at the declaration (app_state.h). Each term is an act write
 // read from that write's own owner: the stop's (transport_session_live), the
-// selection clear's (the live arms' selection-or-focus pair, or the mode
-// arm's diff-flag pair through history_mode_revert_subject_standing — the
-// same two fields clear_history_mode_focus tests), and the landing compare
-// against the resting cursor.
+// trim flag's selection the act leaves (playhead_skip_trim_flag), the
+// selection clear's (the live arms' marker selection-or-focus pair, or the
+// mode arm's diff-flag pair through history_mode_revert_subject_standing —
+// the same two fields clear_history_mode_focus tests), and the landing
+// compare against the resting cursor.
 bool playhead_end_jump_actionable(const AppState& app, const GuiAudio& audio,
                                   bool forward, bool whole_piece) {
     if (transport_session_live(app)) return true;
+    if (app.trim_flag_selected !=
+        playhead_skip_trim_flag(app, audio, forward, whole_piece))
+        return true;
     const bool clear_would_act =
         app.history_mode.active
             ? history_mode_revert_subject_standing(app.history_mode)
-            : (marker_selection_standing(app) || marker_focus_standing(app) ||
-               app.trim_flag_selected != GuiTrimFlag::None);
+            : (marker_selection_standing(app) || marker_focus_standing(app));
     if (clear_would_act) return true;
     return playhead_skip_landing_frame(app, audio, forward, whole_piece) !=
            app.playhead_cursor_sample;

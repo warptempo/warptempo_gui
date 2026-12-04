@@ -61,8 +61,15 @@ struct Selection {
     // marker's. clear_marker_selection is clear_selection that LEAVES IT:
     // the trim setters' deselect alone (a sweep's press and its writes, a
     // preset's apply), whose trim write leaves the flag selected.
+    // select_trim_flag is the trim flag's own select, THE FLAG ALONE:
+    // clear_selection, then `flag`'s (None leaves clear_selection's state).
+    // TWO CALLERS: the flag's tap (GuiInputHandler::run_trim_flag_press) and
+    // the live skips (run_playhead_end_jump: the flag it lands on, or None,
+    // playhead_skip_trim_flag; architect 2026-12-04), so a flag selected by
+    // a key is selected as its tap selects it.
     void clear_selection();
     void clear_marker_selection();
+    void select_trim_flag(GuiTrimFlag flag);
     void collapse_to_focused();
     bool toggle_selection_membership(int idx);
     void sanitize_selection_after_restore(int n);

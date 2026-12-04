@@ -2504,13 +2504,15 @@ private:
     void handle_plain_bare_keys(GuiKey key);
 
     // THE Home / End JUMP, one body for every live route that spells it. A
-    // form that would change NOTHING — no live transport to stop, no selection
-    // to clear, a landing the cursor already rests on
-    // (playhead_end_jump_actionable, the acts' one owner) — refuses silently
-    // at the head; past that, its three acts are UNCONDITIONAL and
-    // deliberately not gated on the jump moving anything: stop a live
-    // audition, clear the marker selection (the marker lane's exit — the rule
-    // is at land_playhead_on_marker, input_pointer.cpp) and land through
+    // form that would change NOTHING — no live transport to stop, the
+    // selection already the one it leaves, a landing the cursor already
+    // rests on (playhead_end_jump_actionable, the acts' one owner) — refuses
+    // silently at the head; past that, its three acts are deliberately not
+    // gated on the jump moving anything: stop a live audition, leave its
+    // selection — the marker selection cleared (the marker lane's exit — the
+    // rule is at land_playhead_on_marker, input_pointer.cpp) and the trim
+    // flag it lands on selected, or none (playhead_skip_trim_flag, architect
+    // 2026-12-04) — and land through
     // Viewport::move_playhead_to, the movement owner. `forward` picks End over
     // Home; `whole_piece` asks the landing owner for the piece's own ends
     // instead of the trim bounds, which is what the SHIFT forms pass
@@ -2523,8 +2525,9 @@ private:
     // skip keys dispatch on a tap and a hold. The `h`
     // history view's own pair is NOT one of them — it clears the MODE's
     // diff-flag focus where these clear the live selection, so it spells its
-    // own body and shares only the landing owner, which its mode bit already
-    // sends down the piece's-ends arm, and the centre key's act behind it.
+    // own body and shares the landing owner, which its mode bit already
+    // sends down the piece's-ends arm, the trim flag's rule
+    // (playhead_skip_trim_flag) and the centre key's act behind it.
     void run_playhead_end_jump(bool forward, bool whole_piece);
 
     // Shared key route for EVERY keyboard-modal editor — all five

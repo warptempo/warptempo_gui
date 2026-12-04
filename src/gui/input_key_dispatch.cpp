@@ -2171,9 +2171,9 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
         // 2026-08-31, the live body's rule): a benign one-dimensional
         // refusal already at its state says nothing, the playhead's own
         // position being the tell. The actionability owner's mode arm reads
-        // the diff-flag focus this body clears and the piece's-ends landing
-        // its mode bit already selects, so the refusal is exactly "no write
-        // below would move anything".
+        // the diff-flag focus this body clears, the trim flag's selection it
+        // writes and the piece's-ends landing its mode bit already selects,
+        // so the refusal is exactly "no write below would move anything".
         if (!playhead_end_jump_actionable(app, audio, key == GuiKeys::End,
                                           /*whole_piece=*/false)) {
             return true;
@@ -2192,6 +2192,17 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
             // before the playhead moves.
             viewport.refresh_flag_cache();
         }
+        // THE TRIM FLAG'S SELECTION THE SKIP LEAVES, the live body's rule
+        // (architect 2026-12-04; playhead_skip_trim_flag, which asks no
+        // mode): the flag the jump lands on, or none. The view writes none
+        // of the live markers' selection (the live world's, standing under
+        // the view untouched), so this arm writes the trim flag's alone.
+        // Where the flags do not stand (trim_flags_stand: not in the view)
+        // the rule answers None, the selection None since the entry
+        // (open_history_mode_fresh), and the write changes nothing; its
+        // damage is the trim flags' comparator's (damage_trim_flags).
+        app.trim_flag_selected = playhead_skip_trim_flag(
+            app, audio, key == GuiKeys::End, /*whole_piece=*/false);
         // The ACTIVE domain's own ends: live_total_frames is what the displayed
         // timeline runs to in either view, and it is the same total the
         // full-window trim range resolves to. THE ARITHMETIC LIVES AT THE
@@ -8438,7 +8449,10 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
 // theirs is a focus-only repair, while Home/End reach this with ANY selection.
 // Without it the flag would keep claiming to be the playhead at its own
 // position and the next bare arrow would tow the playhead back onto the marker,
-// silently discarding the jump.
+// silently discarding the jump. A SKIP THAT LANDS ON A TRIM FLAG'S LANDING
+// FRAME SELECTS THAT FLAG instead, as its tap does (architect 2026-12-04;
+// playhead_skip_trim_flag, the rule): the markers' selection goes all the
+// same, and the flag the playhead lands on is the selection it leaves.
 //
 // THE LANDING FRAME COMES FROM THE SHARED OWNER
 // (playhead_skip_landing_frame, viewport.cpp), whose two arms this body selects
@@ -8448,10 +8462,11 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
 // on what move_playhead_to would clamp anyway.
 //
 // THE STEPS STILL RUN UNGATED past the head refusal: the audition stop and
-// the lane exit's selection clear are unconditional wherever the body runs,
-// and the head refusal fires only when both WOULD do nothing and the jump
-// would not move — the actionability owner's terms are this body's own
-// writes, so the two cannot disagree: the side acts are folded into
+// the selection the skip leaves (its trim flag, or none) are written
+// wherever the body runs and would change something, and the head refusal
+// fires only when both WOULD do nothing and the jump would not move — the
+// actionability owner's terms are this body's own writes, so the two
+// cannot disagree: the side acts are folded into
 // playhead_end_jump_actionable (the truthful-buttons ruling and the twin
 // rule, 2026-08-30), so the grey, this body's refusal and the body are one
 // decision — the rule is at the skips' case in redesign_button_enabled.
@@ -8463,7 +8478,7 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
 // THE CENTRE KEY'S ACT itself (run_center_key_command), so the working zoom,
 // the centring on the playhead and the hold posture it arms are Center's
 // own, one body for both keys and never a second spelling. With the
-// selection cleared just above, its fork takes the playhead's arm
+// markers' selection cleared just above, its fork takes the playhead's arm
 // (center_command_lands_on_focus is false: the focus is -1), its stop finds
 // nothing playing, and near a wall its clamp holds as Center's does. The
 // movement owner's keep-visible edge-align may page the camera on the way;
@@ -8471,8 +8486,9 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
 // the act left it, Center's landing, so the camera flies once from the
 // picture as shown (canvas_scroll.h's THE CAMERA IN FLIGHT). The greying
 // and this body's refusal stay the jump's own terms: a skip whose playhead
-// already rests on its landing, nothing playing and nothing selected, is
-// greyed and silent though its camera may not be centred — Center is the
+// already rests on its landing, nothing playing and the selection already
+// the one it leaves (its flag alone, or nothing), is greyed and silent
+// though its camera may not be centred — Center is the
 // key beside it.
 void GuiInputHandler::run_playhead_end_jump(bool forward, bool whole_piece) {
     // A FORM THAT WOULD CHANGE NOTHING IS SILENT (architect 2026-08-31): a
@@ -8487,11 +8503,25 @@ void GuiInputHandler::run_playhead_end_jump(bool forward, bool whole_piece) {
         return;
     }
     playback_lifecycle.stop_playback_if_playing();
-    // A TRIM FLAG'S SELECTION GOES WITH THE MARKERS' (AppState::
-    // trim_flag_selected: it ends wherever a marker's does).
+    // THE SELECTION THE SKIP LEAVES (architect 2026-12-04;
+    // playhead_skip_trim_flag, the rule): THE TRIM FLAG IT LANDS ON, selected
+    // as its tap selects it (Selection::select_trim_flag: the markers'
+    // selection and focus cleared, then the flag's), or, landing on no
+    // flag's frame, nothing — the markers' clear, a trim flag's with it
+    // (AppState::trim_flag_selected: it ends wherever a marker's does). It
+    // is written BEFORE the landing and Center's act, and neither writes a
+    // selection: the movement owner moves the cursor and the camera alone,
+    // and Center's fork reads the markers' focus, -1 here, so it takes the
+    // playhead's arm (repair_last_selected returning at once on -1). The
+    // flag's tone, corners, stem and the playhead's line are the trim
+    // flags' comparator's damage (GuiPaintHandler::damage_trim_flags, at
+    // the tick's end), as for its tap; rest and selection are one corner
+    // shape, so a selection by a key starts no morph.
+    const GuiTrimFlag lands_on =
+        playhead_skip_trim_flag(app, audio, forward, whole_piece);
     if (!app.selected_markers.empty() || app.last_selected_marker != -1 ||
-        app.trim_flag_selected != GuiTrimFlag::None) {
-        selection.clear_selection();
+        app.trim_flag_selected != lands_on) {
+        selection.select_trim_flag(lands_on);
         viewport.invalidate_waveform_area();
     }
     viewport.move_playhead_to(

@@ -235,6 +235,14 @@ void Selection::clear_selection() {
     clear_marker_selection();
 }
 
+// THE TRIM FLAG ALONE (the declaration): the markers' selection cleared, and
+// with it any trim flag's, then this flag's — no publish of its own, the
+// flags' comparator declaring what changed (clear_selection's note).
+void Selection::select_trim_flag(GuiTrimFlag flag) {
+    clear_selection();
+    app.trim_flag_selected = flag;
+}
+
 void Selection::clear_marker_selection() {
     if (app.selected_markers.empty() && app.last_selected_marker == -1)
         return;   // nothing selected (already empty)
