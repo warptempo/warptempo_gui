@@ -26,9 +26,10 @@
 // THE TEXT TONES (architect 2026-11-02, 2026-11-19; every role at its
 // line of canvas_tones_from_scheme, gui_theme.h): a marker's label wears its
 // flag's look's text (`flag_text`, `flag_selected_text`,
-// `flag_disabled_text`, and an inert cell's `flag_text_inert` or
-// `flag_selected_text_inert`), hovered or not, and the ruler's digits
-// `ruler_text`. NO PRINT
+// `flag_selected_disabled_text`, `flag_disabled_text`, and an inert cell's
+// `flag_text_inert`, `flag_selected_text_inert` or
+// `flag_selected_disabled_text_inert`), hovered or not, and the ruler's
+// digits `ruler_text`. NO PRINT
 // WEARS A SHADOW (2026-11-01, "no shadow anywhere"): every word, digit,
 // dot, flag and bar is ink alone.
 //

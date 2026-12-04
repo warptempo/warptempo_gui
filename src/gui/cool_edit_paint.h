@@ -49,7 +49,7 @@
 // does not reach is not touched (the blend at a == 0 is the target's word).
 // WHAT A PASS READS ONCE (the same bytes by construction: each is a pure
 // function of its input): A COLOR'S WORD, kept for the last sixteen colors
-// the pass was handed — a lane's flags take a fill of three looks, so its
+// the pass was handed — a lane's flags take a fill of four looks, so its
 // hundreds of boxes convert a few colors once each; a hovered flag's mix
 // (materials.h's StampTone) converts its tones once (architect 2026-11-20).
 // THE PASS: begin() takes the direct target once

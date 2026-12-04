@@ -1174,22 +1174,29 @@ struct FlagFace {
 // container role the spec's note admits in place of its own at
 // canvas_tones_from_scheme, gui_theme.h).
 // THE TABLE (the look's fill, its hovered, pressed and dragged fills and its
-// ink in the palette's three looks; "shape" the selected shape, which also
+// ink in the palette's four looks; "shape" the selected shape, which also
 // makes the flag's tones the playhead's line's where the playhead rests on
 // it, MarkerStem; "strike" the label's bar):
 //   side      flag                  look      shape     strike
 //   LIVE      UNSELECTED, ENABLED   plain     -         `strike`
 //   LIVE      UNSELECTED, DISABLED  disabled  -         `strike`
-//   LIVE      SELECTED, EITHER      selected  selected  `strike`
+//   LIVE      SELECTED, ENABLED     selected  selected  `strike`
+//   LIVE      SELECTED, DISABLED    selected  selected  `strike`
+//                                   disabled
 //   REMOVED   unselected            disabled  -         always
 //   REMOVED   selected              selected  selected  always
 //   ADDED     any         plain or selected, by the view's selection; never
 //   CHANGED   any         plain or selected, by the view's selection; per
 //                         segment
-// — warp or phase reset alike. A SELECTED FLAG WEARS THE SELECTED LOOK
-// WHOLE, ENABLED OR DISABLED (architect 2026-12-03: "disabled unselected can
-// be very faint - they also turn blue on selection, so that's fine"): its
-// tones, its shape and its state layers; its strike stays.
+// — warp or phase reset alike. A SELECTED FLAG WEARS THE SELECTED SHAPE,
+// ENABLED OR DISABLED, AND THE SELECTED LOOK'S TONES WHERE ENABLED; A
+// SELECTED DISABLED ONE WEARS THE SELECTED DISABLED LOOK'S (architect
+// 2026-12-04, on his glass: "A disabled selected marker should look
+// different"; the full-page mocks approved, "I approve the mocks. 47 and
+// 48."); its state layers are its look's and its strike stays. DISABLE IS A
+// SWITCH OF TONE AT ONCE: a selected flag disabled or enabled changes row
+// with no motion. THE HISTORY VIEW'S ROWS KEEP THE SELECTED LOOK WHOLE
+// (the view's `disabled` reads a removal, not the engine's inert bit).
 // THE PLAYHEAD CHANGES NO FLAG (architect 2026-12-03:
 // "we should start with selected markers get the accent blue. that's
 // certain"): a selected flag the playhead rests on keeps its selected look
@@ -1197,7 +1204,7 @@ struct FlagFace {
 // fill as painted (paint_playheads; app_state.h's playhead_rests_on_flag);
 // the playhead's bar in the lane yields to any flag it rests on
 // (paint_ruler_row). THE
-// THREE LOOKS:
+// FOUR LOOKS:
 //   plain     `flag_fill` (colorOutlineVariant), its text `flag_text`
 //             (colorOnSurfaceVariant), the filled toggle unselected in a
 //             role the spec's note admits, borrowed as its container
@@ -1210,7 +1217,12 @@ struct FlagFace {
 //   disabled  `flag_disabled_fill`, its text `flag_disabled_text`,
 //             Material's disabled state (architect 2026-12-03: "disabled
 //             markers are inoperable to the engine not the user, so it's
-//             consistent, if perhaps at a stretch"), UNSELECTED ALONE.
+//             consistent, if perhaps at a stretch"), UNSELECTED ALONE;
+//   selected disabled  `flag_selected_disabled_fill`
+//             (colorPrimaryContainer), its text
+//             `flag_selected_disabled_text` (colorOnPrimaryContainer), the
+//             selected shape (a borrowing, gui_theme.h's
+//             canvas_tones_from_scheme owns why).
 // THE MARKERS' ONE STEM IS THE PLAYHEAD'S LINE, 4 U, IN ITS FLAG'S FILL AS
 // PAINTED (the trim's two flags carry theirs always, render.h's THE TRIM'S
 // TWO FLAGS; architect 2026-12-03: "the only stems ever on screen should be 1
@@ -1218,7 +1230,8 @@ struct FlagFace {
 // stems"; "Markers should always have the same color stem as their head"):
 // a selected flag the playhead rests on publishes its tones (MarkerStem),
 // and the line wears the flag's own mix of rest and hover (paint_playheads),
-// the primary under a disabled selected marker as under an enabled one; a
+// the primary container under a selected disabled marker, the primary
+// under a selected enabled one; a
 // selected flag the playhead does not rest on has no stem. THE FLAG CARRIES THE SELECTION, THE PLAYHEAD THE FOCUS
 // (architect 2026-11-05: "only 1 playhead onscreen ever"): the focused
 // member has no paint of its own — every click and toggle lands the
@@ -1286,17 +1299,25 @@ FlagFace resolve_flag_face(GuiFlagSide side, bool disabled, bool strike,
                        p.flag_disabled_pressed, p.flag_disabled_dragged,
                        p.flag_disabled_text, p.flag_disabled_text, false,
                        false};
+    const FlagFace chosen_off{p.flag_selected_disabled_fill,
+                              p.flag_selected_disabled_hover,
+                              p.flag_selected_disabled_pressed,
+                              p.flag_selected_disabled_dragged,
+                              p.flag_selected_disabled_text,
+                              p.flag_selected_disabled_text_inert, true,
+                              false};
     const auto with_strike = [](FlagFace f, bool struck) {
         f.struck = struck;
         return f;
     };
     const FlagFace& on = selected ? chosen : plain;
-    const FlagFace& disabled_look = selected ? chosen : off;
+    const FlagFace& live_off = selected ? chosen_off : off;
+    const FlagFace& removed  = selected ? chosen : off;
     switch (side) {
         case GuiFlagSide::Live:
-            return with_strike(disabled ? disabled_look : on, strike);
+            return with_strike(disabled ? live_off : on, strike);
         case GuiFlagSide::Removed:
-            return with_strike(disabled_look, true);
+            return with_strike(removed, true);
         case GuiFlagSide::Added:
             return with_strike(on, false);
         case GuiFlagSide::Changed:
@@ -2310,9 +2331,10 @@ void render_flag_boxes_impl(
             const bool dis = disabled_of(i);
             const bool red = red_set.count(i) > 0;
             const bool sel = selected_set.count(i) > 0;
-            // THE SELECTION IS THE FLAG'S SHAPE AND ITS SELECTED LOOK
-            // (resolve_flag_face's table), enabled or disabled (2026-11-11),
-            // the playhead on it or not; under the playhead a selected
+            // THE SELECTION IS THE FLAG'S SHAPE, enabled or disabled
+            // (2026-11-11), AND ITS LOOK, the selected look where enabled
+            // and the selected disabled look where disabled (2026-12-04;
+            // resolve_flag_face's table), the playhead on it or not; under the playhead a selected
             // flag's tones are the playhead's line's (MarkerStem).
             c.face     = resolve_flag_face(GuiFlagSide::Live, dis, red, sel);
             c.playhead = hover.is_playhead(i);

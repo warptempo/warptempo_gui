@@ -51,6 +51,9 @@ enum class GuiSchemeRole : int {
                       // GuiCanvasScheme; the lead-in band, 2026-12-03)
     OutlineVariant,   // colorOutlineVariant (an unselected enabled
                       // marker's flag, 2026-12-03)
+    PrimaryContainer, // colorPrimaryContainer (a selected disabled
+                      // marker's flag, 2026-12-04)
+    OnPrimaryContainer, // colorOnPrimaryContainer (its text, 2026-12-04)
     Count
 };
 inline constexpr std::size_t kGuiSchemeRoleCount =
@@ -147,6 +150,12 @@ struct GuiThemeTones {
     uint32_t flag_selected_dragged;
     uint32_t flag_selected_text;
     uint32_t flag_selected_text_inert;
+    uint32_t flag_selected_disabled_fill;
+    uint32_t flag_selected_disabled_hover;
+    uint32_t flag_selected_disabled_pressed;
+    uint32_t flag_selected_disabled_dragged;
+    uint32_t flag_selected_disabled_text;
+    uint32_t flag_selected_disabled_text_inert;
     uint32_t flag_disabled_fill;
     uint32_t flag_disabled_hover;
     uint32_t flag_disabled_pressed;
@@ -263,7 +272,8 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // draws the union, kListCoreFragmentShader).
         .waveform_core = s[R::OnSecondary],
         // A MARKER IS A FLAG, ITS SELECTION MATERIAL'S FILLED TOGGLE, THE
-        // SPEC'S ROLES BUT THE UNSELECTED CONTAINER'S (below) (architect
+        // SPEC'S ROLES BUT THE UNSELECTED CONTAINER'S AND THE SELECTED
+        // DISABLED ONE'S (below) (architect
         // 2026-12-03: "just use the spec and let samsung fill in their
         // palette"; the Icon buttons' tokens, read in
         // the spec's pages in hand, filled, toggle: the unselected container
@@ -332,10 +342,10 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         .flag_text_inert = layer_over(s[R::OnSurfaceVariant],
                                       disabled_content,
                                       s[R::OutlineVariant]),
-        // A SELECTED FLAG, ENABLED OR DISABLED (architect 2026-12-03: "we
-        // should start with selected markers get the accent blue. that's
-        // certain."; "disabled unselected can be very faint - they also turn
-        // blue on selection"): colorPrimary, its text colorOnPrimary.
+        // A SELECTED ENABLED FLAG (architect 2026-12-03: "we should start
+        // with selected markers get the accent blue. that's certain.";
+        // and the history view's selected items): colorPrimary, its text
+        // colorOnPrimary.
         .flag_selected_fill = s[R::Primary],
         .flag_selected_hover =
             layer_over(s[R::OnPrimary], hover, s[R::Primary]),
@@ -346,6 +356,34 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         .flag_selected_text = s[R::OnPrimary],
         .flag_selected_text_inert =
             layer_over(s[R::OnPrimary], disabled_content, s[R::Primary]),
+        // A SELECTED DISABLED FLAG (architect 2026-12-04, on his glass: "if
+        // I select multiple markers, some disabled and some enabled, and then
+        // I hit disable, I can't tell which is which ... A disabled selected
+        // marker should look different"; the full-page mocks approved, "I
+        // approve the mocks. 47 and 48."): colorPrimaryContainer, its text
+        // colorOnPrimaryContainer. A BORROWING: Material pairs a container
+        // role with its on-container role (the spec's Color roles page,
+        // read: "Primary container: Standout fill color against surface, for
+        // key components like FAB"; "On primary container: Text and icons
+        // against primary container"; "Container – Roles used as a fill color
+        // for foreground elements like buttons"), and its spec has no state
+        // "selected and disabled, yet pressable" — a disabled marker here is
+        // inert to the engine and takes every press — so the selected
+        // disabled flag wears the nearest role of the accent's own family,
+        // the selection still read as the accent's, the disabled set off by
+        // the container's lesser emphasis. Its state layers are its content
+        // color's, as every row's.
+        .flag_selected_disabled_fill = s[R::PrimaryContainer],
+        .flag_selected_disabled_hover = layer_over(
+            s[R::OnPrimaryContainer], hover, s[R::PrimaryContainer]),
+        .flag_selected_disabled_pressed = layer_over(
+            s[R::OnPrimaryContainer], pressed, s[R::PrimaryContainer]),
+        .flag_selected_disabled_dragged = layer_over(
+            s[R::OnPrimaryContainer], dragged, s[R::PrimaryContainer]),
+        .flag_selected_disabled_text = s[R::OnPrimaryContainer],
+        .flag_selected_disabled_text_inert =
+            layer_over(s[R::OnPrimaryContainer], disabled_content,
+                       s[R::PrimaryContainer]),
         // AN UNSELECTED DISABLED FLAG (and the history view's unselected
         // removed items): Material's disabled state (architect 2026-12-03: "disabled
         // markers are inoperable to the engine not the user, so it's

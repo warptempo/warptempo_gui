@@ -270,7 +270,7 @@ struct GuiPalette {
     // plate's ink and core are no field: the plate takes the row's two
     // words (waveform_plate_inks below).
     GuiColor waveform_canvas;
-    // THE MARKER'S FLAG, its three looks (render.cpp's resolve_flag_face):
+    // THE MARKER'S FLAG, its four looks (render.cpp's resolve_flag_face):
     // each look's fill, its hovered, pressed and dragged fills and its text
     // (an inert segment's text beside the plain and the selected).
     GuiColor flag_fill;
@@ -285,6 +285,12 @@ struct GuiPalette {
     GuiColor flag_selected_dragged;
     GuiColor flag_selected_text;
     GuiColor flag_selected_text_inert;
+    GuiColor flag_selected_disabled_fill;
+    GuiColor flag_selected_disabled_hover;
+    GuiColor flag_selected_disabled_pressed;
+    GuiColor flag_selected_disabled_dragged;
+    GuiColor flag_selected_disabled_text;
+    GuiColor flag_selected_disabled_text_inert;
     GuiColor flag_disabled_fill;
     GuiColor flag_disabled_hover;
     GuiColor flag_disabled_pressed;
@@ -482,13 +488,15 @@ uint64_t palette_generation();
 // THE FLAG CARRIES THE SELECTION, THE PLAYHEAD THE FOCUS (architect
 // 2026-11-04 / 2026-11-05, "only 1 playhead onscreen ever"; 2026-12-03, the
 // selection Material's filled toggle): an unselected enabled flag in the
-// surface-variant role, its text on-surface-variant, its three corners
+// outline-variant role, its text on-surface-variant, its three corners
 // fully round (gui_theme.h's canvas_tones_from_scheme: the container role
-// the spec's note admits, architect 2026-12-03); A SELECTED ONE, ENABLED OR
-// DISABLED, in primary, its text on-primary, ITS THREE
-// ROUND CORNERS SQUARED to the toggle's selected shape, the playhead on it
-// or not (architect 2026-12-03: "we should start with selected markers get
-// the accent blue. that's certain."). The focused member has no paint of
+// the spec's note admits, architect 2026-12-03); A SELECTED ENABLED ONE in
+// primary, its text on-primary (architect 2026-12-03: "we should start with
+// selected markers get the accent blue. that's certain."), A SELECTED
+// DISABLED ONE in the primary-container role, its text on-primary-container
+// (architect 2026-12-04, on two full-page mocks: "I approve the mocks. 47
+// and 48."), either way ITS THREE ROUND CORNERS SQUARED to the toggle's
+// selected shape, the playhead on it or not. The focused member has no paint of
 // its own: every click and toggle lands the playhead on it
 // (land_playhead_on_marker), and the playhead's line is its stem.
 // WARP AND PHASE RESET WEAR THE SAME FLAG: the kind reads from the view that
@@ -529,15 +537,16 @@ uint64_t palette_generation();
 // under the point, the rightmost.
 //
 // THE STATES (resolve_flag_face, render.cpp, the one table: the selection
-// picks the selected look whole, its tones and its shape; unselected, the
-// disabled axis picks the plain or the disabled tones; the strike rides
-// every row):
+// picks the selected shape and, by the disabled axis, the selected or the
+// selected disabled tones; unselected, the disabled axis picks the plain or
+// the disabled tones; the strike rides every row):
 //   UNSELECTED  the plain look, fully round, no stem, the playhead on it or
 //             not (architect 2026-11-05);
 //   SELECTED  a member of the selection set, enabled or disabled: the
-//             selected look whole (a disabled one's tones the primary's
-//             too, architect 2026-12-03: "they also turn blue on
-//             selection"), squared, the playhead on it or not — AND WHERE THE PLAYHEAD
+//             selected look, the primary's tones where enabled, the primary
+//             container's where disabled (architect 2026-12-04: "A disabled
+//             selected marker should look different"), squared either way,
+//             the playhead on it or not — AND WHERE THE PLAYHEAD
 //             RESTS ON IT (app_state.h's playhead_rests_on_flag, the one
 //             predicate, judged as painted), the playhead's line down the
 //             waveform is its stem, in its fill as painted, from the flag's
@@ -566,8 +575,9 @@ uint64_t palette_generation();
 //             10 % over the lane's tone, its text on-surface at 38 % over
 //             that fill (gui_theme.h), UNSELECTED; a disabled marker is
 //             selectable (architect 2026-10-07 ~15:10), and SELECTED IT
-//             WEARS THE SELECTED LOOK WHOLE (SELECTED, above), the playhead's
-//             line on it the primary as on an enabled one.
+//             WEARS THE SELECTED DISABLED LOOK (SELECTED, above): the
+//             primary-container role, its text on-primary-container, the
+//             selected shape, and the playhead's line on it that fill.
 // A FLAG'S HOVER IS MATERIAL'S STATE LAYER (architect 2026-11-21; 2026-12-03):
 // under the hovering pen, where a tap would act on it, the whole flag and
 // its stem where it has one go toward its look's hovered fill over 80 ms and
@@ -633,7 +643,7 @@ uint64_t palette_generation();
 // anyways at the font size. A strike through is easier to see"). The view's
 // focus or selection gives every item the SELECTED LOOK WHOLE, its tones and
 // its shape, a removed item's label still struck (architect 2026-12-03, the
-// live lane's rule: a selected flag is the primary, enabled or disabled),
+// the view's rows: a selected item is the primary, whatever its side),
 // and the playhead's line on it is its stem (the live lane's rule).
 
 // -- THE WAVEFORM ------------------------------------------------------------
@@ -1235,7 +1245,8 @@ WellColumns well_columns(const AppState& a);
 // its own tone — the scanner and the resting cursor (render_playhead), the
 // waveform's hover line (render_hover_line), the zoom anchor's stem
 // (render_strip_anchor_stem); the playhead's line is a selected flag's stem
-// where it rests on one (paint_playheads).
+// where it rests on one (paint_playheads); and the trim's two flags' stems,
+// always (THE TRIM'S TWO FLAGS' THE STEMS, below; paint_trim_stems).
 // THE
 // LINE RULE'S ONE STATEMENT (architect 2026-11-06, "I like your
 // suggestion"): A FRAME IS A PIXEL BOUNDARY, NOT
@@ -1858,7 +1869,7 @@ struct FlagCornerMorphs {
 //     GuiInputHandler::step_flag_widths, land_enters_and_exits): a label's
 //     write is such a write, and the pass after it starts the resize, so
 //     the resize must survive it, while an enter or an exit running on
-//     another flag is landed by it as before. What keys may no longer name
+//     another flag is landed by it, as by every such write. What keys may no longer name
 //     the same markers lands every resize instead: THE LANE'S SEAT (the
 //     corners', FlagCornerMorphs: a switch of tab, column or audio view, a
 //     load, Load in Place, an edit that shifts an ordinal, a drag's commit
@@ -2764,8 +2775,8 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // THE ANTIALIASING (2026-10-30) IS exact coverage of
 // one grown shape, computed on the GPU from the column bounds — the plate's
 // own road; the lines of the canvas (the playhead,
-// the scanner, the hover line, the anchor: 4 U,
-// waveform_line_px) take
+// the scanner, the hover line, the anchor, the trim's two stems: 4 U,
+// waveform_line_px; the inventory at kWaveformLineU) take
 // their exact coverage at their exact places by a rule of their own
 // (architect 2026-11-14; the line rule at waveform_line_px) —
 // the full-ink core keeps every column its own height.
@@ -4012,7 +4023,9 @@ bool trim_flags_paint_alike(const TrimFlagLaid& a, const TrimFlagLaid& b);
 //
 // `selected_set` GIVES THE SELECTED LOOK (architect 2026-11-05;
 // resolve_flag_face's table): every selected marker, enabled or disabled
-// (2026-11-11), wears the selected shape, and the one under the playhead
+// (2026-11-11), wears the selected shape — its tones the primary's where
+// enabled, the primary container's where disabled (2026-12-04) — and the
+// one under the playhead
 // publishes the stem record (MarkerStem).
 //
 // THE PAINTER PUBLISHES ITS GEOMETRY. `out_hit_rects` receives one rect per

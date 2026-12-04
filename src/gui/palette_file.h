@@ -21,7 +21,7 @@
 // GuiPalette (render.h) holds the canvas column's tones in one struct — THE
 // LANE'S first (the body tone, the ruler's dots and digits, the lane's
 // ground, the score's pane; materials.h's head), THE PROGRAM'S after them
-// (the canvas, the markers' flags in their three looks — each its fill, its
+// (the canvas, the markers' flags in their four looks — each its fill, its
 // hovered, pressed and dragged fills and its text, a stem wearing its flag's
 // fill — the lead-in band,
 // the playhead's bar, line and flag, the hover line, the scanner, the sweep
@@ -35,7 +35,9 @@
 // render.h). TWO ROLES MAY SHARE A TONE: a role is what it paints, not its
 // value (the canvas's grounds are colorSurface). THE DISABLED MARKER
 // (architect 2026-12-03): its flag `flag_disabled_fill`, its label and
-// strike bar `flag_disabled_text`, Material's disabled state
+// strike bar `flag_disabled_text`, Material's disabled state; SELECTED
+// (architect 2026-12-04), `flag_selected_disabled_fill` and
+// `flag_selected_disabled_text`, the primary container and its content
 // (resolve_flag_face's table, render.cpp). THE BYTES ARE sRGB, the window receiving them
 // as they stand (render.h's palette block).
 
@@ -74,6 +76,18 @@ inline constexpr GuiPaletteFill kGuiPaletteFill[] = {
     {&GuiPalette::flag_selected_text,  &GuiThemeTones::flag_selected_text},
     {&GuiPalette::flag_selected_text_inert,
      &GuiThemeTones::flag_selected_text_inert},
+    {&GuiPalette::flag_selected_disabled_fill,
+     &GuiThemeTones::flag_selected_disabled_fill},
+    {&GuiPalette::flag_selected_disabled_hover,
+     &GuiThemeTones::flag_selected_disabled_hover},
+    {&GuiPalette::flag_selected_disabled_pressed,
+     &GuiThemeTones::flag_selected_disabled_pressed},
+    {&GuiPalette::flag_selected_disabled_dragged,
+     &GuiThemeTones::flag_selected_disabled_dragged},
+    {&GuiPalette::flag_selected_disabled_text,
+     &GuiThemeTones::flag_selected_disabled_text},
+    {&GuiPalette::flag_selected_disabled_text_inert,
+     &GuiThemeTones::flag_selected_disabled_text_inert},
     {&GuiPalette::flag_disabled_fill,  &GuiThemeTones::flag_disabled_fill},
     {&GuiPalette::flag_disabled_hover, &GuiThemeTones::flag_disabled_hover},
     {&GuiPalette::flag_disabled_pressed,

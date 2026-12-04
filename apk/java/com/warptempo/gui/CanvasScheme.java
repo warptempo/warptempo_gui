@@ -96,6 +96,14 @@ final class CanvasScheme {
         // toggle's own colorOnSurfaceVariant (src/gui/gui_theme.h's
         // canvas_tones_from_scheme owns why).
         com.google.android.material.R.attr.colorOutlineVariant,
+        // A SELECTED DISABLED MARKER'S FLAG (architect 2026-12-04: "A
+        // disabled selected marker should look different"): the primary
+        // container role and its content role, Material's pair (the spec's
+        // Color roles, read: "On primary container: Text and icons against
+        // primary container"; src/gui/gui_theme.h's canvas_tones_from_scheme
+        // owns why).
+        com.google.android.material.R.attr.colorPrimaryContainer,
+        com.google.android.material.R.attr.colorOnPrimaryContainer,
     };
 
     // The index of `attr` in ROLES, so a reader of one role's color names the
