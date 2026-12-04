@@ -5554,10 +5554,11 @@ struct AppState {
     // started by the lane's passes through CueLaneHover::corners
     // (GuiPaintHandler::cue_hover_of).
     FlagCornerMorphs flag_corners;
-    // A FLAG ENTERING OR EXITING (architect 2026-12-03; the rule at
-    // FlagWidthMotions, render.h): the drop's enters, the delete's exits and
-    // an undo's or a redo's either, asked by the acts (ask_flag_enter,
-    // ask_flag_exits, ask_flag_restore), stepped by
+    // A FLAG ENTERING, EXITING OR RESIZING (architect 2026-12-03, the
+    // resize 2026-12-04; the rule at FlagWidthMotions, render.h): the drop's
+    // enters, the delete's exits and an undo's or a redo's either, asked by
+    // the acts (ask_flag_enter, ask_flag_exits, ask_flag_restore), and a
+    // label's resize, started by the pass that finds it changed; stepped by
     // GuiInputHandler::step_flag_widths, dropped by settle_flag_widths, and
     // read, started and laid out by the lane's passes through
     // CueLaneHover::widths (GuiPaintHandler::cue_hover_of).
@@ -16614,17 +16615,19 @@ uint64_t marker_lane_listing(const AppState& app);
 // THE DROP'S, THE DELETE'S AND THE RESTORE'S ASKS (FlagWidthMotions,
 // render.h, the rule): each act's one call, at its own writer, AFTER ITS
 // STORE WRITE, so the stores' generations it records are the ones its write
-// left (a write by any other road then lands every record,
+// left (a write by any other road then lands every enter and exit,
 // GuiInputHandler::step_flag_widths).
 //   ask_flag_enter — the create body's (GuiWarpMarkersOps::drop_marker,
 //     GuiPhaseResetMarkersOps::drop_phase_reset_at_position): `markers` the
 //     active column's store as the insert left it, `row` the new marker's
-//     row; its key asked of the next pass, any enter on its frame landing.
+//     row; its key asked of the next pass, any enter or resize on its
+//     frame landing.
 //   ask_flag_exits — the delete's (GuiWarpMarkersOps::delete_selected_body,
 //     GuiPhaseResetMarkersOps::delete_selected_phase_reset; and a removing
 //     restore's, through ask_flag_restore below): `before` the
 //     store as it stood before the delete, `rows` the deleted rows in it,
-//     ascending (the lane's order); every enter on their frames lands and
+//     ascending (the lane's order); every enter and resize on their frames
+//     lands and
 //     each flag's painted record is captured (cue_pass_capture_exits) from
 //     the pass's layout, which no pass has replaced since the write.
 template <typename MarkerVec>
@@ -16636,7 +16639,7 @@ inline void ask_flag_enter(AppState& app, const MarkerVec& markers, int row) {
     const CueKey key{marker_lane_listing(app),
                      markers[static_cast<std::size_t>(row)].time_frame,
                      cue_rank_on_frame(markers, row)};
-    m.land_enters_on(key.listing, key.frame);
+    m.land_flags_on(key.listing, key.frame);
     m.asked.push_back(key);
 }
 template <typename MarkerVec>
@@ -16652,7 +16655,7 @@ inline void ask_flag_exits(AppState& app, const MarkerVec& before,
         const CueKey key{listing,
                          before[static_cast<std::size_t>(row)].time_frame,
                          cue_rank_on_frame(before, row)};
-        m.land_enters_on(key.listing, key.frame);
+        m.land_flags_on(key.listing, key.frame);
         keys.push_back(key);
     }
     cue_pass_capture_exits(m, keys);
@@ -16669,12 +16672,13 @@ inline void ask_flag_exits(AppState& app, const MarkerVec& before,
 //     the rows of `before` no row of `after` matches, `added` the rows of
 //     `after` no row of `before` matches, each row spent on at most one
 //     match. ONLY ADDED: each added row's key asked of the next pass, every
-//     enter AND EVERY EXIT on its frame landing first (render.h's AN EXIT
+//     enter, resize AND EXIT on its frame landing first (render.h's AN EXIT
 //     lands: the newer act's motion alone), all asks after all landings, so
 //     two added rows on one frame both enter. ONLY REMOVED: ask_flag_exits'
 //     own road, the rows in `before`, ascending. BOTH (a move or a rewrite)
 //     OR NEITHER: no ask and no generation recorded, so the step lands every
-//     record as any other store write does. Asked after both stores' writes
+//     enter and exit as any other store write does (a rewritten label on an
+//     unmoved key then resizes, render.h's A RESIZE). Asked after both stores' writes
 //     (a change to the other column's store moves nothing on screen and
 //     lands nothing it asks) and ahead of the restore's selection write,
 //     whose rebuild replaces the pass an exit is captured from. THE COST:
@@ -16728,7 +16732,7 @@ inline void ask_flag_restore(AppState& app, const MarkerVec& before,
     const uint64_t listing = marker_lane_listing(app);
     for (const int row : added) {
         const int64_t f = after[static_cast<std::size_t>(row)].time_frame;
-        m.land_enters_on(listing, f);
+        m.land_flags_on(listing, f);
         m.land_exits_on(listing, f);
     }
     for (const int row : added)

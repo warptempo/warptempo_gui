@@ -1764,7 +1764,10 @@ struct FlagCornerMorphs {
 // collapses back into it, on motionSpringFastSpatial (the corners' own
 // pair, canvas_scheme().fast_spatial_damping / _stiffness: about 9.5 %
 // past its end at its first crest): NO SCALE, NO FADE, NO VERTICAL MOTION,
-// NO MOTION OF THE PLACE.
+// NO MOTION OF THE PLACE. AND WHERE A FLAG'S LABEL CHANGES ITS BOX RUNS TO
+// ITS NEW WIDTH ON THE SAME SPRING (architect 2026-12-04, on the enter and
+// exit as built: "the labels with change, that's good"; asked whether that
+// is every way a flag's text changes: "Number 2, yes"): A RESIZE, below.
 //   WHICH ACTS (the planner's pick, told to him): ENTER for the marker the
 //     DROP creates — the Drop key, its hold (one phase reset from the
 //     playhead) and the double tap on the empty flags' strip, all three the
@@ -1816,44 +1819,101 @@ struct FlagCornerMorphs {
 //     (the step lands it there, so no bounce follows), and its record is
 //     dropped once a pass or a repaint has painted it at nothing
 //     (FlagExitInk::painted false; GuiInputHandler::settle_flag_widths).
-//   WHAT LANDS AT ONCE (an enter dropped, its flag painted whole; an exit
-//     landed at 0): the system's "Remove animations" (gui_animators_enabled),
-//     a page of the chrome over the lanes or no audio (canvas_scroll_veiled),
-//     the history view standing, every store write that asks none of them
-//     (`warp_generation` / `phase_generation`, the stores' generations as
-//     the last asking act left them: an undo or redo that is no enter and
-//     no exit, a paste, a nudge, an edit's commit, a drag's commit, a load),
-//     a switch of tab, column or audio view, an undo's or a redo's among
-//     them (NOTHING ENTERS AFTER A SWITCH OF PICTURE, architect 2026-12-04),
-//     and Load in Place (land_all beside the corners' seats), a pass whose
-//     record does not stand (a load or a piece's open);
+//   A RESIZE asks no act: THE PASS STARTS IT where it lays out a flag whose
+//     key the pass before laid out with a pixel and WITH ANOTHER LABEL — the
+//     label's own full advance (`label_w`, uncut by the crowding) differs —
+//     so every road that changes a flag's text has it with no call of its
+//     own: an edit's commit, Toggle Inherit, a value's step, Flatten, an
+//     undo or redo of one of them, the bound cells a lamp shows or hides. A
+//     CHANGE OF THE CROWDING ALONE IS NO RESIZE (a zoom, a pan, a neighbor
+//     that moved or left change the room and the cut at once: the full
+//     advance did not change), and a marker whose frame changed has another
+//     key (the nudge and the drag are at once). It is a record keyed by the
+//     flag's CueKey holding THE WIDTH AS LAST PAINTED (the pass before's,
+//     in-place repaints included), its spring THE SHARE OF THE CHANGE from 0
+//     to 1, so the overshoot is of the change and not of the width: the box
+//     is painted from its left edge to that width plus s times the change to
+//     THE WIDTH AS NOW LAID (the crowding's at once), NEVER PAST THE ROOM
+//     THE CROWDING GIVES IT. The flag is laid out as at rest for its new
+//     label, once; the label is clipped by the box as painted (growing
+//     reveals it; shrinking, the new label stands in a box still wider than
+//     it). Its left edge, its square corner, its tones, its stem and its
+//     corners are its state's at once. ITS HIT BOX IS ITS PAINTED BOX frame
+//     by frame. A LABEL CHANGED AGAIN while it runs starts it afresh from
+//     the width as painted, carrying its motion (the px velocity re-based
+//     on the new change, as animateToFinalPosition keeps its velocity); AN
+//     ENTERING FLAG WHOSE LABEL CHANGES lands whole and resizes from the
+//     width its enter painted, with the enter's motion, so the newer act's
+//     motion runs alone and nothing jumps; A DELETE OF A RESIZING FLAG
+//     collapses from the width it was painted at (the enter's rule). NO
+//     RECORD where nothing visible changes (the width as painted is the
+//     width as laid: both cut to the same room, a stub whose label shows
+//     nothing either way) or the flag has no pixel on the lane. A STORE
+//     WRITE THAT ASKS NO ENTER OR EXIT LANDS THE ENTERS AND THE EXITS AND
+//     LEAVES THE RESIZES STANDING (`warp_generation` / `phase_generation`;
+//     GuiInputHandler::step_flag_widths, land_enters_and_exits): a label's
+//     write is such a write, and the pass after it starts the resize, so
+//     the resize must survive it, while an enter or an exit running on
+//     another flag is landed by it as before. What keys may no longer name
+//     the same markers lands every resize instead: THE LANE'S SEAT (the
+//     corners', FlagCornerMorphs: a switch of tab, column or audio view, a
+//     load, Load in Place, an edit that shifts an ordinal, a drag's commit
+//     that does not carry), during which no pass starts one (lay_flags),
+//     and every drop, delete, undo or redo on its frame (land_flags_on).
+//   WHAT LANDS AT ONCE (an enter or a resize dropped, its flag painted
+//     whole; an exit landed at 0): the system's "Remove animations"
+//     (gui_animators_enabled), a page of the chrome over the lanes or no
+//     audio (canvas_scroll_veiled), the history view standing, a switch of
+//     tab, column or audio view, an undo's or a redo's among them (NOTHING
+//     ENTERS AFTER A SWITCH OF PICTURE, architect 2026-12-04), and Load in
+//     Place (land_all beside the corners' seats), a pass whose record does
+//     not stand (a load or a piece's open); an enter and an exit, not a
+//     resize, at every store write that asks none of them (`warp_generation`
+//     / `phase_generation`, the stores' generations as the last asking act
+//     left them: an undo or redo that is no enter and no exit, a paste, a
+//     nudge, an edit's commit, a drag's commit, a load; A RESIZE above);
 //     an enter also where a drag carries its marker (CueDraw's in_drag), where
 //     its flag has no pixel on the lane, where another act's drop, delete,
-//     undo or redo stands on its frame (the ordinal it is keyed by would name another
-//     marker), and a delete of it, whose exit then collapses from the width
+//     undo or redo stands on its frame (the ordinal it is keyed by would
+//     name another marker), where its label changes (A RESIZE above), and a
+//     delete of it, whose exit then collapses from the width
 //     it was painted at. AN EXIT lands where an undo or a redo enters a flag
 //     on its frame (an undone drop redone, a delete undone, while the record
 //     collapses): the record is painted at nothing and the enter starts
 //     from nothing, the newer act's motion alone (ask_flag_restore). A
-//     second Drop, Delete, undo or redo while records run adds its own.
+//     second Drop, Delete, undo or redo while records run adds its own. A
+//     resize also lands, and none starts, UNDER THE HAND: where a drag
+//     carries its marker (in_drag) and, on every flag, while a value drag
+//     stands (CueLaneHover::values_under_hand: it rewrites a label at every
+//     motion, so the label follows the hand at once, and its lift writes no
+//     new label, so nothing runs at the lift).
 //   THE CAPACITY: kCapacity of each, FlagCornerMorphs' bound; an act that
-//     enters or exits more flags (a delete, an undo or a redo) moves the
-//     first of them in the lane's order and lands the rest at once; a flag
-//     with no pixel on the lane gets no record.
+//     enters, exits or resizes more flags (a delete, an undo or a redo,
+//     Flatten, Inherit on a group) moves the first of them in the lane's
+//     order and lands the rest at once; a flag with no pixel on the lane
+//     gets no record.
 //   THE MOTION: stepped at the painting frame's own time in the pre-paint
 //     hook with the canvas's other springs (GuiInputHandler::
 //     step_flag_widths); the lanes' compare (cue_pass_hover_damage, the
-//     tick's) declares a running record's box — the entering flag's laid
-//     box with its room, the collapsing record's box — which invites each
+//     tick's) declares a running record's box — the entering or resizing
+//     flag's laid box widened by its painted width before and now, the
+//     collapsing record's box — which invites each
 //     frame, and the frame's in-place repaint (cue_pass_sync_hover) clears
 //     that box over the strip's rows and paints there the records and the
 //     live flags it meets, the records first: A MOVING FRAME REPAINTS ITS
 //     OWN FLAGS' BOXES and never re-lays or repaints the whole lane; at rest
-//     nothing is damaged. THE AT-REST TEST is SpringForce's with
+//     nothing is damaged. THE START'S COST: a resize's compare is the
+//     rebuild's, one number a flag (`label_w`) against its key's flag in the
+//     pass before, found by a walk alongside the pass. Many labels changed
+//     at once (Flatten, Inherit on a group) repaint, each moving frame, the
+//     union of their boxes, merged where they meet: at most the flags' strip
+//     across the lane's width, the CPU's in-place repaint of those columns
+//     and never the waveform. THE AT-REST TEST is SpringForce's with
 //     kFlagWidthMinVisiblePx, a quarter of a device px of the box's width
 //     (the minimum visible change in the share, that px over the width at
-//     the start; the canvas's least visible change, as the corners' and the
-//     scrim's tests take it). THE ACT IS NEVER DELAYED.
+//     the start, or over the change for a resize; the canvas's least
+//     visible change, as the corners' and the scrim's tests take it). THE
+//     ACT IS NEVER DELAYED.
 // THE PAINTED RECORD'S INK is the lane pass's own (render.cpp's ExitInk, a
 // FlagExitInk): the record holds it by this base, which says what the cache
 // shows of it — `painted` and its real span — for the settle and the
@@ -1875,35 +1935,63 @@ struct FlagWidthMotions {
         GuiSpring                    spring;
         std::shared_ptr<FlagExitInk> ink;
     };
+    // A RESIZE: its flag's key, `from_w` the width it was last painted at
+    // when the pass found its label changed (device px from its left edge),
+    // its spring the share of the change from 0 to 1.
+    struct Resize {
+        CueKey    key{};
+        double    from_w = 0.0;
+        GuiSpring spring;
+    };
     static constexpr std::size_t kCapacity = FlagCornerMorphs::kCapacity;
     static constexpr double kFlagWidthMinVisiblePx = 0.25;
     std::vector<Enter>  enters;
     std::vector<Exit>   exits;
+    std::vector<Resize> resizes;
     std::vector<CueKey> asked;
     long long warp_generation  = -1;
     long long phase_generation = -1;
     FlagWidthMotions() {
         enters.reserve(kCapacity);
         exits.reserve(kCapacity);
+        resizes.reserve(kCapacity);
     }
     Enter* find_enter(const CueKey& k) {
         for (Enter& e : enters)
             if (e.key == k) return &e;
         return nullptr;
     }
-    // EVERY RECORD LANDS: the enters dropped (each flag paints whole at the
-    // next pass or repaint), the asks with them, the exits at 0 (each
-    // painted at nothing by the next pass or repaint, then dropped).
-    void land_all() {
+    Resize* find_resize(const CueKey& k) {
+        for (Resize& r : resizes)
+            if (r.key == k) return &r;
+        return nullptr;
+    }
+    // THE ENTERS AND THE EXITS LAND: the enters dropped (each flag paints
+    // whole at the next pass or repaint), the asks with them, the exits at 0
+    // (each painted at nothing by the next pass or repaint, then dropped) —
+    // a store write that asks none of them (GuiInputHandler::
+    // step_flag_widths). The resizes stand: a pass starts them after such a
+    // write (the rule above, A RESIZE).
+    void land_enters_and_exits() {
         enters.clear();
         asked.clear();
         for (Exit& e : exits) e.spring.land(0.0);
     }
-    // THE ENTERS ON ONE FRAME OF ONE LISTING LAND: an act's drop or delete
-    // there shifts the ordinals their keys are taken in.
-    void land_enters_on(uint64_t listing, int64_t frame) {
+    // EVERY RECORD LANDS: the enters and the exits as above, and the
+    // resizes dropped (each flag paints whole at the next pass or repaint).
+    void land_all() {
+        land_enters_and_exits();
+        resizes.clear();
+    }
+    // THE ENTERS AND THE RESIZES ON ONE FRAME OF ONE LISTING LAND: an act's
+    // drop, delete, undo or redo there shifts the ordinals their keys are
+    // taken in.
+    void land_flags_on(uint64_t listing, int64_t frame) {
         std::erase_if(enters, [&](const Enter& e) {
             return e.key.listing == listing && e.key.frame == frame;
+        });
+        std::erase_if(resizes, [&](const Resize& r) {
+            return r.key.listing == listing && r.key.frame == frame;
         });
         std::erase_if(asked, [&](const CueKey& k) {
             return k.listing == listing && k.frame == frame;
@@ -1916,7 +2004,9 @@ struct FlagWidthMotions {
         for (Exit& e : exits)
             if (e.listing == listing && e.frame == frame) e.spring.land(0.0);
     }
-    bool rest() const { return enters.empty() && exits.empty(); }
+    bool rest() const {
+        return enters.empty() && exits.empty() && resizes.empty();
+    }
 };
 // THE LANE'S HOVER AS A PASS READS IT (AppState::FaceFades' THE MARKER'S
 // FACE): the listing the pass's cues are keyed in, each cue's HOVER
@@ -1929,10 +2019,13 @@ struct FlagWidthMotions {
 // answers an index; a selected one gives the stem record, MarkerStem), read
 // by the rebuild alone, and THE CORNERS' MORPHS
 // (`corners`, FlagCornerMorphs above: AppState::flag_corners), which a pass
-// reads and starts, and THE ENTERS AND EXITS (`widths`, FlagWidthMotions
-// above: AppState::flag_widths), which a pass reads, starts and lays out.
-// An empty `weight_of` paints every cue at rest, no `corners` every flag at
-// its state's radius and no `widths` every flag whole.
+// reads and starts, and THE ENTERS, EXITS AND RESIZES (`widths`,
+// FlagWidthMotions above: AppState::flag_widths), which a pass reads, starts
+// and lays out, and THE VALUES UNDER THE HAND (`values_under_hand`: a value
+// drag stands, AppState::value_drag, so every label change lands at once,
+// FlagWidthMotions' A RESIZE). An empty `weight_of` paints every cue at
+// rest, no `corners` every flag at its state's radius and seats the lane
+// (no resize starts), and no `widths` every flag whole.
 struct CueLaneHover {
     uint64_t                              listing = 0;
     std::function<double(const CueKey&)> weight_of;
@@ -1941,6 +2034,7 @@ struct CueLaneHover {
     std::vector<int>                      playhead;
     FlagCornerMorphs*                     corners = nullptr;
     FlagWidthMotions*                     widths  = nullptr;
+    bool                                  values_under_hand = false;
     FlagHold hold_of(const CueKey& k) const {
         return held != FlagHold::None && k == held_key ? held
                                                        : FlagHold::None;
@@ -4053,21 +4147,24 @@ void cue_pass_changed_rects(FlagLaneRects lanes, int waveform_width,
 //     so the caller damages the playhead's line where it is the stem of one
 //     of them and so wears its mix (GuiPaintHandler::sync_lane_hovers and
 //     damage_lane_hovers, damage_hover_changed_stem).
-//   AND THE ENTERS AND EXITS (FlagWidthMotions) BY THE SAME TWO WALKS: a
-//     laid-out flag whose width as painted is not its enter's now (or whole,
-//     its enter gone), or whose enter runs, and an exit's record whose span
+//   AND THE ENTERS, EXITS AND RESIZES (FlagWidthMotions) BY THE SAME TWO
+//     WALKS: a laid-out flag whose width as painted is not its enter's or
+//     its resize's now (or whole, its record gone), or whose record runs,
+//     and an exit's record whose span
 //     as painted is not its share's now, or whose spring runs, has its box
 //     — the flag's laid box widened by its painted width before and now, the
 //     record's from its place to its width before and now — declared and
 //     repainted, the records painted first and the live flags over them;
-//     each repainted flag's width as painted is then its enter's now, and
+//     each repainted flag's width as painted is then its record's now, and
 //     its published hit rect its painted box (FlagHitRect's x, w and box_x1
 //     with the corners).
 //   cue_pass_partial_cues — how many laid-out flags the surface shows at a
-//     width other than their whole (an enter's), beside the lit and the
+//     width other than their whole (an enter's or a resize's), beside the
+//     lit and the
 //     held counts (the at-rest exit reads all three).
 //   cue_pass_painted_whole — whether the laid-out flag of key `key` is
-//     painted whole (true where no flag holds it): what the enters' settle
+//     painted whole (true where no flag holds it): what the enters' and the
+//     resizes' settle
 //     compares a landed record with (GuiInputHandler::settle_flag_widths).
 // A FLAG'S BOX IS ITS LAYOUT'S, NEVER ITS WEIGHT'S, so the compare's
 // rects are the repaint's on the same weights. THE PREMISE: the surface

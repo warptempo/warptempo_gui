@@ -4400,6 +4400,10 @@ void GuiInputHandler::settle_flag_widths() {
     std::erase_if(m.exits, [](const FlagWidthMotions::Exit& e) {
         return !e.spring.running && e.spring.value <= 0.0 && !e.ink->painted;
     });
+    std::erase_if(m.resizes, [](const FlagWidthMotions::Resize& r) {
+        if (!cue_pass_holds(r.key)) return true;
+        return !r.spring.running && cue_pass_painted_whole(r.key);
+    });
 }
 
 void GuiInputHandler::settle_face_fades() {

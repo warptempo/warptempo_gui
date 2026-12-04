@@ -921,8 +921,8 @@ struct GuiPaintHandler {
     //   Marker record, no hovered marker, no held flag, no laid-out flag
     //   painted lit, held or short of whole (cue_pass_hovered_cues,
     //   cue_pass_held_cues, cue_pass_partial_cues), no flag's corners in
-    //   motion (AppState::flag_corners) and no flag entering or exiting
-    //   (AppState::flag_widths) — every weight is then 0, every hold none,
+    //   motion (AppState::flag_corners) and no flag entering, exiting or
+    //   resizing (AppState::flag_widths) — every weight is then 0, every hold none,
     //   every corner its state's, every flag whole and every flag painted
     //   so —
     //   so a resting app walks neither the laid-out cues nor

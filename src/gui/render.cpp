@@ -1403,11 +1403,12 @@ struct CueDraw {
     bool                      segments_are_cells = true;
     // THE WIDTH AS PAINTED (FlagWidthMotions, render.h): `paint_x1` the
     // right edge the box is painted to — `box_x1` whole, or an enter's s
-    // times the laid width, held to `room_x1`, the right edge of the room
+    // times the laid width or a resize's width between the width it runs
+    // from and the laid one, held to `room_x1`, the right edge of the room
     // the crowding gives the flag (2 U short of the next marker's flag,
     // +infinity where none stands; lay_flags). An exit's record carries its
     // collapsing edge here. `in_drag`: a marker drag carries this flag's
-    // marker (its enter lands).
+    // marker (its enter or its resize lands).
     double                    paint_x1 = 0.0;
     double                    room_x1  = 0.0;
     bool                      in_drag  = false;
@@ -1425,7 +1426,7 @@ struct ExitInk final : FlagExitInk {
 };
 
 // WHAT A FLAG PAINTS, ITS RIGHT EDGE: its laid box's, or past it an enter's
-// overshoot inside its room.
+// overshoot or a resize's width inside its room.
 double cue_ink_x1(const CueDraw& c) { return std::max(c.box_x1, c.paint_x1); }
 
 // THE CUE PASS'S SCRATCH (2026-10-13, a cost cut that paints the same
@@ -1459,7 +1460,8 @@ double cue_ink_x1(const CueDraw& c) { return std::max(c.box_x1, c.paint_x1); }
 // emptied), kept by cue_pass_sync_hover at each weight it writes — always
 // the number of flags the surface shows lit, read without a walk; and
 // `held`, the same for the flags painted held, and `partial`, for the flags
-// painted short of whole (an enter's, FlagWidthMotions). AND `exit_spans`,
+// painted at other than whole (an enter's or a resize's,
+// FlagWidthMotions). AND `exit_spans`,
 // the real spans of the exits' records the pass before painted and this
 // pass paints (cue_pass_changed_rects declares them), and `exit_draws` a
 // working vector of the records a paint walks.
@@ -1648,34 +1650,113 @@ static double enter_paint_x1(const CueDraw& c, double s) {
     return c.box_x0 + std::clamp(s * laid, 0.0, c.room_x1 - c.box_x0);
 }
 
-// THE PASS'S WIDTH FOR ONE FLAG (FlagWidthMotions, render.h, the rule): its
-// enter's where a record stands for its key; else, where an act asked its
-// key, a record started from 0 (its first frame records the time and moves
-// nothing); whole otherwise. An enter LANDS — dropped, the flag whole — where
-// the system's animations are off, a marker drag carries the flag's marker
-// or the flag has no pixel on the lane; and an ask past the capacity starts
-// none.
-static void seat_flag_width(CueDraw& c, FlagWidthMotions* m, int x0, int w) {
+// A RESIZE'S PAINTED RIGHT EDGE (FlagWidthMotions, render.h, A RESIZE): the
+// laid box whole where its share is 1 (the landed picture, byte for byte the
+// rest one), else its left edge plus the width it runs from and that share
+// of the change to its laid width, held to [its left edge, its room's right
+// edge] — the overshoot is of the change, and shows inside the room alone.
+static double resize_paint_x1(const CueDraw& c,
+                              const FlagWidthMotions::Resize& r) {
+    const double s = r.spring.value;
+    if (s == 1.0) return c.box_x1;
+    const double laid = c.box_x1 - c.box_x0;
+    return c.box_x0 + std::clamp(r.from_w + s * (laid - r.from_w), 0.0,
+                                 c.room_x1 - c.box_x0);
+}
+
+// THE PASS BEFORE'S FLAG OF ONE KEY, where that pass gave it a pixel on its
+// own columns (CuePassScratch's x0 and w, still that pass's while this one
+// lays out), else null. `hint` walks `previous` alongside the pass, both
+// ordered by place, so the search is a step in the common case.
+static const CueDraw* previous_painted(const CueKey& key,
+                                       const std::vector<CueDraw>& previous,
+                                       std::size_t& hint) {
+    const std::size_t n = previous.size();
+    for (std::size_t k = 0; k < n; ++k) {
+        const std::size_t at = (hint + k) % n;
+        if (!(previous[at].key == key)) continue;
+        hint = at + 1;
+        return cue_has_pixel(previous[at], g_cue_pass_scratch.x0,
+                             g_cue_pass_scratch.w)
+                   ? &previous[at]
+                   : nullptr;
+    }
+    return nullptr;
+}
+
+// THE PASS'S WIDTH FOR ONE FLAG (FlagWidthMotions, render.h, the rule):
+// where the pass before laid its key out with a pixel and ANOTHER LABEL (its
+// full advance, `label_w`: `was`), a resize from the width `was` was painted
+// at, carrying the motion that stood (a resize's or an enter's, its px
+// velocity), any enter landing — none where the change is nothing, the
+// values stand under the hand or the capacity is spent, the flag then
+// whole; else its resize's where a record stands for its key; else its
+// enter's where one stands; else, where an act asked its key, an enter
+// started from 0 (its first frame records the time and moves nothing);
+// whole otherwise. Every record of the flag LANDS — dropped, the flag
+// whole — where the system's animations are off, a marker drag carries the
+// flag's marker or the flag has no pixel on the lane; an ask past the
+// capacity starts none. `was` is null on a seated lane (lay_flags).
+static void seat_flag_width(CueDraw& c, FlagWidthMotions* m, int x0, int w,
+                            const CueDraw* was, bool under_hand) {
     c.paint_x1 = c.box_x1;
     if (m == nullptr) return;
-    FlagWidthMotions::Enter* e = m->find_enter(c.key);
-    const bool asked =
-        std::find(m->asked.begin(), m->asked.end(), c.key) != m->asked.end();
-    if (e == nullptr && !asked) return;
-    if (!gui_animators_enabled() || c.in_drag || !cue_has_pixel(c, x0, w)) {
+    const auto drop_records = [&] {
         std::erase_if(m->enters, [&](const FlagWidthMotions::Enter& r) {
             return r.key == c.key;
         });
+        std::erase_if(m->resizes, [&](const FlagWidthMotions::Resize& r) {
+            return r.key == c.key;
+        });
+    };
+    FlagWidthMotions::Enter*  e = m->find_enter(c.key);
+    FlagWidthMotions::Resize* r = m->find_resize(c.key);
+    const bool asked =
+        std::find(m->asked.begin(), m->asked.end(), c.key) != m->asked.end();
+    const bool relabeled = !asked && was != nullptr && was->label_w != c.label_w;
+    if (e == nullptr && r == nullptr && !asked && !relabeled) return;
+    if (!gui_animators_enabled() || c.in_drag || !cue_has_pixel(c, x0, w)) {
+        drop_records();
+        return;
+    }
+    if (relabeled) {
+        const double was_laid = was->box_x1 - was->box_x0;
+        const double v_px = r != nullptr
+                                ? r->spring.velocity * (was_laid - r->from_w)
+                          : e != nullptr ? e->spring.velocity * was_laid
+                                         : 0.0;
+        drop_records();
+        const double from   = was->paint_x1 - was->box_x0;
+        const double change = (c.box_x1 - c.box_x0) - from;
+        if (under_hand || change == 0.0 ||
+            m->resizes.size() >= FlagWidthMotions::kCapacity)
+            return;
+        FlagWidthMotions::Resize nr;
+        nr.key    = c.key;
+        nr.from_w = from;
+        nr.spring.start_from(1.0, 0.0, v_px / change,
+                             FlagWidthMotions::kFlagWidthMinVisiblePx /
+                                 std::abs(change));
+        m->resizes.push_back(nr);
+        c.paint_x1 = resize_paint_x1(c, m->resizes.back());
+        return;
+    }
+    if (r != nullptr) {
+        if (under_hand) {
+            drop_records();
+            return;
+        }
+        c.paint_x1 = resize_paint_x1(c, *r);
         return;
     }
     if (e == nullptr) {
         if (m->enters.size() >= FlagWidthMotions::kCapacity) return;
-        FlagWidthMotions::Enter r;
-        r.key = c.key;
-        r.spring.animate_to(1.0, 0.0,
-                            FlagWidthMotions::kFlagWidthMinVisiblePx /
-                                (c.box_x1 - c.box_x0));
-        m->enters.push_back(r);
+        FlagWidthMotions::Enter nr;
+        nr.key = c.key;
+        nr.spring.animate_to(1.0, 0.0,
+                             FlagWidthMotions::kFlagWidthMinVisiblePx /
+                                 (c.box_x1 - c.box_x0));
+        m->enters.push_back(nr);
         e = &m->enters.back();
     }
     c.paint_x1 = enter_paint_x1(c, e->spring.value);
@@ -1699,15 +1780,24 @@ static StampTone flag_tone(const CueDraw& c) {
 // stem's width) — a coincident pair's first member a stub under the second,
 // which paints over it. The corners flag_radii's. Then its label
 // (lay_flag_label), laid for the box whole; then its width as painted
-// (seat_flag_width: whole, or its enter's inside its room, `room_x1`). `cues`
-// ordered by place; `x0` the waveform's first
+// (seat_flag_width: whole, or its enter's or its resize's inside its room,
+// `room_x1`, against its flag in the pass before). `cues` ordered by place;
+// `x0` the waveform's first
 // column in window x; `right_wall_x` the exact place of the nearest marker
 // the iterator did not lay out past the right edge, the last flag's next
-// neighbor (+infinity where none stands).
+// neighbor (+infinity where none stands). A SEATED LANE (the corners' seat,
+// FlagCornerMorphs: a key may name another marker than the pass before's,
+// or the lane is another picture's) lands every resize and starts none;
+// `under_hand`, a value drag standing (CueLaneHover::values_under_hand),
+// starts none and lands each flag's.
 static void lay_flags(std::vector<CueDraw>& cues, int x0, int w,
                       double right_wall_x, const GuiFont& font,
-                      FlagCornerMorphs* corners, FlagWidthMotions* widths) {
+                      FlagCornerMorphs* corners, FlagWidthMotions* widths,
+                      bool under_hand) {
     std::size_t hint = 0;
+    std::size_t width_hint = 0;
+    const bool seated = corners == nullptr || corners->seat;
+    if (seated && widths != nullptr) widths->resizes.clear();
     const double pad   = static_cast<double>(flag_pad_px());
     const double gap   = static_cast<double>(flag_crowd_gap_px());
     const double stub  = static_cast<double>(flag_stub_px());
@@ -1733,7 +1823,12 @@ static void lay_flags(std::vector<CueDraw>& cues, int x0, int w,
                          hint);
         c.radii  = flag_radii(c);
         lay_flag_label(c, font, left + pad, right - pad);
-        seat_flag_width(c, widths, x0, w);
+        const CueDraw* was =
+            widths != nullptr && !seated
+                ? previous_painted(c.key, g_cue_pass_scratch.previous,
+                                   width_hint)
+                : nullptr;
+        seat_flag_width(c, widths, x0, w, was, under_hand);
     }
 }
 
@@ -1756,8 +1851,9 @@ static void lay_flags(std::vector<CueDraw>& cues, int x0, int w,
 // PAINTED (`paint_x1`: its laid box whole at rest), and A LABEL WHOSE BOX IS
 // PAINTED SHORT OF WHOLE IS CLIPPED BY THE BOX AS PAINTED — the round box's
 // own outline, its corners held as the box holds them (round_box_path) — so
-// an enter reveals the label laid for its landed box and an exit hides it,
-// no truncation marker appearing or sweeping.
+// an enter reveals the label laid for its landed box, an exit hides it and
+// a growing resize reveals its new label, no truncation marker appearing or
+// sweeping; a shrinking resize's box stands wider than its new label.
 static void round_box_path(cairo_t* cr, double x0, double y0, double x1,
                            double y1, const RoundBoxRadii& radii) {
     constexpr double kPi = 3.14159265358979323846;
@@ -1868,7 +1964,8 @@ static void paint_exit_ink(cairo_t* cr, const GuiRect& lane,
 // ordered here by place (stable).
 // A FLAG'S PUBLISHED EXTENT AND CORNERS, ONE SPELLING: its box AS PAINTED —
 // from its left edge to its width as painted (`paint_x1`: its laid box
-// whole at rest, an enter's width in motion; FlagWidthMotions) — cut to the
+// whole at rest, an enter's or a resize's width in motion;
+// FlagWidthMotions) — cut to the
 // pass's columns, nothing where that leaves no column (a rect that then
 // contains no point), and the radii its box is painted with, held to that
 // box (round_box_radii_held over the painted width and the strip's rows).
@@ -1951,7 +2048,7 @@ static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
                          return a.x < b.x;
                      });
     lay_flags(cues, x0, w, right_wall_x, gui_font(GuiFace::Label),
-              hover.corners, hover.widths);
+              hover.corners, hover.widths, hover.values_under_hand);
     lay_exits(hover.widths, hover.listing, x0, w, exit_place_of);
     const int n = static_cast<int>(cues.size());
     // THE PASS'S PLACE, kept beside the layout (CuePassScratch), and the
@@ -2563,7 +2660,8 @@ namespace {
 // of a flag but its place in the order — its box's two edges and its four
 // radii, its fill and its hovered, pressed and dragged fills, its inks,
 // its hover weight and its hold (the fill as painted), its width as painted
-// (an enter's, FlagWidthMotions), and each segment's presence, run, pen,
+// (an enter's or a resize's, FlagWidthMotions), and each segment's
+// presence, run, pen,
 // shown part, look and strike;
 // `segments_are_cells` beside them, which no pixel reads but the published
 // hit rect does (FlagHitRect's two boundaries), so that "no flag differs"
@@ -2608,7 +2706,8 @@ bool cue_paints_alike(const CueDraw& a, const CueDraw& b) {
 }
 
 // THE PIXELS ONE FLAG CAN PAINT: its box, the real interval [box_x0,
-// box_x1] of window x — past it an enter's overshoot (cue_ink_x1) — widened
+// box_x1] of window x — past it an enter's overshoot or a resize's width
+// (cue_ink_x1) — widened
 // into [lo, hi]: the label stands inside its pads and the strip's rows
 // bound every glyph (paint_cues' clip), so the box is the whole of what the
 // flag paints and what it covers.
@@ -2782,9 +2881,10 @@ namespace {
 // THE REGIONS OF THE FLAGS WHOSE WEIGHT OR HOLD AS PAINTED IS NOT `hover`'s
 // NOW, into the scratch's `regions` as whole columns cut to the pass's,
 // those that meet merged into one: each such flag's OWN BOX — and of the
-// flags whose width as painted is not their enter's now, and the exits'
-// records whose span is not their share's now (FlagWidthMotions, render.h;
-// a running enter or exit a change on the compare road), each box widened
+// flags whose width as painted is not their enter's or resize's now, and
+// the exits' records whose span is not their share's now
+// (FlagWidthMotions, render.h; a running record a change on the compare
+// road), each box widened
 // by its painted width before and now. A flag's box
 // is its layout's alone (its place, its neighbor's, its label), never its
 // weight's, so the compare (cue_pass_hover_damage) and the repaint
@@ -2886,16 +2986,21 @@ bool cue_hover_regions(const CueLaneHover& hover, bool write) {
                 now_corner = c.corner;
             }
         }
-        // THE WIDTH NOW (FlagWidthMotions): its enter's where a record
-        // stands for its key, else whole — an enter landed since its last
-        // paint is painted whole here; a running enter counts as a change on
-        // the compare road, as a running morph does.
+        // THE WIDTH NOW (FlagWidthMotions): its enter's or its resize's
+        // where a record stands for its key, else whole — a record landed
+        // since its last paint is painted whole here; a running record
+        // counts as a change on the compare road, as a running morph does.
         double now_x1 = c.box_x1;
-        if (widths != nullptr && painted)
+        if (widths != nullptr && painted) {
             if (const FlagWidthMotions::Enter* en = widths->find_enter(c.key)) {
                 now_x1 = enter_paint_x1(c, en->spring.value);
                 moving = moving || (!write && en->spring.running);
+            } else if (const FlagWidthMotions::Resize* rs =
+                           widths->find_resize(c.key)) {
+                now_x1 = resize_paint_x1(c, *rs);
+                moving = moving || (!write && rs->spring.running);
             }
+        }
         if (now == c.hover && now_hold == c.hold && now_corner == c.corner &&
             now_x1 == c.paint_x1 && !moving)
             continue;

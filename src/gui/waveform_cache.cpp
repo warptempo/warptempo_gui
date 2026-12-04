@@ -1689,8 +1689,8 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // FlagCornerMorphs): the first pass after a load, a piece's open or a
     // lane with no audio lays its flags out in their state, landing every
     // corner at once — the pass before it is another piece's, or none. AND
-    // IT LANDS EVERY ENTER AND EXIT (render.h's FlagWidthMotions), as does
-    // the `h` view's pass: the view's lane is no live listing's.
+    // IT LANDS EVERY ENTER, EXIT AND RESIZE (render.h's FlagWidthMotions),
+    // as does the `h` view's pass: the view's lane is no live listing's.
     if (!flag_cache.layout_stands) {
         app.flag_corners.seat_all();
         app.flag_widths.land_all();

@@ -2690,7 +2690,7 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     // THE CORNERS' SEAT (render.h's FlagCornerMorphs): the entered view's
     // flags come onto the lane in their state, the selection its entry's,
     // so every flag's corners land at once this frame, and every flag
-    // entering or exiting with them (FlagWidthMotions).
+    // entering, exiting or resizing with them (FlagWidthMotions).
     app.flag_corners.seat_all();
     app.flag_widths.land_all();
 
@@ -3297,7 +3297,7 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
     const long long warp_gen  = app.warpmarkers.generation();
     const long long phase_gen = app.phaseresetmarkers.generation();
     if (warp_gen != m.warp_generation || phase_gen != m.phase_generation) {
-        m.land_all();
+        m.land_enters_and_exits();
         m.warp_generation  = warp_gen;
         m.phase_generation = phase_gen;
     }
@@ -3318,6 +3318,8 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
                   .count();
     for (FlagWidthMotions::Enter& e : m.enters)
         if (e.spring.running) e.spring.do_frame(now, p);
+    for (FlagWidthMotions::Resize& r : m.resizes)
+        if (r.spring.running) r.spring.do_frame(now, p);
     for (FlagWidthMotions::Exit& e : m.exits) {
         if (!e.spring.running) continue;
         e.spring.do_frame(now, p);

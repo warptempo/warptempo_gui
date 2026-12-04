@@ -87,7 +87,7 @@ void GuiActiveViews::switch_active_markers_view_to(char target_mode) {
     // THE CORNERS' SEAT (render.h's FlagCornerMorphs): the entered column's
     // flags come onto the lane in their state, the selection its entry's,
     // so every flag's corners land at once this frame, and every flag
-    // entering or exiting with them (FlagWidthMotions).
+    // entering, exiting or resizing with them (FlagWidthMotions).
     app.flag_corners.seat_all();
     app.flag_widths.land_all();
     selection.clear_selection();
@@ -166,7 +166,7 @@ void GuiActiveViews::switch_active_tab_view_to(char target_tab) {
     // THE CORNERS' SEAT (render.h's FlagCornerMorphs): the entered tab's
     // flags come onto the lane in their state, the selection its entry's,
     // so every flag's corners land at once this frame, and every flag
-    // entering or exiting with them (FlagWidthMotions).
+    // entering, exiting or resizing with them (FlagWidthMotions).
     app.flag_corners.seat_all();
     app.flag_widths.land_all();
     selection.clear_selection();
