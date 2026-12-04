@@ -2472,6 +2472,13 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // the in-place repaint below (sync_lane_hovers), which paints the
         // values it leaves.
         input_handler.step_flag_corners(gui.painting_vsync_frame_ns());
+        // A FLAG ENTERING OR EXITING AT THIS FRAME'S OWN TIME (architect
+        // 2026-12-03; GuiInputHandler::step_flag_widths, render.h's
+        // FlagWidthMotions): every running record stepped to the same
+        // vsync's time, or every record landed, ahead of the flag cache's
+        // check and the in-place repaint below, which paint the widths it
+        // leaves.
+        input_handler.step_flag_widths(gui.painting_vsync_frame_ns());
 
         if (app.loading || audio.total_frames() <= 0) return;
         // UNDER THE RENDER PLAYER the engine's cursor is the item's, not the

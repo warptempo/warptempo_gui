@@ -72,6 +72,9 @@ void GuiPhaseResetMarkersOps::drop_phase_reset_at_position(double time_frame) {
     GuiPhaseResetMarker nm;
     nm.time_frame = drop_frame;
     const int new_idx = app.phaseresetmarkers.insert_marker(std::move(nm));
+    // THE NEW FLAG ENTERS (FlagWidthMotions, render.h), the warp drop's
+    // twin.
+    ask_flag_enter(app, app.phaseresetmarkers.markers(), new_idx);
     selection.set_single_selection(new_idx);
     // THE IDENTITY HINT, the warp drop's twin (drop_marker, warpmarkers_ops.cpp;
     // the contract and the producer enumeration are at restore_touched_indices,
@@ -319,6 +322,9 @@ void GuiPhaseResetMarkersOps::delete_selected_phase_reset() {
     for (auto it = live_idx.rbegin(); it != live_idx.rend(); ++it) {
         app.phaseresetmarkers.remove_marker(*it);
     }
+    // THE DELETED FLAGS EXIT (FlagWidthMotions, render.h), the warp
+    // delete's twin.
+    ask_flag_exits(app, pre_state, live_idx);
     // A DELETE RESTS AN EMPTY SELECTION (architect 2026-07-30, the warp
     // delete's twin): there is no span state for a 2+ delete to rest — the
     // region IS the trim.

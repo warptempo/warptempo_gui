@@ -2689,8 +2689,10 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     if (target_view == app.active_audio_view) return;
     // THE CORNERS' SEAT (render.h's FlagCornerMorphs): the entered view's
     // flags come onto the lane in their state, the selection its entry's,
-    // so every flag's corners land at once this frame.
+    // so every flag's corners land at once this frame, and every flag
+    // entering or exiting with them (FlagWidthMotions).
     app.flag_corners.seat_all();
+    app.flag_widths.land_all();
 
     // Build the current warp_frame_map from the live warp marker store.
     // Same resolve-then-build pipeline the render pipeline runs, so the
@@ -3285,6 +3287,41 @@ void GuiInputHandler::step_flag_corners(int64_t frame_ns) {
             else
                 sp.do_frame(now, p);
         }
+    }
+}
+
+// THE ENTERS' AND EXITS' STEP (the declaration, input_handler.h; the rule
+// at FlagWidthMotions, render.h).
+void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
+    FlagWidthMotions& m = app.flag_widths;
+    const long long warp_gen  = app.warpmarkers.generation();
+    const long long phase_gen = app.phaseresetmarkers.generation();
+    if (warp_gen != m.warp_generation || phase_gen != m.phase_generation) {
+        m.land_all();
+        m.warp_generation  = warp_gen;
+        m.phase_generation = phase_gen;
+    }
+    if (m.rest() && m.asked.empty()) return;
+    if (!gui_animators_enabled() || app.history_mode.active ||
+        canvas_scroll_veiled(app, audio, keyboard_modal_editor_active())) {
+        m.land_all();
+        return;
+    }
+    const GuiCanvasScheme& theme = canvas_scheme();
+    const GuiSpringParams p{theme.fast_spatial_damping,
+                            theme.fast_spatial_stiffness};
+    const int64_t now =
+        frame_ns != 0
+            ? frame_ns
+            : std::chrono::duration_cast<std::chrono::nanoseconds>(
+                  std::chrono::steady_clock::now().time_since_epoch())
+                  .count();
+    for (FlagWidthMotions::Enter& e : m.enters)
+        if (e.spring.running) e.spring.do_frame(now, p);
+    for (FlagWidthMotions::Exit& e : m.exits) {
+        if (!e.spring.running) continue;
+        e.spring.do_frame(now, p);
+        if (e.spring.value <= 0.0) e.spring.land(0.0);
     }
 }
 

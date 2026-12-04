@@ -1632,6 +1632,23 @@ struct GuiInputHandler {
     void step_flag_corners(int64_t frame_ns);
     void lower_flag_corner_seat();
     void settle_flag_corners();
+    // A FLAG ENTERING OR EXITING (render.h's FlagWidthMotions, the rule;
+    // AppState::flag_widths, the records):
+    //   step_flag_widths — the pre-paint hook's, at the painting frame's own
+    //     time beside the other springs: EVERY RECORD LANDS (land_all) where
+    //     a store was written by a road that is none of the three acts (the
+    //     stores' generations against the ones the last act recorded, which
+    //     are then the stores'), where the system's animations are off, the
+    //     history view stands or a page of the chrome stands over the lanes
+    //     or no audio (canvas_scroll_veiled); else every running record is
+    //     stepped on the theme's fast spatial spring, an exit landing at 0
+    //     at its first crossing of it (no bounce).
+    //   settle_flag_widths — the settle's (settle_face_fades): an enter goes
+    //     once its spring rests and its flag is painted whole, or where no
+    //     laid-out flag holds its key; an exit once it rests at 0 and the
+    //     cache shows nothing of it.
+    void step_flag_widths(int64_t frame_ns);
+    void settle_flag_widths();
     // THE WALK'S PARTS (each rule at its definition): the hover's setter,
     // which turns the marker the pen left and the one it reached at one
     // instant; the face's half of the gate, "would a press on this marker

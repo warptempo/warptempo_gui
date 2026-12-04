@@ -5554,6 +5554,13 @@ struct AppState {
     // started by the lane's passes through CueLaneHover::corners
     // (GuiPaintHandler::cue_hover_of).
     FlagCornerMorphs flag_corners;
+    // A FLAG ENTERING OR EXITING (architect 2026-12-03; the rule at
+    // FlagWidthMotions, render.h): the drop's enters and the delete's exits,
+    // asked by the acts (ask_flag_enter, ask_flag_exits), stepped by
+    // GuiInputHandler::step_flag_widths, dropped by settle_flag_widths, and
+    // read, started and laid out by the lane's passes through
+    // CueLaneHover::widths (GuiPaintHandler::cue_hover_of).
+    FlagWidthMotions flag_widths;
 
     // THE WAVEFORM'S HOVER LINE — WHERE A TAP AT THE PEN'S PLACE WOULD PUT
     // THE PLAYHEAD (architect 2026-11-21: "the waveform itself
@@ -16598,9 +16605,55 @@ const FlagHitRect* hit_test_flag_rect(const AppState& app, double mouse_x,
 // folded into one word with the top bit set, so no commit's listing is a column's
 // and two commits' are two (the prefetch's growing walk changes none of
 // them: the item at an index is the same commit). Read through
-// GuiPaintHandler::cue_hover_of alone: by the flag cache's rebuild for its
-// pass (maybe_rebuild_flag_cache) and by the lanes' comparator.
+// GuiPaintHandler::cue_hover_of — by the flag cache's rebuild for its
+// pass (maybe_rebuild_flag_cache) and by the lanes' comparator — and by the
+// two asks below, which name a drop's or a delete's flags in it.
 uint64_t marker_lane_listing(const AppState& app);
+
+// THE DROP'S AND THE DELETE'S ASKS (FlagWidthMotions, render.h, the rule):
+// each act's one call, at its own writer, AFTER ITS STORE WRITE, so the
+// stores' generations it records are the ones its write left (a write by
+// any other road then lands every record, GuiInputHandler::step_flag_widths).
+//   ask_flag_enter — the create body's (GuiWarpMarkersOps::drop_marker,
+//     GuiPhaseResetMarkersOps::drop_phase_reset_at_position): `markers` the
+//     active column's store as the insert left it, `row` the new marker's
+//     row; its key asked of the next pass, any enter on its frame landing.
+//   ask_flag_exits — the delete's (GuiWarpMarkersOps::delete_selected_body,
+//     GuiPhaseResetMarkersOps::delete_selected_phase_reset): `before` the
+//     store as it stood before the delete, `rows` the deleted rows in it,
+//     ascending (the lane's order); every enter on their frames lands and
+//     each flag's painted record is captured (cue_pass_capture_exits) from
+//     the pass's layout, which no pass has replaced since the write.
+template <typename MarkerVec>
+inline void ask_flag_enter(AppState& app, const MarkerVec& markers, int row) {
+    FlagWidthMotions& m = app.flag_widths;
+    m.warp_generation  = app.warpmarkers.generation();
+    m.phase_generation = app.phaseresetmarkers.generation();
+    if (!gui_animators_enabled()) return;
+    const CueKey key{marker_lane_listing(app),
+                     markers[static_cast<std::size_t>(row)].time_frame,
+                     cue_rank_on_frame(markers, row)};
+    m.land_enters_on(key.listing, key.frame);
+    m.asked.push_back(key);
+}
+template <typename MarkerVec>
+inline void ask_flag_exits(AppState& app, const MarkerVec& before,
+                           const std::vector<int>& rows) {
+    FlagWidthMotions& m = app.flag_widths;
+    m.warp_generation  = app.warpmarkers.generation();
+    m.phase_generation = app.phaseresetmarkers.generation();
+    const uint64_t listing = marker_lane_listing(app);
+    std::vector<CueKey> keys;
+    keys.reserve(rows.size());
+    for (const int row : rows) {
+        const CueKey key{listing,
+                         before[static_cast<std::size_t>(row)].time_frame,
+                         cue_rank_on_frame(before, row)};
+        m.land_enters_on(key.listing, key.frame);
+        keys.push_back(key);
+    }
+    cue_pass_capture_exits(m, keys);
+}
 
 // WHICH CELL of that run the point landed on — the topmost rect's three
 // published boundaries compared against mouse_x, nothing more. ITS ONE

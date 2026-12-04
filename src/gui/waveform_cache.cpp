@@ -1688,8 +1688,14 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // A RECORD THAT DOES NOT STAND SEATS THE CORNERS (render.h's
     // FlagCornerMorphs): the first pass after a load, a piece's open or a
     // lane with no audio lays its flags out in their state, landing every
-    // corner at once — the pass before it is another piece's, or none.
-    if (!flag_cache.layout_stands) app.flag_corners.seat_all();
+    // corner at once — the pass before it is another piece's, or none. AND
+    // IT LANDS EVERY ENTER AND EXIT (render.h's FlagWidthMotions), as does
+    // the `h` view's pass: the view's lane is no live listing's.
+    if (!flag_cache.layout_stands) {
+        app.flag_corners.seat_all();
+        app.flag_widths.land_all();
+    }
+    if (history_active) app.flag_widths.land_all();
     // THE LANE'S HOVER (architect 2026-11-21; AppState::FaceFades'
     // THE MARKER'S FACE): the listing every cue's key is taken in and each
     // cue's hover weight as its face stores it now, the one reader of the
@@ -1781,6 +1787,9 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     }
 
     cairo_destroy(ccr);
+    // THE ASKS ARE THIS PASS'S (render.h's FlagWidthMotions): an asked key
+    // the pass laid out with a pixel started its enter; any other ask lapses.
+    app.flag_widths.asked.clear();
 
     // The lane painter above filled the STAGED stash; this bit hands it to the
     // next frame's promote (GuiPaintHandler::on_redraw), the frame that blits

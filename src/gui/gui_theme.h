@@ -76,7 +76,8 @@ inline constexpr std::size_t kGuiSchemeRoleCount =
 // THE THEME'S TWO SPATIAL SPRINGS, each its damping ratio and its stiffness
 // as the theme's style holds them, read with the library's own reader
 // (CanvasScheme.java), the canvas restating none: THE FAST,
-// `motionSpringFastSpatial` (a small component's: a flag's corners), and
+// `motionSpringFastSpatial` (a small component's: a flag's corners, and a
+// flag's width as it enters and exits, FlagWidthMotions), and
 // THE DEFAULT, `motionSpringDefaultSpatial` (architect 2026-12-03, "use
 // material specs for the animation overshoot": the waveform's growth at
 // MAGNIFY's edge, a key's camera move, the trim's scrim's edges and the tab
@@ -117,8 +118,9 @@ void set_canvas_scheme(const GuiCanvasScheme& scheme);
 // above): THE DEFAULT SPATIAL PAIR'S THREE READERS are the magnification's
 // step (GuiInputHandler::step_magnify_spring), the camera's flight's
 // (GuiInputHandler::step_camera_flight) and the trim's scrim's
-// (GuiInputHandler::step_trim_scrim); THE FAST PAIR'S ONE is a flag's
-// corners' (GuiInputHandler::step_flag_corners).
+// (GuiInputHandler::step_trim_scrim); THE FAST PAIR'S TWO are a flag's
+// corners' (GuiInputHandler::step_flag_corners) and its enter's and exit's
+// (GuiInputHandler::step_flag_widths).
 const GuiCanvasScheme& canvas_scheme();
 
 // The canvas's row of tones: every sRGB word the canvas paints (0xRRGGBB),

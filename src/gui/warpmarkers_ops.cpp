@@ -166,6 +166,9 @@ void GuiWarpMarkersOps::drop_marker(double time_frame, bool inherit,
     // so rejected drops don't leave a no-op entry on the stack.
     std::vector<GuiWarpMarker> pre_state = mv;
     const int new_idx = app.warpmarkers.insert_marker(std::move(nm));
+    // THE NEW FLAG ENTERS (FlagWidthMotions, render.h): the drop's ask, at
+    // its one create body, right after the insert.
+    ask_flag_enter(app, app.warpmarkers.markers(), new_idx);
     // Newly-dropped marker becomes the sole selection.
     selection.set_single_selection(new_idx);
     // THE IDENTITY HINT, AND A DROP OWES ONE (the contract and the producer
@@ -418,6 +421,9 @@ void GuiWarpMarkersOps::delete_selected_body(bool with_references) {
     for (auto it = live_idx.rbegin(); it != live_idx.rend(); ++it) {
         app.warpmarkers.remove_marker(*it);
     }
+    // THE DELETED FLAGS EXIT (FlagWidthMotions, render.h): the delete's ask,
+    // the rows named in the store as it stood before.
+    ask_flag_exits(app, pre_state, live_idx);
     // A DELETE RESTS AN EMPTY SELECTION (architect 2026-07-30): there is no
     // span state to write into — the region IS the trim — and the delete
     // leaves the trim exactly as it found it.

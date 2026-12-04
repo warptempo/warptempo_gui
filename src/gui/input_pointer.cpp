@@ -4387,11 +4387,25 @@ void GuiInputHandler::settle_flag_corners() {
                   });
 }
 
+// THE ENTERS' AND EXITS' SETTLE (the declaration, input_handler.h; the rule
+// at FlagWidthMotions, render.h).
+void GuiInputHandler::settle_flag_widths() {
+    FlagWidthMotions& m = app.flag_widths;
+    std::erase_if(m.enters, [](const FlagWidthMotions::Enter& e) {
+        if (!cue_pass_holds(e.key)) return true;
+        return !e.spring.running && cue_pass_painted_whole(e.key);
+    });
+    std::erase_if(m.exits, [](const FlagWidthMotions::Exit& e) {
+        return !e.spring.running && e.spring.value <= 0.0 && !e.ink->painted;
+    });
+}
+
 void GuiInputHandler::settle_face_fades() {
     using FaceFades = AppState::FaceFades;
     FaceFades& h = app.face_fades;
     settle_held_flag();
     settle_flag_corners();
+    settle_flag_widths();
     std::erase_if(h.records, [&](const FaceFades::Record& r) {
         // AT REST (landed there and not the hovered face: a resting marker
         // holds no record), or a marker whose cue the lane no longer lays

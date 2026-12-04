@@ -29,7 +29,7 @@
 // the stiffness the activity's theme gives a spatial spring —
 // motionSpringDefaultSpatial for the waveform's grow, a key's camera move,
 // the trim's scrim and the tab switch's slide, motionSpringFastSpatial for a
-// flag's corners — read
+// flag's corners and its enter and exit — read
 // at the start
 // (CanvasScheme.java; the JNI contract's nativeCanvasScheme,
 // android_bridge_glue.cpp), which carry the mass of 1 SpringForce assumes.

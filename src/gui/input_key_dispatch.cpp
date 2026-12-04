@@ -4847,8 +4847,10 @@ void GuiInputHandler::apply_recipe_in_place(
     // A LOAD SEATS THE CORNERS (render.h's FlagCornerMorphs): the loaded
     // flags come onto the lane in their state, every corner landing at once
     // this frame, whatever layout a rebuild on the way here made (the
-    // history view's close republishes the outgoing lane).
+    // history view's close republishes the outgoing lane), and every flag
+    // entering or exiting with them (FlagWidthMotions).
     app.flag_corners.seat_all();
+    app.flag_widths.land_all();
     // A LOAD LANDS THE CAMERA AT ONCE (canvas_scroll.h's THE CAMERA IN
     // FLIGHT, WHICH MOVES): the loaded state is a new picture, whatever view
     // it is shown in.

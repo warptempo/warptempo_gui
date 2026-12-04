@@ -66,7 +66,7 @@
 //       2026-12-03: the trim's scrim, paint_trim_scrim), the next two the
 //       theme's fast spatial spring, its damping ratio and its stiffness (the
 //       library's SpringForce off motionSpringFastSpatial: a flag's corners,
-//       FlagCornerMorphs), the
+//       FlagCornerMorphs, and its enter and exit, FlagWidthMotions), the
 //       next two the theme's default spatial spring, the same pair off
 //       motionSpringDefaultSpatial (architect 2026-12-03: the waveform's
 //       grow at MAGNIFY's edge, AppState::magnify_spring, a key's camera
