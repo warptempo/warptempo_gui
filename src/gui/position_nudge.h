@@ -325,9 +325,17 @@ int64_t position_nudge_landing(const AppState& app, const GuiAudio& audio,
 //     taken to its exact x on the displayed map and item_viewport_basis
 //     — the painted basis — ahead of (e)'s edge-align; architect
 //     2026-09-24, strictly as painted), clamped to the waveform's edge columns
-//     (the rule at its definition, viewport.cpp). Every press that reaches this tail moved its
+//     (the rule at its definition, viewport.cpp), A CAMERA MOVE THAT FLIES
+//     (architect 2026-12-04: the picture scrolls under the marker on the
+//     flight's share; canvas_scroll.h's THE CAMERA IN FLIGHT). Every press
+//     that reaches this tail moved its
 //     marker — the twins return on the post-clamp identity no-op first — so a
 //     walled press moves no camera.
+// (f') THE FLAG SLIDES (render.h's FlagWidthMotions, A MOVE; architect
+//     2026-12-04): the Move asked once, here, after the write, the land and
+//     the camera and ahead of the flag cache's rebuild, which lays the flag
+//     at its first shown place; the store, the cursor and every decision are
+//     the committed frame's at once.
 // (g) THE A/B AUDITION: a position nudge ENDS it, unconditionally — (e) above
 //     and the prologue's collapse land are both playhead movement owners and
 //     end it there (the rule at Viewport::move_playhead_to, viewport.cpp), so

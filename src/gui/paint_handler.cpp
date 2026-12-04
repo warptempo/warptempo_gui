@@ -1846,13 +1846,21 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     // the 1-2 paint frames while the worker rebuilds against a
     // viewport change. See declaration comment in app_state.h.
     const PlateViewportBasis basis = plate_viewport_basis();
-    const int px_x = playhead_pixel_x(app, wf_cache.fp_vp_start, basis.spp,
-                                      basis.lattice_origin);
     // THE LINE'S EXACT PLACE (architect 2026-11-14), the column's
     // own value on the same basis: where the line is painted and what its
-    // span is gated on, the column above its cull's and its damage's.
+    // span is gated on, the column below its cull's and its damage's. WHILE
+    // IT RIDES A MOVING FLAG (playhead_rides_move; render.h's
+    // FlagWidthMotions, A MOVE) the place is the flag's shown place and the
+    // cull's column the one that place stands within half a px of; the
+    // tick's waveform-area damage covers its every place while it runs
+    // (GuiInputHandler::tick_flag_move).
     const double x = playhead_exact_x(app, wf_cache.fp_vp_start, basis.spp,
                                       basis.lattice_origin);
+    const int px_x =
+        playhead_rides_move(app) != nullptr
+            ? static_cast<int>(std::nearbyint(x))
+            : playhead_pixel_x(app, wf_cache.fp_vp_start, basis.spp,
+                               basis.lattice_origin);
     // THIS PASS IS THE CURSOR'S CANVAS LINE, nothing else: its bar in the
     // lane is the ruler pass's (paint_ruler_row; render.h's THE PLAYHEAD IS
     // THE SLIDER'S HANDLE), the two meeting on the lane's foot.

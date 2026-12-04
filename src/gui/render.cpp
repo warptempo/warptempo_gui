@@ -2068,17 +2068,51 @@ static void lay_exit_width(ExitInk& ink, double share, int x0, int w) {
     ink.painted_x1 = ink.painted ? d.paint_x1 : 0.0;
 }
 
+// THE PASS'S BASIS FOR ITS RECORDS (FlagWidthMotions: an exit's, the lane's
+// outgoing flags', a Move's): the pass's camera and map. `place_of` a mark's
+// exact place by its authored frame through the flags' iterator's own mapping
+// (iterate_visible_flags_impl: frame_to_paint_sample on the pass's map, then
+// displayed_x_at), `x_of` the exact place of a displayed-domain paint sample
+// on the same camera — a mark in the song's time either way. ONE BASIS FOR
+// BOTH LANES, the live columns' pass and the `h` view's, so a record stands
+// where a flag at its place would.
+struct RecordBasis {
+    double                                 vp_start = 0.0;
+    double                                 spp      = 0.0;
+    int64_t                                origin   = 0;
+    const std::vector<WarpFrameMapSegment>* map     = nullptr;
+    std::optional<double> x_of(double displayed) const {
+        if (!(spp > 0.0)) return std::nullopt;
+        return displayed_x_at(displayed, vp_start, spp, origin);
+    }
+    std::optional<double> place_of(double frame) const {
+        return x_of(frame_to_paint_sample(frame, map));
+    }
+};
+RecordBasis record_basis(long long viewport_start_sample,
+                         long long viewport_end_sample,
+                         long long viewport_lattice_origin, int waveform_width,
+                         const std::vector<WarpFrameMapSegment>* warp_frame_map) {
+    RecordBasis b;
+    b.vp_start = static_cast<double>(viewport_start_sample);
+    b.spp      = recovered_painter_spp(
+        static_cast<int64_t>(viewport_end_sample - viewport_start_sample),
+        waveform_width);
+    b.origin   = viewport_lattice_origin;
+    b.map      = warp_frame_map;
+    return b;
+}
+
 // THE EXITS' RECORDS ON THIS PASS (FlagWidthMotions): each record's span as
 // the pass before painted it joins the pass's spans (cue_pass_changed_rects
-// declares them), and the record is laid on its frame's place, `place_of`
-// (the producer's own mapping, the live columns' alone: none for the `h`
-// view's lane), in the pass's `listing` — its box, its room and its label's
-// pens moved by one amount, its width its share's — its new span joining
-// too. A record of another listing, or with no place, lands at 0 and paints
-// nothing.
-template <class PlaceOf>
+// declares them), and the record is laid on its frame's place on the pass's
+// basis (RecordBasis), or on its shown place where it was a Move's in flight
+// (Exit's `shown`), in the pass's `listing` — its box, its room and its
+// label's pens moved by one amount, its width its share's — its new span
+// joining too. A record of another listing, or with no place, lands at 0
+// and paints nothing.
 static void lay_exits(FlagWidthMotions* m, uint64_t listing, int x0, int w,
-                      PlaceOf&& place_of) {
+                      const RecordBasis& basis) {
     if (m == nullptr) return;
     std::vector<std::pair<double, double>>& spans =
         g_cue_pass_scratch.exit_spans;
@@ -2089,7 +2123,9 @@ static void lay_exits(FlagWidthMotions* m, uint64_t listing, int x0, int w,
         ink.painted = false;
         ink.laid    = false;
         const std::optional<double> place =
-            e.listing == listing ? place_of(e.frame) : std::nullopt;
+            !(e.listing == listing) ? std::nullopt
+            : e.shown              ? basis.x_of(*e.shown)
+                                   : basis.place_of(static_cast<double>(e.frame));
         if (!place) {
             e.spring.land(0.0);
             continue;
@@ -2110,13 +2146,13 @@ static void lay_exits(FlagWidthMotions* m, uint64_t listing, int x0, int w,
 // THE OUTGOING COLUMN'S RECORD ON THIS PASS (FlagWidthMotions, THE COLUMN'S
 // SWITCH): each flag's span as the pass before painted it joins the pass's
 // spans (cue_pass_changed_rects declares them), and the flag is laid on its
-// frame's place, `place_of` (the producer's own mapping: a frame's exact
-// place is the picture's, whichever column the frame is of), its box, its
+// frame's place on the pass's basis (RecordBasis: a frame's exact place is
+// the picture's, whichever column the frame is of), its box, its
 // room and its label's pens moved by one amount, its width the share
 // still standing, 1 − s, of the width it was captured at — its new span
 // joining too. A flag with no place paints nothing.
-template <class PlaceOf>
-static void lay_lane(FlagWidthMotions* m, int x0, int w, PlaceOf&& place_of) {
+static void lay_lane(FlagWidthMotions* m, int x0, int w,
+                     const RecordBasis& basis) {
     if (m == nullptr || !m->lane.live || m->lane.outgoing == nullptr) return;
     std::vector<std::pair<double, double>>& spans =
         g_cue_pass_scratch.exit_spans;
@@ -2127,7 +2163,8 @@ static void lay_lane(FlagWidthMotions* m, int x0, int w, PlaceOf&& place_of) {
         if (ink.painted) spans.emplace_back(ink.painted_x0, ink.painted_x1);
         ink.painted = false;
         ink.laid    = false;
-        const std::optional<double> place = place_of(ink.draw.key.frame);
+        const std::optional<double> place =
+            basis.place_of(static_cast<double>(ink.draw.key.frame));
         if (!place) continue;
         CueDraw& d = ink.draw;
         const double shift = static_cast<double>(x0) + *place - back - d.box_x0;
@@ -2142,20 +2179,47 @@ static void lay_lane(FlagWidthMotions* m, int x0, int w, PlaceOf&& place_of) {
     }
 }
 
-template <class PlaceOf>
+// A MOVE'S FLAG AT ITS SHOWN PLACE (FlagWidthMotions, render.h, A MOVE): the
+// cue of the Move's key laid at the place it is shown at — the held x in the
+// hold posture's flight, else its spring's displayed place on the pass's
+// basis — ahead of the crowding, which then takes the flags as they stand
+// shown; the x it is laid at kept for the next act (`painted_x`). UNDER THE
+// HAND it lands: a marker drag carrying the flag, a value drag standing.
+static void place_moving_cue(std::vector<CueDraw>& cues,
+                             const CueLaneHover& hover,
+                             const RecordBasis& basis) {
+    FlagWidthMotions* m = hover.widths;
+    if (m == nullptr || !m->move.live) return;
+    for (CueDraw& c : cues) {
+        if (!(c.key == m->move.key)) continue;
+        if (c.in_drag || hover.values_under_hand) {
+            m->land_move();
+            return;
+        }
+        const std::optional<double> x =
+            m->move.held ? std::optional<double>(m->move.shown_x)
+                         : basis.x_of(m->move.spring.value);
+        if (x) c.x = *x;
+        m->move.painted   = true;
+        m->move.painted_x = c.x;
+        return;
+    }
+}
+
 static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
                        std::vector<CueDraw>& cues, double right_wall_x,
                        std::vector<FlagHitRect>* out_hit_rects,
                        std::optional<MarkerStem>* out_stem,
-                       const CueLaneHover& hover, PlaceOf&& exit_place_of) {
+                       const CueLaneHover& hover, const RecordBasis& basis) {
+    place_moving_cue(cues, hover, basis);
     std::stable_sort(cues.begin(), cues.end(),
                      [](const CueDraw& a, const CueDraw& b) {
                          return a.x < b.x;
                      });
     lay_flags(cues, x0, w, right_wall_x, gui_font(GuiFace::Label),
               hover.corners, hover.widths, hover.values_under_hand);
-    lay_exits(hover.widths, hover.listing, x0, w, exit_place_of);
-    lay_lane(hover.widths, x0, w, exit_place_of);
+    lay_exits(hover.widths, hover.listing, x0, w, basis);
+    lay_lane(hover.widths, x0, w, basis);
     // THE LANE'S AT-REST TEST, TAKEN ONCE (FlagWidthMotions, THE COLUMN'S
     // SWITCH): at its first pass over the incoming listing, a quarter of a
     // device px of the widest flag it moves, outgoing or incoming.
@@ -2248,26 +2312,6 @@ static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
 // (A CUE'S RANK ON ITS FRAME, CueKey's ordinal, is render.h's
 // cue_rank_on_frame.)
 
-// A RECORD'S PLACE (FlagWidthMotions: an exit's, and the lane's outgoing
-// flags'): its authored frame's exact place by the flags' iterator's own
-// mapping (iterate_visible_flags_impl), on the pass's basis and map — a mark
-// in the song's time. ONE MAPPING FOR BOTH LANES, the live columns' pass and
-// the `h` view's, so a record stands where a flag at its frame would.
-std::function<std::optional<double>(int64_t)> record_place_of(
-    long long viewport_start_sample, long long viewport_end_sample,
-    long long viewport_lattice_origin, int waveform_width,
-    const std::vector<WarpFrameMapSegment>* warp_frame_map) {
-    const double spp = recovered_painter_spp(
-        static_cast<int64_t>(viewport_end_sample - viewport_start_sample),
-        waveform_width);
-    return [=](int64_t frame) -> std::optional<double> {
-        if (!(spp > 0.0)) return std::nullopt;
-        return displayed_x_at(
-            frame_to_paint_sample(static_cast<double>(frame), warp_frame_map),
-            static_cast<double>(viewport_start_sample), spp,
-            viewport_lattice_origin);
-    };
-}
 
 // The one body both columns' painters call. `label_of(i)` composes the
 // marker's display text and `disabled_of(i)` answers its column's disabled
@@ -2393,12 +2437,12 @@ void render_flag_boxes_impl(
         },
         right_wall_x);
 
-    // THE RECORDS' PLACE (record_place_of): on this pass's basis and map.
+    // THE RECORDS' PLACE (RecordBasis): on this pass's basis and map.
     paint_cues(cr, lane, lanes.columns_x, waveform_width, cues, right_wall_x,
                out_hit_rects, out_stem, hover,
-               record_place_of(viewport_start_sample, viewport_end_sample,
-                               viewport_lattice_origin, waveform_width,
-                               warp_frame_map));
+               record_basis(viewport_start_sample, viewport_end_sample,
+                            viewport_lattice_origin, waveform_width,
+                            warp_frame_map));
     cairo_restore(cr);
 }
 
@@ -2783,14 +2827,14 @@ void render_history_diff_flags(
     // COLUMN'S SWITCH; architect 2026-12-04, of the view: "it should work
     // like going into warp or phase"): at the view's every edge the outgoing
     // flags collapse under the incoming items, each at its frame's exact
-    // place by the live pass's own mapping (record_place_of), on this pass's
+    // place by the live pass's own mapping (RecordBasis), on this pass's
     // basis and map. No exit of a flag's own stands here (the view's pass
     // lands each flag's record; nothing in the view asks one).
     paint_cues(cr, lane, lanes.columns_x, waveform_width, cues, right_wall_x,
                out_hit_rects, out_stem, hover,
-               record_place_of(viewport_start_sample, viewport_end_sample,
-                               viewport_lattice_origin, waveform_width,
-                               warp_frame_map));
+               record_basis(viewport_start_sample, viewport_end_sample,
+                            viewport_lattice_origin, waveform_width,
+                            warp_frame_map));
     cairo_restore(cr);
 }
 
@@ -2965,7 +3009,8 @@ bool cue_pass_painted_whole(const CueKey& key) {
 }
 
 void cue_pass_capture_exits(FlagWidthMotions& m,
-                            const std::vector<CueKey>& keys) {
+                            const std::vector<CueKey>& keys,
+                            const FlagWidthMotions::Move& moving) {
     if (!gui_animators_enabled()) return;
     const CuePassScratch& sc = g_cue_pass_scratch;
     for (const CueKey& key : keys) {
@@ -2989,6 +3034,8 @@ void cue_pass_capture_exits(FlagWidthMotions& m,
         FlagWidthMotions::Exit e;
         e.listing = key.listing;
         e.frame   = key.frame;
+        if (moving.live && !moving.held && moving.key == key)
+            e.shown = moving.spring.value;
         e.spring.animate_to(0.0, 1.0,
                             FlagWidthMotions::kFlagWidthMinVisiblePx / w0);
         e.ink = std::move(ink);

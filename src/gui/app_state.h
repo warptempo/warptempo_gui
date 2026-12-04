@@ -10556,7 +10556,11 @@ int     scanner_pixel_x(const AppState& a, int64_t vp_start, double spp,
 // scanner_invalidate_rect, main.cpp); -1
 // on a degenerate spp, as the column's (the gate refuses it there).
 // scanner_exact_x is meaningful only while playhead_scanner_active, as
-// scanner_pixel_x.
+// scanner_pixel_x. WHILE THE LINE RIDES A MOVING FLAG (playhead_rides_move,
+// render.h's FlagWidthMotions, A MOVE) playhead_exact_x is THAT FLAG'S SHOWN
+// PLACE on the same basis — the line never parts from its flag — and the
+// column above stays the cursor's, every test and decision with it (the
+// line's own cull alone takes the shown place's column, paint_playheads).
 double  playhead_exact_x(const AppState& a, int64_t vp_start, double spp,
                          int64_t origin);
 double  scanner_exact_x(const AppState& a, int64_t vp_start, double spp,
@@ -11439,6 +11443,18 @@ int coincident_marker_at(const AppState& a, const GuiAudio& audio,
 // body's one line.
 inline bool playhead_rests_on_flag(const AppState& a, double painted_sample) {
     return painted_sample == static_cast<double>(a.playhead_cursor_sample);
+}
+// THE PLAYHEAD'S LINE RIDING A MOVING FLAG (render.h's FlagWidthMotions, A
+// MOVE; architect 2026-12-04): the Move whose act left the playhead resting
+// on its flag (the predicate above, on the committed places, at the act),
+// while it runs and the cursor stands where the act left it — the line then
+// painted at the flag's shown place (playhead_exact_x), flag, stem and line
+// one thing; null otherwise, the line at the cursor's place. Every DECISION
+// reads the cursor and the committed places; this is the picture alone.
+inline const FlagWidthMotions::Move* playhead_rides_move(const AppState& a) {
+    const FlagWidthMotions::Move& m = a.flag_widths.move;
+    return m.live && m.line && a.playhead_cursor_sample == m.cursor ? &m
+                                                                    : nullptr;
 }
 // THE LANE'S FLAGS UNDER THE PLAYHEAD, by that predicate alone: the indexes
 // into the lane's listing — the active store's markers (a dragged one at
@@ -16634,8 +16650,10 @@ uint64_t marker_lane_listing(const AppState& app);
 // THE DROP'S, THE DELETE'S AND THE RESTORE'S ASKS (FlagWidthMotions,
 // render.h, the rule): each act's one call, at its own writer, AFTER ITS
 // STORE WRITE, so the stores' generations it records are the ones its write
-// left (a write by any other road then lands every enter and exit,
-// GuiInputHandler::step_flag_widths).
+// left (a write by any other road then lands every enter, exit and Move,
+// GuiInputHandler::step_flag_widths). The nudge's Move is asked the same way
+// at the nudge's one tail (ask_flag_move, position_nudge.cpp; render.h's A
+// MOVE).
 //   ask_flag_enter — the create body's (GuiWarpMarkersOps::drop_marker,
 //     GuiPhaseResetMarkersOps::drop_phase_reset_at_position): `markers` the
 //     active column's store as the insert left it, `row` the new marker's
@@ -16668,6 +16686,9 @@ inline void ask_flag_exits(AppState& app, const MarkerVec& before,
     m.warp_generation  = app.warpmarkers.generation();
     m.phase_generation = app.phaseresetmarkers.generation();
     const uint64_t listing = marker_lane_listing(app);
+    // A MOVE IN FLIGHT AS IT STOOD before the landings below (render.h's A
+    // MOVE: a deleted moving flag collapses where it was painted).
+    const FlagWidthMotions::Move moving = m.move;
     std::vector<CueKey> keys;
     keys.reserve(rows.size());
     for (const int row : rows) {
@@ -16677,7 +16698,7 @@ inline void ask_flag_exits(AppState& app, const MarkerVec& before,
         m.land_flags_on(key.listing, key.frame);
         keys.push_back(key);
     }
-    cue_pass_capture_exits(m, keys);
+    cue_pass_capture_exits(m, keys, moving);
 }
 //   ask_flag_restore — the undo / redo restore's (Undo::restore_history_entry,
 //     the one body both keys and the car's console reach), on a step that

@@ -1589,13 +1589,20 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     const double lane_share = app.flag_widths.lane.live
                                   ? app.flag_widths.lane.spring.value
                                   : -1.0;
+    // A MOVE (FlagCache::fp_move_place): its shown place while it runs,
+    // -infinity at rest.
+    const double move_place =
+        app.flag_widths.move.live
+            ? app.flag_widths.move.place()
+            : -std::numeric_limits<double>::infinity();
     const bool content_matches =
         flag_cache.fp_warp_generation   == warp_gen &&
         flag_cache.fp_phase_reset_generation  == phase_gen &&
         flag_cache.fp_drag_overlay_hash       == drag_hash &&
         flag_cache.fp_selection_hash          == sel_hash &&
         flag_cache.fp_playhead_flags          == flag_cache.playhead_scratch &&
-        flag_cache.fp_lane_share              == lane_share;
+        flag_cache.fp_lane_share              == lane_share &&
+        flag_cache.fp_move_place              == move_place;
     // THE LANE MOVED (the tail's damage): its share differs from the one
     // this surface was painted at — a moving frame, its start or its end.
     const bool lane_moved = flag_cache.fp_lane_share != lane_share;
@@ -1826,6 +1833,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     flag_cache.fp_drag_overlay_hash       = drag_hash;
     flag_cache.fp_selection_hash          = sel_hash;
     flag_cache.fp_lane_share              = lane_share;
+    flag_cache.fp_move_place              = move_place;
     flag_cache.fp_active_markers_view     = mv;
     flag_cache.fp_iteration_mode          = iter_on;
     flag_cache.fp_history_active          = history_active;

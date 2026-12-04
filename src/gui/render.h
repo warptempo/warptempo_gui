@@ -1060,7 +1060,16 @@ inline int ruler_dot_clear_px() {
 // a selected one the playhead rests on the bar stands in the flags' strip
 // alone, in that flag's fill, the line its stem (paint_ruler_row). THE
 // HOVER'S BAR is the same shape in the hover line's tone
-// (render_hover_line).
+// (render_hover_line). THE PLAYHEAD ALONE NEVER SLIDES (architect
+// 2026-12-04): a walk key, a skip, a tap move it at once, as Material's own
+// Slider moves its handle — the spec describes no motion of the handle
+// (Sliders, read in the pages in hand: "The handle moves to the selected
+// location"), and the library's BaseSlider (1.14.0, read in its bytecode
+// 2026-12-04) has no animator of the thumb's place: its only animators are
+// the value labels' (labelsInAnimator, labelsOutAnimator), and
+// setValuesInternal ends in postInvalidate. WHERE ITS LINE IS A MOVING
+// FLAG'S STEM it moves with its flag, flag, stem and line one thing
+// (FlagWidthMotions' A MOVE, below; playhead_rides_move, app_state.h).
 inline int waveform_line_px();   // the canvas's lines' width, below
 inline constexpr double kHandleTopGapU = 2.0;
 inline int handle_top_gap_px() {
@@ -1804,7 +1813,8 @@ struct FlagCornerMorphs {
 //     below), AND THE HISTORY VIEW'S EDGES, the same motion (THE COLUMN'S
 //     SWITCH, below). Every other road that makes or removes markers is at
 //     once: paste within its column, the iterations and Flatten as acts, a
-//     load, Load in Place, a pull, a drag or a nudge; the history view's
+//     load, Load in Place, a pull, a drag or a nudge (a nudge's flag
+//     slides to its new place: A MOVE, below); the history view's
 //     Revert writes its markers at once, and the view's exit it ends with
 //     brings them onto the live lane on the lane's motion.
 //   AN ENTER is a record keyed by the flag's CueKey, its spring the SHARE s
@@ -1846,7 +1856,8 @@ struct FlagCornerMorphs {
 //     CHANGE OF THE CROWDING ALONE IS NO RESIZE (a zoom, a pan, a neighbor
 //     that moved or left change the room and the cut at once: the full
 //     advance did not change), and a marker whose frame changed has another
-//     key (the nudge and the drag are at once). It is a record keyed by the
+//     key (no resize: the drag is at once, the nudge A MOVE, below). It is a
+//     record keyed by the
 //     flag's CueKey holding THE WIDTH AS LAST PAINTED (the pass before's,
 //     in-place repaints included), its spring THE SHARE OF THE CHANGE from 0
 //     to 1, so the overshoot is of the change and not of the width: the box
@@ -2011,6 +2022,95 @@ struct FlagCornerMorphs {
 //     AT-REST TEST is a quarter of a device px of the widest flag it moves,
 //     taken by its first pass (paint_cues; GuiSpring::
 //     set_min_visible_change).
+//   A MOVE (architect 2026-12-04: "a marker that's moved by hand doesn't get
+//     animated. Because it's supposed to be precise ... But when the program
+//     moves a marker, that should be animated. Just like the trim"; of the
+//     key's nudge, "One, yes"; of the picture, "the regular markers already
+//     have a slide style motion ... It's the waveform that's sliding
+//     behind"): A MARKER MOVED BY A KEY'S NUDGE SLIDES FROM THE PLACE ITS
+//     FLAG WAS PAINTED AT TO ITS NEW PLACE, FLAG, STEM AND PLAYHEAD ONE
+//     THING, as the trim's flags ride their edges (AppState::TrimScrimMotion's
+//     FLAG, STEM AND EDGE ONE THING). MATERIAL'S WRITTEN SPEC, read in the
+//     pages in hand (Motion, How it works: "Spatial spring tokens are used
+//     for animations that move something on screen, for example the x and y
+//     position, rotation, size, rounded corners."; Transitions, Applying
+//     transitions: "Avoid content shifting positions or instantly popping in
+//     as it loads"); THE SPRING IS THE TRIM'S, the theme's default spatial
+//     pair (canvas_scheme()'s default_spatial_damping / _stiffness), no new
+//     number. THE ACT IS AT ONCE: the store, the cursor, the selection, the
+//     undo entry, the render's trigger and every decision read the committed
+//     frame from the act's instant (the flags under the playhead, the stem
+//     record, the bar's absence over the flag: playhead_rests_on_flag on the
+//     committed places); THE SHOWN PLACE IS PRESENTATION ALONE, read by the
+//     flag pass, the playhead's line and the hit boxes the pass publishes.
+//     ONE RECORD, `move` (a nudge moves one marker, a group press collapsing
+//     to its focus first), keyed by the cue's key AFTER the act (its frame
+//     moved, so its key did), its spring THE SHOWN PLACE IN THE DISPLAYED
+//     DOMAIN (a paint sample, frame_to_paint_sample's domain, unrounded in
+//     flight), from the place the flag was last painted at — a Move already
+//     running on that marker goes on from where it stands, with its
+//     velocity (GuiSpring::animate_to, the trim's retarget), so repeat taps
+//     retarget and never restart from rest — to its committed paint sample,
+//     landing on it to the bit. Asked once, at the nudge's one tail
+//     (finish_position_nudge, ask_flag_move), recording the stores'
+//     generations as every ask does. A nudge whose two places paint alike
+//     asks none. ITS AT-REST TEST is the trim's: a quarter of a device px at
+//     the zoom standing, re-read every frame (spp / 4 displayed frames, the
+//     displayed-domain form of trim_scrim_min_visible_change), so a nudge too
+//     small to see at that zoom rests on its first frame.
+//     THE LAYOUT: the flag pass lays that cue AT ITS SHOWN PLACE before the
+//     crowding (paint_cues), so its box, its square corner, its hit box and
+//     its damage follow the shown place frame by frame and the crowding is
+//     taken among the flags as they stand shown — a flag that crosses a
+//     neighbor in flight is laid as it falls (the store's order changed at
+//     once; the trim's flags' own answer for a crossing). A moving frame
+//     re-lays and repaints the strip (FlagCache::fp_move_place, a content
+//     field of the flag cache's fingerprint).
+//     THE PLAYHEAD'S LINE: where the act landed the playhead on the marker's
+//     flag (the nudge's (e)) the line is that flag's stem and IS PAINTED AT
+//     ITS SHOWN PLACE while the Move runs and the cursor stands where the act
+//     left it (playhead_rides_move, app_state.h; playhead_exact_x): it never
+//     parts from its flag. THE PLAYHEAD ALONE NEVER SLIDES (THE PLAYHEAD IS
+//     THE SLIDER'S HANDLE, above): a playhead standing elsewhere, and a
+//     cursor any other act moves, is at once.
+//     THE HOLD POSTURE (NudgeCamera::HoldColumn): the camera's move is a
+//     key's camera move and FLIES (canvas_scroll.h's THE CAMERA IN FLIGHT;
+//     Viewport::hold_subject_column_after_nudge raises the animated mark for
+//     the nudge), and while that flight stands for this act (its landing the
+//     one the act left, `land_*`) THE FLAG'S SHOWN PLACE IS DERIVED FROM THE
+//     FLIGHT'S OWN SHARE: from the x it was painted at to the x its committed
+//     frame paints at on the landing, on that share — the held column, so
+//     flag, stem and line stand still while the waveform, the ruler and every
+//     other flag scroll, ONE MOTION, NO SECOND SPRING; where the hold's column
+//     was clamped to an edge column the flag travels the clamp's distance on
+//     the same share. It lands with the flight (its rest, a contact's catch,
+//     a retarget by another act); A FLIGHT THAT NEVER STARTED (the camera did
+//     not move: the hold at a song's wall) leaves the record to slide on the
+//     standing picture by its own spring. THE POSTURE DARK: the flag slides
+//     on its own spring in the song's time; where the same act's keep-visible
+//     edge-align flies the camera, the flag rides the moving picture as every
+//     mark does, and the two shares, started on one frame on one spring pair,
+//     add up to one motion on screen (at one zoom a place is linear in both).
+//     WHAT LANDS A MOVE AT ONCE (the flag at its committed place on the next
+//     pass): under the hand (a marker drag carrying it, a value drag
+//     standing: paint_cues), "Remove animations", a page over the lanes or no
+//     audio, a switch of tab, column or audio view, the history view and its
+//     edges, a load, Load in Place, the lane's seat (land_all's roads), an
+//     act's drop, delete, undo or redo on its frame (land_flags_on) — A
+//     DELETE OF IT collapsing its exit from the box as painted at its shown
+//     place (FlagWidthMotions::Exit's `shown`) — and EVERY STORE WRITE THAT
+//     ASKS NOTHING (the stores' generations, land_enters_and_exits: an undo
+//     of the nudge among them, a label's write, a drag's commit); an act that
+//     asks on another frame (a drop elsewhere) leaves its key naming its
+//     marker, and it runs on. THE LEAD-IN'S BAND (phase_reset_overlay_band)
+//     stands at its reset's committed place meanwhile.
+//     THE COST: a moving frame re-lays and repaints the flags' strip once on
+//     the CPU (a pan's frame of the lane: every flag the iterator admits laid
+//     and painted, the moved flag's boxes declared by the narrow road), and
+//     the tick declares the waveform's area while it runs (tick_flag_move,
+//     the trim's slide's pattern), for the line; nothing is added to the
+//     GPU's road. In the hold posture the frames are the camera flight's own.
+//     At rest nothing: no frame asked, no damage.
 //   THE CAPACITY: kCapacity of each, FlagCornerMorphs' bound; an act that
 //     enters, exits or resizes more flags (a delete, an undo or a redo,
 //     Flatten, Inherit on a group) moves the first of them in the lane's
@@ -2063,9 +2163,14 @@ struct FlagWidthMotions {
         CueKey    key{};
         GuiSpring spring;
     };
+    // AN EXIT: its listing and its marker's authored frame (the land rules'
+    // terms and its place), `shown` the displayed place it stands at where
+    // the deleted flag was a Move's in flight (A MOVE, above: its exit
+    // collapses where it was painted, not at its committed place).
     struct Exit {
         uint64_t                     listing = 0;
         int64_t                      frame   = 0;
+        std::optional<double>        shown;
         GuiSpring                    spring;
         std::shared_ptr<FlagExitInk> ink;
     };
@@ -2089,12 +2194,42 @@ struct FlagWidthMotions {
         GuiSpring                    spring;
         std::shared_ptr<FlagLaneInk> outgoing;
     };
+    // A MOVE (A MOVE, above): `live` while it runs, `key` its cue's after
+    // the act, `spring` the shown place, a displayed-domain paint sample
+    // running to its committed one; `line` where the act left the playhead
+    // on its flag, the line riding it while the cursor stands at `cursor`;
+    // `held` in the hold posture while the camera's flight for this act
+    // stands — the flight known by its landing (`land_zoom`, `land_start`,
+    // `land_origin`), `engaged` once a frame has found it, the shown place
+    // then `shown_x` (device px from the waveform's first column), on the
+    // flight's share from `x_from`, the x the flag was painted at; `painted`
+    // and `painted_x`, the x the last pass laid the flag at.
+    struct Move {
+        bool      live    = false;
+        CueKey    key{};
+        GuiSpring spring;
+        bool      line    = false;
+        int64_t   cursor  = 0;
+        bool      held    = false;
+        bool      engaged = false;
+        double    land_zoom   = 0.0;
+        int64_t   land_start  = 0;
+        int64_t   land_origin = 0;
+        double    x_from  = 0.0;
+        double    shown_x = 0.0;
+        bool      painted   = false;
+        double    painted_x = 0.0;
+        // THE PLACE THE FLAG CACHE'S FINGERPRINT READS: the held x, else the
+        // spring's displayed place.
+        double place() const { return held ? shown_x : spring.value; }
+    };
     static constexpr std::size_t kCapacity = FlagCornerMorphs::kCapacity;
     static constexpr double kFlagWidthMinVisiblePx = 0.25;
     std::vector<Enter>  enters;
     std::vector<Exit>   exits;
     std::vector<Resize> resizes;
     Lane                lane;
+    Move                move;
     std::vector<CueKey> asked;
     long long warp_generation  = -1;
     long long phase_generation = -1;
@@ -2113,16 +2248,20 @@ struct FlagWidthMotions {
             if (r.key == k) return &r;
         return nullptr;
     }
-    // THE ENTERS AND THE EXITS LAND: the enters dropped (each flag paints
-    // whole at the next pass or repaint), the asks with them, the exits at 0
-    // (each painted at nothing by the next pass or repaint, then dropped) —
-    // a store write that asks none of them (GuiInputHandler::
-    // step_flag_widths). The resizes stand: a pass starts them after such a
-    // write (the rule above, A RESIZE).
+    // A MOVE LANDS: the record dropped, its flag at its committed place at
+    // the next pass.
+    void land_move() { move = Move{}; }
+    // THE ENTERS, THE EXITS AND A MOVE LAND: the enters dropped (each flag
+    // paints whole at the next pass or repaint), the asks with them, the
+    // exits at 0 (each painted at nothing by the next pass or repaint, then
+    // dropped), a Move dropped — a store write that asks none of them
+    // (GuiInputHandler::step_flag_widths). The resizes stand: a pass starts
+    // them after such a write (the rule above, A RESIZE).
     void land_enters_and_exits() {
         enters.clear();
         asked.clear();
         for (Exit& e : exits) e.spring.land(0.0);
+        land_move();
     }
     // THE LANE'S MOTION LANDS: its spring at rest on its end, the outgoing
     // record dropped, every incoming flag whole at the next pass.
@@ -2132,8 +2271,8 @@ struct FlagWidthMotions {
         lane.spring.land(1.0);
         lane.outgoing.reset();
     }
-    // EVERY FLAG'S OWN RECORD LANDS: the enters and the exits as above and
-    // the resizes dropped (each flag paints whole at the next pass or
+    // EVERY FLAG'S OWN RECORD LANDS: the enters, the exits and a Move as
+    // above and the resizes dropped (each flag paints whole at the next pass or
     // repaint); the lane's motion stands — the `h` view's every pass and
     // frame (THE COLUMN'S SWITCH: the view's edges move the lane, and
     // nothing in it asks a flag's own record).
@@ -2147,10 +2286,12 @@ struct FlagWidthMotions {
         land_flag_records();
         land_lane();
     }
-    // THE ENTERS AND THE RESIZES ON ONE FRAME OF ONE LISTING LAND: an act's
-    // drop, delete, undo or redo there shifts the ordinals their keys are
-    // taken in.
+    // THE ENTERS, THE RESIZES AND A MOVE ON ONE FRAME OF ONE LISTING LAND:
+    // an act's drop, delete, undo or redo there shifts the ordinals their
+    // keys are taken in.
     void land_flags_on(uint64_t listing, int64_t frame) {
+        if (move.live && move.key.listing == listing && move.key.frame == frame)
+            land_move();
         std::erase_if(enters, [&](const Enter& e) {
             return e.key.listing == listing && e.key.frame == frame;
         });
@@ -2170,7 +2311,7 @@ struct FlagWidthMotions {
     }
     bool rest() const {
         return enters.empty() && exits.empty() && resizes.empty() &&
-               !lane.live;
+               !lane.live && !move.live;
     }
 };
 // THE LANE'S HOVER AS A PASS READS IT (AppState::FaceFades' THE MARKER'S
@@ -4425,9 +4566,12 @@ bool cue_pass_painted_whole(const CueKey& key);
 // copied into `m.exits` with its spring at 1 heading to 0, where the flag
 // paints a pixel on the pass's columns, the system's animations stand on
 // and the capacity leaves room. The keys are the removed markers' as the
-// store held them before the act (ask_flag_exits, app_state.h).
+// store held them before the act (ask_flag_exits, app_state.h). `moving`
+// is the Move as it stood before the act's landings: a removed flag that was
+// its key in flight on its own spring keeps its shown place (Exit's `shown`).
 void cue_pass_capture_exits(FlagWidthMotions& m,
-                            const std::vector<CueKey>& keys);
+                            const std::vector<CueKey>& keys,
+                            const FlagWidthMotions::Move& moving);
 // THE OUTGOING COLUMN'S FLAGS, CAPTURED AT THE SWITCH (FlagWidthMotions,
 // THE COLUMN'S SWITCH): every flag of `listing` the last pass laid out with
 // a pixel on the pass's columns, as the surface shows it — its look, its

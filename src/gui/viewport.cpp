@@ -337,9 +337,11 @@ void Viewport::seat_playhead_on_drop(int64_t new_sample) {
                        LandingKind::Walk);
     if (!held || app.camera_hold) return;
     if (painted.spp > 0.0 && app.playhead_cursor_sample != cursor_before)
-        hold_subject_column_after_nudge(displayed_x_at(
-            static_cast<double>(cursor_before), painted.vp_start, painted.spp,
-            painted.lattice_origin));
+        hold_subject_column_after_nudge(
+            displayed_x_at(static_cast<double>(cursor_before),
+                           painted.vp_start, painted.spp,
+                           painted.lattice_origin),
+            /*flies=*/false);
     app.camera_hold = true;
 }
 
@@ -1193,7 +1195,15 @@ void Viewport::invalidate_all() {
 // the whole-frame working column and the held offset is a whole number of
 // frames — or, on a file too short for it, at `c`'s clamped level, the one
 // level the drop's seat reaches this body at (architect 2026-10-29).
-void Viewport::hold_subject_column_after_nudge(double prior_x) {
+// THE CAMERA'S MARK (canvas_scroll.h's THE CAMERA IN FLIGHT, WHICH MOVES):
+// the marker nudge's hold FLIES (`flies`; architect 2026-12-04, of the nudge
+// under the hold: "the regular markers already have a slide style motion ...
+// It's the waveform that's sliding behind"): its flag stands in its column on
+// the flight's share while the picture scrolls under it (render.h's
+// FlagWidthMotions, A MOVE), one motion; the other three callers' subject is
+// the playhead alone, which never slides (THE PLAYHEAD IS THE SLIDER'S
+// HANDLE), so their hold stands at once.
+void Viewport::hold_subject_column_after_nudge(double prior_x, bool flies) {
     if (audio.total_frames() <= 0) return;
     const GuiRect area = waveform_area(app);
     const double q = painter_samples_per_pixel(app, audio, area);
@@ -1211,7 +1221,10 @@ void Viewport::hold_subject_column_after_nudge(double prior_x) {
     const int64_t old_vp = app.viewport_start_sample;
     const int64_t old_origin = app.viewport_lattice_origin;
     app.viewport_start_sample = app.playhead_cursor_sample - offset;
-    app.camera_flight.at_once_write = true;   // THE CAMERA IN FLIGHT's mark
+    if (flies)
+        app.camera_flight.animated_write = true;  // THE CAMERA IN FLIGHT's mark
+    else
+        app.camera_flight.at_once_write = true;   // THE CAMERA IN FLIGHT's mark
     clamp_viewport_start(app, audio, ViewportLattice::Exact);
     if (app.viewport_start_sample != old_vp ||
         app.viewport_lattice_origin != old_origin)

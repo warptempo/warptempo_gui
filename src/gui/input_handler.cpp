@@ -3345,6 +3345,61 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
         e.spring.do_frame(now, p);
         if (e.spring.value <= 0.0) e.spring.land(0.0);
     }
+    // A MOVE (render.h's FlagWidthMotions, A MOVE; architect 2026-12-04).
+    // IN THE HOLD POSTURE, WHILE THIS ACT'S FLIGHT STANDS (its landing the
+    // one the act left), the shown place is the flight's own share of the way
+    // from the x the flag was painted at to the x its committed place paints
+    // at on the landing — this frame's share, the flight stepped ahead of
+    // this hook (main.cpp's pre-paint): one motion, no second spring. Where
+    // that flight has stood and stands no more (its rest, a contact's catch,
+    // another act's retarget) the Move lands with it; where it never stood
+    // (the camera did not move) the flag slides on its own spring below.
+    // ELSE ITS OWN SPRING, ON THE TRIM'S PAIR (the theme's default spatial
+    // spring, AppState::TrimScrimMotion's), its at-rest test a quarter of a
+    // device px in displayed frames at the zoom standing, re-read every frame;
+    // it lands where the spring rests.
+    FlagWidthMotions::Move& mv = m.move;
+    if (mv.live && mv.held) {
+        const GuiCameraFlight& f = app.camera_flight;
+        if (f.live && f.to.zoom_level == mv.land_zoom &&
+            f.to.start == mv.land_start && f.to.origin == mv.land_origin) {
+            mv.engaged = true;
+            const double q =
+                painter_samples_per_pixel(app, audio, waveform_area(app));
+            const double target = mv.spring.pending
+                                      ? mv.spring.pending_position
+                                      : mv.spring.final_position;
+            const double x_to = displayed_x_at(
+                target, static_cast<double>(mv.land_start), q,
+                mv.land_origin);
+            mv.shown_x = mv.x_from + f.spring.value * (x_to - mv.x_from);
+        } else if (mv.engaged) {
+            m.land_move();
+        } else {
+            mv.held = false;
+        }
+    }
+    if (mv.live && !mv.held) {
+        const double change = item_viewport_basis(app, audio).spp / 4.0;
+        if (!(change > 0.0)) {
+            m.land_move();
+        } else {
+            mv.spring.set_min_visible_change(change);
+            mv.spring.do_frame(now,
+                               GuiSpringParams{theme.default_spatial_damping,
+                                               theme.default_spatial_stiffness});
+            if (!mv.spring.running) m.land_move();
+        }
+    }
+}
+
+// THE MOVE'S DAMAGE (the declaration, input_handler.h; render.h's
+// FlagWidthMotions, A MOVE): while it runs, the waveform's area — the rows
+// from the surface's first down the waveform, so the flags' strip the flag
+// crosses and the playhead's line riding it — which invites each frame (the
+// trim's slide's pattern, tick_trim_scrim); nothing at rest.
+void GuiInputHandler::tick_flag_move() {
+    if (app.flag_widths.move.live) viewport.invalidate_waveform_area();
 }
 
 void GuiInputHandler::lower_flag_corner_seat() {

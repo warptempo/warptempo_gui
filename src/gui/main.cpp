@@ -858,6 +858,17 @@ int scanner_pixel_x(const AppState& a, int64_t vp_start, double spp,
 // siblings' own arguments through displayed_x_at.
 double playhead_exact_x(const AppState& a, int64_t vp_start, double spp,
                         int64_t origin) {
+    // THE LINE RIDING A MOVING FLAG (the declaration; render.h's
+    // FlagWidthMotions, A MOVE): the flag's shown place — the held x in the
+    // hold posture's flight, else its spring's displayed place on this
+    // basis.
+    if (const FlagWidthMotions::Move* m = playhead_rides_move(a)) {
+        if (spp <= 0.0) return -1.0;
+        return m->held ? m->shown_x
+                       : displayed_x_at(m->spring.value,
+                                        static_cast<double>(vp_start), spp,
+                                        origin);
+    }
     return cursor_frame_exact_x(a.playhead_cursor_sample, vp_start, spp,
                                 origin);
 }
@@ -1788,6 +1799,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // GuiInputHandler::tick_trim_scrim, AppState::trim_scrim): while
         // either runs, the damage that invites each frame. Two bools at rest.
         input_handler.tick_trim_scrim();
+        // A MOVE'S DAMAGE (GuiInputHandler::tick_flag_move, render.h's
+        // FlagWidthMotions, A MOVE): while a nudged flag slides, the
+        // waveform's area, its line with it.
+        input_handler.tick_flag_move();
         // A KEY'S CAMERA IN FLIGHT the same way (architect 2026-12-03;
         // GuiInputHandler::tick_camera_flight, canvas_scroll.h's THE CAMERA
         // IN FLIGHT): a page over the lanes lands it, and while it flies the

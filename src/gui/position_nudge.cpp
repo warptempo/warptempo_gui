@@ -213,6 +213,92 @@ bool marker_nudge_actionable(const AppState& a, const GuiAudio& audio,
     return marker_nudge_verdict(a, audio, step) == MarkerNudgeVerdict::Acts;
 }
 
+namespace {
+
+// THE MOVE'S ASK (render.h's FlagWidthMotions, A MOVE, the rule; architect
+// 2026-12-04): the nudge's one ask, at its one tail, after the store's write
+// and reorder, the cursor's land and the camera — `prior` and `committed` the
+// focused marker's authored frames before and after, `held` the hold posture
+// standing, `prior_x` the exact x the marker painted at before the write (the
+// tail's own read, on the painted basis). The stores' generations recorded
+// (the asks' pattern, ask_flag_enter): a write by any other road then lands
+// it. Every record on the two frames lands (land_flags_on: their ordinals
+// may have shifted), a Move already running on this marker carried on from
+// where it stands; under "Remove animations", or where the two places paint
+// alike or no zoom stands, none is asked. THE CORNERS' CARRY, the drag
+// commit's (MarkerDragOps::commit_drag): where the old frame is left empty
+// and the new one holds the marker alone, the two keys are named
+// (FlagCornerMorphs' `rekey`), so a corner's morph standing on the flag goes
+// on under its new key; the tail's own pass consumes it.
+void ask_flag_move(AppState& app, const GuiAudio& audio, int64_t prior,
+                   int64_t committed, bool held, double prior_x) {
+    FlagWidthMotions& m = app.flag_widths;
+    m.warp_generation  = app.warpmarkers.generation();
+    m.phase_generation = app.phaseresetmarkers.generation();
+    const uint64_t listing = marker_lane_listing(app);
+    const bool phase = app.active_markers_view == 'P';
+    const int focus = app.last_selected_marker;
+    const int rank = phase ? cue_rank_on_frame(app.phaseresetmarkers.markers(),
+                                               focus)
+                           : cue_rank_on_frame(app.warpmarkers.markers(),
+                                               focus);
+    const auto on_frame = [&](int64_t frame) {
+        std::size_t on = 0;
+        const auto count = [&](const auto& v) {
+            for (const auto& mk : v)
+                if (mk.time_frame == frame) ++on;
+        };
+        if (phase) count(app.phaseresetmarkers.markers());
+        else       count(app.warpmarkers.markers());
+        return on;
+    };
+    if (on_frame(prior) == 0 && on_frame(committed) == 1) {
+        app.flag_corners.rekey      = true;
+        app.flag_corners.rekey_from = CueKey{listing, prior, 0};
+        app.flag_corners.rekey_to   = CueKey{listing, committed, 0};
+    }
+    const FlagWidthMotions::Move was = m.move;
+    const bool continues =
+        was.live && was.key.listing == listing && was.key.frame == prior;
+    m.land_flags_on(listing, prior);
+    m.land_flags_on(listing, committed);
+    m.land_move();
+    if (!gui_animators_enabled()) return;
+    const std::vector<WarpFrameMapSegment>& dmap =
+        displayed_or_live_target_map(app, audio);
+    const std::vector<WarpFrameMapSegment>* map = dmap.empty() ? nullptr : &dmap;
+    const double to = frame_to_paint_sample(static_cast<double>(committed), map);
+    const double from =
+        continues && !was.held
+            ? was.spring.value
+            : frame_to_paint_sample(static_cast<double>(prior), map);
+    // THE AT-REST TEST: a quarter of a device px in displayed frames at the
+    // zoom standing (re-read every frame, GuiInputHandler::step_flag_widths).
+    const double change = item_viewport_basis(app, audio).spp / 4.0;
+    if (from == to || !(change > 0.0)) return;
+    FlagWidthMotions::Move mv;
+    mv.live = true;
+    mv.key  = CueKey{listing, committed, rank};
+    if (continues && !was.held) mv.spring = was.spring;
+    mv.spring.animate_to(to, from, change);
+    mv.line   = playhead_rests_on_flag(app, to);
+    mv.cursor = app.playhead_cursor_sample;
+    if (held) {
+        // THE FLIGHT THIS ACT ASKS IS KNOWN BY ITS LANDING, the camera the act
+        // leaves in the live fields (canvas_scroll.h's THE CAMERA IN FLIGHT,
+        // 1: the brain's camera inside an act is the landing).
+        mv.held        = true;
+        mv.land_zoom   = app.zoom_level;
+        mv.land_start  = app.viewport_start_sample;
+        mv.land_origin = app.viewport_lattice_origin;
+        mv.x_from      = continues && was.painted ? was.painted_x : prior_x;
+        mv.shown_x     = mv.x_from;
+    }
+    m.move = mv;
+}
+
+} // namespace
+
 void finish_position_nudge(
     AppState& app, const GuiAudio& audio, Viewport& viewport, Undo& undo,
     GestureKind kind, bool merged, int64_t prior_focused_frame,
@@ -276,8 +362,17 @@ void finish_position_nudge(
     // it), so a walled press moves no camera — a 2+ press walled after its
     // collapse keeps the collapse and the land, and nothing more. The hold's
     // rule and body are at Viewport::hold_subject_column_after_nudge.
+    // (The held column's camera move FLIES, its flag standing in its column
+    // on the flight's share: the Move below, render.h's FlagWidthMotions,
+    // A MOVE.)
     if (camera == NudgeCamera::HoldColumn)
-        viewport.hold_subject_column_after_nudge(prior_subject_x);
+        viewport.hold_subject_column_after_nudge(prior_subject_x,
+                                                 /*flies=*/true);
+    // (f') THE FLAG SLIDES (render.h's FlagWidthMotions, A MOVE; architect
+    // 2026-12-04): asked after the write, the land and the camera, ahead of
+    // the rebuild below, whose pass lays the flag at its first shown place.
+    ask_flag_move(app, audio, prior_focused_frame, committed_focused_frame,
+                  camera == NudgeCamera::HoldColumn, prior_subject_x);
     // THE FLAG CACHE REBUILT IN THE SAME EVENT (architect 2026-11-04,
     // paint_playheads' ONE-STATE RULE): (e) moved the cursor onto the
     // nudged marker's new frame, so the flag and the stem record the line
@@ -286,6 +381,10 @@ void finish_position_nudge(
     // flag a step apart for a frame at every press.
     // Fingerprint-guarded (the store's generation moved), no plate render.
     viewport.refresh_flag_cache();
+    // THE CORNERS' CARRY IS THIS PASS'S (ask_flag_move): consumed here, so a
+    // later pass before the hook's lowering finds the morph under its new key
+    // and carries nothing again.
+    app.flag_corners.rekey = false;
     // (g) A POSITION NUDGE ENDS AN A/B AUDITION, needing no call of its own:
     // the follow at (e) and the prologue's collapse land both go through a
     // movement owner (the rule at Viewport::move_playhead_to, viewport.cpp).

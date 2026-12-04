@@ -9,6 +9,7 @@
 
 #include <cairo/cairo.h>
 #include <array>
+#include <limits>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -418,6 +419,13 @@ struct FlagCache {
     // at it (the incoming flags at their share, the outgoing record at what
     // stands of it), and the frame after it lands paints every flag whole.
     double           fp_lane_share = -1.0;
+    // A MOVE'S SHOWN PLACE AS THIS SURFACE PAINTS IT (render.h's
+    // FlagWidthMotions, A MOVE; architect 2026-12-04): its place while it
+    // runs (FlagWidthMotions::Move::place), -infinity at rest — a
+    // marker-driven field, the content's, so every frame that steps it
+    // re-lays the lane at it, and the frame after it lands paints the flag
+    // at its committed place.
+    double           fp_move_place = -std::numeric_limits<double>::infinity();
     char      fp_active_markers_view      = '\0';
     // ITERATION MODE IS A FIELD (2026-08-01): the flags CARRY TEXT, and the
     // mode changes what an eligible flag paints — the two bound cells beside
