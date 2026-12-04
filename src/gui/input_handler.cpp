@@ -3351,12 +3351,13 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
     // own share of the way from the x the flag was painted at to the x its
     // committed place paints at on the landing — this frame's share, the
     // flight stepped ahead of this hook (main.cpp's pre-paint): one motion,
-    // no second spring. Where that flight has stood and stands no more (its
-    // rest, a contact's catch, another act's retarget) THE FLAG GOES ON FROM
-    // WHERE IT WAS PAINTED, on its own spring from the displayed place its
-    // shown x stands on under the camera as it stands now, so nothing jumps;
-    // where the flight never stood (the camera did not move) it slides on
-    // its own spring from the start. ELSE ITS OWN SPRING, ON THE TRIM'S PAIR
+    // no second spring. ONE RULE WHERE IT LEAVES THE FLIGHT'S SHARE, whether
+    // the flight ended (its rest, a contact's catch, another act's retarget)
+    // or never began (the camera did not move, or the landing was the
+    // camera shown): THE FLAG GOES ON FROM WHERE IT WAS PAINTED, on its own
+    // spring from the displayed place its shown x (its anchor's, where no
+    // flight frame moved it) stands on under the camera as it stands now, so
+    // nothing jumps. ELSE ITS OWN SPRING, ON THE TRIM'S PAIR
     // (the theme's default spatial spring, AppState::TrimScrimMotion's), its
     // at-rest test a quarter of a device px in displayed frames at the zoom
     // standing, re-read every frame; it lands where the spring rests.
@@ -3376,10 +3377,17 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
             const double x_to = displayed_x_at(
                 target, static_cast<double>(mv.land_start), q, mv.land_origin);
             mv.shown_x = mv.x_from + f.spring.value * (x_to - mv.x_from);
+            // THE SAME PLACE IN THE DISPLAYED DOMAIN, on the camera this
+            // frame places (the live fields while the flight stands): what
+            // an exit or a lane capture taken now collapses at.
+            if (q > 0.0)
+                mv.shown_place = displayed_frame_at_x(
+                    mv.shown_x, static_cast<double>(app.viewport_start_sample),
+                    q, app.viewport_lattice_origin);
             continue;
         }
         mv.held = false;
-        if (!mv.engaged || !(q > 0.0) || !(quarter > 0.0)) continue;
+        if (!(q > 0.0) || !(quarter > 0.0)) continue;
         const double from = displayed_frame_at_x(
             mv.shown_x, static_cast<double>(app.viewport_start_sample), q,
             app.viewport_lattice_origin);

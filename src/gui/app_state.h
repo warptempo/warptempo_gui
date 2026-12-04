@@ -16709,27 +16709,31 @@ inline void ask_flag_exits(AppState& app, const MarkerVec& before,
 // A MOVE, the rule): the nudge's one tail (ask_flag_move,
 // position_nudge.cpp) and the restore's (ask_flag_restore below). `rows` the
 // moved markers, each its frame before (`from_frame`; `from_rank` its rank
-// on it, −1 where the asker cannot know it, the nudge's post-write tail) and
-// its key after (`to`); `basis` the displayed map both places are painted
+// on it, the nudge's twins' own read before their write) and its key after
+// (`to`); `basis` the displayed map both places are painted
 // through (the flag pass's, displayed_or_live_target_map), the at-rest test
 // (a quarter of a device px in displayed frames at the zoom standing) and
 // the painted basis the flag's painted x is read on; `running` the Moves as
 // they stood before the act's landings. Each row ONE RECORD FROM THE ONE
 // INSTANT, in the lane's order after the act, the first kCapacity of them
 // (the capacity's own rule: the rest land at once): from the place its flag
-// was last painted at — a running Move on that marker (its key's listing and
-// frame, and its rank where known) going on from where it stands with its
-// velocity (GuiSpring::animate_to), never a jump to the committed place
-// first — to its committed paint sample; none where the two places paint
+// was last painted at — a running Move on THAT MARKER (its key before the
+// act: listing, frame and rank; never another marker's on its frame) going
+// on from where it stands with its velocity (GuiSpring::animate_to), never a
+// jump to the committed place first, its painted x the new record's anchor
+// (`anchored`) — to its committed paint sample; none where the two places paint
 // alike, none under "Remove animations". THE ASKER LANDS the records on the
 // rows' frames first (land_flags_on) and records the stores' generations.
 // Defined in app_state.cpp.
 struct FlagMoveRow {
     int64_t from_frame = 0;
-    int     from_rank  = -1;
+    int     from_rank  = 0;
     CueKey  to{};
 };
 struct FlagMoveBasis {
+    // `moves` false: the act changed the map the lane is painted through, a
+    // re-render and no Move (the restore's test, Undo::restore_history_entry).
+    bool    moves = true;
     const std::vector<WarpFrameMapSegment>* map = nullptr;
     double  change   = 0.0;
     double  vp_start = 0.0;
@@ -16767,6 +16771,7 @@ inline void hold_flag_move(AppState& app, const CueKey& key) {
     mv->land_start  = app.viewport_start_sample;
     mv->land_origin = app.viewport_lattice_origin;
     mv->shown_x     = mv->x_from;
+    mv->shown_place = mv->spring.value;
 }
 //   ask_flag_restore — the undo / redo restore's (Undo::restore_history_entry,
 //     the one body both keys and the car's console reach), on a step that
@@ -16784,6 +16789,13 @@ inline void hold_flag_move(AppState& app, const CueKey& key) {
 //     that's what happens to the trim markers. We could use something like
 //     that for the undo move"; motions that would stack or follow one another
 //     are combined into one, never dropped), each row spent once, in order:
+//       (0) A ONE-SIDED HINT NAMES ITS ROWS: where the entry fills one side
+//           alone, those rows are the step's removals (a drop's undo, its
+//           `touched_live`) or its additions (a delete's undo, its
+//           `touched_snapshot`; a redo's mirror through the counter-entry's
+//           swap), kept out of every match below but (d), so the flag that
+//           exits or enters is the row the restore selects, a coincident
+//           stack's included;
 //       (a) THE HINTS, where both sides are filled and pair one for one (the
 //           drag and the two nudges, one row; the group tempo step, its
 //           survivors): a pair whose frames differ is A MOVE, a pair on one
@@ -16794,9 +16806,14 @@ inline void hold_flag_move(AppState& app, const CueKey& key) {
 //           a left-over row of `before` and one of `after` equal in every
 //           field but the frame, one for one in the lane's order, A MOVE;
 //       (d) A REWRITE IN PLACE: left-over rows of the two sides on ONE frame,
-//           one for one, the same flag rewritten (the pass's resize) — so a
-//           removed and an added row never share a frame in one step, and no
-//           flag collapses and expands on one place;
+//           (0)'s named rows among them, one for one, the same flag rewritten
+//           (the pass's resize shows a changed label, its tone changes at
+//           once: a placement paste onto a frame that held a reset, undone or
+//           redone) — so a removed and an added row never share a frame in
+//           one step, no flag collapses and expands on one place, and an
+//           enter's land_exits_on below never lands an exit this restore
+//           captured (the surplus of one side on a frame is that side's
+//           alone: it exits, or it enters);
 //       (e) THE REST: the true removals EXIT and the true additions ENTER, IN
 //           UNISON with the Moves, all from the one instant (an undone
 //           placement paste inside the phase-reset column, an undone drop or
@@ -16806,7 +16823,9 @@ inline void hold_flag_move(AppState& app, const CueKey& key) {
 //     The removals through ask_flag_exits' own road, the additions' keys
 //     asked of the next pass after every landing (two added rows on one
 //     frame both enter), the Moves through ask_flag_moves, the stores'
-//     generations recorded. Asked after both stores' writes (a change to the
+//     generations recorded; where `basis` says the map changed, no Move (a
+//     re-render: the moved rows land with the plate). Asked after both
+//     stores' writes (a change to the
 //     other column's store moves nothing on screen) and ahead of the
 //     restore's selection write, whose rebuild replaces the pass an exit is
 //     captured from. THE COST: a walk of both lists frame by frame at the
@@ -16833,6 +16852,23 @@ inline void ask_flag_restore(AppState& app, const MarkerVec& before,
             CueKey{listing, after[static_cast<std::size_t>(a)].time_frame,
                    cue_rank_on_frame(after, a)}});
     };
+    // (0) A ONE-SIDED HINT NAMES ITS ROWS.
+    std::vector<int> named_removed;
+    std::vector<int> named_added;
+    if (!hint_before.empty() && hint_after.empty()) {
+        for (const int b : hint_before)
+            if (b >= 0 && b < nb && !used_b[static_cast<std::size_t>(b)]) {
+                used_b[static_cast<std::size_t>(b)] = 1;
+                named_removed.push_back(b);
+            }
+    }
+    if (!hint_after.empty() && hint_before.empty()) {
+        for (const int a : hint_after)
+            if (a >= 0 && a < na && !used_a[static_cast<std::size_t>(a)]) {
+                used_a[static_cast<std::size_t>(a)] = 1;
+                named_added.push_back(a);
+            }
+    }
     // (a) THE HINTS.
     if (!hint_before.empty() && hint_before.size() == hint_after.size()) {
         for (std::size_t k = 0; k < hint_before.size(); ++k) {
@@ -16902,7 +16938,9 @@ inline void ask_flag_restore(AppState& app, const MarkerVec& before,
             }
         }
     }
-    // (d) A REWRITE IN PLACE.
+    // (d) A REWRITE IN PLACE, the named rows of (0) among the left-over.
+    for (const int b : named_removed) used_b[static_cast<std::size_t>(b)] = 0;
+    for (const int a : named_added)   used_a[static_cast<std::size_t>(a)] = 0;
     by_frame([](int, int) { return true; });
     // (e) THE REST.
     std::vector<int> removed;
@@ -16989,7 +17027,8 @@ inline std::size_t lane_listing_items(AppState& app) {
 //     audio lands it at the next frame (GuiInputHandler::step_flag_widths).
 inline std::shared_ptr<FlagLaneInk> capture_flag_lane(const AppState& app) {
     if (!gui_animators_enabled()) return nullptr;
-    return cue_pass_capture_lane(marker_lane_listing(app));
+    return cue_pass_capture_lane(marker_lane_listing(app),
+                                 app.flag_widths.moves);
 }
 inline void ask_flag_lane(AppState& app,
                           const std::shared_ptr<FlagLaneInk>& outgoing) {
@@ -17385,9 +17424,15 @@ int64_t trim_flag_landing_frame(const AppState& app, const GuiAudio& audio,
 // WHETHER THE PLAYHEAD'S LINE STANDS ON TRIM FLAG `f`'s STEM: the flags
 // standing, the flag's edge at rest (its shown bound the store's: a flag in
 // flight stands off its landing) and the one predicate
-// (playhead_rests_on_flag) asked of the flag's landing frame. There the
-// playhead's line covers the flag's own stem, which is not drawn
-// (GuiPaintHandler::paint_trim_stems, paint_ruler_row).
+// (playhead_rests_on_flag) asked of the flag's landing frame — AND THE LINE
+// PAINTED THERE: while the line rides a moving marker's flag
+// (playhead_rides_move; render.h's FlagWidthMotions, A MOVE) it stands at
+// that flag's shown place, so a trim flag keeps its stem until the line
+// stands on it. There the playhead's line covers the flag's own stem, which
+// is not drawn. EVERY READER IS PRESENTATION (re-grepped for this term:
+// GuiPaintHandler::paint_ruler_row's stems and bar, paint_trim_stems, and
+// trim_flag_under_playhead's one reader trim_stem_word, the line's tone and
+// the comparator's stem mark); no decision reads it.
 bool trim_flag_playhead_rests(const AppState& app, const GuiAudio& audio,
                               GuiTrimFlag f);
 // THE SELECTED TRIM FLAG THE PLAYHEAD RESTS ON, or None: the selection and

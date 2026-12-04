@@ -1817,6 +1817,9 @@ GuiOpRefusal GuiWarpMarkersOps::nudge_selected_markers(
     const int   f  = pro.focused;   // validated in [0, mv.size()) by the prologue
 
     const int64_t orig_f = mv[f].time_frame;
+    // ITS RANK ON ITS FRAME BEFORE THE WRITE (CueKey's ordinal): the tail's
+    // name for this marker's flag as it was painted (finish_position_nudge).
+    const int orig_rank = cue_rank_on_frame(mv, f);
 
     // THE WALL-REGIME MIDDLE, through the shared landing owner since
     // 2026-08-31 (position_nudge_landing, position_nudge.h — the painted-column
@@ -1901,7 +1904,7 @@ GuiOpRefusal GuiWarpMarkersOps::nudge_selected_markers(
     // view-independent target trigger (no synchronous re-warp — source-view warp
     // pixels don't depend on the map). Ordering rationale at the declaration.
     finish_position_nudge(app, audio, viewport, undo,
-                                GestureKind::WarpNudge, merge, orig_f, committed_f,
-                                camera, target_render);
+                                GestureKind::WarpNudge, merge, orig_f, orig_rank,
+                                committed_f, camera, target_render);
     return std::nullopt;
 }

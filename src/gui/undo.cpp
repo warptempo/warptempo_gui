@@ -791,6 +791,21 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     const std::shared_ptr<FlagLaneInk> lane_outgoing =
         lane_switch ? capture_flag_lane(app) : nullptr;
 
+    // THE MAP THE LANE IS PAINTED THROUGH, BEFORE THE STEP (render.h's
+    // FlagWidthMotions, A MOVE): in target view the warp column's store and
+    // the engine block build the time map every place is painted through
+    // (target_view_warp_frame_map_cached, its hash the map's identity); read
+    // here, ahead of the settings' and the stores' writes, and again after
+    // them at the flags' ask below.
+    const auto map_hash = [&]() -> uint64_t {
+        if (app.active_audio_view != 'T') return 0;
+        return target_view_warp_frame_map_cached(
+                   app, viewport.audio.sample_rate(),
+                   static_cast<long>(viewport.audio.total_frames()))
+            .hash;
+    };
+    const uint64_t map_before = map_hash();
+
     // Restore engine settings before the marker swap. Marker entries get their
     // settings field populated from app at push time (carry-everywhere), so the
     // restore is a no-op for marker-only ops. Settings-only entries get the
@@ -837,6 +852,14 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
         const std::vector<WarpFrameMapSegment>& dmap =
             displayed_or_live_target_map(app, viewport.audio);
         FlagMoveBasis basis;
+        // A MAP CHANGE IS A RE-RENDER, NOT A MOVE: where the step changes the
+        // map the lane is painted through (target view, the map's identity
+        // before and after the stores' and the settings' writes differing —
+        // the whole of it, a warp row's place or tempo or the scale), every
+        // flag's place is the re-rendered plate's at once, the moved rows'
+        // with them; the enters' and the exits' places are the pass's own,
+        // laid through the map it paints.
+        basis.moves    = map_before == map_hash();
         basis.map      = dmap.empty() ? nullptr : &dmap;
         basis.change   = painted_before_restore.spp / 4.0;
         basis.vp_start = painted_before_restore.vp_start;
@@ -1097,16 +1120,25 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
                         app.active_markers_view == 'P'
                             ? cue_rank_on_frame(app.phaseresetmarkers.markers(), t)
                             : cue_rank_on_frame(app.warpmarkers.markers(), t)};
-                    const bool flag_moves =
-                        app.flag_widths.find_move(focus_key) != nullptr;
+                    // THE COLUMN HELD is the cursor's as painted before the
+                    // restore — AND WHERE THE MOVING FOCUS'S RECORD WENT ON
+                    // FROM A PAINTED RUNNING MOVE (`anchored`: an Undo while
+                    // a nudge's flag still flies), THE X ITS FLAG WAS LAST
+                    // PAINTED AT, the column the pen saw (the nudge's own
+                    // rule, finish_position_nudge).
+                    const FlagWidthMotions::Move* moving =
+                        app.flag_widths.find_move(focus_key);
+                    const bool flag_moves = moving != nullptr;
                     if (painted_before_restore.spp > 0.0 &&
                         app.playhead_cursor_sample != cursor_before_restore) {
                         viewport.hold_subject_column_after_nudge(
-                            displayed_x_at(
-                                static_cast<double>(cursor_before_restore),
-                                painted_before_restore.vp_start,
-                                painted_before_restore.spp,
-                                painted_before_restore.lattice_origin),
+                            flag_moves && moving->anchored
+                                ? moving->x_from
+                                : displayed_x_at(
+                                      static_cast<double>(cursor_before_restore),
+                                      painted_before_restore.vp_start,
+                                      painted_before_restore.spp,
+                                      painted_before_restore.lattice_origin),
                             /*flies=*/flag_moves);
                         if (flag_moves) hold_flag_move(app, focus_key);
                     }

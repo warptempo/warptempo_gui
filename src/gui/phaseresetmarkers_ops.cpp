@@ -441,6 +441,9 @@ GuiOpRefusal GuiPhaseResetMarkersOps::nudge_selected_phase_resets(
     const int   f  = pro.focused;   // validated in [0, tv.size()) by the prologue
 
     const int64_t orig_f = tv[f].time_frame;
+    // ITS RANK ON ITS FRAME BEFORE THE WRITE (CueKey's ordinal): the tail's
+    // name for this marker's flag as it was painted (finish_position_nudge).
+    const int orig_rank = cue_rank_on_frame(tv, f);
 
     // THE WALL-REGIME MIDDLE, through the shared landing owner
     // — THE WARP TWIN'S OWN CALL, not a copy of its shape
@@ -514,7 +517,7 @@ GuiOpRefusal GuiPhaseResetMarkersOps::nudge_selected_phase_resets(
     // declaration.
     finish_position_nudge(app, audio, viewport, undo,
                                 GestureKind::PhaseResetNudge, merge,
-                                orig_f, committed_f, camera,
+                                orig_f, orig_rank, committed_f, camera,
                                 target_render);
     return std::nullopt;
 }

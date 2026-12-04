@@ -1316,7 +1316,8 @@ GuiRect GuiPaintHandler::lane_handle_box(int col) const {
 // A seed grain is a phase-reset-only concept, so there is nothing on the
 // warp axis to mirror.
 GuiPaintHandler::PhaseResetOverlayBand
-GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
+GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area,
+                                          bool view_gates) const {
     PhaseResetOverlayBand out;
     // Visibility: always-on for the focused enabled marker while the global
     // W/P mode is on P, in target view; never source view. Everything
@@ -1452,6 +1453,16 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
     const double right_x =
         displayed_x_at(right_ms, vp_start, spp, basis.lattice_origin);
 
+    // THE DECISION ALONE where the caller gates the places it shows
+    // (lead_in_band_shown: the gates below then judge the shown band).
+    if (!view_gates) {
+        out.valid    = true;
+        out.left_x   = left_x;
+        out.right_x  = right_x;
+        out.left_ms  = ms;
+        out.right_ms = right_ms;
+        return out;
+    }
     // Too-zoomed-out: an extent under one px wide paints nothing at all: no
     // sliver, no clamped minimum.
     if (right_x - left_x < 1.0) return out;
@@ -1481,13 +1492,22 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
 // listing is the flag's — HELD TO ITS EXTENT where the spring overshoots
 // (the share at most 1), so the band never stands past its full onset; with
 // no band decided, the band as last painted collapsing from the width it
-// was painted at, on its flag's exit or on the lane's outgoing share. Its
-// places are then gated as the decision's are: under a px wide, or wholly
-// off the area's columns, no band.
+// was painted at, on its flag's exit or on the lane's outgoing share — BUT
+// ONLY UNDER THE MAP IT WAS PAINTED UNDER (its record's `map_hash`): its far
+// edge, the seed grain's end, is an output-domain lattice point with no
+// authored frame to carry through another map, so a band painted under a
+// map a restore has replaced leaves at once with the re-render. THE
+// VIEWPORT'S GATES ARE APPLIED HERE, TO THE SHOWN PLACES, the decision read
+// without them: under a px wide, or wholly off the area's columns, no
+// band.
 GuiPaintHandler::PhaseResetOverlayBand
 GuiPaintHandler::lead_in_band_shown(const GuiRect& area, bool* moving) const {
     if (moving != nullptr) *moving = false;
-    PhaseResetOverlayBand out = phase_reset_overlay_band(area);
+    // THE DECISION BEFORE THE VIEWPORT'S GATES (which reset, its two places):
+    // the gates judge the band as shown, below, so a moving flag admitted on
+    // the lane by its shown place keeps its band with it.
+    PhaseResetOverlayBand out =
+        phase_reset_overlay_band(area, /*view_gates=*/false);
     const FlagWidthMotions& m = app.flag_widths;
     const PlateViewportBasis basis = plate_viewport_basis();
     if (!(basis.spp > 0.0)) return out;
@@ -1527,7 +1547,8 @@ GuiPaintHandler::lead_in_band_shown(const GuiRect& area, bool* moving) const {
             sized = true;
         }
         moves = moves || sized;
-    } else if (band_painted_.valid) {
+    } else if (band_painted_.valid &&
+               band_painted_.map_hash == band_map_hash()) {
         const BandPainted& p = band_painted_;
         bool sized = false;
         for (const FlagWidthMotions::Exit& e : m.exits)
@@ -1563,6 +1584,14 @@ GuiPaintHandler::lead_in_band_shown(const GuiRect& area, bool* moving) const {
     out.left_ms  = left;
     out.right_ms = right;
     return out;
+}
+
+uint64_t GuiPaintHandler::band_map_hash() const {
+    if (app.active_audio_view != 'T' || audio.total_frames() <= 0) return 0;
+    return target_view_warp_frame_map_cached(
+               app, audio.sample_rate(),
+               static_cast<long>(audio.total_frames()))
+        .hash;
 }
 
 bool GuiPaintHandler::lead_in_band_moving() const {
@@ -1626,11 +1655,12 @@ void GuiPaintHandler::paint_phase_reset_lead_in_band(
     // THE BAND AS SHOWN (lead_in_band_shown: its reset's flag's motion); the
     // band decided at this build kept as last painted, the record a later
     // exit or outgoing lane collapses from.
-    const PhaseResetOverlayBand decided = phase_reset_overlay_band(area);
+    const PhaseResetOverlayBand decided =
+        phase_reset_overlay_band(area, /*view_gates=*/false);
     const PhaseResetOverlayBand shown = lead_in_band_shown(area);
     if (decided.valid)
         band_painted_ = BandPainted{true, decided.key, shown.left_ms,
-                                    shown.right_ms};
+                                    shown.right_ms, band_map_hash()};
     else if (!shown.valid)
         band_painted_ = BandPainted{};
     const GuiPhaseResetBandBox box = phase_reset_band_box(shown, area);

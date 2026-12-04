@@ -883,6 +883,21 @@ bool clip_hit_rect_to_waveform_columns(FlagHitRect& r, int x0, int w) {
     return true;
 }
 
+// THE FLAGS' CULL ON A PLACE, ONE BOUND FOR BOTH ITS READERS (the iterator
+// below and render_flag_boxes_impl's second admission of a moving flag):
+// a flag whose place stands at the exact x `x` (device px from the
+// waveform's first column), at the column `col`, may touch the columns
+// [0, w) iff its box can reach in from the left — x past −cull_width_px,
+// the caller's width bound — and ITS LEFT EDGE can reach in at the right
+// border, col less the reach (the half stem rounded up and one column for
+// the place's half px; the cull note in the iterator) short of w.
+int flag_cull_reach_px() {
+    return static_cast<int>(std::ceil(flag_left_of_mark_px())) + 1;
+}
+bool flag_place_admitted(double x, int col, int w, double cull_width_px) {
+    return x > -cull_width_px && col - flag_cull_reach_px() < w;
+}
+
 // Shared flag iteration used by render_flags, its phase-reset analogue and
 // the `h` view's diff lane. Invokes `emit(i, exact_x)` for EVERY
 // visible marker IN STORE ORDER; the flag painter collects them and orders
@@ -966,8 +981,7 @@ void iterate_visible_flags_impl(
     // the flag's two pads) — and no cull here drops a flag under the
     // playhead whose line shows, so the line never loses its stem's tone at
     // an edge (paint_cues' stem record).
-    const int reach =
-        static_cast<int>(std::ceil(flag_left_of_mark_px())) + 1;
+    const int reach = flag_cull_reach_px();
     const double cull_lo = static_cast<double>(viewport_start_sample) -
                            cull_width_px * samples_per_pixel;
     const double cull_hi =
@@ -992,7 +1006,9 @@ void iterate_visible_flags_impl(
         const int col = displayed_column_at(
             ms, static_cast<double>(viewport_start_sample), samples_per_pixel,
             viewport_lattice_origin);
-        // The cull — the note above: the flag's left edge is col − reach.
+        // The cull — the note above: the flag's left edge is col − reach
+        // (flag_cull_reach_px, the one bound flag_place_admitted states; its
+        // left side is the prefilter's cull_lo, the same bound in samples).
         if (col - reach >= waveform_width) {
             right_wall_x = std::min(right_wall_x, exact_x);
             continue;
@@ -1451,6 +1467,9 @@ struct ExitInk final : FlagExitInk {
     CueDraw draw{};
     double  width0 = 0.0;
     bool    laid   = false;
+    // A LANE CAPTURE'S MOVING FLAG: the displayed place it was shown at
+    // (cue_pass_capture_lane), where lay_lane lays it.
+    std::optional<double> shown;
 };
 
 // THE OUTGOING COLUMN'S PAINTED RECORD (FlagWidthMotions, render.h, THE
@@ -2164,7 +2183,8 @@ static void lay_lane(FlagWidthMotions* m, int x0, int w,
         ink.painted = false;
         ink.laid    = false;
         const std::optional<double> place =
-            basis.place_of(static_cast<double>(ink.draw.key.frame));
+            ink.shown ? basis.x_of(*ink.shown)
+                      : basis.place_of(static_cast<double>(ink.draw.key.frame));
         if (!place) continue;
         CueDraw& d = ink.draw;
         const double shift = static_cast<double>(x0) + *place - back - d.box_x0;
@@ -2186,9 +2206,10 @@ static void lay_lane(FlagWidthMotions* m, int x0, int w,
 // they stand shown; the x it is laid at kept for the next act
 // (`painted_x`). UNDER THE HAND a Move lands: its flag carried by a marker
 // drag, or every one while a value drag stands. A MOVE WHOSE FLAG THIS PASS
-// DOES NOT LAY OUT (off the lane at the camera it paints) has no record, as a
-// flag with no pixel has none: its marker stands where its committed place
-// is, at once.
+// DOES NOT LAY OUT — neither its committed place (the iterator's cull) nor
+// its shown place (render_flag_boxes_impl's second admission) on the lane at
+// the camera it paints — has no record, as a flag with no pixel has none:
+// its marker stands where its committed place is, at once.
 static void place_moving_cues(std::vector<CueDraw>& cues,
                               const CueLaneHover& hover,
                               const RecordBasis& basis) {
@@ -2390,14 +2411,7 @@ void render_flag_boxes_impl(
     // THE WALL ON THE RIGHT, the iterator's (lay_flags' crowding).
     double right_wall_x = std::numeric_limits<double>::infinity();
 
-    iterate_visible_flags_impl(waveform_width, markers,
-                               viewport_start_sample, viewport_end_sample,
-                               viewport_lattice_origin,
-                               warp_frame_map, drag_overlay,
-                               // `iteration_on` widens the bound by the two
-                               // cells; the reasoning is at the bound.
-                               marker_flag_max_width_px(iteration_on),
-        [&](int i, double exact_x) {
+    const auto add_cue = [&](int i, double exact_x) {
             CueDraw c;
             c.index = i;
             c.x     = exact_x;
@@ -2451,15 +2465,61 @@ void render_flag_boxes_impl(
                 seg.struck = c.face.struck;
             }
             cues.push_back(std::move(c));
-        },
-        right_wall_x);
+        };
+    const double cull_width = marker_flag_max_width_px(iteration_on);
+    iterate_visible_flags_impl(waveform_width, markers,
+                               viewport_start_sample, viewport_end_sample,
+                               viewport_lattice_origin,
+                               warp_frame_map, drag_overlay,
+                               // `iteration_on` widens the bound by the two
+                               // cells; the reasoning is at the bound.
+                               cull_width, add_cue, right_wall_x);
 
     // THE RECORDS' PLACE (RecordBasis): on this pass's basis and map.
+    const RecordBasis basis =
+        record_basis(viewport_start_sample, viewport_end_sample,
+                     viewport_lattice_origin, waveform_width, warp_frame_map);
+    // A MOVING FLAG IS ADMITTED BY ITS SHOWN PLACE TOO (render.h's
+    // FlagWidthMotions, A MOVE): the iterator culls at the committed frame,
+    // so a Move whose flag is shown on the lane while its committed place
+    // lies off it (an undone drag whose old place the camera has not yet
+    // brought in) is laid here, by the iterator's own width bound about its
+    // shown place, the cue built by the same body; place_moving_cues then
+    // lays it at its shown place and drops a Move only where neither place
+    // admitted it.
+    if (hover.widths != nullptr) {
+        for (const FlagWidthMotions::Move& mv : hover.widths->moves) {
+            if (!(mv.key.listing == hover.listing)) continue;
+            bool laid = false;
+            for (const CueDraw& c : cues)
+                if (c.key == mv.key) {
+                    laid = true;
+                    break;
+                }
+            if (laid) continue;
+            const auto first = std::lower_bound(
+                markers.begin(), markers.end(), mv.key.frame,
+                [](const auto& m, int64_t f) { return m.time_frame < f; });
+            const std::size_t i =
+                static_cast<std::size_t>(first - markers.begin()) +
+                static_cast<std::size_t>(mv.key.ordinal);
+            if (i >= markers.size() || markers[i].time_frame != mv.key.frame)
+                continue;
+            const std::optional<double> shown =
+                mv.held ? std::optional<double>(mv.shown_x)
+                        : basis.x_of(mv.spring.value);
+            if (!shown ||
+                !flag_place_admitted(*shown,
+                                     static_cast<int>(std::nearbyint(*shown)),
+                                     waveform_width, cull_width))
+                continue;
+            const std::optional<double> committed =
+                basis.place_of(static_cast<double>(mv.key.frame));
+            if (committed) add_cue(static_cast<int>(i), *committed);
+        }
+    }
     paint_cues(cr, lane, lanes.columns_x, waveform_width, cues, right_wall_x,
-               out_hit_rects, out_stem, hover,
-               record_basis(viewport_start_sample, viewport_end_sample,
-                            viewport_lattice_origin, waveform_width,
-                            warp_frame_map));
+               out_hit_rects, out_stem, hover, basis);
     cairo_restore(cr);
 }
 
@@ -3052,7 +3112,8 @@ void cue_pass_capture_exits(FlagWidthMotions& m,
         e.listing = key.listing;
         e.frame   = key.frame;
         for (const FlagWidthMotions::Move& mv : moving)
-            if (!mv.held && mv.key == key) e.shown = mv.spring.value;
+            if (mv.key == key)
+                e.shown = mv.held ? mv.shown_place : mv.spring.value;
         e.spring.animate_to(0.0, 1.0,
                             FlagWidthMotions::kFlagWidthMinVisiblePx / w0);
         e.ink = std::move(ink);
@@ -3060,7 +3121,8 @@ void cue_pass_capture_exits(FlagWidthMotions& m,
     }
 }
 
-std::shared_ptr<FlagLaneInk> cue_pass_capture_lane(uint64_t listing) {
+std::shared_ptr<FlagLaneInk> cue_pass_capture_lane(
+        uint64_t listing, const std::vector<FlagWidthMotions::Move>& moving) {
     const CuePassScratch& sc = g_cue_pass_scratch;
     std::shared_ptr<LaneInk> ink = std::make_shared<LaneInk>();
     ink->listing = listing;
@@ -3075,6 +3137,9 @@ std::shared_ptr<FlagLaneInk> cue_pass_capture_lane(uint64_t listing) {
         ExitInk f;
         f.draw   = c;
         f.width0 = w0;
+        for (const FlagWidthMotions::Move& mv : moving)
+            if (mv.key == c.key)
+                f.shown = mv.held ? mv.shown_place : mv.spring.value;
         ink->flags.push_back(std::move(f));
         ink->widest = std::max(ink->widest, w0);
     }

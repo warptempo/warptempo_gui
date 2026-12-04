@@ -1120,7 +1120,11 @@ private:
         double right_ms = 0.0;
         CueKey key{};
     };
-    PhaseResetOverlayBand phase_reset_overlay_band(const GuiRect& area) const;
+    // `view_gates` false: the decision alone (which reset, its two places),
+    // without the viewport's gates (a sub-px width, a span wholly off the
+    // area) — lead_in_band_shown's road, which gates the SHOWN places.
+    PhaseResetOverlayBand phase_reset_overlay_band(const GuiRect& area,
+                                                   bool view_gates = true) const;
     // THE BAND AS SHOWN (render.h's THE PHASE-RESET LEAD-IN BAND, ITS MOTION;
     // architect 2026-12-04): the decision above, at once, placed and sized by
     // its reset's flag's own motion as the flag records hold it — THE ONE
@@ -1157,12 +1161,20 @@ private:
     // list record redrawn from state at every build and holds no ink of its
     // own: a band whose reset left the store, or whose column left the lane,
     // has nothing else to collapse from. Written by the painter alone.
+    // `map_hash` the target map it was painted under (its far edge, the
+    // seed grain's end, has no authored frame to keep): a band painted under
+    // another map than the one standing does not collapse, it leaves at once
+    // with the re-render.
     struct BandPainted {
-        bool   valid    = false;
-        CueKey key{};
-        double left_ms  = 0.0;
-        double right_ms = 0.0;
+        bool     valid    = false;
+        CueKey   key{};
+        double   left_ms  = 0.0;
+        double   right_ms = 0.0;
+        uint64_t map_hash = 0;
     };
+    // THE TARGET MAP'S IDENTITY standing now (its hash; 0 outside target
+    // view), the band record's `map_hash`.
+    uint64_t band_map_hash() const;
     BandPainted band_painted_;
 
     // on_redraw paint passes. Each renders one strip/layer; on_redraw keeps

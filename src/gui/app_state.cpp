@@ -215,7 +215,8 @@ TrimScrimColumns trim_scrim_columns(const AppState& app,
 void ask_flag_moves(AppState& app, std::vector<FlagMoveRow> rows,
                     const FlagMoveBasis& basis,
                     const std::vector<FlagWidthMotions::Move>& running) {
-    if (!gui_animators_enabled() || !(basis.change > 0.0)) return;
+    if (!basis.moves || !gui_animators_enabled() || !(basis.change > 0.0))
+        return;
     FlagWidthMotions& m = app.flag_widths;
     std::stable_sort(rows.begin(), rows.end(),
                      [](const FlagMoveRow& a, const FlagMoveRow& b) {
@@ -228,7 +229,7 @@ void ask_flag_moves(AppState& app, std::vector<FlagMoveRow> rows,
         const FlagWidthMotions::Move* was = nullptr;
         for (const FlagWidthMotions::Move& mv : running)
             if (mv.key.listing == r.to.listing && mv.key.frame == r.from_frame &&
-                (r.from_rank < 0 || mv.key.ordinal == r.from_rank)) {
+                mv.key.ordinal == r.from_rank) {
                 was = &mv;
                 break;
             }
@@ -244,7 +245,8 @@ void ask_flag_moves(AppState& app, std::vector<FlagMoveRow> rows,
         mv.key = r.to;
         if (goes_on) mv.spring = was->spring;
         mv.spring.animate_to(to, from, basis.change);
-        mv.x_from = was != nullptr && was->painted
+        mv.anchored = was != nullptr && was->painted;
+        mv.x_from = mv.anchored
                         ? was->painted_x
                         : (basis.spp > 0.0
                                ? displayed_x_at(from, basis.vp_start,
@@ -328,7 +330,7 @@ bool trim_flag_playhead_rests(const AppState& app, const GuiAudio& audio,
         f == GuiTrimFlag::End
             ? shown.end == static_cast<double>(app.trim.end_frame)
             : shown.begin == static_cast<double>(app.trim.begin_frame);
-    return at_rest &&
+    return at_rest && playhead_rides_move(app) == nullptr &&
            playhead_rests_on_flag(
                app,
                static_cast<double>(trim_flag_landing_frame(app, audio, f)));

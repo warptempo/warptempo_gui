@@ -919,6 +919,12 @@ void GuiInputHandler::close_history_mode(bool lane_moves) {
     // items as the last pass painted them, in the listing the exit leaves.
     const std::shared_ptr<FlagLaneInk> outgoing =
         lane_moves ? capture_flag_lane(app) : nullptr;
+    // A CLOSE AT ONCE LANDS EVERY RECORD (render.h's FlagWidthMotions): a lane
+    // motion or a flag's own record the view started (its walk, its column
+    // switch) must not outlive the view over the live flags. The loads land
+    // them again at their own apply (apply_recipe_in_place, a load's first
+    // pass); the pull's closes have no load behind them, and this is theirs.
+    if (!lane_moves) app.flag_widths.land_all();
     // (NO OVERLAY HIDE, architect 2026-08-19, here or at the walk step or the
     // reading switch — THE MODE'S THREE OWN EDGES as one
     // class: this view never touches the trim, so its edges have nothing of

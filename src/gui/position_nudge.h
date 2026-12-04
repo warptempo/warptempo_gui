@@ -372,8 +372,12 @@ int64_t position_nudge_landing(const AppState& app, const GuiAudio& audio,
 // small fraction of it, and the direction of the error is the SAFE one (an extra
 // undo entry, never a wrong merge). One order serves both twins, so warp and phase cannot diverge,
 // and record_gesture reads nothing the playhead move writes.
+// `prior_focused_rank` is the marker's rank on its frame before the write
+// (CueKey's ordinal): with the frame, the name of its flag as it was painted,
+// so a Move running on THIS marker, and no other on that frame, is carried on
+// (render.h's A MOVE).
 void finish_position_nudge(
     AppState& app, const GuiAudio& audio, Viewport& viewport, Undo& undo,
     GestureKind kind, bool merged, int64_t prior_focused_frame,
-    int64_t committed_focused_frame, NudgeCamera camera,
-    GuiTargetRender& target_render);
+    int prior_focused_rank, int64_t committed_focused_frame,
+    NudgeCamera camera, GuiTargetRender& target_render);

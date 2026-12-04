@@ -231,7 +231,8 @@ namespace {
 // `rekey`), so a corner's morph standing on the flag goes on under its new
 // key; the tail's own pass consumes it.
 CueKey ask_flag_move(AppState& app, const GuiAudio& audio, int64_t prior,
-                     int64_t committed, const ItemViewportBasis& painted) {
+                     int prior_rank, int64_t committed,
+                     const ItemViewportBasis& painted) {
     FlagWidthMotions& m = app.flag_widths;
     m.warp_generation  = app.warpmarkers.generation();
     m.phase_generation = app.phaseresetmarkers.generation();
@@ -269,7 +270,7 @@ CueKey ask_flag_move(AppState& app, const GuiAudio& audio, int64_t prior,
     basis.vp_start = painted.vp_start;
     basis.spp      = painted.spp;
     basis.origin   = painted.lattice_origin;
-    ask_flag_moves(app, {FlagMoveRow{prior, -1, key}}, basis, running);
+    ask_flag_moves(app, {FlagMoveRow{prior, prior_rank, key}}, basis, running);
     return key;
 }
 
@@ -278,8 +279,8 @@ CueKey ask_flag_move(AppState& app, const GuiAudio& audio, int64_t prior,
 void finish_position_nudge(
     AppState& app, const GuiAudio& audio, Viewport& viewport, Undo& undo,
     GestureKind kind, bool merged, int64_t prior_focused_frame,
-    int64_t committed_focused_frame, NudgeCamera camera,
-    GuiTargetRender& target_render) {
+    int prior_focused_rank, int64_t committed_focused_frame,
+    NudgeCamera camera, GuiTargetRender& target_render) {
     // (a) settle the burst: re-stamp this press's kind for the next coalesce
     // test, or — on a MERGED press whose mutation returned the stores to the
     // burst entry's own snapshot — POP that entry, the byte-equal pop
@@ -318,11 +319,22 @@ void finish_position_nudge(
     // it painted under standing.) Captured before (e), whose keep-visible
     // edge-align writes the live viewport; the item basis moves only with a
     // painted frame, so nothing between the step and here moves it.
+    // AND WHERE A MOVE OF THIS MARKER RUNS AND HAS BEEN PAINTED (render.h's
+    // FlagWidthMotions, A MOVE: repeat taps, a nudge mid-flight) THE PLACE IS
+    // THE X ITS FLAG WAS LAST PAINTED AT — the column the pen saw, which a
+    // held flight keeps the flag in while the committed frame's image runs
+    // ahead by the camera's remaining travel — so the hold below and the new
+    // Move's anchor keep the marker in that column across any number of taps.
     const ItemViewportBasis basis = item_viewport_basis(app, audio);
-    const double prior_subject_x = painted_x_of_source_frame_on_basis(
+    double prior_subject_x = painted_x_of_source_frame_on_basis(
         app, audio, static_cast<double>(prior_focused_frame),
         displayed_or_live_target_map(app, audio), basis.vp_start, basis.spp,
         basis.lattice_origin);
+    if (const FlagWidthMotions::Move* running = app.flag_widths.find_move(
+            CueKey{marker_lane_listing(app), prior_focused_frame,
+                   prior_focused_rank});
+        running != nullptr && running->painted)
+        prior_subject_x = running->painted_x;
     viewport.move_playhead_to(
         source_frame_to_active_domain(app, audio, committed_focused_frame));
     // (f) THE CAMERA IS THE PRESS'S (NudgeCamera, gui_input.h — at every zoom
@@ -350,8 +362,8 @@ void finish_position_nudge(
     // the line seated on the land (e) left, and under the hold the flag
     // riding this act's flight.
     const CueKey moved =
-        ask_flag_move(app, audio, prior_focused_frame, committed_focused_frame,
-                      basis);
+        ask_flag_move(app, audio, prior_focused_frame, prior_focused_rank,
+                      committed_focused_frame, basis);
     seat_flag_moves_line(app);
     if (camera == NudgeCamera::HoldColumn) hold_flag_move(app, moved);
     // THE FLAG CACHE REBUILT IN THE SAME EVENT (architect 2026-11-04,

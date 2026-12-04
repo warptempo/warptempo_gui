@@ -636,12 +636,17 @@ uint64_t palette_generation();
 // state (Motion, How it works, read: "Effects spring tokens are used to
 // animate properties such as color and opacity animations, where there
 // shouldn't be any overshoot"; the canvas has no fade and invents none). THE
-// DECISION IS AT ONCE: the band's gates, Space's lead-in launch and the
-// selection's mirror read the band as decided (phase_reset_overlay_band);
+// DECISION IS AT ONCE: the band's gates are the decision's
+// (phase_reset_overlay_band: which reset, its two places), and Space's
+// lead-in launch and the selection's mirror read the selection's own state
+// at once, without the painter's geometry gates
+// (phase_reset_lead_in_launch_offset, Selection::phase_overlay_subject);
 // its motion is presentation alone, the one reader of the flags' records
-// for it GuiPaintHandler::lead_in_band_shown, a band whose reset or column
-// left the lane collapsing from the band as last painted (its painter's
-// record, `band_painted_`). THE COST: the band stays one tint record of the
+// for it GuiPaintHandler::lead_in_band_shown, which applies the viewport's
+// gates to the places it shows, a band whose reset or column left the lane
+// collapsing from the band as last painted (its painter's record,
+// `band_painted_`) under the map it was painted under, else leaving at once
+// with the re-render. THE COST: the band stays one tint record of the
 // canvas list (GuiCanvasSink::blended_rect), its two edges moved frame by
 // frame — no shader, no layer, no pass — and the tick declares the
 // waveform's area while it moves (GuiInputHandler::tick_flag_move); at rest
@@ -1996,9 +2001,10 @@ struct FlagCornerMorphs {
 //     items in), its EXIT over a standing picture (the mirror: bare `h`, the
 //     scan's failure, the commit act's close, Revert), a STEP OF THE WALK,
 //     a change of the walk or the reading, and the view's own Warp / Phase
-//     Reset switch (the pair's key above), each edge capturing at its head
-//     and asking through the edges' one republish
-//     (GuiInputHandler::republish_history_lane_now); the view's items are
+//     Reset switch (the pair's key above, which captures and asks itself,
+//     GuiActiveViews::select_active_markers_view), the view's own four
+//     edges each capturing at its head and asking through their one
+//     republish (GuiInputHandler::republish_history_lane_now); the view's items are
 //     its own (a moved marker two of them), and the view's every pass lands
 //     each flag's own record while the lane runs (land_flag_records). AT
 //     ONCE: a close that is part of a load, Load in Place or a pull
@@ -2136,12 +2142,13 @@ struct FlagCornerMorphs {
 //     flag, stem and line stand still while the waveform, the ruler and every
 //     other flag scroll, ONE MOTION, NO SECOND SPRING; where the hold's column
 //     was clamped to an edge column the flag travels the clamp's distance on
-//     the same share. WHERE THE FLIGHT ENDS (its rest, a contact's catch, a
-//     retarget by another act) THE FLAG GOES ON FROM WHERE IT WAS PAINTED on
-//     its own spring, from the place its shown x stands on under the camera
-//     as it stands, so nothing jumps; A FLIGHT THAT NEVER STARTED (the camera did
-//     not move: the hold at a song's wall) leaves the record to slide on the
-//     standing picture by its own spring. THE POSTURE DARK: the flag slides
+//     the same share. ONE RULE WHERE IT LEAVES THE FLIGHT'S SHARE, whether
+//     the flight ends (its rest, a contact's catch, a retarget by another
+//     act) or never began (the camera did not move — the hold at a song's
+//     wall — or the landing was the camera shown): THE FLAG GOES ON FROM
+//     WHERE IT WAS PAINTED on its own spring, from the place its shown x (its
+//     anchor's, where no flight frame moved it) stands on under the camera
+//     as it stands, so nothing jumps. THE POSTURE DARK: the flag slides
 //     on its own spring in the song's time; where the same act's keep-visible
 //     edge-align flies the camera, the flag rides the moving picture as every
 //     mark does, and the two shares, started on one frame on one spring pair,
@@ -2163,6 +2170,20 @@ struct FlagCornerMorphs {
 //     with its velocity, re-keyed (ask_flag_moves' `running`). THE LEAD-IN'S
 //     BAND of a moving reset stands at its flag's shown place, band, flag,
 //     stem and line one thing (THE PHASE-RESET LEAD-IN BAND, ITS MOTION).
+//     THE COLUMN A HELD ACT HOLDS IS THE COLUMN THE FLAG WAS LAST PAINTED IN:
+//     where a Move of that marker runs and has been painted (repeat taps, an
+//     Undo mid-flight), the camera's hold and the new record's anchor take
+//     its painted x (finish_position_nudge; the restore's singleton arm,
+//     `anchored`), so the marker stays in the column the pen saw. A RUNNING
+//     MOVE GOES ON ONLY FOR ITS OWN MARKER (its key before the act, rank
+//     included; no other marker's motion on the same frame is taken). A
+//     MOVING FLAG IS LAID WHERE ITS SHOWN BOX OR ITS COMMITTED PLACE HAS A
+//     PIXEL ON THE LANE (render_flag_boxes_impl's second admission). AN
+//     EXIT OR A LANE CAPTURE OF A MOVING FLAG collapses at its shown place (a
+//     held one's on the camera as it stood, `shown_place`). A MAP CHANGE IS A
+//     RE-RENDER, NOT A MOVE: a restore that changes the map the lane is
+//     painted through asks none (FlagMoveBasis::moves,
+//     Undo::restore_history_entry's test).
 //     THE COST: a moving frame re-lays and repaints the flags' strip once on
 //     the CPU (a pan's frame of the lane: every flag the iterator admits laid
 //     and painted, the moved flag's boxes declared by the narrow road), and
@@ -2183,9 +2204,12 @@ struct FlagCornerMorphs {
 //     collapsing record's box — which invites each
 //     frame, and the frame's in-place repaint (cue_pass_sync_hover) clears
 //     that box over the strip's rows and paints there the records and the
-//     live flags it meets, the records first: A MOVING FRAME REPAINTS ITS
-//     OWN FLAGS' BOXES and never re-lays or repaints the whole lane; at rest
-//     nothing is damaged. THE START'S COST: a resize's compare is the
+//     live flags it meets, the records first: AN ENTER'S, AN EXIT'S OR A
+//     RESIZE'S MOVING FRAME REPAINTS ITS OWN FLAGS' BOXES and never re-lays
+//     or repaints the whole lane (the lane's share and a Move's place are
+//     content fields of the flag cache's fingerprint, and their moving
+//     frames re-lay the strip: THE COLUMN'S SWITCH's and A MOVE's cost); at
+//     rest nothing is damaged. THE START'S COST: a resize's compare is the
 //     rebuild's, one number a flag (`label_w`) against its key's flag in the
 //     pass before, found by a walk alongside the pass. Many labels changed
 //     at once (Flatten, Inherit on a group) repaint, each moving frame, the
@@ -2275,6 +2299,13 @@ struct FlagWidthMotions {
         int64_t   land_start  = 0;
         int64_t   land_origin = 0;
         double    x_from  = 0.0;
+        // `anchored`: `x_from` is a running Move's painted x, the column the
+        // flag stood in (the held acts' anchor); `shown_place` the held
+        // flag's shown x as a displayed place on the camera as it stood at
+        // the last step (an exit or a lane capture taken mid-flight
+        // collapses there).
+        bool      anchored    = false;
+        double    shown_place = 0.0;
         double    shown_x = 0.0;
         bool      painted   = false;
         double    painted_x = 0.0;
@@ -4686,7 +4717,8 @@ bool cue_pass_painted_whole(const CueKey& key);
 // and the capacity leaves room. The keys are the removed markers' as the
 // store held them before the act (ask_flag_exits, app_state.h). `moving`
 // is the Moves as they stood before the act's landings: a removed flag one
-// of them carried on its own spring keeps its shown place (Exit's `shown`).
+// of them carried keeps its shown place (Exit's `shown`; a held one's
+// `shown_place`, on the camera as it stood).
 void cue_pass_capture_exits(FlagWidthMotions& m,
                             const std::vector<CueKey>& keys,
                             const std::vector<FlagWidthMotions::Move>& moving);
@@ -4696,8 +4728,11 @@ void cue_pass_capture_exits(FlagWidthMotions& m,
 // label as laid, its width as painted — copied into one ink, no capacity
 // but the pass's own (the flags its iterator laid out on screen). An empty
 // ink where that pass laid out no flag of `listing` (capture_flag_lane,
-// app_state.h).
-std::shared_ptr<FlagLaneInk> cue_pass_capture_lane(uint64_t listing);
+// app_state.h). A flag one of `moving` carries keeps its shown place (A
+// MOVE: the outgoing record collapses where the flag was painted, not at its
+// key's frame).
+std::shared_ptr<FlagLaneInk> cue_pass_capture_lane(
+    uint64_t listing, const std::vector<FlagWidthMotions::Move>& moving);
 void cue_pass_hover_damage(const CueLaneHover& hover,
                            std::vector<GuiRect>& damage);
 void cue_pass_sync_hover(cairo_surface_t* surface, int origin_y,
