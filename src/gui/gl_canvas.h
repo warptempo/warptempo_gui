@@ -69,7 +69,8 @@ public:
     // with the list's request; the clear; the list's draw — or the page's,
     // while it stands — under the scissor; the texture's draw over it,
     // unblended; and ON A FRAME THE LIST MARKS STRETCHED
-    // (GuiCanvasDrawList::stretch, architect 2026-11-29) all of that drawn
+    // (GuiCanvasDrawList::stretch, architect 2026-11-29: a pan's stretch at a
+    // wall or a zoom's give at a limit, 2026-12-03) all of that drawn
     // into the live target and shown through the stretch's mapping
     // (THE STRETCH PASS at the definition), or ON A FRAME THE LIST MARKS
     // SLIDING (GuiCanvasDrawList::slide, architect 2026-12-03) drawn into the
@@ -273,6 +274,12 @@ private:
     int          stretch_inverse_uniform_    = -1;
     int          stretch_diff_uniform_       = -1;
     int          stretch_viewport_uniform_   = -1;
+    int          stretch_give_uniform_       = -1;
+    int          stretch_pivot_uniform_      = -1;
+    int          stretch_height_uniform_     = -1;
+    int          stretch_lane_end_uniform_   = -1;
+    int          stretch_lane_uniform_       = -1;
+    int          stretch_ground_uniform_     = -1;
     unsigned int slide_program_          = 0;
     int          slide_rect_uniform_     = -1;
     int          slide_axis_uniform_     = -1;

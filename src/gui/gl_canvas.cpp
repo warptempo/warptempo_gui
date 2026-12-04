@@ -2147,6 +2147,12 @@ void GuiGlCanvas::ensure_programs() {
         stretch_diff_uniform_ = glGetUniformLocation(prog, "uDistDiffX");
         stretch_viewport_uniform_ =
             glGetUniformLocation(prog, "viewportWidth");
+        stretch_give_uniform_     = glGetUniformLocation(prog, "u_give_inverse");
+        stretch_pivot_uniform_    = glGetUniformLocation(prog, "u_pivot");
+        stretch_height_uniform_   = glGetUniformLocation(prog, "u_height");
+        stretch_lane_end_uniform_ = glGetUniformLocation(prog, "u_lane_end");
+        stretch_lane_uniform_     = glGetUniformLocation(prog, "u_lane");
+        stretch_ground_uniform_   = glGetUniformLocation(prog, "u_ground");
         stretch_program_ = prog;
     }
     // THE SLIDE PROGRAM (architect 2026-12-03; kSlideFragmentShader's head):
@@ -2328,7 +2334,7 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // song's ends like a stock Android list, "I don't care that it's a
 // distortion. I think that's the point of the stretch"; the list's
 // GuiCanvasDrawList::stretch, canvas_sink.h). ON A FRAME WHOSE STRETCH VECTOR
-// IS NOT EMPTY (gui_stretch_vector_empty, HWUI's own test) the whole draw
+// OR GIVE IS NOT EMPTY (gui_stretch_frame_empty, HWUI's own test on each) the whole draw
 // above — the clear, the list or the page, the texture — goes, unchanged,
 // INTO THE LIVE TARGET (ensure_frame_target) instead of the window's
 // buffer: that is the frame the app would have drawn at the wall, HWUI's
@@ -2338,20 +2344,28 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // scroll with the song is the frame's bytes (the rect is the whole canvas
 // column today, the lane's rows included: canvas_scroll_rect); inside it
 // each pixel reads its own row at the place HWUI's mapping answers for it,
-// linear between two texels. THE ONE DEPARTURE FROM THE NO-GRID RULE
+// linear between two texels. THE GIVE OF A ZOOM'S LIMIT IS THE SAME PASS
+// (architect 2026-12-03: a zoom's limit gives about the stem, canvas_scroll.h's
+// THE WALLS; the list's `give` and `pivot`): the place the mapping answers
+// goes once more through the give's uniform scale about the pivot, and a
+// place it puts outside the rect's row is the plain ground of the pixel's row
+// (stretch_mapping.h's THE GIVE, kStretchFragmentShader); a frame where a
+// pan's stretch and a zoom's give stand on the two edges takes both,
+// composed, in the one pass. THE ONE DEPARTURE FROM THE NO-GRID RULE
 // (render.h's `hull`: what is painted stands where its arithmetic puts it),
-// ruled for the stretch's own frames alone: inside the rect a mark stands
-// where the mapping puts it, up to about 3 percent of the rect's width from
-// its place. AND AN OFFSCREEN FRAME, for those frames, against the
+// ruled for the stretch's own frames alone, a give's among them: inside the
+// rect a mark stands where the mapping puts it, up to about 3 percent of the
+// rect's width from its place. AND AN OFFSCREEN FRAME, for those frames, against the
 // paragraph above: a blended pixel of a stretched frame rounds as the target
 // rounds it, inside the rect, where the mapping resamples it anyway; outside
 // the rect every pixel is an opaque texel of the backbuffer, which a GL_RGBA8
 // target holds exactly. WHAT STANDS IN THE BACKBUFFER OVER THE RECT'S ROWS
 // STRETCHES WITH THEM: it is part of the frame, not of a layer above it. A
-// FRAME WITH NO STRETCH TAKES NONE OF THIS: one float compare, then the draw
-// above into the window's buffer. THE COST OF A STRETCHED FRAME over an
-// unstretched one: the target's bind and one full-viewport pass of two fetches
-// a pixel in the rect and one outside it; the target's 4 bytes a pixel of
+// FRAME WITH NO STRETCH AND NO GIVE TAKES NONE OF THIS: two float compares,
+// then the draw above into the window's buffer. THE COST OF A STRETCHED FRAME
+// (a give's alike) over an unstretched one: the target's bind and one
+// full-viewport pass of two fetches a pixel in the rect (none in a shrunk
+// give's margins) and one outside it; the target's 4 bytes a pixel of
 // storage stand from the first stretched frame on.
 //
 // THE SLIDE PASS (architect 2026-12-03; canvas_scroll.h's THE SLIDE, the
@@ -2452,7 +2466,8 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
     // slide's where the list asks one (a stretched frame and a sliding frame
     // are never one frame: the slide yields, canvas_scroll.h's THE SLIDE).
     const bool stretched =
-        list && !gui_stretch_vector_empty(list->stretch.vector) &&
+        list &&
+        !gui_stretch_frame_empty(list->stretch.vector, list->stretch.give) &&
         list->stretch.rect.w > 0 && list->stretch.rect.h > 0;
     const bool slide_asked =
         !stretched && list && list->slide.active &&
@@ -2590,13 +2605,21 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
     // THE STRETCH PASS'S SECOND HALF (the rule at THE STRETCH PASS above):
     // the window's buffer drawn from the target through the mapping, its
     // uniforms HWUI's for the rect's width and this frame's vector
-    // (gui_stretch_uniforms); the rect handed in GL's window px, its row 0
-    // the bottom.
+    // (gui_stretch_uniforms), then the give's — the inverse of its factor
+    // (gui_give_scale; exactly 1 with no give, which takes the shader's give
+    // arm out), its pivot and the grounds of its margins; the rect handed in
+    // GL's window px, its row 0 the bottom.
     if (stretched) {
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        const GuiRect& r = list->stretch.rect;
+        const GuiCanvasDrawList::Stretch& st = list->stretch;
+        const GuiRect& r = st.rect;
         const GuiStretchUniforms u = gui_stretch_uniforms(
-            static_cast<float>(r.w), list->stretch.vector);
+            static_cast<float>(r.w),
+            gui_stretch_vector_empty(st.vector) ? 0.0f : st.vector);
+        const float give_inverse =
+            gui_stretch_vector_empty(st.give)
+                ? 1.0f
+                : 1.0f / gui_give_scale(st.give);
         glUseProgram(stretch_program_);
         glUniform4f(stretch_rect_uniform_, static_cast<float>(r.x),
                     static_cast<float>(texture_h_ - (r.y + r.h)),
@@ -2607,6 +2630,12 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
         glUniform1f(stretch_inverse_uniform_, u.inverse_distance_stretched);
         glUniform1f(stretch_diff_uniform_, u.dist_diff);
         glUniform1f(stretch_viewport_uniform_, u.viewport_width);
+        glUniform1f(stretch_give_uniform_, give_inverse);
+        glUniform1f(stretch_pivot_uniform_, st.pivot);
+        glUniform1i(stretch_height_uniform_, texture_h_);
+        glUniform1i(stretch_lane_end_uniform_, st.lane_end_row);
+        glUniform1ui(stretch_lane_uniform_, st.lane_word);
+        glUniform1ui(stretch_ground_uniform_, st.ground_word);
         glActiveTexture(GL_TEXTURE3);
         glBindTexture(GL_TEXTURE_2D, targets_[live_target_].texture);
         glDrawArrays(GL_TRIANGLES, 0, 3);

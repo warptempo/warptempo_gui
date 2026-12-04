@@ -6,7 +6,7 @@
 #include "gui_theme.h"            // canvas_scheme, the camera's spring
 #include "input_handler.h"
 #include "platform.h"
-#include "stretch_mapping.h"      // gui_stretch_vector_empty, the slide's yield to a stretched frame
+#include "stretch_mapping.h"      // gui_stretch_frame_empty, the slide's yield to a stretched frame
 #include "viewport.h"
 #include "warp_frame_map_view.h"  // painter_samples_per_pixel, nearest_viewport_grid_point
 
@@ -78,14 +78,40 @@ bool end_edge_at_wall(const GuiCanvasScroll& cs, const AppState& app,
 // of the hand's road that can start a finished edge calls this first):
 // `by_zoom` true for the barrel's zoom, false for a pan or its fling; the
 // flight's mark lowered, the edge being the hand's (a key's camera in flight
-// seats its own feed, feed_flight_edge below). An edge already in motion
-// keeps the feed that started it; the flags are read only while the edge is
-// not finished.
-void seat_edge_feed(const GuiEdgeStretch& edge, bool& fed_by_zoom,
-                    bool& fed_by_flight, bool by_zoom) {
+// seats its own feed, feed_flight_edge below); and FOR THE ZOOM, THE GIVE'S
+// PIVOT beside the mark (GuiCanvasScroll::start_pivot / end_pivot: `pivot`,
+// the zoom anchor's stem as painted, zoom_anchor_pivot), FOLLOWING THE ANCHOR
+// where `follows` (the barrel's drag, which goes on feeding the edge) and
+// held where not (the zoom fling's absorb, after which nothing feeds it). An
+// edge already in motion keeps the feed, and the pivot, that started it; the
+// flags are read only while the edge is not finished.
+void seat_edge_feed(GuiCanvasScroll& cs, bool start, bool by_zoom,
+                    double pivot = 0.0, bool follows = false) {
+    const GuiEdgeStretch& edge = start ? cs.at_start : cs.at_end;
     if (!edge.finished()) return;
-    fed_by_zoom   = by_zoom;
-    fed_by_flight = false;
+    (start ? cs.start_fed_by_zoom : cs.end_fed_by_zoom)         = by_zoom;
+    (start ? cs.start_fed_by_flight : cs.end_fed_by_flight)     = false;
+    (start ? cs.start_pivot : cs.end_pivot)                     = pivot;
+    (start ? cs.start_pivot_follows : cs.end_pivot_follows)     = by_zoom && follows;
+}
+
+// THE ZOOM ANCHOR'S STEM AS PAINTED, the give's pivot for the barrel's drag
+// and its fling (canvas_scroll.h's THE WALLS): the anchor's song position
+// `anchor_sample` through the stem's own place (strip_anchor_stem_x, as
+// paint_strip_drag_anchor reads it), on the live camera — the camera every
+// frame of the drag and of the fling publishes its plate at (each placement
+// owes the plate's synchronous rebuild, Viewport::apply_strip_drag_zoom, and
+// at a limit the placement moves nothing), so it is the plate's basis the
+// stem is painted on. Device px from the waveform's left edge, which is the
+// scrolling rows' (canvas_scroll_rect).
+double zoom_anchor_pivot(const AppState& app, const GuiAudio& audio,
+                         double anchor_sample) {
+    const GuiRect area = waveform_area(app);
+    const double  q    = painter_samples_per_pixel(app, audio, area);
+    if (area.w <= 0 || !(q > 0.0)) return 0.0;
+    return strip_anchor_stem_x(anchor_sample,
+                               static_cast<double>(app.viewport_start_sample),
+                               q, app.viewport_lattice_origin, area.w);
 }
 
 // THE TRAVEL A WALL REFUSED, in device px: after a placement that asked for
@@ -150,6 +176,21 @@ double edge_takes_drag(GuiEdgeStretch& edge, double into_px, double size_px,
     if (showing + delta > 0.0) return 0.0;
     edge.release(now_ns);
     return into_px + showing * size_px;
+}
+
+// THE FRAME'S GIVE WRITTEN FOR THE GL CANVAS (GuiCanvasDrawList::Stretch's
+// `give`, `pivot` and the margins' grounds; canvas_scroll.h's THE WALLS): the
+// zoom-fed edges' damped vector and its pivot, and the plain grounds a
+// shrunk picture's margins show — the slide's two words, the lane's tone
+// over the rows above the waveform's first and the waveform's ground under
+// them (step_canvas_slide writes the same).
+void write_frame_give(GuiCanvasDrawList::Stretch& shown,
+                      const GuiCanvasScroll& cs, const AppState& app) {
+    shown.give         = static_cast<float>(cs.give_vector());
+    shown.pivot        = static_cast<float>(cs.give_pivot());
+    shown.lane_word    = argb32_opaque_word(palette().lane_face);
+    shown.ground_word  = argb32_opaque_word(palette().waveform_canvas);
+    shown.lane_end_row = waveform_area(app).y;
 }
 
 } // namespace
@@ -299,12 +340,10 @@ void GuiInputHandler::pull_canvas_stretch(double anchor_sample,
     if (!(size > 0.0)) return;
     GuiCanvasScroll& cs = app.canvas_scroll;
     if (over > 0.0) {
-        seat_edge_feed(cs.at_start, cs.start_fed_by_zoom,
-                       cs.start_fed_by_flight, false);
+        seat_edge_feed(cs, /*start=*/true, /*by_zoom=*/false);
         (void)cs.at_start.pull_by(over / size);
     } else {
-        seat_edge_feed(cs.at_end, cs.end_fed_by_zoom,
-                       cs.end_fed_by_flight, false);
+        seat_edge_feed(cs, /*start=*/false, /*by_zoom=*/false);
         (void)cs.at_end.pull_by(-over / size);
     }
     viewport.invalidate_waveform_area();
@@ -316,19 +355,24 @@ void GuiInputHandler::pull_canvas_stretch(double anchor_sample,
 // travel) goes to the edge THE SAME PEN DIRECTION FEEDS IN A PAN — rightward,
 // past the deepest zoom-in, the start's; leftward, past the whole song, the
 // end's — as a fraction of the lanes' width, and that edge's wall is the
-// zoom's limit while it shows (seat_edge_feed).
+// zoom's limit while it shows (seat_edge_feed). ITS PICTURE IS THE GIVE ABOUT
+// THE STEM (architect 2026-12-03; canvas_scroll.h's THE WALLS): the pivot
+// seated with the feed is the anchor's stem as painted, and it follows the
+// stem while this drag feeds the edge (step_canvas_scroll).
 void GuiInputHandler::pull_zoom_stretch(double over_px) {
     if (over_px == 0.0) return;
     const double size = static_cast<double>(canvas_scroll_rect(app).w);
     if (!(size > 0.0)) return;
     GuiCanvasScroll& cs = app.canvas_scroll;
+    const double pivot =
+        zoom_anchor_pivot(app, audio, app.touch_nav_zoom.anchor_sample);
     if (over_px > 0.0) {
-        seat_edge_feed(cs.at_start, cs.start_fed_by_zoom,
-                       cs.start_fed_by_flight, true);
+        seat_edge_feed(cs, /*start=*/true, /*by_zoom=*/true, pivot,
+                       /*follows=*/true);
         (void)cs.at_start.pull_by(over_px / size);
     } else {
-        seat_edge_feed(cs.at_end, cs.end_fed_by_zoom,
-                       cs.end_fed_by_flight, true);
+        seat_edge_feed(cs, /*start=*/false, /*by_zoom=*/true, pivot,
+                       /*follows=*/true);
         (void)cs.at_end.pull_by(-over_px / size);
     }
     viewport.invalidate_waveform_area();
@@ -440,6 +484,11 @@ void GuiInputHandler::lift_canvas_scroll(bool pan_live,
     }
     cs.at_start.release(now);
     cs.at_end.release(now);
+    // THE DRAG NO LONGER FEEDS A GIVE: its pivot stands where it last was,
+    // through the release's spring, a catch and whatever drag comes over it
+    // (GuiCanvasScroll::start_pivot_follows).
+    cs.start_pivot_follows = false;
+    cs.end_pivot_follows   = false;
     if (cs.live()) viewport.invalidate_waveform_area();
 }
 
@@ -492,9 +541,11 @@ void GuiInputHandler::tick_canvas_scroll() {
 // THE FRAME'S HALF (the pre-paint hook, ahead of the scanner's advance and
 // the follow scroll): the fling and the two springs stepped to `frame_ns`,
 // the time of the vsync whose frame is about to paint (0 where the paint is
-// no due vsync's: then now), and THE FRAME'S STRETCH written for the GL
-// canvas (GuiCanvasDrawList::stretch) — the vector 0 on every frame with
-// nothing live, which is the whole of a still canvas's cost here.
+// no due vsync's: then now), and THE FRAME'S STRETCH AND GIVE written for
+// the GL canvas (GuiCanvasDrawList::stretch: the pan-fed edges' vector, the
+// zoom-fed edges' give and its pivot, canvas_scroll.h's THE WALLS) — both 0
+// on every frame with nothing live, which is the whole of a still canvas's
+// cost here.
 // THE FLING'S STEP, RecyclerView's ViewFlinger.run in the canvas's terms:
 //   * ANOTHER CAMERA MOVE ENDS IT: the camera its last frame settled no
 //     longer stands, so it ends without placing anything;
@@ -532,6 +583,7 @@ void GuiInputHandler::step_canvas_scroll(int64_t frame_ns) {
     GuiCanvasDrawList::Stretch& shown = gui_canvas_frame().stretch;
     if (!cs.live()) {
         shown.vector = 0.0f;
+        shown.give   = 0.0f;
         return;
     }
     const GuiRect rect = canvas_scroll_rect(app);
@@ -542,6 +594,7 @@ void GuiInputHandler::step_canvas_scroll(int64_t frame_ns) {
         cs.at_start.finish();
         cs.at_end.finish();
         shown.vector = 0.0f;
+        shown.give   = 0.0f;
         return;
     }
     const int64_t now = frame_ns != 0 ? frame_ns : scroll_now_ns();
@@ -602,12 +655,9 @@ void GuiInputHandler::step_canvas_scroll(int64_t frame_ns) {
                     const bool start = step.over_px > 0.0;
                     GuiEdgeStretch& edge = start ? cs.at_start : cs.at_end;
                     if (edge.finished()) {
-                        seat_edge_feed(edge,
-                                       start ? cs.start_fed_by_zoom
-                                             : cs.end_fed_by_zoom,
-                                       start ? cs.start_fed_by_flight
-                                             : cs.end_fed_by_flight,
-                                       true);
+                        seat_edge_feed(cs, start, /*by_zoom=*/true,
+                                       zoom_anchor_pivot(app, audio,
+                                                         f.anchor_sample));
                         edge.absorb(std::fabs(f.curve.velocity_at(t)), now);
                     }
                     walled = true;
@@ -623,12 +673,7 @@ void GuiInputHandler::step_canvas_scroll(int64_t frame_ns) {
                     GuiEdgeStretch& edge =
                         over > 0.0 ? cs.at_start : cs.at_end;
                     if (edge.finished()) {
-                        seat_edge_feed(edge,
-                                       over > 0.0 ? cs.start_fed_by_zoom
-                                                  : cs.end_fed_by_zoom,
-                                       over > 0.0 ? cs.start_fed_by_flight
-                                                  : cs.end_fed_by_flight,
-                                       false);
+                        seat_edge_feed(cs, over > 0.0, /*by_zoom=*/false);
                         edge.absorb(std::fabs(f.curve.velocity_at(t)), now);
                     }
                     walled = true;
@@ -650,10 +695,31 @@ void GuiInputHandler::step_canvas_scroll(int64_t frame_ns) {
         cs.at_end.finish();
         viewport.invalidate_waveform_area();
     }
+    // THE GIVE'S PIVOT FOLLOWS THE BARREL'S ANCHOR while the drag that seated
+    // it still feeds its edge (GuiCanvasScroll::start_pivot_follows): the
+    // stem's place as this frame paints it; a seat the platform released
+    // meanwhile leaves the pivot where it last stood. A moved pivot is a
+    // changed picture and owes the rows' damage.
+    const TouchNavZoomState& z = app.touch_nav_zoom;
+    if ((cs.start_pivot_follows || cs.end_pivot_follows) && z.seated &&
+        z.one_finger) {
+        const double x = zoom_anchor_pivot(app, audio, z.anchor_sample);
+        double* const pivots[2] = {
+            cs.start_pivot_follows && !cs.at_start.finished() ? &cs.start_pivot
+                                                              : nullptr,
+            cs.end_pivot_follows && !cs.at_end.finished() ? &cs.end_pivot
+                                                          : nullptr};
+        for (double* p : pivots) {
+            if (p == nullptr || *p == x) continue;
+            *p = x;
+            viewport.invalidate_waveform_area();
+        }
+    }
     cs.at_start.step(now, size);
     cs.at_end.step(now, size);
     shown.rect   = rect;
     shown.vector = static_cast<float>(cs.stretch_vector());
+    write_frame_give(shown, cs, app);
 }
 
 // =========================================================================
@@ -796,17 +862,48 @@ int64_t camera_now_ns(int64_t frame_ns) {
 // over the lanes' width through the edge's own pull (pull_by: a negative
 // delta takes it back, and one that reaches 0 leaves the edge at rest), so
 // the flight lets go of the edge the excess leaves at nothing. Nothing where
-// the edge is not the flight's and the excess is nothing.
+// the edge is not the flight's and the excess is nothing. A ZOOM'S EXCESS
+// SEATS THE GIVE'S PIVOT, `flight_pivot` (flight_give_pivot), where the edge
+// leaves rest or turns from a wall's stretch to a limit's give, and holds it
+// (canvas_scroll.h's THE WALLS); an edge already giving keeps its own (a
+// give the hand's road left showing, or one the flight before a retarget
+// fed).
 void feed_flight_edge(GuiEdgeStretch& edge, bool& fed_by_zoom,
-                      bool& fed_by_flight, double excess_px, bool by_zoom,
+                      bool& fed_by_flight, double& pivot, bool& pivot_follows,
+                      double excess_px, bool by_zoom, double flight_pivot,
                       double size_px) {
     if (!fed_by_flight) {
         if (!(excess_px > 0.0)) return;
         fed_by_flight = true;
     }
+    if (by_zoom && (edge.finished() || !fed_by_zoom)) {
+        pivot         = flight_pivot;
+        pivot_follows = false;
+    }
     fed_by_zoom = by_zoom;
     (void)edge.pull_by(std::max(0.0, excess_px) / size_px - edge.distance);
     if (edge.finished()) fed_by_flight = false;
+}
+
+// THE GIVE'S PIVOT FOR A KEY'S FLIGHT PAST A ZOOM LIMIT (canvas_scroll.h's
+// THE WALLS; THE CAMERA IN FLIGHT, 2): the flight's fixed point, the column
+// (start1 − start0) / (q0 − q1) from the waveform's left edge at which the one
+// song frame paints under both cameras (q0 the painted step of the level
+// `from` shows, as camera_at_share reads it), HELD TO THE SCROLLING ROWS'
+// SPAN [0, w] (a pivot far off the screen would throw the picture sideways by
+// a share of that distance; the planner's pick, 2026-12-03). A flight whose
+// two cameras paint at one step has no fixed point; its give, reachable only
+// where a retarget's path still stands past a limit, scales about the rows'
+// middle.
+double flight_give_pivot(const AppState& app, const GuiAudio& audio,
+                         const GuiCameraFlight& f, double w) {
+    const double level0 = clamp_zoom_level(app, audio, f.from.zoom_level);
+    const double q0 = camera_q_at(audio, level0);
+    const double q1 = camera_q_at(audio, f.to.zoom_level);
+    if (level0 == f.to.zoom_level || q0 == q1) return w / 2.0;
+    const double c = (static_cast<double>(f.to.start) -
+                      static_cast<double>(f.from.start)) / (q0 - q1);
+    return std::clamp(c, 0.0, w);
 }
 
 // THE FRAME'S EXCESS FED TO THE EDGES (the rule's 3), after the frame's
@@ -816,7 +913,8 @@ void feed_flight_edge(GuiEdgeStretch& edge, bool& fed_by_zoom,
 // song — and the walls' — the path's start past the wall the settled camera
 // stands on, over the painted step (with the whole song in view the camera
 // stands on both, and the side the start ran out tells the wall) —, each edge
-// taking the larger of what falls on it.
+// taking the larger of what falls on it; a zoom's excess gives about the
+// flight's fixed point (flight_give_pivot).
 void feed_flight_edges(AppState& app, const GuiAudio& audio,
                        const CameraAtShare& c) {
     GuiCanvasScroll& cs = app.canvas_scroll;
@@ -836,11 +934,16 @@ void feed_flight_edges(AppState& app, const GuiAudio& audio,
         else if (c.start > settled && camera_at_end(app, audio))
             wall_end = (c.start - settled) / q;
     }
+    const double pivot =
+        flight_give_pivot(app, audio, app.camera_flight, size);
     feed_flight_edge(cs.at_start, cs.start_fed_by_zoom, cs.start_fed_by_flight,
+                     cs.start_pivot, cs.start_pivot_follows,
                      std::max(wall_start, zoom_start), zoom_start > wall_start,
-                     size);
+                     pivot, size);
     feed_flight_edge(cs.at_end, cs.end_fed_by_zoom, cs.end_fed_by_flight,
-                     std::max(wall_end, zoom_end), zoom_end > wall_end, size);
+                     cs.end_pivot, cs.end_pivot_follows,
+                     std::max(wall_end, zoom_end), zoom_end > wall_end, pivot,
+                     size);
 }
 
 // THE FLIGHT LETS ITS EDGES GO (the rule's 5). `finish`: a landing, every
@@ -1299,8 +1402,8 @@ void GuiInputHandler::tick_canvas_slide() {
 
 // THE FRAME'S HALF (the declaration, input_handler.h): the tick's landings
 // asked again for the frame about to paint, and THE FRAME THAT NEEDS THE
-// STRETCH PASS (this frame's stretch, written by the fling's step just
-// before) lands it; else the share stepped to the frame's own time on the
+// STRETCH PASS (this frame's stretch or give, written by the fling's step
+// just before) lands it; else the share stepped to the frame's own time on the
 // theme's default spatial pair — the first frame records the time and moves
 // nothing — and landed at its rest; and the frame's slide written for the GL
 // canvas (GuiCanvasDrawList::Slide), `active` false on every frame with none.
@@ -1315,7 +1418,7 @@ void GuiInputHandler::step_canvas_slide(int64_t frame_ns) {
     if (!gui_animators_enabled() || app.loading || audio.total_frames() <= 0 ||
         canvas_scroll_veiled(app, audio, keyboard_modal_editor_active()) ||
         !(length > 0.0) || !(slide_picture(app, audio) == s.picture) ||
-        !gui_stretch_vector_empty(frame.stretch.vector)) {
+        !gui_stretch_frame_empty(frame.stretch.vector, frame.stretch.give)) {
         land_canvas_slide(viewport);
         return;
     }

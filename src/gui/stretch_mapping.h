@@ -26,6 +26,24 @@
 // (0.7 of it follows the place, 0.3 is constant). ONE AXIS: a horizontally
 // scrolling list's vector has no vertical part, and the vertical half of
 // HWUI's shader is then the identity, so it is not carried.
+//
+// AND THE GIVE OF A ZOOM'S LIMIT, OURS (architect 2026-12-03, on his glass of
+// the barrel at the deepest zoom-in: "it shhould anchor on the zoom stem,
+// using the wall only when user is at 0/eof"; to the rule "a pan's wall
+// stretches at the wall, a zoom's limit gives about the stem", "yes";
+// canvas_scroll.h's THE WALLS, the rule's one statement). THE PLATFORM HAS NO
+// GIVE FOR A SCALE'S LIMIT: EdgeEffect is a scroll's edge, and
+// ScaleGestureDetector keeps no velocity and feeds no edge. So the strength
+// is the stretch's own — the edge's distance through dampStretchVector
+// (gui_stretch_vector, scroll_physics.h), about 0.032 at its greatest, the
+// borrowing — and the picture is ours: A UNIFORM HORIZONTAL SCALE OF THE
+// RECT'S ROWS ABOUT A PIVOT, the place an output x reads being
+// pivot + (x − pivot) / factor (gui_give_scale below), composed after the
+// stretch's own mapping where both stand on one frame (the stretch's output
+// place goes through the give), linear between two texels as the stretch
+// reads, and A PLACE THE GIVE PUTS OUTSIDE THE ROW (a shrunk picture's two
+// margins) THE PLAIN GROUND OF ITS ROW, the slide's gap's rule along x (the
+// lane's tone over the lane's rows, the waveform's ground under them).
 
 #include <cmath>
 
@@ -37,6 +55,24 @@
 inline constexpr float kStretchNonZeroEpsilon = 0.00004f;
 inline bool gui_stretch_vector_empty(float vector) {
     return std::fabs(vector) <= kStretchNonZeroEpsilon;
+}
+
+// A FRAME WITH NEITHER A STRETCH NOR A GIVE (GuiCanvasDrawList::Stretch's
+// `vector` and `give`): each under the same test, the give's damped vector
+// being the stretch's own number. Its readers: the GL canvas's choice of the
+// stretch pass (present_frame) and the slide's yield to that pass
+// (GuiInputHandler::step_canvas_slide).
+inline bool gui_stretch_frame_empty(float vector, float give) {
+    return gui_stretch_vector_empty(vector) && gui_stretch_vector_empty(give);
+}
+
+// THE GIVE'S FACTOR (the head's THE GIVE), from the frame's signed give g,
+// the zoom-fed edges' damped vectors merged as the stretch's are (the
+// start's positive, the end's negative): PAST THE DEEPEST ZOOM-IN, g = v > 0,
+// the picture MAGNIFIED by 1 + v; PAST THE WHOLE SONG, g = −v < 0, SHRUNK by
+// 1 / (1 + v); 1 at g = 0.
+inline float gui_give_scale(float give) {
+    return give >= 0.0f ? 1.0f + give : 1.0f / (1.0f - give);
 }
 
 // StretchEffect.cpp, INTERPOLATION_STRENGTH_VALUE.
@@ -78,7 +114,17 @@ inline GuiStretchUniforms gui_stretch_uniforms(float width, float vector) {
 // it answers, IN THE FRAGMENT'S OWN ROW: clamped into the row's own texels
 // (the layer shader's SkTileMode::kClamp) and LINEAR between the two texels
 // beside it (its SkFilterMode::kLinear), written out as their mix so no row
-// reads another's.
+// reads another's. THE GIVE (the head's): where u_give_inverse is not 1 the
+// place computeOverscroll answers goes once more through the give,
+// u_pivot + (place − u_pivot) · u_give_inverse (u_pivot in px from the rect's
+// left edge, u_give_inverse 1 / gui_give_scale), and a place that falls
+// outside [0, width) is the plain ground of the fragment's row — u_lane over
+// the surface rows above u_lane_end, u_ground from it down (u_height the
+// surface's height, GL's rows running up), written as the list's words are,
+// k / 255 a channel, alpha 1 — the slide's gap's rule along x
+// (kSlideFragmentShader, gl_canvas.cpp). A FRAME WITH NO GIVE takes none of
+// this: its u_give_inverse is 1 and the pixel is the stretch's alone, byte
+// for byte. ONE FETCH A PIXEL STILL, two taps.
 constexpr const char* kStretchFragmentShader =
     "#version 300 es\n"
     "precision highp float;\n"
@@ -92,7 +138,17 @@ constexpr const char* kStretchFragmentShader =
     "uniform float uDistDiffX;\n"
     "uniform float viewportWidth;\n"
     "uniform float uInterpolationStrength;\n"
+    "uniform float u_give_inverse;\n"
+    "uniform float u_pivot;\n"
+    "uniform int u_height;\n"
+    "uniform int u_lane_end;\n"
+    "uniform uint u_lane;\n"
+    "uniform uint u_ground;\n"
     "out vec4 o_color;\n"
+    "vec3 word_rgb(uint w) {\n"
+    "    return vec3(float((w >> 16u) & 255u), float((w >> 8u) & 255u),\n"
+    "                float(w & 255u)) / 255.0;\n"
+    "}\n"
     "float easeIn(float t, float d) {\n"
     "    return t * d;\n"
     "}\n"
@@ -187,6 +243,14 @@ constexpr const char* kStretchFragmentShader =
     "        uInterpolationStrength,\n"
     "        viewportWidth\n"
     "    );\n"
+    "    if (u_give_inverse != 1.0) {\n"
+    "        outU = u_pivot + (outU - u_pivot) * u_give_inverse;\n"
+    "        if (outU < 0.0 || outU >= u_rect.z) {\n"
+    "            bool lane = u_height - 1 - pixel.y < u_lane_end;\n"
+    "            o_color = vec4(word_rgb(lane ? u_lane : u_ground), 1.0);\n"
+    "            return;\n"
+    "        }\n"
+    "    }\n"
     "    float texel = clamp(outU, 0.5, u_rect.z - 0.5) - 0.5;\n"
     "    float left = floor(texel);\n"
     "    int x0 = int(u_rect.x) + int(left);\n"

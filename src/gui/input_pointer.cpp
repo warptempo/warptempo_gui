@@ -1948,11 +1948,13 @@ void GuiInputHandler::apply_touch_nav_update(const GuiTouchNavFrame& f) {
         // runs too.
         TouchNavZoomState& z = app.touch_nav_zoom;
         reseat_zoom_pivot_after_placement(z.anchor_sample, z.anchor_col);
-        // THE TRAVEL THE ZOOM'S LIMIT REFUSED PULLS THE STRETCH (architect
+        // THE TRAVEL THE ZOOM'S LIMIT REFUSED PULLS AN EDGE (architect
         // 2026-12-01; canvas_scroll.h's THE WALLS): the barrel's alone, the
         // pan's pull in the zoom's form — rightward travel past the deepest
         // zoom-in pulls the start's edge, leftward past the whole song the
-        // end's, as the same pen direction pulls them in a pan.
+        // end's, as the same pen direction pulls them in a pan —, and the
+        // edge gives about the anchor's stem (architect 2026-12-03), its
+        // pivot seated here from the anchor this frame re-seated.
         if (zoom_over_px != 0.0) pull_zoom_stretch(zoom_over_px);
         // The camera this frame settled, which re-seat (B) compares.
         z.zoom_vp     = app.viewport_start_sample;

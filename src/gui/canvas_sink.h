@@ -367,19 +367,37 @@ struct GuiCanvasDrawList {
     // mapping stretch_mapping.h's): `rect` the rows that scroll with the
     // song — the lane, its ruler and its flags, and the canvas, the
     // surface's whole width, in surface px (canvas_scroll_rect) — and `vector`
-    // the stretch vector, positive pinning the rect's left edge, negative its
-    // right, 0 on every frame with no stretch. WRITTEN BY THE PRE-PAINT HOOK
-    // (main.cpp) for the frame about to paint; READ BY THE GL CANVAS, which on
-    // a frame whose vector is not empty draws the frame whole as ever and then
-    // shows it through the mapping over `rect` (GuiGlCanvas::present_frame's
-    // THE STRETCH PASS). A FRAME WHOSE STRETCH DIFFERS FROM THE LAST OWES THE
-    // RECT'S DAMAGE like any other GPU-visible change; its writer's owner
-    // declares it (GuiInputHandler::tick_canvas_scroll; for an edge a key's
-    // camera in flight feeds, tick_camera_flight and each frame's placement,
-    // Viewport::owe_camera_frame).
+    // the stretch vector of the edges a pan fed (A PAN'S WALL STRETCHES AT THE
+    // WALL), positive pinning the rect's left edge, negative its right, 0 on
+    // every frame with no stretch; and THE GIVE of the edges a zoom fed (A
+    // ZOOM'S LIMIT GIVES ABOUT THE STEM, canvas_scroll.h's THE WALLS):
+    // `give` the damped vector of those edges merged as the stretch's two
+    // are, positive past the deepest zoom-in (the picture magnified by
+    // 1 + give), negative past the whole song (shrunk by 1 / (1 − give)), 0
+    // on every frame with none, and `pivot` the place it scales about, in
+    // surface px from the rect's left edge (a real number); and the plain
+    // grounds a shrunk picture's two margins show, as the slide's gap shows
+    // them along x — the lane's word over the surface rows above
+    // `lane_end_row` (the waveform's first row) and the waveform's ground's
+    // from it down, each argb32_opaque_word of its palette tone. WRITTEN BY
+    // THE PRE-PAINT HOOK (main.cpp; GuiInputHandler::step_canvas_scroll) for
+    // the frame about to paint; READ BY THE GL CANVAS, which on a frame whose
+    // vector or give is not empty (gui_stretch_frame_empty) draws the frame
+    // whole as ever and then shows it through the mapping over `rect`
+    // (GuiGlCanvas::present_frame's THE STRETCH PASS). A FRAME WHOSE STRETCH
+    // OR GIVE DIFFERS FROM THE LAST OWES THE RECT'S DAMAGE like any other
+    // GPU-visible change; its writer's owner declares it
+    // (GuiInputHandler::tick_canvas_scroll and the edges' feeds; for an edge
+    // a key's camera in flight feeds, tick_camera_flight and each frame's
+    // placement, Viewport::owe_camera_frame).
     struct Stretch {
-        GuiRect rect{};
-        float   vector = 0.0f;
+        GuiRect  rect{};
+        float    vector       = 0.0f;
+        float    give         = 0.0f;
+        float    pivot        = 0.0f;
+        uint32_t lane_word    = 0;
+        uint32_t ground_word  = 0;
+        int      lane_end_row = 0;
     } stretch;
     // THE FRAME'S SLIDE (architect 2026-12-03; the rule at canvas_scroll.h's
     // THE SLIDE): `active` whether the frame is a sliding one; `axis` 0

@@ -1091,16 +1091,19 @@ struct GuiInputHandler {
     //   * pull_canvas_stretch — the pan arm's: the travel a wall refused of
     //     the placement just made (the held frame and the column asked for);
     //   * pull_zoom_stretch — the barrel zoom's: the travel the zoom's limit
-    //     refused (NavZoomStep::over_px);
+    //     refused (NavZoomStep::over_px), its edge giving about the anchor's
+    //     stem (canvas_scroll.h's THE WALLS);
     //   * zoom_canvas_scroll — the zoom arm's call (apply_touch_nav_update,
     //     every zoom frame): the stream marked zoomed, and under the pinch
     //     both edges finished;
     //   * lift_canvas_scroll — end_touch_nav's call: the fling's fork (the
-    //     pan's, or the barrel zoom's) and the release;
+    //     pan's, or the barrel zoom's), the release, and a give's pivot held
+    //     where it stands;
     //   * tick_canvas_scroll — the tick's: the veil, a held stretch no
     //     contact holds, and the damage that invites the next frame;
     //   * step_canvas_scroll — the pre-paint hook's: the fling and the
-    //     springs at the frame's own time, and the frame's stretch.
+    //     springs at the frame's own time, a drag's give's pivot following
+    //     its stem, and the frame's stretch and give.
     void note_fling_offer(const GuiFlingOffer& offer);
     void catch_canvas_scroll(const GuiPointerPlace& at);
     bool swallow_caught_press();
@@ -1179,7 +1182,7 @@ struct GuiInputHandler {
     //     damage that invites the next frame;
     //   * step_canvas_slide — the pre-paint hook's, at the frame's own time
     //     `frame_ns` (0: now), after the fling's step (it reads the frame's
-    //     stretch): the share stepped, or landed, and the frame's slide
+    //     stretch and give): the share stepped, or landed, and the frame's slide
     //     written for the GL canvas.
     void         slide_tab_switch(char left_tab);
     void         slide_view_switch(char left_view);

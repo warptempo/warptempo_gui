@@ -101,16 +101,42 @@
 // holds one edge effect (GuiEdgeStretch), `at_start` the left wall's (the
 // camera at frame 0) and `at_end` the right's (the camera on
 // max_viewport_start_grid), fed as RecyclerView feeds its two.
-// THE BARREL'S ZOOM FEEDS THE SAME TWO (architect 2026-12-01), each by the
-// pen direction that feeds it in a pan: a rightward pan past the wall pulls
-// `at_start`, so the zoom's rightward travel past the deepest zoom-in
+// THE BARREL'S ZOOM FEEDS THE SAME TWO OBJECTS (architect 2026-12-01), each
+// by the pen direction that feeds it in a pan: a rightward pan past the wall
+// pulls `at_start`, so the zoom's rightward travel past the deepest zoom-in
 // (effective_min_zoom_level) pulls `at_start` too, and its leftward travel
-// past the whole song (effective_max_zoom_level) pulls `at_end`. AN EDGE
-// KNOWS WHAT FED IT: the feed is seated where the edge leaves rest (a pull
-// or an absorb on a finished edge, GuiCanvasScroll::start_fed_by_zoom /
-// end_fed_by_zoom), and while the edge shows ITS WALL is the camera's wall
-// where a pan fed it and the zoom's limit where the zoom did; every rule
-// below that says "its wall" reads that one test. The pinch feeds neither.
+// past the whole song (effective_max_zoom_level) pulls `at_end`. So each
+// object is one end's record for a pan and one limit's for a zoom: past the
+// deepest zoom-in the give lives in the start's, past the whole song in the
+// end's. AN EDGE KNOWS WHAT FED IT: the feed is seated where the edge leaves
+// rest (a pull or an absorb on a finished edge, GuiCanvasScroll::
+// start_fed_by_zoom / end_fed_by_zoom), and while the edge shows ITS WALL is
+// the camera's wall where a pan fed it and the zoom's limit where the zoom
+// did; every rule below that says "its wall" reads that one test. The pinch
+// feeds neither.
+// A PAN'S WALL STRETCHES AT THE WALL; A ZOOM'S LIMIT GIVES ABOUT THE STEM
+// (architect 2026-12-03, on his glass of the barrel at the deepest zoom-in:
+// "it shhould anchor on the zoom stem, using the wall only when user is at
+// 0/eof"; to the one rule for both limits, the barrel's drag, its fling and a
+// key's flight alike, "yes"). THE PHYSICS BELOW IS ONE for both feeds — what
+// pulls, absorbs, releases, catches and finishes an edge —; ONLY THE PICTURE
+// OF A ZOOM-FED EDGE IS ITS OWN: THE LIMIT'S PICTURE SLIGHTLY OVER-ZOOMED
+// ABOUT A PIVOT, a uniform horizontal scale of the scrolling rows about the
+// pivot's x, MAGNIFIED past the deepest zoom-in by the factor 1 + v and SHRUNK
+// past the whole song by 1 / (1 + v), v the edge's distance through
+// EdgeEffect's damping (gui_stretch_vector, the stretch's own strength, about
+// 0.032 at its greatest; the expression gui_give_scale, stretch_mapping.h),
+// going back about the same pivot as the edge recedes. THE PIVOT
+// (GuiCanvasScroll::start_pivot / end_pivot) is seated with the feed and held
+// until the edge is at rest: for the barrel's drag and its fling THE ZOOM
+// ANCHOR'S STEM AS PAINTED (the anchor the drag holds and the fling keeps),
+// following it frame by frame while the drag still feeds the edge, and from
+// the lift on (the release's spring, a catch held) the last place it had;
+// for a key's flight past a zoom limit THE FLIGHT'S FIXED POINT (THE CAMERA
+// IN FLIGHT, 2), held to the rows' span. THE CANVAS IS OURS AND THIS IS A
+// BORROWING: the strength curve is Android's, the pivot and the uniform
+// scale ours — EdgeEffect is a scroll's edge, and the platform has no give
+// for a scale's limit (a line of stock_deviations.md).
 //   * A DRAG PAST A WALL PULLS (pullGlows): the travel the wall refused, as
 //     a fraction of the waveform's width; A ZOOM PAST ITS LIMIT PULLS the
 //     same way, the travel the limit refused (NavZoomStep::over_px);
@@ -164,11 +190,19 @@
 // its flags, and the canvas, the trim's scrim on it, as one picture (canvas_scroll_rect; architect 2026-12-01, of the trim at the
 // walls: "the trim doesn't follow it. It probably should, right? Otherwise,
 // that's the one part that's untruthful": it stands in the song's time and
-// pans with the lanes); the Material chrome does not scroll and does not stretch
+// pans with the lanes); A GIVE'S FRAME is the frame the app draws at the
+// limit shown through the give's scale over the same rows, a place the
+// shrunk picture leaves (its two margins) the plain ground of its row — the
+// lane's tone over the lane's rows, the waveform's ground under them, the
+// slide's gap's rule along x (stretch_mapping.h's THE GIVE); A FRAME WITH A
+// PAN'S STRETCH ON ONE EDGE AND A ZOOM'S GIVE ON THE OTHER (plain use hardly
+// builds it) shows both, composed in the one pass, the stretch's place
+// through the give; the Material chrome does not scroll and does not stretch
 // (GuiGlCanvas::present_frame's THE STRETCH PASS, the departure from the
-// no-grid rule recorded there).
+// no-grid rule recorded there, a give's frame among the stretch's).
 //
-// INPUT DURING A STRETCH IS THE CATCH, stock's answer for a list: a contact
+// INPUT DURING A STRETCH, OR A GIVE, IS THE CATCH, stock's answer for a list
+// (one rule for both pictures, the edges being one): a contact
 // landing on the stretched rows holds the stretch and acts on nothing under
 // it — its lift is no tap, so none is aimed through a picture the catch
 // holds stretched; a contact that moves pans (or with the barrel held
@@ -280,6 +314,23 @@ struct GuiCanvasScroll {
     // from rest (seat_edge_feed, canvas_scroll.cpp).
     bool           start_fed_by_flight = false;
     bool           end_fed_by_flight   = false;
+    // THE GIVE'S PIVOT OF AN EDGE A ZOOM FED (the head's THE WALLS, A ZOOM'S
+    // LIMIT GIVES ABOUT THE STEM): the place the picture scales about, in
+    // device px from the scrolling rows' left edge (canvas_scroll_rect; the
+    // waveform's own left edge), a real number. SEATED WITH THE FEED, where
+    // the edge leaves rest beside the zoom's mark (seat_edge_feed,
+    // feed_flight_edge, canvas_scroll.cpp): the zoom anchor's stem as painted
+    // for the barrel's drag and its fling, the flight's fixed point held to
+    // the rows' span for a key's flight; HELD UNTIL THE EDGE IS AT REST, read
+    // only while it shows and its zoom mark stands. `*_pivot_follows`: the
+    // barrel's drag that seated it still feeds it, so the pivot follows the
+    // anchor's painted place frame by frame (step_canvas_scroll), lowered at
+    // that navigation's end (lift_canvas_scroll) and by every seat; from then
+    // on it is the last place it had.
+    double         start_pivot         = 0.0;
+    double         end_pivot           = 0.0;
+    bool           start_pivot_follows = false;
+    bool           end_pivot_follows   = false;
 
     // THE CATCH: the contact now on the glass landed on the scrolling rows
     // over a live fling or a showing stretch, so the press its lift (or its
@@ -304,12 +355,30 @@ struct GuiCanvasScroll {
     bool live() const {
         return fling.live || !at_start.finished() || !at_end.finished();
     }
-    // THE FRAME'S STRETCH VECTOR: each edge's distance through
-    // EdgeEffect's damping, the start's positive and the end's negative,
-    // added as RenderNode.stretch merges two effects on one node.
+    // THE FRAME'S STRETCH VECTOR, OF THE EDGES A PAN FED: each edge's
+    // distance through EdgeEffect's damping, the start's positive and the
+    // end's negative, added as RenderNode.stretch merges two effects on one
+    // node; an edge a zoom fed adds nothing here (give_vector).
     double stretch_vector() const {
-        return gui_stretch_vector(at_start.distance) -
-               gui_stretch_vector(at_end.distance);
+        return (start_fed_by_zoom ? 0.0 : gui_stretch_vector(at_start.distance)) -
+               (end_fed_by_zoom ? 0.0 : gui_stretch_vector(at_end.distance));
+    }
+    // THE FRAME'S GIVE, OF THE EDGES A ZOOM FED (the head's THE WALLS): the
+    // same damped vector, merged the same way, positive past the deepest
+    // zoom-in and negative past the whole song (its factor gui_give_scale,
+    // stretch_mapping.h).
+    double give_vector() const {
+        return (start_fed_by_zoom ? gui_stretch_vector(at_start.distance) : 0.0) -
+               (end_fed_by_zoom ? gui_stretch_vector(at_end.distance) : 0.0);
+    }
+    // AND ITS PIVOT: the zoom-fed edge's own; where both edges are zoom-fed
+    // and show (a song whose two zoom limits meet), the pivot of the one that
+    // shows the more.
+    double give_pivot() const {
+        if (start_fed_by_zoom && end_fed_by_zoom)
+            return at_start.distance >= at_end.distance ? start_pivot
+                                                        : end_pivot;
+        return start_fed_by_zoom ? start_pivot : end_pivot;
     }
 };
 
@@ -452,8 +521,11 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // the gesture's zoom frames' rule), and the rest is the landing as the act
 // left it, written back whole, lattice and memory included.
 //
-// 3. THE OVERSHOOT IS THE SPRING'S OWN, AND AT A SONG WALL OR A ZOOM LIMIT IT
-// SHOWS AS THAT WALL'S STRETCH (architect 2026-12-03, on his glass, of the
+// 3. THE OVERSHOOT IS THE SPRING'S OWN, AND AT A SONG WALL IT SHOWS AS THAT
+// WALL'S STRETCH, AT A ZOOM LIMIT AS THAT LIMIT'S GIVE ABOUT THE FLIGHT'S
+// FIXED POINT (THE WALLS above, A ZOOM'S LIMIT GIVES ABOUT THE STEM, its
+// pivot the fixed point of 2 held to the rows' span, seated where the edge
+// leaves rest and held until it rests) (architect 2026-12-03, on his glass, of the
 // skips at the walls: "They should travel and overshoot. They shouldn't stop
 // first"; one rule "congruent with other rules like stretch and overshoot,
 // which allow untruthful states briefly for purposes of animating"; "yes, 1
@@ -515,8 +587,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // damage (tick_camera_flight), which invites each frame. Every moving frame
 // is placed as a fling's is: the chokepoint, the plate's synchronous rebuild
 // owed, no predictor resync until the end; and its excess fed to the edges
-// (3). A frame of a stretch is the stretch pass's frame, as a fling's at a
-// wall is (GuiGlCanvas::present_frame's THE STRETCH PASS). WHILE IT FLIES THE LIVE FIELDS ARE
+// (3). A frame of a stretch or a give is the stretch pass's frame, as a
+// fling's at a wall is (GuiGlCanvas::present_frame's THE STRETCH PASS). WHILE IT FLIES THE LIVE FIELDS ARE
 // THE CAMERA SHOWN, AND SO IS THE CHOKEPOINT'S MEMORY (a re-validation that
 // writes no start — a kick's Keep clamp, Magnify's step — then moves and
 // clears nothing), the tab's whole-song state stands down (its level pin
@@ -808,8 +880,9 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // moved, or an undo's or a redo's restore and a Load in Place, which land it
 // themselves (land_canvas_slide); THE FIRST FRAME THAT NEEDS THE STRETCH
 // PASS (a stretched frame and a sliding frame are never one frame; a showing
-// stretch at the wall the entered tab stands on, or a key's flight into a
-// wall, lands it). A SWITCH OF WARP / PHASE RESET MID-SLIDE CHANGES THE LIVE
+// stretch at the wall the entered tab stands on, a give at a zoom limit, or
+// a key's flight into a wall or a limit, lands it: gui_stretch_frame_empty
+// reads the stretch and the give alike). A SWITCH OF WARP / PHASE RESET MID-SLIDE CHANGES THE LIVE
 // PANEL AT ONCE AND THE SLIDE GOES ON (the column switches at once, for good;
 // architect 2026-12-03). THE GL CANVAS'S OWN FALLBACK: a frame whose still it
 // cannot hold (the last frame drawn was the score viewer's page, or no frame
