@@ -5974,7 +5974,9 @@ void GuiInputHandler::settings_page_commit(int index) {
 
 // THE LIST: the key's values (GuiSettingsEditor::value_choices, the
 // domains' one owner), one Plain row per value, no title row,
-// the value both what the row shows and what the tap commits; the overlay
+// the row showing the value's name (settings_value_name: a palette word's
+// Title Case name, any other value as spelled) and its tap committing the
+// value; the overlay
 // records THE KEY (`value_key`), which the commit routes the value to. The
 // band opens on THE LIVE VALUE — the row whose value is the key's current
 // one (GuiSettingsEditor::setting_value, the writer's spelling, which every
@@ -5995,7 +5997,7 @@ void GuiInputHandler::build_value_list_rows(const std::string& key) {
             live = static_cast<int>(ov.rows.size());
         AppState::FolderOverlayRow row;
         row.kind  = AppState::FolderOverlayRow::Kind::Plain;
-        row.name  = value;
+        row.name  = std::string(settings_value_name(key, value));
         row.value = std::move(value);
         ov.rows.push_back(std::move(row));
     }

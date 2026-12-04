@@ -1,82 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- THE APP'S THEME, DARK (the system's dark mode): values/themes.xml's twin,
-     the same items item for item on the seed's DARK scheme (scheme_dark_*,
-     values/scheme_colors.xml; the inverse text colors the light scheme's, as
-     ThemeOverlay.Material3.DynamicColors.Dark's are). That file's head says
-     what every item is and who wins where: THE TABLET'S OWN PALETTE through
-     Material dynamic color (architect 2026-12-02), here the dark overlay,
+<!-- THE APP'S THEMES, DARK (the system's dark mode): values/themes.xml's twin,
+     the same three styles item for item on the DARK readings. That file's head
+     says what every style and item is and who wins where by the device
+     config's `palette` (architect 2026-12-04): under `tablet` THE TABLET'S OWN
+     PALETTE through Material dynamic color, here the dark overlay,
      ThemeOverlay.Material3Expressive.DynamicColors.Dark, every role on the
-     tablet one of the device's @android:color/system_* colors (the dark
-     ones, system_*_dark, and the fixed ones both modes share); the seed's dark scheme
-     below wherever the platform has no dynamic color. Its parent is the light
-     twin's, Base.Theme.Warptempo (values/hover.xml), whose own parent's
-     DayNight name resolves here to the dark Material 3 Expressive theme. -->
+     tablet one of the device's @android:color/system_* colors (the dark ones,
+     system_*_dark, and the fixed ones both modes share), the frozen palette
+     beneath wherever the platform has no dynamic color; under `frozen` the
+     frozen palette's dark readings (frozen_dark_*, values/frozen_palette.xml;
+     the inverse text colors the light readings', as
+     ThemeOverlay.Material3.DynamicColors.Dark's are); under `material` the
+     library's dark baseline. Every style's root is the light twin's,
+     Base.Theme.Warptempo (values/hover.xml), whose own parent's DayNight name
+     resolves here to the dark Material 3 Expressive theme. -->
 <resources>
-    <style name="Theme.Warptempo" parent="Base.Theme.Warptempo">
-        <!-- THE SEED'S DARK SCHEME, beneath the tablet's palette
-             (values/themes.xml's head says what each item is and who wins
-             where). -->
-        <item name="colorPrimary">@color/scheme_dark_primary</item>
-        <item name="colorOnPrimary">@color/scheme_dark_on_primary</item>
-        <item name="colorPrimaryInverse">@color/scheme_dark_inverse_primary</item>
-        <item name="colorPrimaryContainer">@color/scheme_dark_primary_container</item>
-        <item name="colorOnPrimaryContainer">@color/scheme_dark_on_primary_container</item>
-        <item name="colorPrimaryFixed">@color/scheme_dark_primary_fixed</item>
-        <item name="colorPrimaryFixedDim">@color/scheme_dark_primary_fixed_dim</item>
-        <item name="colorOnPrimaryFixed">@color/scheme_dark_on_primary_fixed</item>
-        <item name="colorOnPrimaryFixedVariant">@color/scheme_dark_on_primary_fixed_variant</item>
-        <item name="colorSecondary">@color/scheme_dark_secondary</item>
-        <item name="colorOnSecondary">@color/scheme_dark_on_secondary</item>
-        <item name="colorSecondaryContainer">@color/scheme_dark_secondary_container</item>
-        <item name="colorOnSecondaryContainer">@color/scheme_dark_on_secondary_container</item>
-        <item name="colorSecondaryFixed">@color/scheme_dark_secondary_fixed</item>
-        <item name="colorSecondaryFixedDim">@color/scheme_dark_secondary_fixed_dim</item>
-        <item name="colorOnSecondaryFixed">@color/scheme_dark_on_secondary_fixed</item>
-        <item name="colorOnSecondaryFixedVariant">@color/scheme_dark_on_secondary_fixed_variant</item>
-        <item name="colorTertiary">@color/scheme_dark_tertiary</item>
-        <item name="colorOnTertiary">@color/scheme_dark_on_tertiary</item>
-        <item name="colorTertiaryContainer">@color/scheme_dark_tertiary_container</item>
-        <item name="colorOnTertiaryContainer">@color/scheme_dark_on_tertiary_container</item>
-        <item name="colorTertiaryFixed">@color/scheme_dark_tertiary_fixed</item>
-        <item name="colorTertiaryFixedDim">@color/scheme_dark_tertiary_fixed_dim</item>
-        <item name="colorOnTertiaryFixed">@color/scheme_dark_on_tertiary_fixed</item>
-        <item name="colorOnTertiaryFixedVariant">@color/scheme_dark_on_tertiary_fixed_variant</item>
-        <item name="android:colorBackground">@color/scheme_dark_background</item>
-        <item name="colorOnBackground">@color/scheme_dark_on_background</item>
-        <item name="colorSurface">@color/scheme_dark_surface</item>
-        <item name="colorOnSurface">@color/scheme_dark_on_surface</item>
-        <item name="colorSurfaceVariant">@color/scheme_dark_surface_variant</item>
-        <item name="colorOnSurfaceVariant">@color/scheme_dark_on_surface_variant</item>
-        <item name="colorSurfaceInverse">@color/scheme_dark_inverse_surface</item>
-        <item name="colorOnSurfaceInverse">@color/scheme_dark_inverse_on_surface</item>
-        <item name="colorSurfaceBright">@color/scheme_dark_surface_bright</item>
-        <item name="colorSurfaceDim">@color/scheme_dark_surface_dim</item>
-        <item name="colorSurfaceContainer">@color/scheme_dark_surface_container</item>
-        <item name="colorSurfaceContainerLow">@color/scheme_dark_surface_container_low</item>
-        <item name="colorSurfaceContainerHigh">@color/scheme_dark_surface_container_high</item>
-        <item name="colorSurfaceContainerLowest">@color/scheme_dark_surface_container_lowest</item>
-        <item name="colorSurfaceContainerHighest">@color/scheme_dark_surface_container_highest</item>
-        <item name="colorOutline">@color/scheme_dark_outline</item>
-        <item name="colorOutlineVariant">@color/scheme_dark_outline_variant</item>
-        <item name="colorError">@color/scheme_dark_error</item>
-        <item name="colorOnError">@color/scheme_dark_on_error</item>
-        <item name="colorErrorContainer">@color/scheme_dark_error_container</item>
-        <item name="colorOnErrorContainer">@color/scheme_dark_on_error_container</item>
-
-        <item name="android:textColorPrimary">@color/scheme_dark_text_primary</item>
-        <item name="android:textColorPrimaryInverse">@color/scheme_light_text_primary</item>
-        <item name="android:textColorSecondary">@color/scheme_dark_text_secondary</item>
-        <item name="android:textColorSecondaryInverse">@color/scheme_light_text_secondary</item>
-        <item name="android:textColorTertiary">@color/scheme_dark_text_secondary</item>
-        <item name="android:textColorTertiaryInverse">@color/scheme_light_text_secondary</item>
-        <item name="android:textColorPrimaryDisableOnly">@color/scheme_dark_text_primary_disable_only</item>
-        <item name="android:textColorPrimaryInverseDisableOnly">@color/scheme_light_text_primary_disable_only</item>
-        <item name="android:textColorHint">@color/scheme_dark_text_hint</item>
-        <item name="android:textColorHintInverse">@color/scheme_light_text_hint</item>
-        <item name="android:textColorHighlight">@color/scheme_dark_text_highlight</item>
-        <item name="android:textColorHighlightInverse">@color/scheme_light_text_highlight</item>
-        <item name="android:textColorAlertDialogListItem">@color/scheme_dark_text_primary</item>
-
+    <!-- THE ITEMS EVERY PALETTE WEARS ALIKE (values/themes.xml's head). -->
+    <style name="Base.Theme.Warptempo.Window" parent="Base.Theme.Warptempo">
         <!-- THE CHROME'S GROUND AND THE SYSTEM'S BARS:
              colorSurfaceContainerHighest (values/themes.xml's twin items say
              why). -->
@@ -88,4 +28,72 @@
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:enforceStatusBarContrast">false</item>
     </style>
+
+    <!-- THE FROZEN PALETTE, DARK (values/themes.xml's head says what each
+         item is and who wins where). -->
+    <style name="Theme.Warptempo" parent="Base.Theme.Warptempo.Window">
+        <item name="colorPrimary">@color/frozen_dark_primary</item>
+        <item name="colorOnPrimary">@color/frozen_dark_on_primary</item>
+        <item name="colorPrimaryInverse">@color/frozen_dark_primary_inverse</item>
+        <item name="colorPrimaryContainer">@color/frozen_dark_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/frozen_dark_on_primary_container</item>
+        <item name="colorPrimaryFixed">@color/frozen_dark_primary_fixed</item>
+        <item name="colorPrimaryFixedDim">@color/frozen_dark_primary_fixed_dim</item>
+        <item name="colorOnPrimaryFixed">@color/frozen_dark_on_primary_fixed</item>
+        <item name="colorOnPrimaryFixedVariant">@color/frozen_dark_on_primary_fixed_variant</item>
+        <item name="colorSecondary">@color/frozen_dark_secondary</item>
+        <item name="colorOnSecondary">@color/frozen_dark_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/frozen_dark_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/frozen_dark_on_secondary_container</item>
+        <item name="colorSecondaryFixed">@color/frozen_dark_secondary_fixed</item>
+        <item name="colorSecondaryFixedDim">@color/frozen_dark_secondary_fixed_dim</item>
+        <item name="colorOnSecondaryFixed">@color/frozen_dark_on_secondary_fixed</item>
+        <item name="colorOnSecondaryFixedVariant">@color/frozen_dark_on_secondary_fixed_variant</item>
+        <item name="colorTertiary">@color/frozen_dark_tertiary</item>
+        <item name="colorOnTertiary">@color/frozen_dark_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/frozen_dark_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/frozen_dark_on_tertiary_container</item>
+        <item name="colorTertiaryFixed">@color/frozen_dark_tertiary_fixed</item>
+        <item name="colorTertiaryFixedDim">@color/frozen_dark_tertiary_fixed_dim</item>
+        <item name="colorOnTertiaryFixed">@color/frozen_dark_on_tertiary_fixed</item>
+        <item name="colorOnTertiaryFixedVariant">@color/frozen_dark_on_tertiary_fixed_variant</item>
+        <item name="android:colorBackground">@color/frozen_dark_background</item>
+        <item name="colorOnBackground">@color/frozen_dark_on_background</item>
+        <item name="colorSurface">@color/frozen_dark_surface</item>
+        <item name="colorOnSurface">@color/frozen_dark_on_surface</item>
+        <item name="colorSurfaceVariant">@color/frozen_dark_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/frozen_dark_on_surface_variant</item>
+        <item name="colorSurfaceInverse">@color/frozen_dark_surface_inverse</item>
+        <item name="colorOnSurfaceInverse">@color/frozen_dark_on_surface_inverse</item>
+        <item name="colorSurfaceBright">@color/frozen_dark_surface_bright</item>
+        <item name="colorSurfaceDim">@color/frozen_dark_surface_dim</item>
+        <item name="colorSurfaceContainer">@color/frozen_dark_surface_container</item>
+        <item name="colorSurfaceContainerLow">@color/frozen_dark_surface_container_low</item>
+        <item name="colorSurfaceContainerHigh">@color/frozen_dark_surface_container_high</item>
+        <item name="colorSurfaceContainerLowest">@color/frozen_dark_surface_container_lowest</item>
+        <item name="colorSurfaceContainerHighest">@color/frozen_dark_surface_container_highest</item>
+        <item name="colorOutline">@color/frozen_dark_outline</item>
+        <item name="colorOutlineVariant">@color/frozen_dark_outline_variant</item>
+        <item name="colorError">@color/frozen_dark_error</item>
+        <item name="colorOnError">@color/frozen_dark_on_error</item>
+        <item name="colorErrorContainer">@color/frozen_dark_error_container</item>
+        <item name="colorOnErrorContainer">@color/frozen_dark_on_error_container</item>
+
+        <item name="android:textColorPrimary">@color/frozen_dark_text_primary</item>
+        <item name="android:textColorPrimaryInverse">@color/frozen_light_text_primary</item>
+        <item name="android:textColorSecondary">@color/frozen_dark_text_secondary</item>
+        <item name="android:textColorSecondaryInverse">@color/frozen_light_text_secondary</item>
+        <item name="android:textColorTertiary">@color/frozen_dark_text_secondary</item>
+        <item name="android:textColorTertiaryInverse">@color/frozen_light_text_secondary</item>
+        <item name="android:textColorPrimaryDisableOnly">@color/frozen_dark_text_primary_disable_only</item>
+        <item name="android:textColorPrimaryInverseDisableOnly">@color/frozen_light_text_primary_disable_only</item>
+        <item name="android:textColorHint">@color/frozen_dark_text_hint</item>
+        <item name="android:textColorHintInverse">@color/frozen_light_text_hint</item>
+        <item name="android:textColorHighlight">@color/frozen_dark_text_highlight</item>
+        <item name="android:textColorHighlightInverse">@color/frozen_light_text_highlight</item>
+        <item name="android:textColorAlertDialogListItem">@color/frozen_dark_text_primary</item>
+    </style>
+
+    <!-- GOOGLE'S OWN DEFAULT SCHEME, DARK (values/themes.xml's head). -->
+    <style name="Theme.Warptempo.Material" parent="Base.Theme.Warptempo.Window" />
 </resources>

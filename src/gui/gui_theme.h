@@ -6,9 +6,10 @@
 #include <cstdint>
 
 // THE CANVAS'S TONES ARE THE THEME'S COLOR ROLES (architect 2026-11-29 /
-// 2026-12-02: the roles are the tablet's own palette through Material dynamic
-// color, the seed's scheme the theme carries beneath it only where the
-// platform has no dynamic color, light and dark by the system;
+// 2026-12-02 / 2026-12-04: the roles are the palette the device config's
+// `palette` names, by default the tablet's own through Material dynamic
+// color, else the tablet's palette as read and frozen into the APK, or
+// Google's own scheme, light and dark by the system;
 // apk/res/values/themes.xml's head says who wins where, MainActivity.onCreate
 // applies the palette. `colorSurfaceContainerHighest` is the chrome's ground, and
 // the panel `colorSurface` "could go for the waveform itself" — "the slate
@@ -325,9 +326,10 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // chosen to create design coherence and familiarity. Other color
         // roles can be used as long as the container and text have a 3:1
         // contrast ratio. For example, tertiary and on tertiary." The text
-        // on it: on this tablet, dark, FCFCFF on 44464F, about 9.2 to 1; on
-        // the seed's scheme beneath, C5C6D0 on 44464F dark and 44464F on
-        // C5C6D0 light, 5.5 to 1 both. In dark it stands over the lane's tone
+        // on it: on this tablet, dark, FCFCFF on 44464F, about 9.2 to 1 (the
+        // frozen palette's too, its reading); by Material's rule from the
+        // seed tools/scheme/SchemeColors.java holds, C5C6D0 on 44464F dark
+        // and 44464F on C5C6D0 light, 5.5 to 1 both. In dark it stands over the lane's tone
         // (the lane surfaceContainerHighest, the neutral palette's tone 22 by
         // the same class, read); in light Material's rule puts it at tone 80
         // under the lane's 90, a flag a step darker than its lane.

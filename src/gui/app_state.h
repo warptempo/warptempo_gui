@@ -6647,7 +6647,7 @@ struct AppState {
     // (2026-11-19), once
     // the page has closed — or, on the row of a key with a value list, that
     // list swapped in under the same session); and the VALUE LIST
-    // (2026-10-31, `waveform_grow`'s;
+    // (2026-10-31, `waveform_grow`'s; 2026-12-04, `palette`'s;
     // reached through the page's row for its key alone; the key's values as
     // rows, the open act
     // the value's commit through the typed line's own body, then the return
@@ -7215,7 +7215,8 @@ struct AppState {
     // two-line items, wear none, architect 2026-12-01; architect
     // 2026-10-28: a settings page row is
     // the line the editor opens with, `waveform_grow=1`, and a value list's
-    // rows the value as the config spells it, `-9`, `4`), and DISABLED the
+    // rows the value as the config spells it, `-9`, `4`, or a word's name,
+    // `Tablet`, settings_value_name, settings_editor.h), and DISABLED the
     // same drawing in its dim print, AND IT IS
     // INERT (architect 2026-10-29, the settings page's `scale` and `bpm`:
     // "bpm and scale should be viewable but disabled. they are useful for

@@ -536,8 +536,9 @@ OverlayButtonId overlay_button_id(const AppState& app,
 //     str name       the row's words; a settings page row its key's name
 //                    (settings_key_name, settings_editor.h: "Waveform Grow")
 //     str value      a value list's row: the value its tap commits; a
-//                    settings page row: its key's value as the page's line
-//                    spells it; empty elsewhere
+//                    settings page row: its key's value as shown, the
+//                    page's line's value through settings_value_name
+//                    (settings_editor.h: "Tablet"); empty elsewhere
 //   u32 button_count
 //   then per button, in the plan's order (overlay_buttons.h):
 //     u32 act        the act's code (ui_overlay_button_act): the act and the
@@ -585,13 +586,17 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
                 // 2026-11-29, the Material page's two-line list): its
                 // `key=value` line (build_settings_page_rows) split at the
                 // first `=`, as the row's open reads its key
-                // (settings_page_commit): the key's name, then the value.
+                // (settings_page_commit): the key's name, then the value as
+                // shown (settings_value_name: a palette word's name, any
+                // other value as spelled; architect 2026-12-04).
                 const std::string_view line = row.name;
                 const size_t eq = line.find('=');
-                put_str(out, settings_key_name(line.substr(0, eq)));
+                const std::string_view key = line.substr(0, eq);
+                put_str(out, settings_key_name(key));
                 put_str(out, eq == std::string_view::npos
                                  ? std::string_view{}
-                                 : line.substr(eq + 1));
+                                 : settings_value_name(key,
+                                                       line.substr(eq + 1)));
                 continue;
             }
             put_str(out, row.name);

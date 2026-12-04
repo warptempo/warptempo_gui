@@ -19,7 +19,7 @@
 namespace {
 
 // The file's key set, in on-disk order — the writer's order, and THE
-// REQUIRED SET, every one of them: FIVE keys (architect 2026-11-22 /
+// REQUIRED SET, every one of them: SIX keys (architect 2026-11-22 /
 // 2026-11-26: a tuning number he has settled is a constexpr of the program,
 // not a key, device_config.h's head; 2026-11-29: no key sizes the GUI, the
 // scale being the display's density). THE ORDER IS THE
@@ -33,16 +33,20 @@ namespace {
 // something's wrong with the config or the setup" (architect 2026-10-10).
 //
 // THE PLATE'S GROW (architect 2026-10-31): `waveform_grow` FOLLOWS
-// last_project, the one display key — a permanent key, the canvas's one
+// last_project, the first display key — a permanent key, the canvas's one
 // scaling concession (device_config.h's head).
 //
-// THE STICKY LAMPS (architect 2026-11-24): `lit_lamps` FOLLOWS
-// `waveform_grow`, the last.
+// THE PALETTE (architect 2026-12-04): `palette` FOLLOWS `waveform_grow`,
+// the display keys together.
+//
+// THE STICKY LAMPS (architect 2026-11-24): `lit_lamps` FOLLOWS the display
+// keys, the last.
 constexpr const char* kDeviceConfigKeys[] = {
     "projects_repo",
     "projects_path",
     "last_project",
     "waveform_grow",
+    "palette",
     "lit_lamps",
 };
 // THE REQUIRED KEYS: every key of the writer's order (no key is optional,
@@ -96,7 +100,12 @@ std::filesystem::path device_config_path() {
     // answer, which the reader refuses at startup with one line.
     const char* xdg = std::getenv("XDG_CONFIG_HOME");
     if (!xdg || !xdg[0]) return {};
-    return std::filesystem::path(xdg) / "warptempo_gui" / "config";
+    return device_config_path_in(xdg);
+}
+
+std::filesystem::path device_config_path_in(
+        const std::filesystem::path& config_home) {
+    return config_home / "warptempo_gui" / "config";
 }
 
 std::string format_device_config_text(const DeviceConfig& cfg) {
@@ -122,6 +131,9 @@ std::string format_device_config_text(const DeviceConfig& cfg) {
         } else if (k == "waveform_grow") {
             // The grow's canonical decimal (format_waveform_grow).
             s += format_waveform_grow(cfg.waveform_grow_quarters);
+        } else if (k == "palette") {
+            // The palette's word (format_palette).
+            s += format_palette(cfg.palette);
         } else if (k == "lit_lamps") {
             // The lit lamps' words in the canonical order, empty with every
             // lamp dark (format_lit_lamps).
@@ -185,8 +197,8 @@ std::expected<DeviceConfig, std::string> read_device_config_stream(
             out.last_project = value;
             return {};
         }
-        // No key names a color: every canvas color is a role of the system
-        // palette (gui_theme.h).
+        // No key names a color: every canvas color is a role of the theme
+        // (gui_theme.h), `palette` below naming which palette fills them.
         // THE PLATE'S GROW (2026-10-31, a permanent key): under its one
         // grammar owner (parse_waveform_grow, device_config.h), required
         // like every key; any other spelling the launch's hard fail.
@@ -196,6 +208,17 @@ std::expected<DeviceConfig, std::string> read_device_config_stream(
                 return bad_value(ln, key, value, kWaveformGrowGrammarReason);
             }
             out.waveform_grow_quarters = *quarters;
+            return {};
+        }
+        // THE PALETTE (2026-12-04, a permanent key): under its one grammar
+        // owner (parse_palette, device_config.h), required like every key;
+        // any other word the launch's hard fail.
+        if (key == "palette") {
+            const std::optional<DevicePalette> palette = parse_palette(value);
+            if (!palette) {
+                return bad_value(ln, key, value, kPaletteGrammarReason);
+            }
+            out.palette = *palette;
             return {};
         }
         // THE STICKY LAMPS (2026-11-24, a permanent key): under their one

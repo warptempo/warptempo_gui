@@ -141,7 +141,8 @@ std::string format_settings_text(
 // config file carries, verbatim for the two
 // free-text keys (`projects_repo`, and `projects_path`, 2026-09-02),
 // or through that file's own serializer for the plate's grow
-// (`waveform_grow`, 2026-10-31, format_waveform_grow, device_config.h),
+// (`waveform_grow`, 2026-10-31, format_waveform_grow, device_config.h) and
+// the palette (`palette`, 2026-12-04, format_palette),
 // so the recall and the file can never diverge.
 // (`last_project` is not editable and recalls nothing: it is
 // the program's own.)

@@ -11,9 +11,9 @@ import com.google.android.material.motion.MotionUtils;
  * src/gui/gui_theme.h's head, the mapping of each role to what the canvas
  * paints is its canvas_tones_from_scheme): the activity's theme roles the
  * canvas paints in, read with the library's own reader once the theme is
- * final (Material dynamic color laid over it, then super.onCreate,
- * MainActivity.onCreate), so on the tablet they are its own palette's and
- * the seed's scheme only where the platform has no dynamic color
+ * final (the palette the device config names set on it, then
+ * super.onCreate, MainActivity.onCreate), so they are the palette's the
+ * chrome wears: the tablet's own, the frozen one or Google's
  * (res/values/themes.xml's head),
  * the five state opacities the canvas uses (the hover's, the press's and the
  * drag's layers, and the disabled state's container and content, architect
@@ -42,7 +42,7 @@ final class CanvasScheme {
         com.google.android.material.R.attr.colorSurface,
         // THE LANE'S GROUND (architect 2026-12-03: the lane wears the icon
         // rows' tone): the role the window wears under the rows,
-        // res/values/themes.xml's Theme.Warptempo.
+        // res/values/themes.xml's Base.Theme.Warptempo.Window.
         com.google.android.material.R.attr.colorSurfaceContainerHighest,
         com.google.android.material.R.attr.colorOnSurface,
         com.google.android.material.R.attr.colorOnSurfaceVariant,
@@ -80,11 +80,15 @@ final class CanvasScheme {
         // primary (m3_sys_color_dynamic_dark_primary /
         // _light_primary, at API 34 and up @android:color/system_primary_dark
         // / _light, the tablet's own accent) at android:alpha
-        // material_emphasis_medium, 0.6. Where the platform has no dynamic
-        // color the app's theme twins set it (res/values/themes.xml and
-        // values-night): scheme_light_text_highlight and
-        // scheme_dark_text_highlight, the same selectors on the seed's
-        // primary. The reader below takes the list's default color
+        // material_emphasis_medium, 0.6. Under the frozen palette (and where
+        // the platform has no dynamic color) the app's theme twins set it
+        // (res/values/themes.xml and values-night): frozen_light_text_highlight
+        // and frozen_dark_text_highlight, the same selectors on the frozen
+        // primary; under Google's own scheme the library's baseline lists,
+        // the same alpha on another role in light, m3_highlighted_text on
+        // ?attr/colorOnPrimaryContainer, and on the baseline primary in
+        // dark, m3_dark_highlighted_text on m3_sys_color_dark_primary
+        // (Material Components 1.14.0, res/color, read). The reader below takes the list's default color
         // (Resources.getColor gives ColorStateList.getDefaultColor), whose
         // alpha the list's inflation already multiplied in
         // (ColorStateList.modulateColor: round(255 · 0.6) = 153). Its alpha

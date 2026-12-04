@@ -51,10 +51,10 @@ import java.nio.charset.StandardCharsets;
  * inside the status bar and the taskbar (targetSdk 34; deps/toolchain/00_env.sh
  * owns the number and says why it stays), the bars wearing the chrome's ground
  * by the theme's own items (res/values/themes.xml). Nothing here hides, sizes
- * or colors a bar and nothing here names a color: onCreate applies Material
- * dynamic color, which lays the tablet's palette over the theme's roles, and
- * the theme's bar items then read those roles (the theme's head says who wins
- * where). THE DECOR FITS THE SYSTEM WINDOWS, the platform's
+ * or colors a bar and nothing here names a color: onCreate sets the palette
+ * the device config names on the theme (Material dynamic color, the frozen
+ * palette or Google's own scheme), and the theme's bar items then read those
+ * roles (the theme's head says who wins where). THE DECOR FITS THE SYSTEM WINDOWS, the platform's
  * default (setDecorFitsSystemWindows is never called): the window's own
  * content root takes the bars' insets and consumes them, so no view of the
  * layout hears an inset dispatch, and none needs one (the editors are
@@ -154,6 +154,19 @@ public class MainActivity extends AppCompatActivity {
     static {
         System.loadLibrary("warptempo_gui");
     }
+
+    // THE PALETTE AT THE LAUNCH (from onCreate ONCE, FIRST, before
+    // super.onCreate and every other native; the contract's nativePalette):
+    // the device config's `palette` as DevicePalette's number
+    // (src/gui/device_config.h), -1 where the config's read refuses.
+    static native int nativePalette(AssetManager assets, String filesDir);
+    // THE TABLE, SHARED WITH THE NATIVE SIDE BY NUMBER: DevicePalette's
+    // enumerator values (src/gui/device_config.h), in that order. THE TWO
+    // TABLES ARE ONE LIST AND ARE EDITED IN ONE ACT; nothing persists the
+    // numbers (the config carries the words).
+    private static final int PALETTE_TABLET   = 0;
+    private static final int PALETTE_FROZEN   = 1;
+    private static final int PALETTE_MATERIAL = 2;
 
     // ---------------------------------------------------------------------
     // THE ACTIVITY BRIDGE'S NATIVES, declared exactly as the JNI contract
@@ -327,24 +340,48 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // THE APP WEARS THE TABLET'S OWN PALETTE, WHOLE (architect 2026-12-02:
-        // "I think we can just go back to wearing the palette whole"; "just
-        // revert the palette to accepting whatever Samsung gives it"; the
-        // palette Brave and Chrome wear on this tablet): Material dynamic
-        // color at the library's defaults. The call lays the theme's
-        // dynamicColorThemeOverlay over the activity's theme, every color
-        // role and text color the system's (res/values/themes.xml's head says
-        // which items it replaces and where the seed's scheme beneath it
-        // still stands); it does nothing where
-        // DynamicColors.isDynamicColorAvailable is false (below API 31, and
-        // at 31 and 32 on a maker the library does not list; from API 33 it
-        // is always available, so always on the tablet). BEFORE
-        // super.onCreate: the overlay must be on the theme before
+        // THE PALETTE IS ONE DEVICE SETTING OF THREE (architect 2026-12-04:
+        // "tablet should be the default so I can track any changes"; "at
+        // some point I'm hoping to freeze the app more or less"; the
+        // device config's `palette`, src/gui/device_config.h, read here by
+        // the config's own reader, nativePalette; res/values/themes.xml's
+        // head owns the three themes and who wins where):
+        // - TABLET, THE DEFAULT: THE TABLET'S OWN PALETTE, WHOLE (architect
+        //   2026-12-02: "I think we can just go back to wearing the palette
+        //   whole"): Material dynamic color at the library's defaults. The
+        //   call lays the theme's dynamicColorThemeOverlay over the
+        //   manifest's Theme.Warptempo, every color role and text color the
+        //   system's; it does nothing where
+        //   DynamicColors.isDynamicColorAvailable is false (below API 31,
+        //   and at 31 and 32 on a maker the library does not list; from API
+        //   33 it is always available, so always on the tablet), and there
+        //   the frozen palette beneath stands.
+        // - FROZEN: the manifest's Theme.Warptempo alone, the tablet's
+        //   palette as read, frozen into the APK; nothing is applied.
+        // - MATERIAL: Google's own default scheme, Theme.Warptempo.Material,
+        //   set over the manifest's theme (Activity.setTheme, the platform's
+        //   road for a theme chosen at the launch: ContextThemeWrapper
+        //   applies the style over the theme as it stands, and
+        //   AppCompatActivity hands the id to its delegate, which reads it
+        //   only for a configuration of its own the app never sets).
+        // - A READ THAT REFUSES (-1: a config the launch refuses): the
+        //   manifest's theme as it stands; the native launch's own refusal
+        //   follows (gui_main's one line and no window), no second road.
+        // BEFORE super.onCreate: the palette must be on the theme before
         // setContentView makes the window's decor, which is when the theme's
         // window background and bar colors are read, so their ?attr roles
-        // resolve to the system's; and before CanvasScheme.send below, which
-        // reads the roles off this same theme.
-        DynamicColors.applyToActivityIfAvailable(this);
+        // resolve to the palette's; and before CanvasScheme.send below,
+        // which reads the roles off this same theme. A change of the word is
+        // the next launch's: the settings page writes it and nothing here
+        // reads it again.
+        final int palette =
+                nativePalette(getAssets(), getFilesDir().getAbsolutePath());
+        if (palette == PALETTE_TABLET) {
+            DynamicColors.applyToActivityIfAvailable(this);
+        } else if (palette == PALETTE_MATERIAL) {
+            setTheme(R.style.Theme_Warptempo_Material);
+        }
+        // PALETTE_FROZEN and -1: the manifest's theme, as it stands.
         super.onCreate(savedInstanceState);
         // THE SCREEN STAYS ON while this window is shown: a window flag, the
         // activity's to set (the native side has no window of its own to flag;
@@ -358,8 +395,8 @@ public class MainActivity extends AppCompatActivity {
         for (UiSurface surface : surfaces()) surface.attach(hub);
 
         // THE CANVAS'S COLORS CROSS BEFORE THE LOOP EXISTS (the contract's
-        // nativeCanvasScheme): the theme's roles are final by now (dynamic
-        // color laid over the manifest's theme, then super.onCreate), and the
+        // nativeCanvasScheme): the theme's roles are final by now (the
+        // palette set on the manifest's theme, then super.onCreate), and the
         // loop's thread, created below, reads them.
         CanvasScheme.send(this);
         // THE GUI'S SCALE CROSSES THE SAME WAY (the contract's

@@ -2686,8 +2686,8 @@ private:
     //
     //   THE VALUE LIST (architect 2026-10-25: "maybe a drop
     //   down would make it quicker, because I don't like having to type it
-    //   in every time" — "brief it as a scrolling list", "Yes"; the one
-    //   key of kSettingsValueListKeys, `waveform_grow`)
+    //   in every time" — "brief it as a scrolling list", "Yes"; the keys
+    //   of kSettingsValueListKeys, `waveform_grow` and `palette`)
     //   — THE SETTINGS PAGE'S ROW'S
     //   CONTENT for a key of kSettingsValueListKeys, its one road, and A
     //   SUB-PAGE OF THE SETTINGS PAGE (architect 2026-10-28: "the

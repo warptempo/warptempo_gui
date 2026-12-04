@@ -11,7 +11,7 @@
 #include <system_error>
 
 // THE DEVICE CONFIG — the preferences that describe the MACHINE rather than the
-// piece (architect 2026-08-27). Five keys live here and nowhere else,
+// piece (architect 2026-08-27). Six keys live here and nowhere else,
 // EVERY ONE REQUIRED (architect 2026-10-12, his "yes" 2026-10-14; the
 // strictness paragraph below). (No key sizes the GUI: the scale is the
 // display's density, render.h's set_display_density; architect
@@ -59,6 +59,26 @@
 //                            value depends most on it). The first-run value
 //                            the defaults file's (1 there, his ruling of
 //                            2026-11-04 night at parse_waveform_grow)
+//   palette=<word>           THE PALETTE THE CHROME AND THE CANVAS WEAR
+//                            (architect 2026-12-04: "tablet should be the
+//                            default so I can track any changes"; "at some
+//                            point I'm hoping to freeze the app more or
+//                            less"): one of three words (parse_palette
+//                            below) — `tablet`, the tablet's own palette
+//                            through Material dynamic color; `frozen`, the
+//                            tablet's palette as read, frozen into the APK;
+//                            `material`, Google's own default scheme
+//                            (apk/res/values/themes.xml's head owns the three
+//                            themes and who wins where). READ ONCE, AT THE
+//                            LAUNCH, before the activity's theme is final
+//                            and ahead of the loop (MainActivity.onCreate's
+//                            nativePalette, platform_android.cpp, through
+//                            this file's reader), so the settings page's
+//                            value list (GuiSettingsEditor::
+//                            apply_device_setting) writes it for the next
+//                            launch and nothing on screen changes before
+//                            then; PERMANENT and REQUIRED; the first-run
+//                            value the defaults file's (`tablet` there)
 //   lit_lamps=<words>        THE STICKY LAMPS STANDING LIT (architect
 //                            2026-11-24: the lamps "constant when opening a
 //                            project or opening the program", "the modals
@@ -92,8 +112,8 @@
 //
 // THAT IS THE WRITER'S ORDER and it is the architect's own (2026-08-30):
 // the three of the projects first (projects_repo, projects_path,
-// last_project), then the display key (`waveform_grow`),
-// then the sticky lamps (`lit_lamps`, 2026-11-24), the last. The list above is
+// last_project), then the display keys (`waveform_grow`, then `palette`,
+// 2026-12-04), then the sticky lamps (`lit_lamps`, 2026-11-24), the last. The list above is
 // this file's telling of it and
 // kDeviceConfigKeys (device_config.cpp) is the one the program emits from.
 //
@@ -125,7 +145,7 @@
 // (architect 2026-11-08: "there should be a pipeline in place
 // that snapshots it each time we do an arc … so my settings are durable and
 // git-historied"; the design the planner's on his "I defer to you"): THIS
-// FILE'S OWN GRAMMAR AND KEY ORDER, all five lines, last_project and
+// FILE'S OWN GRAMMAR AND KEY ORDER, all six lines, last_project and
 // projects_path included, its values the tablet's own config as
 // snapshotted — tools/snapshot_device_defaults.sh refreshes it from the
 // tablet at every arc's last commit, and a changed file rides that commit.
@@ -150,7 +170,7 @@
 // CANONICAL REWRITE, load_device_config below, 2026-11-24) and every later
 // commit rewrites it — so any violation is a hand edit, which the
 // two-category rule makes ADVERSARIAL: whole-file schema, EXACTLY the
-// five keys and each at most once, EVERY KEY REQUIRED (architect
+// six keys and each at most once, EVERY KEY REQUIRED (architect
 // 2026-10-12, deferred, his "yes" 2026-10-14: "if one of these lines is not
 // in place, it means something's wrong with the config or the setup" — the
 // writer emits every line and the defaults file spells every key, so an absent
@@ -184,8 +204,8 @@
 // EVERY EDITABLE KEY HAS AN IN-APP ROAD (architect 2026-09-02): THE
 // SETTINGS PAGE's row (settings_editor.h) — its value list, or the line
 // editor holding the value alone (architect 2026-11-19) — for
-// `projects_repo`, `projects_path` and
-// `waveform_grow` (kSettingsEditorKeys) — each committed through this file's
+// `projects_repo`, `projects_path`, `waveform_grow` and `palette`
+// (kSettingsEditorKeys) — each committed through this file's
 // writer under the key's own grammar below. ONE KEY IS EDITED ON THE
 // MAIN PAGE ALONE (architect 2026-11-05 night: a key shown and edited on
 // the main page gets no Settings row, kSettingsEditorKeys): THE STICKY
@@ -215,6 +235,18 @@ struct DeviceLitLamps {
     bool operator==(const DeviceLitLamps&) const = default;
 };
 
+// THE PALETTE'S VALUE (architect 2026-12-04; the `palette` key, the head's
+// list): which palette the activity's theme wears. THE ENUMERATOR VALUES
+// CROSS TO JAVA BY NUMBER (MainActivity's PALETTE_* constants, the one
+// reader, nativePalette its road, platform_android.cpp): ONE TABLE, edited in
+// one act, in kPaletteWords' order; nothing persists the numbers, the file
+// carrying the words.
+enum class DevicePalette : int {
+    Tablet   = 0,
+    Frozen   = 1,
+    Material = 2,
+};
+
 // The whole file, typed. The member defaults are CONSTRUCTION STATE, not load
 // fallbacks, for every key: each is required, so a successful read always
 // assigns them, and NONE IS A FIRST-RUN VALUE: the backend's template
@@ -234,8 +266,9 @@ struct DeviceLitLamps {
 // only an empty VALUE.
 //
 // The members are in the writer's order. (No key names a color: every
-// canvas color is a role of the theme, the tablet's own palette through
-// Material dynamic color, gui_theme.h; architect 2026-11-29 / 2026-12-02.)
+// canvas color is a role of the theme, gui_theme.h, and `palette` names
+// which palette fills the theme's roles; architect 2026-11-29 / 2026-12-02 /
+// 2026-12-04.)
 struct DeviceConfig {
     std::string projects_repo;
     std::string projects_path;
@@ -244,6 +277,9 @@ struct DeviceConfig {
     // head's list; a permanent key): required; the construction state is
     // 1 px (kWaveformGrowDefaultQuarters below).
     int         waveform_grow_quarters = 4;
+    // THE PALETTE (2026-12-04, the head's list): required; the construction
+    // state is `tablet`.
+    DevicePalette palette = DevicePalette::Tablet;
     // THE STICKY LAMPS STANDING LIT (2026-11-24, the head's list): required;
     // the construction state is every lamp dark.
     DeviceLitLamps lit_lamps;
@@ -383,6 +419,26 @@ inline std::optional<DeviceLitLamps> parse_lit_lamps(std::string_view v) {
     return out;
 }
 
+// THE palette GRAMMAR (architect 2026-12-04, the head's list) — the one owner
+// the reader, the writer, the settings editor's commit and its recall read,
+// and the settings page's value list (format_palette, parse_palette): THE
+// VOCABULARY IS kPaletteWords, one word per DevicePalette in its order, the
+// list's order too; the reader admits exactly the three words, anything else
+// the launch's hard fail as every key's off-spelling is.
+inline constexpr const char* kPaletteWords[] = {
+    "tablet", "frozen", "material",
+};
+inline constexpr const char* kPaletteGrammarReason =
+    "must be tablet, frozen or material";
+inline constexpr const char* format_palette(DevicePalette p) {
+    return kPaletteWords[static_cast<int>(p)];
+}
+inline std::optional<DevicePalette> parse_palette(std::string_view v) {
+    for (int i = 0; i < static_cast<int>(std::size(kPaletteWords)); ++i)
+        if (v == kPaletteWords[i]) return static_cast<DevicePalette>(i);
+    return std::nullopt;
+}
+
 // THE waveform_grow GRAMMAR (architect 2026-10-31; quarters of the 4x
 // lattice, render.h's kWaveformSubcells) — a
 // multiple of 0.25 DEVICE PX in [0, 2] in canonical spelling, held as
@@ -483,6 +539,13 @@ inline bool is_last_project_name(const std::string& v) {
 // HOME is set (the loader turns that into its own fatal line; the writer
 // reports the failure and writes nothing).
 std::filesystem::path device_config_path();
+// THE FILE UNDER A CONFIG HOME, the resolver's one join (device_config_path
+// is this under XDG_CONFIG_HOME): asked with the home in hand by the one
+// reader that runs before android_main points the variable, the palette's
+// read at the launch (nativePalette, platform_android.cpp), whose home is the
+// directory android_main points it at.
+std::filesystem::path device_config_path_in(
+    const std::filesystem::path& config_home);
 
 // The file's exact bytes for this value set — the string half write_device_config
 // hands to the atomic writer, and the first-run template's bytes too (the
@@ -538,9 +601,10 @@ std::expected<DeviceConfig, std::string> parse_device_config_text(
 // TWO CALL SITES CARRY THE KEY COMMITS, and this is their inventory:
 // the settings editor's ONE persist (GuiSettingsEditor::persist_device_config),
 // which serves two committers, its ONE device-key body (GuiSettingsEditor::
-// apply_device_setting, settings_editor.cpp) — three keys, `projects_repo=`,
-// `projects_path=` and `waveform_grow=` (its live act
-// GuiInputHandler::apply_waveform_grow) — and the sticky lamps' comparator
+// apply_device_setting, settings_editor.cpp) — four keys, `projects_repo=`,
+// `projects_path=`, `waveform_grow=` (its live act
+// GuiInputHandler::apply_waveform_grow) and `palette=` (no live act: the
+// next launch reads it) — and the sticky lamps' comparator
 // (main.cpp's refresh_lit_lamps: `lit_lamps=`, the tick's one
 // writer of the lamps' edges, 2026-11-24); and gui_main's `last_project` write on the success path
 // of every open (main.cpp). A same-value commit never reaches any of them —

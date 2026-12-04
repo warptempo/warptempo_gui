@@ -141,21 +141,24 @@ std::string GuiSettingsEditor::setting_value(const std::string& key) const {
 }
 
 // THE VALUE LISTS' ROWS (the domains at the declaration). Each arm is
-// its key's own domain owner read whole — the grow's quarters — with every
-// value in the writer's spelling, so
+// its key's own domain owner read whole — the grow's quarters, the
+// palette's words — with every value in the writer's spelling, so
 // the row the tap commits is a value the key's grammar takes byte for byte
 // and the live value's row is found by a byte compare. A
 // row's text carries NO UNIT (architect 2026-10-28 night: "the units are not
 // present in the setup main page, so let's remove it from the lists.
 // consistent with linux unitless values (ffmpeg, etc)"): it is the value as
-// the config and the page's own `key=value` row spell it, `1.25`, the unit
-// living in the key's name and its grammar alone.
+// the page's own row shows it, `1.25`, or a word's name, `Tablet`
+// (settings_value_name, settings_editor.h), the unit living in the key's
+// name and its grammar alone.
 std::vector<std::string> GuiSettingsEditor::value_choices(
         const std::string& key) const {
     std::vector<std::string> out;
     if (key == "waveform_grow") {
         for (int n = kWaveformGrowMinQuarters; n <= kWaveformGrowMaxQuarters; ++n)
             out.push_back(format_waveform_grow(n));
+    } else if (key == "palette") {
+        for (const char* word : kPaletteWords) out.push_back(word);
     } else {
         assert(false && "a key with no value list");
     }
@@ -500,9 +503,10 @@ void GuiSettingsEditor::commit() {
 // project's own name reads as "already open" until a relaunch or a different
 // project is opened first — a rename-by-hand case, accepted.
 // `waveform_grow` (2026-10-31): AT ONCE, live, no card — its arm below.
+// `palette` (2026-12-04): AT THE NEXT LAUNCH, no card — its arm below.
 // The
 // commit is the line editor's commit for the keys whose row opens it,
-// and a list row's tap for the key with a value list
+// and a list row's tap for the keys with a value list
 // (kSettingsValueListKeys, settings_editor.h), whose rows open the list and
 // never the line editor — ONE BODY BEHIND BOTH DOORS (apply_device_setting
 // below).
@@ -577,6 +581,23 @@ GuiSettingsEditor::apply_device_setting(const std::string& key,
             return unchanged();
         app.device_config->waveform_grow_quarters = *quarters;
         input->apply_waveform_grow(*quarters);
+        (void)persist();
+        return applied();
+    }
+
+    // THE PALETTE (architect 2026-12-04, a permanent key; the head's list in
+    // device_config.h): one of three words under its one grammar owner
+    // (parse_palette), IN FORCE AT THE NEXT LAUNCH, which reads it before the
+    // activity's theme is final (MainActivity.onCreate's nativePalette): the
+    // live struct takes it and the config is written, and nothing else acts
+    // — NO CARD, no restart prompt, no live re-theming (his ruling). The page
+    // opens its VALUE LIST (3 words, kSettingsValueListKeys), its one door
+    // (recall_gui_setting_value the list's seat).
+    if (key == "palette") {
+        const std::optional<DevicePalette> palette = parse_palette(value);
+        if (!palette) return reject(kPaletteGrammarReason);
+        if (*palette == app.device_config->palette) return unchanged();
+        app.device_config->palette = *palette;
         (void)persist();
         return applied();
     }

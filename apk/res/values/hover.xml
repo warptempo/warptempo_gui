@@ -11,8 +11,9 @@
          seated. -->
     <item name="hover_layer" type="id" />
 
-    <!-- THE BASE BOTH THEME TWINS STAND ON (values/themes.xml and
-         values-night/themes.xml): Material 3 Expressive with no action bar,
+    <!-- THE BASE EVERY STYLE OF BOTH THEME TWINS STANDS ON (values/themes.xml
+         and values-night/themes.xml, through their Base.Theme.Warptempo.Window,
+         under every palette): Material 3 Expressive with no action bar,
          resolved per mode as its DayNight name is, and one stock item
          replaced: listItemCardViewStyle, the stock
          Widget.Material3.ListItemCardView with the card's lift off (the
