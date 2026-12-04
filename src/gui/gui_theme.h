@@ -79,13 +79,17 @@ inline constexpr std::size_t kGuiSchemeRoleCount =
 // writes into the color is that same 32 %, round(255 · 0.32) = 82 — and
 // THE THEME'S TWO SPATIAL SPRINGS, each its damping ratio and its stiffness
 // as the theme's style holds them, read with the library's own reader
-// (CanvasScheme.java), the canvas restating none: THE FAST,
-// `motionSpringFastSpatial` (a small component's: a flag's corners, and a
-// flag's width as it enters, exits and resizes, FlagWidthMotions), and
-// THE DEFAULT, `motionSpringDefaultSpatial` (architect 2026-12-03, "use
-// material specs for the animation overshoot": the waveform's growth at
-// MAGNIFY's edge, a key's camera move, the trim's scrim's edges and the tab
-// switch's slide, each an animation that partially covers the screen;
+// (CanvasScheme.java), the canvas restating none — THE THEME'S MOTION
+// SCHEME IS MATERIAL'S STANDARD (architect 2026-12-04: "adopt standard
+// everywhere"; apk/res/values/hover.xml's Base.Theme.Warptempo owns the
+// rule, CanvasScheme.send states the two pairs and their character): THE
+// FAST, `motionSpringFastSpatial` (a small component's: a flag's corners,
+// and a flag's width as it enters, exits and resizes and the lane's switch,
+// FlagWidthMotions), and THE DEFAULT, `motionSpringDefaultSpatial` (architect
+// 2026-12-03, "use material specs for the animation overshoot", answered by
+// the theme's spring: the waveform's growth at MAGNIFY's edge, a key's
+// camera move, the trim's scrim's edges, the two slides and a moved flag,
+// each an animation that partially covers the screen;
 // AppState::magnify_spring owns why) — and THE TEXT HIGHLIGHT'S
 // OPACITY (architect 2026-12-03, the phase reset's lead-in band: "i like
 // tonal band"; "prioritize material truthfulness"): the alpha the theme's
@@ -119,12 +123,14 @@ struct GuiCanvasScheme {
 // program bug, its one tripwire there.
 void set_canvas_scheme(const GuiCanvasScheme& scheme);
 // The scheme as sent, read on the loop thread (the write's happens-before
-// above): THE DEFAULT SPATIAL PAIR'S THREE READERS are the magnification's
+// above): THE DEFAULT SPATIAL PAIR'S FIVE READERS are the magnification's
 // step (GuiInputHandler::step_magnify_spring), the camera's flight's
-// (GuiInputHandler::step_camera_flight) and the trim's scrim's
-// (GuiInputHandler::step_trim_scrim); THE FAST PAIR'S TWO are a flag's
-// corners' (GuiInputHandler::step_flag_corners) and its enter's, exit's
-// and resize's (GuiInputHandler::step_flag_widths).
+// (GuiInputHandler::step_camera_flight), the slide's
+// (GuiInputHandler::step_canvas_slide), the trim's scrim's
+// (GuiInputHandler::step_trim_scrim) and a moved flag's
+// (GuiInputHandler::step_flag_widths, its moves); THE FAST PAIR'S TWO are a
+// flag's corners' (GuiInputHandler::step_flag_corners) and its enter's,
+// exit's, resize's and the lane's switch's (GuiInputHandler::step_flag_widths).
 const GuiCanvasScheme& canvas_scheme();
 
 // The canvas's row of tones: every sRGB word the canvas paints (0xRRGGBB),

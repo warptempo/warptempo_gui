@@ -1093,7 +1093,9 @@ TrimFlagsLayout GuiPaintHandler::trim_flags_now() const {
 // selection to) and a selection alone does not. MATERIAL, read in the pages
 // in hand: Sliders, "The handle changes shape to indicate when it's
 // pressed"; Shape morph, "Shape morphing uses the expressive motion scheme
-// by default". Stepped with every record (GuiInputHandler::
+// by default", the theme's scheme the Standard one by his word of
+// 2026-12-04 (apk/res/values/hover.xml's Base.Theme.Warptempo). Stepped
+// with every record (GuiInputHandler::
 // step_flag_corners), dropped once at rest (settle_flag_corners). Run at the
 // head of the comparator (damage_trim_flags), before it lays the flags.
 void GuiPaintHandler::seat_trim_flag_corners() {

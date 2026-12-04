@@ -1823,8 +1823,9 @@ struct FlagCornerMorphs {
 // fast for "Small components, such as switches and buttons"). So a marker's
 // flag, a small component, expands along x out of its marker's place and
 // collapses back into it, on motionSpringFastSpatial (the corners' own
-// pair, canvas_scheme().fast_spatial_damping / _stiffness: about 9.5 %
-// past its end at its first crest): NO SCALE, NO FADE, NO VERTICAL MOTION,
+// pair, canvas_scheme().fast_spatial_damping / _stiffness, the Standard
+// scheme's by his word of 2026-12-04: a small share past its end at its
+// crest, CanvasScheme.send's arithmetic): NO SCALE, NO FADE, NO VERTICAL MOTION,
 // NO MOTION OF THE PLACE. AND WHERE A FLAG'S LABEL CHANGES ITS BOX RUNS TO
 // ITS NEW WIDTH ON THE SAME SPRING (architect 2026-12-04, on the enter and
 // exit as built: "the labels with change, that's good"; asked whether that
@@ -2062,10 +2063,11 @@ struct FlagCornerMorphs {
 //     narrow road's rule, maybe_rebuild_flag_cache's tail); the tick's
 //     compare declares the strip (cue_hover_regions) to invite each frame;
 //     nothing is added to the GPU's road and at rest nothing is damaged. It
-//     runs the fast spring's time: the outgoing record gone at the first
-//     crossing of 1, about 98 ms in (the third frame of the 30 beat after
-//     the one that records the time), the crest
-//     at about 139 ms and rest at about 0.4 s (some thirteen frames). ITS
+//     runs the fast spring's time (CanvasScheme.send's arithmetic): the
+//     outgoing record gone at the first crossing of 1, about 165 ms in (the
+//     fifth frame of the 30 beat after the one that records the time), the
+//     crest at about 193 ms and rest at about a quarter of a second (some
+//     seven or eight frames, for a widest flag of 150 to 400 device px). ITS
 //     AT-REST TEST is a quarter of a device px of the widest flag it moves,
 //     taken by its first pass (paint_cues; GuiSpring::
 //     set_min_visible_change).
@@ -4219,7 +4221,9 @@ struct MarkerStem {
 //     AS THE MARKERS' DO (architect 2026-12-04, his rule for motion, the
 //     planner's reading by symmetry; Sliders, read: "The handle changes
 //     shape to indicate when it's pressed"; Shape morph, read: "Shape
-//     morphing uses the expressive motion scheme by default"): on the
+//     morphing uses the expressive motion scheme by default", and the
+//     theme's scheme the Standard one by his word of 2026-12-04,
+//     apk/res/values/hover.xml's Base.Theme.Warptempo): on the
 //     theme's fast spatial spring, a record of FlagCornerMorphs keyed
 //     trim_flag_key, started at a press and a lift (rest and selection are
 //     one shape, so a selection alone starts none), their tones switching

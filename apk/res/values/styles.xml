@@ -17,7 +17,9 @@
          .Light both set it; Material Components 1.14.0), so the key is the
          stock icon button: its container shape, the Expressive press morph
          from a circle to a rounded square (shapeAppearance
-         m3expressive_button_shape_state_list), its ripple, its icon tint.
+         m3expressive_button_shape_state_list, run on the theme's fast
+         spatial spring, the Standard scheme's: values/hover.xml), its
+         ripple, its icon tint.
 
          WHAT MAKES THE CELL 40 dp: the size overlay the parent names
          (SizeOverlay.Material3Expressive.Button.IconButton.Small) gives

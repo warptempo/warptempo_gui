@@ -3,10 +3,11 @@
 // MAGNIFY's edge: "just add an animation, something like a something
 // expressive style, where the waveform would grow or shrink with a little bit
 // of an overshoot"; its spring the theme's default spatial one by his word of
-// 2026-12-03, AppState::magnify_spring). Material 3 Expressive moves a size on
-// its SPATIAL spring (the Motion "How it works" page, read 2026-12-02:
-// spatial springs are for "x and y position, rotation, size, rounded
-// corners. This spring overshoots the final value and bounces into place"),
+// 2026-12-03, AppState::magnify_spring; the theme's motion scheme Material's
+// Standard by his word of 2026-12-04, apk/res/values/hover.xml's
+// Base.Theme.Warptempo). Material moves a size on its SPATIAL spring (the
+// Motion "How it works" page, read 2026-12-02: spatial springs are for "x
+// and y position, rotation, size, rounded corners"),
 // and Material Components 1.14.0 runs its own springs through androidx
 // dynamicanimation's SpringAnimation over a SpringForce (MaterialButton's
 // press morph: MotionUtils.resolveThemeSpringForce on the theme's
@@ -28,18 +29,16 @@
 // THE TWO NUMBERS ARE THE THEME'S, never restated here: the damping ratio and
 // the stiffness the activity's theme gives a spatial spring —
 // motionSpringDefaultSpatial for the waveform's grow, a key's camera move,
-// the trim's scrim and the tab switch's slide, motionSpringFastSpatial for a
-// flag's corners and its enter and exit — read
+// the trim's scrim, the two slides and a moved flag, motionSpringFastSpatial
+// for a flag's corners, its enter, exit and resize and the lane's switch
+// (gui_theme.h's canvas_scheme() names every reader) — read
 // at the start
 // (CanvasScheme.java; the JNI contract's nativeCanvasScheme,
 // android_bridge_glue.cpp), which carry the mass of 1 SpringForce assumes.
 // NOTHING HERE ASSUMES EITHER PAIR: every step takes its pair as an argument.
 // ONLY THE UNDERDAMPED ARM IS PORTED: the theme's spatial springs damp under
-// 1 (the Expressive fast spatial token 0.6 and default spatial 0.8, read in
-// the Motion token table and in the library's
-// m3_sys_motion_expressive_spring_fast_spatial_damping and
-// _default_spatial_damping), and the native refuses the start on any other
-// ratio
+// 1 (CanvasScheme.send states both pairs as the library's tokens give
+// them), and the native refuses the start on any other ratio
 // (Java_com_warptempo_gui_MainActivity_nativeCanvasScheme).
 // WHAT IS NOT PORTED: SpringAnimation's float storage of the value and the
 // velocity (MassState; here doubles, the no-grid rule's), the millisecond

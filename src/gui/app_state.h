@@ -3933,9 +3933,12 @@ struct AppState {
     // everything relating to it should be given priority as far as making it
     // fit expressive"; and 2026-12-03, of its overshoot: "use material specs
     // for the animation overshoot", "we should try the 1.5% that material 3
-    // suggests"). THE RULE'S ONE STATEMENT. THE CANVAS IS OURS AND BORROWS:
-    // Material 3 Expressive moves a size on a spatial spring, and the
-    // waveform's bars are sizes Material has no component for.
+    // suggests"; and 2026-12-04, the theme's motion scheme: "adopt standard
+    // everywhere", apk/res/values/hover.xml's Base.Theme.Warptempo, so the
+    // overshoot is the Standard spring's own, minimal). THE RULE'S ONE
+    // STATEMENT. THE CANVAS IS OURS AND BORROWS: Material moves a size on a
+    // spatial spring, and the waveform's bars are sizes Material has no
+    // component for.
     //   THE SHARE s, the magnification the picture is drawn at: 0 the raw
     //   picture, 1 the lit one; while the spring runs its stored value, at
     //   rest the lamp's end (waveform_magnify_share). EACH BAR AT s IS ITS
@@ -3960,11 +3963,9 @@ struct AppState {
     //   THE SPRING is androidx's SpringAnimation (spring_physics.h, the
     //   port) on THE THEME'S DEFAULT SPATIAL SPRING, motionSpringDefaultSpatial
     //   (canvas_scheme()'s default pair, gui_theme.h; read by CanvasScheme.java
-    //   with the library's own reader): Material 3 Expressive's default
-    //   spatial spring, the Motion token table's damping 0.8 and stiffness 380
-    //   (the Expressive, Android table, read 2026-12-03; the library's
-    //   m3_sys_motion_expressive_spring_default_spatial_damping and
-    //   _stiffness). WHY THE DEFAULT, BY THE SPEC'S OWN TABLE (the Motion
+    //   with the library's own reader): the Standard scheme's default spatial
+    //   spring, its numbers and their arithmetic stated once at
+    //   CanvasScheme.send. WHY THE DEFAULT, BY THE SPEC'S OWN TABLE (the Motion
     //   physics system page, "Speed", read 2026-12-03: "Most motion should
     //   use the default speed, while smaller elements may use fast and larger
     //   elements may use slow"; default spatial, "Animations that partially
@@ -3972,12 +3973,9 @@ struct AppState {
     //   fast, "Small components, such as switches and buttons"; slow,
     //   "Full-screen animations"): the waveform partially covers the screen.
     //   A flag's corners, a small component's, keep the fast spring
-    //   (FlagCornerMorphs, render.h). THE ARITHMETIC, mass 1: ω0 = √380 =
-    //   19.49 rad/s, ωd = ω0 √(1 − 0.8²) = 11.70 rad/s; the first crest at
-    //   π / ωd = 269 ms, exp(−π · 0.8 / 0.6) = 1.52 % past the end — the
-    //   spec's "1.5 %" — and the envelope exp(−0.8 · ω0 · t) halving every
-    //   44 ms. Lighting, s runs 0 to 1, 1.5 % past 1 at its first crest and
-    //   settles; darkening, 1 to 0, as far under 0. A TAP
+    //   (FlagCornerMorphs, render.h). Lighting, s runs 0 to 1, a little past
+    //   1 at its crest (CanvasScheme.send's arithmetic) and settles;
+    //   darkening, 1 to 0, as far under 0. A TAP
     //   MID-FLIGHT TURNS THE SAME SPRING ROUND from the value and the
     //   velocity it has (GuiSpring::animate_to, animateToFinalPosition's
     //   pending position), never restarted from rest.
@@ -3999,10 +3997,11 @@ struct AppState {
     //   distance; a tip standing near a rounding boundary can still step one
     //   stored subrow on such a change, and the landing on the end puts it
     //   where the rest picture has it. On the tablet's band
-    //   (about 262 px half height) the edge rests 14 beats after its first
-    //   frame, about 467 ms (spring_physics.h's step at the default 33.3 ms beat,
-    //   computed: the value threshold 0.75 × 0.25 / 262 and its velocity
-    //   threshold 62.5 times it are first both met on the 14th step; the
+    //   (about 262 px half height) the edge rests 11 beats after its first
+    //   frame, about 367 ms (spring_physics.h's step at the default 33.3 ms beat
+    //   on the pair CanvasScheme.send states, computed: the value threshold
+    //   0.75 × 0.25 / 262 and its velocity threshold 62.5 times it are first
+    //   both met on the 11th step; the
     //   test is read at each frame's time, so the beat sets the frame it
     //   lands on).
     //   THE STEP AND ITS FRAMES (the fling's pattern, canvas_scroll.h): the
@@ -4049,7 +4048,9 @@ struct AppState {
     // general, we want to animate because that's what Expressive Material 3
     // does. We only don't animate where Material 3 would also not animate";
     // of its motion, "the trim scrim animation is a bit too bouncy ... we
-    // should use material 3 expressive guidelines"). THE SCRIM DRAWS THE
+    // should use material 3 expressive guidelines"; and 2026-12-04, the
+    // theme's motion scheme Material's Standard, apk/res/values/hover.xml's
+    // Base.Theme.Warptempo). THE SCRIM DRAWS THE
     // SHOWN TRIM, two stored values, `begin` and `end`, each on its own
     // GuiSpring (spring_physics.h, the port), each running to the store's
     // bound (AppState::trim), ON THE THEME'S DEFAULT SPATIAL SPRING
@@ -4060,9 +4061,7 @@ struct AppState {
     // smaller elements the fast, larger the slow; the default spatial for
     // "Animations that partially cover the screen"): the scrim spans the
     // waveform, which partially covers the screen; the fast spring is a
-    // small component's (a flag's corners keep it, FlagCornerMorphs), and on
-    // his glass the scrim on it read "a bit too bouncy" — the fast pair
-    // overshoots about 9.5 % of the travel, the default 1.52 %.
+    // small component's (a flag's corners keep it, FlagCornerMorphs).
     // THE VALUES ARE SOURCE FRAMES, real numbers in the store's own domain,
     // so a zoom, a pan, a fling, a view switch and a target map's change move
     // the edges with the picture and spring nothing; the painter maps each to
@@ -4125,9 +4124,8 @@ struct AppState {
     // (GuiSpring::set_min_visible_change, ours, not SpringAnimation's), so a
     // zoom in flight neither strands the spring nor rests it a visible
     // distance short of its end.
-    // THE OVERSHOOT IS THE SPRING'S OWN (1.52 % of the travel past the end
-    // with the theme's numbers, at the first crest 269 ms in: Magnify's
-    // arithmetic, AppState::magnify_spring): an edge may stand past the
+    // THE OVERSHOOT IS THE SPRING'S OWN (a small share of the travel past the
+    // end at its crest, CanvasScheme.send's arithmetic): an edge may stand past the
     // song's wall or past the other edge for a few frames; the stored value
     // is never clamped, and the painter holds what it draws to the song's
     // walls and the area: an edge past its wall empties its span, and

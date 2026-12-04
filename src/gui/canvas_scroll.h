@@ -415,25 +415,25 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // marker and other similar moves"; "use material specs for the animation
 // overshoot"; and his rule for motion, "In general, we want to animate
 // because that's what Expressive Material 3 does. We only don't animate where
-// Material 3 would also not animate"). THE RULE'S ONE STATEMENT; its state
-// GuiCameraFlight below (AppState::camera_flight), its bodies GuiInputHandler's
-// in canvas_scroll.cpp.
+// Material 3 would also not animate"; and 2026-12-04, the theme's motion
+// scheme Material's Standard, "adopt standard everywhere",
+// apk/res/values/hover.xml's Base.Theme.Warptempo). THE RULE'S ONE
+// STATEMENT; its state GuiCameraFlight below (AppState::camera_flight), its
+// bodies GuiInputHandler's in canvas_scroll.cpp.
 //
-// THE CANVAS IS OURS AND BORROWS: Material 3 Expressive moves a position on
-// its spatial spring (the Motion "How it works" page, read: "Spatial spring
-// tokens are used for animations that move something on screen, for example
-// the x and y position ... This spring overshoots the final value and bounces
-// into place"), and the canvas's camera is a position Material has no
+// THE CANVAS IS OURS AND BORROWS: Material moves a position on its spatial
+// spring (the Motion "How it works" page, read: "Spatial spring tokens are
+// used for animations that move something on screen, for example the x and y
+// position"), and the canvas's camera is a position Material has no
 // component for. THE SPEED IS THE SPEC'S TABLE (the same page's "Speed", read
 // 2026-12-03: "Most motion should use the default speed"; default spatial,
 // "Animations that partially cover the screen, such as bottom sheet and
 // expanded navigation rail"): the canvas covers the screen between the two
 // rows of keys, so the pair is motionSpringDefaultSpatial, the waveform's
 // grow's (canvas_scheme()'s default_spatial_damping and _stiffness, read
-// from the theme, gui_theme.h; damping 0.8, stiffness 380 in the Motion token
-// table, read): the first crest at 269 ms, exp(−π · 0.8 / 0.6) = 1.52 % of
-// the travel past the landing (AppState::magnify_spring carries the
-// arithmetic).
+// from the theme, gui_theme.h; CanvasScheme.send states the Standard pair
+// and its arithmetic: the camera crosses its landing once and comes back, a
+// small share of the travel past it at its crest).
 //
 // WHICH MOVES. THE MOVES A KEY MAKES OVER THE SAME PICTURE: an act of the
 // chrome's commands (GuiInputHandler::on_ui_command — every key, its hold, a
@@ -539,7 +539,10 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // skips at the walls: "They should travel and overshoot. They shouldn't stop
 // first"; one rule "congruent with other rules like stretch and overshoot,
 // which allow untruthful states briefly for purposes of animating"; "yes, 1
-// rule for every move that ends there"): for every move that runs past one —
+// rule for every move that ends there"; and 2026-12-04, the theme's motion
+// scheme Material's Standard, so the overshoot the rule shows is that
+// spring's own, minimal, and the mechanism stands as built): for every move
+// that runs past one —
 // the skips, a walk or a march onto a marker near an end, a step that pages,
 // CENTER near a wall, FIT against the zoom's limit, an undo's landing, the
 // car's alike —, one rule and no list of keys. EACH FRAME THE PATH GIVES THE
@@ -569,12 +572,14 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // edge the flight does not feed (4). THE EDGE'S RANGE IS A PULL OF 1, the
 // lanes' whole width, held there as EdgeEffect holds it ("Don't allow
 // stretch beyond 1"): at one zoom the excess's distance is (s − 1) times the
-// travel in windows, so a move of more than 66 windows (1 / 0.01516) asks
-// more than the whole range near the crest and the stretch stands at its
-// greatest while it does — about 90 ms at 100 windows, 150 ms at 200, 220 ms
-// at 1,000, inside the overshoot's excursion of 268 ms (214 ms to 482 ms
-// in); its picture, dampStretchVector's, stands within an eighth of its
-// greatest at the crest from about 50 windows. THE BRAIN NEVER SEES THE
+// travel in windows, so with the theme's pair (CanvasScheme.send: 0.152 % of
+// the travel at the crest) a move of more than about 657 windows asks more
+// than the whole range near the crest and the stretch stands at its greatest
+// while it does — about 70 ms at 1,000 windows, 115 ms at 2,000, 180 ms at
+// 10,000, inside the overshoot's excursion of 272 ms (233 ms to 506 ms in);
+// its picture, dampStretchVector's, stands within an eighth of its greatest
+// at the crest from about 490 windows, and a move of ten windows shows about
+// a fifteenth of it. THE BRAIN NEVER SEES THE
 // UNCLAMPED CAMERA: it lives in the flight's state alone, read by the
 // flight's frame, the edges' feed and a retarget's start (5). (RecyclerView,
 // androidx's, read 2026-12-03: its ViewFlinger runs a fling and a
@@ -782,8 +787,9 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // be updated to use the motion physics system": THE SLIDE RIDES THE THEME'S
 // DEFAULT SPATIAL SPRING, the canvas's one spring for a picture that
 // partially covers the screen (motionSpringDefaultSpatial, canvas_scheme()'s
-// default pair; the Speed table's reading at AppState::magnify_spring): 1.52 %
-// of the panel's length past the landing at its first crest, 269 ms in. A
+// default pair, the Standard scheme's by his word of 2026-12-04; the Speed
+// table's reading at AppState::magnify_spring): a small share of the panel's
+// length past the landing at its crest (CanvasScheme.send's arithmetic). A
 // borrowing, a line of stock_deviations.md. NO FADE, NO SCALE, NO PARALLAX
 // AND NOTHING BETWEEN THE PANELS (the page's own "no fade or parallax").
 // THE VERTICAL SLIDE IS THE LATERAL ONE RE-AXISED, another borrowing and its

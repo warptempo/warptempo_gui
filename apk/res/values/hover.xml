@@ -4,7 +4,8 @@
      HoverLayer.java's head; every control keeps its stock style and its stock
      ripple, and the layer is seated in code (HoverLayer.seat). What a theme
      item must still carry is here: the list item card's style without its
-     lift, and the tag HoverLayer marks a seated list with. -->
+     lift, and the tag HoverLayer marks a seated list with. The base theme
+     every theme stands on is here with them, and so is its motion scheme. -->
 <resources>
 
     <!-- The tag HoverLayer.rows marks a list with once its rows' layer is
@@ -14,12 +15,43 @@
     <!-- THE BASE EVERY STYLE OF BOTH THEME TWINS STANDS ON (values/themes.xml
          and values-night/themes.xml, through their Base.Theme.Warptempo.Window,
          under every palette): Material 3 Expressive with no action bar,
-         resolved per mode as its DayNight name is, and one stock item
-         replaced: listItemCardViewStyle, the stock
-         Widget.Material3.ListItemCardView with the card's lift off (the
-         style's own comment says why). -->
+         resolved per mode as its DayNight name is, its motion scheme the
+         Standard one (below), and one stock item replaced besides:
+         listItemCardViewStyle, the stock Widget.Material3.ListItemCardView
+         with the card's lift off (the style's own comment says why). -->
     <style name="Base.Theme.Warptempo" parent="Theme.Material3Expressive.DayNight.NoActionBar">
         <item name="listItemCardViewStyle">@style/Widget.Warptempo.ListItemCardView</item>
+        <!-- THE PRODUCT'S MOTION SCHEME IS MATERIAL'S STANDARD, EVERYWHERE
+             (architect 2026-12-04: "agree to (a) - adopt standard
+             everywhere"). The spec, read (Motion, How it works, The basics:
+             Motion schemes): "The physics system has two preset motion
+             schemes: expressive and standard"; "Standard feels more
+             functional with minimal bounce, and should be used for
+             utilitarian products". One stock choice, no departure: the
+             theme stays the library's Expressive one (its components, shapes
+             and type), and its six spring attributes take the library's
+             Standard styles, Motion.Material3.Spring.Standard.* (Material
+             Components 1.14.0, res/values, read), in place of the Expressive
+             styles Base.Theme.Material3Expressive.Light and .Dark set (the
+             library's Base.V14.Theme.Material3.Light and .Dark set these same
+             six Standard styles). Here, on the root of every theme of both
+             mode twins, so every palette and both modes wear them; no theme
+             overlay the app or its dialogs, menus and pages name sets a
+             spring attribute, so nothing carries the Expressive ones past
+             it. WHAT READS THEM: of the library's classes,
+             motionSpringFastSpatial alone (MaterialButton.createSpringForce:
+             a button's corner morph and its width change in a button group;
+             MaterialCardViewHelper.createSpringForce: a card's corner morph;
+             SearchViewAnimationHelper, a view the app does not show; each
+             through MotionUtils.resolveThemeSpringForce); and THE CANVAS, its
+             fast and default spatial pairs (CanvasScheme.send, which states
+             the numbers). -->
+        <item name="motionSpringFastSpatial">@style/Motion.Material3.Spring.Standard.Fast.Spatial</item>
+        <item name="motionSpringFastEffects">@style/Motion.Material3.Spring.Standard.Fast.Effects</item>
+        <item name="motionSpringDefaultSpatial">@style/Motion.Material3.Spring.Standard.Default.Spatial</item>
+        <item name="motionSpringDefaultEffects">@style/Motion.Material3.Spring.Standard.Default.Effects</item>
+        <item name="motionSpringSlowSpatial">@style/Motion.Material3.Spring.Standard.Slow.Spatial</item>
+        <item name="motionSpringSlowEffects">@style/Motion.Material3.Spring.Standard.Slow.Effects</item>
     </style>
 
     <!-- THE LIST ITEM CARD, WITH NO LIFT (architect 2026-12-01: what

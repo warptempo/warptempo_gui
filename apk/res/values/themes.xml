@@ -3,7 +3,8 @@
      the dark twin, the same styles item for item on the dark readings): Material
      3 Expressive, no action bar (the layout carries its own two rows of keys),
      through Base.Theme.Warptempo, the base every style here stands on, which
-     takes the list item card's lift off (values/hover.xml).
+     takes the list item card's lift off and sets the motion scheme to
+     Material's Standard one (values/hover.xml).
 
      THE PALETTE IS ONE DEVICE SETTING OF THREE (architect 2026-12-04: "tablet
      should be the default so I can track any changes"; "at some point I'm
@@ -98,7 +99,7 @@
        the same palette; the canvas reads the same roles off the activity
        (CanvasScheme.java).
      The parent's other attributes (shapes, type) stay stock, the list item
-     card's style aside (values/hover.xml). -->
+     card's style and the six spring attributes aside (values/hover.xml). -->
 <resources>
     <!-- THE ITEMS EVERY PALETTE WEARS ALIKE (the head): the window, the bars
          and their icons, read through ?attr against whichever palette
