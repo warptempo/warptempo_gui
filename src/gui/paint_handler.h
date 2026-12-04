@@ -979,6 +979,10 @@ struct GuiPaintHandler {
     TrimFlagsLayout         trim_flags_now() const;
     std::optional<uint32_t> trim_stem_word(const TrimFlagsLayout& layout) const;
     void                    damage_trim_flags();
+    // THE TRIM FLAGS' CORNERS' MORPHS STARTED, TURNED OR LANDED against the
+    // layout the comparator last declared (the rule at the definition); its
+    // one caller the head of damage_trim_flags.
+    void                    seat_trim_flag_corners();
     // WHETHER THE LEAD-IN'S BAND RIDES ITS FLAG'S MOTION THIS FRAME
     // (lead_in_band_shown's `moving`; render.h's THE PHASE-RESET LEAD-IN
     // BAND): the tick's question (GuiInputHandler::tick_flag_move), which

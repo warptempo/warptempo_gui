@@ -4381,9 +4381,15 @@ bool GuiInputHandler::face_key_laid_out(const CueKey& key) const {
 // THE CORNERS' SETTLE (the declaration, input_handler.h; the rule at
 // FlagCornerMorphs, render.h).
 void GuiInputHandler::settle_flag_corners() {
+    // A TRIM FLAG'S RECORD (its key in kTrimFlagListing; GuiPaintHandler::
+    // seat_trim_flag_corners) goes once its flag no longer stands or its
+    // spring rests: landed on its state's radius, the flag paints that very
+    // radius with no record.
     std::erase_if(app.flag_corners.records,
-                  [](const FlagCornerMorphs::Record& r) {
-                      if (!cue_pass_holds(r.key)) return true;
+                  [&](const FlagCornerMorphs::Record& r) {
+                      if (!face_key_laid_out(r.key)) return true;
+                      if (r.key.listing == kTrimFlagListing)
+                          return !r.spring.running;
                       return !r.spring.running &&
                              cue_pass_painted_corner(r.key) == r.spring.value;
                   });

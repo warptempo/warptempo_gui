@@ -1088,9 +1088,11 @@ inline int ruler_dot_clear_px() {
 // a selected one the playhead rests on the bar stands in the flags' strip
 // alone, in that flag's fill, the line its stem (paint_ruler_row). THE
 // HOVER'S BAR is the same shape in the hover line's tone
-// (render_hover_line). THE PLAYHEAD ALONE NEVER SLIDES (architect
-// 2026-12-04): a walk key, a skip, a tap move it at once, as Material's own
-// Slider moves its handle — the spec describes no motion of the handle
+// (render_hover_line). THE PLAYHEAD ALONE NEVER SLIDES (the order of
+// authority's answer, 2026-12-04: the canvas borrows the handle, and Material
+// gives the handle no motion): a walk key, a skip, a tap move it at once, as
+// Material's own Slider moves its handle — the spec describes no motion of
+// the handle
 // (Sliders, read in the pages in hand: "The handle moves to the selected
 // location"), and the library's BaseSlider (1.14.0, read in its bytecode
 // 2026-12-04) has no animator of the thumb's place: its only animators are
@@ -1661,6 +1663,10 @@ enum class FlagHold : uint8_t { None, Pressed, Dragged };
 //   ONE RECORD PER MORPHING FLAG, keyed by its CueKey: it stands while its
 //     spring runs and until its flag is painted at the value it landed on
 //     (the next settle then drops it, GuiInputHandler::settle_flag_corners).
+//     THE TRIM'S TWO FLAGS share the set (keyed trim_flag_key; started by
+//     GuiPaintHandler::seat_trim_flag_corners at a press and its lift, a
+//     trim record dropped once it rests: THE TRIM'S TWO FLAGS' THE
+//     CORNERS).
 //     AT REST THERE IS NONE and the flag paints its rest shape as it always
 //     has. NO TWO RECORDS EVER HOLD ONE KEY: a record is pushed only where
 //     none holds its flag's key, and the one re-key (the drag's carry,
@@ -4178,9 +4184,18 @@ struct MarkerStem {
 //     selected, the pressed shape held; flag_state_corner's values), each
 //     held to what the 20 U box carries by the round box's own rule
 //     (round_box_radii_held: half its shorter side, 10 U), so rest and
-//     selected both stand at 10 U and the pressed shape at 8 U. THEY LAND AT
-//     ONCE: no morph (FlagCornerMorphs is the marker lane's pass's and keys
-//     its records to that pass's cues).
+//     selected both stand at 10 U and the pressed shape at 8 U. THEY MORPH
+//     AS THE MARKERS' DO (architect 2026-12-04, his rule for motion, the
+//     planner's reading by symmetry; Sliders, read: "The handle changes
+//     shape to indicate when it's pressed"; Shape morph, read: "Shape
+//     morphing uses the expressive motion scheme by default"): on the
+//     theme's fast spatial spring, a record of FlagCornerMorphs keyed
+//     trim_flag_key, started at a press and a lift (rest and selection are
+//     one shape, so a selection alone starts none), their tones switching
+//     at once (GuiPaintHandler::seat_trim_flag_corners, the rule's seat).
+//     A MOVING FRAME declares the flag's box in the ruler's strip and its
+//     stem's column (damage_trim_flags), for the fast spring's time; nothing
+//     on the GPU's road; at rest nothing.
 //   THE CROWDING (the markers' numbers): the two boxes face each other, and
 //     each ENDS kFlagCrowdGapU / 2 SHORT OF THE MIDPOINT between the two
 //     places where its full box would reach past that, never narrower than
@@ -4213,6 +4228,11 @@ struct TrimFlagState {
     bool     selected = false;
     double   hover    = 0.0;
     FlagHold hold     = FlagHold::None;
+    // THE RADIUS ITS ROUND CORNERS ARE PAINTED AT WHILE A MORPH RUNS
+    // (FlagCornerMorphs, keyed trim_flag_key; GuiPaintHandler::
+    // seat_trim_flag_corners), device px; negative where none runs, the
+    // state's radius then (trim_flag_state_corner).
+    double   corner   = -1.0;
 };
 struct TrimFlagLaid {
     bool          stands = false;
@@ -4221,6 +4241,9 @@ struct TrimFlagLaid {
     double        box_x1 = 0.0;
     RoundBoxRadii radii{};        // as painted, held to the box
     bool          cut    = false;
+    // THE RADIUS ITS ROUND CORNERS WERE LAID AT, held to the strip's half
+    // height (the box's own hold): what a morph starts from.
+    double        corner = 0.0;
     // THE FILL AS PAINTED: `tone_b` at `tone_t` over `tone_a` (a held flag's
     // pressed or dragged fill, t 0), and its one word (stamp_tone_word), the
     // playhead's line's tone where this flag is its stem.
@@ -4238,6 +4261,19 @@ struct TrimFlagLaid {
 struct TrimFlagsLayout {
     std::array<TrimFlagLaid, 2> flag{};   // [0] Begin, [1] End
 };
+// A TRIM FLAG'S STATE'S RADIUS (the markers' table's values,
+// flag_state_corner's: the pressed shape while held, else the selected
+// shape where selected, else round), HELD TO HALF ITS STRIP'S HEIGHT `h` as
+// its round box holds it — so rest and selected, both past the 10 U the 20 U
+// strip allows, are one shape, and only a press and its lift morph (the
+// trim's two flags' corners, render.h's THE TRIM'S TWO FLAGS).
+inline double trim_flag_state_corner(const TrimFlagState& s, double h) {
+    const double look =
+        s.hold != FlagHold::None ? static_cast<double>(flag_pressed_corner_px())
+        : s.selected ? static_cast<double>(flag_selected_corner_px())
+                     : static_cast<double>(marker_lane_h_px()) / 2.0;
+    return std::min(look, h / 2.0);
+}
 // The words, names in Title Case (architect 2026-12-03: "a 'begin' and
 // 'end' flag").
 inline constexpr std::string_view kTrimFlagBeginLabel = "Begin";

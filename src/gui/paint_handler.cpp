@@ -1069,8 +1069,71 @@ TrimFlagsLayout GuiPaintHandler::trim_flags_now() const {
         else
             s.hover = h.hovered == face ? 1.0 : 0.0;
         s.hold = h.held == face ? h.held_look : FlagHold::None;
+        // A MORPH'S VALUE where one runs on its key (seat_trim_flag_corners).
+        for (const FlagCornerMorphs::Record& r : app.flag_corners.records)
+            if (r.key == trim_flag_key(f)) {
+                s.corner = r.spring.value;
+                break;
+            }
     }
     return lay_trim_flags(places.begin, places.end, strip, state);
+}
+
+// THE TRIM FLAGS' CORNERS' MORPHS (architect 2026-12-04, his rule for
+// motion, the planner's reading by symmetry with the markers' flags;
+// render.h's FlagCornerMorphs, the rule, and THE TRIM'S TWO FLAGS): a record
+// keyed trim_flag_key, in the one record set, started where a standing
+// flag's state's radius (trim_flag_state_corner, held to its strip) differs
+// from the radius the layout last declared laid it at
+// (trim_flags_declared_, the comparator's own last layout — the pass
+// before), turned around from where it stands where one runs, landed at
+// once under "Remove animations", none while the corners' seat stands (a
+// switch of tab or view, a load, the lane's seat) or past the capacity. So
+// a press and its lift morph (8 U against the 10 U the strip holds rest and
+// selection to) and a selection alone does not. MATERIAL, read in the pages
+// in hand: Sliders, "The handle changes shape to indicate when it's
+// pressed"; Shape morph, "Shape morphing uses the expressive motion scheme
+// by default". Stepped with every record (GuiInputHandler::
+// step_flag_corners), dropped once at rest (settle_flag_corners). Run at the
+// head of the comparator (damage_trim_flags), before it lays the flags.
+void GuiPaintHandler::seat_trim_flag_corners() {
+    if (!trim_flags_stand(app, audio)) return;
+    const GuiRect strip = top_ruler_row_area(app);
+    if (strip.w <= 0 || strip.h <= 0) return;
+    const double h = static_cast<double>(strip.h);
+    FlagCornerMorphs& m = app.flag_corners;
+    const bool animate = gui_animators_enabled();
+    using FaceFades = AppState::FaceFades;
+    const FaceFades& faces = app.face_fades;
+    for (const GuiTrimFlag f : {GuiTrimFlag::Begin, GuiTrimFlag::End}) {
+        const std::size_t slot = static_cast<std::size_t>(trim_flag_slot(f));
+        const CueKey key = trim_flag_key(f);
+        const FaceFades::Face face = FaceFades::Face::marker(key);
+        TrimFlagState st;
+        st.selected = app.trim_flag_selected == f;
+        st.hold = faces.held == face ? faces.held_look : FlagHold::None;
+        const double target = trim_flag_state_corner(st, h);
+        if (FlagCornerMorphs::Record* r = m.find(key)) {
+            GuiSpring& sp = r->spring;
+            const double end = sp.pending ? sp.pending_position
+                                          : sp.final_position;
+            if (!animate)
+                sp.land(target);
+            else if (end != target)
+                sp.animate_to(target, sp.value,
+                              FlagCornerMorphs::kFlagCornerMinVisiblePx);
+            continue;
+        }
+        if (m.seat || !animate) continue;
+        const TrimFlagLaid& was = trim_flags_declared_.flag[slot];
+        if (!was.stands || was.corner == target) continue;
+        if (m.records.size() >= FlagCornerMorphs::kCapacity) continue;
+        FlagCornerMorphs::Record rec;
+        rec.key = key;
+        rec.spring.animate_to(target, was.corner,
+                              FlagCornerMorphs::kFlagCornerMinVisiblePx);
+        m.records.push_back(rec);
+    }
 }
 
 std::optional<uint32_t> GuiPaintHandler::trim_stem_word(
@@ -1084,6 +1147,7 @@ std::optional<uint32_t> GuiPaintHandler::trim_stem_word(
 }
 
 void GuiPaintHandler::damage_trim_flags() {
+    seat_trim_flag_corners();
     const TrimFlagsLayout now = trim_flags_now();
     const std::optional<uint32_t> stem = trim_stem_word(now);
     const GuiRect strip = top_ruler_row_area(app);
@@ -1109,6 +1173,24 @@ void GuiPaintHandler::damage_trim_flags() {
             if (stem.w > 0 && stem.h > 0)
                 gui.invalidate_region(stem.x, stem.y, stem.w, stem.h);
         }
+    }
+    // A RUNNING CORNER MORPH INVITES THE NEXT FRAME (seat_trim_flag_corners):
+    // its flag's box over the ruler's strip, whose frame steps the record
+    // and, at this comparator's pre-paint run, declares what it moved.
+    for (std::size_t i = 0; i < now.flag.size(); ++i) {
+        const TrimFlagLaid& is = now.flag[i];
+        if (!is.stands) continue;
+        const FlagCornerMorphs::Record* r = nullptr;
+        for (const FlagCornerMorphs::Record& rec : app.flag_corners.records)
+            if (rec.key == trim_flag_key(i == 1 ? GuiTrimFlag::End
+                                                : GuiTrimFlag::Begin))
+                r = &rec;
+        if (r == nullptr || !r->spring.running) continue;
+        const GuiRect box = hull(GuiRectF{
+            is.box_x0, static_cast<double>(strip.y), is.box_x1 - is.box_x0,
+            static_cast<double>(strip.h)});
+        if (box.w > 0 && box.h > 0)
+            gui.invalidate_region(box.x, box.y, box.w, box.h);
     }
     if (stem != trim_stem_declared_) {
         const GuiRect line = playhead_line_damage_rect();

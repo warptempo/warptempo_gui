@@ -2515,14 +2515,14 @@ TrimFlagsLayout lay_trim_flags(double begin_place, double end_place,
         c.box_x0 = f.box_x0;
         c.box_x1 = f.box_x1;
         c.cut    = f.cut;
-        // THE CORNERS, the markers' table's values (flag_state_corner's),
-        // landing at once; the square one on the place, the two facing ones
-        // the inner corner where the crowding cut the box; held to the box.
+        // THE CORNERS, the markers' table's values (trim_flag_state_corner,
+        // held to the strip), or a morph's value where one runs (the
+        // record's, `s.corner`; FlagCornerMorphs); the square one on the
+        // place, the two facing ones the inner corner where the crowding cut
+        // the box; held to the box.
         const double look =
-            s.hold != FlagHold::None
-                ? static_cast<double>(flag_pressed_corner_px())
-            : s.selected ? static_cast<double>(flag_selected_corner_px())
-                         : static_cast<double>(marker_lane_h_px()) / 2.0;
+            s.corner >= 0.0 ? s.corner : trim_flag_state_corner(s, h);
+        f.corner = std::min(look, h / 2.0);
         const double facing = f.cut ? std::min(look, cut_corner) : look;
         const RoundBoxRadii r = end ? RoundBoxRadii{facing, look, 0.0, facing}
                                     : RoundBoxRadii{look, facing, facing, 0.0};
