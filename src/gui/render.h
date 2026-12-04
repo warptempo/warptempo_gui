@@ -1933,8 +1933,9 @@ struct FlagCornerMorphs {
 //     asked on a switch of picture). EVERY OTHER
 //     ROAD INTO THE SWITCH (GuiActiveViews::switch_active_markers_view_to)
 //     IS AT ONCE, the flags standing already placed — an undo's or a redo's
-//     restore that also switches the tab or the audio view, and the history
-//     view's own switch, among them — as are, where
+//     restore that also switches the tab or the audio view (its slide
+//     carries the entered column whole, canvas_scroll.h's THE SLIDE), and
+//     the history view's own switch, among them — as are, where
 //     it is asked, "Remove animations", a slide in flight (the picture is in
 //     motion), and a switch with no flag to move on either side; THE SLIDE'S
 //     RULE IS THE SAME SHAPE (canvas_scroll.h's THE SLIDE: the act's one

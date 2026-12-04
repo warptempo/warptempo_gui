@@ -818,29 +818,43 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // its panel, and nothing compounds: a fling or a flight in the tab left ends
 // at the switch as it always has.
 //
-// WHICH SWITCHES SLIDE: THE TAB PAIR'S KEY (handle_tab_switch_keys' arm, the
-// history view's tab switch being that arm too) AND THE A/B AUDITION'S TWO
-// LEGS (GuiAbAudition::start and advance_after_natural_end), each asking
-// after its switch (GuiInputHandler::slide_tab_switch); and THE SOURCE /
-// TARGET PAIR'S KEY (on_key's selectors, the history view's being that arm
-// too; GuiInputHandler::slide_view_switch). The slide is never started inside
-// either one road, so EVERY OTHER ROAD INTO switch_active_tab_view_to IS AT
-// ONCE: JUMP's switch to the value's source (jump_to_value_source), the
-// marches' round trip (handle_tab_switch_keys' march arm, which ends on the
-// tab it started from), and an undo's or a redo's tab restore
-// (Undo::restore_history_entry); AND EVERY OTHER ROAD INTO
-// switch_active_audio_view_to: the grid iterations lamp's crossing into
-// target view (bare `i`'s arm) and an undo's or a redo's audio-view restore
-// (Undo::restore_history_entry). WARP / PHASE RESET NEVER SLIDES: its flags
-// collapse and expand over the standing picture (the three pairs' asymmetry,
-// stated at redesign_button_enabled's view-pair arm; render.h's
+// WHICH SWITCHES SLIDE: EVERY SWITCH OF TAB OR AUDIO VIEW ON THE MAIN PAGE
+// BETWEEN TWO WHOLE PICTURES, WHATEVER ROAD MAKES IT (architect 2026-12-04:
+// his "yes" to an undo's and a redo's switch sliding as the pair's own key
+// does, and by his rule for motion the other roads that switch a whole
+// picture; the transition belongs to the change of picture, not to the key
+// that asks it). The slide is never started inside either one road
+// (switch_active_tab_view_to, switch_active_audio_view_to): each road that
+// slides asks it after its switch —
+//   THE TAB'S (GuiInputHandler::slide_tab_switch): the tab pair's key
+//   (handle_tab_switch_keys' arm, the history view's tab switch being that
+//   arm too), the A/B audition's two legs (GuiAbAudition::start and
+//   advance_after_natural_end), JUMP's switch to the value's source
+//   (jump_to_value_source) and an undo's or a redo's tab restore
+//   (Undo::restore_history_entry);
+//   THE AUDIO VIEW'S (GuiInputHandler::slide_view_switch): the Source /
+//   Target pair's key (on_key's selectors, the history view's being that arm
+//   too), the grid iterations lamp's crossing into target view (bare `i`'s
+//   on edge; its off edge crosses nothing) and an undo's or a redo's
+//   audio-view restore (Undo::restore_history_entry).
+// A STEP THAT CHANGES BOTH PAIRS IS ONE SLIDE, THE TAB'S (the planner's
+// ruling 2026-12-04, told to him: the tabs are the two screens side by side
+// and the view arrives inside its panel — never one slide after another,
+// never a diagonal); the undo's and the redo's restore is the one road that
+// can. AT ONCE, each for its reason: THE MARCHES' ROUND TRIP
+// (handle_tab_switch_keys' march arm: it ends on the tab it started from, so
+// no picture is switched); A LOAD, A PIECE'S OPEN, LOAD IN PLACE AND A PULL
+// (architect 2026-12-04: "For now, leave that instant"); and, where the slide
+// is asked, under the system's "Remove animations" (gui_animators_enabled),
+// under a page of the chrome over the lanes (canvas_scroll_veiled, the score
+// viewer's page among them), with no audio, and where the switch left its
+// pair standing (a refused target entry). WARP / PHASE RESET NEVER SLIDES:
+// its flags collapse and expand over the standing picture (the three pairs'
+// asymmetry, stated at redesign_button_enabled's view-pair arm; render.h's
 // FlagWidthMotions, THE COLUMN'S SWITCH, whose roads are this rule's shape:
-// the switch's one road, the motion asked after it by the roads that
-// move). AT
-// ONCE TOO, where the
-// slide is asked: under the system's "Remove animations"
-// (gui_animators_enabled), under a page of the chrome over the lanes
-// (canvas_scroll_veiled, the score viewer's page among them), with no audio.
+// the switch's one road, the motion asked after it by the roads that move);
+// a switch of tab or audio view that also switches the column carries the
+// entered column whole in its panel.
 //
 // THE MOTION. One share s on GuiSpring from 0 to 1; along the axis, of length
 // L (the rect's width, or its height), the still stands at −dir · s · L and
@@ -883,7 +897,9 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // — the picture the live panel shows (GuiCameraPicture, less the column:
 // the tab, the audio view, the history view's bit, the domain, the time map)
 // moved, or an undo's or a redo's restore and a Load in Place, which land it
-// themselves (land_canvas_slide); THE FIRST FRAME THAT NEEDS THE STRETCH
+// themselves (land_canvas_slide) — save a restore whose own slide runs on
+// the flying slide's axis, which TURNS it as the pair's second press does
+// (Undo::restore_history_entry's head); THE FIRST FRAME THAT NEEDS THE STRETCH
 // PASS (a stretched frame and a sliding frame are never one frame; a showing
 // stretch at the wall the entered tab stands on, a give at a zoom limit, or
 // a key's flight into a wall or a limit, lands it: gui_stretch_frame_empty

@@ -603,10 +603,6 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
                                  std::vector<UndoEntry>& to,
                                  int saved_distance_delta) {
     playback_lifecycle.stop_playback_if_playing();
-    // A RESTORE LANDS A SLIDE IN FLIGHT AT ONCE (architect 2026-12-03;
-    // canvas_scroll.h's THE SLIDE, WHAT LANDS IT): it changes the picture by
-    // another road, its tab restore among it, which is at once.
-    land_canvas_slide(viewport);
     // THE PLAYHEAD AS PAINTED BEFORE THE RESTORE, for the singleton's held
     // column (the visual tail below): the cursor's pre-restore frame and the
     // ITEM basis the last committed frame was painted on (item_viewport_basis,
@@ -630,6 +626,29 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // is no longer the one a later tap would merge into. Neither do_undo nor
     // do_redo is a coalescing route, so this only ever removes a stale merge.
     last_gesture_kind_ = GestureKind::None;
+
+    // THE RESTORE'S SLIDE (architect 2026-12-04, his "yes" to a tab or an
+    // audio-view switch made by an undo or a redo sliding as the pair's own
+    // key does; canvas_scroll.h's THE SLIDE, WHICH SWITCHES SLIDE): a step
+    // that crosses the tab slides horizontally, one that crosses the audio
+    // view alone vertically, and A STEP THAT CROSSES BOTH IS ONE SLIDE, THE
+    // TAB'S (the view arrives inside its panel). Asked at the tail, after
+    // every write. A SLIDE IN FLIGHT AT THE HEAD IS LANDED AT ONCE (THE
+    // SLIDE's WHAT LANDS IT: the restore changes the picture by another road)
+    // — EXCEPT where this step's own slide runs on the flying slide's axis:
+    // there it is the pair's second switch mid-slide, and the tail's ask
+    // TURNS the flying slide with its velocity, as a second press of the
+    // pair's key does (start_canvas_slide's turn).
+    const bool restore_crosses_tab  = entry.tab != tab_before_restore;
+    const bool restore_crosses_view =
+        entry.audio_view != audio_view_before_restore;
+    const bool restore_turns_slide =
+        app.canvas_slide.live &&
+        (restore_crosses_tab
+             ? app.canvas_slide.axis == GuiSlideAxis::Horizontal
+             : restore_crosses_view &&
+                   app.canvas_slide.axis == GuiSlideAxis::Vertical);
+    if (!restore_turns_slide) land_canvas_slide(viewport);
 
     // Counter-entry captured from live state so the opposite direction can
     // reverse this restore. Same carry-everywhere field list the push_undo_*
@@ -761,7 +780,9 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // column's write, the selection's); the motion is asked at the tail,
     // after the land and the camera, ahead of the kick. Where the term is
     // false no copy is made and nothing is asked: a step that also switches
-    // the tab or the audio view lands every record at its switch, at once.
+    // the tab or the audio view lands every record at its switch, and its
+    // slide carries the entered column whole (THE RESTORE'S SLIDE, above;
+    // nothing enters during a switch of picture).
     const bool lane_switch =
         entry.op_mode != 'S' &&
         entry.landing_column != app.active_markers_view &&
@@ -1120,6 +1141,21 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // moves on the landed picture from its first frame: one picture, not a
     // flight and then a switch.
     if (lane_switch) ask_flag_lane(app, lane_outgoing);
+    // THE RESTORE'S SLIDE ASKED (the rule at its head above): after the
+    // switches and every write, so the live panel is the restored picture and
+    // the still the last picture presented before the step (no frame paints
+    // inside the act). The tab's where the tab changed, else the audio
+    // view's; each ask is nothing where its switch left its pair standing (a
+    // refused target entry among them), and at once where the slide's own
+    // start says so ("Remove animations", a page over the lanes, no audio).
+    // A crossed step asked no lane motion above: the slide carries the
+    // entered column whole.
+    if (input != nullptr) {
+        if (restore_crosses_tab)
+            input->slide_tab_switch(tab_before_restore);
+        else
+            input->slide_view_switch(audio_view_before_restore);
+    }
     // One-shot discrete jump: undo/redo restored markers / phase resets /
     // settings, changing the displayed plate (the target-view warp_frame_map).
     // The visual tail above may have LANDED the playhead (on the restored focus

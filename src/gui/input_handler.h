@@ -1168,14 +1168,19 @@ struct GuiInputHandler {
     void         step_camera_flight(int64_t frame_ns);
     // THE SLIDE (architect 2026-12-03; the rule at canvas_scroll.h's THE
     // SLIDE, the bodies in canvas_scroll.cpp):
-    //   * slide_tab_switch — the tab pair's arm and the A/B audition's two
-    //     legs, right after their switch, `left_tab` the tab the switch left:
-    //     the horizontal slide toward the tab entered (A left of B), at once
-    //     where the rule says so;
-    //   * slide_view_switch — the Source / Target pair's arm (on_key's
-    //     selectors), right after its switch, `left_view` the audio view the
-    //     switch left: the vertical slide toward the view entered (Source
-    //     above Target), at once where the rule says so;
+    //   * slide_tab_switch — every road whose switch of tab slides (the
+    //     rule's WHICH SWITCHES SLIDE holds the list: the tab pair's arm, the
+    //     A/B audition's two legs, JUMP, an undo's or a redo's tab restore),
+    //     right after its switch, `left_tab` the tab the switch left: the
+    //     horizontal slide toward the tab entered (A left of B), at once
+    //     where the rule says so, nothing where the tab stands;
+    //   * slide_view_switch — every road whose switch of audio view slides
+    //     (the same list: the Source / Target pair's arm, the grid iterations
+    //     lamp's crossing, an undo's or a redo's audio-view restore that
+    //     crosses no tab), right after its switch, `left_view` the audio view
+    //     the switch left: the vertical slide toward the view entered (Source
+    //     above Target), at once where the rule says so, nothing where the
+    //     view stands;
     //   * start_canvas_slide — the slide along `axis`, the live panel coming
     //     in from the far end where `dir` is +1, a fresh start or a turn (a
     //     slide standing on the other axis landed first);

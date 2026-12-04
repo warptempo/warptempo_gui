@@ -7300,9 +7300,14 @@ bool GuiInputHandler::handle_mode_keys(GuiKey key, GuiInputState mods) {
         // program-written input), and lighting the mode in source view is the
         // one state the ruling deletes. The verdict is read off the state the
         // chokepoint writes, as Shift+S and the absolute selectors read it.
+        // AND THE CANVAS COLUMN SLIDES UP TO TARGET (architect 2026-12-04;
+        // canvas_scroll.h's THE SLIDE, WHICH SWITCHES SLIDE): asked right
+        // after the crossing, the act itself at once as ever. The off edge
+        // crosses nothing, so it asks nothing.
         if (!app.iteration_mode_enabled && app.active_audio_view == 'S') {
             switch_active_audio_view_to('T');
             if (app.active_audio_view != 'T') return true;   // entry refused
+            slide_view_switch('S');
         }
         if (app.iteration_mode_enabled) {
             // Turning iteration mode OFF wipes BOTH stores' session-only iter
@@ -7909,8 +7914,13 @@ void GuiInputHandler::jump_to_value_source() {
     }
     // THE ONE TAIL, reached by both roads: the five acts in their ruled order.
     run_center_command();
-    active_views.switch_active_tab_view_to(
-        app.active_tab_view == 'A' ? 'B' : 'A');
+    // AND THE CANVAS COLUMN SLIDES TO THE TAB ENTERED (architect 2026-12-04;
+    // canvas_scroll.h's THE SLIDE, WHICH SWITCHES SLIDE): asked right after
+    // the switch, the act itself at once as ever; the tail's selection, land
+    // and centring are the live panel's picture as it comes in.
+    const char left_tab = app.active_tab_view;
+    active_views.switch_active_tab_view_to(left_tab == 'A' ? 'B' : 'A');
+    slide_tab_switch(left_tab);
     selection.set_single_selection(destination);
     land_playhead_on_marker(app, audio, viewport, destination);
     run_center_command();
@@ -8228,8 +8238,9 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
     //
     // AND THE CANVAS COLUMN SLIDES TO THE TAB ENTERED (architect 2026-12-03;
     // canvas_scroll.h's THE SLIDE): asked here, after the switch, the act
-    // itself at once as ever — the pair's key is one of the two roads that
-    // slide, the history view's tab switch being this very arm.
+    // itself at once as ever — the pair's key is one of the roads that
+    // slide (the rule's WHICH SWITCHES SLIDE, the list), the history view's
+    // tab switch being this very arm.
     if (is_tab_selector_key(key, mods)) {
         const char left = app.active_tab_view;
         active_views.switch_active_tab_view_to(

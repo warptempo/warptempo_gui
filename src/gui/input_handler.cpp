@@ -644,8 +644,9 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
             // AND THE CANVAS COLUMN SLIDES VERTICALLY TO THE VIEW ENTERED
             // (architect 2026-12-03; canvas_scroll.h's THE SLIDE): asked
             // here, after the switch, the act itself at once as ever — the
-            // pair's key the one road into the switch that slides. A refused
-            // target entry leaves the view standing and asks nothing.
+            // pair's key one of the roads into the switch that slide (the
+            // rule's WHICH SWITCHES SLIDE, the list). A refused target entry
+            // leaves the view standing and asks nothing.
             const char left = app.active_audio_view;
             switch_active_audio_view_to(key == GuiKeys::Digit1 ? 'S' : 'T');
             slide_view_switch(left);
