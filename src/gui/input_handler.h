@@ -1133,8 +1133,10 @@ struct GuiInputHandler {
     // THE TRIM'S SCRIM ON THE LOOP (architect 2026-12-03; AppState::
     // trim_scrim owns the rule), the same two halves:
     //   * tick_trim_scrim — the tick's, ahead of its early returns: while
-    //     either edge's spring runs, the waveform's area damaged, which
-    //     invites the next frame; nothing at rest;
+    //     either edge's spring runs, the waveform's area damaged from the
+    //     surface's first row (the lane, where the trim's flags and their
+    //     stems ride the edges, with it), which invites the next frame;
+    //     nothing at rest;
     //   * step_trim_scrim — the pre-paint hook's, at the frame's own time
     //     `frame_ns` (0: now): the one comparator (the store's pair against
     //     the springs' ends: land, hold or slide), then each running spring

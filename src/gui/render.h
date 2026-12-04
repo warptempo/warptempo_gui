@@ -465,10 +465,12 @@ uint64_t palette_generation();
 // MARK EXACTLY, the flag and its label the marker's exact place plus real
 // offsets (architect 2026-11-15, the no-grid arc: "looks better because it
 // just feels more cohesive now. The whole thing is just one unit"), NO
-// SHADOW (2026-11-02). ONE STEM STANDS ON SCREEN, THE PLAYHEAD'S LINE
-// (architect 2026-12-03: "the only stems ever on screen should be 1
-// playhead stem (or focused marker with stem), the scanner, zoom and hover
-// stems"): where the playhead rests on a SELECTED marker, enabled or
+// SHADOW (2026-11-02). ONE STEM STANDS ON SCREEN FOR THE MARKERS, THE
+// PLAYHEAD'S LINE (architect 2026-12-03: "the only stems ever on screen
+// should be 1 playhead stem (or focused marker with stem), the scanner, zoom
+// and hover stems"; the trim's two flags carry theirs always, architect
+// 2026-12-04, THE TRIM'S TWO FLAGS' THE STEMS): where the playhead rests on
+// a SELECTED marker, enabled or
 // disabled, its line — a SOLID 4-U LINE (waveform_line_px) centered on the
 // frame's exact place, its left edge the flag's, FROM THE FLAG'S FOOT, THE
 // LANE'S FOOT AND THE CANVAS'S TOP EDGE, down the canvas's whole height —
@@ -3525,9 +3527,10 @@ void render_playhead(GuiCanvasSink& sink,
 //     NO FADE: the line and its bar appear, move and leave at once, as the
 //     scanner does; no gate, hold, fade or clock of the bar's own — every
 //     edge that removes the line removes it.
-//   ITS ORDER: the canvas list's FIRST LINE, after the plate, the lead-in
-//     band's tint and the trim's scrim (a switch of the records before it,
-//     never of a line) and under every other
+//   ITS ORDER: the canvas list's first line after the trim's stems (THE
+//     TRIM'S TWO FLAGS' THE STEMS, which lie under it), after the plate, the
+//     lead-in band's tint and the trim's scrim (a switch of the records
+//     before it, never of a line) and under every other
 //     line — the playhead's line, the scanner, the zoom anchor's stem —
 //     and under the sweep highlight
 //     (GuiPaintHandler::build_canvas_list; paint_hover_line). It is not
@@ -3619,6 +3622,16 @@ void render_hover_line(GuiCanvasSink& sink,
                        GuiRect area,
                        double  x,
                        GuiColor color);
+
+// A TRIM FLAG'S STEM IN THE WAVEFORM (THE TRIM'S TWO FLAGS, THE STEMS;
+// architect 2026-12-04): the playhead's line's form — a 4-U line at `x`'s
+// exact place (device px from area.x), cut at both edges
+// (waveform_line_span), the canvas's whole height — in `color`, its flag's
+// fill as painted (GuiPaintHandler::paint_trim_stems).
+void render_trim_stem(GuiCanvasSink& sink,
+                      GuiRect area,
+                      double  x,
+                      GuiColor color);
 
 // Draws the strip-drag ANCHOR STEM: a vertical line at the drag's pivot's
 // exact place `x` (device px from area.x, clamped by its producer into
@@ -3769,7 +3782,8 @@ struct FlagLaneRects {
 // focused marker with stem), the scanner, zoom and hover stems"): the
 // SELECTED flag, live or a diff item, enabled or disabled, that rests under
 // the playhead (app_state.h's playhead_rests_on_flag; CueLaneHover::
-// is_playhead), ITS KEY (CueKey) AND ITS TONES, its fill, hovered, pressed
+// is_playhead) — the markers' one stem; the trim's flags carry their own
+// always (THE TRIM'S TWO FLAGS' THE STEMS) — ITS KEY (CueKey) AND ITS TONES, its fill, hovered, pressed
 // and dragged fills — the last such flag the pass laid out, the one painted
 // on top where a coincident stack shares the place; none where the
 // playhead rests on no selected flag. THE PLAYHEAD'S LINE DOWN THE WAVEFORM
@@ -3820,17 +3834,67 @@ struct MarkerStem {
 //     left. So both boxes stand INSIDE the trim, and End's stays on screen
 //     where the song's end does.
 //   THE PLACE: EACH FLAG STANDS ON ITS BOUND'S FRAME, as a marker's flag
-//     stands on its frame (architect 2026-12-03, planner's ruling), on THE
-//     STORE'S PAIR (trim_flag_places, app_state.h: trim_scrim_columns'
-//     chain, unclamped): Begin on the place of the trim's first frame, End on
-//     the place of the frame its tap lands the playhead on, the trim's last
-//     (trim_flag_landing_frame), so each square corner, the bar's part in the
-//     flags' strip and the playhead's line stand flush at every zoom, one
-//     stem. THE TRIM HOLDS BOTH FRAMES, so the scrim begins after End's:
-//     its right inner edge (trim_scrim_columns, untouched) stands right of
-//     End's corner by that frame's width and the px trim_span_columns adds —
-//     unseen at working zooms, a frame's width at the deepest, and truthful
-//     there; Begin's corner and the scrim's left inner edge are one x.
+//     stands on its frame (architect 2026-12-03, planner's ruling): Begin on
+//     the place of the trim's first frame, End on the place of the frame its
+//     tap lands the playhead on, the trim's last (trim_flag_landing_frame),
+//     so each square corner, its stem, the bar's part in the flags' strip
+//     and the playhead's line stand flush at every zoom. THE TRIM HOLDS BOTH
+//     FRAMES, so the scrim begins after End's: its right inner edge
+//     (trim_scrim_columns) stands right of End's corner by that frame's
+//     width and the px trim_span_columns adds — unseen at working zooms, a
+//     frame's width at the deepest, and truthful there; Begin's corner, its
+//     stem and the scrim's left inner edge are one x.
+//   THE FLAG, ITS STEM AND THE SCRIM'S EDGE ARE ONE THING AND MOVE AS ONE
+//     (architect 2026-12-04: "the edges should always be fixed to the
+//     flags, the stem ... So they should sweep as well. They're the only
+//     markers that are automatically placed ... they would slide"; "for
+//     markers, sliding only happens for trim ... Trim doesn't obey next and
+//     previous, but it does have start and end"): the flags stand on THE
+//     SHOWN PAIR (trim_shown_pair, trim_flag_places, app_state.h: the scrim's
+//     edges as AppState::trim_scrim's springs hold them, each place its rest
+//     place moved by what its shown bound stands from the stored one), so at
+//     a preset's apply, a sweep's lift, Reset Trim and the crossed reset,
+//     flag, stem and edge slide together on the theme's default spatial
+//     spring, its overshoot included; under a trim flag's drag the dragged
+//     edge lands at once at every frame (the hand's), the three one thing;
+//     during a sweep the flags hold with the edges and slide at the lift;
+//     what seats the pair at once (a tab switch, a view switch, an open, a
+//     load) seats the flags with it. A SPRING'S OVERSHOOT may carry a flag
+//     past the song's wall or past the other flag for a few frames: the
+//     places stay unclamped and the layout lays them as they fall — past a
+//     wall a flag stands where its arithmetic puts it, cut at the canvas's
+//     columns; crossed, the two places' midpoint lies outside both, so each
+//     box is its stub on its own place (THE CROWDING below), Begin's to the
+//     right of End's — the smaller truthful picture for a few frames, no
+//     assert and no clamp of the stored springs. THE PRESS IS THE FLAG AS
+//     PAINTED (AppState::trim_flag_hits follow this layout): a tap on a
+//     flag in flight selects it and lands the playhead on its bound AS
+//     STORED, the slide's end (run_trim_flag_press); a drag begun on it
+//     takes the grab's offset from its place as painted, and its first
+//     motion writes the frame under that place, so the edge lands under the
+//     hand at once.
+//   THE STEMS (architect 2026-12-04: "begin/end shoudl have stems always,
+//     like the scanner and zoom stem always have one (though theyre not
+//     always onscreens)"; "the scrim looks odd without a boundary"; the
+//     full-page mocks approved, "I approve the mocks. 47 and 48."): EACH
+//     TRIM FLAG CARRIES A STEM ALWAYS, wherever the flags stand — THE ONE
+//     EXCEPTION TO THE MARKERS' ONE STEM ON SCREEN (A MARKER IS A FLAG
+//     above): a 4-U line (waveform_line_px) centered on the flag's place,
+//     from the flag's foot down the flags' strip and the whole waveform, as
+//     the playhead's line runs, IN ITS FLAG'S FILL AS PAINTED (the laid
+//     flag's word: its look, selected or not, mixed toward its hovered fill
+//     by its hover's weight, or its pressed or dragged fill while held —
+//     the marker's stem's rule, MarkerStem). IN THE FLAGS' STRIP it stands
+//     behind every marker's flag and under the playhead's bar
+//     (paint_ruler_row, ahead of the bars, the flag blit over all);
+//     IN THE WAVEFORM it is a line of the canvas's list after the first
+//     pass, so the scrim does not dim it, under the hover line, the
+//     playhead's line and the scanner (GuiPaintHandler::paint_trim_stems).
+//     WHERE THE PLAYHEAD'S LINE STANDS ON IT (trim_flag_playhead_rests: the
+//     flag's edge at rest and the playhead on its landing frame) the line
+//     is the selected flag's stem in its fill, one line, or stands over the
+//     unselected one's in its own tone, and the flag's own stem is not
+//     drawn; the other flag keeps its own.
 //   THE LABEL: the word in the markers' role (GuiFace::Label, Label Medium),
 //     kFlagPadU inside each end, the face's line box centered in the 20 U
 //     (trim_flag_baseline_px), through the one shaping chokepoint.
@@ -3857,11 +3921,18 @@ struct MarkerStem {
 //     OVER the ruler's numbers and dots and over the playhead's bar — the bar
 //     stands behind every flag — under the marker flags' blit, which stands
 //     in its own strip, so the two kinds never share a row.
-// ONE LAYOUT, THREE READERS: the ruler's pass paints it and publishes its
-// boxes for the press (AppState::trim_flag_hits), the playhead's line takes
-// a selected one's fill as painted (paint_playheads), and the damage
-// comparator compares it (GuiPaintHandler::damage_trim_flags), so the
-// picture, its hit and its damage cannot fork.
+// ONE LAYOUT, FOUR READERS: the ruler's pass paints it with the stems' part
+// in the flags' strip and publishes its boxes for the press
+// (AppState::trim_flag_hits), the stems' pass draws their lines down the
+// waveform (paint_trim_stems), the playhead's line takes a selected one's
+// fill as painted (paint_playheads), and the damage comparator compares it
+// (GuiPaintHandler::damage_trim_flags: each changed flag's box and stem), so
+// the picture, its hit and its damage cannot fork. ITS COST: a resting
+// frame draws the two stems as two more line records of the GPU's list (8
+// device px wide each, no layer, nothing in the first pass) and nothing
+// else; a sliding frame is the scrim's (AppState::trim_scrim: its tick
+// damages the rows from the surface's first down the waveform, the lane
+// among them, so the frame repaints the lane as a pan's frame does).
 struct TrimFlagState {
     bool     selected = false;
     double   hover    = 0.0;

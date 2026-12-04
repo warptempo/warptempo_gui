@@ -3351,7 +3351,7 @@ void GuiInputHandler::tick_trim_scrim() {
     // The rule is at the declaration (input_handler.h; AppState::trim_scrim
     // owns the springs').
     if (app.trim_scrim.begin.running || app.trim_scrim.end.running)
-        viewport.invalidate_rect(waveform_area(app));
+        viewport.invalidate_waveform_area();
 }
 
 void GuiInputHandler::step_trim_scrim(int64_t frame_ns) {

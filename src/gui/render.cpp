@@ -772,6 +772,12 @@ void render_hover_line(GuiCanvasSink& sink, GuiRect area, double x,
     canvas_line(sink, area, waveform_line_span(area.x, area.w, x), color);
 }
 
+void render_trim_stem(GuiCanvasSink& sink, GuiRect area, double x,
+                      GuiColor color) {
+    if (area.w <= 0 || area.h <= 0) return;
+    canvas_line(sink, area, waveform_line_span(area.x, area.w, x), color);
+}
+
 void render_strip_anchor_stem(GuiCanvasSink& sink, GuiRect area, double x) {
     if (area.w <= 0 || area.h <= 0) return;
     // The clamp is where the affordance lives: an anchor pushed to (or past) a
@@ -1205,8 +1211,9 @@ struct FlagFace {
 //             Material's disabled state (architect 2026-12-03: "disabled
 //             markers are inoperable to the engine not the user, so it's
 //             consistent, if perhaps at a stretch"), UNSELECTED ALONE.
-// THE ONE STEM IS THE PLAYHEAD'S LINE, 4 U, IN ITS FLAG'S FILL AS PAINTED
-// (architect 2026-12-03: "the only stems ever on screen should be 1
+// THE MARKERS' ONE STEM IS THE PLAYHEAD'S LINE, 4 U, IN ITS FLAG'S FILL AS
+// PAINTED (the trim's two flags carry theirs always, render.h's THE TRIM'S
+// TWO FLAGS; architect 2026-12-03: "the only stems ever on screen should be 1
 // playhead stem (or focused marker with stem), the scanner, zoom and hover
 // stems"; "Markers should always have the same color stem as their head"):
 // a selected flag the playhead rests on publishes its tones (MarkerStem),

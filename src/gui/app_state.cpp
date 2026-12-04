@@ -210,11 +210,23 @@ TrimScrimColumns trim_scrim_columns(const AppState& app,
     return out;
 }
 
+TrimShownPair trim_shown_pair(const AppState& app) {
+    // Contract at the declaration (app_state.h).
+    const AppState::TrimScrimMotion& m = app.trim_scrim;
+    if (m.seated && m.tab == app.active_tab_view)
+        return TrimShownPair{m.begin.value, m.end.value};
+    return TrimShownPair{static_cast<double>(app.trim.begin_frame),
+                         static_cast<double>(app.trim.end_frame)};
+}
+
 TrimFlagPlaces trim_flag_places(const AppState& app, const GuiAudio& audio) {
     // Contract at the declaration (app_state.h): trim_scrim_columns' chain,
-    // its places unclamped — the begin bound's frame's exact place, and the
-    // exact place of End's landing frame, the trim's last frame, a frame of
-    // the displayed domain placed as the cursor's is (displayed_x_at).
+    // its places unclamped — each flag's place AT REST (the begin bound's
+    // frame's exact place, and the exact place of End's landing frame, the
+    // trim's last frame, a frame of the displayed domain placed as the
+    // cursor's is, displayed_x_at), moved by what its shown bound stands
+    // from its stored one in the displayed domain (shown_trim_ms, the
+    // scrim's own reading of a real frame).
     const GuiRect area = waveform_area(app);
     if (area.w <= 0 || area.h <= 0) return TrimFlagPlaces{};
     const ItemViewportBasis basis = item_viewport_basis(app, audio);
@@ -232,11 +244,24 @@ TrimFlagPlaces trim_flag_places(const AppState& app, const GuiAudio& audio) {
             .x;
     };
     const double x0 = static_cast<double>(area.x);
+    const int64_t total = audio.total_frames();
+    const TrimShownPair shown = trim_shown_pair(app);
+    // A BOUND'S DISPLAYED OFFSET FROM ITS STORE: 0 exactly at rest (the
+    // shown bound is the store's to the bit), so the rest places are the
+    // store's to the bit.
+    const auto moved = [&](double shown_frame, int64_t stored) {
+        const double s = static_cast<double>(stored);
+        return shown_frame == s ? 0.0
+                                : shown_trim_ms(shown_frame, map_arg, total) -
+                                      shown_trim_ms(s, map_arg, total);
+    };
     TrimFlagPlaces out;
     out.valid = true;
-    out.begin = x0 + place(displayed_trim_ms(app.trim.begin_frame, map_arg));
-    out.end   = x0 + place(static_cast<double>(
-                         trim_flag_landing_frame(app, audio, GuiTrimFlag::End)));
+    out.begin = x0 + place(displayed_trim_ms(app.trim.begin_frame, map_arg) +
+                           moved(shown.begin, app.trim.begin_frame));
+    out.end   = x0 + place(static_cast<double>(trim_flag_landing_frame(
+                               app, audio, GuiTrimFlag::End)) +
+                           moved(shown.end, app.trim.end_frame));
     return out;
 }
 
@@ -251,16 +276,24 @@ int64_t trim_flag_landing_frame(const AppState& app, const GuiAudio& audio,
                                        /*whole_piece=*/false);
 }
 
+bool trim_flag_playhead_rests(const AppState& app, const GuiAudio& audio,
+                              GuiTrimFlag f) {
+    if (f == GuiTrimFlag::None || !trim_flags_stand(app, audio)) return false;
+    const TrimShownPair shown = trim_shown_pair(app);
+    const bool at_rest =
+        f == GuiTrimFlag::End
+            ? shown.end == static_cast<double>(app.trim.end_frame)
+            : shown.begin == static_cast<double>(app.trim.begin_frame);
+    return at_rest &&
+           playhead_rests_on_flag(
+               app,
+               static_cast<double>(trim_flag_landing_frame(app, audio, f)));
+}
+
 GuiTrimFlag trim_flag_under_playhead(const AppState& app,
                                      const GuiAudio& audio) {
     const GuiTrimFlag f = app.trim_flag_selected;
-    if (f == GuiTrimFlag::None || !trim_flags_stand(app, audio))
-        return GuiTrimFlag::None;
-    return playhead_rests_on_flag(
-               app,
-               static_cast<double>(trim_flag_landing_frame(app, audio, f)))
-               ? f
-               : GuiTrimFlag::None;
+    return trim_flag_playhead_rests(app, audio, f) ? f : GuiTrimFlag::None;
 }
 
 namespace {

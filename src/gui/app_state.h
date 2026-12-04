@@ -4040,7 +4040,10 @@ struct AppState {
     // the live word has left it and the freeze does not hold the plate.
     uint64_t  magnify_kicked_word = 0;
 
-    // THE TRIM'S SCRIM IN MOTION — THE SHOWN TRIM (architect 2026-12-03: "In
+    // THE TRIM'S SCRIM IN MOTION — THE SHOWN TRIM, AND THE TRIM'S FLAGS AND
+    // STEMS ON IT (architect 2026-12-04, the flags: render.h's THE TRIM'S
+    // TWO FLAGS, one thing with the edges; trim_shown_pair) (architect
+    // 2026-12-03: "In
     // general, we want to animate because that's what Expressive Material 3
     // does. We only don't animate where Material 3 would also not animate";
     // of its motion, "the trim scrim animation is a bit too bouncy ... we
@@ -4131,7 +4134,10 @@ struct AppState {
     // FRAMES AND DAMAGE (Magnify's pattern): stepped at each painting frame's
     // own time, never read from a clock by a painter; while either spring
     // runs the tick declares the waveform's area (GuiInputHandler::
-    // tick_trim_scrim), which invites each frame; nothing at rest. It runs
+    // tick_trim_scrim, Viewport::invalidate_waveform_area: the rows from the
+    // surface's first down the waveform, so the lane's two strips the trim's
+    // flags and their stems cross with it — a sliding frame repaints the lane
+    // as a pan's frame does), which invites each frame; nothing at rest. It runs
     // with a fling, FOLLOW's scroll, a pan, a zoom, the stretch and Magnify's
     // spring and stops none of them. THE HISTORY VIEW shows the same pair
     // (it shows app.trim). Under the score viewer's page the canvas is
@@ -4543,7 +4549,9 @@ struct AppState {
     // nothing else.
     bool          value_drag_lamp = false;
 
-    // ONE STEM, THE PLAYHEAD'S LINE; THE PLAYHEAD THE FOCUS'S (architect
+    // ONE STEM FOR THE MARKERS, THE PLAYHEAD'S LINE (the trim's two flags
+    // carry theirs always, architect 2026-12-04: render.h's THE TRIM'S TWO
+    // FLAGS' THE STEMS); THE PLAYHEAD THE FOCUS'S (architect
     // 2026-11-05: "only 1 playhead onscreen ever"; 2026-12-03: "the only
     // stems ever on screen should be 1 playhead stem (or focused marker with
     // stem), the scanner, zoom and hover stems"): a selected marker, enabled
@@ -4966,13 +4974,17 @@ struct AppState {
     //     landing is the frame Go to Start or Go to End lands on at that end
     //     (trim_flag_landing_frame, playhead_skip_landing_frame's bare arm),
     //     so the flag's playhead place and the skip's are one frame.
-    //   THE STEM: a selected trim flag the playhead rests on by ITS LANDING
-    //     FRAME (trim_flag_under_playhead: the one predicate,
-    //     playhead_rests_on_flag, asked of that frame) makes the playhead's
-    //     line its stem, in its fill as painted (paint_playheads), and the
-    //     bar's part in the flags' strip, under the flag, in the same tone
-    //     (paint_ruler_row). Each flag stands on its landing frame's place
-    //     (trim_flag_places), so flag, bar and line are flush for both.
+    //   THE STEM: EACH TRIM FLAG CARRIES ONE ALWAYS, in its fill as painted,
+    //     selected or not (architect 2026-12-04; render.h's THE TRIM'S TWO
+    //     FLAGS' THE STEMS). A selected trim flag the playhead rests on by
+    //     ITS LANDING FRAME, its edge at rest (trim_flag_under_playhead: the
+    //     one predicate, playhead_rests_on_flag, asked of that frame) makes
+    //     the playhead's line its stem, in its fill as painted
+    //     (paint_playheads), and the bar's part in the flags' strip, under
+    //     the flag, in the same tone (paint_ruler_row) — one line, the
+    //     flag's own stem not drawn. Each flag stands on its landing frame's
+    //     place at rest (trim_flag_places), so flag, stem, bar and line are
+    //     flush for both.
     //   IT ENDS wherever a marker's selection ends, by the same acts: every
     //     Selection mutator that selects or clears (clear_selection,
     //     set_single_selection, replace_selection,
@@ -11416,11 +11428,13 @@ int coincident_marker_at(const AppState& a, const GuiAudio& audio,
 // publishes, MarkerStem). Where the two places differ — the cursor clamped
 // to the live domain one frame short of a mark at a mapped piece's last
 // target frame — the flag is a flag alone, no stem, and the bar stands.
-// A TRIM FLAG IS PUT TO IT BY ITS LANDING FRAME (trim_flag_under_playhead,
-// AppState::trim_flag_selected's THE STEM; architect 2026-12-03): a selected
-// one the playhead rests on makes the line its stem and stands the bar's
-// part in the flags' strip in its fill. TURNING THE RULE is this body's one
-// line.
+// A TRIM FLAG IS PUT TO IT BY ITS LANDING FRAME, its edge at rest
+// (trim_flag_playhead_rests, AppState::trim_flag_selected's THE STEM;
+// architect 2026-12-03): a selected one the playhead rests on makes the line
+// its stem and stands the bar's part in the flags' strip in its fill; on
+// either, its own stem (the trim's flags carry one always, architect
+// 2026-12-04) is not drawn where the line stands. TURNING THE RULE is this
+// body's one line.
 inline bool playhead_rests_on_flag(const AppState& a, double painted_sample) {
     return painted_sample == static_cast<double>(a.playhead_cursor_sample);
 }
@@ -17119,16 +17133,31 @@ TrimScrimColumns trim_scrim_columns(const AppState& app,
                                     const GuiAudio& audio,
                                     double begin, double end);
 
+// THE SHOWN TRIM (AppState::trim_scrim; render.h's THE TRIM'S TWO FLAGS,
+// THE PLACE): the scrim's two edges as its springs hold them, source frames
+// as real numbers — where the pair is seated on the tab standing; else the
+// store's pair (an unseated pair, which the next frame's comparator lands
+// on the store, GuiInputHandler::step_trim_scrim). At rest the store's to
+// the bit.
+struct TrimShownPair {
+    double begin = 0.0;
+    double end   = 0.0;
+};
+TrimShownPair trim_shown_pair(const AppState& app);
 // THE TRIM FLAGS' TWO PLACES (render.h's THE TRIM'S TWO FLAGS), window x,
-// on THE STORE'S PAIR, each flag ON ITS BOUND'S FRAME: trim_scrim_columns'
-// chain — the item basis, the displayed map, trim_bound_column's exact
-// place — UNCLAMPED, a flag past an edge keeping its own place: `begin` the
-// begin bound's frame's place (displayed_trim_ms' image; the scrim's left
-// inner edge at rest), `end` the place of END'S LANDING FRAME
-// (trim_flag_landing_frame: the trim's last frame, the frame Go to End and
-// End's tap land the playhead on), so End's corner, the bar and the
-// playhead's line stand flush on it. `valid` false where trim_scrim_columns
-// has none.
+// on THE SHOWN PAIR (trim_shown_pair: the scrim's edges, so flag, stem and
+// edge move as one; architect 2026-12-04), each flag ON ITS BOUND'S FRAME:
+// trim_scrim_columns' chain — the item basis, the displayed map,
+// trim_bound_column's exact place — UNCLAMPED, a flag past an edge keeping
+// its own place: `begin` the begin bound's frame's place (displayed_trim_ms'
+// image; the scrim's left inner edge), `end` the place of END'S LANDING
+// FRAME (trim_flag_landing_frame: the trim's last frame, the frame Go to End
+// and End's tap land the playhead on), so End's corner, its stem and the
+// playhead's line stand flush on it — each AT REST, and while its edge
+// slides moved by what the shown bound stands from the stored one in the
+// displayed domain (shown_trim_ms, the scrim's reading), so the flag rides
+// its edge and lands on its rest place to the bit. `valid` false where
+// trim_scrim_columns has none.
 struct TrimFlagPlaces {
     bool   valid = false;
     double begin = 0.0;
@@ -17147,9 +17176,17 @@ bool trim_flags_stand(const AppState& app, const GuiAudio& audio);
 // live domain.
 int64_t trim_flag_landing_frame(const AppState& app, const GuiAudio& audio,
                                 GuiTrimFlag flag);
-// THE SELECTED TRIM FLAG THE PLAYHEAD RESTS ON, or None: the selection, the
-// flags standing, and the one predicate (playhead_rests_on_flag) asked of
-// the flag's landing frame (AppState::trim_flag_selected's THE STEM).
+// WHETHER THE PLAYHEAD'S LINE STANDS ON TRIM FLAG `f`'s STEM: the flags
+// standing, the flag's edge at rest (its shown bound the store's: a flag in
+// flight stands off its landing) and the one predicate
+// (playhead_rests_on_flag) asked of the flag's landing frame. There the
+// playhead's line covers the flag's own stem, which is not drawn
+// (GuiPaintHandler::paint_trim_stems, paint_ruler_row).
+bool trim_flag_playhead_rests(const AppState& app, const GuiAudio& audio,
+                              GuiTrimFlag f);
+// THE SELECTED TRIM FLAG THE PLAYHEAD RESTS ON, or None: the selection and
+// trim_flag_playhead_rests (AppState::trim_flag_selected's THE STEM): there
+// the playhead's line is that flag's stem, in its fill.
 GuiTrimFlag trim_flag_under_playhead(const AppState& app,
                                      const GuiAudio& audio);
 // THE TRIM FLAG UNDER THE POINT, or None: the flags' stash as painted

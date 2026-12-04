@@ -949,9 +949,10 @@ struct GuiPaintHandler {
     // AppState::trim_flag_selected, the behavior), definitions in
     // paint_handler.cpp:
     //   trim_flags_now — THE LAYOUT AS STATE STANDS NOW, the one input of
-    //     its three readers: no flag where they do not stand
-    //     (trim_flags_stand) or have no places (trim_flag_places); else both
-    //     laid (lay_trim_flags) at the store's places on the ruler's strip,
+    //     its four readers (the stems' pass the fourth): no flag where they
+    //     do not stand (trim_flags_stand) or have no places
+    //     (trim_flag_places); else both laid (lay_trim_flags) at the shown
+    //     pair's places on the ruler's strip,
     //     each in its look — selected or not, the hover's weight as its face
     //     stores it (AppState::FaceFades, no clock read), its hold.
     //   trim_stem_word — the playhead's line's tone where it is a selected
@@ -961,7 +962,9 @@ struct GuiPaintHandler {
     //     after the faces' clock) and ahead of every frame (the pre-paint
     //     hook, after the lanes' repaint): the layout and the stem's tone now
     //     against the ones it last declared; each flag that paints otherwise
-    //     its old and new boxes over the ruler's strip, and a stem tone that
+    //     its old and new boxes over the ruler's strip and its old and new
+    //     stems from the ruler's strip's foot down the waveform (its place and
+    //     its tone are its stem's), and a stem tone that
     //     arrived, left or changed the playhead's line's cells and the bar's
     //     box in the lane. So every change of the flags — the store, the
     //     camera, the selection, a hover's step, a hold — owes its damage at
@@ -1119,9 +1122,11 @@ private:
     // THE LANE'S GROUND AND THE RULER'S STRIP (architect 2026-12-03): the
     // lane's one ground across both strips — the flags' strip's under the
     // cues the flag blit lays over it — then the timestamp ladder's numbers
-    // and stop dots, the hover's bar (the `hover_line` tone, architect
-    // 2026-11-21) and over it the playhead's bar (the `playhead_handle`
-    // tone; architect 2026-12-03), both under the flag blit that follows.
+    // and stop dots, the trim flags' stems' part in the flags' strip
+    // (architect 2026-12-04), the hover's bar (the `hover_line` tone,
+    // architect 2026-11-21) and over it the playhead's bar (the
+    // `playhead_handle` tone; architect 2026-12-03), all under the flag blit
+    // that follows, and the trim's two flags over the ruler's strip.
     // Reads the DISPLAYED plate basis, so it re-derives on every pan/zoom
     // along with the strip content it is painted beside; the dots, the bars
     // and the digits stand at their exact places (architect 2026-11-14; the
@@ -1136,7 +1141,8 @@ private:
     void paint_ruler_row(cairo_t* cr, bool content);
     // THE CANVAS PASSES PAINT THROUGH THE CANVAS SINK (2026-10-13,
     // canvas_sink.h): the plate, the lead-in band, the trim's scrim, the
-    // hover line, the cursor, the scanner, the anchor and the sweep highlight below — into
+    // trim's stems, the hover line, the cursor, the scanner, the anchor and
+    // the sweep highlight below — into
     // the frame's draw list (build_canvas_list).
     void paint_waveform_plate(GuiCanvasSink& sink, const GuiRect& area);
     // THE LEAD-IN BAND — the phase-reset overlay's whole visual, one tint in
@@ -1163,7 +1169,8 @@ private:
 
     // THE RESTING CURSOR's canvas line (its bar in the lane is
     // paint_ruler_row's, architect 2026-12-03): a solid 4-U line at the
-    // cursor's exact place, THE ONE STEM ON SCREEN (architect 2026-12-03):
+    // cursor's exact place, THE MARKERS' ONE STEM ON SCREEN (architect
+    // 2026-12-03; the trim's flags carry theirs always, 2026-12-04):
     // in the fill as painted of the selected flag it rests on, off the stem
     // record the flag pass published (AppState::marker_stem, stem_tone_word),
     // else in the palette's static `playhead_line` (render_playhead's
@@ -1175,13 +1182,24 @@ private:
     // nothing.
     void paint_playheads(GuiCanvasSink& sink, const GuiRect& area);
     // THE WAVEFORM'S HOVER LINE (architect 2026-11-21; the rule at
-    // render.h's render_hover_line): the canvas list's first line, at
+    // render.h's render_hover_line): the canvas list's first line but the
+    // trim's stems under it, at
     // hover_line_x's place in the palette's `hover_line`, recording that
     // place as painted and as declared (AppState::HoverLine's `painted_x`
     // and `declared_x`, the same value) and yielding to a
     // later line on the same exact x (THE COINCIDENT LINES, paint_playheads'
     // paragraph).
     void paint_hover_line(GuiCanvasSink& sink, const GuiRect& area);
+    // THE TRIM FLAGS' STEMS IN THE WAVEFORM (render.h's THE TRIM'S TWO
+    // FLAGS, THE STEMS; architect 2026-12-04): each standing flag's 4-U line
+    // at its place (trim_flags_now), in its fill as painted, the canvas
+    // list's first lines — after the first pass, so the scrim does not dim
+    // them, under the hover line, the playhead's line and the scanner — and
+    // none where the playhead's line stands on it
+    // (trim_flag_playhead_rests: the line is the selected flag's stem, or
+    // covers the unselected one's) or a later line stands on its exact x
+    // (THE COINCIDENT LINES, paint_playheads' paragraph).
+    void paint_trim_stems(GuiCanvasSink& sink, const GuiRect& area);
     // THE MOVING PLAYBACK LINE, its own pass, invoked AFTER
     // paint_playheads: the scanner draws OVER the cursor where they meet,
     // at the predictor position's exact place.
