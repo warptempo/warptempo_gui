@@ -62,7 +62,21 @@ import java.util.function.Consumer;
  * (layout/picker_settings_page.xml), over a list of TWO-LINE ITEMS
  * (layout/picker_settings_row.xml): the key's name in words over its value,
  * the two fields the native side publishes apart (settings_key_name,
- * src/gui/settings_editor.h). AN EMPTY VALUE READS "Not set" (agreed
+ * src/gui/settings_editor.h). A KEY READ AT THE LAUNCH SAYS SO (architect
+ * 2026-12-04, "yes, add it next time"; which keys is the native table's
+ * field, settings_editor.h's READ AT THE LAUNCH, published as the row's
+ * note): its row is a THREE-LINE ITEM, the supporting text running to two
+ * lines, the value on its first and the note, "Takes effect at the next
+ * start", on its second, always, not only after a change. Material's Lists
+ * guidelines: "A list item can include supporting text below the label
+ * text. Both the label and supporting text can wrap", the figure's third
+ * size "Label text with supporting text that wraps to two lines", "Limit
+ * supporting text to one to three lines"; the library's List.md: "Three-line
+ * list items contains a maximum of three lines of text". Its height is the
+ * library's measure of its content, one supporting line taller than a
+ * two-line row. The note is no trailing text (the guidelines give that slot
+ * "a price, count, or date") and no overline (absent from the guidelines'
+ * anatomy). Every other row stays a two-line item. AN EMPTY VALUE READS "Not set" (agreed
  * 2026-12-01, as the BPM form's rows read; androidx preference's word for a
  * text preference holding none, values/picker_settings_strings.xml cites
  * it): the words are the row's alone, the model's value stays empty and the
@@ -401,11 +415,19 @@ final class PickerSettingsSurface implements UiSurface {
             final UiModels.Row row = rows.get(position);
             final boolean live = row.kind != UiModels.Row.KIND_DISABLED;
             holder.name.setText(row.name);
-            // AN EMPTY VALUE READS "Not set" (the class comment).
-            if (row.value.isEmpty()) {
-                holder.value.setText(R.string.picker_settings_not_set);
+            // AN EMPTY VALUE READS "Not set" (the class comment). A KEY READ
+            // AT THE LAUNCH (the row's note) shows the note as its supporting
+            // text's second line, the item a three-line one (the class
+            // comment); every other row keeps its one line.
+            final CharSequence value = row.value.isEmpty()
+                    ? holder.value.getContext().getText(R.string.picker_settings_not_set)
+                    : row.value;
+            if (row.note.isEmpty()) {
+                holder.value.setMaxLines(1);
+                holder.value.setText(value);
             } else {
-                holder.value.setText(row.value);
+                holder.value.setMaxLines(2);
+                holder.value.setText(value + "\n" + row.note);
             }
             holder.itemView.setEnabled(live);
             holder.card.setEnabled(live);

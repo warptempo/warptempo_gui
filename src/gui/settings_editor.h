@@ -96,9 +96,10 @@ struct GuiInputHandler;
 //    (the waveform is the answer); palette at the next launch, which reads
 //    it before the activity's theme is final (device_config.h's list), no
 //    card and nothing on screen changing before then (architect
-//    2026-12-04: no notice, no restart prompt, no live re-theming);
-//    frame_beat the same, at the next launch, which seats it before the
-//    loop runs (device_config.h's list), no card.
+//    2026-12-04: no notice, no restart prompt, no live re-theming), its
+//    settings row saying so always (READ AT THE LAUNCH, at
+//    kSettingsEditorKeys); frame_beat the same, at the next launch, which
+//    seats it before the loop runs (device_config.h's list), no card.
 // 2. `score_path` (commit_gui_setting): the score viewer's file's key,
 //    under that file's grammar owner, its folder READ at the commit and
 //    WRITTEN THROUGH to the file (score_viewer_file.h). It has no undo entry
@@ -156,26 +157,56 @@ struct GuiInputHandler;
 // this table's order, the split at kSettingsEditorPieceKeyCount, and then
 // the piece rows in kSettingsPagePieceKeys' order, no title row over either
 // (architect 2026-11-22).
-inline constexpr const char* kSettingsEditorKeys[] = {
-    "title", "notes", "url", "cover", "score_path",
-    "projects_repo", "projects_path",
-    "waveform_grow", "palette", "frame_beat",
+//
+// READ AT THE LAUNCH (`read_at_launch`; architect 2026-12-04, "yes, add it
+// next time"): a key whose committed value takes effect only at the next
+// start — `palette`, which the launch reads before the activity's theme is
+// final, and `frame_beat`, which the launch seats before the loop runs
+// (commit()'s item 1 above). ITS SETTINGS ROW SAYS SO, kSettingsNextStartNote
+// on its supporting text's second line (ui_snapshot.cpp's write_overlay, the
+// one reader); no row of a key in force at once says anything.
+// `projects_path` is not marked: it is in force for the next Open project
+// too, and its commit says so on a card.
+struct SettingsEditorKey {
+    const char* key;
+    bool read_at_launch;
+};
+inline constexpr SettingsEditorKey kSettingsEditorKeys[] = {
+    {"title", false},         {"notes", false},
+    {"url", false},           {"cover", false},
+    {"score_path", false},
+    {"projects_repo", false}, {"projects_path", false},
+    {"waveform_grow", false}, {"palette", true},
+    {"frame_beat", true},
 };
 // THE PIECE KEYS' COUNT — the table's first five; the rest are the device
 // config's. The page's two runs of rows split the table here, and the asserts pin
 // the boundary to its two names so a key added on the wrong side fails the
 // build.
 inline constexpr std::size_t kSettingsEditorPieceKeyCount = 5;
-static_assert(std::string_view(kSettingsEditorKeys[kSettingsEditorPieceKeyCount - 1]) ==
+static_assert(std::string_view(kSettingsEditorKeys[kSettingsEditorPieceKeyCount - 1].key) ==
                   "score_path" &&
-              std::string_view(kSettingsEditorKeys[kSettingsEditorPieceKeyCount]) ==
+              std::string_view(kSettingsEditorKeys[kSettingsEditorPieceKeyCount].key) ==
                   "projects_repo");
+
+// THE NEXT START'S WORDS, the settings row of a key read at the launch
+// (`read_at_launch` above): one clause, sentence case, a description.
+inline constexpr const char* kSettingsNextStartNote =
+    "Takes effect at the next start";
 
 // IS `key` ONE OF kSettingsEditorKeys — a key the settings page lists as an
 // editable row, and so one this editor or its value list writes?
 inline constexpr bool is_settings_editor_key(std::string_view key) {
-    for (const char* k : kSettingsEditorKeys)
-        if (key == k) return true;
+    for (const SettingsEditorKey& k : kSettingsEditorKeys)
+        if (key == k.key) return true;
+    return false;
+}
+
+// IS `key` READ AT THE LAUNCH (`read_at_launch`)? False for a key off the
+// table.
+inline constexpr bool settings_key_read_at_launch(std::string_view key) {
+    for (const SettingsEditorKey& k : kSettingsEditorKeys)
+        if (key == k.key) return k.read_at_launch;
     return false;
 }
 
@@ -197,7 +228,7 @@ consteval bool settings_page_piece_keys_pinned() {
     for (const char* k : kSettingsPagePieceKeys) {
         if (!is_settings_editor_key(k)) continue;
         if (editable >= kSettingsEditorPieceKeyCount ||
-            std::string_view(k) != kSettingsEditorKeys[editable])
+            std::string_view(k) != kSettingsEditorKeys[editable].key)
             return false;
         ++editable;
     }
@@ -261,8 +292,8 @@ inline constexpr std::string_view settings_key_name(std::string_view key) {
     return {};
 }
 consteval bool settings_key_names_cover() {
-    for (const char* k : kSettingsEditorKeys)
-        if (settings_key_name(k).empty()) return false;
+    for (const SettingsEditorKey& k : kSettingsEditorKeys)
+        if (settings_key_name(k.key).empty()) return false;
     for (const char* k : kSettingsPagePieceKeys)
         if (settings_key_name(k).empty()) return false;
     return true;

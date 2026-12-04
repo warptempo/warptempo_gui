@@ -555,6 +555,12 @@ OverlayButtonId overlay_button_id(const AppState& app,
 //                    settings page row: its key's value as shown, the
 //                    page's line's value through settings_value_name
 //                    (settings_editor.h: "Tablet"); empty elsewhere
+//     str note       a settings page row of a key READ AT THE LAUNCH
+//                    (settings_key_read_at_launch, the table's field at
+//                    kSettingsEditorKeys; architect 2026-12-04):
+//                    kSettingsNextStartNote, "Takes effect at the next
+//                    start", the chrome's second line of the row's
+//                    supporting text; empty on every other row
 //   u32 button_count
 //   then per button, in the plan's order (overlay_buttons.h):
 //     u32 act        the act's code (ui_overlay_button_act): the act and the
@@ -604,7 +610,8 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
                 // first `=`, as the row's open reads its key
                 // (settings_page_commit): the key's name, then the value as
                 // shown (settings_value_name: a palette or beat word's name, any
-                // other value as spelled; architect 2026-12-04).
+                // other value as spelled; architect 2026-12-04), and the
+                // next start's note on a key read at the launch alone.
                 const std::string_view line = row.name;
                 const size_t eq = line.find('=');
                 const std::string_view key = line.substr(0, eq);
@@ -613,10 +620,14 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
                                  ? std::string_view{}
                                  : settings_value_name(key,
                                                        line.substr(eq + 1)));
+                put_str(out, settings_key_read_at_launch(key)
+                                 ? std::string_view(kSettingsNextStartNote)
+                                 : std::string_view{});
                 continue;
             }
             put_str(out, row.name);
             put_str(out, row.value);
+            put_str(out, std::string_view{});
         }
     } else {
         put_u32(out, 0);

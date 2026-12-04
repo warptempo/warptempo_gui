@@ -207,11 +207,17 @@ final class UiModels {
          * row: its key's value; empty elsewhere.
          */
         final String value;
+        /**
+         * A settings page row of a key read at the launch: "Takes effect at
+         * the next start"; empty on every other row.
+         */
+        final String note;
 
         Row(ByteBuffer b) {
             kind  = b.get() & 0xFF;
             name  = string(b);
             value = string(b);
+            note  = string(b);
         }
     }
 

@@ -8,7 +8,10 @@
      (the key's name in words) over the supporting text (the key's value), each
      in the library's own list-item text style and ONE LINE, a longer text cut
      with an ellipsis (a two-line item holds two lines of text at most,
-     List.md's sizes of list items). THE CARD TAKES THE TAP. THE
+     List.md's sizes of list items). A KEY READ AT THE LAUNCH makes its row
+     the THREE-LINE ITEM: the supporting text runs to two lines, the value
+     over the row's note (PickerSettingsSurface binds it and its class comment
+     says why). THE CARD TAKES THE TAP. THE
      SWIPE IS OFF: the row has no action to reveal (a swipe is ListItemLayout's
      road to a RevealableListItem sibling, and this row has none). -->
 <com.google.android.material.listitem.ListItemLayout

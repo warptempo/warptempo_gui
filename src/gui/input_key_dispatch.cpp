@@ -5938,21 +5938,20 @@ void GuiInputHandler::build_settings_page_rows(std::string_view seat_key) {
     ov       = AppState::FolderOverlay{};
     ov.owner = AppState::FolderOverlay::Owner::SettingsPage;
     int seat = -1;
-    const auto list = [&](std::span<const char* const> keys) {
-        for (const char* key : keys) {
-            const bool editable = is_settings_editor_key(key);
-            if (editable && !seat_key.empty() && seat_key == key)
-                seat = static_cast<int>(ov.rows.size());
-            AppState::FolderOverlayRow row;
-            row.kind = editable ? AppState::FolderOverlayRow::Kind::Plain
-                                : AppState::FolderOverlayRow::Kind::Disabled;
-            row.name = settings_editor.setting_line(key);
-            ov.rows.push_back(std::move(row));
-        }
+    const auto add = [&](const char* key) {
+        const bool editable = is_settings_editor_key(key);
+        if (editable && !seat_key.empty() && seat_key == key)
+            seat = static_cast<int>(ov.rows.size());
+        AppState::FolderOverlayRow row;
+        row.kind = editable ? AppState::FolderOverlayRow::Kind::Plain
+                            : AppState::FolderOverlayRow::Kind::Disabled;
+        row.name = settings_editor.setting_line(key);
+        ov.rows.push_back(std::move(row));
     };
-    const std::span<const char* const> keys(kSettingsEditorKeys);
-    list(keys.subspan(kSettingsEditorPieceKeyCount));
-    list(kSettingsPagePieceKeys);
+    for (const SettingsEditorKey& k : std::span(kSettingsEditorKeys)
+                                          .subspan(kSettingsEditorPieceKeyCount))
+        add(k.key);
+    for (const char* key : kSettingsPagePieceKeys) add(key);
     folder_overlay::set_highlight(app, seat);
 }
 
