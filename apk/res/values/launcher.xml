@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- THE LAUNCHER ICON'S TWO COLORS, BELOW API 34 (../mipmap-anydpi-v26/
-     ic_launcher.xml's head holds the rule; values-v34/launcher.xml is the
-     system's palette from API 34): THE FROZEN SLATE, the frozen palette's
-     dark readings (frozen_palette.xml), the ground the app's rows wear on the
-     tablet and its content color, in both modes. -->
+<!-- THE LAUNCHER ICON'S TWO COLORS (../mipmap-anydpi-v26/ic_launcher.xml's
+     head holds the rule): THE BASELINE'S WAVEFORM GROUND UNDER ITS INK, the
+     library's own dark baseline colors by reference (Material Components
+     1.14.0, res/values: m3_sys_color_dark_surface, Base.V14.Theme.Material3.Dark's
+     colorSurface, and m3_sys_color_dark_secondary, its colorSecondary), one
+     definition under every API level and both modes. -->
 <resources>
-    <color name="launcher_background">@color/frozen_dark_surface_container_highest</color>
-    <color name="launcher_note">@color/frozen_dark_on_surface</color>
+    <color name="launcher_background">@color/m3_sys_color_dark_surface</color>
+    <color name="launcher_note">@color/m3_sys_color_dark_secondary</color>
 </resources>

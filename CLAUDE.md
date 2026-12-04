@@ -213,7 +213,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list; Round 15 built his rulings on Round 14 but these, in its section 0: the launcher icon on Material's default purple and the re-read of every color departure of the canvas on the baseline, both waiting on his mock picks; what Round 15 found, put to him; the Astra review on his word.
+`docs/engineering/ruled_not_built.md` is the whole list; Round 15 built his rulings on Round 14 but these, in its section 0: the re-read of every color departure of the canvas on the baseline, the lane's tone and the rows' ground first, waiting on his mock pick; the Astra review on his word.
 
 ## Never re-propose without his word
 

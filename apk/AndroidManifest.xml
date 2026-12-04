@@ -40,7 +40,8 @@
   <uses-feature android:name="android.hardware.usb.host" android:required="false" />
 
   <!-- android:icon is the launcher and recents icon: an adaptive icon of XML
-       drawables, Material Symbols' note on the slate the app's rows wear
+       drawables, Material Symbols' note in the baseline's waveform ink on its
+       waveform ground
        (res/mipmap-anydpi-v26/ic_launcher.xml holds its geometry, its colors
        and their reasons).
 
