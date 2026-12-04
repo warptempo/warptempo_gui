@@ -1196,13 +1196,15 @@ void Viewport::invalidate_all() {
 // frames — or, on a file too short for it, at `c`'s clamped level, the one
 // level the drop's seat reaches this body at (architect 2026-10-29).
 // THE CAMERA'S MARK (canvas_scroll.h's THE CAMERA IN FLIGHT, WHICH MOVES):
-// the marker nudge's hold FLIES (`flies`; architect 2026-12-04, of the nudge
-// under the hold: "the regular markers already have a slide style motion ...
-// It's the waveform that's sliding behind"): its flag stands in its column on
-// the flight's share while the picture scrolls under it (render.h's
-// FlagWidthMotions, A MOVE), one motion; the other three callers' subject is
-// the playhead alone, which never slides (THE PLAYHEAD IS THE SLIDER'S
-// HANDLE), so their hold stands at once.
+// A HOLD WHOSE SUBJECT IS A MOVING FLAG FLIES (`flies`; architect 2026-12-04,
+// of the nudge under the hold: "the regular markers already have a slide
+// style motion ... It's the waveform that's sliding behind"): the marker
+// nudge's, and the undo / redo singleton restore's where its focus is a flag
+// the step moves — the flag stands in its column on the flight's share while
+// the picture scrolls under it (render.h's FlagWidthMotions, A MOVE), one
+// motion; WHERE THE SUBJECT IS THE PLAYHEAD ALONE (the waveform lane's
+// playhead step, the drop's seat, a restore that moved no flag) it never
+// slides (THE PLAYHEAD IS THE SLIDER'S HANDLE), and the hold stands at once.
 void Viewport::hold_subject_column_after_nudge(double prior_x, bool flies) {
     if (audio.total_frames() <= 0) return;
     const GuiRect area = waveform_area(app);

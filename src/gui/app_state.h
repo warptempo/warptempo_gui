@@ -402,7 +402,9 @@ struct UndoEntry {
     // the map itself; they push that onto the tmp folder as sidecars. So
     // it's more truthful to exclude them from the dirty dot and from the
     // history.")
-    // Explicit touched-set IDENTITY HINTS for the post-restore selection, filled
+    // Explicit touched-set IDENTITY HINTS for the post-restore selection (and
+    // for the restore's flags' pairing, ask_flag_restore, which reads both
+    // sides as one-for-one pairs where both are filled), filled
     // ONLY by producers whose touched rows the diff reconstruction cannot
     // recover — either because a moved row can land field-identical on an
     // untouched one, or because a row added or removed inside a COINCIDENT
@@ -11446,15 +11448,18 @@ inline bool playhead_rests_on_flag(const AppState& a, double painted_sample) {
 }
 // THE PLAYHEAD'S LINE RIDING A MOVING FLAG (render.h's FlagWidthMotions, A
 // MOVE; architect 2026-12-04): the Move whose act left the playhead resting
-// on its flag (the predicate above, on the committed places, at the act),
-// while it runs and the cursor stands where the act left it — the line then
-// painted at the flag's shown place (playhead_exact_x), flag, stem and line
-// one thing; null otherwise, the line at the cursor's place. Every DECISION
-// reads the cursor and the committed places; this is the picture alone.
+// on its flag (the predicate above, on the committed places, after the act's
+// land: seat_flag_moves_line), while it runs and the cursor stands where the
+// act left it — the line then painted at that flag's shown place
+// (playhead_exact_x), flag, stem and line one thing; null otherwise, the
+// line at the cursor's place. Of several Moves of one act (a restore's) the
+// line rests on one flag's place at most, the first in the lane's order
+// where a coincident stack moves together. Every DECISION reads the cursor
+// and the committed places; this is the picture alone.
 inline const FlagWidthMotions::Move* playhead_rides_move(const AppState& a) {
-    const FlagWidthMotions::Move& m = a.flag_widths.move;
-    return m.live && m.line && a.playhead_cursor_sample == m.cursor ? &m
-                                                                    : nullptr;
+    for (const FlagWidthMotions::Move& m : a.flag_widths.moves)
+        if (m.line && a.playhead_cursor_sample == m.cursor) return &m;
+    return nullptr;
 }
 // THE LANE'S FLAGS UNDER THE PLAYHEAD, by that predicate alone: the indexes
 // into the lane's listing — the active store's markers (a dragged one at
@@ -16686,9 +16691,9 @@ inline void ask_flag_exits(AppState& app, const MarkerVec& before,
     m.warp_generation  = app.warpmarkers.generation();
     m.phase_generation = app.phaseresetmarkers.generation();
     const uint64_t listing = marker_lane_listing(app);
-    // A MOVE IN FLIGHT AS IT STOOD before the landings below (render.h's A
-    // MOVE: a deleted moving flag collapses where it was painted).
-    const FlagWidthMotions::Move moving = m.move;
+    // THE MOVES IN FLIGHT AS THEY STOOD before the landings below (render.h's
+    // A MOVE: a deleted moving flag collapses where it was painted).
+    const std::vector<FlagWidthMotions::Move> moving = m.moves;
     std::vector<CueKey> keys;
     keys.reserve(rows.size());
     for (const int row : rows) {
@@ -16700,85 +16705,233 @@ inline void ask_flag_exits(AppState& app, const MarkerVec& before,
     }
     cue_pass_capture_exits(m, keys, moving);
 }
+// THE MOVES' ASK, ONE BODY FOR ITS TWO ASKERS (render.h's FlagWidthMotions,
+// A MOVE, the rule): the nudge's one tail (ask_flag_move,
+// position_nudge.cpp) and the restore's (ask_flag_restore below). `rows` the
+// moved markers, each its frame before (`from_frame`; `from_rank` its rank
+// on it, −1 where the asker cannot know it, the nudge's post-write tail) and
+// its key after (`to`); `basis` the displayed map both places are painted
+// through (the flag pass's, displayed_or_live_target_map), the at-rest test
+// (a quarter of a device px in displayed frames at the zoom standing) and
+// the painted basis the flag's painted x is read on; `running` the Moves as
+// they stood before the act's landings. Each row ONE RECORD FROM THE ONE
+// INSTANT, in the lane's order after the act, the first kCapacity of them
+// (the capacity's own rule: the rest land at once): from the place its flag
+// was last painted at — a running Move on that marker (its key's listing and
+// frame, and its rank where known) going on from where it stands with its
+// velocity (GuiSpring::animate_to), never a jump to the committed place
+// first — to its committed paint sample; none where the two places paint
+// alike, none under "Remove animations". THE ASKER LANDS the records on the
+// rows' frames first (land_flags_on) and records the stores' generations.
+// Defined in app_state.cpp.
+struct FlagMoveRow {
+    int64_t from_frame = 0;
+    int     from_rank  = -1;
+    CueKey  to{};
+};
+struct FlagMoveBasis {
+    const std::vector<WarpFrameMapSegment>* map = nullptr;
+    double  change   = 0.0;
+    double  vp_start = 0.0;
+    double  spp      = 0.0;
+    int64_t origin   = 0;
+};
+void ask_flag_moves(AppState& app, std::vector<FlagMoveRow> rows,
+                    const FlagMoveBasis& basis,
+                    const std::vector<FlagWidthMotions::Move>& running);
+// THE LINE'S SEAT AFTER THE ACT'S LAND (render.h's A MOVE; playhead_rides_move):
+// each Move's line rides where the act left the playhead resting on its
+// flag by the committed places (playhead_rests_on_flag), while the cursor
+// stands there. Called by each asker after its land: the nudge's (e), the
+// restore's visual tail.
+inline void seat_flag_moves_line(AppState& app) {
+    for (FlagWidthMotions::Move& mv : app.flag_widths.moves) {
+        const double to = mv.spring.pending ? mv.spring.pending_position
+                                            : mv.spring.final_position;
+        mv.line   = playhead_rests_on_flag(app, to);
+        mv.cursor = app.playhead_cursor_sample;
+    }
+}
+// THE HOLD POSTURE'S MOVE (render.h's A MOVE, THE HOLD POSTURE): the Move of
+// `key`, where one stands, rides this act's camera flight, known by the
+// landing the act leaves in the live fields (the brain's camera inside an
+// act), its shown x on the flight's share from the x it was painted at. Its
+// two callers, after their held column's flying write: the nudge's tail and
+// the restore's singleton arm under the hold.
+inline void hold_flag_move(AppState& app, const CueKey& key) {
+    FlagWidthMotions::Move* mv = app.flag_widths.find_move(key);
+    if (mv == nullptr) return;
+    mv->held        = true;
+    mv->engaged     = false;
+    mv->land_zoom   = app.zoom_level;
+    mv->land_start  = app.viewport_start_sample;
+    mv->land_origin = app.viewport_lattice_origin;
+    mv->shown_x     = mv->x_from;
+}
 //   ask_flag_restore — the undo / redo restore's (Undo::restore_history_entry,
 //     the one body both keys and the car's console reach), on a step that
 //     leaves the lane's listing and its picture standing (no switch of tab,
-//     column or audio view; the caller's gate): `before` the active column's
-//     store as the step found it, `after` as its restore left it, `differ`
-//     the column's row comparator (warp_row_fields_differ /
-//     phase_reset_row_fields_differ, the whole value). THE DIFF (architect
-//     2026-12-04, "Undo, redo, yes"): marker for marker by its whole value,
-//     two markers equal in every field the same marker, untouched — `removed`
-//     the rows of `before` no row of `after` matches, `added` the rows of
-//     `after` no row of `before` matches, each row spent on at most one
-//     match. ONLY ADDED: each added row's key asked of the next pass, every
-//     enter, resize AND EXIT on its frame landing first (render.h's AN EXIT
-//     lands: the newer act's motion alone), all asks after all landings, so
-//     two added rows on one frame both enter. ONLY REMOVED: ask_flag_exits'
-//     own road, the rows in `before`, ascending. BOTH (a move or a rewrite)
-//     OR NEITHER: no ask and no generation recorded, so the step lands every
-//     enter and exit as any other store write does (a rewritten label on an
-//     unmoved key then resizes, render.h's A RESIZE). Asked after both stores' writes
-//     (a change to the other column's store moves nothing on screen and
-//     lands nothing it asks) and ahead of the restore's selection write,
-//     whose rebuild replaces the pass an exit is captured from. THE COST:
-//     one walk of both lists in step, frame by frame, at the step's instant,
-//     each frame's members matched among themselves (both lists sorted
-//     ascending by time_frame, cue_rank_on_frame's premise).
+//     column or audio view; the caller's gate: the slide or the lane's
+//     switch carries the others): `before` the active column's store as the
+//     step found it, `after` as its restore left it, `differ` the column's
+//     row comparator (warp_row_fields_differ / phase_reset_row_fields_differ,
+//     the whole value), `hint_before` / `hint_after` the entry's identity
+//     hints in those two coordinates (UndoEntry::touched_live /
+//     touched_snapshot, restore_touched_indices' enumeration; empty where the
+//     entry is another column's), `basis` the Moves' (ask_flag_moves).
+//     EVERY ROW PAIRED BEFORE ANY MOTION IS ASKED (architect 2026-12-04:
+//     "We actually do have a language for moving a marker automatically, and
+//     that's what happens to the trim markers. We could use something like
+//     that for the undo move"; motions that would stack or follow one another
+//     are combined into one, never dropped), each row spent once, in order:
+//       (a) THE HINTS, where both sides are filled and pair one for one (the
+//           drag and the two nudges, one row; the group tempo step, its
+//           survivors): a pair whose frames differ is A MOVE, a pair on one
+//           frame a rewrite (its label's change the pass's resize);
+//       (b) THE UNTOUCHED: rows equal in every field, frame by frame;
+//       (c) A HINT-LESS MOVE, on an entry that carries no hint on either side
+//           (an edit's commit that types a position, Revert, Load in Place):
+//           a left-over row of `before` and one of `after` equal in every
+//           field but the frame, one for one in the lane's order, A MOVE;
+//       (d) A REWRITE IN PLACE: left-over rows of the two sides on ONE frame,
+//           one for one, the same flag rewritten (the pass's resize) — so a
+//           removed and an added row never share a frame in one step, and no
+//           flag collapses and expands on one place;
+//       (e) THE REST: the true removals EXIT and the true additions ENTER, IN
+//           UNISON with the Moves, all from the one instant (an undone
+//           placement paste inside the phase-reset column, an undone drop or
+//           delete). An enter on a frame where an EARLIER act's exit still
+//           collapses lands that exit (render.h's AN EXIT lands: the newer
+//           act's motion alone).
+//     The removals through ask_flag_exits' own road, the additions' keys
+//     asked of the next pass after every landing (two added rows on one
+//     frame both enter), the Moves through ask_flag_moves, the stores'
+//     generations recorded. Asked after both stores' writes (a change to the
+//     other column's store moves nothing on screen) and ahead of the
+//     restore's selection write, whose rebuild replaces the pass an exit is
+//     captured from. THE COST: a walk of both lists frame by frame at the
+//     step's instant, the hint-less move's pairing a scan of the left-over
+//     rows alone (both lists sorted ascending by time_frame,
+//     cue_rank_on_frame's premise).
 template <typename MarkerVec, typename FieldsDiffer>
 inline void ask_flag_restore(AppState& app, const MarkerVec& before,
-                             const MarkerVec& after, FieldsDiffer differ) {
-    std::vector<int> added;
-    std::vector<int> removed;
-    std::vector<char> spent;
-    const std::size_t nb = before.size();
-    const std::size_t na = after.size();
-    std::size_t i = 0;
-    std::size_t j = 0;
-    while (i < nb || j < na) {
-        const int64_t f =
-            i == nb   ? after[j].time_frame
-            : j == na ? before[i].time_frame
-                      : std::min(before[i].time_frame, after[j].time_frame);
-        std::size_t bi = i;
-        while (bi < nb && before[bi].time_frame == f) ++bi;
-        std::size_t aj = j;
-        while (aj < na && after[aj].time_frame == f) ++aj;
-        spent.assign(bi - i, 0);
-        for (std::size_t a = j; a < aj; ++a) {
-            bool matched = false;
-            for (std::size_t b = i; b < bi; ++b)
-                if (!spent[b - i] && !differ(after[a], before[b])) {
-                    spent[b - i] = 1;
-                    matched = true;
+                             const MarkerVec& after, FieldsDiffer differ,
+                             const std::vector<int>& hint_before,
+                             const std::vector<int>& hint_after,
+                             const FlagMoveBasis& basis) {
+    using Row = typename MarkerVec::value_type;
+    const int nb = static_cast<int>(before.size());
+    const int na = static_cast<int>(after.size());
+    std::vector<char> used_b(static_cast<std::size_t>(nb), 0);
+    std::vector<char> used_a(static_cast<std::size_t>(na), 0);
+    const uint64_t listing = marker_lane_listing(app);
+    std::vector<FlagMoveRow> moved;
+    const auto move_row = [&](int b, int a) {
+        moved.push_back(FlagMoveRow{
+            before[static_cast<std::size_t>(b)].time_frame,
+            cue_rank_on_frame(before, b),
+            CueKey{listing, after[static_cast<std::size_t>(a)].time_frame,
+                   cue_rank_on_frame(after, a)}});
+    };
+    // (a) THE HINTS.
+    if (!hint_before.empty() && hint_before.size() == hint_after.size()) {
+        for (std::size_t k = 0; k < hint_before.size(); ++k) {
+            const int b = hint_before[k];
+            const int a = hint_after[k];
+            if (b < 0 || b >= nb || a < 0 || a >= na ||
+                used_b[static_cast<std::size_t>(b)] ||
+                used_a[static_cast<std::size_t>(a)])
+                continue;
+            used_b[static_cast<std::size_t>(b)] = 1;
+            used_a[static_cast<std::size_t>(a)] = 1;
+            if (before[static_cast<std::size_t>(b)].time_frame !=
+                after[static_cast<std::size_t>(a)].time_frame)
+                move_row(b, a);
+        }
+    }
+    // A WALK OF BOTH LISTS FRAME BY FRAME, `pair` asked of each frame's
+    // unspent rows of the two sides.
+    const auto by_frame = [&](auto&& pair) {
+        int i = 0;
+        int j = 0;
+        while (i < nb || j < na) {
+            const int64_t f =
+                i == nb   ? after[static_cast<std::size_t>(j)].time_frame
+                : j == na ? before[static_cast<std::size_t>(i)].time_frame
+                          : std::min(before[static_cast<std::size_t>(i)].time_frame,
+                                     after[static_cast<std::size_t>(j)].time_frame);
+            int bi = i;
+            while (bi < nb && before[static_cast<std::size_t>(bi)].time_frame == f)
+                ++bi;
+            int aj = j;
+            while (aj < na && after[static_cast<std::size_t>(aj)].time_frame == f)
+                ++aj;
+            for (int a = j; a < aj; ++a) {
+                if (used_a[static_cast<std::size_t>(a)]) continue;
+                for (int b = i; b < bi; ++b) {
+                    if (used_b[static_cast<std::size_t>(b)]) continue;
+                    if (!pair(b, a)) continue;
+                    used_b[static_cast<std::size_t>(b)] = 1;
+                    used_a[static_cast<std::size_t>(a)] = 1;
                     break;
                 }
-            if (!matched) added.push_back(static_cast<int>(a));
+            }
+            i = bi;
+            j = aj;
         }
-        for (std::size_t b = i; b < bi; ++b)
-            if (!spent[b - i]) removed.push_back(static_cast<int>(b));
-        i = bi;
-        j = aj;
+    };
+    // (b) THE UNTOUCHED.
+    by_frame([&](int b, int a) {
+        return !differ(after[static_cast<std::size_t>(a)],
+                       before[static_cast<std::size_t>(b)]);
+    });
+    // (c) A HINT-LESS MOVE.
+    if (hint_before.empty() && hint_after.empty()) {
+        for (int b = 0; b < nb; ++b) {
+            if (used_b[static_cast<std::size_t>(b)]) continue;
+            for (int a = 0; a < na; ++a) {
+                if (used_a[static_cast<std::size_t>(a)]) continue;
+                Row moved_back = after[static_cast<std::size_t>(a)];
+                moved_back.time_frame = before[static_cast<std::size_t>(b)].time_frame;
+                if (differ(moved_back, before[static_cast<std::size_t>(b)]))
+                    continue;
+                used_b[static_cast<std::size_t>(b)] = 1;
+                used_a[static_cast<std::size_t>(a)] = 1;
+                move_row(b, a);
+                break;
+            }
+        }
     }
-    if (added.empty() == removed.empty()) return;
-    if (!removed.empty()) {
-        ask_flag_exits(app, before, removed);
-        return;
-    }
+    // (d) A REWRITE IN PLACE.
+    by_frame([](int, int) { return true; });
+    // (e) THE REST.
+    std::vector<int> removed;
+    std::vector<int> added;
+    for (int b = 0; b < nb; ++b)
+        if (!used_b[static_cast<std::size_t>(b)]) removed.push_back(b);
+    for (int a = 0; a < na; ++a)
+        if (!used_a[static_cast<std::size_t>(a)]) added.push_back(a);
     FlagWidthMotions& m = app.flag_widths;
+    const std::vector<FlagWidthMotions::Move> running = m.moves;
+    if (!removed.empty()) ask_flag_exits(app, before, removed);
     m.warp_generation  = app.warpmarkers.generation();
     m.phase_generation = app.phaseresetmarkers.generation();
-    if (!gui_animators_enabled()) return;
-    const uint64_t listing = marker_lane_listing(app);
-    for (const int row : added) {
-        const int64_t f = after[static_cast<std::size_t>(row)].time_frame;
-        m.land_flags_on(listing, f);
-        m.land_exits_on(listing, f);
+    for (const FlagMoveRow& r : moved) {
+        m.land_flags_on(listing, r.from_frame);
+        m.land_flags_on(listing, r.to.frame);
     }
-    for (const int row : added)
-        m.asked.push_back(CueKey{listing,
-                                 after[static_cast<std::size_t>(row)].time_frame,
-                                 cue_rank_on_frame(after, row)});
+    if (gui_animators_enabled()) {
+        for (const int row : added) {
+            const int64_t f = after[static_cast<std::size_t>(row)].time_frame;
+            m.land_flags_on(listing, f);
+            m.land_exits_on(listing, f);
+        }
+        for (const int row : added)
+            m.asked.push_back(CueKey{listing,
+                                     after[static_cast<std::size_t>(row)].time_frame,
+                                     cue_rank_on_frame(after, row)});
+    }
+    ask_flag_moves(app, std::move(moved), basis, running);
 }
 
 // THE LANE'S ITEMS AS LISTED NOW (ask_flag_lane's nothing-to-move term):

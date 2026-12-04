@@ -516,9 +516,10 @@ struct Viewport {
     // on the item basis before the restore — reduced to one held sample
     // offset and written through clamp_viewport_start. The clamp derivation
     // and the callers are at the definition. `flies`: the camera's move is a
-    // key's camera move that flies (the marker nudge's, whose flag rides the
-    // flight: render.h's FlagWidthMotions, A MOVE) or stands at once (every
-    // other caller: the subject is the playhead alone, which never slides).
+    // key's camera move that flies (a moving flag's hold — the marker nudge's,
+    // a restore's whose focus the step moves — the flag riding the flight:
+    // render.h's FlagWidthMotions, A MOVE) or stands at once (the subject the
+    // playhead alone, which never slides).
     void hold_subject_column_after_nudge(double prior_x, bool flies);
     // The changed-path tail the one-shot playhead camera moves share (the two
     // above and the two below).

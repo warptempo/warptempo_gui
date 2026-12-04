@@ -806,29 +806,50 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     app.warpmarkers.markers_mut()    = std::move(entry.snapshot);
     app.phaseresetmarkers.markers_mut() = std::move(entry.phase_reset_snapshot);
 
-    // THE FLAGS' ENTER AND EXIT (architect 2026-12-04; FlagWidthMotions,
-    // render.h, the rule; ask_flag_restore, app_state.h, the diff): the
-    // active column's store before the step against the one just restored,
-    // asked HERE — after both stores' writes, whose generations it records,
-    // and ahead of the column's and the selection's writes below, whose
-    // rebuild replaces the pass an exit is captured from. A STEP THAT
-    // SWITCHES THE PICTURE ASKS NOTHING HERE: the tab (switched above), the
-    // column or the audio view (switched below, each switch landing every
-    // record) — nothing enters after a switch of picture
-    // (architect 2026-12-04); a switch of the column alone moves the whole
-    // lane instead (THE COLUMN'S SWITCH, above), its restored markers among
-    // the incoming flags with no motion of their own. A settings-only entry restores both stores
+    // THE FLAGS' MOTIONS (architect 2026-12-04; FlagWidthMotions, render.h,
+    // the rule; ask_flag_restore, app_state.h, the pairing): the active
+    // column's store before the step against the one just restored, its rows
+    // paired by the entry's identity hints first — a moved row SLIDES (A
+    // MOVE), a removed one EXITS, an added one ENTERS, in unison, a rewrite
+    // in place left to the pass's resize — asked HERE, after both stores'
+    // writes, whose generations it records, and ahead of the column's and
+    // the selection's writes below, whose rebuild replaces the pass an exit
+    // is captured from. The hints are the entry's store's (op_mode), the
+    // column shown under the gate. The Moves' basis: the displayed map the
+    // flags are painted through and the item basis read at this body's head,
+    // the pixels the user saw (painted_before_restore). A STEP THAT SWITCHES
+    // THE PICTURE ASKS NOTHING HERE: the tab (switched above), the column or
+    // the audio view (switched below, each switch landing every record) —
+    // nothing enters after a switch of picture (architect 2026-12-04); a
+    // switch of the column alone moves the whole lane instead (THE COLUMN'S
+    // SWITCH, above), its restored markers among the incoming flags with no
+    // motion of their own. A settings-only entry restores both stores
     // unchanged, so it would ask nothing either; it is gated off with the
     // column write's own 'S' test.
     if (entry.op_mode != 'S' && app.active_tab_view == tab_before_restore &&
         entry.landing_column == app.active_markers_view &&
         entry.audio_view == app.active_audio_view) {
+        static const std::vector<int> kNoHint;
+        const bool own = entry.op_mode == app.active_markers_view;
+        const std::vector<int>& hint_before = own ? entry.touched_live : kNoHint;
+        const std::vector<int>& hint_after =
+            own ? entry.touched_snapshot : kNoHint;
+        const std::vector<WarpFrameMapSegment>& dmap =
+            displayed_or_live_target_map(app, viewport.audio);
+        FlagMoveBasis basis;
+        basis.map      = dmap.empty() ? nullptr : &dmap;
+        basis.change   = painted_before_restore.spp / 4.0;
+        basis.vp_start = painted_before_restore.vp_start;
+        basis.spp      = painted_before_restore.spp;
+        basis.origin   = painted_before_restore.lattice_origin;
         if (app.active_markers_view == 'P')
             ask_flag_restore(app, before_t, app.phaseresetmarkers.markers(),
-                             phase_reset_row_fields_differ);
+                             phase_reset_row_fields_differ, hint_before,
+                             hint_after, basis);
         else
             ask_flag_restore(app, before_w, app.warpmarkers.markers(),
-                             warp_row_fields_differ);
+                             warp_row_fields_differ, hint_before, hint_after,
+                             basis);
     }
 
     // THE MAP-CHANGE RE-LAND, the shape the product already owns for a map
@@ -1063,15 +1084,32 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
                 if (camera == NudgeCamera::HoldColumn && !crossed) {
                     // THE HOLD STANDS: the nudge's camera on the column the
                     // cursor painted in before the restore, then the re-arm.
+                    // WHERE THE FOCUS IS A FLAG THIS STEP MOVES it is the
+                    // nudge's own case (architect 2026-12-04; render.h's
+                    // FlagWidthMotions, A MOVE, THE HOLD POSTURE): the camera
+                    // FLIES and the flag rides its flight's share into the
+                    // held column, the picture scrolling under it; where the
+                    // restore moved no flag the subject is the playhead
+                    // alone, which never slides, and the hold stands at once.
+                    const CueKey focus_key{
+                        marker_lane_listing(app),
+                        active_marker_time_frame(app, t),
+                        app.active_markers_view == 'P'
+                            ? cue_rank_on_frame(app.phaseresetmarkers.markers(), t)
+                            : cue_rank_on_frame(app.warpmarkers.markers(), t)};
+                    const bool flag_moves =
+                        app.flag_widths.find_move(focus_key) != nullptr;
                     if (painted_before_restore.spp > 0.0 &&
-                        app.playhead_cursor_sample != cursor_before_restore)
+                        app.playhead_cursor_sample != cursor_before_restore) {
                         viewport.hold_subject_column_after_nudge(
                             displayed_x_at(
                                 static_cast<double>(cursor_before_restore),
                                 painted_before_restore.vp_start,
                                 painted_before_restore.spp,
                                 painted_before_restore.lattice_origin),
-                            /*flies=*/false);
+                            /*flies=*/flag_moves);
+                        if (flag_moves) hold_flag_move(app, focus_key);
+                    }
                     app.camera_hold = true;
                 } else {
                     // THE HOLD IS DARK, OR THE RESTORE CROSSED A VIEW: the
@@ -1122,6 +1160,10 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
         // sel_size == 0: nothing — the removal branch cleared, and the camera
         // stays where it stands.
     }
+    // THE MOVES' LINE (render.h's FlagWidthMotions, A MOVE): seated on the
+    // land just made, so where the playhead rests on a moving flag the line
+    // is its stem and rides its shown place (playhead_rides_move).
+    seat_flag_moves_line(app);
 
     // (No entry carries an addressed cell — the iteration bracket is outside
     // the undo domain — so every restore comes to rest on the payload, which

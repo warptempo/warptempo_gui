@@ -2179,31 +2179,48 @@ static void lay_lane(FlagWidthMotions* m, int x0, int w,
     }
 }
 
-// A MOVE'S FLAG AT ITS SHOWN PLACE (FlagWidthMotions, render.h, A MOVE): the
-// cue of the Move's key laid at the place it is shown at — the held x in the
-// hold posture's flight, else its spring's displayed place on the pass's
-// basis — ahead of the crowding, which then takes the flags as they stand
-// shown; the x it is laid at kept for the next act (`painted_x`). UNDER THE
-// HAND it lands: a marker drag carrying the flag, a value drag standing.
-static void place_moving_cue(std::vector<CueDraw>& cues,
-                             const CueLaneHover& hover,
-                             const RecordBasis& basis) {
+// A MOVING FLAG AT ITS SHOWN PLACE (FlagWidthMotions, render.h, A MOVE):
+// each cue whose key a Move holds laid at the place it is shown at — the
+// held x in the hold posture's flight, else its spring's displayed place on
+// the pass's basis — ahead of the crowding, which then takes the flags as
+// they stand shown; the x it is laid at kept for the next act
+// (`painted_x`). UNDER THE HAND a Move lands: its flag carried by a marker
+// drag, or every one while a value drag stands. A MOVE WHOSE FLAG THIS PASS
+// DOES NOT LAY OUT (off the lane at the camera it paints) has no record, as a
+// flag with no pixel has none: its marker stands where its committed place
+// is, at once.
+static void place_moving_cues(std::vector<CueDraw>& cues,
+                              const CueLaneHover& hover,
+                              const RecordBasis& basis) {
     FlagWidthMotions* m = hover.widths;
-    if (m == nullptr || !m->move.live) return;
-    for (CueDraw& c : cues) {
-        if (!(c.key == m->move.key)) continue;
-        if (c.in_drag || hover.values_under_hand) {
-            m->land_move();
-            return;
-        }
-        const std::optional<double> x =
-            m->move.held ? std::optional<double>(m->move.shown_x)
-                         : basis.x_of(m->move.spring.value);
-        if (x) c.x = *x;
-        m->move.painted   = true;
-        m->move.painted_x = c.x;
+    if (m == nullptr || m->moves.empty()) return;
+    if (hover.values_under_hand) {
+        m->land_moves();
         return;
     }
+    for (CueDraw& c : cues) {
+        FlagWidthMotions::Move* mv = m->find_move(c.key);
+        if (mv == nullptr) continue;
+        if (c.in_drag) {
+            const CueKey key = c.key;
+            std::erase_if(m->moves, [&](const FlagWidthMotions::Move& r) {
+                return r.key == key;
+            });
+            continue;
+        }
+        const std::optional<double> x =
+            mv->held ? std::optional<double>(mv->shown_x)
+                     : basis.x_of(mv->spring.value);
+        if (x) c.x = *x;
+        mv->painted   = true;
+        mv->painted_x = c.x;
+    }
+    std::erase_if(m->moves, [&](const FlagWidthMotions::Move& mv) {
+        if (!(mv.key.listing == hover.listing)) return false;
+        for (const CueDraw& c : cues)
+            if (c.key == mv.key) return false;
+        return true;
+    });
 }
 
 static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
@@ -2211,7 +2228,7 @@ static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
                        std::vector<FlagHitRect>* out_hit_rects,
                        std::optional<MarkerStem>* out_stem,
                        const CueLaneHover& hover, const RecordBasis& basis) {
-    place_moving_cue(cues, hover, basis);
+    place_moving_cues(cues, hover, basis);
     std::stable_sort(cues.begin(), cues.end(),
                      [](const CueDraw& a, const CueDraw& b) {
                          return a.x < b.x;
@@ -3010,7 +3027,7 @@ bool cue_pass_painted_whole(const CueKey& key) {
 
 void cue_pass_capture_exits(FlagWidthMotions& m,
                             const std::vector<CueKey>& keys,
-                            const FlagWidthMotions::Move& moving) {
+                            const std::vector<FlagWidthMotions::Move>& moving) {
     if (!gui_animators_enabled()) return;
     const CuePassScratch& sc = g_cue_pass_scratch;
     for (const CueKey& key : keys) {
@@ -3034,8 +3051,8 @@ void cue_pass_capture_exits(FlagWidthMotions& m,
         FlagWidthMotions::Exit e;
         e.listing = key.listing;
         e.frame   = key.frame;
-        if (moving.live && !moving.held && moving.key == key)
-            e.shown = moving.spring.value;
+        for (const FlagWidthMotions::Move& mv : moving)
+            if (!mv.held && mv.key == key) e.shown = mv.spring.value;
         e.spring.animate_to(0.0, 1.0,
                             FlagWidthMotions::kFlagWidthMinVisiblePx / w0);
         e.ink = std::move(ink);

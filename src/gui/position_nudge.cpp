@@ -215,23 +215,23 @@ bool marker_nudge_actionable(const AppState& a, const GuiAudio& audio,
 
 namespace {
 
-// THE MOVE'S ASK (render.h's FlagWidthMotions, A MOVE, the rule; architect
+// THE NUDGE'S MOVE (render.h's FlagWidthMotions, A MOVE, the rule; architect
 // 2026-12-04): the nudge's one ask, at its one tail, after the store's write
 // and reorder, the cursor's land and the camera — `prior` and `committed` the
-// focused marker's authored frames before and after, `held` the hold posture
-// standing, `prior_x` the exact x the marker painted at before the write (the
-// tail's own read, on the painted basis). The stores' generations recorded
-// (the asks' pattern, ask_flag_enter): a write by any other road then lands
-// it. Every record on the two frames lands (land_flags_on: their ordinals
-// may have shifted), a Move already running on this marker carried on from
-// where it stands; under "Remove animations", or where the two places paint
-// alike or no zoom stands, none is asked. THE CORNERS' CARRY, the drag
-// commit's (MarkerDragOps::commit_drag): where the old frame is left empty
-// and the new one holds the marker alone, the two keys are named
-// (FlagCornerMorphs' `rekey`), so a corner's morph standing on the flag goes
-// on under its new key; the tail's own pass consumes it.
-void ask_flag_move(AppState& app, const GuiAudio& audio, int64_t prior,
-                   int64_t committed, bool held, double prior_x) {
+// focused marker's authored frames before and after, `painted` the item basis
+// the tail read the marker's painted place on before its writes. The stores'
+// generations recorded (the asks' pattern, ask_flag_enter): a write by any
+// other road then lands it. Every record on the two frames lands
+// (land_flags_on: their ordinals may have shifted); the Move itself is the
+// Moves' one body's (ask_flag_moves, app_state.h), a Move already running on
+// this marker carried on from where it stands. Returns the moved flag's key
+// after the act. THE CORNERS' CARRY, the drag commit's
+// (MarkerDragOps::commit_drag): where the old frame is left empty and the new
+// one holds the marker alone, the two keys are named (FlagCornerMorphs'
+// `rekey`), so a corner's morph standing on the flag goes on under its new
+// key; the tail's own pass consumes it.
+CueKey ask_flag_move(AppState& app, const GuiAudio& audio, int64_t prior,
+                     int64_t committed, const ItemViewportBasis& painted) {
     FlagWidthMotions& m = app.flag_widths;
     m.warp_generation  = app.warpmarkers.generation();
     m.phase_generation = app.phaseresetmarkers.generation();
@@ -257,44 +257,20 @@ void ask_flag_move(AppState& app, const GuiAudio& audio, int64_t prior,
         app.flag_corners.rekey_from = CueKey{listing, prior, 0};
         app.flag_corners.rekey_to   = CueKey{listing, committed, 0};
     }
-    const FlagWidthMotions::Move was = m.move;
-    const bool continues =
-        was.live && was.key.listing == listing && was.key.frame == prior;
+    const CueKey key{listing, committed, rank};
+    const std::vector<FlagWidthMotions::Move> running = m.moves;
     m.land_flags_on(listing, prior);
     m.land_flags_on(listing, committed);
-    m.land_move();
-    if (!gui_animators_enabled()) return;
     const std::vector<WarpFrameMapSegment>& dmap =
         displayed_or_live_target_map(app, audio);
-    const std::vector<WarpFrameMapSegment>* map = dmap.empty() ? nullptr : &dmap;
-    const double to = frame_to_paint_sample(static_cast<double>(committed), map);
-    const double from =
-        continues && !was.held
-            ? was.spring.value
-            : frame_to_paint_sample(static_cast<double>(prior), map);
-    // THE AT-REST TEST: a quarter of a device px in displayed frames at the
-    // zoom standing (re-read every frame, GuiInputHandler::step_flag_widths).
-    const double change = item_viewport_basis(app, audio).spp / 4.0;
-    if (from == to || !(change > 0.0)) return;
-    FlagWidthMotions::Move mv;
-    mv.live = true;
-    mv.key  = CueKey{listing, committed, rank};
-    if (continues && !was.held) mv.spring = was.spring;
-    mv.spring.animate_to(to, from, change);
-    mv.line   = playhead_rests_on_flag(app, to);
-    mv.cursor = app.playhead_cursor_sample;
-    if (held) {
-        // THE FLIGHT THIS ACT ASKS IS KNOWN BY ITS LANDING, the camera the act
-        // leaves in the live fields (canvas_scroll.h's THE CAMERA IN FLIGHT,
-        // 1: the brain's camera inside an act is the landing).
-        mv.held        = true;
-        mv.land_zoom   = app.zoom_level;
-        mv.land_start  = app.viewport_start_sample;
-        mv.land_origin = app.viewport_lattice_origin;
-        mv.x_from      = continues && was.painted ? was.painted_x : prior_x;
-        mv.shown_x     = mv.x_from;
-    }
-    m.move = mv;
+    FlagMoveBasis basis;
+    basis.map      = dmap.empty() ? nullptr : &dmap;
+    basis.change   = painted.spp / 4.0;
+    basis.vp_start = painted.vp_start;
+    basis.spp      = painted.spp;
+    basis.origin   = painted.lattice_origin;
+    ask_flag_moves(app, {FlagMoveRow{prior, -1, key}}, basis, running);
+    return key;
 }
 
 } // namespace
@@ -370,9 +346,14 @@ void finish_position_nudge(
                                                  /*flies=*/true);
     // (f') THE FLAG SLIDES (render.h's FlagWidthMotions, A MOVE; architect
     // 2026-12-04): asked after the write, the land and the camera, ahead of
-    // the rebuild below, whose pass lays the flag at its first shown place.
-    ask_flag_move(app, audio, prior_focused_frame, committed_focused_frame,
-                  camera == NudgeCamera::HoldColumn, prior_subject_x);
+    // the rebuild below, whose pass lays the flag at its first shown place;
+    // the line seated on the land (e) left, and under the hold the flag
+    // riding this act's flight.
+    const CueKey moved =
+        ask_flag_move(app, audio, prior_focused_frame, committed_focused_frame,
+                      basis);
+    seat_flag_moves_line(app);
+    if (camera == NudgeCamera::HoldColumn) hold_flag_move(app, moved);
     // THE FLAG CACHE REBUILT IN THE SAME EVENT (architect 2026-11-04,
     // paint_playheads' ONE-STATE RULE): (e) moved the cursor onto the
     // nudged marker's new frame, so the flag and the stem record the line

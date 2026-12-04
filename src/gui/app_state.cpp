@@ -210,6 +210,50 @@ TrimScrimColumns trim_scrim_columns(const AppState& app,
     return out;
 }
 
+// THE MOVES' ASK — contract at the declaration (app_state.h; render.h's
+// FlagWidthMotions, A MOVE, the rule).
+void ask_flag_moves(AppState& app, std::vector<FlagMoveRow> rows,
+                    const FlagMoveBasis& basis,
+                    const std::vector<FlagWidthMotions::Move>& running) {
+    if (!gui_animators_enabled() || !(basis.change > 0.0)) return;
+    FlagWidthMotions& m = app.flag_widths;
+    std::stable_sort(rows.begin(), rows.end(),
+                     [](const FlagMoveRow& a, const FlagMoveRow& b) {
+                         return a.to.frame != b.to.frame
+                                    ? a.to.frame < b.to.frame
+                                    : a.to.ordinal < b.to.ordinal;
+                     });
+    for (const FlagMoveRow& r : rows) {
+        if (m.moves.size() >= FlagWidthMotions::kCapacity) return;
+        const FlagWidthMotions::Move* was = nullptr;
+        for (const FlagWidthMotions::Move& mv : running)
+            if (mv.key.listing == r.to.listing && mv.key.frame == r.from_frame &&
+                (r.from_rank < 0 || mv.key.ordinal == r.from_rank)) {
+                was = &mv;
+                break;
+            }
+        const bool goes_on = was != nullptr && !was->held;
+        const double to =
+            frame_to_paint_sample(static_cast<double>(r.to.frame), basis.map);
+        const double from =
+            goes_on ? was->spring.value
+                    : frame_to_paint_sample(static_cast<double>(r.from_frame),
+                                            basis.map);
+        if (!goes_on && from == to) continue;
+        FlagWidthMotions::Move mv;
+        mv.key = r.to;
+        if (goes_on) mv.spring = was->spring;
+        mv.spring.animate_to(to, from, basis.change);
+        mv.x_from = was != nullptr && was->painted
+                        ? was->painted_x
+                        : (basis.spp > 0.0
+                               ? displayed_x_at(from, basis.vp_start,
+                                                basis.spp, basis.origin)
+                               : 0.0);
+        m.moves.push_back(mv);
+    }
+}
+
 TrimShownPair trim_shown_pair(const AppState& app) {
     // Contract at the declaration (app_state.h).
     const AppState::TrimScrimMotion& m = app.trim_scrim;

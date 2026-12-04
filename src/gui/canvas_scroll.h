@@ -448,18 +448,19 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //     edge-align — a step that pages, a jump —, apply_zoom_change — `c`
 //     and the skips, FIT's zoom-out — and
 //     apply_zoom_to_start — FIT's return, the span framer: FIT's hold, a
-//     preset's apply, a group restore's zoom-out — and THE MARKER NUDGE'S
-//     HELD COLUMN, Viewport::hold_subject_column_after_nudge asked to fly
-//     (architect 2026-12-04, of the nudge under the hold: "It's the
-//     waveform that's sliding behind": the picture scrolls under the
-//     marker, its flag, stem and line standing in their column on this
+//     preset's apply, a group restore's zoom-out — and A MOVING FLAG'S
+//     HELD COLUMN, Viewport::hold_subject_column_after_nudge asked to fly by
+//     the marker nudge and by the undo / redo singleton restore whose focus
+//     the step moves (architect 2026-12-04, of the nudge under the hold:
+//     "It's the waveform that's sliding behind": the picture scrolls under
+//     the marker, its flag, stem and line standing in their column on this
 //     flight's share, render.h's FlagWidthMotions, A MOVE);
 //   * AND NO AT-ONCE ONE (GuiCameraFlight::at_once_write: THE PLAYHEAD'S
 //     HELD COLUMN, Viewport::hold_subject_column_after_nudge for the
-//     waveform lane's playhead step, the undo / redo singleton restore and
-//     the drop's seat — the subject is the playhead alone, which never
-//     slides (render.h's THE PLAYHEAD IS THE SLIDER'S HANDLE), and never
-//     leaves its column, so nothing travels —; FOLLOW's page-in and scroll,
+//     waveform lane's playhead step, the drop's seat and a singleton
+//     restore that moved no flag — the subject is the playhead alone, which
+//     never slides (render.h's THE PLAYHEAD IS THE SLIDER'S HANDLE), and
+//     never leaves its column, so nothing travels —; FOLLOW's page-in and scroll,
 //     follow_scroll_if_needed and follow_scanner — the picture follows the
 //     scanner —; the gesture's own road, apply_strip_drag_zoom; and THE LOAD
 //     IN PLACE, apply_recipe_in_place);
