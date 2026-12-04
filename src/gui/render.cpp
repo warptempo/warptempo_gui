@@ -1187,7 +1187,7 @@ struct FlagFace {
 // (lay_trim_flags) (architect 2026-12-03, on the full-page mocks: A MARKER IS A
 // FLAG, ITS SELECTION MATERIAL'S FILLED TOGGLE — "just use the spec and let
 // samsung fill in their palette"; the roles, the spec's tokens and the one
-// container role the spec's note admits in place of its own at
+// role that is not the toggle's own, the selected disabled one's, at
 // canvas_tones_from_scheme, gui_theme.h).
 // THE TABLE (the look's fill, its hovered, pressed and dragged fills and its
 // ink in the palette's four looks; "shape" the selected shape, which also
@@ -1221,10 +1221,9 @@ struct FlagFace {
 // the playhead's bar in the lane yields to any flag it rests on
 // (paint_ruler_row). THE
 // FOUR LOOKS:
-//   plain     `flag_fill` (colorOutlineVariant), its text `flag_text`
-//             (colorOnSurfaceVariant), the filled toggle unselected in a
-//             role the spec's note admits, borrowed as its container
-//             (gui_theme.h);
+//   plain     `flag_fill` (colorSurfaceContainer), its text `flag_text`
+//             (colorOnSurfaceVariant), the filled toggle unselected in its
+//             own roles (gui_theme.h);
 //   selected  `flag_selected_fill` (colorPrimary), its text
 //             `flag_selected_text` (colorOnPrimary), the filled toggle
 //             selected — ITS THREE ROUND CORNERS SQUARED to the toggle's

@@ -70,8 +70,8 @@
 //       crossing apart; colorOnSecondary is Magnify's core,
 //       android:textColorHighlight the phase reset's lead-in band, whose
 //       alpha is dropped and whose strength crosses apart as the scrim's
-//       does, and colorOutlineVariant, an unselected enabled marker's
-//       flag, all three architect 2026-12-03, and the last two,
+//       does, both architect 2026-12-03; colorSurfaceContainer, an
+//       unselected enabled marker's flag, and the last two,
 //       colorPrimaryContainer and colorOnPrimaryContainer, a selected
 //       disabled marker's flag and its text, architect 2026-12-04); the
 //       first five floats are the

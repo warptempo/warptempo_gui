@@ -489,9 +489,9 @@ uint64_t palette_generation();
 // THE FLAG CARRIES THE SELECTION, THE PLAYHEAD THE FOCUS (architect
 // 2026-11-04 / 2026-11-05, "only 1 playhead onscreen ever"; 2026-12-03, the
 // selection Material's filled toggle): an unselected enabled flag in the
-// outline-variant role, its text on-surface-variant, its three corners
-// fully round (gui_theme.h's canvas_tones_from_scheme: the container role
-// the spec's note admits, architect 2026-12-03); A SELECTED ENABLED ONE in
+// surface-container role, its text on-surface-variant, its three corners
+// fully round (gui_theme.h's canvas_tones_from_scheme: the toggle's own
+// unselected roles, architect 2026-12-04); A SELECTED ENABLED ONE in
 // primary, its text on-primary (architect 2026-12-03: "we should start with
 // selected markers get the accent blue. that's certain."), A SELECTED
 // DISABLED ONE in the primary-container role, its text on-primary-container

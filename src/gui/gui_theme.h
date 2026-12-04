@@ -50,8 +50,8 @@ enum class GuiSchemeRole : int {
     OnSecondary,      // colorOnSecondary (Magnify's core, 2026-12-03)
     TextHighlight,    // android:textColorHighlight (its alpha dropped;
                       // GuiCanvasScheme; the lead-in band, 2026-12-03)
-    OutlineVariant,   // colorOutlineVariant (an unselected enabled
-                      // marker's flag, 2026-12-03)
+    SurfaceContainer, // colorSurfaceContainer (an unselected enabled
+                      // marker's flag, 2026-12-04)
     PrimaryContainer, // colorPrimaryContainer (a selected disabled
                       // marker's flag, 2026-12-04)
     OnPrimaryContainer, // colorOnPrimaryContainer (its text, 2026-12-04)
@@ -279,8 +279,7 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // draws the union, kListCoreFragmentShader).
         .waveform_core = s[R::OnSecondary],
         // A MARKER IS A FLAG, ITS SELECTION MATERIAL'S FILLED TOGGLE, THE
-        // SPEC'S ROLES BUT THE UNSELECTED CONTAINER'S AND THE SELECTED
-        // DISABLED ONE'S (below) (architect
+        // SPEC'S ROLES BUT THE SELECTED DISABLED ONE'S (below) (architect
         // 2026-12-03: "just use the spec and let samsung fill in their
         // palette"; the Icon buttons' tokens, read in
         // the spec's pages in hand, filled, toggle: the unselected container
@@ -302,54 +301,35 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // content's opacity over the flag's fill, Material's disabled
         // content on that container.
         // AN UNSELECTED ENABLED FLAG (and the history view's added and
-        // changed items): colorOutlineVariant, its text colorOnSurfaceVariant
-        // (architect 2026-12-03, of the surface-container tone on his glass:
-        // "the enabled ones have more red, and it looks odd next to the more
-        // neutral gray of the disabled. when zoomed out with no text, the
-        // colors are hard to tell apart"; "i prefer unselected enabled to not
-        // be too bright and definitely not too red"; then, of the
-        // surface-variant role on his glass, "the colors look the same as
-        // before - i was expecting mock 42. the unselected enabled in
-        // particular look reddish and look bad next to the neutral disabled
-        // unselected", and to the outline-variant role, "agree - set it
-        // yourself"). WHY OUTLINE-VARIANT: One UI's dynamic palette gives
-        // surface-variant and surface-container one tone (read on the tablet
-        // 2026-12-03 with `cmd overlay lookup`, dark:
-        // system_surface_variant_dark = system_surface_container_dark =
-        // 3A3A3D, neutral-warm beside the lane's 24262E and the disabled
-        // flag's 3A3C43, which lean blue), so surface-variant changed no byte
-        // on his glass; the mocked page he picked (42) drew Material's rule
-        // for surface-variant, the neutral variant palette's tone 30, 44464F,
-        // and on this tablet that tone is system_outline_variant_dark (and
-        // system_neutral2_700), the dynamic overlay's colorOutlineVariant
-        // (Material Components 1.14.0, values-v31 / v34, read). Material's
-        // rule for the role (MaterialDynamicColors, 1.14.0, read in its
-        // classes): outlineVariant the neutral variant palette's tone 30 dark
-        // and 80 light, onSurfaceVariant the same palette's 80 and 30.
-        // A BORROWING: a role Material gives outlines and dividers worn as a
-        // container's fill, within the spec's own note on the toggle's roles
-        // (Icon buttons, Specs, Color, read): "Note: These color roles were
-        // chosen to create design coherence and familiarity. Other color
-        // roles can be used as long as the container and text have a 3:1
-        // contrast ratio. For example, tertiary and on tertiary." The text
-        // on it: on this tablet, dark, FCFCFF on 44464F, about 9.2 to 1 (the
-        // frozen palette's too, its reading); by Material's rule from the
-        // seed tools/scheme/SchemeColors.java holds, C5C6D0 on 44464F dark
-        // and 44464F on C5C6D0 light, 5.5 to 1 both. In dark it stands over the lane's tone
-        // (the lane surfaceContainerHighest, the neutral palette's tone 22 by
-        // the same class, read); in light Material's rule puts it at tone 80
-        // under the lane's 90, a flag a step darker than its lane.
-        .flag_fill = s[R::OutlineVariant],
+        // changed items, and an unselected trim flag with its stem):
+        // colorSurfaceContainer, its text colorOnSurfaceVariant — THE FILLED
+        // TOGGLE ICON BUTTON'S OWN UNSELECTED ROLES (architect 2026-12-04:
+        // "sounds like b is the spec? we shoudl follow spec, esp. since we
+        // now don't ahve the ambiguity of samsung"; and of the canvas's
+        // colors, "i prefer we just follow material spec agggressively for
+        // colors, and note all deviations so that i might overturn them").
+        // The Icon buttons' tokens, read in the spec's pages in hand (the
+        // filled set, Light, Default): "Icon button filled container color -
+        // toggle (unselected)" #F3EDF7 and "Icon button filled icon color -
+        // toggle (unselected)" #49454F, which are the static baseline's
+        // md.sys.color.surface-container and md.sys.color.on-surface-variant
+        // (Color, static baseline tokens, read: light F3EDF7 and 49454F; dark
+        // 211F26 and CAC4D0). The token pages carry the light values alone;
+        // the dark ones are the same roles' dark baseline. Whether the flag
+        // stands lighter or darker than the lane is the palette's: the lane
+        // is surfaceContainerHighest, and on Google's baseline in dark the
+        // flag, at surface container, is the darker of the two.
+        .flag_fill = s[R::SurfaceContainer],
         .flag_hover = layer_over(s[R::OnSurfaceVariant], hover,
-                                 s[R::OutlineVariant]),
+                                 s[R::SurfaceContainer]),
         .flag_pressed = layer_over(s[R::OnSurfaceVariant], pressed,
-                                   s[R::OutlineVariant]),
+                                   s[R::SurfaceContainer]),
         .flag_dragged = layer_over(s[R::OnSurfaceVariant], dragged,
-                                   s[R::OutlineVariant]),
+                                   s[R::SurfaceContainer]),
         .flag_text = s[R::OnSurfaceVariant],
         .flag_text_inert = layer_over(s[R::OnSurfaceVariant],
                                       disabled_content,
-                                      s[R::OutlineVariant]),
+                                      s[R::SurfaceContainer]),
         // A SELECTED ENABLED FLAG (architect 2026-12-03: "we should start
         // with selected markers get the accent blue. that's certain.";
         // and the history view's selected items): colorPrimary, its text
