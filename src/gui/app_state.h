@@ -5555,8 +5555,9 @@ struct AppState {
     // (GuiPaintHandler::cue_hover_of).
     FlagCornerMorphs flag_corners;
     // A FLAG ENTERING OR EXITING (architect 2026-12-03; the rule at
-    // FlagWidthMotions, render.h): the drop's enters and the delete's exits,
-    // asked by the acts (ask_flag_enter, ask_flag_exits), stepped by
+    // FlagWidthMotions, render.h): the drop's enters, the delete's exits and
+    // an undo's or a redo's either, asked by the acts (ask_flag_enter,
+    // ask_flag_exits, ask_flag_restore), stepped by
     // GuiInputHandler::step_flag_widths, dropped by settle_flag_widths, and
     // read, started and laid out by the lane's passes through
     // CueLaneHover::widths (GuiPaintHandler::cue_hover_of).
@@ -16607,19 +16608,21 @@ const FlagHitRect* hit_test_flag_rect(const AppState& app, double mouse_x,
 // them: the item at an index is the same commit). Read through
 // GuiPaintHandler::cue_hover_of — by the flag cache's rebuild for its
 // pass (maybe_rebuild_flag_cache) and by the lanes' comparator — and by the
-// two asks below, which name a drop's or a delete's flags in it.
+// asks below, which name an entering or an exiting flag in it.
 uint64_t marker_lane_listing(const AppState& app);
 
-// THE DROP'S AND THE DELETE'S ASKS (FlagWidthMotions, render.h, the rule):
-// each act's one call, at its own writer, AFTER ITS STORE WRITE, so the
-// stores' generations it records are the ones its write left (a write by
-// any other road then lands every record, GuiInputHandler::step_flag_widths).
+// THE DROP'S, THE DELETE'S AND THE RESTORE'S ASKS (FlagWidthMotions,
+// render.h, the rule): each act's one call, at its own writer, AFTER ITS
+// STORE WRITE, so the stores' generations it records are the ones its write
+// left (a write by any other road then lands every record,
+// GuiInputHandler::step_flag_widths).
 //   ask_flag_enter — the create body's (GuiWarpMarkersOps::drop_marker,
 //     GuiPhaseResetMarkersOps::drop_phase_reset_at_position): `markers` the
 //     active column's store as the insert left it, `row` the new marker's
 //     row; its key asked of the next pass, any enter on its frame landing.
 //   ask_flag_exits — the delete's (GuiWarpMarkersOps::delete_selected_body,
-//     GuiPhaseResetMarkersOps::delete_selected_phase_reset): `before` the
+//     GuiPhaseResetMarkersOps::delete_selected_phase_reset; and a removing
+//     restore's, through ask_flag_restore below): `before` the
 //     store as it stood before the delete, `rows` the deleted rows in it,
 //     ascending (the lane's order); every enter on their frames lands and
 //     each flag's painted record is captured (cue_pass_capture_exits) from
@@ -16653,6 +16656,85 @@ inline void ask_flag_exits(AppState& app, const MarkerVec& before,
         keys.push_back(key);
     }
     cue_pass_capture_exits(m, keys);
+}
+//   ask_flag_restore — the undo / redo restore's (Undo::restore_history_entry,
+//     the one body both keys and the car's console reach), on a step that
+//     leaves the lane's listing and its picture standing (no switch of tab,
+//     column or audio view; the caller's gate): `before` the active column's
+//     store as the step found it, `after` as its restore left it, `differ`
+//     the column's row comparator (warp_row_fields_differ /
+//     phase_reset_row_fields_differ, the whole value). THE DIFF (architect
+//     2026-12-04, "Undo, redo, yes"): marker for marker by its whole value,
+//     two markers equal in every field the same marker, untouched — `removed`
+//     the rows of `before` no row of `after` matches, `added` the rows of
+//     `after` no row of `before` matches, each row spent on at most one
+//     match. ONLY ADDED: each added row's key asked of the next pass, every
+//     enter AND EVERY EXIT on its frame landing first (render.h's AN EXIT
+//     lands: the newer act's motion alone), all asks after all landings, so
+//     two added rows on one frame both enter. ONLY REMOVED: ask_flag_exits'
+//     own road, the rows in `before`, ascending. BOTH (a move or a rewrite)
+//     OR NEITHER: no ask and no generation recorded, so the step lands every
+//     record as any other store write does. Asked after both stores' writes
+//     (a change to the other column's store moves nothing on screen and
+//     lands nothing it asks) and ahead of the restore's selection write,
+//     whose rebuild replaces the pass an exit is captured from. THE COST:
+//     one walk of both lists in step, frame by frame, at the step's instant,
+//     each frame's members matched among themselves (both lists sorted
+//     ascending by time_frame, cue_rank_on_frame's premise).
+template <typename MarkerVec, typename FieldsDiffer>
+inline void ask_flag_restore(AppState& app, const MarkerVec& before,
+                             const MarkerVec& after, FieldsDiffer differ) {
+    std::vector<int> added;
+    std::vector<int> removed;
+    std::vector<char> spent;
+    const std::size_t nb = before.size();
+    const std::size_t na = after.size();
+    std::size_t i = 0;
+    std::size_t j = 0;
+    while (i < nb || j < na) {
+        const int64_t f =
+            i == nb   ? after[j].time_frame
+            : j == na ? before[i].time_frame
+                      : std::min(before[i].time_frame, after[j].time_frame);
+        std::size_t bi = i;
+        while (bi < nb && before[bi].time_frame == f) ++bi;
+        std::size_t aj = j;
+        while (aj < na && after[aj].time_frame == f) ++aj;
+        spent.assign(bi - i, 0);
+        for (std::size_t a = j; a < aj; ++a) {
+            bool matched = false;
+            for (std::size_t b = i; b < bi; ++b)
+                if (!spent[b - i] && !differ(after[a], before[b])) {
+                    spent[b - i] = 1;
+                    matched = true;
+                    break;
+                }
+            if (!matched) added.push_back(static_cast<int>(a));
+        }
+        for (std::size_t b = i; b < bi; ++b)
+            if (!spent[b - i]) removed.push_back(static_cast<int>(b));
+        i = bi;
+        j = aj;
+    }
+    if (added.empty() == removed.empty()) return;
+    if (!removed.empty()) {
+        ask_flag_exits(app, before, removed);
+        return;
+    }
+    FlagWidthMotions& m = app.flag_widths;
+    m.warp_generation  = app.warpmarkers.generation();
+    m.phase_generation = app.phaseresetmarkers.generation();
+    if (!gui_animators_enabled()) return;
+    const uint64_t listing = marker_lane_listing(app);
+    for (const int row : added) {
+        const int64_t f = after[static_cast<std::size_t>(row)].time_frame;
+        m.land_enters_on(listing, f);
+        m.land_exits_on(listing, f);
+    }
+    for (const int row : added)
+        m.asked.push_back(CueKey{listing,
+                                 after[static_cast<std::size_t>(row)].time_frame,
+                                 cue_rank_on_frame(after, row)});
 }
 
 // WHICH CELL of that run the point landed on — the topmost rect's three

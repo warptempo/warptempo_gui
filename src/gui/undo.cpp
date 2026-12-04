@@ -760,6 +760,29 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     app.warpmarkers.markers_mut()    = std::move(entry.snapshot);
     app.phaseresetmarkers.markers_mut() = std::move(entry.phase_reset_snapshot);
 
+    // THE FLAGS' ENTER AND EXIT (architect 2026-12-04; FlagWidthMotions,
+    // render.h, the rule; ask_flag_restore, app_state.h, the diff): the
+    // active column's store before the step against the one just restored,
+    // asked HERE — after both stores' writes, whose generations it records,
+    // and ahead of the column's and the selection's writes below, whose
+    // rebuild replaces the pass an exit is captured from. A STEP THAT
+    // SWITCHES THE PICTURE ASKS NOTHING: the tab (switched above), the
+    // column or the audio view (switched below, each switch landing every
+    // record) — nothing enters after a switch of picture
+    // (architect 2026-12-04). A settings-only entry restores both stores
+    // unchanged, so it would ask nothing either; it is gated off with the
+    // column write's own 'S' test.
+    if (entry.op_mode != 'S' && app.active_tab_view == tab_before_restore &&
+        entry.landing_column == app.active_markers_view &&
+        entry.audio_view == app.active_audio_view) {
+        if (app.active_markers_view == 'P')
+            ask_flag_restore(app, before_t, app.phaseresetmarkers.markers(),
+                             phase_reset_row_fields_differ);
+        else
+            ask_flag_restore(app, before_w, app.warpmarkers.markers(),
+                             warp_row_fields_differ);
+    }
+
     // THE MAP-CHANGE RE-LAND, the shape the product already owns for a map
     // rebuilt under a STANDING view (the family contract is at the head of
     // warpmarkers_ops.cpp) — A TRANSLATION, NOT A MOVEMENT, and on this road

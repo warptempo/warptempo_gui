@@ -1773,10 +1773,19 @@ struct FlagCornerMorphs {
 //     there (ask_flag_enter, app_state.h); EXIT for the markers the DELETE
 //     key removes, its hold's carried references with them, in unison
 //     (GuiWarpMarkersOps::delete_selected_body,
-//     GuiPhaseResetMarkersOps::delete_selected_phase_reset; ask_flag_exits).
-//     Every other road that makes or removes markers is at once: undo and
-//     redo, paste, the iterations and Flatten, a load, Load in Place, a
-//     pull, the history view's Revert, a drag or a nudge.
+//     GuiPhaseResetMarkersOps::delete_selected_phase_reset; ask_flag_exits);
+//     AND UNDO AND REDO ALIKE (architect 2026-12-04, on the enter and exit
+//     as built: "Undo, redo, yes"): a step that only adds markers to the
+//     lane as listed enters them, one that only removes them exits them, in
+//     unison, exactly as the Drop's and the Delete's — an undone drop
+//     collapses, an undone delete expands, a redo alike — and a step that
+//     does both (a move or a rewrite: an undone nudge, drag, edit, Inherit,
+//     Flatten or iterations) or neither is at once; the diff's rule and its
+//     one writer are at ask_flag_restore (app_state.h,
+//     Undo::restore_history_entry's call). Every other road that makes or
+//     removes markers is at once: paste, the iterations and Flatten as acts,
+//     a load, Load in Place, a pull, the history view's Revert, a drag or a
+//     nudge.
 //   AN ENTER is a record keyed by the flag's CueKey, its spring the SHARE s
 //     of the flag's laid width, from 0 to 1, started by the first pass that
 //     lays the asked key out with a pixel on the lane (`asked`, read and
@@ -1793,7 +1802,7 @@ struct FlagCornerMorphs {
 //     state's at once (the corners land in the pass that created it,
 //     FlagCornerMorphs' seat). ITS HIT BOX IS ITS PAINTED BOX frame by frame.
 //   AN EXIT is no marker: the act is at once — the marker leaves the store,
-//     the selection, the keys and every decision at the delete's instant —
+//     the selection, the keys and every decision at the act's instant —
 //     and what stands is A PAINTED RECORD OF THE FLAG AS LAST PAINTED (its
 //     look, its label as laid, its width as painted), captured from the
 //     pass's layout at the act (cue_pass_capture_exits) and held outside the
@@ -1810,21 +1819,27 @@ struct FlagCornerMorphs {
 //   WHAT LANDS AT ONCE (an enter dropped, its flag painted whole; an exit
 //     landed at 0): the system's "Remove animations" (gui_animators_enabled),
 //     a page of the chrome over the lanes or no audio (canvas_scroll_veiled),
-//     the history view standing, every store write that is none of the
-//     three acts (`warp_generation` / `phase_generation`, the stores'
-//     generations as the last act left them: an undo or redo, a paste, a
-//     nudge, an edit's commit, a drag's commit, a load), a switch of tab,
-//     column or audio view and Load in Place (land_all beside the corners'
-//     seats), a pass whose record does not stand (a load or a piece's open);
+//     the history view standing, every store write that asks none of them
+//     (`warp_generation` / `phase_generation`, the stores' generations as
+//     the last asking act left them: an undo or redo that is no enter and
+//     no exit, a paste, a nudge, an edit's commit, a drag's commit, a load),
+//     a switch of tab, column or audio view, an undo's or a redo's among
+//     them (NOTHING ENTERS AFTER A SWITCH OF PICTURE, architect 2026-12-04),
+//     and Load in Place (land_all beside the corners' seats), a pass whose
+//     record does not stand (a load or a piece's open);
 //     an enter also where a drag carries its marker (CueDraw's in_drag), where
-//     its flag has no pixel on the lane, where another act's drop or delete
-//     stands on its frame (the ordinal it is keyed by would name another
+//     its flag has no pixel on the lane, where another act's drop, delete,
+//     undo or redo stands on its frame (the ordinal it is keyed by would name another
 //     marker), and a delete of it, whose exit then collapses from the width
-//     it was painted at. A second Drop or Delete while records run adds its
-//     own.
-//   THE CAPACITY: kCapacity of each, FlagCornerMorphs' bound; a delete of
-//     more flags collapses the first of them in the lane's order and drops
-//     the rest at once; a flag with no pixel on the lane gets no record.
+//     it was painted at. AN EXIT lands where an undo or a redo enters a flag
+//     on its frame (an undone drop redone, a delete undone, while the record
+//     collapses): the record is painted at nothing and the enter starts
+//     from nothing, the newer act's motion alone (ask_flag_restore). A
+//     second Drop, Delete, undo or redo while records run adds its own.
+//   THE CAPACITY: kCapacity of each, FlagCornerMorphs' bound; an act that
+//     enters or exits more flags (a delete, an undo or a redo) moves the
+//     first of them in the lane's order and lands the rest at once; a flag
+//     with no pixel on the lane gets no record.
 //   THE MOTION: stepped at the painting frame's own time in the pre-paint
 //     hook with the canvas's other springs (GuiInputHandler::
 //     step_flag_widths); the lanes' compare (cue_pass_hover_damage, the
@@ -1893,6 +1908,13 @@ struct FlagWidthMotions {
         std::erase_if(asked, [&](const CueKey& k) {
             return k.listing == listing && k.frame == frame;
         });
+    }
+    // THE EXITS ON ONE FRAME OF ONE LISTING LAND at 0 (each painted at
+    // nothing by the next pass or repaint, then dropped): an undo's or a
+    // redo's enter there (the rule above, AN EXIT lands).
+    void land_exits_on(uint64_t listing, int64_t frame) {
+        for (Exit& e : exits)
+            if (e.listing == listing && e.frame == frame) e.spring.land(0.0);
     }
     bool rest() const { return enters.empty() && exits.empty(); }
 };
@@ -4064,13 +4086,13 @@ FlagHold cue_pass_painted_hold(const CueKey& key);
 int  cue_pass_held_cues();
 int  cue_pass_partial_cues();
 bool cue_pass_painted_whole(const CueKey& key);
-// AN EXIT'S PAINTED RECORDS, CAPTURED AT THE DELETE (FlagWidthMotions, the
-// rule): for each key in `keys`, in the lane's order, the flag of that key
+// AN EXIT'S PAINTED RECORDS, CAPTURED AT THE DELETE OR THE RESTORE THAT
+// REMOVES THE MARKERS (FlagWidthMotions, the rule): for each key in `keys`, in the lane's order, the flag of that key
 // the last pass laid out — as the surface shows it, its width as painted —
 // copied into `m.exits` with its spring at 1 heading to 0, where the flag
 // paints a pixel on the pass's columns, the system's animations stand on
-// and the capacity leaves room. The keys are the deleted markers' as the
-// store held them before the delete (ask_flag_exits, app_state.h).
+// and the capacity leaves room. The keys are the removed markers' as the
+// store held them before the act (ask_flag_exits, app_state.h).
 void cue_pass_capture_exits(FlagWidthMotions& m,
                             const std::vector<CueKey>& keys);
 void cue_pass_hover_damage(const CueLaneHover& hover,

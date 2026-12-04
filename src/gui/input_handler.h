@@ -1639,8 +1639,8 @@ struct GuiInputHandler {
     // AppState::flag_widths, the records):
     //   step_flag_widths — the pre-paint hook's, at the painting frame's own
     //     time beside the other springs: EVERY RECORD LANDS (land_all) where
-    //     a store was written by a road that is none of the three acts (the
-    //     stores' generations against the ones the last act recorded, which
+    //     a store was written by a road that asks no enter or exit (the
+    //     stores' generations against the ones the last asking act recorded, which
     //     are then the stores'), where the system's animations are off, the
     //     history view stands or a page of the chrome stands over the lanes
     //     or no audio (canvas_scroll_veiled); else every running record is
