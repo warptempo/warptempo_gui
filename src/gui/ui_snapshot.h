@@ -26,8 +26,8 @@
 //            hold), its hover name's words, Save's dirty dot and its seat in
 //            the view that stands;
 //   BAR      the piece's name, the page (main or the history view) and
-//            whether the target's preview updates (the indicator beside the
-//            name);
+//            whether the target's preview updates (the indicator right
+//            after the name's last letter, apk/res/layout/main.xml's head);
 //   OVERLAY  the standing overlay: its rows, its highlight and its buttons;
 //   MODAL    the question or the progress page that stands;
 //   EDITOR   the editor that stands: its text, selection, label and refusal;

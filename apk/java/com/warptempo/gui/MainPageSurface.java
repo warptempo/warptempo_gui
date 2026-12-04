@@ -46,8 +46,13 @@ import java.util.Set;
  * bottom.
  *
  * <p>THE UPDATE'S INDICATOR (architect 2026-12-04: the target's update shows
- * an indicator; the seat the planner's, told to him): right after the name,
- * Material's LoadingIndicator, shown while the BAR section's `updating`
+ * an indicator; of its seat and size, "i'd want 24dp if that is spec. next
+ * to title would be firts choice"): right after the name's last letter, 8 dp
+ * on (the planner's pick, his to correct), at the spec's minimum size, the
+ * container 24 dp and the shape 19 dp (res/layout/main.xml's head, THE NAME
+ * AND ITS INDICATOR, owns the seat, the gap and the size, with the spec's
+ * sentences as read), Material's LoadingIndicator, shown while the BAR
+ * section's `updating`
  * stands (write_bar says when: the target's preview rendering in target
  * view, on the main page and in the history view alike). Material's Progress
  * indicators guidelines, the wait table: "Instant (under 200ms): No
@@ -57,8 +62,9 @@ import java.util.Set;
  * put a page's indicator "at the top of a page" or on what loads, and the
  * canvas takes none (a line on it or an indicator floating over it are
  * closed), so it stands in the top row beside the name of what updates. IT
- * IS THE LIBRARY'S AT ITS STYLE'S DEFAULTS (Widget.Material3.LoadingIndicator,
- * the theme's loadingIndicatorStyle; 1.14.0): its colors the theme's, its
+ * IS THE LIBRARY'S AT ITS STYLE'S DEFAULTS BUT ITS SIZE
+ * (Widget.Material3.LoadingIndicator, the theme's loadingIndicatorStyle;
+ * 1.14.0): its colors the theme's, its
  * show and hide the component's own (LoadingIndicator.show / hide, which
  * switch it VISIBLE / INVISIBLE, the drawable's animation starting and
  * stopping with no show or hide motion), minHideDelay at the library's

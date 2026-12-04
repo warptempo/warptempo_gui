@@ -371,8 +371,8 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
 //                 setting it, asked only while target view stands (source
 //                 view has no preview to wait on, and a cancelled render's
 //                 completion still owed after a switch to Source is no
-//                 update of what is shown). The chrome's indicator beside the
-//                 name follows it (MainPageSurface's THE UPDATE'S
+//                 update of what is shown). The chrome's indicator right after
+//                 the name follows it (MainPageSurface's THE UPDATE'S
 //                 INDICATOR); a superseded update keeps the bit up through
 //                 the hand-over (`pending_` stands until the next dispatch
 //                 sets `in_flight_`), so the section crosses at the update's

@@ -41,18 +41,49 @@
      ends, the name 4 dp after Open (architect 2026-12-02: "12 dp can go, it
      should"; Material's small app bar, its Specs page's figure: the edge, 4
      dp, the leading button, 4 dp, the title in Title Large) and the timestamp
-     16 dp in; the name and
+     16 dp in; the name's cell and
      the timestamp take the rest of their rows (weight 1). THE PIECE'S NAME
      is TitleLarge, the stock top app bar's title face, on one line ended by
-     the stock ellipsis; THE TIMESTAMP BodyLarge. RIGHT AFTER THE NAME
-     STANDS THE UPDATE'S INDICATOR (architect 2026-12-04; MainPageSurface's
-     THE UPDATE'S INDICATOR): Material's LoadingIndicator at its style's
-     defaults, wrap_content, so it measures its stock 48 dp container wide
-     and the row's 40 dp tall (LoadingIndicator.onMeasure takes the smaller
-     of the room and its preferred size), its 34 dp indicator drawn whole at
-     the center; it starts invisible and its own show / hide switch
-     VISIBLE / INVISIBLE, never GONE, so its seat is held always: the name
-     ellipsizes before it and no key to its right ever moves. THE HISTORY VIEW'S SIX
+     the stock ellipsis; THE TIMESTAMP BodyLarge.
+     THE NAME AND ITS INDICATOR (architect 2026-12-04: "i'd want 24dp if that
+     is spec. next to title would be firts choice"; MainPageSurface's THE
+     UPDATE'S INDICATOR owns the indicator): THE UPDATE'S INDICATOR STANDS
+     RIGHT AFTER THE NAME'S LAST LETTER, whatever the name's length. Stock
+     layouts alone, no text measured by the app: the name's cell, a
+     horizontal LinearLayout of weight 1, holds an inner horizontal
+     LinearLayout of wrap_content width with the name (wrap_content, weight
+     1) and the indicator (wrap_content). The cell measures the inner layout
+     AT_MOST its own width, and LinearLayout.measureHorizontal (AOSP
+     android-15.0.0_r1, read) measures each child with the whole width
+     available once a weight is seen, resolves its own width to its
+     content's, min the room, and hands the weighted name the difference:
+     nothing where the name fits, so the indicator stands right after it,
+     and the whole shortfall where it does not, so the name ends in the
+     stock ellipsis before the indicator and the indicator stands at the
+     cell's end. THE GAP, 8 dp (the planner's pick, his to correct): the
+     space Material's small button keeps between its icon and its label
+     (the spec's token "Button small between icon label space", 8 dp, read;
+     the library's m3_comp_button_small_icon_label_space, the small size's
+     containerIconPadding). THE SIZE IS THE SPEC'S MINIMUM: the container
+     24 x 24 dp (containerWidth / containerHeight) and the shape 19 dp
+     (indicatorSize, the diameter the morphing shape is drawn at,
+     LoadingIndicatorDrawingDelegate), by the spec's own ratio (Loading
+     indicator, Guidelines, read: "Loading indicators default to 48dp, but
+     the size is flexible. It should be between 24dp to 240dp, depending on
+     the placement and the breakpoint. Avoid exceeding the minimum and
+     maximum sizes. The ratio between the container and the active
+     indicator stays the same when resizing the loading indicator."; Specs,
+     read: "To ensure sufficient margins, the size is 48dp while the shape
+     container is 38dp"), 24 x 38 / 48 = 19. THE SPEC OVER THE LIBRARY
+     (level 1 over level 2): Widget.Material3.LoadingIndicator writes
+     indicatorSize 34 dp in its 48 dp container, while the library's own
+     m3_loading_indicator_shape_size, the spec's 38 dp, is the default it
+     falls back to where no style sets one (LoadingIndicatorSpec, Material
+     Components 1.14.0). It measures its 24 dp both ways (its preferred
+     size, LoadingIndicator.onMeasure) and stands centered in the 40 dp
+     row; it starts invisible and its own show / hide switch VISIBLE /
+     INVISIBLE, never GONE, so its seat is held always: the name never moves
+     when it shows or hides, and no key to its right ever moves. THE HISTORY VIEW'S SIX
      STAND-INS start gone, the main page being every open's view; from the
      first KEYS section on, the model's seats decide every key's place
      (MainPageSurface).
@@ -123,23 +154,44 @@
             app:icon="@drawable/ic_folder_open_toggle"
             app:toggleCheckedStateOnClick="false" />
 
-        <TextView
-            android:id="@+id/piece_name"
+        <!-- THE NAME'S CELL: the row's free room (the head's THE NAME AND
+             ITS INDICATOR says how the two inside it stand). -->
+        <LinearLayout
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:layout_marginStart="4dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textAppearance="?attr/textAppearanceTitleLarge" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <com.google.android.material.loadingindicator.LoadingIndicator
-            android:id="@+id/update_indicator"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/main_page_update_indicator"
-            android:visibility="invisible"
-            app:showDelay="200" />
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/piece_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textAppearance="?attr/textAppearanceTitleLarge" />
+
+                <com.google.android.material.loadingindicator.LoadingIndicator
+                    android:id="@+id/update_indicator"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:contentDescription="@string/main_page_update_indicator"
+                    android:visibility="invisible"
+                    app:containerHeight="24dp"
+                    app:containerWidth="24dp"
+                    app:indicatorSize="19dp"
+                    app:showDelay="200" />
+            </LinearLayout>
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/group_file"
