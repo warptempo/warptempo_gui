@@ -1918,9 +1918,11 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 // AN EDGE OVERSHOOTING PAST A WALL on the spring is held to the wall, so
 // nothing past it is dimmed, whichever way the other edge goes: the rule's
 // one statement, ordered, crossed and overshot, is in the body below.
-// No trim bar and no stems on the waveform: the trim's two flags stand in
-// the ruler's strip (render.h's THE TRIM'S TWO FLAGS, architect
-// 2026-12-03), so zoomed inside the trim its ends show there.
+// No trim bar: the trim's two flags stand in the ruler's strip, so zoomed
+// inside the trim its ends show there, and each carries its stem down the
+// flags' strip and the waveform, a line of the list after this pass so the
+// scrim does not dim it (paint_trim_stems; render.h's THE TRIM'S TWO FLAGS,
+// THE STEMS, the one statement).
 // A BORROWING (THE CANVAS IS OURS AND BORROWS): Material's scrim stands
 // beneath modals ("Use the scrim beneath elements like modals and expanded
 // navigation menus", Elevation, Applying elevation); here it dims audio that

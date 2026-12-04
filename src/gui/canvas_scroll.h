@@ -759,6 +759,10 @@ struct GuiCameraFlight {
     // a retarget alone, as its `from` (the rule's 5); the brain never reads it.
     GuiCameraPose path{};
     GuiCameraPicture picture{};       // the picture it flies over
+    // THE ACT THAT LAST STARTED OR RETARGETED IT (FlagWidthMotions' `act`,
+    // end_camera_act): a held Move rides this flight's share only where
+    // this is its own act (render.h's A MOVE, THE HOLD POSTURE).
+    uint64_t      act = 0;
     // THE ACT'S TWO MARKS, lowered at every act's entry and read at its end
     // (the rule's WHICH MOVES); a writer outside an act raises them unread.
     bool          animated_write = false;

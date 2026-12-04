@@ -1024,7 +1024,10 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
         gui_animators_enabled();
     if (moved && can_fly && f.animated_write && !f.at_once_write) {
         fly_camera(a.shown, after, a.flying);
-        if (f.live) app.flag_widths.land_act(act);
+        if (f.live) {
+            f.act = act;
+            app.flag_widths.land_act(act);
+        }
         return;
     }
     if (!moved && a.flying && can_fly) {

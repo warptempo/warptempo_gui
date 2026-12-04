@@ -11513,10 +11513,19 @@ inline bool playhead_rests_on_flag(const AppState& a, double painted_sample) {
 // THE PLAYHEAD'S LINE RIDING A MOVING FLAG (render.h's FlagWidthMotions, A
 // MOVE; architect 2026-12-04): the Move whose act left the playhead resting
 // on its flag (the predicate above, on the committed places, after the act's
-// land: seat_flag_moves_line), while it runs and the cursor stands where the
-// act left it — the line then painted at that flag's shown place
-// (playhead_exact_x), flag, stem and line one thing; null otherwise, the
-// line at the cursor's place. Of several Moves of one act (a restore's) the
+// land: seat_flag_moves_line), while it runs, the cursor stands where the
+// act left it AND ITS MARKER STAYS SELECTED — the line then painted at that
+// flag's shown place (playhead_exact_x), flag, stem and line one thing;
+// null otherwise, the line at the cursor's place. A LATER ACT THAT TAKES
+// THE SELECTION FROM THE FLAG IS THE LINE'S NEW OWNER, even where it leaves
+// the cursor on the same frame (a skip selecting the trim flag there): the
+// selection's one publish lets the line go (release_flag_moves_line), the
+// Move slides its flag on alone, unselected and so stemless, and the line
+// stands at the cursor's place. A later act that lands the playhead
+// elsewhere ends it by the cursor's compare; one that lands it on the same
+// frame and keeps the flag selected (Center on the focus, an editor's open,
+// a tap on the moving flag) keeps it, the line being that selected flag's
+// stem. Of several Moves of one act (a restore's) the
 // line rests on one flag's place at most, the first in the lane's order
 // where a coincident stack moves together. Every DECISION reads the cursor
 // and the committed places; this is the picture alone.
@@ -16830,12 +16839,50 @@ inline void seat_flag_moves_line(AppState& app) {
         mv.cursor = app.playhead_cursor_sample;
     }
 }
+// THE LINE LET GO WHERE THE SELECTION LEAVES ITS FLAG (render.h's A MOVE;
+// playhead_rides_move): a Move's line ends where its marker — the active
+// column's marker its key names, the `ordinal`-th on its frame — is no
+// longer selected, so the line stands at the cursor's place, judged at rest
+// (trim_flag_playhead_rests, playhead_flags), and the flag slides on alone.
+// ITS ONE CALLER IS THE SELECTION'S ONE PUBLISH (Selection::
+// publish_selection_change), which every mutator but the restore's
+// sanitize reaches, so every act that takes the selection from the flag —
+// a skip selecting a trim flag or nothing, a tap on another flag, a trim
+// flag or the waveform, a walk key — lets it go; the two askers seat the
+// line after their own selection writes (seat_flag_moves_line), so a repeat
+// tap of the nudge and an Undo mid-flight keep it. THE COST: at a
+// selection's change with a line riding, a walk of the active store to the
+// line's frame.
+inline void release_flag_moves_line(AppState& app) {
+    const int n = active_marker_count(app);
+    for (FlagWidthMotions::Move& mv : app.flag_widths.moves) {
+        if (!mv.line) continue;
+        bool selected = false;
+        if (mv.key.listing == marker_lane_listing(app)) {
+            int rank = 0;
+            for (int i = 0; i < n; ++i) {
+                const int64_t f = active_marker_time_frame(app, i);
+                if (f > mv.key.frame) break;
+                if (f != mv.key.frame || rank++ != mv.key.ordinal) continue;
+                selected = app.selected_markers.count(i) != 0;
+                break;
+            }
+        }
+        if (!selected) mv.line = false;
+    }
+}
 // THE HOLD POSTURE'S MOVE (render.h's A MOVE, THE HOLD POSTURE): the Move of
-// `key`, where one stands, rides this act's camera flight, known by the
-// landing the act leaves in the live fields (the brain's camera inside an
-// act), its shown x on the flight's share from the x it was painted at. Its
-// two callers, after their held column's flying write: the nudge's tail and
-// the restore's singleton arm under the hold.
+// `key`, where one stands, rides this act's camera flight — known by its
+// act, the one the Move carries (`act`, ask_flag_moves' stamp) and the act
+// that started or retargeted the flight (GuiCameraFlight::act, written at
+// the act's end), and by the landing the act leaves in the live fields (the
+// brain's camera inside an act) —, its shown x on the flight's share from
+// the x it was painted at. Where the act flies nothing of its own (its hold
+// met a landing an earlier act's flight already holds), the flight standing
+// is not this Move's and the flag goes on from where it was painted on its
+// own spring (GuiInputHandler::step_flag_widths). Its two callers, after
+// their held column's flying write: the nudge's tail and the restore's
+// singleton arm under the hold.
 inline void hold_flag_move(AppState& app, const CueKey& key) {
     FlagWidthMotions::Move* mv = app.flag_widths.find_move(key);
     if (mv == nullptr) return;
@@ -17507,8 +17554,10 @@ bool trim_flags_stand(const AppState& app, const GuiAudio& audio);
 // one (End), clamped to the live domain (Viewport::trim_range's bounds) — IN
 // BOTH PICTURES, the main page's and the history view's (architect
 // 2026-12-04, the flags standing in the view), so its place
-// (trim_flag_places), its stem, its tap's landing and the scrim's edge are
-// one frame in each. On the main page it is the frame the bare Go to Start
+// (trim_flag_places), its stem and its tap's landing are one frame in each;
+// the scrim's inner edge is Begin's x and stands right of End's by the
+// trim's last frame, which the trim holds (render.h's THE TRIM'S TWO
+// FLAGS, THE PLACE). On the main page it is the frame the bare Go to Start
 // or Go to End lands on, playhead_skip_landing_frame's trim arm being this
 // function; the view's skips land on the piece's ends instead. Defined in
 // viewport.cpp beside the navigation range it reads.

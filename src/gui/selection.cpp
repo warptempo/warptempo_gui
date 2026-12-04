@@ -161,6 +161,10 @@ void Selection::damage_overlay_on_subject_change(
 // repair_last_selected (cycle_selection through set_single_selection) — but
 // sanitize_selection_after_restore, whose seat says why.
 void Selection::publish_selection_change() {
+    // A MOVING FLAG THE SELECTION LEFT LETS THE PLAYHEAD'S LINE GO
+    // (release_flag_moves_line, app_state.h), ahead of the rebuild that
+    // lays the line's stem record.
+    release_flag_moves_line(app);
     viewport.refresh_flag_cache();
 }
 

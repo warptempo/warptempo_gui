@@ -112,9 +112,11 @@ int64_t playhead_skip_landing_frame(const AppState& app, const GuiAudio& audio,
 
 // A TRIM FLAG'S LANDING — the contract at the declaration (app_state.h):
 // the navigation range's begin, or its end less one, clamped to the live
-// domain, asking no mode, so the flag's place, its stem, its tap's landing
-// and the scrim's edge are one frame in the history view as on the main
-// page; the bare skip's trim arm above is this.
+// domain, asking no mode, so the flag's place, its stem and its tap's
+// landing are one frame in the history view as on the main page (the
+// scrim's inner edge Begin's x, and right of End's by the trim's last
+// frame: render.h's THE TRIM'S TWO FLAGS, THE PLACE); the bare skip's trim
+// arm above is this.
 int64_t trim_flag_landing_frame(const AppState& app, const GuiAudio& audio,
                                 GuiTrimFlag flag) {
     const std::pair<int64_t, int64_t> range =

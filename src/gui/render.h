@@ -2138,17 +2138,25 @@ struct FlagCornerMorphs {
 //     THE PLAYHEAD'S LINE: where the act landed the playhead on a moving
 //     flag (the nudge's (e), the restore's visual tail; seat_flag_moves_line)
 //     the line is that flag's stem and IS PAINTED AT
-//     ITS SHOWN PLACE while the Move runs and the cursor stands where the act
-//     left it (playhead_rides_move, app_state.h; playhead_exact_x): it never
-//     parts from its flag. THE PLAYHEAD ALONE NEVER SLIDES (THE PLAYHEAD IS
+//     ITS SHOWN PLACE while the Move runs, the cursor stands where the act
+//     left it and the flag stays selected (playhead_rides_move, app_state.h;
+//     playhead_exact_x): it never parts from its flag. A LATER ACT THAT
+//     TAKES THE SELECTION FROM THE FLAG OWNS THE LINE, on the same frame too
+//     (a skip that selects the trim flag there): the selection's one publish
+//     lets the line go (release_flag_moves_line), the flag slides on alone,
+//     stemless as an unselected flag is, and the line stands at the cursor
+//     judged at rest. THE PLAYHEAD ALONE NEVER SLIDES (THE PLAYHEAD IS
 //     THE SLIDER'S HANDLE, above): a playhead standing elsewhere, and a
 //     cursor any other act moves, is at once.
 //     THE HOLD POSTURE (NudgeCamera::HoldColumn): the camera's move is a
 //     key's camera move and FLIES (canvas_scroll.h's THE CAMERA IN FLIGHT;
 //     Viewport::hold_subject_column_after_nudge raises the animated mark for
 //     the nudge and for the singleton restore whose focus the step moves,
-//     hold_flag_move seating the record), and while that flight stands for this act (its landing the
-//     one the act left, `land_*`) THE FLAG'S SHOWN PLACE IS DERIVED FROM THE
+//     hold_flag_move seating the record), and while THE ACT'S OWN FLIGHT
+//     stands — the flight this act started or retargeted (GuiCameraFlight::
+//     act the Move's own `act`; each repeat tap a new act that retargets the
+//     flight and carries the Move on under its own stamp), its landing the
+//     one the act left (`land_*`) — THE FLAG'S SHOWN PLACE IS DERIVED FROM THE
 //     FLIGHT'S OWN SHARE: from the x it was painted at to the x its committed
 //     frame paints at on the landing, on that share — the held column, so
 //     flag, stem and line stand still while the waveform, the ruler and every
@@ -2159,7 +2167,9 @@ struct FlagCornerMorphs {
 //     the same share. ONE RULE WHERE IT LEAVES THE FLIGHT'S SHARE, whether
 //     the flight ends (its rest, a contact's catch, a retarget by another
 //     act) or never began (the camera did not move — the hold at a song's
-//     wall — or the landing was the camera shown): THE FLAG GOES ON FROM
+//     wall, or a hold that meets the landing an earlier act's flight still
+//     holds, that flight then not this act's — or the landing was the camera
+//     shown): THE FLAG GOES ON FROM
 //     WHERE IT WAS PAINTED on its own spring, from the place its shown x (its
 //     anchor's, where no flight frame moved it) stands on under the camera
 //     as it stands, so nothing jumps. THE POSTURE DARK: the flag slides
@@ -2381,7 +2391,9 @@ struct FlagWidthMotions {
     // pass that finds a flag's label changed lands that flag whole and
     // starts no resize (seat_flag_width), so the act's own label changes,
     // which the passes after it find, land with its other records; a resize
-    // already running stands.
+    // already running stands. A later act drained before that frame (two
+    // keys inside one frame, not plain use of the pen) has its label
+    // changes land whole with them.
     bool relabel_seat = false;
     const Ask* find_ask(const CueKey& k) const {
         for (const Ask& a : asked)

@@ -3350,14 +3350,17 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
     }
     // THE MOVES (render.h's FlagWidthMotions, A MOVE; architect 2026-12-04),
     // each on its own. IN THE HOLD POSTURE, WHILE ITS ACT'S FLIGHT STANDS
-    // (its landing the one the act left), the shown place is the flight's
-    // own share of the way from the x the flag was painted at to the x its
-    // committed place paints at on the landing — this frame's share, the
+    // (GuiCameraFlight::act its own act's, the act that started or last
+    // retargeted it, and its landing the one the act left), the shown place
+    // is the flight's own share of the way from the x the flag was painted
+    // at to the x its committed place paints at on the landing — this
+    // frame's share, the
     // flight stepped ahead of this hook (main.cpp's pre-paint): one motion,
     // no second spring. ONE RULE WHERE IT LEAVES THE FLIGHT'S SHARE, whether
     // the flight ended (its rest, a contact's catch, another act's retarget)
     // or never began (the camera did not move, or the landing was the
-    // camera shown): THE FLAG GOES ON FROM WHERE IT WAS PAINTED, on its own
+    // camera shown, or the flight standing is an earlier act's whose landing
+    // the hold met): THE FLAG GOES ON FROM WHERE IT WAS PAINTED, on its own
     // spring from the displayed place its shown x (its anchor's, where no
     // flight frame moved it) stands on under the camera as it stands now, so
     // nothing jumps. ELSE ITS OWN SPRING, ON THE TRIM'S PAIR
@@ -3374,7 +3377,7 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
                                                 : mv.spring.final_position;
         const double q =
             painter_samples_per_pixel(app, audio, waveform_area(app));
-        if (f.live && f.to.zoom_level == mv.land_zoom &&
+        if (f.live && f.act == mv.act && f.to.zoom_level == mv.land_zoom &&
             f.to.start == mv.land_start && f.to.origin == mv.land_origin) {
             mv.engaged = true;
             const double x_to = displayed_x_at(
