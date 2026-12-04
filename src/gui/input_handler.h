@@ -2035,7 +2035,10 @@ struct GuiInputHandler {
     void run_center_command();
     // THE CENTRE KEY'S ACT (architect 2026-09-23): bare `c` (the live arm and
     // the `h` view's claim), the Center key's chord, both
-    // steps of each paired march and the A/B audition's
+    // steps of each paired march, the skips' tail (Go to Start and Go to
+    // End, tap and hold, live and in the `h` view: run_playhead_end_jump
+    // and the mode's Home / End arm, architect 2026-12-03) and the A/B
+    // audition's
     // three centrings (GuiAbAudition::apply_working_zoom, which arms the hold
     // like `c`) — run_center_command, which stops any play
     // first (architect 2026-09-29), then the HOLD posture armed whether or
@@ -2447,14 +2450,17 @@ private:
     // Viewport::move_playhead_to, the movement owner. `forward` picks End over
     // Home; `whole_piece` asks the landing owner for the piece's own ends
     // instead of the trim bounds, which is what the SHIFT forms pass
-    // (playhead_skip_landing_frame, app_state.h, states the two arms). FOUR
+    // (playhead_skip_landing_frame, app_state.h, states the two arms); then
+    // THE CAMERA IS CENTER'S, the centre key's act run whole
+    // (run_center_key_command: the working zoom, the playhead centred, the
+    // hold armed; architect 2026-12-03, the rule at the definition). FOUR
     // FORMS: the bare Home and End arms and the one Shift+Home / Shift+End
     // arm (2026-10-24), which the chrome's
     // skip keys dispatch on a tap and a hold. The `h`
     // history view's own pair is NOT one of them — it clears the MODE's
     // diff-flag focus where these clear the live selection, so it spells its
     // own body and shares only the landing owner, which its mode bit already
-    // sends down the piece's-ends arm.
+    // sends down the piece's-ends arm, and the centre key's act behind it.
     void run_playhead_end_jump(bool forward, bool whole_piece);
 
     // Shared key route for EVERY keyboard-modal editor — all five

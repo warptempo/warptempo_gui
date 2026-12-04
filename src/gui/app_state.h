@@ -3584,7 +3584,9 @@ struct AppState {
     //     marches Ctrl+Tab and Ctrl+Shift+Tab (the main page's alone; each of
     //     their two steps runs run_center_key_command, 2026-09-26; both
     //     directions 2026-11-24), Ctrl+J (its closing
-    //     `c`), THE A/B AUDITION'S THREE CENTRINGS (each runs
+    //     `c`), THE SKIPS (Go to Start and Go to End, tap and hold, live and
+    //     in the `h` view: their jump then run_center_key_command, architect
+    //     2026-12-03), THE A/B AUDITION'S THREE CENTRINGS (each runs
     //     run_center_key_command, architect 2026-09-29: the act ends armed
     //     on the tab it centred last), and THE WALK'S CENTRING BY THE LANDING OWNER
     //     (Viewport::land_subject's LandingKind::Walk at the working zoom as
@@ -3595,7 +3597,8 @@ struct AppState {
     //     centring act that cannot centre (a wall) still arms: the bit means
     //     "hold the column the subject is in", not "the subject is at the
     //     centre". EVERY ARM IS AT THE WORKING ZOOM (architect 2026-09-28):
-    //     `c`, the marches, the audition and Ctrl+J write it, the walk (the
+    //     `c`, the marches, the skips, the audition and Ctrl+J write it, the
+    //     walk (the
     //     drop's included) centers only there, the tab switch derives it
     //     only there, and
     //     a zoom write that moves the level is a changed camera at the
@@ -14335,7 +14338,11 @@ inline bool redesign_button_enabled(const AppState& a,
         // MARKER SELECTION even when the jump moves nothing
         // (run_playhead_end_jump and the `h` arm, input_key_dispatch.cpp) —
         // which is why those side acts are terms of the owner: a greyed skip
-        // forgoes nothing, and a live whole-piece jump keeps the face lit
+        // forgoes nothing of the jump. ITS CAMERA, CENTER'S (the skips'
+        // tail, architect 2026-12-03, at run_playhead_end_jump), IS NO TERM:
+        // a playhead already on its landing with its camera off the centre
+        // greys the skip all the same, the Center key beside it being the
+        // road to that camera. A live whole-piece jump keeps the face lit
         // with the long press reachable. NEITHER LOCK GREYS THEM (navigation:
         // read_only_key_blocked admits both forms, the iteration gate
         // inheriting the admission), and the `h` view needs nothing

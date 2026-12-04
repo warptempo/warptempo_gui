@@ -2153,6 +2153,11 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
         viewport.move_playhead_to(
             playhead_skip_landing_frame(app, audio, key == GuiKeys::End,
                                         /*whole_piece=*/false));
+        // THE CAMERA IS CENTER'S, as on the main page (architect
+        // 2026-12-03, the rule at run_playhead_end_jump): the centre key's
+        // act, whose mode arm, the focus just cleared, zooms to the working
+        // level and centres the playhead, arming the hold.
+        run_center_key_command();
         return true;
     }
 
@@ -8371,6 +8376,25 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
 // playhead_end_jump_actionable (the truthful-buttons ruling and the twin
 // rule, 2026-08-30), so the grey, this body's refusal and the body are one
 // decision — the rule is at the skips' case in redesign_button_enabled.
+//
+// THE CAMERA IS CENTER'S (architect 2026-12-03, of the skips: "always, as
+// center does. Since we will be centering, then we should also include the
+// zoom to working level in the move. Otherwise, it becomes the one-off that
+// centers without going to working level"): past the landing the body runs
+// THE CENTRE KEY'S ACT itself (run_center_key_command), so the working zoom,
+// the centring on the playhead and the hold posture it arms are Center's
+// own, one body for both keys and never a second spelling. With the
+// selection cleared just above, its fork takes the playhead's arm
+// (center_command_lands_on_focus is false: the focus is -1), its stop finds
+// nothing playing, and near a wall its clamp holds as Center's does. The
+// movement owner's keep-visible edge-align may page the camera on the way;
+// both writes sit inside the key's one act, whose end reads the camera as
+// the act left it, Center's landing, so the camera flies once from the
+// picture as shown (canvas_scroll.h's THE CAMERA IN FLIGHT). The greying
+// and this body's refusal stay the jump's own terms: a skip whose playhead
+// already rests on its landing, nothing playing and nothing selected, is
+// greyed and silent though its camera may not be centred — Center is the
+// key beside it.
 void GuiInputHandler::run_playhead_end_jump(bool forward, bool whole_piece) {
     // A FORM THAT WOULD CHANGE NOTHING IS SILENT (architect 2026-08-31): a
     // benign one-dimensional refusal
@@ -8393,6 +8417,8 @@ void GuiInputHandler::run_playhead_end_jump(bool forward, bool whole_piece) {
     }
     viewport.move_playhead_to(
         playhead_skip_landing_frame(app, audio, forward, whole_piece));
+    // Center's camera, whole (the paragraph above).
+    run_center_key_command();
 }
 
 // THE WAVEFORM-LANE PLAYHEAD STEP, one act owner: ONE STEP IN THE ACTIVE

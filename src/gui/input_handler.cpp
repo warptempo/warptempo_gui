@@ -2109,7 +2109,9 @@ void GuiInputHandler::run_center_command() {
     // history mode's own `c` arm in handle_history_mode_key — which must
     // claim the key to keep it off the mode's allowlist — and the writer of
     // the hold posture a centring key arms; also run by both steps of each
-    // paired march (the main page's alone), and by the A/B audition's
+    // paired march (the main page's alone), by the skips' tail behind their
+    // jump (run_playhead_end_jump and the mode's Home / End arm, architect
+    // 2026-12-03: "always, as center does"), and by the A/B audition's
     // GuiAbAudition::apply_working_zoom, which opens each half of the act with
     // this command on the tab that half plays, inside the tab switch's own
     // frame, and arms the hold as the key does — the rule and the ordering it
@@ -2183,7 +2185,9 @@ void GuiInputHandler::run_center_command() {
     // it shares), and the jump returns false exactly when it touched nothing,
     // stop included, so the no-focus arm spells its stop on that return,
     // ahead of the zoom and the centre. Every caller inherits it here — bare
-    // `c`, the Center button, both steps of each paired march, Ctrl+J's two
+    // `c`, the Center button, both steps of each paired march, the skips
+    // (whose jump has stopped any play and ended the audition through the
+    // movement owner already, so this stop finds nothing), Ctrl+J's two
     // calls and the A/B audition's three, each of which runs with the act's
     // sequence Idle and none of the act's plays sounding — the first ahead of
     // the switch that would stop a play the press found anyway, the other two
