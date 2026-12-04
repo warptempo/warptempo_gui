@@ -345,9 +345,50 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
             h.handle_declared_x = bar_x;
         }
     };
+    // THE TRIM FLAGS ARE PUBLISHED AS PAINTED BY THE BAR'S RULE
+    // (AppState::trim_flag_hits; render.h's THE TRIM'S TWO FLAGS), for the
+    // same reason: each flag this run paints is published where the clip
+    // covers its box, and a flag that paints nowhere is taken down where the
+    // clip covers the box last published, whose pixels this run erased.
+    // `strip` the ruler's strip, `x0` / `w` the canvas's columns the box is
+    // cut to; `layout` empty where none stands.
+    const auto publish_trim_flags = [&](const TrimFlagsLayout& layout,
+                                        const GuiRect& strip, int x0, int w) {
+        for (int slot = 0; slot < 2; ++slot) {
+            FlagHitRect& stash = app.trim_flag_hits[static_cast<std::size_t>(slot)];
+            const TrimFlagLaid& f = layout.flag[static_cast<std::size_t>(slot)];
+            const double c0 = std::max(f.box_x0, static_cast<double>(x0));
+            const double c1 = std::min(f.box_x1, static_cast<double>(x0 + w));
+            if (f.stands && c1 > c0 && strip.h > 0) {
+                FlagHitRect r;
+                r.marker_index = 0;
+                r.key    = trim_flag_key(slot == 1 ? GuiTrimFlag::End
+                                                   : GuiTrimFlag::Begin);
+                r.x      = c0;
+                r.y      = static_cast<double>(strip.y);
+                r.w      = c1 - c0;
+                r.h      = static_cast<double>(strip.h);
+                r.box_x0 = f.box_x0;
+                r.box_x1 = f.box_x1;
+                r.radii  = f.radii;
+                r.iter_lower_boundary_x = f.box_x1;
+                r.iter_upper_boundary_x = f.box_x1;
+                if (clip_covers_drawable(cr, app,
+                                         hull(GuiRectF{r.x, r.y, r.w, r.h})))
+                    stash = r;
+            } else if (stash.marker_index < 0 ||
+                       clip_covers_drawable(
+                           cr, app,
+                           hull(GuiRectF{stash.x, stash.y, stash.w,
+                                         stash.h}))) {
+                stash = FlagHitRect{};
+            }
+        }
+    };
     if (lane.w <= 0 || lane.h <= 0) {
         publish_handle(GuiRectF{0.0, 0.0, 0.0, 0.0});
         record_hover_handle(hover_handle_x(), GuiRect{0, 0, 0, 0});
+        publish_trim_flags(TrimFlagsLayout{}, lane, 0, 0);
         return;
     }
 
@@ -379,6 +420,7 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     if (!content) {
         publish_handle(GuiRectF{0.0, 0.0, 0.0, 0.0});
         record_hover_handle(hover_handle_x(), GuiRect{0, 0, 0, 0});
+        publish_trim_flags(TrimFlagsLayout{}, lane, 0, 0);
         cairo_restore(cr);
         return;
     }
@@ -393,6 +435,7 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     if (basis.spp <= 0.0 || sr <= 0) {
         publish_handle(GuiRect{0, 0, 0, 0});
         record_hover_handle(hover_handle_x(), GuiRect{0, 0, 0, 0});
+        publish_trim_flags(TrimFlagsLayout{}, lane, 0, 0);
         cairo_restore(cr);
         return;
     }
@@ -420,6 +463,7 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     if (!comb.valid) {
         publish_handle(GuiRect{0, 0, 0, 0});
         record_hover_handle(hover_handle_x(), GuiRect{0, 0, 0, 0});
+        publish_trim_flags(TrimFlagsLayout{}, lane, 0, 0);
         cairo_restore(cr);
         return;
     }
@@ -429,6 +473,12 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // THE RULER STRIP'S FOOT, one past its last row: the foot of the bar's
     // grab.
     const int ruler_bottom = lane.y + lane.h;
+    // THE TRIM'S TWO FLAGS AS STATE STANDS (trim_flags_now, none where they
+    // do not stand) and the playhead's line's tone where a selected one is
+    // its stem (trim_stem_word): the bars' block reads the second, the flags'
+    // paint at the pass's end the first.
+    const TrimFlagsLayout trim_flags = trim_flags_now();
+    const std::optional<uint32_t> trim_stem = trim_stem_word(trim_flags);
 
     // THE DIGITS — THE
     // RULER FACE (gui_font.h's table, `Small`: the system's face at
@@ -597,6 +647,16 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // With no bar there is no grab (publish_handle below): a press on the
     // flag is the marker's, one in the ruler's strip places the playhead as
     // any ruler tap does.
+    // RESTING ON A SELECTED TRIM FLAG (trim_flag_under_playhead, by its
+    // landing frame; AppState::trim_flag_selected's THE STEM), no marker
+    // flag under it, THE BAR STANDS IN THE FLAGS' STRIP ALONE, from the
+    // ruler's strip's foot — the trim flag's — to the lane's foot, its top
+    // square, IN THE TRIM FLAG'S FILL AS PAINTED (trim_stem_word), so the
+    // flag, the bar and the line down the waveform are one stem; it has no
+    // grab, the flag over the ruler's strip taking the press. Resting on an
+    // unselected trim flag the bar stands whole, the flag over its part in
+    // the ruler's strip. A marker flag under the playhead keeps its rule
+    // (no bar) beside a trim flag on the same place.
     //
     // THE HOVER'S BAR (architect 2026-11-21, of the mark it is: "same color
     // as the hover stem. for symmetry"; the bar 2026-12-03; render.h's
@@ -622,9 +682,9 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
         const double x = playhead_exact_x(
             app, static_cast<int64_t>(basis.vp_start), basis.spp,
             basis.lattice_origin);
-        const GuiRect bar_box = flag_cache.fp_playhead_flags.empty()
-                                    ? lane_handle_box(col)
-                                    : GuiRect{0, 0, 0, 0};
+        const bool bar_stands = flag_cache.fp_playhead_flags.empty();
+        const GuiRect bar_box =
+            bar_stands ? lane_handle_box(col) : GuiRect{0, 0, 0, 0};
         const int lane_foot = top_marker_row_area(app).y +
                               top_marker_row_area(app).h;
         const double top =
@@ -633,6 +693,9 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
         const RoundBoxRadii ends{half, half, 0.0, 0.0};
         const bool hover_paints = hover_box.w > 0 && hover_box.h > 0;
         const bool bar_paints   = bar_box.w > 0 && bar_box.h > 0;
+        // THE BAR UNDER A SELECTED TRIM FLAG (the block's head): its part in
+        // the flags' strip alone, in the flag's fill as painted.
+        const bool bar_whole = bar_paints && !trim_stem;
         if (hover_paints || bar_paints) {
             cairo_save(cr);
             cairo_rectangle(cr, cx, lane.y, wave_w, lane_foot - lane.y);
@@ -646,7 +709,15 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
                                static_cast<double>(lane_foot), ends, tone);
             };
             if (hover_paints) paint_bar(*hover_x, palette().hover_line);
-            if (bar_paints)   paint_bar(x, palette().playhead_handle);
+            if (bar_whole)    paint_bar(x, palette().playhead_handle);
+            if (bar_paints && trim_stem &&
+                !waveform_line_span(cx, wave_w, x).empty()) {
+                const double X = static_cast<double>(cx) + x;
+                pass.round_box(X - half, static_cast<double>(ruler_bottom),
+                               X + half, static_cast<double>(lane_foot),
+                               RoundBoxRadii{},
+                               hex(*trim_stem & 0xFFFFFFu));
+            }
             pass.end();
             cairo_restore(cr);
         }
@@ -659,7 +730,7 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
         // bar's rows of the ruler strip, published by the pass's rule
         // (publish_handle, the pass's head); none where no bar paints.
         GuiRectF grab{0.0, 0.0, 0.0, 0.0};
-        if (bar_paints) {
+        if (bar_whole) {
             const double x0 = std::max(0.0, x - half);
             const double x1 = std::min(static_cast<double>(wave_w), x + half);
             const double y1 = static_cast<double>(ruler_bottom);
@@ -669,6 +740,13 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
         }
         publish_handle(grab);
     }
+
+    // THE TRIM'S TWO FLAGS (render.h's THE TRIM'S TWO FLAGS), OVER the
+    // ruler's numbers, its dots and both bars — the playhead's bar stands
+    // behind every flag — cut to the canvas's columns; published as painted
+    // (publish_trim_flags, the pass's head).
+    paint_trim_flags(cr, trim_flags, lane, cx, wave_w);
+    publish_trim_flags(trim_flags, lane, cx, wave_w);
 
     cairo_restore(cr);
 }
@@ -920,6 +998,75 @@ void GuiPaintHandler::sync_lane_hovers() {
     for (const GuiRect& r : rects)
         gui.invalidate_region(r.x, r.y, r.w, r.h);
     damage_hover_changed_stem();
+}
+
+// -- THE TRIM'S TWO FLAGS (the contracts at the declarations,
+//    paint_handler.h; the picture at render.h's THE TRIM'S TWO FLAGS) -------
+
+TrimFlagsLayout GuiPaintHandler::trim_flags_now() const {
+    if (!trim_flags_stand(app, audio)) return TrimFlagsLayout{};
+    const TrimFlagPlaces places = trim_flag_places(app, audio);
+    if (!places.valid) return TrimFlagsLayout{};
+    const GuiRect strip = top_ruler_row_area(app);
+    if (strip.w <= 0 || strip.h <= 0) return TrimFlagsLayout{};
+    using FaceFades = AppState::FaceFades;
+    const FaceFades& h = app.face_fades;
+    std::array<TrimFlagState, 2> state{};
+    for (const GuiTrimFlag f : {GuiTrimFlag::Begin, GuiTrimFlag::End}) {
+        TrimFlagState& s = state[static_cast<std::size_t>(trim_flag_slot(f))];
+        const FaceFades::Face face = FaceFades::Face::marker(trim_flag_key(f));
+        s.selected = app.trim_flag_selected == f;
+        // THE FACE'S TWO ANSWERS (AppState::FaceFades): its record's stored
+        // Hover weight, else its look at once — Hover where it is the
+        // hovered face.
+        if (const FaceFades::Record* r = h.find(face))
+            s.hover = r->mix[FaceLook::Hover];
+        else
+            s.hover = h.hovered == face ? 1.0 : 0.0;
+        s.hold = h.held == face ? h.held_look : FlagHold::None;
+    }
+    return lay_trim_flags(places.begin, places.end, strip, state);
+}
+
+std::optional<uint32_t> GuiPaintHandler::trim_stem_word(
+        const TrimFlagsLayout& layout) const {
+    const GuiTrimFlag f = trim_flag_under_playhead(app, audio);
+    if (f == GuiTrimFlag::None) return std::nullopt;
+    const TrimFlagLaid& laid =
+        layout.flag[static_cast<std::size_t>(trim_flag_slot(f))];
+    if (!laid.stands) return std::nullopt;
+    return laid.tone_word;
+}
+
+void GuiPaintHandler::damage_trim_flags() {
+    const TrimFlagsLayout now = trim_flags_now();
+    const std::optional<uint32_t> stem = trim_stem_word(now);
+    const GuiRect strip = top_ruler_row_area(app);
+    for (std::size_t i = 0; i < now.flag.size(); ++i) {
+        const TrimFlagLaid& was = trim_flags_declared_.flag[i];
+        const TrimFlagLaid& is  = now.flag[i];
+        if (trim_flags_paint_alike(was, is)) continue;
+        for (const TrimFlagLaid* f : {&was, &is}) {
+            if (!f->stands) continue;
+            const GuiRect r = hull(GuiRectF{
+                f->box_x0, static_cast<double>(strip.y),
+                f->box_x1 - f->box_x0, static_cast<double>(strip.h)});
+            if (r.w > 0 && r.h > 0) gui.invalidate_region(r.x, r.y, r.w, r.h);
+        }
+    }
+    if (stem != trim_stem_declared_) {
+        const GuiRect line = playhead_line_damage_rect();
+        if (line.w > 0 && line.h > 0)
+            gui.invalidate_region(line.x, line.y, line.w, line.h);
+        const PlateViewportBasis basis = plate_viewport_basis();
+        const GuiRect bar = lane_handle_box(playhead_pixel_x(
+            app, static_cast<int64_t>(basis.vp_start), basis.spp,
+            basis.lattice_origin));
+        if (bar.w > 0 && bar.h > 0)
+            gui.invalidate_region(bar.x, bar.y, bar.w, bar.h);
+    }
+    trim_flags_declared_ = now;
+    trim_stem_declared_  = stem;
 }
 
 // THE BAR'S BOX IN THE LANE (the declaration): paint_ruler_row's bars'
@@ -1461,7 +1608,7 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 
 // -- GuiPaintHandler::paint_trim_scrim -----------------------------------
 
-// THE TRIM IS MATERIAL'S SCRIM ALONE (architect 2026-12-03, on the
+// THE TRIM'S SCRIM IS MATERIAL'S SCRIM (architect 2026-12-03, on the
 // full-page mocks: "I do like the dim"; "Perhaps just the scrim itself would
 // be enough. Yes, that seems to be the material way. The minimum amount
 // needed, plus some style"): over the waveform's rows, the AUDIO OUTSIDE
@@ -1484,7 +1631,9 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 // AN EDGE OVERSHOOTING PAST A WALL on the spring is held to the wall, so
 // nothing past it is dimmed, whichever way the other edge goes: the rule's
 // one statement, ordered, crossed and overshot, is in the body below.
-// No trim bar, no flags, no stems: zoomed inside the trim nothing shows it.
+// No trim bar and no stems on the waveform: the trim's two flags stand in
+// the ruler's strip (render.h's THE TRIM'S TWO FLAGS, architect
+// 2026-12-03), so zoomed inside the trim its ends show there.
 // A BORROWING (THE CANVAS IS OURS AND BORROWS): Material's scrim stands
 // beneath modals ("Use the scrim beneath elements like modals and expanded
 // navigation menus", Elevation, Applying elevation); here it dims audio that
@@ -1701,10 +1850,18 @@ void GuiPaintHandler::paint_playheads(GuiCanvasSink& sink,
     // THE SCANNER IS ITS OWN PASS (architect 2026-08-01) — paint_scanner,
     // invoked after this one, solid over everything in the canvas while it
     // runs, this cursor included.
+    // A SELECTED TRIM FLAG THE PLAYHEAD RESTS ON makes the line its stem by
+    // the same rule (AppState::trim_flag_selected's THE STEM;
+    // trim_stem_word, its fill as painted), where no selected marker does —
+    // the two selections never stand together. Its damage is the trim
+    // flags' comparator's (damage_trim_flags).
+    const std::optional<uint32_t> trim_stem =
+        app.marker_stem ? std::nullopt : trim_stem_word(trim_flags_now());
     const GuiColor tone =
         app.marker_stem
             ? hex(stem_tone_word(*app.marker_stem) & 0xFFFFFFu)
-            : palette().playhead_line;
+        : trim_stem ? hex(*trim_stem & 0xFFFFFFu)
+                    : palette().playhead_line;
     render_playhead(sink, area, px_x, x, tone);
 }
 
@@ -2112,8 +2269,11 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      then THE CURSOR'S BAR (`playhead_handle`, the round-topped bar
         //      from 2 U under the lane's top to its foot, over the dots, the
         //      digits and the hover's bar, its edges blended over them;
-        //      architect 2026-12-03) — on a frame with no audio the lane's
-        //      ground alone (this branch's `else`).
+        //      architect 2026-12-03; under a selected trim flag the playhead
+        //      rests on, its part in the flags' strip alone, in that flag's
+        //      fill), then THE TRIM'S TWO FLAGS in the ruler's strip, over
+        //      all of these (render.h's THE TRIM'S TWO FLAGS) — on a frame
+        //      with no audio the lane's ground alone (this branch's `else`).
         //   7. the FLAG BLIT — the cues, on the lane's ground in the flags'
         //      strip, OVER BOTH BARS (architect 2026-12-03: "the playhead
         //      always goes behind").
@@ -2130,8 +2290,8 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      the page reduces to a ZERO-HEIGHT rect. THE LANE IS NOT
         //      SPARED THAT WAY and deliberately so: its passes paint their
         //      exposure and the clear then empties them, because their
-        //      painters publish as-painted records (the playhead's bar)
-        //      that a skipped run would strand.
+        //      painters publish as-painted records (the playhead's bar, the
+        //      trim's flags) that a skipped run would strand.
         // Two structural rulings live in this sequence:
         //   THE RECOLOR MODEL (architect 2026-07-26) — a highlight REPLACES
         //     colors, it never washes over them — WITH THREE EXCEPTIONS, THE

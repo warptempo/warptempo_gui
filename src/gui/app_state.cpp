@@ -63,8 +63,10 @@ void remap_marker_indices_after_reorder(AppState& app,
 // The hit tests, `app` and `audio` explicit arguments. There is no grab
 // tolerance: the marker surfaces (the flags, each its whole box) hit on
 // their painted rects, with no halo, read off the flag lane's PAINTER'S
-// STASH (AppState::flag_hit_rects). The trim has no hit at all (architect
-// 2026-12-03: it shows as the scrim alone, set by the sweep).
+// STASH (AppState::flag_hit_rects). The trim's one hit is its two flags in
+// the ruler's strip, read off the ruler pass's stash as painted
+// (AppState::trim_flag_hits; trim_flag_at, architect 2026-12-03); the
+// scrim takes no press.
 
 // Event-synchronized hit map (ruling at the declaration in app_state.h): in
 // target view with a warm displayed map, the item painters and the gesture
@@ -206,6 +208,59 @@ TrimScrimColumns trim_scrim_columns(const AppState& app,
     out.wall_lo = x0 + std::clamp(walls.lo, 0.0, w);
     out.wall_hi = x0 + std::clamp(walls.hi, 0.0, w);
     return out;
+}
+
+TrimFlagPlaces trim_flag_places(const AppState& app, const GuiAudio& audio) {
+    // Contract at the declaration (app_state.h): trim_scrim_columns' chain,
+    // its places unclamped — the begin bound's frame's exact place, and the
+    // exact place of End's landing frame, the trim's last frame, a frame of
+    // the displayed domain placed as the cursor's is (displayed_x_at).
+    const GuiRect area = waveform_area(app);
+    if (area.w <= 0 || area.h <= 0) return TrimFlagPlaces{};
+    const ItemViewportBasis basis = item_viewport_basis(app, audio);
+    if (basis.area_w <= 0 || basis.spp <= 0.0 ||
+        basis.vp_end_frame <= basis.vp_start_frame)
+        return TrimFlagPlaces{};
+    const std::vector<WarpFrameMapSegment>& dmap =
+        displayed_or_live_target_map(app, audio);
+    const std::vector<WarpFrameMapSegment>* map_arg =
+        dmap.empty() ? nullptr : &dmap;
+    const auto place = [&](double displayed) {
+        return trim_bound_column(displayed, basis.vp_start_frame,
+                                 basis.vp_end_frame, basis.lattice_origin,
+                                 basis.area_w)
+            .x;
+    };
+    const double x0 = static_cast<double>(area.x);
+    TrimFlagPlaces out;
+    out.valid = true;
+    out.begin = x0 + place(displayed_trim_ms(app.trim.begin_frame, map_arg));
+    out.end   = x0 + place(static_cast<double>(
+                         trim_flag_landing_frame(app, audio, GuiTrimFlag::End)));
+    return out;
+}
+
+bool trim_flags_stand(const AppState& app, const GuiAudio& audio) {
+    return !app.loading && audio.total_frames() > 0 &&
+           trim_stands_in_view(app) && !app.history_mode.active;
+}
+
+int64_t trim_flag_landing_frame(const AppState& app, const GuiAudio& audio,
+                                GuiTrimFlag flag) {
+    return playhead_skip_landing_frame(app, audio, flag == GuiTrimFlag::End,
+                                       /*whole_piece=*/false);
+}
+
+GuiTrimFlag trim_flag_under_playhead(const AppState& app,
+                                     const GuiAudio& audio) {
+    const GuiTrimFlag f = app.trim_flag_selected;
+    if (f == GuiTrimFlag::None || !trim_flags_stand(app, audio))
+        return GuiTrimFlag::None;
+    return playhead_rests_on_flag(
+               app,
+               static_cast<double>(trim_flag_landing_frame(app, audio, f)))
+               ? f
+               : GuiTrimFlag::None;
 }
 
 namespace {
@@ -392,6 +447,20 @@ MarkerCell hit_test_flag_cell(const AppState& app, const GuiAudio& audio,
 const FlagHitRect* hit_test_flag_rect(const AppState& app, double mouse_x,
                                       double mouse_y) {
     return topmost_flag_rect(app, mouse_x, mouse_y);
+}
+
+GuiTrimFlag trim_flag_at(const AppState& app, const GuiAudio& audio,
+                         double x, double y) {
+    // Contract at the declaration (app_state.h): End over Begin, each as
+    // painted, the markers' one test.
+    if (!trim_flags_stand(app, audio)) return GuiTrimFlag::None;
+    const FlagHitRect& e = app.trim_flag_hits[1];
+    if (e.marker_index >= 0 && point_on_flag_rect(e, x, y))
+        return GuiTrimFlag::End;
+    const FlagHitRect& b = app.trim_flag_hits[0];
+    if (b.marker_index >= 0 && point_on_flag_rect(b, x, y))
+        return GuiTrimFlag::Begin;
+    return GuiTrimFlag::None;
 }
 
 // THE LISTING (the contract at the declaration): FNV-1a over the `h`

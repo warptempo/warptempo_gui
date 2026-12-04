@@ -32,12 +32,15 @@
 // the presets and Reset Trim are greyed — and the store keeps its pair for
 // the return to target view.
 //
-// THE TRIM SHOWS AS THE SCRIM ALONE (architect 2026-12-03: "Perhaps just
-// the scrim itself would be enough. Yes, that seems to be the material
-// way"; keeping one end and dragging the other is given up, "a fair price to
-// pay for no trim on the flag lane"): no bar, no handle, nothing of it in
-// the lane; its one pointer road is the sweep (the membership below), and
-// the scrim's showing is paint_trim_scrim's.
+// THE TRIM SHOWS AS ITS SCRIM AND ITS TWO FLAGS (architect 2026-12-03: "I
+// do like the dim"; then, "trim needs a way that, with scissors lit, user can
+// grab one endcap only and move it", "having both scrim and flags would be
+// handy"): the scrim over the waveform (paint_trim_scrim) and a Begin and an
+// End flag in the ruler's strip (render.h's THE TRIM'S TWO FLAGS), no bar and
+// no handle on the waveform. ITS POINTER ROADS ARE TWO: the TRIM lamp's
+// sweep, which writes both ends from one stroke, and A TRIM FLAG'S DRAG,
+// which moves ONE END ALONE (AppState::trim_flag_selected's THE DRAG;
+// run_trim_flag_press and its siblings, below).
 //
 // PARTNER WALLS ARE PER-ROUTE (architect 2026-08-02). What holds
 // everywhere is the REST rule: crossed/equal can never rest, because every trim
@@ -56,6 +59,11 @@
 //     release falls into auto_clear_crossed_trim (the shared escape, below).
 //     It has no minimum width (architect 2026-08-19; the reason at
 //     write_trim_from_sweep).
+//   A TRIM FLAG'S DRAG CLAMPS AT ITS PARTNER, ONE FRAME SHORT OF IT
+//     (architect 2026-12-03, the planner's pick; apply_trim_flag_drag): it
+//     moves one bound with the other standing, so begin < end strictly at
+//     every motion — it never crosses or meets, and so never falls into the
+//     crossed reset at its commit.
 // NO TRIM WRITER MOVES THE PLAYHEAD (architect 2026-11-07:
 // "Setting the trim should not move the playhead — I usually use scrub now,
 // so moving playhead is just distracting") — the one authoritative statement
@@ -78,7 +86,16 @@
 // The first three run the shared commit tail (commit_trim_mutation); the
 // maximizer is its one deliberate non-caller. Each route's EXISTING regime
 // stands — the trim-mutation playback stop (a stop moves no cursor) and the
-// setter's deselect.
+// setter's deselect, the markers' alone (Selection::clear_marker_selection:
+// a selected trim flag stays selected).
+// THE ONE ROAD THAT MOVES IT IS A TRIM FLAG'S OWN (architect 2026-12-03:
+// the flags "would move the playhead on selection"; AppState::
+// trim_flag_selected): its press lands the playhead on the flag's landing,
+// its drag tows the playhead with the bound and commits through the same
+// tail less the TRIM lamp's line (commit_trim_write), nothing moving at its
+// lift (run_trim_flag_press,
+// apply_trim_flag_drag, end_trim_flag_press, below). A write by every other
+// road leaves the playhead where it stood, a selected trim flag's included.
 //
 // NO DOMAIN MOVES UNDER THE CURSOR EITHER, so nothing re-seats it: the live
 // domain (live_total_frames, the clamp at clamp_playhead_to_live_domain) is
@@ -117,21 +134,26 @@
 // render time still means "render untrimmed" (do_render's fallback), not a
 // refused render.
 //
-// THE BOUNDS STAY OUTSIDE THE SELECTION SYSTEM (architect 2026-07-18): never
-// selected, never a Tab stop, no Delete, no keyboard nudge — Home / End are
-// their navigation, and Reset Trim, the sweep and the trim presets are trim's
-// whole interface. The flow is DOWNWARD ONLY: a
-// setter EMPTIES the selection and nothing a trim route does ever selects; the
-// playhead is neither an input nor an output of a trim route (the rule above,
-// 2026-11-07): none reads it and none writes it. Any further trim-vs-marker asymmetry needs architect approval.
+// THE BOUNDS STAY OUTSIDE THE MARKERS' SELECTION (architect 2026-07-18;
+// their flags 2026-12-03): a trim flag is selected as a flag of its own
+// (AppState::trim_flag_selected), never a member of the markers' set, never a
+// Tab stop, no Delete, no keyboard nudge — Home / End are their navigation,
+// and Reset Trim, the sweep, the flags and the trim presets are trim's whole
+// interface. The flow is DOWNWARD ONLY: a setter EMPTIES the markers'
+// selection and nothing a trim route does ever selects a marker; the
+// playhead is neither an input nor an output of a trim route but a trim
+// flag's own (the rule above). Any further trim-vs-marker asymmetry needs
+// architect approval.
 
 namespace {
 
 // THE TRIM FORMERS' ONE PLACE->BOUND LANDING, AND HOW EACH WALL IS REACHED
 // (architect 2026-11-15: "B, yes, also the exact
 // frame there" — the trim's edges land on the frame under the pen's real
-// place). The one trim former that lands a bound at a place takes its frame
-// here: the sweep's two ends (sweep_trim_frame_at_x, the armed touch sweep).
+// place). The two trim formers that land a bound at a place take its frame
+// here: the sweep's two ends (sweep_trim_frame_at_x, the armed touch sweep)
+// and a trim flag's drag (apply_trim_flag_drag, the flag's place less the
+// grab's offset).
 // `x` is the pen's real
 // place on the strip, waveform-relative, held by the caller into the strip's
 // closed extent [0, w]. The frame is authored_frame_at_x_on_basis over the
@@ -191,7 +213,8 @@ namespace {
 // conversion answers at or past the last frame — in Source view, or in a
 // target view with no map, every end carried to the strip's right edge at
 // the right wall; in a mapped domain only where the edge stands past the
-// image of total-1 — the TRIM sweep's ends, the wall holding it; (d) a trim
+// image of total-1 — the TRIM sweep's ends and a trim flag's drag, the wall
+// holding it; (d) a trim
 // preset whose pair holds it, writing the frame it carries. [0, total-1] is the integer pair
 // every full-window compare (trim_is_full_window — Reset Trim's
 // already-full guard, the render's sub-window test, the crossed reset's
@@ -264,19 +287,28 @@ void GuiInputHandler::auto_clear_crossed_trim() {
 
 // The shared trim commit tail — contract, the callers and the one
 // deliberate non-caller at the declaration (input_handler.h).
-void GuiInputHandler::commit_trim_mutation() {
+void GuiInputHandler::commit_trim_write() {
     auto_clear_crossed_trim();
     viewport.invalidate_waveform_area();
     target_render.trigger();
+    // NO PLAYHEAD WRITE (architect 2026-11-07): the cursor stays
+    // where it stood in the music, the rule at this file's head.
+}
+
+void GuiInputHandler::commit_trim_mutation() {
+    commit_trim_write();
     // A TRIM WRITE PUTS THE TRIM ARM LAMP OUT (architect 2026-11-17:
     // a trim written by other means than the sweep the lamp armed — a trim
     // preset's apply — ends the posture as the sweep
     // does; AppState::trim_armed), TRIM alone, through its setter. The
     // sweep's own release reaches here having put it out
-    // already (commit_region_sweep's own rule), so this is a no-op there.
+    // already (commit_region_sweep's own rule: the sweep consumed the arm),
+    // so this is a no-op there. A TRIM FLAG'S DRAG LEAVES THE LAMP AS IT
+    // STANDS (architect 2026-12-03, planner's ruling: the lamp arms the
+    // waveform's sweep and plays no part in a flag's press or drag), so its
+    // end runs commit_trim_write alone (end_trim_flag_press): the one
+    // difference between the two tails.
     if (app.trim_armed) set_trim_armed(false);
-    // NO PLAYHEAD WRITE (architect 2026-11-07): the cursor stays
-    // where it stood in the music, the rule at this file's head.
 }
 
 // SHIFT+T IS THE MAXIMIZER, PRESETS' HOLD (architect 2026-07-30 for the act,
@@ -394,10 +426,12 @@ bool GuiInputHandler::write_trim_from_sweep(int64_t anchor_source,
     app.trim.begin_frame = begin;
     app.trim.end_frame   = end;
     // THE SETTER'S DESELECT (architect 2026-07-29): every trim setter empties
-    // the selection as it commits. The sweep's press already deselected; this
+    // the markers' selection as it commits, and leaves a trim flag's
+    // (Selection::clear_marker_selection; AppState::trim_flag_selected,
+    // architect 2026-12-03). The sweep's press already deselected; this
     // is the write's own rule stated where every other setter states it, and it
     // is idempotent.
-    selection.clear_selection();
+    selection.clear_marker_selection();
     // THE PLAYHEAD DOES NOT MOVE (the rule at this file's head) and nothing
     // commits mid-gesture: the repaint — the waveform's area — is the
     // caller's, on this function's true answer (the head of this body), and
@@ -429,6 +463,122 @@ bool GuiInputHandler::write_trim_from_sweep(int64_t anchor_source,
 int64_t GuiInputHandler::sweep_trim_frame_at_x(double x) const {
     if (audio.total_frames() <= 0) return 0;
     return trim_bound_frame_at_x(app, audio, x);
+}
+
+// -- THE TRIM FLAGS' PRESS AND DRAG (the behavior's one statement at
+//    AppState::trim_flag_selected; the contracts at the declarations,
+//    input_handler.h; architect 2026-12-03) --------------------------------
+
+// THE PRESS, a marker click's shape (run_marker_plain_select): the stop, the
+// selection, the land — and the hold and the arm for the drag. The press's
+// one caller, on_button_press, answers it AHEAD of the barrel's and ADD
+// SEL's toggle forks, so neither turns it into a membership toggle: a trim
+// flag never joins a set. Read-only does not refuse it: a select is
+// navigation, and the drag writes the trim, which read-only never reaches
+// (this file's head).
+void GuiInputHandler::run_trim_flag_press(GuiTrimFlag flag,
+                                          const GuiPointerPlace& at) {
+    if (flag == GuiTrimFlag::None) return;
+    const TrimFlagPlaces places = trim_flag_places(app, audio);
+    if (!places.valid) return;
+    playback_lifecycle.stop_playback_if_playing();
+    // THE FLAG ALONE: the markers' selection cleared (and with it any trim
+    // flag's, Selection::clear_selection), then this flag's.
+    selection.clear_selection();
+    app.trim_flag_selected = flag;
+    // THE LAND, the movement owner's domain form: the frame Go to Start or
+    // Go to End lands on at this end, no camera write.
+    land_playhead_on_domain_frame(app, audio, viewport,
+                                  trim_flag_landing_frame(app, audio, flag));
+    // THE FLAG SHOWS PRESSED from here (AppState::FaceFades' THE HELD FLAG),
+    // DRAGGED once its drag begins (settle_held_flag).
+    app.face_fades.held =
+        AppState::FaceFades::Face::marker(trim_flag_key(flag));
+    app.face_fades.held_look = FlagHold::Pressed;
+    // THE ARM: the grab's offset from the flag's place, and the bound's own
+    // x at the press, waveform-relative — End's one displayed frame right of
+    // its place, the flag standing on the trim's last frame and the bound
+    // being the frame after it (trim_flag_places; end_bound_dx below).
+    const GuiRect area = waveform_area(app);
+    const double place =
+        flag == GuiTrimFlag::End ? places.end : places.begin;
+    AppState::TrimFlagPress p;
+    p.active  = true;
+    p.which   = flag;
+    p.press_x = at.rx;
+    p.press_y = at.ry;
+    p.grab_dx = at.rx - place;
+    p.place_x = place - static_cast<double>(area.x) +
+                (flag == GuiTrimFlag::End ? end_bound_dx() : 0.0);
+    app.trim_flag_press = p;
+}
+
+// END'S BOUND FROM ITS PLACE (trim_flag_places): End stands on its landing
+// frame, the displayed frame before its bound's image, so the bound's x is
+// one displayed frame right of the flag's place — 1 / spp px on the item
+// basis the places are taken on. 0 where there is no basis.
+double GuiInputHandler::end_bound_dx() const {
+    const ItemViewportBasis basis = item_viewport_basis(app, audio);
+    return basis.spp > 0.0 ? 1.0 / basis.spp : 0.0;
+}
+
+// ONE MOTION OF THE DRAG (AppState::trim_flag_selected's THE DRAG): the pen's
+// real place less the grab's offset is the flag's place, its bound's x the
+// same, End's one displayed frame right of it (end_bound_dx), so a
+// motionless pen keeps the bound and the flag stays under the pen with no
+// jump; that x HELD TO THE CANVAS'S COLUMNS [0, w] WIDENED TO
+// THE BOUND'S x AT THE PRESS (the marker drag's viewport clamp, begin_drag,
+// marker_drag.cpp: a flag grabbed past an edge may rest or move inward, never
+// further out); the frame under it (trim_bound_frame_at_x, this file's one
+// place->bound landing, the walls after); THE PARTNER WALL ONE FRAME SHORT
+// OF THE OTHER BOUND (the head's PARTNER WALLS ARE PER-ROUTE). A changed
+// bound is written to the store at once — the waveform's area damaged for
+// the scrim, whose edge of that bound lands at once under this drag
+// (AppState::trim_scrim), and the lane's flags by their comparator — and
+// THE PLAYHEAD TOWED to its landing (Viewport::tow_playhead_to: no camera,
+// its own narrow damage), as a marker's drag tows it. The press stopped the
+// play and nothing restarts it under the held contact.
+void GuiInputHandler::apply_trim_flag_drag(const GuiPointerPlace& at) {
+    AppState::TrimFlagPress& p = app.trim_flag_press;
+    if (!p.active || audio.total_frames() <= 0) return;
+    const GuiRect area = waveform_area(app);
+    if (area.w <= 0) return;
+    const bool end = p.which == GuiTrimFlag::End;
+    double x = at.rx - p.grab_dx - static_cast<double>(area.x) +
+               (end ? end_bound_dx() : 0.0);
+    x = std::clamp(x, std::min(0.0, p.place_x),
+                   std::max(static_cast<double>(area.w), p.place_x));
+    int64_t frame = trim_bound_frame_at_x(app, audio, x);
+    // A ONE-FRAME SOURCE (load-legal; its full pair [0, 0]) leaves no frame
+    // between the walls and the partner: nothing to write.
+    if (app.trim.end_frame - app.trim.begin_frame < 1) return;
+    if (end) {
+        frame = std::max(frame, app.trim.begin_frame + 1);
+        if (frame == app.trim.end_frame) return;
+        app.trim.end_frame = frame;
+    } else {
+        frame = std::min(frame, app.trim.end_frame - 1);
+        if (frame == app.trim.begin_frame) return;
+        app.trim.begin_frame = frame;
+    }
+    p.wrote = true;
+    viewport.invalidate_waveform_area();
+    viewport.tow_playhead_to(trim_flag_landing_frame(app, audio, p.which));
+}
+
+// THE PRESS'S END (the declaration): disarmed; a drag that wrote runs the
+// trim commits' tail less the lamp (commit_trim_write: the crossed reset
+// never meeting a pair the partner wall kept apart, the repaint, the
+// render's trigger; a lit TRIM lamp stays lit, commit_trim_mutation's lamp
+// line saying why) — and moves nothing at the lift:
+// the store, the scrim's edge and the playhead stand where the last motion
+// left them. An unmoved press owes nothing more (its select and land acted
+// at the press, and a trim flag seeds no double tap).
+void GuiInputHandler::end_trim_flag_press() {
+    if (!app.trim_flag_press.active) return;
+    const bool wrote = app.trim_flag_press.wrote;
+    app.trim_flag_press = AppState::TrimFlagPress{};
+    if (wrote) commit_trim_write();
 }
 
 // Shift+T MAXIMIZES the trim to the full window — RESET TRIM (architect

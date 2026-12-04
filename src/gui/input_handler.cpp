@@ -283,8 +283,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // The touch window's one owner is why no downstream hotkey needs a drag
     // guard of its own: Tab, undo, `t`, and the rest never see a key
     // mid-drag. The gestures it covers are keyboard_owned_by_pointer_gesture's
-    // members — the marker and VALUE drags, the region drag, the
-    // one nav drag and its pending click (scroll_drag, whose deferred click
+    // members — the marker and VALUE drags, the region drag, a trim flag's
+    // press (architect 2026-12-03), the one nav drag and its pending click (scroll_drag, whose deferred click
     // reads playback state at the release) and the marker flag's pending
     // press — and none of them can meet a key between its press and its
     // release.
@@ -1779,6 +1779,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
 bool GuiInputHandler::keyboard_owned_by_pointer_gesture() const {
     return app.drag.active || app.value_drag.active ||
            app.region_drag.active ||
+           app.trim_flag_press.active ||
            app.scroll_drag.active ||
            app.pending_marker_press.active;
 }
@@ -2370,7 +2371,8 @@ void GuiInputHandler::run_overview_command() {
                     viewport.refresh_flag_cache();
                 }
             } else if (!app.selected_markers.empty() ||
-                       app.last_selected_marker != -1) {
+                       app.last_selected_marker != -1 ||
+                       app.trim_flag_selected != GuiTrimFlag::None) {
                 selection.clear_selection();
                 viewport.invalidate_waveform_area();
             }
@@ -2748,6 +2750,11 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     // through the ONE clearer, which takes the mode's multi-selection with the
     // focus for the identical reason (clear_history_mode_focus, app_state.h).
     clear_history_mode_focus(app.history_mode);
+    // A TRIM FLAG'S SELECTION ENDS ON THIS SWITCH (AppState::
+    // trim_flag_selected; architect 2026-12-03): the flags stand in target
+    // view alone, so leaving it leaves none to select, and entering it from
+    // source view finds none selected. Below the refusal, as the focus's.
+    app.trim_flag_selected = GuiTrimFlag::None;
 
     // A LIVE TOP-STRIP EDITOR CLOSES ON EVERY S<->T FLIP, WITHOUT COMMITTING
     // (the exact Esc teardown), IN BOTH DIRECTIONS: the payload editor is
@@ -3307,9 +3314,15 @@ void GuiInputHandler::step_trim_scrim(int64_t frame_ns) {
         spring.animate_to(to, spring.value, change);
     };
     const bool hold = app.region_drag.active && !app.region_drag.select;
+    // A TRIM FLAG'S DRAG HOLDS ITS BOUND UNDER THE HAND: that edge lands on
+    // the store at once at every frame (AppState::trim_scrim's drag case).
+    const AppState::TrimFlagPress& flag = app.trim_flag_press;
+    const bool flag_drag = flag.active && flag.moved;
     if (!hold) {
-        retarget(m.begin, begin);
-        retarget(m.end, end);
+        if (flag_drag && flag.which == GuiTrimFlag::Begin) m.begin.land(begin);
+        else retarget(m.begin, begin);
+        if (flag_drag && flag.which == GuiTrimFlag::End) m.end.land(end);
+        else retarget(m.end, end);
     }
     const GuiCanvasScheme& theme = canvas_scheme();
     const GuiSpringParams params{theme.default_spatial_damping,

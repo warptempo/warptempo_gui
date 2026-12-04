@@ -1651,9 +1651,11 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     }
 
     // (No trim pass here: the trim is painted LIVE, the scrim over the
-    // waveform in the canvas list (GuiPaintHandler::paint_trim_scrim), and
-    // this cache holds the marker and phase-reset FLAG shapes — nothing to
-    // arbitrate between them.)
+    // waveform in the canvas list (GuiPaintHandler::paint_trim_scrim) and
+    // its two flags in the ruler's strip by the ruler's pass
+    // (paint_ruler_row, paint_trim_flags), and this cache holds the marker
+    // and phase-reset FLAG shapes in the flags' strip — nothing to arbitrate
+    // between them.)
 
     // The warp red-flag set: the marker indices whose render normalizes to
     // the 1.00 fallback — a coincident member of the parser's runs, the same

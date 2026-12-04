@@ -155,7 +155,8 @@ void Selection::damage_overlay_on_subject_change(
 // to the event's end would be a structural change for a per-event cost, not
 // a per-frame one.
 // EVERY MUTATOR THAT WRITES THE MEMBERSHIP OR THE FOCUS ENDS HERE —
-// set_single_selection, replace_selection, clear_selection,
+// set_single_selection, replace_selection, clear_selection (through
+// clear_marker_selection, which publishes for both),
 // collapse_to_focused, toggle_selection_membership and
 // repair_last_selected (cycle_selection through set_single_selection) — but
 // sanitize_selection_after_restore, whose seat says why.
@@ -199,6 +200,8 @@ void Selection::seat_focus(int idx) {
 }
 
 void Selection::set_single_selection(int idx) {
+    // A MARKER SELECTION ENDS A TRIM FLAG'S (the declaration).
+    app.trim_flag_selected = GuiTrimFlag::None;
     // THE STICKY CTRL DOES NOT DIE HERE (architect 2026-09-10): the Add to
     // selection lamp is a TOOL POSTURE whose off edges are acts and lamps
     // (its toggle, the spending acts, its own sweep's commit, TRIM's lit
@@ -218,12 +221,21 @@ void Selection::set_single_selection(int idx) {
 // body one arity up, with the same publish — one chokepoint for a replace made
 // programmatically.
 void Selection::replace_selection(std::set<int> members, int focus) {
+    app.trim_flag_selected = GuiTrimFlag::None;
     app.selected_markers   = std::move(members);
     seat_focus(app.selected_markers.count(focus) ? focus : -1);
     publish_selection_change();
 }
 
 void Selection::clear_selection() {
+    // THE TRIM FLAG'S SELECTION ENDS WITH IT (the declaration): no publish
+    // of its own — the flags are the ruler's pass's, damaged by their
+    // comparator (GuiPaintHandler::damage_trim_flags).
+    app.trim_flag_selected = GuiTrimFlag::None;
+    clear_marker_selection();
+}
+
+void Selection::clear_marker_selection() {
     if (app.selected_markers.empty() && app.last_selected_marker == -1)
         return;   // nothing selected (already empty)
     app.selected_markers.clear();
@@ -283,6 +295,7 @@ bool Selection::toggle_selection_membership(int idx) {
     // repair_last_selected, called from the remove arm below, likewise clears
     // nothing: it is a FOCUS repair inside this act, not an act of its own.
     if (idx < 0) return false;
+    app.trim_flag_selected = GuiTrimFlag::None;
     bool added;
     auto it = app.selected_markers.find(idx);
     if (it == app.selected_markers.end()) {

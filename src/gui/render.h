@@ -944,7 +944,9 @@ constexpr int kMinWindowHeightPx = 480;
 //              and the dots centered in it): U 0..19, device rows 0..39.
 //              The playhead's bar stands from U 2 through the flags'
 //              strip's foot, behind the flags (render.h's THE PLAYHEAD IS
-//              THE SLIDER'S HANDLE).
+//              THE SLIDER'S HANDLE). The trim's two flags stand in it,
+//              its rows whole, over the digits and dots (THE TRIM'S TWO
+//              FLAGS).
 //   THE FLAGS' STRIP   the marker lane of the code's names (top_marker_row_area),
 //              28 U (marker_lane_h_px: kMarkerLaneU, every flag its
 //              rows whole): U 20..47, device rows 40..95.
@@ -1040,8 +1042,12 @@ inline int ruler_dot_clear_px() {
 // BAR IN THE LANE (architect 2026-12-03, of the tip above a flag: "the tip
 // looks clipped and odd"; app_state.h's playhead_rests_on_flag, judged as
 // painted), and on a selected one the line down the waveform is that
-// marker's stem in its flag's fill (paint_playheads). THE HOVER'S BAR is the same shape in the hover
-// line's tone (render_hover_line).
+// marker's stem in its flag's fill (paint_playheads). THE TRIM'S FLAGS in the
+// ruler's strip stand over the bar too (THE TRIM'S TWO FLAGS, below), and on
+// a selected one the playhead rests on the bar stands in the flags' strip
+// alone, in that flag's fill, the line its stem (paint_ruler_row). THE
+// HOVER'S BAR is the same shape in the hover line's tone
+// (render_hover_line).
 inline int waveform_line_px();   // the canvas's lines' width, below
 inline constexpr double kHandleTopGapU = 2.0;
 inline int handle_top_gap_px() {
@@ -1785,6 +1791,24 @@ struct FlagHitRect {
     double box_x1       = 0.0;
     RoundBoxRadii radii{};
 };
+
+// THE TRIM'S TWO FLAGS BY NAME (architect 2026-12-03: "the flags are just a
+// 'begin' and 'end' flag, possibly on the ruler"; the picture at
+// lay_trim_flags below, the behavior at AppState::trim_flag_selected): none,
+// the trim's Begin, its End. Their faces — the hover's fade and a contact's
+// hold (AppState::FaceFades) — are keyed as a marker's are, by a CueKey in
+// THEIR OWN LISTING, kTrimFlagListing, which names no marker lane's content
+// (marker_lane_listing answers a column's letter, 'W' or 'P', or a value with
+// its top bit set): its `frame` the flag's slot, 0 Begin and 1 End, so no
+// marker's key and no trim flag's are ever one.
+enum class GuiTrimFlag : uint8_t { None, Begin, End };
+inline constexpr uint64_t kTrimFlagListing = 1;
+inline int trim_flag_slot(GuiTrimFlag f) {
+    return f == GuiTrimFlag::End ? 1 : 0;
+}
+inline CueKey trim_flag_key(GuiTrimFlag f) {
+    return CueKey{kTrimFlagListing, trim_flag_slot(f), 0};
+}
 
 // All rendering helpers take a Cairo context and pixel-space rectangles; they
 // have no event-loop dependencies.
@@ -3390,6 +3414,126 @@ struct MarkerStem {
     GuiColor pressed_fill;
     GuiColor dragged_fill;
 };
+
+// THE TRIM'S TWO FLAGS — THE PICTURE'S ONE STATEMENT (architect 2026-12-03:
+// "trim needs a way that, with scissors lit, user can grab one endcap only
+// and move it"; with the scrim kept, "having both scrim and flags would be
+// handy"; "the flags are just a 'begin' and 'end' flag, possibly on the
+// ruler, and they can be dragged like any other flag. they cannot be
+// disabled or removed"; "they can obscure ruler - that is fine"; the
+// behavior at AppState::trim_flag_selected). A BORROWING, the markers' own
+// (A MARKER IS A FLAG above: Material's slider's value label made a flag),
+// in THE RULER'S STRIP:
+//   TWO FLAGS, "Begin" and "End", ALWAYS BOTH wherever they stand
+//     (GuiPaintHandler::trim_flags_now: the trim standing in the view,
+//     trim_stands_in_view — target view —, the main page outside the
+//     history view, audio and no load), the full window included (Begin on
+//     the song's first frame, End on its last): never disabled, never
+//     removed, never hidden by a zoom.
+//   THE BOX: one round box over the ruler's strip's rows whole (20 U,
+//     kRulerU), its bottom on the strip's foot. BEGIN is a marker's flag as
+//     it stands — its LEFT edge its place less half the stem
+//     (flag_left_of_mark_px), its bottom-left corner square on the place, the
+//     box running right; END IS ITS MIRROR, A DELIBERATE ASYMMETRY OF THE
+//     TWO ENDS (the mocked page's): its RIGHT edge its place plus half the
+//     stem, its bottom-RIGHT corner square on the place, the box running
+//     left. So both boxes stand INSIDE the trim, and End's stays on screen
+//     where the song's end does.
+//   THE PLACE: EACH FLAG STANDS ON ITS BOUND'S FRAME, as a marker's flag
+//     stands on its frame (architect 2026-12-03, planner's ruling), on THE
+//     STORE'S PAIR (trim_flag_places, app_state.h: trim_scrim_columns'
+//     chain, unclamped): Begin on the place of the trim's first frame, End on
+//     the place of the frame its tap lands the playhead on, the trim's last
+//     (trim_flag_landing_frame), so each square corner, the bar's part in the
+//     flags' strip and the playhead's line stand flush at every zoom, one
+//     stem. THE TRIM HOLDS BOTH FRAMES, so the scrim begins after End's:
+//     its right inner edge (trim_scrim_columns, untouched) stands right of
+//     End's corner by that frame's width and the px trim_span_columns adds —
+//     unseen at working zooms, a frame's width at the deepest, and truthful
+//     there; Begin's corner and the scrim's left inner edge are one x.
+//   THE LABEL: the word in the markers' role (GuiFace::Label, Label Medium),
+//     kFlagPadU inside each end, the face's line box centered in the 20 U
+//     (trim_flag_baseline_px), through the one shaping chokepoint.
+//   THE CORNERS: the markers' table (round at rest, the selected shape
+//     selected, the pressed shape held; flag_state_corner's values), each
+//     held to what the 20 U box carries by the round box's own rule
+//     (round_box_radii_held: half its shorter side, 10 U), so rest and
+//     selected both stand at 10 U and the pressed shape at 8 U. THEY LAND AT
+//     ONCE: no morph (FlagCornerMorphs is the marker lane's pass's and keys
+//     its records to that pass's cues).
+//   THE CROWDING (the markers' numbers): the two boxes face each other, and
+//     each ENDS kFlagCrowdGapU / 2 SHORT OF THE MIDPOINT between the two
+//     places where its full box would reach past that, never narrower than
+//     the stub (kFlagStubU); its two facing corners then the connected
+//     group's inner corner (kFlagCutCornerU), held to its look's radius, and
+//     its label cut by the markers' one rule (lay_flag_label, render.cpp).
+//     End is laid over Begin where the two stubs meet.
+//   THE LOOKS ARE THE MARKERS' (resolve_flag_face's live rows: unselected
+//     enabled, selected; never the disabled look), the state layers too:
+//     the hover's weight as its face stores it (AppState::FaceFades, under
+//     the canvas's hover gate), the pressed and the dragged fills while a
+//     contact holds it.
+//   PAINTED BY THE LANE'S CPU ROAD in the ruler's pass (paint_ruler_row),
+//     OVER the ruler's numbers and dots and over the playhead's bar — the bar
+//     stands behind every flag — under the marker flags' blit, which stands
+//     in its own strip, so the two kinds never share a row.
+// ONE LAYOUT, THREE READERS: the ruler's pass paints it and publishes its
+// boxes for the press (AppState::trim_flag_hits), the playhead's line takes
+// a selected one's fill as painted (paint_playheads), and the damage
+// comparator compares it (GuiPaintHandler::damage_trim_flags), so the
+// picture, its hit and its damage cannot fork.
+struct TrimFlagState {
+    bool     selected = false;
+    double   hover    = 0.0;
+    FlagHold hold     = FlagHold::None;
+};
+struct TrimFlagLaid {
+    bool          stands = false;
+    double        place  = 0.0;   // window x, the square corner's
+    double        box_x0 = 0.0;
+    double        box_x1 = 0.0;
+    RoundBoxRadii radii{};        // as painted, held to the box
+    bool          cut    = false;
+    // THE FILL AS PAINTED: `tone_b` at `tone_t` over `tone_a` (a held flag's
+    // pressed or dragged fill, t 0), and its one word (stamp_tone_word), the
+    // playhead's line's tone where this flag is its stem.
+    GuiColor      tone_a{0.0, 0.0, 0.0};
+    GuiColor      tone_b{0.0, 0.0, 0.0};
+    double        tone_t = 0.0;
+    uint32_t      tone_word = 0;
+    GuiColor      ink{0.0, 0.0, 0.0};
+    // THE LABEL'S SHOWN PART (lay_flag_label's answer).
+    std::size_t   shown_glyphs = 0;
+    bool          ellipsized   = false;
+    double        shown_w      = 0.0;
+    double        pen          = 0.0;
+};
+struct TrimFlagsLayout {
+    std::array<TrimFlagLaid, 2> flag{};   // [0] Begin, [1] End
+};
+// The words, names in Title Case (architect 2026-12-03: "a 'begin' and
+// 'end' flag").
+inline constexpr std::string_view kTrimFlagBeginLabel = "Begin";
+inline constexpr std::string_view kTrimFlagEndLabel   = "End";
+// THE LABEL'S BASELINE under the ruler's strip's top, by the line-box rule
+// (line_box_baseline): the Label face's line box centered in the 20 U.
+inline double trim_flag_baseline_px() {
+    return line_box_baseline(gui_font(GuiFace::Label), 0.0,
+                             static_cast<int>(kRulerU));
+}
+// THE LAYOUT (the rule above): `begin_place` and `end_place` the two places
+// in window x, `strip` the ruler's strip, `state` each flag's look.
+TrimFlagsLayout lay_trim_flags(double begin_place, double end_place,
+                               const GuiRect& strip,
+                               const std::array<TrimFlagState, 2>& state);
+// THE PAINT: both laid flags, Begin then End, their boxes in one coverage
+// stamp pass then their labels, under a clip of the strip's rows over the
+// canvas's columns [x0, x0 + w).
+void paint_trim_flags(cairo_t* cr, const TrimFlagsLayout& layout,
+                      const GuiRect& strip, int x0, int w);
+// WHETHER TWO LAID FLAGS PAINT ALIKE — every field the paint reads but the
+// mix's terms, which its word stands for — the damage comparator's test.
+bool trim_flags_paint_alike(const TrimFlagLaid& a, const TrimFlagLaid& b);
 
 // Draws the marker lane's FLAGS in `top_strip_area` for the visible markers
 // (architect 2026-12-03, a marker is a flag; the look, the states and the

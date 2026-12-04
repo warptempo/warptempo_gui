@@ -2054,6 +2054,10 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // Above the loading return below: the walk's own gate answers none
         // with no piece.
         input_handler.tick_face_fades();
+        // THE TRIM FLAGS' COMPARATOR (GuiPaintHandler::damage_trim_flags;
+        // render.h's THE TRIM'S TWO FLAGS): after the faces' clock, so a
+        // trim flag's hover step this tick stored is declared with it.
+        paint_handler.damage_trim_flags();
 
         // THE MATERIAL CHROME'S SNAPSHOT (architect 2026-11-29;
         // ui_snapshot.h owns the sections and their bytes): the roster's
@@ -2721,6 +2725,12 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // frame about to paint (paint_one_frame reads the list after this
         // hook).
         paint_handler.sync_lane_hovers();
+        // THE TRIM FLAGS' COMPARATOR, ahead of the frame
+        // (GuiPaintHandler::damage_trim_flags): an act of this pass — a tap's
+        // select, a drag's write, a key's camera — owes the flags' and the
+        // stem's damage to the frame about to paint, whose list is read
+        // after this hook.
+        paint_handler.damage_trim_flags();
         // THE CORNERS' SEAT ENDS HERE (render.h's FlagCornerMorphs): every
         // pass this frame owes — the owed rebuild, the flag cache's check,
         // the repaint above — has read it, and the drag's re-key with it.

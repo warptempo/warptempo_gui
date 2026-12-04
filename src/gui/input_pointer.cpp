@@ -602,9 +602,12 @@ static_assert(std::size(kToolbarChords) ==
 // cursor grabbed by its head; the bar 2026-12-03): a plain press on the
 // bar's grab in the ruler's strip as painted (point_on_playhead_handle,
 // below) is the HEAD DRAG, every motion past the slop the placement act at
-// the pointer's place (ScrollDragState::head_drag). The press's order: a
-// flag first (a flag over the bar is a flag act, hit_test_flag), then the
-// bar, then the lane's placement. The FLAG BOXES
+// the pointer's place (ScrollDragState::head_drag). A SECOND DRAG, A TRIM
+// FLAG'S, in the ruler's strip (architect 2026-12-03; AppState::
+// trim_flag_selected). The press's order: a flag first (a trim flag in the
+// ruler's strip, trim_flag_at, ahead of every fork; a marker's in the flags'
+// strip, hit_test_flag; a flag over the bar is a flag act), then the bar,
+// then the lane's placement. The FLAG BOXES
 // carve themselves out (the press router's own flag claims); the two strips
 // are the lane's whole rows (architect 2026-12-03).
 
@@ -617,7 +620,8 @@ static_assert(std::size(kToolbarChords) ==
 // half-open with THE POINTER'S REAL PLACE (architect 2026-11-15, the no-grid
 // arc). The bar's rows in the flags' strip are the lane's: a flag over it
 // takes its own press, the empty lane places the playhead. None where no
-// bar stands (the playhead rests on a flag, paint_ruler_row). Its callers ask the
+// bar stands in the ruler's strip (the playhead rests on a marker's flag, or
+// on a selected trim flag, paint_ruler_row). Its callers ask the
 // flags first. TWO READERS: the plain press's ruler claim in
 // on_button_press and in handle_history_mode_press (each arming
 // arm_placement_press with the head drag).
@@ -2163,8 +2167,10 @@ void GuiInputHandler::begin_touch_region(const GuiPointerPlace& at) {
     // of input_trim.cpp) and so NO PLAYBACK STOP HERE: the stop a placement
     // owed is the trim write's own, at the sweep's first accepted change
     // (write_trim_from_sweep), and a stroke that changes no bound stops
-    // nothing, the one claim of every trim route.
-    selection.clear_selection();
+    // nothing, the one claim of every trim route. THE MARKERS' SELECTION
+    // ALONE: a trim flag's stays (Selection::clear_marker_selection, the
+    // trim setters' deselect; architect 2026-12-03).
+    selection.clear_marker_selection();
     const GuiRect area = waveform_area(app);
     const int rel = x - area.x;
     if (rel < 0 || rel >= area.w) return;
@@ -2968,6 +2974,8 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
     // instead, the drag guard's own shape; the gesture ends by its own hooks
     // or the button-lost motion arm.
     if (app.region_drag.active) return;
+    // And a trim flag's press (AppState::trim_flag_press), the same shape.
+    if (app.trim_flag_press.active) return;
 
     // THE `h` HISTORY MODE's pointer gate — the sibling of the on_key allowlist,
     // and the second and last of the mode's two gates.
@@ -3019,8 +3027,9 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
         // The plain DRAG never selects markers either
         // (SELECTION FLOWS DOWNWARD ONLY, architect 2026-07-23 — a trim span
         // does not select its contents).
-        // No press grabs a trim bound (architect 2026-12-03: the trim is set
-        // by the sweep alone); a click over a stem on the waveform is an
+        // No press on the waveform grabs a trim bound: the trim's one grab
+        // is its flags in the ruler's strip (architect 2026-12-03; the trim
+        // flag's claim below); a click over a stem on the waveform is an
         // ordinary waveform click. Resolved ONCE here, ahead of every branch that
         // consumes it: the ctrl arm, the plain arm, and the
         // empty-top-strip fallthrough (mh_index < 0 is what makes a spot EMPTY)
@@ -3061,6 +3070,23 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
 
         // Only presses inside the waveform or the top strip do anything.
         if (!inside_waveform && !inside_top) return;
+
+        // A TRIM FLAG (render.h's THE TRIM'S TWO FLAGS; the behavior at
+        // AppState::trim_flag_selected): THE FLAG AS PAINTED in the ruler's
+        // strip (trim_flag_at, the stash as painted), its press answered
+        // AHEAD OF EVERY FORK BELOW — the barrel's and ADD SEL's toggles, the
+        // ruler's placement and the playhead's bar's grab, which it stands
+        // over — so a plain press, a barrel press and one under a lit ADD
+        // SEL or TRIM alike select it alone, land the playhead on it and arm
+        // its drag (run_trim_flag_press). No double tap: a second tap is
+        // the same press again.
+        if (inside_top) {
+            const GuiTrimFlag tf = trim_flag_at(app, audio, at.rx, at.ry);
+            if (tf != GuiTrimFlag::None) {
+                run_trim_flag_press(tf, at);
+                return;
+            }
+        }
 
         // A CTRL PRESS — the S Pen's barrel, the pointer's one modifier —
         // splits by surface. On a top-strip MARKER it is the individual
@@ -3167,9 +3193,11 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
             // ON THE PLAYHEAD'S BAR AS PAINTED the same pending is THE HEAD
             // DRAG (architect 2026-10-09; point_on_playhead_handle,
             // ScrollDragState::head_drag): past the slop every motion places
-            // the playhead at the pointer's place. The flags rank first
-            // (mh_index, the one hit above — a cue never stands in the ruler,
-            // and the order is stated rather than left to geometry).
+            // the playhead at the pointer's place. The flags rank first: a
+            // trim flag, which stands in the ruler's strip, answered above
+            // ahead of every fork, and a marker's (mh_index, the one hit above
+            // — a marker's cue never stands in the ruler, and the order is
+            // stated rather than left to geometry).
             {
                 const GuiRect ruler = ruler_press_area(app);
                 if (rect_contains(ruler, x, y)) {
@@ -3314,15 +3342,17 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
 // page's refusals (main_page_takes_press_at_pointer, its callers'), each a
 // plain press:
 //   on_button_press's lane walk — `inside_waveform` (point_on_nav_surface)
-//   and `inside_top` (top_strip_area), the marker hit `mh_index` resolved for
-//   the top strip alone (hit_test_flag's walk at the pointer's real place,
+//   and `inside_top` (top_strip_area), A TRIM FLAG first (trim_flag_at, the
+//   flags as painted in the ruler's strip: Marker, with its key in the trim
+//   flags' listing, the press selecting it), the marker hit `mh_index`
+//   resolved for the top strip alone (hit_test_flag's walk at the pointer's real place,
 //   hit_test_flag_rect, whose rect carries the cue's key); in the top strip,
 //   THE RULER BAND (ruler_press_area) arms the placement pending — on the
 //   playhead's bar as painted (point_on_playhead_handle) the head drag
 //   besides, whose motionless release is the same placement, so the whole
 //   band is Places (architect 2026-11-21: the bar has no hover of its own,
 //   and the hover line and its bar stand over it as over the rest of the
-//   ruler; a cue never stands in the ruler) —
+//   ruler; a marker's cue never stands in the ruler) —
 //   A FLAG (mh_index >= 0) its click at the press: Marker, THE EMPTY MARKER
 //   LANE (marker_lane_press_area) the placement pending, every other
 //   top-strip spot nothing (none on a full window: the two strips are the
@@ -3337,7 +3367,11 @@ void GuiInputHandler::on_button_press(const GuiPointerPlace& at,
 //   stretch, the waveform the mode's pending click (no scrub half there:
 //   both halves land the playhead) — which answers every place as the live
 //   walk does (a cue's rects stand on the marker lane's rows alone, so a
-//   flag hit is in the lane in both), so ONE TEST SERVES BOTH VIEWS.
+//   flag hit is in the lane in both, and the trim flags stand in neither
+//   the view nor its stash, trim_flags_stand), so ONE TEST SERVES BOTH
+//   VIEWS.
+// THE LAMPS CHANGE NO ANSWER on a trim flag either: its press is the
+// flag's, lit or dark.
 // THE LAMPS CHANGE NO ANSWER: a tap under TRIM or ADD SEL is the same click
 // act (the sweeps are drags), ADD SEL forking only a press on a flag, which
 // acts either way.
@@ -3351,6 +3385,13 @@ GuiInputHandler::PlainLanePress GuiInputHandler::plain_lane_press_at(
     const int x = at.x;
     const int y = at.y;
     if (rect_contains(top_strip_area(app), x, y)) {
+        // A TRIM FLAG FIRST, the press's own rank (on_button_press's trim
+        // flag claim): its face is keyed in the trim flags' listing
+        // (trim_flag_key), so the Marker answer carries it to the faces'
+        // walk, and no hover line stands over it.
+        const GuiTrimFlag tf = trim_flag_at(app, audio, at.rx, at.ry);
+        if (tf != GuiTrimFlag::None)
+            return PlainLanePress{Kind::Marker, trim_flag_key(tf)};
         if (rect_contains(ruler_press_area(app), x, y))
             return PlainLanePress{Kind::Places};
         const FlagHitRect* flag = hit_test_flag_rect(app, at.rx, at.ry);
@@ -3898,6 +3939,13 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
     // surface, and the branch above runs it, at the LOWER half's motionless
     // release, through the `scrub` flag the press stashed; the contract is
     // at ScrollDragState, app_state.h.)
+    if (app.trim_flag_press.active) {
+        // A TRIM FLAG'S PRESS ENDS AT THE LIFT through its one end owner:
+        // the drag's commit where it wrote, nothing more where it did not
+        // (its tap acted at the press and seeds no double tap).
+        end_trim_flag_press();
+        return;
+    }
     if (app.region_drag.active) {
         // THE SWEEP wrote the trim (or ADD SEL's, the selection) live during
         // the drag (see on_motion); the release runs the shared commit tail
@@ -3969,9 +4017,11 @@ void GuiInputHandler::on_button_release(const GuiPointerPlace& /*at*/,
 // must agree, because a caller's whole promise is
 // that what follows lands on a gesture-free state, and that predicate is what
 // "gesture-free" means to the key dispatch and the touch navigation. THE
-// FIVE, in this body's order: the marker reposition drag, THE VALUE DRAG
-// (2026-09-10, the flag's vertical one), the sweep (region_drag), the
-// pending click (scroll_drag), and the marker press's pending. WHAT EACH
+// SIX, in this body's order: the marker reposition drag, THE VALUE DRAG
+// (2026-09-10, the flag's vertical one), the sweep (region_drag), a trim
+// flag's press (trim_flag_press, its drag or its pending, architect
+// 2026-12-03), the pending click (scroll_drag), and the marker press's
+// pending. WHAT EACH
 // LEAVES DIFFERS AND EACH ARM SAYS SO: the drags COMMIT what stands, and the
 // pendings commit NOTHING (a force-end is not a click — the standing
 // abnormal-end rule).
@@ -3991,6 +4041,10 @@ void GuiInputHandler::finalize_active_drags() {
     // stands as written and its end runs as the release's (the lamp out, the
     // land), the same owner.
     commit_region_sweep();
+    // A TRIM FLAG'S PRESS through its one end owner, the release's: its drag
+    // commits what it wrote (trim is history-less, as the sweep's), an
+    // unmoved press disarms, its tap having acted at the press.
+    end_trim_flag_press();
     // The pending click MERELY DISARMS, moved or not — a force-end is not a
     // click, so the deferred click act does NOT run, and a crossed press began
     // nothing (ScrollDragState, app_state.h), the head drag's steps already
@@ -4054,7 +4108,8 @@ bool GuiInputHandler::main_page_takes_press_at_pointer() const {
     // (2026-11-20): no audio or a load running,
     // and a live drag — "a second press during a drag is ignored".
     if (app.loading || audio.total_frames() <= 0) return false;
-    return !app.drag.active && !app.region_drag.active;
+    return !app.drag.active && !app.region_drag.active &&
+           !(app.trim_flag_press.active && app.trim_flag_press.moved);
 }
 
 // THE TWO SCRUBS' "a gesture here takes the knob" — each one's own refusal,
@@ -4083,6 +4138,10 @@ bool GuiInputHandler::hover_face_live(
         const AppState::FaceFades::Face& face) const {
     if (face.none() || !main_page_takes_press_at_pointer()) return false;
     const CueKey key = face.cue_key();
+    // A TRIM FLAG'S FACE (its key in the trim flags' listing, trim_flag_key):
+    // its flag standing and published as painted (AppState::trim_flag_hits).
+    if (key.listing == kTrimFlagListing)
+        return face_key_laid_out(key);
     for (const FlagHitRect& r : app.flag_hit_rects)
         if (r.marker_index >= 0 && r.key == key) return true;
     return false;
@@ -4296,8 +4355,20 @@ void GuiInputHandler::settle_held_flag() {
         h.held_look = FlagHold::None;
         return;
     }
-    if (app.drag.active || app.value_drag.active)
+    if (app.drag.active || app.value_drag.active ||
+        (app.trim_flag_press.active && app.trim_flag_press.moved))
         h.held_look = FlagHold::Dragged;
+}
+
+// WHETHER A FACE'S KEY NAMES A FLAG LAID OUT NOW (the declaration): a marker
+// lane's cue the last pass laid out (cue_pass_holds), or a trim flag standing
+// and published as painted (AppState::trim_flag_hits).
+bool GuiInputHandler::face_key_laid_out(const CueKey& key) const {
+    if (key.listing != kTrimFlagListing) return cue_pass_holds(key);
+    if (!trim_flags_stand(app, audio)) return false;
+    for (const FlagHitRect& r : app.trim_flag_hits)
+        if (r.marker_index >= 0 && r.key == key) return true;
+    return false;
 }
 
 // THE CORNERS' SETTLE (the declaration, input_handler.h; the rule at
@@ -4322,7 +4393,7 @@ void GuiInputHandler::settle_face_fades() {
         // out.
         if (!r.fading && r.target == FaceLook::Rest && !(r.face == h.hovered))
             return true;
-        return !cue_pass_holds(r.face.cue_key());
+        return !face_key_laid_out(r.face.cue_key());
     });
     if (!h.hovered.none() && !hover_face_live(h.hovered))
         set_hover_face(FaceFades::Face{});
@@ -5190,6 +5261,26 @@ void GuiInputHandler::on_motion(const GuiPointerPlace& at,
         // The drag's ONE motion path, shared with the touch region hook
         // (update_touch_region) — the body just above on_motion.
         apply_region_drag_motion(at);
+        return;
+    }
+    // A TRIM FLAG'S PRESS (AppState::trim_flag_selected's THE DRAG): a lost
+    // button ends it through its one end owner (every end commits what
+    // stands); under the slop it is still the tap that acted at the press;
+    // past it every motion is the drag's (the platform's slop, every drag's
+    // gate, travel_passes_slop).
+    if (app.trim_flag_press.active) {
+        if (!mods.primary_button_held) {
+            end_trim_flag_press();
+            return;
+        }
+        AppState::TrimFlagPress& p = app.trim_flag_press;
+        if (!p.moved) {
+            if (!travel_passes_slop(p.press_x, p.press_y, at.rx, at.ry,
+                                    drag_moved_threshold_px()))
+                return;
+            p.moved = true;
+        }
+        apply_trim_flag_drag(at);
         return;
     }
     // THE MARKER FLAG'S PENDING PRESS (armed by the PLAIN flag press alone —

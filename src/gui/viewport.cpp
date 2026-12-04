@@ -123,7 +123,8 @@ bool playhead_end_jump_actionable(const AppState& app, const GuiAudio& audio,
     const bool clear_would_act =
         app.history_mode.active
             ? history_mode_revert_subject_standing(app.history_mode)
-            : (marker_selection_standing(app) || marker_focus_standing(app));
+            : (marker_selection_standing(app) || marker_focus_standing(app) ||
+               app.trim_flag_selected != GuiTrimFlag::None);
     if (clear_would_act) return true;
     return playhead_skip_landing_frame(app, audio, forward, whole_piece) !=
            app.playhead_cursor_sample;

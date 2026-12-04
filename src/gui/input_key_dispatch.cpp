@@ -1247,6 +1247,10 @@ void GuiInputHandler::open_history_mode_fresh() {
     // and does nothing there (its chord off the allowlist, its key hidden,
     // the view having no playback) and acts again on leaving.
     darken_sweep_lamps();
+    // A TRIM FLAG'S SELECTION ENDS AT THE ENTRY (AppState::
+    // trim_flag_selected; architect 2026-12-03): the trim's flags do not
+    // stand in the view, which writes nothing of the trim.
+    app.trim_flag_selected = GuiTrimFlag::None;
     fresh.active = true;
     fresh.index  = 0;      // the most recent commit, at every entry
     fresh.focus  = -1;
@@ -6154,7 +6158,10 @@ void GuiInputHandler::trim_presets_apply(int index) {
         app.trim.begin_frame = p.begin;
         app.trim.end_frame   = p.end;
         commit_trim_mutation();
-        selection.clear_selection();
+        // THE TRIM SETTER'S DESELECT, the markers' alone: a trim flag's
+        // selection stays (Selection::clear_marker_selection; architect
+        // 2026-12-03).
+        selection.clear_marker_selection();
     }
     run_span_framing_command();
     close_picker();
@@ -8377,7 +8384,10 @@ void GuiInputHandler::run_playhead_end_jump(bool forward, bool whole_piece) {
         return;
     }
     playback_lifecycle.stop_playback_if_playing();
-    if (!app.selected_markers.empty() || app.last_selected_marker != -1) {
+    // A TRIM FLAG'S SELECTION GOES WITH THE MARKERS' (AppState::
+    // trim_flag_selected: it ends wherever a marker's does).
+    if (!app.selected_markers.empty() || app.last_selected_marker != -1 ||
+        app.trim_flag_selected != GuiTrimFlag::None) {
         selection.clear_selection();
         viewport.invalidate_waveform_area();
     }
@@ -8426,7 +8436,8 @@ void GuiInputHandler::run_waveform_lane_playhead_step(
     // nothing of the view's to clear either.
     playback_lifecycle.stop_playback_if_playing();
     if (!app.history_mode.active &&
-        (!app.selected_markers.empty() || app.last_selected_marker != -1)) {
+        (!app.selected_markers.empty() || app.last_selected_marker != -1 ||
+         app.trim_flag_selected != GuiTrimFlag::None)) {
         selection.clear_selection();
         viewport.invalidate_waveform_area();
     }

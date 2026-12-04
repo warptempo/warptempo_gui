@@ -52,7 +52,17 @@ struct Selection {
     // rule; the sweep a swept or the prior focus); an EMPTY set with focus -1 degenerates to clear_selection's
     // state.
     void replace_selection(std::set<int> members, int focus);
+    // THE SELECTION IS ONE: markers or a trim flag (AppState::
+    // trim_flag_selected, architect 2026-12-03). EVERY MUTATOR ABOVE AND
+    // BELOW THAT SELECTS OR CLEARS ENDS A TRIM FLAG'S SELECTION —
+    // set_single_selection, replace_selection, clear_selection,
+    // toggle_selection_membership (cycle_selection through the first) — so
+    // any marker selection ends it and so does every clear that would end a
+    // marker's. clear_marker_selection is clear_selection that LEAVES IT:
+    // the trim setters' deselect alone (a sweep's press and its writes, a
+    // preset's apply), whose trim write leaves the flag selected.
     void clear_selection();
+    void clear_marker_selection();
     void collapse_to_focused();
     bool toggle_selection_membership(int idx);
     void sanitize_selection_after_restore(int n);

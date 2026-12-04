@@ -1437,9 +1437,10 @@ enum class DoubleClickSurface {
 //       PendingMarkerPress arm, the editor opened or refused;
 //   (2) EmptyLane (on_button_press's empty marker-lane arm) — creates and
 //       returns ahead of arm_placement_press.
-// THE TRIM HAS NO DOUBLE TAP (architect 2026-12-03: the trim shows as the
-// scrim alone and nothing of it stands in the lane; FIT's long press frames
-// the trim). Surfaces, and what each tap leaves:
+// THE TRIM HAS NO DOUBLE TAP (architect 2026-12-03: FIT's long press frames
+// the trim): a second tap on a trim flag is its press again, nothing more
+// (run_trim_flag_press, which seeds and consumes no candidate). Surfaces,
+// and what each tap leaves:
 //   Marker     -> opens the ADDRESSED CELL'S EDITOR on the marker (target =
 //                 marker index) — EDIT's open (bare Return): the payload
 //                 editor on the flag box, a bound cell's editor on a bound
@@ -3799,7 +3800,9 @@ struct AppState {
     // all leave it lit. A TRIM WRITE BY OTHER MEANS ENDS THE POSTURE as the
     // sweep does (architect 2026-11-17: a trim preset's apply — the shared
     // tail, commit_trim_mutation — and the
-    // reset's write, handle_trim_clear_both); THE `h` VIEW'S ENTRY puts out
+    // reset's write, handle_trim_clear_both), A TRIM FLAG'S DRAG THE ONE
+    // WRITE THAT LEAVES IT (architect 2026-12-03: the lamp plays no part in a
+    // flag's press or drag; commit_trim_mutation's lamp line); THE `h` VIEW'S ENTRY puts out
     // TRIM and ADD SEL (architect 2026-11-25;
     // GuiInputHandler::darken_sweep_lamps); AND ADD SEL'S LIT EDGE PUTS IT
     // OUT, THE RADIO (architect 2026-11-10, "1 radio": that lamp arms
@@ -4056,8 +4059,9 @@ struct AppState {
     // REST THE SHOWN PAIR IS THE STORE'S PAIR, bit for bit (GuiSpring::land
     // writes the end itself), so the rest picture is the store's.
     // THE RETARGET IS ONE COMPARATOR, NOT A WRITER'S HOOK (the trim has many
-    // writers: the sweep's every motion, its commit, a preset's apply, Reset
-    // Trim, the crossed reset, the tab switch, the loads): run at each
+    // writers: the sweep's every motion, its commit, a trim flag's drag, a
+    // preset's apply, Reset Trim, the crossed reset, the tab switch, the
+    // loads): run at each
     // painting frame's own time in the pre-paint hook beside Magnify's step
     // (GuiInputHandler::step_trim_scrim), it compares the store's pair with
     // each spring's end and, where they differ, either SLIDES the spring to
@@ -4087,6 +4091,12 @@ struct AppState {
     //     end of a sweep commits, pointer gestures having no cancel, so the
     //     store holds what the sweep last wrote, the crossed reset after it),
     //     and the next frame's comparator slides both edges to the store.
+    //   * IT LANDS THE DRAGGED EDGE AT ONCE UNDER A TRIM FLAG'S DRAG
+    //     (architect 2026-12-03, "dragged like any other flag": under the
+    //     hand everything is at once; AppState::trim_flag_selected's THE
+    //     DRAG): while the drag stands past its slop, the edge of the bound
+    //     it writes lands on the store at every frame, the other edge
+    //     retargeted as below, so at the lift nothing slides.
     //   * ELSE IT SLIDES every edge whose bound changed — a sweep's lift, a
     //     preset's apply, Reset Trim, the crossed reset, every one of them a
     //     target view act — and UNDER THE
@@ -4910,9 +4920,97 @@ struct AppState {
     // pointer's real place, so the press answers the bar on screen.
     // Written only by a run whose damage clip redrew it (the pass's
     // publish_handle rule). Empty — a bar off the waveform's columns, the
-    // playhead resting on a flag (no bar painted, paint_ruler_row), or
+    // playhead resting on a marker's flag (no bar painted, paint_ruler_row)
+    // or on a selected trim flag (its bar in the flags' strip alone), or
     // nothing painted yet — nothing to grab.
     GuiRectF                 playhead_handle_hit{0.0, 0.0, 0.0, 0.0};
+
+    // THE TRIM FLAGS' PAINTER STASH (render.h's THE TRIM'S TWO FLAGS, the
+    // picture): the boxes GuiPaintHandler::paint_ruler_row last DREW the two
+    // flags in, [0] Begin and [1] End, AS PAINTED — real edges, their round
+    // corners — each written only by a run whose damage clip redrew it (the
+    // bar's publish_handle rule there), `marker_index` 0 where a flag stands
+    // and -1 where none does. THE PRESS AND THE HOVER READ THIS AND NOTHING
+    // ELSE (trim_flag_at, app_state.cpp), so input acts on the picture last
+    // painted.
+    std::array<FlagHitRect, 2> trim_flag_hits{};
+
+    // THE TRIM FLAGS' SELECTION — THE BEHAVIOR'S ONE STATEMENT (architect
+    // 2026-12-03: "trim would follow the marker rules for wearing/not wearing
+    // the stem, and would move the playhead on selection"; "trim flags are
+    // not subject to undo/redo, and next/prev marker should bypass them.
+    // they are subject to some not all marker rules - they obey selection
+    // stem vocab, but not actions"; the picture at render.h's THE TRIM'S TWO
+    // FLAGS). SESSION STATE OF ITS OWN: none, Begin or End — not authored,
+    // no undo entry, no dirty mark, never serialized, empty at every open.
+    //   A TAP SELECTS THAT FLAG ALONE AND LANDS THE PLAYHEAD ON IT
+    //     (GuiInputHandler::run_trim_flag_press, input_trim.cpp): the
+    //     markers' selection is cleared, in every mode — ADD SEL lit and the
+    //     barrel held included, a trim flag never joining a set — and the
+    //     landing is the frame Go to Start or Go to End lands on at that end
+    //     (trim_flag_landing_frame, playhead_skip_landing_frame's bare arm),
+    //     so the flag's playhead place and the skip's are one frame.
+    //   THE STEM: a selected trim flag the playhead rests on by ITS LANDING
+    //     FRAME (trim_flag_under_playhead: the one predicate,
+    //     playhead_rests_on_flag, asked of that frame) makes the playhead's
+    //     line its stem, in its fill as painted (paint_playheads), and the
+    //     bar's part in the flags' strip, under the flag, in the same tone
+    //     (paint_ruler_row). Each flag stands on its landing frame's place
+    //     (trim_flag_places), so flag, bar and line are flush for both.
+    //   IT ENDS wherever a marker's selection ends, by the same acts: every
+    //     Selection mutator that selects or clears (clear_selection,
+    //     set_single_selection, replace_selection,
+    //     toggle_selection_membership — so ANY marker selection ends it, the
+    //     walk keys' step from a selected trim flag among them), and the
+    //     routes that clear a selection when the playhead leaves its flag
+    //     (a placement, an arrow step, Go to Start and Go to End, the
+    //     overview's restore), a load, a switch of tab or column; and beside
+    //     them the switch of audio view (switch_active_audio_view_to: the
+    //     flags stand in target view alone) and the history view's entry
+    //     (open_history_mode_fresh: the flags do not stand there). THE TRIM
+    //     SETTERS' DESELECT LEAVES IT (Selection::clear_marker_selection: a
+    //     sweep's press and its writes, a preset's apply): a trim write by
+    //     another road leaves the flag selected and the playhead where it is,
+    //     and the line turns to the playhead's own tone where the flag's
+    //     landing moved from under it (the predicate).
+    //   NO MARKER VERB ACTS ON IT: with a trim flag selected the markers'
+    //     selection is empty, so every key stands as it stands with no
+    //     marker selected, and the nudges, the group verbs, copy and paste
+    //     never read it; a double tap on a trim flag is two taps; the walk
+    //     keys and their marches walk the markers alone.
+    //   THE DRAG (trim_flag_press below; GuiInputHandler::
+    //     apply_trim_flag_drag, end_trim_flag_press): past the platform's
+    //     slop the flag moves with the pen, the grab's offset kept as a
+    //     marker's drag keeps it, the pen's place held to the canvas's columns
+    //     widened to the flag's place at the press (the marker's viewport
+    //     clamp, which never pushes a flag further out). Its bound is the
+    //     frame under that place (trim_bound_frame_at_x, input_trim.cpp, the
+    //     one owner), then the walls, its partner wall ONE FRAME SHORT OF THE
+    //     OTHER BOUND (begin < end strictly: the drag never crosses or meets,
+    //     input_trim.cpp's PARTNER WALLS). EACH MOTION WRITES THE STORE AND
+    //     TOWS THE PLAYHEAD to the bound's landing, AT ONCE: the scrim's edge
+    //     of that bound lands with it (AppState::trim_scrim's drag case);
+    //     at the lift nothing slides, and the trim commits' tail runs less
+    //     the lamp's line (commit_trim_write) outside undo as every trim
+    //     write is. No fling. THE TRIM LAMP PLAYS NO PART in the press or
+    //     the drag: a lit one stays lit (commit_trim_mutation's lamp line).
+    GuiTrimFlag trim_flag_selected = GuiTrimFlag::None;
+    // A PRESS ON A TRIM FLAG, from the press to the lift (the drag above):
+    // `which` the flag, `press_x` / `press_y` the press's real place (the
+    // slop's origin), `grab_dx` the press's real x less the flag's place,
+    // `place_x` the bound's own waveform-relative x at the press (the
+    // clamp's widening), `moved` past the slop, `wrote` a bound written.
+    struct TrimFlagPress {
+        bool        active  = false;
+        GuiTrimFlag which   = GuiTrimFlag::None;
+        double      press_x = 0.0;
+        double      press_y = 0.0;
+        double      grab_dx = 0.0;
+        double      place_x = 0.0;
+        bool        moved   = false;
+        bool        wrote   = false;
+    };
+    TrimFlagPress trim_flag_press;
 
     // THE OVERLAYS' BUTTONS (architect 2026-11-29, the port to real Material
     // 3 components): every overlay's keys are the Material chrome's, built
@@ -5266,6 +5364,17 @@ struct AppState {
     //   last; nothing at rest, where both roads return before walking the
     //   laid-out cues (no record, no hovered marker, no cue painted lit:
     //   GuiPaintHandler::lane_cues_rest).
+    //   A TRIM FLAG IS ONE MORE FACE (architect 2026-12-03; render.h's THE
+    //   TRIM'S TWO FLAGS): keyed in the trim flags' own listing
+    //   (trim_flag_key), under the same gate (the lanes' one hit answers it
+    //   first in the ruler's strip, plain_lane_press_at; live while it
+    //   stands as painted, GuiInputHandler::face_key_laid_out), the same
+    //   fade and the same hold — held PRESSED by its own press
+    //   (run_trim_flag_press), DRAGGED by its drag. Its paint is the ruler's
+    //   pass's and its damage the trim flags' comparator's
+    //   (GuiPaintHandler::trim_flags_now, damage_trim_flags), which read the
+    //   records as the lanes' roads do; the lanes' cue roads find no cue of
+    //   its key.
     // THE BOUND: `records` is reserved kCapacity at construction and never
     // grows past it — the few markers that hover or fade (a resting one
     // holds none) — so the clock and the painters allocate nothing per tick
@@ -8549,11 +8658,13 @@ inline int64_t snap_authored_frame(double frame) {
 }
 
 // The single query for "some pointer gesture is in flight" — a marker
-// drag or any other gesture on the canvas, FIVE MEMBERS in the body's
+// drag or any other gesture on the canvas, SIX MEMBERS in the body's
 // order: the marker reposition drag, THE VALUE
 // DRAG (2026-09-10, the flag's vertical one), the strip-row
 // zoom/pan drag (scroll_drag, the pending click of the navigation surface),
-// the sweep (region_drag, the TRIM or ADD SEL sweep), the MARKER FLAG'S
+// the sweep (region_drag, the TRIM or ADD SEL sweep), A TRIM FLAG'S PRESS
+// (trim_flag_press, from its press through its drag to the lift, architect
+// 2026-12-03), the MARKER FLAG'S
 // PENDING PRESS (its click acts at the press, but the drag it may become and
 // the seed its release owes both need the world held still). (A lower-half press on the waveform has no entry of its own —
 // its audition is a one-shot ACT, not a gesture — but its press arms the
@@ -8603,6 +8714,7 @@ inline bool any_pointer_gesture_active(const AppState& app) {
            app.value_drag.active ||
            app.scroll_drag.active ||
            app.region_drag.active ||
+           app.trim_flag_press.active ||
            app.pending_marker_press.active;
 }
 
@@ -10577,7 +10689,8 @@ int64_t playhead_skip_landing_frame(const AppState& a, const GuiAudio& audio,
 // defined in viewport.cpp beside the landing arithmetic it composes. TRUE iff the press would do something: a live
 // transport session (the press stops it — transport_session_live), a
 // standing selection for the act's unconditional clear (the live arms'
-// selection-or-focus pair; inside the `h` view the MODE's diff-flag
+// selection-or-focus pair, or a trim flag's selection,
+// AppState::trim_flag_selected; inside the `h` view the MODE's diff-flag
 // focus/selection, the mode arm's own clear, read through
 // history_mode_revert_subject_standing — the same two fields
 // clear_history_mode_focus tests), or a landing that differs from the
@@ -11278,7 +11391,11 @@ int coincident_marker_at(const AppState& a, const GuiAudio& audio,
 // publishes, MarkerStem). Where the two places differ — the cursor clamped
 // to the live domain one frame short of a mark at a mapped piece's last
 // target frame — the flag is a flag alone, no stem, and the bar stands.
-// TURNING THE RULE is this body's one line.
+// A TRIM FLAG IS PUT TO IT BY ITS LANDING FRAME (trim_flag_under_playhead,
+// AppState::trim_flag_selected's THE STEM; architect 2026-12-03): a selected
+// one the playhead rests on makes the line its stem and stands the bar's
+// part in the flags' strip in its fill. TURNING THE RULE is this body's one
+// line.
 inline bool playhead_rests_on_flag(const AppState& a, double painted_sample) {
     return painted_sample == static_cast<double>(a.playhead_cursor_sample);
 }
@@ -16601,7 +16718,11 @@ displayed_or_live_target_map(const AppState& app, const GuiAudio& audio);
 // sweep_trim_frame_at_x, its one value) — it is excluded here because it writes
 // the trim from a fixed
 // anchor to the live pointer and holds no grabbed subject to protect, not
-// because its conversion reads the live viewport. This is a
+// because its conversion reads the live viewport. A TRIM FLAG'S DRAG STAYS
+// OUT WITH IT (trim_flag_press, architect 2026-12-03): it writes the store
+// from the pen's place at every motion through the same item basis
+// (trim_bound_frame_at_x), the flag painted from the store, no overlay held
+// across the motions. This is a
 // SUBSET of any_pointer_gesture_active under its own derivation, not a
 // consumer of it: that predicate answers "some pointer gesture is live", this
 // one "the displayed paint basis may not move".
@@ -16780,6 +16901,47 @@ struct TrimScrimColumns {
 TrimScrimColumns trim_scrim_columns(const AppState& app,
                                     const GuiAudio& audio,
                                     double begin, double end);
+
+// THE TRIM FLAGS' TWO PLACES (render.h's THE TRIM'S TWO FLAGS), window x,
+// on THE STORE'S PAIR, each flag ON ITS BOUND'S FRAME: trim_scrim_columns'
+// chain — the item basis, the displayed map, trim_bound_column's exact
+// place — UNCLAMPED, a flag past an edge keeping its own place: `begin` the
+// begin bound's frame's place (displayed_trim_ms' image; the scrim's left
+// inner edge at rest), `end` the place of END'S LANDING FRAME
+// (trim_flag_landing_frame: the trim's last frame, the frame Go to End and
+// End's tap land the playhead on), so End's corner, the bar and the
+// playhead's line stand flush on it. `valid` false where trim_scrim_columns
+// has none.
+struct TrimFlagPlaces {
+    bool   valid = false;
+    double begin = 0.0;
+    double end   = 0.0;
+};
+TrimFlagPlaces trim_flag_places(const AppState& app, const GuiAudio& audio);
+// WHERE THE TRIM FLAGS STAND (render.h's THE TRIM'S TWO FLAGS): the trim
+// standing in the view (target view, trim_stands_in_view), outside the
+// history view, with audio and no load. Every reader of the flags asks it:
+// the painter (GuiPaintHandler::trim_flags_now), the press and the hover
+// (trim_flag_at) and the stem (trim_flag_under_playhead).
+bool trim_flags_stand(const AppState& app, const GuiAudio& audio);
+// A TRIM FLAG'S LANDING (AppState::trim_flag_selected): the frame Go to
+// Start (Begin) or Go to End (End) lands on — playhead_skip_landing_frame's
+// bare arm, the navigation range's begin or its end less one, clamped to the
+// live domain.
+int64_t trim_flag_landing_frame(const AppState& app, const GuiAudio& audio,
+                                GuiTrimFlag flag);
+// THE SELECTED TRIM FLAG THE PLAYHEAD RESTS ON, or None: the selection, the
+// flags standing, and the one predicate (playhead_rests_on_flag) asked of
+// the flag's landing frame (AppState::trim_flag_selected's THE STEM).
+GuiTrimFlag trim_flag_under_playhead(const AppState& app,
+                                     const GuiAudio& audio);
+// THE TRIM FLAG UNDER THE POINT, or None: the flags' stash as painted
+// (AppState::trim_flag_hits), End first (it is painted over Begin), each
+// its box as clipped and its round corners' cut-aways missing — the markers'
+// one test (point_on_flag_rect, app_state.cpp) — and none where the flags do
+// not stand.
+GuiTrimFlag trim_flag_at(const AppState& app, const GuiAudio& audio,
+                         double x, double y);
 // THE SHOWN PAIR'S MINIMUM VISIBLE CHANGE at a source frame `at`, a
 // spring's end (the at-rest test at AppState::trim_scrim), in source frames,
 // THE SMALLER OF TWO FORMS; 0 where there is no basis or no slope (the

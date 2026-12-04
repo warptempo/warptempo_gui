@@ -1160,8 +1160,9 @@ struct FlagFace {
     bool     struck;
 };
 
-// THE ONE RESOLVER for every flag — both marker columns and the `h` view's
-// diff flags (architect 2026-12-03, on the full-page mocks: A MARKER IS A
+// THE ONE RESOLVER for every flag — both marker columns, the `h` view's
+// diff flags and the trim's two flags, which take its LIVE rows enabled
+// (lay_trim_flags) (architect 2026-12-03, on the full-page mocks: A MARKER IS A
 // FLAG, ITS SELECTION MATERIAL'S FILLED TOGGLE — "just use the spec and let
 // samsung fill in their palette"; the roles, the spec's tokens and the one
 // container role the spec's note admits in place of its own at
@@ -1920,6 +1921,145 @@ void render_flag_boxes_impl(
 }
 
 } // namespace
+
+// THE TRIM'S TWO FLAGS (render.h's THE TRIM'S TWO FLAGS, the rule): each
+// laid as a marker's flag is (lay_flags' arithmetic), in the ruler's strip,
+// End mirrored; its label by the markers' one rule (lay_flag_label) on a
+// CueDraw of its own; its fill as flag_tone makes a marker's.
+TrimFlagsLayout lay_trim_flags(double begin_place, double end_place,
+                               const GuiRect& strip,
+                               const std::array<TrimFlagState, 2>& state) {
+    TrimFlagsLayout out;
+    const GuiFont font = gui_font(GuiFace::Label);
+    const double pad  = static_cast<double>(flag_pad_px());
+    const double gap  = static_cast<double>(flag_crowd_gap_px());
+    const double stub = static_cast<double>(flag_stub_px());
+    const double back = flag_left_of_mark_px();
+    const double cut_corner = static_cast<double>(flag_cut_corner_px());
+    const double mid = (begin_place + end_place) / 2.0;
+    const double h   = static_cast<double>(strip.h);
+    for (int slot = 0; slot < 2; ++slot) {
+        const bool end = slot == 1;
+        const TrimFlagState& s = state[static_cast<std::size_t>(slot)];
+        TrimFlagLaid& f = out.flag[static_cast<std::size_t>(slot)];
+        CueDraw c;
+        c.face = resolve_flag_face(GuiFlagSide::Live, /*disabled=*/false,
+                                   /*strike=*/false, s.selected);
+        c.hold = s.hold;
+        c.seg[0].present = true;
+        c.seg[0].run = text_shape::memoized_run(
+            font, end ? kTrimFlagEndLabel : kTrimFlagBeginLabel);
+        const double label_w = c.seg[0].run->width_px;
+        // THE BOX: Begin from its place less half the stem rightward, End
+        // from its place plus half the stem leftward, each held at its half
+        // of the two places' midpoint less half the crowding gap, never
+        // narrower than the stub.
+        if (!end) {
+            f.place  = begin_place;
+            f.box_x0 = begin_place - back;
+            const double full = f.box_x0 + pad + label_w + pad;
+            f.box_x1 =
+                std::min(full, std::max(f.box_x0 + stub, mid - gap / 2.0));
+            f.cut = f.box_x1 < full;
+        } else {
+            f.place  = end_place;
+            f.box_x1 = end_place + back;
+            const double full = f.box_x1 - pad - label_w - pad;
+            f.box_x0 =
+                std::max(full, std::min(f.box_x1 - stub, mid + gap / 2.0));
+            f.cut = f.box_x0 > full;
+        }
+        c.box_x0 = f.box_x0;
+        c.box_x1 = f.box_x1;
+        c.cut    = f.cut;
+        // THE CORNERS, the markers' table's values (flag_state_corner's),
+        // landing at once; the square one on the place, the two facing ones
+        // the inner corner where the crowding cut the box; held to the box.
+        const double look =
+            s.hold != FlagHold::None
+                ? static_cast<double>(flag_pressed_corner_px())
+            : s.selected ? static_cast<double>(flag_selected_corner_px())
+                         : static_cast<double>(marker_lane_h_px()) / 2.0;
+        const double facing = f.cut ? std::min(look, cut_corner) : look;
+        const RoundBoxRadii r = end ? RoundBoxRadii{facing, look, 0.0, facing}
+                                    : RoundBoxRadii{look, facing, facing, 0.0};
+        f.radii = round_box_radii_held(r, f.box_x1 - f.box_x0, h);
+        // THE LABEL, the pad inside both ends (lay_flag_label).
+        lay_flag_label(c, font, f.box_x0 + pad, f.box_x1 - pad);
+        f.shown_glyphs = c.seg[0].shown_glyphs;
+        f.ellipsized   = c.seg[0].ellipsized;
+        f.shown_w      = c.seg[0].shown_w;
+        f.pen          = c.seg[0].pen;
+        // THE FILL AS PAINTED (flag_tone's rule) and the text's ink.
+        if (s.hold == FlagHold::Pressed) {
+            f.tone_a = c.face.pressed_fill;
+            f.tone_b = c.face.pressed_fill;
+        } else if (s.hold == FlagHold::Dragged) {
+            f.tone_a = c.face.dragged_fill;
+            f.tone_b = c.face.dragged_fill;
+        } else {
+            f.tone_a = c.face.fill;
+            f.tone_b = c.face.hover_fill;
+            f.tone_t = s.hover;
+        }
+        f.tone_word =
+            stamp_tone_word(StampTone(f.tone_a, f.tone_b, f.tone_t));
+        f.ink    = c.face.ink;
+        f.stands = true;
+    }
+    return out;
+}
+
+void paint_trim_flags(cairo_t* cr, const TrimFlagsLayout& layout,
+                      const GuiRect& strip, int x0, int w) {
+    if (strip.h <= 0 || w <= 0) return;
+    const GuiFont font = gui_font(GuiFace::Label);
+    const double y0 = static_cast<double>(strip.y);
+    const double y1 = static_cast<double>(strip.y + strip.h);
+    const double base = y0 + trim_flag_baseline_px();
+    cairo_save(cr);
+    cairo_rectangle(cr, static_cast<double>(x0), y0, static_cast<double>(w),
+                    static_cast<double>(strip.h));
+    cairo_clip(cr);
+    CoverageStampPass boxes;
+    boxes.begin(cr);
+    for (const TrimFlagLaid& f : layout.flag) {
+        if (!f.stands) continue;
+        boxes.round_box(f.box_x0, y0, f.box_x1, y1, f.radii,
+                        StampTone(f.tone_a, f.tone_b, f.tone_t));
+    }
+    boxes.end();
+    for (int slot = 0; slot < 2; ++slot) {
+        const TrimFlagLaid& f = layout.flag[static_cast<std::size_t>(slot)];
+        if (!f.stands) continue;
+        CueSegment s;
+        s.present      = true;
+        s.run          = text_shape::memoized_run(
+            font, slot == 1 ? kTrimFlagEndLabel : kTrimFlagBeginLabel);
+        s.shown_glyphs = f.shown_glyphs;
+        s.ellipsized   = f.ellipsized;
+        s.shown_w      = f.shown_w;
+        s.pen          = f.pen;
+        show_flag_label(cr, s, font, base, StampTone(f.ink));
+    }
+    cairo_restore(cr);
+}
+
+bool trim_flags_paint_alike(const TrimFlagLaid& a, const TrimFlagLaid& b) {
+    if (a.stands != b.stands) return false;
+    if (!a.stands) return true;
+    const auto same_color = [](const GuiColor& p, const GuiColor& q) {
+        return p.r == q.r && p.g == q.g && p.b == q.b;
+    };
+    return a.box_x0 == b.box_x0 && a.box_x1 == b.box_x1 &&
+           a.radii.top_left == b.radii.top_left &&
+           a.radii.top_right == b.radii.top_right &&
+           a.radii.bottom_right == b.radii.bottom_right &&
+           a.radii.bottom_left == b.radii.bottom_left &&
+           a.tone_word == b.tone_word && same_color(a.ink, b.ink) &&
+           a.shown_glyphs == b.shown_glyphs && a.ellipsized == b.ellipsized &&
+           a.shown_w == b.shown_w && a.pen == b.pen;
+}
 
 void render_flags(cairo_t* cr,
                   GuiRect top_strip_area,

@@ -612,7 +612,9 @@ bool authoring_lock_drops_chord(const AppState& app, GuiKey key,
                                 GuiInputState mods);
 
 // THE TRIM SETTER-DESELECT RULE (architect 2026-07-29, "agree" 2026-07-30):
-// EVERY TRIM SETTER CLEARS THE SELECTION as it commits — the sweep is the
+// EVERY TRIM SETTER CLEARS THE MARKERS' SELECTION as it commits, and leaves
+// a trim flag's (Selection::clear_marker_selection; AppState::
+// trim_flag_selected, architect 2026-12-03) — the sweep is the
 // sibling of the plain waveform click's deselect-all: setting the trim means
 // ready to move on. NO SYNC binds the trim to another state (architect
 // 2026-07-30): there is one state, the trim, which the sweep writes directly
@@ -621,10 +623,10 @@ bool authoring_lock_drops_chord(const AppState& app, GuiKey key,
 //
 // THE SETTER CLASS IS DEFINED BY WHAT A ROUTE DOES: a route is a SETTER iff a
 // USER COMMAND runs it and, past that route's own refusals, it WRITES A BOUND of
-// the LIVE tab's trim window. The membership is the `selection.clear_selection()`
-// call sites beside the live-tab trim-bound writers (app.trim.*) — TWO call
-// sites, ONE in input_trim.cpp and ONE in input_key_dispatch.cpp (re-grepped
-// 2026-12-03):
+// the LIVE tab's trim window. The membership is the
+// `selection.clear_marker_selection()` call sites beside the live-tab
+// trim-bound writers (app.trim.*) — TWO call sites, ONE in input_trim.cpp
+// and ONE in input_key_dispatch.cpp (re-grepped 2026-12-03):
 //   * THE SWEEP (write_trim_from_sweep), which deselects at its first accepted
 //     write, idempotently across the gesture's later events, beside its
 //     PLAYBACK STOP (2026-07-30; the keyboard stop rule is at
@@ -647,8 +649,10 @@ bool authoring_lock_drops_chord(const AppState& app, GuiKey key,
 // tab-band pull) install a trim wholesale. A load in place installs no trim at
 // all, trim having no undo and the act writing only what its undo entry
 // restores.
-// NO PRESS IS A TRIM ROUTE (architect 2026-12-03): nothing of the trim
-// stands in the lane, so no press there sets a bound.
+// A TRIM FLAG'S DRAG IS THE ONE OTHER ROUTE AND NO SETTER (architect
+// 2026-12-03; AppState::trim_flag_selected): it moves one bound of a trim
+// the flag's own press selected, so it deselects nothing more, and it moves
+// the playhead (input_trim.cpp's head).
 
 // -- GuiInputHandler ----------------------------------------------------
 //
@@ -1529,14 +1533,16 @@ struct GuiInputHandler {
     //     the line's Tap — the whole ruler band, the playhead's bar among
     //     it, whose head drag's motionless release is that placement,
     //     architect 2026-11-21), run a flag's click (Marker, with
-    //     its cue's key: the marker's hover), or nothing — the two press
+    //     its cue's key: the marker's hover — a trim flag's among them,
+    //     first in the ruler's strip, its key in the trim flags' listing),
+    //     or nothing — the two press
     //     routers' own tests mirrored beside on_button_press (the lines it
     //     mirrors named there), ONE HIT for the line and the marker's face
     //     (architect 2026-11-21).
     struct PlainLanePress {
         enum class Kind : uint8_t { None, Places, Marker };
         Kind   kind = Kind::None;
-        CueKey key{};   // Marker's: the hit cue's (FlagHitRect::key)
+        CueKey key{};   // Marker's: the hit flag's (FlagHitRect::key)
     };
     void walk_hover_line();
     void walk_hover_line_on(const PlainLanePress& lane);
@@ -1574,9 +1580,10 @@ struct GuiInputHandler {
     // THE HELD FLAG (AppState::FaceFades' THE HELD FLAG): hold_flag_at, at a
     // press on a flag that acts, holds the flag the press's own walk finds
     // at the pointer's real place (hit_test_flag_rect's key) PRESSED;
-    // settle_held_flag turns it DRAGGED while a marker drag or a value drag
-    // stands and lets it go once no contact is held
-    // (AppState::pointer_button_held).
+    // settle_held_flag turns it DRAGGED while a marker drag, a value drag
+    // or a trim flag's drag stands and lets it go once no contact is held
+    // (AppState::pointer_button_held). (A trim flag's press holds its flag
+    // itself, run_trim_flag_press.)
     void hold_flag_at(const GuiPointerPlace& at);
     void settle_held_flag();
     // A FLAG'S CORNERS IN MOTION (render.h's FlagCornerMorphs, the rule;
@@ -1602,6 +1609,10 @@ struct GuiInputHandler {
     // act now"; and the marker under the pen by the lanes' one hit.
     void set_hover_face(const AppState::FaceFades::Face& face);
     bool hover_face_live(const AppState::FaceFades::Face& face) const;
+    // Whether a face's key names a flag laid out now — a marker lane's cue
+    // the last pass laid out, or a trim flag standing as painted: the
+    // settle's "no ghost" test and a trim flag's half of the gate.
+    bool face_key_laid_out(const CueKey& key) const;
     AppState::FaceFades::Face
         hover_face_under_pointer(const PlainLanePress& lane) const;
     // The two scrubs' "a gesture here takes the knob", each one's own
@@ -3251,10 +3262,15 @@ private:
     // a trim write ends the sweep posture, set_trim_armed) and NO PLAYHEAD
     // WRITE (architect 2026-11-07: no
     // trim writer moves the playhead, the rule at the head of
-    // input_trim.cpp), and this member is their one spelling. TWO
+    // input_trim.cpp, a trim flag's own drag its one exception, which
+    // moves it itself), and this member is their one spelling. TWO
     // CALLERS — the SWEEP's release (commit_region_sweep, input_pointer.cpp)
     // and the trim presets list's apply (trim_presets_apply,
-    // input_key_dispatch.cpp, both bounds at once).
+    // input_key_dispatch.cpp, both bounds at once). commit_trim_write is its
+    // first three acts without the lamp's, the tail of A TRIM FLAG'S DRAG
+    // (end_trim_flag_press, input_trim.cpp), which leaves a lit TRIM lamp as
+    // it stands (the difference stated once at commit_trim_mutation's lamp
+    // line, input_trim.cpp; architect 2026-12-03).
     // Callers own everything around it: their refusals, the playback stop and
     // the setter's deselect, which differ per route by
     // ruling. ONE DELIBERATE NON-CALLER, a different tail by design:
@@ -3262,6 +3278,27 @@ private:
     // auto-clears — a non-setter), which spells its own reset, repaint,
     // trigger and the TRIM lamp's put-out.
     void commit_trim_mutation();
+    void commit_trim_write();
+
+    // THE TRIM FLAGS' PRESS AND DRAG (AppState::trim_flag_selected, the
+    // behavior's one statement; definitions in input_trim.cpp):
+    //   run_trim_flag_press — a plain or barrel press on a trim flag, AT THE
+    //     PRESS as a marker's click acts: the play stopped, the markers'
+    //     selection cleared and that flag selected alone, the playhead landed
+    //     on its landing (trim_flag_landing_frame), the flag held pressed,
+    //     the press armed (AppState::trim_flag_press).
+    //   apply_trim_flag_drag — one motion past the slop: the bound written
+    //     where the pen puts the flag, its partner wall one frame short of
+    //     the other bound, the playhead towed to its landing.
+    //   end_trim_flag_press — every end of the press, the lift, a lost
+    //     button and the force-end alike (pointer gestures have no cancel):
+    //     the press disarmed, and where a bound was written the trim
+    //     commits' tail less the lamp (commit_trim_write: a lit TRIM lamp
+    //     stays lit).
+    void run_trim_flag_press(GuiTrimFlag flag, const GuiPointerPlace& at);
+    double end_bound_dx() const;   // End's bound's x from its place
+    void apply_trim_flag_drag(const GuiPointerPlace& at);
+    void end_trim_flag_press();
 
     // (THE TOUCH HOOK BODIES ARE NOT HERE: apply_touch_nav_update,
     // end_touch_nav, the pan-zone query and the region trio

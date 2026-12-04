@@ -936,7 +936,34 @@ struct GuiPaintHandler {
     void         sync_lane_hovers();
     void         damage_hover_changed_stem();
 
+    // THE TRIM'S TWO FLAGS (render.h's THE TRIM'S TWO FLAGS, the picture;
+    // AppState::trim_flag_selected, the behavior), definitions in
+    // paint_handler.cpp:
+    //   trim_flags_now — THE LAYOUT AS STATE STANDS NOW, the one input of
+    //     its three readers: no flag where they do not stand
+    //     (trim_flags_stand) or have no places (trim_flag_places); else both
+    //     laid (lay_trim_flags) at the store's places on the ruler's strip,
+    //     each in its look — selected or not, the hover's weight as its face
+    //     stores it (AppState::FaceFades, no clock read), its hold.
+    //   trim_stem_word — the playhead's line's tone where it is a selected
+    //     trim flag's stem (trim_flag_under_playhead): that flag's fill as
+    //     painted in `layout`; none elsewhere.
+    //   damage_trim_flags — THE COMPARATOR, at the end of every tick (main.cpp,
+    //     after the faces' clock) and ahead of every frame (the pre-paint
+    //     hook, after the lanes' repaint): the layout and the stem's tone now
+    //     against the ones it last declared; each flag that paints otherwise
+    //     its old and new boxes over the ruler's strip, and a stem tone that
+    //     arrived, left or changed the playhead's line's cells and the bar's
+    //     box in the lane. So every change of the flags — the store, the
+    //     camera, the selection, a hover's step, a hold — owes its damage at
+    //     one seat, whatever wrote it; nothing at rest.
+    TrimFlagsLayout         trim_flags_now() const;
+    std::optional<uint32_t> trim_stem_word(const TrimFlagsLayout& layout) const;
+    void                    damage_trim_flags();
+
 private:
+    TrimFlagsLayout         trim_flags_declared_{};
+    std::optional<uint32_t> trim_stem_declared_;
     bool lane_cues_rest() const;
     std::vector<std::pair<CueKey, double>> lane_hover_weights_;
     // THE RULER WALK'S PAINTED RUNS, window x [x0, x1) — each number's
