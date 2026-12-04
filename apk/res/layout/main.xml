@@ -44,7 +44,15 @@
      16 dp in; the name and
      the timestamp take the rest of their rows (weight 1). THE PIECE'S NAME
      is TitleLarge, the stock top app bar's title face, on one line ended by
-     the stock ellipsis; THE TIMESTAMP BodyLarge. THE HISTORY VIEW'S SIX
+     the stock ellipsis; THE TIMESTAMP BodyLarge. RIGHT AFTER THE NAME
+     STANDS THE UPDATE'S INDICATOR (architect 2026-12-04; MainPageSurface's
+     THE UPDATE'S INDICATOR): Material's LoadingIndicator at its style's
+     defaults, wrap_content, so it measures its stock 48 dp container wide
+     and the row's 40 dp tall (LoadingIndicator.onMeasure takes the smaller
+     of the room and its preferred size), its 34 dp indicator drawn whole at
+     the center; it starts invisible and its own show / hide switch
+     VISIBLE / INVISIBLE, never GONE, so its seat is held always: the name
+     ellipsizes before it and no key to its right ever moves. THE HISTORY VIEW'S SIX
      STAND-INS start gone, the main page being every open's view; from the
      first KEYS section on, the model's seats decide every key's place
      (MainPageSurface).
@@ -124,6 +132,14 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textAppearance="?attr/textAppearanceTitleLarge" />
+
+        <com.google.android.material.loadingindicator.LoadingIndicator
+            android:id="@+id/update_indicator"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/main_page_update_indicator"
+            android:visibility="invisible"
+            app:showDelay="200" />
 
         <LinearLayout
             android:id="@+id/group_file"

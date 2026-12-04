@@ -364,9 +364,25 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
 //                 AppState::project_name verbatim, the project folder's
 //                 name as the picker lists it; empty with no piece open
 //   u8  page      0 the main page, 1 the history view
-void write_bar(std::vector<std::byte>& out, const AppState& app) {
+//   u8  updating  1 WHILE THE TARGET'S PREVIEW UPDATES IN TARGET VIEW
+//                 (architect 2026-12-04: the target's update shows an
+//                 indicator): GuiTargetRender::is_updating, a preview render
+//                 running or parked behind a busy worker, a reuse never
+//                 setting it, asked only while target view stands (source
+//                 view has no preview to wait on, and a cancelled render's
+//                 completion still owed after a switch to Source is no
+//                 update of what is shown). The chrome's indicator beside the
+//                 name follows it (MainPageSurface's THE UPDATE'S
+//                 INDICATOR); a superseded update keeps the bit up through
+//                 the hand-over (`pending_` stands until the next dispatch
+//                 sets `in_flight_`), so the section crosses at the update's
+//                 two edges alone. It is an indicator, no words: NO STANDING
+//                 LINE (ui_snapshot.h's head).
+void write_bar(std::vector<std::byte>& out, const AppState& app,
+               const GuiTargetRender& target_render) {
     put_str(out, app.project_name);
     put_u8(out, app.history_mode.active ? 1 : 0);
+    put_bool(out, app.active_audio_view == 'T' && target_render.is_updating());
 }
 
 // THE OVERLAY THAT STANDS, by its owner code (the OVERLAY section's `owner`)
@@ -1048,7 +1064,7 @@ void ui_snapshot_publish(GuiPlatform& gui, const AppState& app,
     }
 
     bytes.clear();
-    write_bar(bytes, app);
+    write_bar(bytes, app, target_render);
     sent |= publish_if_changed(gui, kUiSectionBar, bytes);
 
     bytes.clear();

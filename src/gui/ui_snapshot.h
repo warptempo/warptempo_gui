@@ -25,7 +25,9 @@
 //   KEYS     every roster key's face (present, enabled, lit, drawing, glyph,
 //            hold), its hover name's words, Save's dirty dot and its seat in
 //            the view that stands;
-//   BAR      the piece's name and the page (main or the history view);
+//   BAR      the piece's name, the page (main or the history view) and
+//            whether the target's preview updates (the indicator beside the
+//            name);
 //   OVERLAY  the standing overlay: its rows, its highlight and its buttons;
 //   MODAL    the question or the progress page that stands;
 //   EDITOR   the editor that stands: its text, selection, label and refusal;
@@ -39,7 +41,9 @@
 //            tick of a play.
 // NO STANDING LINE IS PUBLISHED (architect 2026-11-29: "Selection count,
 // gone. The process line, gone. The history walk, none of that stuff is
-// really that important.").
+// really that important."). The update's indicator in the BAR section is
+// no line: a stock loading indicator with no words on screen, its words its
+// content description (MainPageSurface's THE UPDATE'S INDICATOR).
 
 #include "app_state.h"
 
@@ -86,7 +90,8 @@ uint64_t ui_snapshot_notices_epoch();
 // sent only where its bytes changed, the two moving sections at most once a
 // frame beat (THE MOVING SECTIONS at the definition), then the burst's end
 // (kUiBurstEnd) where any section went. `playback` and `target_render` are
-// the keys' enabled predicate's (redesign_button_enabled); `history` is the
+// the keys' enabled predicate's (redesign_button_enabled), `target_render`
+// also the BAR section's update bit (write_bar); `history` is the
 // history walk's prefetch store, which Save's dirty dot reads in the history
 // view (write_keys); `input` carries a scrub drag's knob (write_scrub); `gui`'s
 // presentation_held() greys every key under the open's hold (write_keys's

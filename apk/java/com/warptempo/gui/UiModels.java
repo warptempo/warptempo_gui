@@ -169,7 +169,10 @@ final class UiModels {
         }
     }
 
-    /** SECTION 2, BAR (write_bar): the piece's name and the page. */
+    /**
+     * SECTION 2, BAR (write_bar): the piece's name, the page and whether the
+     * target updates.
+     */
     static final class Bar {
         static final int PAGE_MAIN    = 0;
         static final int PAGE_HISTORY = 1;
@@ -178,10 +181,13 @@ final class UiModels {
         final String title;
         /** PAGE_MAIN or PAGE_HISTORY (the history view). */
         final int page;
+        /** True while the target's preview updates in target view. */
+        final boolean updating;
 
         Bar(ByteBuffer b) {
-            title = string(b);
-            page  = b.get() & 0xFF;
+            title    = string(b);
+            page     = b.get() & 0xFF;
+            updating = flag(b);
         }
     }
 

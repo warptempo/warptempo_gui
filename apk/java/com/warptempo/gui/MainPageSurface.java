@@ -14,6 +14,7 @@ import androidx.appcompat.view.menu.MenuPopupHelper;
 import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.badge.BadgeUtils;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.loadingindicator.LoadingIndicator;
 import com.google.android.material.slider.Slider;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,7 +29,8 @@ import java.util.Set;
  *
  * <p>THE TOP ROW, left to right: Open; THE PIECE'S NAME ALONE (the BAR
  * section's `title`: "550 - 1"; a name too long for the room ends in the
- * stock single-line ellipsis); Save, Undo, Redo, Render; Fit, Magnify, the
+ * stock single-line ellipsis); THE UPDATE'S INDICATOR, its seat held
+ * whether it shows or not (below); Save, Undo, Redo, Render; Fit, Magnify, the
  * PLAY MODE family; Trim, Presets, the ITERATIONS family;
  * Play Renders, Read-Only, Score, Settings, Release (architect 2026-12-02);
  * History; the three PAIRS, Source / Target, Warp / Phase Reset and A / B,
@@ -42,6 +44,36 @@ import java.util.Set;
  * magnification's inner core its lamp is a display mode read with the
  * waveform, and what is read stands at the top, what is pressed at the
  * bottom.
+ *
+ * <p>THE UPDATE'S INDICATOR (architect 2026-12-04: the target's update shows
+ * an indicator; the seat the planner's, told to him): right after the name,
+ * Material's LoadingIndicator, shown while the BAR section's `updating`
+ * stands (write_bar says when: the target's preview rendering in target
+ * view, on the main page and in the history view alike). Material's Progress
+ * indicators guidelines, the wait table: "Instant (under 200ms): No
+ * indicator / Short (between 200ms and 5s): Loading indicator"; the update
+ * takes about a second a minute of output, its length unknown, so the
+ * indicator is the indeterminate loading indicator. Its seat: those pages
+ * put a page's indicator "at the top of a page" or on what loads, and the
+ * canvas takes none (a line on it or an indicator floating over it are
+ * closed), so it stands in the top row beside the name of what updates. IT
+ * IS THE LIBRARY'S AT ITS STYLE'S DEFAULTS (Widget.Material3.LoadingIndicator,
+ * the theme's loadingIndicatorStyle; 1.14.0): its colors the theme's, its
+ * show and hide the component's own (LoadingIndicator.show / hide, which
+ * switch it VISIBLE / INVISIBLE, the drawable's animation starting and
+ * stopping with no show or hide motion), minHideDelay at the library's
+ * none. ONE CHOICE AMONG WHAT STOCK OFFERS: a show delay of 200 ms
+ * (main.xml's showDelay; the library's default is none), the table's
+ * "Instant" row, so an update that ends sooner shows nothing (hide() before
+ * the delayed show runs takes it back, LoadingIndicator.hide). Its words are
+ * its content description alone, "Updating the target" (the Progress
+ * indicators accessibility page: the label names the process and the content
+ * it affects); no words stand on screen (ui_snapshot.h's head, NO STANDING
+ * LINE). It presses nothing, takes no focus, wears no tooltip and no hover.
+ * While it shows, the window redraws at the panel's rate for its animation,
+ * the cost of an update alone, while the target's preview is stale and no
+ * play of it can start (GuiTargetRender::preview_ready); at rest it costs
+ * nothing.
  *
  * <p>EVERY ROSTER KEY ON A ROW IS BOUND BY NAME (UiKeys.bind, which owns its
  * face, tap, hold and tooltip), through KEYS below; every other roster key
@@ -263,6 +295,8 @@ final class MainPageSurface implements UiSurface {
     private boolean scoreStands;
     // Whether the history view stands (the BAR section's page).
     private boolean historyStands;
+    // The BAR section's update bit as last applied to the indicator.
+    private boolean updateShown;
 
     @Override
     public void attach(UiHub hub) {
@@ -270,10 +304,19 @@ final class MainPageSurface implements UiSurface {
         final ViewGroup root = hub.root();
         final TextView name = root.findViewById(R.id.piece_name);
         final TextView timestamp = root.findViewById(R.id.timestamp);
+        final LoadingIndicator update = root.findViewById(R.id.update_indicator);
         hub.subscribe(UiModels.Bar.class, bar -> {
             name.setText(bar.title);
             historyStands = bar.page == UiModels.Bar.PAGE_HISTORY;
             syncBack();
+            // THE UPDATE'S INDICATOR, at the bit's two edges alone: a second
+            // show() would restart the show delay (LoadingIndicator.show
+            // reposts its delayed show).
+            if (bar.updating != updateShown) {
+                updateShown = bar.updating;
+                if (updateShown) update.show();
+                else update.hide();
+            }
         });
         // The timestamp's words, set only where they differ from what it shows
         // (the section changes at every tick of a play; showScoreScrub says
