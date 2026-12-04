@@ -70,13 +70,13 @@
 
          THEME Theme.Warptempo (res/values/themes.xml and values-night/): Material
          3 Expressive with no action bar (the layout carries its own top bar),
-         the colors the frozen palette, the tablet's own as read, over which
-         MainActivity.onCreate sets the palette the device config names
-         (the tablet's own system palette through Material dynamic color by
-         default, the frozen palette as it stands, or Google's own scheme;
-         the theme's head says who wins where), light and dark following
-         the system. The starting window wears this theme under every
-         palette.
+         the colors Google's own default scheme, the device config's default
+         palette, over which MainActivity.onCreate sets the palette the
+         config names where it names another (the frozen palette, the
+         tablet's own as read, or the tablet's own system palette through
+         Material dynamic color over it; the theme's head says who wins
+         where), light and dark following the system. The starting window
+         wears this theme under every palette.
          THE SYSTEM'S BARS ARE SHOWN (architect 2026-11-29), in the chrome's
          own ground (the theme), and the window is laid inside them, targetSdk
          being 34

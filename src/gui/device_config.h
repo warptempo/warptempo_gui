@@ -60,12 +60,13 @@
 //                            the defaults file's (1 there, his ruling of
 //                            2026-11-04 night at parse_waveform_grow)
 //   palette=<word>           THE PALETTE THE CHROME AND THE CANVAS WEAR
-//                            (architect 2026-12-04: "tablet should be the
-//                            default so I can track any changes"; "at some
-//                            point I'm hoping to freeze the app more or
-//                            less"): one of three words (parse_palette
-//                            below) — `tablet`, the tablet's own palette
-//                            through Material dynamic color; `frozen`, the
+//                            (architect 2026-12-04, `material` the
+//                            default: "i like the idea of not being bound
+//                            by samsung's choices"; "at some point I'm
+//                            hoping to freeze the app more or less"): one
+//                            of three words (parse_palette below) —
+//                            `tablet`, the tablet's own palette through
+//                            Material dynamic color; `frozen`, the
 //                            tablet's palette as read, frozen into the APK;
 //                            `material`, Google's own default scheme
 //                            (apk/res/values/themes.xml's head owns the three
@@ -78,7 +79,7 @@
 //                            apply_device_setting) writes it for the next
 //                            launch and nothing on screen changes before
 //                            then; PERMANENT and REQUIRED; the first-run
-//                            value the defaults file's (`tablet` there)
+//                            value the defaults file's (`material` there)
 //   frame_beat=<refreshes>   THE BEAT, the refreshes of the pinned 90 Hz
 //                            panel that follow every frame (architect
 //                            2026-12-04, "Yes on the beat key": "so I could
@@ -294,8 +295,8 @@ struct DeviceConfig {
     // 1 px (kWaveformGrowDefaultQuarters below).
     int         waveform_grow_quarters = 4;
     // THE PALETTE (2026-12-04, the head's list): required; the construction
-    // state is `tablet`.
-    DevicePalette palette = DevicePalette::Tablet;
+    // state is `material`.
+    DevicePalette palette = DevicePalette::Material;
     // THE BEAT in refreshes of the pinned panel (2026-12-04, the head's
     // list): required; the construction state is 3.
     int         frame_beat = 3;

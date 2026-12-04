@@ -7,9 +7,9 @@
 
 // THE CANVAS'S TONES ARE THE THEME'S COLOR ROLES (architect 2026-11-29 /
 // 2026-12-02 / 2026-12-04: the roles are the palette the device config's
-// `palette` names, by default the tablet's own through Material dynamic
-// color, else the tablet's palette as read and frozen into the APK, or
-// Google's own scheme, light and dark by the system;
+// `palette` names, by default Google's own scheme, else the tablet's own
+// through Material dynamic color or the tablet's palette as read and frozen
+// into the APK, light and dark by the system;
 // apk/res/values/themes.xml's head says who wins where, MainActivity.onCreate
 // applies the palette. `colorSurfaceContainerHighest` is the chrome's ground, and
 // the panel `colorSurface` "could go for the waveform itself" — "the slate

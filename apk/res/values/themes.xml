@@ -6,17 +6,24 @@
      takes the list item card's lift off and sets the motion scheme to
      Material's Standard one (values/hover.xml).
 
-     THE PALETTE IS ONE DEVICE SETTING OF THREE (architect 2026-12-04: "tablet
-     should be the default so I can track any changes"; "at some point I'm
-     hoping to freeze the app more or less"): the device config's `palette`
-     (src/gui/device_config.h owns the key and its three words),
-     read at the launch and applied by MainActivity.onCreate before
-     super.onCreate, a change taking effect at the next launch. THREE STYLES OF
-     STOCK PARTS, EACH TWIN'S:
+     THE PALETTE IS ONE DEVICE SETTING OF THREE, `material` THE DEFAULT
+     (architect 2026-12-04: "i like the idea of not being bound by samsung's
+     choices"; "at some point I'm hoping to freeze the app more or less"):
+     the device config's `palette` (src/gui/device_config.h owns the key and
+     its three words), read at the launch and applied by
+     MainActivity.onCreate before super.onCreate, a change taking effect at
+     the next launch. THREE STYLES OF STOCK PARTS, EACH TWIN'S:
      - Base.Theme.Warptempo.Window: the items every palette wears alike, the
        window background, the bars and their icons' lightness (below).
-     - Theme.Warptempo, the manifest's: THE FROZEN PALETTE, the tablet's own
-       color roles as read (values/frozen_palette.xml, written from
+     - Theme.Warptempo, the manifest's: GOOGLE'S OWN DEFAULT SCHEME, no role
+       block of ours (architect 2026-12-04: "we should just use the default
+       from Google"): the parent's roles and text colors as the library sets
+       them, Base.V14.Theme.Material3.Light's m3_sys_color_light_* roles and
+       m3_default_* text colors, the four on-container roles
+       Base.Theme.Material3Expressive.Light's tone-30 palette colors (Material
+       Components 1.14.0, res/values, read).
+     - Theme.Warptempo.Frozen: THE FROZEN PALETTE, the tablet's own color
+       roles as read (values/frozen_palette.xml, written from
        docs/engineering/tablet_palette.md's table by
        tools/scheme/frozen_palette.py, its head the rule), every role a color of
        the APK. Its items are the library's dynamic overlay's own, ITEM FOR
@@ -29,21 +36,29 @@
        beneath because they read the library's baseline roles by name
        (m3_default_color_primary_text is m3_sys_color_light_on_surface, not
        ?attr/colorOnSurface).
-     - Theme.Warptempo.Material: GOOGLE'S OWN DEFAULT SCHEME, no role block
-       of ours (architect 2026-12-04: "we should just use the default from
-       Google"): the parent's roles and text colors as the library sets them,
-       Base.V14.Theme.Material3.Light's m3_sys_color_light_* roles and
-       m3_default_* text colors, the four on-container roles
-       Base.Theme.Material3Expressive.Light's tone-30 palette colors (Material
-       Components 1.14.0, res/values, read).
      WHO WINS WHERE, BY THE WORD:
-     - `tablet`, THE DEFAULT: THE TABLET'S OWN PALETTE, WHOLE, through Material
-       dynamic color over Theme.Warptempo (architect 2026-12-02: "I think we
-       can just go back to wearing the palette whole").
+     - `material`, THE DEFAULT: Theme.Warptempo as the manifest sets it;
+       onCreate applies nothing, so the library's baseline stands, every role
+       and text color, and none of ours is anywhere.
+     - `frozen`: Theme.Warptempo.Frozen, set on the activity over the
+       manifest's theme (Activity.setTheme: ContextThemeWrapper.setTheme
+       applies the style to the theme the activity already holds with
+       Theme.applyStyle(style, force true), and Activity.setTheme hands the
+       same id to its window, AOSP android-15.0.0_r1), whose bag carries its
+       parents' items, so every role and text color of the baseline is
+       replaced by the frozen one; no overlay: the tablet's palette as read,
+       whatever the system's palette is now.
+     - `tablet`: THE TABLET'S OWN PALETTE, WHOLE, through Material dynamic
+       color over Theme.Warptempo.Frozen (architect 2026-12-02: "I think we
+       can just go back to wearing the palette whole"). onCreate sets the
+       frozen style as under `frozen`, then
        DynamicColors.applyToActivityIfAvailable lays the theme's
-       dynamicColorThemeOverlay over the activity's theme,
+       dynamicColorThemeOverlay over the activity's theme as it stands,
        ThemeOverlay.Material3Expressive.DynamicColors.Light (dark: .Dark,
-       the item of Base.Theme.Material3Expressive.Light / .Dark), whose parent
+       the item of Base.Theme.Material3Expressive.Light / .Dark, which the
+       frozen style does not name, so the call reads the same overlay off
+       it; that read is the one read of the theme between the two calls),
+       whose parent
        ThemeOverlay.Material3.DynamicColors.Light (Material Components 1.14.0,
        values-v31) sets the 46 color roles, android:colorBackground among
        them, to the library's m3_sys_color_dynamic_light_* resources, the 13
@@ -55,25 +70,18 @@
        system_primary_light, colorError system_error_light, colorPrimaryFixed
        system_primary_fixed, and so on). The overlay is applied with
        Theme.applyStyle(overlay, force true) (ThemeUtils.applyThemeOverlay),
-       so each of its items replaces Theme.Warptempo's item of the same name:
-       the role block and the text colors are every one replaced, and none of
-       the frozen palette stays on screen. WHERE DYNAMIC COLOR IS NOT
+       so each of its items replaces the frozen style's item of the same
+       name: the role block and the text colors are every one replaced, and
+       none of the frozen palette stays on screen. WHERE DYNAMIC COLOR IS NOT
        AVAILABLE (DynamicColors.isDynamicColorAvailable false: below API 31,
        which the manifest's floor of 30 admits, or 31 and 32 on a maker the
        library does not list; never on the tablet), the call does nothing and
        the frozen palette stands, the fallback.
-     - `frozen`: Theme.Warptempo alone, no overlay: the tablet's palette as
-       read, whatever the system's palette is now.
-     - `material`: Theme.Warptempo.Material, set on the activity over the
-       manifest's theme (Activity.setTheme; ContextThemeWrapper.setTheme
-       applies the style with force true, AOSP android-15.0.0_r1), whose bag
-       carries its parents' items, the 46 roles and 13 text colors among
-       them, so every frozen item is replaced by the library's; no overlay.
      - THE STARTING WINDOW, before onCreate runs, wears the manifest's
-       Theme.Warptempo under every word: the frozen ground, the tablet's slate
-       as read, so under `tablet` and `frozen` the launch's picture does not
-       change at onCreate; under `material` the frozen slate stands until
-       onCreate, expected.
+       Theme.Warptempo under every word: the baseline's ground, so under
+       `material` the launch's picture does not change at onCreate; under
+       `frozen` and `tablet` the ground changes once, at onCreate, from the
+       baseline's to the palette's (architect 2026-12-04: "fine also").
      - EVERY OTHER ITEM IS Base.Theme.Warptempo.Window's UNDER EVERY WORD: the
        window background, the bars and their icons' lightness, and
        Base.Theme.Warptempo's list item card style (values/hover.xml), none of
@@ -110,14 +118,13 @@
              for the majority of the app, at least the title bar, the top icon
              row, the bottom row was the slate"), the highest of the surface
              containers, so the rows stand a step off the canvas's colorSurface.
-             On the tablet in dark that role is the tablet's slate, 24262E,
+             Under the tablet's palette in dark that role is the tablet's slate, 24262E,
              the ground Brave and Chrome wear there (measured on captures of
              2026-12-01 / 02; the canvas's colorSurface 17171A, the accent
              387AFF). Light mode takes the same role, so the two modes stay one
              rule. The ?attr is read when the window's decor is made
-             (setContentView), after MainActivity.onCreate has set the
-             palette on the theme, so it resolves to the winning role (the
-             head). The window background replaces the
+             (setContentView), after MainActivity.onCreate has laid the
+             palette, so it resolves to the winning role (the head). The window background replaces the
              parent's ?android:attr/colorBackground; the bars replace the
              framework's default (the status bar takes colorPrimaryDark, which
              the parent sets to colorPrimary; the navigation bar black). -->
@@ -138,10 +145,15 @@
         <item name="android:enforceStatusBarContrast">false</item>
     </style>
 
+    <!-- GOOGLE'S OWN DEFAULT SCHEME (the head): the manifest's theme,
+         `material`'s, the library's roles and text colors as its parent sets
+         them. -->
+    <style name="Theme.Warptempo" parent="Base.Theme.Warptempo.Window" />
+
     <!-- THE FROZEN PALETTE, LIGHT (the head says what each item is and who
-         wins where): the manifest's theme, worn alone under `frozen`, beneath
-         the tablet's palette under `tablet`. -->
-    <style name="Theme.Warptempo" parent="Base.Theme.Warptempo.Window">
+         wins where): worn alone under `frozen`, beneath the tablet's palette
+         under `tablet`. -->
+    <style name="Theme.Warptempo.Frozen" parent="Base.Theme.Warptempo.Window">
         <item name="colorPrimary">@color/frozen_light_primary</item>
         <item name="colorOnPrimary">@color/frozen_light_on_primary</item>
         <item name="colorPrimaryInverse">@color/frozen_light_primary_inverse</item>
@@ -203,8 +215,4 @@
         <item name="android:textColorHighlightInverse">@color/frozen_dark_text_highlight</item>
         <item name="android:textColorAlertDialogListItem">@color/frozen_light_text_primary</item>
     </style>
-
-    <!-- GOOGLE'S OWN DEFAULT SCHEME (the head): `material`'s theme, the
-         library's roles and text colors as its parent sets them. -->
-    <style name="Theme.Warptempo.Material" parent="Base.Theme.Warptempo.Window" />
 </resources>

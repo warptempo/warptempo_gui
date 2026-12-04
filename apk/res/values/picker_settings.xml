@@ -12,7 +12,7 @@
      among them) stand; the window does not float; its background is
      colorSurface, a full-screen dialog's container. It is a theme OVERLAY,
      laid over the activity's theme, so every color role stays the
-     activity's, the tablet's dynamic palette (values/themes.xml's head). -->
+     activity's, the device config's palette (values/themes.xml's head). -->
 <resources>
     <style name="ThemeOverlay.Warptempo.PickerSettingsPage" parent="ThemeOverlay.Material3.Dialog">
         <item name="android:windowIsFloating">false</item>

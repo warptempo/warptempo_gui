@@ -2,18 +2,20 @@
 <!-- THE APP'S THEMES, DARK (the system's dark mode): values/themes.xml's twin,
      the same three styles item for item on the DARK readings. That file's head
      says what every style and item is and who wins where by the device
-     config's `palette` (architect 2026-12-04): under `tablet` THE TABLET'S OWN
-     PALETTE through Material dynamic color, here the dark overlay,
+     config's `palette` (architect 2026-12-04): under `material`, THE
+     DEFAULT, the manifest's Theme.Warptempo, the library's dark baseline;
+     under `frozen` Theme.Warptempo.Frozen, the frozen palette's dark readings
+     (frozen_dark_*, values/frozen_palette.xml; the inverse text colors the
+     light readings', as ThemeOverlay.Material3.DynamicColors.Dark's are);
+     under `tablet` THE TABLET'S OWN PALETTE through Material dynamic color
+     over the frozen style, here the dark overlay,
      ThemeOverlay.Material3Expressive.DynamicColors.Dark, every role on the
      tablet one of the device's @android:color/system_* colors (the dark ones,
      system_*_dark, and the fixed ones both modes share), the frozen palette
-     beneath wherever the platform has no dynamic color; under `frozen` the
-     frozen palette's dark readings (frozen_dark_*, values/frozen_palette.xml;
-     the inverse text colors the light readings', as
-     ThemeOverlay.Material3.DynamicColors.Dark's are); under `material` the
-     library's dark baseline. Every style's root is the light twin's,
-     Base.Theme.Warptempo (values/hover.xml), whose own parent's DayNight name
-     resolves here to the dark Material 3 Expressive theme. -->
+     beneath wherever the platform has no dynamic color. Every style's root
+     is the light twin's, Base.Theme.Warptempo (values/hover.xml), whose own
+     parent's DayNight name resolves here to the dark Material 3 Expressive
+     theme. -->
 <resources>
     <!-- THE ITEMS EVERY PALETTE WEARS ALIKE (values/themes.xml's head). -->
     <style name="Base.Theme.Warptempo.Window" parent="Base.Theme.Warptempo">
@@ -29,9 +31,13 @@
         <item name="android:enforceStatusBarContrast">false</item>
     </style>
 
+    <!-- GOOGLE'S OWN DEFAULT SCHEME, DARK (values/themes.xml's head): the
+         manifest's theme. -->
+    <style name="Theme.Warptempo" parent="Base.Theme.Warptempo.Window" />
+
     <!-- THE FROZEN PALETTE, DARK (values/themes.xml's head says what each
          item is and who wins where). -->
-    <style name="Theme.Warptempo" parent="Base.Theme.Warptempo.Window">
+    <style name="Theme.Warptempo.Frozen" parent="Base.Theme.Warptempo.Window">
         <item name="colorPrimary">@color/frozen_dark_primary</item>
         <item name="colorOnPrimary">@color/frozen_dark_on_primary</item>
         <item name="colorPrimaryInverse">@color/frozen_dark_primary_inverse</item>
@@ -93,7 +99,4 @@
         <item name="android:textColorHighlightInverse">@color/frozen_light_text_highlight</item>
         <item name="android:textColorAlertDialogListItem">@color/frozen_dark_text_primary</item>
     </style>
-
-    <!-- GOOGLE'S OWN DEFAULT SCHEME, DARK (values/themes.xml's head). -->
-    <style name="Theme.Warptempo.Material" parent="Base.Theme.Warptempo.Window" />
 </resources>
