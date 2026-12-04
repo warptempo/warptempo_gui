@@ -167,9 +167,10 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 // The standing mixes at paint time are between the row's words alone — a
 // fading marker flag's fill (and the playhead's line's where it is that
 // flag's stem) between its rest and hover
-// (StampTone, materials.h) — and the two tints over what stands under them, the sweep
-// highlight's state layer (paint_sweep_highlight) and the trim's scrim
-// (paint_trim_scrim).
+// (StampTone, materials.h) — and the GPU's mixes toward a tone: the sweep
+// highlight's state layer, a tint over what stands under it
+// (paint_sweep_highlight), and the trim's scrim, the switch the first
+// pass's records take in their own shading (paint_trim_scrim).
 // EVERY COLOR A PAINTER HANDS CAIRO is one of GuiPalette's fields through
 // the one accessor palette() (the flags' tones, the lane's tones — its
 // ground, the ruler's digits and dots — and the score's pane).
@@ -660,8 +661,10 @@ uint64_t palette_generation();
 // WAVEFORM, below); then THE WAVEFORM'S PLATE (antialiased, its soft edge
 // blended over the canvas, render_waveform_columns' head), wearing its ink
 // and, lit, its core alone; then THE PHASE-RESET LEAD-IN BAND (the
-// marker-lane paragraph's last above) and THE TRIM'S SCRIM (paint_trim_scrim),
-// two tints over the plate and its ground; then THE WAVEFORM'S HOVER LINE,
+// marker-lane paragraph's last above), a tint over the plate and its
+// ground, and THE TRIM'S SCRIM (paint_trim_scrim), the switch the ground,
+// the plate and the band take in their own shading; then THE WAVEFORM'S
+// HOVER LINE,
 // the first vertical line, under every other (ITS ORDER at
 // render_hover_line below); then the playhead's line (a selected flag's
 // stem where it rests on one), the scanner and the zoom anchor; and LAST, while a sweep's
@@ -2451,9 +2454,10 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // roles' authored words, waveform_plate_inks) ride the plate's publication,
 // not this function: the plate paints in the ink with the lamp dark, and lit
 // the outer in the ink with the inner in the core over it (THE WAVEFORM
-// block) — it is trim-agnostic: the trim shows as tints over it, the scrim
-// outside the trim in target view (paint_trim_scrim, architect 2026-12-03)
-// and the sweep highlight's blend while a TRIM sweep's pointer is down
+// block) — it is trim-agnostic: the trim shows as the scrim outside the
+// trim in target view, the canvas list's switch its records take in their
+// own shading (paint_trim_scrim, architect 2026-12-03), and as the sweep
+// highlight's blend over it while a TRIM sweep's pointer is down
 // (paint_sweep_highlight, 2026-11-12). Its
 // alpha is the coverage: opaque inside the bars, fractional on the grown
 // fringe, transparent in the gaps (2026-10-30).
@@ -2551,10 +2555,15 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 // the core read 30 to 42 ms in every lit run under his pen (2026-12-02),
 // every such frame late; AT THREE, 33.3 ms, the beat that stands, a build
 // with the core read 19.7 ms (15 to 24), 97.0 % of 2619 frames on their
-// stamp, Magnify lit under his pen (2026-12-03). NOT MEASURED: the core
-// with the trim's scrim standing over most of the waveform — the scrim alone
-// costs about 4 ms a frame at full coverage (measured 2026-12-03 at the
-// 22.2 ms beat; paint_trim_scrim's two tint records).
+// stamp, Magnify lit under his pen (2026-12-03). THE TRIM'S SCRIM IS NO
+// SECOND SHADING OF THE PIXELS IT DIMS: a scrim drawn as tint records over
+// the first pass, every pixel under it shaded once more, read 23.7 ms
+// beside the core's own 20.3 ms, a narrow trim with nearly the whole
+// waveform under it, Magnify lit, at the 33.3 ms beat under his pen
+// (2026-12-03); so the scrim is a switch of the first pass's own shading
+// (paint_trim_scrim; the list shaders' THE SCRIM, gl_canvas.cpp), its cost a
+// handful of arithmetic a marked fragment. NOT MEASURED: the core with the
+// scrim as that switch.
 //
 // THE COST ON THE CPU: the PEAK-DATA reads below, bounded by the lookups: at
 // the working zoom in the source view one read and two scales a bar, as the
@@ -3112,8 +3121,9 @@ void render_playhead(GuiCanvasSink& sink,
 //     NO FADE: the line and its bar appear, move and leave at once, as the
 //     scanner does; no gate, hold, fade or clock of the bar's own — every
 //     edge that removes the line removes it.
-//   ITS ORDER: the canvas list's FIRST LINE, after the plate and its two
-//     tints (the lead-in band, the trim's scrim) and under every other
+//   ITS ORDER: the canvas list's FIRST LINE, after the plate, the lead-in
+//     band's tint and the trim's scrim (a switch of the records before it,
+//     never of a line) and under every other
 //     line — the playhead's line, the scanner, the zoom anchor's stem —
 //     and under the sweep highlight
 //     (GuiPaintHandler::build_canvas_list; paint_hover_line). It is not

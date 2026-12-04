@@ -22,7 +22,7 @@
 // (worker-rendered or synchronously rebuilt), which the frame's draw list
 // carries to the GPU, and the flag-rect cache's off-screen surface, which
 // on_redraw blits, are produced here, away from the on-screen paint path in
-// paint_handler.cpp. (The trim's scrim is a record of the frame's list,
+// paint_handler.cpp. (The trim's scrim is the frame's list's switch,
 // paint_trim_scrim, so no trim pixel is cached.) These are GuiPaintHandler
 // members defined
 // in a second translation unit; the class declaration and the on-screen

@@ -261,7 +261,7 @@ struct WaveformCache {
 
 // -- Off-screen pixel cache for the top-strip flag rects ----------------
 //
-// (The trim's scrim is a record of the canvas list, paint_trim_scrim. This
+// (The trim's scrim is the canvas list's switch, paint_trim_scrim. This
 // flag cache is the one item cache.)
 //
 // Synchronous main-thread rebuild; the fingerprint's full field list is the
@@ -1030,9 +1030,10 @@ private:
 
     WaveformRenderInputs compute_waveform_render_inputs() const;
 
-    // (THE TRIM RECOLORS NO PLATE PIXEL: it shows as two tint records over
-    // the plate in target view, the scrim (paint_trim_scrim, architect
-    // 2026-12-03); while a TRIM sweep's pointer
+    // (THE TRIM RECOLORS NO PLATE PIXEL IN THE CACHE: it shows as the canvas
+    // list's scrim, the switch the first pass's records take in their own
+    // shading in target view (paint_trim_scrim, architect 2026-12-03); while
+    // a TRIM sweep's pointer
     // is down the sweep highlight lays its state layer over the plate
     // (paint_sweep_highlight, architect 2026-11-12).)
 
@@ -1159,9 +1160,11 @@ private:
     // rule at the definition.
     void paint_sweep_highlight(GuiCanvasSink& sink, const GuiRect& area);
     // THE TRIM'S SCRIM (architect 2026-12-03) — Material's scrim over the
-    // waveform's audio OUTSIDE the trim, in target view alone: two tint
-    // records, the song's start `wall_lo` to `lo` and `hi` to the song's end
-    // `wall_hi`, right after the plate and before every line. The rule and
+    // waveform's audio OUTSIDE the trim, in target view alone: the list's
+    // switch (GuiCanvasSink::scrim) over the spans from the song's start
+    // `wall_lo` to `lo` and from `hi` to the song's end `wall_hi`, taken by
+    // the records before it — the ground, the plate, the lead-in band — and
+    // by no line. The rule and
     // the view's gate at the definition; the four edges in window px
     // (trim_scrim_columns on AppState::trim_scrim's pair, app_state.h), the
     // painter's whole input beside the area.

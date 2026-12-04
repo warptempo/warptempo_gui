@@ -3312,8 +3312,8 @@ void GuiInputHandler::step_trim_scrim(int64_t frame_ns) {
         retarget(m.end, end);
     }
     const GuiCanvasScheme& theme = canvas_scheme();
-    const GuiSpringParams params{theme.fast_spatial_damping,
-                                 theme.fast_spatial_stiffness};
+    const GuiSpringParams params{theme.default_spatial_damping,
+                                 theme.default_spatial_stiffness};
     const int64_t now =
         frame_ns != 0
             ? frame_ns

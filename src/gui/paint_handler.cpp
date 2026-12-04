@@ -40,7 +40,7 @@
 // On-screen paint handler: on_redraw and its per-strip paint passes, and
 // on_resize. The waveform plate's column bounds (the draw list's) and the
 // flag-rect cache's off-screen surface (these passes blit it) are produced in
-// waveform_cache.cpp. The trim's scrim is a canvas record
+// waveform_cache.cpp. The trim's scrim is the canvas list's switch
 // (paint_trim_scrim), out of any cache.
 
 // -- GuiPaintHandler::paint_flag_annotations -----------------------------
@@ -714,9 +714,10 @@ void GuiPaintHandler::paint_waveform_plate(GuiCanvasSink& sink,
     // plate as the renderer produced it, drawn once over the plain
     // `waveform_canvas` ground render_canvas laid — the plate's transparent
     // gaps show that ground, the canvas having that one painter. AT REST ONE
-    // PASS LAYS ITSELF OVER THE PLATE, IN TARGET VIEW: the trim's scrim, the
-    // waveform outside the trim (paint_trim_scrim, architect 2026-12-03),
-    // the next record, under every line; WHILE A SWEEP'S
+    // PASS DIMS THE PLATE, IN TARGET VIEW: the trim's scrim, the waveform
+    // outside the trim (paint_trim_scrim, architect 2026-12-03), a switch
+    // this record and the ground under it take in their own shading, under
+    // every line; WHILE A SWEEP'S
     // POINTER IS DOWN the sweep highlight lays its state layer over its span,
     // the plate and every line after it (paint_sweep_highlight, the list's
     // last record, architect 2026-11-12).
@@ -1465,31 +1466,42 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 // be enough. Yes, that seems to be the material way. The minimum amount
 // needed, plus some style"): over the waveform's rows, the AUDIO OUTSIDE
 // the trim — the song's start to the trim's begin, [wall_lo, lo), and the
-// trim's end to the song's end, [hi, wall_hi) — each ONE TINT RECORD
-// (GuiCanvasSink::blended_rect) toward the palette's `trim_scrim` (the
-// theme's scrim role) at the scrim's percent (the row's
+// trim's end to the song's end, [hi, wall_hi) — toward the palette's
+// `trim_scrim` (the theme's scrim role) at the scrim's percent (the row's
 // `trim_scrim_percent`, the library's m3_comp_scrim_container_opacity, 32;
-// gui_theme.h says how both cross), its inner edge at the SHOWN bound's
-// EXACT PLACE (`lo`, `hi`: trim_scrim_columns on the shown pair,
+// gui_theme.h says how both cross), each span's inner edge at the SHOWN
+// bound's EXACT PLACE (`lo`, `hi`: trim_scrim_columns on the shown pair,
 // AppState::trim_scrim, which slides to every new trim on the theme's
 // spring) and its OUTER EDGE AT THE SONG'S WALL (`wall_lo`, `wall_hi`, the
-// same chain), each held to the area, real edges, each cell an edge crosses
-// tinted by its coverage's share of the percent — the tint's own rule. THE
-// EMPTY CANVAS PAST THE SONG'S ENDS IS NEVER DIMMED (a short piece, the
-// framer's margin after Fit, a pan or a stretch showing past a wall). A
-// span with no width is no record: AT THE FULL WINDOW (Reset Trim) the
-// shown pair is [0, total − 1] at rest, and each bound's edge and its
-// wall's are one expression on one frame (trim_scrim_columns), so both
-// records are empty at every zoom, pan and stretch (the stretch remaps the
-// drawn frame and draws nothing new). AN EDGE OVERSHOOTING PAST A WALL on
-// the spring is held to the wall, so nothing past it is dimmed, whichever
-// way the other edge goes: the rule's one statement, ordered, crossed and
-// overshot, is in the body below.
+// same chain), each held to the area, real edges, each column an edge
+// crosses dimmed by its coverage's share of the percent. THE EMPTY CANVAS
+// PAST THE SONG'S ENDS IS NEVER DIMMED (a short piece, the framer's margin
+// after Fit, a pan or a stretch showing past a wall). AT THE FULL WINDOW
+// (Reset Trim) the shown pair is [0, total − 1] at rest, and each bound's
+// edge and its wall's are one expression on one frame (trim_scrim_columns),
+// so both spans are empty at every zoom, pan and stretch (the stretch remaps
+// the drawn frame and draws nothing new) and no scrim is handed down at all.
+// AN EDGE OVERSHOOTING PAST A WALL on the spring is held to the wall, so
+// nothing past it is dimmed, whichever way the other edge goes: the rule's
+// one statement, ordered, crossed and overshot, is in the body below.
 // No trim bar, no flags, no stems: zoomed inside the trim nothing shows it.
 // A BORROWING (THE CANVAS IS OURS AND BORROWS): Material's scrim stands
 // beneath modals ("Use the scrim beneath elements like modals and expanded
 // navigation menus", Elevation, Applying elevation); here it dims audio that
 // stays usable — playable, tappable and swept as everywhere else.
+//
+// A SWITCH, NOT A RECORD (architect 2026-12-03: "then we have a problem that
+// it should have been built like that from the start"; canvas_sink.h's THE
+// SCRIM): this pass resolves the spans to the four places it hands the sink
+// (GuiCanvasSink::scrim), so the GPU's one expression has no case, and the
+// records drawn before it — the ground, the plate, the lead-in band — take
+// the scrim in their own shading, no pixel shaded twice for it (the list
+// shaders' THE SCRIM, gl_canvas.cpp, the arithmetic, the proof and the cost).
+// Vertically it stands on the waveform's rows: every record it marks is
+// drawn inside the list's clip, which lies inside the area (render_canvas's
+// ground is the area itself, a plate's band and the band's box stand on the
+// area's rows), so no row outside the area is dimmed and no vertical bound
+// is read.
 //
 // THE SCRIM SHOWS IN TARGET VIEW ALONE, the trim being target view's whole
 // (trim_stands_in_view, app_state.h, the rule's one statement, its ruling
@@ -1500,51 +1512,50 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 // ITS PLACE IN THE LIST (build_canvas_list; on_redraw's paint-order block):
 // right after the plate and the lead-in band — so a band outside the trim
 // is dimmed with the audio it stands on — and before every line, so the
-// hover line, the playhead's line, the scanner and the zoom
-// anchor's stem keep their full tone over it; the sweep highlight, the list's last
+// hover line, the playhead's line, the scanner and the zoom anchor's stem
+// keep their full tone over it; the sweep highlight, the list's last
 // record, lays its layer over it too. THE DAMAGE it owes (canvas_sink.h's
-// contract): every change of the shown pair is a frame's step, declared by
-// the tick while a spring runs (tick_trim_scrim) or carried by the store
-// write's own canvas damage where the comparator lands at once; the edges'
-// places move otherwise only with the camera or the map, whose own damage
-// holds the waveform's area.
+// contract, a switch's as a record's): every change of the shown pair is a
+// frame's step, declared by the tick while a spring runs (tick_trim_scrim)
+// or carried by the store write's own canvas damage where the comparator
+// lands at once; the edges' places move otherwise only with the camera or
+// the map, whose own damage holds the waveform's area.
 void GuiPaintHandler::paint_trim_scrim(GuiCanvasSink& sink,
                                        const GuiRect& area, double wall_lo,
                                        double lo, double hi,
                                        double wall_hi) {
     if (!trim_stands_in_view(app)) return;
     if (area.w <= 0 || area.h <= 0) return;
-    const double y0 = static_cast<double>(area.y);
-    const double y1 = static_cast<double>(area.y + area.h);
     const GuiColor tone = palette().trim_scrim;
     const int percent = canvas_tones().trim_scrim_percent;
-    // THE SONG'S WALLS BOUND BOTH RECORDS, IN EVERY CASE — THE RULE'S ONE
+    // THE SONG'S WALLS BOUND BOTH SPANS, IN EVERY CASE — THE RULE'S ONE
     // STATEMENT (architect 2026-12-03: the scrim dims the audio outside the
     // trim and never the canvas past the song's ends):
-    //   * EACH SHOWN EDGE IS HELD TO THE WALLS FIRST, so the left record
+    //   * EACH SHOWN EDGE IS HELD TO THE WALLS FIRST, so the left span
     //     ends no later than the song's end and the right begins no earlier
     //     than its start: an overshoot that carries both edges the same way
     //     past a wall dims nothing past it (the stored values stay unclamped,
     //     AppState::trim_scrim);
-    //   * ORDERED (begin's edge before end's): two records, the song's start
+    //   * ORDERED (begin's edge before end's): two spans, the song's start
     //     to the begin's edge and the end's edge to the song's end — at rest
     //     always this case, the edges two places apart;
     //   * CROSSED OR MET (begin's edge at or past end's, during a spring's
     //     overshoot, or both held on one wall): NO AUDIO LIES INSIDE THE
-    //     SHOWN TRIM, so ONE RECORD over the song, wall to wall: no seam of
-    //     two records sharing a column, and where both edges stand on one
-    //     wall the one record is exactly the two records' union.
+    //     SHOWN TRIM, so ONE SPAN over the song, wall to wall — handed as
+    //     [wall_lo, wall_hi) and an empty second span at wall_hi, so a
+    //     column holding both edges is dimmed once, by its share of the song.
     // The walls are held to the area and ordered (trim_scrim_columns); a song
-    // wholly off the area gives them one place, and nothing is drawn.
+    // wholly off the area gives them one place, and nothing is handed down,
+    // nor where both spans are empty (the full window).
     if (!(wall_lo < wall_hi)) return;
     lo = std::clamp(lo, wall_lo, wall_hi);
     hi = std::clamp(hi, wall_lo, wall_hi);
     if (lo >= hi) {
-        sink.blended_rect(wall_lo, y0, wall_hi, y1, tone, percent);
+        sink.scrim(wall_lo, wall_hi, wall_hi, wall_hi, tone, percent);
         return;
     }
-    sink.blended_rect(wall_lo, y0, lo, y1, tone, percent);
-    sink.blended_rect(hi, y0, wall_hi, y1, tone, percent);
+    if (!(wall_lo < lo) && !(hi < wall_hi)) return;
+    sink.scrim(wall_lo, lo, hi, wall_hi, tone, percent);
 }
 
 // -- GuiPaintHandler::paint_hover_line -----------------------------------
@@ -2052,8 +2063,9 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         // cache rebuild paths (waveform via the worker, flags via
         // maybe_rebuild_flag_cache), not in on_redraw, which reads
         // wf_cache.fp_* for displayed-viewport inputs and treats the plate and
-        // flag strips as published-then-overlaid layers. The trim's scrim is a
-        // canvas record on the free item-basis owners (paint_trim_scrim).
+        // flag strips as published-then-overlaid layers. The trim's scrim is
+        // the canvas list's switch on the free item-basis owners
+        // (paint_trim_scrim).
         //
         // THE AUTHORITATIVE PAINT ORDER, bottom of the stack to top. This is
         // the ONE full enumeration in the tree — every other site states its
@@ -2079,7 +2091,9 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      theme's text highlight over the plate's ink and its ground
         //      alike inside its span) -> THE TRIM'S SCRIM (paint_trim_scrim,
         //      architect 2026-12-03: target view alone, the waveform outside
-        //      the trim, a band there included, under every line) -> THE
+        //      the trim, a band there included, under every line — no record
+        //      but the list's switch, taken by the ground, the plate and the
+        //      band in their own shading, canvas_sink.h's THE SCRIM) -> THE
         //      WAVEFORM'S HOVER LINE (paint_hover_line, architect 2026-11-21:
         //      the pen's would-be playhead in the palette's `hover_line`,
         //      UNDER EVERY OTHER LINE — the cursor's, the scanner, the anchor

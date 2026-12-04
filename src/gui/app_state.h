@@ -4030,15 +4030,24 @@ struct AppState {
     // the live word has left it and the freeze does not hold the plate.
     uint64_t  magnify_kicked_word = 0;
 
-    // THE TRIM'S SCRIM IN MOTION — THE SHOWN TRIM (architect 2026-12-03: "at
-    // every change of the trim the scrim's two edges slide to the new ends on
-    // the theme's fast spatial spring"; "In general, we want to
-    // animate because that's what Expressive Material 3 does. We only don't
-    // animate where Material 3 would also not animate"). THE SCRIM DRAWS THE
+    // THE TRIM'S SCRIM IN MOTION — THE SHOWN TRIM (architect 2026-12-03: "In
+    // general, we want to animate because that's what Expressive Material 3
+    // does. We only don't animate where Material 3 would also not animate";
+    // of its motion, "the trim scrim animation is a bit too bouncy ... we
+    // should use material 3 expressive guidelines"). THE SCRIM DRAWS THE
     // SHOWN TRIM, two stored values, `begin` and `end`, each on its own
-    // GuiSpring (spring_physics.h, the port; the theme's two numbers,
-    // canvas_scheme()'s fast_spatial_damping and _stiffness, a flag's
-    // corners' spring's own), each running to the store's bound (AppState::trim).
+    // GuiSpring (spring_physics.h, the port), each running to the store's
+    // bound (AppState::trim), ON THE THEME'S DEFAULT SPATIAL SPRING
+    // (motionSpringDefaultSpatial: canvas_scheme()'s default_spatial_damping
+    // and _stiffness, the pair the waveform's grow and a key's camera move
+    // ride). WHY THE DEFAULT, BY THE SPEC'S OWN SPEED TABLE (quoted, read,
+    // where AppState::magnify_spring states it: most motion the default,
+    // smaller elements the fast, larger the slow; the default spatial for
+    // "Animations that partially cover the screen"): the scrim spans the
+    // waveform, which partially covers the screen; the fast spring is a
+    // small component's (a flag's corners keep it, FlagCornerMorphs), and on
+    // his glass the scrim on it read "a bit too bouncy" — the fast pair
+    // overshoots about 9.5 % of the travel, the default 1.52 %.
     // THE VALUES ARE SOURCE FRAMES, real numbers in the store's own domain,
     // so a zoom, a pan, a fling, a view switch and a target map's change move
     // the edges with the picture and spring nothing; the painter maps each to
@@ -4094,13 +4103,14 @@ struct AppState {
     // (GuiSpring::set_min_visible_change, ours, not SpringAnimation's), so a
     // zoom in flight neither strands the spring nor rests it a visible
     // distance short of its end.
-    // THE OVERSHOOT IS THE SPRING'S OWN (about 9.5 % of the travel past the
-    // end with the theme's numbers): an edge may stand past the song's wall
-    // or past the other edge for a few frames; the stored value is never
-    // clamped, and the painter holds what it draws to the song's walls and
-    // the area: an edge past its wall empties its record, and crossed edges
-    // draw ONE record wall to wall, no audio lying inside a crossed trim
-    // (paint_trim_scrim).
+    // THE OVERSHOOT IS THE SPRING'S OWN (1.52 % of the travel past the end
+    // with the theme's numbers, at the first crest 269 ms in: Magnify's
+    // arithmetic, AppState::magnify_spring): an edge may stand past the
+    // song's wall or past the other edge for a few frames; the stored value
+    // is never clamped, and the painter holds what it draws to the song's
+    // walls and the area: an edge past its wall empties its span, and
+    // crossed edges dim ONE span wall to wall, no audio lying inside a
+    // crossed trim (paint_trim_scrim).
     // FRAMES AND DAMAGE (Magnify's pattern): stepped at each painting frame's
     // own time, never read from a clock by a painter; while either spring
     // runs the tick declares the waveform's area (GuiInputHandler::

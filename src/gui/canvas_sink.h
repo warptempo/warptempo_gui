@@ -16,7 +16,9 @@
 // highlight from the focused reset to its full onset, after the plate and
 // under the scrim and every line), THE TRIM'S SCRIM in target
 // view (paint_trim_scrim, architect 2026-12-03: the waveform outside the
-// trim, after the plate and the band and under every line), the waveform's
+// trim, over the ground, the plate and the band and under every line — NO
+// RECORD OF ITS OWN but THE LIST'S SWITCH, THE SCRIM below, which every
+// record before it takes in its own shading), the waveform's
 // hover line (render_hover_line, architect 2026-11-21: the first vertical
 // line, after the two tints and under every line after it — ITS ORDER at
 // render.h's render_hover_line), the cursor's line (a selected flag's stem
@@ -36,7 +38,7 @@
 // places (displayed_x_at, warp_frame_map_view.h, which lists them), no
 // horizontal line standing on the canvas (render.h's NO HORIZONTAL LINE ON
 // THE WAVEFORM) — each a rect with REAL edges drawn at
-// its exact coverage — and the highlight, the band and the scrim are tints
+// its exact coverage — and the highlight and the band are tints
 // on their spans' real edges, so the
 // sink's vocabulary is three
 // records: a RECT, THE PLATE (the per-bar quarter-row tips,
@@ -133,6 +135,25 @@
 // LIST IS REBUILT WHOLE from the frame's state at every frame that meets the
 // canvas paint area (on_redraw's canvas block), so no canvas pass is ever
 // cut to a damage rect.
+// THE SCRIM, THE LIST'S SWITCH (architect 2026-12-03, told the scrim was a
+// second quad shaded again and blended over the first pass: "then we have a
+// problem that it should have been built like that from the start"): THE
+// TRIM'S SCRIM IS NO RECORD. GuiCanvasSink::scrim, called at the scrim's
+// place in the paint order (paint_trim_scrim), MARKS EVERY RECORD THE LIST
+// HOLDS SO FAR — the ground's rect, the plate's records and the lead-in
+// band's tint, the first pass (`under_scrim`) — and writes the frame's
+// scrim into the list's header (GuiCanvasDrawList::scrim: its four places,
+// its word and its percent). Each marked record's fragment mixes its own
+// output toward the scrim's word by the percent times the pixel's share
+// outside the trim between the song's walls, in the one shading it is
+// drawn by (the list shaders' THE SCRIM, gl_canvas.cpp, the arithmetic and
+// THE PROOF that the picture is the scrim laid over the first pass, to a
+// rounding); every record after it — the lines and the sweep highlight —
+// is unmarked and keeps its own tone. A list whose frame shows no scrim
+// marks nothing and its header stands empty, so its records are the very
+// records drawn with no scrim. THE DAMAGE CONTRACT IS THE RECORDS': every
+// change of the scrim's places owes its damage as a record's change would
+// (paint_trim_scrim's DAMAGE).
 
 // ONE LIST RECORD. `r` the cells it may write, device px of the
 // surface. A RECT writes `word` on r; THE PLATE blends, per
@@ -165,14 +186,17 @@
 // architect 2026-11-14, a line at its exact place)
 // blends toward `word` at the alpha `word2`, a WHOLE PERCENT in
 // [1, 100] (its callers' 100, the press's state-layer percent,
-// paint_sweep_highlight, and the scrim's, paint_trim_scrim), THE RECT
+// paint_sweep_highlight, and the theme's text highlight's,
+// paint_phase_reset_lead_in_band), THE RECT
 // `edges` = {x0, y0, x1, y1}, floats in device px FROM r's CORNER — r the
 // cells the real rect touches, its floor and ceiling
 // (GuiCanvasSink::blended_rect owns the arithmetic) — each cell's alpha
 // the percent times the exact area of the cell inside the edges; `period`
 // and `origin` 0. The
 // bar members are 0 on every record but a Plate, `edges` on every record
-// but a Tint. The
+// but a Tint. `under_scrim` (THE SCRIM, the head) marks a record the
+// frame's scrim mixes, any kind: set by GuiCanvasSink::scrim alone, on the
+// records before it. The
 // kinds' numbers are the list shaders' (`kind == 1`, `kind == 2`,
 // kListFragmentShader and kListCoreFragmentShader; gl_canvas.cpp's
 // static_assert).
@@ -193,6 +217,7 @@ struct GuiCanvasPrimitive {
     float    bars2_x0    = 0.0f;
     float    bars2_pitch = 0.0f;
     float    edges[4]   = {0.0f, 0.0f, 0.0f, 0.0f};
+    bool     under_scrim = false;
 };
 
 // THE FRAME'S CANVAS (2026-10-13): the records in paint order, the plate
@@ -316,6 +341,21 @@ struct GuiCanvasDrawList {
     // layout changed between two frames needs no damage of its own: the flag
     // moves only with a plate's publication, which declares the canvas's.
     bool     plate_core = false;
+    // THE FRAME'S SCRIM (THE SCRIM, the head; GuiCanvasSink::scrim, its one
+    // writer): `stands` whether the frame shows one — false at every
+    // rebuild, so a list with no scrim carries none — and where it stands,
+    // `places` = {wall_lo, lo, hi, wall_hi}, surface px as floats, the
+    // scrim's two spans [wall_lo, lo) and [hi, wall_hi) (one of them empty
+    // where the scrim is one span), `word` its color's word and `percent`
+    // its strength, a whole percent. THE GL CANVAS HANDS IT TO THE FRAME'S
+    // PROGRAM ONCE A DRAW (present_frame), the records marked `under_scrim`
+    // reading it; a list with no scrim hands a strength of 0 and empty spans.
+    struct Scrim {
+        bool     stands = false;
+        float    places[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+        uint32_t word    = 0;
+        int      percent = 0;
+    } scrim;
     std::vector<GuiCanvasPrimitive>  prims;
     std::vector<WaveformColumnRows>  columns;
     // THE GPU PAGE (above): while `page.stands` the clip is the box's
@@ -357,8 +397,14 @@ GuiCanvasDrawList& gui_canvas_frame();
 // times each cell's exact coverage (architect 2026-11-14: a line
 // at its exact place is this record at 100 percent, the sweep highlight of
 // 2026-11-12 the same record at the press's state-layer percent,
-// paint_sweep_highlight, the trim's scrim at the scrim's,
-// paint_trim_scrim) — nothing for an empty rect.
+// paint_sweep_highlight, the lead-in band at the theme's text highlight's,
+// paint_phase_reset_lead_in_band) — nothing for an empty rect;
+// scrim THE LIST'S SWITCH (the head's THE SCRIM): every record appended so
+// far marked `under_scrim` and the list's header written — the spans
+// [wall_lo, lo) and [hi, wall_hi) in surface px as the caller resolved
+// them (paint_trim_scrim: ordered, the walls held, at least one span not
+// empty), toward `toward` (an authored color, the rects' word) at
+// `percent` whole percent; called once a list at most, appending no record.
 class GuiCanvasSink {
 public:
     explicit GuiCanvasSink(GuiCanvasDrawList& list);
@@ -367,6 +413,8 @@ public:
                WaveformPlateInks inks);
     void blended_rect(double x0, double y0, double x1, double y1,
                       GuiColor toward, int percent);
+    void scrim(double wall_lo, double lo, double hi, double wall_hi,
+               GuiColor toward, int percent);
 
 private:
     GuiCanvasDrawList& list_;

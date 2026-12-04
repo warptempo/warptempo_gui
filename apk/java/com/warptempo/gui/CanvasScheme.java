@@ -20,9 +20,10 @@ import com.google.android.material.motion.MotionUtils;
  * 2026-12-03: a marker's flag), the scrim's opacity
  * (architect 2026-12-03: the trim shows as Material's scrim over the waveform
  * outside it, src/gui/paint_handler.cpp's paint_trim_scrim), and the theme's
- * two spatial springs, the fast (a flag's corners and the trim's scrim) and
- * the default (architect 2026-12-03: the waveform grows or shrinks on it at
- * MAGNIFY's edge, src/gui/app_state.h's AppState::magnify_spring), and the
+ * two spatial springs, the fast (a flag's corners) and the default
+ * (architect 2026-12-03: the waveform grows or shrinks on it at MAGNIFY's
+ * edge, src/gui/app_state.h's AppState::magnify_spring, and a key's camera
+ * move and the trim's scrim's edges ride it), and the
  * text highlight's alpha (architect 2026-12-03: the phase reset's lead-in
  * band, src/gui/paint_handler.cpp's paint_phase_reset_lead_in_band), handed
  * down in one call to MainActivity.nativeCanvasScheme before nativeCreate

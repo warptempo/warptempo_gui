@@ -1058,7 +1058,7 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
     // Top-strip flag rects live on their own surface, rebuilt
     // synchronously from on_tick. Constructed alongside wf_cache so they share
     // the same lifetime; passed by reference into GuiPaintHandler. (Trim has no
-    // cache — its scrim is a canvas record, paint_trim_scrim; the playhead's
+    // cache — its scrim is the canvas list's switch, paint_trim_scrim; the playhead's
     // line takes its stem's tone off this cache's own published stash,
     // paint_playheads.)
     FlagCache     flag_cache;

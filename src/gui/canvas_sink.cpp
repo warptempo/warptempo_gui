@@ -23,11 +23,14 @@ GuiCanvasDrawList& gui_canvas_frame() {
 // THE CORE IS STAMPED BY THE PLATE ALONE (GuiCanvasDrawList::plate_core):
 // false at every rebuild, the plate's own flag where a plate follows, so a
 // list with no plate draws with the list program.
+// THE SCRIM IS CLEARED AT EVERY REBUILD (GuiCanvasDrawList::scrim): a list
+// carries one only where its frame's scrim pass wrote it (scrim, below).
 GuiCanvasSink::GuiCanvasSink(GuiCanvasDrawList& list) : list_(list) {
     list_.prims.clear();
     ++list_.generation;
     list_.plate_grow = waveform_grow_quarters();
     list_.plate_core = false;
+    list_.scrim = GuiCanvasDrawList::Scrim{};
 }
 
 void GuiCanvasSink::rects(std::span<const GuiRect> rs, GuiColor color) {
@@ -59,9 +62,9 @@ void GuiCanvasSink::rects(std::span<const GuiRect> rs, GuiColor color) {
 // The shader takes each cell's coverage from them (its arm owns that
 // arithmetic). WHOLE EDGES GIVE {0, 0, w, h}, every cell's coverage exactly
 // 1: the percent alone on every cell, and at 100 percent the word itself,
-// an opaque rect's bytes. Nothing for an empty rect. (Its callers pass 100
-// or the press's percent, 10, so no percent outside [1, 100] has a
-// producer.)
+// an opaque rect's bytes. Nothing for an empty rect. (Its callers pass 100,
+// the press's percent and the text highlight's, each a whole percent in
+// [1, 100], so no percent outside it has a producer.)
 void GuiCanvasSink::blended_rect(double x0, double y0, double x1, double y1,
                                  GuiColor toward, int percent) {
     if (x1 <= x0 || y1 <= y0) return;
@@ -166,4 +169,26 @@ void GuiCanvasSink::plate(const GuiRect& area, const GuiPlateColumns& columns,
     }
     assert(offset == list_.columns.size());
     list_.plate_revision = columns.revision;
+}
+
+// THE SCRIM'S SWITCH (canvas_sink.h's THE SCRIM): the records the list holds
+// now are the frame's first pass — the ground, the plate, the lead-in band
+// (build_canvas_list's order) — and each is marked; the places cross as
+// floats of the surface's px (a place on a surface some thousands of px
+// wide is held to well under a thousandth of a px, far finer than a level
+// of coverage), the word the rects' own for the color.
+void GuiCanvasSink::scrim(double wall_lo, double lo, double hi,
+                          double wall_hi, GuiColor toward, int percent) {
+    assert(!list_.scrim.stands);
+    assert(wall_lo <= lo && lo <= hi && hi <= wall_hi &&
+           (wall_lo < lo || hi < wall_hi));
+    assert(percent >= 1 && percent <= 100);
+    for (GuiCanvasPrimitive& p : list_.prims) p.under_scrim = true;
+    list_.scrim.stands    = true;
+    list_.scrim.places[0] = static_cast<float>(wall_lo);
+    list_.scrim.places[1] = static_cast<float>(lo);
+    list_.scrim.places[2] = static_cast<float>(hi);
+    list_.scrim.places[3] = static_cast<float>(wall_hi);
+    list_.scrim.word      = argb32_opaque_word(toward);
+    list_.scrim.percent   = percent;
 }

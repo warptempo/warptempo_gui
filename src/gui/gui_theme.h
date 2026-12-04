@@ -76,11 +76,12 @@ inline constexpr std::size_t kGuiSchemeRoleCount =
 // THE THEME'S TWO SPATIAL SPRINGS, each its damping ratio and its stiffness
 // as the theme's style holds them, read with the library's own reader
 // (CanvasScheme.java), the canvas restating none: THE FAST,
-// `motionSpringFastSpatial` (a small component's: a flag's corners, and the
-// trim's scrim), and THE DEFAULT, `motionSpringDefaultSpatial` (architect
-// 2026-12-03, "use material specs for the animation overshoot": the
-// waveform's growth at MAGNIFY's edge, an animation that partially covers
-// the screen; AppState::magnify_spring owns why) — and THE TEXT HIGHLIGHT'S
+// `motionSpringFastSpatial` (a small component's: a flag's corners), and
+// THE DEFAULT, `motionSpringDefaultSpatial` (architect 2026-12-03, "use
+// material specs for the animation overshoot": the waveform's growth at
+// MAGNIFY's edge, a key's camera move and the trim's scrim's edges, each an
+// animation that partially covers the screen; AppState::magnify_spring owns
+// why) — and THE TEXT HIGHLIGHT'S
 // OPACITY (architect 2026-12-03, the phase reset's lead-in band: "i like
 // tonal band"; "prioritize material truthfulness"): the alpha the theme's
 // android:textColorHighlight carries, over 255. THAT HIGHLIGHT IS NO OPAQUE
@@ -113,10 +114,11 @@ struct GuiCanvasScheme {
 // program bug, its one tripwire there.
 void set_canvas_scheme(const GuiCanvasScheme& scheme);
 // The scheme as sent, read on the loop thread (the write's happens-before
-// above): THE DEFAULT SPATIAL PAIR'S ONE READER is the magnification's step
-// (GuiInputHandler::step_magnify_spring); THE FAST PAIR'S TWO are a flag's
-// corners' (GuiInputHandler::step_flag_corners) and the trim's scrim's
-// (GuiInputHandler::step_trim_scrim).
+// above): THE DEFAULT SPATIAL PAIR'S THREE READERS are the magnification's
+// step (GuiInputHandler::step_magnify_spring), the camera's flight's
+// (GuiInputHandler::step_camera_flight) and the trim's scrim's
+// (GuiInputHandler::step_trim_scrim); THE FAST PAIR'S ONE is a flag's
+// corners' (GuiInputHandler::step_flag_corners).
 const GuiCanvasScheme& canvas_scheme();
 
 // The canvas's row of tones: every sRGB word the canvas paints (0xRRGGBB),
@@ -155,8 +157,9 @@ struct GuiThemeTones {
     uint32_t scanner;
     uint32_t sweep_highlight;
     uint32_t trim_scrim;
-    // THE THREE TINTS' PERCENTS, each the tint record's whole percent
-    // (GuiCanvasSink::blended_rect): an opacity in hundredths,
+    // THE THREE PERCENTS, the two tints' — each the tint record's whole
+    // percent (GuiCanvasSink::blended_rect) — and the scrim's, its switch's
+    // strength (GuiCanvasSink::scrim): an opacity in hundredths,
     // nearbyint(opacity · 100) — Material's state-layer and scrim opacities
     // are whole percents (0.10 is 10, 0.32 is 32), and so is the text
     // highlight's emphasis (0.6 is 60: the alpha byte 153 over 255).

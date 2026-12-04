@@ -27,8 +27,9 @@
 //     a start begins with, mVelocity, which start() keeps).
 // THE TWO NUMBERS ARE THE THEME'S, never restated here: the damping ratio and
 // the stiffness the activity's theme gives a spatial spring —
-// motionSpringDefaultSpatial for the waveform's grow, motionSpringFastSpatial
-// for a flag's corners and the trim's scrim — read at the start
+// motionSpringDefaultSpatial for the waveform's grow, a key's camera move
+// and the trim's scrim, motionSpringFastSpatial for a flag's corners — read
+// at the start
 // (CanvasScheme.java; the JNI contract's nativeCanvasScheme,
 // android_bridge_glue.cpp), which carry the mass of 1 SpringForce assumes.
 // NOTHING HERE ASSUMES EITHER PAIR: every step takes its pair as an argument.

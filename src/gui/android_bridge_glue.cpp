@@ -66,10 +66,12 @@
 //       2026-12-03: the trim's scrim, paint_trim_scrim), the next two the
 //       theme's fast spatial spring, its damping ratio and its stiffness (the
 //       library's SpringForce off motionSpringFastSpatial: a flag's corners,
-//       FlagCornerMorphs, and the trim's scrim, AppState::trim_scrim), the
+//       FlagCornerMorphs), the
 //       next two the theme's default spatial spring, the same pair off
 //       motionSpringDefaultSpatial (architect 2026-12-03: the waveform's
-//       grow at MAGNIFY's edge, AppState::magnify_spring) — for either pair a
+//       grow at MAGNIFY's edge, AppState::magnify_spring, a key's camera
+//       move, AppState::camera_flight, and the trim's scrim's edges,
+//       AppState::trim_scrim) — for either pair a
 //       ratio outside (0, 1) or a stiffness not over 0 is a hard fail, the
 //       canvas's spring being the underdamped arm alone (spring_physics.h) —
 //       and the last float the text highlight's opacity, the alpha of the

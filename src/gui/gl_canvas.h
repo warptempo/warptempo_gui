@@ -107,7 +107,7 @@ private:
     // kListFragmentShader's head, gl_canvas.cpp; THE TWO PROGRAMS,
     // 2026-12-03, kListCoreFragmentShader's head): the list program and the
     // core program, each linked from its source assembled with `grow` as its
-    // GROW constant, its sampler bound to unit 1, its two uniforms fetched,
+    // GROW constant, its sampler bound to unit 1, its four uniforms fetched,
     // and the grow recorded as list_program_grow_. ensure_programs builds
     // them once at the default grow; present_frame rebuilds them — the old
     // programs deleted — before a draw whose list carries another grow.
@@ -128,7 +128,9 @@ private:
     int          texture_h_      = 0;
     // THE CANVAS LIST'S OBJECTS (the draw at present_frame, the records at
     // canvas_sink.h): the list program and the core program, each with its
-    // two uniforms (the size and the height), and THE GROW BOTH WERE COMPILED
+    // four uniforms (the size, the height, and the frame's scrim's places
+    // and its color with its strength: kListFragmentShader's THE SCRIM),
+    // and THE GROW BOTH WERE COMPILED
     // FOR (list_program_grow_, −1 while no program stands: the plate's grow
     // is a constant of the shader's source, never a uniform — the
     // specialization rule at kListFragmentShader's head — so a list whose
@@ -156,6 +158,10 @@ private:
     unsigned int core_program_        = 0;
     int          core_size_uniform_   = -1;
     int          core_height_uniform_ = -1;
+    int          list_scrim_places_uniform_ = -1;
+    int          list_scrim_uniform_        = -1;
+    int          core_scrim_places_uniform_ = -1;
+    int          core_scrim_uniform_        = -1;
     int          list_program_grow_   = -1;
     unsigned int list_vao_            = 0;
     unsigned int list_vbo_            = 0;

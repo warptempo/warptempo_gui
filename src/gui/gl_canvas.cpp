@@ -92,7 +92,10 @@ constexpr const char* kCanvasFragmentShader =
 // surface px with row 0 the top, is the quad (its corners from gl_VertexID),
 // and the fragment shader takes the record's integer rule at the fragment's own
 // pixel — the column int(gl_FragCoord.x), the row H − 1 − int(gl_FragCoord.y)
-// (u_height the surface's height, H) — every comparison in highp int. A pixel
+// (u_height the surface's height, H) — every comparison in highp int, and a
+// record marked under the trim's scrim then mixes its output toward the
+// scrim's color (THE SCRIM, at the literal's end: the scrim is a switch of
+// the first pass, no record of its own; architect 2026-12-03). A pixel
 // outside the instance's rect is discarded (the quad's float edges never
 // decide coverage); a RECT (kind 0) writes its word; THE TINT (kind 2,
 // architect 2026-11-12, the sweep highlight; its real edges architect
@@ -543,13 +546,20 @@ constexpr const char* kListVertexShader =
     "flat out uvec2 v_words;\n"
     "flat out vec4 v_bars;\n"
     "flat out vec4 v_fine;\n"
+    "flat out int v_scrim;\n"
     "void main() {\n"
     "    int x = a_rect.x + (((gl_VertexID & 1) != 0) ? a_rect.z : 0);\n"
     "    int y = a_rect.y + (((gl_VertexID & 2) != 0) ? a_rect.w : 0);\n"
     "    gl_Position = vec4(float(x) / u_size.x * 2.0 - 1.0,\n"
     "                       1.0 - float(y) / u_size.y * 2.0, 0.0, 1.0);\n"
     "    v_rect  = a_rect;\n"
-    "    v_param = a_param;\n"
+    // THE KIND AND THE SCRIM'S FLAG (CanvasInstance's param[0]): the kind in
+    // the low byte, the record's `under_scrim` the bit above it, split here
+    // once a vertex so the fragment's kind tests read the kind as they always
+    // did and the scrim's switch reads one flat flag (kListFragmentShader's
+    // THE SCRIM).
+    "    v_param = ivec4(a_param.x & 255, a_param.y, a_param.z, a_param.w);\n"
+    "    v_scrim = (a_param.x >> 8) & 1;\n"
     "    v_words = a_words;\n"
     "    v_bars  = a_bars;\n"
     "    v_fine  = a_fine;\n"
@@ -814,7 +824,7 @@ constexpr const char* kListFragmentShader =
     "    float cov = float(count) / 16.0;\n"
     "    return vec4(word_rgb(v_words.x) * cov, cov);\n"
     "}\n"
-    "void main() {\n"
+    "void draw_record() {\n"
     "    int px = int(gl_FragCoord.x);\n"
     "    int py = u_height - 1 - int(gl_FragCoord.y);\n"
     "    if (px < v_rect.x || px >= v_rect.x + v_rect.z ||\n"
@@ -966,6 +976,77 @@ constexpr const char* kListFragmentShader =
     "        return;\n"
     "    }\n"
     "    o_color = vec4(word_rgb(v_words.x), 1.0);\n"
+    "}\n"
+    // THE SCRIM (architect 2026-12-03, of the trim's scrim drawn as a second
+    // quad shaded again and blended over the first pass: "then we have a
+    // problem that it should have been built like that from the start";
+    // canvas_sink.h's THE SCRIM, paint_trim_scrim): THE SCRIM IS A SWITCH IN
+    // THE FIRST PASS. draw_record, above, is the record's whole rule as it
+    // stands with no scrim, writing o_color or discarding; then A RECORD
+    // MARKED `under_scrim` (v_scrim, the instance's flag bit, kListVertexShader)
+    // MIXES ITS OWN OUTPUT TOWARD THE SCRIM'S COLOR, s, by k = the strength
+    // times the pixel's share outside the trim between the song's walls:
+    //     x = floor(gl_FragCoord.x), the pixel's column (px), and x + 1
+    //     c = clamp(min(x + 1, lo) − max(x, wall_lo), 0, 1)
+    //       + clamp(min(x + 1, wall_hi) − max(x, hi), 0, 1)
+    //     rgb ← mix(rgb, s · a, strength · c), a the output's alpha, kept
+    // — c the length of the pixel's column [x, x + 1) inside the spans
+    // [wall_lo, lo) and [hi, wall_hi) (u_scrim_places, surface px; the two
+    // disjoint and ordered, paint_trim_scrim, so c is in [0, 1]), the
+    // strength u_scrim.a = percent / 100 and s = u_scrim.rgb, the word's
+    // channels over 255, both the CPU's (present_frame). THE PROOF THAT THIS
+    // IS THE SCRIM LAID OVER THE FIRST PASS, to a rounding: every record's
+    // output is a premultiplied (rgb, a) — a rect's (word, 1), a plate's ink
+    // at its coverage, the fade band's two-picture mix and the core's
+    // composite (each a premultiplied color of its alpha), a tint's
+    // (word · a, a) — laid by the blend as rgb + (1 − a) · dst. Where the
+    // pixel beneath is already the scrim over P, dst = mix(P, s, k):
+    //     mix(rgb, s · a, k) + (1 − a) · mix(P, s, k)
+    //       = (1 − k)(rgb + (1 − a) · P) + k · s
+    //       = mix(rgb + (1 − a) · P, s, k),
+    // the scrim over what the record would have laid on P. The first marked
+    // record is the canvas's ground, opaque on every pixel of the list's
+    // clip (render_canvas: the area itself), so it writes mix(ground, s, k),
+    // and by that identity every marked record after it keeps the pixel the
+    // scrim over the unscrimmed first pass: source-over of the scrim at
+    // strength k, which the scrim's own tint record laid. The identity holds
+    // for any (rgb, a) the blend takes — the mix toward s · a is the record's
+    // unpremultiplied color mixed toward s and premultiplied again, a ·
+    // mix(C, s, k) = mix(a · C, a · s, k) — so the plate's antialiased fringe,
+    // the fade band's blend, the core's two composites and the band's alpha
+    // take it with no arm of their own; a discarded fragment writes nothing
+    // and leaves the scrimmed pixel beneath. THE ROUNDING: the tint rounded
+    // the scrim into the byte once, after the first pass; here each marked
+    // record's output is rounded once with the scrim in it. The records after
+    // the scrim's place — the hover line, the playhead's line, the scanner,
+    // the zoom anchor's stem and the sweep highlight — are unmarked and keep
+    // their own tone. Where c is 0 — inside the trim, past the walls — the
+    // mix is its first operand exactly (x · (1 − 0) + y · 0 = x), so those
+    // pixels are the unscrimmed record's bytes, and a frame with no scrim
+    // marks no record at all (canvas_sink.h's THE SCRIM).
+    // THE COST, a fragment: an UNMARKED record's, the one branch on the flat
+    // flag; a MARKED record's, beside its own rule, the coverage's two
+    // clamped overlaps (a floor, an add, two mins, two maxes, two
+    // subtractions, two clamps and an add) and the mix (a multiply for k,
+    // three for s · a, three mixes), no texture fetch; no pixel is shaded
+    // twice for the scrim. THE TEXT FROM `uniform vec4 u_scrim_places` TO THE
+    // LITERAL'S END IS kListCoreFragmentShader's TOO, character for
+    // character (the static_assert after the sources): the switch is written
+    // once in rule and checked identical in both programs.
+    "uniform vec4 u_scrim_places;\n"
+    "uniform vec4 u_scrim;\n"
+    "flat in int v_scrim;\n"
+    "void main() {\n"
+    "    draw_record();\n"
+    "    if (v_scrim != 0) {\n"
+    "        float x = floor(gl_FragCoord.x);\n"
+    "        float x1 = x + 1.0;\n"
+    "        float c = clamp(min(x1, u_scrim_places.y) - max(x, u_scrim_places.x),\n"
+    "                        0.0, 1.0) +\n"
+    "                  clamp(min(x1, u_scrim_places.w) - max(x, u_scrim_places.z),\n"
+    "                        0.0, 1.0);\n"
+    "        o_color.rgb = mix(o_color.rgb, u_scrim.rgb * o_color.a, u_scrim.a * c);\n"
+    "    }\n"
     "}\n";
 
 // THE CORE PROGRAM (architect 2026-12-03: "inner core is very helpful for
@@ -1365,7 +1446,7 @@ constexpr const char* kListCoreFragmentShader =
     "                word_rgb(v_words.y) * cov_i,\n"
     "                1.0 - (1.0 - cov_o) * (1.0 - cov_i));\n"
     "}\n"
-    "void main() {\n"
+    "void draw_record() {\n"
     "    int px = int(gl_FragCoord.x);\n"
     "    int py = u_height - 1 - int(gl_FragCoord.y);\n"
     "    if (px < v_rect.x || px >= v_rect.x + v_rect.z ||\n"
@@ -1582,6 +1663,24 @@ constexpr const char* kListCoreFragmentShader =
     "        return;\n"
     "    }\n"
     "    o_color = vec4(word_rgb(v_words.x), 1.0);\n"
+    "}\n"
+    // THE SCRIM (kListFragmentShader's THE SCRIM, the rule, the proof and the
+    // cost): the same text, character for character (the static_assert after
+    // the sources).
+    "uniform vec4 u_scrim_places;\n"
+    "uniform vec4 u_scrim;\n"
+    "flat in int v_scrim;\n"
+    "void main() {\n"
+    "    draw_record();\n"
+    "    if (v_scrim != 0) {\n"
+    "        float x = floor(gl_FragCoord.x);\n"
+    "        float x1 = x + 1.0;\n"
+    "        float c = clamp(min(x1, u_scrim_places.y) - max(x, u_scrim_places.x),\n"
+    "                        0.0, 1.0) +\n"
+    "                  clamp(min(x1, u_scrim_places.w) - max(x, u_scrim_places.z),\n"
+    "                        0.0, 1.0);\n"
+    "        o_color.rgb = mix(o_color.rgb, u_scrim.rgb * o_color.a, u_scrim.a * c);\n"
+    "    }\n"
     "}\n";
 
 
@@ -1598,6 +1697,19 @@ constexpr bool has_one_substitution_point(std::string_view literal) {
 static_assert(has_one_substitution_point(kListFragmentShader) &&
                   has_one_substitution_point(kListCoreFragmentShader),
               "each list fragment shader has exactly one substitution point");
+// THE SCRIM'S SWITCH IS ONE TEXT (kListFragmentShader's THE SCRIM): each
+// list literal ends with it, from its uniforms to the literal's end, and the
+// two ends are the same characters.
+constexpr std::string_view kScrimSwitchHead = "uniform vec4 u_scrim_places;";
+constexpr std::string_view scrim_switch_text(std::string_view literal) {
+    const std::size_t at = literal.find(kScrimSwitchHead);
+    return at == std::string_view::npos ? std::string_view{}
+                                        : literal.substr(at);
+}
+static_assert(!scrim_switch_text(kListFragmentShader).empty() &&
+                  scrim_switch_text(kListFragmentShader) ==
+                      scrim_switch_text(kListCoreFragmentShader),
+              "the two list programs end with the same scrim switch");
 std::string list_fragment_source(std::string_view literal, int grow) {
     assert(grow >= 0 && grow <= kWaveformGrowMaxQuarters);
     const std::size_t at = literal.find(kGrowToken);
@@ -1668,6 +1780,12 @@ static_assert(static_cast<int>(GuiCanvasKind::Rect) == 0 &&
 static_assert(sizeof(GuiCanvasPrimitive::edges) == 4 * sizeof(float),
               "a tint's edges are the four floats of the instance's bars "
               "attribute");
+// THE SCRIM'S FLAG RIDES THE KIND'S INTEGER (CanvasInstance's param[0]):
+// the bit kListVertexShader reads as `(a_param.x >> 8) & 1`, above the low
+// byte it reads as the kind.
+constexpr int kScrimFlagBit = 1 << 8;
+static_assert(static_cast<int>(GuiCanvasKind::Tint) < 256,
+              "the kinds fit the low byte the vertex shader keeps");
 
 // THE PAGE PROGRAM (architect 2026-10-27; GuiCanvasPage,
 // canvas_sink.h): the texture triangle's vertex shader over the whole
@@ -1708,8 +1826,9 @@ constexpr const char* kPageFragmentShader =
 constexpr int kPageUploadsPerPresent = 1;
 
 // One list record as the instance attributes read it: the rect (location
-// 0), {kind, period, origin, fine row} (location 1: `period` re-pointed at
-// the plate's texture row, the fourth its fine row's in the fade band, 0
+// 0), {kind, period, origin, fine row} (location 1: the kind's integer
+// carrying the record's `under_scrim` as kScrimFlagBit, `period` re-pointed
+// at the plate's texture row, the fourth its fine row's in the fade band, 0
 // elsewhere), {word, word2} (location 2), every coordinate in surface px
 // (the GUI's own px: the app paints no window frame, so
 // the two are one), THE PLATE'S BARS (location 3, floats; architect
@@ -1793,7 +1912,8 @@ GLuint link_canvas_program(const GuiGlCanvasHost& host, const char* vs_source,
 // key present_frame compares.
 void GuiGlCanvas::build_list_program(int grow) {
     const auto build = [&](const char* literal, unsigned int& program,
-                           int& size_uniform, int& height_uniform) {
+                           int& size_uniform, int& height_uniform,
+                           int& scrim_places_uniform, int& scrim_uniform) {
         const std::string source = list_fragment_source(literal, grow);
         const GLuint prog =
             link_canvas_program(host_, kListVertexShader, source.c_str());
@@ -1801,12 +1921,16 @@ void GuiGlCanvas::build_list_program(int grow) {
         glUniform1i(glGetUniformLocation(prog, "u_columns"), 1);
         size_uniform   = glGetUniformLocation(prog, "u_size");
         height_uniform = glGetUniformLocation(prog, "u_height");
+        scrim_places_uniform = glGetUniformLocation(prog, "u_scrim_places");
+        scrim_uniform  = glGetUniformLocation(prog, "u_scrim");
         program        = prog;
     };
     build(kListFragmentShader, list_program_, list_size_uniform_,
-          list_height_uniform_);
+          list_height_uniform_, list_scrim_places_uniform_,
+          list_scrim_uniform_);
     build(kListCoreFragmentShader, core_program_, core_size_uniform_,
-          core_height_uniform_);
+          core_height_uniform_, core_scrim_places_uniform_,
+          core_scrim_uniform_);
     list_program_grow_ = grow;
 }
 
@@ -2266,6 +2390,22 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
                     static_cast<float>(surface_h));
         glUniform1i(core ? core_height_uniform_ : list_height_uniform_,
                     texture_h_);
+        // THE FRAME'S SCRIM, ONCE A DRAW (GuiCanvasDrawList::scrim; the
+        // switch's arithmetic at kListFragmentShader's THE SCRIM): its four
+        // places, and its color's channels over 255 with its strength, the
+        // percent over 100 — the very numbers the tint took (its word's
+        // bytes over 255 and its percent over 100). A list with no scrim
+        // marks no record, and hands a strength of 0 over empty spans.
+        const GuiCanvasDrawList::Scrim& sc = list->scrim;
+        glUniform4f(core ? core_scrim_places_uniform_
+                         : list_scrim_places_uniform_,
+                    sc.places[0], sc.places[1], sc.places[2], sc.places[3]);
+        glUniform4f(core ? core_scrim_uniform_ : list_scrim_uniform_,
+                    static_cast<float>((sc.word >> 16) & 0xFFu) / 255.0f,
+                    static_cast<float>((sc.word >> 8) & 0xFFu) / 255.0f,
+                    static_cast<float>(sc.word & 0xFFu) / 255.0f,
+                    sc.stands ? static_cast<float>(sc.percent) / 100.0f
+                              : 0.0f);
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, columns_texture_);
         glBindVertexArray(list_vao_);
@@ -2327,6 +2467,10 @@ void GuiGlCanvas::forget() {
     core_program_        = 0;
     core_size_uniform_   = -1;
     core_height_uniform_ = -1;
+    list_scrim_places_uniform_ = -1;
+    list_scrim_uniform_        = -1;
+    core_scrim_places_uniform_ = -1;
+    core_scrim_uniform_        = -1;
     list_program_grow_   = -1;
     list_vao_            = 0;
     list_vbo_            = 0;
@@ -2593,7 +2737,8 @@ void GuiGlCanvas::upload_list(const GuiCanvasDrawList& list) {
         in.rect[1]  = p.r.y;
         in.rect[2]  = p.r.w;
         in.rect[3]  = p.r.h;
-        in.param[0] = static_cast<GLint>(p.kind);
+        in.param[0] = static_cast<GLint>(p.kind) |
+                      (p.under_scrim ? kScrimFlagBit : 0);
         in.param[1] = p.period;
         in.param[2] = p.origin;
         in.param[3] = 0;
