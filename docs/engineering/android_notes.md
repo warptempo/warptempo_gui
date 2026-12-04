@@ -2183,7 +2183,7 @@ no tablet. Before the port's arc the spike (the activity, the bridge, the
 The first glass of the whole port is the architect's: the launch and the canvas's first frame, the keys, each
 surface, the hover, the editor's row above the system's keyboard (since 2026-12-03 every editor is a dialog, and the row is gone), the fling at the walls.
 
-## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03)
+## 18. The frame's road on this tablet — how to read a capture (2026-12-01 / 02 / 03 / 04)
 
 The pan hitched under the architect's pen, and for a day the planner read the cause off the wrong instrument and
 asserted three mechanisms that the next capture refuted (per-event work on the loop thread; the system bars'
@@ -2417,3 +2417,33 @@ being naturally very low fps."
     stock press ripple and the button group's morph, sharing the GPU with the canvas; even dark, a quarter of
     the slide's frames were shown one refresh late with the GPU done in about 11 ms. The host's suspect for
     frames ready early and shown late, unproven.
+- **Round 13's proofs, measured** (the host, 2026-12-04, by adb unless named, the build of `972dd46b`, piece
+  `550 - 1`, Magnify lit; `post2acquire` mean and its bins, "on stamp" from timestats, the steps at three refreshes
+  of the 30 beat):
+  - THE COLUMN SWITCH ON A CROWDED LANE HOLDS THE BEAT: target view, the phase column, Fit (the whole song, about
+    730 flags), the 33.3 ms beat, Warp / Phase Reset tapped by adb. Slow, 1.2 s apart, 12 pairs: 286 frames, 23.1
+    ms (22 to 24; 4 frames 26 to 32), 37.4 % on stamp, 251 of 284 steps at three refreshes. Fast, 0.3 s apart, 12
+    pairs: 286 frames, 23.1 ms (22 to 24; 6 at 27 to 30), 17.5 % on stamp, 261 of about 300. THE CONTROL, the
+    Magnify key toggled 12 times 1.2 s apart (a key, no lane rebuild): 178 frames, 17.7 ms (10 to 24), 50.6 % on
+    stamp, 174 of 204. The lane's rebuild costs nothing visible: the GPU at the core's own cost, every frame ready
+    about 10 ms before its stamp (the late ones -32 to +3 ms slow, -32 to -1 fast, -29 to +2 the control). The
+    frames shown a refresh late are the kind Round 12's proofs showed under key presses, and the control shows
+    them too: the chrome's window drew 796, 845 and 395 frames at 90 Hz in the three runs (its stock press
+    animations), more in the fast run (two presses' animations overlapping). Not the canvas.
+  - A SLIDING TRIM HOLDS: the presets "expo" and "recap" applied in turn from their page, 10 rounds (the scrim's
+    slide, the camera's flight and the page's close), the 33.3 ms beat: 20.6 ms (18 to 24, one frame 33), 86.2 %
+    on stamp, 410 of 427 steps at three refreshes, every frame ready early (the late ones -28 to -1 ms).
+  - THE BEAT AT 2 (`frame_beat=2`, the 22.2 ms beat), THE WORST CASE, cold start, Fit, target view, 8 rounds of
+    A, B, Source, Target 1.2 s apart (the slides, 27.1 ms at the 30 beat in Round 12): 708 frames, 41.0 ms (29 to
+    74; 703 frames over 30 ms), 0 % on stamp; 464 steps at two refreshes, 217 at three, 14 at four or more: the
+    GPU cannot finish a lit slide's frame in two refreshes, the queue backs up and the slides run at about 35 to
+    40 a second, unevenly. The chrome drew 823 frames at 90 Hz meanwhile.
+  - THE BEAT AT 2 UNDER HIS PEN (75 s armed on his first touch, target view, the warp column, his trim): 3090
+    frames, 175 pen downs, 43 barrel edges. Steps: 2593 (84 %) at two refreshes, 435 (14 %) at three, about 40 (1
+    %) longer; pen down 918 of 1101 at two and 151 at three, fling and settle 1675 of 1979 at two and 284 at
+    three. `post2acquire` two humps, 17 to 22 ms (about 650 frames, the GPU's own cost of a lit frame) and 33 to
+    46 (about 2000, the same frames waiting in a backed-up queue), mean 33.1 against 22.2. Shown after stamp: 0
+    refreshes 21 %, 1 refresh 51 %, 2 refreshes 27 %: the queue runs one to two frames deep, so from pen to glass
+    a frame shows about three refreshes after it is asked for, about the 30 beat's own delay, while the rhythm is
+    mostly 45. His glass: "It looked fine to me"; then "It looks fine at 45 ... much smoother visually". The
+    tablet stands at `frame_beat=2`, his choice; the default stays 3 (`g_frame_beat`'s block).

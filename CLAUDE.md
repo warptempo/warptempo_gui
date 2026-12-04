@@ -62,7 +62,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 - THE LAYOUT: the system's bars, shown; ONE TOP ROW of keys, 40 dp; THE CANVAS between (`CanvasView`); ONE BOTTOM ROW, 40 dp. No title bar or state line of ours; the canvas's surface never changes size (`apk/res/layout/main.xml`'s head; `ui_snapshot.h`'s head).
 - THE GROUND: the window, both system bars and the canvas's lane wear `colorSurfaceContainerHighest`, the waveform's ground `colorSurface`. THE PALETTE IS ONE DEVICE SETTING OF THREE, read at the launch: `tablet`, the default, THE TABLET'S OWN PALETTE, WHOLE, THROUGH MATERIAL'S DYNAMIC COLOR, over the frozen palette; `frozen`, the tablet's as read; `material`, Google's baseline; no accent of ours (`themes.xml`'s head; `MainActivity.onCreate`).
-- THE TOP ROW: Open; THE PIECE'S NAME ALONE (`write_bar`); THE PLAIN KEYS AS ONE RUN, no gap, Save to History; then, 8 dp before each, the pairs Source / Target, Warp / Phase Reset, A / B. THE ZOOM HAS NO KEYS BUT FIT; THERE IS NO THREE-DOT MENU (the run is app_state.h's own, at `IconRelease`).
+- THE TOP ROW: Open; THE PIECE'S NAME ALONE (`write_bar`), then the update's indicator; THE PLAIN KEYS AS ONE RUN, no gap, Save to History; then, 8 dp before each, the pairs Source / Target, Warp / Phase Reset, A / B. THE ZOOM HAS NO KEYS BUT FIT; THERE IS NO THREE-DOT MENU (the run is app_state.h's own, at `IconRelease`).
 - THE BOTTOM ROW: THE TIMESTAMP at the left (`write_timestamp`; it presses nothing); flush right, one run: the Phase Reset Clipboard, the skips, the marker verbs, the walk keys, Center, Left, Right, Play (`redesign_button_in_transport_row`). No key floats over the canvas.
 - IN THE HISTORY VIEW the stand-ins take the seats of the keys the view hides (`roster_key_seated`; `MainPageSurface.onKeys`); UNDER THE SCORE VIEWER its own 64 dp row stands over the bottom row.
 - THE MUST-HAVE KEYS ARE NEVER BEHIND A MENU: Open, Save, Undo, Redo, History, the three pairs.
@@ -128,7 +128,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 ### The trim and the framer
 
 - THE TRIM IS MATERIAL'S SCRIM AND TWO FLAGS: the scrim role at 32 % over the audio outside the trim, THE FIRST PASS'S SWITCH, NO LAYER AND NO RECORD (`paint_trim_scrim`; `GuiCanvasSink::scrim`, gl_canvas.cpp's THE SCRIM).
-- THE TRIM'S TWO FLAGS: "Begin" and "End" in the ruler's strip, in target view, always both, each on its edge of the shown trim and CARRYING ITS STEM ALWAYS. THE PRESS selects that flag alone and lands the playhead; THE DRAG moves its bound and tows the playhead; no marker verb, undo or walk key touches them (render.h's THE TRIM'S TWO FLAGS; `trim_shown_pair`, `paint_trim_stems`; `AppState::trim_flag_selected`; input_trim.cpp).
+- THE TRIM'S TWO FLAGS: "Begin" and "End" in the ruler's strip, in target view outside the history view, always both, each on its edge of the shown trim and CARRYING ITS STEM ALWAYS. THE PRESS selects that flag alone and lands the playhead; THE DRAG moves its bound and tows the playhead; no marker verb, undo or walk key touches them (render.h's THE TRIM'S TWO FLAGS; `trim_shown_pair`, `paint_trim_stems`; `AppState::trim_flag_selected`; input_trim.cpp).
 - THE TRIM BELONGS TO TARGET VIEW, WHOLE: in source view nothing shows it, depends on it or sets it; THE RENDER READS IT IN EITHER VIEW (`trim_stands_in_view`; `Viewport::trim_range`).
 - THE SCRIM'S EDGES RIDE THE THEME'S DEFAULT SPATIAL SPRING, FLAG, STEM AND EDGE ONE THING (`AppState::TrimScrimMotion`; `step_trim_scrim`, `trim_flag_places`).
 - NO SNAP TO THE SONG'S END (`trim_bound_frame_at_x`).
@@ -143,7 +143,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE HISTORY VIEW'S FLAGS: one flag a diff item, added, removed (struck) or changed (`render_history_diff_flags`, `history_diff_label`).
 - A FLAG'S STATES ARE MATERIAL'S STATE LAYERS, 8 / 10 / 16 %, pressed and dragged in the pressed shape (`AppState::FaceFades`' THE HELD FLAG).
 - A FLAG'S CORNERS MORPH ON THE THEME'S FAST SPATIAL SPRING, ITS TONES SWITCH AT ONCE (`FlagCornerMorphs`; `seat_flag_corner`, `step_flag_corners`).
-- A DROPPED MARKER'S FLAG EXPANDS, A DELETED ONE'S COLLAPSES, ALONG X, as do undo and redo by the pure diff, a label's resize and the Warp / Phase Reset switch; no scale, no fade; NOTHING ENTERS AFTER A SWITCH OF PICTURE; DISABLE STAYS A SWITCH OF TONE AT ONCE; every other road at once (`FlagWidthMotions`; `ask_flag_enter` / `ask_flag_exits` / `ask_flag_restore` / `ask_flag_lane`).
+- A DROPPED MARKER'S FLAG EXPANDS, A DELETED ONE'S COLLAPSES, ALONG X, as do undo and redo (pairing their rows), a label's resize, the Warp / Phase Reset switch and the history view's edges; A MARKER THE PROGRAM MOVES SLIDES (a nudge, a restore); no scale, no fade; NOTHING ENTERS AFTER A SWITCH OF PICTURE; DISABLE STAYS A SWITCH OF TONE AT ONCE (`FlagWidthMotions`; `ask_flag_restore`, `ask_flag_moves`, `ask_flag_lane`).
 - THE CROWDING: a flag ends 2 U short of the next marker, its label cut then gone, never narrower than the 4 U stub (`lay_flags`, `lay_flag_label`).
 - THE PRESS IS THE FLAG AS PAINTED; a trim flag ranks first (`topmost_flag_rect`, `FlagHitRect`, `plain_lane_press_at`, `trim_flag_at`).
 - THE WARP COINCIDENCE IS THE PARSER'S (`warp_coincident_members`); PHASE RESETS: ANYTHING GOES.
@@ -151,7 +151,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE TWO DOUBLE TAPS: on a flag its editor, on the empty flags' strip a new marker; Android's window and slop (`DoubleClickSurface`, `double_tap_at`). NO HOLD ON THE WAVEFORM.
 - THE MARKER'S HOVER IS THE CANVAS'S OWN, on the chrome's own motion (`AppState::FaceFades`). THE CANVAS'S HOVER GATE: every hover follows the platform's hover alone; AFTER A LIFT HOVER RETURNS AT ONCE (`hover_admitted`).
 - THE WAVEFORM'S HOVER: a 4 U line, and its bar in the lane, where a tap would move the playhead (`AppState::HoverLine`, `walk_hover_line`).
-- THE PLAYHEAD IS THE SLIDER'S HANDLE: one 4 U bar, one static tone, no hover; IT ALWAYS STANDS BEHIND THE FLAGS; resting on any marker's flag, no bar in the lane (render.h's THE PLAYHEAD IS THE SLIDER'S HANDLE; `point_on_playhead_handle`).
+- THE PLAYHEAD IS THE SLIDER'S HANDLE: one 4 U bar, one static tone, no hover, NEVER SLIDING ALONE; IT ALWAYS STANDS BEHIND THE FLAGS; resting on any marker's flag, no bar in the lane (render.h's THE PLAYHEAD IS THE SLIDER'S HANDLE; `point_on_playhead_handle`).
 - THE SCANNER is one 4 U line in the waveform alone; THREE ROADS keep the panel awake, a permanent keep-alive stays closed (`kDisplayKeepAliveFastStopMs`'s block).
 - FOLLOW AND RESTRICT are a radio pair of sticky lamps (playback_lifecycle.h; `Viewport::follow_scanner`); A ZOOM PUTS OUT NO LAMP.
 - THE CAR CONSOLE HAS TWO MODES: seeks of 10 s in a live session, undo / redo at rest (car_transport.h; render_player.h's THE CAR'S OWN ACTS).
@@ -173,7 +173,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE FLING IS THE PAN CONTINUED, AND THE BARREL'S ZOOM HAS THE PAN'S KIT; a contact that catches a motion is swallowed (`lift_canvas_scroll`, `step_canvas_scroll`, `catch_canvas_scroll`).
 - THE WALLS STRETCH, the whole canvas as one picture: A PAN'S WALL STRETCHES AT THE WALL; A ZOOM'S LIMIT GIVES ABOUT THE STEM (canvas_scroll.h's THE WALLS; `gui_give_scale`, `give_pivot`; `present_frame`'s THE STRETCH PASS).
 - A KEY'S CAMERA MOVE FLIES TO ITS LANDING ON THE THEME'S DEFAULT SPATIAL SPRING: THE BRAIN DECIDES ON THE LANDING; the overshoot at a song wall is that wall's stretch, at a zoom limit its give; a contact stops it (canvas_scroll.h's THE CAMERA IN FLIGHT; `AppState::camera_flight`, `camera_flight_deciding_basis`).
-- THE TWO SWITCHES BETWEEN WHOLE PICTURES SLIDE THE CANVAS COLUMN: A left of B, Source above Target; THE ACT IS AT ONCE AND THE SLIDE IS PRESENTATION ALONE (canvas_scroll.h's THE SLIDE; `AppState::canvas_slide`).
+- THE TWO SWITCHES BETWEEN WHOLE PICTURES SLIDE THE CANVAS COLUMN, by any road: A left of B, Source above Target; THE ACT IS AT ONCE AND THE SLIDE IS PRESENTATION ALONE (canvas_scroll.h's THE SLIDE; `AppState::canvas_slide`).
 
 ### The tones, the icons, text
 
@@ -213,7 +213,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list, and the next brief is written from it: his rulings on Round 13 as cut (what the program moves slides, undo and the history view take the canvas's motions, the target's update shows an indicator, the next-start words on two Settings rows, the starting window's flash), each motion built only where the spec sanctions it; the Astra review waits for his word; what is owed, what waits, what is deferred or let be.
+`docs/engineering/ruled_not_built.md` is the whole list, and the next brief is written from it: the Astra review at his word; a load's opening motion and the score viewer's motions, designs his to see; the starting window's flash; the playhead at a key and the indicator's seat, his to overrule; the review findings left; what is owed, deferred or let be.
 
 ## Never re-propose without his word
 
