@@ -243,6 +243,7 @@ void ask_flag_moves(AppState& app, std::vector<FlagMoveRow> rows,
         if (!goes_on && from == to) continue;
         FlagWidthMotions::Move mv;
         mv.key = r.to;
+        mv.act = m.act;
         if (goes_on) mv.spring = was->spring;
         mv.spring.animate_to(to, from, basis.change);
         mv.anchored = was != nullptr && was->painted;

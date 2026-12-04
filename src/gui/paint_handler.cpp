@@ -1538,8 +1538,7 @@ GuiPaintHandler::lead_in_band_shown(const GuiRect& area, bool* moving) const {
                 sized = true;
                 break;
             }
-        if (!sized &&
-            std::find(m.asked.begin(), m.asked.end(), out.key) != m.asked.end()) {
+        if (!sized && m.find_ask(out.key) != nullptr) {
             share = 0.0;
             sized = true;
         }

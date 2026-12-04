@@ -747,15 +747,14 @@ void seat_camera_pose(AppState& app, const GuiCameraPose& p) {
         p.origin};
 }
 
-// WHAT THE CAMERA TRAVELS OVER (GuiCameraPicture): the views, the history
-// view's bit, the live domain's total and, in target view, the time map's
-// hash — the very map the plate is drawn through
+// WHAT THE CAMERA TRAVELS OVER (GuiCameraPicture): the tab, the audio view,
+// the history view's bit, the live domain's total and, in target view, the
+// time map's hash — the very map the plate is drawn through
 // (target_view_warp_frame_map_cached, the plate's input).
 GuiCameraPicture camera_picture(const AppState& app, const GuiAudio& audio) {
     GuiCameraPicture p;
     p.tab_view     = app.active_tab_view;
     p.audio_view   = app.active_audio_view;
-    p.markers_view = app.active_markers_view;
     p.history      = app.history_mode.active;
     if (audio.total_frames() <= 0) return p;
     p.total = live_total_frames(app, audio);
@@ -993,17 +992,27 @@ GuiCameraAct GuiInputHandler::begin_camera_act() {
     GuiCameraAct a = seat_camera_landing(/*owe=*/true);
     a.picture = camera_picture(app, audio);
     f.in_act  = true;
+    // THE ACT'S NAME FOR THE FLAGS' RECORDS (THE LADDER, canvas_scroll.h):
+    // every record and ask made until the act's end carries it.
+    FlagWidthMotions& m = app.flag_widths;
+    m.act = ++m.acts;
     return a;
 }
 
 // THE ACT'S END (the rule's WHICH MOVES and 5): the act's camera FLIES where
 // an animated writer moved it, no at-once one ran, the picture is the one it
-// started on, no page stands over the lanes and the system animates; a flight
-// the act left unmoved GOES ON from the camera shown; else the act's camera
-// stands at once and a flight standing has LANDED (the entry's seat).
+// started on, no page stands over the lanes and the system animates — and
+// then, by THE LADDER (canvas_scroll.h), every flag motion this act asked
+// lands at once (FlagWidthMotions::land_act), the held column's Move
+// excepted; a flight the act left unmoved GOES ON from the camera shown, the
+// act's flag motions running beside it; else the act's camera stands at once,
+// a flight standing has LANDED (the entry's seat) and the act's flag motions
+// run as asked.
 void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
     GuiCameraFlight& f = app.camera_flight;
     f.in_act = false;
+    const uint64_t act = app.flag_widths.act;
+    app.flag_widths.act = 0;
     const GuiCameraPose after = camera_pose(app);
     const bool moved = after != a.before;
     if (!a.flying && !moved) return;
@@ -1015,6 +1024,7 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
         gui_animators_enabled();
     if (moved && can_fly && f.animated_write && !f.at_once_write) {
         fly_camera(a.shown, after, a.flying);
+        if (f.live) app.flag_widths.land_act(act);
         return;
     }
     if (!moved && a.flying && can_fly) {
@@ -1271,15 +1281,6 @@ void GuiInputHandler::step_camera_flight(int64_t frame_ns) {
 
 namespace {
 
-// THE PICTURE THE LIVE PANEL SHOWS (the rule's WHAT LANDS IT): the camera's
-// picture (GuiCameraPicture) with the column set aside, a switch of Warp /
-// Phase Reset changing the live panel at once and the slide going on.
-GuiCameraPicture slide_picture(const AppState& app, const GuiAudio& audio) {
-    GuiCameraPicture p = camera_picture(app, audio);
-    p.markers_view = 0;
-    return p;
-}
-
 // THE PANEL'S LENGTH ALONG THE AXIS, in device px: the canvas column's width
 // or its height (canvas_scroll_rect).
 double slide_length(const GuiRect& rect, GuiSlideAxis axis) {
@@ -1378,7 +1379,7 @@ void GuiInputHandler::start_canvas_slide(GuiSlideAxis axis, int dir,
         ++s.serial;
         s.spring.start_from(1.0, 0.0, 0.0, min_visible);
     }
-    s.picture = slide_picture(app, audio);
+    s.picture = camera_picture(app, audio);
     viewport.invalidate_waveform_area();
 }
 
@@ -1393,7 +1394,7 @@ void GuiInputHandler::tick_canvas_slide() {
     if (!gui_animators_enabled() || app.loading || audio.total_frames() <= 0 ||
         canvas_scroll_veiled(app, audio, keyboard_modal_editor_active()) ||
         !(slide_length(canvas_scroll_rect(app), s.axis) > 0.0) ||
-        !(slide_picture(app, audio) == s.picture)) {
+        !(camera_picture(app, audio) == s.picture)) {
         land_canvas_slide(viewport);
         return;
     }
@@ -1417,7 +1418,7 @@ void GuiInputHandler::step_canvas_slide(int64_t frame_ns) {
     const double  length = slide_length(rect, s.axis);
     if (!gui_animators_enabled() || app.loading || audio.total_frames() <= 0 ||
         canvas_scroll_veiled(app, audio, keyboard_modal_editor_active()) ||
-        !(length > 0.0) || !(slide_picture(app, audio) == s.picture) ||
+        !(length > 0.0) || !(camera_picture(app, audio) == s.picture) ||
         !gui_stretch_frame_empty(frame.stretch.vector, frame.stretch.give)) {
         land_canvas_slide(viewport);
         return;

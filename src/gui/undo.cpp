@@ -832,7 +832,10 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // is captured from. The hints are the entry's store's (op_mode), the
     // column shown under the gate. The Moves' basis: the displayed map the
     // flags are painted through and the item basis read at this body's head,
-    // the pixels the user saw (painted_before_restore). A STEP THAT SWITCHES
+    // the pixels the user saw (painted_before_restore). Where the step's
+    // camera flies, the act's end lands every motion asked here, the flight
+    // the one motion shown (canvas_scroll.h's THE LADDER; the held column's
+    // Move, the singleton arm's below, excepted). A STEP THAT SWITCHES
     // THE PICTURE ASKS NOTHING HERE: the tab (switched above), the column or
     // the audio view (switched below, each switch landing every record) —
     // nothing enters after a switch of picture (architect 2026-12-04); a
@@ -1210,11 +1213,12 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // installed, the audio-view call (which on this road changes nothing)
     // and the land and the camera, so the motion runs over the picture the
     // step ends in; ahead of the kick, whose rebuild lays the incoming flags
-    // at the motion's first share. The camera this act moved stands at once
-    // (the column is part of the picture it would travel over,
-    // GuiCameraPicture, canvas_scroll.h's THE CAMERA IN FLIGHT), so the lane
-    // moves on the landed picture from its first frame: one picture, not a
-    // flight and then a switch.
+    // at the motion's first share. WHERE THE STEP'S CAMERA FLIES (the column
+    // is no part of the picture it travels over, GuiCameraPicture), the
+    // larger motion shows: the act's end lands the lane, and the camera
+    // flies over the entered column standing placed (canvas_scroll.h's THE
+    // LADDER); where it does not, the lane moves over the standing picture:
+    // one motion either way.
     if (lane_switch) ask_flag_lane(app, lane_outgoing);
     // THE RESTORE'S SLIDE ASKED (the rule at its head above): after the
     // switches and every write, so the live panel is the restored picture and

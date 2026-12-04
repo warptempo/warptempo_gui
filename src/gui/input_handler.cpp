@@ -3419,9 +3419,10 @@ void GuiInputHandler::tick_flag_move() {
         viewport.invalidate_waveform_area();
 }
 
-void GuiInputHandler::lower_flag_corner_seat() {
-    app.flag_corners.seat  = false;
-    app.flag_corners.rekey = false;
+void GuiInputHandler::lower_flag_seats() {
+    app.flag_corners.seat        = false;
+    app.flag_corners.rekey       = false;
+    app.flag_widths.relabel_seat = false;
 }
 
 void GuiInputHandler::tick_trim_scrim() {

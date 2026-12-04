@@ -1148,9 +1148,11 @@ struct GuiInputHandler {
     // canvas_scroll.h's THE CAMERA IN FLIGHT, the bodies in canvas_scroll.cpp):
     //   * begin_camera_act / end_camera_act — around ONE ACT, main.cpp's
     //     hooks for the chrome's commands, the car's buttons and the close:
-    //     the entry seats the landing for the act's decisions and lowers the
-    //     act's two marks; the end flies the act's camera, retargets, goes on
-    //     or lands, by the rule's WHICH MOVES;
+    //     the entry seats the landing for the act's decisions, lowers the
+    //     act's two marks and names the act for the flags' records
+    //     (FlagWidthMotions' `act`); the end flies the act's camera,
+    //     retargets, goes on or lands, by the rule's WHICH MOVES, and where
+    //     it flies lands the act's flag motions (THE LADDER);
     //   * land_camera_for_reading / restore_camera_after_reading — around
     //     the snapshot's publish: the landing seated for its reads, and the
     //     camera shown put back;
@@ -1631,16 +1633,17 @@ struct GuiInputHandler {
     //     own time beside the other springs: every running record stepped
     //     on the theme's fast spatial spring (landed at once with the
     //     system's animations off).
-    //   lower_flag_corner_seat — the pre-paint hook's last word on the
-    //     lane, after the frame's passes (the owed rebuild, the flag cache's
+    //   lower_flag_seats — the pre-paint hook's last word on the lane,
+    //     after the frame's passes (the owed rebuild, the flag cache's
     //     check, the in-place repaint) have read them: the seat and the
-    //     drag's re-key lowered.
+    //     drag's re-key lowered, and the flags' relabel seat with them
+    //     (FlagWidthMotions::relabel_seat, render.h's THE LARGER MOTION).
     //   settle_flag_corners — the settle's (settle_face_fades, on every
     //     tick and ahead of every frame): a record goes once its spring
     //     rests and its flag is painted at its value, or where no laid-out
     //     flag holds its key (deleted, moved, off the lane: no ghost).
     void step_flag_corners(int64_t frame_ns);
-    void lower_flag_corner_seat();
+    void lower_flag_seats();
     void settle_flag_corners();
     // A FLAG ENTERING, EXITING OR RESIZING (render.h's FlagWidthMotions,
     // the rule; AppState::flag_widths, the records):

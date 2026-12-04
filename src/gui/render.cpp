@@ -1755,15 +1755,18 @@ static const CueDraw* previous_painted(const CueKey& key,
 // full advance, `label_w`: `was`), a resize from the width `was` was painted
 // at, carrying the motion that stood (a resize's or an enter's, its px
 // velocity), any enter landing — none where the change is nothing, the
-// values stand under the hand or the capacity is spent, the flag then at
-// its lane's width; else its resize's where a record stands for its key;
-// else its enter's where one stands; else, where an act asked its key, an
-// enter started from 0 (its first frame records the time and moves
-// nothing); otherwise its lane's (lane_paint_x1: whole where the lane
-// rests). Every record of the flag LANDS — dropped, the flag at its lane's
-// width — where the system's animations are off, a marker drag carries the
-// flag's marker or the flag has no pixel on the lane; an ask past the
-// capacity starts none. `was` is null on a seated lane (lay_flags).
+// values stand under the hand, the relabel seat stands (FlagWidthMotions::
+// relabel_seat: an act whose camera flies) or the capacity is spent, the
+// flag then at its lane's width; else its resize's where a record stands
+// for its key; else its enter's where one stands; else, where an act asked
+// its key, an enter started from 0 (its first frame records the time and
+// moves nothing); otherwise its lane's (lane_paint_x1: whole where the lane
+// rests). A record started here carries its act (FlagWidthMotions' `act`):
+// an enter its ask's, a resize the act standing. Every record of the flag
+// LANDS — dropped, the flag at its lane's width — where the system's
+// animations are off, a marker drag carries the flag's marker or the flag
+// has no pixel on the lane; an ask past the capacity starts none. `was` is
+// null on a seated lane (lay_flags).
 static void seat_flag_width(CueDraw& c, FlagWidthMotions* m, int x0, int w,
                             const CueDraw* was, bool under_hand) {
     c.paint_x1 = lane_paint_x1(c, m);
@@ -1778,8 +1781,8 @@ static void seat_flag_width(CueDraw& c, FlagWidthMotions* m, int x0, int w,
     };
     FlagWidthMotions::Enter*  e = m->find_enter(c.key);
     FlagWidthMotions::Resize* r = m->find_resize(c.key);
-    const bool asked =
-        std::find(m->asked.begin(), m->asked.end(), c.key) != m->asked.end();
+    const FlagWidthMotions::Ask* ask = m->find_ask(c.key);
+    const bool asked = ask != nullptr;
     const bool relabeled = !asked && was != nullptr && was->label_w != c.label_w;
     if (e == nullptr && r == nullptr && !asked && !relabeled) return;
     if (!gui_animators_enabled() || c.in_drag || !cue_has_pixel(c, x0, w)) {
@@ -1795,12 +1798,13 @@ static void seat_flag_width(CueDraw& c, FlagWidthMotions* m, int x0, int w,
         drop_records();
         const double from   = was->paint_x1 - was->box_x0;
         const double change = (c.box_x1 - c.box_x0) - from;
-        if (under_hand || change == 0.0 ||
+        if (under_hand || m->relabel_seat || change == 0.0 ||
             m->resizes.size() >= FlagWidthMotions::kCapacity)
             return;
         FlagWidthMotions::Resize nr;
         nr.key    = c.key;
         nr.from_w = from;
+        nr.act    = m->act;
         nr.spring.start_from(1.0, 0.0, v_px / change,
                              FlagWidthMotions::kFlagWidthMinVisiblePx /
                                  std::abs(change));
@@ -1820,6 +1824,7 @@ static void seat_flag_width(CueDraw& c, FlagWidthMotions* m, int x0, int w,
         if (m->enters.size() >= FlagWidthMotions::kCapacity) return;
         FlagWidthMotions::Enter nr;
         nr.key = c.key;
+        nr.act = ask->act;
         nr.spring.animate_to(1.0, 0.0,
                              FlagWidthMotions::kFlagWidthMinVisiblePx /
                                  (c.box_x1 - c.box_x0));
@@ -3116,6 +3121,7 @@ void cue_pass_capture_exits(FlagWidthMotions& m,
         e.spring.animate_to(0.0, 1.0,
                             FlagWidthMotions::kFlagWidthMinVisiblePx / w0);
         e.ink = std::move(ink);
+        e.act = m.act;
         m.exits.push_back(std::move(e));
     }
 }

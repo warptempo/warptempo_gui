@@ -465,10 +465,11 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //     scanner —; the gesture's own road, apply_strip_drag_zoom; and THE LOAD
 //     IN PLACE, apply_recipe_in_place);
 //   * THE PICTURE IS THE SAME (GuiCameraPicture: the tab, the audio view, the
-//     column, the history view's bit, the live domain's total and, in target
-//     view, the time map's hash — what the camera travels over is what it
-//     left: a switch of any of them, the history view's entry and exit, a
-//     piece's load and a map edit that changes the domain land at once);
+//     history view's bit, the live domain's total and, in target view, the
+//     time map's hash — what the camera travels over is what it left: a
+//     switch of any of them, the history view's entry and exit, a piece's
+//     load and a map edit that changes the domain land at once; a switch of
+//     the Warp / Phase Reset column is no change of it, THE LADDER below);
 //   * NO PAGE OF THE CHROME STANDS OVER THE LANES (canvas_scroll_veiled);
 //   * AND THE SYSTEM'S ANIMATIONS ARE ON (gui_animators_enabled, the rule of
 //     every spring of the canvas).
@@ -476,6 +477,56 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // THE HAND IS ITS OWN MOTION and passes no act: the pan, the pinch, the
 // barrel's zoom, their fling and stretch. A launch's camera is FOLLOW's page
 // or scroll, at once by its mark.
+//
+// THE LADDER — WHERE TWO MOTIONS OF ONE ACT WOULD MEET, THE LARGER SHOWS
+// (architect 2026-12-04: "should viewport move trump flag? i think so,
+// since it's larger, no? so the rule becomes larger move trumps smaller?";
+// to the ladder and to its holding on one column too, "yes and yes"; the
+// Doctrine's ONE ANIMATION AN ACT). THE RULE'S ONE STATEMENT. Its rungs, the
+// larger first:
+//   1. A SLIDE OF THE CANVAS COLUMN (THE SLIDE, below: a tab's, an audio
+//      view's);
+//   2. THE CAMERA'S FLIGHT (this rule);
+//   3. THE LANE'S SWITCH (render.h's FlagWidthMotions, THE COLUMN'S SWITCH:
+//      the Warp / Phase Reset column's, the history view's edges and its
+//      walk);
+//   4. ONE FLAG'S OWN ENTER, EXIT, RESIZE OR MOVE (the same rule's records:
+//      ask_flag_enter, ask_flag_exits, ask_flag_restore, ask_flag_moves, and
+//      the pass's resize).
+// AN ACT SHOWS THE HIGHEST RUNG IT HAS AND EVERYTHING BELOW IT LANDS AT ONCE.
+// THE ACT ITSELF IS AT ONCE EITHER WAY: every decision reads the stored
+// state, so the ladder is presentation alone. How each rung holds:
+//   * THE SLIDE OVER THE FLIGHT AND THE FLAGS: a switch of tab or audio view
+//     is another picture (THE PICTURE IS THE SAME, above), so the act's
+//     camera stands at once; and nothing enters after a switch of picture
+//     (each switch lands every flag record, ask_flag_lane asks nothing while
+//     a slide flies, and the restore asks no flag motion on a crossed step,
+//     Undo::restore_history_entry).
+//   * THE FLIGHT OVER THE LANE AND THE FLAGS: at the act's end, where THIS
+//     ACT'S CAMERA FLIES (a flight it started or retargeted), every flag
+//     motion it asked lands at once (FlagWidthMotions::land_act, render.h's
+//     THE LARGER MOTION: each record carries the act it was asked in, and a
+//     label the act changed lands whole): an undo or a redo into the other
+//     column, the phase-reset pastes and Drop's hold from the warp column
+//     fly their camera over the entered column standing placed; an undo
+//     that restores a far marker flies to it over its flag standing; a
+//     nudge whose keep-visible edge-align pages flies over its flag standing
+//     at its committed place, riding the picture. Where the act's camera
+//     does not fly its flag motions run as asked. THE ONE EXCEPTION, THE
+//     HELD COLUMN'S MOVE (render.h's A MOVE, THE HOLD POSTURE: the nudge
+//     under the hold, the undo's or the redo's singleton whose focus the step
+//     moves), rides the flight's own share — the flight itself, one motion
+//     already — and stands.
+//   * THE LANE OVER ONE FLAG: the switch lands every flag record before the
+//     lane starts, and a marker the switching act makes or puts back is one
+//     of the incoming flags (ask_flag_lane).
+//   * ONLY THE ACT'S OWN: a flag motion an earlier act asked runs on through
+//     a later act's flight (4 below), and an act that moves no camera while
+//     an earlier act's flight stands leaves that flight running and its own
+//     flag motions running beside it (5 below).
+//   * NOT ON THE LADDER: a flag's corners changing shape in place at a
+//     selection or a press (render.h's FlagCornerMorphs) run beside a flight
+//     as their own rule says.
 //
 // 1. THE LANDING IS THE ACT'S, AND THE BRAIN DECIDES ON IT. The act runs on
 // the live fields exactly as it always has — every writer, its clamp, its
@@ -613,9 +664,11 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // quarter of a device px (the scrim's and Magnify's) of the picture's travel
 // near the landing for a unit of s: |start1 − start0| / q1 px for a scroll,
 // ln 2 · |level1 − level0| · the farther screen edge's distance from the
-// fixed point for a zoom. It runs with Magnify's spring, the scrim's and a
-// flag's corners and stops none of them; FOLLOW's scroll is paused while it
-// flies, as under a fling (main.cpp's pre-paint).
+// fixed point for a zoom. It runs with Magnify's spring, the scrim's, a
+// flag's corners and every flag motion an earlier act asked, and stops none
+// of them (its own act's flag motions landed at its start, THE LADDER);
+// FOLLOW's scroll is paused while it flies, as under a fling (main.cpp's
+// pre-paint).
 //
 // 5. WHAT ENDS IT, AND HOW. ITS REST: the landing written back (land), and an
 // edge it fed finished with it (its excess is by then under the least visible
@@ -658,7 +711,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // the motion's velocity, in frames a second, where both moves are scrolls at
 // one level, and from rest where either zooms —; a move at once LANDS THE
 // FLIGHT FIRST (the entry's seat, a fed edge finished with it) and does what
-// it does today; an act that moves no camera leaves the flight running. A FLING LIVE AT A KEY'S MOVE ENDS
+// it does today; an act that moves no camera leaves the flight running, its
+// own flag motions running beside it (THE LADDER). A FLING LIVE AT A KEY'S MOVE ENDS
 // (another camera move ends a fling) and the spring starts from the camera
 // it left; a stretch then follows its own rule, gone on the frame whose
 // camera leaves its wall (4).
@@ -673,11 +727,18 @@ struct GuiCameraPose {
 };
 
 // WHAT THE CAMERA TRAVELS OVER (the rule's THE PICTURE IS THE SAME): every
-// field an at-once move changes.
+// field an at-once move changes. NOT THE WARP / PHASE RESET COLUMN (THE
+// LADDER above; architect 2026-12-04): its switch changes the lane's flags
+// and the lead-in's band, which is the focused reset's and rides its flag
+// (render.h's THE PHASE-RESET LEAD-IN BAND), and nothing the camera travels
+// over — the plate, the scrim and the time map read no column — so an act
+// that switches the column and moves the camera flies. THE HISTORY VIEW'S
+// BIT STANDS: its entry and its exit write no camera (the view owns no
+// navigation state, open_history_mode_fresh, close_history_mode), so they
+// never fly, and a flight standing at either lands.
 struct GuiCameraPicture {
     char     tab_view     = 'A';
     char     audio_view   = 'S';
-    char     markers_view = 'W';
     bool     history      = false;
     int64_t  total        = 0;
     uint64_t map_hash     = 0;
@@ -909,8 +970,8 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // audio, or a load; the other pair's switch, which then starts its own (THE
 // OTHER PAIR MID-SLIDE, above); ANY CHANGE OF THE PICTURE BY ANOTHER ROAD
 // while it flies
-// — the picture the live panel shows (GuiCameraPicture, less the column:
-// the tab, the audio view, the history view's bit, the domain, the time map)
+// — the picture the live panel shows (GuiCameraPicture: the tab, the audio
+// view, the history view's bit, the domain, the time map)
 // moved, or an undo's or a redo's restore and a Load in Place, which land it
 // themselves (land_canvas_slide) — save a restore whose own slide runs on
 // the flying slide's axis, which TURNS it as the pair's second press does
@@ -948,8 +1009,7 @@ struct GuiCanvasSlide {
     char         live_panel  = 0;
     char         still_panel = 0;
     uint64_t     serial      = 0;
-    // The picture the live panel shows, its column set aside (the rule's
-    // WHAT LANDS IT).
+    // The picture the live panel shows (the rule's WHAT LANDS IT).
     GuiCameraPicture picture{};
 };
 
