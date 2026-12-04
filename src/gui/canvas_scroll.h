@@ -674,13 +674,17 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
     const AppState& app, const GuiAudio& audio);
 
 // =========================================================================
-// THE SLIDE — THE TWO TABS ARE TWO PANELS SIDE BY SIDE, AND A SWITCH BETWEEN
-// THEM SLIDES THE CANVAS COLUMN (architect 2026-12-03: "like on a Mac how the
+// THE SLIDE — THE TWO TABS ARE TWO PANELS SIDE BY SIDE, THE TWO AUDIO VIEWS
+// TWO PANELS ONE ABOVE THE OTHER, AND A SWITCH BETWEEN THEM SLIDES THE CANVAS
+// COLUMN (architect 2026-12-03: "like on a Mac how the
 // screen switch ... we would treat the two tabs almost as if they're two
 // different screens of the tablet and residing side by side"; "even though
 // only one of them can be on screen at a time, the other one is virtually
 // present"; of the A/B audition's first play against the slide, "Yes, it
-// should wait"). THE RULE'S ONE STATEMENT; its state GuiCanvasSlide below
+// should wait"; of the audio views, "tab is horizontal and source target is
+// vertical ... if they don't have it specified as a no-go", and to Source
+// above, Target below, "1, agree to both"). THE RULE'S ONE STATEMENT; its
+// state GuiCanvasSlide below
 // (AppState::canvas_slide), its bodies GuiInputHandler's in canvas_scroll.cpp,
 // its picture GuiGlCanvas::present_frame's THE SLIDE PASS.
 //
@@ -700,11 +704,31 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // of the panel's length past the landing at its first crest, 269 ms in. A
 // borrowing, a line of stock_deviations.md. NO FADE, NO SCALE, NO PARALLAX
 // AND NOTHING BETWEEN THE PANELS (the page's own "no fade or parallax").
+// THE VERTICAL SLIDE IS THE LATERAL ONE RE-AXISED, another borrowing and its
+// own line: Material names no pattern for peer views stacked one above the
+// other and says nothing against one (the "Applying transitions" page, read
+// 2026-12-03: "Coherent spatial model ... Transitions are used to establish a
+// coherent spatial model. This helps users understand the physical layout of
+// an app"; "Unified direction ... A transition should have a unified
+// direction of movement. Elements are grouped and move along a primary axis
+// instead of moving in independent directions"; its Do, "This transition has
+// a simple vertical motion that's easy to follow"; "For most common
+// transitions, jump cuts are jarring and disorienting").
 //
 // THE PANELS. TAB A STANDS LEFT OF TAB B: a switch to B brings B in from the
-// right while A leaves to the left, a switch to A the mirror. THE AXIS AND
-// THE DIRECTION ARE PARAMETERS (GuiSlideAxis, `dir`), so another pair of
-// peers may slide along the other axis by the same road.
+// right while A leaves to the left, a switch to A the mirror. SOURCE STANDS
+// ABOVE TARGET: a switch to Target brings Target up from the foot while
+// Source leaves upward, a switch to Source the mirror; the axis's length is
+// the canvas column's height. THE PLAYHEAD'S LINE HOLDS STILL THROUGH A
+// VIEW'S SLIDE, which is why that axis reads well: the switch keeps the
+// playhead at its column at the same zoom (switch_active_audio_view_to's
+// anchor on the playhead's pre-flip column; near a song's wall the clamp
+// moves that column toward the edge), so its line stands at one x in both
+// panels and the vertical motion carries it along itself. THE AXIS AND THE
+// DIRECTION ARE PARAMETERS (GuiSlideAxis, `dir`), one road for both pairs.
+// The trim's scrim and flags and the lead-in's band are target view's
+// (trim_stands_in_view) and stand in the Target panel alone, as its picture,
+// live or still, shows them.
 // THE WHOLE CANVAS COLUMN SLIDES AS ONE PICTURE, the lane with the waveform
 // (canvas_scroll_rect, the stretch's own unit); the two rows of keys are the
 // chrome's and change at once.
@@ -723,13 +747,20 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 //
 // WHICH SWITCHES SLIDE: THE TAB PAIR'S KEY (handle_tab_switch_keys' arm, the
 // history view's tab switch being that arm too) AND THE A/B AUDITION'S TWO
-// LEGS (GuiAbAudition::start and advance_after_natural_end). Each asks for
-// the slide after its switch (GuiInputHandler::slide_tab_switch); the slide is
-// never started inside the one road, so EVERY OTHER ROAD INTO
-// switch_active_tab_view_to IS AT ONCE: JUMP's switch to the value's source
-// (jump_to_value_source), the marches' round trip (handle_tab_switch_keys'
-// march arm, which ends on the tab it started from), and an undo's or a
-// redo's tab restore (Undo::restore_history_entry). AT ONCE TOO, where the
+// LEGS (GuiAbAudition::start and advance_after_natural_end), each asking
+// after its switch (GuiInputHandler::slide_tab_switch); and THE SOURCE /
+// TARGET PAIR'S KEY (on_key's selectors, the history view's being that arm
+// too; GuiInputHandler::slide_view_switch). The slide is never started inside
+// either one road, so EVERY OTHER ROAD INTO switch_active_tab_view_to IS AT
+// ONCE: JUMP's switch to the value's source (jump_to_value_source), the
+// marches' round trip (handle_tab_switch_keys' march arm, which ends on the
+// tab it started from), and an undo's or a redo's tab restore
+// (Undo::restore_history_entry); AND EVERY OTHER ROAD INTO
+// switch_active_audio_view_to: the grid iterations lamp's crossing into
+// target view (bare `i`'s arm) and an undo's or a redo's audio-view restore
+// (Undo::restore_history_entry). WARP / PHASE RESET NEVER SLIDES (the three
+// pairs' asymmetry, stated at redesign_button_enabled's view-pair arm). AT
+// ONCE TOO, where the
 // slide is asked: under the system's "Remove animations"
 // (gui_animators_enabled), under a page of the chrome over the lanes
 // (canvas_scroll_veiled, the score viewer's page among them), with no audio.
@@ -739,8 +770,11 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // the live panel at dir · (1 − s) · L, at their exact real places (the pass
 // samples linearly between two texels, as the stretch's does: the no-grid
 // rule's softness in motion, accepted). THE OVERSHOOT SHOWS THE PLAIN
-// GROUNDS behind the panels — the lane's tone over the lane's rows, the
-// waveform's ground under them, no line. Stepped at each painting frame's own
+// GROUNDS behind the panels, no line — along x the lane's tone over the
+// lane's rows and the waveform's ground under them; along y the tone of the
+// panel edge the gap adjoins, the lane's in a gap at the column's top and the
+// waveform's ground in one at its foot (kSlideFragmentShader). Stepped at
+// each painting frame's own
 // time in the pre-paint hook with the canvas's other springs, after the
 // fling's step (step_canvas_slide), its first frame recording the time and
 // moving nothing (the springs' common start: the still in place, the live
@@ -757,13 +791,18 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // share runs back from where it stands, s' = 1 − s, its velocity negated
 // (GuiSpring::start_from, a fresh start: one frame records the time). A
 // turn before the slide's first frame was stepped leaves no slide at all: the
-// picture last presented is the panel that is live again.
+// picture last presented is the panel that is live again. THE OTHER PAIR
+// MID-SLIDE (a tab switched while a view's slide flies, or a view while a
+// tab's): THE FIRST IS LANDED AT ONCE AND THE SECOND STARTS ITS OWN, its
+// still the live panel as last drawn.
 //
 // WHAT LANDS IT AT ONCE (the still dropped, the live panel in place on the
 // next frame): A CONTACT ON THE CANVAS, then SWALLOWED as the catch of a fling
 // is (catch_canvas_scroll: it places no playhead and grabs nothing); the
 // system's animations going off; a page of the chrome over the lanes; no
-// audio, or a load; ANY CHANGE OF THE PICTURE BY ANOTHER ROAD while it flies
+// audio, or a load; the other pair's switch, which then starts its own (THE
+// OTHER PAIR MID-SLIDE, above); ANY CHANGE OF THE PICTURE BY ANOTHER ROAD
+// while it flies
 // — the picture the live panel shows (GuiCameraPicture, less the column:
 // the tab, the audio view, the history view's bit, the domain, the time map)
 // moved, or an undo's or a redo's restore and a Load in Place, which land it

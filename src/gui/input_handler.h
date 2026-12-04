@@ -1167,8 +1167,13 @@ struct GuiInputHandler {
     //     legs, right after their switch, `left_tab` the tab the switch left:
     //     the horizontal slide toward the tab entered (A left of B), at once
     //     where the rule says so;
+    //   * slide_view_switch — the Source / Target pair's arm (on_key's
+    //     selectors), right after its switch, `left_view` the audio view the
+    //     switch left: the vertical slide toward the view entered (Source
+    //     above Target), at once where the rule says so;
     //   * start_canvas_slide — the slide along `axis`, the live panel coming
-    //     in from the far end where `dir` is +1, a fresh start or a turn;
+    //     in from the far end where `dir` is +1, a fresh start or a turn (a
+    //     slide standing on the other axis landed first);
     //   * tick_canvas_slide — the tick's, ahead of its early returns: the
     //     landings the tick sees, and while it flies the canvas column's
     //     damage that invites the next frame;
@@ -1177,6 +1182,7 @@ struct GuiInputHandler {
     //     stretch): the share stepped, or landed, and the frame's slide
     //     written for the GL canvas.
     void         slide_tab_switch(char left_tab);
+    void         slide_view_switch(char left_view);
     void         start_canvas_slide(GuiSlideAxis axis, int dir,
                                     char still_panel, char live_panel);
     void         tick_canvas_slide();

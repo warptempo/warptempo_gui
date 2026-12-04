@@ -641,7 +641,14 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
          key == GuiKeys::Digit3 || key == GuiKeys::Digit4) &&
         !ctrl && !shift && !alt) {
         if (key == GuiKeys::Digit1 || key == GuiKeys::Digit2) {
+            // AND THE CANVAS COLUMN SLIDES VERTICALLY TO THE VIEW ENTERED
+            // (architect 2026-12-03; canvas_scroll.h's THE SLIDE): asked
+            // here, after the switch, the act itself at once as ever — the
+            // pair's key the one road into the switch that slides. A refused
+            // target entry leaves the view standing and asks nothing.
+            const char left = app.active_audio_view;
             switch_active_audio_view_to(key == GuiKeys::Digit1 ? 'S' : 'T');
+            slide_view_switch(left);
         } else {
             active_views.select_active_markers_view(
                 key == GuiKeys::Digit3 ? 'W' : 'P');
@@ -2800,7 +2807,10 @@ void GuiInputHandler::switch_active_audio_view_to(char target_view) {
     // stretch — that is the deformity made visible). clamp_viewport_start
     // below pins viewport_start to file bounds; when the playhead sits
     // near the start / end of the file, the clamp moves the playhead's
-    // column toward the edge instead of forcing it inside the file.
+    // column toward the edge instead of forcing it inside the file. This
+    // anchor is what lets the pair's vertical slide read (canvas_scroll.h's
+    // THE SLIDE, THE PANELS): the playhead's line stands at one x in both
+    // panels and holds still while they move.
     const double cur_spp = current_samples_per_pixel(app, audio);
     const double ph_px =
         (cur_spp > 0.0)

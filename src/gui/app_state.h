@@ -14124,6 +14124,15 @@ inline bool redesign_button_enabled(const AppState& a,
         // toggleCheckedStateOnClick off, MainPageSurface.) The pair still greys as a
         // whole where its chords are refused (the grid iterations lamp, this
         // arm; the tab pair never, its arm above).
+        // THE THREE PAIRS DO NOT MOVE ALIKE, A DELIBERATE ASYMMETRY (architect
+        // 2026-12-03): the two pairs that switch between whole pictures of
+        // the audio SLIDE THE CANVAS COLUMN — A / B along x, A left of B, and
+        // Source / Target along y, Source above Target (canvas_scroll.h's THE
+        // SLIDE) — and WARP / PHASE RESET SWITCHES AT ONCE, for good: the
+        // column pair changes the markers over one picture, and "markers don't
+        // get animation, like they don't get fling ... definitely leave those,
+        // because comparing them is useful in ... A/B back and forth toggle
+        // sort of way".
         case RedesignButton::ViewSource:
         case RedesignButton::ViewTarget:
         case RedesignButton::ViewWarp:

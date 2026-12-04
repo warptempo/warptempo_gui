@@ -386,10 +386,12 @@ struct GuiCanvasDrawList {
     // along x, 1 along y; `rect` the canvas column in surface px
     // (canvas_scroll_rect); the two panels' offsets along the axis in
     // surface px, positive rightward or downward, the still's and the live
-    // panel's, real numbers; the grounds the overshoot shows, the lane's word
-    // over the rows above `lane_end_row` (the waveform's first row, surface
-    // px) and the waveform's ground's word from it down, each
-    // argb32_opaque_word of its palette tone; and THE PANELS' IDS — what the
+    // panel's, real numbers; the grounds the overshoot shows, each
+    // argb32_opaque_word of its palette tone — the lane's word and the
+    // waveform's ground's, along x the lane's over the rows above
+    // `lane_end_row` (the waveform's first row, surface px) and the ground's
+    // from it down, along y the lane's above the panels and the ground's
+    // below them (kSlideFragmentShader's head); and THE PANELS' IDS — what the
     // live panel is and what the still must be, each the slide's serial with
     // a panel's name (GuiCanvasSlide) — by which the GL canvas knows whether
     // the still it holds is this one, the live target's last frame (a turn:

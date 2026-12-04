@@ -1213,6 +1213,17 @@ void GuiInputHandler::slide_tab_switch(char left_tab) {
                        left_tab, entered);
 }
 
+// THE SOURCE / TARGET PAIR'S ASK (the declaration, input_handler.h): SOURCE
+// STANDS ABOVE TARGET (the rule's THE PANELS), so a switch into Target brings
+// its panel up from the foot, +1, and a switch into Source down from the top.
+// Nothing where the switch left the view standing (a refused target entry).
+void GuiInputHandler::slide_view_switch(char left_view) {
+    const char entered = app.active_audio_view;
+    if (entered == left_view) return;
+    start_canvas_slide(GuiSlideAxis::Vertical, entered == 'T' ? 1 : -1,
+                       left_view, entered);
+}
+
 // A SLIDE STARTED, OR TURNED (the rule's THE MOTION and its turn). AT ONCE
 // where the rule says so — "Remove animations", no room, no audio or a load,
 // a page over the lanes — a slide standing then landed. A TURN, the panel
@@ -1224,8 +1235,11 @@ void GuiInputHandler::slide_tab_switch(char left_tab) {
 // at dir' · (1 − s') · L where the old still stood, −dir · s · L. A turn
 // that finds the share untouched at 0 with no
 // velocity leaves nothing to show and lands. ANY OTHER ASK IS A FRESH START,
-// its serial raised (a slide standing on other panels is overtaken): the
-// share at 0 at rest, its first frame recording the time.
+// its serial raised — THE OTHER PAIR'S SLIDE STANDING (a tab's under a view's
+// switch, or a view's under a tab's) IS LANDED FIRST, AT ONCE, and this one
+// starts from the picture the landing leaves, the live panel as last drawn
+// (the GL canvas draws that frame again for the still): the share at 0 at
+// rest, its first frame recording the time.
 void GuiInputHandler::start_canvas_slide(GuiSlideAxis axis, int dir,
                                          char still_panel, char live_panel) {
     GuiCanvasSlide& s = app.canvas_slide;
@@ -1252,6 +1266,7 @@ void GuiInputHandler::start_canvas_slide(GuiSlideAxis axis, int dir,
         s.still_panel = still_panel;
         s.spring.start_from(1.0, back, velocity, min_visible);
     } else {
+        land_canvas_slide(viewport);
         s.live        = true;
         s.axis        = axis;
         s.dir         = dir;

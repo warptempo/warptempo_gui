@@ -1834,10 +1834,18 @@ constexpr const char* kPageFragmentShader =
 // ONE of three things by its place along the axis, measured from the rect's
 // near edge at the pixel's center: THE LIVE PANEL'S TEXEL where the place
 // less the live offset falls in [0, L), else THE STILL'S where the place
-// less the still's falls in [0, L), else THE GROUND'S TONE FOR ITS ROW, the
-// lane's word over the surface rows above u_lane_end and the waveform's
-// ground's word from it down, written as the list's words are (k / 255 per
-// channel, alpha 1). A PANEL IS SAMPLED AT ITS EXACT PLACE: in the pixel's
+// less the still's falls in [0, L), else THE GROUND'S TONE, written as the
+// list's words are (k / 255 per channel, alpha 1): ALONG X, the tone of the
+// pixel's row, the lane's word over the surface rows above u_lane_end and the
+// waveform's ground's word from it down, the panels' own rows continued
+// across the gap; ALONG Y, THE TONE OF THE PANEL EDGE THE GAP ADJOINS — the
+// two panels stand edge to edge, one length apart, so a gap pixel lies
+// either above both (GL's place at or past the lower panel's start, the
+// lesser offset) and adjoins a panel's top edge, the lane, or below both and
+// adjoins a panel's foot, the waveform: the lane's word above, the ground's
+// below (architect 2026-12-03, Source above Target; the gap's rows lie past
+// the panel's end, so its row says nothing of the picture it adjoins).
+// A PANEL IS SAMPLED AT ITS EXACT PLACE: in the pixel's
 // own row (or column, along y), clamped into the panel's own texels and
 // LINEAR between the two beside it, the stretch pass's sampling (its
 // SkFilterMode::kLinear), so a whole offset reads each texel's bytes
@@ -1899,8 +1907,10 @@ constexpr const char* kSlideFragmentShader =
     "        o_color = vec4(panel(u_still, pixel, on_still, len, first), 1.0);\n"
     "        return;\n"
     "    }\n"
-    "    int row = u_height - 1 - pixel.y;\n"
-    "    o_color = vec4(word_rgb(row < u_lane_end ? u_lane : u_ground), 1.0);\n"
+    "    bool lane = u_axis == 0\n"
+    "        ? u_height - 1 - pixel.y < u_lane_end\n"
+    "        : place >= min(u_offsets.x, u_offsets.y);\n"
+    "    o_color = vec4(word_rgb(lane ? u_lane : u_ground), 1.0);\n"
     "}\n";
 
 // AT MOST ONE PAGE UPLOADED A PRESENT (the page textures' rule,
@@ -2353,7 +2363,8 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // texel; inside it each pixel is ONE of three things by its place along the
 // axis, the live panel's texel, THE STILL'S — the last frame presented
 // before the switch, which the still's target holds — or the ground's tone
-// for its row, the panels sampled at their exact real places, linear
+// (along x its row's, along y the adjoining panel edge's: the shader's head),
+// the panels sampled at their exact real places, linear
 // between two texels (the no-grid rule's softness in motion, accepted:
 // architect 2026-12-03; a whole offset reads every texel's bytes exactly).
 // A STRETCHED FRAME AND A SLIDING FRAME ARE NEVER ONE FRAME: a stretch the
