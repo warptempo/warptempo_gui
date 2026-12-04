@@ -1162,23 +1162,28 @@ struct FlagFace {
 
 // THE ONE RESOLVER for every flag — both marker columns and the `h` view's
 // diff flags (architect 2026-12-03, on the full-page mocks: A MARKER IS A
-// FLAG, ITS SELECTION MATERIAL'S FILLED TOGGLE BY THE SPEC'S OWN ROLES —
-// "just use the spec and let samsung fill in their palette"; the roles and
-// the spec's tokens at canvas_tones_from_scheme, gui_theme.h).
+// FLAG, ITS SELECTION MATERIAL'S FILLED TOGGLE — "just use the spec and let
+// samsung fill in their palette"; the roles, the spec's tokens and the one
+// container role the spec's note admits in place of its own at
+// canvas_tones_from_scheme, gui_theme.h).
 // THE TABLE (the look's fill, its hovered, pressed and dragged fills and its
 // ink in the palette's three looks; "shape" the selected shape, which also
 // makes the flag's tones the playhead's line's where the playhead rests on
 // it, MarkerStem; "strike" the label's bar):
-//   side      flag        look      shape     strike
-//   LIVE      ENABLED     plain     -         `strike`
-//   LIVE      SELECTED    selected  selected  `strike`
-//   LIVE      DISABLED    disabled  selected  `strike`
-//   REMOVED   any         disabled  selected  always
+//   side      flag                  look      shape     strike
+//   LIVE      UNSELECTED, ENABLED   plain     -         `strike`
+//   LIVE      UNSELECTED, DISABLED  disabled  -         `strike`
+//   LIVE      SELECTED, EITHER      selected  selected  `strike`
+//   REMOVED   unselected            disabled  -         always
+//   REMOVED   selected              selected  selected  always
 //   ADDED     any         plain or selected, by the view's selection; never
 //   CHANGED   any         plain or selected, by the view's selection; per
 //                         segment
-// — warp or phase reset alike ("selected" in the shape column: where the
-// selection holds it). THE PLAYHEAD CHANGES NO FLAG (architect 2026-12-03:
+// — warp or phase reset alike. A SELECTED FLAG WEARS THE SELECTED LOOK
+// WHOLE, ENABLED OR DISABLED (architect 2026-12-03: "disabled unselected can
+// be very faint - they also turn blue on selection, so that's fine"): its
+// tones, its shape and its state layers; its strike stays.
+// THE PLAYHEAD CHANGES NO FLAG (architect 2026-12-03:
 // "we should start with selected markers get the accent blue. that's
 // certain"): a selected flag the playhead rests on keeps its selected look
 // and shape, and the playhead's line down the waveform is its stem, in its
@@ -1186,8 +1191,9 @@ struct FlagFace {
 // the playhead's bar in the lane yields to any flag it rests on
 // (paint_ruler_row). THE
 // THREE LOOKS:
-//   plain     `flag_fill` (colorSurfaceContainer), its text `flag_text`
-//             (colorOnSurfaceVariant), the filled toggle unselected;
+//   plain     `flag_fill` (colorSurfaceVariant), its text `flag_text`
+//             (colorOnSurfaceVariant), the filled toggle unselected in the
+//             container role the spec's note admits (gui_theme.h);
 //   selected  `flag_selected_fill` (colorPrimary), its text
 //             `flag_selected_text` (colorOnPrimary), the filled toggle
 //             selected — ITS THREE ROUND CORNERS SQUARED to the toggle's
@@ -1196,18 +1202,15 @@ struct FlagFace {
 //   disabled  `flag_disabled_fill`, its text `flag_disabled_text`,
 //             Material's disabled state (architect 2026-12-03: "disabled
 //             markers are inoperable to the engine not the user, so it's
-//             consistent, if perhaps at a stretch"), SELECTED OR NOT: a
-//             disabled selected flag wears the same tones, squared.
+//             consistent, if perhaps at a stretch"), UNSELECTED ALONE.
 // THE ONE STEM IS THE PLAYHEAD'S LINE, 4 U, IN ITS FLAG'S FILL AS PAINTED
 // (architect 2026-12-03: "the only stems ever on screen should be 1
 // playhead stem (or focused marker with stem), the scanner, zoom and hover
 // stems"; "Markers should always have the same color stem as their head"):
 // a selected flag the playhead rests on publishes its tones (MarkerStem),
 // and the line wears the flag's own mix of rest and hover (paint_playheads),
-// so under a disabled selected marker the line is faint on the dark ground —
-// ACCEPTED ("disabled markers are not for precision placement, which is
-// what the stem is for"); a selected flag the playhead does not rest on has
-// no stem. THE FLAG CARRIES THE SELECTION, THE PLAYHEAD THE FOCUS
+// the primary under a disabled selected marker as under an enabled one; a
+// selected flag the playhead does not rest on has no stem. THE FLAG CARRIES THE SELECTION, THE PLAYHEAD THE FOCUS
 // (architect 2026-11-05: "only 1 playhead onscreen ever"): the focused
 // member has no paint of its own — every click and toggle lands the
 // playhead on it (land_playhead_on_marker) — and THE RESOLVER NEVER SEES
@@ -1225,15 +1228,15 @@ struct FlagFace {
 // has its text struck by definition"; "the diff should show as enabled";
 // 2026-12-03, "that's how it works today, and that's how it should work"):
 // `disabled` and `strike` are unread there — a REMOVED item wears the
-// disabled look struck, an ADDED item the plain look plain, a CHANGED
+// disabled look struck (selected, the selected look struck), an ADDED item the plain look plain, a CHANGED
 // item the plain look with TWO SEGMENTS IN ONE FLAG, THE STRIKE PER SEGMENT
 // (architect 2026-11-11: "the label reference with a line through it, and
 // then pass next to that"): its older text's segment takes the REMOVED
 // row's strike (struck) and its newer text's the ADDED row's (plain), so
 // the CHANGED face's own `struck` is false and no painter reads it
-// (render_history_diff_flags); the view's selection gives an item the
-// selected shape, the selected tones on an added or changed
-// item. An INERT segment — a tie follower's bound cells (architect
+// (render_history_diff_flags); the view's selection gives every item the
+// selected look whole, as the live lane's selection does, a removed one's
+// label still struck. An INERT segment — a tie follower's bound cells (architect
 // 2026-09-19: the leader's numbers, not this marker's to author) — wears
 // its look's inert ink (`inert_ink`); the bar is part of the text
 // (show_flag_label).
@@ -1272,18 +1275,19 @@ FlagFace resolve_flag_face(GuiFlagSide side, bool disabled, bool strike,
                           true, false};
     const FlagFace off{p.flag_disabled_fill, p.flag_disabled_hover,
                        p.flag_disabled_pressed, p.flag_disabled_dragged,
-                       p.flag_disabled_text, p.flag_disabled_text, selected,
+                       p.flag_disabled_text, p.flag_disabled_text, false,
                        false};
     const auto with_strike = [](FlagFace f, bool struck) {
         f.struck = struck;
         return f;
     };
     const FlagFace& on = selected ? chosen : plain;
+    const FlagFace& disabled_look = selected ? chosen : off;
     switch (side) {
         case GuiFlagSide::Live:
-            return with_strike(disabled ? off : on, strike);
+            return with_strike(disabled ? disabled_look : on, strike);
         case GuiFlagSide::Removed:
-            return with_strike(off, true);
+            return with_strike(disabled_look, true);
         case GuiFlagSide::Added:
             return with_strike(on, false);
         case GuiFlagSide::Changed:

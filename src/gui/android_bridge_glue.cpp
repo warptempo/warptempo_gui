@@ -53,10 +53,11 @@
 //       (gui_theme.h, the order's one owner; a length other than
 //       kGuiSchemeRoleCount is a hard fail; the scrim's role carries an
 //       alpha of its own, dropped here as every role's is, its strength
-//       crossing apart; colorOnSecondary is Magnify's core and the last,
-//       android:textColorHighlight, the phase reset's lead-in band, whose
+//       crossing apart; colorOnSecondary is Magnify's core,
+//       android:textColorHighlight the phase reset's lead-in band, whose
 //       alpha is dropped and whose strength crosses apart as the scrim's
-//       does, both architect 2026-12-03); the first five floats are the
+//       does, and the last, colorSurfaceVariant, an unselected enabled
+//       marker's flag, all three architect 2026-12-03); the first five floats are the
 //       hover's, the press's and the drag's state-layer opacities and the
 //       disabled state's container and content opacities
 //       (apk/res/values/canvas.xml, all five; architect 2026-12-03, a

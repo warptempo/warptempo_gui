@@ -39,10 +39,6 @@ final class CanvasScheme {
     // one owner): the native takes each color by its index there.
     private static final int[] ROLES = {
         com.google.android.material.R.attr.colorSurface,
-        // AN UNSELECTED MARKER'S FLAG (architect 2026-12-03: the filled
-        // toggle's unselected container, src/gui/gui_theme.h's
-        // canvas_tones_from_scheme).
-        com.google.android.material.R.attr.colorSurfaceContainer,
         // THE LANE'S GROUND (architect 2026-12-03: the lane wears the icon
         // rows' tone): the role the window wears under the rows,
         // res/values/themes.xml's Theme.Warptempo.
@@ -94,7 +90,21 @@ final class CanvasScheme {
         // is dropped at the native as every role's is; the strength crosses
         // as its own opacity (send, below).
         android.R.attr.textColorHighlight,
+        // AN UNSELECTED ENABLED MARKER'S FLAG (architect 2026-12-03): the
+        // surface-variant role, its text the toggle's own
+        // colorOnSurfaceVariant (src/gui/gui_theme.h's
+        // canvas_tones_from_scheme owns why).
+        com.google.android.material.R.attr.colorSurfaceVariant,
     };
+
+    // The index of `attr` in ROLES, so a reader of one role's color names the
+    // role and restates no position of the order.
+    private static int roleIndex(int attr) {
+        for (int i = 0; i < ROLES.length; ++i) {
+            if (ROLES[i] == attr) return i;
+        }
+        throw new IllegalStateException("CanvasScheme: a role not in ROLES");
+    }
 
     // Reads every role off the themed context `themed` (the activity), the
     // five state opacities off their owner, res/values/canvas.xml, the
@@ -155,7 +165,7 @@ final class CanvasScheme {
         // THE TEXT HIGHLIGHT'S OPACITY: the alpha byte of the color read for
         // its role above, over 255 (0.6 on the tablet: 153 / 255), so the
         // strength is the theme's own and none is ours.
-        final int highlight = argb[ROLES.length - 1];
+        final int highlight = argb[roleIndex(android.R.attr.textColorHighlight)];
         final float highlightOpacity = Color.alpha(highlight) / 255f;
         MainActivity.nativeCanvasScheme(argb, hover, pressed, dragged,
                 disabledContainer, disabledContent, scrim,

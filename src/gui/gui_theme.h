@@ -38,7 +38,6 @@
 // the colors by these indices. Only the roles the mapping reads are sent.
 enum class GuiSchemeRole : int {
     Surface = 0,      // colorSurface
-    SurfaceContainer, // colorSurfaceContainer
     SurfaceContainerHighest, // colorSurfaceContainerHighest
     OnSurface,        // colorOnSurface
     OnSurfaceVariant, // colorOnSurfaceVariant
@@ -50,6 +49,8 @@ enum class GuiSchemeRole : int {
     OnSecondary,      // colorOnSecondary (Magnify's core, 2026-12-03)
     TextHighlight,    // android:textColorHighlight (its alpha dropped;
                       // GuiCanvasScheme; the lead-in band, 2026-12-03)
+    SurfaceVariant,   // colorSurfaceVariant (an unselected enabled
+                      // marker's flag, 2026-12-03)
     Count
 };
 inline constexpr std::size_t kGuiSchemeRoleCount =
@@ -256,9 +257,10 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // column, render_waveform_columns' declaration; the core program
         // draws the union, kListCoreFragmentShader).
         .waveform_core = s[R::OnSecondary],
-        // A MARKER IS A FLAG, ITS SELECTION MATERIAL'S FILLED TOGGLE BY THE
-        // SPEC'S OWN ROLES (architect 2026-12-03: "just use the spec and let
-        // samsung fill in their palette"; the Icon buttons' tokens, read in
+        // A MARKER IS A FLAG, ITS SELECTION MATERIAL'S FILLED TOGGLE, THE
+        // SPEC'S ROLES BUT THE UNSELECTED CONTAINER'S (below) (architect
+        // 2026-12-03: "just use the spec and let samsung fill in their
+        // palette"; the Icon buttons' tokens, read in
         // the spec's pages in hand, filled, toggle: the unselected container
         // #F3EDF7 and icon #49454F, the baseline's surfaceContainer and
         // onSurfaceVariant; the selected container #6750A4 and icon #FFFFFF,
@@ -277,20 +279,43 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // cells, architect 2026-09-19) wears its flag's text at the disabled
         // content's opacity over the flag's fill, Material's disabled
         // content on that container.
-        // AN UNSELECTED FLAG (and the history view's added and changed
-        // items): colorSurfaceContainer, its text colorOnSurfaceVariant.
-        .flag_fill = s[R::SurfaceContainer],
+        // AN UNSELECTED ENABLED FLAG (and the history view's added and
+        // changed items): colorSurfaceVariant, its text colorOnSurfaceVariant
+        // (architect 2026-12-03, on a full-page mock: "1 confirmed"; of the
+        // surface-container tone on his glass, "the enabled ones have more
+        // red, and it looks odd next to the more neutral gray of the
+        // disabled. when zoomed out with no text, the colors are hard to tell
+        // apart"; "i prefer unselected enabled to not be too bright and
+        // definitely not too red"). A DEPARTURE FROM THE TOGGLE'S DEFAULT
+        // ROLE WITHIN THE SPEC'S OWN NOTE (Icon buttons, Specs, Color, read):
+        // "Note: These color roles were chosen to create design coherence and
+        // familiarity. Other color roles can be used as long as the container
+        // and text have a 3:1 contrast ratio. For example, tertiary and on
+        // tertiary." Surface-variant is the container role whose content role
+        // is the toggle's own on-surface-variant, the pair Material builds
+        // apart (MaterialDynamicColors, Material Components 1.14.0, read:
+        // surfaceVariant the neutral variant palette's tone 30 dark and 90
+        // light, onSurfaceVariant the same palette's 80 and 30, so 50 tones
+        // between them; on the seed's scheme beneath, 5.5 to 1 dark and 7.3
+        // to 1 light). In dark it stands over the lane's tone (the lane
+        // surfaceContainerHighest, the neutral palette's tone 22 by the same
+        // class, read); in light Material's rule gives it the lane's own tone
+        // 90, and the flag reads by its text there.
+        .flag_fill = s[R::SurfaceVariant],
         .flag_hover = layer_over(s[R::OnSurfaceVariant], hover,
-                                 s[R::SurfaceContainer]),
+                                 s[R::SurfaceVariant]),
         .flag_pressed = layer_over(s[R::OnSurfaceVariant], pressed,
-                                   s[R::SurfaceContainer]),
+                                   s[R::SurfaceVariant]),
         .flag_dragged = layer_over(s[R::OnSurfaceVariant], dragged,
-                                   s[R::SurfaceContainer]),
+                                   s[R::SurfaceVariant]),
         .flag_text = s[R::OnSurfaceVariant],
         .flag_text_inert = layer_over(s[R::OnSurfaceVariant],
                                       disabled_content,
-                                      s[R::SurfaceContainer]),
-        // A SELECTED FLAG: colorPrimary, its text colorOnPrimary.
+                                      s[R::SurfaceVariant]),
+        // A SELECTED FLAG, ENABLED OR DISABLED (architect 2026-12-03: "we
+        // should start with selected markers get the accent blue. that's
+        // certain."; "disabled unselected can be very faint - they also turn
+        // blue on selection"): colorPrimary, its text colorOnPrimary.
         .flag_selected_fill = s[R::Primary],
         .flag_selected_hover =
             layer_over(s[R::OnPrimary], hover, s[R::Primary]),
@@ -301,8 +326,8 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         .flag_selected_text = s[R::OnPrimary],
         .flag_selected_text_inert =
             layer_over(s[R::OnPrimary], disabled_content, s[R::Primary]),
-        // A DISABLED FLAG, selected or not (and the history view's removed
-        // items): Material's disabled state (architect 2026-12-03: "disabled
+        // AN UNSELECTED DISABLED FLAG (and the history view's unselected
+        // removed items): Material's disabled state (architect 2026-12-03: "disabled
         // markers are inoperable to the engine not the user, so it's
         // consistent, if perhaps at a stretch"), colorOnSurface at the
         // disabled container's opacity over the lane's tone (`disabled_fill`

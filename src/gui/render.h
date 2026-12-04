@@ -477,9 +477,11 @@ uint64_t palette_generation();
 //
 // THE FLAG CARRIES THE SELECTION, THE PLAYHEAD THE FOCUS (architect
 // 2026-11-04 / 2026-11-05, "only 1 playhead onscreen ever"; 2026-12-03, the
-// selection Material's filled toggle): an unselected flag in the
-// surface-container role, its text on-surface-variant, its three corners
-// fully round; A SELECTED ONE in primary, its text on-primary, ITS THREE
+// selection Material's filled toggle): an unselected enabled flag in the
+// surface-variant role, its text on-surface-variant, its three corners
+// fully round (gui_theme.h's canvas_tones_from_scheme: the container role
+// the spec's note admits, architect 2026-12-03); A SELECTED ONE, ENABLED OR
+// DISABLED, in primary, its text on-primary, ITS THREE
 // ROUND CORNERS SQUARED to the toggle's selected shape, the playhead on it
 // or not (architect 2026-12-03: "we should start with selected markers get
 // the accent blue. that's certain."). The focused member has no paint of
@@ -522,14 +524,16 @@ uint64_t palette_generation();
 // follows the picture (topmost_flag_rect, app_state.cpp): the flag on top
 // under the point, the rightmost.
 //
-// THE STATES (resolve_flag_face, render.cpp, the one table: the disabled
-// axis picks the look's tones, the selection the shape; the strike rides
+// THE STATES (resolve_flag_face, render.cpp, the one table: the selection
+// picks the selected look whole, its tones and its shape; unselected, the
+// disabled axis picks the plain or the disabled tones; the strike rides
 // every row):
 //   UNSELECTED  the plain look, fully round, no stem, the playhead on it or
 //             not (architect 2026-11-05);
 //   SELECTED  a member of the selection set, enabled or disabled: the
-//             selected look (a disabled one keeps the disabled tones),
-//             squared, the playhead on it or not — AND WHERE THE PLAYHEAD
+//             selected look whole (a disabled one's tones the primary's
+//             too, architect 2026-12-03: "they also turn blue on
+//             selection"), squared, the playhead on it or not — AND WHERE THE PLAYHEAD
 //             RESTS ON IT (app_state.h's playhead_rests_on_flag, the one
 //             predicate, judged as painted), the playhead's line down the
 //             waveform is its stem, in its fill as painted, from the flag's
@@ -556,11 +560,10 @@ uint64_t palette_generation();
 //             markers are inoperable to the engine not the user, so it's
 //             consistent, if perhaps at a stretch"): the flag on-surface at
 //             10 % over the lane's tone, its text on-surface at 38 % over
-//             that fill (gui_theme.h), selected or not; a disabled marker is
+//             that fill (gui_theme.h), UNSELECTED; a disabled marker is
 //             selectable (architect 2026-10-07 ~15:10), and SELECTED IT
-//             STANDS SQUARED, the playhead's line on it its own faint fill
-//             (ACCEPTED, architect 2026-12-03: "disabled markers are not for
-//             precision placement, which is what the stem is for").
+//             WEARS THE SELECTED LOOK WHOLE (SELECTED, above), the playhead's
+//             line on it the primary as on an enabled one.
 // A FLAG'S HOVER IS MATERIAL'S STATE LAYER (architect 2026-11-21; 2026-12-03):
 // under the hovering pen, where a tap would act on it, the whole flag and
 // its stem where it has one go toward its look's hovered fill over 80 ms and
@@ -624,9 +627,10 @@ uint64_t palette_generation();
 // with the `#` where that line is disabled and no sign (history_diff_label,
 // paint_handler.h; architect 2026-10-26: "those are always hard to see
 // anyways at the font size. A strike through is easier to see"). The view's
-// focus or selection gives the item the SELECTED shape, the selected tones
-// on an added or changed item, and the playhead's line on it is its stem
-// (the live lane's rule).
+// focus or selection gives every item the SELECTED LOOK WHOLE, its tones and
+// its shape, a removed item's label still struck (architect 2026-12-03, the
+// live lane's rule: a selected flag is the primary, enabled or disabled),
+// and the playhead's line on it is its stem (the live lane's rule).
 
 // -- THE WAVEFORM ------------------------------------------------------------
 //
@@ -3564,7 +3568,7 @@ struct HistoryDiffFlag {
 // paragraph): every item ONE FLAG at its one frame, its label in the label
 // face, in THE HISTORY'S LOOKS (HistoryDiffFlag's paragraph above;
 // resolve_flag_face's Removed / Added / Changed rows): a REMOVED item the
-// disabled look, its one segment STRUCK; an ADDED item the plain look, its
+// disabled look (selected, the selected look), its one segment STRUCK; an ADDED item the plain look, its
 // one segment plain; a CHANGED item the plain look, TWO SEGMENTS IN ONE
 // FLAG — the older side's label struck, then the newer side's plain, the
 // segment gap between them (the live lane's measure, flag_label_advance;

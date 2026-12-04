@@ -3424,8 +3424,8 @@ void GuiInputHandler::arm_selection_sweep_at(double anchor_x,
 //     pixels that hold it). PULLING BACK drops only what this sweep
 //     added, never a prior member; the sweep ADDS ONLY (removal stays the
 //     marker click's toggle). DISABLED MARKERS ARE INCLUDED ("they might be
-//     the target"; a selected disabled marker wears the selected shape as
-//     an enabled one does, 2026-11-11).
+//     the target"; a selected disabled marker wears the selected look as
+//     an enabled one does, architect 2026-12-03).
 //   * THE PLACE IS THE PAINTER'S (ON SCREEN IS AS PAINTED): the marker's
 //     source frame through painted_x_of_source_frame_on_basis on the
 //     ITEM basis over the displayed map (displayed_or_live_target_map,
