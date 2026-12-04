@@ -1880,7 +1880,9 @@ struct FlagCornerMorphs {
 //     (gui_animators_enabled), a page of the chrome over the lanes or no
 //     audio (canvas_scroll_veiled), the history view standing, a switch of
 //     tab, column or audio view, an undo's or a redo's among them (NOTHING
-//     ENTERS AFTER A SWITCH OF PICTURE, architect 2026-12-04), and Load in
+//     ENTERS AFTER A SWITCH OF PICTURE, architect 2026-12-04; a switch of
+//     the column then moves the whole lane where its road asks it, THE
+//     COLUMN'S SWITCH below), and Load in
 //     Place (land_all beside the corners' seats), a pass whose record does
 //     not stand (a load or a piece's open); an enter and an exit, not a
 //     resize, at every store write that asks none of them (`warp_generation`
@@ -1916,15 +1918,23 @@ struct FlagCornerMorphs {
 //     every decision and every hit test are the incoming column's from the
 //     act's instant. WHICH SWITCHES: the pair's key
 //     (GuiActiveViews::select_active_markers_view), the drop from the warp
-//     column (GuiInputHandler::drop_phase_reset_crossing, Drop's hold) and
-//     the paste into the phase-reset column
-//     (PhaseResetPropagate::land_paste_in_phase_reset_view), each asking it
+//     column (GuiInputHandler::drop_phase_reset_crossing, Drop's hold), the
+//     paste into the phase-reset column
+//     (PhaseResetPropagate::land_paste_in_phase_reset_view) and AN UNDO OR A
+//     REDO THAT SWITCHES THE COLUMN AND NEITHER THE TAB NOR THE AUDIO VIEW
+//     (Undo::restore_history_entry; architect 2026-12-04: "it should happen
+//     all at once at the animation, just like the column switch, except ...
+//     the markers that are affected be highlighted"), each asking it
 //     (capture_flag_lane before its switch, ask_flag_lane after its writes,
 //     app_state.h); A MARKER THE SAME ACT MAKES IS ONE OF THE INCOMING
-//     FLAGS, on the one motion, its own enter landed by the ask. EVERY OTHER
+//     FLAGS, on the one motion, its own enter landed by the ask, AND SO ARE
+//     THE MARKERS A RESTORE PUTS BACK, selected as the restore selects them,
+//     with no enter, exit or resize of their own (ask_flag_restore is not
+//     asked on a switch of picture). EVERY OTHER
 //     ROAD INTO THE SWITCH (GuiActiveViews::switch_active_markers_view_to)
 //     IS AT ONCE, the flags standing already placed — an undo's or a redo's
-//     restore and the history view's own switch among them — as are, where
+//     restore that also switches the tab or the audio view, and the history
+//     view's own switch, among them — as are, where
 //     it is asked, "Remove animations", a slide in flight (the picture is in
 //     motion), and a switch with no flag to move on either side; THE SLIDE'S
 //     RULE IS THE SAME SHAPE (canvas_scroll.h's THE SLIDE: the act's one

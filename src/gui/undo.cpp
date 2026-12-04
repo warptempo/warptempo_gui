@@ -745,6 +745,31 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     const int64_t playhead_source_frame = active_domain_to_source_frame(
         app, viewport.audio, app.playhead_cursor_sample);
 
+    // THE COLUMN'S SWITCH (architect 2026-12-04, of an undo or a redo that
+    // enters the other column: "it should happen all at once at the
+    // animation, just like the column switch, except ... the markers that are
+    // affected be highlighted"; render.h's FlagWidthMotions, THE COLUMN'S
+    // SWITCH; capture_flag_lane / ask_flag_lane, app_state.h): A STEP THAT
+    // SWITCHES THE MARKER COLUMN AND NEITHER THE TAB NOR THE AUDIO VIEW takes
+    // the pair's key's motion — the outgoing column's flags collapse as the
+    // incoming column's expand, in unison, the restored markers among the
+    // incoming flags, selected by the post-restore rules below, on the one
+    // motion. All three terms read the entry against the view this body
+    // found (the tab switch above runs only where its term is false). The
+    // outgoing flags are captured HERE, as the last pass painted them, ahead
+    // of every write below that rebuilds the pass (the stores' swap, the
+    // column's write, the selection's); the motion is asked at the tail,
+    // after the land and the camera, ahead of the kick. Where the term is
+    // false no copy is made and nothing is asked: a step that also switches
+    // the tab or the audio view lands every record at its switch, at once.
+    const bool lane_switch =
+        entry.op_mode != 'S' &&
+        entry.landing_column != app.active_markers_view &&
+        entry.tab == tab_before_restore &&
+        entry.audio_view == audio_view_before_restore;
+    const std::shared_ptr<FlagLaneInk> lane_outgoing =
+        lane_switch ? capture_flag_lane(app) : nullptr;
+
     // Restore engine settings before the marker swap. Marker entries get their
     // settings field populated from app at push time (carry-everywhere), so the
     // restore is a no-op for marker-only ops. Settings-only entries get the
@@ -766,10 +791,12 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
     // asked HERE — after both stores' writes, whose generations it records,
     // and ahead of the column's and the selection's writes below, whose
     // rebuild replaces the pass an exit is captured from. A STEP THAT
-    // SWITCHES THE PICTURE ASKS NOTHING: the tab (switched above), the
+    // SWITCHES THE PICTURE ASKS NOTHING HERE: the tab (switched above), the
     // column or the audio view (switched below, each switch landing every
     // record) — nothing enters after a switch of picture
-    // (architect 2026-12-04). A settings-only entry restores both stores
+    // (architect 2026-12-04); a switch of the column alone moves the whole
+    // lane instead (THE COLUMN'S SWITCH, above), its restored markers among
+    // the incoming flags with no motion of their own. A settings-only entry restores both stores
     // unchanged, so it would ask nothing either; it is gated off with the
     // column write's own 'S' test.
     if (entry.op_mode != 'S' && app.active_tab_view == tab_before_restore &&
@@ -1082,6 +1109,17 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
 
     recompute_dirty();
     viewport.invalidate_waveform_area();
+    // THE LANE'S MOTION ASKED (THE COLUMN'S SWITCH, at the capture above):
+    // after the column's write, the selection the post-restore rules
+    // installed, the audio-view call (which on this road changes nothing)
+    // and the land and the camera, so the motion runs over the picture the
+    // step ends in; ahead of the kick, whose rebuild lays the incoming flags
+    // at the motion's first share. The camera this act moved stands at once
+    // (the column is part of the picture it would travel over,
+    // GuiCameraPicture, canvas_scroll.h's THE CAMERA IN FLIGHT), so the lane
+    // moves on the landed picture from its first frame: one picture, not a
+    // flight and then a switch.
+    if (lane_switch) ask_flag_lane(app, lane_outgoing);
     // One-shot discrete jump: undo/redo restored markers / phase resets /
     // settings, changing the displayed plate (the target-view warp_frame_map).
     // The visual tail above may have LANDED the playhead (on the restored focus

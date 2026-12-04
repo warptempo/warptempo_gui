@@ -16763,15 +16763,19 @@ inline void ask_flag_restore(AppState& app, const MarkerVec& before,
 // THE COLUMN SWITCH'S ASK (FlagWidthMotions, render.h, THE COLUMN'S SWITCH,
 // the rule): two calls of every road that switches the column and moves its
 // flags — the pair's key (GuiActiveViews::select_active_markers_view), the
-// drop from the warp column (GuiInputHandler::drop_phase_reset_crossing)
-// and the paste into the phase-reset column
-// (PhaseResetPropagate::land_paste_in_phase_reset_view):
+// drop from the warp column (GuiInputHandler::drop_phase_reset_crossing),
+// the paste into the phase-reset column
+// (PhaseResetPropagate::land_paste_in_phase_reset_view) and an undo's or a
+// redo's restore that switches the column and neither the tab nor the
+// audio view (Undo::restore_history_entry, the one body both keys and the
+// car's console reach; architect 2026-12-04):
 //   capture_flag_lane — BEFORE THE SWITCH, ahead of the writer's selection
 //     clear, whose rebuild replaces the pass: the outgoing column's flags as
 //     the last pass painted them (cue_pass_capture_lane); nothing where the
 //     ask below would refuse on its own first terms (no copy is made).
 //   ask_flag_lane — AFTER THE ACT'S OWN WRITES (the switch, a drop, a
-//     paste's selection and its land) and ahead of its kick: every enter,
+//     paste's selection and its land, a restore's stores, selection, land
+//     and camera) and ahead of its kick: every enter,
 //     exit and resize standing lands — a drop's ask of the same act among
 //     them, so the marker the act makes is one of the incoming flags, on the
 //     one motion — and the lane's motion starts, its share from 0 to 1 (its
