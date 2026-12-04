@@ -87,7 +87,9 @@ void GuiActiveViews::switch_active_markers_view_to(char target_mode) {
     // THE CORNERS' SEAT (render.h's FlagCornerMorphs): the entered column's
     // flags come onto the lane in their state, the selection its entry's,
     // so every flag's corners land at once this frame, and every flag
-    // entering, exiting or resizing with them (FlagWidthMotions).
+    // entering, exiting or resizing with them and the lane's motion of a
+    // switch before (FlagWidthMotions); a road that moves the flags asks
+    // its own motion after this write (THE COLUMN'S SWITCH, ask_flag_lane).
     app.flag_corners.seat_all();
     app.flag_widths.land_all();
     selection.clear_selection();
@@ -250,8 +252,16 @@ void GuiActiveViews::switch_active_tab_view_to(char target_tab) {
 // rather than a road of its own — no audio-view term refuses 'P' (both
 // columns pair with both audio views, architect 2026-10-12).
 void GuiActiveViews::select_active_markers_view(char target_mode) {
+    // THE FLAGS MOVE WITH THE SWITCH (render.h's FlagWidthMotions, THE
+    // COLUMN'S SWITCH; architect 2026-12-04): the outgoing column's flags
+    // captured as painted ahead of the writer's clear, and the lane's
+    // motion asked right after the write, ahead of the auto-select and the
+    // kick below, whose rebuilds lay the incoming flags at its first share.
+    // The act itself is at once (capture_flag_lane, ask_flag_lane).
+    const std::shared_ptr<FlagLaneInk> outgoing = capture_flag_lane(app);
     this->switch_active_markers_view_to(target_mode);
     if (app.active_markers_view != target_mode) return;   // refused
+    ask_flag_lane(app, outgoing);
     // THE SWAP LEFT THE SELECTION EMPTY (a column switch clears — the rule is at
     // switch_active_markers_view_to), so the entry owes the marker lane no land: with no
     // lane the cursor IS the playhead and keeps its own value, and the playhead is

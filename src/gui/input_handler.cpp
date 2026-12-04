@@ -3160,6 +3160,12 @@ void GuiInputHandler::drop_phase_reset_crossing() {
                              "Already in phase reset view");
         return;
     }
+    // THE FLAGS MOVE WITH THE SWITCH, THE NEW RESET AMONG THEM (render.h's
+    // FlagWidthMotions, THE COLUMN'S SWITCH; architect 2026-12-04): the
+    // warp column's flags captured as painted ahead of the writer's clear,
+    // the lane's motion asked after the drop, whose own enter it lands, so
+    // the reset expands with the column on the one motion.
+    const std::shared_ptr<FlagLaneInk> outgoing = capture_flag_lane(app);
     active_views.switch_active_markers_view_to('P');
     // The drop's remaining refusals — no sample rate, a frame past the EOF
     // wall, silent; a lead-in frame past the painted edge at this zoom,
@@ -3171,6 +3177,7 @@ void GuiInputHandler::drop_phase_reset_crossing() {
     // inventory, app_state.h): a refusal here leaves Add to Selection lit.
     card_op_refusal(notifications,
                     phase_resets.drop_phase_reset_lead_in_at_playhead());
+    ask_flag_lane(app, outgoing);
     viewport.kick_waveform_sync();
 }
 
@@ -3320,6 +3327,14 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
         if (e.spring.running) e.spring.do_frame(now, p);
     for (FlagWidthMotions::Resize& r : m.resizes)
         if (r.spring.running) r.spring.do_frame(now, p);
+    // THE LANE'S MOTION (render.h's THE COLUMN'S SWITCH): the outgoing
+    // record ends at the share's first crossing of 1 (no bounce at the end
+    // of a collapse), and the motion lands where its spring rests.
+    if (m.lane.live) {
+        if (m.lane.spring.running) m.lane.spring.do_frame(now, p);
+        if (m.lane.spring.value >= 1.0) m.lane.outgoing.reset();
+        if (!m.lane.spring.running) m.land_lane();
+    }
     for (FlagWidthMotions::Exit& e : m.exits) {
         if (!e.spring.running) continue;
         e.spring.do_frame(now, p);

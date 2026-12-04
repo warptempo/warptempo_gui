@@ -114,8 +114,11 @@ struct GuiSpring {
     // THRESHOLD_MULTIPLIER). OURS, NOT androidx's: SpringAnimation applies
     // the threshold to its spring at start() alone (its own setValueThreshold
     // is empty, and DynamicAnimation.setMinimumVisibleChange mid-run changes
-    // only the number start() reads). Its one caller is the trim's scrim
+    // only the number start() reads). Its two callers are the trim's scrim
     // (AppState::trim_scrim), whose visible change is a quarter of a device
-    // px in source frames at the zoom standing, which a zoom in flight moves.
+    // px in source frames at the zoom standing, which a zoom in flight moves,
+    // and the flags' lane motion (render.h's FlagWidthMotions, THE COLUMN'S
+    // SWITCH), whose visible change is a quarter of a device px of the
+    // widest flag it moves, read by its first pass ahead of its first frame.
     void set_min_visible_change(double min_visible_change);
 };

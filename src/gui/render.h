@@ -1785,10 +1785,12 @@ struct FlagCornerMorphs {
 //     does both (a move or a rewrite: an undone nudge, drag, edit, Inherit,
 //     Flatten or iterations) or neither is at once; the diff's rule and its
 //     one writer are at ask_flag_restore (app_state.h,
-//     Undo::restore_history_entry's call). Every other road that makes or
-//     removes markers is at once: paste, the iterations and Flatten as acts,
-//     a load, Load in Place, a pull, the history view's Revert, a drag or a
-//     nudge.
+//     Undo::restore_history_entry's call); AND A SWITCH OF THE MARKER
+//     COLUMN ON THE MAIN PAGE, the outgoing column's flags collapsing and
+//     the incoming column's expanding in unison (THE COLUMN'S SWITCH,
+//     below). Every other road that makes or removes markers is at once:
+//     paste within its column, the iterations and Flatten as acts, a load,
+//     Load in Place, a pull, the history view's Revert, a drag or a nudge.
 //   AN ENTER is a record keyed by the flag's CueKey, its spring the SHARE s
 //     of the flag's laid width, from 0 to 1, started by the first pass that
 //     lays the asked key out with a pixel on the lane (`asked`, read and
@@ -1887,6 +1889,80 @@ struct FlagCornerMorphs {
 //     stands (CueLaneHover::values_under_hand: it rewrites a label at every
 //     motion, so the label follows the hand at once, and its lift writes no
 //     new label, so nothing runs at the lift).
+//   THE COLUMN'S SWITCH (architect 2026-12-04, reopening the switch at
+//     once by his word: "I did intend for the warp to phase and vice versa
+//     switch to also have animations ... they would basically be the
+//     appearing and disappearing, the same as marker drop, marker delete";
+//     of the acts that switch and make a marker, "Paste and any that switch
+//     warp to phase should have no [second motion] when the switch happens,
+//     they should already have been placed ... for the pace, that would add
+//     more time to the transition"): AT A SWITCH OF THE MARKER COLUMN THE
+//     OUTGOING COLUMN'S FLAGS COLLAPSE AND THE INCOMING COLUMN'S EXPAND, IN
+//     UNISON, each as a deleted and a dropped flag does. THE ACT IS AT ONCE:
+//     the column, the keys, the selection, the stem, the lead-in's band,
+//     every decision and every hit test are the incoming column's from the
+//     act's instant. WHICH SWITCHES: the pair's key
+//     (GuiActiveViews::select_active_markers_view), the drop from the warp
+//     column (GuiInputHandler::drop_phase_reset_crossing, Drop's hold) and
+//     the paste into the phase-reset column
+//     (PhaseResetPropagate::land_paste_in_phase_reset_view), each asking it
+//     (capture_flag_lane before its switch, ask_flag_lane after its writes,
+//     app_state.h); A MARKER THE SAME ACT MAKES IS ONE OF THE INCOMING
+//     FLAGS, on the one motion, its own enter landed by the ask. EVERY OTHER
+//     ROAD INTO THE SWITCH (GuiActiveViews::switch_active_markers_view_to)
+//     IS AT ONCE, the flags standing already placed — an undo's or a redo's
+//     restore and the history view's own switch among them — as are, where
+//     it is asked, "Remove animations", a slide in flight (the picture is in
+//     motion), and a switch with no flag to move on either side; THE SLIDE'S
+//     RULE IS THE SAME SHAPE (canvas_scroll.h's THE SLIDE: the act's one
+//     road, the motion asked after it by the roads that move). ONE MOTION
+//     FOR THE WHOLE LANE (`lane`): one spring, its share s from 0 to 1 on
+//     the fast spatial pair (its first frame records the time and moves
+//     nothing); EVERY INCOMING FLAG painted from its left edge to s times
+//     its laid width, never past its room, its label clipped by the box as
+//     painted (an enter's picture, lane_paint_x1, render.cpp), but where a
+//     record of its own stands (a Drop, a Delete or a label's change in the
+//     incoming column while the lane runs asks its own, and the flag follows
+//     it), under the hand (a marker drag carrying it: whole), and under
+//     "Remove animations"; THE OUTGOING COLUMN'S FLAGS AS LAST PAINTED — the
+//     pass's layout at the act, its looks, its labels as laid, its widths as
+//     painted, every flag with a pixel on the lane (cue_pass_capture_lane:
+//     no cap but the pass's own, the flags its iterator laid out on the
+//     glass; at an overview of crowded stubs every stub is one) — painted
+//     at 1 − s of their widths, UNDER THE EXITS' RECORDS AND THE LIVE
+//     FLAGS, each at its frame's exact place on the picture each pass lays
+//     (a pan, a zoom, a fling, a flight and the stretch carry them as marks
+//     in the song's time; a zoom re-lays the incoming flags with the
+//     crowding at once), ENDING AT THE SHARE'S FIRST CROSSING OF 1 (no
+//     bounce at the end of a collapse; the incoming flags keep the spring's
+//     overshoot inside their room). The outgoing record is no marker: no
+//     press, no hover, no double tap, no stem; the incoming flags' hit boxes
+//     are their painted boxes frame by frame, and a contact on the lane acts
+//     on the picture last painted and stops nothing (no camera moves). EVERY
+//     ENTER, EXIT AND RESIZE STANDING LANDS AT THE SWITCH, before the lane
+//     starts (the switch's land_all, and the ask's). A SECOND SWITCH WHILE
+//     IT RUNS lands it — the outgoing record dropped — and starts its own,
+//     the flags now outgoing collapsing from the widths they were painted
+//     at; no queue, no reversal with velocity. It lands with every record
+//     (land_all, land_lane) at a switch of tab, column or audio view, a
+//     load, Load in Place, a page of the chrome over the lanes or no audio,
+//     the history view and "Remove animations"; a store write leaves it
+//     running. THE COST: A MOVING FRAME RE-LAYS AND REPAINTS THE WHOLE
+//     LANE'S FLAGS' STRIP ONCE, as a pan's frame does — the flag cache's
+//     check finds the share moved (FlagCache::fp_lane_share, a content
+//     field), so its rebuild lays out every flag the iterator admits, lays
+//     every outgoing flag on its place, paints the strip and declares the
+//     strip across the waveform's columns as its one flag rect (the
+//     narrow road's rule, maybe_rebuild_flag_cache's tail); the tick's
+//     compare declares the strip (cue_hover_regions) to invite each frame;
+//     nothing is added to the GPU's road and at rest nothing is damaged. It
+//     runs the fast spring's time: the outgoing record gone at the first
+//     crossing of 1, about 98 ms in (the third frame of the 30 beat after
+//     the one that records the time), the crest
+//     at about 139 ms and rest at about 0.4 s (some thirteen frames). ITS
+//     AT-REST TEST is a quarter of a device px of the widest flag it moves,
+//     taken by its first pass (paint_cues; GuiSpring::
+//     set_min_visible_change).
 //   THE CAPACITY: kCapacity of each, FlagCornerMorphs' bound; an act that
 //     enters, exits or resizes more flags (a delete, an undo or a redo,
 //     Flatten, Inherit on a group) moves the first of them in the lane's
@@ -1924,6 +2000,16 @@ struct FlagExitInk {
     double painted_x0 = 0.0;
     double painted_x1 = 0.0;
 };
+// THE LANE'S OUTGOING FLAGS' INK (THE COLUMN'S SWITCH, above): the pass's
+// layout at the act, every flag of `listing` with a pixel on the lane as
+// last painted (render.cpp's LaneInk, cue_pass_capture_lane), `count` of
+// them, `widest` the widest painted width among them, device px.
+struct FlagLaneInk {
+    virtual ~FlagLaneInk() = default;
+    uint64_t    listing = 0;
+    std::size_t count   = 0;
+    double      widest  = 0.0;
+};
 struct FlagWidthMotions {
     struct Enter {
         CueKey    key{};
@@ -1943,11 +2029,24 @@ struct FlagWidthMotions {
         double    from_w = 0.0;
         GuiSpring spring;
     };
+    // THE LANE'S MOTION (THE COLUMN'S SWITCH, above): `live` while it
+    // runs, `listing` the incoming column's, `spring` the share s, `sized`
+    // once a pass has taken its at-rest test from the widest flag it moves,
+    // `outgoing` the outgoing flags as last painted, null once their
+    // collapse has ended.
+    struct Lane {
+        bool                         live    = false;
+        uint64_t                     listing = 0;
+        bool                         sized   = false;
+        GuiSpring                    spring;
+        std::shared_ptr<FlagLaneInk> outgoing;
+    };
     static constexpr std::size_t kCapacity = FlagCornerMorphs::kCapacity;
     static constexpr double kFlagWidthMinVisiblePx = 0.25;
     std::vector<Enter>  enters;
     std::vector<Exit>   exits;
     std::vector<Resize> resizes;
+    Lane                lane;
     std::vector<CueKey> asked;
     long long warp_generation  = -1;
     long long phase_generation = -1;
@@ -1977,11 +2076,21 @@ struct FlagWidthMotions {
         asked.clear();
         for (Exit& e : exits) e.spring.land(0.0);
     }
-    // EVERY RECORD LANDS: the enters and the exits as above, and the
-    // resizes dropped (each flag paints whole at the next pass or repaint).
+    // THE LANE'S MOTION LANDS: its spring at rest on its end, the outgoing
+    // record dropped, every incoming flag whole at the next pass.
+    void land_lane() {
+        lane.live  = false;
+        lane.sized = false;
+        lane.spring.land(1.0);
+        lane.outgoing.reset();
+    }
+    // EVERY RECORD LANDS: the enters and the exits as above, the resizes
+    // dropped (each flag paints whole at the next pass or repaint) and the
+    // lane's motion with them.
     void land_all() {
         land_enters_and_exits();
         resizes.clear();
+        land_lane();
     }
     // THE ENTERS AND THE RESIZES ON ONE FRAME OF ONE LISTING LAND: an act's
     // drop, delete, undo or redo there shifts the ordinals their keys are
@@ -2005,7 +2114,8 @@ struct FlagWidthMotions {
             if (e.listing == listing && e.frame == frame) e.spring.land(0.0);
     }
     bool rest() const {
-        return enters.empty() && exits.empty() && resizes.empty();
+        return enters.empty() && exits.empty() && resizes.empty() &&
+               !lane.live;
     }
 };
 // THE LANE'S HOVER AS A PASS READS IT (AppState::FaceFades' THE MARKER'S
@@ -4192,6 +4302,14 @@ bool cue_pass_painted_whole(const CueKey& key);
 // store held them before the act (ask_flag_exits, app_state.h).
 void cue_pass_capture_exits(FlagWidthMotions& m,
                             const std::vector<CueKey>& keys);
+// THE OUTGOING COLUMN'S FLAGS, CAPTURED AT THE SWITCH (FlagWidthMotions,
+// THE COLUMN'S SWITCH): every flag of `listing` the last pass laid out with
+// a pixel on the pass's columns, as the surface shows it — its look, its
+// label as laid, its width as painted — copied into one ink, no capacity
+// but the pass's own (the flags its iterator laid out on screen). An empty
+// ink where that pass laid out no flag of `listing` (capture_flag_lane,
+// app_state.h).
+std::shared_ptr<FlagLaneInk> cue_pass_capture_lane(uint64_t listing);
 void cue_pass_hover_damage(const CueLaneHover& hover,
                            std::vector<GuiRect>& damage);
 void cue_pass_sync_hover(cairo_surface_t* surface, int origin_y,

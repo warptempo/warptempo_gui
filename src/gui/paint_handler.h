@@ -411,6 +411,13 @@ struct FlagCache {
     // in.
     std::vector<int> fp_playhead_flags;
     std::vector<int> playhead_scratch;
+    // THE LANE'S MOTION AS THIS SURFACE PAINTS IT (render.h's
+    // FlagWidthMotions, THE COLUMN'S SWITCH; architect 2026-12-04): its
+    // share while it runs, -1 at rest — a marker-driven field, the
+    // content's, so every frame that steps the share re-lays the lane whole
+    // at it (the incoming flags at their share, the outgoing record at what
+    // stands of it), and the frame after it lands paints every flag whole.
+    double           fp_lane_share = -1.0;
     char      fp_active_markers_view      = '\0';
     // ITERATION MODE IS A FIELD (2026-08-01): the flags CARRY TEXT, and the
     // mode changes what an eligible flag paints — the two bound cells beside

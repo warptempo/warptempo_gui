@@ -1584,12 +1584,21 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
         flag_cache.fp_history_commit_count    == history_count &&
         flag_cache.fp_history_source          == history_source &&
         flag_cache.fp_history_local_index     == history_local_index;
+    // THE LANE'S MOTION (FlagCache::fp_lane_share): its share while it
+    // runs, -1 at rest.
+    const double lane_share = app.flag_widths.lane.live
+                                  ? app.flag_widths.lane.spring.value
+                                  : -1.0;
     const bool content_matches =
         flag_cache.fp_warp_generation   == warp_gen &&
         flag_cache.fp_phase_reset_generation  == phase_gen &&
         flag_cache.fp_drag_overlay_hash       == drag_hash &&
         flag_cache.fp_selection_hash          == sel_hash &&
-        flag_cache.fp_playhead_flags          == flag_cache.playhead_scratch;
+        flag_cache.fp_playhead_flags          == flag_cache.playhead_scratch &&
+        flag_cache.fp_lane_share              == lane_share;
+    // THE LANE MOVED (the tail's damage): its share differs from the one
+    // this surface was painted at — a moving frame, its start or its end.
+    const bool lane_moved = flag_cache.fp_lane_share != lane_share;
 
     // THE ORIGIN IS KEYED (FlagCache::fp_origin_y): the rows above the
     // ruler move it, keyed by its own field rather than through the scale
@@ -1813,6 +1822,7 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     flag_cache.fp_phase_reset_generation  = phase_gen;
     flag_cache.fp_drag_overlay_hash       = drag_hash;
     flag_cache.fp_selection_hash          = sel_hash;
+    flag_cache.fp_lane_share              = lane_share;
     flag_cache.fp_active_markers_view     = mv;
     flag_cache.fp_iteration_mode          = iter_on;
     flag_cache.fp_history_active          = history_active;
@@ -1952,7 +1962,17 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     bool narrow = frame_matches && flag_cache.layout_stands &&
                   !flag_cache.band_drawn_undeclared && !history_active;
     if (narrow) {
-        cue_pass_changed_rects(flag_lanes, wave_w, rects);
+        // THE LANE'S MOTION (render.h's FlagWidthMotions, THE COLUMN'S
+        // SWITCH) MOVES EVERY FLAG OF THE STRIP AT ONCE: where its share
+        // moved, the flags' strip across the waveform's columns is the one
+        // rect, which every flag's change and the outgoing record's lie in;
+        // else each flag that differs.
+        if (lane_moved)
+            rects.push_back(GuiRect{flag_lanes.columns_x,
+                                    flag_lanes.marker_lane.y, wave_w,
+                                    flag_lanes.marker_lane.h});
+        else
+            cue_pass_changed_rects(flag_lanes, wave_w, rects);
         // THE PLAYHEAD'S LINE, where its stem's tone arrived, left or
         // changed: the line's cells at the cursor's place.
         if (stem != flag_cache.stem_mark) {

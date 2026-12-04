@@ -1055,6 +1055,12 @@ void PhaseResetPropagate::paste_state_apply() {
 // is a notification card with its own owner.
 void PhaseResetPropagate::land_paste_in_phase_reset_view(
         const std::set<int>& changed) {
+    // THE FLAGS MOVE WITH THE SWITCH, THE PASTED RESETS AMONG THEM (render.h's
+    // FlagWidthMotions, THE COLUMN'S SWITCH; architect 2026-12-04: "they
+    // should already have been placed"): the warp column's flags captured as
+    // painted ahead of the writer's clear, the lane's motion asked after the
+    // selection and the land below, ahead of the kick.
+    const std::shared_ptr<FlagLaneInk> outgoing = capture_flag_lane(app);
     active_views.switch_active_markers_view_to('P');
     // The column write lands in either audio view (S+P a view of its own,
     // architect 2026-10-12; the writer refuses no column), so the changed set
@@ -1107,6 +1113,7 @@ void PhaseResetPropagate::land_paste_in_phase_reset_view(
     // that changed nothing moves nothing.
     viewport.invalidate_top_strip();
     viewport.invalidate_waveform_area();
+    ask_flag_lane(app, outgoing);
     // LAST, after the changed selection is installed and the camera has
     // landed, so the flag cache rebuilds against the final column, the final
     // selection hash and the final viewport in one pass (the reasoning is in

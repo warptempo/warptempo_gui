@@ -830,8 +830,12 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // (Undo::restore_history_entry); AND EVERY OTHER ROAD INTO
 // switch_active_audio_view_to: the grid iterations lamp's crossing into
 // target view (bare `i`'s arm) and an undo's or a redo's audio-view restore
-// (Undo::restore_history_entry). WARP / PHASE RESET NEVER SLIDES (the three
-// pairs' asymmetry, stated at redesign_button_enabled's view-pair arm). AT
+// (Undo::restore_history_entry). WARP / PHASE RESET NEVER SLIDES: its flags
+// collapse and expand over the standing picture (the three pairs' asymmetry,
+// stated at redesign_button_enabled's view-pair arm; render.h's
+// FlagWidthMotions, THE COLUMN'S SWITCH, whose roads are this rule's shape:
+// the switch's one road, the motion asked after it by the roads that
+// move). AT
 // ONCE TOO, where the
 // slide is asked: under the system's "Remove animations"
 // (gui_animators_enabled), under a page of the chrome over the lanes
@@ -882,9 +886,11 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 // PASS (a stretched frame and a sliding frame are never one frame; a showing
 // stretch at the wall the entered tab stands on, a give at a zoom limit, or
 // a key's flight into a wall or a limit, lands it: gui_stretch_frame_empty
-// reads the stretch and the give alike). A SWITCH OF WARP / PHASE RESET MID-SLIDE CHANGES THE LIVE
-// PANEL AT ONCE AND THE SLIDE GOES ON (the column switches at once, for good;
-// architect 2026-12-03). THE GL CANVAS'S OWN FALLBACK: a frame whose still it
+// reads the stretch and the give alike). A SWITCH OF WARP / PHASE RESET
+// MID-SLIDE CHANGES THE LIVE PANEL AT ONCE AND THE SLIDE GOES ON: the flags'
+// own motion is not asked while a slide flies (ask_flag_lane, app_state.h:
+// the picture is in motion, and nothing enters during a switch of
+// picture). THE GL CANVAS'S OWN FALLBACK: a frame whose still it
 // cannot hold (the last frame drawn was the score viewer's page, or no frame
 // was drawn on the texture standing) is drawn plain, the slide then
 // presenting nothing until it rests.

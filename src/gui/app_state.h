@@ -14134,14 +14134,17 @@ inline bool redesign_button_enabled(const AppState& a,
         // whole where its chords are refused (the grid iterations lamp, this
         // arm; the tab pair never, its arm above).
         // THE THREE PAIRS DO NOT MOVE ALIKE, A DELIBERATE ASYMMETRY (architect
-        // 2026-12-03): the two pairs that switch between whole pictures of
-        // the audio SLIDE THE CANVAS COLUMN — A / B along x, A left of B, and
-        // Source / Target along y, Source above Target (canvas_scroll.h's THE
-        // SLIDE) — and WARP / PHASE RESET SWITCHES AT ONCE, for good: the
-        // column pair changes the markers over one picture, and "markers don't
-        // get animation, like they don't get fling ... definitely leave those,
-        // because comparing them is useful in ... A/B back and forth toggle
-        // sort of way".
+        // 2026-12-03, the column pair's motion 2026-12-04): the two pairs that
+        // switch between whole pictures of the audio SLIDE THE CANVAS COLUMN —
+        // A / B along x, A left of B, and Source / Target along y, Source
+        // above Target (canvas_scroll.h's THE SLIDE) — and WARP / PHASE RESET
+        // EXPANDS AND COLLAPSES ITS FLAGS: the column pair changes the markers
+        // over one picture, so the picture stands and the outgoing column's
+        // flags collapse as the incoming column's expand ("I did intend for
+        // the warp to phase and vice versa switch to also have animations
+        // ... they would basically be the appearing and disappearing, the
+        // same as marker drop, marker delete"; render.h's FlagWidthMotions,
+        // THE COLUMN'S SWITCH).
         case RedesignButton::ViewSource:
         case RedesignButton::ViewTarget:
         case RedesignButton::ViewWarp:
@@ -16739,6 +16742,52 @@ inline void ask_flag_restore(AppState& app, const MarkerVec& before,
         m.asked.push_back(CueKey{listing,
                                  after[static_cast<std::size_t>(row)].time_frame,
                                  cue_rank_on_frame(after, row)});
+}
+
+// THE COLUMN SWITCH'S ASK (FlagWidthMotions, render.h, THE COLUMN'S SWITCH,
+// the rule): two calls of every road that switches the column and moves its
+// flags — the pair's key (GuiActiveViews::select_active_markers_view), the
+// drop from the warp column (GuiInputHandler::drop_phase_reset_crossing)
+// and the paste into the phase-reset column
+// (PhaseResetPropagate::land_paste_in_phase_reset_view):
+//   capture_flag_lane — BEFORE THE SWITCH, ahead of the writer's selection
+//     clear, whose rebuild replaces the pass: the outgoing column's flags as
+//     the last pass painted them (cue_pass_capture_lane); nothing where the
+//     ask below would refuse on its own first terms (no copy is made).
+//   ask_flag_lane — AFTER THE ACT'S OWN WRITES (the switch, a drop, a
+//     paste's selection and its land) and ahead of its kick: every enter,
+//     exit and resize standing lands — a drop's ask of the same act among
+//     them, so the marker the act makes is one of the incoming flags, on the
+//     one motion — and the lane's motion starts, its share from 0 to 1 (its
+//     first frame records the time and moves nothing), its at-rest test the
+//     widest outgoing flag's until its first pass reads the incoming ones.
+//     AT ONCE, asking nothing: under "Remove animations", in the history
+//     view, while a slide flies (the picture is in motion: nothing enters
+//     during a switch of picture), where the column did not change, and
+//     where neither column has a flag to move. A page over the lanes or no
+//     audio lands it at the next frame (GuiInputHandler::step_flag_widths).
+inline std::shared_ptr<FlagLaneInk> capture_flag_lane(const AppState& app) {
+    if (!gui_animators_enabled() || app.history_mode.active) return nullptr;
+    return cue_pass_capture_lane(marker_lane_listing(app));
+}
+inline void ask_flag_lane(AppState& app,
+                          const std::shared_ptr<FlagLaneInk>& outgoing) {
+    const uint64_t listing = marker_lane_listing(app);
+    if (!gui_animators_enabled() || app.history_mode.active ||
+        app.canvas_slide.live || outgoing == nullptr ||
+        outgoing->listing == listing)
+        return;
+    if (outgoing->count == 0 && active_marker_count(app) == 0) return;
+    FlagWidthMotions& m = app.flag_widths;
+    m.land_all();
+    m.lane.live     = true;
+    m.lane.listing  = listing;
+    m.lane.sized    = false;
+    m.lane.outgoing = outgoing;
+    m.lane.spring.animate_to(
+        1.0, 0.0,
+        FlagWidthMotions::kFlagWidthMinVisiblePx /
+            std::max(1.0, outgoing->widest));
 }
 
 // WHICH CELL of that run the point landed on — the topmost rect's three
