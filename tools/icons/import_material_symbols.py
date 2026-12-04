@@ -45,8 +45,8 @@ icon's rules and its two colors), from the glyph's outlined source drawing:
 the source's <path> elements, their path data unchanged, in a 108 x 108 dp
 vector whose viewport gives the ink LOGO_DP on its longer side and centers
 it (launcher_layer below; the written file's head states the glyph's own
-numbers), filled a plain color, never the source's tint attribute: a
-launcher draws the icon outside the app's theme.
+numbers), filled a color resource of the app (LAUNCHER_INK), never the
+source's tint attribute: a launcher draws the icon outside the app's theme.
 
 A WRITTEN KEY DRAWING IS THE SOURCE FILE UNCHANGED under an XML declaration
 and one head comment naming its source (HEAD below): the path data, the 960 box,
@@ -189,9 +189,9 @@ LAYER_DP = 108
 LOGO_DP = 48
 SAFE_DP = 66
 SOURCE_BOX = 960
-# THE NOTE'S INK, a library color by name (ic_launcher.xml's head says which
-# token and why).
-LAUNCHER_INK = '@color/m3_sys_color_light_on_primary'
+# THE NOTE'S INK, a color resource of the app by name (ic_launcher.xml's head
+# says what it resolves to and why).
+LAUNCHER_INK = '@color/launcher_note'
 SOURCE_FILL = 'android:fillColor="@android:color/white"'
 
 LAUNCHER_HEAD = """<!-- THE LAUNCHER ICON'S FOREGROUND AND MONOCHROME LAYER
@@ -200,7 +200,7 @@ LAUNCHER_HEAD = """<!-- THE LAUNCHER ICON'S FOREGROUND AND MONOCHROME LAYER
      copied unchanged from github.com/google/material-design-icons at commit
      {commit},
      {source} (Apache License 2.0),
-     its fill the plain color {ink} in place of the
+     its fill the color resource {ink} in place of the
      source's white and the source's tint attribute left out (a launcher
      draws the icon outside the app's theme).
      THE GEOMETRY: the glyph's ink spans x {x0} .. {x1}, y {y0} .. {y1} of the

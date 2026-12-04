@@ -17,19 +17,32 @@
      numbers, and tools/icons/import_material_symbols.py, which writes it
      from its list's launcher line, the rule (LOGO_DP).
 
-     THE TWO COLORS ARE MATERIAL 3'S BASELINE SCHEME, named by the library's
-     own tokens and never spelled here (the port's stock rule, architect
-     2026-11-29: "let's take the default for all"): THE BACKGROUND the
-     baseline light `primary`, the color resource
-     m3_sys_color_light_primary = m3_ref_palette_primary40 = #6750A4, and
-     THE NOTE the baseline light `onPrimary`, m3_sys_color_light_on_primary
-     = m3_ref_palette_primary100 = #FFFFFF, the content color Material pairs
-     with primary (com.google.android.material:material 1.14.0, its
-     res/values/values.xml: plain colors, no qualified override; the APK's
-     one overlay link, apk/package_java.sh, lets the app's resources name
-     them). A plain color and not the app's theme or the system's dynamic
-     palette: a launcher draws the icon outside the app's theme, where no
-     theme attribute resolves.
+     THE TWO COLORS ARE THE GROUND THE APP'S ROWS WEAR ON THE TABLET AND ITS
+     CONTENT COLOR (architect 2026-12-04: "we should update the launcher to
+     use the ground from Samsung"): THE BACKGROUND the dark scheme's
+     colorSurfaceContainerHighest, the slate, and THE NOTE the dark scheme's
+     colorOnSurface, the content color Material pairs with a surface (the
+     accent is a lit key's, not a logo's), IN BOTH MODES: the icon does not
+     turn light with the system. Two color resources of the app,
+     launcher_background and launcher_note:
+     - FROM API 34 the system's palette, values-v34/launcher.xml: the
+       framework's @android:color/system_surface_container_highest_dark and
+       system_on_surface_dark, public from API 34 (AOSP android-15.0.0_r1,
+       core/res/res/values/public-final.xml, "Resources added in version U";
+       the build's android.jar marks both PUBLIC), so the icon follows the
+       tablet's palette as the app's tablet word does;
+     - BELOW API 34 (the manifest's floor is 30) THE FROZEN SLATE,
+       values/launcher.xml: the frozen palette's dark readings
+       (values/frozen_palette.xml).
+     A LAUNCHER DRAWS THE ICON OUTSIDE THE APP'S THEME: it loads the layers
+     through the app's own Resources with no theme
+     (ApplicationPackageManager.getDrawable, r.getDrawable(resId, null), AOSP
+     android-15.0.0_r1), where a framework color reference resolves and no
+     theme attribute does, so the icon follows the SYSTEM's palette, never
+     the app's palette setting. A KNOWN LIMIT: the icon is re-read when the
+     launcher reloads it (that call keeps a cache of its own, getCachedIcon,
+     and a launcher keeps its own), not at once after the system's palette
+     changes.
 
      THE MONOCHROME LAYER (Android 13's themed icons, the page's same
      section): the foreground's own drawable, as the page's example has it;
@@ -37,7 +50,7 @@
      the wallpaper and theme (a tint keeps the shape and replaces the
      fill). -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/m3_sys_color_light_primary"/>
+    <background android:drawable="@color/launcher_background"/>
     <foreground android:drawable="@drawable/ic_launcher_foreground"/>
     <monochrome android:drawable="@drawable/ic_launcher_foreground"/>
 </adaptive-icon>

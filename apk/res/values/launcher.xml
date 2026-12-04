@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE LAUNCHER ICON'S TWO COLORS, BELOW API 34 (../mipmap-anydpi-v26/
+     ic_launcher.xml's head holds the rule; values-v34/launcher.xml is the
+     system's palette from API 34): THE FROZEN SLATE, the frozen palette's
+     dark readings (frozen_palette.xml), the ground the app's rows wear on the
+     tablet and its content color, in both modes. -->
+<resources>
+    <color name="launcher_background">@color/frozen_dark_surface_container_highest</color>
+    <color name="launcher_note">@color/frozen_dark_on_surface</color>
+</resources>
