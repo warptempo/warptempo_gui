@@ -10,8 +10,8 @@ WHERE THEY COME FROM. They were written on 2026-12-01 as the specification of a 
 tried for one round and left on 2026-12-02 (architect: "Keep the port, dump round 1, adopt the port"; "We're
 committing to this to the port"; `../closed_questions.md`, The port adopted). Its plan, its list of what would
 carry and its inventory of the old build are not kept. The reading is kept because it is the only place where the
-spec's pages are set down per surface, and THE PASS OF THE WHOLE CHROME AGAINST THE PAGES IS STILL OWED (CLAUDE.md,
-Next): these files are where that pass starts.
+spec's pages are set down per surface, and THE PASS OF THE WHOLE CHROME AGAINST THE PAGES IS STILL OWED
+(`../ruled_not_built.md`, Owed work): these files are where that pass starts.
 
 | Document | What it holds |
 |---|---|
@@ -33,7 +33,7 @@ HOW TO READ THEM NOW.
   "frozen" (the freeze was the rebuild's rule: "we implement the spec now and we never change it"); the sections on
   the old build's own roads (the SVG icons at `f5481a41`, a keyboard under a custom chrome); the "Discrepancies ...
   which side the rebuild takes" columns, which are a custom painter's choices.
-- WHAT THE PORT DOES WITH A DIFFERENCE (architect 2026-12-02; CLAUDE.md, Next and Doctrine): where the spec and the
+- WHAT THE PORT DOES WITH A DIFFERENCE (architect 2026-12-02; CLAUDE.md, Doctrine; `../ruled_not_built.md`, Let be): where the spec and the
   port differ, the port goes to the spec BY THE LIBRARY'S OWN MEANS OR OUR OWN LAYOUTS AND DRAWABLES (a style, an
   attribute, a component the library ships). NO CUSTOM COMPONENT IS BUILT TO REACH THE SPEC, the hover layer the one
   exception; where the spec could only be reached by working against the library, the library's stands and keeps

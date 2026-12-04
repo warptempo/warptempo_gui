@@ -2,7 +2,94 @@
 
 One line per question the architect has closed: what was asked or tried, the ruling, its date, and the owner in code whose comment holds the rule (a symbol, a file). A future session does not re-propose anything here. History and the reasoning live at the owner's comment and in git.
 
-THE PORT TO MATERIAL 3 (2026-11-29 / 30) DIVIDES THIS FILE. The chrome became Android's own Material components, and by his rule stock Material / Android now answers every question it has an answer to (CLAUDE.md's Doctrine). So the file has three parts: the sections below, which STAND (the engine, the data, the canvas, the brain); then "The port to Material 3", the questions closed in the port itself, "The port adopted", those of 2026-12-02, and "The canvas redrawn", those of 2026-12-03 (its head says which earlier lines it leaves binding nothing), "The beat and the core", the rest of that day's, and "The one stem, the flags' tones, the trim's flags, the camera at the walls and the slides", Round 12's of the same day; then, last, "Reopened or moot by the port to Material 3", every earlier line whose subject left with the painted chrome or whose answer is now stock's: kept as the record of what was closed, BINDING NOTHING. A standing line that speaks through something the port removed carries a note in parentheses at its end; an owner it names may have left the code with the painted chrome, and then the note or the port's section says where the rule lives now.
+THE PORT TO MATERIAL 3 (2026-11-29 / 30) DIVIDES THIS FILE. The chrome became Android's own Material components, and by his rule stock Material / Android now answers every question it has an answer to (CLAUDE.md's Doctrine). FIRST COMES A DIGEST, "The lines a planner is most tempted by". Then the file has three parts: the sections below it, which STAND (the engine, the data, the canvas, the brain); then "The port to Material 3", the questions closed in the port itself, "The port adopted", those of 2026-12-02, and "The canvas redrawn", those of 2026-12-03 (its head says which earlier lines it leaves binding nothing), "The beat and the core", the rest of that day's, and "The one stem, the flags' tones, the trim's flags, the camera at the walls and the slides", Round 12's of the same day; then, last, "Reopened or moot by the port to Material 3", every earlier line whose subject left with the painted chrome or whose answer is now stock's: kept as the record of what was closed, BINDING NOTHING. A standing line that speaks through something the port removed carries a note in parentheses at its end; an owner it names may have left the code with the painted chrome, and then the note or the port's section says where the rule lives now.
+
+## The lines a planner is most tempted by
+
+NEVER RE-PROPOSE WITHOUT HIS WORD. The whole list is this file; these are the lines a planner is most tempted to bring back, each restating a line of the sections below in a few words (kept in `CLAUDE.md` until 2026-12-04, when that file became an index; `CLAUDE.md` now names only a handful and points here). A line closed in a later arc that a planner would be tempted by is added here in that arc, under its own date.
+
+Standing through the port and its rounds (to 2026-12-02):
+
+- A chrome painted by the app again, or leaving the port (the custom rebuild, tried and left 2026-12-02).
+- A dim or a color of the lit waveform by the magnification, or a key for its strength (built, on his glass, left 2026-12-02).
+- A scheme from a seed of ours as the app's colors, or an accent of our own over the tablet's palette (the seed's scheme stood on his glass 2026-12-02 and left: no seed reaches the tablet's slate). (REOPENED IN PART BY HIS WORD, 2026-12-04: the palette as one setting of three, the tablet's the default, a frozen copy of it and Google's own default scheme beside it, ruled and not built, `ruled_not_built.md` section 1; our seed's scheme as the app's colors stays out.)
+- The group drop (the Drop key's hold over several selected markers).
+- A button floating over the canvas.
+- A Magnify mode (a channel raw beside a magnified one, a mono sum, a flip key).
+- A readout of the magnification (a number, a meter, a level drawn on the Magnify key).
+- A split frame rate (one cadence for the pan, another for the rest).
+- A key that acts at the touch (a preview while held).
+- The Zoom In and Zoom Out keys.
+- A three-dot menu.
+- A custom component built to reach the spec (the hover layer is the one exception).
+- A hardware keyboard or mouse.
+- Automated tests or a regression harness.
+- A painted control where Material has a component, or a face, an icon set or a hand-set palette of the app's own (the colors are the tablet's palette through Material's dynamic color and nothing else; a hand-set tone on the canvas and a bundled face with them).
+- Another model beside Material (Brave).
+- The 32 dp key.
+- Touch padding on the keys.
+- Gaps between the groups of plain keys.
+- A key that repeats.
+- Android's stylus-button scale for the barrel's zoom (a vertical drag; tried and reverted 2026-12-01).
+- A press on a pair's lit member selecting the other (the pop).
+- A twin doubled as a menu entry.
+- A family key in the glyph of one of its menu's items.
+- A hold on all rows withheld where the list holds one row.
+- A state line (the selection count, the process line, the history walk line, a second line under the piece's name) or a count on a dirty dot, or a second dirty dot (on the History key).
+- A notice that stands on the screen (the floating red card, a standing GitHub or struck line).
+- A bottom sheet for a list.
+- A text field without its label.
+- A field's name in lower case (the BPM form's raw keys).
+- A recovery copy of unsaved work kept when the app leaves the screen.
+- The stock ripple's own hover on this tablet, a hover that switches at once or stands at another strength than Material's 8 %, a lift on a list row, another row element for the lists (a classic row, the segmented tile).
+- Back closing the app from the bare main page.
+- A wait, a distance or a timer before hover returns after a lift (the pen's hover latch).
+- The marker's resolved value on hover, in the edit box or in a snackbar.
+- A bundled fallback face.
+- The app's name beside the piece's.
+- Any snap (at the lift, at whole levels) and the stepped zoom or pan.
+- A glow or a tip rule on the plate.
+- Smoothing-then-averaging for the lit picture.
+- The marker lane or ruler on the GPU for this tablet (deferred and canceled).
+- A permanent display keep-alive.
+- A zoom that puts out a lamp.
+- A fading playhead line.
+- A hover on the playhead's bar.
+- A pen plane of the GUI's own (a hover threshold inside the platform's range).
+- Greying RENDER in source view.
+- A list that opens on its first row or lights a row after a delete.
+- A display calibration, a color conversion or a wide-gamut window (the app is plain sRGB, as every Android app).
+- A background sound.
+- The stream started per play.
+- An Astra round.
+- The device worker (AAudio's calls off the screen thread behind a bounded wait, a pending device; built and removed 2026-11-26).
+
+Closed 2026-12-03 with the canvas redrawn (Round 10):
+
+- A trim bar, and pill handles on the scrim or inside the trim (the grab of one end is the trim's two flags, Round 12).
+- A scrim or any sign of the trim in source view.
+- A horizontal line on the canvas (a lane's border, a channel's center line, the divider) or a tonal difference between the channels.
+- A lighter canvas ground.
+- The teardrop for a flag.
+- A cut or a ring in the playhead's bar where it crosses a flag.
+- A fling for a sweep or a marker's drag.
+- An off-spec variation of a Material part offered beside the spec's.
+- The marker editor's row above the keyboard, keys of ours in an editor, and Complete or any autocomplete in a text field.
+
+Closed 2026-12-03 with Round 12:
+
+- A stem on every selected marker, the playhead's white flag, a badge or a dot for the focused marker.
+- The outlined disabled flag, disabled flags hidden at a zoom or shown as text alone.
+- The slate (the secondary container) or a brighter tone for unselected flags.
+- The scrim as a layer drawn over the waveform.
+- The trim's flags in the markers' strip, under undo, or stopped on by the walk keys.
+- A clamp that holds a key's flight still at a wall or a zoom limit, and a cap on a flight's travel.
+- A slide or any transition for the Warp / Phase Reset switch, and motion for the nudge or a marker's drag. (THE SWITCH'S HALF IS REOPENED BY HIS WORD, 2026-12-04: the Warp / Phase Reset switch takes the flags' enter and exit, ruled and not built, `ruled_not_built.md` section 1; the nudge and a marker's drag stay at once.)
+- A scale, a pop or a fade for a flag's enter or exit.
+- The waveform collapsing and re-emerging at a tab switch.
+- A morph or a stretch between Source and Target.
+- A fade or a parallax in a slide.
+- A zoom's limit stretching at the window's edge in the place of its give about the stem.
 
 ## Authored data model
 

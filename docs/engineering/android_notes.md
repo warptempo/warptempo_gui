@@ -2393,3 +2393,26 @@ being naturally very low fps."
   full-viewport pass of one fetch a pixel, a stretched frame's cost, the first frame of each slide apart (it
   draws the last frame's list once more into the second target). adb can pre-check the GPU's ms per frame at a
   set zoom first.
+- **Round 12's proofs, measured** (the host, 2026-12-03, the build of `71f4e851`, his pen, about 90 s a run,
+  Magnify lit, the 33.3 ms beat; `post2acquire` mean, its 5 to 95 % and its slowest bin):
+  - THE SCRIM AS A SWITCH COSTS NOTHING MEASURABLE: target view, a narrow trim over the whole song shown, 2618
+    frames, 20.2 ms (15 to 24, 25), 97.5 % on their stamp, where the tint read 23.7 (row 18) and the core alone
+    20.3 (row 17). The two-build compare against Round 11: byte for byte inside the trim; under the scrim 71 %
+    of pixels differ by one level and 797 by two, over the whole dimmed area and not at its edges alone.
+  - THE STRETCHED AND THE GIVEN FRAMES FIT THE BEAT: source view, Go to Start / Go to End from far and Fit from
+    a deep zoom, 41 presses, 1289 frames, the slowest bin 31 ms of 33.3, the tail 22 to 25 ms about the core's
+    own (the 11.9 ms mean is the song's silent end). 17 % of frames were shown late with every one ready as
+    early as the frames on time: not the app's GPU.
+  - THE SLIDES DO NOT HOLD THE BEAT WITH MAGNIFY LIT: A / B then Source / Target about a second apart, 89
+    presses, 1621 frames, 27.1 ms (mode 24 to 25; 218 frames 31 to 66), 38.6 % on their stamp; the slide's
+    first frame three refreshes late in 33 of 88 slides (the double draw), and most later frames one refresh
+    late. By adb, lit against dark, the same driver: lit 27.6 ms (typical 23 to 24; 61 frames 48 to 70), dark
+    11.7 ms (typical 10 to 11, the first frame's double draw 21 to 27): the slide's pass is cheap and the
+    overrun is the core's, made worse by it. On his glass: "slides felt fine". Not ruled on.
+  - THE LATE FRAMES OF ROW 19, split by zoom (target view, the phase column, 2148 frames, 21.1 ms): zoomed out
+    3.8 % shown late, zoomed in 2.7 %; the gap is about one point and both halves are mostly on time, so the
+    CPU lane's crowded flags are neither proven nor ruled out; row 19's 4.3 % did not reappear as such.
+  - THE CHROME'S OWN WINDOW DRAWS ON EVERY PRESS (timestats, per layer): about 40 frames a press at 90 Hz, the
+    stock press ripple and the button group's morph, sharing the GPU with the canvas; even dark, a quarter of
+    the slide's frames were shown one refresh late with the GPU done in about 11 ms. The host's suspect for
+    frames ready early and shown late, unproven.

@@ -446,7 +446,7 @@ not needed.
 
 ANSWERED 2026-12-01, after this ledger was written: his host fetched the pages listed below (30, with three sibling
 tabs) and the AOSP sources. The sections above that stand on the library's tokens are re-read against them before
-anything is built from them (the pass of the chrome against the pages, CLAUDE.md's Next); until that pass they stand
+anything is built from them (the pass of the chrome against the pages, `ruled_not_built.md`, Owed work); until that pass they stand
 as written.
 
 Every page below is missing from the 62 fetched; URLs follow the site's pattern (the INDEX.md's URL notes) and are
