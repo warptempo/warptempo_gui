@@ -16760,44 +16760,70 @@ inline void ask_flag_restore(AppState& app, const MarkerVec& before,
                                  cue_rank_on_frame(after, row)});
 }
 
-// THE COLUMN SWITCH'S ASK (FlagWidthMotions, render.h, THE COLUMN'S SWITCH,
-// the rule): two calls of every road that switches the column and moves its
-// flags — the pair's key (GuiActiveViews::select_active_markers_view), the
-// drop from the warp column (GuiInputHandler::drop_phase_reset_crossing),
-// the paste into the phase-reset column
-// (PhaseResetPropagate::land_paste_in_phase_reset_view) and an undo's or a
-// redo's restore that switches the column and neither the tab nor the
-// audio view (Undo::restore_history_entry, the one body both keys and the
-// car's console reach; architect 2026-12-04):
-//   capture_flag_lane — BEFORE THE SWITCH, ahead of the writer's selection
-//     clear, whose rebuild replaces the pass: the outgoing column's flags as
-//     the last pass painted them (cue_pass_capture_lane); nothing where the
-//     ask below would refuse on its own first terms (no copy is made).
+// THE LANE'S ITEMS AS LISTED NOW (ask_flag_lane's nothing-to-move term):
+// the live column's markers, or in the `h` view the displayed delta's
+// entries in the column shown — one item an entry, a change, a removal or an
+// addition (GuiPaintHandler::rebuild_history_diff_flags, which builds the
+// list from the same delta at the pass). Read through the visit's memo
+// (AppState::HistoryMode::displayed_delta), the delta the edge's own
+// republish computes in any case.
+inline std::size_t lane_listing_items(AppState& app) {
+    if (!app.history_mode.active)
+        return static_cast<std::size_t>(active_marker_count(app));
+    const GuiHistoryCommitDelta* d = app.history_mode.displayed_delta();
+    if (d == nullptr) return 0;
+    return app.active_markers_view == 'P'
+               ? d->phase_reset_changed.size() + d->phase_reset_removed.size() +
+                     d->phase_reset_added.size()
+               : d->warp_changed.size() + d->warp_removed.size() +
+                     d->warp_added.size();
+}
+
+// THE LANE'S ASK (FlagWidthMotions, render.h, THE COLUMN'S SWITCH, the
+// rule): two calls of every road that replaces the flags the lane lists over
+// a standing picture — the column's switch by the pair's key
+// (GuiActiveViews::select_active_markers_view, the `h` view's own switch
+// among it), the drop from the warp column
+// (GuiInputHandler::drop_phase_reset_crossing), the paste into the
+// phase-reset column (PhaseResetPropagate::land_paste_in_phase_reset_view),
+// an undo's or a redo's restore that switches the column and neither the tab
+// nor the audio view (Undo::restore_history_entry, the one body both keys
+// and the car's console reach; architect 2026-12-04), and THE `h` VIEW'S
+// EDGES (architect 2026-12-04: "it should work like going into warp or
+// phase"): its entry (GuiInputHandler::open_history_mode_fresh), its exit
+// over a standing picture (close_history_mode), a step of its walk and a
+// change of its walk or reading (set_history_delta), each capturing at its
+// head and asking through the edges' one republish
+// (republish_history_lane_now):
+//   capture_flag_lane — BEFORE THE ACT'S FIRST WRITE of what the lane lists,
+//     ahead of every rebuild that replaces the pass: the outgoing flags as
+//     the last pass painted them (cue_pass_capture_lane), in the listing
+//     standing then; nothing where the ask below would refuse on its own
+//     first terms (no copy is made).
 //   ask_flag_lane — AFTER THE ACT'S OWN WRITES (the switch, a drop, a
 //     paste's selection and its land, a restore's stores, selection, land
-//     and camera) and ahead of its kick: every enter,
+//     and camera, an edge's state write) and ahead of its kick: every enter,
 //     exit and resize standing lands — a drop's ask of the same act among
 //     them, so the marker the act makes is one of the incoming flags, on the
 //     one motion — and the lane's motion starts, its share from 0 to 1 (its
 //     first frame records the time and moves nothing), its at-rest test the
 //     widest outgoing flag's until its first pass reads the incoming ones.
-//     AT ONCE, asking nothing: under "Remove animations", in the history
-//     view, while a slide flies (the picture is in motion: nothing enters
-//     during a switch of picture), where the column did not change, and
-//     where neither column has a flag to move. A page over the lanes or no
+//     AT ONCE, asking nothing: under "Remove animations", while a slide
+//     flies (the picture is in motion: nothing enters during a switch of
+//     picture), where the listing did not change, and where neither listing
+//     has a flag to move (lane_listing_items). A page over the lanes or no
 //     audio lands it at the next frame (GuiInputHandler::step_flag_widths).
 inline std::shared_ptr<FlagLaneInk> capture_flag_lane(const AppState& app) {
-    if (!gui_animators_enabled() || app.history_mode.active) return nullptr;
+    if (!gui_animators_enabled()) return nullptr;
     return cue_pass_capture_lane(marker_lane_listing(app));
 }
 inline void ask_flag_lane(AppState& app,
                           const std::shared_ptr<FlagLaneInk>& outgoing) {
     const uint64_t listing = marker_lane_listing(app);
-    if (!gui_animators_enabled() || app.history_mode.active ||
-        app.canvas_slide.live || outgoing == nullptr ||
-        outgoing->listing == listing)
+    if (!gui_animators_enabled() || app.canvas_slide.live ||
+        outgoing == nullptr || outgoing->listing == listing)
         return;
-    if (outgoing->count == 0 && active_marker_count(app) == 0) return;
+    if (outgoing->count == 0 && lane_listing_items(app) == 0) return;
     FlagWidthMotions& m = app.flag_widths;
     m.land_all();
     m.lane.live     = true;

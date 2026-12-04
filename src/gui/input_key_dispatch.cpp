@@ -902,8 +902,23 @@ void GuiInputHandler::run_iter_tie_toggle() {
 // and the engine block and NOTHING ELSE — no tab band, no view bits, no clamps
 // — so there is no restore under or
 // over any of them. AppState::HistoryMode's field block owns the ruling.
-void GuiInputHandler::close_history_mode() {
+//
+// THE EXIT MOVES THE LANE WHERE THE PICTURE STANDS (architect 2026-12-04;
+// render.h's THE COLUMN'S SWITCH; republish_history_lane_now asks it):
+// `lane_moves` true, the view's items collapse as the live column's flags
+// expand — bare `h`, the scan's failure, the commit act's close on its save
+// and Revert (whose store write the live lane then shows, on the one
+// motion). FALSE, AT ONCE, where the close is part of a load or a pull
+// (architect 2026-12-04: "For now, leave that instant"): the three
+// load-in-places, whose apply lands every record in any case
+// (apply_recipe_in_place), and the pull's two closes, the walk replaced under
+// the view.
+void GuiInputHandler::close_history_mode(bool lane_moves) {
     if (!app.history_mode.active) return;
+    // THE OUTGOING LANE, AHEAD OF THE RESET (capture_flag_lane): the view's
+    // items as the last pass painted them, in the listing the exit leaves.
+    const std::shared_ptr<FlagLaneInk> outgoing =
+        lane_moves ? capture_flag_lane(app) : nullptr;
     // (NO OVERLAY HIDE, architect 2026-08-19, here or at the walk step or the
     // reading switch — THE MODE'S THREE OWN EDGES as one
     // class: this view never touches the trim, so its edges have nothing of
@@ -945,7 +960,7 @@ void GuiInputHandler::close_history_mode() {
     // top of this, at the price of one plate render on a keypress that is
     // already loading a state — not wasted either, since the press is loading a
     // whole state and the second rebuild is what publishes it.
-    republish_history_lane_now();
+    republish_history_lane_now(outgoing);
 
     // A DISCRETE COMMAND, so FULL-WINDOW DAMAGE (the CADENCE rule's discrete
     // class): the lane swaps its whole content and the playhead's line's
@@ -1115,7 +1130,22 @@ void GuiInputHandler::drop_lane_stash_across_history_edge() {
 // THERE IS NO VIEWPORT PREREQUISITE (2026-08-18), the view owning no
 // navigation state. Only `viewport.invalidate_all()` follows this call at every
 // caller, damage being the last thing every edge does.
-void GuiInputHandler::republish_history_lane_now() {
+//
+// AND THE LANE MOVES HERE, AT EVERY EDGE THAT ASKS IT (architect 2026-12-04,
+// of the view: "it should work like going into warp or phase, switching from
+// one to the other, because it's just the waveform doesn't change"; of a
+// step of the walk, "Two, yes"; render.h's THE COLUMN'S SWITCH): `outgoing`
+// is the lane its edge captured at its head (capture_flag_lane, ahead of the
+// edge's state write, so it names the listing the edge leaves), and the ask
+// runs HERE, after every write the edge makes and ahead of the kick, so the
+// rebuild below lays the incoming flags at the motion's first share. Null
+// where the edge moves nothing (a close that is part of a load, Load in
+// Place or a pull): the ask's own first term. The ask's other terms decide
+// the rest ("Remove animations", a slide in flight, the same listing,
+// nothing on either side).
+void GuiInputHandler::republish_history_lane_now(
+        const std::shared_ptr<FlagLaneInk>& outgoing) {
+    ask_flag_lane(app, outgoing);
     viewport.kick_waveform_sync();
     // The refill now, not at the pre-paint hook (the reason in the block
     // above): the drop left the list empty for its readers.
@@ -1177,6 +1207,12 @@ void GuiInputHandler::republish_history_lane_now() {
 // The cost is a stale face (and a stale card) until the next act or project
 // open.
 void GuiInputHandler::open_history_mode_fresh() {
+    // THE ENTRY MOVES THE LANE (architect 2026-12-04; render.h's THE
+    // COLUMN'S SWITCH; republish_history_lane_now asks it): the live
+    // column's flags as the last pass painted them, captured here, at the
+    // owner's head, ahead of every write of the visit, collapse as the
+    // viewed commit's items expand.
+    const std::shared_ptr<FlagLaneInk> outgoing = capture_flag_lane(app);
     // THE STALENESS KICK, ABOVE EVERYTHING (2026-08-07): the walk lives in the
     // prefetch store, and a store describing another source, another
     // projects_repo or a branch tip that has moved would answer this visit out
@@ -1292,7 +1328,7 @@ void GuiInputHandler::open_history_mode_fresh() {
     // AND THE LANE IS REPUBLISHED IN THIS PRESS (2026-08-07): the view opens
     // showing the viewed checkpoint's flags rather than an empty lane that fills
     // on the next tick. The edges' one shape — its owner carries the reasoning.
-    republish_history_lane_now();
+    republish_history_lane_now(outgoing);
     viewport.invalidate_all();
 }
 
@@ -1460,7 +1496,7 @@ void GuiInputHandler::on_history_prefetch_ready() {
         if (app.history_mode.pending_load_member)
             prompt.cancel_load_confirmation();
         finalize_active_drags();
-        close_history_mode();
+        close_history_mode(/*lane_moves=*/true);
         return;
     }
     if (r.members_appended == 0 && !r.became_done) return;
@@ -1553,13 +1589,18 @@ void GuiInputHandler::set_history_delta(GuiHistoryWalkSource source,
         app.history_mode.cumulative == cumulative) {
         return;
     }
+    // THE SWITCH MOVES THE LANE (architect 2026-12-04; render.h's THE
+    // COLUMN'S SWITCH; republish_history_lane_now asks it): the leaving
+    // delta's items, captured ahead of the pair's write, collapse as the
+    // arriving delta's expand.
+    const std::shared_ptr<FlagLaneInk> outgoing = capture_flag_lane(app);
     app.history_mode.source     = source;
     app.history_mode.cumulative = cumulative;
     clear_history_mode_focus(app.history_mode);
     drop_lane_stash_across_history_edge();
     // (NO OVERLAY HIDE, architect 2026-08-19: a walk-or-reading switch is one of
     // THE MODE'S THREE OWN EDGES — the record is at close_history_mode.)
-    republish_history_lane_now();
+    republish_history_lane_now(outgoing);
     viewport.invalidate_all();
 }
 
@@ -1795,7 +1836,7 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 
     if (key == GuiKeys::H) {
         if (app.history_mode.active) {
-            close_history_mode();
+            close_history_mode(/*lane_moves=*/true);
             return true;
         }
         // NOT WHILE GRID ITERATIONS STANDS (architect 2026-09-10, the
@@ -1988,6 +2029,13 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
         // precondition. The keys' hover names read the same body to decide
         // whether the twin lands anywhere else, so the hold's line cannot
         // drift from what this press does.
+        // THE STEP MOVES THE LANE (architect 2026-12-04, of a step of the
+        // walk: "Two, yes"; render.h's THE COLUMN'S SWITCH;
+        // republish_history_lane_now asks it): the leaving member's items,
+        // captured ahead of the index's write, collapse as the arriving
+        // member's expand. A second step while it runs lands it there and
+        // starts its own from the widths as painted.
+        const std::shared_ptr<FlagLaneInk> outgoing = capture_flag_lane(app);
         app.history_mode.set_walk_index(
             history_walk_step_landing(app.history_mode, older, mods.shift));
         // THE MODE FOCUS AND ITS SELECTION CLEAR ON EVERY STEP, through the one
@@ -2021,7 +2069,7 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
         // nothing else in this press republishes it — the step moves no
         // viewport, so no kick rides along — and without this the step would
         // show a blank lane, a flicker, until the next tick.
-        republish_history_lane_now();
+        republish_history_lane_now(outgoing);
         viewport.invalidate_all();
         return true;
     }
@@ -3027,7 +3075,7 @@ void GuiInputHandler::run_history_commit(const GuiHistoryDiff& session,
     // already captured above, so the close cannot take them with it. (A
     // main-page press has no view to close; its transient session dies with
     // the press.)
-    if (app.history_mode.active) close_history_mode();
+    if (app.history_mode.active) close_history_mode(/*lane_moves=*/true);
 
     // THE BIT GOES UP AFTER THE SAVE, WHICH IS THE WHOLE EXEMPTION the act's own
     // prelude needs: from here on every save is refused at GuiSaveOps::save, and
@@ -3350,7 +3398,7 @@ void GuiInputHandler::execute_history_pull(const GuiHistoryPullPlan& plan) {
     switch (outcome) {
     case GuiHistoryPullOutcome::Pulled:
         app.github_status = GuiGitHubStatus::UpToDate;
-        if (app.history_mode.active) close_history_mode();
+        if (app.history_mode.active) close_history_mode(/*lane_moves=*/false);
         kick_history_prefetch();
         viewport.invalidate_all();
         if (plan.touches_open_piece) revert_project(/*question_asked=*/true);
@@ -3391,7 +3439,7 @@ void GuiInputHandler::execute_history_pull(const GuiHistoryPullPlan& plan) {
         // leaves the clone for the user to finish by hand (stderr says what
         // happened), so it is CRITICAL. The view closes: the walk it was
         // measured against no longer describes the working tree.
-        if (app.history_mode.active) close_history_mode();
+        if (app.history_mode.active) close_history_mode(/*lane_moves=*/false);
         kick_history_prefetch();
         viewport.invalidate_all();
         notifications.notify(
@@ -3876,7 +3924,7 @@ void GuiInputHandler::run_history_revert() {
     // IT CLOSES EVEN WHEN NOTHING CHANGED — a subject of added flags with no
     // live markers under them, the always-force rule's own quiet case. The act
     // ran and answered; leaving the view standing would say it had not.
-    close_history_mode();
+    close_history_mode(/*lane_moves=*/true);
 }
 
 // Any text editor consuming printable keys — the settings prompt, the
@@ -5184,7 +5232,7 @@ bool GuiInputHandler::load_render_entry_in_place(
     // close_history_mode states both). The view's own bare `'` never reaches
     // this act: its confirmation forks at confirm_load_in_place to one of the
     // mode's own two loads.
-    close_history_mode();
+    close_history_mode(/*lane_moves=*/false);
 
     apply_recipe_in_place(std::move(src_warp), std::move(src_phase_resets),
                           settings->engine);
@@ -5369,7 +5417,7 @@ bool GuiInputHandler::load_history_commit_in_place(std::size_t member) {
     // reason (see the
     // paragraph at the head of this function). It also clears the session this
     // function read its base name from, which is why that read is at the top.
-    close_history_mode();
+    close_history_mode(/*lane_moves=*/false);
 
     apply_recipe_in_place(std::move(src_warp), std::move(src_phase_resets),
                           settings.engine);
@@ -5502,7 +5550,7 @@ bool GuiInputHandler::load_history_local_entry_in_place(std::size_t member) {
     // what keeps this act inside the walk's frozen-timeline premise: the push
     // below happens with no visit standing, so the entry it adds is not one any
     // walk had captured.
-    close_history_mode();
+    close_history_mode(/*lane_moves=*/false);
 
     // THE APPLY IS THE ONE OWNER'S (apply_recipe_in_place), the same body both
     // siblings hand their three pieces to: the outgoing snapshot, both store

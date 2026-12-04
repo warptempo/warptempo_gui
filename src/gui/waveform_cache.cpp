@@ -1698,13 +1698,16 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // FlagCornerMorphs): the first pass after a load, a piece's open or a
     // lane with no audio lays its flags out in their state, landing every
     // corner at once — the pass before it is another piece's, or none. AND
-    // IT LANDS EVERY ENTER, EXIT AND RESIZE (render.h's FlagWidthMotions),
-    // as does the `h` view's pass: the view's lane is no live listing's.
+    // IT LANDS EVERY ENTER, EXIT AND RESIZE (render.h's FlagWidthMotions).
+    // The `h` view's pass lands each flag's own record and leaves the lane's
+    // motion running: the view's lane is no live listing's, nothing in it
+    // asks an enter, an exit or a resize, and its edges move the whole lane
+    // (THE COLUMN'S SWITCH; architect 2026-12-04).
     if (!flag_cache.layout_stands) {
         app.flag_corners.seat_all();
         app.flag_widths.land_all();
     }
-    if (history_active) app.flag_widths.land_all();
+    if (history_active) app.flag_widths.land_flag_records();
     // THE LANE'S HOVER (architect 2026-11-21; AppState::FaceFades'
     // THE MARKER'S FACE): the listing every cue's key is taken in and each
     // cue's hover weight as its face stores it now, the one reader of the
@@ -1936,7 +1939,8 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     //     fp_area_h) — every cue may have moved, and the staged basis has;
     //   * a record that does not stand (FlagCache::layout_stands), or a band
     //     some frame drew that no rebuild compared (`band_drawn_undeclared`);
-    //   * the `h` view (its items are another list under the same indexes);
+    //   * the `h` view (its items are another list under the same indexes),
+    //     but on the lane's moving frames (THE LANE'S MOTION below);
     //   * a change of more than kFlagRebuildNarrowRects rects (the count's
     //     reason at the constant).
     // A REBUILD THAT CHANGED NOTHING VISIBLE DECLARES NOTHING (a focus that
@@ -1959,8 +1963,15 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
 
     std::vector<GuiRect>& rects = flag_cache.damage_scratch;
     rects.clear();
+    // THE `h` VIEW TAKES THE NARROW ROAD ON THE LANE'S MOVING FRAMES ALONE
+    // (render.h's THE COLUMN'S SWITCH; architect 2026-12-04): over a
+    // matching frame the view's list is the one the last pass laid (its
+    // walk, reading, column, focus and selection are frame fields), and a
+    // moving share declares the whole flags' strip below, so no item is
+    // compared by its index; every other `h` rebuild stays whole.
     bool narrow = frame_matches && flag_cache.layout_stands &&
-                  !flag_cache.band_drawn_undeclared && !history_active;
+                  !flag_cache.band_drawn_undeclared &&
+                  (!history_active || lane_moved);
     if (narrow) {
         // THE LANE'S MOTION (render.h's FlagWidthMotions, THE COLUMN'S
         // SWITCH) MOVES EVERY FLAG OF THE STRIP AT ONCE: where its share

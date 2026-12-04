@@ -3310,11 +3310,15 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
         m.phase_generation = phase_gen;
     }
     if (m.rest() && m.asked.empty()) return;
-    if (!gui_animators_enabled() || app.history_mode.active ||
+    if (!gui_animators_enabled() ||
         canvas_scroll_veiled(app, audio, keyboard_modal_editor_active())) {
         m.land_all();
         return;
     }
+    // THE `h` VIEW MOVES THE LANE ALONE (render.h's THE COLUMN'S SWITCH;
+    // architect 2026-12-04): each flag's own record lands, the lane's motion
+    // steps below.
+    if (app.history_mode.active) m.land_flag_records();
     const GuiCanvasScheme& theme = canvas_scheme();
     const GuiSpringParams p{theme.fast_spatial_damping,
                             theme.fast_spatial_stiffness};

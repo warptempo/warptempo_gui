@@ -2248,6 +2248,27 @@ static void paint_cues(cairo_t* cr, const GuiRect& lane, int x0, int w,
 // (A CUE'S RANK ON ITS FRAME, CueKey's ordinal, is render.h's
 // cue_rank_on_frame.)
 
+// A RECORD'S PLACE (FlagWidthMotions: an exit's, and the lane's outgoing
+// flags'): its authored frame's exact place by the flags' iterator's own
+// mapping (iterate_visible_flags_impl), on the pass's basis and map — a mark
+// in the song's time. ONE MAPPING FOR BOTH LANES, the live columns' pass and
+// the `h` view's, so a record stands where a flag at its frame would.
+std::function<std::optional<double>(int64_t)> record_place_of(
+    long long viewport_start_sample, long long viewport_end_sample,
+    long long viewport_lattice_origin, int waveform_width,
+    const std::vector<WarpFrameMapSegment>* warp_frame_map) {
+    const double spp = recovered_painter_spp(
+        static_cast<int64_t>(viewport_end_sample - viewport_start_sample),
+        waveform_width);
+    return [=](int64_t frame) -> std::optional<double> {
+        if (!(spp > 0.0)) return std::nullopt;
+        return displayed_x_at(
+            frame_to_paint_sample(static_cast<double>(frame), warp_frame_map),
+            static_cast<double>(viewport_start_sample), spp,
+            viewport_lattice_origin);
+    };
+}
+
 // The one body both columns' painters call. `label_of(i)` composes the
 // marker's display text and `disabled_of(i)` answers its column's disabled
 // question (the warp side's effective_disabled, the phase-reset side's bare
@@ -2372,21 +2393,12 @@ void render_flag_boxes_impl(
         },
         right_wall_x);
 
-    // AN EXIT'S PLACE (FlagWidthMotions): its authored frame's exact place
-    // by the iterator's own mapping (iterate_visible_flags_impl), on this
-    // pass's basis and map — a mark in the song's time.
-    const double exit_spp = recovered_painter_spp(
-        static_cast<int64_t>(viewport_end_sample - viewport_start_sample),
-        waveform_width);
-    const auto exit_place_of = [&](int64_t frame) -> std::optional<double> {
-        if (!(exit_spp > 0.0)) return std::nullopt;
-        return displayed_x_at(
-            frame_to_paint_sample(static_cast<double>(frame), warp_frame_map),
-            static_cast<double>(viewport_start_sample), exit_spp,
-            viewport_lattice_origin);
-    };
+    // THE RECORDS' PLACE (record_place_of): on this pass's basis and map.
     paint_cues(cr, lane, lanes.columns_x, waveform_width, cues, right_wall_x,
-               out_hit_rects, out_stem, hover, exit_place_of);
+               out_hit_rects, out_stem, hover,
+               record_place_of(viewport_start_sample, viewport_end_sample,
+                               viewport_lattice_origin, waveform_width,
+                               warp_frame_map));
     cairo_restore(cr);
 }
 
@@ -2767,11 +2779,18 @@ void render_history_diff_flags(
         },
         right_wall_x);
 
-    // NO EXIT STANDS ON THE `h` VIEW'S LANE (FlagWidthMotions: the view's
-    // entry lands every record).
+    // THE LANE'S OUTGOING FLAGS STAND ON THE `h` VIEW'S LANE (render.h's THE
+    // COLUMN'S SWITCH; architect 2026-12-04, of the view: "it should work
+    // like going into warp or phase"): at the view's every edge the outgoing
+    // flags collapse under the incoming items, each at its frame's exact
+    // place by the live pass's own mapping (record_place_of), on this pass's
+    // basis and map. No exit of a flag's own stands here (the view's pass
+    // lands each flag's record; nothing in the view asks one).
     paint_cues(cr, lane, lanes.columns_x, waveform_width, cues, right_wall_x,
                out_hit_rects, out_stem, hover,
-               [](int64_t) { return std::optional<double>{}; });
+               record_place_of(viewport_start_sample, viewport_end_sample,
+                               viewport_lattice_origin, waveform_width,
+                               warp_frame_map));
     cairo_restore(cr);
 }
 

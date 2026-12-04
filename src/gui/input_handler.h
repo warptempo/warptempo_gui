@@ -3897,7 +3897,9 @@ private:
     //     owns is the whole-struct reset behind a surviving generation
     //     counter, the view-local REGION clear, the lane-stash drop and the
     //     LIVE lane's republication, the full-window damage, and the deferred
-    //     prefetch kick's flush.
+    //     prefetch kick's flush; `lane_moves` says whether the lane's motion
+    //     carries the exit (a standing picture) or the close is at once (a
+    //     load's or a pull's; the partition is at the owner).
     //   THE MODE WRITES NO VIEWPORT ANYWHERE and has no framing route of its
     //     own: the window is the USER'S from before `h` until after it; FIT's
     //     hold (Shift+0) runs the ORDINARY span framing
@@ -3922,7 +3924,9 @@ private:
     //     is the LIVE one). It is the view switch's own synchronous route, and it
     //     is what makes an edge swap the lane's content atomically instead of
     //     blanking it for a frame (architect 2026-08-07). The drop's comment
-    //     carries both arguments.
+    //     carries both arguments. AND IT ASKS THE LANE'S MOTION, `outgoing`
+    //     the lane its edge captured at its head (architect 2026-12-04;
+    //     render.h's THE COLUMN'S SWITCH), ahead of its kick.
     //   * set_history_delta is the ONE switch owner for WHAT THE LANE SHOWS,
     //     the (walk source, reading) PAIR (2026-08-07): bare `g` STEPS THE
     //     WALK through it (the chrome's WALK LAMP's chord, 2026-08-18)
@@ -3971,14 +3975,15 @@ private:
     void cycle_history_diff_flag_focus(bool forward, MarkerLandingFrame frame);
     void open_history_mode_fresh();
     void drop_lane_stash_across_history_edge();
-    void republish_history_lane_now();
+    void republish_history_lane_now(
+        const std::shared_ptr<FlagLaneInk>& outgoing);
     void set_history_delta(GuiHistoryWalkSource source,
                            GuiHistoryCompare    compare);
     bool handle_history_mode_press(const GuiPointerPlace& at,
                                    GuiInputState mods);
     void focus_history_diff_flag(int hit);
     void select_history_diff_flags_modified(int hit);
-    void close_history_mode();
+    void close_history_mode(bool lane_moves);
     // The session is the press's (run_publish_chord's own): the `h` visit's,
     // or the main page's transient bind.
     void run_history_commit(const GuiHistoryDiff& session,

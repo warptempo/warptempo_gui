@@ -1801,9 +1801,12 @@ struct FlagCornerMorphs {
 //     Undo::restore_history_entry's call); AND A SWITCH OF THE MARKER
 //     COLUMN ON THE MAIN PAGE, the outgoing column's flags collapsing and
 //     the incoming column's expanding in unison (THE COLUMN'S SWITCH,
-//     below). Every other road that makes or removes markers is at once:
-//     paste within its column, the iterations and Flatten as acts, a load,
-//     Load in Place, a pull, the history view's Revert, a drag or a nudge.
+//     below), AND THE HISTORY VIEW'S EDGES, the same motion (THE COLUMN'S
+//     SWITCH, below). Every other road that makes or removes markers is at
+//     once: paste within its column, the iterations and Flatten as acts, a
+//     load, Load in Place, a pull, a drag or a nudge; the history view's
+//     Revert writes its markers at once, and the view's exit it ends with
+//     brings them onto the live lane on the lane's motion.
 //   AN ENTER is a record keyed by the flag's CueKey, its spring the SHARE s
 //     of the flag's laid width, from 0 to 1, started by the first pass that
 //     lays the asked key out with a pixel on the lane (`asked`, read and
@@ -1878,7 +1881,9 @@ struct FlagCornerMorphs {
 //   WHAT LANDS AT ONCE (an enter or a resize dropped, its flag painted
 //     whole; an exit landed at 0): the system's "Remove animations"
 //     (gui_animators_enabled), a page of the chrome over the lanes or no
-//     audio (canvas_scroll_veiled), the history view standing, a switch of
+//     audio (canvas_scroll_veiled), the history view standing (its every
+//     pass and frame; the lane's motion alone runs there, THE COLUMN'S
+//     SWITCH below), a switch of
 //     tab, column or audio view, an undo's or a redo's among them (NOTHING
 //     ENTERS AFTER A SWITCH OF PICTURE, architect 2026-12-04; a switch of
 //     the column then moves the whole lane where its road asks it, THE
@@ -1930,12 +1935,31 @@ struct FlagCornerMorphs {
 //     FLAGS, on the one motion, its own enter landed by the ask, AND SO ARE
 //     THE MARKERS A RESTORE PUTS BACK, selected as the restore selects them,
 //     with no enter, exit or resize of their own (ask_flag_restore is not
-//     asked on a switch of picture). EVERY OTHER
+//     asked on a switch of picture). AND THE HISTORY VIEW'S EDGES, THE SAME
+//     MOTION, every edge that replaces the flags the lane lists while the
+//     waveform stands (architect 2026-12-04: "it should work like going
+//     into warp or phase, switching from one to the other, because it's
+//     just the waveform doesn't change"; of a step of the walk, "Two, yes"):
+//     the view's ENTRY (the live column's flags out, the viewed delta's
+//     items in), its EXIT over a standing picture (the mirror: bare `h`, the
+//     scan's failure, the commit act's close, Revert), a STEP OF THE WALK,
+//     a change of the walk or the reading, and the view's own Warp / Phase
+//     Reset switch (the pair's key above), each edge capturing at its head
+//     and asking through the edges' one republish
+//     (GuiInputHandler::republish_history_lane_now); the view's items are
+//     its own (a moved marker two of them), and the view's every pass lands
+//     each flag's own record while the lane runs (land_flag_records). AT
+//     ONCE: a close that is part of a load, Load in Place or a pull
+//     (architect 2026-12-04: "For now, leave that instant";
+//     close_history_mode's `lane_moves`). A Material borrowing as the
+//     column's switch is: the spec names no pattern for one set of content
+//     replacing another in place, and the lane's motion is Enter and exit
+//     on each flag, one share for the whole lane, no fade. EVERY OTHER
 //     ROAD INTO THE SWITCH (GuiActiveViews::switch_active_markers_view_to)
 //     IS AT ONCE, the flags standing already placed — an undo's or a redo's
 //     restore that also switches the tab or the audio view (its slide
-//     carries the entered column whole, canvas_scroll.h's THE SLIDE), and
-//     the history view's own switch, among them — as are, where
+//     carries the entered column whole, canvas_scroll.h's THE SLIDE) among
+//     them — as are, where
 //     it is asked, "Remove animations", a slide in flight (the picture is in
 //     motion), and a switch with no flag to move on either side; THE SLIDE'S
 //     RULE IS THE SAME SHAPE (canvas_scroll.h's THE SLIDE: the act's one
@@ -1969,8 +1993,8 @@ struct FlagCornerMorphs {
 //     the flags now outgoing collapsing from the widths they were painted
 //     at; no queue, no reversal with velocity. It lands with every record
 //     (land_all, land_lane) at a switch of tab, column or audio view, a
-//     load, Load in Place, a page of the chrome over the lanes or no audio,
-//     the history view and "Remove animations"; a store write leaves it
+//     load, Load in Place, a page of the chrome over the lanes or no audio
+//     and "Remove animations"; a store write and the history view leave it
 //     running. THE COST: A MOVING FRAME RE-LAYS AND REPAINTS THE WHOLE
 //     LANE'S FLAGS' STRIP ONCE, as a pan's frame does — the flag cache's
 //     check finds the share moved (FlagCache::fp_lane_share, a content
@@ -2108,12 +2132,19 @@ struct FlagWidthMotions {
         lane.spring.land(1.0);
         lane.outgoing.reset();
     }
-    // EVERY RECORD LANDS: the enters and the exits as above, the resizes
-    // dropped (each flag paints whole at the next pass or repaint) and the
-    // lane's motion with them.
-    void land_all() {
+    // EVERY FLAG'S OWN RECORD LANDS: the enters and the exits as above and
+    // the resizes dropped (each flag paints whole at the next pass or
+    // repaint); the lane's motion stands — the `h` view's every pass and
+    // frame (THE COLUMN'S SWITCH: the view's edges move the lane, and
+    // nothing in it asks a flag's own record).
+    void land_flag_records() {
         land_enters_and_exits();
         resizes.clear();
+    }
+    // EVERY RECORD LANDS: each flag's own, as above, and the lane's motion
+    // with them.
+    void land_all() {
+        land_flag_records();
         land_lane();
     }
     // THE ENTERS AND THE RESIZES ON ONE FRAME OF ONE LISTING LAND: an act's
