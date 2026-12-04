@@ -11,7 +11,7 @@
 #include <system_error>
 
 // THE DEVICE CONFIG — the preferences that describe the MACHINE rather than the
-// piece (architect 2026-08-27). Six keys live here and nowhere else,
+// piece (architect 2026-08-27). Seven keys live here and nowhere else,
 // EVERY ONE REQUIRED (architect 2026-10-12, his "yes" 2026-10-14; the
 // strictness paragraph below). (No key sizes the GUI: the scale is the
 // display's density, render.h's set_display_density; architect
@@ -79,6 +79,21 @@
 //                            launch and nothing on screen changes before
 //                            then; PERMANENT and REQUIRED; the first-run
 //                            value the defaults file's (`tablet` there)
+//   frame_beat=<refreshes>   THE BEAT, the refreshes of the pinned 90 Hz
+//                            panel that follow every frame (architect
+//                            2026-12-04, "Yes on the beat key": "so I could
+//                            tune it ... certain things are okay enough at
+//                            45 ... I may get a new tablet with better
+//                            performance"): one of two words
+//                            (parse_frame_beat below) — `3`, 30 frames a
+//                            second, and `2`, 45; the rule, the gate and
+//                            the measured reason for three are
+//                            g_frame_beat's block (platform_android.cpp).
+//                            SEATED ONCE, AT THE LAUNCH, before the loop runs
+//                            (gui_main, GuiPlatform::set_frame_beat), so the
+//                            settings page's value list writes it for the
+//                            next launch; PERMANENT and REQUIRED; the
+//                            first-run value the defaults file's (`3` there)
 //   lit_lamps=<words>        THE STICKY LAMPS STANDING LIT (architect
 //                            2026-11-24: the lamps "constant when opening a
 //                            project or opening the program", "the modals
@@ -112,8 +127,9 @@
 //
 // THAT IS THE WRITER'S ORDER and it is the architect's own (2026-08-30):
 // the three of the projects first (projects_repo, projects_path,
-// last_project), then the display keys (`waveform_grow`, then `palette`,
-// 2026-12-04), then the sticky lamps (`lit_lamps`, 2026-11-24), the last. The list above is
+// last_project), then the display keys (`waveform_grow`, then `palette` and
+// `frame_beat`, 2026-12-04), then the sticky lamps (`lit_lamps`,
+// 2026-11-24), the last. The list above is
 // this file's telling of it and
 // kDeviceConfigKeys (device_config.cpp) is the one the program emits from.
 //
@@ -145,7 +161,7 @@
 // (architect 2026-11-08: "there should be a pipeline in place
 // that snapshots it each time we do an arc … so my settings are durable and
 // git-historied"; the design the planner's on his "I defer to you"): THIS
-// FILE'S OWN GRAMMAR AND KEY ORDER, all six lines, last_project and
+// FILE'S OWN GRAMMAR AND KEY ORDER, all seven lines, last_project and
 // projects_path included, its values the tablet's own config as
 // snapshotted — tools/snapshot_device_defaults.sh refreshes it from the
 // tablet at every arc's last commit, and a changed file rides that commit.
@@ -170,7 +186,7 @@
 // CANONICAL REWRITE, load_device_config below, 2026-11-24) and every later
 // commit rewrites it — so any violation is a hand edit, which the
 // two-category rule makes ADVERSARIAL: whole-file schema, EXACTLY the
-// six keys and each at most once, EVERY KEY REQUIRED (architect
+// seven keys and each at most once, EVERY KEY REQUIRED (architect
 // 2026-10-12, deferred, his "yes" 2026-10-14: "if one of these lines is not
 // in place, it means something's wrong with the config or the setup" — the
 // writer emits every line and the defaults file spells every key, so an absent
@@ -204,8 +220,8 @@
 // EVERY EDITABLE KEY HAS AN IN-APP ROAD (architect 2026-09-02): THE
 // SETTINGS PAGE's row (settings_editor.h) — its value list, or the line
 // editor holding the value alone (architect 2026-11-19) — for
-// `projects_repo`, `projects_path`, `waveform_grow` and `palette`
-// (kSettingsEditorKeys) — each committed through this file's
+// `projects_repo`, `projects_path`, `waveform_grow`, `palette` and
+// `frame_beat` (kSettingsEditorKeys) — each committed through this file's
 // writer under the key's own grammar below. ONE KEY IS EDITED ON THE
 // MAIN PAGE ALONE (architect 2026-11-05 night: a key shown and edited on
 // the main page gets no Settings row, kSettingsEditorKeys): THE STICKY
@@ -280,6 +296,9 @@ struct DeviceConfig {
     // THE PALETTE (2026-12-04, the head's list): required; the construction
     // state is `tablet`.
     DevicePalette palette = DevicePalette::Tablet;
+    // THE BEAT in refreshes of the pinned panel (2026-12-04, the head's
+    // list): required; the construction state is 3.
+    int         frame_beat = 3;
     // THE STICKY LAMPS STANDING LIT (2026-11-24, the head's list): required;
     // the construction state is every lamp dark.
     DeviceLitLamps lit_lamps;
@@ -436,6 +455,35 @@ inline constexpr const char* format_palette(DevicePalette p) {
 inline std::optional<DevicePalette> parse_palette(std::string_view v) {
     for (int i = 0; i < static_cast<int>(std::size(kPaletteWords)); ++i)
         if (v == kPaletteWords[i]) return static_cast<DevicePalette>(i);
+    return std::nullopt;
+}
+
+// THE frame_beat GRAMMAR (architect 2026-12-04, the head's list) — the one
+// owner the reader, the writer, the settings editor's commit and its recall
+// read, and the settings page's value list (format_frame_beat,
+// parse_frame_beat): THE VOCABULARY IS kFrameBeatWords, each word the
+// refreshes a frame it names, `3` first (the default) and `2`, the list's
+// order too; the reader admits exactly the two words, anything else the
+// launch's hard fail as every key's off-spelling is.
+struct FrameBeatWord {
+    int         refreshes;
+    const char* word;
+};
+inline constexpr FrameBeatWord kFrameBeatWords[] = {
+    {3, "3"}, {2, "2"},
+};
+inline constexpr const char* kFrameBeatGrammarReason = "must be 3 or 2";
+// The word of `refreshes`, one of the vocabulary's by the reader's own
+// admission (every value the struct holds came through parse_frame_beat or
+// is the construction state).
+inline constexpr const char* format_frame_beat(int refreshes) {
+    for (const FrameBeatWord& w : kFrameBeatWords)
+        if (w.refreshes == refreshes) return w.word;
+    return kFrameBeatWords[0].word;
+}
+inline std::optional<int> parse_frame_beat(std::string_view v) {
+    for (const FrameBeatWord& w : kFrameBeatWords)
+        if (v == w.word) return w.refreshes;
     return std::nullopt;
 }
 
@@ -601,10 +649,10 @@ std::expected<DeviceConfig, std::string> parse_device_config_text(
 // TWO CALL SITES CARRY THE KEY COMMITS, and this is their inventory:
 // the settings editor's ONE persist (GuiSettingsEditor::persist_device_config),
 // which serves two committers, its ONE device-key body (GuiSettingsEditor::
-// apply_device_setting, settings_editor.cpp) — four keys, `projects_repo=`,
+// apply_device_setting, settings_editor.cpp) — five keys, `projects_repo=`,
 // `projects_path=`, `waveform_grow=` (its live act
-// GuiInputHandler::apply_waveform_grow) and `palette=` (no live act: the
-// next launch reads it) — and the sticky lamps' comparator
+// GuiInputHandler::apply_waveform_grow), `palette=` and `frame_beat=` (no
+// live act: the next launch reads them) — and the sticky lamps' comparator
 // (main.cpp's refresh_lit_lamps: `lit_lamps=`, the tick's one
 // writer of the lamps' edges, 2026-11-24); and gui_main's `last_project` write on the success path
 // of every open (main.cpp). A same-value commit never reaches any of them —

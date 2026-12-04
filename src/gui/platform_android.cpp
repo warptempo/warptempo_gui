@@ -407,19 +407,30 @@ void append_utf16(std::vector<jchar>& out, std::string_view s) {
 constexpr int     kPanelRefreshHz = 90;
 constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 
-// THE BEAT, ONE NUMBER FOR EVERY FRAME, FLAT 30 (architect 2026-12-03: "i
-// lean 30fps with core"; ONE number for every frame is his of 2026-11-16:
-// "If the scanner is going to be at 45, everything else can be also pinned
-// at 45", "Good, I agree."): EVERY FRAME, WHATEVER IT DRAWS, IS FOLLOWED BY
-// ONE BEAT — kFrameBeat refreshes of the pinned panel, T = kPanelPeriodNs
-// each: three on the 90 Hz pin, 33.3 ms, 30 a second — the scanner, a drag
-// under the pen, a pan, a pinch, FOLLOW's scroll, a fling, a spring, a
-// landing and a marker's fade alike. THE BEAT IS NO PANEL MODE: the panel
-// stays pinned at 90 (adopt_window's vote) and this gate makes the 30; ONE
-// BEAT, never one rate for a costly frame and another for a cheap one. The
-// vsync callback (AndroidCallbacks::
+// THE BEAT, ONE NUMBER FOR EVERY FRAME, AND THE NUMBER IS THE DEVICE'S
+// (ONE number for every frame is his of 2026-11-16: "If the scanner is going
+// to be at 45, everything else can be also pinned at 45", "Good, I agree.";
+// the number the device config's `frame_beat`, architect 2026-12-04, "Yes on
+// the beat key": "so I could tune it ... certain things are okay enough at
+// 45 ... I may get a new tablet with better performance"; its default, 3,
+// his of 2026-12-03: "i lean 30fps with core"): EVERY FRAME, WHATEVER IT
+// DRAWS, IS FOLLOWED BY ONE BEAT — g_frame_beat refreshes of the pinned
+// panel, T = kPanelPeriodNs each: on the 90 Hz pin THREE, 33.3 ms, 30 a
+// second (`3`, the default), or TWO, 22.2 ms, 45 a second (`2`) — the
+// scanner, a drag under the pen, a pan, a pinch, FOLLOW's scroll, a fling, a
+// spring, a landing and a marker's fade alike. THE BEAT IS NO PANEL MODE:
+// the panel stays pinned at 90 (adopt_window's vote) and this gate makes the
+// 30 or the 45; ONE BEAT, never one rate for a costly frame and another for
+// a cheap one, at either word. THE NUMBER IS SEATED ONCE, AT THE LAUNCH,
+// before the loop runs (GuiPlatform::set_frame_beat, from gui_main's device
+// config), and a change of the key is the next launch's. Its readers — the
+// gate below, the presentation stamp (presentation_stamp_ns) and the
+// chrome's moving sections (GuiPlatform::frame_beat_ns) — compute from it at
+// every use and keep nothing made from it, so nothing would hold a stale
+// beat if it moved between two frames; it does not (no live switch is
+// asked). The vsync callback (AndroidCallbacks::
 // vsync_arrived) counts a vsync as due only when its frame time is at least
-// kFrameBeat · T less kAppFrameToleranceNs past the frame time of the vsync
+// g_frame_beat · T less kAppFrameToleranceNs past the frame time of the vsync
 // that last PAINTED (last_painted_vsync_ns_, pump's tail its one writer). A
 // vsync not due leaves the damage standing, and pump's tail re-posts the
 // callback as for any damage, so the frame lands on the next due vsync — no
@@ -427,9 +438,12 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 // frame painted yet, or after a rest longer than a beat, the first vsync is
 // due at once.
 //
-// WHY THREE REFRESHES (architect 2026-12-03): MAGNIFY'S INNER CORE ("inner
-// core is very helpful for orientation"), whose lit frame the tablet's GPU
-// does not finish inside two refreshes and does inside three. MEASURED by
+// WHY THREE REFRESHES BY DEFAULT (architect 2026-12-03): MAGNIFY'S INNER
+// CORE ("inner core is very helpful for orientation"), whose lit frame the
+// tablet's GPU does not finish inside two refreshes and does inside three;
+// `2` is his to try on what he finds "okay enough at 45" and for a faster
+// tablet, and on this one a Magnify-lit frame misses its stamp at it, as
+// measured here. MEASURED by
 // timestats' per-layer post2acquire, the app's swap to the GPU's fence
 // (docs/engineering/android_notes.md §18, the instrument): at two
 // refreshes, 22.2 ms, 30 to 42 ms in every lit run under his pen
@@ -485,10 +499,11 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 // Everywhere else at rest nothing presents and the late first frame is
 // accepted.
 //
-// THE TOLERANCE, 4 ms, ONE NUMBER FOR EVERY PANEL RATE: the threshold
-// kFrameBeat · T − 4 ms = 29.33 ms (T the PINNED rate's period, 11.11 ms,
+// THE TOLERANCE, 4 ms, ONE NUMBER FOR EVERY PANEL RATE AND BOTH WORDS: the
+// threshold g_frame_beat · T − 4 ms (T the PINNED rate's period, 11.11 ms,
 // whatever the panel really runs at) must fall strictly between the vsync
 // that is too early and the one that is due.
+// AT `3`, THE THRESHOLD 29.33 ms:
 //   ON 90 Hz (the pin; vsyncs 11.11 ms apart): 7.11 past the second vsync
 //     (22.22) and 4 under the third (33.33): every third, 30.
 //   ON 60 Hz (the tablet's Motion smoothness at Standard, or the vote
@@ -498,13 +513,28 @@ constexpr int64_t kPanelPeriodNs  = 1'000'000'000LL / kPanelRefreshHz;
 //     one, 30.
 //   ON 120 Hz (not this panel; 8.33 apart): 4.33 past the third (25.0) and
 //     4 under the fourth (33.33): every fourth, 30.
-// The beat is a whole number of periods on every one of these rates, so
-// the due vsync always stands the whole 4 ms past the threshold, and the
-// narrowest margin on the early side is the 120 Hz entry's 4.33.
+//   The beat is a whole number of periods on every one of these rates, so
+//   the due vsync stands the whole 4 ms past the threshold, and the
+//   narrowest margin on the early side is the 120 Hz entry's 4.33.
+// AT `2`, THE THRESHOLD 18.22 ms:
+//   ON 90 Hz (the pin): 7.11 past the first vsync (11.11) and 4 under the
+//     second (22.22): every second, 45.
+//   ON 60 Hz: 1.56 past the first (16.67) and 15.11 under the second
+//     (33.33): every second, 30 (the panel has no vsync 22.2 ms on).
+//   ON 30 Hz (the idle panel): 15.11 under the first: every one, 30.
+//   ON 120 Hz (not this panel): 1.56 past the second (16.67) and 6.78
+//     under the third (25.0): every third, 40.
+//   The beat is a whole number of periods on the pin alone, so off it the
+//   due vsync stands more than 4 ms past the threshold and the frame lands
+//   on the panel's next vsync after the beat; the narrowest margin on the
+//   early side is 1.56, the 60 and 120 Hz entries'.
 // A frame time is the vsync's own timestamp (CLOCK_MONOTONIC), its jitter
 // well under a millisecond, so no margin above is within its reach: the
 // beat never takes a vsync early and never skips the one it is due on.
-constexpr int     kFrameBeat           = 3;
+// g_frame_beat'S CONSTRUCTION STATE, 3, IS NO FIRST-RUN VALUE: the defaults
+// file's (device_config.h's THE FIRST-RUN VALUES) seats it before the loop
+// runs, and only the loop's thread reads it.
+int               g_frame_beat         = 3;
 constexpr int64_t kAppFrameToleranceNs = 4'000'000LL;
 
 // THE FRAME TIMELINE'S ENTRY POINTS, RESOLVED BY NAME (architect 2026-11-16,
@@ -577,7 +607,7 @@ int64_t monotonic_now_ns() {
 // after it is finished, so of two frames invited one beat apart, one that
 // finishes inside a refresh would show a period early and a costly one on
 // time — uneven steps on the glass; stamped, each step is exactly the beat
-// (kFrameBeat).
+// (g_frame_beat).
 // THE TERMS, each of the vsync callback that made the frame due (never
 // another's — the reader's rule, present), every one a whole number of
 // CLOCK_MONOTONIC nanoseconds:
@@ -596,13 +626,16 @@ int64_t monotonic_now_ns() {
 //      vsync_timeline) and its frame is stamped now, like any frame without
 //      one.
 //   k  the whole number of real periods until the next frame may begin,
-//      ceil((kFrameBeat · T − kAppFrameToleranceNs) / P) and at least 1: the
-//      gate's own threshold (AndroidCallbacks::vsync_arrived) counted in the
-//      panel's real periods — on the 90 Hz panel k = 3 (29.33 / 11.11
-//      rounds up to 3: the frame shows at E + 2 · P, the stamp
+//      ceil((g_frame_beat · T − kAppFrameToleranceNs) / P) and at least 1:
+//      the gate's own threshold (AndroidCallbacks::vsync_arrived) counted in
+//      the panel's real periods. AT `3`: on the 90 Hz panel k = 3 (29.33 /
+//      11.11 rounds up to 3: the frame shows at E + 2 · P, the stamp
 //      E + 3 · P / 2); on a 60 Hz panel k = 2 (29.33 / 16.67 rounds up to 2:
 //      E + P, that gate taking every second vsync there); on the idle 30 Hz
-//      panel k = 1 (at E).
+//      panel k = 1 (at E). AT `2`: on the 90 Hz panel k = 2 (18.22 / 11.11
+//      rounds up to 2: E + P, the stamp E + P / 2); on a 60 Hz panel k = 2
+//      (18.22 / 16.67: E + P, every second vsync, the gate's); on the idle
+//      30 Hz panel k = 1.
 //   THE FRAME SHOWS AT E + (k − 1) · P, the last refresh before the next
 //      frame's own E (the next frame begins k periods on, so its E is
 //      E + k · P) — consecutive frames show exactly the beat apart, whatever
@@ -627,7 +660,7 @@ int64_t monotonic_now_ns() {
 // drawn.
 int64_t presentation_stamp_ns(int64_t expected_ns, int64_t period_ns) {
     const int64_t threshold =
-        kFrameBeat * kPanelPeriodNs - kAppFrameToleranceNs;
+        g_frame_beat * kPanelPeriodNs - kAppFrameToleranceNs;
     const int64_t k =
         std::max<int64_t>(1, (threshold + period_ns - 1) / period_ns);
     return expected_ns + (k - 1) * period_ns - period_ns / 2;
@@ -657,7 +690,11 @@ GuiPlatform* g_vsync_sink = nullptr;
 } // namespace
 
 // THE BEAT'S LENGTH for an asker off the vsync gate (the declaration's).
-int64_t GuiPlatform::frame_beat_ns() { return kFrameBeat * kPanelPeriodNs; }
+int64_t GuiPlatform::frame_beat_ns() { return g_frame_beat * kPanelPeriodNs; }
+
+// THE BEAT'S ONE SEAT (the declaration's; the rule at g_frame_beat): the
+// device config's `frame_beat`, the reader's own word, so a 2 or a 3.
+void GuiPlatform::set_frame_beat(int refreshes) { g_frame_beat = refreshes; }
 
 // ---------------------------------------------------------------------------
 // The glue's C callback table
@@ -695,9 +732,9 @@ struct AndroidCallbacks {
     // drain_looper's ALooper_pollOnce, and its whole body is the two bits:
     // the post is spent (vsync_pending_) and a frame is due (vsync_due_) —
     // the paint itself waits for the pass's tail, so the frame carries
-    // every event the same drain delivers. THE BEAT (architect 2026-12-03,
-    // flat 30; the rule at kFrameBeat): the frame is due only when this
-    // frame time is ONE BEAT — kFrameBeat periods of the pinned panel —
+    // every event the same drain delivers. THE BEAT (the device's
+    // `frame_beat`; the rule at g_frame_beat): the frame is due only when this
+    // frame time is ONE BEAT — g_frame_beat periods of the pinned panel —
     // less the tolerance past the last painted vsync's (none yet: due at
     // once); a due vsync's frame time is kept for the tail to record if it
     // paints, AND ITS
@@ -713,7 +750,7 @@ struct AndroidCallbacks {
         self->vsync_pending_ = false;
         if (self->last_painted_vsync_ns_ == 0 ||
             frame_time_ns - self->last_painted_vsync_ns_ >=
-                kFrameBeat * kPanelPeriodNs - kAppFrameToleranceNs) {
+                g_frame_beat * kPanelPeriodNs - kAppFrameToleranceNs) {
             self->vsync_due_             = true;
             self->due_vsync_frame_ns_    = frame_time_ns;
             self->due_vsync_timeline_    = timeline;
@@ -1121,8 +1158,8 @@ void GuiPlatform::adopt_window(bool fire_resize) {
     // PIN THE PANEL TO 90 Hz (architect 2026-11-16; kPanelRefreshHz, the
     // number's owner, this vote and the beat its readers). ONE DEVICE, ONE
     // RATE, AND THE VOTE IS THE UNIT OF THE GATE: every frame is followed by
-    // one beat of three refreshes of this panel, 33.3 ms, 30 a second
-    // (architect 2026-12-03; kFrameBeat, the rule and its measurements). The
+    // one beat of the device's refreshes of this panel, three by default,
+    // 33.3 ms, 30 a second (g_frame_beat, the rule and its measurements). The
     // vsync callback that gates the paint (pump's tail)
     // arrives at the panel's rate, so the pin is the unit of the paint's
     // cadence — the beat is no panel mode, the gate makes it on this one: the
@@ -1684,8 +1721,8 @@ GuiPlatform::PresentOutcome GuiPlatform::present() {
     //
     // THE SWAP WOULD BLOCK with the queue full (swap interval 1), and the
     // paint's gate keeps the queue from filling: a gated
-    // paint runs only at a due vsync callback, at most one per beat — three
-    // refreshes of the pinned 90 Hz panel (THE BEAT, kFrameBeat; the gate
+    // paint runs only at a due vsync callback, at most one per beat — the
+    // device's refreshes of the pinned 90 Hz panel (THE BEAT, g_frame_beat; the gate
     // and its measurement at pump's tail), so the unbuffered
     // pen's ~500 events a second cost drains and never an extra swap. No
     // glFinish, no glFlush beyond the swap's own, no readback.
@@ -1705,7 +1742,7 @@ GuiPlatform::PresentOutcome GuiPlatform::present() {
     // it does not select what the GPU composes: a scissored recompose of a
     // narrow region came out one level off the whole
     // composite of the same inputs on the plate's antialiased edge, cause
-    // unknown, and the beat (kFrameBeat) pays for the whole draw.
+    // unknown, and the beat (g_frame_beat) pays for the whole draw.
     // NOTHING PRESENTS AT REST, which is what made the present's own cost
     // matter. MEASURED (2026-11-04, the planner's measurement on the tablet,
     // a free fading line at rest, the panel pinned at 90 Hz and a frame
@@ -2078,8 +2115,8 @@ void GuiPlatform::pump() {
     // paint_one_frame's tail) or arriving later posts the next callback at
     // its own pass's tail, so the first damage after idle waits at most one
     // vsync and every frame paints on a due vsync — one beat after the last
-    // painted (THE BEAT, kFrameBeat: the third refresh of the pinned 90 Hz
-    // panel). A vsync not due leaves its damage standing and the tail
+    // painted (THE BEAT, g_frame_beat: the device's refreshes of the pinned
+    // 90 Hz panel, three by default). A vsync not due leaves its damage standing and the tail
     // re-posts. A CALLBACK WITH NO DAMAGE TO
     // PAINT (none came) simply clears the bit: a vsync with nothing to show
     // is gone, and the next damage waits for its own. NOTHING ELSE IS GATED:
@@ -2119,13 +2156,13 @@ void GuiPlatform::pump() {
     // makes its ~500 pen events a second cost drains and not frames.
     //
     // THE PAINT RUNS AT THE TAIL OF THE PASS THE CALLBACK WOKE, at most once
-    // per due vsync (the beat, kFrameBeat), invited, never by a clock — so
+    // per due vsync (the beat, g_frame_beat), invited, never by a clock — so
     // the frame also carries the input the same drain delivered.
     if (damage_.empty()) {
         vsync_due_ = false;
     } else if (vsync_due_) {
         vsync_due_ = false;
-        // THE LAST PAINTED VSYNC'S ONE WRITER (the rule at kFrameBeat): the
+        // THE LAST PAINTED VSYNC'S ONE WRITER (the rule at g_frame_beat): the
         // due vsync's frame time is recorded only when its frame reached the
         // window; a paint that presents nothing (the hold, no window, a
         // failed post, a frame with nothing visible to show) records nothing

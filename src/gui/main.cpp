@@ -2143,9 +2143,9 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // architect 2026-11-16): while a rest of the act stands, every tick
         // damages THE KEEPERS' ONE CELL, so a frame is presented through the
         // rest at every due vsync — that cell alone repainted (the GPU draws
-        // every frame whole, GuiPlatform::present), one a beat (kFrameBeat,
-        // platform_android.cpp: every third refresh of the pinned 90 Hz
-        // panel).
+        // every frame whole, GuiPlatform::present), one a beat (g_frame_beat,
+        // platform_android.cpp: the device's refreshes of the pinned 90 Hz
+        // panel, three by default).
         // THE DISPLAY HAS AN IDLE
         // TIMER: the tablet's SurfaceFlinger drops the panel from its pinned
         // rate (90 Hz) to 30 Hz once no layer has presented
@@ -2229,14 +2229,14 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
             // the pre-paint hook (when the predictor advances past
             // app.playhead_scanner_sample), never by the tick — the tick
             // (5 ms) fires about six times per painted frame (the one
-            // beat, 33.3 ms), so declaring the advance there too is wasted
+            // beat, 33.3 ms at the default), so declaring the advance there too is wasted
             // on_redraw work.
             // PLATE basis, not live: the scanner's pixels are plate-registered
             // (paint_scanner), so its damage resolves there too — the rule and
             // the per-site shape table live at playhead_pixel_x, app_state.h.
-            // NARROW is mandatory here (this fires about six to seven times
-            // per painted frame while playing, a 5 ms tick at the 33.3 ms
-            // beat),
+            // NARROW is mandatory here (this fires four to seven times
+            // per painted frame while playing, a 5 ms tick at the 22.2 or
+            // 33.3 ms beat),
             // and this lambda's scope reaches paint_handler, so the site takes
             // the narrow-on-plate shape rather than widening: THE SCANNER'S
             // OWN RECT (architect 2026-11-16, the beats;
@@ -2932,6 +2932,11 @@ int gui_main() {
     // frame's draw list; the other road is the settings editor's commit and
     // its value list's tap (GuiInputHandler::apply_waveform_grow).
     set_waveform_grow_quarters(device_config.waveform_grow_quarters);
+    // THE BEAT, ONCE PER PROCESS (the `frame_beat` device key, architect
+    // 2026-12-04; the rule at g_frame_beat, platform_android.cpp): seated
+    // before the loop runs, its one seat; the settings editor's commit
+    // writes the file for the next launch and seats nothing.
+    GuiPlatform::set_frame_beat(device_config.frame_beat);
     // THE PALETTE, ONCE PER PROCESS (architect 2026-11-29: the canvas
     // wears the theme's color roles, sent by the activity before this
     // thread existed; gui_theme.h): the row made and every member installed

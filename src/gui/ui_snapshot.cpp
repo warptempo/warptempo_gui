@@ -587,7 +587,7 @@ void write_overlay(std::vector<std::byte>& out, const AppState& app,
                 // `key=value` line (build_settings_page_rows) split at the
                 // first `=`, as the row's open reads its key
                 // (settings_page_commit): the key's name, then the value as
-                // shown (settings_value_name: a palette word's name, any
+                // shown (settings_value_name: a palette or beat word's name, any
                 // other value as spelled; architect 2026-12-04).
                 const std::string_view line = row.name;
                 const size_t eq = line.find('=');
@@ -1016,7 +1016,7 @@ uint32_t ui_overlay_button_act(const AppState& app,
 // every tick of a play — the transport's exact position, the scanner's
 // milliseconds — and, under a drag, with every Move of the knob, so while
 // they move they cross AT MOST ONCE A FRAME BEAT (GuiPlatform::frame_beat_ns,
-// the canvas's own beat, kFrameBeat), the chrome showing what the canvas
+// the canvas's own beat, g_frame_beat), the chrome showing what the canvas
 // would at its own cadence; AT REST a change crosses at once, so a resting
 // value is never late. Moving is: the TIMESTAMP while the scanner runs
 // (timestamp_text's own fork); the SCRUB while its transport sounds or a

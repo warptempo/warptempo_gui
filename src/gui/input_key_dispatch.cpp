@@ -5975,7 +5975,8 @@ void GuiInputHandler::settings_page_commit(int index) {
 // THE LIST: the key's values (GuiSettingsEditor::value_choices, the
 // domains' one owner), one Plain row per value, no title row,
 // the row showing the value's name (settings_value_name: a palette word's
-// Title Case name, any other value as spelled) and its tap committing the
+// Title Case name, a beat word's frames a second, any other value as
+// spelled) and its tap committing the
 // value; the overlay
 // records THE KEY (`value_key`), which the commit routes the value to. The
 // band opens on THE LIVE VALUE — the row whose value is the key's current

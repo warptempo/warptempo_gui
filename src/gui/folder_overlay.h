@@ -3,7 +3,7 @@
 // THE FOLDER OVERLAY — THE LIST'S MODEL (architect design 2026-08-28). ONE
 // LIST, SIX CONTENTS: the RENDER PLAYER's output folders and their wavs, the
 // OPEN PROJECT PICKER's valid project folders, THE SETTINGS PAGE's keys as
-// `key=value` lines (architect 2026-10-28; the nine editable keys of
+// `key=value` lines (architect 2026-10-28; the ten editable keys of
 // kSettingsEditorKeys and, among the piece's lines, `scale` and `bpm` as
 // disabled rows, architect 2026-10-29), THE VALUE LIST, one listed key's
 // values (architect 2026-10-25), a SUB-PAGE of the settings page whose

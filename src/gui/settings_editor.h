@@ -73,15 +73,15 @@ struct GuiInputHandler;
 // LISTS whose domain is no short list: the piece's `title`, `notes`, `url`
 // and `cover` and the score's folder `score_path`, and every editable key
 // of the per-device config without a value list — projects_repo and
-// projects_path; the keys with a value list, waveform_grow and palette,
-// commit through this editor's own body from their lists.
+// projects_path; the keys with a value list, waveform_grow, palette and
+// frame_beat, commit through this editor's own body from their lists.
 // (The config's key last_project is the program's own and has no editor,
 // and lit_lamps is the sticky lamps' own keys', the main-page rule at
 // kSettingsEditorKeys.) It
 // funnels each key into the SAME code its other door uses (no parallel
 // writers). commit() routes the open's key through:
-// 1. The device keys — projects_repo, projects_path, waveform_grow and
-//    palette — in ONE body,
+// 1. The device keys — projects_repo, projects_path, waveform_grow,
+//    palette and frame_beat — in ONE body,
 //    apply_device_setting (commit_device_setting the line's door onto it,
 //    the value list the other, a listed key reaching it through its
 //    list alone): the key's own grammar owner in device_config.h decides (a
@@ -96,7 +96,9 @@ struct GuiInputHandler;
 //    (the waveform is the answer); palette at the next launch, which reads
 //    it before the activity's theme is final (device_config.h's list), no
 //    card and nothing on screen changing before then (architect
-//    2026-12-04: no notice, no restart prompt, no live re-theming).
+//    2026-12-04: no notice, no restart prompt, no live re-theming);
+//    frame_beat the same, at the next launch, which seats it before the
+//    loop runs (device_config.h's list), no card.
 // 2. `score_path` (commit_gui_setting): the score viewer's file's key,
 //    under that file's grammar owner, its folder READ at the commit and
 //    WRITTEN THROUGH to the file (score_viewer_file.h). It has no undo entry
@@ -125,13 +127,13 @@ struct GuiInputHandler;
 // IS NO CHOICE EDITOR EITHER (2026-10-28): its other rows commit nothing,
 // each opening this line editor.
 //
-// THE EDITABLE KEYS — ONE TABLE, THE NINE (2026-12-04): the
+// THE EDITABLE KEYS — ONE TABLE, THE TEN (2026-12-04): the
 // five
 // PIECE keys a hand edits (the
 // piece's metadata, the engine keys of engine_settings.h, and the score
 // folder, the score viewer's file's, typed only for another movement's
 // folder, architect 2026-10-26), then the DEVICE
-// CONFIG's four editable keys in that file's
+// CONFIG's five editable keys in that file's
 // writer order (kDeviceConfigKeys, device_config.cpp — `last_project` has
 // no editor, nor have the sticky lamps, below). THE TABLE IS THE SETTINGS PAGE'S
 // EDITABLE ROSTER, EXACTLY, AND THE ONLY KEYS THIS EDITOR WRITES (architect
@@ -157,7 +159,7 @@ struct GuiInputHandler;
 inline constexpr const char* kSettingsEditorKeys[] = {
     "title", "notes", "url", "cover", "score_path",
     "projects_repo", "projects_path",
-    "waveform_grow", "palette",
+    "waveform_grow", "palette", "frame_beat",
 };
 // THE PIECE KEYS' COUNT — the table's first five; the rest are the device
 // config's. The page's two runs of rows split the table here, and the asserts pin
@@ -204,7 +206,7 @@ consteval bool settings_page_piece_keys_pinned() {
 static_assert(settings_page_piece_keys_pinned());
 
 // THE KEYS WITH A VALUE LIST — ONE TABLE, TWO KEYS (architect 2026-10-28,
-// 2026-10-31 for `waveform_grow`, 2026-12-04 for `palette`): the settings page's row for one of these swaps the folder overlay's content to THE
+// 2026-10-31 for `waveform_grow`, 2026-12-04 for `palette` and `frame_beat`): the settings page's row for one of these swaps the folder overlay's content to THE
 // KEY'S VALUES (GuiInputHandler::build_value_list_rows, its rows from
 // GuiSettingsEditor::value_choices below), and a row's tap commits that value
 // at once through apply_device_setting, the device keys' one body, then
@@ -212,13 +214,13 @@ static_assert(settings_page_piece_keys_pinned());
 // architect 2026-10-28). Every other editable page row opens the line
 // editor; a disabled piece row takes no tap (kSettingsPagePieceKeys). Each
 // is a device key with a short domain the list can show whole: the grow's
-// 9 quarters, the palette's 3 words. A LIST IS FLAT, its rows the values alone, no title row
+// 9 quarters, the palette's 3 words, the beat's 2. A LIST IS FLAT, its rows the values alone, no title row
 // (architect 2026-11-22: "the user is expected to have expert
 // knowledge"). THE LIST IS THE KEY'S ONE DOOR: its
 // row never opens the line editor (settings_page_commit), so its value
 // reaches apply_device_setting through the list's tap alone.
 inline constexpr const char* kSettingsValueListKeys[] = {
-    "waveform_grow", "palette",
+    "waveform_grow", "palette", "frame_beat",
 };
 inline bool settings_key_has_value_list(std::string_view key) {
     for (const char* k : kSettingsValueListKeys)
@@ -250,6 +252,7 @@ inline constexpr SettingsKeyName kSettingsKeyNames[] = {
     {"projects_path", "Projects Path"},
     {"waveform_grow", "Waveform Grow"},
     {"palette", "Palette"},
+    {"frame_beat", "Frame Rate"},
 };
 // THE ROW NAME of `key`, empty for a key the page does not list.
 inline constexpr std::string_view settings_key_name(std::string_view key) {
@@ -267,14 +270,16 @@ consteval bool settings_key_names_cover() {
 static_assert(settings_key_names_cover());
 
 // THE VALUES' NAMES — ONE TABLE (architect 2026-12-04: names Title Case,
-// "Tablet", "Frozen", "Material"): a value whose spelling in the config is a
-// lowercase word is SHOWN by its name, as the settings page's row shows a key
+// "Tablet", "Frozen", "Material"; the beat's values as the frames a second
+// he reads, "30" and "45", where the key holds the refreshes a frame the
+// gate counts): a value whose spelling in the config is not what the user
+// reads is SHOWN by its name, as the settings page's row shows a key
 // by its name (kSettingsKeyNames), on the page's row's value line (the
 // snapshot's OVERLAY section, ui_snapshot.cpp's write_overlay) and on the
 // value list's rows (GuiInputHandler::build_value_list_rows), the two readers;
 // the config, the recall and the commit keep the word. A value with no line
 // here is shown as it is spelled (the grow's `1.25`, a path). The assert
-// below fails the build for a palette word with no name.
+// below fails the build for a palette or beat word with no name.
 struct SettingsValueName {
     const char* key;
     const char* value;
@@ -284,6 +289,8 @@ inline constexpr SettingsValueName kSettingsValueNames[] = {
     {"palette", "tablet", "Tablet"},
     {"palette", "frozen", "Frozen"},
     {"palette", "material", "Material"},
+    {"frame_beat", "3", "30"},
+    {"frame_beat", "2", "45"},
 };
 // THE SHOWN TEXT of `key`'s value `value`: its name, or the value itself.
 inline constexpr std::string_view settings_value_name(std::string_view key,
@@ -295,6 +302,10 @@ inline constexpr std::string_view settings_value_name(std::string_view key,
 consteval bool settings_value_names_cover() {
     for (const char* w : kPaletteWords)
         if (settings_value_name("palette", w) == std::string_view(w))
+            return false;
+    for (const FrameBeatWord& w : kFrameBeatWords)
+        if (settings_value_name("frame_beat", w.word) ==
+            std::string_view(w.word))
             return false;
     return true;
 }
@@ -378,8 +389,9 @@ struct GuiSettingsEditor {
     // row shows, unitless, and its tap commits — the list's rows, one per
     // value (GuiInputHandler::build_value_list_rows): `waveform_grow` 0 up
     // to 2 in quarters (2026-10-31), `palette` its three words in
-    // kPaletteWords' order (2026-12-04). Every value is the key's writer
-    // spelling (format_waveform_grow, format_palette), so the seat compares
+    // kPaletteWords' order and `frame_beat` its two in kFrameBeatWords'
+    // (2026-12-04). Every value is the key's writer spelling
+    // (format_waveform_grow, format_palette, format_frame_beat), so the seat compares
     // it with setting_value byte for byte; a row SHOWS the value's name
     // (settings_value_name). Listed afresh
     // at each call; nothing is cached.
@@ -390,8 +402,8 @@ struct GuiSettingsEditor {
     // 2026-10-28 for the value lists' keys): the line editor's commit
     // (commit_device_setting, below, the editor's door) for `projects_repo`
     // and `projects_path`, and a VALUE LIST's pick
-    // (GuiInputHandler::value_list_commit) for `waveform_grow` and
-    // `palette`, each key
+    // (GuiInputHandler::value_list_commit) for `waveform_grow`, `palette`
+    // and `frame_beat`, each key
     // reaching it by
     // its one door since the line's key is its row's (architect 2026-11-19)
     // — one body per key (the head's item 1). The key's grammar decides, a

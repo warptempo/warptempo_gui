@@ -3998,7 +3998,7 @@ struct AppState {
     //   stored subrow on such a change, and the landing on the end puts it
     //   where the rest picture has it. On the tablet's band
     //   (about 262 px half height) the edge rests 14 beats after its first
-    //   frame, about 467 ms (spring_physics.h's step at the 33.3 ms beat,
+    //   frame, about 467 ms (spring_physics.h's step at the default 33.3 ms beat,
     //   computed: the value threshold 0.75 × 0.25 / 262 and its velocity
     //   threshold 62.5 times it are first both met on the 14th step; the
     //   test is read at each frame's time, so the beat sets the frame it
@@ -6647,7 +6647,8 @@ struct AppState {
     // (2026-11-19), once
     // the page has closed — or, on the row of a key with a value list, that
     // list swapped in under the same session); and the VALUE LIST
-    // (2026-10-31, `waveform_grow`'s; 2026-12-04, `palette`'s;
+    // (2026-10-31, `waveform_grow`'s; 2026-12-04, `palette`'s and
+    // `frame_beat`'s;
     // reached through the page's row for its key alone; the key's values as
     // rows, the open act
     // the value's commit through the typed line's own body, then the return

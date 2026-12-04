@@ -376,6 +376,9 @@ std::optional<std::string> recall_gui_setting_value(const AppState& app,
     // THE PALETTE (2026-12-04): its word (format_palette, device_config.h).
     if (key == "palette" && app.device_config != nullptr)
         return std::string(format_palette(app.device_config->palette));
+    // THE BEAT (2026-12-04): its word (format_frame_beat, device_config.h).
+    if (key == "frame_beat" && app.device_config != nullptr)
+        return std::string(format_frame_beat(app.device_config->frame_beat));
 
     // Every other key — the piece's engine keys, `score_path`, a key none
     // of these files writes — recalls nothing here: the caller falls back to

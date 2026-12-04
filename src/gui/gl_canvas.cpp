@@ -412,9 +412,9 @@ constexpr const char* kCanvasFragmentShader =
 //   more, floor((NO − 1) / (4p)) or one over it — then the dilation. No
 //   erosion. At GROW 4 (NO 12): 3, 7 and
 //   19 places, NU 5.
-//   Whether a plate frame holds the beat — three refreshes of the pinned
-//   90 Hz panel, 33.3 ms (kFrameBeat, platform_android.cpp, its
-//   measurements there) — on the tablet is measured there
+//   Whether a plate frame holds the beat — the device's refreshes of the
+//   pinned 90 Hz panel, three by default, 33.3 ms (g_frame_beat,
+//   platform_android.cpp, its measurements there) — on the tablet is measured there
 //   (SurfaceFlinger's timestats), not argued here. The
 //   window and the level-indexed dilation schemes are modeled bit for bit
 //   in Python against the forward model
@@ -493,8 +493,8 @@ constexpr const char* kCanvasFragmentShader =
 //     empty rows end at the fast paths in both pictures. With the fade's
 //     start at 1 device px (kWaveformFadeHundredths, render.h) the blend arm
 //     draws every zoom between two whole levels, the uniform arm the
-//     landings alone. Whether the band's frames hold the beat's
-//     33.3 ms (kFrameBeat, platform_android.cpp) on the tablet is measured
+//     landings alone. Whether the band's frames hold the beat
+//     (g_frame_beat, platform_android.cpp) on the tablet is measured
 //     there, by timestats' post2acquire (docs/engineering/android_notes.md
 //     §18: under his pen on 2026-12-02, at the 22.2 ms beat of two
 //     refreshes, the lamp dark — the one family of bars this program draws —
@@ -1126,7 +1126,7 @@ constexpr const char* kListFragmentShader =
 //   * THE COST: the head's, with ONE WALK OF THE SUPPORT'S NO SUBCOLUMNS FOR
 //     BOTH FAMILIES (a texel carries both) and the dilations of the family or
 //     families that reach. Whether its frames hold the beat is measured on
-//     the tablet (render.h's WHY TWO BARS ARE DRAWN AT THIS BEAT; kFrameBeat,
+//     the tablet (render.h's WHY TWO BARS ARE DRAWN AT THIS BEAT; g_frame_beat,
 //     platform_android.cpp, its measurements there): this program's text is
 //     the build's whose lit frame read 19.7 ms at the 33.3 ms beat
 //     (2026-12-03).
@@ -2327,8 +2327,8 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // window's RGBA_8888 buffer rounds it; a persistent offscreen target
 // composed and copied out rounds one or two levels the other way on those
 // pixels (measured on the tablet 2026-11-15, about 1.4 % of the canvas).
-// Each frame is composed in the window buffer it presents, on the beat's
-// 33.3 ms (kFrameBeat, platform_android.cpp).
+// Each frame is composed in the window buffer it presents, on the beat
+// (g_frame_beat, platform_android.cpp).
 //
 // THE STRETCH PASS (architect 2026-11-29: the waveform stretches at the
 // song's ends like a stock Android list, "I don't care that it's a

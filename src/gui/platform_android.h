@@ -312,11 +312,17 @@ public:
     int64_t painting_vsync_frame_ns() const {
         return painting_due_vsync_ ? due_vsync_frame_ns_ : 0;
     }
-    // THE BEAT'S LENGTH, ns (architect 2026-12-03, flat 30; kFrameBeat,
-    // platform_android.cpp, the one owner): kFrameBeat periods of the pinned
-    // panel, 33.3 ms. ONE ASKER: the Material chrome's moving sections,
-    // which cross at most once a beat (ui_snapshot_publish).
+    // THE BEAT'S LENGTH, ns (g_frame_beat, platform_android.cpp, the one
+    // owner): the device's `frame_beat` periods of the pinned panel, 33.3 ms
+    // at the default three, 22.2 ms at two. ONE ASKER: the Material chrome's
+    // moving sections, which cross at most once a beat (ui_snapshot_publish).
     static int64_t frame_beat_ns();
+    // THE BEAT'S ONE SEAT (architect 2026-12-04; the rule at g_frame_beat):
+    // gui_main hands the device config's `frame_beat` here ONCE, before the
+    // loop runs, the parsed word's refreshes (parse_frame_beat,
+    // device_config.h); nothing seats it again, so a change is the next
+    // launch's.
+    static void set_frame_beat(int refreshes);
 
     // THE PEN'S RETAINED ZOOM ANCHOR (architect 2026-09-27): a zoom seat the
     // S Pen made with its side button held outlives the pen's lift while the
@@ -744,7 +750,7 @@ private:
     struct AChoreographer* choreographer_ = nullptr;
     bool vsync_pending_ = false;
     bool vsync_due_     = false;
-    // THE BEAT (architect 2026-12-03, flat 30; kFrameBeat,
+    // THE BEAT (the device's `frame_beat`; g_frame_beat,
     // platform_android.cpp, the rule): the frame time (CLOCK_MONOTONIC ns)
     // of the vsync that set vsync_due_, and that of the vsync whose frame
     // last presented through the gate (pump's tail its one writer), the

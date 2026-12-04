@@ -19,7 +19,7 @@
 namespace {
 
 // The file's key set, in on-disk order — the writer's order, and THE
-// REQUIRED SET, every one of them: SIX keys (architect 2026-11-22 /
+// REQUIRED SET, every one of them: SEVEN keys (architect 2026-11-22 /
 // 2026-11-26: a tuning number he has settled is a constexpr of the program,
 // not a key, device_config.h's head; 2026-11-29: no key sizes the GUI, the
 // scale being the display's density). THE ORDER IS THE
@@ -36,8 +36,8 @@ namespace {
 // last_project, the first display key — a permanent key, the canvas's one
 // scaling concession (device_config.h's head).
 //
-// THE PALETTE (architect 2026-12-04): `palette` FOLLOWS `waveform_grow`,
-// the display keys together.
+// THE PALETTE AND THE BEAT (architect 2026-12-04): `palette` and then
+// `frame_beat` FOLLOW `waveform_grow`, the display keys together.
 //
 // THE STICKY LAMPS (architect 2026-11-24): `lit_lamps` FOLLOWS the display
 // keys, the last.
@@ -47,6 +47,7 @@ constexpr const char* kDeviceConfigKeys[] = {
     "last_project",
     "waveform_grow",
     "palette",
+    "frame_beat",
     "lit_lamps",
 };
 // THE REQUIRED KEYS: every key of the writer's order (no key is optional,
@@ -134,6 +135,9 @@ std::string format_device_config_text(const DeviceConfig& cfg) {
         } else if (k == "palette") {
             // The palette's word (format_palette).
             s += format_palette(cfg.palette);
+        } else if (k == "frame_beat") {
+            // The beat's word (format_frame_beat).
+            s += format_frame_beat(cfg.frame_beat);
         } else if (k == "lit_lamps") {
             // The lit lamps' words in the canonical order, empty with every
             // lamp dark (format_lit_lamps).
@@ -219,6 +223,17 @@ std::expected<DeviceConfig, std::string> read_device_config_stream(
                 return bad_value(ln, key, value, kPaletteGrammarReason);
             }
             out.palette = *palette;
+            return {};
+        }
+        // THE BEAT (2026-12-04, a permanent key): under its one grammar
+        // owner (parse_frame_beat, device_config.h), required like every
+        // key; any other word the launch's hard fail.
+        if (key == "frame_beat") {
+            const std::optional<int> beat = parse_frame_beat(value);
+            if (!beat) {
+                return bad_value(ln, key, value, kFrameBeatGrammarReason);
+            }
+            out.frame_beat = *beat;
             return {};
         }
         // THE STICKY LAMPS (2026-11-24, a permanent key): under their one

@@ -89,7 +89,7 @@ inline constexpr const char* kPlaybackDeviceUnavailableCard =
 // treatment. And the keep alives are about the scanner, in particular the AB
 // audition and the frantic play press"): the panel kept awake at its pinned
 // rate, the scanner's first frames after the Stop land on the beat
-// (kFrameBeat, platform_android.cpp), not on the idle 30 Hz panel's late
+// (g_frame_beat, platform_android.cpp), not on the idle 30 Hz panel's late
 // first refresh. THE FRAMES IT PRESENTS are the keepers' one cell alone
 // (Viewport::invalidate_keep_alive_cell), small frames, one per
 // GuiPlatform::kDisplayKeepAliveMs inside the window. TWO CONSTEXPRS, NO

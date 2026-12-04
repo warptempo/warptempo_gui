@@ -2567,8 +2567,8 @@ inline WaveformBasis waveform_bar_basis(const WaveformBarGeometry& g) {
 // Wouldn't it be better to have a continuous fade motion", an eased curve
 // over that shorter band declined: "generally cheap partials don't work
 // very well, and instead they get in the way of the true solution"; its
-// cost inside the one beat on the 90 Hz panel, three refreshes, 33.3 ms
-// (architect 2026-12-03, flat 30; kFrameBeat, platform_android.cpp, its
+// cost inside the one beat on the 90 Hz panel, the device's refreshes,
+// three by default, 33.3 ms (g_frame_beat, platform_android.cpp, its
 // measurements there); architect
 // 2026-11-15: THE TWO-PICTURE BLEND, "Agree to all.").
 // Inside a band of zoom before each split — from the start width F up
@@ -2965,12 +2965,12 @@ inline uint32_t argb32_opaque_word(GuiColor c) {
 //
 // WHY TWO BARS ARE DRAWN AT THIS BEAT (architect 2026-12-03: "inner core
 // is very helpful for orientation and the spring is also for style
-// cohesiveness, so both should coexist"; kFrameBeat, platform_android.cpp,
+// cohesiveness, so both should coexist"; g_frame_beat, platform_android.cpp,
 // owns the beat and both measurements; docs/engineering/android_notes.md
 // §18 the instrument, timestats' per-layer post2acquire, the app's swap to
 // the GPU's fence): AT TWO REFRESHES A FRAME, 22.2 ms, the lit frame with
 // the core read 30 to 42 ms in every lit run under his pen (2026-12-02),
-// every such frame late; AT THREE, 33.3 ms, the beat that stands, a build
+// every such frame late; AT THREE, 33.3 ms, the default beat, a build
 // with the core read 19.7 ms (15 to 24), 97.0 % of 2619 frames on their
 // stamp, Magnify lit under his pen (2026-12-03). THE TRIM'S SCRIM IS NO
 // SECOND SHADING OF THE PIXELS IT DIMS: a scrim drawn as tint records over
