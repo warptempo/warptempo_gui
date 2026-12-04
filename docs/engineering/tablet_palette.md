@@ -1,6 +1,6 @@
 # The tablet's palette, role by role
 
-THE TABLE OF EVERY THEME COLOR ROLE ON HIS TABLET, as the host's planner read it on 2026-12-03 (Galaxy Tab S10 FE, Android 16 / SDK 36, One UI 8.0.5) and sent it with the reply to Round 12; tracked here since 2026-12-04, the text below as sent. LOOK A ROLE UP HERE BEFORE PICKING IT OR MOCKING IT (`design_as_it_stands.md`, Markers, THE LOOKS). THE VALUES FOLLOW THE WALLPAPER and any change of One UI: the table is a reading, and a re-read that differs is a diff worth his eye (ruled 2026-12-04: the host re-reads it over adb at each arc's end). THE FROZEN PALETTE IS WRITTEN FROM THIS TABLE (the device config's `palette`, whose `frozen` wears it and whose default, `tablet`, lays dynamic color over it; `design_as_it_stands.md`, The page, THE GROUND): `tools/scheme/frozen_palette.py docs/engineering/tablet_palette.md <the reading's date> apk/res/values/frozen_palette.xml` reads the columns "Theme attribute", "TABLET dark" and "TABLET light" and writes one color a role a mode (its head is the rule), so RE-FREEZING A NEW READING IS ONE COMMAND and no hex is typed by hand; the APK's frozen palette is the reading of 2026-12-03. Keep the table's three columns and its backticked attribute names as they stand, or the tool refuses it.
+THE TABLE OF EVERY THEME COLOR ROLE ON HIS TABLET, as the host's planner read it on 2026-12-03 (Galaxy Tab S10 FE, Android 16 / SDK 36, One UI 8.0.5) and sent it with the reply to Round 12; tracked here since 2026-12-04, the text below as sent. LOOK A ROLE UP HERE BEFORE PICKING IT OR MOCKING IT (`design_as_it_stands.md`, Markers, THE LOOKS). THE VALUES FOLLOW THE WALLPAPER and any change of One UI: the table is a reading, and a re-read that differs is a diff worth his eye (ruled 2026-12-04: the host re-reads it over adb at each arc's end). SINCE ROUND 15 THE DEFAULT PALETTE IS GOOGLE'S BASELINE, `material`, and this table decides a color only under `tablet` and `frozen`. THE FROZEN PALETTE IS WRITTEN FROM THIS TABLE (the device config's `palette`, whose `frozen` wears it and whose `tablet` lays dynamic color over it; `design_as_it_stands.md`, The page, THE GROUND): `tools/scheme/frozen_palette.py docs/engineering/tablet_palette.md <the reading's date> apk/res/values/frozen_palette.xml` reads the columns "Theme attribute", "TABLET dark" and "TABLET light" and writes one color a role a mode (its head is the rule), so RE-FREEZING A NEW READING IS ONE COMMAND and no hex is typed by hand; the APK's frozen palette is the reading of 2026-12-03. Keep the table's three columns and its backticked attribute names as they stand, or the tool refuses it.
 
 WHY THIS SHEET: Round 12 02 moved the unselected enabled flag from colorSurfaceContainer to colorSurfaceVariant,
 expecting 44464F (mock 42, drawn by Material's rule from the seed). ON THIS TABLET BOTH ROLES ARE 3A3A3D, so
@@ -8,7 +8,7 @@ nothing changed on his glass. ONE UI'S DYNAMIC PALETTE IS NOT MATERIAL'S RULE: i
 fills many of them with other tones (column "seed" is what Material's rule gives from the seed 6076AC, a
 reference only: no file of the tree is that scheme, the frozen palette standing beneath the theme; ≠ marks where the tablet differs). A mock or a
 choice of role made from the seed's scheme, or from Material's baseline tables, does not predict the glass:
-LOOK THE ROLE UP IN THIS TABLE FIRST.
+LOOK THE ROLE UP IN THIS TABLE FIRST. SINCE ROUND 15 (architect 2026-12-04) the unselected enabled flag wears colorSurfaceContainer again, the filled toggle's own role, the spec deciding and no longer One UI's values; the outline-variant role of Round 12 left the canvas.
 
 HOW IT WAS READ (repeatable by the planner over adb; no app code):
 1. THE CHAIN, read in Material Components 1.14.0's own resources (the aar): the library's dynamic overlay
@@ -77,13 +77,13 @@ WHAT STANDS OUT (dark):
 | `colorOnSurfaceInverse` | `system_on_surface_light` | 010102 | 2F3036 **≠** | FCFCFF | F1F0F7 |  |
 | `colorSurfaceBright` | `system_surface_bright_dark` | 252528 | 38393F **≠** | FAF8FF | FAF8FF |  |
 | `colorSurfaceDim` | `system_surface_dim_dark` | 121318 | 121318 | DAD9E0 | DAD9E0 |  |
-| `colorSurfaceContainer` | `system_surface_container_dark` | 3A3A3D | 1E1F25 **≠** | E4E4E7 | EEEDF4 | unselected flag through Round 11 |
+| `colorSurfaceContainer` | `system_surface_container_dark` | 3A3A3D | 1E1F25 **≠** | E4E4E7 | EEEDF4 | unselected flag through Round 11, and again since Round 15 (the toggle's own role) |
 | `colorSurfaceContainerLow` | `system_surface_container_low_dark` | 252528 | 1A1B20 **≠** | F1F1F3 | F4F3FA |  |
 | `colorSurfaceContainerHigh` | `system_surface_container_high_dark` | 4D4D52 | 282A2F **≠** | CCCCCE | E8E7EF |  |
 | `colorSurfaceContainerLowest` | `system_surface_container_lowest_dark` | 010102 | 0C0E13 **≠** | FCFCFF | FFFFFF |  |
 | `colorSurfaceContainerHighest` | `system_surface_container_highest_dark` | 23262E | 33343A **≠** | E1E2ED | E2E2E9 | the rows, the bars, the window, the canvas lane |
 | `colorOutline` | `system_outline_dark` | A3A3A7 | 8F9099 **≠** | 848487 | 757780 | ruler dots; hover line |
-| `colorOutlineVariant` | `system_outline_variant_dark` | 44464F | 44464F | C5C6D0 | C5C6D0 | unselected enabled flag (after this fix) |
+| `colorOutlineVariant` | `system_outline_variant_dark` | 44464F | 44464F | C5C6D0 | C5C6D0 | unselected enabled flag from Round 12 through Round 14; no longer on the canvas |
 | `colorError` | `system_error_dark` | FFB4AB | FFB4AB | D93E36 | BA1A1A |  |
 | `colorOnError` | `system_on_error_dark` | 690005 | 690005 | FCFCFF | FFFFFF |  |
 | `colorErrorContainer` | `system_error_container_dark` | 93000A | 93000A | FFDAD6 | FFDAD6 |  |
