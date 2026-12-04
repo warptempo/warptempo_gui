@@ -49,7 +49,7 @@ enum class GuiSchemeRole : int {
     OnSecondary,      // colorOnSecondary (Magnify's core, 2026-12-03)
     TextHighlight,    // android:textColorHighlight (its alpha dropped;
                       // GuiCanvasScheme; the lead-in band, 2026-12-03)
-    SurfaceVariant,   // colorSurfaceVariant (an unselected enabled
+    OutlineVariant,   // colorOutlineVariant (an unselected enabled
                       // marker's flag, 2026-12-03)
     Count
 };
@@ -285,38 +285,53 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // content's opacity over the flag's fill, Material's disabled
         // content on that container.
         // AN UNSELECTED ENABLED FLAG (and the history view's added and
-        // changed items): colorSurfaceVariant, its text colorOnSurfaceVariant
-        // (architect 2026-12-03, on a full-page mock: "1 confirmed"; of the
-        // surface-container tone on his glass, "the enabled ones have more
-        // red, and it looks odd next to the more neutral gray of the
-        // disabled. when zoomed out with no text, the colors are hard to tell
-        // apart"; "i prefer unselected enabled to not be too bright and
-        // definitely not too red"). A DEPARTURE FROM THE TOGGLE'S DEFAULT
-        // ROLE WITHIN THE SPEC'S OWN NOTE (Icon buttons, Specs, Color, read):
-        // "Note: These color roles were chosen to create design coherence and
-        // familiarity. Other color roles can be used as long as the container
-        // and text have a 3:1 contrast ratio. For example, tertiary and on
-        // tertiary." Surface-variant is the container role whose content role
-        // is the toggle's own on-surface-variant, the pair Material builds
-        // apart (MaterialDynamicColors, Material Components 1.14.0, read:
-        // surfaceVariant the neutral variant palette's tone 30 dark and 90
-        // light, onSurfaceVariant the same palette's 80 and 30, so 50 tones
-        // between them; on the seed's scheme beneath, 5.5 to 1 dark and 7.3
-        // to 1 light). In dark it stands over the lane's tone (the lane
-        // surfaceContainerHighest, the neutral palette's tone 22 by the same
-        // class, read); in light Material's rule gives it the lane's own tone
-        // 90, and the flag reads by its text there.
-        .flag_fill = s[R::SurfaceVariant],
+        // changed items): colorOutlineVariant, its text colorOnSurfaceVariant
+        // (architect 2026-12-03, of the surface-container tone on his glass:
+        // "the enabled ones have more red, and it looks odd next to the more
+        // neutral gray of the disabled. when zoomed out with no text, the
+        // colors are hard to tell apart"; "i prefer unselected enabled to not
+        // be too bright and definitely not too red"; then, of the
+        // surface-variant role on his glass, "the colors look the same as
+        // before - i was expecting mock 42. the unselected enabled in
+        // particular look reddish and look bad next to the neutral disabled
+        // unselected", and to the outline-variant role, "agree - set it
+        // yourself"). WHY OUTLINE-VARIANT: One UI's dynamic palette gives
+        // surface-variant and surface-container one tone (read on the tablet
+        // 2026-12-03 with `cmd overlay lookup`, dark:
+        // system_surface_variant_dark = system_surface_container_dark =
+        // 3A3A3D, neutral-warm beside the lane's 24262E and the disabled
+        // flag's 3A3C43, which lean blue), so surface-variant changed no byte
+        // on his glass; the mocked page he picked (42) drew Material's rule
+        // for surface-variant, the neutral variant palette's tone 30, 44464F,
+        // and on this tablet that tone is system_outline_variant_dark (and
+        // system_neutral2_700), the dynamic overlay's colorOutlineVariant
+        // (Material Components 1.14.0, values-v31 / v34, read). Material's
+        // rule for the role (MaterialDynamicColors, 1.14.0, read in its
+        // classes): outlineVariant the neutral variant palette's tone 30 dark
+        // and 80 light, onSurfaceVariant the same palette's 80 and 30.
+        // A BORROWING: a role Material gives outlines and dividers worn as a
+        // container's fill, within the spec's own note on the toggle's roles
+        // (Icon buttons, Specs, Color, read): "Note: These color roles were
+        // chosen to create design coherence and familiarity. Other color
+        // roles can be used as long as the container and text have a 3:1
+        // contrast ratio. For example, tertiary and on tertiary." The text
+        // on it: on this tablet, dark, FCFCFF on 44464F, about 9.2 to 1; on
+        // the seed's scheme beneath, C5C6D0 on 44464F dark and 44464F on
+        // C5C6D0 light, 5.5 to 1 both. In dark it stands over the lane's tone
+        // (the lane surfaceContainerHighest, the neutral palette's tone 22 by
+        // the same class, read); in light Material's rule puts it at tone 80
+        // under the lane's 90, a flag a step darker than its lane.
+        .flag_fill = s[R::OutlineVariant],
         .flag_hover = layer_over(s[R::OnSurfaceVariant], hover,
-                                 s[R::SurfaceVariant]),
+                                 s[R::OutlineVariant]),
         .flag_pressed = layer_over(s[R::OnSurfaceVariant], pressed,
-                                   s[R::SurfaceVariant]),
+                                   s[R::OutlineVariant]),
         .flag_dragged = layer_over(s[R::OnSurfaceVariant], dragged,
-                                   s[R::SurfaceVariant]),
+                                   s[R::OutlineVariant]),
         .flag_text = s[R::OnSurfaceVariant],
         .flag_text_inert = layer_over(s[R::OnSurfaceVariant],
                                       disabled_content,
-                                      s[R::SurfaceVariant]),
+                                      s[R::OutlineVariant]),
         // A SELECTED FLAG, ENABLED OR DISABLED (architect 2026-12-03: "we
         // should start with selected markers get the accent blue. that's
         // certain."; "disabled unselected can be very faint - they also turn

@@ -1192,9 +1192,10 @@ struct FlagFace {
 // the playhead's bar in the lane yields to any flag it rests on
 // (paint_ruler_row). THE
 // THREE LOOKS:
-//   plain     `flag_fill` (colorSurfaceVariant), its text `flag_text`
-//             (colorOnSurfaceVariant), the filled toggle unselected in the
-//             container role the spec's note admits (gui_theme.h);
+//   plain     `flag_fill` (colorOutlineVariant), its text `flag_text`
+//             (colorOnSurfaceVariant), the filled toggle unselected in a
+//             role the spec's note admits, borrowed as its container
+//             (gui_theme.h);
 //   selected  `flag_selected_fill` (colorPrimary), its text
 //             `flag_selected_text` (colorOnPrimary), the filled toggle
 //             selected — ITS THREE ROUND CORNERS SQUARED to the toggle's

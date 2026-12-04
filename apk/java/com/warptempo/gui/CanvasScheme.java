@@ -92,10 +92,10 @@ final class CanvasScheme {
         // as its own opacity (send, below).
         android.R.attr.textColorHighlight,
         // AN UNSELECTED ENABLED MARKER'S FLAG (architect 2026-12-03): the
-        // surface-variant role, its text the toggle's own
-        // colorOnSurfaceVariant (src/gui/gui_theme.h's
+        // outline-variant role, borrowed as the flag's fill, its text the
+        // toggle's own colorOnSurfaceVariant (src/gui/gui_theme.h's
         // canvas_tones_from_scheme owns why).
-        com.google.android.material.R.attr.colorSurfaceVariant,
+        com.google.android.material.R.attr.colorOutlineVariant,
     };
 
     // The index of `attr` in ROLES, so a reader of one role's color names the
