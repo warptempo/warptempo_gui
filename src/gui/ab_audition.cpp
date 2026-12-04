@@ -248,6 +248,10 @@ void GuiAbAudition::start() {
     // miss it is updating, and the arm below waits for it (fire_if_due).
     active_views.switch_active_tab_view_to(other);
     target_render.trigger();
+    // THE SWITCH SLIDES (architect 2026-12-03; canvas_scroll.h's THE SLIDE):
+    // the act's two legs are the second of the slide's two roads; the play
+    // armed below waits for it to land (fire_if_due).
+    slide_from(home);
     // And `c` on the tab just entered, IN THE SWITCH'S OWN FRAME: no paint has
     // happened between these lines, so the flip and the working zoom land
     // together. Still ahead of the arm, so the play starts from the cursor `c`
@@ -295,6 +299,10 @@ void GuiAbAudition::advance_after_natural_end(
             // and the arm below follows it, so nothing it clears was written.
             active_views.switch_active_tab_view_to(ended.home_tab);
             target_render.trigger();
+            // THE SWITCH BACK SLIDES TOO (canvas_scroll.h's THE SLIDE); the
+            // switch rest outlasts the slide, and the play behind it waits
+            // for a slide still in flight all the same (fire_if_due).
+            slide_from(ended.home_tab == 'A' ? 'B' : 'A');
             // `c` on the tab just re-entered, in that same switch's frame
             // — and BEFORE the arm below, which is the second half of
             // this arm's ordering rule: the command can clear the
@@ -325,6 +333,13 @@ void GuiAbAudition::arm_rest(GuiAuditionSequence::Phase phase, char home_tab,
     app.audition_sequence.home_tab      = home_tab;
     app.audition_sequence.waiting       = true;
     app.audition_sequence.launch_due_ms = monotonic_ms() + gap_ms;
+}
+
+void GuiAbAudition::slide_from(char left_tab) {
+    // THE SLIDE'S ASK, through the input handler's one owner
+    // (GuiInputHandler::slide_tab_switch; canvas_scroll.h's THE SLIDE).
+    // Silent if the back-pointer is unwired, as apply_working_zoom is.
+    if (input != nullptr) input->slide_tab_switch(left_tab);
 }
 
 void GuiAbAudition::apply_working_zoom() {
@@ -389,6 +404,14 @@ void GuiAbAudition::fire_if_due() {
     // (a render that failed: rare, carded on its own road) ends the act as
     // below. An interrupt in the meantime ends it as it ends any rest.
     if (app.active_audio_view == 'T' && target_render.is_updating()) return;
+    // A DUE REST STANDS WHILE A SLIDE FLIES (architect 2026-12-03, of the
+    // first play against the slide: "Yes, it should wait"; canvas_scroll.h's
+    // THE SLIDE): the play waits for the act's own switch to land on the
+    // glass, the rest going on standing as above; a slide landed at once (a
+    // page, "Remove animations", the picture changed) releases it on the tick
+    // that lands it. The first play's rest of zero is the one this bites; the
+    // switch rest outlasts a slide.
+    if (app.canvas_slide.live) return;
     const Phase phase    = seq.phase;
     const char  home_tab = seq.home_tab;
     // END THE REST BEFORE THE LAUNCH IS ATTEMPTED, and read the two fields

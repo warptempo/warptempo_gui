@@ -1821,6 +1821,88 @@ constexpr const char* kPageFragmentShader =
     "                   float(u_field & 255u), 255.0) / 255.0;\n"
     "}\n";
 
+// THE SLIDE PASS'S PROGRAM (architect 2026-12-03; canvas_scroll.h's THE
+// SLIDE; the pass at present_frame's THE SLIDE PASS): the texture triangle's
+// vertex shader over the whole viewport. u_live is the live target (the
+// frame as drawn this frame, on unit 3), u_still the still's (unit 4);
+// u_rect the canvas column in GL window px (x, y of its lower left corner,
+// width, height), u_axis 0 along x and 1 along y, u_offsets the still's and
+// the live panel's offsets along the axis IN GL WINDOW PX (x the still's, y
+// the live's: the list's surface offsets, negated along y, GL's rows running
+// up). OUTSIDE THE RECT the live target's own texel is placed, never
+// filtered, so every other row is the frame's bytes. INSIDE IT each pixel is
+// ONE of three things by its place along the axis, measured from the rect's
+// near edge at the pixel's center: THE LIVE PANEL'S TEXEL where the place
+// less the live offset falls in [0, L), else THE STILL'S where the place
+// less the still's falls in [0, L), else THE GROUND'S TONE FOR ITS ROW, the
+// lane's word over the surface rows above u_lane_end and the waveform's
+// ground's word from it down, written as the list's words are (k / 255 per
+// channel, alpha 1). A PANEL IS SAMPLED AT ITS EXACT PLACE: in the pixel's
+// own row (or column, along y), clamped into the panel's own texels and
+// LINEAR between the two beside it, the stretch pass's sampling (its
+// SkFilterMode::kLinear), so a whole offset reads each texel's bytes
+// exactly and a real one mixes two. ONE FETCH A PIXEL, two taps where it
+// samples between texels.
+constexpr const char* kSlideFragmentShader =
+    "#version 300 es\n"
+    "precision highp float;\n"
+    "precision highp int;\n"
+    "uniform highp sampler2D u_live;\n"
+    "uniform highp sampler2D u_still;\n"
+    "uniform vec4 u_rect;\n"
+    "uniform int u_axis;\n"
+    "uniform vec2 u_offsets;\n"
+    "uniform int u_height;\n"
+    "uniform int u_lane_end;\n"
+    "uniform uint u_lane;\n"
+    "uniform uint u_ground;\n"
+    "out vec4 o_color;\n"
+    "vec3 word_rgb(uint w) {\n"
+    "    return vec3(float((w >> 16u) & 255u), float((w >> 8u) & 255u),\n"
+    "                float(w & 255u)) / 255.0;\n"
+    "}\n"
+    "vec3 panel(highp sampler2D s, ivec2 pixel, float u, float len, int first) {\n"
+    "    float texel = clamp(u, 0.5, len - 0.5) - 0.5;\n"
+    "    float lo = floor(texel);\n"
+    "    int i0 = first + int(lo);\n"
+    "    int i1 = min(i0 + 1, first + int(len) - 1);\n"
+    "    ivec2 a = pixel;\n"
+    "    ivec2 b = pixel;\n"
+    "    if (u_axis == 0) {\n"
+    "        a.x = i0;\n"
+    "        b.x = i1;\n"
+    "    } else {\n"
+    "        a.y = i0;\n"
+    "        b.y = i1;\n"
+    "    }\n"
+    "    return mix(texelFetch(s, a, 0).rgb, texelFetch(s, b, 0).rgb,\n"
+    "               texel - lo);\n"
+    "}\n"
+    "void main() {\n"
+    "    ivec2 pixel = ivec2(gl_FragCoord.xy);\n"
+    "    vec2 local = gl_FragCoord.xy - u_rect.xy;\n"
+    "    if (local.x < 0.0 || local.y < 0.0 ||\n"
+    "        local.x >= u_rect.z || local.y >= u_rect.w) {\n"
+    "        o_color = vec4(texelFetch(u_live, pixel, 0).rgb, 1.0);\n"
+    "        return;\n"
+    "    }\n"
+    "    float place = u_axis == 0 ? local.x : local.y;\n"
+    "    float len   = u_axis == 0 ? u_rect.z : u_rect.w;\n"
+    "    int   first = u_axis == 0 ? int(u_rect.x) : int(u_rect.y);\n"
+    "    float on_live = place - u_offsets.y;\n"
+    "    if (on_live >= 0.0 && on_live < len) {\n"
+    "        o_color = vec4(panel(u_live, pixel, on_live, len, first), 1.0);\n"
+    "        return;\n"
+    "    }\n"
+    "    float on_still = place - u_offsets.x;\n"
+    "    if (on_still >= 0.0 && on_still < len) {\n"
+    "        o_color = vec4(panel(u_still, pixel, on_still, len, first), 1.0);\n"
+    "        return;\n"
+    "    }\n"
+    "    int row = u_height - 1 - pixel.y;\n"
+    "    o_color = vec4(word_rgb(row < u_lane_end ? u_lane : u_ground), 1.0);\n"
+    "}\n";
+
 // AT MOST ONE PAGE UPLOADED A PRESENT (the page textures' rule,
 // gl_canvas.h): about 2.2 MB at the tablet's box.
 constexpr int kPageUploadsPerPresent = 1;
@@ -1950,7 +2032,7 @@ void GuiGlCanvas::bind_fixed_state() {
     glDisable(GL_SCISSOR_TEST);
 }
 
-// THE FIVE PROGRAMS, built at the first make current and kept with the
+// THE SIX PROGRAMS, built at the first make current and kept with the
 // context.
 void GuiGlCanvas::ensure_programs() {
     if (!program_) {
@@ -2033,9 +2115,9 @@ void GuiGlCanvas::ensure_programs() {
     // head, stretch_mapping.h): the texture triangle's vertex shader, its
     // sampler on unit 3, HWUI's interpolation strength set once (a constant
     // of the mapping), the rest of its uniforms each stretched frame's
-    // (present_frame's THE STRETCH PASS). Built here with the other four so
+    // (present_frame's THE STRETCH PASS). Built here with the others so
     // a shader this driver refuses stops the launch, never the first pull at
-    // a wall; its target is the first stretched frame's (ensure_stretch_target).
+    // a wall; its target is the first stretched frame's (ensure_frame_target).
     if (!stretch_program_) {
         const GLuint prog = link_canvas_program(host_, kCanvasVertexShader,
                                                 kStretchFragmentShader);
@@ -2057,36 +2139,61 @@ void GuiGlCanvas::ensure_programs() {
             glGetUniformLocation(prog, "viewportWidth");
         stretch_program_ = prog;
     }
+    // THE SLIDE PROGRAM (architect 2026-12-03; kSlideFragmentShader's head):
+    // the texture triangle's vertex shader, its live sampler on unit 3 and
+    // its still's on unit 4, the rest of its uniforms each sliding frame's
+    // (present_frame's THE SLIDE PASS). Built here with the others, so a
+    // shader this driver refuses stops the launch, never the first tab
+    // switch.
+    if (!slide_program_) {
+        const GLuint prog = link_canvas_program(host_, kCanvasVertexShader,
+                                                kSlideFragmentShader);
+        glUseProgram(prog);
+        glUniform1i(glGetUniformLocation(prog, "u_live"), 3);
+        glUniform1i(glGetUniformLocation(prog, "u_still"), 4);
+        slide_rect_uniform_     = glGetUniformLocation(prog, "u_rect");
+        slide_axis_uniform_     = glGetUniformLocation(prog, "u_axis");
+        slide_offsets_uniform_  = glGetUniformLocation(prog, "u_offsets");
+        slide_height_uniform_   = glGetUniformLocation(prog, "u_height");
+        slide_lane_end_uniform_ = glGetUniformLocation(prog, "u_lane_end");
+        slide_lane_uniform_     = glGetUniformLocation(prog, "u_lane");
+        slide_ground_uniform_   = glGetUniformLocation(prog, "u_ground");
+        slide_program_ = prog;
+    }
 }
 
-// THE STRETCH PASS'S TARGET (architect 2026-11-29; gl_canvas.h's THE STRETCH
-// PASS'S OBJECTS): one GL_RGBA8 texture of the backbuffer's size on unit 3,
-// immutable storage, one level, NEAREST both ways (the pass reads it with
-// texelFetch alone), under a framebuffer of its own — made at the first
-// stretched frame and remade when the size moves, kept otherwise. RGBA8 is
+// THE OFFSCREEN FRAMES' TARGETS (architect 2026-11-29, the stretch;
+// 2026-12-03, the slide; gl_canvas.h's THE OFFSCREEN FRAMES' TWO TARGETS):
+// target `which`, one GL_RGBA8 texture of the backbuffer's size, immutable
+// storage, one level, NEAREST both ways (the passes read it with texelFetch
+// alone), under a framebuffer of its own — made at the first frame that
+// needs it and remade when the size moves, kept otherwise; a remade target
+// holds nothing, so what the slide held in it is forgotten. RGBA8 is
 // color-renderable in GLES 3.0, so an incomplete framebuffer is a failure of
 // the setup and fatal like every other (canvas_fatal).
-void GuiGlCanvas::ensure_stretch_target() {
-    if (stretch_fbo_ && stretch_w_ == texture_w_ && stretch_h_ == texture_h_)
-        return;
-    if (stretch_texture_) glDeleteTextures(1, &stretch_texture_);
-    if (!stretch_fbo_) glGenFramebuffers(1, &stretch_fbo_);
-    glGenTextures(1, &stretch_texture_);
-    glActiveTexture(GL_TEXTURE3);
-    glBindTexture(GL_TEXTURE_2D, stretch_texture_);
+void GuiGlCanvas::ensure_frame_target(int which) {
+    FrameTarget& t = targets_[which];
+    if (t.fbo && t.w == texture_w_ && t.h == texture_h_) return;
+    if (t.texture) glDeleteTextures(1, &t.texture);
+    if (!t.fbo) glGenFramebuffers(1, &t.fbo);
+    glGenTextures(1, &t.texture);
+    glActiveTexture(which == live_target_ ? GL_TEXTURE3 : GL_TEXTURE4);
+    glBindTexture(GL_TEXTURE_2D, t.texture);
     glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA8, texture_w_, texture_h_);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     glActiveTexture(GL_TEXTURE0);
-    glBindFramebuffer(GL_FRAMEBUFFER, stretch_fbo_);
+    glBindFramebuffer(GL_FRAMEBUFFER, t.fbo);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
-                           GL_TEXTURE_2D, stretch_texture_, 0);
+                           GL_TEXTURE_2D, t.texture, 0);
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-        canvas_fatal(host_, "the GL canvas: the stretch pass's framebuffer "
+        canvas_fatal(host_, "the GL canvas: an offscreen frame's framebuffer "
                             "is incomplete");
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    stretch_w_ = texture_w_;
-    stretch_h_ = texture_h_;
+    t.w = texture_w_;
+    t.h = texture_h_;
+    if (which == live_target_) live_target_id_ = 0;
+    else                       still_id_ = 0;
 }
 
 // THE CANVAS TEXTURE FOLLOWS THE BACKBUFFER: one GL_RGBA8 texture of its
@@ -2110,8 +2217,9 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
     texture_h_ = h;
     // A remade texture holds nothing: its first upload walk sends every
     // damage rect whole, the canvas's clip included (present_frame's upload
-    // rule).
+    // rule), and no frame drawn on it can be drawn again (THE SLIDE'S STILL).
     upload_seeded_ = false;
+    last_draw_     = FrameDraw{};
 }
 
 // THE FRAME (2026-10-13; the design record is
@@ -2195,8 +2303,9 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // damage is what invites a frame, so a GPU-visible change owes damage to
 // be shown at all; an undeclared one shows with the next presented frame,
 // whole.
-// ON A FRAME WITH NO STRETCH, DRAWN INTO THE WINDOW'S OWN BUFFER, NO
-// OFFSCREEN FRAME (THE STRETCH PASS below the one exception; architect
+// ON A FRAME WITH NO STRETCH AND NO SLIDE, DRAWN INTO THE WINDOW'S OWN
+// BUFFER, NO OFFSCREEN FRAME (THE STRETCH PASS and THE SLIDE PASS below the
+// two exceptions; architect
 // 2026-11-15: "my leaning is to make use of the additional headroom
 // to go as truthful as we can"): a partly covered pixel's blend rounds as the
 // window's RGBA_8888 buffer rounds it; a persistent offscreen target
@@ -2211,7 +2320,7 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // GuiCanvasDrawList::stretch, canvas_sink.h). ON A FRAME WHOSE STRETCH VECTOR
 // IS NOT EMPTY (gui_stretch_vector_empty, HWUI's own test) the whole draw
 // above — the clear, the list or the page, the texture — goes, unchanged,
-// INTO THE STRETCH TARGET (ensure_stretch_target) instead of the window's
+// INTO THE LIVE TARGET (ensure_frame_target) instead of the window's
 // buffer: that is the frame the app would have drawn at the wall, HWUI's
 // layer. Then ONE MORE FULL-VIEWPORT TRIANGLE draws the window's buffer from
 // it (kStretchFragmentShader, stretch_mapping.h): outside the stretch's rect
@@ -2223,7 +2332,7 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // (render.h's `hull`: what is painted stands where its arithmetic puts it),
 // ruled for the stretch's own frames alone: inside the rect a mark stands
 // where the mapping puts it, up to about 3 percent of the rect's width from
-// its place. AND THE ONE OFFSCREEN FRAME, for those frames alone, against the
+// its place. AND AN OFFSCREEN FRAME, for those frames, against the
 // paragraph above: a blended pixel of a stretched frame rounds as the target
 // rounds it, inside the rect, where the mapping resamples it anyway; outside
 // the rect every pixel is an opaque texel of the backbuffer, which a GL_RGBA8
@@ -2234,6 +2343,44 @@ void GuiGlCanvas::ensure_texture(int w, int h) {
 // unstretched one: the target's bind and one full-viewport pass of two fetches
 // a pixel in the rect and one outside it; the target's 4 bytes a pixel of
 // storage stand from the first stretched frame on.
+//
+// THE SLIDE PASS (architect 2026-12-03; canvas_scroll.h's THE SLIDE, the
+// list's GuiCanvasDrawList::slide). ON A SLIDING FRAME the whole draw above
+// goes, unchanged, INTO THE LIVE TARGET, as a stretched frame's does — the
+// live panel, the entered tab's picture as this frame draws it — and ONE
+// MORE FULL-VIEWPORT TRIANGLE draws the window's buffer (kSlideFragmentShader):
+// outside the canvas column's rect each pixel is the live target's own
+// texel; inside it each pixel is ONE of three things by its place along the
+// axis, the live panel's texel, THE STILL'S — the last frame presented
+// before the switch, which the still's target holds — or the ground's tone
+// for its row, the panels sampled at their exact real places, linear
+// between two texels (the no-grid rule's softness in motion, accepted:
+// architect 2026-12-03; a whole offset reads every texel's bytes exactly).
+// A STRETCHED FRAME AND A SLIDING FRAME ARE NEVER ONE FRAME: a stretch the
+// list asks takes the frame, and the slide's step lands the slide on it.
+// THE SLIDE'S STILL (the frame's head, before anything of this frame is
+// uploaded): where the list names a still the still's target does not hold,
+// it is the live target's own content where that is the still named (a
+// turn: the two targets trade roles, nothing drawn), else THE LAST FRAME'S
+// DRAW DRAWN AGAIN into the still's target — the window's buffer cannot be
+// read back after a plain swap, and everything the last frame was drawn from
+// still stands at this frame's head (redraw_last_frame, the proof at its
+// head; the draw's parameters kept, FrameDraw). A still the canvas cannot
+// hold (the last frame the score viewer's page, or none drawn on this
+// texture) leaves the frame plain, and the slide shows nothing until it
+// rests. THE SECOND OFFSCREEN FRAME, against the paragraph above, for the
+// sliding frames alone, and so is the still: a blended pixel of a sliding
+// frame rounds as the target rounds it, one or two levels on the plate's
+// fringe for the half second of a slide, the panel being in motion and
+// resampled anyway; an opaque texel crosses exactly. A FRAME WITH NO SLIDE
+// TAKES NONE OF THIS: one test, then the draw above (a frame with no slide
+// asked drops the still it held). THE COST OF A SLIDING FRAME over a plain
+// one: the live target's bind and one full-viewport pass of one fetch a
+// pixel, two where a panel samples between texels — what a stretched frame
+// costs; and THE FIRST FRAME OF A SLIDE (the frame whose step records the
+// spring's time and moves nothing) ALSO DRAWS THE STILL: two draws of the
+// list in one frame, once a slide (a turn trades and draws nothing). The
+// still's target's 4 bytes a pixel stand from the first slide on.
 // THE FRAME'S CANVAS in surface px (the SurfaceView's own, the canvas
 // column): the clip is the canvas paint area, or the score viewer's box
 // interior while its page stands (on_redraw's canvas block,
@@ -2290,6 +2437,34 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
         cairo_image_surface_get_data(back));
     if (!src) return false;
 
+    // THE FRAME'S PASS: the stretch's where its vector is not empty, else the
+    // slide's where the list asks one (a stretched frame and a sliding frame
+    // are never one frame: the slide yields, canvas_scroll.h's THE SLIDE).
+    const bool stretched =
+        list && !gui_stretch_vector_empty(list->stretch.vector) &&
+        list->stretch.rect.w > 0 && list->stretch.rect.h > 0;
+    const bool slide_asked =
+        !stretched && list && list->slide.active &&
+        list->slide.rect.w > 0 && list->slide.rect.h > 0;
+    // THE SLIDE'S STILL, FIRST, BEFORE ANYTHING OF THIS FRAME IS UPLOADED
+    // (the rule at THE SLIDE PASS above): the still the list names, where the
+    // still's target does not hold it already — the live target's own last
+    // frame where that is it (a turn: the targets trade roles, nothing
+    // drawn), else the last frame's draw drawn again into the still's target
+    // (redraw_last_frame, whose proof is at its head).
+    if (slide_asked && list->slide.still_id != still_id_) {
+        if (live_target_id_ != 0 && live_target_id_ == list->slide.still_id) {
+            live_target_     = 1 - live_target_;
+            live_target_id_  = 0;
+            still_ok_        = true;
+        } else {
+            ensure_frame_target(1 - live_target_);
+            still_ok_ = redraw_last_frame(targets_[1 - live_target_].fbo);
+        }
+        still_id_ = list->slide.still_id;
+    }
+    const bool sliding = slide_asked && still_ok_;
+
     int clip[4];
     frame_clip(list, clip);
     const bool clip_moved = !upload_seeded_ ||
@@ -2334,19 +2509,13 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
 
     if (list) reconcile_pages(list->page);
 
-    // THE STRETCH PASS'S FIRST HALF (the rule at THE STRETCH PASS above): a
-    // stretched frame's whole draw goes into the stretch target.
-    const bool stretched =
-        list && !gui_stretch_vector_empty(list->stretch.vector) &&
-        list->stretch.rect.w > 0 && list->stretch.rect.h > 0;
-    if (stretched) {
-        ensure_stretch_target();
-        glBindFramebuffer(GL_FRAMEBUFFER, stretch_fbo_);
+    // THE OFFSCREEN PASSES' FIRST HALF (the rules at THE STRETCH PASS and THE
+    // SLIDE PASS above): a stretched or a sliding frame's whole draw goes
+    // into the live target.
+    if (stretched || sliding) {
+        ensure_frame_target(live_target_);
+        glBindFramebuffer(GL_FRAMEBUFFER, targets_[live_target_].fbo);
     }
-
-    glViewport(0, 0, surface_w, surface_h);
-    // THE CLEAR IS OPAQUE BLACK.
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 
     const bool page_stands = list && clip[2] > 0 && list->page.stands;
     const bool list_draws  = list && clip[2] > 0 && !page_stands;
@@ -2369,27 +2538,17 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
             build_list_program(list->plate_grow);
         }
     }
-    // THE WHOLE DRAW (the rule at THE WHOLE DRAW above): the clear, the
-    // list or the page under the clip's scissor, the texture over the whole
-    // surface.
-    glClear(GL_COLOR_BUFFER_BIT);
+    // THE FRAME'S DRAW, KEPT (FrameDraw, gl_canvas.h): this frame's every
+    // parameter, read by the draw below and kept for a slide's still.
+    FrameDraw d;
+    d.surface_w = surface_w;
+    d.surface_h = surface_h;
+    for (int i = 0; i < 4; ++i) d.clip[i] = clip[i];
     if (page_stands) {
-        draw_page(list->page, clip);
+        d.kind = FrameDraw::Kind::Page;
     } else if (list_draws && list_instances_ > 0) {
-        glEnable(GL_SCISSOR_TEST);
-        glScissor(clip[0], texture_h_ - (clip[1] + clip[3]), clip[2],
-                  clip[3]);
-        // THE PROGRAM IS THE FRAME'S (THE TWO PROGRAMS,
-        // kListCoreFragmentShader's head): the core program where the plate
-        // carries an inner bar, the list program everywhere else, the bounds
-        // texture packed in that program's layout (upload_list).
-        const bool core = list->plate_core;
-        glUseProgram(core ? core_program_ : list_program_);
-        glUniform2f(core ? core_size_uniform_ : list_size_uniform_,
-                    static_cast<float>(surface_w),
-                    static_cast<float>(surface_h));
-        glUniform1i(core ? core_height_uniform_ : list_height_uniform_,
-                    texture_h_);
+        d.kind = FrameDraw::Kind::List;
+        d.core = list->plate_core;
         // THE FRAME'S SCRIM, ONCE A DRAW (GuiCanvasDrawList::scrim; the
         // switch's arithmetic at kListFragmentShader's THE SCRIM): its four
         // places, and its color's channels over 255 with its strength, the
@@ -2397,32 +2556,26 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
         // bytes over 255 and its percent over 100). A list with no scrim
         // marks no record, and hands a strength of 0 over empty spans.
         const GuiCanvasDrawList::Scrim& sc = list->scrim;
-        glUniform4f(core ? core_scrim_places_uniform_
-                         : list_scrim_places_uniform_,
-                    sc.places[0], sc.places[1], sc.places[2], sc.places[3]);
-        glUniform4f(core ? core_scrim_uniform_ : list_scrim_uniform_,
-                    static_cast<float>((sc.word >> 16) & 0xFFu) / 255.0f,
-                    static_cast<float>((sc.word >> 8) & 0xFFu) / 255.0f,
-                    static_cast<float>(sc.word & 0xFFu) / 255.0f,
-                    sc.stands ? static_cast<float>(sc.percent) / 100.0f
-                              : 0.0f);
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, columns_texture_);
-        glBindVertexArray(list_vao_);
-        glEnable(GL_BLEND);
-        glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, list_instances_);
-        glDisable(GL_BLEND);
-        glBindVertexArray(0);
-        glActiveTexture(GL_TEXTURE0);
-        glDisable(GL_SCISSOR_TEST);
+        for (int i = 0; i < 4; ++i) d.scrim_places[i] = sc.places[i];
+        d.scrim[0] = static_cast<float>((sc.word >> 16) & 0xFFu) / 255.0f;
+        d.scrim[1] = static_cast<float>((sc.word >> 8) & 0xFFu) / 255.0f;
+        d.scrim[2] = static_cast<float>(sc.word & 0xFFu) / 255.0f;
+        d.scrim[3] = sc.stands ? static_cast<float>(sc.percent) / 100.0f
+                               : 0.0f;
+    } else {
+        d.kind = FrameDraw::Kind::Texture;
     }
-    // THE TEXTURE'S DRAW (kCanvasFragmentShader): one unblended full-surface
-    // triangle, every alpha-0 texel discarded so the canvas drawn under it
-    // shows (canvas_sink.h's THE TRANSPARENCY INVARIANT), every other texel
-    // written opaque.
-    glUseProgram(program_);
-    glUniform1i(height_uniform_, texture_h_);
-    glDrawArrays(GL_TRIANGLES, 0, 3);
+    // THE WHOLE DRAW (the rule at THE WHOLE DRAW above): the clear, the
+    // list or the page under the clip's scissor, the texture over the whole
+    // surface.
+    glViewport(0, 0, surface_w, surface_h);
+    // THE CLEAR IS OPAQUE BLACK.
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    if (page_stands) draw_page(list->page, clip);
+    else if (d.kind == FrameDraw::Kind::List) draw_list(d);
+    draw_texture();
+    last_draw_ = d;
     // THE STRETCH PASS'S SECOND HALF (the rule at THE STRETCH PASS above):
     // the window's buffer drawn from the target through the mapping, its
     // uniforms HWUI's for the rect's width and this frame's vector
@@ -2444,11 +2597,133 @@ bool GuiGlCanvas::present_frame(cairo_surface_t* back,
         glUniform1f(stretch_diff_uniform_, u.dist_diff);
         glUniform1f(stretch_viewport_uniform_, u.viewport_width);
         glActiveTexture(GL_TEXTURE3);
-        glBindTexture(GL_TEXTURE_2D, stretch_texture_);
+        glBindTexture(GL_TEXTURE_2D, targets_[live_target_].texture);
         glDrawArrays(GL_TRIANGLES, 0, 3);
         glActiveTexture(GL_TEXTURE0);
     }
+    // THE SLIDE PASS'S SECOND HALF (the rule at THE SLIDE PASS above): the
+    // window's buffer drawn from the live target and the still's, the rect
+    // handed in GL's window px, its row 0 the bottom, and the offsets along
+    // the axis in GL's own direction (a surface row down is a GL row less).
+    if (sliding) {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        const GuiCanvasDrawList::Slide& sl = list->slide;
+        const GuiRect& r = sl.rect;
+        const float sign = sl.axis == 0 ? 1.0f : -1.0f;
+        glUseProgram(slide_program_);
+        glUniform4f(slide_rect_uniform_, static_cast<float>(r.x),
+                    static_cast<float>(texture_h_ - (r.y + r.h)),
+                    static_cast<float>(r.w), static_cast<float>(r.h));
+        glUniform1i(slide_axis_uniform_, sl.axis);
+        glUniform2f(slide_offsets_uniform_, sign * sl.still_offset,
+                    sign * sl.live_offset);
+        glUniform1i(slide_height_uniform_, texture_h_);
+        glUniform1i(slide_lane_end_uniform_, sl.lane_end_row);
+        glUniform1ui(slide_lane_uniform_, sl.lane_word);
+        glUniform1ui(slide_ground_uniform_, sl.ground_word);
+        glActiveTexture(GL_TEXTURE3);
+        glBindTexture(GL_TEXTURE_2D, targets_[live_target_].texture);
+        glActiveTexture(GL_TEXTURE4);
+        glBindTexture(GL_TEXTURE_2D, targets_[1 - live_target_].texture);
+        glDrawArrays(GL_TRIANGLES, 0, 3);
+        glActiveTexture(GL_TEXTURE0);
+    }
+    // WHAT THE TARGETS HOLD NOW (gl_canvas.h's THE OFFSCREEN FRAMES' TWO
+    // TARGETS): the live target this frame's live panel where it slid, else
+    // nothing of a slide; and a frame with no slide asked drops the still.
+    live_target_id_ = sliding ? list->slide.live_id : 0;
+    if (!slide_asked) {
+        still_id_ = 0;
+        still_ok_ = false;
+    }
     page_stood_ = page_stands;
+    return true;
+}
+
+// THE LIST'S DRAW (present_frame's THE DRAW): the records as instances in
+// list order, one instanced draw under the clip's scissor and the blend, by
+// the frame's program (THE TWO PROGRAMS, kListCoreFragmentShader's head: the
+// core program where the plate carries an inner bar, the list program
+// everywhere else, the bounds texture packed in that program's layout,
+// upload_list) with its size, its height and the frame's scrim (THE SCRIM,
+// kListFragmentShader's), all of them `d`'s — this frame's, or the last
+// frame's drawn again for a slide's still (redraw_last_frame).
+void GuiGlCanvas::draw_list(const FrameDraw& d) {
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(d.clip[0], texture_h_ - (d.clip[1] + d.clip[3]), d.clip[2],
+              d.clip[3]);
+    glUseProgram(d.core ? core_program_ : list_program_);
+    glUniform2f(d.core ? core_size_uniform_ : list_size_uniform_,
+                static_cast<float>(d.surface_w),
+                static_cast<float>(d.surface_h));
+    glUniform1i(d.core ? core_height_uniform_ : list_height_uniform_,
+                texture_h_);
+    glUniform4f(d.core ? core_scrim_places_uniform_
+                       : list_scrim_places_uniform_,
+                d.scrim_places[0], d.scrim_places[1], d.scrim_places[2],
+                d.scrim_places[3]);
+    glUniform4f(d.core ? core_scrim_uniform_ : list_scrim_uniform_,
+                d.scrim[0], d.scrim[1], d.scrim[2], d.scrim[3]);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, columns_texture_);
+    glBindVertexArray(list_vao_);
+    glEnable(GL_BLEND);
+    glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, list_instances_);
+    glDisable(GL_BLEND);
+    glBindVertexArray(0);
+    glActiveTexture(GL_TEXTURE0);
+    glDisable(GL_SCISSOR_TEST);
+}
+
+// THE TEXTURE'S DRAW (kCanvasFragmentShader): one unblended full-surface
+// triangle, every alpha-0 texel discarded so the canvas drawn under it
+// shows (canvas_sink.h's THE TRANSPARENCY INVARIANT), every other texel
+// written opaque.
+void GuiGlCanvas::draw_texture() {
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, texture_);
+    glUseProgram(program_);
+    glUniform1i(height_uniform_, texture_h_);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+}
+
+// THE LAST FRAME DRAWN AGAIN, INTO `fbo` (present_frame's THE SLIDE'S STILL;
+// the rule at THE SLIDE PASS above). THE PROOF THAT IT IS THAT FRAME'S OWN
+// PICTURE: a frame's picture is a function of the GL state its draw read —
+// the backbuffer's texture, the list's instances and its count, the plate's
+// bounds texture, the program and its uniforms, the clip and the viewport —
+// and nothing of that is replaced between one present_frame and the next:
+// the backbuffer's texture takes its texels at the upload walk alone
+// (glTexSubImage2D in present_frame) and is remade only by ensure_texture,
+// which forgets the kept draw; the instances and the bounds texture are
+// rewritten by upload_list alone (glBufferData, glTexImage2D,
+// glTexSubImage2D), which only present_frame calls; the page textures are
+// reconciled by reconcile_pages alone, there too; the list programs are
+// rebuilt on a grow's change there alone (build_list_program), and at the
+// first make current, before any frame; the platform between two presents
+// makes no call into this object but ensure_texture at an adoption of a new
+// size. This is called at the head of present_frame, ahead of the upload
+// walk, upload_list, reconcile_pages and the rebuild, so every one of those
+// still holds what the last frame drew from, and the kept FrameDraw supplies
+// the rest (its clip, its program, its viewport, its scrim): the draw below
+// is the last frame's draw, unblended-exact where it was. A STRETCHED LAST
+// FRAME is drawn again UNSTRETCHED (its draw went into a target before its
+// mapping); the slide's step lands the slide on a stretched frame, so only
+// a slide asked on the frame after one meets it. FALSE, nothing drawn, where
+// no frame stands to draw again: none drawn on this texture, or the score
+// viewer's page (its draw reads the page request a later frame has moved on;
+// no slide starts under a page, canvas_scroll_veiled).
+bool GuiGlCanvas::redraw_last_frame(unsigned int fbo) {
+    if (last_draw_.kind == FrameDraw::Kind::None ||
+        last_draw_.kind == FrameDraw::Kind::Page)
+        return false;
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    glViewport(0, 0, last_draw_.surface_w, last_draw_.surface_h);
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    if (last_draw_.kind == FrameDraw::Kind::List) draw_list(last_draw_);
+    draw_texture();
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
     return true;
 }
 
@@ -2497,10 +2772,21 @@ void GuiGlCanvas::forget() {
     stretch_inverse_uniform_    = -1;
     stretch_diff_uniform_       = -1;
     stretch_viewport_uniform_   = -1;
-    stretch_fbo_          = 0;
-    stretch_texture_      = 0;
-    stretch_w_            = 0;
-    stretch_h_            = 0;
+    slide_program_          = 0;
+    slide_rect_uniform_     = -1;
+    slide_axis_uniform_     = -1;
+    slide_offsets_uniform_  = -1;
+    slide_height_uniform_   = -1;
+    slide_lane_end_uniform_ = -1;
+    slide_lane_uniform_     = -1;
+    slide_ground_uniform_   = -1;
+    targets_[0]     = FrameTarget{};
+    targets_[1]     = FrameTarget{};
+    live_target_    = 0;
+    live_target_id_ = 0;
+    still_id_       = 0;
+    still_ok_       = false;
+    last_draw_      = FrameDraw{};
 }
 
 // THE PAGE TEXTURES' RECONCILIATION (2026-10-27; the rule at gl_canvas.h's

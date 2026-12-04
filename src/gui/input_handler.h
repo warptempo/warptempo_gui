@@ -1079,9 +1079,10 @@ struct GuiInputHandler {
     //   * note_fling_offer — the platform's hook: the lift's offer stored;
     //   * catch_canvas_scroll — every first contact's down (asked through
     //     the pan-zone query's hook, main.cpp): a live fling and a key's
-    //     camera in flight stopped, and on the rows that scroll with the song
-    //     a showing stretch caught and the contact marked; an offer no
-    //     navigation took discarded;
+    //     camera in flight stopped, a slide landed (canvas_scroll.h's THE
+    //     SLIDE), and on the rows that scroll with the song a showing stretch
+    //     caught and the contact marked; an offer no navigation took
+    //     discarded;
     //   * swallow_caught_press — on_button_press's arm: whether this press
     //     is the catching contact's, and so no act;
     //   * stretch_takes_drag_travel — the pan arm's and the barrel zoom's
@@ -1160,6 +1161,26 @@ struct GuiInputHandler {
     void         restore_camera_after_reading(const GuiCameraAct& act);
     void         tick_camera_flight();
     void         step_camera_flight(int64_t frame_ns);
+    // THE SLIDE (architect 2026-12-03; the rule at canvas_scroll.h's THE
+    // SLIDE, the bodies in canvas_scroll.cpp):
+    //   * slide_tab_switch — the tab pair's arm and the A/B audition's two
+    //     legs, right after their switch, `left_tab` the tab the switch left:
+    //     the horizontal slide toward the tab entered (A left of B), at once
+    //     where the rule says so;
+    //   * start_canvas_slide — the slide along `axis`, the live panel coming
+    //     in from the far end where `dir` is +1, a fresh start or a turn;
+    //   * tick_canvas_slide — the tick's, ahead of its early returns: the
+    //     landings the tick sees, and while it flies the canvas column's
+    //     damage that invites the next frame;
+    //   * step_canvas_slide — the pre-paint hook's, at the frame's own time
+    //     `frame_ns` (0: now), after the fling's step (it reads the frame's
+    //     stretch): the share stepped, or landed, and the frame's slide
+    //     written for the GL canvas.
+    void         slide_tab_switch(char left_tab);
+    void         start_canvas_slide(GuiSlideAxis axis, int dir,
+                                    char still_panel, char live_panel);
+    void         tick_canvas_slide();
+    void         step_canvas_slide(int64_t frame_ns);
     // THE PEN'S RETAINED ANCHOR RELEASED — the platform's release hook
     // (GuiPlatform::set_pen_zoom_anchor_release_hook, whose inventory is the
     // list of what ends it): a
@@ -1504,7 +1525,9 @@ struct GuiInputHandler {
     // a load
     // running (the router's `app.loading || audio.total_frames() <= 0`);
     // A LIVE DRAG (the marker drag, a region gesture — the
-    // router's "a second press during a drag is ignored"). The marker's
+    // router's "a second press during a drag is ignored"); A SLIDE IN FLIGHT
+    // (canvas_scroll.h's THE SLIDE: a press there is the slide's catch,
+    // swallowed, so the canvas's hover is off while it flies). The marker's
     // face's and the hover line's half of the gate (hover_face_live,
     // walk_hover_line).
     bool main_page_takes_press_at_pointer() const;

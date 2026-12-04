@@ -116,6 +116,9 @@ void GuiActiveViews::switch_active_markers_view_to(char target_mode) {
 //
 // This is the AUTHORING tab switch: it swaps the live view fields WITH the
 // per-tab slots (app.tab_a / app.tab_b).
+// IT IS AT ONCE AND STARTS NO SLIDE: the canvas column's slide to the tab
+// entered is presentation, asked by two of its callers alone after it
+// returns (canvas_scroll.h's THE SLIDE, WHICH SWITCHES SLIDE).
 void GuiActiveViews::switch_active_tab_view_to(char target_tab) {
     // THE GESTURE STOP, through its one owner. This is a
     // cursor-committing handler, exactly the caller class named at

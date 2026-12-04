@@ -603,6 +603,10 @@ void Undo::restore_history_entry(std::vector<UndoEntry>& from,
                                  std::vector<UndoEntry>& to,
                                  int saved_distance_delta) {
     playback_lifecycle.stop_playback_if_playing();
+    // A RESTORE LANDS A SLIDE IN FLIGHT AT ONCE (architect 2026-12-03;
+    // canvas_scroll.h's THE SLIDE, WHAT LANDS IT): it changes the picture by
+    // another road, its tab restore among it, which is at once.
+    land_canvas_slide(viewport);
     // THE PLAYHEAD AS PAINTED BEFORE THE RESTORE, for the singleton's held
     // column (the visual tail below): the cursor's pre-restore frame and the
     // ITEM basis the last committed frame was painted on (item_viewport_basis,

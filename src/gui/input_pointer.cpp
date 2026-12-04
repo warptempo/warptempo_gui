@@ -4108,6 +4108,11 @@ bool GuiInputHandler::main_page_takes_press_at_pointer() const {
     // (2026-11-20): no audio or a load running,
     // and a live drag — "a second press during a drag is ignored".
     if (app.loading || audio.total_frames() <= 0) return false;
+    // A SLIDE IN FLIGHT (architect 2026-12-03; canvas_scroll.h's THE SLIDE):
+    // the picture under the pen is in motion and a press there is the
+    // slide's catch, swallowed (catch_canvas_scroll), so nothing of the
+    // canvas hovers; the walk brings the hover back once it lands.
+    if (app.canvas_slide.live) return false;
     return !app.drag.active && !app.region_drag.active &&
            !(app.trim_flag_press.active && app.trim_flag_press.moved);
 }

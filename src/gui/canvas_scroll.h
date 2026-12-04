@@ -672,3 +672,141 @@ struct GuiCameraBasis {
 };
 std::optional<GuiCameraBasis> camera_flight_deciding_basis(
     const AppState& app, const GuiAudio& audio);
+
+// =========================================================================
+// THE SLIDE — THE TWO TABS ARE TWO PANELS SIDE BY SIDE, AND A SWITCH BETWEEN
+// THEM SLIDES THE CANVAS COLUMN (architect 2026-12-03: "like on a Mac how the
+// screen switch ... we would treat the two tabs almost as if they're two
+// different screens of the tablet and residing side by side"; "even though
+// only one of them can be on screen at a time, the other one is virtually
+// present"; of the A/B audition's first play against the slide, "Yes, it
+// should wait"). THE RULE'S ONE STATEMENT; its state GuiCanvasSlide below
+// (AppState::canvas_slide), its bodies GuiInputHandler's in canvas_scroll.cpp,
+// its picture GuiGlCanvas::present_frame's THE SLIDE PASS.
+//
+// THE CANVAS IS OURS AND BORROWS: Material's LATERAL transition (the
+// Transitions page, "Transition patterns", read 2026-12-03: "This pattern is
+// used for navigating between peer content at the same level of hierarchy,
+// like swiping between tabs of a content library"; "Lateral transitions use a
+// sliding motion similar to a forward and backward pattern, but it does not
+// use a fade or parallax effect. Instead elements are grouped and slide in
+// unison, creating a strong peer relationship"; "A lateral transition is used
+// when tapping or swiping a Tab component"). The same page says "M3
+// transitions use the legacy easing and duration system. They'll eventually
+// be updated to use the motion physics system": THE SLIDE RIDES THE THEME'S
+// DEFAULT SPATIAL SPRING, the canvas's one spring for a picture that
+// partially covers the screen (motionSpringDefaultSpatial, canvas_scheme()'s
+// default pair; the Speed table's reading at AppState::magnify_spring): 1.52 %
+// of the panel's length past the landing at its first crest, 269 ms in. A
+// borrowing, a line of stock_deviations.md. NO FADE, NO SCALE, NO PARALLAX
+// AND NOTHING BETWEEN THE PANELS (the page's own "no fade or parallax").
+//
+// THE PANELS. TAB A STANDS LEFT OF TAB B: a switch to B brings B in from the
+// right while A leaves to the left, a switch to A the mirror. THE AXIS AND
+// THE DIRECTION ARE PARAMETERS (GuiSlideAxis, `dir`), so another pair of
+// peers may slide along the other axis by the same road.
+// THE WHOLE CANVAS COLUMN SLIDES AS ONE PICTURE, the lane with the waveform
+// (canvas_scroll_rect, the stretch's own unit); the two rows of keys are the
+// chrome's and change at once.
+//
+// THE ACT IS AT ONCE; THE SLIDE IS PRESENTATION ALONE. The switch runs its one
+// road (GuiActiveViews::switch_active_tab_view_to) at the act's instant, so
+// the state, the keys, the playhead, the selection and every decision are the
+// entered tab's from then; nothing of the deciding half reads the slide, no
+// camera is split, and the contract's sections publish as they always do.
+// THE OUTGOING PANEL IS A STILL of the last picture presented before the
+// switch; THE INCOMING PANEL IS THE LIVE PICTURE, drawn every frame as every
+// frame is, so whatever moves in the entered tab (the scanner, Magnify's
+// grow, a flag's corners, the scrim, a key's camera in flight) moves inside
+// its panel, and nothing compounds: a fling or a flight in the tab left ends
+// at the switch as it always has.
+//
+// WHICH SWITCHES SLIDE: THE TAB PAIR'S KEY (handle_tab_switch_keys' arm, the
+// history view's tab switch being that arm too) AND THE A/B AUDITION'S TWO
+// LEGS (GuiAbAudition::start and advance_after_natural_end). Each asks for
+// the slide after its switch (GuiInputHandler::slide_tab_switch); the slide is
+// never started inside the one road, so EVERY OTHER ROAD INTO
+// switch_active_tab_view_to IS AT ONCE: JUMP's switch to the value's source
+// (jump_to_value_source), the marches' round trip (handle_tab_switch_keys'
+// march arm, which ends on the tab it started from), and an undo's or a
+// redo's tab restore (Undo::restore_history_entry). AT ONCE TOO, where the
+// slide is asked: under the system's "Remove animations"
+// (gui_animators_enabled), under a page of the chrome over the lanes
+// (canvas_scroll_veiled, the score viewer's page among them), with no audio.
+//
+// THE MOTION. One share s on GuiSpring from 0 to 1; along the axis, of length
+// L (the rect's width, or its height), the still stands at −dir · s · L and
+// the live panel at dir · (1 − s) · L, at their exact real places (the pass
+// samples linearly between two texels, as the stretch's does: the no-grid
+// rule's softness in motion, accepted). THE OVERSHOOT SHOWS THE PLAIN
+// GROUNDS behind the panels — the lane's tone over the lane's rows, the
+// waveform's ground under them, no line. Stepped at each painting frame's own
+// time in the pre-paint hook with the canvas's other springs, after the
+// fling's step (step_canvas_slide), its first frame recording the time and
+// moving nothing (the springs' common start: the still in place, the live
+// panel one length off); while it lives the tick declares the canvas
+// column's damage (tick_canvas_slide), which invites each frame. ITS AT-REST
+// TEST is SpringForce's, its minimum visible change the canvas's quarter of a
+// device px of the panel's travel, 0.25 / L of s. AT REST THE STILL IS
+// DROPPED and the frame is the plain frame.
+//
+// A SECOND SWITCH MID-SLIDE TURNS IT AROUND WITH ITS VELOCITY: the panel left
+// a moment ago is live again and the one just entered becomes the still —
+// the live panel's last frame as drawn, which the GL canvas's live target
+// holds, so the two targets trade roles and nothing is redrawn — and the
+// share runs back from where it stands, s' = 1 − s, its velocity negated
+// (GuiSpring::start_from, a fresh start: one frame records the time). A
+// turn before the slide's first frame was stepped leaves no slide at all: the
+// picture last presented is the panel that is live again.
+//
+// WHAT LANDS IT AT ONCE (the still dropped, the live panel in place on the
+// next frame): A CONTACT ON THE CANVAS, then SWALLOWED as the catch of a fling
+// is (catch_canvas_scroll: it places no playhead and grabs nothing); the
+// system's animations going off; a page of the chrome over the lanes; no
+// audio, or a load; ANY CHANGE OF THE PICTURE BY ANOTHER ROAD while it flies
+// — the picture the live panel shows (GuiCameraPicture, less the column:
+// the tab, the audio view, the history view's bit, the domain, the time map)
+// moved, or an undo's or a redo's restore and a Load in Place, which land it
+// themselves (land_canvas_slide); THE FIRST FRAME THAT NEEDS THE STRETCH
+// PASS (a stretched frame and a sliding frame are never one frame; a showing
+// stretch at the wall the entered tab stands on, or a key's flight into a
+// wall, lands it). A SWITCH OF WARP / PHASE RESET MID-SLIDE CHANGES THE LIVE
+// PANEL AT ONCE AND THE SLIDE GOES ON (the column switches at once, for good;
+// architect 2026-12-03). THE GL CANVAS'S OWN FALLBACK: a frame whose still it
+// cannot hold (the last frame drawn was the score viewer's page, or no frame
+// was drawn on the texture standing) is drawn plain, the slide then
+// presenting nothing until it rests.
+//
+// THE CANVAS'S HOVER IS OFF WHILE A SLIDE FLIES (main_page_takes_press_at_
+// pointer's slide term): the picture under the pen is in motion and a press
+// there is the catch; it comes back by the gate's own walk once it lands.
+// THE A/B AUDITION'S PLAY WAITS FOR A SLIDE IN FLIGHT TO LAND (GuiAbAudition::
+// fire_if_due's gate, beside the preview's readiness).
+enum class GuiSlideAxis : uint8_t { Horizontal, Vertical };
+
+// THE SLIDE (AppState::canvas_slide), the loop thread's alone.
+struct GuiCanvasSlide {
+    bool         live = false;
+    GuiSpring    spring;    // the share s: 0 the still in place, 1 the live panel
+    GuiSlideAxis axis = GuiSlideAxis::Horizontal;
+    // +1: the live panel comes in from the axis's far end (the right, or the
+    // foot) and the still leaves toward its near end; −1 the mirror.
+    int          dir  = 1;
+    // THE PANELS' NAMES (the tabs' letters): the live one and the still,
+    // traded at a turn; with `serial`, raised at every fresh start, the GL
+    // canvas's ids for what its two targets hold (GuiCanvasDrawList::Slide).
+    char         live_panel  = 0;
+    char         still_panel = 0;
+    uint64_t     serial      = 0;
+    // The picture the live panel shows, its column set aside (the rule's
+    // WHAT LANDS IT).
+    GuiCameraPicture picture{};
+};
+
+// THE SLIDE LANDED AT ONCE (the rule's WHAT LANDS IT): the still dropped and
+// the canvas column damaged, so the next frame is the plain frame. Nothing
+// where none flies. Its callers outside canvas_scroll.cpp are the roads that
+// change the picture inside an act with no switch of the picture's own
+// fields to tell it: an undo's or a redo's restore (Undo::restore_history_
+// entry) and a Load in Place (GuiInputHandler::apply_recipe_in_place).
+void land_canvas_slide(Viewport& viewport);

@@ -6,6 +6,7 @@
 #include "gui_theme.h"            // canvas_scheme, the camera's spring
 #include "input_handler.h"
 #include "platform.h"
+#include "stretch_mapping.h"      // gui_stretch_vector_empty, the slide's yield to a stretched frame
 #include "viewport.h"
 #include "warp_frame_map_view.h"  // painter_samples_per_pixel, nearest_viewport_grid_point
 
@@ -199,8 +200,9 @@ void GuiInputHandler::note_fling_offer(const GuiFlingOffer& offer) {
 // ACTION_DOWN: `stopGlowAnimations(e) || mScrollState == SCROLL_STATE_SETTLING`
 // makes the touch a drag and no click): each edge whose stretch shows at
 // its wall takes a pull of 0, which holds it where it stands, and where the
-// contact stopped a fling or a key's camera in flight OR ANY EDGE'S STRETCH
-// SHOWS the press it delivers is swallowed (swallow_caught_press). THE SWALLOW TESTS WHAT IS SHOWN
+// contact stopped a fling, a key's camera in flight or a slide (canvas_scroll.h's
+// THE SLIDE) OR ANY EDGE'S STRETCH SHOWS the press it delivers is swallowed
+// (swallow_caught_press). THE SWALLOW TESTS WHAT IS SHOWN
 // (canvas_scroll.h's INPUT DURING A STRETCH): an edge whose wall the camera
 // has left since the last frame (a key's camera move over a stretch going
 // back; its wall the one that fed it, start_edge_at_wall / end_edge_at_wall)
@@ -223,7 +225,14 @@ void GuiInputHandler::catch_canvas_scroll(const GuiPointerPlace& at) {
     // where it stands, wherever the contact landed, and on the scrolling
     // rows the contact is the catch.
     const bool flying = stop_camera_flight();
-    if (!cs.live() && !flying) return;
+    // A SLIDE IN FLIGHT IS LANDED AT THE DOWN AND THE CONTACT IS ITS CATCH
+    // (canvas_scroll.h's THE SLIDE, WHAT LANDS IT): the press it would deliver
+    // is aimed through a picture in motion, so on the scrolling rows it is
+    // swallowed as a fling's catch is; the next frame is the live panel in
+    // place.
+    const bool sliding = app.canvas_slide.live;
+    land_canvas_slide(viewport);
+    if (!cs.live() && !flying && !sliding) return;
     const bool on_lanes = rect_contains(canvas_scroll_rect(app), at.x, at.y);
     const bool shows =
         cs.at_start.distance != 0.0 || cs.at_end.distance != 0.0;
@@ -233,7 +242,7 @@ void GuiInputHandler::catch_canvas_scroll(const GuiPointerPlace& at) {
     if (on_lanes && cs.at_end.distance != 0.0 &&
         end_edge_at_wall(cs, app, audio))
         (void)cs.at_end.pull_by(0.0);
-    cs.caught = on_lanes && (flying || cs.fling.live || shows);
+    cs.caught = on_lanes && (flying || sliding || cs.fling.live || shows);
     end_canvas_fling(cs, playback);
 }
 
@@ -1151,4 +1160,169 @@ void GuiInputHandler::step_camera_flight(int64_t frame_ns) {
         return;
     }
     place_camera_frame(f.spring.value);
+}
+
+// =========================================================================
+// THE SLIDE, THE BODIES (the rule at canvas_scroll.h's THE SLIDE). Every body
+// here runs on the loop thread.
+
+namespace {
+
+// THE PICTURE THE LIVE PANEL SHOWS (the rule's WHAT LANDS IT): the camera's
+// picture (GuiCameraPicture) with the column set aside, a switch of Warp /
+// Phase Reset changing the live panel at once and the slide going on.
+GuiCameraPicture slide_picture(const AppState& app, const GuiAudio& audio) {
+    GuiCameraPicture p = camera_picture(app, audio);
+    p.markers_view = 0;
+    return p;
+}
+
+// THE PANEL'S LENGTH ALONG THE AXIS, in device px: the canvas column's width
+// or its height (canvas_scroll_rect).
+double slide_length(const GuiRect& rect, GuiSlideAxis axis) {
+    return static_cast<double>(axis == GuiSlideAxis::Horizontal ? rect.w
+                                                                : rect.h);
+}
+
+// A PANEL'S ID FOR THE GL CANVAS (GuiCanvasDrawList::Slide): the slide's
+// serial with the panel's name, so no id of one slide names a panel of
+// another.
+uint64_t slide_panel_id(uint64_t serial, char panel) {
+    return (serial << 8) | static_cast<uint8_t>(panel);
+}
+
+} // namespace
+
+// THE SLIDE LANDED AT ONCE (the declaration, canvas_scroll.h).
+void land_canvas_slide(Viewport& viewport) {
+    GuiCanvasSlide& s = viewport.app.canvas_slide;
+    if (!s.live) return;
+    s.live = false;
+    s.spring.land(1.0);
+    viewport.invalidate_waveform_area();
+}
+
+// THE TAB PAIR'S AND THE AUDITION'S ASK (the declaration, input_handler.h):
+// TAB A STANDS LEFT OF TAB B (the rule's THE PANELS), so a switch into B
+// brings its panel in from the right, +1, and a switch into A from the left.
+// Nothing where the switch left the tab standing.
+void GuiInputHandler::slide_tab_switch(char left_tab) {
+    const char entered = app.active_tab_view;
+    if (entered == left_tab) return;
+    start_canvas_slide(GuiSlideAxis::Horizontal, entered == 'B' ? 1 : -1,
+                       left_tab, entered);
+}
+
+// A SLIDE STARTED, OR TURNED (the rule's THE MOTION and its turn). AT ONCE
+// where the rule says so — "Remove animations", no room, no audio or a load,
+// a page over the lanes — a slide standing then landed. A TURN, the panel
+// left a moment ago asked back along the same axis: the panels trade names
+// and the share runs back from where it stands, s' = 1 − s with its velocity
+// negated, the direction mirrored (dir' = −dir), so every panel keeps its
+// place on the turn's first frame: the new still at −dir' · s' · L stands
+// where the old live panel stood, dir · (1 − s) · L, and the new live panel
+// at dir' · (1 − s') · L where the old still stood, −dir · s · L. A turn
+// that finds the share untouched at 0 with no
+// velocity leaves nothing to show and lands. ANY OTHER ASK IS A FRESH START,
+// its serial raised (a slide standing on other panels is overtaken): the
+// share at 0 at rest, its first frame recording the time.
+void GuiInputHandler::start_canvas_slide(GuiSlideAxis axis, int dir,
+                                         char still_panel, char live_panel) {
+    GuiCanvasSlide& s = app.canvas_slide;
+    const double length = slide_length(canvas_scroll_rect(app), axis);
+    if (!gui_animators_enabled() || !(length > 0.0) || app.loading ||
+        audio.total_frames() <= 0 ||
+        canvas_scroll_veiled(app, audio, keyboard_modal_editor_active())) {
+        land_canvas_slide(viewport);
+        return;
+    }
+    // THE AT-REST TEST'S MINIMUM VISIBLE CHANGE (the rule's THE MOTION): a
+    // quarter of a device px of the panel's travel, L px for a unit of s.
+    const double min_visible = 0.25 / length;
+    if (s.live && s.axis == axis && s.live_panel == still_panel &&
+        s.still_panel == live_panel) {
+        const double back     = 1.0 - s.spring.value;
+        const double velocity = -s.spring.velocity;
+        if (back == 1.0 && velocity == 0.0) {
+            land_canvas_slide(viewport);
+            return;
+        }
+        s.dir         = dir;
+        s.live_panel  = live_panel;
+        s.still_panel = still_panel;
+        s.spring.start_from(1.0, back, velocity, min_visible);
+    } else {
+        s.live        = true;
+        s.axis        = axis;
+        s.dir         = dir;
+        s.live_panel  = live_panel;
+        s.still_panel = still_panel;
+        ++s.serial;
+        s.spring.start_from(1.0, 0.0, 0.0, min_visible);
+    }
+    s.picture = slide_picture(app, audio);
+    viewport.invalidate_waveform_area();
+}
+
+// THE TICK'S HALF (the declaration, input_handler.h): the landings the tick
+// sees — the system's animations off, no audio or a load, a page over the
+// lanes, the live panel's picture changed by another road — and while it
+// flies the canvas column's damage (Viewport::invalidate_waveform_area, the
+// fling's rect), which invites the next frame. One bool at rest.
+void GuiInputHandler::tick_canvas_slide() {
+    const GuiCanvasSlide& s = app.canvas_slide;
+    if (!s.live) return;
+    if (!gui_animators_enabled() || app.loading || audio.total_frames() <= 0 ||
+        canvas_scroll_veiled(app, audio, keyboard_modal_editor_active()) ||
+        !(slide_length(canvas_scroll_rect(app), s.axis) > 0.0) ||
+        !(slide_picture(app, audio) == s.picture)) {
+        land_canvas_slide(viewport);
+        return;
+    }
+    viewport.invalidate_waveform_area();
+}
+
+// THE FRAME'S HALF (the declaration, input_handler.h): the tick's landings
+// asked again for the frame about to paint, and THE FRAME THAT NEEDS THE
+// STRETCH PASS (this frame's stretch, written by the fling's step just
+// before) lands it; else the share stepped to the frame's own time on the
+// theme's default spatial pair — the first frame records the time and moves
+// nothing — and landed at its rest; and the frame's slide written for the GL
+// canvas (GuiCanvasDrawList::Slide), `active` false on every frame with none.
+void GuiInputHandler::step_canvas_slide(int64_t frame_ns) {
+    GuiCanvasDrawList& frame = gui_canvas_frame();
+    GuiCanvasDrawList::Slide& shown = frame.slide;
+    GuiCanvasSlide& s = app.canvas_slide;
+    shown.active = false;
+    if (!s.live) return;
+    const GuiRect rect   = canvas_scroll_rect(app);
+    const double  length = slide_length(rect, s.axis);
+    if (!gui_animators_enabled() || app.loading || audio.total_frames() <= 0 ||
+        canvas_scroll_veiled(app, audio, keyboard_modal_editor_active()) ||
+        !(length > 0.0) || !(slide_picture(app, audio) == s.picture) ||
+        !gui_stretch_vector_empty(frame.stretch.vector)) {
+        land_canvas_slide(viewport);
+        return;
+    }
+    const GuiCanvasScheme& theme = canvas_scheme();
+    (void)s.spring.do_frame(camera_now_ns(frame_ns),
+                            GuiSpringParams{theme.default_spatial_damping,
+                                            theme.default_spatial_stiffness});
+    if (!s.spring.running) {
+        land_canvas_slide(viewport);
+        return;
+    }
+    const double share = s.spring.value;
+    const double dir   = static_cast<double>(s.dir);
+    const GuiRect wf   = waveform_area(app);
+    shown.active       = true;
+    shown.axis         = s.axis == GuiSlideAxis::Horizontal ? 0 : 1;
+    shown.rect         = rect;
+    shown.still_offset = static_cast<float>(-dir * share * length);
+    shown.live_offset  = static_cast<float>(dir * (1.0 - share) * length);
+    shown.lane_word    = argb32_opaque_word(palette().lane_face);
+    shown.ground_word  = argb32_opaque_word(palette().waveform_canvas);
+    shown.lane_end_row = wf.y;
+    shown.live_id      = slide_panel_id(s.serial, s.live_panel);
+    shown.still_id     = slide_panel_id(s.serial, s.still_panel);
 }

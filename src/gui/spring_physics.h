@@ -27,8 +27,9 @@
 //     a start begins with, mVelocity, which start() keeps).
 // THE TWO NUMBERS ARE THE THEME'S, never restated here: the damping ratio and
 // the stiffness the activity's theme gives a spatial spring —
-// motionSpringDefaultSpatial for the waveform's grow, a key's camera move
-// and the trim's scrim, motionSpringFastSpatial for a flag's corners — read
+// motionSpringDefaultSpatial for the waveform's grow, a key's camera move,
+// the trim's scrim and the tab switch's slide, motionSpringFastSpatial for a
+// flag's corners — read
 // at the start
 // (CanvasScheme.java; the JNI contract's nativeCanvasScheme,
 // android_bridge_glue.cpp), which carry the mass of 1 SpringForce assumes.
@@ -91,9 +92,11 @@ struct GuiSpring {
     // A FRESH START WITH A VELOCITY: DynamicAnimation.cancel, then
     // setStartVelocity(`start_velocity`, units a second) and start() from
     // `start_value` toward `final` — the first frame records the time and
-    // moves nothing, as every start's does. Its one caller is the camera's
+    // moves nothing, as every start's does. Its two callers are the camera's
     // flight (GuiCameraFlight, canvas_scroll.h), whose retarget re-bases the
-    // share on a new path and carries the motion's velocity onto it.
+    // share on a new path and carries the motion's velocity onto it, and the
+    // slide (GuiCanvasSlide, canvas_scroll.h), whose turn runs the share back
+    // from where it stands with its velocity negated.
     void start_from(double final, double start_value, double start_velocity,
                     double min_visible_change);
     // DynamicAnimation.doAnimationFrame at `frame_ns`: the first frame

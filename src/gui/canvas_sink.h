@@ -381,6 +381,36 @@ struct GuiCanvasDrawList {
         GuiRect rect{};
         float   vector = 0.0f;
     } stretch;
+    // THE FRAME'S SLIDE (architect 2026-12-03; the rule at canvas_scroll.h's
+    // THE SLIDE): `active` whether the frame is a sliding one; `axis` 0
+    // along x, 1 along y; `rect` the canvas column in surface px
+    // (canvas_scroll_rect); the two panels' offsets along the axis in
+    // surface px, positive rightward or downward, the still's and the live
+    // panel's, real numbers; the grounds the overshoot shows, the lane's word
+    // over the rows above `lane_end_row` (the waveform's first row, surface
+    // px) and the waveform's ground's word from it down, each
+    // argb32_opaque_word of its palette tone; and THE PANELS' IDS — what the
+    // live panel is and what the still must be, each the slide's serial with
+    // a panel's name (GuiCanvasSlide) — by which the GL canvas knows whether
+    // the still it holds is this one, the live target's last frame (a turn:
+    // the targets trade) or neither (the last frame drawn, drawn again).
+    // WRITTEN BY THE PRE-PAINT HOOK (GuiInputHandler::step_canvas_slide) for
+    // the frame about to paint, `active` false on every frame with no slide;
+    // READ BY THE GL CANVAS (GuiGlCanvas::present_frame's THE SLIDE PASS). A
+    // sliding frame owes the column's damage like any other GPU-visible
+    // change, declared by its owner (GuiInputHandler::tick_canvas_slide).
+    struct Slide {
+        bool     active       = false;
+        int      axis         = 0;
+        GuiRect  rect{};
+        float    still_offset = 0.0f;
+        float    live_offset  = 0.0f;
+        uint32_t lane_word    = 0;
+        uint32_t ground_word  = 0;
+        int      lane_end_row = 0;
+        uint64_t live_id      = 0;
+        uint64_t still_id     = 0;
+    } slide;
 };
 GuiCanvasDrawList& gui_canvas_frame();
 

@@ -1793,6 +1793,11 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // IN FLIGHT): a page over the lanes lands it, and while it flies the
         // damage that invites each frame. One bool at rest.
         input_handler.tick_camera_flight();
+        // THE SLIDE the same way (architect 2026-12-03;
+        // GuiInputHandler::tick_canvas_slide, canvas_scroll.h's THE SLIDE):
+        // the landings the tick sees, and while it flies the damage that
+        // invites each frame. One bool at rest.
+        input_handler.tick_canvas_slide();
 
         // THE DISPLAY KEEP-ALIVE (architect 2026-11-13 / 2026-12-01; the
         // facts and the ruling — a brief window after a fast Stop, and the
@@ -2438,6 +2443,14 @@ GuiProjectOutcome run_project(GuiPlatform&            gui,
         // frame a stretch of 0) and ahead of the scanner's advance and the
         // follow scroll, which read the camera it leaves.
         input_handler.step_canvas_scroll(gui.painting_vsync_frame_ns());
+        // THE SLIDE AT THIS FRAME'S OWN TIME (architect 2026-12-03;
+        // GuiInputHandler::step_canvas_slide, canvas_scroll.h's THE SLIDE):
+        // the share stepped to the same vsync's time and the frame's slide
+        // written for the GL canvas — AFTER THE FLING'S STEP, whose stretch
+        // for this frame it reads (a frame that needs the stretch pass lands
+        // the slide), and ahead of every return below (a frame with no audio
+        // lands it).
+        input_handler.step_canvas_slide(gui.painting_vsync_frame_ns());
         // THE MAGNIFICATION'S SPRING AT THIS FRAME'S OWN TIME (architect
         // 2026-12-02; GuiInputHandler::step_magnify_spring, AppState::
         // magnify_spring): the share stepped to the same vsync's time, and

@@ -79,9 +79,9 @@ inline constexpr std::size_t kGuiSchemeRoleCount =
 // `motionSpringFastSpatial` (a small component's: a flag's corners), and
 // THE DEFAULT, `motionSpringDefaultSpatial` (architect 2026-12-03, "use
 // material specs for the animation overshoot": the waveform's growth at
-// MAGNIFY's edge, a key's camera move and the trim's scrim's edges, each an
-// animation that partially covers the screen; AppState::magnify_spring owns
-// why) — and THE TEXT HIGHLIGHT'S
+// MAGNIFY's edge, a key's camera move, the trim's scrim's edges and the tab
+// switch's slide, each an animation that partially covers the screen;
+// AppState::magnify_spring owns why) — and THE TEXT HIGHLIGHT'S
 // OPACITY (architect 2026-12-03, the phase reset's lead-in band: "i like
 // tonal band"; "prioritize material truthfulness"): the alpha the theme's
 // android:textColorHighlight carries, over 255. THAT HIGHLIGHT IS NO OPAQUE

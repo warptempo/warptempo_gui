@@ -4853,6 +4853,9 @@ void GuiInputHandler::apply_recipe_in_place(
     // FLIGHT, WHICH MOVES): the loaded state is a new picture, whatever view
     // it is shown in.
     app.camera_flight.at_once_write = true;
+    // AND A SLIDE IN FLIGHT IS LANDED AT ONCE (canvas_scroll.h's THE SLIDE,
+    // WHAT LANDS IT): the loaded state changes the picture by another road.
+    land_canvas_slide(viewport);
     std::vector<GuiWarpMarker>       warp_pre = app.warpmarkers.markers();
     std::vector<GuiPhaseResetMarker> phase_reset_pre =
         app.phaseresetmarkers.markers();
@@ -8217,10 +8220,17 @@ bool GuiInputHandler::handle_tab_switch_keys(GuiKey key, GuiInputState mods) {
     // switch is refused): there the read-only lock refuses the tab's
     // authoring, its sentence first, and bare `i` still puts the lamp out
     // (authoring_locked, app_state.h).
+    //
+    // AND THE CANVAS COLUMN SLIDES TO THE TAB ENTERED (architect 2026-12-03;
+    // canvas_scroll.h's THE SLIDE): asked here, after the switch, the act
+    // itself at once as ever — the pair's key is one of the two roads that
+    // slide, the history view's tab switch being this very arm.
     if (is_tab_selector_key(key, mods)) {
+        const char left = app.active_tab_view;
         active_views.switch_active_tab_view_to(
             key == GuiKeys::Digit5 ? 'A' : 'B');
         target_render.trigger();
+        slide_tab_switch(left);
         return true;
     }
 

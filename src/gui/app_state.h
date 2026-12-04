@@ -3134,7 +3134,8 @@ struct ViewState {
 // ZERO after its switch (2026-10-18) —
 // one road for every play after a switch, so the first play too waits for
 // the entering tab's preview where the switch's re-dispatch went
-// asynchronous — and it fires on the next deadline tick.
+// asynchronous, and for the switch's slide to land (canvas_scroll.h's THE
+// SLIDE, architect 2026-12-03) — and it fires on the next deadline tick.
 // These three values are the architect's own hand pacing. A RETUNE IS THIS
 // NUMBER AND NOTHING ELSE: change it here alone — no doc or comment elsewhere
 // spells a value.
@@ -3234,7 +3235,10 @@ inline constexpr int kAuditionSwitchGapMs = 650;
 //     interrupt rule's own answer. A DUE REST STANDS, unfired, while the
 //     target preview updates (2026-10-18): the play after a switch waits for
 //     the switch's re-dispatch to land — its completion rebinds under the
-//     stopped device and clears no sequence — and is then attempted once.
+//     stopped device and clears no sequence — and is then attempted once;
+//     AND WHILE THE SWITCH'S SLIDE FLIES (architect 2026-12-03: "Yes, it
+//     should wait"; canvas_scroll.h's THE SLIDE), the act's two switches
+//     each sliding the canvas column.
 //   * CLEARED TO IDLE at FOUR OWNERS ACROSS TEN CALL SITES (re-derived by
 //     grepping every clear_audition_sequence call), so no interrupt path can
 //     forget it. A REST IS INTERRUPTED EXACTLY AS A PLAY IS: the two owners
@@ -4839,6 +4843,15 @@ struct AppState {
     // the camera shown, the share's spring and the act's two marks. Its own
     // bodies start and end it (GuiInputHandler's, canvas_scroll.cpp).
     GuiCameraFlight camera_flight;
+
+    // THE SLIDE — THE TWO TABS ARE TWO PANELS SIDE BY SIDE (architect
+    // 2026-12-03; the rule, the state's members and its lifetime at
+    // canvas_scroll.h's THE SLIDE): the share's spring, the axis and the
+    // direction, the panels' names and the picture the live panel shows.
+    // Presentation alone: nothing of the deciding half reads it but the
+    // A/B audition's wait and the canvas's hover gate. Its own bodies start
+    // and end it (GuiInputHandler's, canvas_scroll.cpp).
+    GuiCanvasSlide canvas_slide;
 
 
     // THE MARKER PAINTER'S STASH — hit geometry PUBLISHED BY THE PAINTER (the

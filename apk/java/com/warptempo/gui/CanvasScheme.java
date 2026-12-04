@@ -23,7 +23,7 @@ import com.google.android.material.motion.MotionUtils;
  * two spatial springs, the fast (a flag's corners) and the default
  * (architect 2026-12-03: the waveform grows or shrinks on it at MAGNIFY's
  * edge, src/gui/app_state.h's AppState::magnify_spring, and a key's camera
- * move and the trim's scrim's edges ride it), and the
+ * move, the trim's scrim's edges and the tab switch's slide ride it), and the
  * text highlight's alpha (architect 2026-12-03: the phase reset's lead-in
  * band, src/gui/paint_handler.cpp's paint_phase_reset_lead_in_band), handed
  * down in one call to MainActivity.nativeCanvasScheme before nativeCreate

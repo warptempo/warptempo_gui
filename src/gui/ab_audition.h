@@ -113,7 +113,10 @@ struct GuiInputHandler;
 // granularity is that tick's (up to one timer period beyond each rest's own
 // milliseconds; the first play's rest of zero is that one period). A rest
 // after a switch may also outlast its milliseconds while the entering tab's
-// preview updates (fire_if_due, 2026-10-18). The scanner paints during each
+// preview updates (fire_if_due, 2026-10-18), or while the switch's slide
+// flies (architect 2026-12-03; canvas_scroll.h's THE SLIDE: the act's first
+// play's rest of zero is the one it bites, the switch rest outlasting a
+// slide). The scanner paints during each
 // play exactly as it does under Space, and during a rest nothing plays at all
 // (a rest is not paint-idle: the tick damages the keepers' one cell every
 // tick while a rest stands, main.cpp's tick body says why, 2026-10-18) —
@@ -140,8 +143,8 @@ struct GuiInputHandler;
 // audio is one and only the trim differs per tab — but the preview EMBODIES
 // the trim (its domain is the trim's crop), so one bound preview cannot play
 // a tab whose playhead lies outside the other tab's window. The order at both
-// sites is the switch, the trigger, `c`, then the arm (the ordering rule
-// above). Where the dispatch goes asynchronous the next play WAITS for it:
+// sites is the switch, the trigger, the switch's slide (slide_from), `c`,
+// then the arm (the ordering rule above). Where the dispatch goes asynchronous the next play WAITS for it:
 // a due rest stands while the preview updates (fire_if_due), so the first
 // play after each switch launches against the entering tab's own buffer.
 // The trigger is called unconditionally, as the tab switch calls it, and
@@ -221,7 +224,9 @@ struct GuiInputHandler;
 // same press-time gates are composed for the PLAY key's face by ab_audition_preflight_ok (ab_audition.cpp, beside start)
 // — the face's shift-twin term under the twin rule, so a runnable audition
 // keeps a refused plain Play lit. Undo:
-// none. Damage: the tab switch's and the scanner's, nothing new.
+// none. Damage: the tab switch's, the scanner's and the switch's slide's
+// (canvas_scroll.h's THE SLIDE: both of the act's switches slide, and the
+// play after each waits for its slide to land, fire_if_due).
 struct GuiAbAudition {
     AppState&             app;
     const GuiAudio&       audio;
@@ -239,7 +244,7 @@ struct GuiAbAudition {
     // Back-pointer to the input handler, wired in main.cpp after both are
     // built (the handler holds this cluster by reference, so it cannot be a
     // constructor argument) — the prompt's own shape (GuiPrompt::input). Its
-    // one reader is apply_working_zoom.
+    // two readers are apply_working_zoom and slide_from.
     GuiInputHandler*      input = nullptr;
 
     GuiAbAudition(AppState&             app_,
@@ -293,7 +298,9 @@ struct GuiAbAudition {
     // sample a clock on every tick for a state that is almost never standing.
     // A DUE REST STANDS WHILE THE TARGET PREVIEW UPDATES (2026-10-18): the
     // play after a switch waits for the switch's own re-dispatch to land, and
-    // the launch is then attempted once.
+    // the launch is then attempted once. AND WHILE A SLIDE FLIES (architect
+    // 2026-12-03; canvas_scroll.h's THE SLIDE): the play after a switch waits
+    // for the switch's slide to land.
     // The rest is cleared BEFORE the launch is attempted, so a refusal ahead
     // of launch_phase's own write ends the act (the interrupt rule's own
     // answer) instead of leaving a due rest to retry on every tick;
@@ -344,4 +351,10 @@ private:
     // call sites land exactly what the key lands, the hold posture armed
     // included (2026-09-29). Silent if the back-pointer is unwired.
     void apply_working_zoom();
+    // THE SWITCH'S SLIDE (architect 2026-12-03; canvas_scroll.h's THE SLIDE):
+    // asked right after each of the act's two switches, `left_tab` the tab
+    // the switch left, through the input handler's one owner
+    // (GuiInputHandler::slide_tab_switch). Silent if the back-pointer is
+    // unwired.
+    void slide_from(char left_tab);
 };
