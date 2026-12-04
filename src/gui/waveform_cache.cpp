@@ -1958,9 +1958,12 @@ void GuiPaintHandler::maybe_rebuild_flag_cache() {
     // promote moves no item-basis surface; a frame miss stages a changed
     // pair and declares the whole rect, which is on_redraw's promote's
     // premise.
+    // THE BAND AS SHOWN (lead_in_band_shown: the box its painter draws, its
+    // flag's motion included), so a frame that steps a lane's or a Move's
+    // share declares the band where it stood and where it stands.
     const GuiRect wave = waveform_area(app);
     const GuiPhaseResetBandBox band =
-        phase_reset_band_box(phase_reset_overlay_band(wave), wave);
+        phase_reset_band_box(lead_in_band_shown(wave), wave);
     const std::optional<uint32_t> stem =
         app.staged_marker_stem
             ? std::optional<uint32_t>(stem_tone_word(*app.staged_marker_stem))

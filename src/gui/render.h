@@ -618,7 +618,34 @@ uint64_t palette_generation();
 // under every line (build_canvas_list's order); it moves with nothing of its
 // own — a dragged reset's band rides the drag frame by frame, an enabled or
 // disabled reset gains or loses it at once, and the stretch, a fling and the
-// springs carry it as a mark in the song's time. WHOSE (the band's gates,
+// springs carry it as a mark in the song's time. ITS MOTION IS ITS RESET'S
+// FLAG'S (architect 2026-12-04, his rule for motion; the planner's reading,
+// told to him; Material's Enter and exit, Transitions, Transition patterns,
+// read: "This pattern is used to introduce or remove a component on the
+// screen."): where its flag ENTERS (a drop that makes the focused reset, an
+// undo or a redo that adds it) the band expands out of its reset's place
+// toward the grain's end on the enter's own share, and where it EXITS (a
+// delete of the focused reset, a restore that removes it) it collapses back
+// into its place on the exit's share, ending at its first crossing; THE
+// LANE'S SWITCH carries it on the lane's share (the column's switch, a
+// restore into the phase-reset column, the history view's edges); A MOVE
+// places it at its flag's shown place, frame by frame, band, flag, stem
+// and line one thing. THE SHARE NEVER CARRIES IT PAST ITS FULL ONSET: the
+// fast spring's overshoot is held at its extent, as a flag's is held inside
+// its room. A CHANGE OF FOCUS with no flag in motion is AT ONCE, a change of
+// state (Motion, How it works, read: "Effects spring tokens are used to
+// animate properties such as color and opacity animations, where there
+// shouldn't be any overshoot"; the canvas has no fade and invents none). THE
+// DECISION IS AT ONCE: the band's gates, Space's lead-in launch and the
+// selection's mirror read the band as decided (phase_reset_overlay_band);
+// its motion is presentation alone, the one reader of the flags' records
+// for it GuiPaintHandler::lead_in_band_shown, a band whose reset or column
+// left the lane collapsing from the band as last painted (its painter's
+// record, `band_painted_`). THE COST: the band stays one tint record of the
+// canvas list (GuiCanvasSink::blended_rect), its two edges moved frame by
+// frame — no shader, no layer, no pass — and the tick declares the
+// waveform's area while it moves (GuiInputHandler::tick_flag_move); at rest
+// nothing. WHOSE (the band's gates,
 // all at phase_reset_overlay_band): THE FOCUSED RESET'S ALONE — the phase
 // view's last-selected reset, enabled, with at most one marker selected, in
 // target view, outside the history view; a coincident one's too; a
@@ -1936,7 +1963,9 @@ struct FlagCornerMorphs {
 //     more time to the transition"): AT A SWITCH OF THE MARKER COLUMN THE
 //     OUTGOING COLUMN'S FLAGS COLLAPSE AND THE INCOMING COLUMN'S EXPAND, IN
 //     UNISON, each as a deleted and a dropped flag does. THE ACT IS AT ONCE:
-//     the column, the keys, the selection, the stem, the lead-in's band,
+//     the column, the keys, the selection, the stem, the lead-in's band (its
+//     picture riding the lane's share: THE PHASE-RESET LEAD-IN BAND, ITS
+//     MOTION),
 //     every decision and every hit test are the incoming column's from the
 //     act's instant. WHICH SWITCHES: the pair's key
 //     (GuiActiveViews::select_active_markers_view), the drop from the warp
@@ -2125,8 +2154,9 @@ struct FlagCornerMorphs {
 //     write, a drag's commit); an act that asks on another frame (a drop
 //     elsewhere) leaves its key naming its marker, and it runs on; AN UNDO
 //     OR A REDO OF IT, OR A NUDGE OF IT AGAIN, goes on from where it stands
-//     with its velocity, re-keyed (ask_flag_moves' `running`). THE LEAD-IN'S BAND (phase_reset_overlay_band)
-//     stands at its reset's committed place meanwhile.
+//     with its velocity, re-keyed (ask_flag_moves' `running`). THE LEAD-IN'S
+//     BAND of a moving reset stands at its flag's shown place, band, flag,
+//     stem and line one thing (THE PHASE-RESET LEAD-IN BAND, ITS MOTION).
 //     THE COST: a moving frame re-lays and repaints the flags' strip once on
 //     the CPU (a pan's frame of the lane: every flag the iterator admits laid
 //     and painted, the moved flag's boxes declared by the narrow road), and

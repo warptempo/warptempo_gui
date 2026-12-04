@@ -1282,6 +1282,9 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
         const int idx = app.last_selected_marker;
         if (idx < 0 || idx >= static_cast<int>(markers.size())) return out;
         const auto& marker = markers[idx];
+        // ITS FLAG'S KEY (lead_in_band_shown reads its motion by it).
+        out.key = CueKey{marker_lane_listing(app), marker.time_frame,
+                         cue_rank_on_frame(markers, idx)};
         // Skip a disabled focused reset — a disabled phase reset paints no
         // overlay, reading its `disabled` bool directly (phase resets carry no
         // labels).
@@ -1382,7 +1385,110 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
     out.valid    = true;
     out.left_x   = left_x;
     out.right_x  = right_x;
+    out.left_ms  = ms;
+    out.right_ms = right_ms;
     return out;
+}
+
+// THE BAND AS SHOWN — contract at the declaration (paint_handler.h); the
+// rule at render.h's THE PHASE-RESET LEAD-IN BAND, ITS MOTION. The decided
+// band's two places in the displayed domain, moved together onto its
+// flag's shown place where a Move carries the flag, and sized by its flag's
+// share out of the reset's place toward the grain's end — an enter's (its
+// key asked and not yet started: 0), else the lane's where the incoming
+// listing is the flag's — HELD TO ITS EXTENT where the spring overshoots
+// (the share at most 1), so the band never stands past its full onset; with
+// no band decided, the band as last painted collapsing from the width it
+// was painted at, on its flag's exit or on the lane's outgoing share. Its
+// places are then gated as the decision's are: under a px wide, or wholly
+// off the area's columns, no band.
+GuiPaintHandler::PhaseResetOverlayBand
+GuiPaintHandler::lead_in_band_shown(const GuiRect& area, bool* moving) const {
+    if (moving != nullptr) *moving = false;
+    PhaseResetOverlayBand out = phase_reset_overlay_band(area);
+    const FlagWidthMotions& m = app.flag_widths;
+    const PlateViewportBasis basis = plate_viewport_basis();
+    if (!(basis.spp > 0.0)) return out;
+    double left  = 0.0;
+    double right = 0.0;
+    double share = 1.0;
+    bool   moves = false;
+    if (out.valid) {
+        left  = out.left_ms;
+        right = out.right_ms;
+        for (const FlagWidthMotions::Move& mv : m.moves) {
+            if (!(mv.key == out.key)) continue;
+            const double shown =
+                mv.held ? displayed_frame_at_x(mv.shown_x, basis.vp_start,
+                                               basis.spp, basis.lattice_origin)
+                        : mv.spring.value;
+            right += shown - left;
+            left   = shown;
+            moves  = true;
+            break;
+        }
+        bool sized = false;
+        for (const FlagWidthMotions::Enter& e : m.enters)
+            if (e.key == out.key) {
+                share = e.spring.value;
+                sized = true;
+                break;
+            }
+        if (!sized &&
+            std::find(m.asked.begin(), m.asked.end(), out.key) != m.asked.end()) {
+            share = 0.0;
+            sized = true;
+        }
+        if (!sized && m.lane.live && m.lane.listing == out.key.listing &&
+            gui_animators_enabled()) {
+            share = m.lane.spring.value;
+            sized = true;
+        }
+        moves = moves || sized;
+    } else if (band_painted_.valid) {
+        const BandPainted& p = band_painted_;
+        bool sized = false;
+        for (const FlagWidthMotions::Exit& e : m.exits)
+            if (e.listing == p.key.listing && e.frame == p.key.frame &&
+                e.spring.value > 0.0) {
+                share = e.spring.value;
+                sized = true;
+                break;
+            }
+        if (!sized && m.lane.live && m.lane.outgoing != nullptr &&
+            m.lane.outgoing->listing == p.key.listing) {
+            share = 1.0 - m.lane.spring.value;
+            sized = true;
+        }
+        if (!sized) return out;
+        left  = p.left_ms;
+        right = p.right_ms;
+        moves = true;
+    } else {
+        return out;
+    }
+    share = std::clamp(share, 0.0, 1.0);
+    right = left + share * (right - left);
+    const double left_x =
+        displayed_x_at(left, basis.vp_start, basis.spp, basis.lattice_origin);
+    const double right_x =
+        displayed_x_at(right, basis.vp_start, basis.spp, basis.lattice_origin);
+    if (moving != nullptr) *moving = moves;
+    out.valid = right_x - left_x >= 1.0 && right_x > 0.0 &&
+                left_x < static_cast<double>(area.w);
+    out.left_x   = left_x;
+    out.right_x  = right_x;
+    out.left_ms  = left;
+    out.right_ms = right;
+    return out;
+}
+
+bool GuiPaintHandler::lead_in_band_moving() const {
+    // AT REST NOTHING IS ASKED: no record of the flags' motions stands.
+    if (app.flag_widths.rest() && app.flag_widths.asked.empty()) return false;
+    bool moving = false;
+    (void)lead_in_band_shown(waveform_area(app), &moving);
+    return moving;
 }
 
 // THE LEAD-IN BAND — the phase-reset overlay's WHOLE visual (architect
@@ -1429,11 +1535,23 @@ GuiPaintHandler::phase_reset_overlay_band(const GuiRect& area) const {
 // changed item map — has put a box on part of the canvas no damage was
 // declared for, and the next rebuild declares the whole area. A disabled
 // reset paints no band (the band's gate).
+// THE BAND AS SHOWN (architect 2026-12-04; lead_in_band_shown, render.h's
+// ITS MOTION): the decision's band placed and sized by its flag's motion,
+// the box this pass draws and the rebuild's tail compares alike.
 // THROUGH THE CANVAS SINK (2026-10-13, canvas_sink.h): one record at most.
 void GuiPaintHandler::paint_phase_reset_lead_in_band(
     GuiCanvasSink& sink, const GuiRect& area) {
-    const GuiPhaseResetBandBox box =
-        phase_reset_band_box(phase_reset_overlay_band(area), area);
+    // THE BAND AS SHOWN (lead_in_band_shown: its reset's flag's motion); the
+    // band decided at this build kept as last painted, the record a later
+    // exit or outgoing lane collapses from.
+    const PhaseResetOverlayBand decided = phase_reset_overlay_band(area);
+    const PhaseResetOverlayBand shown = lead_in_band_shown(area);
+    if (decided.valid)
+        band_painted_ = BandPainted{true, decided.key, shown.left_ms,
+                                    shown.right_ms};
+    else if (!shown.valid)
+        band_painted_ = BandPainted{};
+    const GuiPhaseResetBandBox box = phase_reset_band_box(shown, area);
     note_band_drawn(box);
     if (!box.valid) return;
     sink.blended_rect(box.edges.x0, box.edges.y0, box.edges.x1,

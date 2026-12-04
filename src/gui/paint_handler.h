@@ -979,6 +979,12 @@ struct GuiPaintHandler {
     TrimFlagsLayout         trim_flags_now() const;
     std::optional<uint32_t> trim_stem_word(const TrimFlagsLayout& layout) const;
     void                    damage_trim_flags();
+    // WHETHER THE LEAD-IN'S BAND RIDES ITS FLAG'S MOTION THIS FRAME
+    // (lead_in_band_shown's `moving`; render.h's THE PHASE-RESET LEAD-IN
+    // BAND): the tick's question (GuiInputHandler::tick_flag_move), which
+    // then declares the waveform's area. False at once where no flag record
+    // stands.
+    bool lead_in_band_moving() const;
 
 private:
     TrimFlagsLayout         trim_flags_declared_{};
@@ -1102,8 +1108,27 @@ private:
         // reset's own and the seed grain's end.
         double left_x   = 0.0;
         double right_x  = 0.0;
+        // THE SAME TWO PLACES AS DISPLAYED-DOMAIN PAINT SAMPLES (the reset's
+        // and the grain end's), and THE RESET'S FLAG'S KEY in the live
+        // phase-reset listing (CueKey, render.h): what the shown band reads
+        // its flag's motion by (lead_in_band_shown).
+        double left_ms  = 0.0;
+        double right_ms = 0.0;
+        CueKey key{};
     };
     PhaseResetOverlayBand phase_reset_overlay_band(const GuiRect& area) const;
+    // THE BAND AS SHOWN (render.h's THE PHASE-RESET LEAD-IN BAND, ITS MOTION;
+    // architect 2026-12-04): the decision above, at once, placed and sized by
+    // its reset's flag's own motion as the flag records hold it — THE ONE
+    // READER OF THOSE RECORDS FOR THE BAND (FlagWidthMotions: an enter's
+    // share, the lane's, a Move's shown place) — and, where no band is
+    // decided, the band as last painted collapsing on its flag's exit or on
+    // the lane's outgoing share (`band_painted_`). `moving` answers whether
+    // a motion places or sizes it this frame. The painter, the flag cache's
+    // rebuild tail (the band's damage) and the tick (tick_flag_move) read
+    // it; every decision reads the band above.
+    PhaseResetOverlayBand lead_in_band_shown(const GuiRect& area,
+                                             bool* moving = nullptr) const;
     // THE BAND'S ONE RECORD, AS A REAL RECT — the box the painter draws and
     // the geometry its damage is built from (GuiPhaseResetBandBox above; the
     // arithmetic at the definition) — and the cells two boxes touch,
@@ -1122,6 +1147,19 @@ private:
         if (!(drawn == flag_cache.band_declared))
             flag_cache.band_drawn_undeclared = true;
     }
+    // THE BAND AS LAST PAINTED (lead_in_band_shown): its reset's flag's key
+    // and its two displayed-domain places as the painter last drew them,
+    // kept HERE, beside the painter that draws it, because the band is a
+    // list record redrawn from state at every build and holds no ink of its
+    // own: a band whose reset left the store, or whose column left the lane,
+    // has nothing else to collapse from. Written by the painter alone.
+    struct BandPainted {
+        bool   valid    = false;
+        CueKey key{};
+        double left_ms  = 0.0;
+        double right_ms = 0.0;
+    };
+    BandPainted band_painted_;
 
     // on_redraw paint passes. Each renders one strip/layer; on_redraw keeps
     // the rects_intersect gates and calls these in place.

@@ -3399,9 +3399,13 @@ void GuiInputHandler::step_flag_widths(int64_t frame_ns) {
 // FlagWidthMotions, A MOVE): while it runs, the waveform's area — the rows
 // from the surface's first down the waveform, so the flags' strip the flag
 // crosses and the playhead's line riding it — which invites each frame (the
-// trim's slide's pattern, tick_trim_scrim); nothing at rest.
+// trim's slide's pattern, tick_trim_scrim); AND WHILE THE LEAD-IN'S BAND
+// RIDES ITS FLAG'S MOTION (GuiPaintHandler::lead_in_band_moving; render.h's
+// THE PHASE-RESET LEAD-IN BAND), the same area, the band's every place in
+// it; nothing at rest.
 void GuiInputHandler::tick_flag_move() {
-    if (!app.flag_widths.moves.empty()) viewport.invalidate_waveform_area();
+    if (!app.flag_widths.moves.empty() || paint_handler.lead_in_band_moving())
+        viewport.invalidate_waveform_area();
 }
 
 void GuiInputHandler::lower_flag_corner_seat() {
