@@ -74,12 +74,13 @@
 
      THE UPDATE'S INDICATOR STANDS BESIDE THE TIMESTAMP (architect
      2026-12-05: "besides the timestamp at the bottom left";
-     MainPageSurface's THE UPDATE'S INDICATOR owns it), 8 dp after the
-     timestamp's cell (the planner's pick, his to correct): the space
-     Material's small button keeps between its icon and its label (the
-     spec's token "Button small between icon label space", 8 dp, read; the
-     library's m3_comp_button_small_icon_label_space, the small size's
-     containerIconPadding). THE SIZE IS THE SPEC'S MINIMUM: the container
+     MainPageSurface's THE UPDATE'S INDICATOR owns it), ITS CONTAINER
+     BEGINNING WHERE THE TIMESTAMP'S CELL ENDS, no margin between (architect
+     2026-12-05: "It's too far away from the timestamp compared to the
+     timestamp's distance to the left edge of the screen."): the shape
+     standing centered in its container, it stands past the last digit
+     about the distance the timestamp keeps from the screen's edge, with no
+     number tied to the face. THE SIZE IS THE SPEC'S MINIMUM: the container
      24 x 24 dp (containerWidth / containerHeight) and the shape 19 dp
      (indicatorSize, the diameter the morphing shape is drawn at,
      LoadingIndicatorDrawingDelegate), by the spec's own ratio (Loading
@@ -493,7 +494,6 @@
                 android:id="@+id/update_indicator"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
                 android:contentDescription="@string/main_page_update_indicator"
                 android:visibility="invisible"
                 app:containerHeight="24dp"

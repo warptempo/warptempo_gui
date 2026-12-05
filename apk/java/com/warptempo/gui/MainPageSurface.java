@@ -60,11 +60,12 @@ import java.util.Set;
  *
  * <p>THE UPDATE'S INDICATOR (architect 2026-12-04: the target's update shows
  * an indicator; of its size, "i'd want 24dp if that is spec"; of its seat,
- * architect 2026-12-05: "besides the timestamp at the bottom left"): 8 dp
- * after the timestamp's cell (the planner's pick, his to correct), at the
- * spec's minimum size, the container 24 dp and the shape 19 dp
- * (res/layout/main.xml's head, THE UPDATE'S INDICATOR, owns the seat, the
- * gap and the size, with the spec's sentences as read), Material's
+ * architect 2026-12-05: "besides the timestamp at the bottom left"; of its
+ * distance, architect 2026-12-05: "It's too far away from the timestamp"):
+ * its container beginning where the timestamp's cell ends, no margin
+ * between, at the spec's minimum size, the container 24 dp and the shape
+ * 19 dp (res/layout/main.xml's head, THE UPDATE'S INDICATOR, owns the seat
+ * and the size, with the spec's sentences as read), Material's
  * LoadingIndicator, shown while the BAR section's `updating` stands
  * (write_bar says when: the target's preview rendering in target
  * view, on the main page and in the history view alike). Material's Progress
