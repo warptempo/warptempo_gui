@@ -214,7 +214,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list; Round 16 built the rows and their drawings as ruled 2026-12-05; left, in its section 0: the indicator's 8 dp (ruled, no go yet), a head for the playhead (three mocks with him), Phase Reset's drawing open to his second thoughts, the color re-read only where he asks; the Astra review, for performance, at his word.
+`docs/engineering/ruled_not_built.md` is the whole list; Round 16 built the rows and their drawings as ruled 2026-12-05; left, in its section 0: a head for the playhead (a flag stood tall, three mocks with him), Phase Reset's drawing open to his second thoughts, the color re-read only where he asks; the Astra review, for performance, at his word.
 
 ## Never re-propose without his word
 
