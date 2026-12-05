@@ -29,8 +29,8 @@
 // row ONE LANE, 48 U, in the icon rows' tone: THE RULER'S STRIP (20 U, the
 // numbers and the slider's stop dots), THE FLAGS' STRIP (28 U, the markers'
 // flags its rows whole); then THE CANVAS — the waveform area,
-// its two channels' bands meeting with no line between them, set off from
-// the lane by its tone alone — to the surface's foot.
+// its two channels' bands meeting with no line between them, on the
+// lane's own tone, the page's one ground — to the surface's foot.
 //
 // THE MARKER'S FLAG AND THE PLAYHEAD'S BAR ARE DRAWN IN SKIN LENGTHS
 // (render.h's A MARKER IS A FLAG and THE PLAYHEAD IS THE SLIDER'S HANDLE

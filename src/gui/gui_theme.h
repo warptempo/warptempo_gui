@@ -11,13 +11,13 @@
 // through Material dynamic color or the tablet's palette as read and frozen
 // into the APK, light and dark by the system;
 // apk/res/values/themes.xml's head says who wins where, MainActivity.onCreate
-// applies the palette). THE PAGE IS ON SURFACE AND THE WAVEFORM A CONTAINER
-// LAID ON IT (architect 2026-12-04: "i prefer we just follow material spec
+// applies the palette). THE WHOLE PAGE STANDS ON ONE GROUND, SURFACE
+// (architect 2026-12-04: "i prefer we just follow material spec
 // agggressively for colors, and note all deviations so that i might
-// overturn them"; his pick of the full-page mocks): `colorSurface` is the
-// chrome's ground (apk/res/values/themes.xml's window items) and the lane's,
-// and `colorSurfaceContainerLow` the waveform's (canvas_tones_from_scheme's
-// lines own the reasons). The canvas column (the lane, its ruler and its flags, the waveform, the score
+// overturn them"; his pick of the full-page mocks, the page "that is most
+// maerial spec"): `colorSurface` is the chrome's ground
+// (apk/res/values/themes.xml's window items), the lane's and the waveform's
+// (canvas_tones_from_scheme's lines own the reasons). The canvas column (the lane, its ruler and its flags, the waveform, the score
 // viewer's page) paints in the roles of the activity's theme, read
 // once by Java at the start, after the palette is laid over the theme
 // (apk/java/com/warptempo/gui/CanvasScheme.java)
@@ -42,8 +42,6 @@
 // the colors by these indices. Only the roles the mapping reads are sent.
 enum class GuiSchemeRole : int {
     Surface = 0,      // colorSurface
-    SurfaceContainerLow, // colorSurfaceContainerLow (the waveform's ground,
-                         // 2026-12-04)
     OnSurface,        // colorOnSurface
     OnSurfaceVariant, // colorOnSurfaceVariant
     Outline,          // colorOutline
@@ -267,34 +265,27 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // lower-emphasis content.
         .ruler_text = s[R::OnSurfaceVariant],
         // THE LANE'S GROUND, both its strips, the ruler's and the flags':
-        // colorSurface, THE ICON ROWS' TONE, the page's ground (the window
-        // the rows show, Base.Theme.Warptempo.Window,
-        // apk/res/values/themes.xml; architect 2026-12-04, the page on
-        // surface: the spec's Color roles, read, "Surface: Default color for
-        // backgrounds"), so the lane is SET OFF FROM THE WAVEFORM BY TONE
-        // ALONE (architect 2026-12-03: "No border lines, that's good"; the
-        // spec, Elevation, Applying elevation, read: "By default, Material
-        // 3's surfaces use tonal difference to indicate separation"). TWO
-        // GROUNDS STAND, the lane's and the waveform's (`waveform_canvas`
-        // below), and no line between them.
+        // colorSurface, THE ICON ROWS' TONE AND THE WAVEFORM'S, the page's
+        // ground (the window the rows show, Base.Theme.Warptempo.Window,
+        // apk/res/values/themes.xml; architect 2026-12-04, his pick of the
+        // page "that is most maerial spec": the spec's Color roles, read,
+        // "Surface: Default color for backgrounds"). THE LANE AND THE
+        // WAVEFORM SHARE THE PAGE'S SURFACE; NO LINE AND NO TONE DIVIDES
+        // THEM (architect 2026-12-03: "No border lines, that's good"): the
+        // ruler's digits and dots and the flags stand on the page above the
+        // waveform's bars, the lane's 48 U its place alone. The lane's ground
+        // and the waveform's (`waveform_canvas` below) stay two members of
+        // one role, each what it paints.
         .lane_face = lane,
         // THE SCORE VIEWER'S FIELD round the page, over the lane's rows and
-        // the waveform's alike (modal_box.h's box): the waveform's ground,
-        // colorSurfaceContainerLow, the canvas's ground (2026-12-04, the
-        // planner's pick, his to correct).
-        .score_pane_face = s[R::SurfaceContainerLow],
-        // THE WAVEFORM'S GROUND: colorSurfaceContainerLow, A CONTAINER LAID
-        // ON THE PAGE (architect 2026-12-04, his pick of the full-page mocks
-        // of the waveform as a container on the page on surface). A
-        // BORROWING: Material has no waveform; the spec allows a container
-        // role for hierarchy and does not ask for one (the spec's Color
-        // roles, read: "Use surface roles for more neutral backgrounds, and
-        // container colors for components like cards, sheets, and dialogs";
-        // "Surface container low: Low-emphasis container color"; "Surface
-        // container is the default role, but the others are especially
-        // helpful for creating hierarchy and nested containers in layouts
-        // for expanded screens").
-        .waveform_canvas = s[R::SurfaceContainerLow],
+        // the waveform's alike (modal_box.h's box): colorSurface, the
+        // canvas's ground.
+        .score_pane_face = s[R::Surface],
+        // THE WAVEFORM'S GROUND: colorSurface, the page's ground — the
+        // waveform is the page's body, not a container laid on it
+        // (architect 2026-12-04, the page "that is most maerial spec"; no
+        // line and no tone divides it from the lane, `lane_face` above).
+        .waveform_canvas = s[R::Surface],
         // THE WAVEFORM'S BARS, the plate's ink, the dark bar and the lit
         // outer (waveform_plate_inks): colorSecondary, the mock's default.
         .waveform_ink = s[R::Secondary],

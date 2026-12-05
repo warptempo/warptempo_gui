@@ -18,8 +18,9 @@
 // frame, no ring, no line of its own. The page's field round the page is the GPU's,
 // in `score_pane_face` (score_viewer.cpp's score_viewer_publish_gpu_page;
 // architect 2026-11-01, "THE SCORE VIEWER IS SETTLED") — the score's page
-// is a picture on the canvas's own ground, the waveform's
-// colorSurfaceContainerLow, over the lane's rows too (gui_theme.h). The viewer's keys and its scrub
+// is a picture on the canvas's own ground, colorSurface, the page's one
+// ground, over the lane's rows too (gui_theme.h), so the box shows where it
+// stands by its page alone. The viewer's keys and its scrub
 // are the Material chrome's, in a row standing over the bottom row and the
 // surface's foot (MainPageSurface.java; kScoreRowU below).
 //

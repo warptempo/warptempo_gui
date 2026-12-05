@@ -23,7 +23,8 @@
      purple"; his pick of the mocks built from the tones the dark app
      shows): THE BACKGROUND Google's baseline DARK colorSurface, THE PAGE'S
      GROUND in the app under the default `material` palette (the window, the
-     system's bars, the two rows of keys and the canvas's lane), and THE
+     system's bars, the two rows of keys, the canvas's lane and the
+     waveform's ground, one tone), and THE
      NOTE the baseline's DARK colorSecondary, the waveform's ink there, IN BOTH
      MODES: the icon does not turn light with the system. Two color
      resources of the app, launcher_background and launcher_note

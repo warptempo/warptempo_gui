@@ -354,13 +354,15 @@ uint64_t palette_generation();
 // STRIP on top, THE FLAGS' STRIP on its foot (THE SURFACE IS THE CANVAS
 // COLUMN, below) — and THE CANVAS under it (THE WAVEFORM block's canvas
 // paragraph); FLAT REGIONS, NO RING, NO SHADOW, AND NO LINE IN OR UNDER THE
-// LANE: THE LANE IS SET OFF FROM THE CANVAS BY ITS TONE ALONE (architect 2026-12-03: "No border lines, that's good"; the spec,
-// Elevation, Applying elevation, read: "By default, Material 3's surfaces use
-// tonal difference to indicate separation"): the lane wears THE ICON ROWS'
-// TONE, the palette's `lane_face` (colorSurface, the page's ground,
-// Theme.Warptempo's window), the canvas its own ground, a container laid on
-// the page (colorSurfaceContainerLow; architect 2026-12-04;
-// gui_theme.h's canvas_tones_from_scheme, materials.h's THE WELL), EDGE TO EDGE (architect 2026-11-19: no side margin): THE LANE AND
+// LANE: THE LANE AND THE CANVAS SHARE THE PAGE'S SURFACE, NO LINE AND NO
+// TONE DIVIDING THEM (architect 2026-12-03: "No border lines, that's good";
+// architect 2026-12-04, his pick of the page "that is most maerial spec",
+// the whole of it on one ground): the ruler's digits and dots and the flags
+// stand on the page above the waveform's bars, the lane's 48 U its place
+// alone; the lane wears THE ICON ROWS' TONE, the palette's `lane_face`
+// (colorSurface, the page's ground, Theme.Warptempo's window), and the
+// canvas its own member of the same role, `waveform_canvas`
+// (gui_theme.h's canvas_tones_from_scheme, materials.h's THE WELL), EDGE TO EDGE (architect 2026-11-19: no side margin): THE LANE AND
 // THE CANVAS STAND ON THE SURFACE'S COLUMNS, 0 .. 2303 on the tablet's 2304
 // — the waveform area every painter and hit test reads (THE EDGE RULE at
 // well_columns below). The canvas's lines are the waveform's vertical
@@ -685,14 +687,14 @@ uint64_t palette_generation();
 // -- THE WAVEFORM ------------------------------------------------------------
 //
 // THE WAVEFORM IS THE PROGRAM'S, A CANVAS UNDER ONE INK (the
-// `waveform_canvas` and `waveform_ink` tones, colorSurfaceContainerLow and
+// `waveform_canvas` and `waveform_ink` tones, colorSurface and
 // colorSecondary): with the magnification lamp dark the plate is the raw bar
 // alone in the ink; lit, the plate is two bars (the rule is at
 // render_waveform_columns' declaration, THE VISUAL MAGNIFICATION), THE
 // OUTER IN THE INK AND THE INNER A SOLID FILL OVER IT in the `waveform_core`
 // tone (architect 2026-11-04, again 2026-12-03, THE CORE below; antialiased
 // with its shape on the GPU, 2026-10-30) — colorOnSecondary over the
-// colorSecondary ink on the colorSurfaceContainerLow canvas (the roles' reasons at their
+// colorSecondary ink on the colorSurface canvas (the roles' reasons at their
 // lines of canvas_tones_from_scheme, gui_theme.h). THE PLATE WEARS THE INK
 // AND THE CORE AS PUBLISHED (the sink writes their words, GuiCanvasSink::plate),
 // so the pair rides the cache's fingerprint (waveform_plate_inks) and
@@ -1005,8 +1007,9 @@ constexpr int kMinWindowHeightPx = 480;
 // space"). The lane wears one tone, `lane_face`, across the surface's
 // whole width (edge to edge, 2026-11-19), and NO LINE STANDS ON THE
 // SURFACE'S FIRST ROW, ITS LAST, OR BETWEEN THE LANE AND THE CANVAS: the
-// column's outer edges are the chrome's rows', and the lane's own foot is
-// the tone's edge.
+// column's outer edges are the chrome's rows', and the lane's foot is no
+// edge on screen, the canvas wearing the lane's tone (the canvas-column
+// paragraph above).
 //
 // THE LINE-BOX RULE (architect 2026-11-19, what the approved pictures
 // show): in a box `box_w` U tall standing at

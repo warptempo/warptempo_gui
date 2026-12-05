@@ -141,7 +141,7 @@ namespace {
 // THE FLAGS' STRIP, the marker lane (marker_lane_h_px(), 28 U, the
 // markers' flags its rows whole), whose bottom edge is the waveform top. NO LINE
 // stands above, between or under them (render.h's canvas-column paragraph:
-// the lane is set off by its tone). EVERY STRIP rides the scale axis, a
+// the lane and the waveform share the page's surface). EVERY STRIP rides the scale axis, a
 // length rounded at the element (scaled_px). THE WAVEFORM IS THE LANE'S
 // LEFTOVER, NOTHING ELSE (architect 2026-10-07: no maximum height): every
 // row under the lane to the surface's foot, across the surface's whole

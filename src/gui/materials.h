@@ -34,18 +34,18 @@
 // dot, flag and bar is ink alone.
 //
 // THE WELL (architect 2026-11-01, "THE MAIN PAGE IS SETTLED"; EDGE TO EDGE
-// 2026-11-19; ONE LANE SET OFF BY ITS TONE, architect 2026-12-03): FLAT
+// 2026-11-19; ONE LANE, architect 2026-12-03; ONE GROUND, 2026-12-04): FLAT
 // REGIONS ACROSS THE SURFACE'S WHOLE WIDTH, no ring, no frame and NO LINE
 // (render.h's well_columns; "No border lines, that's good"). Top to bottom —
 // THE LANE, one tone, `lane_face` (colorSurface, THE ICON ROWS' TONE, the
 // page's ground): THE RULER'S STRIP, with the `ruler_text` digits and the
 // `ruler_dot` dots, over THE FLAGS' STRIP, the markers' flags on its foot; then THE
-// CANVAS (the palette's `waveform_canvas`, colorSurfaceContainerLow, a
-// container laid on the page), no line on it
-// (render.h's NO HORIZONTAL LINE ON THE WAVEFORM). TWO GROUNDS, the lane's
-// and the canvas's: Material's tonal difference parts them (render.h's
-// canvas-column paragraph); every role at its line of
-// canvas_tones_from_scheme (gui_theme.h).
+// CANVAS (the palette's `waveform_canvas`, colorSurface, the page's ground
+// too), no line on it
+// (render.h's NO HORIZONTAL LINE ON THE WAVEFORM). THE LANE AND THE CANVAS
+// SHARE THE PAGE'S SURFACE: no line and no tone divides them, the lane's
+// 48 U its place alone (render.h's canvas-column paragraph); every role at
+// its line of canvas_tones_from_scheme (gui_theme.h).
 //
 
 // A STAMP'S TONE: an authored color — or THE MIX OF AUTHORED COLORS AS

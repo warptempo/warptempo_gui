@@ -65,8 +65,7 @@
        text colors to its m3_dynamic_* lists over those roles, and
        isMaterial3DynamicColorApplied; at API 34 and up (the tablet) those
        resources are the device's own @android:color/system_* colors
-       (values-v34: colorSurface is system_surface_light,
-       colorSurfaceContainerLow system_surface_container_low_light, colorPrimary
+       (values-v34: colorSurface is system_surface_light, colorPrimary
        system_primary_light, colorError system_error_light, colorPrimaryFixed
        system_primary_fixed, and so on). The overlay is applied with
        Theme.applyStyle(overlay, force true) (ThemeUtils.applyThemeOverlay),
@@ -97,8 +96,8 @@
        which the app never shows.
      - So on screen: the window, the system's bars and the two key rows'
        ground are colorSurface (the window's items below; the rows paint no
-       background, so they show the window), the canvas's lane the same role
-       and its waveform colorSurfaceContainerLow; the piece's name
+       background, so they show the window), and so are the canvas's lane
+       and its waveform, the whole page one ground; the piece's name
        and the timestamp colorOnSurface (textColorPrimary); a key's icon
        colorOnSurfaceVariant, colorPrimary when lit, and its hover layer and
        press ripple those same roles at Material's state-layer opacities (the
@@ -117,8 +116,8 @@
         <!-- THE PAGE IS ON SURFACE, THE SYSTEM'S BARS WITH IT: colorSurface
              (architect 2026-12-04: "i prefer we just follow material spec
              agggressively for colors, and note all deviations so that i
-             might overturn them"; his pick of the full-page mocks, both rows
-             alike on the page's surface). The spec's Color roles, read:
+             might overturn them"; his pick of the full-page mocks, the page
+             "that is most maerial spec", the whole of it on one ground). The spec's Color roles, read:
              "Surface: Default color for backgrounds"; "Use surface roles for
              more neutral backgrounds, and container colors for components
              like cards, sheets, and dialogs". The top row is an app bar at
@@ -130,8 +129,8 @@
              toolbar's own standard container is surface container (the
              Toolbars specs' tokens, read: "Toolbar standard container color"
              #F3EDF7), and both rows wear the window's one ground instead.
-             The canvas's lane wears the same role and the waveform a
-             container laid on the page (src/gui/gui_theme.h's
+             The canvas's lane and its waveform wear the same role, no line
+             and no tone dividing them (src/gui/gui_theme.h's
              canvas_tones_from_scheme). Light mode and dark take the same
              role, so the two modes stay one rule. The ?attr is read when the
              window's decor is made (setContentView), after

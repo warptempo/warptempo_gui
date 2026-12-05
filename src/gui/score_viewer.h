@@ -31,8 +31,8 @@
 // the box's interior is the page, SCALED TO FIT by the
 // smaller of the two ratios and centered on both axes, the rest the field
 // ground — THE SCORE VIEWER'S PANE, `score_pane_face` (the canvas's ground,
-// the waveform's colorSurfaceContainerLow; gui_theme.h; architect
-// 2026-11-01, the role 2026-12-04) — the GPU's
+// colorSurface, the page's one ground; gui_theme.h; architect 2026-11-01,
+// the one ground 2026-12-04) — the GPU's
 // (score_viewer_publish_gpu_page). Its keys and its scrub are the Material
 // chrome's, in a row standing taller than the bottom row, over the page's
 // foot (MainPageSurface.java; modal_box.h's kScoreRowU), off the
