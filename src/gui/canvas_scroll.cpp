@@ -961,9 +961,8 @@ void let_go_flight_edges(GuiCanvasScroll& cs, bool finish) {
 } // namespace
 
 // THE LANDING SEATED FOR A DECISION (the rule's 1, (a) and (b)): with a
-// flight standing, the landing and its memory into the live fields, the
-// landing's whole-song state on the tab, and the displayed viewport mirror
-// made cold (item_viewport_basis then reads the live fields); for an act
+// flight standing, the landing and its memory into the live fields, and the
+// displayed viewport mirror made cold (item_viewport_basis then reads the live fields); for an act
 // (`owe`), the plate's rebuild owed, so a flush before a plate-basis read
 // publishes the landing's plate. Kept: the camera shown and the mirror.
 GuiCameraAct GuiInputHandler::seat_camera_landing(bool owe) {
@@ -977,7 +976,6 @@ GuiCameraAct GuiInputHandler::seat_camera_landing(bool owe) {
     a.flying             = f.live;
     if (f.live) {
         seat_camera_pose(app, f.to);
-        active_view_state(app).whole_song_visible = f.whole_song;
         app.displayed_area_w = 0;
         if (owe) viewport.owe_camera_frame();
     }
@@ -1031,8 +1029,6 @@ void GuiInputHandler::end_camera_act(const GuiCameraAct& a) {
         return;
     }
     if (!moved && a.flying && can_fly) {
-        f.whole_song = active_view_state(app).whole_song_visible;
-        active_view_state(app).whole_song_visible = false;
         seat_camera_pose(app, a.shown);
         viewport.owe_camera_frame();
         return;
@@ -1056,9 +1052,6 @@ GuiCameraAct GuiInputHandler::land_camera_for_reading() {
 
 void GuiInputHandler::restore_camera_after_reading(const GuiCameraAct& a) {
     if (!a.flying) return;
-    GuiCameraFlight& f = app.camera_flight;
-    f.whole_song = active_view_state(app).whole_song_visible;
-    active_view_state(app).whole_song_visible = false;
     seat_camera_pose(app, a.shown);
     restore_displayed_mirror(app, a);
 }
@@ -1107,12 +1100,10 @@ void GuiInputHandler::fly_camera(const GuiCameraPose& shown,
                           static_cast<double>(from.start);
     f.from       = from;
     f.to         = landing;
-    f.whole_song = active_view_state(app).whole_song_visible;
     f.picture    = camera_picture(app, audio);
     f.spring.start_from(1.0, 0.0,
                         travel != 0.0 ? frames_per_s / travel : 0.0, change);
     f.live = true;
-    active_view_state(app).whole_song_visible = false;
     seat_camera_pose(app, shown);
     f.placed = shown;
     f.path   = from;
@@ -1146,7 +1137,7 @@ void GuiInputHandler::place_camera_frame(double share) {
 }
 
 // THE REST, OR A LANDING AT ONCE (the declaration, canvas_scroll.h): the
-// landing written back whole with its memory and its whole-song state, an
+// landing written back whole with its memory, an
 // edge the flight fed finished, the frame's picture owed, and the predictor
 // re-anchored once during a play, as a fling's end does.
 void land_camera_flight_now(Viewport& viewport) {
@@ -1156,7 +1147,6 @@ void land_camera_flight_now(Viewport& viewport) {
     f.spring.land(1.0);
     let_go_flight_edges(app.canvas_scroll, /*finish=*/true);
     seat_camera_pose(app, f.to);
-    active_view_state(app).whole_song_visible = f.whole_song;
     f.landing_unpainted = true;
     viewport.owe_camera_frame();
     if (viewport.playback.is_playing()) viewport.playback.resync_predictor();
@@ -1187,8 +1177,7 @@ std::optional<GuiCameraBasis> camera_flight_deciding_basis(
 }
 
 // STOPPED WHERE IT STANDS (the rule's 5; catch_canvas_scroll's call, every
-// first contact's down): the camera shown becomes the brain's. The landing's
-// whole-song state stands only where the level shown is the landing's; then
+// first contact's down): the camera shown becomes the brain's; then
 // the chokepoint's own compare, measured from the landing, finds the changed
 // camera — the hold out, follow suspended for a play — a re-validation that
 // moves nothing (the frame's rest is the exact lattice's own point). AN EDGE
@@ -1204,8 +1193,6 @@ bool GuiInputHandler::stop_camera_flight() {
     f.live = false;
     f.spring.land(1.0);
     let_go_flight_edges(app.canvas_scroll, /*finish=*/false);
-    active_view_state(app).whole_song_visible =
-        f.whole_song && app.zoom_level == f.to.zoom_level;
     app.camera_posture_identity = AppState::CameraPostureIdentity{
         f.to.start, f.to.zoom_level, app.active_tab_view,
         app.active_audio_view, f.to.origin};

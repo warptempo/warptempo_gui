@@ -68,7 +68,7 @@ struct GuiTargetRender;
 // SPANLESS, a group's cue being its members' selected flags (render.h's
 // THE STATES) plus the always-visible cursor on the focus, so neither owes a
 // collapse (`t` keeping its selection-gated land, `c` jumping to the focus).
-// Bare `0` is a PURE VIEWPORT MOVE.
+// The zoom step (`=` / `-`) is a PURE VIEWPORT MOVE.
 // REACHABILITY: the ONLY producers of a resting
 // 2+ selection are the multi-select click (the ctrl toggle, the barrel's or
 // the add-to-selection lamp's), the

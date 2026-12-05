@@ -52,8 +52,8 @@ undo                        filled    Undo
 redo                        filled    Redo
 fiber_manual_record         filled    Render
 cancel                      filled    Render, face while rendering: Cancel
-fit_screen                  filled    Zoom to Fit
-zoom_in_map                 filled    Zoom to Fit, recall face
+zoom_in                     filled    Zoom In
+zoom_out                    filled    Zoom Out
 expand                      lit       Magnify (nearest)
 play_circle                 lit       Play Mode (the menu's key, lit while Follow or Restrict is; nearest)
 trending_flat               outlined  Play Mode menu item: Normal (nearest)

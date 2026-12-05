@@ -375,13 +375,8 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     //                              (playhead_in_marker_lane)
     //   - Home/End (bare or      → playhead to trim region bounds (bare)
     //     Shift)                   or to the piece's ends (Shift, 2026-10-24)
-    //   - 0 (no mods)          → full zoom-out stamping the view, then the
-    //                              restore of that view in the audio view it
-    //                              was stamped in; a silent no-op with
-    //                              nothing to return to (run_overview_command)
-    //   - Shift+0                → frame the trim (2026-10-24)
-    //                              (run_span_framing_command): the camera
-    //                              alone
+    //   - = / - (no mods)        → the zoom step, one level in / out about
+    //                              the viewport's centre (Viewport::zoom_step)
     //   - c (no mods)            → focused-marker jump (when present) +
     //                              working zoom; with no focused marker,
     //                              working zoom centered on the playhead;
@@ -1029,39 +1024,25 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         return;
     }
 
-    // Bare 0 is A TOGGLE (run_overview_command — architect 2026-09-23): full
-    // zoom out stamping the view it leaves, then the restore of that zoom
-    // level, playhead and viewport start, no centring, in the audio view the
-    // stamp was taken in; with nothing to return to (a ceiling it did not
-    // produce, or a stamp from the other audio view) it is a silent no-op
-    // and its button greys. Neither press arms or keeps a
-    // camera posture: both clear HOLD and CHASE through the one chokepoint
-    // clear (clamp_viewport_start). Shift+0
-    // deliberately
-    // DIVERGES from this (run_span_framing_command — it zooms to the
-    // trim / whole-song span); C is the DIRECT working-zoom-and-center
-    // gesture, while
-    // the Tab family changes no zoom (2026-08-05), so `0` is
-    // the one command that reaches the whole song. DIGITS 1 TO 4
-    // are the ABSOLUTE VIEW SELECTORS, one axis each (architect 2026-10-14;
-    // their block is up beside the axis handlers they compose); 5..9 are
+    // THE ZOOM STEP ON `=` AND `-` (architect 2026-10-27; Zoom In and Zoom
+    // Out, their return 2026-12-05): `=` steps the horizontal ZOOM in and
+    // `-` out, ONE LEVEL, bare only (is_zoom_step_key / zoom_step_levels,
+    // gui_input.h; no shifted step, architect 2026-11-08), ABOUT THE
+    // VIEWPORT'S CENTRE (Viewport::zoom_step, whose head owns what the step
+    // does to the hold and follow, and how it flies). No modifier binds, one
+    // spelling per act. Each is a SILENT consumed no-op at its wall — `=` at
+    // the floor, `-` at the whole song, the benign one-dimensional refusal —
+    // and its key greys there (zoom_step_actionable, the act's own leading
+    // return). A pure viewport move: it stops nothing, writes no selection
+    // and puts out no lamp (architect 2026-11-25; darken_sweep_lamps).
+    // One-shot. C is the DIRECT working-zoom-and-center gesture, while the
+    // Tab family changes no zoom (2026-08-05). DIGITS 1 TO 4 are the
+    // ABSOLUTE VIEW SELECTORS, one axis each (architect 2026-10-14; their
+    // block is up beside the axis handlers they compose); 0 and 7..9 are
     // unbound. RESET TRIM is Shift+T, the PRESETS key's hold (architect
-    // 2026-11-08; is_trim_reset_key, its arm further down this body), and
-    // Ctrl+Shift+0 binds nothing.
-    if (!ctrl && !alt && !shift && key == GuiKeys::Digit0) {
-        run_overview_command();
-        return;
-    }
-    // SHIFT+0 FRAMES THE TRIM (architect 2026-10-24, Zoom to Fit's shifted
-    // press and long press): a trim preset's apply's framing EXACTLY — the
-    // one command both run (run_span_framing_command: a proper trim
-    // sub-window with at most the edge margin each side, else the whole
-    // song), so the key and the button are one act. A camera act: no trim
-    // bound, the playhead and the selection untouched, admitted on a locked
-    // tab, under the iteration lock and in the `h` view (is_trim_frame_key,
-    // gui_input.h, the three readers).
-    if (is_trim_frame_key(key, mods)) {
-        run_span_framing_command();
+    // 2026-11-08; is_trim_reset_key, its arm further down this body).
+    if (is_zoom_step_key(key, mods)) {
+        viewport.zoom_step(zoom_step_levels(key));
         return;
     }
 
@@ -2132,9 +2113,7 @@ void GuiInputHandler::run_center_command() {
     // act, after the single-select, so the focused arm below centers on
     // exactly the marker the jump named.
     //
-    // THE LEVEL IS ALWAYS kWorkingZoomLevel: no caller substitutes one
-    // (`0`'s second press restores its stamped view itself, the toggle,
-    // run_overview_command).
+    // THE LEVEL IS ALWAYS kWorkingZoomLevel: no caller substitutes one.
     //
     // THE FORK IS HERE RATHER THAN AT THE CALLERS because that makes it ONE
     // decision for all of them: the audition and Ctrl+J are refused inside
@@ -2230,185 +2209,10 @@ void GuiInputHandler::run_center_key_command() {
     app.camera_hold = true;
 }
 
-// IS THERE A VIEW FOR BARE `0` TO RETURN TO — the contract is at the
-// declaration (app_state.h).
-bool overview_recall_restorable(const AppState& app) {
-    const ViewState& v = active_view_state(app);
-    return v.whole_song_visible &&
-           v.overview_recall.audio_view == app.active_audio_view;
-}
-
-// WHAT BARE `0` WOULD DO — the contract and the three readers are at the
-// declaration (app_state.h); the reasoning for each arm is at
-// run_overview_command below, which is the fork's act and decides nothing of
-// its own past this. The ceiling compare is `>=`.
-OverviewCommandTarget overview_command_target(const AppState& app,
-                                              const GuiAudio& audio) {
-    OverviewCommandTarget t;
-    // NO PIECE, NO ACT: while there is nothing to dispatch on (a set before
-    // its load has installed the audio — the open's hold, platform.h's
-    // head) the fork answers the no-op through the
-    // one owner the roster's grey reads
-    // (no_audio_to_dispatch_on), so the hover name of the greyed key names the
-    // act plainly and nothing below reads the working column before a load
-    // publishes it.
-    if (no_audio_to_dispatch_on(app, audio.total_frames())) {
-        t.arm = OverviewCommandTarget::Arm::NoOp;
-        return t;
-    }
-    // THE WHOLE-SONG STATE ANSWERS FIRST: a `0` that
-    // landed on the ceiling is still out after a resize or an S/T flip has
-    // moved that ceiling, and its stamp is the answer — in the stamp's own
-    // audio view.
-    if (overview_recall_restorable(app)) {
-        t.arm   = OverviewCommandTarget::Arm::RestoreView;
-        t.level = clamp_zoom_level(
-            app, audio, active_view_state(app).overview_recall.zoom_level);
-        return t;
-    }
-    // The state standing over the other view's stamp is out with nothing to
-    // return to; a zoom-out there would re-stamp over the stamp the other
-    // view still owns.
-    if (active_view_state(app).whole_song_visible) {
-        t.arm = OverviewCommandTarget::Arm::NoOp;
-        return t;
-    }
-    const double full_out = effective_max_zoom_level(
-        waveform_area(app).w, live_total_frames(app, audio),
-        audio.working_column());
-    if (app.zoom_level >= full_out) {
-        t.arm = OverviewCommandTarget::Arm::NoOp;
-        return t;
-    }
-    t.arm   = OverviewCommandTarget::Arm::ZoomOut;
-    t.level = full_out;
-    return t;
-}
-
-void GuiInputHandler::run_overview_command() {
-    // The bare `0` key, Zoom to Fit: A TOGGLE
-    // BETWEEN FULL ZOOM OUT AND THE VIEW IT LEFT
-    // (architect 2026-09-23: "Zero actually should be a toggle between full
-    // zoom out and restore to previous zoom level, playhead position, and
-    // viewport position").
-    //
-    // THE FORK is overview_command_target's, one owner shared with the Zoom
-    // to Fit key's face and hover name; its three arms:
-    //
-    // FIRST PRESS (ZoomOut): STAMP the zoom level, the viewport start and the
-    // resting playhead into the active tab's OverviewRecall, with the audio
-    // view they are expressed in, then jump to the per-file ceiling and raise
-    // the tab's whole-song state. A PURE VIEWPORT MOVE (architect 2026-07-30):
-    // it writes neither the selection nor the playhead, stops nothing (the
-    // pure-viewport-move class of the keyboard stop rule,
-    // stop_playback_if_playing's declaration), and a selection's span survives
-    // it as it survives every zoom gesture.
-    //
-    // SECOND PRESS (RestoreView, overview_recall_restorable: the whole-song
-    // state standing in the audio view the stamp was taken in): RESTORE THE
-    // THREE VERBATIM, NO CENTRING. The playhead first, through the movement
-    // owner Viewport::move_playhead_to — a route to a spot nothing marks, so
-    // when it moves the cursor it pays exactly what Home / End pay (the stop,
-    // the selection clear or, in the `h` view, the mode's focus clear); a
-    // stamp equal to the live cursor writes nothing there. Then the
-    // whole-song state is cleared and the level and viewport start go down
-    // together through Viewport::apply_zoom_to_start, whose
-    // clamp_viewport_start rests the start as asked and owns the walls (the discrete
-    // move's damage, predictor resync and synchronous rebuild are that
-    // applier's). While zoomed out the whole song is visible, so the movement
-    // owner's keep-visible edge-align never scrolls ahead of the applier. If
-    // the playhead moved while zoomed out, the stamped one still comes back —
-    // the ruling's "restore ... playhead position". A stamped level above a
-    // ceiling that has since fallen clamps onto it; the state is cleared
-    // regardless, so the press still ends the trip.
-    //
-    // NOTHING TO RETURN TO (NoOp — architect 2026-09-23: "if there's nothing
-    // to return to, or the place you would return to has been put away
-    // because we've changed views, zero should just lose its meaning"): a
-    // ceiling this key did not produce, or a stamp taken in the other audio
-    // view. A benign refusal already at its state — silent, no card
-    // (notifications.h) — and the button greys unless its modified press would
-    // act, Shift+0's frame (span_framing_would_act; the trim's reset is the
-    // PRESETS key's hold). The
-    // whole-song state is left standing, so a flip back
-    // brings the stamp into reach again.
-    //
-    // THE HOLD POSTURE AND FOLLOW (AppState::camera_hold /
-    // follow_suspended): `0` arms no hold and keeps none. Both acting presses
-    // put the hold out and suspend a following play's scroll through the one
-    // chokepoint compare in clamp_viewport_start (the camera they settle
-    // differs from the last one settled), and the restore's movement owner
-    // puts HOLD out as well; no exemption is spelled here. The no-op writes
-    // nothing and so changes neither.
-    //
-    // THE TWO RECORDS are this function's alone: it is the stamp's one writer
-    // and the whole-song state's one setter (both declarations, app_state.h).
-    // Shift+0 DIVERGES from this (run_span_framing_command): it frames the
-    // trim / whole-song SPAN.
-    // Neither arm puts out a lamp (a zoom puts out none, architect
-    // 2026-11-25; darken_sweep_lamps).
-    const OverviewCommandTarget target = overview_command_target(app, audio);
-    switch (target.arm) {
-    case OverviewCommandTarget::Arm::ZoomOut: {
-        // Stamp BEFORE the move, since the move is what makes the view
-        // historical. The live fields are the clamped truth, and the level is
-        // strictly below the ceiling on this arm.
-        OverviewRecall& r = active_view_state(app).overview_recall;
-        r.zoom_level             = app.zoom_level;
-        r.viewport_start_sample  = app.viewport_start_sample;
-        r.viewport_lattice_origin = app.viewport_lattice_origin;
-        r.playhead_cursor_sample = app.playhead_cursor_sample;
-        r.audio_view             = app.active_audio_view;
-        viewport.apply_zoom_change(target.level);
-        // The whole-song state is raised AFTER the applier, which clears it
-        // as every level-moving zoom write does (the inventory is at
-        // ViewState::whole_song_visible). While it stands the clamp chokepoint
-        // re-derives the level from the live ceiling, so a resize or an S/T
-        // flip carries the picture instead of stranding a number.
-        active_view_state(app).whole_song_visible = true;
-        return;
-    }
-    case OverviewCommandTarget::Arm::RestoreView: {
-        const OverviewRecall r = active_view_state(app).overview_recall;
-        const int64_t playhead =
-            clamp_playhead_to_live_domain(r.playhead_cursor_sample, app, audio);
-        if (playhead != app.playhead_cursor_sample) {
-            playback_lifecycle.stop_playback_if_playing();
-            if (app.history_mode.active) {
-                if (clear_history_mode_focus(app.history_mode)) {
-                    viewport.invalidate_all();
-                    // The selected look and the stem record leave with the
-                    // focus in this event (paint_playheads' ONE-STATE RULE,
-                    // 2026-11-05).
-                    viewport.refresh_flag_cache();
-                }
-                // A trim flag's selection goes with it, as the live arm's
-                // clear takes it (AppState::trim_flag_selected's IT ENDS).
-                app.trim_flag_selected = GuiTrimFlag::None;
-            } else if (!app.selected_markers.empty() ||
-                       app.last_selected_marker != -1 ||
-                       app.trim_flag_selected != GuiTrimFlag::None) {
-                selection.clear_selection();
-                viewport.invalidate_waveform_area();
-            }
-            viewport.move_playhead_to(playhead);
-        }
-        active_view_state(app).whole_song_visible = false;
-        viewport.apply_zoom_to_start(target.level, r.viewport_start_sample,
-                                     r.viewport_lattice_origin);
-        return;
-    }
-    case OverviewCommandTarget::Arm::NoOp:
-        return;
-    }
-}
-
 namespace {
 // WHERE THE SPAN FRAMER WOULD LAND — the level and the unsnapped start
-// frame_span_into_view hands apply_zoom_to_start, as a pure question
-// (2026-10-25: lifted out of the framer so span_framing_would_act, the Zoom to
-// Fit key's frame term, asks the arithmetic the act runs, never a copy of it).
-// TWO READERS: frame_span_into_view and span_framing_would_act below. No
+// frame_span_into_view hands apply_zoom_to_start, as a pure question.
+// ONE READER: frame_span_into_view below. No
 // landing (nullopt) where there is nothing to frame on: no piece loaded, a
 // zero-width waveform, an empty live domain — the framer's three head returns.
 struct SpanFramingLanding {
@@ -2492,13 +2296,13 @@ std::optional<SpanFramingLanding> span_framing_landing(const AppState& app,
     return SpanFramingLanding{target_level, target_start};
 }
 
-// THE SPAN SHIFT+0 AND A PRESET'S APPLY FRAME — the target of
-// run_span_framing_command as a pure question (2026-10-25, lifted beside the
-// landing above for the same reader). TWO READERS: run_span_framing_command
-// and span_framing_would_act below. No span (nullopt) where the command has
+// THE SPAN A PRESET'S APPLY FRAMES — the target of
+// run_span_framing_command as a pure question. ONE READER:
+// run_span_framing_command below. No span (nullopt) where the command has
 // nothing to dispatch on: no piece, a zero-width waveform, no sample rate, an
-// empty live domain — its head returns — and SOURCE VIEW, where the trim is
-// not (trim_stands_in_view, app_state.h).
+// empty live domain — its head returns. Its one caller runs in target view
+// alone, where the trim is (trim_stands_in_view, app_state.h: the PRESETS
+// key greyed in source view and its list veiling the view pair).
 struct TrimFramingSpan {
     int64_t lo     = 0;
     int64_t hi     = 0;
@@ -2519,11 +2323,6 @@ std::optional<TrimFramingSpan> trim_framing_span(const AppState& app,
     // The target span in ACTIVE-domain frames [lo, hi], and whether it takes the
     // framing margin (the trim window) or none (the whole song already fills
     // the window at the effective ceiling).
-    // NO SPAN IN SOURCE VIEW: the trim is target view's, whole
-    // (trim_stands_in_view, app_state.h, architect 2026-12-03), so FIT's hold
-    // frames nothing there — its act a silent no-op, its key's frame term
-    // and its hover name's line falling with it (span_framing_would_act).
-    if (!trim_stands_in_view(app)) return std::nullopt;
     TrimFramingSpan span{0, total, false};
     if (!trim_is_full_window(app.trim, audio.total_frames())) {
         // A proper SUB-WINDOW frames itself. A FULL window has nothing to
@@ -2560,8 +2359,7 @@ void frame_span_into_view(AppState& app, const GuiAudio& audio,
     // recenter on the playhead).
     if (const std::optional<SpanFramingLanding> landing =
             span_framing_landing(app, audio, lo, hi, margin)) {
-        viewport.apply_zoom_to_start(landing->level, landing->start,
-                                     std::nullopt);
+        viewport.apply_zoom_to_start(landing->level, landing->start);
     }
 }
 
@@ -2616,36 +2414,20 @@ void land_and_frame_active_markers(AppState& app, const GuiAudio& audio,
         frame_span_into_view(app, audio, viewport, lo, hi, /*margin=*/true);
 }
 
-// WOULD SHIFT+0 (FRAME THE TRIM) ACT — the contract and the reader are at the
-// declaration (app_state.h). The command's own three steps asked ahead: its
-// span, the framer's landing, the applier's idempotence test.
-bool span_framing_would_act(const AppState& app, const GuiAudio& audio) {
-    const std::optional<TrimFramingSpan> span = trim_framing_span(app, audio);
-    if (!span) return false;
-    const std::optional<SpanFramingLanding> landing =
-        span_framing_landing(app, audio, span->lo, span->hi, span->margin);
-    return landing &&
-           zoom_to_start_would_move(app, audio, landing->level, landing->start,
-                                    std::nullopt);
-}
-
 void GuiInputHandler::run_span_framing_command() {
-    // TWO CALLERS: Shift+0 (Zoom to Fit's long press) and a trim preset's
-    // apply (no gesture on the canvas frames the trim, architect
-    // 2026-12-03). They ZOOM TO A SPAN,
-    // their own route beside bare `0`'s whole-piece toggle
-    // (run_overview_command) and `c`'s marker-jump working zoom. It only
-    // ever FRAMES a span,
+    // ONE CALLER: a trim preset's apply (no gesture on the canvas frames the
+    // trim, architect 2026-12-03; trim_presets_apply). It ZOOMS TO A SPAN,
+    // its own route beside the zoom step and `c`'s marker-jump working zoom.
+    // It only ever FRAMES a span,
     // never the fine working zoom. TWO ARMS: a proper trim
     // SUB-WINDOW, else the whole song (full zoom-out — which is also where the
     // FULL trim window lands, it being the whole song). The framing is
-    // idempotent — a second press with
-    // the viewport unchanged is a no-op (apply_zoom_to_start's current-vs-target
-    // compare, zoom_to_start_would_move — which is also why the Zoom to Fit
-    // key greys over a framed full trim, span_framing_would_act), while any
-    // pan/zoom between clicks re-frames.
-    // The span is trim_framing_span's (above, the one copy the Zoom to Fit
-    // key's frame term also reads), framed through the shared framer (the edge
+    // idempotent — an apply with
+    // the viewport unchanged frames nothing (apply_zoom_to_start's
+    // current-vs-target compare, zoom_to_start_would_move), while any
+    // pan/zoom between applies re-frames.
+    // The span is trim_framing_span's (above), framed through the shared
+    // framer (the edge
     // margin per side for the trim window, none for the whole song — already
     // whole-song at the effective ceiling, start 0). Centering + the wall
     // clamp make the whole-song arm degenerate to the effective ceiling at

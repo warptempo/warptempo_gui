@@ -269,7 +269,7 @@ void Selection::collapse_to_focused() {
     //     their shared prologue and then step the focus alone.
     // The doctrine, the group-verb rule both instance, and the architect's
     // general statement of it live at the head of position_nudge.h.
-    // `t`, `c` and bare `0` CARRY their group (architect 2026-07-30): no
+    // `t` and `c` CARRY their group (architect 2026-07-30): no
     // caller collapses as REPAIR, every call here is a gesture doing what it
     // means to do.
     // The GROUP TEMPO gestures do NOT collapse — they went group (architect

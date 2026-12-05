@@ -39,8 +39,10 @@ namespace GuiKeys {
     constexpr GuiKey Space        = 0x0020;
     constexpr GuiKey Apostrophe   = 0x0027;
     constexpr GuiKey Comma        = 0x002c;
+    constexpr GuiKey Minus        = 0x002d;
     constexpr GuiKey Period       = 0x002e;
     constexpr GuiKey Semicolon    = 0x003b;
+    constexpr GuiKey Equal        = 0x003d;
     constexpr GuiKey BracketLeft  = 0x005b;
     constexpr GuiKey Grave        = 0x0060;
 
@@ -432,17 +434,13 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // nothing.
         case GuiKeys::R: return bare || ca || cas;
 
-        // Zoom to Fit, and on its shifted form FRAME THE TRIM (architect
-        // 2026-10-24). Ctrl+0 and Ctrl+Shift+0 bind nothing: Reset Trim is
-        // Shift+T, the PRESETS key's hold (architect 2026-11-08).
-        case GuiKeys::Digit0: return bare || sh;
         // The four selectors, one axis each: bare 1 is Source, bare 2
         // Target, bare 3 Warp, bare 4 Phase Reset (architect 2026-10-14, the
         // chrome's two view pairs; the key for the value standing
         // does nothing, 2026-12-01, on_key's head); bare 5 is Tab A and bare
         // 6 Tab B (architect 2026-11-24, the tab pair, is_tab_selector_key;
         // the key for the tab standing does nothing, on_key's head);
-        // 7..9 bind nothing.
+        // 0 and 7..9 bind nothing.
         case GuiKeys::Digit1: case GuiKeys::Digit2:
         case GuiKeys::Digit3: case GuiKeys::Digit4:
         case GuiKeys::Digit5: case GuiKeys::Digit6:
@@ -461,6 +459,12 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // wants to magnify while walking history). Every modified backtick is
         // unbound.
         case GuiKeys::Grave: return bare;
+        // THE ZOOM STEP (architect 2026-10-27; Zoom In and Zoom Out, their
+        // return 2026-12-05): `=` deeper and `-` shallower, one level, BARE
+        // ONLY (architect 2026-11-08; is_zoom_step_key below, the dispatch's
+        // and both allowlists' one predicate). No modifier spells anything on
+        // either key.
+        case GuiKeys::Equal: case GuiKeys::Minus: return bare;
         // Toggle Value Drag (architect 2026-10-11), the bare LEFT BRACKET,
         // bound in both modes as `k` is: the one-shot lamp arming the flag's
         // value drag (AppState::value_drag_lamp), the `h` view's allowlist
@@ -618,18 +622,23 @@ static_assert(!chord_is_bound(GuiKeys::J, GuiInputState{}, false) &&
               "Ctrl+J jumps to the focused value's defining marker and "
               "Ctrl+Shift+J copies its resolved value; bare `j`, Shift+J and "
               "Ctrl+Alt+Shift+J bind nothing");
-static_assert(chord_is_bound(GuiKeys::Digit0, GuiInputState{}, false) &&
-                  chord_is_bound(GuiKeys::Digit0,
-                                 GuiInputState{false, true, false}, false) &&
-                  !chord_is_bound(GuiKeys::Digit0,
-                                  GuiInputState{true, true, false}, false) &&
-                  !chord_is_bound(GuiKeys::Digit0,
+static_assert(chord_is_bound(GuiKeys::Equal, GuiInputState{}, false) &&
+                  chord_is_bound(GuiKeys::Minus, GuiInputState{}, false) &&
+                  !chord_is_bound(GuiKeys::Equal,
+                                  GuiInputState{false, true, false}, false) &&
+                  !chord_is_bound(GuiKeys::Minus,
+                                  GuiInputState{false, true, false}, false) &&
+                  !chord_is_bound(GuiKeys::Equal,
                                   GuiInputState{true, false, false}, false) &&
-                  !chord_is_bound(GuiKeys::Digit0,
-                                  GuiInputState{true, true, true}, false),
-              "bare `0` is Zoom to Fit and Shift+0 frames the trim; "
-              "Ctrl+Shift+0 and every other decoration of `0` bind nothing, "
-              "the trim's reset being PRESETS' hold");
+                  !chord_is_bound(GuiKeys::Minus,
+                                  GuiInputState{true, false, false}, false) &&
+                  !chord_is_bound(GuiKeys::Equal,
+                                  GuiInputState{true, true, false}, false) &&
+                  !chord_is_bound(GuiKeys::Minus,
+                                  GuiInputState{false, false, true}, false),
+              "bare `=` / `-` step the zoom one level in / out, one level a "
+              "press; Shift+= / Shift+- and every ctrl or alt form bind "
+              "nothing");
 // `l` binds bare only, so its anchor witnesses the "only" whole: the one
 // positive, then EVERY non-bare combination of the three modifiers as a
 // negative. A widening onto any of them trips here.
@@ -1019,22 +1028,31 @@ inline bool is_trim_reset_key(GuiKey key, GuiInputState mods) {
     return key == GuiKeys::T && !mods.ctrl && mods.shift && !mods.alt;
 }
 
-// True for the chord that FRAMES THE TRIM (GuiInputHandler::
-// run_span_framing_command, a trim preset's apply's framing exactly — a proper
-// trim sub-window with at most the edge margin each side, else the whole song):
-// SHIFT+0 exactly — shift, no ctrl, no alt (architect 2026-10-24). Bare `0`
-// is Zoom to Fit's toggle and untouched;
-// `0` is the whole song to the camera, shifted the trim's span to the camera.
-// A CAMERA ACT: it writes no store and no trim, so the read-only allowlist
-// (read_only_key_blocked) and the `h` view's (history_mode_key_blocked)
-// both ADMIT it, and the
-// iteration lock
-// inherits the read-only admission. One-shot. THREE READERS: on_key's
-// dispatch arm (input_handler.cpp) and the two allowlists; the Zoom to Fit
-// button's long press reaches the first through on_key
-// (redesign_button_shift_admits).
-inline bool is_trim_frame_key(GuiKey key, GuiInputState mods) {
-    return key == GuiKeys::Digit0 && mods.shift && !mods.ctrl && !mods.alt;
+// True for the chords that STEP THE ZOOM (architect 2026-10-27: Zoom In and
+// Zoom Out; their return 2026-12-05, "Let's just add those back"): `=`
+// zooms in and `-` out, ONE LEVEL, BARE EXACTLY — no ctrl, no shift, no alt
+// (architect 2026-11-08: the two keys carry no hold). A CAMERA ACT about the
+// viewport's centre (Viewport::zoom_step), writing no store, no trim and no
+// playhead, so the read-only allowlist (read_only_key_blocked, which the
+// grid-iterations lock falls through to) and the `h` view's
+// (history_mode_key_blocked) both ADMIT it, as the view admits the barrel's
+// drag zoom. THREE READERS: on_key's dispatch arm (input_handler.cpp) and
+// the two allowlists; the Zoom In / Zoom Out keys reach the first through
+// on_key.
+inline bool is_zoom_step_key(GuiKey key, GuiInputState mods) {
+    return (key == GuiKeys::Equal || key == GuiKeys::Minus) && !mods.ctrl &&
+           !mods.shift && !mods.alt;
+}
+// THE STEP'S SIZE, in zoom levels: the map is spp(level) = column ×
+// 2^(level − 2) (kWorkingZoomLevel's block, app_state.h), so one level is ×2
+// — "the steps were doubles".
+inline constexpr double kZoomStepLevels = 1.0;
+// THE SIGNED STEP a chord is_zoom_step_key admits asks for: `=` deeper
+// (negative, a smaller level being more zoomed in), `-` shallower. Read by
+// the dispatch arm alone; the two keys' faces ask the size by name
+// (redesign_button_enabled's arms).
+inline constexpr double zoom_step_levels(GuiKey key) {
+    return key == GuiKeys::Equal ? -kZoomStepLevels : kZoomStepLevels;
 }
 
 // THE TAB PAIR'S TWO KEYS (architect 2026-11-24, the chrome's third

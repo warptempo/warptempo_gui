@@ -110,7 +110,7 @@ const char* roster_key_name(RedesignButton b) {
         case RedesignButton::name: return #name;
         WT_ROSTER_NAME(OpenProject) WT_ROSTER_NAME(Save)
         WT_ROSTER_NAME(Undo) WT_ROSTER_NAME(Redo) WT_ROSTER_NAME(Render)
-        WT_ROSTER_NAME(IconZoomFitBest)
+        WT_ROSTER_NAME(IconZoomIn) WT_ROSTER_NAME(IconZoomOut)
         WT_ROSTER_NAME(IconWaveformMagnification)
         WT_ROSTER_NAME(IconFollow) WT_ROSTER_NAME(IconRestrict)
         WT_ROSTER_NAME(IconTrimArm) WT_ROSTER_NAME(IconTrimPresets)
@@ -341,7 +341,7 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
         put_u8(out, static_cast<uint8_t>(redesign_button_glyph(app, id)));
         put_bool(out, redesign_button_hold_published(app, id));
         put_cstr(out, icons::kIconNames[static_cast<int>(
-                          redesign_button_icon(app, audio, id))]);
+                          redesign_button_icon(app, id))]);
         put_cstr(out, tip.line1);
         put_cstr(out, tip.line2);
         bool badge = false;

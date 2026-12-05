@@ -419,7 +419,7 @@ double samples_per_pixel_at(double zoom_level, int64_t column_frames) {
 // not a patch: the exact solve of spp·width == span would leave q to round to
 // the NEAREST sixteenth, half the time below spp — a painted span up to
 // width/32 frames SHORT of the span, so a whole song would not fit its
-// whole-song level (whole_song_visible and the walls' whole-song test,
+// whole-song level (the walls' whole-song test,
 // whole_song_fits_painted_span, would fail, the whole-song view panning one
 // column). The
 // overshoot is under one sixteenth of a frame per column — under width/16
@@ -459,8 +459,7 @@ double effective_min_zoom_level(int64_t column_frames) {
 // rests here (whole-song-visible, Ableton behavior), where the painted span
 // q·w >= total_frames in reals (whole_song_fits_painted_span) and
 // clamp_viewport_start parks the start at 0. It moves with
-// the waveform's width (the whole-song state follows it, ViewState::
-// whole_song_visible). A degenerate tiny file (fit_level under the floor,
+// the waveform's width. A degenerate tiny file (fit_level under the floor,
 // effective_min_zoom_level) collapses the range to the floor —
 // clamp_viewport_start's whole-song branch owns that start = 0
 // display. Because kMaxZoom is derived from audio_io's
@@ -705,21 +704,20 @@ ViewportRest resting_viewport_start(const AppState& a, const GuiAudio& audio,
 
 // THE REST OF A PARKED CAMERA COMING BACK (architect 2026-11-15, no grid;
 // 2026-11-16: a view you come back to is the view you left) — the tab
-// switch's parked band and FIT's recall stamp each keep THE
-// LATTICE ORIGIN beside the start they park (ViewState, OverviewRecall,
-// app_state.h: in memory alone), and the restore rests the start ON THAT
+// switch's parked band keeps THE
+// LATTICE ORIGIN beside the start it parks (ViewState, app_state.h: in
+// memory alone), and the restore rests the start ON THAT
 // ORIGIN, so a view left by a pan — whose kept origin at a fractional step
 // need not be the one Exact would derive from its start — returns the very
 // picture, start and origin. THE PARKED ORIGIN IS HONORED ONLY WHERE IT IS
 // STILL THE START'S OWN LATTICE at the live step: inside Keep's bound
 // |origin| <= (q + 1) / 2 and with the start one of its points; a band whose
 // start another writer moved since it was parked (the S/T flip's shift of the
-// other tab, a start typed or loaded) or whose step changed (a resize under
-// the whole-song state) fails that test and rests as any landing does, Exact
+// other tab, a start typed or loaded) or whose step changed (a level the
+// chokepoint's clamp moved) fails that test and rests as any landing does, Exact
 // — as does a rest the walls or a degenerate view move. Pure, at the live
-// zoom, like resting_viewport_start above; its readers are the parked
-// chokepoint entry below and zoom_to_start_would_move (viewport.cpp), which
-// asks it ahead for a recall.
+// zoom, like resting_viewport_start above; its reader is the parked
+// chokepoint entry below.
 ViewportRest resting_parked_viewport_start(const AppState& a,
                                            const GuiAudio& audio,
                                            int64_t start,
@@ -743,33 +741,13 @@ void settle_zoom_level(AppState& a, const GuiAudio& audio) {
     // Level ceiling (the chokepoint): every zoom write funnels through this
     // function immediately after assigning zoom_level — the same single-funnel
     // argument that placed the viewport grid snap below — so a per-file ceiling
-    // assigned above (0/c full-out, the settings editor's active zoom commit,
+    // assigned above (`c`'s working zoom, the settings editor's active zoom commit,
     // the tab switch's band restore, a fresh short project's second tab) can never
     // rest above the effective ceiling. The tick and on_resize only trigger
     // and delegate here. Clamped BEFORE the rest is asked so its `visible` reflects
     // the final level. clamp_zoom_level no-ops while loading. Parked (inactive-
     // tab) ViewState bands deliberately store zoom requests verbatim and are
     // governed here only once they go live -- at the tab switch's restore or tab-in.
-    //
-    // AND 'THE WHOLE SONG IS VISIBLE' IS A STATE THE LEVEL FOLLOWS (architect
-    // 2026-09-02; the field is ViewState::whole_song_visible, whose
-    // declaration carries the ruling, the one setter and the clears).
-    // The per-file ceiling moves with the waveform's width and with the active
-    // domain's total, so a resize or an S/T flip into the LONGER domain leaves
-    // a level that WAS the ceiling sitting under the new one. While the active
-    // tab's bit stands, re-derive from the live ceiling here — this function
-    // being the one chokepoint every such change already funnels through — so
-    // the picture stays what bare `0` named. The zoom WRITERS clear the bit
-    // before they reach this call, so an explicit request is never fought;
-    // the live-frames guard is clamp_zoom_level's own no-op branch made
-    // explicit, so a load mid-assignment is untouched.
-    if (active_view_state(a).whole_song_visible) {
-        const int64_t live_total = live_total_frames(a, audio);
-        if (live_total > 0) {
-            a.zoom_level = effective_max_zoom_level(
-                waveform_area(a).w, live_total, audio.working_column());
-        }
-    }
     a.zoom_level = clamp_zoom_level(a, audio, a.zoom_level);
 }
 
@@ -822,7 +800,7 @@ void clamp_viewport_start(AppState& a, const GuiAudio& audio,
 }
 
 // THE CHOKEPOINT'S ENTRY FOR A PARKED CAMERA COMING BACK (the tab switch's
-// pull, FIT's recall): the same level half, the parked rest
+// pull): the same level half, the parked rest
 // (resting_parked_viewport_start above), the same write and compare.
 void clamp_viewport_start_parked(AppState& a, const GuiAudio& audio,
                                  int64_t parked_origin) {

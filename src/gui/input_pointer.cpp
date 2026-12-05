@@ -104,19 +104,20 @@ constexpr ToolbarChord kToolbarChords[] = {
     // rows' order so nobody reads a mismatch here as the layout's truth;
     // that truth is the chrome's (res/layout/main.xml and MainPageSurface,
     // the rows' keys and the families' menus).
-    // ZOOM TO FIT (2026-08-12): a momentary
-    // navigation chord, the command's pointer home. It stays LIVE in the `h` view — `0` and Shift+0
-    // are on the mode's allowlist — which the derived partition answers with nothing
-    // hand-listed.
-    // IT ADMITS SHIFT (2026-10-24, redesign_button_shift_admits): its long
-    // press dispatches
-    // Shift+0, FRAME THE TRIM (its one road, architect 2026-12-03, with a
-    // trim preset's apply). (RESET TRIM is
-    // the PRESETS row's Shift+T, below.)
-    {RedesignButton::IconZoomFitBest,  GuiKeys::Digit0, false, false, false}, // bare 0 (+Shift: Shift+0)
+    // ZOOM IN AND ZOOM OUT (architect 2026-10-27; their return 2026-12-05,
+    // after Render): bare `=` and bare `-`, the zoom step one level
+    // about the viewport's centre (Viewport::zoom_step), two momentary
+    // navigation chords. NEITHER ADMITS A MODIFIER (architect 2026-11-08).
+    // Both stay LIVE in the `h` view and under
+    // both locks — the chords are on all three allowlists (is_zoom_step_key)
+    // — so the derived partition answers live with nothing hand-listed.
+    {RedesignButton::IconZoomIn,
+     GuiKeys::Equal,  false, false, false},                             // bare =
+    {RedesignButton::IconZoomOut,
+     GuiKeys::Minus,  false, false, false},                             // bare -
     // WAVEFORM MAGNIFICATION (architect 2026-09-22) — the bare
-    // backtick, a TOGGLE with a lamp, its key in the top row after Zoom to
-    // Fit (architect 2026-12-03: "mag icon returned to top row"). Live in
+    // backtick, a TOGGLE with a lamp, its key in the top row after Zoom
+    // Out (architect 2026-12-03: "mag icon returned to top row"). Live in
     // both audio views, on a locked tab and under the read-only lock (a
     // display posture on that allowlist), and in the `h` view, whose
     // allowlist admits it (architect 2026-10-12). No modifier.
@@ -802,8 +803,8 @@ std::optional<int64_t> playhead_landing_at_click_x(const AppState& app,
 //   Commit, the checkpoint act, its hover name "Force Save and Commit", its own arm in
 //   redesign_button_enabled greying it on the GitHub status or a checkpoint
 //   in flight (history_checkpoint_actionable), greyed rather than
-//   relabelled); ZOOM TO FIT (bare
-//   `0` is the allowlist's own zoom admission, Shift+0's frame beside it);
+//   relabelled); ZOOM IN AND ZOOM OUT (`=` / `-` on the
+//   allowlist through is_zoom_step_key);
 //   the load-in-place opener (bare `'`, which in this mode loads THE VIEWED
 //   WALK'S MEMBER in place — the commit's sidecars on the Remote tab, the
 //   timeline state on the Local one — a session-dependent entry, dead on a
@@ -4879,8 +4880,9 @@ bool GuiInputHandler::handle_history_mode_press(
             return true;
         }
     }
-    // THE WAY TO SEE A WHOLE DELTA is to zoom out and come back: bare `0` is on
-    // the mode's allowlist and the delta's flags are laid across the whole
+    // THE WAY TO SEE A WHOLE DELTA is to zoom out and come back: the zoom is
+    // the mode's (the barrel's drag and the pinch, and the zoom step on its
+    // allowlist) and the delta's flags are laid across the whole
     // piece, so a full zoom out shows all of it — the product's own navigation
     // rather than a gesture that meant something different in one mode.
     const GuiRect lane = marker_lane_press_area(app);

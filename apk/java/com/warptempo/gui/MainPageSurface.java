@@ -30,8 +30,8 @@ import java.util.Set;
  * <p>THE TOP ROW, left to right: Open; THE PIECE'S NAME ALONE (the BAR
  * section's `title`: "550 - 1"; a name too long for the room ends in the
  * stock single-line ellipsis); THE UPDATE'S INDICATOR, its seat held
- * whether it shows or not (below); Save, Undo, Redo, Render; Fit, Magnify, the
- * PLAY MODE family; Trim, Presets, the ITERATIONS family;
+ * whether it shows or not (below); Save, Undo, Redo, Render; Zoom In, Zoom
+ * Out, Magnify, the PLAY MODE family; Trim, Presets, the ITERATIONS family;
  * Play Renders, Read-Only, Score, Settings, Release (architect 2026-12-02);
  * History; the three PAIRS, Source / Target, Warp / Phase Reset and A / B,
  * the row's last. THE BOTTOM ROW:
@@ -39,7 +39,7 @@ import java.util.Set;
  * run of keys with no gap between its groups (res/layout/main.xml's head):
  * the PHASE RESET CLIPBOARD family; Go to Start, Go to End; the
  * eight marker verbs; Down, Up, Previous Marker, Next Marker;
- * Center, Left, Right, Play. MAGNIFY SITS IN THE TOP ROW AFTER FIT
+ * Center, Left, Right, Play. MAGNIFY SITS IN THE TOP ROW AFTER ZOOM OUT
  * (architect 2026-12-03: "mag icon returned to top row"): with the
  * magnification's inner core its lamp is a display mode read with the
  * waveform, and what is read stands at the top, what is pressed at the
@@ -184,8 +184,8 @@ final class MainPageSurface implements UiSurface {
             .put("DialogCancel", R.drawable.ic_cancel_filled)
             .put("DocumentRevert", R.drawable.ic_restore_page_filled)
             .put("DialogOkApply", R.drawable.ic_check_filled)
-            .put("ZoomFitBest", R.drawable.ic_fit_screen_filled)
-            .put("ZoomPrevious", R.drawable.ic_zoom_in_map_filled)
+            .put("ZoomIn", R.drawable.ic_zoom_in_filled)
+            .put("ZoomOut", R.drawable.ic_zoom_out_filled)
             .put("ZoomInY", R.drawable.ic_expand_toggle)
             .put("EditCut", R.drawable.ic_content_cut_toggle)
             .put("Bookmarks", R.drawable.ic_bookmarks_toggle)
@@ -228,7 +228,7 @@ final class MainPageSurface implements UiSurface {
     private static final int[] KEY_VIEWS = {
         R.id.key_open, R.id.key_save, R.id.key_undo, R.id.key_redo,
         R.id.key_render, R.id.key_revert, R.id.key_load_in_place,
-        R.id.key_fit, R.id.key_magnify,
+        R.id.key_zoom_in, R.id.key_zoom_out, R.id.key_magnify,
         R.id.key_trim, R.id.key_presets, R.id.key_cumulative, R.id.key_session,
         R.id.key_player, R.id.key_read_only, R.id.key_score,
         R.id.key_settings, R.id.key_release,
@@ -244,7 +244,7 @@ final class MainPageSurface implements UiSurface {
     private static final String[] KEY_NAMES = {
         "OpenProject", "Save", "Undo", "Redo",
         "Render", "HistoryRevert", "IconLoadInPlace",
-        "IconZoomFitBest", "IconWaveformMagnification",
+        "IconZoomIn", "IconZoomOut", "IconWaveformMagnification",
         "IconTrimArm", "IconTrimPresets", "HistoryCumulative", "SessionHistory",
         "IconListen", "IconReadOnly", "IconScore",
         "IconSettings", "IconRelease",

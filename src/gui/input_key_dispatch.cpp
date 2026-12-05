@@ -220,14 +220,12 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
     const bool is_home_end =
         ((key == GuiKeys::Home || key == GuiKeys::End) &&
          !ctrl && !alt);
-    // ZOOM TO FIT AND ITS SHIFTED FORM, FRAME THE TRIM (2026-10-24): both are
-    // the camera — the whole piece and back, the trim's span — writing no
-    // store, so both are admitted. Reset Trim (Shift+T, the
-    // PRESETS key's hold) is admitted below on its own reason
-    // (is_trim_maximize).
-    const bool is_zero =
-        (key == GuiKeys::Digit0 && !ctrl && !shift && !alt) ||
-        is_trim_frame_key(key, mods);
+    // THE ZOOM STEP, `=` / `-` bare (architect 2026-10-27; the keys' return
+    // 2026-12-05, through the shared predicate the dispatch reads): the
+    // camera about the viewport's centre, writing no store, so it is
+    // admitted here and under the grid-iterations lock, whose gate falls
+    // through to this list.
+    const bool is_zoom_step = is_zoom_step_key(key, mods);
     // WAVEFORM MAGNIFICATION, the bare backtick (architect 2026-09-22): a
     // display
     // posture about the picture, authoring nothing the lock protects, so it
@@ -459,7 +457,7 @@ bool read_only_key_blocked(const AppState& app, GuiKey key,
              is_play_pause || is_ab_audition ||
              is_playhead_step ||
              is_home_end ||
-             is_zero ||
+             is_zoom_step ||
              is_waveform_magnification ||
              is_center || is_follow || is_restrict ||
              is_view_selector || is_tab_selector ||
@@ -2076,9 +2074,9 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
         // walk, so a checkpoint's flags are compared against the previous one's
         // at the magnification he chose rather than at an overview he has to
         // re-establish after each press. NO EDGE FRAMES AT ALL (2026-08-18),
-        // the view owning no navigation state: FIT's hold (Shift+0) is the
-        // view's one framing act, and it frames the TRIM WINDOW in here
-        // exactly as it does outside. So this edge writes NO viewport at all.
+        // the view owning no navigation state: the camera is the user's
+        // zoom and pan, in here exactly as outside. So this edge writes NO
+        // viewport at all.
         //
         // THE ARRIVING COMMIT'S LANE, PUBLISHED IN THIS PRESS (2026-08-07): the
         // drop above emptied the lane and
@@ -2293,21 +2291,14 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 // own navigation press rather than a scrub, and the one entry owner stops a session that was already running
 // (open_history_mode_fresh), since a view that consumes Space could not otherwise
 // stop one.
-//   - 0 (bare)              → the overview toggle (2026-09-23): full zoom
-//                             out stamping the live tab's view, then the
-//                             restore of that zoom, playhead and viewport —
-//                             the mode owns no navigation state, so the stamp
-//                             is the live tab's, and a restore that moves the
-//                             playhead clears the mode's focus as Home / End
-//                             do. At a ceiling nothing stamped it is a silent
-//                             no-op, as in the live view. It is NAVIGATION,
-//                             which is the mode's whole vocabulary: the delta
-//                             is laid out on the viewport, so zooming it is
-//                             reading it; the restore lands the playhead,
-//                             which the mode's diff-flag click and Tab cycle
-//                             already do. Its shifted and ctrl-shifted presses
-//                             (the trim's frame and reset) are admitted beside
-//                             it (is_zero below).
+//   - = / - (bare)          → the zoom step (architect 2026-10-27; the
+//                             keys' return 2026-12-05): one level in / out
+//                             about the viewport's centre, the live tab's
+//                             camera — the mode owns no navigation state. It
+//                             is NAVIGATION, which is the mode's whole
+//                             vocabulary: the delta is laid out on the
+//                             viewport, so zooming it is reading it
+//                             (is_zoom_step below).
 //   - 1 / 2 / 3 / 4 (bare)  → THE VIEW SWITCHES (architect 2026-08-04), which
 //                             run the `t` and `p` handler bodies. THE
 //                             DELTA IS
@@ -2571,7 +2562,7 @@ bool GuiInputHandler::handle_history_mode_key(GuiKey key, GuiInputState mods) {
 // history_mode_disables_button, input_pointer.cpp, which carries the whole
 // inventory. THE DERIVATION ASKS THE BASE CHORD, so a lit button's modifier
 // twins are this list's members too, and every one is: Open Project's
-// Ctrl+Alt+O, Zoom to Fit's Shift+0 and the tab pair's bare 5 / 6 are
+// Ctrl+Alt+O and the tab pair's bare 5 / 6 are
 // admitted below, Save's tap is the publish chord in here, and the walk's,
 // the skips' and the history steps' forms are the mode's own vocabulary
 // (history_mode_owns_key), the walk pair's holds — the march chords — claimed
@@ -2606,15 +2597,14 @@ static bool history_mode_allowlist_refuses(GuiKey key, GuiInputState mods,
     const bool shift = mods.shift;
     const bool alt   = mods.alt;
     const bool bare  = !ctrl && !shift && !alt;
-    // ZOOM TO FIT AND FRAME THE TRIM — Zoom to Fit's two presses (bare `0`
-    // and Shift+0; architect 2026-10-30: every press a lit
-    // button can make is a press the view admits): the camera, touching
-    // nothing the view froze. (RESET TRIM, Shift+T, the PRESETS key's hold, is not admitted:
-    // the view names neither `t` chord — the key is hidden here, bare `t`'s
-    // refusal its one road's — so the view refuses it as it refuses every
-    // trim write.)
-    const bool is_zero  = (key == GuiKeys::Digit0 && bare) ||
-                          is_trim_frame_key(key, mods);
+    // THE ZOOM STEP (`=` / `-`, bare only; architect 2026-10-27, the keys'
+    // return 2026-12-05): the camera, as the barrel's drag zoom the view
+    // already admits is — so the Zoom In and Zoom Out keys stand live in the
+    // view by the derived partition. (RESET TRIM, Shift+T, the PRESETS key's
+    // hold, is not admitted: the view names neither `t` chord — the key is
+    // hidden here, bare `t`'s refusal its one road's — so the view refuses
+    // it as it refuses every trim write.)
+    const bool is_zoom_step = is_zoom_step_key(key, mods);
     // THE LOAD-IN-PLACE IS EITHER WALK'S ACT (architect 2026-08-08: a local
     // member is a STATE of
     // this session's timeline, and loading a state in place is exactly what the
@@ -2758,7 +2748,7 @@ static bool history_mode_allowlist_refuses(GuiKey key, GuiInputState mods,
     // so the view admits it and the key stands live in here by the derived
     // partition.
     const bool is_release_lamp = is_release_lamp_key(key, mods);
-    return !(is_zero || is_play_renders ||
+    return !(is_zoom_step || is_play_renders ||
              is_view_selector || is_add_to_selection || is_tab_selector ||
              is_load_in_place || is_revert_act ||
              is_save || is_publish || is_open_project ||
@@ -2955,11 +2945,11 @@ void GuiInputHandler::run_publish_chord() {
 // frozen side is honest about AUTHORED state — the mode's gates refuse every
 // route that could change a marker or an engine setting — but the settings file
 // also carries the per-tab VIEW BAND, and both allowlists admit routes that move
-// it (2026-10-30): zoom, the overview command,
+// it (2026-10-30): zoom, the zoom step,
 // the touch pan and pinch on the mode's whole navigation surface, and the
 // mode's own cursor-moving acts
 // — the diff-flag click, the deferred click act and the walk's Tab cycle,
-// Home/End and `c`, which `0` reaches too from full zoom out. Committing the
+// Home/End and `c`. Committing the
 // frozen text
 // would therefore write a checkpoint whose view band is a stale copy of one the
 // user has since moved — invisible in the diff (which displays only `scale=`)
@@ -6212,10 +6202,8 @@ void GuiInputHandler::build_trim_presets_rows(int highlight) {
 // own no-op, nothing written. The pair is in its walls by the read's own
 // rule (a pair past the source's last frame reads the file malformed),
 // strictly begin < end, so the tail's crossed reset never fires here.
-// THE APPLY ALSO FRAMES THE PRESET (architect 2026-10-28: "selecting a preset
-// should also double click its trim bar and frame it like the long press on
-// FIT"): the one span framer Shift+0 (Zoom to Fit's long press) runs,
-// called as it calls it — run_span_framing_command, a camera act alone (no bound, the
+// THE APPLY ALSO FRAMES THE PRESET (architect 2026-10-28): the one span
+// framer, run_span_framing_command, a camera act alone (no bound, the
 // playhead and the selection untouched; its applier's chokepoint clears the
 // hold; it puts out no lamp, a zoom putting out none, architect
 // 2026-11-25), a proper sub-window framed

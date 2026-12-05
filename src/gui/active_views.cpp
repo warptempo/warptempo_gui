@@ -28,7 +28,7 @@
 void GuiActiveViews::refresh_active_tab_view_from_app() {
     // THE STASH PARKS THE BRAIN'S CAMERA: a key's camera in flight outside an
     // act (the A/B audition's switch-back, run from the tick) is landed first,
-    // so the tab keeps the landing and its whole-song state, never a frame of
+    // so the tab keeps the landing, never a frame of
     // the flight (land_camera_flight_ahead, canvas_scroll.h; inside an act the
     // landing is already seated and this does nothing).
     land_camera_flight_ahead(viewport);
@@ -45,9 +45,8 @@ void GuiActiveViews::refresh_active_tab_view_from_app() {
     // Lockstep with switch_active_tab_view_to's pull block: adding a per-tab
     // live-mirror field means updating this push, that pull, and ViewState.
     // NOT EVERY ViewState MEMBER IS MIRRORED and the absent ones are not
-    // omissions: read_only and bare `0`'s TWO records — overview_recall and
-    // whole_song_visible — are read and written
-    // IN PLACE through active_view_state(app), so they need no boundary sync and
+    // omissions: read_only is read and written
+    // IN PLACE through active_view_state(app), so it needs no boundary sync and
     // must not be given one.
     t.trim                = app.trim;
 }

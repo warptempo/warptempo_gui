@@ -87,7 +87,7 @@
 // zoom about the retained anchor), and those rows are the whole
 // canvas column, the lane among them (catch_canvas_scroll). The Material
 // chrome's rows are views of their own: their touches never reach the
-// canvas, so a key's tap neither stops nor catches a fling; ANOTHER CAMERA MOVE — a zoom, a fit, a framing, a
+// canvas, so a key's tap neither stops nor catches a fling; ANOTHER CAMERA MOVE — a zoom, a framing, a
 // switch of the tab, of Source / Target, of Warp / Phase, or into or out of
 // the history view: the camera the fling last settled (its seven fields,
 // GuiCanvasScroll::Fling) no longer stands, and it ends instead of
@@ -446,9 +446,11 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //     the restore, the drop's landing —, center_viewport_on_playhead — `c`
 //     and the skips, whose camera is Center's —, the reseat's keep-visible
 //     edge-align — a step that pages, a jump —, apply_zoom_change — `c`
-//     and the skips, FIT's zoom-out — and
-//     apply_zoom_to_start — FIT's return, the span framer: FIT's hold, a
-//     preset's apply, a group restore's zoom-out — and A MOVING FLAG'S
+//     and the skips —, apply_zoom_to_start — the span framer: a
+//     preset's apply, a group restore's zoom-out —, THE ZOOM STEP,
+//     Viewport::zoom_step — Zoom In and Zoom Out (architect 2026-12-05),
+//     a zoom about the viewport's centre column, through
+//     apply_zoom_to_start — and A MOVING FLAG'S
 //     HELD COLUMN, Viewport::hold_subject_column_after_nudge asked to fly by
 //     the marker nudge and by the undo / redo singleton restore whose focus
 //     the step moves (architect 2026-12-04, of the nudge under the hold:
@@ -537,8 +539,7 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //   (a) INSIDE AN ACT (the three hooks above): its entry SEATS THE LANDING
 //       (seat_camera_landing, canvas_scroll.cpp) — the live zoom_level,
 //       viewport_start_sample and viewport_lattice_origin, the chokepoint's
-//       memory beside them (AppState::camera_posture_identity), the tab's
-//       whole-song state (ViewState::whole_song_visible), the displayed
+//       memory beside them (AppState::camera_posture_identity), the displayed
 //       viewport mirror made cold (displayed_area_w 0, so item_viewport_basis
 //       reads the live fields, the landing; only a frame's promote warms the
 //       mirror, and no frame paints inside an act) — and owes the plate's
@@ -546,12 +547,13 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 //       THE FLUSH: the playhead step's plate-basis read, the history lane's
 //       republish and the history view's selector arm) publishes the landing's
 //       plate to the reader after it. The hold
-//       posture, follow's suspension and FIT's stamp are the brain's own and
+//       posture, follow's suspension and the zoom step's held pivot
+//       (AppState::zoom_step_pivot) are the brain's own and
 //       stand as the acts leave them; no frame of the flight writes them. So
 //       an act pressed mid-flight decides as if the move had landed, and its
 //       own move flies from the picture as shown;
-//   (b) IN THE SNAPSHOT'S PUBLISH (the KEYS section: FIT's face, SAVE's
-//       liveness through the settings text, PLAY's start gate under
+//   (b) IN THE SNAPSHOT'S PUBLISH (the KEYS section: Zoom In's and Zoom
+//       Out's faces, SAVE's liveness through the settings text, PLAY's start gate under
 //       RESTRICT), under the same seat without the rebuild
 //       (land_camera_for_reading) and put back after;
 //   (c) IN A FRAME'S OWN DECISION, RESTRICT's stop at the window's right
@@ -595,8 +597,8 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // spring's own, minimal, and the mechanism stands as built): for every move
 // that runs past one —
 // the skips, a walk or a march onto a marker near an end, a step that pages,
-// CENTER near a wall, FIT against the zoom's limit, an undo's landing, the
-// car's alike —, one rule and no list of keys. EACH FRAME THE PATH GIVES THE
+// CENTER near a wall, the zoom step against the zoom's limit, an undo's
+// landing, the car's alike —, one rule and no list of keys. EACH FRAME THE PATH GIVES THE
 // UNCLAMPED CAMERA (GuiCameraFlight::path: the level linear in s with no
 // clamp, and the start the path gives at the level the picture shows, so the
 // fixed point keeps its place); the chokepoint clamps it as it clamps every
@@ -657,8 +659,7 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // fling's at a wall is (GuiGlCanvas::present_frame's THE STRETCH PASS). WHILE IT FLIES THE LIVE FIELDS ARE
 // THE CAMERA SHOWN, AND SO IS THE CHOKEPOINT'S MEMORY (a re-validation that
 // writes no start — a kick's Keep clamp, Magnify's step — then moves and
-// clears nothing), the tab's whole-song state stands down (its level pin
-// would take the zoom) and is held here (`whole_song`), and each frame's
+// clears nothing), and each frame's
 // placement keeps the hold posture and follow's suspension as they stood.
 // ITS AT-REST TEST is SpringForce's, its minimum visible change the canvas's
 // quarter of a device px (the scrim's and Magnify's) of the picture's travel
@@ -683,8 +684,7 @@ bool canvas_scroll_veiled(const AppState& app, const GuiAudio& audio,
 // stands; SETTLING is a fling's and a smoothScrollBy's alike), so the camera
 // never moves under a contact and the brain's camera becomes the one shown:
 // the chokepoint's rule for a changed camera then puts the hold out and
-// suspends follow, and a whole-song state stands only where the level shown is
-// the landing's (catch_canvas_scroll). THERE THE CAMERA SHOWN IS THE WALL,
+// suspends follow (catch_canvas_scroll). THERE THE CAMERA SHOWN IS THE WALL,
 // AND AN EDGE THE FLIGHT FED STANDS SHOWING at the distance it has, passing
 // to the stock road at that instant: the flight's mark is lowered and the
 // edge is left in its pull, a stretch held as a finger holds one, so the
@@ -751,7 +751,6 @@ struct GuiCameraFlight {
     GuiSpring     spring;            // the share s, 0 at `from`, 1 at `to`
     GuiCameraPose from{};
     GuiCameraPose to{};               // the landing, the brain's camera
-    bool          whole_song = false; // the landing's whole-song state
     GuiCameraPose placed{};           // the pose the last frame placed
     // THE UNCLAMPED CAMERA THE PATH GAVE AT THE LAST FRAME (the rule's 3):
     // the level with no clamp, the start the path gives at the level shown;
@@ -793,7 +792,7 @@ struct GuiCameraAct {
 };
 
 // THE LANDING WRITTEN BACK AT ONCE (the rule's 5): the landing and its memory
-// into the live fields, its whole-song state on the tab, the frame's picture
+// into the live fields, the frame's picture
 // owed and the predictor re-anchored during a play — the flight's rest, a page
 // over the lanes, and an at-once move arriving outside an act. Defined in
 // canvas_scroll.cpp.

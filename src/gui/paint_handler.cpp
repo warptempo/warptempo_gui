@@ -1917,7 +1917,7 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 // same chain), each held to the area, real edges, each column an edge
 // crosses dimmed by its coverage's share of the percent. THE EMPTY CANVAS
 // PAST THE SONG'S ENDS IS NEVER DIMMED (a short piece, the framer's margin
-// after Fit, a pan or a stretch showing past a wall). AT THE FULL WINDOW
+// after a preset's framing, a pan or a stretch showing past a wall). AT THE FULL WINDOW
 // (Reset Trim) the shown pair is [0, total − 1] at rest, and each bound's
 // edge and its wall's are one expression on one frame (trim_scrim_columns),
 // so both spans are empty at every zoom, pan and stretch (the stretch remaps

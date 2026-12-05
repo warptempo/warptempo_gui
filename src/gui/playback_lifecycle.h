@@ -281,13 +281,9 @@ struct GuiPlaybackLifecycle {
     //     group-preserving shape of the tempo arm buys no play-on. The step is
     //     bare Up / Down alone, one cent a press. The BOUND arm stops
     //     nothing, being iteration state (the bullet above).
-    //   * PURE VIEWPORT MOVES DO NOT STOP: bare `0`'s ZOOM-OUT ARM,
-    //     PageUp/PageDown and the zoom gestures — they move the window onto
-    //     the audio,
-    //     not the audio. `0`'s RESTORE (architect 2026-09-23) puts the stamped
-    //     playhead back and so stops as Home / End do, only when that playhead
-    //     differs from the resting one; at a ceiling nothing stamped `0` is a
-    //     silent no-op and stops nothing.
+    //   * PURE VIEWPORT MOVES DO NOT STOP: PageUp/PageDown, the zoom
+    //     gestures and the zoom step (`=` / `-`, Zoom In / Zoom Out) — they
+    //     move the window onto the audio, not the audio.
     //   * TRIM MUTATIONS STOP, IN BOTH VIEWS: the sweep (at its first accepted
     //     write) and Reset Trim. BOTH views: a TARGET audition is
     //     playing out the very window the mutation replaces; a SOURCE one runs

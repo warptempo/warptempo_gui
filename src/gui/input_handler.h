@@ -2096,8 +2096,7 @@ struct GuiInputHandler {
     // calls it TWICE — once on the tab it leaves and once on the tab it
     // lands) share one decision instead of
     // spelling it each. Rationale at the definition.
-    // THE ZOOM IS ALWAYS kWorkingZoomLevel (`0`'s second press restores its
-    // stamped view itself, run_overview_command). It puts out no lamp (a zoom
+    // THE ZOOM IS ALWAYS kWorkingZoomLevel. It puts out no lamp (a zoom
     // puts out none, architect 2026-11-25; darken_sweep_lamps).
     void run_center_command();
     // THE CENTRE KEY'S ACT (architect 2026-09-23): bare `c` (the live arm and
@@ -2402,30 +2401,16 @@ private:
     // steps reach.
     bool jump_playhead_to_focused_marker(MarkerLandingFrame frame);
 
-    // The bare `0` key, A TOGGLE (architect 2026-09-23): below the per-file
-    // ceiling it STAMPS the zoom level, viewport start and playhead into the
-    // active tab's ViewState::overview_recall and jumps to the ceiling,
-    // raising the tab's whole-song state (ViewState::whole_song_visible);
-    // pressed again while that state stands, in the audio view the stamp was
-    // taken in (overview_recall_restorable), it RESTORES the three verbatim —
-    // the playhead through Viewport::move_playhead_to, the level and start
-    // through Viewport::apply_zoom_to_start — with no centring; with nothing
-    // to return to it is a silent no-op. The fork is
-    // overview_command_target (app_state.h). THIS FUNCTION IS THE STAMP'S ONE
-    // WRITER AND THE STATE'S ONE SETTER. Neither press arms or keeps a camera
-    // posture. The rationale is at the definition.
-    void run_overview_command();
-
-    // THE SPAN-FRAMING command, run by Shift+0 and a trim preset's apply
-    // (the two callers at the definition): ZOOM TO A SPAN, never
+    // THE SPAN-FRAMING command, run by a trim preset's apply
+    // (the one caller at the definition): ZOOM TO A SPAN, never
     // the working zoom. TWO ARMS — a proper
     // trim SUB-WINDOW (expressed in the active domain) → the whole
     // song (full zoom-out, which the FULL trim window also takes). The trim span is framed with at most the edge
     // margin a side, a walled side handing nothing across
     // (edge_margined_window_frames, app_state.h); the fit level and span-start are set through the clamp chokepoints
     // via Viewport::apply_zoom_to_start (NOT apply_zoom_change — no playhead
-    // recenter). Idempotent: a second press with the viewport unchanged
-    // no-ops.
+    // recenter). Idempotent: an apply with the viewport unchanged
+    // frames nothing.
     void run_span_framing_command();
 
     // Render-trigger chords: Ctrl+Alt+R and Ctrl+Alt+Shift+R, and nothing else.
@@ -2782,8 +2767,7 @@ private:
     //       damage, the preview trigger, TRIM put out; the playhead
     //       untouched) with the setter's deselect. The pair the tab already
     //       holds is the store's own no-op. THEN THE PRESET IS FRAMED
-    //       (2026-10-28), on the no-op arm too:
-    //       Shift+0's one framer,
+    //       (2026-10-28), on the no-op arm too: the one span framer,
     //       run_span_framing_command. THEN THE LIST CLOSES (architect
     //       2026-11-19: "On selecting a trim preset, the overlay
     //       should close."), on the no-op arm too, by the PRESETS key's own
@@ -3916,9 +3900,9 @@ private:
     //     carries the exit (a standing picture) or the close is at once (a
     //     load's or a pull's; the partition is at the owner).
     //   THE MODE WRITES NO VIEWPORT ANYWHERE and has no framing route of its
-    //     own: the window is the USER'S from before `h` until after it; FIT's
-    //     hold (Shift+0) runs the ORDINARY span framing
-    //     (run_span_framing_command).
+    //     own: the window is the USER'S from before `h` until after it; the
+    //     zoom step runs there as it runs on the main page
+    //     (Viewport::zoom_step).
     //   * open_history_mode_fresh is the ONE entry owner, and "fresh" is the
     //     whole of it: a new session, a new commit walk and a now side
     //     captured at this instant — OPENING ON THE

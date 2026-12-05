@@ -476,29 +476,42 @@ struct Viewport {
     void apply_strip_drag_zoom(double new_zoom_level, double anchor_sample,
                                double anchor_x, bool final,
                                ViewportLattice lattice);
+    // THE ZOOM STEP (architect 2026-10-27, 2026-11-08: bare `=` / `-` and
+    // the chrome's Zoom In / Zoom Out keys one level, the only step; the
+    // keys' return 2026-12-05):
+    // `levels` whole levels from the current
+    // one (negative deeper — zoom_step_levels, gui_input.h), saturating at
+    // the map's live bounds (zoom_step_level, app_state.h), ZOOMING ABOUT THE
+    // VIEWPORT'S CENTRE — the frame at the waveform's centre column stays
+    // there, SEATED ONCE PER RUN OF PRESSES and held while the camera rests
+    // where the last press left it (architect 2026-10-28,
+    // AppState::zoom_step_pivot), so the run accumulates no grid error and IN
+    // then OUT is a round trip off the walls and the level bounds; any other
+    // camera move ends the run. A
+    // silent no-op where the step would move nothing
+    // (zoom_step_actionable, whose verdict the keys' faces read too). A KEY'S
+    // CAMERA MOVE: its landing goes down through apply_zoom_to_start below,
+    // whose mark makes the act's end fly the camera there (canvas_scroll.h's
+    // THE CAMERA IN FLIGHT). In every effect a zoom like the barrel's drag
+    // and the pinch (contract at the definition, viewport.cpp).
+    void zoom_step(double levels);
     // Zoom-to-span apply: set the level AND the viewport start EXPLICITLY (the
-    // start is a framed span's left edge, NOT a playhead recenter — the sole
+    // start is a framed span's left edge or the zoom step's placed pivot, NOT
+    // a playhead recenter — the sole
     // difference from apply_zoom_change), then funnel both through the clamp
-    // chokepoints (the lattice rule + range clamp every zoom/viewport write uses)
-    // and repaint exactly as apply_zoom_change does. IDEMPOTENT: if the resting
+    // chokepoints (the lattice rule + range clamp every zoom/viewport write
+    // uses) and repaint exactly as apply_zoom_change does. IDEMPOTENT: if the resting
     // (level, start) after clamping equals the current viewport, it is a true
     // no-op — no repaint and no state left behind — so a second identical framing
     // does nothing, while any pan/zoom in between
     // makes the target differ and this re-frames; the test is
     // zoom_to_start_would_move (app_state.h), asked at the head before any
-    // write (2026-10-25), the one owner the Zoom to Fit key's face also reads
-    // through span_framing_would_act. Its callers: the span
+    // write (2026-10-25). Its callers: the span
     // framer frame_span_into_view (run_span_framing_command and the
     // cannot-fit arm of land_and_frame_active_markers — the group undo/redo
-    // restore and the phase-reset pastes' landing) and bare `0`'s restore of
-    // its stamped view
-    // (run_overview_command), whose start is the stamp's, not a span's.
-    // `parked_origin` names the rule the start rests by, at every call: empty
-    // for a framing, which lands Exact; the stamp's own lattice origin for
-    // the recall, which rests its start on it (clamp_viewport_start_parked,
-    // app_state.h: the view returned to is the view left).
-    void apply_zoom_to_start(double new_zoom_level, int64_t new_start,
-                             std::optional<int64_t> parked_origin);
+    // restore and the phase-reset pastes' landing) and the zoom step
+    // (zoom_step above).
+    void apply_zoom_to_start(double new_zoom_level, int64_t new_start);
     void center_viewport_on_playhead();
     // THE NUDGE HOLDS ITS SUBJECT'S COLUMN while the HOLD posture stands
     // (architect 2026-09-17, 2026-09-23; chosen by AppState::camera_hold,
