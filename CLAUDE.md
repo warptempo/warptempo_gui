@@ -213,7 +213,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list; Round 15 built his rulings on Round 14, the re-read's first items with them (the page on one surface, the tonal unselected flag, the launcher); left, in its section 0: the rest of the canvas's color departures, re-read on the baseline only where he asks; the Astra review on his word.
+`docs/engineering/ruled_not_built.md` is the whole list; Round 15 built his rulings on Round 14, the re-read's first items with them (the page on one surface, the tonal unselected flag, the launcher); left, in its section 0: his list for the next session (the icons, Play Mode's menu, Flatten into One's removal, a head for the playhead); the color re-read only where he asks; the 45 fps look and the Astra review deferred.
 
 ## Never re-propose without his word
 

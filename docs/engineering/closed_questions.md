@@ -1216,6 +1216,7 @@ THE CANVAS WAS REDRAWN FROM MATERIAL'S PARTS on 2026-12-03, every line his pick 
 - **The launcher icon on the baseline's light primary, dark primary, dark primary container, the waveform's ink as its ground, or a pair's unlit tone** — not taken 2026-12-04 ("none of htese look like what i see in the app's tones"; "e"). Owner: `apk/res/mipmap-anydpi-v26/ic_launcher.xml`'s head.
 - **A row of ground, or a tone, between a loud bar's top and the flags' feet on the one-ground page** — closed 2026-12-04 (architect, on the installed page: "loud peak toucinhg flag ok"). Owner: `waveform_channel_band`; render.h's THE SURFACE IS THE CANVAS COLUMN.
 - **The trim's scrim over the waveform's ground as well as its audio (Material's scrim as a layer over the whole surface)** — not taken 2026-12-04 (architect, on the one-ground page: "the scrim still makes the canvas a diff color"; of the two mocks, "2 build"): the scrim's strength falls on the audio alone. Owner: canvas_sink.h's THE SCRIM (`GuiCanvasSink::scrim`); `paint_trim_scrim`.
+- **A step of lightness between an unselected enabled flag and a disabled one in light mode (another role for either)** — closed 2026-12-04 (architect, on his glass: "light mode looks good"): they part by hue and by their text's strength. Owner: `canvas_tones_from_scheme`.
 
 ## Reopened or moot by the port to Material 3, 2026-11-29 / 30
 
