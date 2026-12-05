@@ -54,8 +54,9 @@ enum class GuiSchemeRole : int {
     OnSecondary,      // colorOnSecondary (Magnify's core, 2026-12-03)
     TextHighlight,    // android:textColorHighlight (its alpha dropped;
                       // GuiCanvasScheme; the lead-in band, 2026-12-03)
-    SurfaceContainer, // colorSurfaceContainer (an unselected enabled
-                      // marker's flag, 2026-12-04)
+    SecondaryContainer,   // colorSecondaryContainer (an unselected
+                          // enabled marker's flag, 2026-12-04)
+    OnSecondaryContainer, // colorOnSecondaryContainer (its text, 2026-12-04)
     PrimaryContainer, // colorPrimaryContainer (a selected disabled
                       // marker's flag, 2026-12-04)
     OnPrimaryContainer, // colorOnPrimaryContainer (its text, 2026-12-04)
@@ -306,16 +307,18 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // column, render_waveform_columns' declaration; the core program
         // draws the union, kListCoreFragmentShader).
         .waveform_core = s[R::OnSecondary],
-        // A MARKER IS A FLAG, ITS SELECTION MATERIAL'S FILLED TOGGLE, THE
-        // SPEC'S ROLES BUT THE SELECTED DISABLED ONE'S (below) (architect
-        // 2026-12-03: "just use the spec and let samsung fill in their
-        // palette"; the Icon buttons' tokens, read in
-        // the spec's pages in hand, filled, toggle: the unselected container
-        // #F3EDF7 and icon #49454F, the baseline's surfaceContainer and
-        // onSurfaceVariant; the selected container #6750A4 and icon #FFFFFF,
-        // primary and onPrimary; the hovered state layer the icon's color at
-        // 0.08; disabled, the container #1D1B20 at 0.1 and the icon #1D1B20
-        // at 0.38, onSurface both). Each hovered tone is the flag's content
+        // A MARKER IS A FLAG, ITS SELECTION AN ICON BUTTON'S TOGGLE: THE
+        // UNSELECTED LOOK THE TONAL TOGGLE'S, THE SELECTED LOOK THE FILLED
+        // TOGGLE'S, THE SPEC'S ROLES BUT THE SELECTED DISABLED ONE'S (below)
+        // (architect 2026-12-03: "just use the spec and let samsung fill in
+        // their palette"; 2026-12-04, the unselected look, below; the Icon
+        // buttons' tokens, read in the spec's pages in hand, Light, Default:
+        // tonal, toggle, the unselected container #E8DEF8 and icon #4A4458,
+        // the baseline's secondaryContainer and onSecondaryContainer; filled,
+        // toggle, the selected container #6750A4 and icon #FFFFFF, primary
+        // and onPrimary; the hovered state layer the icon's color at 0.08;
+        // disabled, the container #1D1B20 at 0.1 and the icon #1D1B20 at
+        // 0.38, onSurface both, in either set). Each hovered tone is the flag's content
         // color at the hover opacity over its fill, Material's hovered state
         // layer; the playhead's line under a selected flag wears that flag's
         // fill as painted (render.cpp's resolve_flag_face, paint_playheads). THE PRESSED AND THE DRAGGED FILLS (architect
@@ -330,35 +333,42 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // content on that container.
         // AN UNSELECTED ENABLED FLAG (and the history view's added and
         // changed items, and an unselected trim flag with its stem):
-        // colorSurfaceContainer, its text colorOnSurfaceVariant — THE FILLED
-        // TOGGLE ICON BUTTON'S OWN UNSELECTED ROLES (architect 2026-12-04:
-        // "sounds like b is the spec? we shoudl follow spec, esp. since we
-        // now don't ahve the ambiguity of samsung"; and of the canvas's
-        // colors, "i prefer we just follow material spec agggressively for
-        // colors, and note all deviations so that i might overturn them").
-        // The Icon buttons' tokens, read in the spec's pages in hand (the
-        // filled set, Light, Default): "Icon button filled container color -
-        // toggle (unselected)" #F3EDF7 and "Icon button filled icon color -
-        // toggle (unselected)" #49454F, which are the static baseline's
-        // md.sys.color.surface-container and md.sys.color.on-surface-variant
-        // (Color, static baseline tokens, read: light F3EDF7 and 49454F; dark
-        // 211F26 and CAC4D0). The token pages carry the light values alone;
-        // the dark ones are the same roles' dark baseline. Whether the flag
-        // stands lighter or darker than the lane is the palette's: the lane
-        // is surface, and on Google's baseline the flag, at surface
-        // container, is the lighter of the two in dark and the darker in
-        // light (the baseline's neutral tone 12 on 6, and 94 on 98).
-        .flag_fill = s[R::SurfaceContainer],
-        .flag_hover = layer_over(s[R::OnSurfaceVariant], hover,
-                                 s[R::SurfaceContainer]),
-        .flag_pressed = layer_over(s[R::OnSurfaceVariant], pressed,
-                                   s[R::SurfaceContainer]),
-        .flag_dragged = layer_over(s[R::OnSurfaceVariant], dragged,
-                                   s[R::SurfaceContainer]),
-        .flag_text = s[R::OnSurfaceVariant],
-        .flag_text_inert = layer_over(s[R::OnSurfaceVariant],
+        // colorSecondaryContainer, its text colorOnSecondaryContainer — THE
+        // TONAL TOGGLE ICON BUTTON'S OWN UNSELECTED ROLES (architect
+        // 2026-12-04, on the page on surface: "7 but then we should make
+        // enabled unsel a brighter color, no? what does the spec say?"; shown
+        // the tonal toggle's unselected pair, "tonal. ok to build"). The Icon
+        // buttons' tokens, read in the spec's pages in hand (the tonal set,
+        // Light, Default): "Icon button tonal container color - toggle
+        // (unselected)" #E8DEF8 and "Icon button tonal icon color - toggle
+        // (unselected)" #4A4458, the baseline's md.sys.color.secondary-container
+        // and md.sys.color.on-secondary-container (Material Components 1.14.0,
+        // read: m3_ref_palette_secondary90 and, in light,
+        // Base.Theme.Material3Expressive.Light's colorOnSecondaryContainer
+        // m3_ref_palette_secondary30; in dark the fill secondary30 4A4458
+        // and the text secondary90 E8DEF8); the token pages carry the light
+        // values alone.
+        // A RECORDED CHOICE: the unselected look is the tonal toggle's and
+        // the selected look the filled toggle's (below): the filled toggle's
+        // own unselected container, surface container, is a neutral chip
+        // barely off the lane's surface and, on Google's baseline in dark,
+        // fainter than a disabled flag, where the tonal container carries the secondary's hue (in
+        // dark also a step of lightness over the disabled fill; in light the
+        // two stand near one lightness and part by hue and by their text);
+        // the Icon buttons' Specs (read) admit another pair: "Other color roles
+        // can be used as long as the container and text have a 3:1 contrast
+        // ratio."
+        .flag_fill = s[R::SecondaryContainer],
+        .flag_hover = layer_over(s[R::OnSecondaryContainer], hover,
+                                 s[R::SecondaryContainer]),
+        .flag_pressed = layer_over(s[R::OnSecondaryContainer], pressed,
+                                   s[R::SecondaryContainer]),
+        .flag_dragged = layer_over(s[R::OnSecondaryContainer], dragged,
+                                   s[R::SecondaryContainer]),
+        .flag_text = s[R::OnSecondaryContainer],
+        .flag_text_inert = layer_over(s[R::OnSecondaryContainer],
                                       disabled_content,
-                                      s[R::SurfaceContainer]),
+                                      s[R::SecondaryContainer]),
         // A SELECTED ENABLED FLAG (architect 2026-12-03: "we should start
         // with selected markers get the accent blue. that's certain.";
         // and the history view's selected items): colorPrimary, its text

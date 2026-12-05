@@ -100,11 +100,13 @@ final class CanvasScheme {
         // is dropped at the native as every role's is; the strength crosses
         // as its own opacity (send, below).
         android.R.attr.textColorHighlight,
-        // AN UNSELECTED ENABLED MARKER'S FLAG (architect 2026-12-04): the
-        // surface container role, the filled toggle icon button's own
-        // unselected container, its text the toggle's colorOnSurfaceVariant
-        // (src/gui/gui_theme.h's canvas_tones_from_scheme owns why).
-        com.google.android.material.R.attr.colorSurfaceContainer,
+        // AN UNSELECTED ENABLED MARKER'S FLAG (architect 2026-12-04:
+        // "tonal. ok to build"): the secondary container role, the tonal
+        // toggle icon button's own unselected container, and its text the
+        // toggle's colorOnSecondaryContainer (src/gui/gui_theme.h's
+        // canvas_tones_from_scheme owns why).
+        com.google.android.material.R.attr.colorSecondaryContainer,
+        com.google.android.material.R.attr.colorOnSecondaryContainer,
         // A SELECTED DISABLED MARKER'S FLAG (architect 2026-12-04: "A
         // disabled selected marker should look different"): the primary
         // container role and its content role, Material's pair (the spec's
