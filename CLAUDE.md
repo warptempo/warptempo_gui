@@ -62,8 +62,8 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 - THE LAYOUT: the system's bars, shown; ONE TOP ROW of keys, 40 dp; THE CANVAS between (`CanvasView`); ONE BOTTOM ROW, 40 dp. No title bar or state line of ours; the canvas's surface never changes size (`apk/res/layout/main.xml`'s head; `ui_snapshot.h`'s head).
 - THE GROUND: the window, both system bars, the canvas's lane and the waveform's ground wear `colorSurface`. THE PALETTE IS ONE DEVICE SETTING OF THREE, read at the launch: `material`, THE DEFAULT, Google's baseline; `tablet`, THE TABLET'S OWN, WHOLE, THROUGH DYNAMIC COLOR, over the frozen palette; `frozen`, the tablet's as read; no accent of ours (`themes.xml`'s head; `MainActivity.onCreate`).
-- THE TOP ROW: Open; THE PIECE'S NAME ALONE (`write_bar`), then the update's indicator, 24 dp; THE PLAIN KEYS AS ONE RUN, no gap, Save to History; then, 8 dp before each, the pairs Source / Target, Warp / Phase Reset, A / B. THE ZOOM HAS NO KEYS BUT FIT; THERE IS NO THREE-DOT MENU (the run is app_state.h's own, at `IconRelease`).
-- THE BOTTOM ROW: THE TIMESTAMP at the left (`write_timestamp`; it presses nothing); flush right, one run: the Phase Reset Clipboard, the skips, the marker verbs, the walk keys, Center, Left, Right, Play (`redesign_button_in_transport_row`). No key floats over the canvas.
+- THE TOP ROW: THE PLAIN KEYS AS ONE RUN from the left edge, Open to History, THE ZOOM'S TWO KEYS after Render; the pairs flush right. THE PIECE'S NAME IS ON NO ROW; no three-dot menu (`MainPageSurface`'s class comment).
+- THE BOTTOM ROW: THE TIMESTAMP (`write_timestamp`, a static 4 ems; it presses nothing) and THE UPDATE'S INDICATOR at the left; flush right, one run: Copy, Paste, the skips, the marker verbs, the walk keys, Center, Left, Right, Play (`redesign_button_in_transport_row`). No key floats over the canvas.
 - IN THE HISTORY VIEW the stand-ins take the seats of the keys the view hides (`roster_key_seated`; `MainPageSurface.onKeys`); UNDER THE SCORE VIEWER its own 64 dp row stands over the bottom row.
 - THE MUST-HAVE KEYS ARE NEVER BEHIND A MENU: Open, Save, Undo, Redo, History, the three pairs.
 
@@ -81,13 +81,14 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ### Keys
 
-- THE KEY IS MATERIAL'S SMALL ICON BUTTON WITH THE TOUCH PADDING REMOVED: a 40 dp cell, a 24 dp icon (`Widget.Warptempo.Key`). A LIT KEY IS STOCK: checked, its filled face in the accent (weight 600 where the glyph has none, `no_filled_face`). THE DRAWINGS ARE THE SPEC'S: a key that can never stand lit is filled, one that can is outlined unlit (`tools/icons/material_symbols.txt`'s head).
+- THE KEY IS MATERIAL'S SMALL ICON BUTTON WITH THE TOUCH PADDING REMOVED: a 40 dp cell, a 24 dp icon (`Widget.Warptempo.Key`). A LIT KEY IS STOCK: checked, its filled face in the accent (weight 600 where the glyph has none, `no_filled_face`). THE DRAWINGS ARE THE SPEC'S: a key that can never stand lit is filled, one that can is outlined unlit; HIS CHEVRON RULE: a bare chevron is the next item, a stemmed arrow moves; TWO DRAWINGS OF OUR OWN (`tools/icons/material_symbols.txt`'s head).
 - THE ROSTER: the chrome binds every key BY NAME and restates no table (`RedesignButton`, `roster_key_name`, `UiKeys.bind`, `write_keys`; `MainPageSurface.ICONS`).
 - EVERY BUTTON IS TRUTHFUL: greyed whenever its act would be a no-op; a stateful key's drawing follows its next act (`redesign_button_enabled`, `redesign_button_icon`, `redesign_button_glyph`).
-- THE FAMILIES: Play Mode, Iterations and Phase Reset Clipboard open a stock menu of roster keys; A FAMILY KEY WEARS A GLYPH OF ITS OWN and is lit while a member is lit (`MainPageSurface.buildFamilies`).
+- NO DROP-DOWN ON THE PAGE: every act a key of a row; FOLLOW AND RESTRICT two lamps (`MainPageSurface`'s class comment).
 - THE PAIRS: connected button groups, a required single selection; A PRESS ON THE LIT MEMBER DOES NOTHING AT ALL (`Widget.Warptempo.Pair`; `selector_names_standing_value`; `redesign_button_enabled`'s view-pair arm, with the recorded asymmetry: A / B and Source / Target slide the canvas column, Warp / Phase Reset expands and collapses its flags). THE TAB PAIR is never greyed (`is_tab_selector_key`).
 - THE TAP'S GATE IS NATIVE AND WHOLE (`GuiInputHandler::ui_key_tap`, `run_roster_key`); under an editor, a question or the progress page THE WHOLE ROSTER IS GREYED (`roster_greyed_whole`).
-- THE HOLD IS THE SYSTEM'S LONG CLICK (`UiKeys.Binding.bindHold`, `redesign_button_shift_admits`); THE TWINS LIVE ON THE HOLD ALONE, named by the hover name's second line. A LAMP CARRIES NO SECOND ACTION; A DOOR MAY (Open, Save, Render, Fit, Presets, Play, the skips, Drop, Edit, the walk pair). A SKIP IS ITS PLAYHEAD MOVE THEN CENTER'S OWN ACT (`run_playhead_end_jump`, `run_center_command`). NO KEY REPEATS.
+- THE HOLD IS THE SYSTEM'S LONG CLICK (`UiKeys.Binding.bindHold`, `redesign_button_shift_admits`); THE TWINS LIVE ON THE HOLD ALONE, named by the hover's second line. A LAMP CARRIES NO SECOND ACTION; A DOOR MAY (Open, Save, Undo, Redo, Render, Presets, Play, the skips, Paste, the marker verbs, the walk pairs). A SKIP IS ITS PLAYHEAD MOVE THEN CENTER'S OWN ACT (`run_playhead_end_jump`, `run_center_command`). NO KEY REPEATS.
+- THE WALK TO AN END: Undo's and Redo's holds walk the whole history, one animation (`Undo::walk_history`).
 - THE ONE DIRTY DOT, ON SAVE: unsaved marker text; in the history view, markers that differ from the newest commit (`save_badge_shown`, `markers_differ_from_last_commit`).
 - SAVE IS LIVE WHENEVER ANYTHING IS UNSAVED, AND LIGHTS LIBERALLY (`plain_save_actionable`); in the history view it is Force Save and Commit (`save_button_publishes`); AT A CLOSE ONLY MARKER CHANGES ASK.
 - THE STICKY LAMPS: MAGNIFY, FOLLOW, RESTRICT and RELEASE are the device's (`lit_lamps`; `seat_lit_lamps`, `refresh_lit_lamps`).
@@ -109,7 +110,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE LISTS ARE MATERIAL'S; THEIR MODEL IS THE BRAIN'S: A LIST WITH KEYS OF ITS OWN IS A FULL-SCREEN PAGE, A LIST YOU ONLY PICK FROM IS A DIALOG (folder_overlay.h's head). A ROW IS LIT ONLY WHERE IT REFLECTS SOMETHING; none after a delete (`seat_target`).
 - THE PAGES' TOP BARS AND ROWS ARE THE SPEC'S: `AppBarLayout` at its defaults (`PageBarLift`), the Expressive list item as the library measures it.
 - THE PROJECT PICKER AND A VALUE LIST are stock single-choice dialogs; THE SETTINGS PAGE is a full-screen page (`PickerSettingsSurface`; settings_editor.h's head, `kSettingsEditorKeys`).
-- THE RENDER PLAYER is a full-screen page (`PlayerSurface`; render_player.h). ONE ITEM IS ALL: a hold that acts on every row stands wherever it would act at all (`RenderPlayerHintState::delete_shift_differs`).
+- THE RENDER PLAYER is a full-screen page (`PlayerSurface`; render_player.h), its two skips the score's, 3 s and 10 s. ONE ITEM IS ALL: a hold that acts on every row stands wherever it would act at all (`RenderPlayerHintState::delete_shift_differs`).
 - THE SCRUB IS MATERIAL'S SLIDER, the seek made at the drop, in a 64 dp row (the Scrub door; `write_scrub`, `time_label_text`).
 - THE TRIM PRESETS ARE A FULL-SCREEN PAGE (`PresetsBpmSurface`; trim_presets_file.h; `trim_presets_render`); THE BPM FORM IS A FULL-SCREEN PAGE (`open_bpm_form`, `kBpmFieldNames`).
 - THE EDITORS ARE ONE SHAPE, THE ONE-FIELD DIALOG UNDER THE SYSTEM'S KEYBOARD: one labeled stock field, Cancel and OK, NOTHING COMPLETES, the text selected whole at the open, a refused commit on the field's own error line (`EditorSurface`'s class comment; `write_editor`, `editor_label`).
@@ -213,7 +214,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list; Round 15 built his rulings on Round 14, the re-read's first items with them (the page on one surface, the tonal unselected flag, the launcher); left, in its section 0: the rows and their drawings as ruled 2026-12-05 (his go given for the next session) and a head for the playhead; the color re-read only where he asks; the 45 fps look and the Astra review deferred.
+`docs/engineering/ruled_not_built.md` is the whole list; Round 16 built the rows and their drawings as ruled 2026-12-05; left, in its section 0: a head for the playhead (mocks first), Phase Reset's drawing open to his second thoughts, the color re-read only where he asks; the 45 fps look and the Astra review deferred.
 
 ## Never re-propose without his word
 
