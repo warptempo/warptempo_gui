@@ -59,28 +59,26 @@
      an invalidate where the width is not wrap_content or where its minimum
      and maximum are one number in one unit, and the height stays (one line
      always, maxLines 1); otherwise it asks for a layout. So the timestamp is
-     wrap_content with android:ems 4, its minimum and maximum width both 4
-     ems (TextView.setEms). A TextView's em is its LINE HEIGHT
-     (TextView.onMeasure: mMaxWidth * getLineHeight() under EMS), BodyLarge's
-     24 sp (TextAppearance.M3.Sys.Typescale.BodyLarge's lineHeight, which
-     MaterialTextView applies from the text appearance,
-     MaterialTextView.applyLineHeightFromViewAppearance; the theme's
-     MaterialComponentsViewInflater makes the layout's TextView one; Material
-     Components 1.14.0, read). ITS WORDS are always MM:SS.mmm or nothing
-     (timestamp_text, ui_snapshot.cpp), nine characters of BodyLarge's 16 sp
-     with its letter spacing, about 80 dp in the tablet's system face as
-     captured: 3 ems (72 dp) would cut them, 4 (96 dp) hold them, the smallest
-     whole number that does.
+     wrap_content with its minimum and maximum width one number in px, set
+     once before the first layout by MainPageSurface.seatTimestampCell
+     (TextView.setWidth) from the face itself: the widest words it can show,
+     MM:SS.mmm or nothing (timestamp_text, ui_snapshot.cpp; format_timestamp
+     caps at 59:59.999), measured with the view's own paint, plus the room
+     the indicator's distance takes (the next paragraph).
 
      THE UPDATE'S INDICATOR STANDS BESIDE THE TIMESTAMP (architect
      2026-12-05: "besides the timestamp at the bottom left";
      MainPageSurface's THE UPDATE'S INDICATOR owns it), ITS CONTAINER
      BEGINNING WHERE THE TIMESTAMP'S CELL ENDS, no margin between (architect
      2026-12-05: "It's too far away from the timestamp compared to the
-     timestamp's distance to the left edge of the screen."): the shape
-     standing centered in its container, it stands past the last digit
-     about the distance the timestamp keeps from the screen's edge, with no
-     number tied to the face. THE SIZE IS THE SPEC'S MINIMUM: the container
+     timestamp's distance to the left edge of the screen."; and, of a
+     negative margin to close it, "we avoid hacking material by using
+     negative margin - if this is as close as we can get, that's fine. if
+     we can get closer within spec, lets do it"): the cell, which is ours,
+     is measured so the indicator's SHAPE begins as far past the widest
+     words as the first digit stands from the row's start, by construction,
+     no number tied to the face (MainPageSurface.seatTimestampCell owns the
+     arithmetic). THE SIZE IS THE SPEC'S MINIMUM: the container
      24 x 24 dp (containerWidth / containerHeight) and the shape 19 dp
      (indicatorSize, the diameter the morphing shape is drawn at,
      LoadingIndicatorDrawingDelegate), by the spec's own ratio (Loading
@@ -486,7 +484,6 @@
                 android:id="@+id/timestamp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:ems="4"
                 android:maxLines="1"
                 android:textAppearance="?attr/textAppearanceBodyLarge" />
 

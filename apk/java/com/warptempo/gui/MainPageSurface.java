@@ -1,5 +1,6 @@
 package com.warptempo.gui;
 
+import android.text.TextPaint;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -63,7 +64,9 @@ import java.util.Set;
  * architect 2026-12-05: "besides the timestamp at the bottom left"; of its
  * distance, architect 2026-12-05: "It's too far away from the timestamp"):
  * its container beginning where the timestamp's cell ends, no margin
- * between, at the spec's minimum size, the container 24 dp and the shape
+ * between, the cell measured so the shape stands as far past the widest
+ * words as the first digit stands from the row's start
+ * (seatTimestampCell), at the spec's minimum size, the container 24 dp and the shape
  * 19 dp (res/layout/main.xml's head, THE UPDATE'S INDICATOR, owns the seat
  * and the size, with the spec's sentences as read), Material's
  * LoadingIndicator, shown while the BAR section's `updating` stands
@@ -296,6 +299,7 @@ final class MainPageSurface implements UiSurface {
         final ViewGroup root = hub.root();
         final TextView timestamp = root.findViewById(R.id.timestamp);
         final LoadingIndicator update = root.findViewById(R.id.update_indicator);
+        seatTimestampCell(timestamp, root.findViewById(R.id.bottom_main), update);
         hub.subscribe(UiModels.Bar.class, bar -> {
             historyStands = bar.page == UiModels.Bar.PAGE_HISTORY;
             syncBack();
@@ -333,6 +337,65 @@ final class MainPageSurface implements UiSurface {
         hub.subscribe(UiModels.Keys.class, this::onKeys);
         attachScoreRow(root);
         attachBack();
+    }
+
+    // ---- THE TIMESTAMP'S CELL ---------------------------------------------
+
+    // The shape of every word the timestamp can show, a digit standing for
+    // each digit place: format_timestamp's MM:SS.mmm (src/time_format.h),
+    // which caps at 59:59.999 and so never writes a third minute digit; the
+    // section's words are that or nothing (timestamp_text, ui_snapshot.cpp).
+    private static final String TIMESTAMP_SHAPE = "00:00.000";
+
+    // THE TIMESTAMP'S CELL IS MEASURED FROM THE FACE, ONCE, BEFORE THE FIRST
+    // LAYOUT (architect 2026-12-05, of the indicator's distance from the
+    // digits: "we avoid hacking material by using negative margin - if this
+    // is as close as we can get, that's fine. if we can get closer within
+    // spec, lets do it"): the indicator stays the library's, no margin; the
+    // cell, which is ours, is as wide as its words need and no wider, so
+    //
+    //   cell = the widest words, TIMESTAMP_SHAPE with the face's widest
+    //          digit in every digit place, as the view's own paint advances
+    //          them, plus the view's own padding
+    //        + the row's start padding (the room before the first digit)
+    //        - the indicator's inset, its container's width less its
+    //          shape's size, halved (LoadingIndicatorDrawingDelegate draws
+    //          the shape centered in its bounds; Material Components 1.14.0,
+    //          read)
+    //
+    // rounded up to a whole px, and the indicator's SHAPE begins as far past
+    // the widest words' end as the first digit stands from the row's start,
+    // on any face and at any font scale, no number tied to the face. Every
+    // length is read from its owner: the paint (TextView.getPaint, which
+    // carries the text appearance's size and its letter spacing, set at
+    // construction by TextView.applyTextAppearance through setRawTextSize
+    // and setLetterSpacing; Paint.measureText's advances are minikin's, the
+    // letter spacing in them; AOSP android-15.0.0_r1, read), the row's
+    // getPaddingStart, and LoadingIndicator.getContainerWidth and
+    // getIndicatorSize (1.14.0, read). The ten digits are each measured,
+    // since the face's digits need not be tabular. THE WIDTH IS STATIC:
+    // TextView.setWidth sets the minimum and the maximum width to one number
+    // in px, the static branch of TextView.checkForRelayout (res/layout/
+    // main.xml's head, THE TIMESTAMP), so a set text stays a new text layout
+    // and an invalidate; it is set here, where attach binds the row in the
+    // activity's onCreate, so the row is laid once.
+    private static void seatTimestampCell(TextView timestamp, View row,
+                                          LoadingIndicator update) {
+        final TextPaint paint = timestamp.getPaint();
+        char widest = '0';
+        float most = -1f;
+        for (char d = '0'; d <= '9'; ++d) {
+            final float advance = paint.measureText(String.valueOf(d));
+            if (advance > most) {
+                most = advance;
+                widest = d;
+            }
+        }
+        final float cell = paint.measureText(TIMESTAMP_SHAPE.replace('0', widest))
+                + timestamp.getCompoundPaddingLeft() + timestamp.getCompoundPaddingRight()
+                + row.getPaddingStart()
+                - (update.getContainerWidth() - update.getIndicatorSize()) / 2f;
+        timestamp.setWidth((int) Math.ceil(cell));
     }
 
     // ---- THE SYSTEM'S BACK ------------------------------------------------
