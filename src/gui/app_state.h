@@ -1582,8 +1582,10 @@ enum class RedesignButton {
     // ROAD. Its face is the plain act's (redesign_button_enabled's
     // arm). No lamp: an act, not a mode.
     //
-    // SAVE, UNDO, REDO AND RENDER STAND BEHIND IT (architect 2026-10-22:
-    // "push all icons together … add a spacing after render"). UNDO, REDO
+    // SAVE, UNDO, REDO AND RENDER STAND BEHIND IT, the top row's plain keys
+    // one run with no space between them, Render running straight into Zoom
+    // In (architect 2026-12-05, the rows; MainPageSurface's class comment
+    // owns the seats). UNDO, REDO
     // AND RENDER are the unit the `h` view's stand-ins replace
     // (kIconRowHistoryStandIns), so Save stays outside the swap.
     OpenProject, Save, Undo, Redo,
@@ -16268,8 +16270,10 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
         // the top belonging to a read-only tab — the hold undoes that step
         // and then CARDS why it stopped (GuiInputHandler::
         // run_undo_redo_command) while the tap is silent, so the line stands
-        // there. The first line never forks; a grey key keeps its line, as
-        // every greyed key's hover name does.
+        // there. The first line never forks. THE STACK'S SIZE ALONE DECIDES:
+        // greyness never drops the line (a key greyed by the lock or the
+        // view keeps it where the stack holds more than one entry), and one
+        // entry drops it, the key grey or live.
         case RedesignButton::Undo:
         case RedesignButton::Redo:
             if ((b == RedesignButton::Redo ? a.history.redo_stack

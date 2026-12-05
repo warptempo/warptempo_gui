@@ -357,8 +357,8 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // and versions better than either the audio filename or the output
     // `title=` settings key (a different thing entirely: that one names the
     // render). The chrome shows no name of the piece (architect 2026-12-05:
-    // the top row holds none); the platform's window title has no surface
-    // (set_project_title, platform_android.h); the dirty indicator is the
+    // the top row holds none), and the window has no title surface
+    // (GuiPlatform::init, platform_android.h); the dirty indicator is the
     // Save key's dot (the KEYS section's badge, save_badge_shown).
     //
     // TAKEN FROM THE RESOLVED PROJECT, never derived from the source's parent:
@@ -367,7 +367,6 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // is in the way — a name the user never chose, and one the Open project
     // picker's already-open compare would then miss. This is the field's ONE producer
     // (the statement is at AppState::project_name).
-    gui.set_project_title(project.name);
     app.project_name = project.name;
 
     // THE REQUIRED-FILE RULE (architect 2026-09-15, "we never support legacy

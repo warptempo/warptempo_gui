@@ -1261,8 +1261,11 @@ private:
     // them, under the hover line, the playhead's line and the scanner — and
     // none where the playhead's line stands on it
     // (trim_flag_playhead_rests: the line is the selected flag's stem, or
-    // covers the unselected one's) or a later line stands on its exact x
-    // (THE COINCIDENT LINES, paint_playheads' paragraph).
+    // covers the unselected one's) or a later solid line stands on its exact
+    // x, the playhead's line or the running scanner (THE COINCIDENT LINES,
+    // paint_playheads' paragraph), and Begin's none where End's is drawn on
+    // its exact place (yield_coincident_trim_stems). The hover line, a
+    // layer, lies over a stem and hides none (architect 2026-12-05).
     void paint_trim_stems(GuiCanvasSink& sink, const GuiRect& area);
     // THE MOVING PLAYBACK LINE, its own pass, invoked AFTER
     // paint_playheads: the scanner draws OVER the cursor where they meet,

@@ -36,9 +36,8 @@ struct GuiCanvasDrawList;   // canvas_sink.h — the GL canvas's frame
 // THE PUBLIC API IS THE SEAM the GUI's consumers compile against through
 // platform.h (its ten includers: main.cpp, viewport.cpp, canvas_scroll.cpp,
 // ui_snapshot.cpp, paint_handler.h, prompt.h, file_loader.h,
-// input_handler.h, render_player.h, car_transport.h). A member with
-// nothing behind it on glass — the window title — is an honest no-op whose
-// declaration says why. EACH CONTRACT IS STATED ONCE: the input doors at
+// input_handler.h, render_player.h, car_transport.h). EACH CONTRACT IS
+// STATED ONCE: the input doors at
 // their owner, GuiInputCore (input_core.h); the loop, the hold, the damage
 // call and the canvas frame at platform.h's head; every other member's at
 // its declaration below.
@@ -79,7 +78,9 @@ public:
     // init() adopts a live ANativeWindow rather than waiting for one. The
     // width/height arguments are therefore ADVISORY ONLY — the surface's own
     // size wins, since CanvasView's layout, not the GUI, sizes it — and
-    // the title argument is unused (set_project_title's reason).
+    // the title argument is unused: the window has no title surface, the
+    // Material chrome showing no name of the piece (architect 2026-12-05:
+    // the top row holds none).
     bool init(int width, int height, const char* title);
 
     // THE DEVICE CONFIG'S FIRST-RUN TEMPLATE — the per-device preferences this
@@ -102,15 +103,6 @@ public:
     // directory by android_main before gui_main runs, beside the cache home
     // it sets.
     static std::expected<DeviceConfig, std::string> device_config_defaults();
-
-    // THE WINDOW TITLE HAS NO SURFACE: the Material chrome shows no name of
-    // the piece (architect 2026-12-05: the top row holds none), so this
-    // setter stores nothing and paints nothing. It stays on the API because the GUI
-    // calls it from its load path unconditionally, with the project's name
-    // (file_loader.cpp). THE DIRTY
-    // INDICATOR IS THE SAVE KEY'S DOT (architect 2026-11-29 and 2026-12-02;
-    // its composer write_keys, ui_snapshot.cpp), the product's one.
-    void set_project_title(std::string project_name);
 
     void shutdown();
     // Pump until an exit or a run stop is requested (the loop contract at

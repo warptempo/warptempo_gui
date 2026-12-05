@@ -113,10 +113,15 @@ public:
     // what stands in the lane): every pixel takes blend_word at its coverage
     // times percent / 100, the pixels covered whole included, so the box is
     // the tone at that opacity over the pixel it holds — on a pixel covered
-    // whole the canvas's tint's own arithmetic (kListFragmentShader's tint
-    // arm, gl_canvas.cpp: G · (1 − a) + word · a, a = percent / 100, rounded
-    // once), so a layer of one tone over one ground is the same bytes in the
-    // lane and in the waveform. AT 100, the default, every product is the
+    // whole THE CANVAS'S TINT'S OWN EQUATION (kListFragmentShader's tint
+    // arm, gl_canvas.cpp: G · (1 − a) + word · a, a = percent / 100), ONE
+    // EQUATION ON TWO ROADS, NOT ONE BYTE: here rounded once from doubles,
+    // there by the GPU's blend unit's own steps (measured on the tablet
+    // 2026-12-05, the baseline's ground 141218 under CAC4D0 at 8 %: the lane
+    // (35, 32, 39), the exact equation rounded once; the waveform
+    // (34, 33, 39), the premultiplied source and the alpha taken as bytes,
+    // one byte step apart in two channels). The stamp keeps the exact
+    // equation and is bent to no GPU's rounding. AT 100, the default, every product is the
     // coverage itself and a whole-covered run is the store: an opaque box's
     // bytes are as they stand.
     void round_box(double x0, double y0, double x1, double y1,

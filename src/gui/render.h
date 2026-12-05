@@ -3940,11 +3940,13 @@ void render_playhead(GuiCanvasSink& sink,
 //     OPACITY (`hover_line_percent`, 8) OVER WHATEVER STANDS UNDER ITS 4 U —
 //     a tint record of the canvas's list in the waveform
 //     (GuiCanvasSink::blended_rect at that percent), A LAYER OF THE LANE'S
-//     STAMP FOR ITS BAR (CoverageStampPass::round_box's LAYER), the two one
-//     arithmetic, so over the page's ground the band in the lane and in the
-//     waveform is one tone to the byte where the GPU's blend rounds as
-//     stated (gl_canvas.cpp's tint arm), ITS BAR THE SAME LAYER ("same
-//     color as the hover stem"). So it reads as a lighter band on the ground
+//     STAMP FOR ITS BAR (CoverageStampPass::round_box's LAYER), the two ONE
+//     EQUATION, G · (1 − a) + C · a — the stamp's rounded once from doubles,
+//     the GPU's by its blend unit's own steps (gl_canvas.cpp's tint arm) — so
+//     over the page's ground the band in the lane and in the waveform is one
+//     tone within a byte step a channel on this tablet (measured 2026-12-05,
+//     the round_box LAYER's numbers), not one byte; ITS BAR THE
+//     SAME LAYER ("same color as the hover stem"). So it reads as a lighter band on the ground
 //     and on the dark inner band, tints a trim stem it crosses, and ALL BUT
 //     VANISHES ON THE LIT INK, his choice on the mock: no second tone, no
 //     outline, no minimum contrast. THE EMPHASIS ORDER ON THE WAVEFORM: the
@@ -3977,7 +3979,9 @@ void render_playhead(GuiCanvasSink& sink,
 //     drawn where a later line of the same width stands on its exact x
 //     (THE COINCIDENT LINES, paint_playheads' paragraph): the playhead's
 //     line — the pen back over the place it just tapped — or the running
-//     scanner. ITS BAR, IN THE LANE: a layer over the lane's ground, the
+//     scanner. NOTHING YIELDS TO IT, A LAYER (architect 2026-12-05): a trim
+//     stem on its exact x is drawn and the line lies over it, as its bar
+//     lies over the stem's part in the lane. ITS BAR, IN THE LANE: a layer over the lane's ground, the
 //     dots and digits and the trim's stems' part in the flags' strip (the
 //     same stamp pass, after them), UNDER THE PLAYHEAD'S BAR, painted
 //     immediately before it
@@ -4361,7 +4365,21 @@ struct MarkerStem {
 //     flag's edge at rest and the playhead on its landing frame) the line
 //     is the selected flag's stem in its fill, one line, or stands over the
 //     unselected one's in its own tone, and the flag's own stem is not
-//     drawn; the other flag keeps its own.
+//     drawn; the other flag keeps its own. THE HOVER'S LINE AND BAR, a
+//     state layer (render_hover_line), hide no stem: the stem is drawn and
+//     the layer lies over it, in the waveform as in the lane (architect
+//     2026-12-05); the running scanner, solid, hides one on its exact x (THE
+//     COINCIDENT LINES, paint_playheads' paragraph).
+//     THE TWO STEMS ON ONE EXACT PLACE ARE ONE LINE (a one-frame trim, End
+//     dragged to its partner wall, stands both flags on one displayed
+//     frame): by THE COINCIDENT LINES' rule the earlier yields to the later,
+//     so Begin's stem is not drawn where End's IS drawn on its exact place,
+//     and End's is drawn itself — End the later in both painters, as its
+//     box is painted over Begin's (THE CROWDING below); where End's is not
+//     drawn (the playhead's line on it, off the columns) Begin's stands as
+//     its own rules give it. ONE BODY FOR THE TWO PAINTERS:
+//     yield_coincident_trim_stems (paint_handler.cpp), read by
+//     paint_ruler_row's flags' strip and paint_trim_stems' waveform.
 //   THE LABEL: the word in the markers' role (GuiFace::Label, Label Medium),
 //     kFlagPadU inside each end, the face's line box centered in the 20 U
 //     (trim_flag_baseline_px), through the one shaping chokepoint.

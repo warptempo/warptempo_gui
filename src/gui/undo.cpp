@@ -1420,7 +1420,9 @@ void Undo::do_redo() {
 //     and the one its last entry restores, asked at the head while the pass
 //     is still the one last painted (each step's selection rebuilds it) and
 //     with no identity hints (the walk's two ends are no one entry's: the
-//     hint-less road, Revert's and Load in Place's), its records held out of
+//     hint-less road, Revert's and Load in Place's) — BUT A WALK OF ONE STEP,
+//     the single press's own act, with that entry's hints as the single step
+//     takes them (the head's ask) —, its records held out of
 //     the lane while the steps run and seated back at the last step whole
 //     (WalkRecord: no intermediate pass spends, erases or lands them), its
 //     Moves going where the walk changed the map (the last step's seat); where the walk ends
@@ -1483,7 +1485,19 @@ void Undo::walk_history(bool redo) {
     if (!turns_slide) land_canvas_slide(viewport);
 
     if (stays) {
+        // THE HINTS: none for a walk of several steps (its two ends are no
+        // one entry's); A WALK OF ONE STEP (one entry on the stack, or the
+        // next one refused) IS THE SINGLE PRESS'S OWN ACT and pairs its rows
+        // by that entry's identity hints exactly as restore_history_entry's
+        // own ask does — the entry's touched rows where its store is the
+        // column shown — so with coincident equal rows the hold moves the
+        // flag the tap would, the one the selection takes.
         static const std::vector<int> kNoHint;
+        const bool own_hints = n == 1 && last_entry.op_mode == column0;
+        const std::vector<int>& hint_before =
+            own_hints ? last_entry.touched_live : kNoHint;
+        const std::vector<int>& hint_after =
+            own_hints ? last_entry.touched_snapshot : kNoHint;
         const std::vector<WarpFrameMapSegment>& dmap =
             displayed_or_live_target_map(app, viewport.audio);
         FlagMoveBasis basis;
@@ -1496,12 +1510,12 @@ void Undo::walk_history(bool redo) {
         if (column0 == 'P')
             ask_flag_restore(app, app.phaseresetmarkers.markers(),
                              last_entry.phase_reset_snapshot,
-                             phase_reset_row_fields_differ, kNoHint, kNoHint,
-                             basis);
+                             phase_reset_row_fields_differ, hint_before,
+                             hint_after, basis);
         else
             ask_flag_restore(app, app.warpmarkers.markers(),
                              last_entry.snapshot, warp_row_fields_differ,
-                             kNoHint, kNoHint, basis);
+                             hint_before, hint_after, basis);
         // THE HEAD'S RECORDS HELD OUT OF THE LANE until the last step seats
         // them back (WalkRecord's reason): this act's Moves, exits and asks,
         // an earlier act's left standing.
