@@ -214,7 +214,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list; Round 16 built the rows and their drawings as ruled 2026-12-05; left, in its section 0: the trim's End flag running right (ruled, no go yet), the hover line's tone (mocks with him), Phase Reset's drawing open to his second thoughts, the color re-read only where he asks; the Astra review, for performance, at his word.
+`docs/engineering/ruled_not_built.md` is the whole list; Round 16 built the rows and their drawings as ruled 2026-12-05; left, in its section 0: the trim's End flag running right and the hover's line as the hover state layer (his go for the next session, with Sol), Phase Reset's drawing open to his second thoughts, the color re-read only where he asks; the Astra review, for performance, at his word.
 
 ## Never re-propose without his word
 
