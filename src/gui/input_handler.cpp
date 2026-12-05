@@ -1055,7 +1055,18 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // ALT IS UNBOUND HERE and stays that way (closed_questions.md): an
     // alt-carrying shape is a plain no-op under strict modifier validation.
     if (ctrl && !alt && key == GuiKeys::Z) {
-        run_undo_redo_command(/*redo=*/shift);
+        run_undo_redo_command(/*redo=*/shift, /*to_end=*/false);
+        return;
+    }
+    // THE WALKS TO THE HISTORY'S ENDS (architect 2026-12-05), the Undo and
+    // Redo keys' holds on their internal chords (is_history_walk_key,
+    // gui_input.h): the same command, walking (Undo::walk_history). Every
+    // gate of Ctrl+Z ranks above it as above Ctrl+Z (the editor, the locks,
+    // the `h` view's allowlist; the iteration lock admits it for the
+    // command's own card).
+    if (is_history_walk_key(key, mods)) {
+        run_undo_redo_command(/*redo=*/key == GuiKeys::RedoAll,
+                              /*to_end=*/true);
         return;
     }
 
@@ -1269,17 +1280,17 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
         this->run_iter_tie_toggle();
         return;
     }
-    // CTRL+F AND CTRL+SHIFT+F: flatten EVERY warp marker's TEMPO DEVIATIONS
-    // (architect 2026-09-19) — the plain chord CLEARS the terms, the shifted
-    // twin COLLAPSES them to their one sum. Ctrl-exact and ctrl+shift-exact.
-    // Bare `f` is the FOLLOW lamp's (toggle_follow).
+    // CTRL+F: flatten EVERY warp marker's TEMPO DEVIATIONS (architect
+    // 2026-09-19) — the terms go. Ctrl-exact; Ctrl+Shift+F binds nothing
+    // (architect 2026-12-05: "flatten into one goes away"). Bare `f` is the
+    // FOLLOW lamp's (toggle_follow).
     //
     // UNIVERSAL, AND NO SELECTION IS READ (architect 2026-09-19, after using
     // the feature: "Universal always. Otherwise I just have to shift-click
     // everything. That's how the old script worked, and I'm comfortable with
-    // it."). Both kinds act on every owning warp marker in the piece: nothing
+    // it."). It acts on every owning warp marker in the piece: nothing
     // needs selecting first, nothing is consulted, and a selection cannot
-    // protect a marker from either — which is also why this arm spends no
+    // protect a marker from it — which is also why this arm spends no
     // selection (the class and the exclusion are at selection_consumed,
     // app_state.h).
     //
@@ -1292,20 +1303,15 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     //
     // ONE CARD PER PRESS, AND THE REFUSAL SAYS WHICH ONE IT IS, forked on the
     // predicate's own first term exactly as the Ctrl+N arm above forks: in
-    // the W column the sentence is a statement about the PIECE and the kind
-    // picks which of the two it is, while the P column gets a fact about the
-    // column — a phase reset carries no tempo at all, so the W sentences would be false there whenever warp
-    // markers do carry terms. The op's identical leading return is the belt
-    // below it and stays silent; the Flatten key greys on the CLEAR kind,
-    // so a tap never reaches this line while a hold still can
-    // (the twin rule).
-    if (key == GuiKeys::F && ctrl && !alt) {
-        const TempoFlattenKind kind =
-            shift ? TempoFlattenKind::Collapse : TempoFlattenKind::Clear;
-        if (!tempo_flatten_actionable(app, kind)) {
-            const char* card =
-                shift ? "No marker carries more than one tempo deviation"
-                      : "No marker carries tempo deviations";
+    // the W column the sentence is a statement about the PIECE, while the P
+    // column gets a fact about the column — a phase reset carries no tempo
+    // at all, so the W sentence would be false there whenever warp markers do
+    // carry terms. The op's identical leading return is the belt below it
+    // and stays silent; the Flatten key greys on the same predicate, so a tap
+    // never reaches this card.
+    if (key == GuiKeys::F && ctrl && !shift && !alt) {
+        if (!tempo_flatten_actionable(app)) {
+            const char* card = "No marker carries tempo deviations";
             switch (app.active_markers_view) {
                 case 'P': card = "Phase resets carry no tempo to flatten"; break;
                 case 'W': break;
@@ -1313,7 +1319,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
             notifications.notify(AppState::NotificationClass::Normal, card);
             return;
         }
-        warpops.flatten_tempo_deviations(kind);
+        warpops.flatten_tempo_deviations();
         return;
     }
     // Ctrl+D: toggle disabled (warp + phase reset), each selected marker its
@@ -1800,8 +1806,14 @@ bool GuiInputHandler::authoring_lock_refuses_chord(GuiKey key,
 // THE UNDO / REDO COMMAND — Ctrl+Z's and Ctrl+Shift+Z's arm (on_key), whose
 // caller has already passed every head gate. The Undo / Redo roster keys
 // reach it through their chord on on_key, so the gates above hold for them
-// unchanged.
-void GuiInputHandler::run_undo_redo_command(bool redo) {
+// unchanged. `to_end` is THE WALK TO THE HISTORY'S END (architect
+// 2026-12-05), the two keys' holds on their internal chords: the same
+// refusals, asked of the walk's first step, then Undo::walk_history; a walk
+// that stopped short of the stack's end at a step the single press would
+// refuse cards that refusal, once (architect 2026-12-05, the planner's
+// reading: the single press's own card). The car never walks
+// (run_undo_redo_without_key).
+void GuiInputHandler::run_undo_redo_command(bool redo, bool to_end) {
     // THE ITERATION LOCK REFUSES FIRST (architect 2026-09-10: "They just
     // don't go in the undo stack at all; they're considered transient by
     // design" — so while the lamp is lit the history is frozen whole, both
@@ -1844,6 +1856,14 @@ void GuiInputHandler::run_undo_redo_command(bool redo) {
                         : "There is nothing to undo")
                 : "That step belongs to the other tab, which is "
                   "read-only");
+        return;
+    }
+    if (to_end) {
+        undo.walk_history(redo);
+        if (!stack.empty())
+            notifications.notify(AppState::NotificationClass::Normal,
+                                 "That step belongs to the other tab, which "
+                                 "is read-only");
         return;
     }
     if (redo) undo.do_redo();
@@ -1900,7 +1920,7 @@ void GuiInputHandler::run_undo_redo_without_key(bool redo) {
         redesign_button_tooltip(redo ? RedesignButton::Redo
                                      : RedesignButton::Undo).line1;
     if (authoring_lock_refuses_chord(key, mods, act)) return;
-    run_undo_redo_command(redo);
+    run_undo_redo_command(redo, /*to_end=*/false);
 }
 
 // THE CAR'S PLAY AND ITS LIVE SEEK MEET SPACE'S OWN GATES (architect

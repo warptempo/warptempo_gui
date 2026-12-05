@@ -140,10 +140,9 @@ struct GuiWarpMarkersOps {
     // toggled DEFINITION's references, selected or not, written to its new
     // state. Silent belt on marker_selection_holds_label_definition.
     void toggle_disabled_with_references();
-    // THE TWO FLATTEN COMMANDS, ONE BODY (architect 2026-09-19): Ctrl+F
-    // CLEARS every warp marker's tempo deviation terms and Ctrl+Shift+F
-    // COLLAPSES them to their one sum — the kind is TempoFlattenKind
-    // (app_state.h, beside the predicate this body's leading return reads).
+    // THE FLATTEN (architect 2026-09-19): Ctrl+F CLEARS every warp marker's
+    // tempo deviation terms (the ruling at tempo_flatten_actionable,
+    // app_state.h, the predicate this body's leading return reads).
     // ITS SUBJECT IS THE WHOLE PIECE AND IT READS NO SELECTION: the body
     // walks the store, so nothing needs selecting first and no selection can
     // narrow it. A PLAIN GROUP VERB in toggle_disabled's shape: the members
@@ -152,7 +151,7 @@ struct GuiWarpMarkersOps {
     // ONE undo entry per press, from the
     // pre-state, and NOTHING MOVES: the act lands no marker and moves no
     // cursor, so it calls neither movement owner.
-    void flatten_tempo_deviations(TempoFlattenKind kind);
+    void flatten_tempo_deviations();
     // Steps the focused marker's tempo by `delta_cents` integer cents, signed
     // by direction of travel — ONE cent per bare keypress (no modifier is a
     // magnitude, 2026-11-08; gui_input.h's THE ARROW STEP). With a 2+

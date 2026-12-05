@@ -83,7 +83,7 @@ constexpr ToolbarChord kToolbarChords[] = {
     //
     // OPEN PROJECT (architect 2026-10-07), the row's first button: Ctrl+O,
     // the project picker.
-    // It admits SHIFT — Revert, the one translated twin (run_roster_key's
+    // It admits SHIFT — Revert, a translated twin (run_roster_key's
     // chord build) — and nothing else.
     {RedesignButton::OpenProject, GuiKeys::O,  true,  false, false},   // Ctrl+O (+Shift: Ctrl+Alt+O)
     // SAVE ADMITS SHIFT on the main page (architect 2026-11-24): its long
@@ -93,8 +93,11 @@ constexpr ToolbarChord kToolbarChords[] = {
     // the `h` view its plain tap is already that chord, Force Save and Commit
     // (save_button_publishes), so there the hold runs the same act.
     {RedesignButton::Save,       GuiKeys::S,   true,  false, false},   // Ctrl+S (+Shift, and in `h`: Ctrl+Shift+S, save_button_publishes)
-    {RedesignButton::Undo,       GuiKeys::Z,   true,  false, false},   // Ctrl+Z
-    {RedesignButton::Redo,       GuiKeys::Z,   true,  true,  false},   // Ctrl+Shift+Z
+    // UNDO AND REDO ADMIT THE HOLD (architect 2026-12-05): the walk to the
+    // history's start and to its end, on the internal UndoAll / RedoAll the
+    // hold's translation spells (run_roster_key's chord build).
+    {RedesignButton::Undo,       GuiKeys::Z,   true,  false, false},   // Ctrl+Z (+hold: UndoAll)
+    {RedesignButton::Redo,       GuiKeys::Z,   true,  true,  false},   // Ctrl+Shift+Z (+hold: RedoAll)
     {RedesignButton::Render,     GuiKeys::R,   true,  false, true},   // Ctrl+Alt+R (+Shift)
     // (The view axes' buttons are the two radio pairs
     // below, architect 2026-10-14, each member its own absolute chord; the
@@ -181,15 +184,8 @@ constexpr ToolbarChord kToolbarChords[] = {
     // arm and there is no second body, so both locks, the W-column rule, the
     // nothing-to-flatten refusal and the card are all inherited whole.
     //
-    // AND IT ADMITS SHIFT, alone in this group: its twin is CTRL+SHIFT+F,
-    // which COLLAPSES those
-    // terms into their one sum instead of removing them — so a LONG PRESS
-    // (the system's long click; in the menu, the Flatten into One item sent
-    // held) reaches the second act. The row's own `shift`
-    // bit stays FALSE: the shift is the hold's, ORed in by
-    // run_roster_key; the membership is
-    // redesign_button_shift_admits (app_state.h) and the hover name's hold
-    // line is bound to it by that predicate's static_assert.
+    // IT ADMITS NO MODIFIER (architect 2026-12-05: "flatten into one goes
+    // away"): no hold, Ctrl+Shift+F binding nothing.
     //
     // NOT A RADIO AND NO LAMP (an act, not a mode).
     {RedesignButton::IconFlatten, GuiKeys::F,   true,  false, false},  // Ctrl+F
@@ -4486,7 +4482,8 @@ bool GuiInputHandler::roster_arm_veiled(int index) const {
 // THE ROSTER KEY'S ACT (the declaration names the arguments), what
 // ui_key_tap runs once its own refusals have passed: Render's Cancel off
 // the glyph the key wore, the chord from the key's kToolbarChords row with
-// the hold's shift, the walk pair's and Open Project's translations, the
+// the hold's shift, the walk pair's, Open Project's and Undo / Redo's
+// translations, the
 // history view's Save, then on_key, where every gate the chord meets is
 // asked.
 void GuiInputHandler::run_roster_key(int index, int glyph, bool held) {
@@ -4577,6 +4574,21 @@ void GuiInputHandler::run_roster_key(int index, int glyph, bool held) {
             chord.shift = false;
             chord.alt   = true;
         }
+        // UNDO'S AND REDO'S HOLD SPELL AN INTERNAL CHORD (architect
+        // 2026-12-05: the walk to the history's end, Undo::walk_history), THE
+        // ROSTER'S THIRD RULED TRANSLATION: Undo's row is Ctrl+Z, whose
+        // shifted press is Redo's own chord, and Redo's already carries the
+        // shift, so an OR of the hold could reach neither walk; Ctrl+Alt+Z
+        // stays unbound (its closed line). The hold spells bare
+        // GuiKeys::UndoAll for Undo's and bare GuiKeys::RedoAll for Redo's
+        // (is_history_walk_key, gui_input.h), keys no physical key spells.
+        GuiKey key = tc.key;
+        if (held_to_shift && (tc.id == RedesignButton::Undo ||
+                              tc.id == RedesignButton::Redo)) {
+            key   = tc.id == RedesignButton::Redo ? GuiKeys::RedoAll
+                                                  : GuiKeys::UndoAll;
+            chord = GuiInputState{};
+        }
         // THE `h` VIEW'S SAVE IS THE PUBLISH CHORD (save_button_publishes).
         if (save_button_publishes(tc.id, app.history_mode.active))
             chord.shift = true;
@@ -4584,7 +4596,7 @@ void GuiInputHandler::run_roster_key(int index, int glyph, bool held) {
             n2_play_key_dispatch(glyph, tc.key, chord, held_to_shift);
             return;
         }
-        on_key(tc.key, chord);
+        on_key(key, chord);
         return;
     }
 }

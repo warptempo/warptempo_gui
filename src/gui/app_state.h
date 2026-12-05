@@ -1808,24 +1808,18 @@ enum class RedesignButton {
     // LANES; a family prefix that would misdescribe the button is a
     // different thing from a lane.
     //
-    // ITS CHORD IS CTRL+F and its SHIFT TWIN is Ctrl+Shift+F: the plain act
-    // CLEARS every warp marker's deviation terms (`1.23+0.01-0.02` reads
-    // `1.22`), the shifted one COLLAPSES them to their single sum
-    // (`1.23-0.01`, and `1.23+0.00` where they cancel). It is the roster's
-    // pointer home for both — no bottom-row key, one
-    // command and one pointer road.
+    // ITS CHORD IS CTRL+F: the act CLEARS every warp marker's deviation
+    // terms (`1.23+0.01-0.02` reads `1.22`). It is the roster's pointer home
+    // for it — no bottom-row key, one command and one pointer road.
     //
     // ITS FACE READS THE ACT'S OWN PREDICATE (tempo_flatten_actionable),
     // which composes the W column, BOTH LOCKS and the would-anything-change
-    // question over the whole store — no selection term, the act having none.
-    // THE TWIN RULE DECIDES WHICH KIND THE FACE ASKS: the plain act needs one
-    // marker in the piece with a term, the shifted one needs two on a marker,
-    // so the weaker condition is the face's and a long press over a piece
-    // where nothing carries two terms reaches the chord, which CARDS.
+    // question over the whole store — no selection term, the act having
+    // none: the key greys exactly where the press would change nothing.
     //
     // NO LAMP (an act, not a mode), no repeat (a flatten repeats onto
-    // itself), and NO CTRL ADMISSION: the letter carries two acts and the
-    // shift press is the second, so there is no third for ctrl to be.
+    // itself), and NO HOLD (architect 2026-12-05: "flatten into one goes
+    // away"): the key admits no modifier.
     IconFlatten,
     // THE RENDER-ENTRY KEYS (architect 2026-08-14): Play renders (bare `l`)
     // and THE READ-ONLY TOGGLE, then the Score, Settings and the release
@@ -10131,47 +10125,30 @@ inline bool inherit_toggle_actionable(const AppState& app) {
     return app.active_markers_view == 'W' && marker_selection_standing(app);
 }
 
-// THE TWO FLATTEN COMMANDS' KIND (architect 2026-09-19). A warp marker's
+// THE FLATTEN (architect 2026-09-19; Ctrl+F, "Flatten"). A warp marker's
 // tempo is a RESOLVED TOTAL plus the deviation terms it is SPELLED with
-// (warpmarkers_parse.h), and these two rewrite the spelling alone:
-//   * Clear   — Ctrl+F, "Flatten": the terms go. `1.23+0.01-0.02` reads
-//               `1.22`, the total it always was.
-//   * Collapse — Ctrl+Shift+F, "Flatten deviations": the terms become their
-//               ONE SUM. `1.23+0.01-0.02` reads `1.23-0.01`, and terms that
-//               cancel read `1.23+0.00` — the architect's own reading of it,
-//               "I've come back to where I started".
-// The enum lives HERE rather than at the ops header because the predicate
-// below is its first reader and this file cannot see warpmarkers_ops.h (that
-// header includes this one).
+// (warpmarkers_parse.h), and the flatten rewrites the spelling alone: the
+// terms go. `1.23+0.01-0.02` reads `1.22`, the total it always was.
 //
-// BOTH ARE RENDER-INVISIBLE BY CONSTRUCTION: neither touches tempo_cents, and
+// IT IS RENDER-INVISIBLE BY CONSTRUCTION: it does not touch tempo_cents, and
 // no engine input carries the chain at all — the pipeline converts to
 // MarkerForRender (warp_frame_map_build.h), which has no such field — so
-// neither the frame map nor the render fingerprint can move under them.
+// neither the frame map nor the render fingerprint can move under it.
 //
-// THE COLLAPSE CANNOT SPELL A PAYLOAD THE LOADER REJECTS, and it is the data
-// model that says so rather than a clamp: the parser walls the SPELLED BASE
-// and the RESOLVED TOTAL into [kTempoMinCents, kTempoMaxCents] and every term
-// at ±kIterDeltaMaxCents, and the collapse writes the term `total - base`
-// while leaving both of those where they were — so the one term it writes has
-// magnitude at most kTempoMaxCents - kTempoMinCents, inside the term wall.
-enum class TempoFlattenKind { Clear, Collapse };
-
 // WHAT A FLATTEN NEEDS TO ACT, composed (architect 2026-09-19): the WARP
 // column (a phase reset spells no tempo at all), NEITHER LOCK — a flatten writes the store and pushes an undo entry,
-// which is the whole of what both locks hold back — and a SUBJECT the kind
-// could change ANYWHERE IN THE PIECE. A PASS AND A LABEL REF ARE INVISIBLE TO
+// which is the whole of what both locks hold back — and a SUBJECT the act
+// could change ANYWHERE IN THE PIECE: an owning warp marker with at least one
+// deviation term. A PASS AND A LABEL REF ARE INVISIBLE TO
 // IT: neither carries a chain by grammar, so neither is ever a subject and
-// neither refuses on its own; a marker with no terms is no subject for either
-// kind, and one with exactly ONE term is no subject for Collapse, its
-// collapse being itself.
+// neither refuses on its own; a marker with no terms is no subject.
 //
 // THERE IS NO SELECTION TERM AND THERE IS NO SELECTION WALK (architect
 // 2026-09-19, after using the feature: "Universal always. Otherwise I just
 // have to shift-click everything. That's how the old script worked, and I'm
-// comfortable with it"). BOTH KINDS ACT ON EVERY OWNING WARP MARKER IN THE
+// comfortable with it"). IT ACTS ON EVERY OWNING WARP MARKER IN THE
 // PIECE: nothing needs selecting first, none of it is consulted, and no
-// selection can narrow either act or protect a marker from it. That is also
+// selection can narrow the act or protect a marker from it. That is also
 // why the dispatch arm spends no selection — the act never touched what Add
 // to selection was gathering (the exclusion is at selection_consumed, below).
 //
@@ -10181,17 +10158,16 @@ enum class TempoFlattenKind { Clear, Collapse };
 // lock separately would be restating a term the act already owns.
 //
 // READERS: GuiWarpMarkersOps::flatten_tempo_deviations' leading return (the
-// act, silent — the dispatch cards ahead of it), the Ctrl+F / Ctrl+Shift+F
-// dispatch arm's card (input_handler.cpp) and the Flatten button's disabled
-// face, which asks the CLEAR kind under the twin rule (the weaker of the two
-// conditions, so the hold reaches the chord and the chord cards).
+// act, silent — the dispatch cards ahead of it), the Ctrl+F dispatch arm's
+// card (input_handler.cpp) and the Flatten button's disabled face, which
+// greys exactly where the press would change nothing.
 //
 // DEFINED IN warpmarkers_ops.cpp IMMEDIATELY ABOVE THE ACT, the group cent
 // step's own shape (tempo_cent_step_group_actionable, above): the body walks
 // the warp store and composes authoring_locked, which this header declares
 // further down, so the seat here is the declaration and the walk lives beside
 // the one act that reads it.
-bool tempo_flatten_actionable(const AppState& app, TempoFlattenKind kind);
+bool tempo_flatten_actionable(const AppState& app);
 
 // WHICH BOUND AN OPEN IterBound SESSION EDITS, read off the session's own
 // side bit (text_editor::State::iter_upper) — the one place the bool is
@@ -11779,7 +11755,7 @@ bool hold_derived_on_arrival(const AppState& a, const GuiAudio& audio);
 // and spends no selection.
 //
 // WHAT IS NOT A CALLER, and why:
-//   * THE TWO FLATTEN COMMANDS, Ctrl+F and Ctrl+Shift+F (universal,
+//   * THE FLATTEN, Ctrl+F (universal,
 //     architect 2026-09-19): this writer exists for an act that SPENDS a
 //     selection, and a flatten
 //     reads none at all (tempo_flatten_actionable, above), so putting the
@@ -11826,6 +11802,26 @@ inline bool history_step_actionable(const AppState& a,
     if (stack.empty()) return false;
     const char tt = stack.back().tab;
     return !((tt == 'B') ? a.tab_b.read_only : a.tab_a.read_only);
+}
+
+// HOW MANY STEPS THE WALK TO AN END TAKES (architect 2026-12-05: Undo's and
+// Redo's holds, Undo::walk_history): the run of entries on top of `stack`
+// the single press would restore one after another — each top
+// history_step_actionable in its turn: grid iterations not standing, and
+// the entry's target tab writable. A restore writes neither tab's lock nor
+// the lamp, and pops `stack` alone, so the run is known before the first
+// step. 0 where the single press would refuse. TWO READERS: the walk, and
+// the Undo / Redo hold line's drop (redesign_button_tooltip_forks: a walk of
+// one step is the plain press).
+inline int history_walk_length(const AppState& a,
+                               const std::vector<UndoEntry>& stack) {
+    if (a.iteration_mode_enabled) return 0;
+    int n = 0;
+    for (auto it = stack.rbegin(); it != stack.rend(); ++it) {
+        if ((it->tab == 'B') ? a.tab_b.read_only : a.tab_a.read_only) break;
+        ++n;
+    }
+    return n;
 }
 
 // THE ROW EQUALITY BASIS, ONE ENUMERATION PER COLUMN (2026-09-01), shared by
@@ -14092,16 +14088,13 @@ inline bool redesign_button_enabled(const AppState& a,
         // tempo_flatten_actionable composes BOTH LOCKS itself, so this arm
         // asks neither separately — the rule against a face restating an
         // act's condition, taken one step further than its group's other two
-        // arms because the act's own predicate was written to carry the lock. IT
-        // ASKS THE CLEAR KIND under the twin rule: Ctrl+F acts wherever a
-        // marker IN THE PIECE carries one deviation term and Ctrl+Shift+F
-        // wherever one carries two, so the weaker condition is the face's and
-        // a long press over a piece where nothing carries two reaches
-        // the chord, which cards. NEITHER KIND HAS A SELECTION TERM, the act
-        // being universal (2026-09-19), so this face never blinks with a
-        // selecting pass.
+        // arms because the act's own predicate was written to carry the lock.
+        // It is the act's own question: the key greys exactly where Ctrl+F
+        // would change nothing — no marker IN THE PIECE carries a deviation
+        // term. NO SELECTION TERM, the act being universal (2026-09-19), so
+        // this face never blinks with a selecting pass.
         case RedesignButton::IconFlatten:
-            return tempo_flatten_actionable(a, TempoFlattenKind::Clear);
+            return tempo_flatten_actionable(a);
         // THE VIEW PAIRS' FOUR TAKE THE ITERATION LOCK'S DELTA (architect
         // 2026-09-10; iteration_lock_greys): two radio pairs (2026-10-14),
         // Warp / Phase reset (bare 3 / 4) COMPOSING the
@@ -14734,7 +14727,11 @@ inline bool redesign_button_enabled(const AppState& a,
                            history_github_recheck_actionable(a)));
         // UNDO AND REDO ASK ONE OWNER, history_step_button_actionable
         // (above): the active tab writable and the step actionable (the
-        // stack, the target tab's lock, grid iterations).
+        // stack, the target tab's lock, grid iterations). THE HOLD ADDS NO
+        // TERM (architect 2026-12-05, the walk to an end; the twin rule
+        // satisfied with nothing added): the walk refuses exactly where the
+        // plain press does, its first step being that press's
+        // (history_walk_length).
         case RedesignButton::Undo:
             return history_step_button_actionable(a, a.history.undo_stack);
         case RedesignButton::Redo:
@@ -15214,8 +15211,6 @@ inline bool redesign_button_glyph_swapped(const AppState& a, RedesignButton b) {
 //   * THE DROP (2026-08-28): Shift+S drops a phase reset from the warp
 //     column, so the button reaches both columns' drops the way the letter
 //     does;
-//   * FLATTEN (2026-09-19): Ctrl+Shift+F collapses a marker's deviation
-//     terms to one where the plain act clears them;
 //   * TOGGLE INHERIT (2026-09-19): Ctrl+Shift+N, THE TIE — several markers
 //     become ONE AXIS of the grid iteration sweep, every cell applying the
 //     same delta to each of them; it needs no button of its own, being the
@@ -15245,6 +15240,14 @@ inline bool redesign_button_glyph_swapped(const AppState& a, RedesignButton b) {
 //     FORCE SAVE AND COMMIT (save_button_publishes, input_pointer.cpp), so
 //     there the hold runs the same act and the hover name carries one line (the
 //     two acts at GuiInputHandler::run_publish_chord's head);
+//   * UNDO AND REDO (architect 2026-12-05: "Undo, long press brings you all
+//     the way back to the beginning of the history, and redo to the end"):
+//     THE WALK TO AN END (Undo::walk_history), the history kept whole. THE
+//     THIRD TWIN THAT TRANSLATES: Undo's row is Ctrl+Z, whose shifted press
+//     is Redo's own chord, so the hold spells an INTERNAL chord no key spells,
+//     bare GuiKeys::UndoAll for Undo's and bare GuiKeys::RedoAll for Redo's
+//     (is_history_walk_key, gui_input.h; Ctrl+Alt+Z stays unbound). The
+//     translation is stated at the hold's chord build (run_roster_key);
 //   * JUMP TO DEFINING MARKER (2026-10-14): Ctrl+Shift+J, THE COPY of the
 //     focused marker's resolved value (architect: "we give that cmd to
 //     Ctrl+Shift+J so we piggyback the Jump to Defining Marker
@@ -15272,7 +15275,7 @@ inline bool redesign_button_glyph_swapped(const AppState& a, RedesignButton b) {
 //
 // THE TWIN RULE DECIDES EACH MEMBER'S FACE (redesign_button_enabled, each
 // arm with its reason): the jump's and the pastes' face ORS, both halves
-// reachable in the same states; Flatten's, Delete's and Disable's plain
+// reachable in the same states; Delete's and Disable's plain
 // condition is the weaker of the two, so the button stays lit where only the
 // shifted press would refuse and that press reaches its chord's card ("Select
 // a label definition to …" for the two verbs), the hover name's hold line
@@ -15293,7 +15296,8 @@ inline bool redesign_button_glyph_swapped(const AppState& a, RedesignButton b) {
 // PRESETS' Reset Trim (the TRIM lamp's hold was NOT taken for it). An ACT
 // key is no lamp either — EDIT's editor session is a modal, not a lit
 // state — so its twin is lawful too, and so are NEXT and PREVIOUS MARKER's,
-// the marches, and SAVE's, Save and Commit (2026-11-24). (No compile-time
+// the marches, SAVE's, Save and Commit (2026-11-24), and UNDO's and REDO's,
+// the walks to the history's ends (2026-12-05). (No compile-time
 // walk holds it: the roster has no constexpr lamp class to walk — a lamp is
 // lit by the stateful redesign_button_selected — so the rule is this
 // paragraph's and the membership below admits no lamp.)
@@ -15344,7 +15348,8 @@ inline bool redesign_button_glyph_swapped(const AppState& a, RedesignButton b) {
 //     numeric);
 //   * ZOOM IN AND ZOOM OUT (architect 2026-11-08; the keys' return
 //     2026-12-05): one level a press;
-//   * COPY (2026-11-08): the duo's other key, PASTE, carries the state paste.
+//   * COPY (2026-11-08): the duo's other key, PASTE, carries the state paste;
+//   * FLATTEN (architect 2026-12-05: "flatten into one goes away"): one act.
 // A SHIFT- OR CTRL-MODIFIED CHORD MAY ALSO HAVE ITS OWN DEDICATED BUTTON
 // (architect 2026-09-29: "an artificial constraint; the tablet is the only
 // real development surface now") — Previous Marker carries Shift+Tab and
@@ -15354,6 +15359,8 @@ inline bool redesign_button_glyph_swapped(const AppState& a, RedesignButton b) {
 inline constexpr bool redesign_button_shift_admits(RedesignButton b) {
     return b == RedesignButton::OpenProject ||
            b == RedesignButton::Save ||
+           b == RedesignButton::Undo ||
+           b == RedesignButton::Redo ||
            b == RedesignButton::Render ||
            b == RedesignButton::IconTrimPresets ||
            b == RedesignButton::HistoryOlder ||
@@ -15367,7 +15374,6 @@ inline constexpr bool redesign_button_shift_admits(RedesignButton b) {
            b == RedesignButton::IconMarkerInherit ||
            b == RedesignButton::IconJumpToDefiningMarker ||
            b == RedesignButton::IconOpenTextEditor ||
-           b == RedesignButton::IconFlatten ||
            b == RedesignButton::IconPastePhaseResets ||
            b == RedesignButton::TransportWalk ||
            b == RedesignButton::TransportWalkPrevious;
@@ -15377,10 +15383,11 @@ inline constexpr bool redesign_button_shift_admits(RedesignButton b) {
 // is no chrome modifier — the rule and his reason at the head of
 // redesign_button_shift_admits above). A MODIFIED PRESS SPELLS ITS BUTTON'S
 // OWN KEY UNDER THE HOLD'S SHIFT, AND TRANSLATES NOTHING (architect
-// 2026-09-26), save THE TWO RULED TRANSLATIONS, Open Project's hold,
-// which dispatches Revert's Ctrl+Alt+O (architect 2026-10-07), and the walk
+// 2026-09-26), save THE THREE RULED TRANSLATIONS, Open Project's hold,
+// which dispatches Revert's Ctrl+Alt+O (architect 2026-10-07), the walk
 // pair's hold, which adds the ctrl and keeps the row's own shift (architect
-// 2026-11-24) — both recorded above.
+// 2026-11-24), and Undo's and Redo's holds, which spell the internal
+// UndoAll / RedoAll (architect 2026-12-05) — each recorded above.
 static_assert(!redesign_button_shift_admits(RedesignButton::TransportLeft) &&
                   !redesign_button_shift_admits(RedesignButton::TransportRight) &&
                   !redesign_button_shift_admits(RedesignButton::TransportUp) &&
@@ -15408,6 +15415,11 @@ static_assert(!redesign_button_shift_admits(RedesignButton::IconCopyPhaseResets)
     "COPY (bare P) admits nothing; PASTE (Ctrl+P, Paste Phase Resets) admits "
     "Shift, reaching Ctrl+Shift+P, Paste Phase Reset State (architect "
     "2026-11-08)");
+static_assert(redesign_button_shift_admits(RedesignButton::Undo) &&
+                  redesign_button_shift_admits(RedesignButton::Redo) &&
+                  !redesign_button_shift_admits(RedesignButton::IconFlatten),
+    "Undo and Redo admit the hold, the walk to the history's end (architect "
+    "2026-12-05); Flatten admits nothing, Ctrl+Shift+F binding nothing");
 static_assert(redesign_button_shift_admits(RedesignButton::IconTrimPresets),
     "PRESETS (bare t) admits Shift, reaching Shift+T, Reset Trim (architect "
     "2026-11-08)");
@@ -15533,8 +15545,14 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // chord, Force Save and Commit.
         case RedesignButton::Save:
             return {"Save", "Hold to save and commit"};
-        case RedesignButton::Undo:       return {"Undo", nullptr};
-        case RedesignButton::Redo:       return {"Redo", nullptr};
+        // UNDO AND REDO (architect 2026-12-05): the second line names the
+        // hold's walk to the history's end in his agreed words ("I agree
+        // with your tooltip"); the stateful overload drops it where the walk
+        // is one step, the plain press.
+        case RedesignButton::Undo:
+            return {"Undo", "Hold to undo everything"};
+        case RedesignButton::Redo:
+            return {"Redo", "Hold to redo everything"};
         // THE MODIFIER LINE NAMES THE OTHER FUNCTION (architect 2026-07-31),
         // not "for more": a hint that does not say what it gets you is not a
         // hint. IT IS THE TOOLTIP'S OWN SHORTCUT LINE and no exception to
@@ -15600,19 +15618,12 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
             return {"BPM Iterations", nullptr};
         case RedesignButton::IconIter:
             return {"Toggle Grid Iterations", nullptr};
-        // FLATTEN (2026-09-19), the iteration group's third key and its only
-        // TWO-LINE form: the plain
-        // act clears every marker's tempo deviations and the shifted
-        // twin collapses them into one, so the second line names the act and
-        // the gesture — this table's rule for second lines,
-        // with the static_assert below keeping the line and the admission one
-        // fact. It is a NAME and not a toggle's "Toggle <Mode>", the act
-        // completing where its neighbour's lamp stays lit. The words say
-        // "deviations" and never "chain": the link metaphor belongs to a pass,
-        // whose own button wears the chain-link glyph down on the bottom row.
+        // FLATTEN (2026-09-19), the iteration group's third key, one line:
+        // it admits no modifier (architect 2026-12-05). It is a NAME and not a
+        // toggle's "Toggle <Mode>", the act completing where its neighbour's
+        // lamp stays lit.
         case RedesignButton::IconFlatten:
-            return {"Flatten",
-                    "Hold to flatten the deviations into one"};
+            return {"Flatten", nullptr};
         // PLAY RENDERS IS THE PLAYER'S ONE OPENER KEY (architect
         // 2026-09-01), and the LOAD IN PLACE is the
         // history group's, whose arm greys it out here. One line: the button
@@ -16274,6 +16285,20 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
     // where the modified press would do nothing different. Each condition is
     // the act's or the face's own predicate — none is restated here.
     switch (b) {
+        // UNDO'S AND REDO'S HOLD LINE DROPS WHERE THE WALK IS ONE STEP
+        // (architect 2026-12-05; this overload's rule (2), the skips' shape
+        // below): one entry left to restore, or the entry under the top
+        // belonging to a read-only tab, and the hold restores exactly what
+        // the plain press does — history_walk_length, the walk's own count,
+        // restated nowhere. The first line never forks; a grey key (no step
+        // at all) keeps its line, as every greyed key's hover name does.
+        case RedesignButton::Undo:
+        case RedesignButton::Redo:
+            if (history_walk_length(a, b == RedesignButton::Redo
+                                           ? a.history.redo_stack
+                                           : a.history.undo_stack) == 1)
+                return {redesign_button_tooltip(b).line1, nullptr};
+            break;
         // PRESETS' RESET LINE DROPS WHERE THE RESET WOULD NOT ACT (architect
         // 2026-11-08): a full trim, or the `h` view, which hides
         // the key — reset_trim_would_act, the reset's own owner, restated
@@ -16341,21 +16366,8 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
             if (!phase_reset_drop_crossing_actionable(a))
                 return {redesign_button_tooltip(b).line1, nullptr};
             break;
-        // FLATTEN DROPS ITS LINE WHERE THE COLLAPSE WOULD NOT ACT
-        // (2026-09-19), the same shape the drop's arm and the jump's copy line
-        // above take: the face reads the CLEAR kind under the twin rule, so
-        // over a piece whose markers
-        // each carry exactly ONE term the button is lit for the plain act
-        // while the shifted press cards — a marker with one term is no
-        // subject for Collapse, its collapse being itself — and a line that
-        // stood there would promise a collapse the chord refuses. The
-        // condition is the act's own predicate, restated nowhere.
-        case RedesignButton::IconFlatten:
-            if (!tempo_flatten_actionable(a, TempoFlattenKind::Collapse))
-                return {redesign_button_tooltip(b).line1, nullptr};
-            break;
         // DELETE'S AND DISABLE'S REFERENCE LINE DROPS WHERE THE SHIFTED PRESS
-        // WOULD REFUSE (2026-10-29), the jump's and the flatten's shape: with
+        // WOULD REFUSE (2026-10-29), the jump's shape: with
         // no label definition selected — the P column by grammar —
         // Shift+Delete and Ctrl+Shift+D card their refusal, so the line would
         // promise an act the chord does not run. The condition is the arms'
@@ -16769,7 +16781,10 @@ inline void hold_flag_move(AppState& app, const CueKey& key) {
     mv->shown_place = mv->spring.value;
 }
 //   ask_flag_restore — the undo / redo restore's (Undo::restore_history_entry,
-//     the one body both keys and the car's console reach), on a step that
+//     the one body both keys and the car's console reach; and once at the
+//     head of a walk to the history's end, Undo::walk_history, between the
+//     store before the walk and the one its last entry restores, with no
+//     hints, architect 2026-12-05), on a step that
 //     leaves the lane's listing and its picture standing (no switch of tab,
 //     column or audio view; the caller's gate: the slide or the lane's
 //     switch carries the others): `before` the active column's store as the
@@ -16999,7 +17014,9 @@ inline std::size_t lane_listing_items(AppState& app) {
 // phase-reset column (PhaseResetPropagate::land_paste_in_phase_reset_view),
 // an undo's or a redo's restore that switches the column and neither the tab
 // nor the audio view (Undo::restore_history_entry, the one body both keys
-// and the car's console reach; architect 2026-12-04), and THE `h` VIEW'S
+// and the car's console reach; architect 2026-12-04; a walk to the
+// history's end that ends in another column of the same tab and audio view
+// asks it once, Undo::walk_history, 2026-12-05), and THE `h` VIEW'S
 // EDGES (architect 2026-12-04: "it should work like going into warp or
 // phase"): its entry (GuiInputHandler::open_history_mode_fresh), its exit
 // over a standing picture (close_history_mode), a step of its walk and a

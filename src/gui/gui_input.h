@@ -64,6 +64,14 @@ namespace GuiKeys {
     // (kToolbarChords), bare; its one meaning the release toggle
     // (is_release_lamp_key below).
     constexpr GuiKey Release    = 0xff13;
+    // THE WALKS TO THE HISTORY'S ENDS' INTERNAL CHORDS (architect 2026-12-05;
+    // the Undo and Redo keys' holds, Undo::walk_history): no physical key
+    // and no editor key; they ride XK_Undo's and XK_Redo's codes, keysyms
+    // nothing else here names. Their ONE PRODUCER is the roster's hold on
+    // the two keys (run_roster_key's translation), bare (is_history_walk_key
+    // below).
+    constexpr GuiKey UndoAll    = 0xff65;
+    constexpr GuiKey RedoAll    = 0xff66;
 }
 
 // THE NOTIFICATION CARD'S LIFE (architect design 2026-08-29): a NORMAL card
@@ -296,7 +304,7 @@ inline constexpr size_t kClipboardMaxBytes = 1024u * 1024u;
 // keys dispatch, with their admitted modifiers), and every chord it can
 // spell is on this list.
 //
-// WHAT IS DELIBERATELY ABSENT: the digits 7..9;
+// WHAT IS DELIBERATELY ABSENT: the digits 0 and 7..9;
 // Backspace, and every letter the ladder never tests (A, E, Q, X, Y — Quit
 // is the platform's close request's, platform_android.h's set_on_close);
 // PageUp / PageDown, the keypad's Enter and the shifted Tab's own keysym
@@ -337,15 +345,13 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // below); the text editors' own Ctrl+C is their
         // router's, ahead of this dispatch.
         case GuiKeys::C: return bare;
-        // THE LETTER CARRIES THREE ACTS: bare `f` is the FOLLOW LAMP (the
-        // group above's own kind; architect 2026-09-23), Ctrl+F flattens
-        // every warp marker's tempo
-        // deviations and Ctrl+Shift+F collapses them into one (2026-09-19) —
-        // the shifted form being the plain act's twin, `s`'s shape
-        // on a ctrl chord rather than a bare one. The ctrl spelling is what
+        // THE LETTER CARRIES TWO ACTS: bare `f` is the FOLLOW LAMP (the
+        // group above's own kind; architect 2026-09-23) and Ctrl+F flattens
+        // every warp marker's tempo deviations (2026-09-19); Ctrl+Shift+F
+        // binds nothing (architect 2026-12-05). The ctrl spelling is what
         // guards an authoring verb against a stray bare press, exactly as
         // Ctrl+D and Ctrl+N do.
-        case GuiKeys::F: return bare || cl || cs;
+        case GuiKeys::F: return bare || cl;
         // The BPM opener, Ctrl+B (2026-09-15: a Ctrl chord guards against a
         // stray bare press, as Ctrl+D / Ctrl+N do).
         case GuiKeys::B: return cl;
@@ -418,7 +424,7 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // Toggle inherit, and THE TIE (2026-09-19): Ctrl+Shift+N makes
         // one axis of the grid iteration sweep out of the selected markers,
         // or unties them again. The shifted form is the plain act's twin on a
-        // ctrl chord, `F`'s shape just above — and the letter is the inherit
+        // ctrl chord, `D`'s shape just above — and the letter is the inherit
         // toggle's, so the tie rides that button's long press
         // rather than asking for a button of its own. Plain `n` and Shift+N
         // stay unbound.
@@ -477,6 +483,12 @@ constexpr bool chord_is_bound(GuiKey key, GuiInputState mods,
         // modes: device state the `h` view's allowlist admits. Its one
         // producer is the roster's tap, bare, so no decoration is spelled.
         case GuiKeys::Release: return bare;
+        // The walks to the history's ends (architect 2026-12-05; the Undo and
+        // Redo keys' holds, is_history_walk_key), bare in both modes as
+        // Ctrl+Z is: the `h` view's allowlist refuses both, as it refuses
+        // Ctrl+Z. Their one producer is the roster's hold, bare, so no
+        // decoration is spelled.
+        case GuiKeys::UndoAll: case GuiKeys::RedoAll: return bare;
         // The `h` walk: bare steps, shift jumps to its ends — the mode's own
         // arm again (handle_history_mode_key, behind its mode return), so both
         // spellings are bound while the view stands and unbound outside it
@@ -572,6 +584,28 @@ static_assert(chord_is_bound(GuiKeys::C, GuiInputState{}, false) &&
               "bare `c` centres; Ctrl+C, Shift+C and Ctrl+Shift+C bind nothing "
               "in the main window, the value copy being Ctrl+Shift+J; "
               "bare `f` is the follow lamp");
+static_assert(chord_is_bound(GuiKeys::UndoAll, GuiInputState{}, false) &&
+                  chord_is_bound(GuiKeys::RedoAll, GuiInputState{}, false) &&
+                  chord_is_bound(GuiKeys::UndoAll, GuiInputState{}, true) &&
+                  !chord_is_bound(GuiKeys::UndoAll,
+                                  GuiInputState{false, true, false}, false) &&
+                  !chord_is_bound(GuiKeys::RedoAll,
+                                  GuiInputState{true, false, false}, false) &&
+                  !chord_is_bound(GuiKeys::Z,
+                                  GuiInputState{true, false, true}, false) &&
+                  !chord_is_bound(GuiKeys::Z,
+                                  GuiInputState{true, true, true}, false),
+              "the walks to the history's ends are the bare internal UndoAll / "
+              "RedoAll, the Undo and Redo keys' holds; Ctrl+Alt+Z and "
+              "Ctrl+Alt+Shift+Z stay unbound");
+static_assert(chord_is_bound(GuiKeys::F,
+                             GuiInputState{true, false, false}, false) &&
+                  !chord_is_bound(GuiKeys::F,
+                                  GuiInputState{true, true, false}, false) &&
+                  !chord_is_bound(GuiKeys::F,
+                                  GuiInputState{false, true, false}, false),
+              "Ctrl+F flattens; Ctrl+Shift+F and Shift+F bind nothing, the "
+              "Flatten key admitting no hold");
 static_assert(chord_is_bound(GuiKeys::Home, GuiInputState{}, false) &&
                   chord_is_bound(GuiKeys::End, GuiInputState{}, false) &&
                   chord_is_bound(GuiKeys::Home,
@@ -1162,6 +1196,23 @@ inline bool is_phase_reset_state_paste_key(GuiKey key, GuiInputState mods) {
 // admission is the plain open on a bound axis, refuses it on its card.
 inline bool is_label_paste_key(GuiKey key, GuiInputState mods) {
     return key == GuiKeys::Return && mods.shift && !mods.ctrl && !mods.alt;
+}
+
+// True for the chords of THE WALKS TO THE HISTORY'S ENDS (architect
+// 2026-12-05: Undo's hold undoes everything, Redo's redoes everything,
+// Undo::walk_history): GuiKeys::UndoAll and GuiKeys::RedoAll exactly, no
+// modifier — the roster's hold on the Undo / Redo key their one producer
+// (run_roster_key's translation: Undo's row is Ctrl+Z, whose shifted press
+// is Redo's own chord, and Ctrl+Alt+Z stays unbound). THE SINGLE PRESS'S
+// GATES, ONE FOR ONE: the read-only allowlist names neither, so a locked
+// active tab drops them as it drops Ctrl+Z (read_only_key_blocked); the
+// grid-iterations lock admits them for the command's own card, as it admits
+// Ctrl+Z (iteration_lock_key_blocked); the `h` view's allowlist names
+// neither (history_mode_key_blocked). ITS READERS: those two gates' lists
+// and on_key's dispatch arm (input_handler.cpp).
+inline bool is_history_walk_key(GuiKey key, GuiInputState mods) {
+    return (key == GuiKeys::UndoAll || key == GuiKeys::RedoAll) &&
+           !mods.ctrl && !mods.shift && !mods.alt;
 }
 
 // True for the chord that toggles THE RELEASE LAMP (architect 2026-11-26;

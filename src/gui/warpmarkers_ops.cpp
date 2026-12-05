@@ -754,27 +754,22 @@ void GuiWarpMarkersOps::toggle_disabled_body(bool with_references) {
 // immediately above the one act that reads it, the group cent step's own
 // arrangement. IT WALKS THE WHOLE STORE AND ASKS NO SELECTION AT ALL
 // (architect 2026-09-19): the act's subject is the PIECE, so the question is
-// whether any owning warp marker in it carries a term this kind could change.
+// whether any owning warp marker in it carries a term the act would clear.
 // A PASS AND A LABEL REF ARE SKIPPED rather than refused: by grammar neither
 // carries a chain (warpmarkers_parse.h), so neither can be a subject and
 // neither has an opinion about one.
-bool tempo_flatten_actionable(const AppState& app, TempoFlattenKind kind) {
+bool tempo_flatten_actionable(const AppState& app) {
     if (app.active_markers_view != 'W') return false;
     if (authoring_locked(app)) return false;
-    // Clear wants ONE term to remove; Collapse wants TWO to join — a lone
-    // term collapses to itself and is no subject.
-    const std::size_t needed = (kind == TempoFlattenKind::Clear) ? 1u : 2u;
     for (const GuiWarpMarker& m : app.warpmarkers.markers()) {
         if (m.tempo_inherits || !m.label_ref.empty()) continue;
-        if (m.tempo_deviation_cents.size() >= needed) return true;
+        if (!m.tempo_deviation_cents.empty()) return true;
     }
     return false;
 }
 
-// Ctrl+F and Ctrl+Shift+F: flatten EVERY warp marker's tempo deviations, the
-// kind saying whether the terms GO or become their ONE SUM. The ruling,
-// the two spellings and the wall argument are at TempoFlattenKind
-// (app_state.h); the shape is toggle_disabled's above, the group-verb one —
+// Ctrl+F: flatten EVERY warp marker's tempo deviations, the terms GO. The
+// ruling is at tempo_flatten_actionable's head (app_state.h); the shape is toggle_disabled's above, the group-verb one —
 // A GROUP OF ONE MEMBER, THE PIECE, since the act reads no selection.
 //
 // THIS FAMILY'S ONE RECORDED ASYMMETRY: it owes NO TARGET-VIEW TAIL and NO
@@ -789,30 +784,23 @@ bool tempo_flatten_actionable(const AppState& app, TempoFlattenKind kind) {
 // WHAT IT DOES OWE is the MARKER LANE — the flag's painted text is the one
 // thing on screen that moves — and the dirty flag, which recompute_dirty
 // derives and Save's face reads.
-void GuiWarpMarkersOps::flatten_tempo_deviations(TempoFlattenKind kind) {
+void GuiWarpMarkersOps::flatten_tempo_deviations() {
     // SILENT, the sibling verbs' shape: the dispatch arm asks this same
     // predicate ahead of the call so it can NAME the refusal on a card, and
     // one press owes one card, so this stays the belt.
-    if (!tempo_flatten_actionable(app, kind)) return;
+    if (!tempo_flatten_actionable(app)) return;
     const auto& mv_const = app.warpmarkers.markers();
     std::vector<GuiWarpMarker> proposed = mv_const;
     bool changed = false;
     // THE WHOLE STORE, the predicate's own walk: no selection is read, so no
-    // selection can protect a marker from either kind.
+    // selection can protect a marker from the act.
     for (GuiWarpMarker& m : proposed) {
         // A pass and a label ref carry no chain by grammar — skipped, never
         // refused (the predicate's own rule).
         if (m.tempo_inherits || !m.label_ref.empty()) continue;
         std::vector<int64_t>& terms = m.tempo_deviation_cents;
         if (terms.empty()) continue;
-        if (kind == TempoFlattenKind::Clear) {
-            terms.clear();
-        } else {
-            if (terms.size() < 2) continue;   // its collapse is itself
-            int64_t sum = 0;
-            for (int64_t t : terms) sum += t;
-            terms.assign(1, sum);
-        }
+        terms.clear();
         changed = true;
     }
     // A REAL COMPARISON, not a loop-ran flag: a piece whose every marker is

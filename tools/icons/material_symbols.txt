@@ -65,7 +65,6 @@ music_note                  outlined  Iterations menu item: BPM Iterations (door
 layers                      lit       Iterations (the menu's key, lit while Grid Iterations or BPM Iterations is; nearest)
 grid_on                     outlined  Iterations menu item: Grid Iterations (nearest)
 merge                       outlined  Iterations menu item: Flatten
-compress                    outlined  Iterations menu item: Flatten into One
 headphones                  lit       Play Renders (door)
 lock                        lit       Read-Only, lit face
 menu_book                   lit       Score (door; nearest)

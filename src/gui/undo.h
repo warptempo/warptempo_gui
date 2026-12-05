@@ -199,6 +199,25 @@ struct Undo {
     // caller).
     void do_undo();
     void do_redo();
+    // THE WALK TO AN END (architect 2026-12-05: "Undo, long press brings you
+    // all the way back to the beginning of the history, and redo to the end
+    // ... different from revert in that revert drops the entire history"):
+    // Undo's hold (`redo` false) restores the undo stack's entries one after
+    // another down to its start, Redo's hold the redo stack's up to its end,
+    // EACH STEP THE SINGLE STEP'S OWN BODY (restore_history_entry), so the
+    // history stays whole — every step undone is a step to redo, as after as
+    // many single presses — and the selection, the playhead, the view and the
+    // dirty state are the last step's. THE WALK STOPS AT THE FIRST STEP THE
+    // SINGLE PRESS WOULD REFUSE (history_walk_length, app_state.h: a top
+    // entry whose target tab is read-only) and stands there; the caller asks
+    // history_step_actionable first and cards a walk that stopped short, as
+    // the single press cards its refusal. ONE ACT, ONE ANIMATION (the
+    // Doctrine's ANIMATE BY DEFAULT; canvas_scroll.h's THE LADDER): what
+    // the single step shows once a step the walk shows once, between the
+    // picture before the walk and the picture after it (the definition
+    // names each). Silent where the walk takes no step. ONE CALLER:
+    // GuiInputHandler::run_undo_redo_command's held arm.
+    void walk_history(bool redo);
 
     // Whether the current eligible gesture press of `kind` coalesces into the
     // burst's existing undo entry — TRUE for a press inside tap_coalesce_ms()
@@ -329,7 +348,15 @@ struct Undo {
     // `from`, pushes the live-state counter-entry onto `to`, and applies the
     // whole common restore body; saved_distance_delta is +1 for undo, -1 for
     // redo. Callers guard with history_entry_actionable first.
+    //
+    // `walk` IS THE WALK'S RECORD (walk_history) while a walk runs, null for
+    // the single step: the presentation the single step asks once a step —
+    // the slide, the lane's switch, the flags' motions, the preview's
+    // trigger — the walk asks once, from its record, and the held column is
+    // the one painted before the walk (the definition's WALK paragraphs).
+    struct WalkRecord;
     void restore_history_entry(std::vector<UndoEntry>& from,
                                std::vector<UndoEntry>& to,
-                               int saved_distance_delta);
+                               int saved_distance_delta,
+                               WalkRecord* walk = nullptr);
 };

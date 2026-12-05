@@ -121,7 +121,8 @@ bool GuiInputHandler::playhead_in_marker_lane() const {
 // (app_state.h); THE CHORDS, derived against the return below,
 // are the FOUR marker verbs (bare `s`, Delete, Ctrl+D, Ctrl+N), FLATTEN in the
 // iteration group (Ctrl+F), THE ITERATION PAIR in that same
-// group (Ctrl+B and bare `i`), UNDO and REDO (Ctrl+Z, Ctrl+Shift+Z), the LOAD IN PLACE
+// group (Ctrl+B and bare `i`), UNDO and REDO (Ctrl+Z, Ctrl+Shift+Z, and
+// their holds' internal UndoAll / RedoAll riding the same faces), the LOAD IN PLACE
 // (bare `'`, the `h` view's),
 // and THE FOUR CARDINAL ARROWS (Up/Down dropped outright; Left/Right dropped
 // only in the marker lane, through the is_playhead_step entry, whose lane term
@@ -675,8 +676,11 @@ bool iteration_lock_key_blocked(const AppState& app, GuiKey key,
     // Bare `i` — the off edge, bare-exact as its dispatch arm is.
     if (key == GuiKeys::I && !ctrl && !shift && !alt) return false;
     // The undo pair, admitted for its own card (the whole family, alt binding
-    // nothing on it — the dispatch arm's own spelling).
+    // nothing on it — the dispatch arm's own spelling), and the walks to the
+    // history's ends, the Undo and Redo keys' holds, admitted for the same
+    // card (architect 2026-12-05; is_history_walk_key).
     if (key == GuiKeys::Z && ctrl && !alt) return false;
+    if (is_history_walk_key(key, mods)) return false;
     // THE TIE, ctrl-and-shift exact as its dispatch arm is — which is what
     // keeps the plain Ctrl+N, the inherit toggle, out of this admission.
     if (key == GuiKeys::N && ctrl && shift && !alt) return false;

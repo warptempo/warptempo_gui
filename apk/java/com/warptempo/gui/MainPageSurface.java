@@ -91,7 +91,7 @@ import java.util.Set;
  * itself, the Material 3 menu under the theme, its icons shown; Family.show
  * says why from its two parts): PLAY MODE (Normal, Follow,
  * Restrict: a radio, Normal neither lamp lit), ITERATIONS (BPM Iterations,
- * Grid Iterations, Flatten, Flatten into One) and PHASE RESET CLIPBOARD
+ * Grid Iterations, Flatten) and PHASE RESET CLIPBOARD
  * (Copy, Paste, Paste State). A FAMILY KEY WEARS A GLYPH OF ITS OWN, ONE NO
  * ITEM OF ITS MENU WEARS (architect 2026-12-02: the key "that sits on the top
  * row, that should have a different face from all the others"): PLAY MODE
@@ -116,7 +116,7 @@ import java.util.Set;
  * ALONE (architect 2026-11-29: "the hover pop-up will tell about the long
  * press, in which case we don't need a doubled entry in the menu"), so only
  * a twin whose key is itself a menu item is an item, sent held and enabled
- * where the key's hold line stands: Flatten into One, Paste State. A
+ * where the key's hold line stands: Paste State. A
  * family key is live where any of its items is, and stands where any of its
  * members stands. Its hover name is the family's (main_page_strings.xml).
  *
@@ -617,9 +617,7 @@ final class MainPageSurface implements UiSurface {
                 .add(new Item("IconIter", false,
                         R.string.main_page_iterations_grid, R.drawable.ic_grid_on, LAMP))
                 .add(new Item("IconFlatten", false,
-                        R.string.main_page_iterations_flatten, R.drawable.ic_merge, PLAIN))
-                .add(new Item("IconFlatten", true,
-                        R.string.main_page_iterations_flatten_into_one, R.drawable.ic_compress, PLAIN)));
+                        R.string.main_page_iterations_flatten, R.drawable.ic_merge, PLAIN)));
         families.add(new Family(root.findViewById(R.id.key_clipboard),
                 root.getContext().getString(R.string.main_page_clipboard), false)
                 .add(new Item("IconCopyPhaseResets", false,

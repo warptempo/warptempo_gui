@@ -3540,7 +3540,7 @@ private:
     // definition. NEITHER ANSWERS: the step is the whole press on both roads
     // (the console's step plays nothing, architect 2026-11-19).
 public:
-    void run_undo_redo_command(bool redo);
+    void run_undo_redo_command(bool redo, bool to_end);
     void run_undo_redo_without_key(bool redo);
 
     // THE CAR'S TRANSPORT ROAD (architect 2026-09-17 — each car button is
