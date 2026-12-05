@@ -71,7 +71,7 @@ struct ToolbarChord {
 };
 
 // THE TAP'S HALF OF THE BUTTON ROSTER — every roster key, on the chrome's
-// two rows or in a family's menu, in one table. The flags above are the
+// two rows, in one table. The flags above are the
 // only axes the keys differ on, so they share one act body
 // (run_roster_key) instead of accumulating a special case per key.
 //
@@ -106,7 +106,7 @@ constexpr ToolbarChord kToolbarChords[] = {
     // readers matches by id, never by position — but it is kept in the
     // rows' order so nobody reads a mismatch here as the layout's truth;
     // that truth is the chrome's (res/layout/main.xml and MainPageSurface,
-    // the rows' keys and the families' menus).
+    // the rows' keys).
     // ZOOM IN AND ZOOM OUT (architect 2026-10-27; their return 2026-12-05,
     // after Render): bare `=` and bare `-`, the zoom step one level
     // about the viewport's centre (Viewport::zoom_step), two momentary
@@ -127,19 +127,19 @@ constexpr ToolbarChord kToolbarChords[] = {
     {RedesignButton::IconWaveformMagnification,
      GuiKeys::Grave, false, false, false},                            // bare `
     // FOLLOW (architect 2026-09-23) — bare `f`, a TOGGLE with a lamp
-    // (AppState::follow), an item of the PLAY MODE family's menu behind the
+    // (AppState::follow), its key of the top row behind the
     // magnification lamp (MainPageSurface). Live on a locked tab
     // and under the grid-iterations lock (navigation), DEAD in the `h` view,
     // whose allowlist does not name it.
     {RedesignButton::IconFollow, GuiKeys::F,   false, false, false},   // bare f
     // RESTRICT (architect 2026-10-29) — bare `r`, a TOGGLE with a lamp
-    // (AppState::restrict), Follow's radio partner in the same menu. Live on
+    // (AppState::restrict), Follow's radio partner, its key after Follow's. Live on
     // a locked tab and under the grid-iterations lock (navigation), DEAD in
     // the `h` view, whose allowlist does not name it. No modifier.
     {RedesignButton::IconRestrict, GuiKeys::R, false, false, false},   // bare r
     // THE TRIM ARM LAMP (architect 2026-11-07) — bare `w`, a
-    // TOGGLE with a lamp (AppState::trim_armed), behind the PLAY MODE
-    // family's key: lit, the
+    // TOGGLE with a lamp (AppState::trim_armed), behind Restrict's key: lit,
+    // the
     // next single-contact drag on the waveform is the trim sweep. Live on a
     // locked tab and under the grid-iterations lock (trim is band,
     // read_only_key_blocked), DEAD and hidden in the `h` view, whose
@@ -158,7 +158,7 @@ constexpr ToolbarChord kToolbarChords[] = {
     // too, where the router runs the reset and the list stays.
     {RedesignButton::IconTrimPresets, GuiKeys::T, false, false, false}, // bare t (+Shift: Shift+T)
     // THE ITERATION GROUP (architect 2026-09-04): BPM and grid iterations
-    // are roster keys, items of the ITERATIONS family's menu
+    // are roster keys, two keys of the top row with Flatten after them
     // (MainPageSurface), and this table is their chord half. BPM'S KEY IS
     // CTRL+B (architect 2026-09-15): a Ctrl chord guards
     // against a stray bare press, as Ctrl+D and Ctrl+N do (the arm is at
@@ -467,15 +467,15 @@ constexpr ToolbarChord kToolbarChords[] = {
     // ~02:05, value_drag_armed). NOT A RADIO, NO MODIFIER ADMITTED.
     {RedesignButton::IconValueDrag,
      GuiKeys::BracketLeft, false, false, false},                        // bare [
-    // THE COPY / PASTE DUO (architect 2026-11-08), the bottom row's PHASE
-    // RESET CLIPBOARD family, its menu's items (MainPageSurface; no reader
-    // of this table partitions by row). COPY (architect 2026-10-24): BARE P,
+    // THE COPY / PASTE DUO (architect 2026-11-08), the first two keys of
+    // the bottom row's run (MainPageSurface; no reader of this table
+    // partitions by row). COPY (architect 2026-10-24): BARE P,
     // the propagate's copy (handle_mode_keys), ADMITTING NOTHING (Ctrl+P
     // and Ctrl+Shift+P are PASTE's chords). PASTE: CTRL+P,
     // PASTE PHASE RESETS, its row carrying the ctrl (Jump to Defining Marker's
     // shape), and
     // IT ADMITS SHIFT (redesign_button_shift_admits): the held press (the
-    // menu's Paste State item, sent held) ORs the shift into the row's
+    // key's hold, Paste State) ORs the shift into the row's
     // ctrl and dispatches CTRL+SHIFT+P, PASTE PHASE RESET STATE, through the
     // propagate's own arms with their gates and cards. No lamp. THEIR GATES ARE THE CHORDS': both lock
     // allowlists admit the copy alone (architect 2026-11-17; PASTE

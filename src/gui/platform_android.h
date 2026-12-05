@@ -103,10 +103,9 @@ public:
     // it sets.
     static std::expected<DeviceConfig, std::string> device_config_defaults();
 
-    // THE WINDOW TITLE HAS NO SURFACE: the piece's name stands in the
-    // Material chrome's top bar, carried by the snapshot's BAR section
-    // (ui_snapshot.cpp's write_bar), so this setter stores nothing and
-    // paints nothing. It stays on the API because the GUI
+    // THE WINDOW TITLE HAS NO SURFACE: the Material chrome shows no name of
+    // the piece (architect 2026-12-05: the top row holds none), so this
+    // setter stores nothing and paints nothing. It stays on the API because the GUI
     // calls it from its load path unconditionally, with the project's name
     // (file_loader.cpp). THE DIRTY
     // INDICATOR IS THE SAVE KEY'S DOT (architect 2026-11-29 and 2026-12-02;

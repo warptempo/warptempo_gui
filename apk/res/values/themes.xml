@@ -97,12 +97,12 @@
      - So on screen: the window, the system's bars and the two key rows'
        ground are colorSurface (the window's items below; the rows paint no
        background, so they show the window), and so are the canvas's lane
-       and its waveform, the whole page one ground; the piece's name
-       and the timestamp colorOnSurface (textColorPrimary); a key's icon
+       and its waveform, the whole page one ground; the timestamp
+       colorOnSurface (textColorPrimary); a key's icon
        colorOnSurfaceVariant, colorPrimary when lit, and its hover layer and
        press ripple those same roles at Material's state-layer opacities (the
-       hover HoverLayer's; the press the stock ripple). The dialogs, the
-       menus and the full-screen pages copy the activity's theme, the palette
+       hover HoverLayer's; the press the stock ripple). The dialogs and the
+       full-screen pages copy the activity's theme, the palette
        already on it, and add overlays that set no color role, so they wear
        the same palette; the canvas reads the same roles off the activity
        (CanvasScheme.java).

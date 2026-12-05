@@ -41,7 +41,8 @@ import java.util.Map;
  * Iterations" whose BACK ARROW sends the model's leave act, the presets'
  * Close and the form's Cancel, as the settings page's arrow sends its Leave
  * (PickerSettingsSurface), the arrow named by the leave act's word; the rows
- * (PresetsBpmRows: a preset's row wearing the bookmark, a field's row the
+ * (PresetsBpmRows: a preset's row wearing the ruler, `straighten`,
+ * architect 2026-12-05: "the ruler"; a field's row the
  * settings page's two-line row, the field's name over its value; the lit row
  * checked), A ROW'S TAP its RowTap (a preset: the native side applies its
  * pair, frames it and closes the list; a field: the native side opens the
@@ -215,7 +216,7 @@ final class PresetsBpmSurface implements UiSurface {
             final RecyclerView list = dialog.findViewById(R.id.presets_bpm_page_rows);
             list.setLayoutManager(new LinearLayoutManager(context));
             rows = isForm ? PresetsBpmRows.form(this::row)
-                          : PresetsBpmRows.presets(R.drawable.ic_bookmark, this::row);
+                          : PresetsBpmRows.presets(R.drawable.ic_straighten, this::row);
             list.setAdapter(rows);
             // The top bar follows the list (PageBarLift).
             PageBarLift.follow(list);

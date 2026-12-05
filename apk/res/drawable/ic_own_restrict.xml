@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RESTRICT'S DRAWING, THE APP'S OWN (architect 2026-12-05: "maybe we can
+     create our own. I wouldn't be opposed"; of this one, "the dot against
+     the wall is one that I really like", the wall his pick of three
+     heights): no Material Symbol is a play held inside the window, so the
+     drawing is hand-kept here beside the imported ones
+     (tools/icons/material_symbols.txt's `#own restrict` line; the importer
+     never opens it), in the set's own form: 24 dp, a 960 x 960 viewport,
+     its tint colorControlNormal, its fill white, on Material Symbols' grid
+     (960 units, 40 a dp, a 2 dp line 80).
+     THE GEOMETRY, built to match Follow's `step` (ic_step.xml): `step`'s own
+     dot, a disc of radius 120 (6 dp across), centered (380, 480); 120 units
+     (3 dp) to its right THE WALL, a bar x 620 to 700 (2 dp, the set's line)
+     and y 160 to 800 (16 dp tall), centered on the dot's row. Its lit twin
+     is ic_own_restrict_semibold.xml, the selector between them
+     ic_own_restrict_toggle.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960"
+    android:tint="?attr/colorControlNormal">
+  <path
+      android:fillColor="@android:color/white"
+      android:pathData="M260,480a120,120 0 1,0 240,0a120,120 0 1,0 -240,0Z M620,800V160H700V800Z"/>
+</vector>

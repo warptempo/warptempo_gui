@@ -36,7 +36,7 @@
              library's Base.V14.Theme.Material3.Light and .Dark set these same
              six Standard styles). Here, on the root of every theme of both
              mode twins, so every palette and both modes wear them; no theme
-             overlay the app or its dialogs, menus and pages name sets a
+             overlay the app or its dialogs and pages name sets a
              spring attribute, so nothing carries the Expressive ones past
              it. WHAT READS THEM: of the library's classes,
              motionSpringFastSpatial alone (MaterialButton.createSpringForce:

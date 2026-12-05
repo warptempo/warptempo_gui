@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols, Outlined: graphic_eq, copied unchanged from
+     github.com/google/material-design-icons at commit
+     10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7,
+     symbols/android/graphic_eq/materialsymbolsoutlined/graphic_eq_24px.xml (Apache License 2.0).
+     Written by tools/icons/import_material_symbols.py from its list,
+     material_symbols.txt beside it, which names what the glyph serves; its
+     tint is its view's where the view sets one (a button's iconTint), which
+     replaces the file's own colorControlNormal. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960"
+    android:tint="?attr/colorControlNormal">
+  <path
+      android:fillColor="@android:color/white"
+      android:pathData="M280,720L280,240L360,240L360,720L280,720ZM440,880L440,80L520,80L520,880L440,880ZM120,560L120,400L200,400L200,560L120,560ZM600,720L600,240L680,240L680,720L600,720ZM760,560L760,400L840,400L840,560L760,560Z"/>
+</vector>

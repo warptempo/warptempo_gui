@@ -1510,8 +1510,9 @@ struct DoubleClickCandidate {
 };
 
 // THE ROSTER OF KEYS — the single enumeration of every key the Material
-// chrome's two rows and its family menus carry (architect 2026-11-29, the
-// port to real Material 3 components): the top row's block first — OPEN
+// chrome's two rows carry (architect 2026-11-29, the port to real Material
+// 3 components; every key a key of a row, no drop-down, architect
+// 2026-12-05): the top row's block first — OPEN
 // PROJECT leading it (2026-10-07), the HISTORY OPENER, ITS WALK LAMP and
 // ITS FOUR COMPANIONS with LOAD IN PLACE at their tail (the walk lamp,
 // Cumulative, Revert and Load in Place standing only in the `h` view,
@@ -1523,8 +1524,8 @@ struct DoubleClickCandidate {
 // marker-walk three (Previous Marker, Next Marker and Center) and the four
 // cardinal arrows (33 + 20 = 53 = kRedesignButtonCount, the count's own
 // statement below). WHERE EACH KEY STANDS IS THE CHROME'S: the rows' order
-// and groups, the families' menus and the history view's swaps are laid by
-// MainPageSurface.java (its KEY_NAMES, GROUPS, PAIRS and families), which
+// and the history view's seats are laid by apk/res/layout/main.xml and
+// MainPageSurface.java (its KEY_VIEWS and KEY_NAMES), which
 // binds every key BY NAME off the ROSTER section (ui_snapshot.cpp's
 // write_roster), so nothing reads this enum's order as a place. It exists
 // ONCE, here, because every domain keys off it and attaches its own
@@ -1556,8 +1557,7 @@ enum class RedesignButton {
     // its WALK LAMP, its four companions and the LOAD IN PLACE, the six
     // behind the opener standing only in the `h` view
     // (kIconRowHistoryStandIns, kTransportHistoryStandIns). Where each
-    // stands, on the row or in a family's menu, is the chrome's
-    // (MainPageSurface.java).
+    // stands on its row is the chrome's (MainPageSurface.java).
     //
     // OUTSIDE THE `h` VIEW NOTHING IN THIS ROW IS HIDDEN (architect
     // 2026-08-14: "no more hiding/showing icons in top icon row"): what a
@@ -1640,14 +1640,14 @@ enum class RedesignButton {
     // is followed by the follow scroll (Viewport::follow_scanner); it stays lit across plays and
     // stops until `f` or RESTR's lit edge puts it out (AppState::follow;
     // no zoom and no `h` view's entry, architect 2026-11-25). It wears a lamp, reading the live bit its
-    // own chord flips; on the chrome it is an item of the PLAY MODE family's
-    // menu, a radio member beside Restrict (MainPageSurface.java). It is
+    // own chord flips; on the chrome it is a lamp of the top row, Restrict,
+    // its radio partner, beside it (MainPageSurface.java). It is
     // ABSENT IN THE `h` VIEW, whose allowlist does not name `f`
     // (history_view_hides_button); it does NOT grey on a locked tab or
     // under the grid-iterations lock, bare `f` being navigation.
     IconFollow,
-    // RESTRICT (bare `r`, architect 2026-10-29), Follow's partner in the
-    // PLAY MODE family's menu — the same VIEWPORT CLASS, Follow's other
+    // RESTRICT (bare `r`, architect 2026-10-29), Follow's partner, the top
+    // row's lamp after it — the same VIEWPORT CLASS, Follow's other
     // half: a
     // plain lamp, sticky as Follow is (AppState::restrict; the device key
     // `lit_lamps`, 2026-11-24) under which the
@@ -1678,9 +1678,9 @@ enum class RedesignButton {
     // ("history cannot edit trim"). Its hover name is "Toggle Trim Sweep", the
     // lamp rule's name. No modifier, no repeat, no long-press act.
     IconTrimArm,
-    // THE PRESETS KEY (architect 2026-10-28; PRESETS and the
-    // bookmarks, 2026-11-07), directly after the TRIM arm lamp: BARE `t`,
-    // wearing the bookmarks, opens THE TRIM PRESETS LIST — the piece's named trim windows, the
+    // THE PRESETS KEY (architect 2026-10-28; PRESETS, 2026-11-07; the
+    // single bookmark, 2026-12-05), directly after the TRIM arm lamp: BARE
+    // `t`, wearing the bookmark, opens THE TRIM PRESETS LIST — the piece's named trim windows, the
     // folder overlay's fifth content (folder_overlay.h; the file
     // trim_presets_file.h). IT IS AN OVERLAY'S OPENER (the three-classes
     // rule): lit while the list stands and its press then CLOSES it
@@ -1707,8 +1707,8 @@ enum class RedesignButton {
     // (route_picker_key), its Save face re-read off the new trim.
     IconTrimPresets,
     // THE ITERATION KEYS (architect 2026-09-04) — the BPM opener and the
-    // Grid Iterations lamp, items of the chrome's ITERATIONS family's menu
-    // (MainPageSurface.java) with Flatten: the two
+    // Grid Iterations lamp, two keys of the top row with Flatten after them
+    // (MainPageSurface.java): the two
     // commands have exactly ONE pointer home, these keys, and each key
     // is its chord through the ordinary table — Ctrl+B for the BPM opener
     // (architect 2026-09-15: a Ctrl chord guards against a stray bare press,
@@ -1725,7 +1725,7 @@ enum class RedesignButton {
     //
     // THE BPM OPENER IS AN OVERLAY'S OPENER (2026-10-29): Ctrl+B
     // opens the BPM FORM over the selected run, and the
-    // key stands lit (its menu item checked) while the form stands and
+    // key stands lit while the form stands and
     // closes it, the overlay openers'
     // rule (is_folder_overlay_opener). ITS FACE READS THE SWEEP'S OWN VERDICT
     // (bpm_sweep_plan, below) — the whole ladder the chord refuses on,
@@ -1766,7 +1766,7 @@ enum class RedesignButton {
     // hand-named.
     IconBpm, IconIter,
     // THE FLATTEN KEY (architect 2026-09-19), the iteration keys' THIRD
-    // member, the ITERATIONS family's item after the Grid Iterations lamp:
+    // member, the top row's key after the Grid Iterations lamp:
     // the mode and the act that undoes what the mode writes stand adjacent.
     //
     // ITS SEAT IS A CLASSIFICATION BY SUBJECT, NOT AN EXCEPTION (architect
@@ -2038,11 +2038,11 @@ enum class RedesignButton {
     // surface), the chrome's row directly under the canvas: permanent — no
     // touch mode, no flag, no detection. TWENTY keys, laid by the chrome
     // (MainPageSurface.java; architect 2026-11-08: "least used left, most
-    // used right"; the timestamp alone at the row's left, architect
-    // 2026-11-24; the right-handed tablet's layout, flush right, architect
-    // 2026-09-29) and nothing reads this block's order as a place: the
-    // COPY / PASTE duo, the PHASE RESET CLIPBOARD family's items, in its
-    // place at the left; the skips START | END; the eight verbs (Drop,
+    // used right"; the timestamp at the row's left, architect 2026-11-24,
+    // the update's indicator beside it, architect 2026-12-05; the
+    // right-handed tablet's layout, flush right, architect 2026-09-29 and
+    // 2026-12-05) and nothing reads this block's order as a place: the
+    // COPY / PASTE duo, two keys, at the run's left; the skips START | END; the eight verbs (Drop,
     // Delete, Disable, Inherit, Jump, Edit, Add Sel, Drag); then Down, Up,
     // Previous Marker, Next Marker; then Center, Left, Right, Play — THE ONE
     // PLAY/STOP KEY (bare Space) LAST, at the far right (architect
@@ -2324,9 +2324,8 @@ enum class RedesignButton {
     // COPY PHASE RESETS (architect 2026-10-24) — the phase-reset propagate's
     // copy, COPY, bare P: the phase resets of the selected run of warp
     // markers into the session clipboard. IT IS THE COPY / PASTE DUO'S FIRST
-    // KEY (architect 2026-11-08), the PHASE RESET CLIPBOARD family's first
-    // item with PASTE behind it, the family at the bottom row's left
-    // (MainPageSurface.java), and IT
+    // KEY (architect 2026-11-08), PASTE behind it, the duo the first two
+    // keys of the bottom row's run (MainPageSurface.java), and IT
     // ADMITS NOTHING: Ctrl+P and Ctrl+Shift+P, the two pastes, are PASTE's
     // own base chord and hold. THE FACE IS THE COPY'S
     // (phase_reset_copy_refusal through phase_reset_copy_actionable), a
@@ -2359,9 +2358,9 @@ enum class RedesignButton {
     IconPastePhaseResets,
     // THE MARKER-WALK THREE (architect 2026-09-29): PREVIOUS MARKER, NEXT
     // MARKER and CENTER, enumerated in that order and standing in
-    // the bottom row's groups (architect 2026-10-18) — the walk pair
+    // the bottom row's run (architect 2026-10-18) — the walk pair
     // behind Down / Up, Center ahead of Left, Right and Play
-    // (MainPageSurface.java's GROUPS, the memberships' owner).
+    // (apk/res/layout/main.xml, the order's owner).
     //
     // A SHIFT- OR CTRL-MODIFIED CHORD MAY HAVE ITS OWN DEDICATED KEY
     // (architect 2026-09-29: "an
@@ -3411,8 +3410,8 @@ struct AppState {
     // (architect 2026-10-05): the playhead's bar (render.h's THE PLAYHEAD IS
     // THE SLIDER'S HANDLE) paints one face whether or not the bit stands, and
     // nothing else shows it — no icon, no card when it is armed or cleared;
-    // a visible hold cue is a later discussion. Follow wears its lamp (the
-    // PLAY MODE family's checked item on the chrome).
+    // a visible hold cue is a later discussion. Follow wears its lamp (its
+    // key of the top row, lit).
     //
     // THE CLEARS ARE SEATED AT CHOKEPOINTS, NOT IN A HAND-KEPT LIST. Every
     // viewport write — every writer of viewport_start_sample or zoom_level on
@@ -4252,13 +4251,12 @@ struct AppState {
     // string for the picker's "already open" no-op and its opening highlight
     // to hold. ONE PRODUCER, GuiFileLoader::load_file, which is handed the
     // resolved project and assigns it here; nothing
-    // else writes it. SIX READERS, re-derived by grep: the OPEN
+    // else writes it. FIVE READERS, re-derived by grep: the OPEN
     // PROJECT PICKER (its "already open" no-op and the row its highlight opens on),
     // REVERT (GuiInputHandler::revert_project, which reopens this name), the
     // PULL'S REOPEN GATE (GuiInputHandler::execute_history_pull, which
-    // dry-runs this folder against the staged sidecars), THE BAR SECTION
-    // (ui_snapshot.cpp's write_bar: the chrome's top row shows the piece's
-    // name alone, architect 2026-11-29), and the two media pushes, where it is the head
+    // dry-runs this folder against the staged sidecars), and the two media
+    // pushes, where it is the head
     // unit's ALBUM — the console's
     // dim top line: the RENDER PLAYER's, the folder riding ARTIST below it
     // beside the bare name of the playing or highlighted item as the title
@@ -7189,8 +7187,9 @@ struct AppState {
     // wears the folder glyph, Wav the wav glyph (the headphones, the player's
     // opener's; architect 2026-11-22), PLAIN ITS
     // LISTING'S OPENER KEY'S DRAWING (architect 2026-11-22: the
-    // settings page's and the value lists' rows SETUP's gear, the trim
-    // presets' PRESETS' bookmark; the BPM form's rows, the settings page's
+    // settings page's and the value lists' rows SETUP's gear; the trim
+    // presets' rows the ruler, no opener's drawing, architect 2026-12-05:
+    // "the ruler"; the BPM form's rows, the settings page's
     // two-line items, wear none, architect 2026-12-01; architect
     // 2026-10-28: a settings page row is
     // the line the editor opens with, `waveform_grow=1`, and a value list's
@@ -15831,8 +15830,8 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
         // state, a tooltip naming the act and never a state.
         case RedesignButton::IconAddToSelection:
             return {"Toggle Add to Selection", nullptr};
-        // THE COPY / PASTE DUO (architect 2026-11-08), the bottom row's PHASE
-        // RESET CLIPBOARD family (its menu, MainPageSurface.java). COPY, the
+        // THE COPY / PASTE DUO (architect 2026-11-08), the bottom row's run's
+        // first two keys (MainPageSurface.java). COPY, the
         // act's name, ONE LINE: it admits nothing.
         // PASTE, its base chord Ctrl+P's name, its second line the hold's
         // Ctrl+Shift+P, the state paste (architect 2026-12-02: "Paste State",
@@ -15911,8 +15910,9 @@ inline constexpr icons::Icon redesign_button_icon(RedesignButton b) {
         case RedesignButton::IconWaveformMagnification: return Icon::ZoomInY;
         case RedesignButton::IconFollow:                return Icon::GoJump;
         case RedesignButton::IconRestrict:              return Icon::TimelineUseZoneOn;
-        // TRIM wears the scissors, PRESETS the bookmarks (architect
-        // 2026-11-07, his pick).
+        // TRIM wears the scissors (architect 2026-11-07, his pick), PRESETS
+        // the bookmark (the name kept; the chrome's drawing the single
+        // bookmark, architect 2026-12-05).
         case RedesignButton::IconTrimArm:               return Icon::EditCut;
         case RedesignButton::IconTrimPresets:           return Icon::Bookmarks;
         case RedesignButton::IconBpm:                   return Icon::MusicNote16th;

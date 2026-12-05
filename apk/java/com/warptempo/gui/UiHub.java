@@ -27,7 +27,7 @@ import java.util.List;
  *   hub.subscribe(UiModels.Modal.class, this::onModal);   // one per section shown
  * </pre>
  * THE MODELS, one class per section: UiModels.Roster (the keys' names),
- * Keys (every roster key's face), Bar (the piece's name, the page), Overlay
+ * Keys (every roster key's face), Bar (the page, the update), Overlay
  * (the standing overlay's rows and buttons), Modal (the question or the
  * progress page), Editor (the standing editor), Notices (every card), Scrub
  * (the overlay's scrub), Timestamp (the main page's timestamp). Each class's
@@ -71,7 +71,7 @@ import java.util.List;
  *
  * <p>WHERE A SURFACE PUTS ITS VIEWS:
  * <ul>
- * <li>hub.activity(): the activity, for a dialog, a page or a menu
+ * <li>hub.activity(): the activity, for a dialog or a page
  *   (each a window of its own: it takes the activity window's focus, which
  *   the native side does not read; the app's activation is the activity's
  *   pause and resume).

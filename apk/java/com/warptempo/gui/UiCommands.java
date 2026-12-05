@@ -66,7 +66,8 @@ final class UiCommands {
      * `glyph` the glyph index the key wore when it was tapped
      * (UiModels.Key.glyph), `held` true for the long click of a key that
      * admits a hold. UiKeys.bind sends all of this for a bound key; a surface
-     * calls this only for a key it drives by another view (a menu item).
+     * calls this only for a key's tap made by another road (the system's
+     * Back as the open page's leave: MainPageSurface's, PlayerSurface.leave).
      */
     static void keyTap(int key, boolean held, int glyph) {
         nativeCommand(KIND_KEY_TAP, 0L, key, glyph, held ? FLAG_HELD : 0, null);

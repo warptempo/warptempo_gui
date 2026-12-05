@@ -356,9 +356,8 @@ bool GuiFileLoader::load_file(const GuiProjectSource& project,
     // "K551". The folder is what the architect calls the project, and it reads
     // and versions better than either the audio filename or the output
     // `title=` settings key (a different thing entirely: that one names the
-    // render). The chrome's top row shows it alone (the BAR section,
-    // ui_snapshot.cpp's write_bar; architect 2026-11-29: "the piece's name
-    // alone"); the platform's window title has no surface
+    // render). The chrome shows no name of the piece (architect 2026-12-05:
+    // the top row holds none); the platform's window title has no surface
     // (set_project_title, platform_android.h); the dirty indicator is the
     // Save key's dot (the KEYS section's badge, save_badge_shown).
     //

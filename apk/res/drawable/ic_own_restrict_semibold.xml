@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RESTRICT'S LIT DRAWING, THE APP'S OWN (architect 2026-12-05; the
+     drawing's statement is ic_own_restrict.xml's head): the unlit drawing at
+     the semibold weight, as the importer gives Follow's `step`, which has no
+     filled face of its own, its weight-600 face while lit (Material 3's Icon
+     buttons guidelines: "If a filled version of the icon doesn't exist, use
+     semibold weight instead."; ic_step_toggle.xml). Hand-kept beside the
+     imported drawings, in the set's own form, on Material Symbols' grid (960
+     units, 40 a dp).
+     THE GEOMETRY, drawn to `step`'s weight 600 as the set draws it
+     (ic_step_semibold.xml: its dot's radius 134, its line 107 wide): the
+     dot a disc of radius 134 centered (366, 480), the wall x 620 to 727
+     (107 wide) and y 146 to 814, so the gap between them stays 120 units
+     (3 dp) and the wall's left edge stands where the unlit drawing's does,
+     the dot and the wall each grown by the weight about its own place. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960"
+    android:tint="?attr/colorControlNormal">
+  <path
+      android:fillColor="@android:color/white"
+      android:pathData="M232,480a134,134 0 1,0 268,0a134,134 0 1,0 -268,0Z M620,814V146H727V814Z"/>
+</vector>

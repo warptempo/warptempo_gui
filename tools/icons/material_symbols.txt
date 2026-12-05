@@ -12,10 +12,9 @@
 #     lit, a default icon button: a key's door or verb, a page's back arrow;
 #   `lit`, the outlined face, the filled one and the toggle selector between
 #     them, for a key that can stand LIT, a toggle icon button: the lamps,
-#     the radio pairs' members, the overlays' openers, the player's Repeat
-#     One and a menu's key while a member of its menu is lit,
-#     redesign_button_selected in app_state.h,
-#     AppState::RenderPlayer::repeat_one and MainPageSurface.Family
+#     the radio pairs' members, the overlays' openers and the player's Repeat
+#     One, redesign_button_selected in app_state.h and
+#     AppState::RenderPlayer::repeat_one
 #     (architect 2026-11-29: a lit key is "the filled glyph in the accent, no
 #     container"); WHERE THE GLYPH HAS NO FILLED FACE OF ITS OWN, its FILL 1
 #     drawing its outlined one, the semibold face (weight 600) stands in the
@@ -24,20 +23,33 @@
 #     2026-12-02: "just follow the spec"): the importer decides it by
 #     comparing the drawings, and a line names nothing of it;
 #   `outlined`, the outlined face alone, for an icon that is no icon button:
-#     a menu item (its check the menu's own), a list row's leading icon;
-# then free words naming the key, face, menu item or row it serves. A glyph
-# serving several has a line for each; it is imported once, with every face
-# any of its lines takes. ONE LINE says `launcher` in place of the faces: its
+#     a list row's leading icon;
+# then free words naming the key, face or row it serves. A glyph serving
+# several has a line for each; it is imported once, with every face any of
+# its lines takes. ONE LINE says `launcher` in place of the faces: its
 # glyph is the launcher icon's, written as
 # apk/res/drawable/ic_launcher_foreground.xml (the importer's launcher_layer)
 # and nothing else. A `##` line names the group the lines under it belong
 # to. Blank lines and other `#` lines are comments.
 #
-# A MENU'S KEY WEARS A GLYPH OF ITS OWN, ONE NO ITEM OF ITS MENU WEARS
-# (architect 2026-12-02: the key "that sits on the top row, that should have a
-# different face from all the others"; MainPageSurface's THE THREE FAMILIES):
-# the lines of Play Mode, Iterations and Phase Reset Clipboard name glyphs
-# that no line of their menu's items names.
+# THE APP'S OWN DRAWINGS (architect 2026-12-05: "maybe we can create our
+# own. I wouldn't be opposed"): a key no Material Symbol serves wears a
+# drawing of the app's own, HAND-KEPT in apk/res/drawable/ beside the list's
+# as ic_own_<name>*.xml, each under a head comment stating its geometry on
+# the set's grid; the importer never opens them. Each stands in this list as
+# a `#own` comment line where its key's line would stand, `#own <name>
+# <faces> <what it serves>`, so the list stays the record of what every key
+# wears: Restrict (lit, its lit twin drawn to the semibold weight) and Jump
+# to Defining Marker (filled).
+#
+# THE CHEVRON RULE (architect 2026-12-05: "Chevron with no stem means next,
+# and with the stem it means move left, right, or step up, down"; "It's
+# supposed to be sort of a silent distinction"): A CHEVRON WITH NO STEM IS
+# THE NEIGHBORING ITEM, A STEMMED ARROW MOVES OR STEPS. So the history
+# walk's Older / Newer, the score's pages and the lists' Highlight Next /
+# Previous wear chevrons, Previous / Next Marker the chevron at a bar, and
+# Jump to Defining Marker's drawing carries one; Down / Up and Left / Right
+# wear stemmed arrows.
 #
 # A PICK MARKED `nearest` is the closest glyph the set holds by its name, not
 # its own drawing; the architect re-picks by editing a line and rerunning.
@@ -54,32 +66,29 @@ fiber_manual_record         filled    Render
 cancel                      filled    Render, face while rendering: Cancel
 zoom_in                     filled    Zoom In
 zoom_out                    filled    Zoom Out
-expand                      lit       Magnify (nearest)
-play_circle                 lit       Play Mode (the menu's key, lit while Follow or Restrict is; nearest)
-trending_flat               outlined  Play Mode menu item: Normal (nearest)
-my_location                 outlined  Play Mode menu item: Follow (nearest)
-arrow_range                 outlined  Play Mode menu item: Restrict (nearest)
+volume_up                   lit       Magnify
+step                        lit       Follow
+#own restrict               lit       Restrict
 content_cut                 lit       Trim
-bookmarks                   lit       Presets (door)
-music_note                  outlined  Iterations menu item: BPM Iterations (door)
-layers                      lit       Iterations (the menu's key, lit while Grid Iterations or BPM Iterations is; nearest)
-grid_on                     outlined  Iterations menu item: Grid Iterations (nearest)
-merge                       outlined  Iterations menu item: Flatten
+bookmark                    lit       Presets (door)
+music_note                  lit       BPM Iterations (door)
+grid_on                     lit       Grid Iterations
+cleaning_services           filled    Flatten
 headphones                  lit       Play Renders (door)
 lock                        lit       Read-Only, lit face
-menu_book                   lit       Score (door; nearest)
+music_note_2                lit       Score (door)
 settings                    lit       Settings (door)
 bluetooth_connected         lit       Release Sound Device
 history                     lit       History View
 
 ## The view pairs
-input                       lit       Source (nearest)
-output                      lit       Target (nearest)
+album                       lit       Source
+graphic_eq                  lit       Target
 speed                       lit       Warp
-restart_alt                 lit       Phase Reset
+timer                       lit       Phase Reset
 
 ## History view
-manage_history              lit       Session History
+cloud_off                   lit       Session History
 functions                   lit       Cumulative
 restore_page                filled    Revert
 navigate_before             filled    Older
@@ -87,26 +96,24 @@ navigate_next               filled    Newer
 check                       filled    Load in Place
 
 ## The bottom row
-assignment                  filled    Phase Reset Clipboard (the menu's key; nearest)
-content_copy                outlined  Clipboard menu item: Copy
-content_paste               outlined  Clipboard menu item: Paste
-content_paste_go            outlined  Clipboard menu item: Paste State
+content_copy                filled    Copy Phase Resets
+content_paste               filled    Paste Phase Resets (its hold: Paste Phase Reset State)
 skip_previous               filled    Go to Start
 skip_next                   filled    Go to End
 add                         filled    Drop Marker
-delete                      filled    Delete Markers
+remove                      filled    Delete Markers
 visibility_off              filled    Toggle Disabled
 link                        filled    Toggle Inherit
 add_link                    filled    Toggle Inherit, grid iterations face: Tie
-jump_to_element             filled    Jump to Defining Marker (nearest)
+#own jump_to_defining_marker filled   Jump to Defining Marker
 edit                        filled    Open Text Editor
-library_add_check           lit       Add to Selection (nearest)
-swap_vert                   lit       Value Drag
-keyboard_arrow_down         filled    Down
-keyboard_arrow_up           filled    Up
-keyboard_tab_rtl            filled    Previous Marker
-keyboard_tab                filled    Next Marker
-center_focus_strong         filled    Center
+check_box                   lit       Add to Selection
+height                      lit       Value Drag
+arrow_downward              filled    Down
+arrow_upward                filled    Up
+first_page                  filled    Previous Marker
+last_page                   filled    Next Marker
+center_focus_weak           filled    Center
 arrow_back                  filled    Left
 arrow_forward               filled    Right
 play_arrow                  filled    Play
@@ -148,7 +155,7 @@ arrow_back                  filled    The page's top bar: Close
 ## List rows
 folder                      outlined  Project picker and player folder rows
 audio_file                  outlined  Player render rows
-bookmark                    outlined  Trim preset rows
+straighten                  outlined  Trim preset rows
 
 ## The launcher icon
 music_note                  launcher  The launcher icon's foreground and monochrome layers

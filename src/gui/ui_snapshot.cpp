@@ -358,11 +358,8 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
     }
 }
 
-// SECTION 2, BAR. THE LAYOUT:
-//   str title     THE PIECE'S NAME ALONE (architect 2026-11-29: the top row
-//                 holds "the piece's name alone", `550 - 1`):
-//                 AppState::project_name verbatim, the project folder's
-//                 name as the picker lists it; empty with no piece open
+// SECTION 2, BAR. THE LAYOUT (no name of the piece: the top row holds
+// none, architect 2026-12-05, "let's just remove that"):
 //   u8  page      0 the main page, 1 the history view
 //   u8  updating  1 WHILE THE TARGET'S PREVIEW UPDATES IN TARGET VIEW
 //                 (architect 2026-12-04: the target's update shows an
@@ -371,8 +368,8 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
 //                 setting it, asked only while target view stands (source
 //                 view has no preview to wait on, and a cancelled render's
 //                 completion still owed after a switch to Source is no
-//                 update of what is shown). The chrome's indicator right after
-//                 the name follows it (MainPageSurface's THE UPDATE'S
+//                 update of what is shown). The chrome's indicator beside
+//                 the timestamp follows it (MainPageSurface's THE UPDATE'S
 //                 INDICATOR); a superseded update keeps the bit up through
 //                 the hand-over (`pending_` stands until the next dispatch
 //                 sets `in_flight_`), so the section crosses at the update's
@@ -380,7 +377,6 @@ void write_keys(std::vector<std::byte>& out, const AppState& app,
 //                 LINE (ui_snapshot.h's head).
 void write_bar(std::vector<std::byte>& out, const AppState& app,
                const GuiTargetRender& target_render) {
-    put_str(out, app.project_name);
     put_u8(out, app.history_mode.active ? 1 : 0);
     put_bool(out, app.active_audio_view == 'T' && target_render.is_updating());
 }

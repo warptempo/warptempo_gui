@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- JUMP TO DEFINING MARKER'S DRAWING, THE APP'S OWN (architect 2026-12-05:
+     "maybe we can create our own. I wouldn't be opposed"; of its chevron,
+     "Could you align the chevron with the right edge of the flag?", then
+     "Yes, everything looks good"): a marker's flag with the chevron that
+     names the neighboring item (tools/icons/material_symbols.txt's head,
+     THE CHEVRON RULE), the jump going to the marker the focused value comes
+     from. Hand-kept here beside the imported drawings (the list's `#own
+     jump_to_defining_marker` line; the importer never opens it), in the
+     set's own form: 24 dp, a 960 x 960 viewport, its tint
+     colorControlNormal, its fill white, on Material Symbols' grid (960
+     units, 40 a dp, a 2 dp line 80). A default icon button's drawing, the
+     key never lit, so one face.
+     THE GEOMETRY: THE POLE, x 160 to 240 (2 dp, the set's line), y 100 to
+     860 (19 dp). THE PENNANT, the stock `flag`'s filled one (FILL 1, eight
+     points from (280, 160) to (800, 640)) scaled by 0.8 about its corner
+     (280, 160), set on the pole's top at (240, 100): (240, 100), (464, 100),
+     (476.8, 164), (656, 164), (656, 484), (432, 484), (419.2, 420), (240,
+     420). AT THE POLE'S FOOT THE CHEVRON, pointing left: a 2 dp line (stroke
+     80, mitered corner, butt ends, no fill) through (628, 590), (518, 700),
+     (628, 810), its arms at 45 degrees, so the butt ends' outer corners
+     reach x 656, the pennant's right edge. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960"
+    android:tint="?attr/colorControlNormal">
+  <path
+      android:fillColor="@android:color/white"
+      android:pathData="M160,860V100H240V860Z M240,100L464,100L476.8,164L656,164L656,484L432,484L419.2,420L240,420Z"/>
+  <path
+      android:strokeColor="@android:color/white"
+      android:strokeWidth="80"
+      android:strokeLineJoin="miter"
+      android:strokeLineCap="butt"
+      android:pathData="M628,590L518,700L628,810"/>
+</vector>

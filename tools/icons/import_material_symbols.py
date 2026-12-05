@@ -58,8 +58,11 @@ included.
 IT WRITES ONLY THE LIST'S FILES and removes nothing: the folder's other
 drawables are never opened, and a glyph or a face dropped from the list (a
 lit glyph's filled face where its semibold one stands among them) leaves
-its files behind, to be deleted by hand with their readers. A rerun against the
-same list reproduces every file byte for byte.
+its files behind, to be deleted by hand with their readers. Among the
+folder's other drawables stand THE APP'S OWN DRAWINGS, ic_own_*.xml,
+hand-kept beside the list's files and named in the list by its `#own`
+comment lines (the list's head says how), which this run never reads or
+writes. A rerun against the same list reproduces every file byte for byte.
 
     python3 -I tools/icons/import_material_symbols.py
 """

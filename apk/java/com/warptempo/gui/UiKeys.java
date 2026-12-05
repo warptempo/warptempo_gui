@@ -25,8 +25,8 @@ import java.util.Map;
  * <li>ENABLED exactly where the key is present and enabled (Key.live). The
  *   binding never hides a key: a key absent from the page is disabled here,
  *   and whether it stands on its row at all is its surface's to show
- *   (MainPageSurface sets an unseated key, Key.seated, and an emptied group
- *   gone). Every key starts disabled, the truth until the first KEYS section.
+ *   (MainPageSurface sets an unseated key, Key.seated, gone). Every key
+ *   starts disabled, the truth until the first KEYS section.
  * <li>LIT is the button's checked state where the button is checkable, set
  *   from the model alone (the layout turns toggleCheckedStateOnClick off).
  * <li>THE DRAWING follows Key.icon through the surface's table; a name the

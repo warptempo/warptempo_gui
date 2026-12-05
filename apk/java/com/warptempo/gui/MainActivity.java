@@ -542,7 +542,7 @@ public class MainActivity extends AppCompatActivity {
 
     // BACK ON THE BARE MAIN PAGE IS THE PLATFORM'S (architect 2026-11-30:
     // "stock back"). A Back that no window in front takes (a dialog, a
-    // page, a menu, the keyboard) and no callback takes (MainPageSurface's
+    // page, the keyboard) and no callback takes (MainPageSurface's
     // while the score viewer or the history view stands) reaches
     // androidx.activity's ComponentActivity.onBackPressed,
     // whose OnBackPressedDispatcher.onBackPressed, finding no enabled

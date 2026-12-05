@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Restrict's lit key's drawing, the app's own (architect 2026-12-05;
+     ic_own_restrict.xml's head): the unlit drawing at rest and the SEMIBOLD
+     one while the key is checked, the key lit, the form the importer writes
+     for a lit glyph with no filled face of its own (Follow's
+     ic_step_toggle.xml beside it). Both drawings are hand-kept beside this
+     file, ic_own_restrict.xml and ic_own_restrict_semibold.xml. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true" android:drawable="@drawable/ic_own_restrict_semibold" />
+    <item android:drawable="@drawable/ic_own_restrict" />
+</selector>
