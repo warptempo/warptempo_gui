@@ -1278,12 +1278,13 @@ private:
     // waveform's audio OUTSIDE the trim, in target view alone: the list's
     // switch (GuiCanvasSink::scrim) over the spans from the song's start
     // `wall_lo` to `lo` and from `hi` to the song's end `wall_hi`, taken by
-    // the records before it — the ground, the plate, the lead-in band — and
-    // by no line. The rule and
+    // the records of the audio before it, from `audio_first` on — the
+    // plate, the lead-in band — never by the ground's record before them
+    // (architect 2026-12-04) and by no line. The rule and
     // the view's gate at the definition; the four edges in window px
     // (trim_scrim_columns on AppState::trim_scrim's pair, app_state.h), the
-    // painter's whole input beside the area.
+    // painter's whole input beside the area and the audio's first record.
     void paint_trim_scrim(GuiCanvasSink& sink, const GuiRect& area,
-                          double wall_lo, double lo, double hi,
-                          double wall_hi);
+                          std::size_t audio_first, double wall_lo,
+                          double lo, double hi, double wall_hi);
 };

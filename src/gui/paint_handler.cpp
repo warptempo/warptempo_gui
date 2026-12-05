@@ -830,10 +830,10 @@ void GuiPaintHandler::paint_waveform_plate(GuiCanvasSink& sink,
     // plate as the renderer produced it, drawn once over the plain
     // `waveform_canvas` ground render_canvas laid — the plate's transparent
     // gaps show that ground, the canvas having that one painter. AT REST ONE
-    // PASS DIMS THE PLATE, IN TARGET VIEW: the trim's scrim, the waveform
-    // outside the trim (paint_trim_scrim, architect 2026-12-03), a switch
-    // this record and the ground under it take in their own shading, under
-    // every line; WHILE A SWEEP'S
+    // PASS DIMS THE PLATE, IN TARGET VIEW: the trim's scrim, the waveform's
+    // audio outside the trim (paint_trim_scrim, architect 2026-12-03), a
+    // switch this record takes in its own shading, the ground under it
+    // undimmed (architect 2026-12-04), under every line; WHILE A SWEEP'S
     // POINTER IS DOWN the sweep highlight lays its state layer over its span,
     // the plate and every line after it (paint_sweep_highlight, the list's
     // last record, architect 2026-11-12).
@@ -1900,7 +1900,14 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 // be enough. Yes, that seems to be the material way. The minimum amount
 // needed, plus some style"): over the waveform's rows, the AUDIO OUTSIDE
 // the trim — the song's start to the trim's begin, [wall_lo, lo), and the
-// trim's end to the song's end, [hi, wall_hi) — toward the palette's
+// trim's end to the song's end, [hi, wall_hi) — THE AUDIO ALONE, THE
+// GROUND UNDIMMED (architect 2026-12-04, on the one-ground page: "the scrim
+// still makes the canvas a diff color"; of two full-page mocks, the scrim
+// over the ground and the bars or over the bars alone, "2 build"): the
+// plate's ink and core and the lead-in's band take it, and the waveform's
+// ground stays the page's surface on both sides of every edge, so over
+// silence nothing but the trim flag's stem marks the edge (render.h's THE
+// TRIM'S TWO FLAGS, THE STEMS) — toward the palette's
 // `trim_scrim` (the theme's scrim role) at the scrim's percent (the row's
 // `trim_scrim_percent`, the library's m3_comp_scrim_container_opacity, 32;
 // gui_theme.h says how both cross), each span's inner edge at the SHOWN
@@ -1926,20 +1933,25 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 // A BORROWING (THE CANVAS IS OURS AND BORROWS): Material's scrim stands
 // beneath modals ("Use the scrim beneath elements like modals and expanded
 // navigation menus", Elevation, Applying elevation); here it dims audio that
-// stays usable — playable, tappable and swept as everywhere else.
+// stays usable — playable, tappable and swept as everywhere else. AND A
+// DEPARTURE (architect 2026-12-04): Material's scrim is a layer over the
+// whole surface beneath it ("Scrims use the scrim color role at an opacity
+// of 32%", the same page); here its strength falls on the audio alone, the
+// ground beneath it undimmed.
 //
 // A SWITCH, NOT A RECORD (architect 2026-12-03: "then we have a problem that
 // it should have been built like that from the start"; canvas_sink.h's THE
 // SCRIM): this pass resolves the spans to the four places it hands the sink
 // (GuiCanvasSink::scrim), so the GPU's one expression has no case, and the
-// records drawn before it — the ground, the plate, the lead-in band — take
-// the scrim in their own shading, no pixel shaded twice for it (the list
-// shaders' THE SCRIM, gl_canvas.cpp, the arithmetic, the proof and the cost).
-// Vertically it stands on the waveform's rows: every record it marks is
-// drawn inside the list's clip, which lies inside the area (render_canvas's
-// ground is the area itself, a plate's band and the band's box stand on the
-// area's rows), so no row outside the area is dimmed and no vertical bound
-// is read.
+// records of the audio drawn before it — the plate, the lead-in band, every
+// record from `audio_first` on, the first after the ground
+// (build_canvas_list) — take the scrim in their own shading, no pixel
+// shaded twice for it (the list shaders' THE SCRIM, gl_canvas.cpp, the
+// arithmetic, the proof and the cost); the ground's record before them is
+// left unmarked. Vertically it stands on the waveform's rows: every record
+// it marks is drawn inside the list's clip, which lies inside the area (a
+// plate's band and the band's box stand on the area's rows), so no row
+// outside the area is dimmed and no vertical bound is read.
 //
 // THE SCRIM SHOWS IN TARGET VIEW ALONE, the trim being target view's whole
 // (trim_stands_in_view, app_state.h, the rule's one statement, its ruling
@@ -1959,8 +1971,9 @@ void GuiPaintHandler::paint_sweep_highlight(GuiCanvasSink& sink,
 // lands at once; the edges' places move otherwise only with the camera or
 // the map, whose own damage holds the waveform's area.
 void GuiPaintHandler::paint_trim_scrim(GuiCanvasSink& sink,
-                                       const GuiRect& area, double wall_lo,
-                                       double lo, double hi,
+                                       const GuiRect& area,
+                                       std::size_t audio_first,
+                                       double wall_lo, double lo, double hi,
                                        double wall_hi) {
     if (!trim_stands_in_view(app)) return;
     if (area.w <= 0 || area.h <= 0) return;
@@ -1989,11 +2002,12 @@ void GuiPaintHandler::paint_trim_scrim(GuiCanvasSink& sink,
     lo = std::clamp(lo, wall_lo, wall_hi);
     hi = std::clamp(hi, wall_lo, wall_hi);
     if (lo >= hi) {
-        sink.scrim(wall_lo, wall_hi, wall_hi, wall_hi, tone, percent);
+        sink.scrim(audio_first, wall_lo, wall_hi, wall_hi, wall_hi, tone,
+                   percent);
         return;
     }
     if (!(wall_lo < lo) && !(hi < wall_hi)) return;
-    sink.scrim(wall_lo, lo, hi, wall_hi, tone, percent);
+    sink.scrim(audio_first, wall_lo, lo, hi, wall_hi, tone, percent);
 }
 
 // -- GuiPaintHandler::paint_trim_stems -----------------------------------
@@ -2590,10 +2604,11 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      (paint_phase_reset_lead_in_band, architect 2026-12-03: the
         //      theme's text highlight over the plate's ink and its ground
         //      alike inside its span) -> THE TRIM'S SCRIM (paint_trim_scrim,
-        //      architect 2026-12-03: target view alone, the waveform outside
-        //      the trim, a band there included, under every line — no record
-        //      but the list's switch, taken by the ground, the plate and the
-        //      band in their own shading, canvas_sink.h's THE SCRIM) -> THE
+        //      architect 2026-12-03: target view alone, the waveform's
+        //      audio outside the trim, a band there included, the ground
+        //      undimmed (architect 2026-12-04), under every line — no record
+        //      but the list's switch, taken by the plate and the band in
+        //      their own shading, canvas_sink.h's THE SCRIM) -> THE
         //      TRIM'S TWO STEMS (paint_trim_stems, architect 2026-12-04: each
         //      trim flag's 4-U line in its fill as painted, target view
         //      alone, the scrim not dimming them, under every later line;
@@ -2740,6 +2755,10 @@ void GuiPaintHandler::build_canvas_list(GuiCanvasDrawList& frame,
     GuiCanvasSink sink(frame);
     const GuiRect area = waveform_area(app);
     render_canvas(sink, area);
+    // THE AUDIO'S FIRST RECORD, the first after the ground: the trim's scrim
+    // takes the records from it on and never the ground's (paint_trim_scrim;
+    // canvas_sink.h's THE SCRIM, architect 2026-12-04).
+    const std::size_t audio_first = frame.prims.size();
     if (!plate_branch) {
         // This list holds no lead-in band (the note's rule, FlagCache's
         // `band_declared`), and no hover line — no tap acts with no audio —
@@ -2759,7 +2778,8 @@ void GuiPaintHandler::build_canvas_list(GuiCanvasDrawList& frame,
             app, audio, app.trim_scrim.begin.value,
             app.trim_scrim.end.value);
         t.valid)
-        paint_trim_scrim(sink, area, t.wall_lo, t.lo, t.hi, t.wall_hi);
+        paint_trim_scrim(sink, area, audio_first, t.wall_lo, t.lo, t.hi,
+                         t.wall_hi);
     paint_trim_stems(sink, area);
     paint_hover_line(sink, area);
     paint_playheads(sink, area);

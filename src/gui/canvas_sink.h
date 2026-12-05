@@ -1,6 +1,7 @@
 #pragma once
 #include "render.h"   // GuiRect, GuiColor, GuiPlateColumns
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>
@@ -15,10 +16,11 @@
 // (paint_phase_reset_lead_in_band, architect 2026-12-03: the theme's text
 // highlight from the focused reset to its full onset, after the plate and
 // under the scrim and every line), THE TRIM'S SCRIM in target
-// view (paint_trim_scrim, architect 2026-12-03: the waveform outside the
-// trim, over the ground, the plate and the band and under every line — NO
-// RECORD OF ITS OWN but THE LIST'S SWITCH, THE SCRIM below, which every
-// record before it takes in its own shading), the waveform's
+// view (paint_trim_scrim, architect 2026-12-03: the waveform's audio
+// outside the trim, the plate and the band, THE GROUND UNDIMMED (architect
+// 2026-12-04), under every line — NO RECORD OF ITS OWN but THE LIST'S
+// SWITCH, THE SCRIM below, which every record of the audio before it takes
+// in its own shading), the waveform's
 // hover line (render_hover_line, architect 2026-11-21: the first vertical
 // line, after the two tints and under every line after it — ITS ORDER at
 // render.h's render_hover_line), the cursor's line (a selected flag's stem
@@ -139,15 +141,21 @@
 // second quad shaded again and blended over the first pass: "then we have a
 // problem that it should have been built like that from the start"): THE
 // TRIM'S SCRIM IS NO RECORD. GuiCanvasSink::scrim, called at the scrim's
-// place in the paint order (paint_trim_scrim), MARKS EVERY RECORD THE LIST
-// HOLDS SO FAR — the ground's rect, the plate's records and the lead-in
-// band's tint, the first pass (`under_scrim`) — and writes the frame's
+// place in the paint order (paint_trim_scrim), MARKS (`under_scrim`) THE
+// RECORDS OF THE AUDIO THE LIST HOLDS SO FAR — the plate's records and the
+// lead-in band's tint, every record from the first its caller names, the
+// first after the ground (build_canvas_list) — and writes the frame's
 // scrim into the list's header (GuiCanvasDrawList::scrim: its four places,
-// its word and its percent). Each marked record's fragment mixes its own
-// output toward the scrim's word by the percent times the pixel's share
-// outside the trim between the song's walls, in the one shading it is
-// drawn by (the list shaders' THE SCRIM, gl_canvas.cpp, the arithmetic and
-// THE PROOF that the picture is the scrim laid over the first pass, to a
+// its word and its percent). THE GROUND'S RECORD IS UNMARKED (architect
+// 2026-12-04, on the one-ground page, "the scrim still makes the canvas a
+// diff color"; of two full-page mocks, the scrim over the ground and the
+// bars or over the bars alone, "2 build"): the waveform's ground is the
+// page's surface, undimmed, on both sides of the trim's edges. Each marked
+// record's fragment mixes its own output toward the scrim's word by the
+// percent times the pixel's share outside the trim between the song's
+// walls, in the one shading it is drawn by (the list shaders' THE SCRIM,
+// gl_canvas.cpp, the arithmetic and THE PROOF that the picture is the
+// scrim laid over the audio alone, the ground beneath it undimmed, to a
 // rounding); every record after it — the lines and the sweep highlight —
 // is unmarked and keeps its own tone. A list whose frame shows no scrim
 // marks nothing and its header stands empty, so its records are the very
@@ -196,7 +204,8 @@
 // bar members are 0 on every record but a Plate, `edges` on every record
 // but a Tint. `under_scrim` (THE SCRIM, the head) marks a record the
 // frame's scrim mixes, any kind: set by GuiCanvasSink::scrim alone, on the
-// records before it. The
+// records before it from the first its caller names (the audio's, never the
+// ground's). The
 // kinds' numbers are the list shaders' (`kind == 1`, `kind == 2`,
 // kListFragmentShader and kListCoreFragmentShader; gl_canvas.cpp's
 // static_assert).
@@ -452,7 +461,9 @@ GuiCanvasDrawList& gui_canvas_frame();
 // paint_sweep_highlight, the lead-in band at the theme's text highlight's,
 // paint_phase_reset_lead_in_band) — nothing for an empty rect;
 // scrim THE LIST'S SWITCH (the head's THE SCRIM): every record appended so
-// far marked `under_scrim` and the list's header written — the spans
+// far from index `first` on (the first record of the audio, its caller's
+// count of the list's records after the ground) marked `under_scrim` and
+// the list's header written — the spans
 // [wall_lo, lo) and [hi, wall_hi) in surface px as the caller resolved
 // them (paint_trim_scrim: ordered, the walls held, at least one span not
 // empty), toward `toward` (an authored color, the rects' word) at
@@ -465,8 +476,8 @@ public:
                WaveformPlateInks inks);
     void blended_rect(double x0, double y0, double x1, double y1,
                       GuiColor toward, int percent);
-    void scrim(double wall_lo, double lo, double hi, double wall_hi,
-               GuiColor toward, int percent);
+    void scrim(std::size_t first, double wall_lo, double lo, double hi,
+               double wall_hi, GuiColor toward, int percent);
 
 private:
     GuiCanvasDrawList& list_;

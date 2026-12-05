@@ -453,10 +453,12 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // THE TRIM'S SCRIM over the waveform outside the trim, target view
         // alone (paint_trim_scrim; architect 2026-12-03: "Perhaps just the
         // scrim itself would be enough. Yes, that seems to be the material
-        // way"): the scrim role at the scrim's opacity over whatever stands
-        // there — Material's scrim, borrowed from beneath modals (the spec's
-        // "Use the scrim beneath elements like modals and expanded
-        // navigation menus") to dim audio that stays usable.
+        // way"): the scrim role at the scrim's opacity over the audio there
+        // alone, the plate and the lead-in's band, the ground undimmed
+        // (architect 2026-12-04: "2 build", the scrim over the bars alone) —
+        // Material's scrim, borrowed from beneath modals (the spec's "Use
+        // the scrim beneath elements like modals and expanded navigation
+        // menus") to dim audio that stays usable.
         .trim_scrim = s[R::Scrim],
         .sweep_highlight_percent =
             static_cast<int>(std::nearbyint(s.pressed_opacity * 100.0)),

@@ -172,7 +172,8 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 // (StampTone, materials.h) — and the GPU's mixes toward a tone: the sweep
 // highlight's state layer, a tint over what stands under it
 // (paint_sweep_highlight), and the trim's scrim, the switch the first
-// pass's records take in their own shading (paint_trim_scrim).
+// pass's records of the audio take in their own shading, the ground's
+// not (paint_trim_scrim).
 // EVERY COLOR A PAINTER HANDS CAIRO is one of GuiPalette's fields through
 // the one accessor palette() (the flags' tones, the lane's tones — its
 // ground, the ruler's digits and dots — and the score's pane).
@@ -373,10 +374,11 @@ uint64_t palette_generation();
 // take from"; "it's okay if it takes away from the waveform height",
 // 2026-11-18).
 //
-// THE TRIM SHOWS AS MATERIAL'S SCRIM over the waveform outside it, in
-// target view alone (architect 2026-12-03: "Perhaps just the scrim itself
-// would be enough. Yes, that seems to be the material way. The minimum
-// amount needed, plus some style"; paint_trim_scrim, paint_handler.cpp), and
+// THE TRIM SHOWS AS MATERIAL'S SCRIM over the waveform's audio outside it,
+// the ground undimmed (architect 2026-12-04), in target view alone
+// (architect 2026-12-03: "Perhaps just the scrim itself would be enough.
+// Yes, that seems to be the material way. The minimum amount needed, plus
+// some style"; paint_trim_scrim, paint_handler.cpp), and
 // is set by the TRIM lamp's sweep, the trim presets and Reset Trim; nothing
 // of it stands in the lane.
 //
@@ -713,8 +715,9 @@ uint64_t palette_generation();
 // blended over the canvas, render_waveform_columns' head), wearing its ink
 // and, lit, its core alone; then THE PHASE-RESET LEAD-IN BAND (the
 // marker-lane paragraph's last above), a tint over the plate and its
-// ground, and THE TRIM'S SCRIM (paint_trim_scrim), the switch the ground,
-// the plate and the band take in their own shading; then THE WAVEFORM'S
+// ground, and THE TRIM'S SCRIM (paint_trim_scrim), the switch the plate
+// and the band take in their own shading, the ground undimmed; then THE
+// WAVEFORM'S
 // HOVER LINE,
 // the first vertical line, under every other (ITS ORDER at
 // render_hover_line below); then the playhead's line (a selected flag's
@@ -3946,8 +3949,8 @@ void render_playhead(GuiCanvasSink& sink,
 //     edge that removes the line removes it.
 //   ITS ORDER: the canvas list's first line after the trim's stems (THE
 //     TRIM'S TWO FLAGS' THE STEMS, which lie under it), after the plate, the
-//     lead-in band's tint and the trim's scrim (a switch of the records
-//     before it, never of a line) and under every other
+//     lead-in band's tint and the trim's scrim (a switch of the audio's
+//     records before it, never of a line) and under every other
 //     line — the playhead's line, the scanner, the zoom anchor's stem —
 //     and under the sweep highlight
 //     (GuiPaintHandler::build_canvas_list; paint_hover_line). It is not
@@ -4314,6 +4317,10 @@ struct MarkerStem {
 //     IN THE WAVEFORM it is a line of the canvas's list after the first
 //     pass, so the scrim does not dim it, under the hover line, the
 //     playhead's line and the scanner (GuiPaintHandler::paint_trim_stems).
+//     THE STEM IS THE EDGE'S MARK OVER SILENCE: the scrim dims the audio
+//     alone, the ground undimmed on both sides of its edge (architect
+//     2026-12-04, paint_trim_scrim), so the edge shows across the bars
+//     alone, and where no bar stands the stem is what marks it.
 //     WHERE THE PLAYHEAD'S LINE STANDS ON IT (trim_flag_playhead_rests: the
 //     flag's edge at rest and the playhead on its landing frame) the line
 //     is the selected flag's stem in its fill, one line, or stands over the

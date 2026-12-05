@@ -173,17 +173,22 @@ void GuiCanvasSink::plate(const GuiRect& area, const GuiPlateColumns& columns,
 
 // THE SCRIM'S SWITCH (canvas_sink.h's THE SCRIM): the records the list holds
 // now are the frame's first pass — the ground, the plate, the lead-in band
-// (build_canvas_list's order) — and each is marked; the places cross as
-// floats of the surface's px (a place on a surface some thousands of px
-// wide is held to well under a thousandth of a px, far finer than a level
-// of coverage), the word the rects' own for the color.
-void GuiCanvasSink::scrim(double wall_lo, double lo, double hi,
-                          double wall_hi, GuiColor toward, int percent) {
+// (build_canvas_list's order) — and those from `first` on, the audio's, are
+// marked, the ground's before them left as it is (architect 2026-12-04);
+// the places cross as floats of the surface's px (a place on a surface
+// some thousands of px wide is held to well under a thousandth of a px,
+// far finer than a level of coverage), the word the rects' own for the
+// color.
+void GuiCanvasSink::scrim(std::size_t first, double wall_lo, double lo,
+                          double hi, double wall_hi, GuiColor toward,
+                          int percent) {
     assert(!list_.scrim.stands);
+    assert(first <= list_.prims.size());
     assert(wall_lo <= lo && lo <= hi && hi <= wall_hi &&
            (wall_lo < lo || hi < wall_hi));
     assert(percent >= 1 && percent <= 100);
-    for (GuiCanvasPrimitive& p : list_.prims) p.under_scrim = true;
+    for (std::size_t i = first; i < list_.prims.size(); ++i)
+        list_.prims[i].under_scrim = true;
     list_.scrim.stands    = true;
     list_.scrim.places[0] = static_cast<float>(wall_lo);
     list_.scrim.places[1] = static_cast<float>(lo);

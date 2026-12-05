@@ -994,30 +994,40 @@ constexpr const char* kListFragmentShader =
     // [wall_lo, lo) and [hi, wall_hi) (u_scrim_places, surface px; the two
     // disjoint and ordered, paint_trim_scrim, so c is in [0, 1]), the
     // strength u_scrim.a = percent / 100 and s = u_scrim.rgb, the word's
-    // channels over 255, both the CPU's (present_frame). THE PROOF THAT THIS
-    // IS THE SCRIM LAID OVER THE FIRST PASS, to a rounding: every record's
-    // output is a premultiplied (rgb, a) — a rect's (word, 1), a plate's ink
-    // at its coverage, the fade band's two-picture mix and the core's
-    // composite (each a premultiplied color of its alpha), a tint's
-    // (word · a, a) — laid by the blend as rgb + (1 − a) · dst. Where the
-    // pixel beneath is already the scrim over P, dst = mix(P, s, k):
-    //     mix(rgb, s · a, k) + (1 − a) · mix(P, s, k)
-    //       = (1 − k)(rgb + (1 − a) · P) + k · s
-    //       = mix(rgb + (1 − a) · P, s, k),
-    // the scrim over what the record would have laid on P. The first marked
-    // record is the canvas's ground, opaque on every pixel of the list's
-    // clip (render_canvas: the area itself), so it writes mix(ground, s, k),
-    // and by that identity every marked record after it keeps the pixel the
-    // scrim over the unscrimmed first pass: source-over of the scrim at
-    // strength k, which the scrim's own tint record laid. The identity holds
-    // for any (rgb, a) the blend takes — the mix toward s · a is the record's
-    // unpremultiplied color mixed toward s and premultiplied again, a ·
-    // mix(C, s, k) = mix(a · C, a · s, k) — so the plate's antialiased fringe,
-    // the fade band's blend, the core's two composites and the band's alpha
-    // take it with no arm of their own; a discarded fragment writes nothing
-    // and leaves the scrimmed pixel beneath. THE ROUNDING: the tint rounded
-    // the scrim into the byte once, after the first pass; here each marked
-    // record's output is rounded once with the scrim in it. The records after
+    // channels over 255, both the CPU's (present_frame). THE MARKED RECORDS
+    // ARE THE AUDIO'S, THE GROUND'S IS NOT (architect 2026-12-04: the scrim
+    // over the bars alone, the ground kept; GuiCanvasSink::scrim marks from
+    // the first record after the ground). THE PROOF THAT THIS IS THE SCRIM
+    // LAID OVER THE AUDIO ALONE, THE GROUND BENEATH IT UNDIMMED, to a
+    // rounding: every record's output is a premultiplied (rgb, a) — a
+    // plate's ink at its coverage, the fade band's two-picture mix and the
+    // core's composite (each a premultiplied color of its alpha), a tint's
+    // (word · a, a) — laid by the blend as rgb + (1 − a) · dst, and a mix
+    // toward s · a is the record's unpremultiplied color C mixed toward s
+    // and premultiplied again, a · mix(C, s, k) = mix(a · C, a · s, k). The
+    // ground's record, unmarked and opaque on every pixel of the list's
+    // clip (render_canvas: the area itself), writes the ground G itself;
+    // each marked record then lays a · mix(C, s, k) + (1 − a) · dst, so
+    // after them the pixel is G weighted by the share every record let
+    // through, the product of their (1 − a), and each record's own color
+    // mixed toward s by k, weighted as source-over weights it: AT A BAR'S
+    // EDGE, the plate's antialiased pixel of coverage a over the ground,
+    //     a · mix(ink, s, k) + (1 − a) · G,
+    // the undimmed ground under the dimmed bar by the bar's own coverage —
+    // the core likewise, its composite with the ink mixed toward s as one
+    // color, so the core over the ink is dimmed whole; THE BAND over a bar
+    // and its ground, b its alpha and H its tone,
+    //     b · mix(H, s, k) + (1 − b) · (a · mix(ink, s, k) + (1 − a) · G),
+    // the band and the bar each dimmed and the ground beneath them not. AT
+    // THE TRIM'S EDGE k is the strength times the pixel's share outside the
+    // trim, c, so a column the edge crosses is dimmed by its coverage's
+    // share. The fringe, the fade band's blend, the core's two composites
+    // and the band's alpha take it with no arm of their own; a discarded
+    // fragment writes nothing and leaves the pixel beneath as it stands, the
+    // ground's where no bar covers — silence outside the trim is the
+    // ground, undimmed. THE ROUNDING: each marked record's output is rounded
+    // once to the byte with the scrim in it, as the blend rounds any
+    // record's; the ground's bytes are its word exactly. The records after
     // the scrim's place — the hover line, the playhead's line, the scanner,
     // the zoom anchor's stem and the sweep highlight — are unmarked and keep
     // their own tone. Where c is 0 — inside the trim, past the walls — the
