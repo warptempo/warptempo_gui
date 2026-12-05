@@ -72,7 +72,7 @@ WHAT STANDS OUT (dark):
 | `colorSurface` | `system_surface_dark` | 17171A | 121318 **≠** | FCFCFF | FAF8FF | the page since Round 15: the window, the bars, the rows, the lane and the waveform's ground |
 | `colorOnSurface` | `system_on_surface_dark` | FCFCFF | E2E2E9 **≠** | 010102 | 1A1B20 | playhead, scanner, anchor stem; disabled flag base (10 %/38 %) |
 | `colorSurfaceVariant` | `system_surface_variant_dark` | 3A3A3D | 44464F **≠** | E4E4E7 | E1E2EC | unselected enabled flag in Round 12 02 (same as surface-container here) |
-| `colorOnSurfaceVariant` | `system_on_surface_variant_dark` | FCFCFF | C5C6D0 **≠** | 010102 | 44464F | flag text; ruler digits |
+| `colorOnSurfaceVariant` | `system_on_surface_variant_dark` | FCFCFF | C5C6D0 **≠** | 010102 | 44464F | flag text; ruler digits; the hover's line and bar, at 8 % |
 | `colorSurfaceInverse` | `system_surface_light` | FCFCFF | E2E2E9 **≠** | 17171A | 2F3036 |  |
 | `colorOnSurfaceInverse` | `system_on_surface_light` | 010102 | 2F3036 **≠** | FCFCFF | F1F0F7 |  |
 | `colorSurfaceBright` | `system_surface_bright_dark` | 252528 | 38393F **≠** | FAF8FF | FAF8FF |  |
@@ -82,7 +82,7 @@ WHAT STANDS OUT (dark):
 | `colorSurfaceContainerHigh` | `system_surface_container_high_dark` | 4D4D52 | 282A2F **≠** | CCCCCE | E8E7EF |  |
 | `colorSurfaceContainerLowest` | `system_surface_container_lowest_dark` | 010102 | 0C0E13 **≠** | FCFCFF | FFFFFF |  |
 | `colorSurfaceContainerHighest` | `system_surface_container_highest_dark` | 23262E | 33343A **≠** | E1E2ED | E2E2E9 | the rows, the bars, the window and the canvas's lane through Round 15's step 10; no longer worn |
-| `colorOutline` | `system_outline_dark` | A3A3A7 | 8F9099 **≠** | 848487 | 757780 | ruler dots; hover line |
+| `colorOutline` | `system_outline_dark` | A3A3A7 | 8F9099 **≠** | 848487 | 757780 | ruler dots |
 | `colorOutlineVariant` | `system_outline_variant_dark` | 44464F | 44464F | C5C6D0 | C5C6D0 | unselected enabled flag from Round 12 through Round 14; no longer on the canvas |
 | `colorError` | `system_error_dark` | FFB4AB | FFB4AB | D93E36 | BA1A1A |  |
 | `colorOnError` | `system_on_error_dark` | 690005 | 690005 | FCFCFF | FFFFFF |  |

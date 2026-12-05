@@ -2447,3 +2447,18 @@ being naturally very low fps."
     a frame shows about three refreshes after it is asked for, about the 30 beat's own delay, while the rhythm is
     mostly 45. His glass: "It looked fine to me"; then "It looks fine at 45 ... much smoother visually". The
     tablet stands at `frame_beat=2`, his choice; the default stays 3 (`g_frame_beat`'s block).
+- **THE HOVER, before and after its state layer (2026-12-05; `d6e864b3` against `c66953a5`).** The instrument: a
+  `uinput` stylus hovering (tool pen, no touch) gliding along one row between x 300 and 2000 device px, a
+  triangle of 4 s, a report every 8 ms, about 20 s measured: timestats on the canvas's layer and every thread's
+  utime + stime from `/proc` before and after (CPU a frame = the difference over the layer's frames). Row 400 is
+  the waveform's upper half (the line and its bar in the lane), row 1000 the lower (the line alone). `550 - 1`,
+  tab B, target view, zoomed in (the ruler 4:22.5 to 4:25), `frame_beat=3`, the baseline palette. BOTH BUILDS
+  ALIKE, two or more runs each: 603 to 607 frames, every step 33 ms but a handful; swap to fence 18.0 ms
+  (17 to 19) with Magnify lit, 11.3 to 12.0 dark; the loop thread 5.7 ms a frame with the bar and 4.8 to 5.0
+  without (the lane's two small boxes repainted cost about 0.7 ms), the UI thread 4.7 to 5.0, the process 12.7
+  to 13.9. A layer in place of an opaque line costs nothing that shows: the same record at another percent on
+  the GPU, a blend in place of a store on about 10 by 92 px of the lane. (desired2present read 5 ms in some
+  runs and 16 in others on the same build: the compositor's queue showing the frame a refresh earlier, no cost
+  of the app's.) THE BAND'S BYTES on a capture, the ground #141218 under #CAC4D0 at 8 %: the lane (35, 32, 39),
+  the exact mix rounded once; the waveform (34, 33, 39), a blend unit stepping its premultiplied source and its
+  alpha as bytes; one byte step apart in two channels, left as it is.

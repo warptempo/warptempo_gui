@@ -151,7 +151,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 - THE GROUP VERBS: Toggle Inherit acts on every selected marker; the positional verbs collapse to the focus (position_nudge.h's head).
 - THE TWO DOUBLE TAPS: on a flag its editor, on the empty flags' strip a new marker; Android's window and slop (`DoubleClickSurface`, `double_tap_at`). NO HOLD ON THE WAVEFORM.
 - THE MARKER'S HOVER IS THE CANVAS'S OWN, on the chrome's own motion (`AppState::FaceFades`). THE CANVAS'S HOVER GATE: every hover follows the platform's hover alone; AFTER A LIFT HOVER RETURNS AT ONCE (`hover_admitted`).
-- THE WAVEFORM'S HOVER: a 4 U line, and its bar in the lane, where a tap would move the playhead (`AppState::HoverLine`, `walk_hover_line`).
+- THE WAVEFORM'S HOVER IS MATERIAL'S HOVER STATE LAYER: a 4 U band, and its bar in the lane, where a tap would move the playhead (`AppState::HoverLine`, `render_hover_line`).
 - THE PLAYHEAD IS THE SLIDER'S HANDLE: one 4 U bar, one static tone, no hover, NEVER SLIDING ALONE; IT ALWAYS STANDS BEHIND THE FLAGS; resting on any marker's flag, no bar in the lane (render.h's THE PLAYHEAD IS THE SLIDER'S HANDLE; `point_on_playhead_handle`).
 - THE SCANNER is one 4 U line in the waveform alone; THREE ROADS keep the panel awake, a permanent keep-alive stays closed (`kDisplayKeepAliveFastStopMs`'s block).
 - FOLLOW AND RESTRICT are a radio pair of sticky lamps (playback_lifecycle.h; `Viewport::follow_scanner`); A ZOOM PUTS OUT NO LAMP.
@@ -214,7 +214,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list; Round 16 built the rows and their drawings as ruled 2026-12-05; left, in its section 0: the trim's End flag running right and the hover's line as the hover state layer (his go for the next session, with Sol), Phase Reset's drawing open to his second thoughts, the color re-read only where he asks; the Astra review, for performance, at his word.
+`docs/engineering/ruled_not_built.md` is the whole list; Rounds 16 and 17 built the rows, the End flag running right and the hover's layer (2026-12-05); left, in its section 0: Phase Reset's drawing open to his second thoughts, the color re-read only where he asks; the Astra review, for performance, at his word.
 
 ## Never re-propose without his word
 
