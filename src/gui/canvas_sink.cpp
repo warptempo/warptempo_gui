@@ -49,8 +49,9 @@ void GuiCanvasSink::rects(std::span<const GuiRect> rs, GuiColor color) {
 // edges architect 2026-11-14): the word the rects' own for the
 // color, the alpha the whole percent the list shader divides by 100
 // (kListFragmentShader's tint arm) — the sweep highlight's press
-// state-layer percent (the row's sweep_highlight_percent, gui_theme.h), and
-// 100 for a line — over THE REAL RECT [x0, x1) x [y0, y1) in surface px. THE RECORD'S
+// state-layer percent (the row's sweep_highlight_percent, gui_theme.h), the
+// lead-in band's, the hover line's hover state-layer percent (the row's
+// hover_line_percent), and 100 for a solid line — over THE REAL RECT [x0, x1) x [y0, y1) in surface px. THE RECORD'S
 // CELLS are the cells the real rect touches, r = its floor through its
 // ceiling, and ITS EDGES ride as floats FROM r's CORNER — the near two in
 // [0, 1), the far two at most the rect's own size, so a float holds each
@@ -63,8 +64,8 @@ void GuiCanvasSink::rects(std::span<const GuiRect> rs, GuiColor color) {
 // arithmetic). WHOLE EDGES GIVE {0, 0, w, h}, every cell's coverage exactly
 // 1: the percent alone on every cell, and at 100 percent the word itself,
 // an opaque rect's bytes. Nothing for an empty rect. (Its callers pass 100,
-// the press's percent and the text highlight's, each a whole percent in
-// [1, 100], so no percent outside it has a producer.)
+// the press's percent, the text highlight's and the hover's, each a whole
+// percent in [1, 100], so no percent outside it has a producer.)
 void GuiCanvasSink::blended_rect(double x0, double y0, double x1, double y1,
                                  GuiColor toward, int percent) {
     if (x1 <= x0 || y1 <= y0) return;

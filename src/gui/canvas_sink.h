@@ -22,8 +22,9 @@
 // SWITCH, THE SCRIM below, which every record of the audio before it takes
 // in its own shading), the waveform's
 // hover line (render_hover_line, architect 2026-11-21: the first vertical
-// line, after the two tints and under every line after it — ITS ORDER at
-// render.h's render_hover_line), the cursor's line (a selected flag's stem
+// line but the trim's stems, after the two tints and under every line after
+// it — ITS ORDER at render.h's render_hover_line; a tint at the hover's
+// state-layer percent, architect 2026-12-05), the cursor's line (a selected flag's stem
 // where it rests on one), the scanner, the zoom
 // anchor's stem and LAST THE SWEEP HIGHLIGHT (paint_sweep_highlight,
 // architect 2026-11-12: "highlight should also [go] over stem from
@@ -40,8 +41,8 @@
 // places (displayed_x_at, warp_frame_map_view.h, which lists them), no
 // horizontal line standing on the canvas (render.h's NO HORIZONTAL LINE ON
 // THE WAVEFORM) — each a rect with REAL edges drawn at
-// its exact coverage — and the highlight and the band are tints
-// on their spans' real edges, so the
+// its exact coverage — and the highlight, the band and the hover line are
+// tints on their spans' real edges, so the
 // sink's vocabulary is three
 // records: a RECT, THE PLATE (the per-bar quarter-row tips,
 // GuiPlateColumns, with its draw transform and weight, its two inks and the
@@ -49,15 +50,17 @@
 // THE TINT (a rect with real edges
 // blended toward a color at a whole-percent alpha times each cell's exact
 // coverage, architect 2026-11-12 the alpha, 2026-11-14 the edges: a line
-// is the tint at 100 percent)
+// is the tint at 100 percent; at a percent under it the sweep highlight's
+// press layer, the lead-in band's text highlight and THE HOVER LINE'S HOVER
+// LAYER, architect 2026-12-05, render.h's render_hover_line)
 // — EVERY LINE ON THE
-// CANVAS IS SOLID (2026-11-04, render.h's marker-lane and playhead
-// paragraphs). A RECT PAINTS ITS OWN COLOR straight over
+// CANVAS IS SOLID but the hover line, a state layer (2026-11-04, render.h's
+// marker-lane and playhead paragraphs). A RECT PAINTS ITS OWN COLOR straight over
 // whatever lies under it, THE PLATE'S FRINGE BLENDS SOURCE-OVER with
 // the ground and the grid beneath it, and THE TINT BLENDS SOURCE-OVER with
 // whatever the earlier records drew under it — the GL blend's work
 // (kListFragmentShader, gl_canvas.cpp); no record reads the canvas on the
-// CPU. The lines over the plate keep their own color (architect
+// CPU. The solid lines over the plate keep their own color (architect
 // 2026-10-26, on the glass, closed_questions.md) on every cell they cover
 // whole, and a cell a line's edge crosses is that color blended over what
 // lies beneath by the cell's coverage; THE HIGHLIGHT BLENDS OVER THEM ALL,
@@ -459,7 +462,8 @@ GuiCanvasDrawList& gui_canvas_frame();
 // at its exact place is this record at 100 percent, the sweep highlight of
 // 2026-11-12 the same record at the press's state-layer percent,
 // paint_sweep_highlight, the lead-in band at the theme's text highlight's,
-// paint_phase_reset_lead_in_band) — nothing for an empty rect;
+// paint_phase_reset_lead_in_band, and the hover line at the hover's
+// state-layer percent, render_hover_line) — nothing for an empty rect;
 // scrim THE LIST'S SWITCH (the head's THE SCRIM): every record appended so
 // far from index `first` on (the first record of the audio, its caller's
 // count of the list's records after the ground) marked `under_scrim` and

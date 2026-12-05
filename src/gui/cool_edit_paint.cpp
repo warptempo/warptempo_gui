@@ -39,6 +39,17 @@ inline void stamp_pixel(uint32_t* at, uint32_t word, double a) {
     else if (a > 0.0)
         *at = blend_word(*at, word, a);
 }
+// A ROW'S WHOLE-COVERED RUN [p, q) at the shape's layer `layer` (the round
+// box's percent over 100): the word by a store where the layer is 1, an
+// opaque shape's road byte for byte; else each pixel the blend at the layer
+// alone, its coverage being 1.
+inline void stamp_run(uint32_t* p, uint32_t* q, uint32_t word, double layer) {
+    if (layer >= 1.0) {
+        std::fill(p, q, word);
+        return;
+    }
+    for (; p < q; ++p) *p = blend_word(*p, word, layer);
+}
 
 } // namespace
 
@@ -212,9 +223,12 @@ void CoverageStampPass::rect(double x0, double y0, double x1, double y1,
 // arithmetic coverage_of_round_box's, coverage_stamp.h).
 void CoverageStampPass::round_box(double x0, double y0, double x1, double y1,
                                   const RoundBoxRadii& radii,
-                                  StampTone tone) {
+                                  StampTone tone, int percent) {
     if (x1 <= x0 || y1 <= y0) return;
     const RoundBoxRadii r = round_box_radii_held(radii, x1 - x0, y1 - y0);
+    // THE LAYER (the declaration): 1 for an opaque box, whose every product
+    // below is its coverage itself (a · 1.0 is a, exactly).
+    const double layer = static_cast<double>(percent) / 100.0;
     if (!direct_) {
         // CAIRO'S ROAD: the same shape as a path — its four sides and each
         // rounded corner's quarter arc — at cairo's default antialiasing.
@@ -241,7 +255,15 @@ void CoverageStampPass::round_box(double x0, double y0, double x1, double y1,
                       1.5 * kPi);
         cairo_close_path(cr_);
         set_tone_source(tone);
-        cairo_fill(cr_);
+        // A LAYER on this road: the path's coverage as the clip, the source
+        // painted through it at the layer — cairo's own alpha steps, as its
+        // coverage's are (the declaration's head: not byte-identical).
+        if (layer < 1.0) {
+            cairo_clip(cr_);
+            cairo_paint_with_alpha(cr_, layer);
+        } else {
+            cairo_fill(cr_);
+        }
         cairo_restore(cr_);
         return;
     }
@@ -373,7 +395,8 @@ void CoverageStampPass::round_box(double x0, double y0, double x1, double y1,
             for (int xx = zero_end; xx < lend; ++xx)
                 stamp_pixel(row + xx, word,
                             coverage_of_round_box(xx, yy, dx0, dy0, dx1, dy1,
-                                                  r));
+                                                  r) *
+                                layer);
             // THE RECT'S COLUMNS [lend, rbeg): rect()'s row.
             const double ay = coverage_of_span(yy, dy0, dy1);
             if (ay >= 1.0) {
@@ -381,20 +404,21 @@ void CoverageStampPass::round_box(double x0, double y0, double x1, double y1,
                 const int wx1 = std::clamp(fx1, wx0, rbeg);
                 for (int xx = lend; xx < wx0; ++xx)
                     stamp_pixel(row + xx, word,
-                                coverage_of_span(xx, dx0, dx1) * ay);
-                std::fill(row + wx0, row + wx1, word);
+                                coverage_of_span(xx, dx0, dx1) * ay * layer);
+                stamp_run(row + wx0, row + wx1, word, layer);
                 for (int xx = wx1; xx < rbeg; ++xx)
                     stamp_pixel(row + xx, word,
-                                coverage_of_span(xx, dx0, dx1) * ay);
+                                coverage_of_span(xx, dx0, dx1) * ay * layer);
             } else {
                 for (int xx = lend; xx < rbeg; ++xx)
                     stamp_pixel(row + xx, word,
-                                coverage_of_span(xx, dx0, dx1) * ay);
+                                coverage_of_span(xx, dx0, dx1) * ay * layer);
             }
             for (int xx = rbeg; xx < zero_start; ++xx)
                 stamp_pixel(row + xx, word,
                             coverage_of_round_box(xx, yy, dx0, dy0, dx1, dy1,
-                                                  r));
+                                                  r) *
+                                layer);
         }
         grow_dirty(GuiRect{cx0, cy0, cx1 - cx0, cy1 - cy0});
     }

@@ -5560,10 +5560,10 @@ struct AppState {
     // THE WAVEFORM'S HOVER LINE — WHERE A TAP AT THE PEN'S PLACE WOULD PUT
     // THE PLAYHEAD (architect 2026-11-21: "the waveform itself
     // could ... show where the cursor would be if I tapped or if I zoomed,
-    // where ... the playhead or the zoom stem would be"; "an even more dark
-    // and faint version of the playhead stem"; "Cost is accepted. I keep the
-    // pen away when I don't need it."), AND ITS BAR IN THE LANE — the
-    // playhead's bar's shape in the line's tone at the line's place
+    // where ... the playhead or the zoom stem would be"; "Cost is accepted.
+    // I keep the pen away when I don't need it."; a hovered key's own
+    // layer, architect 2026-12-05), AND ITS BAR IN THE LANE — the
+    // playhead's bar's shape in the line's layer at the line's place
     // (architect 2026-11-21: "give the hover stem a triangle, same color as
     // the hover stem. for symmetry"; the bar 2026-12-03), standing iff the
     // line is a Tap's that places the playhead elsewhere ("no triangle hover

@@ -669,12 +669,17 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     // THE HOVER'S BAR (architect 2026-11-21, of the mark it is: "same color
     // as the hover stem. for symmetry"; the bar 2026-12-03; render.h's
     // render_hover_line, the rule): THE SAME SHAPE AT THE HOVER LINE'S
-    // EXACT PLACE in the palette's `hover_line`, flat, where a tap there
-    // would place the playhead (hover_handle_x: none over the main page's
-    // waveform's lower half, none with the barrel held, none over a marker,
-    // none where the place is the playhead's own), painted first, the
-    // playhead's bar over it. Its cull and its record are lane_handle_box's
-    // at its containing column (record_hover_handle, above).
+    // EXACT PLACE, THE LINE'S LAYER (architect 2026-12-05): the palette's
+    // `hover_line` at the row's `hover_line_percent` over what stands here
+    // (CoverageStampPass::round_box's LAYER: the lane's ground, the dots
+    // and digits, a trim stem's part in the flags' strip, each laid before
+    // it in this run under the same clip, so the layer never lies over
+    // itself), where a tap there would place the playhead (hover_handle_x:
+    // none over the main page's waveform's lower half, none with the barrel
+    // held, none over a marker, none where the place is the playhead's own),
+    // after the trim's stems, the playhead's bar over it. Its cull and its
+    // record are lane_handle_box's at its containing column
+    // (record_hover_handle, above).
     {
         const std::optional<double> hover_x = hover_handle_x();
         const GuiRect hover_box =
@@ -729,11 +734,13 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
             cairo_clip(cr);
             CoverageStampPass pass;
             pass.begin(cr);
-            const auto paint_bar = [&](double at, const GuiColor& tone) {
+            const auto paint_bar = [&](double at, const GuiColor& tone,
+                                       int percent) {
                 if (waveform_line_span(cx, wave_w, at).empty()) return;
                 const double X = static_cast<double>(cx) + at;
                 pass.round_box(X - half, top, X + half,
-                               static_cast<double>(lane_foot), ends, tone);
+                               static_cast<double>(lane_foot), ends, tone,
+                               percent);
             };
             for (int slot = 0; slot < 2; ++slot) {
                 if (!stem_paints[static_cast<std::size_t>(slot)]) continue;
@@ -746,8 +753,10 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
                                RoundBoxRadii{},
                                hex(f.tone_word & 0xFFFFFFu));
             }
-            if (hover_paints) paint_bar(*hover_x, palette().hover_line);
-            if (bar_whole)    paint_bar(x, palette().playhead_handle);
+            if (hover_paints)
+                paint_bar(*hover_x, palette().hover_line,
+                          canvas_tones().hover_line_percent);
+            if (bar_whole) paint_bar(x, palette().playhead_handle, 100);
             if (bar_paints && trim_stem &&
                 !waveform_line_span(cx, wave_w, x).empty()) {
                 const double X = static_cast<double>(cx) + x;
@@ -2057,7 +2066,8 @@ void GuiPaintHandler::paint_trim_stems(GuiCanvasSink& sink,
 // the line erases — AND AS DECLARED (`declared_x`, the same value: the list
 // takes the projection's ownership, so the setter's next compare is against
 // the place on the glass, not one the picture moved from since its last
-// declaration; AppState::HoverLine). THE LIST'S FIRST LINE BUT THE TRIM'S
+// declaration; AppState::HoverLine). A TINT AT THE HOVER'S STATE-LAYER
+// PERCENT (architect 2026-12-05), not a solid line. THE LIST'S FIRST LINE BUT THE TRIM'S
 // STEMS (paint_trim_stems, which lie under it), over the plate, the lead-in
 // band and the trim's scrim, under the playhead's line, the
 // scanner, the zoom anchor's stem and the sweep highlight
@@ -2080,7 +2090,10 @@ void GuiPaintHandler::paint_hover_line(GuiCanvasSink& sink,
         *x == scanner_exact_x(app, wf_cache.fp_vp_start, basis.spp,
                               basis.lattice_origin))
         return;
-    render_hover_line(sink, area, *x, palette().hover_line);
+    // THE LAYER (render.h's render_hover_line, ITS TONE): the palette's
+    // `hover_line` at the row's hover state-layer percent.
+    render_hover_line(sink, area, *x, palette().hover_line,
+                      canvas_tones().hover_line_percent);
 }
 
 // -- GuiPaintHandler::paint_playheads ------------------------------------
@@ -2614,7 +2627,8 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      alone, the scrim not dimming them, under every later line;
         //      render.h's THE TRIM'S TWO FLAGS) -> THE
         //      WAVEFORM'S HOVER LINE (paint_hover_line, architect 2026-11-21:
-        //      the pen's would-be playhead in the palette's `hover_line`,
+        //      the pen's would-be playhead, the palette's `hover_line` as a
+        //      tint at the hover's state-layer percent, architect 2026-12-05,
         //      UNDER EVERY OTHER LINE — the cursor's, the scanner, the anchor
         //      stem, then the sweep highlight over it; render.h's
         //      render_hover_line).
@@ -2628,8 +2642,9 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      strips, then the RULER — its digits and stop dots — AND, in
         //      the same pass, THE TRIM'S TWO STEMS' PART IN THE FLAGS' STRIP
         //      (architect 2026-12-04, each in its flag's fill), then THE
-        //      HOVER'S BAR (`hover_line`, over the dots and
-        //      digits; render.h's render_hover_line, architect 2026-11-21),
+        //      HOVER'S BAR (`hover_line` as the same layer, over the ground,
+        //      the dots, the digits and the stems' part; render.h's
+        //      render_hover_line, architect 2026-11-21, its layer 2026-12-05),
         //      then THE CURSOR'S BAR (`playhead_handle`, the round-topped bar
         //      from 2 U under the lane's top to its foot, over the dots, the
         //      digits and the hover's bar, its edges blended over them;

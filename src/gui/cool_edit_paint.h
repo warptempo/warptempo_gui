@@ -70,7 +70,9 @@
 // its own at each corner (architect 2026-12-03: the ruler's stop dots and
 // the playhead's and the hover's bars, paint_ruler_row — render.h's
 // kRulerDotU and THE PLAYHEAD IS THE SLIDER'S HANDLE — and the markers'
-// flags, paint_cue_ink, render.cpp).
+// flags, paint_cue_ink, render.cpp), opaque, or a layer at a percent (the
+// hover's bar, architect 2026-12-05: round_box's LAYER), whose every pixel
+// is a blend and none a store.
 
 // (A STAMP'S TONE, StampTone — an authored color or the mix of several as
 // painted — is materials.h's.)
@@ -106,8 +108,20 @@ public:
     // early answers) — while the columns between the two corners' squares
     // are the rect's again. Every road gives the bytes
     // coverage_of_round_box gives.
+    // A LAYER, `percent` under 100 (architect 2026-12-05, the hover's bar,
+    // GuiPaintHandler::paint_ruler_row: Material's hover state layer over
+    // what stands in the lane): every pixel takes blend_word at its coverage
+    // times percent / 100, the pixels covered whole included, so the box is
+    // the tone at that opacity over the pixel it holds — on a pixel covered
+    // whole the canvas's tint's own arithmetic (kListFragmentShader's tint
+    // arm, gl_canvas.cpp: G · (1 − a) + word · a, a = percent / 100, rounded
+    // once), so a layer of one tone over one ground is the same bytes in the
+    // lane and in the waveform. AT 100, the default, every product is the
+    // coverage itself and a whole-covered run is the store: an opaque box's
+    // bytes are as they stand.
     void round_box(double x0, double y0, double x1, double y1,
-                   const RoundBoxRadii& radii, StampTone tone);
+                   const RoundBoxRadii& radii, StampTone tone,
+                   int percent = 100);
     void end();
 
 private:

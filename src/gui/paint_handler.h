@@ -1184,8 +1184,10 @@ private:
     // lane's one ground across both strips — the flags' strip's under the
     // cues the flag blit lays over it — then the timestamp ladder's numbers
     // and stop dots, the trim flags' stems' part in the flags' strip
-    // (architect 2026-12-04), the hover's bar (the `hover_line` tone,
-    // architect 2026-11-21) and over it the playhead's bar (the
+    // (architect 2026-12-04), the hover's bar (the `hover_line` tone as a
+    // layer at the hover's state-layer percent over what stands there,
+    // architect 2026-11-21, the layer 2026-12-05) and over it the playhead's
+    // bar (the
     // `playhead_handle` tone; architect 2026-12-03), all under the flag blit
     // that follows, and the trim's two flags over the ruler's strip.
     // Reads the DISPLAYED plate basis, so it re-derives on every pan/zoom
@@ -1245,7 +1247,8 @@ private:
     // THE WAVEFORM'S HOVER LINE (architect 2026-11-21; the rule at
     // render.h's render_hover_line): the canvas list's first line but the
     // trim's stems under it, at
-    // hover_line_x's place in the palette's `hover_line`, recording that
+    // hover_line_x's place in the palette's `hover_line` at the row's
+    // `hover_line_percent`, a tint (architect 2026-12-05), recording that
     // place as painted and as declared (AppState::HoverLine's `painted_x`
     // and `declared_x`, the same value) and yielding to a
     // later line on the same exact x (THE COINCIDENT LINES, paint_playheads'

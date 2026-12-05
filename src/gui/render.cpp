@@ -764,12 +764,16 @@ void render_playhead(GuiCanvasSink& sink,
 }
 
 void render_hover_line(GuiCanvasSink& sink, GuiRect area, double x,
-                       GuiColor color) {
+                       GuiColor color, int percent) {
     if (area.w <= 0 || area.h <= 0) return;
     // The line's own span (drawn where any of it is inside the strip, cut at
-    // both edges), the canvas's whole height — the playhead's line's form
-    // (the rule at the declaration).
-    canvas_line(sink, area, waveform_line_span(area.x, area.w, x), color);
+    // both edges), the canvas's whole height — the playhead's line's form —
+    // as ONE TINT AT THE HOVER'S PERCENT, a layer over what stands there,
+    // where canvas_line lays the same record at 100 (the rule at the
+    // declaration).
+    const WaveformLineSpan span = waveform_line_span(area.x, area.w, x);
+    sink.blended_rect(span.x0, static_cast<double>(area.y), span.x1,
+                      static_cast<double>(area.y + area.h), color, percent);
 }
 
 void render_trim_stem(GuiCanvasSink& sink, GuiRect area, double x,

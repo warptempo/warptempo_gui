@@ -171,9 +171,11 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 // flag's stem) between its rest and hover
 // (StampTone, materials.h) — and the GPU's mixes toward a tone: the sweep
 // highlight's state layer, a tint over what stands under it
-// (paint_sweep_highlight), and the trim's scrim, the switch the first
-// pass's records of the audio take in their own shading, the ground's
-// not (paint_trim_scrim).
+// (paint_sweep_highlight), the hover line's (render_hover_line), whose bar
+// is the same layer laid by the lane's stamp over what stands in the lane
+// (CoverageStampPass::round_box's LAYER), and the trim's scrim, the switch
+// the first pass's records of the audio take in their own shading, the
+// ground's not (paint_trim_scrim).
 // EVERY COLOR A PAINTER HANDS CAIRO is one of GuiPalette's fields through
 // the one accessor palette() (the flags' tones, the lane's tones — its
 // ground, the ruler's digits and dots — and the score's pane).
@@ -219,7 +221,8 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 //                 one static tone in the canvas off a selected flag
 //                 (2026-11-21; THE PLAYHEAD, below); THE
 //                 WAVEFORM'S HOVER (2026-11-21) — `hover_line` the waveform's
-//                 hover line and its bar in the lane (a flag's own
+//                 hover line and its bar in the lane, a layer at the row's
+//                 `hover_line_percent` (2026-12-05; a flag's own
 //                 hover its look's hovered fill; a label keeps its ink under
 //                 the pen); the `scanner` —
 //                 the playback line AND THE ZOOM ANCHOR'S STEM, the stems
@@ -1101,7 +1104,7 @@ inline int ruler_dot_clear_px() {
 // ruler's strip stand over the bar too (THE TRIM'S TWO FLAGS, below), and on
 // a selected one the playhead rests on the bar stands in the flags' strip
 // alone, in that flag's fill, the line its stem (paint_ruler_row). THE
-// HOVER'S BAR is the same shape in the hover line's tone
+// HOVER'S BAR is the same shape in the hover line's layer
 // (render_hover_line). THE PLAYHEAD ALONE NEVER SLIDES (the order of
 // authority's answer, 2026-12-04: the canvas borrows the handle, and Material
 // gives the handle no motion): a walk key, a skip, a tap move it at once, as
@@ -1292,10 +1295,11 @@ WellColumns well_columns(const AppState& a);
 // scaled_px, 8 device px on the tablet at 200 %, 4 at 100 %. A BORROWING
 // FROM MATERIAL: the slider's handle, 4 dp wide (the Sliders specs' tokens,
 // "Slider handle width 4dp", read in the spec's pages in hand). THE READERS
-// — the one inventory of the class, each SOLID AND AT ITS EXACT PLACE, EACH
+// — the one inventory of the class, each AT ITS EXACT PLACE, EACH
 // PIXEL AT ITS EXACT COVERAGE (architect 2026-11-14: "the anti-aliasing I
 // would like to commit to that as well, the full anti-aliasing"), each in
-// its own tone — the scanner and the resting cursor (render_playhead), the
+// its own tone, SOLID but the hover line, a state layer (architect
+// 2026-12-05) — the scanner and the resting cursor (render_playhead), the
 // waveform's hover line (render_hover_line), the zoom anchor's stem
 // (render_strip_anchor_stem); the playhead's line is a selected flag's stem
 // where it rests on one (paint_playheads); and the trim's two flags' stems,
@@ -3883,9 +3887,9 @@ void render_playhead(GuiCanvasSink& sink,
 // 2026-11-21: "the waveform itself could ... show where the cursor
 // would be if I tapped or if I zoomed, where ... the playhead or the zoom
 // stem would be. And this would be ... a not as bright stem as the playhead
-// or the scanner" — "I would want it to be an even more dark and faint
-// version of the playhead stem." — "Cost is accepted. I keep the pen away
-// when I don't need it."; AND ITS MARK IN THE LANE, architect 2026-11-21:
+// or the scanner" — "Cost is accepted. I keep the pen away when I don't
+// need it."; ITS TONE, architect 2026-12-05, below; AND ITS MARK IN THE
+// LANE, architect 2026-11-21:
 // "also i think we should give the hover stem a triangle, same color as the
 // hover stem. for symmetry" — "i agree on no triangle hover while barrel is
 // held"; architect 2026-11-24: "hover should lose the playhead triangle
@@ -3925,15 +3929,31 @@ void render_playhead(GuiCanvasSink& sink,
 //     nothing there: under the playhead's bar it would show nothing, and
 //     where the playhead rests on a flag, with no bar of its own, it would
 //     stand alone above that flag; GuiPaintHandler::hover_handle_x).
-//   ITS TONE, THE EMPHASIS ORDER ON THE WAVEFORM (his words above): the
-//     scanner and the zoom anchor's stem ("The scanner should be this
-//     brightest one. And I guess the zoom stem should also be quite bright.
-//     Same color as the scanner") and the playhead's line `playhead_line`
-//     colorOnSurface, and this line `hover_line` colorOutline ("an even more
-//     dark and faint version of the playhead stem"), one step down
-//     Material's emphasis ladder, ITS BAR THE SAME TONE ("same color as the
-//     hover stem"). The roles are canvas_tones_from_scheme's
-//     (gui_theme.h).
+//   ITS TONE IS MATERIAL'S HOVER STATE LAYER, A HOVERED KEY'S OWN (architect
+//     2026-12-05, of the opaque line: "it looks like a dirty or dingy white,
+//     not a slightly darker white"; "when i hover an icon, i get a slightly
+//     brighter ground. show me that as the hvoer stem"; of the mock, "i like
+//     3 ... hover is for rough approx. the actual playehda is for
+//     precisiosn, plus the left/right niudges"; "hover is susceptible to
+//     latency and pen mvt artificats, so it makes sense to downplay it"):
+//     `hover_line`, colorOnSurfaceVariant, AT THE HOVER'S STATE-LAYER
+//     OPACITY (`hover_line_percent`, 8) OVER WHATEVER STANDS UNDER ITS 4 U —
+//     a tint record of the canvas's list in the waveform
+//     (GuiCanvasSink::blended_rect at that percent), A LAYER OF THE LANE'S
+//     STAMP FOR ITS BAR (CoverageStampPass::round_box's LAYER), the two one
+//     arithmetic, so over the page's ground the band in the lane and in the
+//     waveform is one tone to the byte where the GPU's blend rounds as
+//     stated (gl_canvas.cpp's tint arm), ITS BAR THE SAME LAYER ("same
+//     color as the hover stem"). So it reads as a lighter band on the ground
+//     and on the dark inner band, tints a trim stem it crosses, and ALL BUT
+//     VANISHES ON THE LIT INK, his choice on the mock: no second tone, no
+//     outline, no minimum contrast. THE EMPHASIS ORDER ON THE WAVEFORM: the
+//     hover the lightest mark; the playhead's line `playhead_line` and the
+//     scanner and the zoom anchor's stem, colorOnSurface ("The scanner
+//     should be this brightest one. And I guess the zoom stem should also
+//     be quite bright. Same color as the scanner"), the precise ones. The
+//     role and the percent are canvas_tones_from_scheme's (gui_theme.h,
+//     with the library's resources read for the borrowing).
 //   ITS FORM: the playhead's line's — a 4-U line (waveform_line_px)
 //     centered on its exact place `x` (device px from area.x), drawn wherever
 //     any of its real interval lies inside the strip and cut at both edges
@@ -3942,8 +3962,8 @@ void render_playhead(GuiCanvasSink& sink,
 //     (architect 2026-12-03; render.h's THE PLAYHEAD IS THE SLIDER'S
 //     HANDLE): the round-topped box on the line's real interval from 2 U
 //     under the lane's top to its foot, AT THE LINE'S EXACT PLACE — ONE
-//     PLACE for both (GuiPaintHandler::hover_handle_x) — in `hover_line`,
-//     flat, behind the flags, cut to the waveform's columns (paint_ruler_row).
+//     PLACE for both (GuiPaintHandler::hover_handle_x) — the same layer,
+//     behind the flags, cut to the waveform's columns (paint_ruler_row).
 //     NO FADE: the line and its bar appear, move and leave at once, as the
 //     scanner does; no gate, hold, fade or clock of the bar's own — every
 //     edge that removes the line removes it.
@@ -3957,8 +3977,10 @@ void render_playhead(GuiCanvasSink& sink,
 //     drawn where a later line of the same width stands on its exact x
 //     (THE COINCIDENT LINES, paint_playheads' paragraph): the playhead's
 //     line — the pen back over the place it just tapped — or the running
-//     scanner. ITS BAR, IN THE LANE: over the dots and digits,
-//     UNDER THE PLAYHEAD'S BAR, painted immediately before it
+//     scanner. ITS BAR, IN THE LANE: a layer over the lane's ground, the
+//     dots and digits and the trim's stems' part in the flags' strip (the
+//     same stamp pass, after them), UNDER THE PLAYHEAD'S BAR, painted
+//     immediately before it
 //     (paint_ruler_row), so where the two overlap the playhead's shows, and
 //     under every flag. A YIELDED LINE STILL HAS ITS BAR where the running
 //     scanner stands, which has none in the lane: it marks the place
@@ -4038,10 +4060,21 @@ void render_playhead(GuiCanvasSink& sink,
 //     by that very repaint (AppState::HoverLine's WHY NO GHOST); a playhead
 //     that moves onto or off the place damages its own box there
 //     (playhead_invalidate_rect), which holds the hover's bar's.
+//     A LAYER SHOWS WHAT CHANGES UNDER IT, AND NEVER LAYS ITSELF TWICE: a
+//     change under the line's cells or the bar's box (the plate, the band,
+//     the scrim's edge, a trim stem, the playhead's bar, the ruler's marks)
+//     owes and declares its own damage there as it always has; the canvas's
+//     list is built whole each frame from the ground up (canvas_sink.h's
+//     head), and every repaint of the bar's box is a run of paint_ruler_row
+//     under that damage's clip, which lays the lane's ground over the whole
+//     lane first (its THE GROUND STEP) and the bar's layer last but the
+//     playhead's bar, so the layer always stands on the lane as it stands
+//     without it.
 void render_hover_line(GuiCanvasSink& sink,
                        GuiRect area,
                        double  x,
-                       GuiColor color);
+                       GuiColor color,
+                       int      percent);
 
 // A TRIM FLAG'S STEM IN THE WAVEFORM (THE TRIM'S TWO FLAGS, THE STEMS;
 // architect 2026-12-04): the playhead's line's form — a 4-U line at `x`'s

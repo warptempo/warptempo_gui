@@ -30,7 +30,8 @@
 // render.cpp's install_palette makes it at the launch and fills every
 // GuiPalette member off it (palette_file.h's fill table); the readers that
 // need a word itself (the plate's two inks, waveform_plate_inks; the sweep
-// highlight's, the scrim's and the lead-in band's percents) read the same row (canvas_tones,
+// highlight's, the scrim's, the lead-in band's and the hover line's
+// percents) read the same row (canvas_tones,
 // render.h). NO TONE
 // IS HAND-SET and nothing assumes a dark ground. Nothing is sent after the
 // start, so after a light / dark switch of the system the canvas keeps the
@@ -137,7 +138,7 @@ void set_canvas_scheme(const GuiCanvasScheme& scheme);
 const GuiCanvasScheme& canvas_scheme();
 
 // The canvas's row of tones: every sRGB word the canvas paints (0xRRGGBB),
-// and the two tint percents. What reads each member and the role
+// and the layers' percents. What reads each member and the role
 // that fills it is told at its line of canvas_tones_from_scheme.
 struct GuiThemeTones {
     uint32_t body_face;
@@ -178,15 +179,18 @@ struct GuiThemeTones {
     uint32_t scanner;
     uint32_t sweep_highlight;
     uint32_t trim_scrim;
-    // THE THREE PERCENTS, the two tints' — each the tint record's whole
-    // percent (GuiCanvasSink::blended_rect) — and the scrim's, its switch's
-    // strength (GuiCanvasSink::scrim): an opacity in hundredths,
-    // nearbyint(opacity · 100) — Material's state-layer and scrim opacities
-    // are whole percents (0.10 is 10, 0.32 is 32), and so is the text
-    // highlight's emphasis (0.6 is 60: the alpha byte 153 over 255).
+    // THE FOUR PERCENTS, the three tints' — each the tint record's whole
+    // percent (GuiCanvasSink::blended_rect), the hover line's also its bar's
+    // layer in the lane (CoverageStampPass::round_box's LAYER) — and the
+    // scrim's, its switch's strength (GuiCanvasSink::scrim): an opacity in
+    // hundredths, nearbyint(opacity · 100) — Material's state-layer and
+    // scrim opacities are whole percents (0.08 is 8, 0.10 is 10, 0.32 is
+    // 32), and so is the text highlight's emphasis (0.6 is 60: the alpha
+    // byte 153 over 255).
     int      sweep_highlight_percent;
     int      trim_scrim_percent;
     int      lead_in_band_percent;
+    int      hover_line_percent;
 };
 
 // A STATE LAYER'S ALPHA BYTE: what Android makes of an opacity t on an opaque
@@ -222,8 +226,9 @@ inline uint32_t layer_over(uint32_t x, uint32_t alpha_byte, uint32_t y) {
 // Material's emphasis ladder for content on a surface steps down onSurface,
 // onSurfaceVariant, outline, outlineVariant; a hovered tone is its
 // container's content color as a state layer at the hover opacity over the
-// container (the sweep highlight's pressed layer is a tint over what
-// stands there, made at the list's blend, not a word of the row).
+// container (the sweep highlight's pressed layer and the hover line's
+// hovered layer are tints over what stands there, made at the list's blend
+// and, for the hover's bar, the lane stamp's, not words of the row).
 inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
     using R = GuiSchemeRole;
     const uint32_t hover = state_layer_alpha_byte(s.hover_opacity);
@@ -434,15 +439,27 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // default — under a selected flag it rests on, that flag's fill as
         // painted instead (paint_playheads).
         .playhead_line = s[R::OnSurface],
-        // THE WAVEFORM'S HOVER LINE AND ITS BAR IN THE LANE:
-        // colorOutline — one step under the playhead on the emphasis ladder
-        // ("an even more dark and faint version of the playhead stem",
-        // architect 2026-11-21); onSurfaceVariant stands only one step of
-        // ten tones under onSurface in Material's own rule (dark 80 against
-        // 90, MaterialDynamicColors) and a system palette may give it the
-        // very tone of onSurface, outline three steps (60), so the step
-        // under the playhead that reads is outline.
-        .hover_line = s[R::Outline],
+        // THE WAVEFORM'S HOVER LINE AND ITS BAR IN THE LANE: A HOVERED KEY'S
+        // OWN LAYER (architect 2026-12-05, of the opaque line: "it looks like
+        // a dirty or dingy white, not a slightly darker white"; "when i hover
+        // an icon, i get a slightly brighter ground. show me that as the
+        // hvoer stem"; "hover is susceptible to latency and pen mvt
+        // artificats, so it makes sense to downplay it"):
+        // colorOnSurfaceVariant at the hover's state-layer opacity
+        // (`hover_line_percent` below, 8) over whatever stands under it, a
+        // tint and no opaque tone — the standard icon button's hovered
+        // layer, the keys' (Material Components 1.14.0, read: the keys'
+        // parent Widget.Material3Expressive.Button.IconButton.Standard, its
+        // theme overlay's colorOnContainerUnchecked
+        // m3_comp_icon_button_standard_unselected_icon_color,
+        // ?attr/colorOnSurfaceVariant, which m3_button_ripple_color_selector
+        // takes for the hovered state at m3_ripple_hovered_alpha,
+        // m3_sys_state_hover_state_layer_opacity 0.08 in res/values;
+        // HoverLayer.java draws it on a key). So the hover is the canvas's
+        // lightest mark, a lighter band on the ground, and the playhead's
+        // line and the scanner its precise ones; over the lit ink it all but
+        // vanishes, by his choice.
+        .hover_line = s[R::OnSurfaceVariant],
         // THE SCANNER AND THE ZOOM ANCHOR'S STEM: colorOnSurface — a mark
         // that must read on a light and a dark ground takes an "on" role.
         .scanner = s[R::OnSurface],
@@ -466,5 +483,7 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
             static_cast<int>(std::nearbyint(s.scrim_opacity * 100.0)),
         .lead_in_band_percent = static_cast<int>(
             std::nearbyint(s.text_highlight_opacity * 100.0)),
+        .hover_line_percent =
+            static_cast<int>(std::nearbyint(s.hover_opacity * 100.0)),
     };
 }
