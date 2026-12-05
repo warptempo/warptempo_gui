@@ -107,7 +107,7 @@ link                        filled    Toggle Inherit
 add_link                    filled    Toggle Inherit, grid iterations face: Tie
 #own jump_to_defining_marker filled   Jump to Defining Marker
 edit                        filled    Open Text Editor
-check_box                   lit       Add to Selection
+add_box                     lit       Add to Selection
 height                      lit       Value Drag
 arrow_downward              filled    Down
 arrow_upward                filled    Up

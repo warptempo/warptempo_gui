@@ -197,7 +197,7 @@ final class MainPageSurface implements UiSurface {
             .put("Link", R.drawable.ic_add_link_filled)
             .put("GoJumpDeclaration", R.drawable.ic_own_jump_to_defining_marker)
             .put("DocumentEdit", R.drawable.ic_edit_filled)
-            .put("EditSelect", R.drawable.ic_check_box_toggle)
+            .put("EditSelect", R.drawable.ic_add_box_toggle)
             .put("TransformMoveVertical", R.drawable.ic_height_toggle)
             .put("GoDown", R.drawable.ic_arrow_downward_filled)
             .put("GoUp", R.drawable.ic_arrow_upward_filled)

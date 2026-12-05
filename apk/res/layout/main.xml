@@ -584,7 +584,7 @@
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:checkable="true"
-                app:icon="@drawable/ic_check_box_toggle"
+                app:icon="@drawable/ic_add_box_toggle"
                 app:toggleCheckedStateOnClick="false" />
 
             <com.google.android.material.button.MaterialButton
