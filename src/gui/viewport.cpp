@@ -1018,9 +1018,13 @@ void Viewport::apply_zoom_to_start(double new_zoom_level, int64_t new_start) {
 // identity, so a detour that returns the five fields to exactly the step's
 // own copy — a tab switch to the other tab and back, which restores that
 // tab's saved start and level — is indistinguishable from the run and
-// continues it: the held frame still sits within a frame of the centre
-// column, the rest the detour returned to, so the reuse costs nothing and
-// keeps IN then OUT reversible across the detour. A window resize ends the
+// continues it: the held frame sits where the run left it on the rest the
+// detour returned to — within a frame of the centre column off the walls,
+// so the reuse costs nothing and keeps IN then OUT reversible across the
+// detour; and where a wall slid it off the centre (a Zoom Out that reached
+// the whole song), the next press zooms about that same frame where it
+// stands, the posture compare's own consequence, as the run would without
+// the detour. A window resize ends the
 // run too, since the centre column itself moved: the next press zooms about
 // the frame centred now. Near a wall the clamp slides the held frame off the
 // centre column and the run keeps that same frame, so the run is reversible

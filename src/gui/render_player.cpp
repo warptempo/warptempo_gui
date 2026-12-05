@@ -1264,8 +1264,9 @@ void GuiRenderPlayer::car_seek(bool forward) {
 // THE FOLDER'S FORWARD STEP, ONE BODY FOR ITS TWO CALLERS (2026-09-04):
 // the natural end's auto-advance and resume() — THE PLAY KEY AT THE END, its
 // end rule continuing to the next wav (architect 2026-10-26). Never across
-// folders and never a wrap — the wall is the act's own owner above, so the
-// button's enabled bit and every caller ask one question. Returns whether the
+// folders and never a wrap — the wall is the step's own owner
+// (render_player_next_track_actionable), which resume()'s end rule asks
+// ahead of the step, so the two callers ask one question. Returns whether the
 // next wav was bound — play_wav's verdict, true also where the device refused
 // the launch and the new item rests PAUSED at its start under that card
 // (rest_if_launch_refused); a refused decode has raised its own card and left

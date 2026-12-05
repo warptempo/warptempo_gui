@@ -2403,9 +2403,9 @@ private:
 
     // THE SPAN-FRAMING command, run by a trim preset's apply
     // (the one caller at the definition): ZOOM TO A SPAN, never
-    // the working zoom. TWO ARMS — a proper
-    // trim SUB-WINDOW (expressed in the active domain) → the whole
-    // song (full zoom-out, which the FULL trim window also takes). The trim span is framed with at most the edge
+    // the working zoom. TWO ARMS: a proper trim SUB-WINDOW (expressed in the
+    // active domain) frames itself, and the FULL trim window frames the whole
+    // song (full zoom-out). The trim span is framed with at most the edge
     // margin a side, a walled side handing nothing across
     // (edge_margined_window_frames, app_state.h); the fit level and span-start are set through the clamp chokepoints
     // via Viewport::apply_zoom_to_start (NOT apply_zoom_change — no playhead

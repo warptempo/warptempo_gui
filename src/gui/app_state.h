@@ -3830,10 +3830,14 @@ struct AppState {
     // detour that returns the five fields to exactly the step's own copy — a
     // tab switch to the other tab and back, which restores that tab's saved
     // start and level (GuiActiveViews::switch_active_tab_view_to) — is
-    // indistinguishable from the run and continues it: the held
-    // frame still sits within half a column of the centre column, the rest
-    // the detour returned to, so the reuse costs nothing and keeps IN then
-    // OUT reversible across the detour (the planner's reading 2026-10-28).
+    // indistinguishable from the run and continues it: the held frame sits
+    // where the run left it on the rest the detour returned to — within half
+    // a column of the centre column off the walls, so the reuse costs
+    // nothing and keeps IN then OUT reversible across the detour (the
+    // planner's reading 2026-10-28); and where a wall slid it off the centre
+    // (a Zoom Out that reached the whole song), the next press zooms about
+    // that same frame where it stands, the posture compare's own
+    // consequence, as the run would without the detour.
     // `width` is the waveform area's width the step
     // read: a window resize moves the centre column itself, so it ends the
     // run too and the next press zooms about the frame centred now. Per
@@ -11780,9 +11784,10 @@ inline bool history_step_actionable(const AppState& a,
 // history_step_actionable in its turn: grid iterations not standing, and
 // the entry's target tab writable. A restore writes neither tab's lock nor
 // the lamp, and pops `stack` alone, so the run is known before the first
-// step. 0 where the single press would refuse. TWO READERS: the walk, and
-// the Undo / Redo hold line's drop (redesign_button_tooltip_forks: a walk of
-// one step is the plain press).
+// step. 0 where the single press would refuse. ONE READER: the walk.
+// (The hold line's drop reads the stack's whole size, not this: a walk of
+// one step on a longer stack stops at a refusal it cards, which the tap does
+// not — redesign_button_tooltip_forks.)
 inline int history_walk_length(const AppState& a,
                                const std::vector<UndoEntry>& stack) {
     if (a.iteration_mode_enabled) return 0;
@@ -14701,7 +14706,7 @@ inline bool redesign_button_enabled(const AppState& a,
         // TERM (architect 2026-12-05, the walk to an end; the twin rule
         // satisfied with nothing added): the walk refuses exactly where the
         // plain press does, its first step being that press's
-        // (history_walk_length).
+        // (Undo::walk_history).
         case RedesignButton::Undo:
             return history_step_button_actionable(a, a.history.undo_stack);
         case RedesignButton::Redo:
@@ -15517,8 +15522,8 @@ inline constexpr RedesignTooltipText redesign_button_tooltip(RedesignButton b) {
             return {"Save", "Hold to save and commit"};
         // UNDO AND REDO (architect 2026-12-05): the second line names the
         // hold's walk to the history's end in his agreed words ("I agree
-        // with your tooltip"); the stateful overload drops it where the walk
-        // is one step, the plain press.
+        // with your tooltip"); the stateful overload drops it where one entry
+        // is on the whole stack, the hold then the plain press.
         case RedesignButton::Undo:
             return {"Undo", "Hold to undo everything"};
         case RedesignButton::Redo:
@@ -16256,18 +16261,20 @@ inline RedesignTooltipText redesign_button_tooltip_forks(
     // where the modified press would do nothing different. Each condition is
     // the act's or the face's own predicate — none is restated here.
     switch (b) {
-        // UNDO'S AND REDO'S HOLD LINE DROPS WHERE THE WALK IS ONE STEP
-        // (architect 2026-12-05; this overload's rule (2), the skips' shape
-        // below): one entry left to restore, or the entry under the top
-        // belonging to a read-only tab, and the hold restores exactly what
-        // the plain press does — history_walk_length, the walk's own count,
-        // restated nowhere. The first line never forks; a grey key (no step
-        // at all) keeps its line, as every greyed key's hover name does.
+        // UNDO'S AND REDO'S HOLD LINE DROPS ONLY WHERE THE HOLD DOES EXACTLY
+        // WHAT THE TAP DOES (architect 2026-12-05; this overload's rule (2),
+        // the skips' shape below): ONE ENTRY ON THE WHOLE STACK. Where the
+        // walk is one step long but the stack is longer — the entry under
+        // the top belonging to a read-only tab — the hold undoes that step
+        // and then CARDS why it stopped (GuiInputHandler::
+        // run_undo_redo_command) while the tap is silent, so the line stands
+        // there. The first line never forks; a grey key keeps its line, as
+        // every greyed key's hover name does.
         case RedesignButton::Undo:
         case RedesignButton::Redo:
-            if (history_walk_length(a, b == RedesignButton::Redo
-                                           ? a.history.redo_stack
-                                           : a.history.undo_stack) == 1)
+            if ((b == RedesignButton::Redo ? a.history.redo_stack
+                                           : a.history.undo_stack)
+                    .size() == 1)
                 return {redesign_button_tooltip(b).line1, nullptr};
             break;
         // PRESETS' RESET LINE DROPS WHERE THE RESET WOULD NOT ACT (architect

@@ -169,7 +169,7 @@
 //     pinch's held anchor stands on an undistorted picture from its first
 //     frame;
 //   * AN EDGE WHOSE WALL THE CAMERA HAS LEFT IS FINISHED, whatever moved the
-//     camera (a key's zoom, fit or framing over a stretch going back; for an
+//     camera (a key's zoom or framing over a stretch going back; for an
 //     edge the zoom fed, any move of the level off its limit): the frame's
 //     step finishes it before the springs are stepped, so that frame is
 //     drawn plain (step_canvas_scroll). A stretch shows only at its wall

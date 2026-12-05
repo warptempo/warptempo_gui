@@ -96,8 +96,8 @@
 // TRANSPORT'S ITEM is separate from the highlight: it keeps playing while the
 // highlight walks and while a folder is entered — up() is the one navigation
 // that unloads it, and the reason is at that body — it wears the transport
-// glyph on its row, and AUTO-ADVANCE, THE NEXT-TRACK SKIP, HOME'S
-// PREVIOUS-TRACK WINDOW and the two skips' long-press ENDS walk ITS
+// glyph on its row, and THE AUTO-ADVANCE AND resume()'S END RULE (the PLAY
+// key at the item's end) walk ITS
 // FOLDER'S wav list as it was listed when the item was played — never another
 // folder and never a wrap — less any render the player's own Delete has
 // removed since (delete_render strikes it, so nothing walks into a file that
