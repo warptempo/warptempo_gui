@@ -2531,9 +2531,12 @@ void render_flag_boxes_impl(
 } // namespace
 
 // THE TRIM'S TWO FLAGS (render.h's THE TRIM'S TWO FLAGS, the rule): each
-// laid as a marker's flag is (lay_flags' arithmetic), in the ruler's strip,
-// End mirrored; its label by the markers' one rule (lay_flag_label) on a
-// CueDraw of its own; its fill as flag_tone makes a marker's.
+// laid as a marker's flag is, in the ruler's strip — its left edge its place
+// less half the stem, the box running right, the two in place order and the
+// left one ended short of the right one's box by lay_flags' own arithmetic,
+// the right one whole; its corners flag_radii's; its label by the markers'
+// one rule (lay_flag_label) on a CueDraw of its own; its fill as flag_tone
+// makes a marker's.
 TrimFlagsLayout lay_trim_flags(double begin_place, double end_place,
                                const GuiRect& strip,
                                const std::array<TrimFlagState, 2>& state) {
@@ -2543,11 +2546,16 @@ TrimFlagsLayout lay_trim_flags(double begin_place, double end_place,
     const double gap  = static_cast<double>(flag_crowd_gap_px());
     const double stub = static_cast<double>(flag_stub_px());
     const double back = flag_left_of_mark_px();
-    const double cut_corner = static_cast<double>(flag_cut_corner_px());
-    const double mid = (begin_place + end_place) / 2.0;
-    const double h   = static_cast<double>(strip.h);
+    const double h    = static_cast<double>(strip.h);
+    const std::array<double, 2> places{begin_place, end_place};
+    // THE LEFT FLAG, the one the crowding cuts: Begin, but where a spring's
+    // overshoot carries End's place left of Begin's (the crossed pair, no arm
+    // of its own). ON ONE PLACE Begin is the left one and End "the next", the
+    // paint order's own (End painted over Begin, paint_trim_flags; the press
+    // End first, trim_flag_at), so Begin is the stub under End as a
+    // coincident marker pair's first member is under its second.
+    const int left = end_place < begin_place ? 1 : 0;
     for (int slot = 0; slot < 2; ++slot) {
-        const bool end = slot == 1;
         const TrimFlagState& s = state[static_cast<std::size_t>(slot)];
         TrimFlagLaid& f = out.flag[static_cast<std::size_t>(slot)];
         CueDraw c;
@@ -2556,42 +2564,36 @@ TrimFlagsLayout lay_trim_flags(double begin_place, double end_place,
         c.hold = s.hold;
         c.seg[0].present = true;
         c.seg[0].run = text_shape::memoized_run(
-            font, end ? kTrimFlagEndLabel : kTrimFlagBeginLabel);
+            font, slot == 1 ? kTrimFlagEndLabel : kTrimFlagBeginLabel);
         const double label_w = c.seg[0].run->width_px;
-        // THE BOX: Begin from its place less half the stem rightward, End
-        // from its place plus half the stem leftward, each held at its half
-        // of the two places' midpoint less half the crowding gap, never
-        // narrower than the stub.
-        if (!end) {
-            f.place  = begin_place;
-            f.box_x0 = begin_place - back;
-            const double full = f.box_x0 + pad + label_w + pad;
-            f.box_x1 =
-                std::min(full, std::max(f.box_x0 + stub, mid - gap / 2.0));
-            f.cut = f.box_x1 < full;
-        } else {
-            f.place  = end_place;
-            f.box_x1 = end_place + back;
-            const double full = f.box_x1 - pad - label_w - pad;
-            f.box_x0 =
-                std::max(full, std::min(f.box_x1 - stub, mid + gap / 2.0));
-            f.cut = f.box_x0 > full;
+        // THE BOX, lay_flags' arithmetic: from its place less half the stem
+        // rightward over its pads and its label; the left flag ending the
+        // crowding gap short of the right one's left edge where its full box
+        // would reach past that, never narrower than the stub; the right one
+        // whole, no wall past it (the strip's clip cuts it at the canvas's
+        // columns).
+        f.place  = places[static_cast<std::size_t>(slot)];
+        f.box_x0 = f.place - back;
+        const double full = f.box_x0 + pad + label_w + pad;
+        f.box_x1 = full;
+        if (slot == left) {
+            const double next =
+                places[static_cast<std::size_t>(1 - slot)] - back;
+            f.box_x1 = std::min(full, std::max(f.box_x0 + stub, next - gap));
         }
+        f.cut    = f.box_x1 < full;
         c.box_x0 = f.box_x0;
         c.box_x1 = f.box_x1;
         c.cut    = f.cut;
         // THE CORNERS, the markers' table's values (trim_flag_state_corner,
         // held to the strip), or a morph's value where one runs (the
-        // record's, `s.corner`; FlagCornerMorphs); the square one on the
-        // place, the two facing ones the inner corner where the crowding cut
-        // the box; held to the box.
-        const double look =
-            s.corner >= 0.0 ? s.corner : trim_flag_state_corner(s, h);
-        f.corner = std::min(look, h / 2.0);
-        const double facing = f.cut ? std::min(look, cut_corner) : look;
-        const RoundBoxRadii r = end ? RoundBoxRadii{facing, look, 0.0, facing}
-                                    : RoundBoxRadii{look, facing, facing, 0.0};
-        f.radii = round_box_radii_held(r, f.box_x1 - f.box_x0, h);
+        // record's, `s.corner`; FlagCornerMorphs): the markers' four
+        // (flag_radii — the bottom-left square on the place, a cut flag's
+        // two right ones the connected group's inner corner), held to the
+        // box.
+        c.corner = s.corner >= 0.0 ? s.corner : trim_flag_state_corner(s, h);
+        f.corner = std::min(c.corner, h / 2.0);
+        f.radii  = round_box_radii_held(flag_radii(c), f.box_x1 - f.box_x0, h);
         // THE LABEL, the pad inside both ends (lay_flag_label).
         lay_flag_label(c, font, f.box_x0 + pad, f.box_x1 - pad);
         f.shown_glyphs = c.seg[0].shown_glyphs;

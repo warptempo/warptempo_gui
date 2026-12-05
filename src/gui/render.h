@@ -4252,14 +4252,16 @@ struct MarkerStem {
 //     alone, so the two flags stand still through them as through the
 //     Warp / Phase Reset switch.
 //   THE BOX: one round box over the ruler's strip's rows whole (20 U,
-//     kRulerU), its bottom on the strip's foot. BEGIN is a marker's flag as
-//     it stands — its LEFT edge its place less half the stem
+//     kRulerU), its bottom on the strip's foot. EACH IS A MARKER'S FLAG AS
+//     IT STANDS, BEGIN AND END ALIKE (architect 2026-12-05: "i think the end
+//     flag should point to the right - otherwise it's the only left pointing
+//     flag in the whole app") — its LEFT edge its place less half the stem
 //     (flag_left_of_mark_px), its bottom-left corner square on the place, the
-//     box running right; END IS ITS MIRROR, A DELIBERATE ASYMMETRY OF THE
-//     TWO ENDS (the mocked page's): its RIGHT edge its place plus half the
-//     stem, its bottom-RIGHT corner square on the place, the box running
-//     left. So both boxes stand INSIDE the trim, and End's stays on screen
-//     where the song's end does.
+//     box running right. So Begin's box stands inside the trim and End's past
+//     it, over the lane above the scrimmed audio; at the song's end, the view
+//     at the wall, End's box is cut at the canvas's columns as any flag's is
+//     (his word of the same day: "eof not a concern - nothing happens there.
+//     i prefer the always-right rule").
 //   THE PLACE: EACH FLAG STANDS ON ITS BOUND'S FRAME, as a marker's flag
 //     stands on its frame (architect 2026-12-03, planner's ruling): Begin on
 //     the place of the trim's first frame, End on the place of the frame its
@@ -4290,10 +4292,11 @@ struct MarkerStem {
 //     past the song's wall or past the other flag for a few frames: the
 //     places stay unclamped and the layout lays them as they fall — past a
 //     wall a flag stands where its arithmetic puts it, cut at the canvas's
-//     columns; crossed, the two places' midpoint lies outside both, so each
-//     box is its stub on its own place (THE CROWDING below), Begin's to the
-//     right of End's — the smaller truthful picture for a few frames, no
-//     assert and no clamp of the stored springs. THE PRESS IS THE FLAG AS
+//     columns; crossed, the two are laid in place order as any two flags
+//     are, with no arm of their own (THE CROWDING below): End, the left one
+//     then, ends its box short of Begin's and Begin's runs whole — the
+//     smaller truthful picture for a few frames, no assert and no clamp of
+//     the stored springs. THE PRESS IS THE FLAG AS
 //     PAINTED (AppState::trim_flag_hits follow this layout): a tap on a
 //     flag in flight selects it and lands the playhead on its bound AS
 //     STORED, the slide's end (run_trim_flag_press); a drag begun on it
@@ -4347,13 +4350,24 @@ struct MarkerStem {
 //     A MOVING FRAME declares the flag's box in the ruler's strip and its
 //     stem's column (damage_trim_flags), for the fast spring's time; nothing
 //     on the GPU's road; at rest nothing.
-//   THE CROWDING (the markers' numbers): the two boxes face each other, and
-//     each ENDS kFlagCrowdGapU / 2 SHORT OF THE MIDPOINT between the two
-//     places where its full box would reach past that, never narrower than
-//     the stub (kFlagStubU); its two facing corners then the connected
-//     group's inner corner (kFlagCutCornerU), held to its look's radius, and
-//     its label cut by the markers' one rule (lay_flag_label, render.cpp).
-//     End is laid over Begin where the two stubs meet.
+//   THE CROWDING IS THE MARKERS' OWN (A MARKER IS A FLAG above, THE
+//     CROWDING; lay_flags' arithmetic, render.cpp), no rule of the pair's
+//     own: the two are two flags in place order, and THE LEFT ONE ENDS
+//     kFlagCrowdGapU SHORT OF THE RIGHT ONE'S LEFT EDGE where its full box
+//     would reach past that, never narrower than the stub (kFlagStubU), its
+//     two right corners then the connected group's inner corner
+//     (kFlagCutCornerU), held to its look's radius (flag_radii), and its
+//     label cut by the markers' one rule (lay_flag_label); THE RIGHT ONE RUNS
+//     WHOLE, no wall past it, the strip's clip cutting it at the canvas's
+//     columns. Begin is the left one but where a spring's overshoot crosses
+//     the pair (above). ON ONE PLACE, END IS "THE NEXT": Begin is the stub
+//     and End stands whole over it, as a coincident marker pair's second
+//     member over its first — the paint order's tie-break, END PAINTED OVER
+//     BEGIN wherever the two meet (paint_trim_flags, slot order), the press
+//     answering End first (trim_flag_at), A DELIBERATE ASYMMETRY of the two
+//     ends recorded here: crossed, End, the left one then, stays on top
+//     where its stub reaches into Begin's box (places under the stub's
+//     width apart), where two markers would put the right one on top.
 //   THE LOOKS ARE THE MARKERS' (resolve_flag_face's live rows: unselected
 //     enabled, selected; never the disabled look), the state layers too:
 //     the hover's weight as its face stores it (AppState::FaceFades, under
