@@ -247,7 +247,7 @@ final class UiModels {
     /**
      * SECTION 3, OVERLAY (write_overlay): the overlay that stands, OWNER_NONE
      * with none. Its buttons' names by owner (the acts' own enumerators):
-     * the render player Home, PlayPause, NextTrack, RepeatOne,
+     * the render player SkipBack, PlayPause, SkipForward, RepeatOne,
      * HighlightDown, HighlightUp, Up, LoadInPlace, Delete; the score viewer
      * PrevPage, NextPage, SkipBack, PlayPause, SkipForward, Reset, SetStart,
      * SetEnd; the trim presets HighlightDown, HighlightUp, Save, SaveAs,

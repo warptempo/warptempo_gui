@@ -50,14 +50,13 @@ import java.util.Set;
  *   row the audio file; THE HIGHLIGHTED ROW IS THE CHECKED ITEM, none where
  *   the model lights none; a tap is RowTap.
  * <li>THE FOOT ROW, the model's buttons in the model's order as keys
- *   (layout/player_surface_key.xml), THE TRANSPORT (Go to Start, Play, Next
- *   Track) FLUSH RIGHT AND EVERYTHING ELSE AT THE LEFT, the scrub and its
+ *   (layout/player_surface_key.xml), THE TRANSPORT (Skip Back, Play, Skip
+ *   Forward) FLUSH RIGHT AND EVERYTHING ELSE AT THE LEFT, the scrub and its
  *   time between (the row's order, architect 2026-11-10). Every
  *   button the model publishes is shown; each is greyed and lit as the model
  *   says, named by its word with its hold's line under it, and acts by
  *   OverlayAct, held on the system's long click where the model gives a hold
- *   line (Go to Start's and Next Track's twins, Delete's whole folder or
- *   every folder).
+ *   line (the skips' 10 s, Delete's whole folder or every folder).
  * <li>THE SCRUB, Material's Slider, continuous: taken, carried and dropped as
  *   the SCRUB section's Begin / Move / End (a tap on the track is all three:
  *   the knob jumps there, as the stock Slider takes a tap); its position follows the
@@ -91,7 +90,8 @@ final class PlayerSurface implements UiSurface {
     private static final String OPENER = "IconListen";
 
     /** The transport, flush right of the scrub (the class comment). */
-    private static final Set<String> TRANSPORT = Set.of("Home", "PlayPause", "NextTrack");
+    private static final Set<String> TRANSPORT =
+            Set.of("SkipBack", "PlayPause", "SkipForward");
 
     /** The one lamp of the row: a checkable key, its lit face its toggle's
      *  checked drawing (MainPageSurface's THE DRAWINGS). */
@@ -505,8 +505,8 @@ final class PlayerSurface implements UiSurface {
             case "Up":            return R.drawable.ic_drive_folder_upload_filled;
             case "LoadInPlace":   return R.drawable.ic_check_filled;
             case "Delete":        return R.drawable.ic_delete_filled;
-            case "Home":          return R.drawable.ic_skip_previous_filled;
-            case "NextTrack":     return R.drawable.ic_skip_next_filled;
+            case "SkipBack":      return R.drawable.ic_fast_rewind_filled;
+            case "SkipForward":   return R.drawable.ic_fast_forward_filled;
             case "PlayPause":
                 switch (b.word) {
                     case "Pause":       return R.drawable.ic_pause_filled;

@@ -359,12 +359,13 @@ inline std::optional<int64_t> score_viewer_seek_landing(const AppState& a,
 }
 
 // THE SKIPS' TWO STEPS (architect 2026-10-27): a tap 3 s, its long press
-// 10 s, in seconds at THE SOUNDTRACK'S OWN RATE
+// 10 s — kMediaSkipSeconds / kMediaSkipLongSeconds (app_state.h), the media
+// pages' one pair, the render player's skips reading it too (architect
+// 2026-12-05) — in seconds at THE SOUNDTRACK'S OWN RATE
 // (GuiScoreAudio::rate, valid while the soundtrack is present — loaded or
 // loading, the media face's condition), nothing converted. The buttons'
-// words (score_viewer_button_hint, score_viewer_button_shift_hint) spell the two.
-inline constexpr int kScoreSkipSeconds     = 3;
-inline constexpr int kScoreSkipLongSeconds = 10;
+// words (score_viewer_button_hint, score_viewer_button_shift_hint) spell the
+// two, in the pair's own words (media_skip_hint, kMediaSkipHoldHint).
 
 // WHERE A SKIP LANDS — `forward` FWD over BACK, `long_form` the 10 s form:
 // the seek's landing (score_viewer_seek_landing) from the cursor
@@ -379,8 +380,8 @@ inline std::optional<int64_t> score_viewer_skip_landing(
     if (!a.score_viewer.active || !a.score || !score_viewer_has_soundtrack(a))
         return std::nullopt;
     const int64_t step =
-        static_cast<int64_t>(long_form ? kScoreSkipLongSeconds
-                                       : kScoreSkipSeconds) *
+        static_cast<int64_t>(long_form ? kMediaSkipLongSeconds
+                                       : kMediaSkipSeconds) *
         static_cast<int64_t>(a.score_audio.rate());
     const int64_t pos = score_viewer_position(a, playback);
     return score_viewer_seek_landing(a, forward ? pos + step : pos - step);
@@ -456,8 +457,8 @@ inline const char* score_viewer_button_hint(AppState::ScoreButtonAct act,
     switch (act) {
         case Act::PrevPage: return "Previous Page";
         case Act::NextPage: return "Next Page";
-        case Act::SkipBack:    return "Skip Back 3 s";
-        case Act::SkipForward: return "Skip Forward 3 s";
+        case Act::SkipBack:    return media_skip_hint(/*forward=*/false);
+        case Act::SkipForward: return media_skip_hint(/*forward=*/true);
         case Act::PlayPause:
             switch (face) {
                 case PlayerPlayFace::Pause:      return "Pause";
@@ -491,7 +492,7 @@ inline const char* score_viewer_button_shift_hint(
             if (score_viewer_skip_landing(a, playback, forward, false) ==
                 score_viewer_skip_landing(a, playback, forward, true))
                 return "";
-            return "Hold to skip 10 s";
+            return kMediaSkipHoldHint;
         }
         case Act::PrevPage:
         case Act::NextPage:

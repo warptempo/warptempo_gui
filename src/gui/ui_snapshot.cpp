@@ -473,9 +473,9 @@ OverlayButtonId overlay_button_id(const AppState& app,
     if (b.player_act != P::None) {
         const char* name = "";
         switch (b.player_act) {
-            case P::Home:          name = "Home"; break;
+            case P::SkipBack:      name = "SkipBack"; break;
             case P::PlayPause:     name = "PlayPause"; break;
-            case P::NextTrack:     name = "NextTrack"; break;
+            case P::SkipForward:   name = "SkipForward"; break;
             case P::RepeatOne:     name = "RepeatOne"; break;
             case P::HighlightDown: name = "HighlightDown"; break;
             case P::HighlightUp:   name = "HighlightUp"; break;

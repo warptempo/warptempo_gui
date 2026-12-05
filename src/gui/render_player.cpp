@@ -382,8 +382,8 @@ void GuiRenderPlayer::delete_render(const AppState::RenderEntry& entry) {
     // scrub, Repeat One replay or car act reads the file about to go. Another
     // render of this folder: it stays bound and paused as the question's
     // rise left it, and the removed render is struck from its item folder —
-    // the list the next track, the folder's ends and the natural end's
-    // advance walk — its index following, so nothing walks into the gone
+    // the list resume()'s end rule and the natural end's advance walk — its
+    // index following, so nothing walks into the gone
     // file.
     if (rp.item == entry.wav_path) {
         unload_item(UnloadTail::Up);
@@ -602,30 +602,16 @@ PlayerPlayFace render_player_play_face(const AppState& a) {
     return PlayerPlayFace::Play;
 }
 
-// THE TWO SHIFTED TWINS' WALLS — the contract and the three readers each are
-// at the declaration (app_state.h): no item in a folder, or the item already
-// at the end the jump names.
-bool render_player_first_in_item_folder_actionable(const AppState& a) {
-    const AppState::RenderPlayer& rp = a.render_player;
-    const int n = static_cast<int>(rp.item_folder.size());
-    return rp.item_index >= 0 && rp.item_index < n && rp.item_index > 0;
-}
-
-bool render_player_last_in_item_folder_actionable(const AppState& a) {
-    const AppState::RenderPlayer& rp = a.render_player;
-    const int n = static_cast<int>(rp.item_folder.size());
-    return rp.item_index >= 0 && rp.item_index < n && rp.item_index + 1 < n;
-}
-
 // THE NEXT TRACK'S WALL (the contract at the declaration, app_state.h): an
 // item must be bound, and it must not be the last of its folder — nothing
-// loops, so the folder's end is where the act stops. The two terms are the
-// act's own leading refusals in its own order, and the second is the shifted
-// twin's own owner above, read rather than restated.
+// loops, so the folder's end is where the step stops. The terms are the
+// step's own leading refusals in its own order (item_index is written with
+// the item in play_wav and cleared with it in unload_item).
 bool render_player_next_track_actionable(const AppState& a) {
     const AppState::RenderPlayer& rp = a.render_player;
     if (rp.item.empty() || rp.frames <= 0) return false;
-    return render_player_last_in_item_folder_actionable(a);
+    const int n = static_cast<int>(rp.item_folder.size());
+    return rp.item_index >= 0 && rp.item_index + 1 < n;
 }
 
 // THE FOOT ROW'S ENABLED BIT — the contract, the per-act arms' rationale
@@ -633,36 +619,24 @@ bool render_player_next_track_actionable(const AppState& a) {
 // below is the act's own leading refusals in the act's own order.
 bool render_player_button_enabled(const AppState& a,
                                   const GuiPlayback& playback,
+                                  const GuiAudio& audio,
                                   AppState::PlayerButtonAct act) {
     const AppState::RenderPlayer& rp = a.render_player;
     using Transport = AppState::RenderPlayer::Transport;
     switch (act) {
-        // THE TWO SKIPS' FACES ARE HOME'S AND NEXT TRACK'S (2026-08-31 and
-        // 2026-09-04), each the act's own leading refusals ORed with its
-        // shifted twin's under the twin rule. NEITHER READS A POSITION: a LIVE
-        // transport always acts (the reseek re-lands its window), and past
-        // the no-item term the only other state is PAUSED (IDLE has no item,
-        // the invariant at AppState::RenderPlayer::transport), whose position
-        // IS `resume_frame` — away from 0 the reseek acts, and at 0 the
-        // previous-track window's test collapses into "is there a previous
-        // entry", which is also exactly when the shifted first-jump acts — and
-        // so is read as that twin's own owner (2026-09-01).
-        case AppState::PlayerButtonAct::Home:
-            if (rp.item.empty() || rp.frames <= 0) return false;
-            if (rp.transport == Transport::Live) return true;
-            if (rp.resume_frame != 0) return true;
-            return render_player_first_in_item_folder_actionable(a);
-        case AppState::PlayerButtonAct::NextTrack:
-            // ONE WALL CARRIES BOTH HALVES (2026-09-04, the plain act being
-            // THE NEXT TRACK): the plain press plays the item folder's next
-            // wav and the shifted twin its last, and each acts exactly where a
-            // next entry exists — the plain act's predicate being that wall
-            // plus the bound-item terms the wall already implies (item_index
-            // is written with the item in play_wav and cleared with it in
-            // unload_item, so a live index means a bound item). The OR the
-            // twin rule asks for is therefore one term, and it is the act's
-            // own owner rather than a copy of its conditions.
-            return render_player_next_track_actionable(a);
+        // THE TWO SKIPS' FACES ARE THE SCORE VIEWER'S (architect 2026-12-05):
+        // grey where neither the tap nor the hold would move the position
+        // (render_player_skip_actionable, the act's own leading return, asked
+        // of both forms — the twin rule), at the item's rate.
+        case AppState::PlayerButtonAct::SkipBack:
+        case AppState::PlayerButtonAct::SkipForward: {
+            const bool forward = act == AppState::PlayerButtonAct::SkipForward;
+            const int64_t rate = audio.sample_rate();
+            return render_player_skip_actionable(a, playback, rate, forward,
+                                                 false) ||
+                   render_player_skip_actionable(a, playback, rate, forward,
+                                                 true);
+        }
         case AppState::PlayerButtonAct::PlayPause: {
             // THE HIGHLIGHT'S ARM FIRST, the act's own order (2026-08-31):
             // a row to open is an act in every transport state, so the button
@@ -848,8 +822,8 @@ bool GuiRenderPlayer::play_wav(const std::filesystem::path& path,
     // THE BAND FOLLOWS THE ITEM AT A CHANGE (2026-08-28, the contract at the
     // head of render_player.h): this is the ONE place the item changes, so
     // seating the highlight here covers every change the transport makes on its
-    // own — Home's previous-track window, the folder's ends and the
-    // auto-advance — with no membership list to keep. THE GATE IS
+    // own — the auto-advance and resume()'s end rule — with no membership
+    // list to keep. THE GATE IS
     // WHAT KEEPS THE
     // OTHER HALF OF THE RULE: a user's own highlight moves are untouched, and
     // the road that would otherwise fight the band back onto the item is the
@@ -865,9 +839,9 @@ bool GuiRenderPlayer::play_wav(const std::filesystem::path& path,
     // RowTap door through open_row): the tap has already seated the
     // highlight on the tapped row, and the chrome's list scrolls nothing
     // for a tap (architect 2026-11-21; folder_overlay.h's head). EVERY OTHER
-    // PLAY SEATS THE PLAYING ITEM'S ROW: Play on the foot row, the
-    // transport's Next / Previous, the folder's ends, the auto-advance and
-    // the car's console, the chrome bringing the row into view.
+    // PLAY SEATS THE PLAYING ITEM'S ROW: Play on the foot row, resume()'s
+    // end rule, the auto-advance and the car's console, the chrome bringing
+    // the row into view.
     if (item_changed && !tapped) {
         for (size_t i = 0; i < app.folder_overlay.rows.size(); ++i) {
             const Row& r = app.folder_overlay.rows[i];
@@ -1073,7 +1047,7 @@ void GuiRenderPlayer::play_live_from(int64_t from) {
 // (GuiPlayback::launch_window) — and play() then returns with NOTHING
 // SOUNDING. Left LIVE there, the transport met the tick's no-device arm,
 // which parks the resume point at the ENGINE'S HELD CURSOR: a paused move
-// was lost — the car's seek, Home, SeekTo (seek_to's PAUSED arm moves
+// was lost — the car's seek, the skips, SeekTo (seek_to's PAUSED arm moves
 // resume_frame, never the engine) and the scrub's drop (resume_at hands its
 // target to play_live_from alone). So right after each launch's play() —
 // play_live_from's (resume(), resume_at()) and play_wav's — this asks
@@ -1107,41 +1081,11 @@ bool GuiRenderPlayer::rest_if_launch_refused(int64_t from) {
     return true;
 }
 
-// THE TWO FOLDER WALKS SAY NOTHING AT ALL (architect 2026-08-31 — the
-// one-dimensional rule): a benign refusal already at its state is silent.
-// At the end, the highlighted row sitting at the listing's first or last line
-// is the one glance that answers it; with no item — the state a freshly opened
-// player rests in — the foot row is resting whole, its time label at zero
-// and its slider at the left end, and that is the answer too. Each walk asks the
-// two conditions in that order, so an empty transport never reaches the end's
-// own arm.
-//
-// THE ITEM FOLDER'S ENDS (2026-08-28) — the play road with the index named
-// outright instead of stepped. THE END ITSELF REFUSES: an item that is already
-// the folder's first is already where "go to the first" would put it, and the
-// Home button's plain press is what restarts a wav in place.
-// BOTH WALLS ARE ONE OWNER EACH (2026-09-01): the no-item and the
-// already-there returns are render_player_first_in_item_folder_actionable /
-// render_player_last_in_item_folder_actionable, which the button's enabled
-// bit and its hold line read too — silent here, the rule above.
-void GuiRenderPlayer::first_in_item_folder() {
-    if (!render_player_first_in_item_folder_actionable(app)) return;
-    const std::vector<Row> folder = app.render_player.item_folder;
-    play_wav(folder.front().path, folder, 0, /*tapped=*/false);
-}
-
-void GuiRenderPlayer::last_in_item_folder() {
-    if (!render_player_last_in_item_folder_actionable(app)) return;
-    const std::vector<Row> folder = app.render_player.item_folder;
-    const int last = static_cast<int>(folder.size()) - 1;
-    play_wav(folder[static_cast<size_t>(last)].path, folder, last,
-             /*tapped=*/false);
-}
-
 void GuiRenderPlayer::seek_by(int64_t delta_frames) {
     // EVERY REFUSAL IS seek_to's, THE ONE OWNER (2026-08-30, with the cards):
-    // this body only composes the target for its one caller, the car's seek
-    // (car_seek), and asks no guard of its own. position() answers 0 with
+    // this body only composes the target for its two callers, the car's seek
+    // (car_seek) and the foot row's skips (skip), and asks no guard of its
+    // own. position() answers 0 with
     // nothing bound, so the sum is well-formed on the road to the refusal.
     seek_to(position() + delta_frames);
 }
@@ -1154,12 +1098,16 @@ void GuiRenderPlayer::seek_to(int64_t frame) {
     // TRANSPORT'S WHOLE ANSWER, IDLE being no item bound (the invariant at
     // AppState::RenderPlayer::transport) — the dead slider (Audacious's own
     // stopped slider) is this guard. THE ONE OWNER: every
-    // road that can move the point (the car's seek, Home, the car's absolute
-    // SeekTo, its Stop, the scrub's drop) shares it, moving no
+    // road that can move the point (the car's seek, the car's absolute
+    // SeekTo, its Stop, the skips, the scrub's drop) shares it, moving no
     // `resume_frame`; the scrub's Begin refuses at its own gate
     // (player_scrub_takes_press), silent one road over on the same term.
-    if (rp.item.empty() || rp.frames <= 0) return;
-    const int64_t target = std::clamp<int64_t>(frame, 0, rp.frames);
+    // THE LANDING IS render_player_seek_landing's (app_state.h), THE ONE
+    // CLAMP the skips' face reads too: the item's [0, frames], and LIVE one
+    // short of the last frame (below).
+    const std::optional<int64_t> landing =
+        render_player_seek_landing(app, frame);
+    if (!landing) return;
     if (rp.transport == Transport::Live) {
         // A LIVE RESEEK IS play() OVER THE LIVE SESSION (the main view's
         // placement stops instead, architect 2026-10-06,
@@ -1173,9 +1121,7 @@ void GuiRenderPlayer::seek_to(int64_t frame) {
         // of the item is reached by letting it play out — the seek stops one
         // frame short of the exclusive end, which is where the natural end
         // takes over (resume_at, the scrub's drop, clamps the same way).
-        const int64_t live_target = std::min<int64_t>(target, rp.frames - 2);
-        if (live_target < 0) return;
-        playback.play(live_target, rp.frames);
+        playback.play(*landing, rp.frames);
         // The head unit's clock, re-anchored on the seek (the inventory at
         // the declaration).
         publish_media_state();
@@ -1185,93 +1131,25 @@ void GuiRenderPlayer::seek_to(int64_t frame) {
     // having returned above): a seek moves
     // the point, not the state — the transport stays paused at its new
     // point, where the next Play resumes it.
-    if (rp.resume_frame != target) {
-        rp.resume_frame = target;
+    if (rp.resume_frame != *landing) {
+        rp.resume_frame = *landing;
         publish_media_state();
     }
 }
 
-// THE PREVIOUS-TRACK WINDOW'S ONE OWNER (architect 2026-08-31,
-// kPlayerPreviousThresholdMs; the contract is at the declaration): is the item
-// inside its own first three seconds?
-//
-// THE WINDOW IS THE POSITION THE TIME LABEL AND THE SCRUB SHOW — position(), the
-// one reader, which is the engine's cursor while live and the resume point at
-// every rest — so the act reads exactly what the user sees, and a second
-// press is "previous" at any press speed because the first one landed that
-// position at 0. NOTHING HERE IS PRESS-TIMED: the constant's own declaration
-// carries the reason (a slow press outruns any double-press window).
-//
-// ITS READER NEVER ASKS IT AT IDLE, which has no item (the invariant at
-// AppState::RenderPlayer::transport): the file step's fork answers false on
-// its own no-item term ahead of this. The folder's end rests PAUSED at the
-// item's end (2026-10-26), outside the window, so Home there seeks the item's
-// start and a second press inside the window steps back.
-//
-// ONE READER ASKS IT: render_player_home_takes_previous below, the file step's
-// own fork (which home() and the Home button's hint share). The car's
-// Previous asks no window: while an item sounds it is the car's seek
-// (architect 2026-11-25, car_previous).
-bool render_player_inside_previous_window(const AppState& a,
-                                          const GuiPlayback& playback,
-                                          const GuiAudio& audio) {
-    // The window in frames at the DEVICE's rate — the item's own rate by
-    // the decode's equality. A rate the engine cannot name closes the
-    // window rather than opening it wide.
-    const int64_t rate   = audio.sample_rate();
-    const int64_t window = rate > 0 ? kPlayerPreviousThresholdMs * rate / 1000
-                                    : 0;
-    return render_player_position(a, playback) < window;
-}
-
-// HOME'S FORK — the contract is at the declaration: a previous entry to play
-// AND the window above. THE FORK IS ONE OWNER (2026-09-01), which the Home
-// button's hint reads too, so "Previous File" and "Go to Start" are said
-// exactly where each is what the press does — and so does the button's
-// hold line, which compares this arm's
-// destination with the shifted twin's and drops where the folder's second item
-// makes them one file.
-bool render_player_home_takes_previous(const AppState& a,
-                                       const GuiPlayback& playback,
-                                       const GuiAudio& audio) {
-    const AppState::RenderPlayer& rp = a.render_player;
-    const bool has_previous = render_player_first_in_item_folder_actionable(a) &&
-                              !rp.item.empty() && rp.frames > 0;
-    if (!has_previous) return false;
-    return render_player_inside_previous_window(a, playback, audio);
-}
-
-// THE LEFT SKIP'S ACT — the Home button's plain press, and
-// nothing else: the contract is at the declaration. TWO ARMS OVER ONE POSITION
-// TEST — the previous-track window above, and everywhere else the seek to the
-// item's own start with every refusal seek_to owns. IT NEVER LEAVES A FOLDER
-// (architect 2026-09-12, from the car: "the car is a separate interface" —
-// going up is the Up button and the car's own Previous).
-void GuiRenderPlayer::home() {
-    if (render_player_home_takes_previous(app, playback, audio)) {
-        const AppState::RenderPlayer& rp = app.render_player;
-        const std::vector<Row> folder = rp.item_folder;
-        const int i = rp.item_index - 1;
-        play_wav(folder[static_cast<size_t>(i)].path, folder, i,
-                 /*tapped=*/false);
+// THE FOOT ROW'S SKIPS (the contract at the declaration; architect
+// 2026-12-05, the score viewer's): the form's own wall first — the face's
+// term (by the clamp's monotony the two forms move or stand together, so the
+// face's OR and this agree) — then the player's own seek by the step at the
+// item's rate, seek_by and seek_to owning the clamp and every refusal.
+void GuiRenderPlayer::skip(bool forward, bool long_form) {
+    const int64_t rate = audio.sample_rate();
+    if (!render_player_skip_actionable(app, playback, rate, forward, long_form))
         return;
-    }
-    seek_to(0);
-}
-
-// THE RIGHT SKIP'S ACT — the Next Track button's plain press
-// (architect 2026-09-04, from the car: "Next should always skip to the next
-// song. The home/end analogy doesn't quite work — this isn't a playhead, this
-// is audio playback"). The contract is at the declaration; the walk itself is
-// the natural end's own, shared below.
-//
-// IT OUTRANKS REPEAT ONE, and that is this act's own sentence rather than an
-// omission: the lamp governs what happens when a file REACHES ITS END, and a
-// press is not a natural end. On the glass Next Track walks to the next file
-// whatever the lamp says: honoring the lamp would turn the press into a
-// replay of the same file, so the act reads the lamp nowhere.
-void GuiRenderPlayer::next_track() {
-    advance_to_next_in_item_folder();
+    const int64_t step =
+        static_cast<int64_t>(long_form ? kMediaSkipLongSeconds
+                                       : kMediaSkipSeconds) * rate;
+    seek_by(forward ? step : -step);
 }
 
 // -- THE CAR'S OWN ACTS (architect 2026-09-12, from the car) -----------------
@@ -1383,10 +1261,9 @@ void GuiRenderPlayer::car_seek(bool forward) {
     seek_by(forward ? step : -step);
 }
 
-// THE FOLDER'S FORWARD STEP, ONE BODY FOR ITS THREE CALLERS (2026-09-04):
-// the natural end's auto-advance, next_track
-// (which the right skip's plain press runs), and resume() — THE PLAY KEY AT THE END, its end rule
-// continuing to the next wav (architect 2026-10-26). Never across
+// THE FOLDER'S FORWARD STEP, ONE BODY FOR ITS TWO CALLERS (2026-09-04):
+// the natural end's auto-advance and resume() — THE PLAY KEY AT THE END, its
+// end rule continuing to the next wav (architect 2026-10-26). Never across
 // folders and never a wrap — the wall is the act's own owner above, so the
 // button's enabled bit and every caller ask one question. Returns whether the
 // next wav was bound — play_wav's verdict, true also where the device refused
@@ -1454,8 +1331,8 @@ void GuiRenderPlayer::on_natural_end() {
     // AUTO-ADVANCE WITHIN THE ITEM'S FOLDER ONLY (2026-08-28), never across
     // folders and never a wrap: the next wav of the list the item was played
     // from, or the rest at the item's end. THE WALK IS ONE BODY
-    // (2026-09-04), shared with the deliberate Next the right skip runs and
-    // with resume()'s end rule, so the three cannot walk different folders.
+    // (2026-09-04), shared with resume()'s end rule, so the two cannot walk
+    // different folders.
     if (advance_to_next_in_item_folder()) return;
     // THE FOLDER IS AT ITS END (or the next wav refused to decode, its own
     // words on a card and the item unchanged) and the transport STOPS DEAD:
@@ -1827,10 +1704,8 @@ void GuiRenderPlayer::on_media_command(GuiMediaCommand cmd) {
             //
             // The pause is the transport's own tail (transport_toggle_act —
             // the tablet's Play act reads the highlight first), gated on
-            // LIVE; the seek is seek_to(0) DIRECT
-            // AND NEVER the left skip's act, whose previous-track window would
-            // step a head unit's Stop back a TRACK inside a file's first three
-            // seconds. `rp` is a reference, so the second arm reads the state
+            // LIVE; the seek is seek_to(0) DIRECT, the item's own start, never
+            // another file. `rp` is a reference, so the second arm reads the state
             // the first one just wrote: LIVE pauses and then seeks, an already
             // PAUSED transport only seeks, and an IDLE one — no item bound,
             // the invariant at AppState::RenderPlayer::transport — meets

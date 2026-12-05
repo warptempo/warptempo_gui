@@ -23,8 +23,8 @@
 // contents, then the score viewer: no two stand together), in the order its
 // surface lays it:
 //   THE RENDER PLAYER: Repeat One, Highlight Next, Highlight Previous, Up a
-//     Folder, Load in Place, Delete, then the transport's Home, Play / Pause
-//     and Next Track (PlayerButtonAct's head, app_state.h);
+//     Folder, Load in Place, Delete, then the transport's Skip Back, Play /
+//     Pause and Skip Forward (PlayerButtonAct's head, app_state.h);
 //   THE SCORE VIEWER: Reset, Start and End, then the soundtrack's Back,
 //     Play / Pause and Forward, or the page road's Previous and Next
 //     (ScoreButtonAct's head);

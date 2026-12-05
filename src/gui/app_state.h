@@ -5046,35 +5046,26 @@ struct AppState {
     // The order below is NOT the row's: the plan's (overlay_buttons.h) is
     // the six left-cluster keys Repeat One, Highlight Next, Highlight
     // Previous, Up a Folder, Load in Place and Delete, then the transport's
-    // three, Home, Play / Pause and Next Track, the Material page laying the
-    // scrub and its time between (PlayerSurface.java).
+    // three, Skip Back, Play / Pause and Skip Forward, the Material page
+    // laying the scrub and its time between (PlayerSurface.java).
     //
-    // NO STOP (architect 2026-09-01): the row is THE MAIN PAGE'S OWN
-    // TRANSPORT TRIPLE — Home · Play/Pause · End, the same three keys as the
-    // roster's — and a stop would be superfluous: Home already puts the
-    // playing file back at its beginning, and the highlight-driven Space
-    // (2026-08-31) reaches any file from its start with one press. The IDLE
-    // transport state stands, as no item bound (the invariant at
-    // RenderPlayer::transport).
+    // NO STOP (architect 2026-09-01): the row's transport is three keys, and
+    // a stop would be superfluous: Play reads the highlight first (2026-08-31),
+    // so any file starts from its start in one press, and the scrub reaches
+    // its start. The IDLE transport state stands, as no item bound (the
+    // invariant at RenderPlayer::transport).
     //
-    // THE TWO SKIPS ARE HOME AND END ON THE KEYS (architect 2026-08-31): "the
-    // transport keys are mapped to Home and End in the media player just like
-    // the regular GUI — more in keeping with our existing setup". The
-    // members are named for the ACTS they dispatch; the row's GLYPHS are
-    // skip-backward and skip-forward, the roster's own two transport skips
-    // wearing the same pair over bare Home / bare End. The shifted twins: the
-    // item folder's FIRST / LAST wav (player_button_shift_admits).
-    //
-    // THE RIGHT SKIP IS `NextTrack` (architect 2026-09-04, from
-    // the car: "Next should always skip to the next song"), and the member
-    // follows the ACT as the rule above says while the KEY stays End — the
-    // button advertises End, the router binds End, and what both run is
-    // GuiRenderPlayer::next_track().
-    //
-    // THE PAIR IS THE TABLET'S AND THE TABLET'S ALONE (architect 2026-09-12,
-    // from the car: "the car is a separate interface"): what they run is
-    // home() and next_track(), the car's own Previous and Next reaching
-    // neither button.
+    // THE TWO SKIPS ARE THE SCORE VIEWER'S (architect 2026-12-05: "the media
+    // player should be updated so that it skips backwards and forwards 3
+    // seconds, just like the score player does"; of the hold's 10 s, "that's
+    // good"): `SkipBack` / `SkipForward`, named for the ACTS they dispatch, a
+    // tap 3 s and the hold 10 s from the transport's position
+    // (kMediaSkipSeconds / kMediaSkipLongSeconds, GuiRenderPlayer::skip), the
+    // score's own acts and words on the score's own drawings. No next or
+    // previous track on the tablet ("You can just tap on the list"): THE
+    // CAR'S OWN ACTS are the car's (render_player.h), and neither road
+    // reaches the other (architect 2026-09-12, from the car: "the car is a
+    // separate interface").
     //
     // THE HIGHLIGHT PAIR (architect 2026-10-10, the tablet having no arrow
     // keys): `HighlightDown` / `HighlightUp` move the list's highlight one
@@ -5120,7 +5111,7 @@ struct AppState {
     // system's Back send that tap (PlayerSurface.java), the arrow named by
     // the key's hover name, which reads Close there (overlay_leave_word).
     enum class PlayerButtonAct {
-        None, Home, PlayPause, NextTrack, RepeatOne, HighlightDown,
+        None, SkipBack, PlayPause, SkipForward, RepeatOne, HighlightDown,
         HighlightUp, Up, LoadInPlace, Delete
     };
     // (THE PICKER'S ROW IS ITS LEAVE WORD ALONE, 2026-08-29, a click on
@@ -7317,9 +7308,8 @@ struct AppState {
     //   `item` / `item_folder` / `item_index` THE TRANSPORT'S ITEM — the wav
     //              decoded and bound (empty path: none yet), the WAV ROWS OF
     //              ITS FOLDER as listed when it was played (2026-08-28:
-    //              auto-advance, the folder's two ends and Home's
-    //              previous-track window walk this folder
-    //              and never another, and the item keeps playing while the
+    //              the auto-advance and resume()'s end rule walk this
+    //              folder and never another, and the item keeps playing while the
     //              highlight walks and while a folder is entered — the
     //              displayed listing and the item's folder are two things;
     //              GuiRenderPlayer::up() is the one navigation that UNLOADS
@@ -7384,9 +7374,7 @@ struct AppState {
     //              on a live one. It is 0 at every IDLE rest because IDLE's
     //              two writers reset it with the item (the invariant at
     //              `transport` above), and nothing reads it there. OFF LIVE
-    //              IT IS THE POSITION, which is what lets the Home skip's
-    //              FACE decide the previous-track window with no position
-    //              term of its own (render_player_button_enabled);
+    //              IT IS THE POSITION (render_player_position);
     //   THE SCRUB is the Material page's slider (PlayerSurface.java), its
     //              gesture the Scrub door's (GuiInputHandler::on_ui_command):
     //              THE SOUND PAUSES WHILE THE KNOB IS HELD, the drop seeking
@@ -7866,28 +7854,36 @@ inline bool no_audio_to_dispatch_on(const AppState& a, int64_t total_frames) {
 enum class PlayerPlayFace { Play, Pause, OpenFolder };
 PlayerPlayFace render_player_play_face(const AppState& a);
 
+// THE MEDIA PAGES' SKIPS, ONE RULE ON TWO PAGES (architect 2026-10-27, the
+// score viewer's; 2026-12-05, the render player's: "skips backwards and
+// forwards 3 seconds, just like the score player does", the hold's 10 s
+// "that's good"): SKIP BACK and SKIP FORWARD, a tap 3 s, the hold 10 s, in
+// seconds at the item's own rate — the score viewer's soundtrack
+// (score_viewer_skip_landing, score_viewer.h), the render player's item
+// (render_player_skip_landing, below). THE SAME ACT WEARS THE SAME WORDS ON
+// BOTH PAGES: the name (media_skip_hint) and the hold line
+// (kMediaSkipHoldHint), read by score_viewer_button_hint /
+// _shift_hint and render_player_button_hint / _shift_hint.
+inline constexpr int kMediaSkipSeconds     = 3;
+inline constexpr int kMediaSkipLongSeconds = 10;
+inline constexpr const char* media_skip_hint(bool forward) {
+    return forward ? "Skip Forward 3 s" : "Skip Back 3 s";
+}
+inline constexpr const char* kMediaSkipHoldHint = "Hold to skip 10 s";
+
 // THE STATE THE PLAYER'S HINTS FORK ON, resolved by the plan builder
 // (overlay_buttons, overlay_buttons.cpp) at each build from the predicates
 // the ACTS and the FACES already read, every state a hint names:
 //   play_face       render_player_play_face above (Play/Pause's word);
-//   home_previous   render_player_home_takes_previous — the left skip's own
-//                   FIRST fork, the previous-track window with a file before
-//                   this one (needs the position, which is the engine's and the
-//                   device's, so the plan builder resolves it with the
-//                   playback at hand, overlay_buttons.cpp);
-//   home_shift_differs / end_shift_differs
-//                   DOES THE SHIFTED TWIN REACH A DIFFERENT FILE THAN THE
-//                   PLAIN PRESS (2026-09-01). Each is composed by the
-//                   plan builder from the twin's wall
-//                   (render_player_first_in_item_folder_actionable /
-//                   render_player_last_in_item_folder_actionable, which the
-//                   face reads too) and a destination compare: HOME's is the
-//                   previous-track window's, and END'S IS THE NEXT TRACK'S
-//                   (2026-09-04) — the plain press plays the item folder's
-//                   NEXT wav, which on the folder's second-to-last item is
-//                   the very file the shifted press names, so the line drops
-//                   there exactly as Home's does on the second item. Both
-//                   compares are asked in every transport state.
+//   skip_back_hold_differs / skip_forward_hold_differs
+//                   DOES THE SKIP'S HOLD LAND ELSEWHERE THAN ITS TAP
+//                   (architect 2026-12-05, the score viewer's rule,
+//                   score_viewer_button_shift_hint): the 10 s form's landing
+//                   against the 3 s form's (render_player_skip_landing), so
+//                   the line drops inside the item's first 3 s for Skip Back
+//                   and its last 3 s for Skip Forward, and on a greyed skip.
+//                   Composed by the plan builder, which holds the playback
+//                   and the item's rate (overlay_buttons.cpp);
 //   delete_names_render
 //                   WHICH LIST DELETE STANDS IN (architect 2026-11-25): true
 //                   in a folder's render list, where the plain press deletes
@@ -7922,10 +7918,9 @@ PlayerPlayFace render_player_play_face(const AppState& a);
 //                   plain press only cards (architect 2026-11-27,
 //                   render_player_delete_actionable's declaration).
 struct RenderPlayerHintState {
-    PlayerPlayFace play_face            = PlayerPlayFace::Play;
-    bool           home_previous        = false;
-    bool           home_shift_differs   = false;
-    bool           end_shift_differs    = false;
+    PlayerPlayFace play_face              = PlayerPlayFace::Play;
+    bool           skip_back_hold_differs    = false;
+    bool           skip_forward_hold_differs = false;
     bool           delete_names_render  = false;
     bool           delete_shift_differs = false;
 };
@@ -7950,22 +7945,12 @@ struct RenderPlayerHintState {
 inline std::string render_player_button_hint(AppState::PlayerButtonAct act,
                                              const RenderPlayerHintState& s) {
     switch (act) {
-        // THE TWO SKIPS ARE THE ROSTER'S OWN TRANSPORT PAIR (architect
-        // 2026-08-31): the same acts as the main window's
-        // two skip buttons, so they wear the roster's own two labels where
-        // the act is the same. THE PREVIOUS-TRACK WINDOW RENAMES HOME
-        // (2026-09-01): inside the item's first kPlayerPreviousThresholdMs the
-        // press PLAYS THE PREVIOUS ENTRY, and the hint says so (the fork is
-        // home()'s own, through render_player_home_takes_previous).
-        // THE RIGHT SKIP NAMES ONE ACT IN EVERY STATE (2026-09-04): its
-        // press is the NEXT TRACK, whose one refusal is the folder's end, and
-        // a wall greys the button rather than renaming it — the same shape a
-        // greyed Play keeps ("the grey is the message"). NEITHER WORD FORKS ON
-        // THE TRANSPORT: a band walk at rest and a seek while live are the
-        // car's, the car an interface of its own (architect 2026-09-12;
-        // the seek 2026-11-25).
-        case AppState::PlayerButtonAct::Home:
-            return s.home_previous ? "Previous File" : "Go to Start";
+        // THE TWO SKIPS ARE THE SCORE VIEWER'S (architect 2026-12-05): the
+        // same acts, so the same words (media_skip_hint), one name in every
+        // state, a wall greying the button rather than renaming it ("the grey
+        // is the message").
+        case AppState::PlayerButtonAct::SkipBack:
+            return media_skip_hint(/*forward=*/false);
         // PLAY/PAUSE NAMES ITS FACE, and the face is render_player_play_face's
         // (the glyph's own owner): a folder under the band OPENS, another wav
         // PLAYS, and on the item's row or an empty band a live transport
@@ -7977,8 +7962,8 @@ inline std::string render_player_button_hint(AppState::PlayerButtonAct act,
                 case PlayerPlayFace::Play:       break;
             }
             return "Play";
-        case AppState::PlayerButtonAct::NextTrack:
-            return "Next Track";
+        case AppState::PlayerButtonAct::SkipForward:
+            return media_skip_hint(/*forward=*/true);
         // THE LAMP'S TEXT NAMES THE TOGGLE (architect 2026-09-01, the class
         // ruling at redesign_button_tooltip's head: "use toggle-based wording
         // so it's always accurate") — constant in both states and true in
@@ -8010,12 +7995,12 @@ inline std::string render_player_button_hint(AppState::PlayerButtonAct act,
 // click, sent held where the button's hold line stands — ModalDialogButton's
 // tooltip2), so the shifted half of
 // the pair is reachable on the glass. THE TWO SKIPS AND DELETE ARE THE
-// WHOLE SET — the skips' twins are the item folder's FIRST
-// and LAST wav (2026-08-31), and Delete's is EVERY batch folder in the
+// WHOLE SET — the skips' twins are their 10 s form (architect 2026-12-05,
+// the score viewer's), and Delete's is EVERY batch folder in the
 // folder list (architect 2026-09-29) and THE WHOLE FOLDER in a folder's
-// render list (architect 2026-11-25) — and every other button on the row keeps its
-// plain act however long it is held, exactly as a roster key with no twin
-// does.
+// render list (architect 2026-11-25) — and every other button on the row
+// keeps its plain act however long it is held, exactly as a roster key with
+// no twin does.
 //
 // ONE FACT, THREE PLACES THAT MUST NOT DRIFT: this predicate (held by the
 // static_assert below), the hover name's modifier line below — whose arms
@@ -8024,8 +8009,8 @@ inline std::string render_player_button_hint(AppState::PlayerButtonAct act,
 // every other act ignoring the bit: "which buttons admit shift" and "which
 // buttons advertise it" being one fact.
 inline constexpr bool player_button_shift_admits(AppState::PlayerButtonAct act) {
-    return act == AppState::PlayerButtonAct::Home ||
-           act == AppState::PlayerButtonAct::NextTrack ||
+    return act == AppState::PlayerButtonAct::SkipBack ||
+           act == AppState::PlayerButtonAct::SkipForward ||
            act == AppState::PlayerButtonAct::Delete;
 }
 
@@ -8034,35 +8019,22 @@ inline constexpr bool player_button_shift_admits(AppState::PlayerButtonAct act) 
 // exactly the buttons player_button_shift_admits names, which the assert below
 // holds. It is the hover name's own shortcut line, exactly as the roster's is
 // (2026-09-01): a tooltip that names the gesture reaching its button's second
-// act is a tooltip doing its job, not a gesture hint. FOR THE TWO POSITION
-// HOLDS, HOME AND NEXT TRACK, THE LINE GOES EMPTY WHERE THE SHIFTED PRESS
-// WOULD LAND WHERE THE PLAIN ONE DOES; Delete's line follows the one rule at
-// RenderPlayerHintState::delete_shift_differs (the hold stands wherever it
-// acts, one row or many)
-// (architect 2026-09-01, the truthful-tooltips ruling): the twins walk the
-// TRANSPORT ITEM'S folder (first_in_item_folder /
-// last_in_item_folder — not the listed folder the band stands in, which is
-// why the words say "the playing folder"), so on the folder's first item
-// Home's line and on its last the right skip's line would advertise a press
-// that does nothing — AND each has a DESTINATION of its own to be compared
-// against: on the folder's SECOND item inside the previous-track window plain
-// Home already plays the first file, and on its SECOND-TO-LAST item the
-// plain right skip already plays the last file, the next track being where
-// that press goes (2026-09-04). Each compare is asked in every transport
-// state. The two bits are composed at
-// the plan builder from those walls and those compares
-// (RenderPlayerHintState, above).
+// act is a tooltip doing its job, not a gesture hint. FOR THE TWO SKIPS THE
+// LINE GOES EMPTY WHERE THE HELD PRESS WOULD LAND WHERE THE TAP DOES (the
+// truthful-tooltips ruling, architect 2026-09-01; the score viewer's own
+// rule, score_viewer_button_shift_hint): RenderPlayerHintState's
+// skip_back_hold_differs / skip_forward_hold_differs. Delete's line follows
+// the one rule at RenderPlayerHintState::delete_shift_differs (the hold
+// stands wherever it acts, one row or many).
 inline std::string render_player_button_shift_hint(
         AppState::PlayerButtonAct act, const RenderPlayerHintState& s) {
     switch (act) {
-        case AppState::PlayerButtonAct::Home:
-            return s.home_shift_differs
-                       ? "Hold for the first file of the playing folder"
-                       : std::string();
-        case AppState::PlayerButtonAct::NextTrack:
-            return s.end_shift_differs
-                       ? "Hold for the last file of the playing folder"
-                       : std::string();
+        case AppState::PlayerButtonAct::SkipBack:
+            return s.skip_back_hold_differs ? kMediaSkipHoldHint
+                                            : std::string();
+        case AppState::PlayerButtonAct::SkipForward:
+            return s.skip_forward_hold_differs ? kMediaSkipHoldHint
+                                               : std::string();
         // DELETE'S LINE: in both lists wherever the long press acts, one
         // row or many, lit row or none (architect 2026-12-02, one item is
         // all; the rule and its reason at RenderPlayerHintState::
@@ -8086,12 +8058,12 @@ inline std::string render_player_button_shift_hint(
 // predicate: the line's arms above are exactly the buttons this names, and a
 // button admitted here without an arm (or the reverse) is a drift to catch.
 // The line MAY DROP in a state where the shifted press reaches what the plain
-// one does (the two walls, plus each act's own destination — above) — never
+// one does (the skips' landings, Delete's rule — above) — never
 // appear on a button the admission lacks; that is why the hint takes its
 // state and this assert reads the admission alone.
 static_assert(
-    player_button_shift_admits(AppState::PlayerButtonAct::Home) &&
-    player_button_shift_admits(AppState::PlayerButtonAct::NextTrack) &&
+    player_button_shift_admits(AppState::PlayerButtonAct::SkipBack) &&
+    player_button_shift_admits(AppState::PlayerButtonAct::SkipForward) &&
     !player_button_shift_admits(AppState::PlayerButtonAct::PlayPause) &&
     !player_button_shift_admits(AppState::PlayerButtonAct::RepeatOne) &&
     !player_button_shift_admits(AppState::PlayerButtonAct::HighlightDown) &&
@@ -8232,22 +8204,12 @@ int render_player_highlight_act_row(const AppState& a);
 // arm per act MIRRORING that act's own leading refusals, never a
 // restatement (defined in render_player.cpp beside the acts):
 //   THE TWO SKIPS mirror their own acts under the twin rule — grey iff the
-//   plain act AND the shifted twin would both change nothing:
-//     THE LEFT SKIP (home) is the act's own leading refusals — no item at
-//     all, then a LIVE transport (which always acts, the reseek re-landing
-//     the item's start), then a PAUSED one away from frame 0 (past the
-//     no-item term the transport is LIVE or PAUSED, IDLE having no item —
-//     the invariant at RenderPlayer::transport) — ORed with
-//     render_player_first_in_item_folder_actionable, which is BOTH the twin's
-//     wall and the previous-track window's own answer at a PAUSED frame 0:
-//     the position there is `resume_frame`, 0 and inside the window, so
-//     "the window" collapses into "is there a previous entry" and no arm
-//     reads a position.
-//     THE RIGHT SKIP (next_track) is render_player_next_track_actionable and
-//     nothing else: the plain press plays the item folder's NEXT wav and the
-//     shifted twin its LAST, and each acts exactly where a next entry exists,
-//     so the OR the twin rule asks for is one term and it is the act's own
-//     owner rather than a copy of its conditions.
+//   tap AND the hold would both leave the position where it stands
+//   (render_player_skip_actionable, below, asked of both forms; the score
+//   viewer's own face, score_viewer_button_enabled): no item, the item's
+//   first frame for Skip Back, its end for Skip Forward (a LIVE item its last
+//   two frames, the seek's live clamp). The item's rate is the device's
+//   (`audio`), the decode's equality.
 //   PLAY/PAUSE mirrors play_button_act's forks in their own order: THE
 //   HIGHLIGHT'S OWN ARM FIRST (2026-08-31 — a folder or another wav under the
 //   band is always an act, whatever the transport is doing), then a live or
@@ -8329,6 +8291,7 @@ int render_player_highlight_act_row(const AppState& a);
 // the overlay — recorded rather than damaged.
 bool render_player_button_enabled(const AppState& a,
                                   const GuiPlayback& playback,
+                                  const GuiAudio& audio,
                                   AppState::PlayerButtonAct act);
 
 // THE TRIM PRESETS LIST'S ROW FACE (architect 2026-10-28 night): may this
@@ -8456,72 +8419,16 @@ int render_player_batch_render_count(const AppState& a);
 bool render_player_delete_actionable(const AppState& a);
 bool render_player_delete_all_actionable(const AppState& a);
 
-// THE TWO SHIFTED TWINS' OWN WALLS (architect 2026-09-01: the act, the face
-// and the hint read one owner): would the jump to the TRANSPORT ITEM'S folder's
-// first / last wav
-// change anything? False with no item in a folder, and false at the end the
-// jump names — the item already the folder's first, or already its last.
-// THE READERS: the twin's own leading refusal
-// (GuiRenderPlayer::first_in_item_folder / last_in_item_folder, whose two
-// silent returns these ARE), the two skips' face arms in
-// render_player_button_enabled, where each is THE TWIN'S HALF OF THE OR the
-// twin rule asks for — the LEFT skip's third term, which also answers its
-// previous-track window off LIVE, and the RIGHT skip's whole arm through
-// render_player_next_track_actionable below, which is this wall plus its
-// bound-item terms — the hint's shift line, where each is
-// ONE TERM of that line's own question — the plan builder ANDs each with its
-// plain act's own destination compare (RenderPlayerHintState's
-// home_shift_differs / end_shift_differs; the right skip's plain act a track
-// change, 2026-09-04) — and, for the last
-// wav's wall, the next track's own predicate — and, for the FIRST wav's,
-// render_player_home_takes_previous, which composes it as "is there a previous
-// entry" beside the window. Defined in render_player.cpp
-// beside the acts.
-bool render_player_first_in_item_folder_actionable(const AppState& a);
-bool render_player_last_in_item_folder_actionable(const AppState& a);
-
-// WOULD THE NEXT TRACK PLAY — the right skip's own wall (2026-09-04), its own
-// leading refusals in its own order: an item must be bound, and it must not be
-// the last wav of its folder. Nothing loops, so the folder's end is a wall and
-// not a wrap. THREE READERS as re-grepped 2026-11-25: the act itself
+// WOULD THE NEXT TRACK PLAY — the folder's forward step's wall (2026-09-04),
+// its own leading refusals in its own order: an item must be bound, and it
+// must not be the last wav of the folder it was played from. Nothing loops,
+// so the folder's end is a wall and not a wrap. TWO READERS: the step itself
 // (GuiRenderPlayer::advance_to_next_in_item_folder, whose silent return this
-// IS, shared by next_track, resume()'s end rule and the natural end's
-// auto-advance), resume()'s end rule ahead of that step, and the right
-// skip's face arm, where it is the whole arm.
+// IS, shared by resume()'s end rule and the natural end's auto-advance) and
+// resume()'s end rule ahead of that step. No key presses it: the tablet's
+// next track is a tap on the list (architect 2026-12-05).
 // Defined in render_player.cpp beside the acts.
 bool render_player_next_track_actionable(const AppState& a);
-
-// IS THE ITEM INSIDE ITS FIRST THREE SECONDS — THE PREVIOUS-TRACK WINDOW'S ONE
-// OWNER (kPlayerPreviousThresholdMs, render_player.h): the position the time
-// label and the scrub show, against the window in frames at the DEVICE's rate, which
-// is why it takes the playback and the audio — the position is the engine's
-// while live. ONE READER as re-grepped 2026-11-25:
-// render_player_home_takes_previous below, the file step's own fork (which
-// bare Home, its button and the Home hint share), which never reaches it at
-// IDLE, which has no item (the invariant at RenderPlayer::transport). The
-// car's Previous asks no window: while an item sounds it is the car's seek
-// (architect 2026-11-25, GuiRenderPlayer::car_previous).
-// Defined in render_player.cpp beside home().
-bool render_player_inside_previous_window(const AppState& a,
-                                          const GuiPlayback& playback,
-                                          const GuiAudio& audio);
-
-// WOULD THE LEFT SKIP PLAY THE PREVIOUS ENTRY — home()'s own FIRST arm
-// (2026-09-01), so the act and its hint read one predicate: a
-// previous entry exists (the twin's wall above, plus a bound item with
-// frames) AND the window above. TWO READERS as re-grepped 2026-11-25:
-// GuiRenderPlayer::home() (the fork's owner) and the plan builder's hint state
-// (overlay_buttons). It is also what
-// makes the Home hint's shift line a DESTINATION compare rather than
-// the twin's wall alone: inside the window the plain press plays the previous
-// entry, which on the folder's second item IS the file the shifted press names.
-// IT IS ASKED IN EVERY TRANSPORT STATE, and answers false at IDLE on its own
-// no-item term (IDLE is no item bound, the invariant at
-// RenderPlayer::transport).
-// Defined in render_player.cpp beside home().
-bool render_player_home_takes_previous(const AppState& a,
-                                       const GuiPlayback& playback,
-                                       const GuiAudio& audio);
 
 // IS A RENDER RUNNING THAT A LOAD IN PLACE MUST NOT RACE — the batch queue
 // or an armed archival, both publishing into the folders the load wipes.
@@ -8575,6 +8482,70 @@ inline int64_t render_player_position(const AppState& a,
                             ? playback.cursor()
                             : rp.resume_frame;
     return pos < 0 ? 0 : (pos > rp.frames ? rp.frames : pos);
+}
+
+// THE PLAYER'S SEEK LANDING — where GuiRenderPlayer::seek_to(frame) leaves the
+// position, or nullopt where it refuses: no item (IDLE among it, the
+// invariant at RenderPlayer::transport), and LIVE an item shorter than two
+// frames. `frame` is clamped into [0, frames], and LIVE no further than one
+// short of the last frame (frames − 2), so the item plays out and the
+// natural end takes over (seek_to's reason). THE ONE CLAMP: seek_to lands
+// here, and the skips' face and hold line read it through
+// render_player_skip_landing, so the face cannot promise a landing the seek
+// refuses (score_viewer_seek_landing, the score viewer's twin).
+inline std::optional<int64_t> render_player_seek_landing(const AppState& a,
+                                                         int64_t frame) {
+    const AppState::RenderPlayer& rp = a.render_player;
+    if (rp.item.empty() || rp.frames <= 0) return std::nullopt;
+    const int64_t target = frame < 0 ? 0 : (frame > rp.frames ? rp.frames
+                                                              : frame);
+    if (rp.transport != AppState::RenderPlayer::Transport::Live)
+        return target;
+    const int64_t live_target = target < rp.frames - 2 ? target : rp.frames - 2;
+    if (live_target < 0) return std::nullopt;
+    return live_target;
+}
+
+// WHERE A SKIP LANDS (architect 2026-12-05, the score viewer's skips,
+// kMediaSkipSeconds above) — `forward` Skip Forward over Skip Back,
+// `long_form` the hold's 10 s: the seek's landing from the position
+// (render_player_position) plus or minus the step in seconds at `rate`, the
+// item's own (the device's, the decode's equality; GuiRenderPlayer::skip
+// passes audio.sample_rate()). nullopt where the seek refuses or the rate
+// is none. THE EDGE IS THE SEEK'S CLAMP: within the item's first 3 s Skip
+// Back lands on its first frame; within its last 3 s a resting Skip Forward
+// lands on its end (the natural end's rest, Play there resume()'s end rule:
+// the next wav of the folder, else this item from its start) and a LIVE one
+// one short of the last frame, the item playing out at once and the natural
+// end answering.
+inline std::optional<int64_t> render_player_skip_landing(
+        const AppState& a, const GuiPlayback& playback, int64_t rate,
+        bool forward, bool long_form) {
+    if (rate <= 0) return std::nullopt;
+    const int64_t step =
+        static_cast<int64_t>(long_form ? kMediaSkipLongSeconds
+                                       : kMediaSkipSeconds) * rate;
+    const int64_t pos = render_player_position(a, playback);
+    return render_player_seek_landing(a, forward ? pos + step : pos - step);
+}
+
+// WOULD THIS FORM OF THE SKIP MOVE THE POSITION, in its own direction — a
+// landing past the position for Skip Forward, short of it for Skip Back
+// (score_viewer_skip_actionable's rule: in a live item's last two frames the
+// live landing lies behind the position, which is no forward skip). TWO
+// READERS: the act's leading return (GuiRenderPlayer::skip) and the two
+// keys' faces (render_player_button_enabled, both forms under the twin
+// rule); the hold line compares the two landings themselves
+// (overlay_buttons.cpp).
+inline bool render_player_skip_actionable(const AppState& a,
+                                          const GuiPlayback& playback,
+                                          int64_t rate, bool forward,
+                                          bool long_form) {
+    const std::optional<int64_t> landing =
+        render_player_skip_landing(a, playback, rate, forward, long_form);
+    if (!landing) return false;
+    const int64_t pos = render_player_position(a, playback);
+    return forward ? *landing > pos : *landing < pos;
 }
 
 // THE OVERLAYS' TIME LABEL'S TEXT, ONE LABEL "<position> / <length>"

@@ -20,13 +20,11 @@ using Button = AppState::ModalDialogButton;
 //   THE PLAY FACE is render_player_play_face (the act's own two forks read
 //     without acting): "Pause" only where the press would pause, "Open
 //     Folder" on a highlighted folder row (architect 2026-08-31 / 09-01);
-//   THE SHIFT LINES COMPARE DESTINATIONS, not the twins' walls alone
-//     (2026-09-01 / 09-04): the line names the file the held press plays, so
-//     it drops wherever the plain press already plays that file — Home's
-//     plain destination the previous entry inside the previous-track window
-//     (render_player_home_takes_previous) and otherwise the item itself,
-//     against the folder's first; Next Track's the item's next, against the
-//     folder's last; each wall asked of the twin's own owner;
+//   THE SKIPS' HOLD LINES COMPARE LANDINGS (architect 2026-12-05, the score
+//     viewer's rule): the 10 s form's landing against the 3 s form's
+//     (render_player_skip_landing, the act's own), so the line drops where
+//     the hold lands where the tap does — the item's first 3 s for Skip
+//     Back, its last 3 s for Skip Forward — and on a greyed skip;
 //   DELETE'S LINE names its list's subjects (in a folder's render list the
 //     highlighted render, held the folder; in the folder list the
 //     highlighted folder, held every folder), the line standing in both
@@ -38,18 +36,16 @@ void player_buttons(std::vector<Button>& out, const AppState& app,
     using Act = AppState::PlayerButtonAct;
     const AppState::RenderPlayer& rp = app.render_player;
     RenderPlayerHintState hint;
-    hint.play_face     = render_player_play_face(app);
-    hint.home_previous = render_player_home_takes_previous(app, playback, audio);
-    const int home_plain_index =
-        hint.home_previous ? rp.item_index - 1 : rp.item_index;
-    hint.home_shift_differs =
-        render_player_first_in_item_folder_actionable(app) &&
-        home_plain_index != 0;
-    const int end_plain_index = rp.item_index + 1;
-    const int end_twin_index  = static_cast<int>(rp.item_folder.size()) - 1;
-    hint.end_shift_differs =
-        render_player_last_in_item_folder_actionable(app) &&
-        end_plain_index != end_twin_index;
+    hint.play_face = render_player_play_face(app);
+    const int64_t rate = audio.sample_rate();
+    const auto hold_differs = [&](bool forward) {
+        return render_player_skip_landing(app, playback, rate, forward,
+                                          /*long_form=*/false) !=
+               render_player_skip_landing(app, playback, rate, forward,
+                                          /*long_form=*/true);
+    };
+    hint.skip_back_hold_differs    = hold_differs(/*forward=*/false);
+    hint.skip_forward_hold_differs = hold_differs(/*forward=*/true);
     const bool in_folder = rp.folder == AppState::RenderPlayer::Folder::Batch;
     hint.delete_names_render  = in_folder;
     hint.delete_shift_differs = render_player_delete_all_actionable(app);
@@ -57,7 +53,7 @@ void player_buttons(std::vector<Button>& out, const AppState& app,
         Button b;
         b.player_act = act;
         b.lit        = lit;
-        b.enabled    = render_player_button_enabled(app, playback, act);
+        b.enabled    = render_player_button_enabled(app, playback, audio, act);
         b.tooltip    = render_player_button_hint(act, hint);
         b.tooltip2   = render_player_button_shift_hint(act, hint);
         out.push_back(std::move(b));
@@ -68,9 +64,9 @@ void player_buttons(std::vector<Button>& out, const AppState& app,
     key(Act::Up);
     key(Act::LoadInPlace);
     key(Act::Delete);
-    key(Act::Home);
+    key(Act::SkipBack);
     key(Act::PlayPause);
-    key(Act::NextTrack);
+    key(Act::SkipForward);
 }
 
 // THE SCORE VIEWER'S KEYS (ScoreButtonAct's head), on its two faces: the

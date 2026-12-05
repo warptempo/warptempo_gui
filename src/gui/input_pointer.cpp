@@ -2223,31 +2223,25 @@ bool GuiInputHandler::run_overlay_button(const AppState::ModalDialogButton& b,
         // line nor a button's face.
         if (!b.enabled) return true;
         switch (b.player_act) {
-            // THE TWO SKIPS ARE THE ROW'S SHIFT-ADMITTING PAIR (2026-08-28):
-            // the main page's own transport pair's acts (2026-08-31, "just
-            // like the regular GUI"), the plain acts
-            // home() and next_track() (the right one a NEXT TRACK,
-            // 2026-09-04); THIS IS EACH ACT'S ONE ROAD on the glass (the car's
-            // own Previous and Next are the car's
-            // acts and reach neither of these buttons — architect 2026-09-12,
-            // "the car is a separate interface"), and
-            // their shifted twin — the long press — is the item folder's END.
-            // THE
-            // ARMS THAT READ `shifted` ARE THE ADMISSION'S OWN MEMBERS
-            // (player_button_shift_admits, app_state.h): every other act below
-            // ignores the bit, so a held Play or Load in Place is its plain
-            // act (a button with no hold line sends its long click as no
-            // held act in the first place: the OVERLAY section's `hold`).
-            case AppState::PlayerButtonAct::Home:
-                if (shifted) render_player.first_in_item_folder();
-                else         render_player.home();
+            // THE TWO SKIPS ARE THE ROW'S SHIFT-ADMITTING PAIR (2026-08-28;
+            // the score viewer's skips, architect 2026-12-05): a tap 3 s, the
+            // hold 10 s (GuiRenderPlayer::skip); THIS IS THE ACT'S ONE ROAD
+            // (the car's own Previous and Next are the car's acts and reach
+            // neither button — architect 2026-09-12, "the car is a separate
+            // interface"). THE ARMS THAT READ `shifted` ARE THE ADMISSION'S
+            // OWN MEMBERS (player_button_shift_admits, app_state.h): every
+            // other act below but Delete ignores the bit, so a held Play or
+            // Load in Place is its plain act (a button with no hold line
+            // sends its long click as no held act in the first place: the
+            // OVERLAY section's `hold`).
+            case AppState::PlayerButtonAct::SkipBack:
+                render_player.skip(/*forward=*/false, shifted);
                 return true;
             case AppState::PlayerButtonAct::PlayPause:
                 render_player.play_button_act();
                 return true;
-            case AppState::PlayerButtonAct::NextTrack:
-                if (shifted) render_player.last_in_item_folder();
-                else         render_player.next_track();
+            case AppState::PlayerButtonAct::SkipForward:
+                render_player.skip(/*forward=*/true, shifted);
                 return true;
             case AppState::PlayerButtonAct::RepeatOne:
                 render_player.toggle_repeat_one();

@@ -120,11 +120,11 @@ keyboard_arrow_up           filled    Highlight Previous
 drive_folder_upload         filled    Up a Folder
 check                       filled    Load in Place
 delete                      filled    Delete
-skip_previous               filled    Go to Start
+fast_rewind                 filled    Skip Back
 play_arrow                  filled    Play
 pause                       filled    Play, face while playing: Pause
 folder_open                 filled    Play, face on a folder row: Open Folder
-skip_next                   filled    Next Track
+fast_forward                filled    Skip Forward
 
 ## Score viewer
 settings_backup_restore     filled    Reset Range (nearest)

@@ -346,9 +346,9 @@ struct GuiCarTransport {
     // READS IT TOO (architect 2026-11-25, one length for the main page's
     // playback and the player's alike; GuiRenderPlayer::car_seek), so the car
     // has one seek length and this is its one statement: every other site
-    // names the constant. THE PLAYER'S PREVIOUS-TRACK WINDOW
-    // (kPlayerPreviousThresholdMs, render_player.h) is another rule with its
-    // own owner and does not follow this number.
+    // names the constant. THE MEDIA PAGES' SKIPS ON THE GLASS (a tap 3 s, the
+    // hold 10 s: kMediaSkipSeconds / kMediaSkipLongSeconds, app_state.h) are
+    // another rule with their own owner and do not follow this number.
     static constexpr int64_t kCarSeekSeconds = 10;
 
 private:

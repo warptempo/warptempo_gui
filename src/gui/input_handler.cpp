@@ -1400,8 +1400,7 @@ void GuiInputHandler::on_key(GuiKey key, GuiInputState mods) {
     // at the top of on_key, far above this dispatch, drops the chord before
     // the jump can see it (modal_editor_key_blocked). The render player
     // never reaches it either: its router owns the whole keyboard while it
-    // stands, and its own Shift+Home / Shift+End are the item folder's ends
-    // (route_render_player_key).
+    // stands, binding its opener's bare `l` alone (route_render_player_key).
     //
     // The `h` history view claims them too, one arm above this whole dispatch:
     // in there a jump ALREADY means the piece's ends, so the chord means the
