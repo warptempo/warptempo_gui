@@ -17445,7 +17445,7 @@ int64_t trim_flag_landing_frame(const AppState& app, const GuiAudio& audio,
 // that flag's shown place, so a trim flag keeps its stem until the line
 // stands on it. There the playhead's line covers the flag's own stem, which
 // is not drawn. EVERY READER IS PRESENTATION (re-grepped for this term:
-// GuiPaintHandler::paint_ruler_row's stems and bar, paint_trim_stems, and
+// GuiPaintHandler::paint_ruler_row's stems and bar, trim_stems_drawn, and
 // trim_flag_under_playhead's one reader trim_stem_word, the line's tone and
 // the comparator's stem mark); no decision reads it.
 bool trim_flag_playhead_rests(const AppState& app, const GuiAudio& audio,

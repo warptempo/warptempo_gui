@@ -956,7 +956,8 @@ struct GuiPaintHandler {
     // AppState::trim_flag_selected, the behavior), definitions in
     // paint_handler.cpp:
     //   trim_flags_now — THE LAYOUT AS STATE STANDS NOW, the one input of
-    //     its four readers (the stems' pass the fourth): no flag where they
+    //     its five readers (the stems' pass the fourth, the hover line's
+    //     yield to the stems the fifth): no flag where they
     //     do not stand (trim_flags_stand) or have no places
     //     (trim_flag_places); else both laid (lay_trim_flags) at the shown
     //     pair's places on the ruler's strip,
@@ -1183,12 +1184,12 @@ private:
     // THE LANE'S GROUND AND THE RULER'S STRIP (architect 2026-12-03): the
     // lane's one ground across both strips — the flags' strip's under the
     // cues the flag blit lays over it — then the timestamp ladder's numbers
-    // and stop dots, the trim flags' stems' part in the flags' strip
-    // (architect 2026-12-04), the hover's bar (the `hover_line` tone as a
-    // layer at the hover's state-layer percent over what stands there,
-    // architect 2026-11-21, the layer 2026-12-05) and over it the playhead's
-    // bar (the
-    // `playhead_handle` tone; architect 2026-12-03), all under the flag blit
+    // and stop dots, the hover's bar (the `hover_line` tone as a layer at
+    // the hover's state-layer percent over what stands there, architect
+    // 2026-11-21, the layer 2026-12-05), over it the trim flags' stems' part
+    // in the flags' strip (architect 2026-12-04, over the bar 2026-12-05)
+    // and over both the playhead's bar (the `playhead_handle` tone;
+    // architect 2026-12-03), all under the flag blit
     // that follows, and the trim's two flags over the ruler's strip.
     // Reads the DISPLAYED plate basis, so it re-derives on every pan/zoom
     // along with the strip content it is painted beside; the dots, the bars
@@ -1204,7 +1205,7 @@ private:
     void paint_ruler_row(cairo_t* cr, bool content);
     // THE CANVAS PASSES PAINT THROUGH THE CANVAS SINK (2026-10-13,
     // canvas_sink.h): the plate, the lead-in band, the trim's scrim, the
-    // trim's stems, the hover line, the cursor, the scanner, the anchor and
+    // hover line, the trim's stems, the cursor, the scanner, the anchor and
     // the sweep highlight below — into
     // the frame's draw list (build_canvas_list).
     void paint_waveform_plate(GuiCanvasSink& sink, const GuiRect& area);
@@ -1245,28 +1246,35 @@ private:
     // nothing.
     void paint_playheads(GuiCanvasSink& sink, const GuiRect& area);
     // THE WAVEFORM'S HOVER LINE (architect 2026-11-21; the rule at
-    // render.h's render_hover_line): the canvas list's first line but the
-    // trim's stems under it, at
+    // render.h's render_hover_line): the canvas list's first line, under
+    // every other (architect 2026-12-05), at
     // hover_line_x's place in the palette's `hover_line` at the row's
     // `hover_line_percent`, a tint (architect 2026-12-05), recording that
     // place as painted and as declared (AppState::HoverLine's `painted_x`
     // and `declared_x`, the same value) and yielding to a
     // later line on the same exact x (THE COINCIDENT LINES, paint_playheads'
-    // paragraph).
+    // paragraph): a trim stem drawn there (trim_stems_drawn), the playhead's
+    // line, the running scanner.
     void paint_hover_line(GuiCanvasSink& sink, const GuiRect& area);
     // THE TRIM FLAGS' STEMS IN THE WAVEFORM (render.h's THE TRIM'S TWO
     // FLAGS, THE STEMS; architect 2026-12-04): each standing flag's 4-U line
-    // at its place (trim_flags_now), in its fill as painted, the canvas
-    // list's first lines — after the first pass, so the scrim does not dim
-    // them, under the hover line, the playhead's line and the scanner — and
-    // none where the playhead's line stands on it
-    // (trim_flag_playhead_rests: the line is the selected flag's stem, or
-    // covers the unselected one's) or a later solid line stands on its exact
-    // x, the playhead's line or the running scanner (THE COINCIDENT LINES,
-    // paint_playheads' paragraph), and Begin's none where End's is drawn on
-    // its exact place (yield_coincident_trim_stems). The hover line, a
-    // layer, lies over a stem and hides none (architect 2026-12-05).
+    // at its place (trim_flags_now), in its fill as painted, lines of the
+    // canvas's list after the first pass, so the scrim does not dim them,
+    // over the hover line and under the playhead's line and the scanner
+    // (architect 2026-12-05) — the ones trim_stems_drawn answers.
     void paint_trim_stems(GuiCanvasSink& sink, const GuiRect& area);
+    // WHICH TRIM STEMS THE WAVEFORM DRAWS, by slot (Begin, End), for
+    // `layout` (trim_flags_now) on `area`: ONE ANSWER FOR THE STEMS' PASS
+    // AND THE HOVER LINE'S YIELD TO THEM (paint_trim_stems,
+    // paint_hover_line). A standing flag's stem, none where the playhead's
+    // line stands on it (trim_flag_playhead_rests: the line is the selected
+    // flag's stem, or covers the unselected one's), where a later solid line
+    // stands on its exact x, the playhead's line or the running scanner (THE
+    // COINCIDENT LINES, paint_playheads' paragraph), or where its line has
+    // no part inside the waveform's columns; and Begin's none where End's is
+    // drawn on its exact place (yield_coincident_trim_stems). Read-only.
+    std::array<bool, 2> trim_stems_drawn(const TrimFlagsLayout& layout,
+                                         const GuiRect& area) const;
     // THE MOVING PLAYBACK LINE, its own pass, invoked AFTER
     // paint_playheads: the scanner draws OVER the cursor where they meet,
     // at the predictor position's exact place.

@@ -723,7 +723,8 @@ uint64_t palette_generation();
 // WAVEFORM'S
 // HOVER LINE,
 // the first vertical line, under every other (ITS ORDER at
-// render_hover_line below); then the playhead's line (a selected flag's
+// render_hover_line below); then the trim's two stems (THE TRIM'S TWO
+// FLAGS' THE STEMS below); then the playhead's line (a selected flag's
 // stem where it rests on one), the scanner and the zoom anchor; and LAST, while a sweep's
 // pointer is down, THE SWEEP HIGHLIGHT (paint_sweep_highlight, architect
 // 2026-11-12: a state layer over everything in the waveform area — the
@@ -3947,7 +3948,7 @@ void render_playhead(GuiCanvasSink& sink,
 //     tone within a byte step a channel on this tablet (measured 2026-12-05,
 //     the round_box LAYER's numbers), not one byte; ITS BAR THE
 //     SAME LAYER ("same color as the hover stem"). So it reads as a lighter band on the ground
-//     and on the dark inner band, tints a trim stem it crosses, and ALL BUT
+//     and on the dark inner band, lies under every stem, and ALL BUT
 //     VANISHES ON THE LIT INK, his choice on the mock: no second tone, no
 //     outline, no minimum contrast. THE EMPHASIS ORDER ON THE WAVEFORM: the
 //     hover the lightest mark; the playhead's line `playhead_line` and the
@@ -3969,26 +3970,29 @@ void render_playhead(GuiCanvasSink& sink,
 //     NO FADE: the line and its bar appear, move and leave at once, as the
 //     scanner does; no gate, hold, fade or clock of the bar's own — every
 //     edge that removes the line removes it.
-//   ITS ORDER: the canvas list's first line after the trim's stems (THE
-//     TRIM'S TWO FLAGS' THE STEMS, which lie under it), after the plate, the
-//     lead-in band's tint and the trim's scrim (a switch of the audio's
-//     records before it, never of a line) and under every other
-//     line — the playhead's line, the scanner, the zoom anchor's stem —
-//     and under the sweep highlight
-//     (GuiPaintHandler::build_canvas_list; paint_hover_line). It is not
-//     drawn where a later line of the same width stands on its exact x
-//     (THE COINCIDENT LINES, paint_playheads' paragraph): the playhead's
-//     line — the pen back over the place it just tapped — or the running
-//     scanner. NOTHING YIELDS TO IT, A LAYER (architect 2026-12-05): a trim
-//     stem on its exact x is drawn and the line lies over it, as its bar
-//     lies over the stem's part in the lane. ITS BAR, IN THE LANE: a layer over the lane's ground, the
-//     dots and digits and the trim's stems' part in the flags' strip (the
-//     same stamp pass, after them), UNDER THE PLAYHEAD'S BAR, painted
-//     immediately before it
-//     (paint_ruler_row), so where the two overlap the playhead's shows, and
-//     under every flag. A YIELDED LINE STILL HAS ITS BAR where the running
-//     scanner stands, which has none in the lane: it marks the place
-//     there.
+//   ITS ORDER: THE CANVAS'S LOWEST LINE, IN THE WAVEFORM AND IN THE LANE
+//     (architect 2026-12-05, of the trim's stems once under it: "yes, i
+//     agree, hover under trim stems to close the remaining asymmetry"):
+//     the canvas list's first line, after the plate, the lead-in band's
+//     tint and the trim's scrim (a switch of the audio's records before
+//     it, never of a line) and under every other line — the trim's stems
+//     (THE TRIM'S TWO FLAGS' THE STEMS), the playhead's line, the scanner,
+//     the zoom anchor's stem — and under the sweep highlight
+//     (GuiPaintHandler::build_canvas_list; paint_hover_line), so every stem
+//     stands at its own tone over it. It is not drawn where a later line of
+//     the same width stands on its exact x (THE COINCIDENT LINES,
+//     paint_playheads' paragraph): a trim stem the stems' pass draws
+//     (GuiPaintHandler::trim_stems_drawn, the one answer for both), the
+//     playhead's line — the pen back over the place it just tapped — or the
+//     running scanner. NOTHING YIELDS TO IT, A LAYER and the first line.
+//     ITS BAR, IN THE LANE: a layer over the lane's ground, the dots and
+//     digits (the same stamp pass, after them), THE LANE'S FIRST BAR: UNDER
+//     THE TRIM'S STEMS' PART in the flags' strip and UNDER THE PLAYHEAD'S
+//     BAR, each painted after it (paint_ruler_row), so where they overlap
+//     the stem and the playhead's bar show, and under every flag. A YIELDED
+//     LINE STILL HAS ITS BAR where the running scanner stands, which has
+//     none in the lane, and where a trim stem stands, whose part in the
+//     lane covers the flags' strip alone: it marks the place there.
 //   ITS PLACE, THE TRUTHFUL ONE, derived at the paint
 //     (GuiPaintHandler::hover_line_x) from the stored gate answer, the pen's
 //     real place and the picture being painted: THE FRAME THE TAP WOULD
@@ -4065,15 +4069,16 @@ void render_playhead(GuiCanvasSink& sink,
 //     that moves onto or off the place damages its own box there
 //     (playhead_invalidate_rect), which holds the hover's bar's.
 //     A LAYER SHOWS WHAT CHANGES UNDER IT, AND NEVER LAYS ITSELF TWICE: a
-//     change under the line's cells or the bar's box (the plate, the band,
-//     the scrim's edge, a trim stem, the playhead's bar, the ruler's marks)
-//     owes and declares its own damage there as it always has; the canvas's
-//     list is built whole each frame from the ground up (canvas_sink.h's
-//     head), and every repaint of the bar's box is a run of paint_ruler_row
-//     under that damage's clip, which lays the lane's ground over the whole
-//     lane first (its THE GROUND STEP) and the bar's layer last but the
-//     playhead's bar, so the layer always stands on the lane as it stands
-//     without it.
+//     change under or over the line's cells or the bar's box (the plate,
+//     the band, the scrim's edge, the ruler's marks under it; a trim stem,
+//     the playhead's bar over it) owes and declares its own damage there as
+//     it always has; the canvas's list is built whole each frame from the
+//     ground up (canvas_sink.h's head), and every repaint of the bar's box
+//     is a run of paint_ruler_row under that damage's clip, which lays the
+//     lane's ground over the whole lane first (its THE GROUND STEP) and the
+//     bar's layer once, after the dots and digits and before the trim's
+//     stems' part and the playhead's bar, so the layer always stands on the
+//     lane as it stands without it.
 void render_hover_line(GuiCanvasSink& sink,
                        GuiRect area,
                        double  x,
@@ -4352,11 +4357,14 @@ struct MarkerStem {
 //     flag's word: its look, selected or not, mixed toward its hovered fill
 //     by its hover's weight, or its pressed or dragged fill while held —
 //     the marker's stem's rule, MarkerStem). IN THE FLAGS' STRIP it stands
-//     behind every marker's flag and under the playhead's bar
-//     (paint_ruler_row, ahead of the bars, the flag blit over all);
-//     IN THE WAVEFORM it is a line of the canvas's list after the first
-//     pass, so the scrim does not dim it, under the hover line, the
-//     playhead's line and the scanner (GuiPaintHandler::paint_trim_stems).
+//     over the hover's bar, behind every marker's flag and under the
+//     playhead's bar (paint_ruler_row, between the two bars, the flag blit
+//     over all); IN THE WAVEFORM it is a line of the canvas's list after
+//     the first pass, so the scrim does not dim it, over the hover line and
+//     under the playhead's line and the scanner
+//     (GuiPaintHandler::paint_trim_stems). THE HOVER IS THE CANVAS'S LOWEST
+//     LINE (architect 2026-12-05; render_hover_line, ITS ORDER), so the
+//     stem stands at its own tone over it, as every stem does.
 //     THE STEM IS THE EDGE'S MARK OVER SILENCE: the scrim dims the audio
 //     alone, the ground undimmed on both sides of its edge (architect
 //     2026-12-04, paint_trim_scrim), so the edge shows across the bars
@@ -4365,11 +4373,12 @@ struct MarkerStem {
 //     flag's edge at rest and the playhead on its landing frame) the line
 //     is the selected flag's stem in its fill, one line, or stands over the
 //     unselected one's in its own tone, and the flag's own stem is not
-//     drawn; the other flag keeps its own. THE HOVER'S LINE AND BAR, a
-//     state layer (render_hover_line), hide no stem: the stem is drawn and
-//     the layer lies over it, in the waveform as in the lane (architect
-//     2026-12-05); the running scanner, solid, hides one on its exact x (THE
-//     COINCIDENT LINES, paint_playheads' paragraph).
+//     drawn; the other flag keeps its own. The running scanner, solid,
+//     hides one on its exact x, and a stem drawn on the hover line's exact
+//     x hides that line, which yields to it (THE COINCIDENT LINES,
+//     paint_playheads' paragraph; GuiPaintHandler::trim_stems_drawn, the
+//     one answer for the stems' pass and the hover's yield) — its bar in
+//     the lane stays, under the stem's part (architect 2026-12-05).
 //     THE TWO STEMS ON ONE EXACT PLACE ARE ONE LINE (a one-frame trim, End
 //     dragged to its partner wall, stands both flags on one displayed
 //     frame): by THE COINCIDENT LINES' rule the earlier yields to the later,
@@ -4379,7 +4388,7 @@ struct MarkerStem {
 //     drawn (the playhead's line on it, off the columns) Begin's stands as
 //     its own rules give it. ONE BODY FOR THE TWO PAINTERS:
 //     yield_coincident_trim_stems (paint_handler.cpp), read by
-//     paint_ruler_row's flags' strip and paint_trim_stems' waveform.
+//     paint_ruler_row's flags' strip and trim_stems_drawn's waveform.
 //   THE LABEL: the word in the markers' role (GuiFace::Label, Label Medium),
 //     kFlagPadU inside each end, the face's line box centered in the 20 U
 //     (trim_flag_baseline_px), through the one shaping chokepoint.
@@ -4428,11 +4437,13 @@ struct MarkerStem {
 //     OVER the ruler's numbers and dots and over the playhead's bar — the bar
 //     stands behind every flag — under the marker flags' blit, which stands
 //     in its own strip, so the two kinds never share a row.
-// ONE LAYOUT, FOUR READERS: the ruler's pass paints it with the stems' part
+// ONE LAYOUT, FIVE READERS: the ruler's pass paints it with the stems' part
 // in the flags' strip and publishes its boxes for the press
 // (AppState::trim_flag_hits), the stems' pass draws their lines down the
-// waveform (paint_trim_stems), the playhead's line takes a selected one's
-// fill as painted (paint_playheads), and the damage comparator compares it
+// waveform (paint_trim_stems), the hover line yields to a stem drawn on its
+// exact x (paint_hover_line; both through trim_stems_drawn), the playhead's
+// line takes a selected one's fill as painted (paint_playheads), and the
+// damage comparator compares it
 // (GuiPaintHandler::damage_trim_flags: each changed flag's box and stem), so
 // the picture, its hit and its damage cannot fork. ITS COST: a resting
 // frame draws the two stems as two more line records of the GPU's list (8
