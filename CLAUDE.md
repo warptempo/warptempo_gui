@@ -127,7 +127,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ### The trim and the framer
 
-- THE TRIM IS MATERIAL'S SCRIM AND TWO FLAGS: the scrim role at 32 % over the audio outside the trim, THE FIRST PASS'S SWITCH, NO LAYER AND NO RECORD (`paint_trim_scrim`; `GuiCanvasSink::scrim`, gl_canvas.cpp's THE SCRIM).
+- THE TRIM IS MATERIAL'S SCRIM AND TWO FLAGS: the scrim role at 32 % over the audio alone outside the trim, the ground undimmed, THE FIRST PASS'S SWITCH, NO LAYER AND NO RECORD (`paint_trim_scrim`; `GuiCanvasSink::scrim`, gl_canvas.cpp's THE SCRIM).
 - THE TRIM'S TWO FLAGS: "Begin" and "End" in the ruler's strip, in target view, the history view too (tap only), always both, each on its edge of the shown trim and CARRYING ITS STEM ALWAYS. THE PRESS selects that flag alone and lands the playhead, as do the skips landing on it; THE DRAG moves its bound and tows the playhead; no marker verb, undo or walk key touches them (render.h's THE TRIM'S TWO FLAGS; `trim_shown_pair`, `paint_trim_stems`; `AppState::trim_flag_selected`; input_trim.cpp).
 - THE TRIM BELONGS TO TARGET VIEW, WHOLE: in source view nothing shows it, depends on it or sets it; THE RENDER READS IT IN EITHER VIEW (`trim_stands_in_view`; `Viewport::trim_range`).
 - THE SCRIM'S EDGES RIDE THE THEME'S DEFAULT SPATIAL SPRING, FLAG, STEM AND EDGE ONE THING (`AppState::TrimScrimMotion`; `step_trim_scrim`, `trim_flag_places`).
