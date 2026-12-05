@@ -17,14 +17,14 @@
      numbers, and tools/icons/import_material_symbols.py, which writes it
      from its list's launcher line, the rule (LOGO_DP).
 
-     THE TWO COLORS ARE THE BASELINE'S WAVEFORM GROUND UNDER THE WAVEFORM'S
-     INK (architect 2026-12-04: "i like the idea of not being bound by
+     THE TWO COLORS ARE THE BASELINE'S PAGE GROUND UNDER THE WAVEFORM'S INK
+     (architect 2026-12-04: "i like the idea of not being bound by
      samsung's choices ... updating the launcher to metairls' defualt
-     purple"; of the mocks built from the tones the dark app shows, his pick
-     the waveform's ground under the waveform's ink): THE BACKGROUND
-     Google's baseline DARK colorSurface, the ground the waveform wears in
-     the app under the default `material` palette, and THE NOTE the
-     baseline's DARK colorSecondary, the waveform's ink there, IN BOTH
+     purple"; his pick of the mocks built from the tones the dark app
+     shows): THE BACKGROUND Google's baseline DARK colorSurface, THE PAGE'S
+     GROUND in the app under the default `material` palette (the window, the
+     system's bars, the two rows of keys and the canvas's lane), and THE
+     NOTE the baseline's DARK colorSecondary, the waveform's ink there, IN BOTH
      MODES: the icon does not turn light with the system. Two color
      resources of the app, launcher_background and launcher_note
      (values/launcher.xml), ONE DEFINITION UNDER EVERY API LEVEL, each a

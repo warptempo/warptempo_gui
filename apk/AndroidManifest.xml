@@ -41,7 +41,7 @@
 
   <!-- android:icon is the launcher and recents icon: an adaptive icon of XML
        drawables, Material Symbols' note in the baseline's waveform ink on its
-       waveform ground
+       dark page ground
        (res/mipmap-anydpi-v26/ic_launcher.xml holds its geometry, its colors
        and their reasons).
 
@@ -78,8 +78,8 @@
          Material dynamic color over it; the theme's head says who wins
          where), light and dark following the system. The starting window
          wears this theme under every palette.
-         THE SYSTEM'S BARS ARE SHOWN (architect 2026-11-29), in the chrome's
-         own ground (the theme), and the window is laid inside them, targetSdk
+         THE SYSTEM'S BARS ARE SHOWN (architect 2026-11-29), in the page's
+         own ground, colorSurface (the theme), and the window is laid inside them, targetSdk
          being 34
          (deps/toolchain/00_env.sh owns that number).
 

@@ -42,11 +42,13 @@ final class CanvasScheme {
     // THE ROLES, IN GuiSchemeRole'S ORDER (src/gui/gui_theme.h, the order's
     // one owner): the native takes each color by its index there.
     private static final int[] ROLES = {
-        com.google.android.material.R.attr.colorSurface,
-        // THE LANE'S GROUND (architect 2026-12-03: the lane wears the icon
-        // rows' tone): the role the window wears under the rows,
+        // THE PAGE'S GROUND AND THE LANE'S (architect 2026-12-04, the page on
+        // surface): the role the window wears under the rows,
         // res/values/themes.xml's Base.Theme.Warptempo.Window.
-        com.google.android.material.R.attr.colorSurfaceContainerHighest,
+        com.google.android.material.R.attr.colorSurface,
+        // THE WAVEFORM'S GROUND (architect 2026-12-04: a container laid on
+        // the page; src/gui/gui_theme.h's canvas_tones_from_scheme owns why).
+        com.google.android.material.R.attr.colorSurfaceContainerLow,
         com.google.android.material.R.attr.colorOnSurface,
         com.google.android.material.R.attr.colorOnSurfaceVariant,
         com.google.android.material.R.attr.colorOutline,

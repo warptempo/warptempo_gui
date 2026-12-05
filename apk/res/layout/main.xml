@@ -108,7 +108,8 @@
      stands whole at its own 48 dp (mtrl_slider_widget_height, the room its
      44 dp handle asks) and the keys at their 40 dp, all centered. It covers
      the 40 dp bottom row and the canvas's last 24 dp above it, OPAQUE on the
-     rows' ground (the window's background) and taking the pen there, its
+     rows' ground (the window's background, colorSurface, values/themes.xml)
+     and taking the pen there, its
      touches and its hover (MainPageSurface.attachScoreRow); the canvas's
      surface keeps its size and THE SCORE PAGE'S BOX IS DRAWN SHORTER BY THAT
      OVERHANG on the native side (src/gui/modal_box.h's modal_box_rect, whose

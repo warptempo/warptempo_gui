@@ -33,7 +33,8 @@
 // A ROLE STANDS IFF A PAINTER READS IT (the plate's two inks are no
 // GuiColor at all — the plate takes the row's words, waveform_plate_inks,
 // render.h). TWO ROLES MAY SHARE A TONE: a role is what it paints, not its
-// value (the canvas's grounds are colorSurface). THE DISABLED MARKER
+// value (the body tone and the lane's ground are colorSurface, the
+// waveform's ground and the score's pane colorSurfaceContainerLow). THE DISABLED MARKER
 // (architect 2026-12-03): its flag `flag_disabled_fill`, its label and
 // strike bar `flag_disabled_text`, Material's disabled state; SELECTED
 // (architect 2026-12-04), `flag_selected_disabled_fill` and

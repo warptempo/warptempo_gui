@@ -11,10 +11,13 @@
 // through Material dynamic color or the tablet's palette as read and frozen
 // into the APK, light and dark by the system;
 // apk/res/values/themes.xml's head says who wins where, MainActivity.onCreate
-// applies the palette. `colorSurfaceContainerHighest` is the chrome's ground, and
-// the panel `colorSurface` "could go for the waveform itself" — "the slate
-// is sort of like the setting, and then the black is the foreground"). The
-// canvas column (the lane, its ruler and its flags, the waveform, the score
+// applies the palette). THE PAGE IS ON SURFACE AND THE WAVEFORM A CONTAINER
+// LAID ON IT (architect 2026-12-04: "i prefer we just follow material spec
+// agggressively for colors, and note all deviations so that i might
+// overturn them"; his pick of the full-page mocks): `colorSurface` is the
+// chrome's ground (apk/res/values/themes.xml's window items) and the lane's,
+// and `colorSurfaceContainerLow` the waveform's (canvas_tones_from_scheme's
+// lines own the reasons). The canvas column (the lane, its ruler and its flags, the waveform, the score
 // viewer's page) paints in the roles of the activity's theme, read
 // once by Java at the start, after the palette is laid over the theme
 // (apk/java/com/warptempo/gui/CanvasScheme.java)
@@ -39,7 +42,8 @@
 // the colors by these indices. Only the roles the mapping reads are sent.
 enum class GuiSchemeRole : int {
     Surface = 0,      // colorSurface
-    SurfaceContainerHighest, // colorSurfaceContainerHighest
+    SurfaceContainerLow, // colorSurfaceContainerLow (the waveform's ground,
+                         // 2026-12-04)
     OnSurface,        // colorOnSurface
     OnSurfaceVariant, // colorOnSurfaceVariant
     Outline,          // colorOutline
@@ -230,16 +234,27 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         state_layer_alpha_byte(s.disabled_container_opacity);
     const uint32_t disabled_content =
         state_layer_alpha_byte(s.disabled_content_opacity);
+    // THE LANE'S TONE, its role and why at `lane_face` below, named once so
+    // the erase under the lane and a disabled flag's fill over it read the
+    // very word the lane wears.
+    const uint32_t lane = s[R::Surface];
     // A DISABLED FLAG'S FILL, made once: on-surface at the disabled
     // container's opacity OVER THE LANE'S TONE, a solid word, so nothing
     // behind a flag shows through it (architect 2026-12-03).
-    const uint32_t disabled_fill = layer_over(
-        s[R::OnSurface], disabled_container, s[R::SurfaceContainerHighest]);
+    const uint32_t disabled_fill =
+        layer_over(s[R::OnSurface], disabled_container, lane);
     return GuiThemeTones{
-        // THE ERASE UNDER THE LANE AND THE CANVAS (render_background) and
-        // the palette's `face`: colorSurface, the canvas's ground (architect
-        // 2026-11-29: the dark panel is the canvas).
-        .body_face = s[R::Surface],
+        // THE ERASE (render_background) and the palette's `face`: THE LANE'S
+        // TONE. What the erase lays is what stands under the lane's rows:
+        // on_redraw runs it over the exposed rect less the canvas's paint
+        // area, which is the lane's rows, whose own ground (paint_ruler_row)
+        // covers it on every frame class — and, while the score viewer's
+        // page stands (the paint area empty), the whole surface, whose box
+        // the page's hole then clears (lane and waveform rows alike) and
+        // whose foot below the box the viewer's opaque row covers
+        // (modal_box.h). So no erased pixel shows in the waveform's rows, and
+        // a lane pixel the erase leaves bare wears the lane's own ground.
+        .body_face = lane,
         // THE RULER'S DOTS, the slider's stop indicators borrowed for the
         // ruler's minors (render.h's kRulerDotU): colorOutline (architect
         // 2026-12-03), the ladder's step for a mark that reads under the
@@ -251,21 +266,34 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // lower-emphasis content.
         .ruler_text = s[R::OnSurfaceVariant],
         // THE LANE'S GROUND, both its strips, the ruler's and the flags':
-        // colorSurfaceContainerHighest, THE ICON ROWS' TONE, the chrome's
-        // ground (Theme.Warptempo's window, apk/res/values/themes.xml), so
-        // the lane is SET OFF FROM THE CANVAS BY TONE ALONE (architect
-        // 2026-12-03: "No border lines, that's good"; the spec, Elevation,
-        // Applying elevation, read: "By default, Material 3's surfaces use
-        // tonal difference to indicate separation"). TWO GROUNDS STAND, the
-        // lane's and the canvas's (`waveform_canvas` below), and no line
-        // between them.
-        .lane_face = s[R::SurfaceContainerHighest],
-        // THE SCORE VIEWER'S FIELD round the page: colorSurface, the canvas's
-        // ground.
-        .score_pane_face = s[R::Surface],
-        // THE WAVEFORM'S GROUND: colorSurface (architect 2026-11-29: the
-        // dark panel is the waveform).
-        .waveform_canvas = s[R::Surface],
+        // colorSurface, THE ICON ROWS' TONE, the page's ground (the window
+        // the rows show, Base.Theme.Warptempo.Window,
+        // apk/res/values/themes.xml; architect 2026-12-04, the page on
+        // surface: the spec's Color roles, read, "Surface: Default color for
+        // backgrounds"), so the lane is SET OFF FROM THE WAVEFORM BY TONE
+        // ALONE (architect 2026-12-03: "No border lines, that's good"; the
+        // spec, Elevation, Applying elevation, read: "By default, Material
+        // 3's surfaces use tonal difference to indicate separation"). TWO
+        // GROUNDS STAND, the lane's and the waveform's (`waveform_canvas`
+        // below), and no line between them.
+        .lane_face = lane,
+        // THE SCORE VIEWER'S FIELD round the page, over the lane's rows and
+        // the waveform's alike (modal_box.h's box): the waveform's ground,
+        // colorSurfaceContainerLow, the canvas's ground (2026-12-04, the
+        // planner's pick, his to correct).
+        .score_pane_face = s[R::SurfaceContainerLow],
+        // THE WAVEFORM'S GROUND: colorSurfaceContainerLow, A CONTAINER LAID
+        // ON THE PAGE (architect 2026-12-04, his pick of the full-page mocks
+        // of the waveform as a container on the page on surface). A
+        // BORROWING: Material has no waveform; the spec allows a container
+        // role for hierarchy and does not ask for one (the spec's Color
+        // roles, read: "Use surface roles for more neutral backgrounds, and
+        // container colors for components like cards, sheets, and dialogs";
+        // "Surface container low: Low-emphasis container color"; "Surface
+        // container is the default role, but the others are especially
+        // helpful for creating hierarchy and nested containers in layouts
+        // for expanded screens").
+        .waveform_canvas = s[R::SurfaceContainerLow],
         // THE WAVEFORM'S BARS, the plate's ink, the dark bar and the lit
         // outer (waveform_plate_inks): colorSecondary, the mock's default.
         .waveform_ink = s[R::Secondary],
@@ -317,8 +345,9 @@ inline GuiThemeTones canvas_tones_from_scheme(const GuiCanvasScheme& s) {
         // 211F26 and CAC4D0). The token pages carry the light values alone;
         // the dark ones are the same roles' dark baseline. Whether the flag
         // stands lighter or darker than the lane is the palette's: the lane
-        // is surfaceContainerHighest, and on Google's baseline in dark the
-        // flag, at surface container, is the darker of the two.
+        // is surface, and on Google's baseline the flag, at surface
+        // container, is the lighter of the two in dark and the darker in
+        // light (the baseline's neutral tone 12 on 6, and 94 on 98).
         .flag_fill = s[R::SurfaceContainer],
         .flag_hover = layer_over(s[R::OnSurfaceVariant], hover,
                                  s[R::SurfaceContainer]),

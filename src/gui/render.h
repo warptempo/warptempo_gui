@@ -227,8 +227,9 @@ inline constexpr GuiColor hex(uint32_t rgb) {
 //                 (paint_sweep_highlight); and `trim_scrim`, the scrim
 //                 over the waveform outside the trim in target view
 //                 (paint_trim_scrim, architect 2026-12-03). THE ERASE'S
-//                 `face` is the row's body tone `body_face`, the canvas's
-//                 ground, laid under the lane's and the canvas's own fills.
+//                 `face` is the row's body tone `body_face`, the lane's
+//                 tone, laid under the lane's own fill (its line of
+//                 canvas_tones_from_scheme says where the erase stands).
 // THE CANVAS RUNS THE SURFACE'S WHOLE WIDTH (architect 2026-11-19, edge to
 // edge; THE WELL'S COLUMNS): its two channels' bands meet with no line
 // between them (NO HORIZONTAL LINE ON THE WAVEFORM, below), its edges the
@@ -356,10 +357,10 @@ uint64_t palette_generation();
 // LANE: THE LANE IS SET OFF FROM THE CANVAS BY ITS TONE ALONE (architect 2026-12-03: "No border lines, that's good"; the spec,
 // Elevation, Applying elevation, read: "By default, Material 3's surfaces use
 // tonal difference to indicate separation"): the lane wears THE ICON ROWS'
-// TONE, the palette's `lane_face` (colorSurfaceContainerHighest, the
-// chrome's ground, Theme.Warptempo's window), the canvas its own ground
-// (colorSurface; gui_theme.h's canvas_tones_from_scheme, materials.h's THE
-// WELL), EDGE TO EDGE (architect 2026-11-19: no side margin): THE LANE AND
+// TONE, the palette's `lane_face` (colorSurface, the page's ground,
+// Theme.Warptempo's window), the canvas its own ground, a container laid on
+// the page (colorSurfaceContainerLow; architect 2026-12-04;
+// gui_theme.h's canvas_tones_from_scheme, materials.h's THE WELL), EDGE TO EDGE (architect 2026-11-19: no side margin): THE LANE AND
 // THE CANVAS STAND ON THE SURFACE'S COLUMNS, 0 .. 2303 on the tablet's 2304
 // — the waveform area every painter and hit test reads (THE EDGE RULE at
 // well_columns below). The canvas's lines are the waveform's vertical
@@ -682,14 +683,14 @@ uint64_t palette_generation();
 // -- THE WAVEFORM ------------------------------------------------------------
 //
 // THE WAVEFORM IS THE PROGRAM'S, A CANVAS UNDER ONE INK (the
-// `waveform_canvas` and `waveform_ink` tones, colorSurface and
+// `waveform_canvas` and `waveform_ink` tones, colorSurfaceContainerLow and
 // colorSecondary): with the magnification lamp dark the plate is the raw bar
 // alone in the ink; lit, the plate is two bars (the rule is at
 // render_waveform_columns' declaration, THE VISUAL MAGNIFICATION), THE
 // OUTER IN THE INK AND THE INNER A SOLID FILL OVER IT in the `waveform_core`
 // tone (architect 2026-11-04, again 2026-12-03, THE CORE below; antialiased
 // with its shape on the GPU, 2026-10-30) — colorOnSecondary over the
-// colorSecondary ink on the colorSurface canvas (the roles' reasons at their
+// colorSecondary ink on the colorSurfaceContainerLow canvas (the roles' reasons at their
 // lines of canvas_tones_from_scheme, gui_theme.h). THE PLATE WEARS THE INK
 // AND THE CORE AS PUBLISHED (the sink writes their words, GuiCanvasSink::plate),
 // so the pair rides the cache's fingerprint (waveform_plate_inks) and

@@ -19,12 +19,11 @@
 <resources>
     <!-- THE ITEMS EVERY PALETTE WEARS ALIKE (values/themes.xml's head). -->
     <style name="Base.Theme.Warptempo.Window" parent="Base.Theme.Warptempo">
-        <!-- THE CHROME'S GROUND AND THE SYSTEM'S BARS:
-             colorSurfaceContainerHighest (values/themes.xml's twin items say
-             why). -->
-        <item name="android:windowBackground">?attr/colorSurfaceContainerHighest</item>
-        <item name="android:statusBarColor">?attr/colorSurfaceContainerHighest</item>
-        <item name="android:navigationBarColor">?attr/colorSurfaceContainerHighest</item>
+        <!-- THE PAGE IS ON SURFACE, THE SYSTEM'S BARS WITH IT: colorSurface
+             (values/themes.xml's twin items say why). -->
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:statusBarColor">?attr/colorSurface</item>
+        <item name="android:navigationBarColor">?attr/colorSurface</item>
         <!-- Light icons on the dark bars (dark mode). -->
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>

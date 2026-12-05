@@ -49,8 +49,8 @@ import java.nio.charset.StandardCharsets;
  *
  * <p>THE SYSTEM'S BARS ARE SHOWN (architect 2026-11-29): the window is laid
  * inside the status bar and the taskbar (targetSdk 34; deps/toolchain/00_env.sh
- * owns the number and says why it stays), the bars wearing the chrome's ground
- * by the theme's own items (res/values/themes.xml). Nothing here hides, sizes
+ * owns the number and says why it stays), the bars wearing the page's ground,
+ * colorSurface, by the theme's own items (res/values/themes.xml). Nothing here hides, sizes
  * or colors a bar and nothing here names a color: the manifest's theme is
  * Google's own default scheme, the device config's default palette;
  * onCreate sets the palette the config names where it names another (the

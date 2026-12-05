@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THE LAUNCHER ICON'S TWO COLORS (../mipmap-anydpi-v26/ic_launcher.xml's
-     head holds the rule): THE BASELINE'S WAVEFORM GROUND UNDER ITS INK, the
+     head holds the rule): THE BASELINE'S PAGE GROUND UNDER THE WAVEFORM'S INK, the
      library's own dark baseline colors by reference (Material Components
      1.14.0, res/values: m3_sys_color_dark_surface, Base.V14.Theme.Material3.Dark's
      colorSurface, and m3_sys_color_dark_secondary, its colorSecondary), one

@@ -67,7 +67,9 @@
 //       (gui_theme.h, the order's one owner; a length other than
 //       kGuiSchemeRoleCount is a hard fail; the scrim's role carries an
 //       alpha of its own, dropped here as every role's is, its strength
-//       crossing apart; colorOnSecondary is Magnify's core,
+//       crossing apart; colorSurface is the lane's ground and
+//       colorSurfaceContainerLow the waveform's, architect 2026-12-04;
+//       colorOnSecondary is Magnify's core,
 //       android:textColorHighlight the phase reset's lead-in band, whose
 //       alpha is dropped and whose strength crosses apart as the scrim's
 //       does, both architect 2026-12-03; colorSurfaceContainer, an

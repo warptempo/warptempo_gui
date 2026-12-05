@@ -65,8 +65,8 @@
        text colors to its m3_dynamic_* lists over those roles, and
        isMaterial3DynamicColorApplied; at API 34 and up (the tablet) those
        resources are the device's own @android:color/system_* colors
-       (values-v34: colorSurfaceContainerHighest is
-       system_surface_container_highest_light, colorPrimary
+       (values-v34: colorSurface is system_surface_light,
+       colorSurfaceContainerLow system_surface_container_low_light, colorPrimary
        system_primary_light, colorError system_error_light, colorPrimaryFixed
        system_primary_fixed, and so on). The overlay is applied with
        Theme.applyStyle(overlay, force true) (ThemeUtils.applyThemeOverlay),
@@ -96,8 +96,9 @@
        (ThemeOverlay.Material3.Light), the popup of an action bar's menu,
        which the app never shows.
      - So on screen: the window, the system's bars and the two key rows'
-       ground are colorSurfaceContainerHighest (the window's items below; the
-       rows paint no background, so they show the window); the piece's name
+       ground are colorSurface (the window's items below; the rows paint no
+       background, so they show the window), the canvas's lane the same role
+       and its waveform colorSurfaceContainerLow; the piece's name
        and the timestamp colorOnSurface (textColorPrimary); a key's icon
        colorOnSurfaceVariant, colorPrimary when lit, and its hover layer and
        press ripple those same roles at Material's state-layer opacities (the
@@ -113,24 +114,43 @@
          and their icons, read through ?attr against whichever palette
          stands. -->
     <style name="Base.Theme.Warptempo.Window" parent="Base.Theme.Warptempo">
-        <!-- THE CHROME'S GROUND AND THE SYSTEM'S BARS:
-             colorSurfaceContainerHighest (architect 2026-11-29: "the ground
-             for the majority of the app, at least the title bar, the top icon
-             row, the bottom row was the slate"), the highest of the surface
-             containers, so the rows stand a step off the canvas's colorSurface.
-             Under the tablet's palette in dark that role is the tablet's slate, 24262E,
-             the ground Brave and Chrome wear there (measured on captures of
-             2026-12-01 / 02; the canvas's colorSurface 17171A, the accent
-             387AFF). Light mode takes the same role, so the two modes stay one
-             rule. The ?attr is read when the window's decor is made
-             (setContentView), after MainActivity.onCreate has laid the
-             palette, so it resolves to the winning role (the head). The window background replaces the
-             parent's ?android:attr/colorBackground; the bars replace the
-             framework's default (the status bar takes colorPrimaryDark, which
-             the parent sets to colorPrimary; the navigation bar black). -->
-        <item name="android:windowBackground">?attr/colorSurfaceContainerHighest</item>
-        <item name="android:statusBarColor">?attr/colorSurfaceContainerHighest</item>
-        <item name="android:navigationBarColor">?attr/colorSurfaceContainerHighest</item>
+        <!-- THE PAGE IS ON SURFACE, THE SYSTEM'S BARS WITH IT: colorSurface
+             (architect 2026-12-04: "i prefer we just follow material spec
+             agggressively for colors, and note all deviations so that i
+             might overturn them"; his pick of the full-page mocks, both rows
+             alike on the page's surface). The spec's Color roles, read:
+             "Surface: Default color for backgrounds"; "Use surface roles for
+             more neutral backgrounds, and container colors for components
+             like cards, sheets, and dialogs". The top row is an app bar at
+             rest (a leading key, the title, the actions), and the app bar's
+             container is surface (the App bars specs' tokens, read: "App bar
+             container color" #FEF7FF, the baseline's light surface; "on
+             scroll" #F3EDF7, surface container, a scroll the row never
+             makes). THE BOTTOM ROW ON THE SAME SURFACE IS HIS PICK: the docked
+             toolbar's own standard container is surface container (the
+             Toolbars specs' tokens, read: "Toolbar standard container color"
+             #F3EDF7), and both rows wear the window's one ground instead.
+             The canvas's lane wears the same role and the waveform a
+             container laid on the page (src/gui/gui_theme.h's
+             canvas_tones_from_scheme). Light mode and dark take the same
+             role, so the two modes stay one rule. The ?attr is read when the
+             window's decor is made (setContentView), after
+             MainActivity.onCreate has laid the palette, so it resolves to
+             the winning role (the head). EACH ITEM REPLACES A STOCK DEFAULT
+             OF ANOTHER ROLE, SO ALL THREE STAY: the window background the
+             parent's ?android:attr/colorBackground (Base.V14.Theme.Material3
+             .Light / .Dark, Material Components 1.14.0, read), the same
+             value as surface on Google's baseline (m3_sys_color_light_*
+             neutral98, dark neutral6) but another under the tablet's palette
+             (its background 010102 dark, F1F1F3 light, against its surface
+             17171A and FCFCFF, docs/engineering/tablet_palette.md); the bars the
+             framework's default (Theme.Material / Theme.Material.Light,
+             AOSP android-15.0.0_r1, read: the status bar ?attr/colorPrimaryDark,
+             which the parent sets to colorPrimary; the navigation bar
+             @color/navigation_bar_default, black). -->
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:statusBarColor">?attr/colorSurface</item>
+        <item name="android:navigationBarColor">?attr/colorSurface</item>
         <!-- Dark icons on the light bars (light mode). -->
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>

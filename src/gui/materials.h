@@ -16,9 +16,9 @@
 // page are the Material chrome's, architect 2026-11-29: no key, hover or
 // group is painted here.)
 //
-// THE GROUND UNDER THE LANE is THE BODY TONE `body_face` — colorSurface,
-// the canvas's ground — the erase (render_background), which the lane's own
-// fill covers. FLAT, NO GRADIENT, NO SHADOW, NO LINE: every pixel is a solid
+// THE GROUND UNDER THE LANE is THE BODY TONE `body_face` — the lane's own
+// tone, colorSurface (its line of canvas_tones_from_scheme says why) — the
+// erase (render_background), which the lane's own fill covers. FLAT, NO GRADIENT, NO SHADOW, NO LINE: every pixel is a solid
 // fill through the palette's chokepoint (set_palette_source, render.h), with
 // no cache of its own. The palette's `face` IS THE BODY TONE (palette_file.h's
 // fill table).
@@ -37,10 +37,11 @@
 // 2026-11-19; ONE LANE SET OFF BY ITS TONE, architect 2026-12-03): FLAT
 // REGIONS ACROSS THE SURFACE'S WHOLE WIDTH, no ring, no frame and NO LINE
 // (render.h's well_columns; "No border lines, that's good"). Top to bottom —
-// THE LANE, one tone, `lane_face` (colorSurfaceContainerHighest, THE ICON
-// ROWS' TONE): THE RULER'S STRIP, with the `ruler_text` digits and the
+// THE LANE, one tone, `lane_face` (colorSurface, THE ICON ROWS' TONE, the
+// page's ground): THE RULER'S STRIP, with the `ruler_text` digits and the
 // `ruler_dot` dots, over THE FLAGS' STRIP, the markers' flags on its foot; then THE
-// CANVAS (the palette's `waveform_canvas`, colorSurface), no line on it
+// CANVAS (the palette's `waveform_canvas`, colorSurfaceContainerLow, a
+// container laid on the page), no line on it
 // (render.h's NO HORIZONTAL LINE ON THE WAVEFORM). TWO GROUNDS, the lane's
 // and the canvas's: Material's tonal difference parts them (render.h's
 // canvas-column paragraph); every role at its line of
