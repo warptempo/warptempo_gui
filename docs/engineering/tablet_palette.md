@@ -8,7 +8,7 @@ nothing changed on his glass. ONE UI'S DYNAMIC PALETTE IS NOT MATERIAL'S RULE: i
 fills many of them with other tones (column "seed" is what Material's rule gives from the seed 6076AC, a
 reference only: no file of the tree is that scheme, the frozen palette standing beneath the theme; ≠ marks where the tablet differs). A mock or a
 choice of role made from the seed's scheme, or from Material's baseline tables, does not predict the glass:
-LOOK THE ROLE UP IN THIS TABLE FIRST. SINCE ROUND 15 (architect 2026-12-04) the unselected enabled flag wears colorSurfaceContainer again, the filled toggle's own role, the spec deciding and no longer One UI's values; the outline-variant role of Round 12 left the canvas.
+LOOK THE ROLE UP IN THIS TABLE FIRST. SINCE ROUND 15 (architect 2026-12-04) the spec decides and no longer One UI's values: the whole page wears colorSurface, and the unselected enabled flag the tonal toggle's colorSecondaryContainer under colorOnSecondaryContainer; the outline-variant role of Round 12 and surface container left the canvas.
 
 HOW IT WAS READ (repeatable by the planner over adb; no app code):
 1. THE CHAIN, read in Material Components 1.14.0's own resources (the aar): the library's dynamic overlay
@@ -28,7 +28,7 @@ a change. Hex is authored sRGB as the framework stores it.
 
 WHAT STANDS OUT (dark):
 - THE SURFACE LADDER IS NOT MATERIAL'S ORDER: container 3A3A3D and container-high 4D4D52 are LIGHTER and more
-  neutral than container-highest 23262E (the slate the rows wear, the one he likes); container-low 252528 and
+  neutral than container-highest 23262E (the slate the rows wore through Round 15's step 10, the one he liked); container-low 252528 and
   surface-bright 252528 equal; container-lowest 010102. Material's rule climbs 0C0E13 .. 33343A in order.
 - surface-variant = surface-container = 3A3A3D (Material's rule: 44464F and 1E1F25, apart).
 - OUTLINE-VARIANT IS 44464F, MATERIAL'S OWN TONE: the one role that gives mock 42's flag (so the fix).
@@ -53,8 +53,8 @@ WHAT STANDS OUT (dark):
 | `colorOnPrimaryFixedVariant` | `system_on_primary_fixed_variant` | 304578 | 2E4578 **≠** | 304578 | 2E4578 |  |
 | `colorSecondary` | `system_secondary_dark` | C0C6DD | C0C6DC **≠** | 585E71 | 575E71 | the waveform ink |
 | `colorOnSecondary` | `system_on_secondary_dark` | 2A3042 | 293042 **≠** | FCFCFF | FFFFFF | Magnify core |
-| `colorSecondaryContainer` | `system_secondary_container_dark` | 404659 | 404659 | DCE2F9 | DCE2F9 | a pair's unlit member |
-| `colorOnSecondaryContainer` | `system_on_secondary_container_dark` | DCE2F9 | DCE2F9 | 404659 | 404659 |  |
+| `colorSecondaryContainer` | `system_secondary_container_dark` | 404659 | 404659 | DCE2F9 | DCE2F9 | a pair's unlit member; the unselected enabled flag since Round 15 |
+| `colorOnSecondaryContainer` | `system_on_secondary_container_dark` | DCE2F9 | DCE2F9 | 404659 | 404659 | the unselected enabled flag's text since Round 15 |
 | `colorSecondaryFixed` | `system_secondary_fixed` | DCE2F9 | DCE2F9 | DCE2F9 | DCE2F9 |  |
 | `colorSecondaryFixedDim` | `system_secondary_fixed_dim` | C0C6DD | C0C6DC **≠** | C0C6DD | C0C6DC |  |
 | `colorOnSecondaryFixed` | `system_on_secondary_fixed` | 151B2C | 141B2C **≠** | 151B2C | 141B2C |  |
@@ -69,7 +69,7 @@ WHAT STANDS OUT (dark):
 | `colorOnTertiaryFixedVariant` | `system_on_tertiary_fixed_variant` | 5C4871 | 593D5A **≠** | 5C4871 | 593D5A |  |
 | `android:colorBackground` | `system_background_dark` | 010102 | 121318 **≠** | F1F1F3 | FAF8FF |  |
 | `colorOnBackground` | `system_on_background_dark` | FCFCFF | E2E2E9 **≠** | 010102 | 1A1B20 |  |
-| `colorSurface` | `system_surface_dark` | 17171A | 121318 **≠** | FCFCFF | FAF8FF | the waveform ground |
+| `colorSurface` | `system_surface_dark` | 17171A | 121318 **≠** | FCFCFF | FAF8FF | the page since Round 15: the window, the bars, the rows, the lane and the waveform's ground |
 | `colorOnSurface` | `system_on_surface_dark` | FCFCFF | E2E2E9 **≠** | 010102 | 1A1B20 | playhead, scanner, anchor stem; disabled flag base (10 %/38 %) |
 | `colorSurfaceVariant` | `system_surface_variant_dark` | 3A3A3D | 44464F **≠** | E4E4E7 | E1E2EC | unselected enabled flag in Round 12 02 (same as surface-container here) |
 | `colorOnSurfaceVariant` | `system_on_surface_variant_dark` | FCFCFF | C5C6D0 **≠** | 010102 | 44464F | flag text; ruler digits |
@@ -77,11 +77,11 @@ WHAT STANDS OUT (dark):
 | `colorOnSurfaceInverse` | `system_on_surface_light` | 010102 | 2F3036 **≠** | FCFCFF | F1F0F7 |  |
 | `colorSurfaceBright` | `system_surface_bright_dark` | 252528 | 38393F **≠** | FAF8FF | FAF8FF |  |
 | `colorSurfaceDim` | `system_surface_dim_dark` | 121318 | 121318 | DAD9E0 | DAD9E0 |  |
-| `colorSurfaceContainer` | `system_surface_container_dark` | 3A3A3D | 1E1F25 **≠** | E4E4E7 | EEEDF4 | unselected flag through Round 11, and again since Round 15 (the toggle's own role) |
-| `colorSurfaceContainerLow` | `system_surface_container_low_dark` | 252528 | 1A1B20 **≠** | F1F1F3 | F4F3FA |  |
+| `colorSurfaceContainer` | `system_surface_container_dark` | 3A3A3D | 1E1F25 **≠** | E4E4E7 | EEEDF4 | unselected flag through Round 11 and in Round 15's steps 02 to 11; no longer the unselected flag |
+| `colorSurfaceContainerLow` | `system_surface_container_low_dark` | 252528 | 1A1B20 **≠** | F1F1F3 | F4F3FA | not worn |
 | `colorSurfaceContainerHigh` | `system_surface_container_high_dark` | 4D4D52 | 282A2F **≠** | CCCCCE | E8E7EF |  |
 | `colorSurfaceContainerLowest` | `system_surface_container_lowest_dark` | 010102 | 0C0E13 **≠** | FCFCFF | FFFFFF |  |
-| `colorSurfaceContainerHighest` | `system_surface_container_highest_dark` | 23262E | 33343A **≠** | E1E2ED | E2E2E9 | the rows, the bars, the window, the canvas lane |
+| `colorSurfaceContainerHighest` | `system_surface_container_highest_dark` | 23262E | 33343A **≠** | E1E2ED | E2E2E9 | the rows, the bars, the window and the canvas's lane through Round 15's step 10; no longer worn |
 | `colorOutline` | `system_outline_dark` | A3A3A7 | 8F9099 **≠** | 848487 | 757780 | ruler dots; hover line |
 | `colorOutlineVariant` | `system_outline_variant_dark` | 44464F | 44464F | C5C6D0 | C5C6D0 | unselected enabled flag from Round 12 through Round 14; no longer on the canvas |
 | `colorError` | `system_error_dark` | FFB4AB | FFB4AB | D93E36 | BA1A1A |  |

@@ -61,7 +61,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 ### The page
 
 - THE LAYOUT: the system's bars, shown; ONE TOP ROW of keys, 40 dp; THE CANVAS between (`CanvasView`); ONE BOTTOM ROW, 40 dp. No title bar or state line of ours; the canvas's surface never changes size (`apk/res/layout/main.xml`'s head; `ui_snapshot.h`'s head).
-- THE GROUND: the window, both system bars and the canvas's lane wear `colorSurfaceContainerHighest`, the waveform's ground `colorSurface`. THE PALETTE IS ONE DEVICE SETTING OF THREE, read at the launch: `material`, THE DEFAULT, Google's baseline; `tablet`, THE TABLET'S OWN, WHOLE, THROUGH DYNAMIC COLOR, over the frozen palette; `frozen`, the tablet's as read; no accent of ours (`themes.xml`'s head; `MainActivity.onCreate`).
+- THE GROUND: the window, both system bars, the canvas's lane and the waveform's ground wear `colorSurface`. THE PALETTE IS ONE DEVICE SETTING OF THREE, read at the launch: `material`, THE DEFAULT, Google's baseline; `tablet`, THE TABLET'S OWN, WHOLE, THROUGH DYNAMIC COLOR, over the frozen palette; `frozen`, the tablet's as read; no accent of ours (`themes.xml`'s head; `MainActivity.onCreate`).
 - THE TOP ROW: Open; THE PIECE'S NAME ALONE (`write_bar`), then the update's indicator, 24 dp; THE PLAIN KEYS AS ONE RUN, no gap, Save to History; then, 8 dp before each, the pairs Source / Target, Warp / Phase Reset, A / B. THE ZOOM HAS NO KEYS BUT FIT; THERE IS NO THREE-DOT MENU (the run is app_state.h's own, at `IconRelease`).
 - THE BOTTOM ROW: THE TIMESTAMP at the left (`write_timestamp`; it presses nothing); flush right, one run: the Phase Reset Clipboard, the skips, the marker verbs, the walk keys, Center, Left, Right, Play (`redesign_button_in_transport_row`). No key floats over the canvas.
 - IN THE HISTORY VIEW the stand-ins take the seats of the keys the view hides (`roster_key_seated`; `MainPageSurface.onKeys`); UNDER THE SCORE VIEWER its own 64 dp row stands over the bottom row.
@@ -119,7 +119,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 ### The canvas
 
 - THE CANVAS IS OURS, DRAWN FROM MATERIAL'S PARTS, painted by C++ alone; each borrowing is a line of `stock_deviations.md`.
-- THE SURFACE IS THE CANVAS COLUMN: ONE LANE, 48 U (THE RULER'S STRIP 20 U over THE FLAGS' STRIP 28 U; `kRulerU`, `kMarkerLaneU`), then THE WAVEFORM, edge to edge. NO LINE ANYWHERE ON THE CANVAS: the lane is set off by its tone alone (render.h; main.cpp's lane table).
+- THE SURFACE IS THE CANVAS COLUMN: ONE LANE, 48 U (THE RULER'S STRIP 20 U over THE FLAGS' STRIP 28 U; `kRulerU`, `kMarkerLaneU`), then THE WAVEFORM, edge to edge. NO LINE ANYWHERE ON THE CANVAS, AND ONE GROUND: the lane and the waveform share the page's surface (render.h; main.cpp's lane table).
 - THE RULER IN ITS STRIP: the numbers at the majors, the slider's stop dots at the minors (`GuiPaintHandler::paint_ruler_row`; `kRulerDotU`, `kRulerDotClearU`, `kRulerLadderMs`).
 - ON A FRAME WITH NO AUDIO THE LANE STANDS EMPTY (`on_redraw`'s paint order).
 - WHO PAINTS: THE LANE is the CPU's (the coverage stamp's ROUND BOX); THE WAVEFORM'S INTERIOR is the GPU's draw list alone (`GuiPaintHandler::on_redraw`'s paint order, the one enumeration).
@@ -138,7 +138,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 ### Markers, the playhead, the scanner
 
 - A MARKER IS A FLAG: one round box the strip's 28 U, its bottom-left corner square on the marker's place; WARP AND PHASE RESET WEAR THE SAME FLAG (render.h's A MARKER IS A FLAG; `lay_flags`, `lay_flag_label`, `paint_cues`).
-- THE LOOKS ARE MATERIAL'S FILLED TOGGLE: unselected enabled surface container; SELECTED ENABLED primary; SELECTED DISABLED primary-container; unselected disabled Material's disabled; FOCUS HAS NO PAINT (`resolve_flag_face`, the one table; `canvas_tones_from_scheme`). ONE UI'S DYNAMIC PALETTE IS NOT MATERIAL'S RULE: `tablet_palette.md` first.
+- THE LOOKS ARE MATERIAL'S FILLED TOGGLE: unselected enabled the tonal toggle's secondary container; SELECTED ENABLED primary; SELECTED DISABLED primary-container; unselected disabled Material's disabled; FOCUS HAS NO PAINT (`resolve_flag_face`, the one table; `canvas_tones_from_scheme`). ONE UI'S DYNAMIC PALETTE IS NOT MATERIAL'S RULE: `tablet_palette.md` first.
 - ONE STEM ON SCREEN, THE PLAYHEAD'S LINE: the markers' one stem; where the playhead rests on a selected flag the line is that flag's stem, in its fill; the trim's two flags carry theirs always (`playhead_rests_on_flag`, the one predicate; `MarkerStem`, `paint_playheads`).
 - THE HISTORY VIEW'S FLAGS: one flag a diff item, added, removed (struck) or changed (`render_history_diff_flags`, `history_diff_label`).
 - A FLAG'S STATES ARE MATERIAL'S STATE LAYERS, 8 / 10 / 16 %, pressed and dragged in the pressed shape (`AppState::FaceFades`' THE HELD FLAG).
@@ -213,7 +213,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list; Round 15 built his rulings on Round 14 but these, in its section 0: the re-read of every color departure of the canvas on the baseline, the lane's tone and the rows' ground first, waiting on his mock pick; the Astra review on his word.
+`docs/engineering/ruled_not_built.md` is the whole list; Round 15 built his rulings on Round 14, the re-read's first items with them (the page on one surface, the tonal unselected flag, the launcher); left, in its section 0: the rest of the canvas's color departures, re-read on the baseline only where he asks; the Astra review on his word.
 
 ## Never re-propose without his word
 

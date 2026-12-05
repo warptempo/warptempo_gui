@@ -4,4 +4,4 @@ last_project=550 - 1
 waveform_grow=1
 palette=material
 frame_beat=3
-lit_lamps=magnify,restrict
+lit_lamps=magnify
