@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE PAGES' WINDOW (PageShell's class comment owns the page's shared rules;
+     architect 2026-12-06: "Any subpage that is one click away from the main
+     page has a unified look"): ONE OVERLAY FOR EVERY FULL-SCREEN PAGE, the
+     settings page, the render player's, the trim presets' and the BPM form's.
+
+     A FULL-SCREEN DIALOG. Material Components 1.14.0 ships no full-screen
+     dialog of its own (docs/components/Dialog.md: "There is no specific
+     Material implementation of a full-screen dialog"); THE LIBRARY'S OWN
+     FULL-SCREEN DIALOG, the date picker's full-screen mode, is a dialog
+     window that does not float, laid MATCH_PARENT both ways and painted
+     colorSurface (ThemeOverlay.Material3.MaterialCalendar.Fullscreen,
+     MaterialDatePicker), and this overlay is that recipe. AN OVERLAY, NOT A
+     THEME: Dialog wraps its context in a ContextThemeWrapper that copies the
+     activity's theme (the device config's palette already laid,
+     MainActivity.onCreate; values/themes.xml's head) and applies this style
+     on top, so every color role stays the activity's and only the items
+     below change:
+     - windowIsFloating false: the dialog's window is the screen's whole
+       content area (PhoneWindow sizes a floating window to its content and
+       any other to the parent), the system's bars standing where the
+       activity's do;
+     - windowBackground colorSurface: Material 3's full-screen dialog
+       container color (the token md.comp.full-screen-dialog.container.color,
+       md.sys.color.surface);
+     - backgroundDimEnabled true and backgroundDimAmount
+       m3_comp_scrim_container_opacity (0.32), THE LIBRARY'S DIALOG DIM, BY
+       REFERENCE (backgroundDimEnabled AppCompat's
+       Base.V7.ThemeOverlay.AppCompat.Dialog's, the amount
+       Base.ThemeOverlay.Material3.Dialog's; architect 2026-12-06: every page
+       enters "through the same animation that settings does"): the main
+       page shows round the page only while its window animates, and is
+       dimmed there as under a Material dialog, so every page comes and goes
+       as a Material dialog does; the dialog overlay's window elevation
+       (abc_floating_window_z) is not taken, a page standing flat on the
+       screen;
+     - statusBarColor colorSurface: the status bar beside the page's top app
+       bar at rest, the app bar's own container; THE NAVIGATION BAR stays the
+       activity's, the bands' role, beside the page's foot row, a band, and
+       is colorSurface on a page with no foot row (the child overlay below)
+       (values/themes.xml's Base.Theme.Warptempo.Window says which window's
+       bars wear which role, and how a dialog's window reads them off this
+       overlay over the activity's theme);
+     - windowAnimationStyle: THE LIBRARY'S DIALOG ANIMATION, BY REFERENCE,
+       the item Base.ThemeOverlay.Material3.Dialog names
+       (MaterialAlertDialog.Material3.Animation: m3_motion_fade_enter, a fade
+       in from 0.8 scale over m3_sys_motion_duration_medium4 on the
+       emphasized decelerate easing, and m3_motion_fade_exit, a fade out over
+       m3_sys_motion_duration_short3 on the emphasized accelerate; Material
+       Components 1.14.0, res/values and res/anim, read): every page enters
+       and leaves as a Material dialog does;
+     - windowSoftInputMode adjustNothing: NOTHING ON THE PAGE MOVES FOR THE
+       KEYBOARD (architect 2026-12-06: "Anytime the OSK pops up, nothing
+       moves to get out of its way"), the activity's own rule
+       (AndroidManifest.xml's comment on windowSoftInputMode says why the
+       mode keeps the keyboard's inset out of the window's layout); the
+       editor's dialog, a window of its own above the page, still seats
+       itself above the keyboard. PhoneWindow.generateLayout reads the item
+       off the window's theme where the window has no mode set (AOSP
+       android-15.0.0_r1, read);
+     - toolbarNavigationButtonStyle: the page's back arrow in THE SPEC'S
+       SMALL APP BAR (Widget.Warptempo.PageBar.Navigation below).
+     THE OVERLAY HAS NO PARENT: the library's dialog overlay
+     (ThemeOverlay.Material3.Dialog) sets materialButtonStyle to the flush
+     dialog text button, which every MaterialButton reads as its default
+     style (its two-argument constructor's defStyleAttr) for whatever the
+     style a button names leaves unset (the order of
+     Resources.Theme.obtainStyledAttributes), and the pages' foot rows hold
+     MaterialButtons; so the one item of that overlay a page wants, its
+     window animation, is named here by reference. -->
+<resources>
+    <style name="ThemeOverlay.Warptempo.Page" parent="">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">@dimen/m3_comp_scrim_container_opacity</item>
+        <item name="android:statusBarColor">?attr/colorSurface</item>
+        <item name="android:windowAnimationStyle">@style/MaterialAlertDialog.Material3.Animation</item>
+        <item name="android:windowSoftInputMode">adjustNothing</item>
+        <item name="toolbarNavigationButtonStyle">@style/Widget.Warptempo.PageBar.Navigation</item>
+    </style>
+
+    <!-- A PAGE WITH NO FOOT ROW (the settings page): its navigation bar
+         colorSurface, the page's own ground, there being no band beside it
+         (the head). -->
+    <style name="ThemeOverlay.Warptempo.Page.NoFoot">
+        <item name="android:navigationBarColor">?attr/colorSurface</item>
+    </style>
+
+    <!-- THE PAGE'S BACK ARROW AT THE SPEC'S SIZE (architect 2026-12-06: "I
+         would prefer that it just be according to spec"): Material's small
+         app bar lays the leading icon button 48 dp wide around its 24 dp
+         icon, 4 dp from the bar's start and 4 dp before the title (App bars,
+         Specs, "Small app bar padding and size measurements", read: the
+         figure), where AppCompat's navigation button is 56 dp wide
+         (Base.Widget.AppCompat.Toolbar.Button.Navigation's minWidth,
+         AppCompat 1.7.0, read). The library's own style for the role,
+         Widget.Material3.Toolbar.Button.Navigation, with that one item: its
+         ground (?attr/controlBackground, a ripple of 20 dp radius drawn
+         round the button's center, HoverLayer.toolbar's) and its centered
+         icon (scaleType center) stand. The bar's own 4 dp ends are
+         layout/page_shell.xml's; the 4 dp before the title is the toolbar's
+         stock titleMargin (Base.V7.Widget.AppCompat.Toolbar, read). -->
+    <style name="Widget.Warptempo.PageBar.Navigation" parent="Widget.Material3.Toolbar.Button.Navigation">
+        <item name="android:minWidth">48dp</item>
+    </style>
+</resources>

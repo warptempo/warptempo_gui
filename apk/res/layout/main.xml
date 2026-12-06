@@ -141,7 +141,8 @@
      docked toolbar's height, 64 dp (by reference,
      m3_comp_toolbar_docked_container_height, the minHeight of Material
      Components 1.14.0's Base.Widget.Material3.DockedToolbar; the render
-     player's foot row wears the same, player_surface.xml), so the slider
+     player's foot row wears the same, layout/scrub_foot.xml in every page's
+     foot, PageShell), so the slider
      stands whole at its own 48 dp (mtrl_slider_widget_height, the room its
      44 dp handle asks) and the keys at their 40 dp, all centered. It covers
      the 40 dp bottom row and the canvas's last 24 dp above it, OPAQUE IN THE

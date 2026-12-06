@@ -5,17 +5,14 @@ import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
 import android.widget.Button;
 import android.widget.Checkable;
 import android.widget.ListView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatDialog;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.listitem.ListItemViewHolder;
 import java.util.Collections;
@@ -55,11 +52,12 @@ import java.util.function.Consumer;
  * tapped row and commits its value in the same act, and the next model
  * closes the dialog. A row hovers as a list's row (HoverLayer.rows).
  *
- * <p>THE SETTINGS PAGE (OWNER_SETTINGS_PAGE) is a FULL-SCREEN DIALOG
- * (values/picker_settings.xml says whose recipe) holding a Material top bar
- * whose back arrow leaves (the Leave button's act; its hover name the
- * button's word, Close) and whose title is the page's name, "Settings"
- * (layout/picker_settings_page.xml), over a list of TWO-LINE ITEMS
+ * <p>THE SETTINGS PAGE (OWNER_SETTINGS_PAGE) is A PAGE (PageShell's class
+ * comment states what every page shares: its window, its top bar, Back),
+ * with no foot row: its way out is the Leave button's act, the bar's arrow
+ * and the system's Back alike (the arrow's hover name the button's word,
+ * Close), its title the page's name, "Settings"
+ * (values/picker_settings_strings.xml), its list one of TWO-LINE ITEMS
  * (layout/picker_settings_row.xml): the key's name in words over its value,
  * the two fields the native side publishes apart (settings_key_name,
  * src/gui/settings_editor.h). A KEY READ AT THE LAUNCH SAYS SO (architect
@@ -96,13 +94,15 @@ import java.util.function.Consumer;
  * (the model's lit row, folder_overlay.h's head, has no Material counterpart
  * here).
  *
- * <p>THE MODEL CLOSES EVERY DIALOG, whoever closed the page (the leave
- * button, the lit opener key, a reopen). A dialog is built only once the
- * model carries its Leave button (the live plan, overlay_buttons.h) and is
- * rebuilt when its listing or session changes; the button's tap and the system's dismissal (Back, a tap outside a
- * floating dialog) send the Leave act (UiHub's listener rules), so the leave
- * button never closes a dialog by itself. Every command carries the session
- * or listing of the model its view was built from.
+ * <p>THE MODEL CLOSES EVERY DIALOG AND THE PAGE, whoever closed them (the
+ * leave button, the lit opener key, a reopen). Each is built only once the
+ * model carries its Leave button (the live plan, overlay_buttons.h); a
+ * single-choice dialog is rebuilt when its listing or session changes, and
+ * the page stands across a new listing or session, showing the newest. A
+ * single-choice dialog's button and the system's dismissal (Back, a tap
+ * outside) send the Leave act (UiHub's listener rules), as the page's arrow
+ * and Back do (PageShell), so nothing closes by itself. Every command carries the session or listing of
+ * the model its view was built from.
  */
 final class PickerSettingsSurface implements UiSurface {
 
@@ -121,10 +121,9 @@ final class PickerSettingsSurface implements UiSurface {
     // The lit row of the model the dialog shows now (-1 for none).
     private int choiceHighlight = -1;
 
-    // THE SETTINGS PAGE's dialog and the session and Leave button of the
-    // page model it shows now.
-    private AppCompatDialog page;
-    private MaterialToolbar pageBar;
+    // THE SETTINGS PAGE and the session and Leave button of the page model
+    // it shows now.
+    private PageShell page;
     private RecyclerView pageList;
     private PageAdapter pageAdapter;
     private long pageSession;
@@ -329,44 +328,30 @@ final class PickerSettingsSurface implements UiSurface {
 
     private void showPage(UiModels.Overlay model) {
         final UiModels.Button leave = model.button(LEAVE);
-        if (page == null) {
+        final boolean fresh = page == null;
+        if (fresh) {
             if (leave == null) return;
             buildPage();
         }
         pageSession = model.session;
         pageLeave = leave;
-        if (leave != null) pageBar.setNavigationContentDescription(leave.word);
+        if (leave != null) page.bar().setNavigationContentDescription(leave.word);
         if (model.listing != pageListing) {
             pageListing = model.listing;
             pageAdapter.show(model.rows, model.listing);
             if (model.highlight >= 0) pageList.scrollToPosition(model.highlight);
         }
-        if (!page.isShowing()) {
-            page.show();
-            hub.inFront(page);
-            HoverLayer.seat(page);
-        }
+        if (fresh) page.show();
     }
 
     private void buildPage() {
-        page = new AppCompatDialog(hub.activity(),
-                R.style.ThemeOverlay_Warptempo_PickerSettingsPage);
-        page.setContentView(R.layout.picker_settings_page);
-        final Window window = page.getWindow();
-        if (window != null) {
-            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
-                             ViewGroup.LayoutParams.MATCH_PARENT);
-        }
-        pageBar = page.findViewById(R.id.picker_settings_bar);
-        pageBar.setNavigationOnClickListener(v -> leavePage());
-        pageList = page.findViewById(R.id.picker_settings_list);
-        pageList.setLayoutManager(new LinearLayoutManager(page.getContext()));
+        page = new PageShell(hub, R.string.picker_settings_page_title, true, 0,
+                this::leavePage);
+        pageList = page.list();
+        pageList.setLayoutManager(new LinearLayoutManager(pageList.getContext()));
         pageAdapter = new PageAdapter(name -> tappedName = name);
         pageList.setAdapter(pageAdapter);
-        // The top bar follows the list (PageBarLift).
-        PageBarLift.follow(pageList);
         pageListing = 0;
-        page.setOnCancelListener(dialog -> leavePage());
     }
 
     private void leavePage() {
@@ -377,9 +362,8 @@ final class PickerSettingsSurface implements UiSurface {
 
     private void closePage() {
         if (page == null) return;
-        page.dismiss();
+        page.close();
         page = null;
-        pageBar = null;
         pageList = null;
         pageAdapter = null;
         pageLeave = null;

@@ -4,16 +4,12 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatDialog;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.listitem.ListItemCardView;
 import com.google.android.material.listitem.ListItemViewHolder;
@@ -36,23 +32,25 @@ import java.util.Set;
  * by the lists' rule (src/gui/folder_overlay.h's head: a list with keys of
  * its own is a full-screen page).
  *
- * <p>THE PAGE (layout/player_surface.xml; its window values/player_surface.xml):
+ * <p>THE PAGE, A PAGE AS EVERY PAGE IS (PageShell's class comment states
+ * what every page shares: its window, its top bar, Back, its foot row):
  * <ul>
- * <li>THE TOP BAR, a MaterialToolbar titled with the page's name, "Renders"
- *   (architect 2026-11-30: titles where Material's own components carry
- *   one; values/player_surface_strings.xml), and the back arrow, which
- *   LEAVES: it taps the PLAYER key, the lit opener (roster "IconListen"), the
- *   one way out of an overlay with a scrub (the player has no leave button of
- *   its own). The system's Back sends the same tap. The arrow's name is the
- *   opener's own tooltip, the leave word.
+ * <li>THE TOP BAR titled with the page's name, "Renders" (architect
+ *   2026-11-30: titles where Material's own components carry one;
+ *   values/player_surface_strings.xml). THE WAY OUT, the bar's back arrow
+ *   and the system's Back alike, taps the PLAYER key, the lit opener (roster
+ *   "IconListen"), the one way out of an overlay with a scrub (the player has
+ *   no leave button of its own). The arrow's name is the opener's own
+ *   tooltip, the leave word.
  * <li>THE LIST, a stock RecyclerView of the model's rows in Material's list
  *   item (layout/player_surface_row.xml): a folder row the folder, a render
  *   row the audio file; THE HIGHLIGHTED ROW IS THE CHECKED ITEM, none where
  *   the model lights none; a tap is RowTap.
- * <li>THE FOOT ROW, the model's buttons in the model's order as keys
- *   (layout/player_surface_key.xml), THE TRANSPORT (Skip Back, Play, Skip
- *   Forward) FLUSH RIGHT AND EVERYTHING ELSE AT THE LEFT, the scrub and its
- *   time between (the row's order, architect 2026-11-10). Every
+ * <li>THE FOOT ROW, the scrub's (layout/scrub_foot.xml, the score
+ *   viewer's row item for item): the model's buttons in the model's order
+ *   as keys (layout/player_surface_key.xml), THE TRANSPORT (Skip Back, Play,
+ *   Skip Forward) THE TRAILING KEYS AND EVERYTHING ELSE THE LEAD KEYS, the
+ *   scrub and its time between (the row's order, architect 2026-11-10). Every
  *   button the model publishes is shown; each is greyed and lit as the model
  *   says, named by its word with its hold's line under it, and acts by
  *   OverlayAct, held on the system's long click where the model gives a hold
@@ -103,8 +101,7 @@ final class PlayerSurface implements UiSurface {
     private UiHub hub;
 
     // The page while it stands; null otherwise.
-    private AppCompatDialog dialog;
-    private MaterialToolbar toolbar;
+    private PageShell page;
     private RecyclerView list;
     private LinearLayoutManager layout;
     private LinearLayout keysLeft;
@@ -166,7 +163,7 @@ final class PlayerSurface implements UiSurface {
     private void onScrub(UiModels.Scrub model) {
         scrub = model;
         atDrop = false;
-        if (dialog != null) showScrub();
+        if (page != null) showScrub();
     }
 
     // ---------------------------------------------------------------------
@@ -174,35 +171,19 @@ final class PlayerSurface implements UiSurface {
     // ---------------------------------------------------------------------
 
     private void open() {
-        if (dialog != null) return;
-        dialog = new AppCompatDialog(hub.activity(), R.style.ThemeOverlay_Warptempo_PlayerSurface);
-        dialog.setContentView(R.layout.player_surface);
-        // The screen stays on while the page stands, as it does under the
-        // activity's own window (MainActivity.onCreate's flag).
-        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        // BACK LEAVES, as the arrow does: a callback always enabled takes
-        // every Back, so the dialog never cancels itself; the model closes it.
-        dialog.getOnBackPressedDispatcher().addCallback(new OnBackPressedCallback(true) {
-            @Override
-            public void handleOnBackPressed() {
-                leave();
-            }
-        });
+        if (page != null) return;
+        page = new PageShell(hub, R.string.player_surface_title, true,
+                R.layout.scrub_foot, this::leave);
 
-        toolbar = dialog.findViewById(R.id.player_toolbar);
-        toolbar.setNavigationOnClickListener(v -> leave());
-
-        list = dialog.findViewById(R.id.player_list);
+        list = page.list();
         layout = new LinearLayoutManager(list.getContext());
         list.setLayoutManager(layout);
         list.setAdapter(rows);
-        // The top bar follows the list (PageBarLift).
-        PageBarLift.follow(list);
 
-        keysLeft = dialog.findViewById(R.id.player_keys_left);
-        keysRight = dialog.findViewById(R.id.player_keys_right);
-        time = dialog.findViewById(R.id.player_time);
-        slider = dialog.findViewById(R.id.player_scrub);
+        keysLeft = page.find(R.id.scrub_foot_lead);
+        keysRight = page.find(R.id.scrub_foot_trail);
+        time = page.find(R.id.scrub_foot_label);
+        slider = page.find(R.id.scrub_foot_slider);
         // The stock floating value label, worded as the time the drop seeks
         // to (the End's own rounding of the knob's value).
         slider.setLabelFormatter(value -> scrub == null
@@ -252,15 +233,12 @@ final class PlayerSurface implements UiSurface {
         });
 
         nameLeave();
-        dialog.show();
-        // The page's timed notices stand above its foot row of keys and scrub.
-        hub.inFront(dialog, dialog.findViewById(R.id.player_foot));
-        HoverLayer.seat(dialog);
+        page.show();
     }
 
     private void close() {
-        if (dialog == null) return;
-        dialog.dismiss();
+        if (page == null) return;
+        page.close();
         // THE ADAPTER OUTLIVES THE LIST: `rows` is the surface's, the list
         // the page's. RecyclerView registers its data observer on the adapter
         // at setAdapter and drops it only when the adapter is replaced (its
@@ -268,8 +246,7 @@ final class PlayerSurface implements UiSurface {
         // outgoing list lets go of the adapter here, or every closed page's
         // list stays observed and alive.
         list.setAdapter(null);
-        dialog = null;
-        toolbar = null;
+        page = null;
         list = null;
         layout = null;
         keysLeft = null;
@@ -303,13 +280,13 @@ final class PlayerSurface implements UiSurface {
 
     // The arrow's name: the opener's tooltip, which reads the leave word.
     private void nameLeave() {
-        if (toolbar == null) return;
+        if (page == null) return;
         final UiModels.Roster roster = hub.latest(UiModels.Roster.class);
         final UiModels.Keys faces = hub.latest(UiModels.Keys.class);
         if (roster == null || faces == null) return;
         final int index = roster.indexOf(OPENER);
         if (index < 0 || index >= faces.keys.size()) return;
-        toolbar.setNavigationContentDescription(faces.keys.get(index).tooltip);
+        page.bar().setNavigationContentDescription(faces.keys.get(index).tooltip);
     }
 
     // ---------------------------------------------------------------------

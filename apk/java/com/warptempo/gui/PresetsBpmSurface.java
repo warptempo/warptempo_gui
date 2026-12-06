@@ -1,18 +1,12 @@
 package com.warptempo.gui;
 
-import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.LayoutInflater;
-import android.view.ViewGroup;
-import android.view.Window;
-import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import androidx.appcompat.app.AppCompatDialog;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -34,27 +28,25 @@ import java.util.Map;
  * full-screen page; architect 2026-11-30, "make preset full page", and
  * 2026-12-01, the BPM form: "i agree to all on this").
  *
- * <p>ONE PAGE, TWO OWNERS (layout/presets_bpm_page.xml), a stock
- * AppCompatDialog laid MATCH_PARENT under the render player's window overlay
- * (values/player_surface.xml says why that one), as the settings page and
- * the render player are pages: A TOP BAR titled "Presets" or "BPM
- * Iterations" whose BACK ARROW sends the model's leave act, the presets'
- * Close and the form's Cancel, as the settings page's arrow sends its Leave
- * (PickerSettingsSurface), the arrow named by the leave act's word; the rows
- * (PresetsBpmRows: a preset's row wearing the ruler, `straighten`,
- * architect 2026-12-05: "the ruler"; a field's row the
+ * <p>ONE PAGE, TWO OWNERS, a page as every page is (PageShell's class
+ * comment states what every page shares: its window, its top bar, Back, its
+ * foot row): THE TOP BAR titled "Presets" or "BPM Iterations"; THE WAY OUT,
+ * the bar's back arrow and the system's Back alike, the model's leave act,
+ * the presets' Close and the form's Cancel, as the settings page's way out
+ * is its Leave (PickerSettingsSurface), the arrow named by the leave act's
+ * word; the rows (PresetsBpmRows: a preset's row wearing the ruler,
+ * `straighten`, architect 2026-12-05: "the ruler"; a field's row the
  * settings page's two-line row, the field's name over its value; the lit row
  * checked), A ROW'S TAP its RowTap (a preset: the native side applies its
  * pair, frames it and closes the list; a field: the native side opens the
- * field's editor); and at the page's foot THE MODEL'S OTHER BUTTONS IN THE
- * MODEL'S ORDER, flush right, each an OverlayAct, greyed as the model greys
- * it: the presets' highlight walk pair as keys (their drawings this class's
- * table, GLYPHS; their hover names the model's words), every other button a
- * Material text button wearing its word (the words the live plan gives,
- * overlay_buttons.h). THE LEAVE ACT IS THE ARROW AND NO FOOT BUTTON, as
- * the settings page's Leave is its arrow alone. The screen stays on while a
- * page stands, as it does under the player's page (PlayerSurface.open) and
- * the activity's own window.
+ * field's editor); and in the page's foot row (layout/presets_bpm_foot.xml)
+ * THE MODEL'S OTHER BUTTONS IN THE MODEL'S ORDER, flush right, each an
+ * OverlayAct, greyed as the model greys it: the presets' highlight walk pair
+ * as keys (their drawings this class's table, GLYPHS; their hover names the
+ * model's words), every other button a Material text button wearing its
+ * word (the words the live plan gives, overlay_buttons.h). THE LEAVE ACT IS
+ * THE ARROW AND NO FOOT BUTTON, as the settings page's Leave is its arrow
+ * alone.
  *
  * <p>THE HOLD: a button whose model carries a hold line (Button.hold; the
  * trim presets' Render, whose hold is Render All) sends its long click held,
@@ -78,15 +70,6 @@ import java.util.Map;
  *   until the list comes back. A question over the list (Save, Delete)
  *   leaves the owner standing, the section's `covered` set: the window stays
  *   under it the same way.
- * <li>THE SYSTEM'S DISMISSAL (Back; a page has no outside to tap) is the
- *   window's own cancel (Dialog.onBackPressed cancels a cancelable dialog,
- *   and Dialog.cancel dismisses it; AOSP android-15.0.0_r1), the settings
- *   page's road (PickerSettingsSurface.buildPage): the window's leave act,
- *   the trim presets' Close and the BPM form's Cancel, is sent once, and a
- *   window the system took down is not shown again for that session
- *   (pageLeft / formLeft, marked where the leave was sent: a model of
- *   either owner carries the owner's whole plan, a question over the list
- *   included, so its leave button is there to send).
  * <li>Every other model that names neither owner nor the window's editor
  *   takes the window down.
  * </ul>
@@ -129,9 +112,6 @@ final class PresetsBpmSurface implements UiSurface {
 
     private Page page;
     private Page form;
-    // The session whose window the system took down (its leave act sent).
-    private long pageLeft;
-    private long formLeft;
 
     @Override
     public void attach(UiHub hub) {
@@ -152,11 +132,10 @@ final class PresetsBpmSurface implements UiSurface {
         final UiModels.Editor ed = hub.latest(UiModels.Editor.class);
         final int owner = ov == null ? UiModels.Overlay.OWNER_NONE : ov.owner;
 
-        if (page != null && !page.showing()) page = null;
         if (owner == UiModels.Overlay.OWNER_TRIM_PRESETS) {
             if (page != null) {
                 page.bind(ov);
-            } else if (ov.session != pageLeft && !ov.buttons.isEmpty()) {
+            } else if (!ov.buttons.isEmpty()) {
                 page = new Page(ov, PAGE_LEAVE, R.string.presets_bpm_page_title,
                         false);
             }
@@ -165,11 +144,10 @@ final class PresetsBpmSurface implements UiSurface {
             page = null;
         }
 
-        if (form != null && !form.showing()) form = null;
         if (owner == UiModels.Overlay.OWNER_BPM_FORM) {
             if (form != null) {
                 form.bind(ov);
-            } else if (ov.session != formLeft && !ov.buttons.isEmpty()) {
+            } else if (!ov.buttons.isEmpty()) {
                 form = new Page(ov, FORM_LEAVE, R.string.presets_bpm_form_title,
                         true);
             }
@@ -190,8 +168,7 @@ final class PresetsBpmSurface implements UiSurface {
     private final class Page {
         private UiModels.Overlay shown;
         private final String leaveName;
-        private final AppCompatDialog dialog;
-        private final MaterialToolbar bar;
+        private final PageShell shell;
         private final PresetsBpmRows rows;
         private final LinearLayout buttonRow;
         // The foot row's buttons, by name, in the order last laid out.
@@ -200,52 +177,27 @@ final class PresetsBpmSurface implements UiSurface {
 
         Page(UiModels.Overlay model, String leaveName, int title, boolean isForm) {
             this.leaveName = leaveName;
-            dialog = new AppCompatDialog(hub.activity(),
-                    R.style.ThemeOverlay_Warptempo_PlayerSurface);
-            dialog.setContentView(R.layout.presets_bpm_page);
-            final Window window = dialog.getWindow();
-            if (window != null) {
-                window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
-                                 ViewGroup.LayoutParams.MATCH_PARENT);
-                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            }
-            final Context context = dialog.getContext();
-            bar = dialog.findViewById(R.id.presets_bpm_page_bar);
-            bar.setTitle(title);
-            bar.setNavigationOnClickListener(v -> act(leaveName, false));
-            final RecyclerView list = dialog.findViewById(R.id.presets_bpm_page_rows);
-            list.setLayoutManager(new LinearLayoutManager(context));
+            shell = new PageShell(hub, title, true, R.layout.presets_bpm_foot,
+                    () -> act(leaveName, false));
+            final RecyclerView list = shell.list();
+            list.setLayoutManager(new LinearLayoutManager(list.getContext()));
             rows = isForm ? PresetsBpmRows.form(this::row)
                           : PresetsBpmRows.presets(R.drawable.ic_straighten, this::row);
             list.setAdapter(rows);
-            // The top bar follows the list (PageBarLift).
-            PageBarLift.follow(list);
-            buttonRow = dialog.findViewById(R.id.presets_bpm_page_buttons);
-            dialog.setOnCancelListener(d -> {
-                if (!act(leaveName, false)) return;
-                if (isForm) {
-                    formLeft = shown.session;
-                } else {
-                    pageLeft = shown.session;
-                }
-            });
+            buttonRow = shell.find(R.id.presets_bpm_foot_buttons);
             bind(model);
-            dialog.show();
-            // The page's timed notices stand above its foot row of buttons.
-            hub.inFront(dialog, buttonRow);
-            HoverLayer.seat(dialog);
+            shell.show();
         }
 
         /**
-         * The act of the button named `name` in the model shown; whether it
-         * was sent (an act whose button has left the model shown finds
-         * nothing, the class comment).
+         * The act of the button named `name` in the model shown (an act
+         * whose button has left the model shown finds nothing, the class
+         * comment).
          */
-        boolean act(String name, boolean held) {
+        void act(String name, boolean held) {
             final UiModels.Button b = shown.button(name);
-            if (b == null) return false;
+            if (b == null) return;
             UiCommands.overlayAct(shown.session, b.act, held);
-            return true;
         }
 
         void row(int row) {
@@ -257,7 +209,7 @@ final class PresetsBpmSurface implements UiSurface {
             rows.show(model.rows, model.highlight);
             if (model.buttons.isEmpty()) return;
             final UiModels.Button leave = model.button(leaveName);
-            if (leave != null) bar.setNavigationContentDescription(leave.word);
+            if (leave != null) shell.bar().setNavigationContentDescription(leave.word);
             final List<UiModels.Button> foot = new ArrayList<>(model.buttons.size());
             for (UiModels.Button b : model.buttons) {
                 if (!b.name.equals(leaveName)) foot.add(b);
@@ -319,12 +271,8 @@ final class PresetsBpmSurface implements UiSurface {
             return true;
         }
 
-        boolean showing() {
-            return dialog.isShowing();
-        }
-
         void close() {
-            dialog.dismiss();
+            shell.close();
         }
     }
 }

@@ -6,7 +6,9 @@
      lift, values/hover.xml, its hover HoverLayer's: its paddings, its ripple,
      its corners by the row's place in the list), the leading
      icon and the label text in the library's list styles, at the doc's
-     sample sizes (a 20 dp icon, 12 dp before the label).
+     sample sizes (a 20 dp icon, 12 dp before the label), 8 dp at each side
+     of the item, every page's list's (layout/presets_bpm_row.xml states
+     it).
 
      THE CARD IS CHECKABLE AND ITS CHECKED STATE IS THE LIT ROW: the stock
      selected container (the token's colorSecondaryContainer) and the stock
@@ -19,7 +21,8 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="8dp">
 
     <com.google.android.material.listitem.ListItemCardView
         android:id="@+id/player_row_card"

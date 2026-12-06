@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE PAGE'S SKELETON (PageShell's class comment owns the page's shared
+     rules; its window values/page_shell.xml), top to bottom:
+     - THE TOP APP BAR, Material's small app bar: the stock MaterialToolbar at
+       its stock height (the theme's actionBarSize,
+       m3_comp_app_bar_small_container_height, 64 dp; its title
+       m3_comp_app_bar_small_title_font, Title Large; Material Components
+       1.14.0, read), its one control THE BACK ARROW, the page's way out (an
+       icon button's filled face, as every page's arrow wears:
+       tools/icons/material_symbols.txt's head), then THE PAGE'S TITLE, set
+       by PageShell. THE BAR'S GEOMETRY IS THE SPEC'S FIGURE (App bars, Specs,
+       "Small app bar padding and size measurements", read): 4 dp at the
+       bar's ends (paddingStart / paddingEnd here, in place of AppCompat's 8
+       dp at sw600dp, abc_action_bar_default_padding_start_material /
+       _end_material, read), the 48 dp arrow (values/page_shell.xml's
+       Widget.Warptempo.PageBar.Navigation), the stock 4 dp titleMargin, so
+       the arrow's icon is centered 28 dp from the bar's start and the title
+       starts at 56 dp.
+     - THE LIST, a RecyclerView with the library's stock scroll and fling,
+       taking the room the bar and the foot row leave; a page with no list
+       has it taken out (PageShell).
+     - THE FOOT ROW, a band, empty until the page fills it (PageShell; its
+       rule there), gone on a page that has none.
+
+     THE TOP BAR TINTS ON SCROLL AS MATERIAL'S DOES (architect 2026-12-01: "we
+     follow the spec unless there's a reason to discuss it"), in THE
+     LIBRARY'S DOCUMENTED ARRANGEMENT, every value at its default (Material
+     Components 1.14.0, docs/components/TopAppBar.md's small app bar and its
+     lift on scroll): a CoordinatorLayout holding an AppBarLayout around the
+     MaterialToolbar and the list with appbar_scrolling_view_behavior. The
+     AppBarLayout's style (Widget.Material3.AppBarLayout, under the theme's
+     appBarLayoutStyle) gives liftOnScroll true, colorSurface at rest (the
+     page's own ground, the window's colorSurface, so the resting bar is the
+     one tone it shows over that ground) and colorSurfaceContainer lifted
+     (liftOnScrollColor), mixed by the library's own animation
+     (AppBarLayout.startLiftOnScrollColorAnimation: motionDurationMedium2,
+     the standard easing). LIFTED WHILE THE LIST CAN SCROLL BACK UP
+     (AppBarLayout.shouldLift: canScrollVertically(-1)), decided by the
+     library's behaviors at a nested scroll of the list (a drag and a fling:
+     AppBarLayout.BaseBehavior's onNestedPreScroll and onStopNestedScroll),
+     at the CoordinatorLayout's layout (BaseBehavior.onLayoutChild, which
+     runs before the list's own layout of that pass) and when the bar's
+     place changes at a draw (ScrollingViewBehavior.onDependentViewChanged,
+     the page's first draw among them), and after every layout of the page's
+     window, where PageBarLift (ours, on the library's public API; its class
+     comment says why) has the CoordinatorLayout dispatch that same change,
+     so a scroll the surface makes itself and rows that leave reach the bar
+     too. A list too short to scroll never lifts. The bar keeps no scroll
+     flag (noScroll, the default): it stands while the list scrolls under
+     it. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <com.google.android.material.appbar.AppBarLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@+id/page_shell_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                app:navigationIcon="@drawable/ic_arrow_back_filled" />
+        </com.google.android.material.appbar.AppBarLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/page_shell_list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+    <LinearLayout
+        android:id="@+id/page_shell_foot"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/m3_comp_toolbar_docked_container_height"
+        android:background="?attr/bandColor"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
+        android:visibility="gone" />
+</LinearLayout>

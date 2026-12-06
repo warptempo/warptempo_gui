@@ -15,8 +15,15 @@
      selectors read the lit row. No swipe: a ListItemLayout with no reveal
      layout beside its card drags nothing.
 
-     THE SIZES ARE THE LIBRARY'S: the 8 dp side padding is the catalog's
-     viewholder's; the card's content padding is its style's
+     THE SIZES ARE THE LIBRARY'S: THE 8 dp AT EACH SIDE OF THE ITEM IS EVERY
+     PAGE'S LIST'S (architect 2026-12-06, one rule for every page; the
+     settings page's, the render player's and the BPM form's rows cite it
+     here), the side padding of the library's own catalog row
+     (cat_list_item_viewholder.xml's android:paddingHorizontal; the spec's
+     figure of a list item gives the item's own paddings and no number for
+     the list's side), so a row's words behind a 20 dp leading drawing start
+     at 8 + 16 + 20 + 12 = 56 dp, where the page's title starts
+     (layout/page_shell.xml); the card's content padding is its style's
      (m3_comp_list_list_item_leading / trailing / top / bottom space); the
      leading drawing is 20 dp, the size List.md's M3 Expressive example (its
      swipe-to-reveal ViewHolder) and the catalog's cat_list_item_viewholder.xml

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE SCRUB'S FOOT ROW, the content of a page's foot (PageShell inflates it
+     into the band; the band, its 64 dp and its 4 dp ends are PageShell's
+     rule): the render player's (PlayerSurface fills it), one layout for the
+     rows that are one row (architect 2026-12-06: "the player has the same
+     scrub as the score, and so this would bring them both into alignment").
+     ITEM FOR ITEM THE SCORE VIEWER'S ROW (layout/main.xml's bottom_score):
+     the lead keys, 8 dp, THE STOCK SLIDER taking the room the rest leaves, 8
+     dp, THE LABEL, 8 dp, the trailing keys; the 8 dp gaps hold the slider's
+     track and the label off the keys. The slider stands whole at its own
+     48 dp (mtrl_slider_widget_height, the room its 44 dp handle asks), the
+     keys at their 40 dp (each key's layout is its surface's), all centered.
+     THE LABEL IN THE SCORE ROW'S ROLE, Body Large, one line. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <LinearLayout
+        android:id="@+id/scrub_foot_lead"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:orientation="horizontal" />
+
+    <com.google.android.material.slider.Slider
+        android:id="@+id/scrub_foot_slider"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="8dp"
+        android:valueFrom="0"
+        android:valueTo="1" />
+
+    <TextView
+        android:id="@+id/scrub_foot_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:maxLines="1"
+        android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+    <LinearLayout
+        android:id="@+id/scrub_foot_trail"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:layout_marginStart="8dp"
+        android:orientation="horizontal" />
+</merge>

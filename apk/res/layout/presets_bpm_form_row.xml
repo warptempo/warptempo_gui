@@ -10,12 +10,15 @@
      and its inner views duplicate its state, as the trim presets' row does
      (layout/presets_bpm_row.xml: List.md, a child that should follow the
      card's checked state duplicates it), the lit row the checked card. The
-     ids are the presets row's, so one holder reads either layout. -->
+     ids are the presets row's, so one holder reads either layout. The 8 dp
+     at each side of the item is every page's list's (layout/presets_bpm_row.xml
+     states it). -->
 <com.google.android.material.listitem.ListItemLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="8dp">
 
     <com.google.android.material.listitem.ListItemCardView
         android:id="@+id/presets_bpm_row_card"

@@ -8,8 +8,8 @@ import androidx.recyclerview.widget.RecyclerView;
  * THE PAGES' TOP BARS FOLLOW THEIR LIST AFTER EVERY LAYOUT (architect
  * 2026-12-01: "we follow the spec unless there's a reason to discuss it";
  * the bars' arrangement and roles are stated once, at
- * layout/picker_settings_page.xml's head). The library's arrangement decides
- * the lift at a nested scroll of the list (a drag, a fling) and at the
+ * layout/page_shell.xml's head, every page's). The library's arrangement
+ * decides the lift at a nested scroll of the list (a drag, a fling) and at the
  * CoordinatorLayout's layout, where AppBarLayout.BaseBehavior.onLayoutChild
  * runs BEFORE the list's own layout of that pass and so reads the list as it
  * stood; the pre-draw dispatch that follows (CoordinatorLayout's

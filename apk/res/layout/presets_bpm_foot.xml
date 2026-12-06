@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE TRIM PRESETS' AND THE BPM FORM'S FOOT ROW, the content of the page's
+     foot (PageShell inflates it into the band; the band, its 64 dp and its
+     4 dp ends are PageShell's rule): one run of the model's buttons but the
+     leave act, in the model's order, FLUSH RIGHT (PresetsBpmSurface fills
+     it: presets_bpm_key.xml for a glyph, presets_bpm_word.xml for a word),
+     each at its own 40 dp, centered in the band. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/presets_bpm_foot_buttons"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="end|center_vertical"
+    android:orientation="horizontal" />

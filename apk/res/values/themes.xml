@@ -178,8 +178,8 @@
              (the same style runs its container under the navigation bar,
              fitsSystemWindows true). THE BAND'S COLOR IS ONE ATTRIBUTE OF
              OURS, bandColor, read by both bar items here, by every band
-             (layout/main.xml's top_row, bottom_row and bottom_score, the
-             pages' foot rows, player_foot and presets_bpm_page_buttons) and
+             (layout/main.xml's top_row, bottom_row and bottom_score, and
+             every page's foot row, layout/page_shell.xml's page_shell_foot) and
              by the keys' resting container (values/styles.xml's
              Widget.Warptempo.Key), ONE ROLE PER PALETTE:
              - `material`, and wherever dynamic color is not laid: this
@@ -218,14 +218,14 @@
              WHICH WINDOW'S BARS WEAR WHICH ROLE, the one statement:
              - THE MAIN PAGE, the activity's window (these items): both bars
                the bands' role, the top row's band and the bottom row's.
-             - THE RENDER PLAYER'S, THE TRIM PRESETS' AND THE BPM FORM'S
-               PAGES (values/player_surface.xml's overlay): the status bar
-               surface, beside the page's top app bar at rest (the App bars
-               specs' tokens, read: "App bar container color" #FEF7FF, the
-               baseline's light surface); the navigation bar the bands' role,
-               these items' own, beside the page's foot row of keys, a band.
-             - THE SETTINGS PAGE (values/picker_settings.xml's overlay): both
-               bars surface, a top app bar and no foot row.
+             - EVERY FULL-SCREEN PAGE (values/page_shell.xml's overlay): the
+               status bar surface, beside the page's top app bar at rest (the
+               App bars specs' tokens, read: "App bar container color"
+               #FEF7FF, the baseline's light surface); the navigation bar the
+               bands' role, these items' own, beside the page's foot row of
+               keys, a band (the render player's, the trim presets', the BPM
+               form's), and surface on a page with no foot row (the settings
+               page; the overlay's child, ThemeOverlay.Warptempo.Page.NoFoot).
              - The alert dialogs and the one-field editors float and draw no
                bar.
              HOW A PAGE'S WINDOW TAKES ITS BARS: Dialog wraps its context in
