@@ -874,7 +874,8 @@ a build failure rather than a launch-time surprise).
 
 **Observed:** `ANativeWindow_setFrameRate(90, FIXED_SOURCE) -> 0` in the log on
 every window adoption (three per launch: init's, plus the two the glue's
-INIT_WINDOW / CONFIG_CHANGED pair produce), and `window 2304x1440, tick 5 ms`.
+INIT_WINDOW / CONFIG_CHANGED pair produce), and `window 2304x1440, tick 5 ms`. (As observed then; since
+2026-12-06 the bridge posts INIT_WINDOW and WINDOW_RESIZED alone, and no CONFIG_CHANGED arm stands.)
 The panel-side effect — whether SurfaceFlinger actually holds the mode at 90 —
 is NOT verified: the tablet's book cover was shut for this session's whole
 drive, which dozes the display, so `dumpsys SurfaceFlinger` reports the doze
@@ -2473,8 +2474,13 @@ being naturally very low fps."
   scaled the whole buffer into the view, a pure black band 88 px under the top row (96 x 1124/1220) over the picture
   squeezed by 0.921 (1124/1220), standing until the next frame, which an idle canvas never asks. `dumpsys
   SurfaceFlinger` showed the canvas's BLAST layer holding a 1220-tall buffer in 2304x1124 bounds. THE FIX
-  (`GuiPlatform::adopt_window`'s THE FRAME AFTER A MOVE, the proof in its comment): a kept EGL surface is
-  destroyed and made again at an adoption that moved the size, as the platform's `GLSurfaceView` does (AOSP
-  android-15.0.0_r1, `GLThread.guardedRun`), so the new surface's first dequeue is at the size as it stands.
-  Verified: 30 power cycles by adb with the app in front, 12 of them resizing the surface, no band (before the fix
-  3 bad of about 20 resizing wakes). His cover on the glass is owed.
+  (`GuiPlatform::adopt_window`'s THE FRAME AFTER A RESIZE, the proof in its comment): a kept EGL surface is
+  destroyed and made again at an adoption, as the platform's `GLSurfaceView` does (AOSP android-15.0.0_r1,
+  `GLThread.guardedRun`), so the new surface's first dequeue is at the size as it stands. Verified: 30 power
+  cycles by adb with the app in front, 12 of them resizing the surface, no band (before the fix 3 bad of about 20
+  resizing wakes). SINCE 2026-12-06 THE RE-MAKING IS AT EVERY RESIZE CALLBACK, not only where the size sampled at
+  the adoption moved (the outside review: a wake's two callbacks can both reach the loop after the size has
+  returned, each reading no move; `GLSurfaceView` keeps a flag for the callback, `GLThread.onWindowResize`).
+  Verified: 28 power cycles by adb under `material`, the canvas idle, a capture after each: no band; the log's
+  38 adoptions, 10 wakes moving the size (`window 2304x1220` then `window 2304x1124`), no EGL failure, the
+  process alive. An unmoved re-making prints no line.
