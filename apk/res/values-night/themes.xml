@@ -2,8 +2,8 @@
 <!-- THE APP'S THEMES, DARK (the system's dark mode): values/themes.xml's twin,
      the same two styles item for item on the DARK readings. That file's head
      says what every style and item is and who wins where by the device
-     config's `palette` (architect 2026-12-05): under `system`, THE DEFAULT,
-     THE TABLET'S OWN PALETTE through Material dynamic color over the
+     config's `palette` (architect 2026-12-06: `material` the default): under
+     `system` THE TABLET'S OWN PALETTE through Material dynamic color over the
      manifest's Theme.Warptempo, here the dark overlay,
      ThemeOverlay.Material3Expressive.DynamicColors.Dark, every role on the
      tablet one of the device's @android:color/system_* colors (the dark ones,

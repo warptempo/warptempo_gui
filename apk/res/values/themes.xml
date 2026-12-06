@@ -6,10 +6,12 @@
      takes the list item card's lift off and sets the motion scheme to
      Material's Standard one (values/hover.xml).
 
-     THE PALETTE IS ONE DEVICE SETTING OF TWO, `system` THE DEFAULT
-     (architect 2026-12-05: "go on dropping frozen and making system the new
-     default"; `material` keeps its word, "Default implies it's the tablet's
-     default when it's not"): the device config's `palette`
+     THE PALETTE IS ONE DEVICE SETTING OF TWO, `material` THE DEFAULT
+     (architect 2026-12-06, of the one accent below: "we can go ahead and make material the default because the reason that
+     I switched to system was the accent. The lack of contrast, and now
+     there's good contrast."; `material`
+     keeps its word, "Default implies it's the tablet's default when it's
+     not"): the device config's `palette`
      (src/gui/device_config.h owns the key and its two words), read at the
      launch and applied by MainActivity.onCreate before super.onCreate, a
      change taking effect at the next launch. TWO STYLES OF STOCK PARTS, EACH
@@ -27,7 +29,7 @@
        dark baseline (values-night/themes.xml's Theme.Warptempo owns them and
        says why the twins differ).
      WHO WINS WHERE, BY THE WORD:
-     - `system`, THE DEFAULT: THE TABLET'S OWN PALETTE, WHOLE, through
+     - `system`: THE TABLET'S OWN PALETTE, WHOLE, through
        Material dynamic color over Theme.Warptempo (architect 2026-12-02: "I
        think we can just go back to wearing the palette whole").
        DynamicColors.applyToActivityIfAvailable lays the theme's
@@ -57,9 +59,9 @@
        floor of 30 admits, or 31 and 32 on a maker the library does not
        list; never on the tablet), the call does nothing and Google's
        baseline beneath stands, the fallback.
-     - `material`: Theme.Warptempo as the manifest sets it; onCreate applies
-       nothing, so the library's baseline stands, every role and text color,
-       in light mode whole; in dark mode the baseline with THE ONE ACCENT,
+     - `material`, THE DEFAULT: Theme.Warptempo as the manifest sets it;
+       onCreate applies nothing, so the library's baseline stands, every
+       role and text color, in light mode whole; in dark mode the baseline with THE ONE ACCENT,
        the primary role and its two companions the dark twin's
        (values-night/themes.xml's Theme.Warptempo).
      - THE STARTING WINDOW, before onCreate runs, wears the manifest's
