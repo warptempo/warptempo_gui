@@ -104,6 +104,10 @@ Closed 2026-12-04 at Round 14's go:
 
 - A motion at a marker drag's threshold (a pop or a wobble of the flag as the drag crosses the slop; the stem never: "There could be like a little floppiness to the flag ... I would imagine there's some present in material for that"): MATERIAL DESCRIBES NONE ("Dragged states should be low emphasis, to avoid distracting users from their task", states_applying-states.txt; the dragged state a 16 % layer and the press's own shape, which the flag has), and he closed it on that reading ("I agree on the no pop because of material on a drag over marker"). THE ONE WAY IT COULD REOPEN, not in hand: the value of the lists' dragged shape token; if it is a shape of its own, a dragged flag may take it, his to rule.
 
+Closed 2026-12-06 with Round 20:
+
+- The icons in Material Symbols Outlined, or Sharp (the set's style is Rounded).
+
 Closed 2026-12-05 with Round 19:
 
 - A frozen palette of the APK, or the word `tablet` (the palette is `system`, the default, or `material`).
@@ -1245,6 +1249,10 @@ THE CANVAS WAS REDRAWN FROM MATERIAL'S PARTS on 2026-12-03, every line his pick 
 - **The waveform's colors darker, to raise the contrast against the accent the selected flags wear (the four mocked pairs: ink / core as built, outline / outline-variant, secondary-container / on-secondary-container, outline-variant / outline)** — kept as they are, architect 2026-12-05, session 214, on the mocks pushed to his tablet ("yes, let's keep the waveform color"); the planner's mocks answered by it, no pick of a darker pair owed. Owner: `canvas_tones_from_scheme` (gui_theme.h), the waveform's ink and core lines.
 - **The selected flag's accent changed (a tone of the accent other than the filled toggle's primary, to part it from the waveform)** — kept, architect 2026-12-05, session 214 ("Let's leave all the colors where they are. Ultimately, all placement has to go through my ears anyways"): the colors stand where they are. Owner: `resolve_flag_face` (render.cpp), `canvas_tones_from_scheme`. (The discussion of the accent's discrepancies, One UI's deep primary on the lit glyphs and selected flags while the pairs stay pale tonal, is a separate ask and stays open in `ruled_not_built.md`, section 0.)
 - **A frozen palette of the APK (`palette=frozen`, the tablet's roles as read on 2026-12-03, written from `tablet_palette.md`) and the word `tablet`** — dropped, architect 2026-12-05 ("I'm not going to support that or use that actively"; `tablet` renamed `system`, `material` kept under its word because "Default implies it's the tablet's default when it's not"; "making system the new default"): the device config's `palette` has two words, a retired one turned into `palette=system` by the sync script's `setup`. Owner: the device config's `palette` (device_config.h); `apk/res/values/themes.xml`'s head; `scripts/warptempo_sync`'s `RETIRED_PALETTES`.
+
+## Round 20 (2026-12-06)
+
+- **The icons' style, Outlined or Rounded** — ROUNDED, architect 2026-12-06, session 215, on a 1920x1080 sheet of every glyph in both styles: "Number one, yes" (his reason: "most everything else uses rounded style. Certainly, like the radio buttons, for example, the ruler the flags, everything's rounded."), Restrict and Jump to Defining Marker's own drawings redrawn on Rounded's parts ("1 yes"). Built in Round 20. Owner: `tools/icons/import_material_symbols.py`'s head (`STYLE`).
 
 ## Reopened or moot by the port to Material 3, 2026-11-29 / 30
 

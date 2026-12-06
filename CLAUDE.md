@@ -179,7 +179,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 ### The tones, the icons, text
 
 - THE CANVAS'S TONES ARE THE THEME'S COLOR ROLES, WHICHEVER PALETTE STANDS: handed down once with Material's state opacities, the scrim's and the theme's two spatial springs; ONE MAPPING; NO TONE IS HAND-SET (gui_theme.h's head: `GuiSchemeRole`, `canvas_tones_from_scheme`; `CanvasScheme.java`; `kGuiPaletteFill`).
-- THE ICONS ARE MATERIAL SYMBOLS, FOR EVERYTHING: one list, one importer (`tools/icons/material_symbols.txt`, `tools/icons/import_material_symbols.py`; `icons.h`, the names alone).
+- THE ICONS ARE MATERIAL SYMBOLS ROUNDED, FOR EVERYTHING: one list, one importer (`tools/icons/material_symbols.txt`, `tools/icons/import_material_symbols.py`; `icons.h`, the names alone).
 - TEXT IS THE SYSTEM'S FACE, ON THE CHROME AND ON THE CANVAS: Label Small digits, Label Medium labels, nothing bundled, one shaping chokepoint (gui_font.h's head; `src/gui/text_shape.{h,cpp}`).
 
 ### Input
@@ -214,7 +214,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list; Round 19 is built (2026-12-05); left, in its section 0: his pick of the playhead's tip (the pill or a tapered foot), Phase Reset's drawing open to his second thoughts, the color re-read only where he asks; the Astra review, for performance, at his word.
+`docs/engineering/ruled_not_built.md` is the whole list; Round 20 is built (2026-12-06); left, in its section 0: his pick of the playhead's tip (a Rounded triangle's size), Phase Reset's drawing open to his second thoughts, the color re-read only where he asks; the Astra review, for performance, at his word.
 
 ## Never re-propose without his word
 
