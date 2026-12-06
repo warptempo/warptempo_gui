@@ -400,8 +400,8 @@ uint64_t palette_generation();
 
 // THE PLAYHEAD IS THE SLIDER'S HANDLE RUN ON AS ONE BAR (architect
 // 2026-12-03; the geometry and the borrowing at render.h's THE PLAYHEAD IS
-// THE SLIDER'S HANDLE, below): IN THE LANE a round-topped bar 4 U wide from
-// 2 U under the lane's top to its foot, BEHIND THE FLAGS (paint_ruler_row,
+// THE SLIDER'S HANDLE, below): IN THE LANE a square-topped bar 4 U wide from
+// the lane's top to its foot, BEHIND THE FLAGS (paint_ruler_row,
 // before the flag blit), in THE PALETTE'S `playhead_handle` (THE PLAYHEAD
 // WEARS ONE ROLE IN TWO FIELDS, below), over the ruler's digits and dots —
 // it covers what stands under it, the digits included where it stands under a
@@ -1079,20 +1079,22 @@ inline int ruler_dot_clear_px() {
 // full-page mock: "The playhead is from the spec. That's good"). A
 // BORROWING FROM MATERIAL'S SLIDER (the Sliders tokens, read in the spec's
 // pages in hand: the handle 4dp wide and 44dp tall, its ends round, in the
-// primary role): ITS WIDTH AND ITS ROUND END, in the playhead's own
-// colorOnSurface (`playhead_handle` in the lane, `playhead_line` down the
-// waveform), RUN ON DOWN THE CANVAS AS ONE BAR. ONE BAR, 4 U WIDE
-// (waveform_line_px, the canvas's lines' width), CENTERED ON THE PLAYHEAD'S
-// EXACT PLACE, from kHandleTopGapU under the lane's top to the canvas's
-// foot, ITS TOP END FULLY ROUND (both top corners half its width, 2 U) and
-// no break at the lane's foot: the lane's rows are the CPU's (a round box of
-// the coverage stamp, its top radii half the width and its bottom ones 0,
+// primary role): ITS WIDTH ALONE, in the playhead's own colorOnSurface
+// (`playhead_handle` in the lane, `playhead_line` down the waveform), RUN ON
+// DOWN THE CANVAS AS ONE BAR; the handle's round end is not taken. ONE BAR,
+// 4 U WIDE (waveform_line_px, the canvas's lines' width), CENTERED ON THE
+// PLAYHEAD'S EXACT PLACE, from THE LANE'S TOP, where the lane meets the top
+// row of keys, to the canvas's foot, ITS TOP SQUARE (architect 2026-12-06,
+// his pick of three full-page mocks: "it feels like it's filling up the
+// whole area that it can, and it sort of implies that there may be more
+// going on up above"; no head of any shape) and no break at the lane's
+// foot: the lane's rows are the CPU's (a square box of the coverage stamp,
 // paint_ruler_row) and the waveform's rows the GPU's line (render_playhead),
 // the two meeting on the lane's last row's bottom edge at the same real x
 // edges (waveform_line_span's). The slider's handle stands 44 dp in a taller
-// track; the lane is 48 U, and the bar takes the handle's width and its end
-// and stands kHandleTopGapU clear of the lane's top, so it rises above every
-// flag (the flags' strip is the lane's lower 28 U) and reads as the handle.
+// track; the lane is 48 U, and the bar takes the handle's width and the
+// lane's whole height, so it rises above every flag (the flags' strip is
+// the lane's lower 28 U) and reads as the handle.
 // IT ALWAYS STANDS BEHIND THE FLAGS (architect 2026-12-03: "the playhead
 // always goes behind. And the fact that it rises above the markers means it
 // can safely go behind and not get lost"): painted in the ruler's pass,
@@ -1119,15 +1121,6 @@ inline int ruler_dot_clear_px() {
 // FLAG'S STEM it moves with its flag, flag, stem and line one thing
 // (FlagWidthMotions' A MOVE, below; playhead_rides_move, app_state.h).
 inline int waveform_line_px();   // the canvas's lines' width, below
-inline constexpr double kHandleTopGapU = 2.0;
-inline int handle_top_gap_px() {
-    return scaled_px(kHandleTopGapU);
-}
-// THE BAR'S ROUND END, the radius of both its top corners: half its width,
-// a real length.
-inline double handle_end_radius_px() {
-    return static_cast<double>(waveform_line_px()) / 2.0;
-}
 // THE BAR'S PAINTED REACH IN THE LANE, ceil(t / 2) + 1 EACH SIDE of its
 // column, t its width (waveform_line_px): the bar stands on the real interval
 // [x − t / 2, x + t / 2] with x within half a px of its column `col`, so the
@@ -3962,9 +3955,9 @@ void render_playhead(GuiCanvasSink& sink,
 //     any of its real interval lies inside the strip and cut at both edges
 //     (waveform_line_span), at exact coverage, down THE CANVAS'S WHOLE
 //     HEIGHT, and in the lane ITS BAR, THE PLAYHEAD'S BAR'S OWN SHAPE
-//     (architect 2026-12-03; render.h's THE PLAYHEAD IS THE SLIDER'S
-//     HANDLE): the round-topped box on the line's real interval from 2 U
-//     under the lane's top to its foot, AT THE LINE'S EXACT PLACE — ONE
+//     (architect 2026-12-03, its square top at the lane's top 2026-12-06;
+//     render.h's THE PLAYHEAD IS THE SLIDER'S HANDLE): the square-topped box on the line's real interval from the
+//     lane's top to its foot, AT THE LINE'S EXACT PLACE — ONE
 //     PLACE for both (GuiPaintHandler::hover_handle_x) — the same layer,
 //     behind the flags, cut to the waveform's columns (paint_ruler_row).
 //     NO FADE: the line and its bar appear, move and leave at once, as the

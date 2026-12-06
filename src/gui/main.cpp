@@ -920,7 +920,7 @@ GuiRect playhead_invalidate_rect(const GuiRect& area,
     // the discrete moves' damage starts at (damage_window_top_rows,
     // Viewport::invalidate_waveform_area), so the boundary is one fact. THE
     // PLAYHEAD'S PIXELS ARE ALL INSIDE IT:
-    // its bar in the lane from 2 U under its top, behind the flags
+    // its bar in the lane from its top, behind the flags
     // (paint_ruler_row, the flag blit over it under the same clip), and its
     // line on the canvas's rows (paint_playheads), ONE rect, the bar and the
     // line whole in one clip, and they repaint as they stand (each lane's

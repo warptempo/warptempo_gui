@@ -632,10 +632,10 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
     //
     // THE PLAYHEAD IS THE SLIDER'S HANDLE, ONE BAR (architect 2026-12-03;
     // render.h's THE PLAYHEAD IS THE SLIDER'S HANDLE, the geometry): its lane
-    // part HERE, a round box of the coverage stamp on the real interval
+    // part HERE, a square box of the coverage stamp on the real interval
     // [x − t / 2, x + t / 2] (waveform_line_span's, t waveform_line_px) from
-    // handle_top_gap_px under the lane's top to the lane's foot, its top
-    // corners half its width and its bottom ones square, so it meets the
+    // the lane's top to the lane's foot (its top square at the lane's top,
+    // architect 2026-12-06), so it meets the
     // line render_playhead draws down the waveform on the lane's last row's
     // bottom edge at the same real x edges. Painted IN THIS PASS, over the
     // ruler's numbers and stop dots and BEFORE THE FLAG BLIT (on_redraw's
@@ -719,10 +719,11 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
             bar_stands ? lane_handle_box(col) : GuiRect{0, 0, 0, 0};
         const int lane_foot = top_marker_row_area(app).y +
                               top_marker_row_area(app).h;
-        const double top =
-            static_cast<double>(lane.y + handle_top_gap_px());
-        const double half = handle_end_radius_px();
-        const RoundBoxRadii ends{half, half, 0.0, 0.0};
+        // THE BAR'S ROWS AND HALF ITS WIDTH (the block's head): from the
+        // lane's top, its corners square; one shape for the playhead's bar
+        // and the hover's (paint_bar below).
+        const double top  = static_cast<double>(lane.y);
+        const double half = static_cast<double>(waveform_line_px()) / 2.0;
         const bool hover_paints = hover_box.w > 0 && hover_box.h > 0;
         const bool bar_paints   = bar_box.w > 0 && bar_box.h > 0;
         // THE BAR UNDER A SELECTED TRIM FLAG (the block's head): its part in
@@ -760,8 +761,8 @@ void GuiPaintHandler::paint_ruler_row(cairo_t* cr, bool content) {
                 if (waveform_line_span(cx, wave_w, at).empty()) return;
                 const double X = static_cast<double>(cx) + at;
                 pass.round_box(X - half, top, X + half,
-                               static_cast<double>(lane_foot), ends, tone,
-                               percent);
+                               static_cast<double>(lane_foot),
+                               RoundBoxRadii{}, tone, percent);
             };
             if (hover_paints)
                 paint_bar(*hover_x, palette().hover_line,
@@ -1249,7 +1250,7 @@ GuiRect GuiPaintHandler::lane_handle_box(int col) const {
     if (ruler.w <= 0 || ruler.h <= 0 || area.w <= 0) return GuiRect{0, 0, 0, 0};
     const int wave_w = wf_cache.fp_area_w > 0 ? wf_cache.fp_area_w : area.w;
     const int reach = handle_paint_reach_px();
-    const int y0 = ruler.y + handle_top_gap_px();
+    const int y0 = ruler.y;
     const int y1 = flags.y + flags.h;
     const int x0 = std::max(area.x, area.x + col - reach);
     const int x1 = std::min(area.x + wave_w, area.x + col + reach);
@@ -2700,8 +2701,8 @@ void GuiPaintHandler::on_redraw(cairo_t* cr, int x, int y, int w, int h) {
         //      then THE TRIM'S TWO STEMS' PART IN THE FLAGS' STRIP (architect
         //      2026-12-04, each in its flag's fill, over the hover's bar,
         //      architect 2026-12-05), then THE CURSOR'S BAR
-        //      (`playhead_handle`, the round-topped bar from 2 U under the
-        //      lane's top to its foot, over the dots, the digits, the
+        //      (`playhead_handle`, the square-topped bar from the lane's
+        //      top to its foot, over the dots, the digits, the
         //      hover's bar and the stems' part, its edges blended over them;
         //      architect 2026-12-03; under a selected trim flag the playhead
         //      rests on, its part in the flags' strip alone, in that flag's

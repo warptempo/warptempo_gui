@@ -877,8 +877,8 @@ struct GuiPaintHandler {
     // HANDLE): the columns [col − reach, col + reach) of the painted reach
     // (handle_paint_reach_px) cut to the waveform's columns on the plate's
     // published width (the ruler walk's wave_w), over the bar's lane rows,
-    // from handle_top_gap_px under the lane's top to the flags' strip's
-    // foot; empty where no bar can paint. The playhead's bar's cull in
+    // from the lane's top to the flags' strip's foot; empty where no bar can
+    // paint. The playhead's bar's cull in
     // paint_ruler_row, the hover's bar's cull and record there, the hover's
     // bar's damage (GuiInputHandler::set_hover_line) and the bar's damage
     // where the flags under the playhead change (maybe_rebuild_flag_cache's

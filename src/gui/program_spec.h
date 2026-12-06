@@ -39,9 +39,9 @@
 // exact place,
 // its label the pad inside it (render.h's kFlagPadU and the flag's other
 // lengths, the one owner); THE PLAYHEAD IS THE SLIDER'S HANDLE (architect
-// 2026-12-03), one round-topped bar 4 U wide from 2 U under the lane's top
-// through the canvas's foot, behind the flags (render.h's kHandleTopGapU
-// and handle_end_radius_px, the one owner). Every
+// 2026-12-03), one square-topped bar 4 U wide from the lane's top through
+// the canvas's foot, behind the flags (render.h's THE PLAYHEAD IS THE
+// SLIDER'S HANDLE, the one owner; its top architect 2026-12-06). Every
 // line down the canvas is solid (2026-11-04), 4 U (render.h's
 // waveform_line_px, architect 2026-12-03).
 // THE WELL'S ROWS are render.h's (THE SURFACE IS THE CANVAS COLUMN): skin
