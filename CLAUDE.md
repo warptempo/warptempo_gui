@@ -214,7 +214,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list; Round 17 is built (2026-12-05); left, in its section 0: the hover under the trim's stems (ruled), mocks of a playhead tip and of darker waveform colors (his ask), Phase Reset's drawing open to his second thoughts, the color re-read only where he asks; the Astra review, for performance, at his word.
+`docs/engineering/ruled_not_built.md` is the whole list; Round 18 is built (2026-12-05); left, in its section 0: his pick of the darker waveform colors' mocks, mocks of a playhead tip, Phase Reset's drawing open to his second thoughts, the color re-read only where he asks; the Astra review, for performance, at his word.
 
 ## Never re-propose without his word
 
