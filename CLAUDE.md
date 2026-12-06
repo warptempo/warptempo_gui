@@ -1,6 +1,6 @@
 # Warptempo GUI
 
-Custom C++23 in-process PGHI phase-vocoder GUI, an Android APK for one tablet (Galaxy Tab S10 FE), for time-warping audio toward historically-informed tempos. The laptop only cross-builds the APK and hosts the headless CLI. Single developer and user (the architect). NEAR FEATURE COMPLETE: what remains is small bug fixes, layout refinement and `docs/engineering/ruled_not_built.md`. THE CHROME IS REAL MATERIAL 3 (the port, committed to for good 2026-12-02): everything that is not the canvas is Android's own Material components (the Views library, in Java), in GOOGLE'S BASELINE PALETTE by default (the tablet's own a setting), the system's face and Material Symbols, all stock. C++ keeps the engine, the deciding (state, predicates, acts) and THE CANVAS (the lane with its ruler and flags, the waveform); A CONTRACT of published byte sections and typed commands joins the two halves.
+Custom C++23 in-process PGHI phase-vocoder GUI, an Android APK for one tablet (Galaxy Tab S10 FE), for time-warping audio toward historically-informed tempos. The laptop only cross-builds the APK and hosts the headless CLI. Single developer and user (the architect). NEAR FEATURE COMPLETE: what remains is small bug fixes, layout refinement and `docs/engineering/ruled_not_built.md`. THE CHROME IS REAL MATERIAL 3 (the port, committed to for good 2026-12-02): everything that is not the canvas is Android's own Material components (the Views library, in Java), in THE TABLET'S OWN PALETTE by default (Google's baseline a setting), the system's face and Material Symbols, all stock. C++ keeps the engine, the deciding (state, predicates, acts) and THE CANVAS (the lane with its ruler and flags, the waveform); A CONTRACT of published byte sections and typed commands joins the two halves.
 
 THE CODE IS THE AUTHORITY. Every rule and its reason lives in a comment at the symbol that owns it; when this file, a doc or a memory disagrees with the code, the code wins — read it before asserting anything. FOR THE CHROME THE AUTHORITY IS STOCK MATERIAL 3 / ANDROID AS GOOGLE WRITES IT (Doctrine): a question stock answers is not put to him.
 
@@ -61,7 +61,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 ### The page
 
 - THE LAYOUT: the system's bars, shown; ONE TOP ROW of keys, 40 dp; THE CANVAS between (`CanvasView`); ONE BOTTOM ROW, 40 dp. No title bar or state line of ours; the page never relays the canvas, and after the system's moment of resize at a wake the next frame is painted whole at the new size (`apk/res/layout/main.xml`'s head; `GuiPlatform::adopt_window`).
-- THE GROUND: the window, the lane and the waveform wear `colorSurface`; EVERY ROW OF KEYS IS A TOOLBAR ON `bandColor`, the system's bar with it (TWO BANDS): surface container under `material`, container highest, the slate, under `system`. THE PALETTE IS ONE DEVICE SETTING OF TWO, read at the launch: `material`, THE DEFAULT, Google's baseline, no role of ours; `system`, the tablet's own through dynamic color (`themes.xml`'s head; `MainActivity.onCreate`).
+- THE GROUND: the window, the lane and the waveform wear `colorSurface`; EVERY ROW OF KEYS IS A TOOLBAR ON `bandColor`, the system's bar with it (TWO BANDS): surface container under `material`, container highest, the slate, under `system`. THE PALETTE IS ONE DEVICE SETTING OF TWO, read at the launch: `system`, THE DEFAULT, the tablet's own through dynamic color; `material`, Google's baseline, the reference (`themes.xml`'s head; `MainActivity.onCreate`).
 - THE TOP ROW: THE PLAIN KEYS AS ONE RUN from the left edge, Open to History, THE ZOOM'S TWO KEYS after Render; the pairs flush right. THE PIECE'S NAME IS ON NO ROW; no three-dot menu (`MainPageSurface`'s class comment).
 - THE BOTTOM ROW: THE TIMESTAMP (`write_timestamp`, a static cell measured from the face; it presses nothing) and THE UPDATE'S INDICATOR at the left; flush right, one run: Copy, Paste, the skips, the marker verbs, the walk keys, Center, Left, Right, Play (`redesign_button_in_transport_row`). No key floats over the canvas.
 - IN THE HISTORY VIEW the stand-ins take the seats of the keys the view hides (`roster_key_seated`; `MainPageSurface.onKeys`); UNDER THE SCORE VIEWER its own 64 dp row stands over the bottom row.
@@ -214,7 +214,7 @@ THE COLOR ROAD for a capture or mock he judges in the tablet's gallery (`tools/m
 
 ## Next — ruled or owed, NOT built; nothing here is a go
 
-`docs/engineering/ruled_not_built.md` is the whole list; Round 22 is built (2026-12-06); left, in its section 0: the lit keys and pairs in Chrome's tint (mocked), which palette is the default, `material`'s fate, the radio dots; the Astra review, for performance, at his word.
+`docs/engineering/ruled_not_built.md` is the whole list; Round 23 is built (2026-12-06); left, in its section 0: the ruler's strip's ground (mocked), the launcher following `palette`, the radio dots; THE ASTRA REVIEW, his lean for the next session, at his word.
 
 ## Never re-propose without his word
 

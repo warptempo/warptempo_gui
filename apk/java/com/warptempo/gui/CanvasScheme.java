@@ -13,7 +13,7 @@ import com.google.android.material.motion.MotionUtils;
  * canvas paints in, read with the library's own reader once the theme is
  * final (the palette the device config names laid on it, then
  * super.onCreate, MainActivity.onCreate), so they are the palette's the
- * chrome wears: Google's, the default, or the tablet's own
+ * chrome wears: the tablet's own, the default, or Google's
  * (res/values/themes.xml's head),
  * the five state opacities the canvas uses (the hover's, the press's and the
  * drag's layers, and the disabled state's container and content, architect

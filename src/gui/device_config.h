@@ -61,16 +61,19 @@
 //                            2026-11-04 night at parse_waveform_grow)
 //   palette=<word>           THE PALETTE THE CHROME AND THE CANVAS WEAR
 //                            (architect 2026-12-04 / 2026-12-05 /
-//                            2026-12-06, `material` the default: "we can go
-//                            ahead and make material the default because
-//                            the reason that I switched to system was the
-//                            accent. The lack of contrast, and now there's
-//                            good contrast."): one of two words
-//                            (parse_palette below) — `system`, the tablet's
-//                            own palette through Material dynamic color;
-//                            `material`, Google's own default scheme, its
-//                            word not "default" ("Default implies it's the
-//                            tablet's default when it's not")
+//                            2026-12-06, `system` the default: "make system
+//                            the default palette"): one of two words
+//                            (parse_palette below) — `system`, THE DEFAULT,
+//                            the tablet's own palette through Material
+//                            dynamic color; `material`, Google's own
+//                            default scheme, its word not "default"
+//                            ("Default implies it's the tablet's default
+//                            when it's not"), kept for testing (architect
+//                            2026-12-06: "Material has the problem that the
+//                            accent has very low contrast with the
+//                            waveform, so maybe it will just keep it around
+//                            for testing purposes since it's Google's
+//                            reference build")
 //                            (apk/res/values/themes.xml's head owns the
 //                            themes and who wins where). READ ONCE, AT THE
 //                            LAUNCH, before the activity's theme is final
@@ -81,7 +84,7 @@
 //                            apply_device_setting) writes it for the next
 //                            launch and nothing on screen changes before
 //                            then; PERMANENT and REQUIRED; the first-run
-//                            value the defaults file's (`material` there)
+//                            value the defaults file's (`system` there)
 //   frame_beat=<refreshes>   THE BEAT, the refreshes of the pinned 90 Hz
 //                            panel that follow every frame (architect
 //                            2026-12-04, "Yes on the beat key": "so I could
@@ -296,9 +299,9 @@ struct DeviceConfig {
     // 1 px (kWaveformGrowDefaultQuarters below).
     int         waveform_grow_quarters = 4;
     // THE PALETTE (2026-12-04, the head's list): required; the construction
-    // state is `material`, the default's word, as the grow's and the beat's
+    // state is `system`, the default's word, as the grow's and the beat's
     // are theirs.
-    DevicePalette palette = DevicePalette::Material;
+    DevicePalette palette = DevicePalette::System;
     // THE BEAT in refreshes of the pinned panel (2026-12-04, the head's
     // list): required; the construction state is 3.
     int         frame_beat = 3;

@@ -56,9 +56,9 @@ import java.nio.charset.StandardCharsets;
  * the theme's own items (res/values/themes.xml's Base.Theme.Warptempo.Window,
  * which says why and which window's bars wear which role). Nothing here hides, sizes
  * or colors a bar and nothing here names a color: the manifest's theme is
- * Google's own default scheme, the config's default palette, `material`; onCreate lays the
+ * Google's own default scheme, the config's palette `material`; onCreate lays the
  * tablet's own over it, by Material dynamic color, where the config's
- * palette is `system`, the bands' slate with it; the theme's bar items then read those roles (the theme's head says who wins where). THE DECOR FITS THE SYSTEM WINDOWS, the platform's
+ * palette is `system`, the default, the bands' slate with it; the theme's bar items then read those roles (the theme's head says who wins where). THE DECOR FITS THE SYSTEM WINDOWS, the platform's
  * default (setDecorFitsSystemWindows is never called): the window's own
  * content root takes the bars' insets and consumes them, so no view of the
  * layout hears an inset dispatch, and none needs one (the editors are
@@ -343,15 +343,13 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // THE PALETTE IS ONE DEVICE SETTING OF TWO, MATERIAL THE DEFAULT
-        // (architect 2026-12-06: "we can go ahead and make material the default because the
-        // reason that I switched to system was the accent. The lack of
-        // contrast, and now there's good contrast."; the device
+        // THE PALETTE IS ONE DEVICE SETTING OF TWO, SYSTEM THE DEFAULT
+        // (architect 2026-12-06: "make system the default palette"; the device
         // config's `palette`,
         // src/gui/device_config.h, read here by the config's own reader,
         // nativePalette; res/values/themes.xml's head owns the themes and
         // who wins where):
-        // - SYSTEM: THE TABLET'S OWN PALETTE, WHOLE (architect
+        // - SYSTEM, THE DEFAULT: THE TABLET'S OWN PALETTE, WHOLE (architect
         //   2026-12-02: "I think we can just go back to wearing the palette
         //   whole"): Material dynamic color at the library's defaults over
         //   the manifest's Theme.Warptempo as it stands. The call lays the
@@ -379,8 +377,12 @@ public class MainActivity extends AppCompatActivity {
         //   overlay, the precondition that always allows), so the dynamic
         //   overlay itself is laid as the one-argument call lays it
         //   (Material Components 1.14.0, read).
-        // - MATERIAL, THE DEFAULT: Google's own default scheme, the manifest's
+        // - MATERIAL: Google's own default scheme, the manifest's
         //   Theme.Warptempo as it stands, both modes; nothing is applied.
+        //   Kept for testing, Google's reference (architect 2026-12-06:
+        //   "Material has the problem that the accent has very low contrast
+        //   with the waveform, so maybe it will just keep it around for
+        //   testing purposes since it's Google's reference build").
         // - A READ THAT REFUSES (-1: a config the launch refuses): the
         //   manifest's theme as it stands; the native launch's own refusal
         //   follows (gui_main's one line and no window), no second road.

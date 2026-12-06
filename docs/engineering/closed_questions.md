@@ -116,7 +116,7 @@ Closed 2026-12-06 with Round 20:
 
 Closed 2026-12-05 with Round 19:
 
-- A frozen palette of the APK, or the word `tablet` (the palette is `material` or `system`; which is the default is his word's, `material` since 2026-12-06).
+- A frozen palette of the APK, or the word `tablet` (the palette is `system`, the default since 2026-12-06's end, or `material`).
 - Darker waveform colors against the selected flags' accent, or another accent for the selected flag (his word: keep the colors where they are).
 
 ## Authored data model
@@ -1254,7 +1254,7 @@ THE CANVAS WAS REDRAWN FROM MATERIAL'S PARTS on 2026-12-03, every line his pick 
 
 - **The waveform's colors darker, to raise the contrast against the accent the selected flags wear (the four mocked pairs: ink / core as built, outline / outline-variant, secondary-container / on-secondary-container, outline-variant / outline)** — kept as they are, architect 2026-12-05, session 214, on the mocks pushed to his tablet ("yes, let's keep the waveform color"); the planner's mocks answered by it, no pick of a darker pair owed. Owner: `canvas_tones_from_scheme` (gui_theme.h), the waveform's ink and core lines.
 - **The selected flag's accent changed (a tone of the accent other than the filled toggle's primary, to part it from the waveform)** — kept, architect 2026-12-05, session 214 ("Let's leave all the colors where they are. Ultimately, all placement has to go through my ears anyways"): the colors stand where they are. Owner: `resolve_flag_face` (render.cpp), `canvas_tones_from_scheme`. (The discussion of the accent's discrepancies, One UI's deep primary on the lit glyphs and selected flags while the pairs stay pale tonal, is a separate ask and stays open in `ruled_not_built.md`, section 0.)
-- **A frozen palette of the APK (`palette=frozen`, the tablet's roles as read on 2026-12-03, written from `tablet_palette.md`) and the word `tablet`** — dropped, architect 2026-12-05 ("I'm not going to support that or use that actively"; `tablet` renamed `system`, `material` kept under its word because "Default implies it's the tablet's default when it's not"; "making system the new default"; the default `material` since 2026-12-06, Round 22, his word once its accent was one): the device config's `palette` has two words, a retired one turned into `palette=system` by the sync script's `setup`. Owner: the device config's `palette` (device_config.h); `apk/res/values/themes.xml`'s head; `scripts/warptempo_sync`'s `RETIRED_PALETTES`.
+- **A frozen palette of the APK (`palette=frozen`, the tablet's roles as read on 2026-12-03, written from `tablet_palette.md`) and the word `tablet`** — dropped, architect 2026-12-05 ("I'm not going to support that or use that actively"; `tablet` renamed `system`, `material` kept under its word because "Default implies it's the tablet's default when it's not"; "making system the new default"; `material` the default for some hours of 2026-12-06, then `system` by his word at that session's end): the device config's `palette` has two words, a retired one turned into `palette=system` by the sync script's `setup`. Owner: the device config's `palette` (device_config.h); `apk/res/values/themes.xml`'s head; `scripts/warptempo_sync`'s `RETIRED_PALETTES`.
 
 ## Round 20 (2026-12-06)
 
