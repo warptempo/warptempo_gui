@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ONE ROW OF THE RENDER PLAYER'S LIST (PlayerSurface binds it): Material
+<!-- ONE ROW OF THE RENDER PLAYER'S LIST AND OF THE PROJECTS PAGE'S
+     (PlayerSurface.Rows binds it, for both pages: one row for a folder in
+     both, architect 2026-12-06): Material
      Components 1.14.0's own list item, as docs/components/List.md lays it
      out — a ListItemLayout holding a ListItemCardView (the theme's
      listItemCardViewStyle, Widget.Material3.ListItemCardView without its

@@ -6669,8 +6669,9 @@ struct AppState {
     // ITS BUTTONS ARE ONE, THE LEAVE BUTTON (architect 2026-08-29: a click
     // on a row opens it, so the row needs no OK — "if I'm using the picker
     // my hand stays on the right"), its word what leaving does — Cancel
-    // under the project picker and the value list, the dialog's one button,
-    // Close under the settings page, its top bar's back arrow
+    // under the project picker, its page's top bar's back arrow, and the
+    // value list, the dialog's one button, Close under the settings page,
+    // its top bar's back arrow
     // (PickerSettingsSurface.java; kModalCancelLabel's rule,
     // app_state.h, architect 2026-10-28 night); THE TRIM PRESETS LIST'S
     // BUTTONS ARE THE PLAYER'S SHAPE instead, the highlight pair and six
@@ -7763,9 +7764,10 @@ inline bool is_overlay_opener(const AppState& a, RedesignButton b) {
 // (TrimPresetsButtonAct::Close), each shown as its page's back arrow, the
 // system's Back sending it too (PickerSettingsSurface.java,
 // PresetsBpmSurface.java); the project picker, the value list and the
-// BPM form keep their Cancel, the form's shown as its page's back arrow as
-// the other two pages' Close (architect 2026-12-01, PresetsBpmSurface.java),
-// the picker's and the list's as their dialog's one button. Every overlay's lit opener says its word too,
+// BPM form keep their Cancel, the form's and the picker's shown as their
+// page's back arrow as the other two pages' Close (architect 2026-12-01,
+// PresetsBpmSurface.java; architect 2026-12-06, the picker a page,
+// PickerSettingsSurface.java), the list's as its dialog's one button. Every overlay's lit opener says its word too,
 // as THAT KEY'S HOVER NAME under its overlay (overlay_leave_word below),
 // whether or not the page also carries the button. ONE OWNER FOR BOTH WORDS
 // AND THIS RULE, here, where the hover name's arm (app_state.h) and the

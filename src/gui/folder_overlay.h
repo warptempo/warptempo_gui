@@ -37,12 +37,15 @@
 // it. The pages: THE RENDER PLAYER (its keys and scrub at the foot,
 // PlayerSurface.java), THE SETTINGS PAGE (its rows opening their own
 // editors and lists, PickerSettingsSurface.java), THE TRIM PRESETS LIST
-// (its keys at the foot, PresetsBpmSurface.java) and THE BPM FORM (its rows
+// (its keys at the foot, PresetsBpmSurface.java), THE BPM FORM (its rows
 // opening their fields' editors, its Render at the foot, architect
-// 2026-12-01; PresetsBpmSurface.java), each a top app bar whose back arrow
-// and the system's Back leave it. The dialogs: THE PROJECT PICKER and A
-// VALUE LIST, stock single-choice dialogs whose row's tap is the pick
-// (PickerSettingsSurface.java). No list is a bottom sheet or a menu.
+// 2026-12-01; PresetsBpmSurface.java) and THE PROJECT PICKER, a page by his
+// word (architect 2026-12-06: a management page, as the player's and the
+// presets'; its keys not yet built), its rows the player's folder rows
+// (PickerSettingsSurface.java), each a top app bar whose back arrow and the
+// system's Back leave it. The dialog: A VALUE LIST, a stock single-choice
+// dialog whose row's tap is the pick (PickerSettingsSurface.java). No list
+// is a bottom sheet or a menu.
 //
 // THE CHROME'S LIST SCROLLS ON THESE RULES (each surface's own view keeps
 // them): A LISTING OPENS WITH ITS LIT ROW CENTERED, as close to center as

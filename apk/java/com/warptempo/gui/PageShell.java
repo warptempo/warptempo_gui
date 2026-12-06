@@ -15,9 +15,9 @@ import com.google.android.material.appbar.MaterialToolbar;
  * goal is to unify things so that we're not taking different rules for
  * different subpages. We're taking a standard rule. Any subpage that is one
  * click away from the main page has a unified look. At least as far as the
- * back button, the title, and then the content area."): the settings page
- * (PickerSettingsSurface), the render player's (PlayerSurface), the trim
- * presets' and the BPM form's (PresetsBpmSurface). THE ONE STATEMENT OF WHAT
+ * back button, the title, and then the content area."): the projects page
+ * and the settings page (PickerSettingsSurface), the render player's
+ * (PlayerSurface), the trim presets' and the BPM form's (PresetsBpmSurface). THE ONE STATEMENT OF WHAT
  * A PAGE SHARES; each surface keeps its models, its rows, its keys and its
  * commands, and the shell decides nothing a model decides.
  *

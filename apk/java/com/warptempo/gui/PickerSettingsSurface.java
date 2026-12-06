@@ -1,12 +1,10 @@
 package com.warptempo.gui;
 
 import android.content.DialogInterface;
-import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.Checkable;
 import android.widget.ListView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -20,37 +18,50 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * THE PROJECT PICKER AND THE SETTINGS PAGE'S MATERIAL PART (architect
+ * THE PROJECTS PAGE AND THE SETTINGS PAGE'S MATERIAL PART (architect
  * 2026-11-29, the port to real Material 3 components; "SETTINGS: whatever is
  * stock. We don't need anything fancy"): the OVERLAY section's owners 2, 3
- * and 4 (UiModels.Overlay), each in a stock Material dialog over the
- * canvas: the picker and the value list floating dialogs, the settings page
- * a full-screen one, by the lists' rule (src/gui/folder_overlay.h's head: a
- * list you only pick from is a dialog, a list with keys of its own a
- * full-screen page).
+ * and 4 (UiModels.Overlay), each in stock Material over the canvas: the
+ * projects page and the settings page full-screen pages, the value list a
+ * floating dialog (src/gui/folder_overlay.h's head says which list is which,
+ * and why).
  *
- * <p>THE PROJECT PICKER (OWNER_PROJECT_PICKER) and THE VALUE LIST
- * (OWNER_VALUE_LIST, the settings page's sub-page for a key with a short
- * list of values) are ONE SHAPE: a stock single-choice dialog
- * (MaterialAlertDialogBuilder.setSingleChoiceItems) WEARING ITS HEADLINE, as
- * Material's basic dialog shows one (architect 2026-11-30: titles where
- * Material's own components carry one): the picker's "Open Project"
- * (values/picker_settings_strings.xml), a value list's the name of the
+ * <p>THE PROJECTS PAGE (OWNER_PROJECT_PICKER) is A PAGE (architect
+ * 2026-12-06: "the open project drop-down might also just take the same
+ * layout that the player and the presets do"; "that page or that layout
+ * already shows a list of folders to pick from"; PageShell's class comment
+ * states what every page shares: its window, its top bar, Back), with no foot
+ * row: its way out is the Leave button's act, the bar's arrow and the
+ * system's Back alike (the arrow's hover name the button's word, Cancel),
+ * its title the page's name, "Projects" (values/picker_settings_strings.xml),
+ * its list the model's rows in the model's order (the natural order is the
+ * native side's), EACH THE RENDER PLAYER'S FOLDER ROW (PlayerSurface.Rows,
+ * layout/player_surface_row.xml: one row for a folder in both pages), THE
+ * LIT ROW THE CHECKED ITEM, the open project (none where the model lights
+ * none). A row's tap is RowTap: the native side reopens that project, or
+ * closes the page on the open one. THE LIT ROW IS THE MODEL'S, as a key's
+ * lamp is (UiHub's class comment), and a tap never moves it: the brain's tap
+ * seats nothing under the picker (GuiInputHandler::folder_overlay_highlight_row)
+ * and the card never checks itself at a click (MaterialCardView: a client
+ * calls setChecked), so nothing in the view changes at the tap but the
+ * card's stock press. Its scroll keeps the lists' rules (showProjects).
+ *
+ * <p>THE VALUE LIST (OWNER_VALUE_LIST, the settings page's sub-page for a key
+ * with a short list of values; architect 2026-12-06: "if I click palette or
+ * frame rate, then the pop-up is appropriate") is A STOCK SINGLE-CHOICE
+ * DIALOG (MaterialAlertDialogBuilder.setSingleChoiceItems) WEARING ITS
+ * HEADLINE, as Material's basic dialog shows one (architect 2026-11-30:
+ * titles where Material's own components carry one): the name of the
  * settings row whose tap opened it, as the model gave that row ("Waveform
  * Grow"; the page stands under the list, and only its row opens one); the
- * model's rows in the model's order (the picker's natural order is the native
- * side's), the checked row the model's lit row (the open project, the key's
- * value; none where none is lit), its one button the overlay's Leave button,
- * whose word the model gives (Cancel). A row's tap is RowTap: the picker
- * reopens that project (or closes, on the open one), the value list commits
+ * model's rows in the model's order, the checked row the model's lit row
+ * (the key's value), its one button the overlay's Leave button, whose word
+ * the model gives (Cancel). A row's tap is RowTap: the value list commits
  * the value at once and the settings page comes back. THE CHECKED ROW IS THE
- * MODEL'S, as a key's lamp is (UiHub's class comment): under the PICKER the
- * radio stays on the open project at a tap (keepModelCheck: the brain's tap
- * seats nothing there, GuiInputHandler::folder_overlay_highlight_row), and
- * under a VALUE LIST the radio moves at the tap as a stock single-choice
- * list's does, which is the model's row there too: the brain lights the
- * tapped row and commits its value in the same act, and the next model
- * closes the dialog. A row hovers as a list's row (HoverLayer.rows).
+ * MODEL'S: the radio moves at the tap as a stock single-choice list's does,
+ * which is the model's row too: the brain lights the tapped row and commits
+ * its value in the same act, and the next model closes the dialog. A row
+ * hovers as a list's row (HoverLayer.rows).
  *
  * <p>THE SETTINGS PAGE (OWNER_SETTINGS_PAGE) is A PAGE (PageShell's class
  * comment states what every page shares: its window, its top bar, Back),
@@ -94,14 +105,14 @@ import java.util.function.Consumer;
  * (the model's lit row, folder_overlay.h's head, has no Material counterpart
  * here).
  *
- * <p>THE MODEL CLOSES EVERY DIALOG AND THE PAGE, whoever closed them (the
+ * <p>THE MODEL CLOSES THE DIALOG AND EACH PAGE, whoever closed them (the
  * leave button, the lit opener key, a reopen). Each is built only once the
- * model carries its Leave button (the live plan, overlay_buttons.h); a
- * single-choice dialog is rebuilt when its listing or session changes, and
- * the page stands across a new listing or session, showing the newest. A
- * single-choice dialog's button and the system's dismissal (Back, a tap
- * outside) send the Leave act (UiHub's listener rules), as the page's arrow
- * and Back do (PageShell), so nothing closes by itself. Every command carries the session or listing of
+ * model carries its Leave button (the live plan, overlay_buttons.h); the
+ * value list's dialog is rebuilt when its listing or session changes, and a
+ * page stands across a new listing or session, showing the newest. The
+ * dialog's button and the system's dismissal (Back, a tap outside) send the
+ * Leave act (UiHub's listener rules), as a page's arrow and Back do
+ * (PageShell), so nothing closes by itself. Every command carries the session or listing of
  * the model its view was built from.
  */
 final class PickerSettingsSurface implements UiSurface {
@@ -112,14 +123,17 @@ final class PickerSettingsSurface implements UiSurface {
     private UiModels.Overlay overlay;
     private UiModels.Editor editor;
 
-    // THE SINGLE-CHOICE DIALOG (the picker or the value list) and the model
-    // it was built from.
+    // THE PROJECTS PAGE, its rows, and the session and Leave button of the
+    // picker model it shows now.
+    private PageShell projects;
+    private PlayerSurface.Rows projectRows;
+    private long projectsSession;
+    private UiModels.Button projectsLeave;
+
+    // THE VALUE LIST'S SINGLE-CHOICE DIALOG and the model it was built from.
     private AlertDialog choice;
-    private int choiceOwner;
     private long choiceSession;
     private long choiceListing;
-    // The lit row of the model the dialog shows now (-1 for none).
-    private int choiceHighlight = -1;
 
     // THE SETTINGS PAGE and the session and Leave button of the page model
     // it shows now.
@@ -176,8 +190,12 @@ final class PickerSettingsSurface implements UiSurface {
                    && !settingsEditorStands(owner)) {
             closePage();
         }
-        if (owner == UiModels.Overlay.OWNER_PROJECT_PICKER
-                || owner == UiModels.Overlay.OWNER_VALUE_LIST) {
+        if (owner == UiModels.Overlay.OWNER_PROJECT_PICKER) {
+            showProjects(overlay);
+        } else {
+            closeProjects();
+        }
+        if (owner == UiModels.Overlay.OWNER_VALUE_LIST) {
             showChoice(overlay);
         } else {
             closeChoice();
@@ -194,11 +212,65 @@ final class PickerSettingsSurface implements UiSurface {
                 && editor.which == UiModels.Editor.WHICH_SETTING_VALUE;
     }
 
-    // -- The single-choice dialog -------------------------------------------
+    // -- The projects page -------------------------------------------------
+
+    // THE PAGE SHOWS THE NEWEST MODEL: built once the model carries its Leave
+    // button, it stands across a new listing or session as the settings page
+    // does; A NEW LISTING opens on its lit row centered, or at its top with
+    // none lit (folder_overlay.h's head), and a lit row that moves within a
+    // listing is rebound in place. A row's tap changes nothing in the view:
+    // it sends RowTap, the brain seats nothing under the picker
+    // (GuiInputHandler::folder_overlay_highlight_row) and the card never
+    // checks itself (the class comment), so the lit row stays the model's,
+    // the open project, and the list does not move.
+    private void showProjects(UiModels.Overlay model) {
+        final UiModels.Button leave = model.button(LEAVE);
+        final boolean fresh = projects == null;
+        if (fresh) {
+            if (leave == null) return;
+            projects = new PageShell(hub, R.string.picker_settings_projects_title,
+                                     true, 0, this::leaveProjects);
+            final RecyclerView list = projects.list();
+            list.setLayoutManager(new LinearLayoutManager(list.getContext()));
+            projectRows = new PlayerSurface.Rows(UiCommands::rowTap);
+            list.setAdapter(projectRows);
+        }
+        projectsSession = model.session;
+        projectsLeave = leave;
+        if (leave != null) projects.bar().setNavigationContentDescription(leave.word);
+        final RecyclerView list = projects.list();
+        if (model.listing != projectRows.listing) {
+            projectRows.show(model.rows, model.highlight, model.listing);
+            if (model.highlight >= 0) {
+                projectRows.center(list, model.highlight);
+            } else {
+                list.scrollToPosition(0);
+            }
+        } else if (model.highlight != projectRows.highlight) {
+            projectRows.light(model.highlight);
+        }
+        if (fresh) projects.show();
+    }
+
+    private void leaveProjects() {
+        if (projectsLeave != null) {
+            UiCommands.overlayAct(projectsSession, projectsLeave.act, false);
+        }
+    }
+
+    // The page taken down; its rows go with its list.
+    private void closeProjects() {
+        if (projects == null) return;
+        projects.close();
+        projects = null;
+        projectRows = null;
+        projectsLeave = null;
+    }
+
+    // -- The value list's dialog ---------------------------------------------
 
     private void showChoice(UiModels.Overlay model) {
-        if (choice != null && (choiceOwner != model.owner
-                               || choiceSession != model.session
+        if (choice != null && (choiceSession != model.session
                                || choiceListing != model.listing)) {
             closeChoice();
         }
@@ -208,8 +280,7 @@ final class PickerSettingsSurface implements UiSurface {
             buildChoice(model, leave);
             return;
         }
-        choiceHighlight = model.highlight;
-        seatCheck(choice.getListView(), choiceHighlight);
+        seatCheck(choice.getListView(), model.highlight);
         if (leave != null) {
             final Button button = choice.getButton(DialogInterface.BUTTON_NEGATIVE);
             button.setText(leave.word);
@@ -227,27 +298,14 @@ final class PickerSettingsSurface implements UiSurface {
         final int act = leave.act;
         final CharSequence[] names = new CharSequence[model.rows.size()];
         for (int i = 0; i < names.length; ++i) names[i] = model.rows.get(i).name;
-        final CharSequence headline =
-                model.owner == UiModels.Overlay.OWNER_PROJECT_PICKER
-                        ? hub.activity().getString(R.string.picker_settings_picker_title)
-                        : tappedName;
-        final boolean picker =
-                model.owner == UiModels.Overlay.OWNER_PROJECT_PICKER;
-        choiceHighlight = model.highlight;
         choice = new MaterialAlertDialogBuilder(hub.activity())
-                .setTitle(headline)
+                .setTitle(tappedName)
                 .setSingleChoiceItems(names, model.highlight,
-                        (dialog, row) -> {
-                            UiCommands.rowTap(listing, row);
-                            if (picker) {
-                                keepModelCheck(((AlertDialog) dialog).getListView());
-                            }
-                        })
+                        (dialog, row) -> UiCommands.rowTap(listing, row))
                 .setNegativeButton(leave.word, null)
                 .setOnCancelListener(
                         dialog -> UiCommands.overlayAct(session, act, false))
                 .create();
-        choiceOwner = model.owner;
         choiceSession = session;
         choiceListing = listing;
         choice.show();
@@ -278,49 +336,6 @@ final class PickerSettingsSurface implements UiSurface {
             list.setItemChecked(highlight, true);
         } else {
             list.setItemChecked(checked, false);
-        }
-    }
-
-    // THE PICKER'S CHECK STAYS THE MODEL'S AT A TAP (architect 2026-12-02:
-    // "Fix anything that's an out and out bug"; the lit row is the open
-    // project, folder_overlay.h's head, and the model is the whole truth of
-    // the check as it is of a key's lamp, UiHub's class comment). The stock
-    // list checks the tapped row BEFORE this listener runs
-    // (AbsListView.performItemClick, CHOICE_MODE_SINGLE: its check states,
-    // then updateOnScreenCheckedViews, then AdapterView.performItemClick,
-    // which reaches AppCompat's AlertController list listener and so this
-    // one), so the check goes back to the model's row in the same pass: the
-    // list's states (seatCheck), then the visible rows at once
-    // (Checkable.setChecked; the layout seatCheck asks would set them only
-    // after the radios began to move). THE ROWS' RADIOS ARE LANDED, NOT
-    // ANIMATED: the row's radio is the platform's animated selector
-    // (android:listChoiceIndicatorSingle, btn_radio_material_anim, the
-    // single-choice row's drawableStartCompat), whose
-    // AnimatedStateListDrawable.selectTransition starts a transition at the
-    // tap's check and, its transitions not reversible, answers the reseat by
-    // a second transition from the checked picture, so the tapped radio would
-    // paint filled; Drawable.jumpToCurrentState lands each radio on its state.
-    // Only the rows' compound drawables are jumped: the list-wide
-    // View.jumpDrawablesToCurrentState would also end the row's press ripple,
-    // and the press wave stays the stock one, whole.
-    private void keepModelCheck(ListView list) {
-        seatCheck(list, choiceHighlight);
-        final int first = list.getFirstVisiblePosition();
-        for (int i = 0; i < list.getChildCount(); ++i) {
-            final View child = list.getChildAt(i);
-            if (!(child instanceof Checkable)) continue;
-            ((Checkable) child).setChecked(list.isItemChecked(first + i));
-            if (child instanceof TextView) {
-                final TextView row = (TextView) child;
-                jump(row.getCompoundDrawables());
-                jump(row.getCompoundDrawablesRelative());
-            }
-        }
-    }
-
-    private static void jump(Drawable[] drawables) {
-        for (Drawable d : drawables) {
-            if (d != null) d.jumpToCurrentState();
         }
     }
 

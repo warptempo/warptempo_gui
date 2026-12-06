@@ -43,9 +43,10 @@ import java.util.Set;
  *   no leave button of its own). The arrow's name is the opener's own
  *   tooltip, the leave word.
  * <li>THE LIST, a stock RecyclerView of the model's rows in Material's list
- *   item (layout/player_surface_row.xml): a folder row the folder, a render
- *   row the audio file; THE HIGHLIGHTED ROW IS THE CHECKED ITEM, none where
- *   the model lights none; a tap is RowTap.
+ *   item (layout/player_surface_row.xml; Rows, the projects page's rows
+ *   too): a folder row the folder, a render row the audio file; THE
+ *   HIGHLIGHTED ROW IS THE CHECKED ITEM, none where the model lights none; a
+ *   tap is RowTap.
  * <li>THE FOOT ROW, the scrub's (layout/scrub_foot.xml, the score
  *   viewer's row item for item): the model's buttons in the model's order
  *   as keys (layout/player_surface_key.xml), THE TRANSPORT (Skip Back, Play,
@@ -108,7 +109,7 @@ final class PlayerSurface implements UiSurface {
     private LinearLayout keysRight;
     private Slider slider;
     private TextView time;
-    private final PlayerSurfaceRows rows = new PlayerSurfaceRows();
+    private final Rows rows = new Rows(this::tapRow);
 
     // The models the page shows. `overlay` is the newest player model: every
     // key's command carries its session.
@@ -303,7 +304,7 @@ final class PlayerSurface implements UiSurface {
             tappedRow = -1;
             if (!sameKind) {
                 if (model.highlight >= 0) {
-                    center(model.highlight);
+                    rows.center(list, model.highlight);
                 } else {
                     layout.scrollToPosition(0);
                 }
@@ -318,39 +319,39 @@ final class PlayerSurface implements UiSurface {
         if (lit >= 0 && !tapped) layout.scrollToPosition(lit);
     }
 
-    // The lit row centered in the list, once the list has its height and a
-    // row its own (every row is one height).
-    private void center(int row) {
-        final RecyclerView view = list;
-        if (view.getHeight() > 0 && view.getChildCount() > 0) {
-            layout.scrollToPositionWithOffset(row,
-                    (view.getHeight() - view.getChildAt(0).getHeight()) / 2);
-            return;
-        }
-        view.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-            @Override
-            public void onLayoutChange(View v, int l, int t, int r, int b,
-                                       int ol, int ot, int or, int ob) {
-                if (view.getHeight() <= 0 || view.getChildCount() <= 0) return;
-                view.removeOnLayoutChangeListener(this);
-                if (list != view || rows.listing != shownListing) return;
-                layout.scrollToPositionWithOffset(row,
-                        (view.getHeight() - view.getChildAt(0).getHeight()) / 2);
-            }
-        });
-    }
-
     private void tapRow(long listing, int row) {
         tappedListing = listing;
         tappedRow = row;
         UiCommands.rowTap(listing, row);
     }
 
-    /** THE LIST'S ADAPTER: the rows of one listing and its lit row. */
-    private final class PlayerSurfaceRows extends RecyclerView.Adapter<ListItemViewHolder> {
+    /**
+     * THE LIST'S ROWS, THE RENDER PLAYER'S AND THE PROJECTS PAGE'S
+     * (PickerSettingsSurface; architect 2026-12-06: the project chooser a
+     * page as the player's is, "that page or that layout already shows a list
+     * of folders to pick from"): ONE ROW FOR A FOLDER IN BOTH PAGES. The rows
+     * of one listing, each Material's list item
+     * (layout/player_surface_row.xml), a folder row wearing the folder, a
+     * render row the audio file, THE LIT ROW THE CHECKED ITEM (none where the
+     * model lights none), a disabled row taking no tap; a row's tap is handed
+     * to the page's `tap` with the listing it was shown under. The rows
+     * decide nothing of the scroll: each page says when to show, light and
+     * center them, on its own rules.
+     */
+    static final class Rows extends RecyclerView.Adapter<ListItemViewHolder> {
+        /** A row's tap: the listing the row was shown under, and the row. */
+        interface Tap {
+            void row(long listing, int row);
+        }
+
+        private final Tap tap;
         private List<UiModels.Row> items = Collections.emptyList();
         int highlight = -1;
         long listing;
+
+        Rows(Tap tap) {
+            this.tap = tap;
+        }
 
         void show(List<UiModels.Row> rows, int lit, long id) {
             items = rows;
@@ -366,6 +367,32 @@ final class PlayerSurface implements UiSurface {
             highlight = lit;
             if (before >= 0 && before < items.size()) notifyItemChanged(before, LIGHT);
             if (lit >= 0 && lit < items.size()) notifyItemChanged(lit, LIGHT);
+        }
+
+        // THE LIT ROW CENTERED in `view`, this adapter's list on a
+        // LinearLayoutManager, as close to center as the listing's ends
+        // allow (folder_overlay.h's head), once the list has its height and
+        // a row its own (every row is one height); nothing where the list
+        // has since let go of this adapter or shows another listing.
+        void center(RecyclerView view, int row) {
+            final LinearLayoutManager layout = (LinearLayoutManager) view.getLayoutManager();
+            if (view.getHeight() > 0 && view.getChildCount() > 0) {
+                layout.scrollToPositionWithOffset(row,
+                        (view.getHeight() - view.getChildAt(0).getHeight()) / 2);
+                return;
+            }
+            final long id = listing;
+            view.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View v, int l, int t, int r, int b,
+                                           int ol, int ot, int or, int ob) {
+                    if (view.getHeight() <= 0 || view.getChildCount() <= 0) return;
+                    view.removeOnLayoutChangeListener(this);
+                    if (view.getAdapter() != Rows.this || listing != id) return;
+                    layout.scrollToPositionWithOffset(row,
+                            (view.getHeight() - view.getChildAt(0).getHeight()) / 2);
+                }
+            });
         }
 
         @Override
@@ -399,7 +426,7 @@ final class PlayerSurface implements UiSurface {
             final long id = listing;
             card.setOnClickListener(live ? v -> {
                 final int at = holder.getBindingAdapterPosition();
-                if (at != RecyclerView.NO_POSITION) tapRow(id, at);
+                if (at != RecyclerView.NO_POSITION) tap.row(id, at);
             } : null);
         }
     }

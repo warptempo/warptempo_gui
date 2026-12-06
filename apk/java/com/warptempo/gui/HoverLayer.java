@@ -111,12 +111,13 @@ import com.google.android.material.listitem.ListItemCardView;
  *     (the roles an enabled key wears; a key that greys under the hovering
  *     pen restarts its hover on its disabled faces, as above).
  * <li>A LIST ITEM CARD (the settings page's, the trim presets', the BPM
- *     form's and the render player's rows): the card's own ripple list
+ *     form's, the render player's and the projects page's rows): the card's
+ *     own ripple list
  *     (MaterialCardView.getRippleColor, the list item style's
  *     m3_list_item_ripple_color_selector), drawn as the card's foreground
  *     color ({@link #listItemCard}).
- * <li>A LISTVIEW'S ROW (an alert dialog's single-choice list's: the
- *     project picker, a value list), a list item in Material's terms: the
+ * <li>A LISTVIEW'S ROW (an alert dialog's single-choice list's: a value
+ *     list), a list item in Material's terms: the
  *     list item's list, m3_list_item_ripple_color_selector
  *     (colorOnSurface), drawn as the row's background ({@link #rows}).
  * <li>A TOOLBAR'S BACK ARROW, a page's top app bar's navigation icon, an

@@ -2,7 +2,8 @@
 <!-- THE PAGES' WINDOW (PageShell's class comment owns the page's shared rules;
      architect 2026-12-06: "Any subpage that is one click away from the main
      page has a unified look"): ONE OVERLAY FOR EVERY FULL-SCREEN PAGE, the
-     settings page, the render player's, the trim presets' and the BPM form's.
+     projects page, the settings page, the render player's, the trim
+     presets' and the BPM form's.
 
      A FULL-SCREEN DIALOG. Material Components 1.14.0 ships no full-screen
      dialog of its own (docs/components/Dialog.md: "There is no specific
@@ -80,9 +81,9 @@
         <item name="toolbarNavigationButtonStyle">@style/Widget.Warptempo.PageBar.Navigation</item>
     </style>
 
-    <!-- A PAGE WITH NO FOOT ROW (the settings page): its navigation bar
-         colorSurface, the page's own ground, there being no band beside it
-         (the head). -->
+    <!-- A PAGE WITH NO FOOT ROW (the projects page, the settings page): its
+         navigation bar colorSurface, the page's own ground, there being no
+         band beside it (the head). -->
     <style name="ThemeOverlay.Warptempo.Page.NoFoot">
         <item name="android:navigationBarColor">?attr/colorSurface</item>
     </style>

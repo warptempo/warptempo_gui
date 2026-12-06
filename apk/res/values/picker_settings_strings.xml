@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- THE PROJECT PICKER'S AND THE SETTINGS PAGE'S HEADLINES AND THE PAGE'S
-     EMPTY VALUE (PickerSettingsSurface; architect 2026-11-30: titles where
-     Material's own components carry one; agreed 2026-12-01: the empty
-     value's words): the picker's single-choice dialog's headline and the
-     settings page's top app bar title, the names the interface already gives
-     these pages (the openers' own, Title Case). A value list's headline is
+<!-- THE PROJECTS PAGE'S AND THE SETTINGS PAGE'S TITLES AND THE SETTINGS
+     PAGE'S EMPTY VALUE (PickerSettingsSurface; architect 2026-11-30: titles
+     where Material's own components carry one; agreed 2026-12-01: the empty
+     value's words): each page's top app bar title, the page's name in Title
+     Case (the projects page's, architect 2026-12-06, names what the page
+     lists, as the player's "Renders" does; the settings page's is its
+     opener's own name). A value list's headline is
      its settings row's name as the model gives it, so it has no line here.
      And the words a settings row shows under its name while its value is
      empty, androidx preference's own (EditTextPreference.SimpleSummaryProvider
@@ -13,7 +14,7 @@
      app does not link that library, so the word is a string of the
      surface's own; the model's value stays empty. -->
 <resources>
-    <string name="picker_settings_picker_title">Open Project</string>
+    <string name="picker_settings_projects_title">Projects</string>
     <string name="picker_settings_page_title">Settings</string>
     <string name="picker_settings_not_set">Not set</string>
 </resources>
