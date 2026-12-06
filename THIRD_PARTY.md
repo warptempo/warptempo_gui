@@ -103,8 +103,9 @@ The chrome's drawings are data copied into `apk/res/`, each file's comment namin
 Material Symbols Rounded vector drawables (https://github.com/google/material-design-icons, commit
 `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7`, `symbols/android/`; Apache-2.0), the files `apk/res/drawable/ic_*.xml`,
 the launcher icon's layer `ic_launcher_foreground.xml` among them (its path data the set's, laid on the adaptive
-icon's 108 dp canvas in a color resource of the app, `apk/res/values/launcher.xml`, a reference to the library's
-own dark baseline colors, its secondary over its surface).
+icon's 108 dp canvas in color resources of the app, `apk/res/values-v34/launcher.xml` and `apk/res/values/launcher.xml`,
+references to the library's own dark colors, its on-surface-variant over its surface container highest: from API 34
+its dynamic colors, the platform's own roles, and below that its baseline's).
 The theme's colors are the device's palette at run time through the Material library's dynamic color by default,
 or the library's own baseline scheme, which the APK carries (the device config's `palette`;
 `apk/res/values/themes.xml`'s head).

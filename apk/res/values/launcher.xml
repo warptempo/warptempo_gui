@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- THE LAUNCHER ICON'S TWO COLORS (../mipmap-anydpi-v26/ic_launcher.xml's
-     head holds the rule): THE BASELINE'S PAGE GROUND UNDER THE WAVEFORM'S INK, the
-     library's own dark baseline colors by reference (Material Components
-     1.14.0, res/values: m3_sys_color_dark_surface, Base.V14.Theme.Material3.Dark's
-     colorSurface, and m3_sys_color_dark_secondary, its colorSecondary), one
-     definition under every API level and both modes. -->
+<!-- THE LAUNCHER ICON'S TWO COLORS BELOW API 34 (../mipmap-anydpi-v26/ic_launcher.xml's
+     head holds the rule and why the two definitions): `system`'s band under
+     an enabled key's glyph, surface container highest and on-surface-variant,
+     off Google's dark baseline where the platform publishes no such role:
+     the library's own colors by reference (Material Components 1.14.0,
+     res/values: m3_sys_color_dark_surface_container_highest and
+     m3_sys_color_dark_on_surface_variant, Base.V14.Theme.Material3.Dark's
+     colorSurfaceContainerHighest and colorOnSurfaceVariant), both modes.
+     values-v34/launcher.xml holds them from API 34. -->
 <resources>
-    <color name="launcher_background">@color/m3_sys_color_dark_surface</color>
-    <color name="launcher_note">@color/m3_sys_color_dark_secondary</color>
+    <color name="launcher_background">@color/m3_sys_color_dark_surface_container_highest</color>
+    <color name="launcher_note">@color/m3_sys_color_dark_on_surface_variant</color>
 </resources>

@@ -108,6 +108,7 @@ Closed 2026-12-06 with Round 22:
 
 - A darker accent of our own under `material` (the primary at the baseline's tone 40), or one accent for every "on" (a pair's selected member, a lit key's container in the primary): the three languages are the spec's and stand.
 - A round container for a lit key (the spec's rounded square stands), or the two rows of keys on different grounds (they share one).
+- The top row as an app bar (surface, a lit key by its glyph alone: not the spec's answer for a row of many actions), or the rows as floating pills (the bands stand as built).
 
 Closed 2026-12-06 with Round 20:
 
@@ -1267,6 +1268,8 @@ THE CANVAS WAS REDRAWN FROM MATERIAL'S PARTS on 2026-12-03, every line his pick 
 - **One accent for every "on" (a pair's selected member in the primary, a lit key's container in the primary; three full-page mocks)** — not taken, architect 2026-12-06 ("the radios have their own language first selection, the lit lamps their own, and then the waveform its own. That's how the default is."): a pair's selected member is the tonal toggle's secondary, a lit key the toolbar's selected container, a selected flag the filled toggle's primary; a lit key and a pair's unselected member wearing one pair of roles is stock. Owner: `Widget.Warptempo.Key`, `Widget.Warptempo.Pair` (`apk/res/values/styles.xml`); `resolve_flag_face`.
 - **A round container for a lit key (as the session's mock drew it)** — the spec's rounded square, 12 dp, kept, architect 2026-12-06 ("it is a little bit odd to have square, rounded, and then the half ellipse, the latter two on the radio. If that's the spec, I guess we can keep it."). Owner: `Widget.Warptempo.Key`'s comment (the library's shape state list).
 - **The top row of keys on the app bar's surface while the bottom row wears the toolbar's container, a lit key in the top row shown by its glyph alone (the planner's reading of the spec that day, WRONG: the spec sends a row of many actions to a toolbar, App bars, Guidelines; `design_as_it_stands.md`, THE GROUND)** — not taken, architect 2026-12-06 ("the top icon row and the bottom icon row should absolutely share the same background, whatever that is"; and on full-page mocks of both palettes, "I definitely don't like the one ... where we remove the background at the top. It makes the problem come back"): both rows are one band role; WHICH ROLE under `system` is open (`ruled_not_built.md`). Owner: `Base.Theme.Warptempo.Window`, `apk/res/layout/main.xml`.
+
+- **Both rows of keys as the spec's floating toolbars (full-round pills in the band's role, 16 dp in from the window's edges, the system's bars on surface; full-page mocks of both palettes)** — not taken, architect 2026-12-06 ("Leave them as built."): the rows are the docked-style bands, the bottom one the spec's own, the top one departing in its place alone (`stock_deviations.md`, The top row's place). Owner: `apk/res/layout/main.xml`, `Base.Theme.Warptempo.Window`.
 
 ## Reopened or moot by the port to Material 3, 2026-11-29 / 30
 

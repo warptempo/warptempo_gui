@@ -17,32 +17,61 @@
      numbers, and tools/icons/import_material_symbols.py, which writes it
      from its list's launcher line, the rule (LOGO_DP).
 
-     THE TWO COLORS ARE THE BASELINE'S PAGE GROUND UNDER THE WAVEFORM'S INK
-     (architect 2026-12-04: "i like the idea of not being bound by
-     samsung's choices ... updating the launcher to metairls' defualt
-     purple"; his pick of the mocks built from the tones the dark app
-     shows): THE BACKGROUND Google's baseline DARK colorSurface, THE PAGE'S
-     GROUND in the app under the default `material` palette (the window, the
-     system's bars, the two rows of keys, the canvas's lane and the
-     waveform's ground, one tone), and THE
-     NOTE the baseline's DARK colorSecondary, the waveform's ink there, IN BOTH
-     MODES: the icon does not turn light with the system. Two color
-     resources of the app, launcher_background and launcher_note
-     (values/launcher.xml), ONE DEFINITION UNDER EVERY API LEVEL, each a
-     reference to the library's own baseline color, no hex of ours: Material
-     Components 1.14.0, res/values, m3_sys_color_dark_surface
-     (m3_ref_palette_neutral6, #141218) and m3_sys_color_dark_secondary
-     (m3_ref_palette_secondary80, #CCC2DC), the colors
-     Base.V14.Theme.Material3.Dark names for colorSurface and colorSecondary,
-     each defined once, in res/values alone (read).
+     THE TWO COLORS ARE `system`'S BAND UNDER AN ENABLED KEY'S GLYPH
+     (architect 2026-12-06: "I guess we should just change the launcher if
+     we're going to use system as a default. Grab the corresponding colors
+     for system ... you can just use the slate background and then the note
+     as the enabled glyph color"): THE BACKGROUND the bands' role under the
+     `system` palette, surface container highest
+     (values/themes.xml's ThemeOverlay.Warptempo.SystemBands), and THE NOTE
+     the role an enabled key's glyph wears on that band, on-surface-variant
+     (values/styles.xml's ThemeOverlay.Warptempo.Key: the toolbar's
+     m3_comp_toolbar_standard_icon_color, ?attr/colorOnSurfaceVariant in
+     Material Components 1.14.0, read), BOTH DARK, IN BOTH MODES: the icon
+     does not turn light with the system. On the tablet, dark, the two read
+     23262E and FCFCFF (docs/engineering/tablet_palette.md, read on the
+     device). Two color resources of the app, launcher_background and
+     launcher_note, each a reference to the library's own color, no hex of
+     ours, IN TWO DEFINITIONS BY API LEVEL:
+     - API 34 AND UP (values-v34/launcher.xml): the library's dynamic dark
+       colors, m3_sys_color_dynamic_dark_surface_container_highest and
+       m3_sys_color_dynamic_dark_on_surface_variant, the colors its
+       ThemeOverlay.Material3.DynamicColors.Dark names for
+       colorSurfaceContainerHighest and colorOnSurfaceVariant (res/values-v31),
+       defined in its res/values-v34 as the platform's own roles,
+       @android:color/system_surface_container_highest_dark and
+       @android:color/system_on_surface_variant_dark (Material Components
+       1.14.0, read), colors the platform publishes from API 34 (public-final.xml,
+       "Resources added in version U", AOSP android-15.0.0_r1, read): the band
+       and the glyph the app wears under `system`, value for value.
+     - BELOW 34 (values/launcher.xml): the same two roles off Google's dark
+       baseline, m3_sys_color_dark_surface_container_highest and
+       m3_sys_color_dark_on_surface_variant, the colors
+       Base.V14.Theme.Material3.Dark names for them (res/values, read). The
+       library's dynamic names do not exist below API 31 and from 31 to 33
+       are its own tones computed from the system's tonal palette
+       (res/color-v31's lStar selectors, read), not roles of the platform;
+       the manifest's floor is 30, so the baseline is the one definition that
+       stands under every level the dynamic roles do not.
      A LAUNCHER DRAWS THE ICON OUTSIDE THE APP'S THEME: it loads the layers
      through the app's own Resources with no theme
      (ApplicationPackageManager.getDrawable, r.getDrawable(resId, null), AOSP
-     android-15.0.0_r1), where a color reference resolves and no theme
-     attribute does, so the icon wears the baseline whatever the system's
-     palette and the app's palette setting are; the library's colors are
-     linked into the app's own package (apk/package_java.sh's one aapt2 link,
-     the closure's resources as overlays), so the references resolve there.
+     android-15.0.0_r1, read), where a color reference resolves and no theme
+     attribute does, so the icon wears these two colors whatever the app's
+     palette setting is; the library's colors are linked into the app's own
+     package (apk/package_java.sh's one aapt2 link, the closure's resources
+     as overlays), so the references resolve there. A layer's reference is
+     followed to its end in that load (AdaptiveIconDrawable's layer inflation,
+     TypedArray.getDrawableForDensity; ResourcesImpl.loadDrawable makes a
+     ColorDrawable of the color it ends on, cached by that color's value),
+     and on API 34 and up it ends on the platform's own color, which the
+     system overlays from the wallpaper's palette on the framework every
+     package's Resources load (ThemeOverlayController's FabricatedOverlay
+     targeting "android", assignColorsToOverlay writing each
+     system_<role>_dark, AOSP android-15.0.0_r1, read; the tablet's two
+     values are not the framework's defaults, so its system overlays them
+     too): so the icon follows the tablet's palette whenever the launcher
+     loads it anew.
 
      THE MONOCHROME LAYER (Android 13's themed icons, the page's same
      section): the foreground's own drawable, as the page's example has it;
